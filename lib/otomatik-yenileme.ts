@@ -20,6 +20,7 @@
      kullanma tarihi geçmişse hiç denenmez, hemen durur.
 */
 import { gunFarki } from "@/lib/is-adimlari";
+import { paraBirimiCoz, paraYaz, tutar as paraTutari, type ParaBirimi } from "./para";
 
 export const HATIRLATMA_GUNU = 3;
 export const AZAMI_DENEME = 3;
@@ -69,12 +70,29 @@ export function yenilemeKarari(d: YenilemeDurumu): YenilemeKarari {
   return { tur: "cek", donem };
 }
 
-const tl = (kurus: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(kurus / 100);
+const para = (altBirim: number, birim: ParaBirimi) => paraYaz(paraTutari(altBirim, birim));
+
+/*
+  BİRİM GEÇERSİZSE HATIRLATMA GÖNDERİLMEZ (28.11.2026).
+
+  "Kartınızdan ₺X çekilecek" cümlesi `currency: "TRY"` ile sabit
+  yazılıyordu: USD bir aboneliğin tutarı müşteriye TL diye bildirilirdi.
+  Burada yanlış birim yalnızca yanlış bilgi değil, bir ÖDEME VAADİ —
+  müşteri çekilecek tutarı bu cümleden öğreniyor.
+
+  Tutar var ama birimi çözülemiyorsa gönderim DURUYOR ve nedeni işin
+  özetine yazılıyor. Tutarın hiç bilinmediği hâl ayrı ve zararsız:
+  cümle "dönem ücreti" diyor, rakam vermiyor.
+*/
+export function yenilemeHatirlatmaEngeli(g: { tutar: number | null; paraBirimi: string | null }): string | null {
+  if (!g.tutar) return null;
+  return paraBirimiCoz(g.paraBirimi) ? null : `para birimi çözülemedi (${g.paraBirimi ?? "boş"})`;
+}
 const uzunTarih = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" });
 
 /** Müşteriye giden bildirimlerin metni. */
 export function yenilemeBildirimi(g:
-  | { tur: "hatirlat"; urun: string; donem: string; tutar: number | null; son4: string }
+  | { tur: "hatirlat"; urun: string; donem: string; tutar: number | null; paraBirimi: string | null; son4: string }
   | { tur: "basarisiz"; urun: string; mesaj: string; kalanDeneme: number }
   | { tur: "durdu"; urun: string; neden: "kart-suresi" | "deneme-bitti" | "cok-gecikti" | "kart-kapali" | "onay-gecersiz" },
 ): { baslik: string; metin: string } {
@@ -82,7 +100,9 @@ export function yenilemeBildirimi(g:
     case "hatirlat":
       return {
         baslik: `${g.urun} aboneliğiniz otomatik yenilenecek`,
-        metin: `${uzunTarih.format(new Date(`${g.donem}T12:00:00Z`))} tarihinde •••• ${g.son4} kartınızdan ${g.tutar ? tl(g.tutar) : "dönem ücreti"} çekilecek. Otomatik yenilemeyi hesabınızdaki ödeme ekranından kapatabilirsiniz.`,
+        /* Birim çözülemezse buraya gelinmiyor (çağıran engeli uyguluyor);
+           yine de rakam yazılmıyor — aynı kuralın tek cümlesi. */
+        metin: `${uzunTarih.format(new Date(`${g.donem}T12:00:00Z`))} tarihinde •••• ${g.son4} kartınızdan ${g.tutar && paraBirimiCoz(g.paraBirimi) ? para(g.tutar, paraBirimiCoz(g.paraBirimi)!) : "dönem ücreti"} çekilecek. Otomatik yenilemeyi hesabınızdaki ödeme ekranından kapatabilirsiniz.`,
       };
     case "basarisiz":
       return {

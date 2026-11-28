@@ -8,6 +8,7 @@ import { para } from "../bicim";
 import { getPanelContext } from "@/lib/panel-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { flashError, flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { paraBirimiCoz } from "@/lib/para";
 import { kurusOku } from "@/lib/turkish-amount";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { ibanHatasi, ibanTemizle } from "@/lib/iban";
@@ -172,7 +173,25 @@ async function proformaOlustur__impl(formData: FormData) {
   if (gecerlilik < bugun) throw new Error("Geçerlilik tarihi bugünden önce olamaz.");
   const notlar = String(formData.get("notlar") ?? "").trim().slice(0, 1000) || null;
 
+  /*
+    PARA BİRİMİ SUNUCUDA DOĞRULANIYOR (28.11.2026).
+
+    Eskiden form birim sormuyordu ve insert `para_birimi` YAZMIYORDU:
+    kayıt sütunun varsayılanını (TRY) alıyordu, yani elle USD proforma
+    kesmek imkânsızdı. Belge, posta ve ödeme eşleştirmesi kayıttaki
+    birimi okuduğu için eksik olan tek şey buydu.
+
+    Doğrulama `paraBirimiCoz` ile: istemciden gelen değere güvenilmiyor
+    (bu bir server action, dışarıdan doğrudan çağrılabilir) ve
+    tanınmayan bir değer SESSİZCE TRY'ye düşmüyor — kayıt hiç
+    oluşmuyor. Satılamayan bir birimde ('EUR') proforma kesmek, tutarı
+    bir daha asla anlaşılmayacak bir belge üretirdi.
+  */
+  const paraBirimi = paraBirimiCoz(formData.get("para_birimi"));
+  if (!paraBirimi) throw new Error("Para birimini seçin (TRY ya da USD).");
+
   const { data: yeni, error } = await admin.from("platform_proformalari").insert({
+    para_birimi: paraBirimi,
     product: urun,
     organization_id: tur === "kurum" ? musteriId : null,
     subscriber_id: tur === "abone" ? musteriId : null,

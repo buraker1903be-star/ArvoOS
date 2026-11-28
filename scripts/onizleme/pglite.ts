@@ -56,6 +56,7 @@ async function kur(): Promise<Pg> {
   const ortam = (await import(/* turbopackIgnore: true */ yol)) as { veritabani: () => Promise<Pg> };
   const db = await ortam.veritabani();
   await db.exec(TOHUM);
+  if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -83,7 +84,81 @@ export async function sifirla() {
     delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvolab-arastirmaci');
   `);
   await db.exec(TOHUM);
+  if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
 }
+
+/*
+  HATIRLATMA SENARYOSU (28.11.2026) — yalnızca
+  ARVOOS_ONIZLEME_HATIRLATMA=1 ile kuruluyor.
+
+  Zamanlanmış iki hatırlatmanın müşteriye giden metnini ölçmek için
+  dönem sonu TAM 7 GÜN sonra olan lisanslar gerekiyor (kademe 7);
+  varsayılan tohumdaki lisanslar 20+ gün uzakta, yani hiçbir kademeye
+  düşmüyor. Ayrı bir kurum kullanılıyor ki varsayılan tohumun
+  ekranlardaki ölçülmüş rakamları DEĞİŞMESİN.
+
+  Üç lisans, üç cevap: TRY (₺ ile gider), USD (USD ile gider) ve
+  birimi bozulmuş olan (hiç gitmez, nedeni koşma kaydına yazılır).
+  Üçüncüsü için check kısıtı GEÇİCİ olarak kaldırılıyor: canlıda
+  oluşamayan bir satırı taklit etmenin tek yolu bu ve düzenek
+  izole.
+*/
+const HATIRLATMA_TOHUMU = `
+insert into auth.users (id, email) values
+  ('cccc0000-0000-4000-8000-000000000001', 'sahip@hatirlatma.test')
+on conflict do nothing;
+
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi)
+values ('cccc1111-0000-4000-8000-000000000001', 'Hatırlatma Testi A.Ş.', 'hatirlatma', 'yazilim', 'active', 'starter',
+        now() - interval '100 days', now(), 'active', '#1b3050', 'customer', true, false)
+on conflict (id) do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('cccc1111-0000-4000-8000-000000000001', 'cccc0000-0000-4000-8000-000000000001', 'owner', '{}'::jsonb, true, now(), false)
+on conflict (organization_id, user_id) do nothing;
+
+/* ÇEKİRDEK: TRY, dönem sonu 7 gün sonra → kademe 7, tutar ₺ ile. */
+insert into public.organization_licenses
+  (organization_id, plan_code, license_status, monthly_fee, para_birimi, user_limit, storage_limit_mb,
+   ai_credit_limit, extra_user_fee, extra_user_cap, current_period_end, created_at, updated_at)
+values ('cccc1111-0000-4000-8000-000000000001', 'starter', 'active', 239000, 'TRY', 25, 5120,
+        0, 0, 0, (now() + interval '7 days'), now(), now())
+on conflict (organization_id) do update set
+  license_status = excluded.license_status, monthly_fee = excluded.monthly_fee,
+  para_birimi = excluded.para_birimi, current_period_end = excluded.current_period_end;
+
+/* ÜRÜN LİSANSLARI: biri USD (USD ile gider), biri birimi bozuk (hiç gitmez). */
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, monthly_fee, para_birimi, current_period_end, created_at, updated_at)
+values ('cccc1111-0000-4000-8000-000000000001', 'arvolab', 'active', 'enterprise', 11900, 'USD',
+        (now() + interval '7 days'), now(), now()),
+       ('cccc1111-0000-4000-8000-000000000001', 'arc', 'active', 'enterprise', 2900, 'TRY',
+        (now() + interval '7 days'), now(), now())
+on conflict (organization_id, product) do update set
+  status = excluded.status, monthly_fee = excluded.monthly_fee,
+  para_birimi = excluded.para_birimi, current_period_end = excluded.current_period_end;
+
+/*
+  BOZUK BİRİM. Check kısıtı yalnızca TRY/USD'ye izin veriyor; canlıda
+  böyle bir satır OLUŞAMAZ. Engelin çalıştığını göstermek için kısıt
+  geçici kaldırılıp satır yazılıyor, sonra kısıt geri konmuyor
+  (önizleme veritabanı geçici ve her açılışta yeniden kuruluyor).
+*/
+alter table public.organization_product_licenses
+  drop constraint if exists organization_product_licenses_para_birimi_check;
+update public.organization_product_licenses
+  set para_birimi = 'EUR'
+  where organization_id = 'cccc1111-0000-4000-8000-000000000001' and product = 'arc';
+
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('cccc0000-0000-4000-8000-000000000001', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now())
+on conflict do nothing;
+`;
 
 /**
  * Oturumu kurar: rol ve JWT iddiası. `postgres` veritabanı sahibi

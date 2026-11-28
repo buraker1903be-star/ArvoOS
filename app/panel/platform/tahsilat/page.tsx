@@ -14,7 +14,7 @@ import { GONDERIM_ADI, GONDERIM_TONU, gonderimDurumu } from "@/lib/proforma-gond
 import { ibanYazisi } from "@/lib/iban";
 import { eslesmeSirasi, kalemleriCoz, PROFORMA_DURUM_ADI, proformaGorunumu, VARSAYILAN_KDV_ORANI, type ProformaAlici } from "@/lib/proforma";
 import { productName } from "@/lib/products";
-import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
+import { cokParaliBirlestir, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { ProformaFormu, type ProformaFiyatKisayolu, type ProformaMusterisi } from "./proforma-formu";
 import { arvolabAdlari, fiyatKisayollari, kurumAlicilari } from "./proforma-verisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
@@ -312,11 +312,30 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
     proformalar = (pYaniti.data ?? []) as Proforma[];
     gitmeyenProforma = gYaniti.count ?? 0;
     const aboneSatirlari = (aYaniti.data ?? []) as { id: string; full_name: string | null; email: string; external_user_id: string }[];
-    const [kurumAlici, aboneAdlari, fiyatlar] = await Promise.all([
+    /*
+      KISAYOLLAR İÇİN ÇOK PARA BİRİMLİ TABLO (28.11.2026). Eskiden
+      `yayimlananFiyatlar()` okunuyordu; o okuyucu yalnızca TRY
+      satırlarını alıyor (lib/site/fiyat-oku), yani USD proforma kesen
+      kurucuya TL kısayollar öneriliyordu. Tablo kurulamazsa kısayol
+      listesi boş kalır — tutar elle yazılabildiği için akış durmuyor.
+    */
+    const [kurumAlici, aboneAdlari, fiyatSonucu] = await Promise.all([
       kurumAlicilari(admin),
       arvolabAdlari(aboneSatirlari.filter((a) => !a.full_name).map((a) => a.external_user_id)),
-      yayimlananFiyatlar(),
+      // sınırsız-tamam: yayımlanmış fiyat listesi ürün × basamak × birim kadar (bugün ~40 satır); tavana yaklaşmıyor.
+      admin.from("platform_fiyat_listesi").select("kod,para_birimi,aylik_kurus").not("yayimlandi_at", "is", null),
     ]);
+    // hata-tamam: kısayol listesi boş kalıyor, tutar elle yazılıyor; şeritte nedeni yazıyor.
+    if (fiyatSonucu.error) console.error("[proforma] yayımlanmış fiyatlar okunamadı", fiyatSonucu.error.message);
+    const cokParaliTablo = cokParaliBirlestir(
+      ((fiyatSonucu.data ?? []) as { kod: string; para_birimi: string | null; aylik_kurus: number | null }[])
+        .flatMap((r): CokParaliSatir[] => {
+          const birim = paraBirimiCoz(r.para_birimi);
+          /* Tanınmayan birimli satır tabloya GİRMİYOR: onu TRY saymak
+             kurucuya yanlış birimde bir kısayol önermek olurdu. */
+          return birim ? [{ kod: r.kod, paraBirimi: birim, aylikKurus: r.aylik_kurus === null ? null : Number(r.aylik_kurus) }] : [];
+        }),
+    );
     proformaMusterileri = [
       ...kurumAlici.filter((k) => musteriMi(k)).map((k): ProformaMusterisi => ({
         deger: `kurum:${k.id}`, tur: "kurum", ad: k.ad, alici: k.alici, sahipler: k.sahipler, eksikler: k.eksikler,
@@ -330,7 +349,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
         };
       }),
     ];
-    kisayollar = fiyatKisayollari(fiyatlar);
+    kisayollar = fiyatKisayollari(cokParaliTablo);
     yeniMusteri = proformaMusterileri.some((m) => m.deger === yeni) ? yeni! : null;
 
     const bekleyen = proformalar.filter((p) => p.durum === "bekliyor");

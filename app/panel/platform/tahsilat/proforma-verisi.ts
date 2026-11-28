@@ -1,7 +1,8 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { arvolabClient } from "@/lib/arvolab";
 import { PLANS, YILLIK_ODENEN_AY } from "@/lib/site/pricing";
-import { planTutari, ekKalemTutari, type Fiyatlar } from "@/lib/site/fiyat-kaynagi";
+import { birimliPlanTutari, type CokParaliFiyatlar } from "@/lib/site/fiyat-kaynagi";
+import { SATIS_PARA_BIRIMLERI } from "@/lib/para";
 import { kurumAlicisiKur, type KurumSahibi, type ProformaAlici } from "@/lib/proforma";
 import { kullaniciEpostalari } from "@/lib/member-directory";
 import { sayfaliSonuc } from "@/lib/rapor-okuma";
@@ -104,20 +105,35 @@ export async function arvolabAdlari(kullaniciIdleri: string[]): Promise<Map<stri
 
 const URUN_ADI: Record<string, string> = { arvoos: "ArvoOS", arvolab: "ArvoLab", randevu: "ArvoCal" };
 
-/** Yayımlı fiyat listesinden kalem kısayolları: her basamağın aylığı ve yıllığı, ek kalemler. */
-export function fiyatKisayollari(fiyatlar: Fiyatlar): ProformaFiyatKisayolu[] {
+/*
+  Yayımlı fiyat listesinden kalem kısayolları: her basamağın aylığı ve
+  yıllığı, ek kalemler.
+
+  BİRİM BİRİM (28.11.2026). Eskiden yalnızca TL tablosu okunuyordu
+  (`Fiyatlar`) ve kısayollar "₺" ile yazılıyordu: USD proforma kesmek
+  isteyen kurucuya TL tutarlar öneriliyordu. Artık çok para birimli
+  tablodan okunuyor ve her kısayol KENDİ birimini taşıyor; form yalnızca
+  seçili birimin kısayollarını gösteriyor.
+
+  Birimi olmayan basamak (teklif usulü, ya da o birimde yayımlanmamış)
+  listeye hiç girmiyor: var olmayan bir fiyatı kısayol diye göstermek,
+  kurucuya uydurma tutar önermek olurdu.
+*/
+export function fiyatKisayollari(tablo: CokParaliFiyatlar): ProformaFiyatKisayolu[] {
   const liste: ProformaFiyatKisayolu[] = [];
-  for (const plan of PLANS) {
-    if (!(plan.product in URUN_ADI)) continue;
-    const aylik = planTutari(plan, fiyatlar);
-    if (aylik === null) continue;
-    const ad = `${URUN_ADI[plan.product]} ${plan.ad.tr}`;
-    liste.push({ urun: plan.product, etiket: `${plan.ad.tr} aylık`, aciklama: `${ad} aboneliği (1 ay)`, kurus: aylik });
-    liste.push({ urun: plan.product, etiket: `${plan.ad.tr} yıllık`, aciklama: `${ad} aboneliği (12 ay, ${YILLIK_ODENEN_AY} ay bedeli)`, kurus: aylik * YILLIK_ODENEN_AY });
+  for (const birim of SATIS_PARA_BIRIMLERI) {
+    for (const plan of PLANS) {
+      if (!(plan.product in URUN_ADI)) continue;
+      const aylik = birimliPlanTutari(plan.code, birim, tablo);
+      if (aylik === null) continue;
+      const ad = `${URUN_ADI[plan.product]} ${plan.ad.tr}`;
+      liste.push({ urun: plan.product, paraBirimi: birim, etiket: `${plan.ad.tr} aylık`, aciklama: `${ad} aboneliği (1 ay)`, kurus: aylik });
+      liste.push({ urun: plan.product, paraBirimi: birim, etiket: `${plan.ad.tr} yıllık`, aciklama: `${ad} aboneliği (12 ay, ${YILLIK_ODENEN_AY} ay bedeli)`, kurus: aylik * YILLIK_ODENEN_AY });
+    }
+    const ekKullanici = birimliPlanTutari("ek-kullanici", birim, tablo);
+    if (ekKullanici !== null) liste.push({ urun: "arvoos", paraBirimi: birim, etiket: "Ek kullanıcı", aciklama: "ArvoOS ek kullanıcı (1 ay)", kurus: ekKullanici });
+    const ekSube = birimliPlanTutari("ek-sube", birim, tablo);
+    if (ekSube !== null) liste.push({ urun: "randevu", paraBirimi: birim, etiket: "Ek şube", aciklama: "ArvoCal ek şube (1 ay)", kurus: ekSube });
   }
-  const ekKullanici = ekKalemTutari("ek-kullanici", fiyatlar);
-  if (ekKullanici !== null) liste.push({ urun: "arvoos", etiket: "Ek kullanıcı", aciklama: "ArvoOS ek kullanıcı (1 ay)", kurus: ekKullanici });
-  const ekSube = ekKalemTutari("ek-sube", fiyatlar);
-  if (ekSube !== null) liste.push({ urun: "randevu", etiket: "Ek şube", aciklama: "ArvoCal ek şube (1 ay)", kurus: ekSube });
   return liste;
 }

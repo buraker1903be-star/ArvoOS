@@ -41,11 +41,23 @@ async function kosu(): Promise<CronKosusu> {
   try {
     const ozet = await otomatikYenilemeleriIsle(admin, todayInIstanbul());
     if (ozet.hatalar.length) console.error("[otomatik-yenileme]", ozet.hatalar);
-    const { hatalar, ...sayilar } = ozet;
+    /*
+      BİRİMİ ÇÖZÜLEMEDİĞİ İÇİN GÖNDERİLMEYEN HATIRLATMA (28.11.2026):
+      hata değil ama "tamam" da değil. Koşma kaydına "eksik" yazılıyor ki
+      nöbet kurucuya bildirsin — yoksa iş yeşil görünürken müşteri
+      çekimden habersiz kalır.
+    */
+    if (ozet.birimsizHatirlatma.length) console.error("[otomatik-yenileme] para birimi çözülemedi, hatırlatma gönderilmedi", ozet.birimsizHatirlatma);
+    const { hatalar, birimsizHatirlatma, ...sayilar } = ozet;
+    const eksik = hatalar.length > 0 || birimsizHatirlatma.length > 0;
     return {
-      yanit: Response.json({ ...sayilar, hata: hatalar.length }, { status: hatalar.length ? 500 : 200 }),
-      sonuc: hatalar.length ? "eksik" : "tamam",
-      ayrinti: { ...sayilar, hata: hatalar.slice(0, 5) },
+      yanit: Response.json({ ...sayilar, birimsiz: birimsizHatirlatma.length, hata: hatalar.length }, { status: hatalar.length ? 500 : 200 }),
+      sonuc: eksik ? "eksik" : "tamam",
+      ayrinti: {
+        ...sayilar,
+        ...(birimsizHatirlatma.length ? { birimsizHatirlatma: birimsizHatirlatma.slice(0, 5) } : {}),
+        hata: hatalar.slice(0, 5),
+      },
     };
   } catch (hata) {
     const mesaj = hata instanceof Error ? hata.message : String(hata);

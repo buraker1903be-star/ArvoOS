@@ -40,7 +40,16 @@ const UNAVAILABLE = "Kartla ödeme şu an kullanılamıyor. Havale ile ödeyebil
 */
 export type LisansOdemeHazirligi = {
   organization: { id: string; name: string; display_name: string | null; plan_code: string };
-  fee: number; planCode: string; ekNot: string; platformId: string; credentials: PaytrCredentials;
+  fee: number;
+  /*
+    LİSANSIN PARA BİRİMİ (28.11.2026). Tutarı müşteriye bildiren
+    metinler (otomatik yenileme hatırlatması, abonelik hatırlatması)
+    bunu okuyor; çözülemiyorsa mesaj hiç gönderilmiyor. Ham değer
+    dönüyor, çözümü `paraBirimiCoz` yapıyor: "çözülemedi" ile "TRY"
+    aynı şey değil.
+  */
+  paraBirimi: string | null;
+  planCode: string; ekNot: string; platformId: string; credentials: PaytrCredentials;
 };
 
 export async function lisansOdemeHazirligi(admin: Admin, organizationId: string, product: ProductCode): Promise<LisansOdemeHazirligi> {
@@ -51,6 +60,9 @@ export async function lisansOdemeHazirligi(admin: Admin, organizationId: string,
 
   let fee = 0;
   let planCode = organization.plan_code as string;
+  /* Lisans satırından geliyor; satır yoksa null (= çözülemedi), "TRY"
+     değil. Varsayım yapmak USD lisansı TL bildirmek olurdu. */
+  let paraBirimi: string | null = null;
   /* Bağlantının adında görünen ek: "… + 2 ek kullanıcı". Müşteri ödeme
      sayfasında neden paket fiyatından fazlasını ödediğini görmeli. */
   let ekNot = "";
@@ -67,7 +79,7 @@ export async function lisansOdemeHazirligi(admin: Admin, organizationId: string,
       koltuk kavramı yok (Randevu şube, ARC mağaza üzerinden fiyatlanıyor).
     */
     const [{ data: license }, { count: aktifKullanici }] = await Promise.all([
-      admin.from("organization_licenses").select("plan_code,monthly_fee,user_limit,extra_user_fee").eq("organization_id", organizationId).maybeSingle(),
+      admin.from("organization_licenses").select("plan_code,monthly_fee,para_birimi,user_limit,extra_user_fee").eq("organization_id", organizationId).maybeSingle(),
       admin.from("organization_memberships").select("user_id", { count: "exact", head: true })
         .eq("organization_id", organizationId).eq("is_active", true),
     ]);
@@ -79,12 +91,14 @@ export async function lisansOdemeHazirligi(admin: Admin, organizationId: string,
     fee = tutar;
     if (ekKoltuk > 0) ekNot = ` + ${ekKoltuk} ek kullanıcı`;
     planCode = license?.plan_code ?? planCode;
+    paraBirimi = license?.para_birimi ?? null;
   } else {
     const [{ data: productLicense }, { data: license }] = await Promise.all([
-      admin.from("organization_product_licenses").select("plan_code,monthly_fee").eq("organization_id", organizationId).eq("product", product).maybeSingle(),
+      admin.from("organization_product_licenses").select("plan_code,monthly_fee,para_birimi").eq("organization_id", organizationId).eq("product", product).maybeSingle(),
       admin.from("organization_licenses").select("plan_code").eq("organization_id", organizationId).maybeSingle(),
     ]);
     fee = Number(productLicense?.monthly_fee ?? 0);
+    paraBirimi = productLicense?.para_birimi ?? null;
     // payment_links.plan_code zorunlu: ürün paketi girilmediyse kurumun paketi kullanılır.
     planCode = productLicense?.plan_code ?? license?.plan_code ?? planCode;
   }
@@ -103,7 +117,7 @@ export async function lisansOdemeHazirligi(admin: Admin, organizationId: string,
     throw new CheckoutError("unavailable", UNAVAILABLE);
   }
 
-  return { organization: organization as LisansOdemeHazirligi["organization"], fee, planCode, ekNot, platformId, credentials };
+  return { organization: organization as LisansOdemeHazirligi["organization"], fee, paraBirimi, planCode, ekNot, platformId, credentials };
 }
 
 /*
