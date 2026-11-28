@@ -187,13 +187,24 @@ select gen_random_uuid(), 'cccc0000-0000-4000-8000-000000000001', '${MUSTERI}', 
        'Fatura adresimizi değiştirdik ama proformada eski adres görünüyor.', false, now() - interval '1 day'
 where not exists (select 1 from public.support_messages where ticket_id = 'cccc0000-0000-4000-8000-000000000001');
 
-/* İKİ ÜRÜNDE taslak: yayım kapsamının iki ürünü birden kapsadığı
-   ekranda görülebilsin. */
-insert into public.platform_fiyat_listesi (kod, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_at)
+/*
+  İKİ ÜRÜNDE taslak: yayım kapsamının iki ürünü birden kapsadığı
+  ekranda görülebilsin.
+
+  PARA BİRİMİ DE TOHUMDA (28.11.2026). Çatışma hedefi (kod) değil
+  (kod, para_birimi): anahtar genişledi ve eski hedef "no unique or
+  exclusion constraint" ile düşüyordu. ArvoLab'a bir USD satırı da
+  konuyor — fiyat çalışma alanının iki birimi yan yana gösterdiği ve
+  yayım önizlemesinin birimi ayırt ettiği ekranda görülebilsin.
+  arvoos-baslangic'in USD satırı BİLEREK yok: "bu planda USD fiyatı
+  yayımlanmamış" hâli de bir durum.
+*/
+insert into public.platform_fiyat_listesi (kod, para_birimi, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_at)
 values
-  ('arvoos-baslangic', 'plan', 239000, 259000, true, now(), now()),
-  ('arvolab-arastirmaci', 'plan', 49900, 54900, true, now(), now())
-on conflict (kod) do update set
+  ('arvoos-baslangic', 'TRY', 'plan', 239000, 259000, true, now(), now()),
+  ('arvolab-arastirmaci', 'TRY', 'plan', 49900, 54900, true, now(), now()),
+  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now())
+on conflict (kod, para_birimi) do update set
   aylik_kurus = excluded.aylik_kurus, taslak_kurus = excluded.taslak_kurus,
   taslak_bekliyor = excluded.taslak_bekliyor, yayimlandi_at = excluded.yayimlandi_at;
 

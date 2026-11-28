@@ -8,8 +8,6 @@ import { getArcBridgeHealth } from "@/lib/arc-bridge";
 import { getRandevuBridgeHealth } from "@/lib/randevu-bridge";
 import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { FiyatDuzenleme, type FiyatUrunu } from "../../fiyatlar/fiyat-duzenleme";
-import { planTutari, planYillikTutari } from "@/lib/site/fiyat-kaynagi";
-import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
 import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { KNot } from "../../konsol-ui";
 import { ARC_APP, PRODUCT_APPS } from "@/lib/site/routes";
@@ -84,7 +82,7 @@ export default async function UrunPage({ params, searchParams }: {
   const arananHam = (sorgu?.ara ?? "").trim();
   const seciliDurum = (sorgu?.durum ?? "").trim();
 
-  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, fiyatlar, sonAboneSonucu, kopru] = await Promise.all([
+  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, sonAboneSonucu, kopru] = await Promise.all([
     supabase.from("platform_kiraci_liste")
       .select("id,name,display_name,kind,license_status,plan_code,monthly_fee,current_period_end,trial_ends_at,aktif_uye,grup_markasi"),
     cekirdek
@@ -94,7 +92,9 @@ export default async function UrunPage({ params, searchParams }: {
     bireyselVar
       ? supabase.from("product_subscribers").select("status").eq("product", urun).is("kurum_id", null)
       : Promise.resolve({ data: [] }),
-    yayimlananFiyatlar(),
+    /* SİTENİN fiyat okuyucusu BURADAN KALKTI (28.11.2026): sayfa
+       fiyatları ikinci bir istemciyle okuyordu ve düzenleme tablosuyla
+       farklı rakam gösterebiliyordu. Tek tablo, tek okuyucu. */
     bireyselVar
       ? supabase.from("product_subscribers").select("id,full_name,email,status,trial_ends_at,current_period_end,created_at")
           .eq("product", urun).is("kurum_id", null).order("created_at", { ascending: false }).limit(SON_ABONE)
@@ -222,6 +222,18 @@ export default async function UrunPage({ params, searchParams }: {
   /* Düzenleme yalnızca fiyat kataloğunda basamağı olan üründe: basamağı
      olmayan bir üründe boş bir taslak tablosu çizmek anlamsız. */
   const fiyatliUrun = basamaklar.length > 0;
+  /*
+    Basamak başına açık müşteri — YALNIZCA ArvoOS. Paket kodu yalnızca
+    orada lisansa yazılıyor (YAYIN_KODU); öteki ürünlerde basamak
+    başına müşteri sayılamıyor ve sütun hiç çizilmiyor. "0" yazmak,
+    sayılamayan bir şeye sıfır demek olurdu.
+  */
+  const basamakMusterisi = cekirdek
+    ? Object.fromEntries(basamaklar.map((plan) => {
+        const paketKodu = Object.entries(YAYIN_KODU).find(([, kod]) => kod === plan.code)?.[0];
+        return [plan.code, paketKodu ? sayi(satirlar.filter((s2) => s2.paket === paketKodu && ACIK.has(s2.durum)).length) : "—"];
+      }))
+    : undefined;
   /* Liste düşerse sekme "abone yok" demesin: hata kendi satırında yazılıyor. */
   const aboneListesiHatasi = (sonAboneSonucu as { error: { message: string } | null }).error?.message ?? null;
   const sonAboneler = ((sonAboneSonucu as { data: unknown[] | null }).data ?? []) as {
@@ -464,34 +476,16 @@ export default async function UrunPage({ params, searchParams }: {
         <header className="urd-bolum-bas">
           <div><h2>Fiyat basamakları</h2><small>Yalnızca {urunTanimi.name}; KDV dahil, yıllıkta 10 ay bedeli.</small></div>
         </header>
-        {basamaklar.length ? (
-          <div className="talep-tablo fn-ic-tablo">
-            <table className="crm-data-table" data-cols="ur-basamak">
-              <thead><tr><th>Basamak</th><th>Birim</th><th className="crm-col-amount">Aylık</th><th className="crm-col-amount">Yıllık</th>{cekirdek ? <th>Müşteri</th> : null}</tr></thead>
-              <tbody>
-                {basamaklar.map((plan) => {
-                  const aylik = planTutari(plan, fiyatlar);
-                  const yillik = planYillikTutari(plan, fiyatlar);
-                  const birim = plan.kisiBasi ? `kullanıcı başına${plan.enAzKullanici ? ` · en az ${plan.enAzKullanici}` : ""}` : "kurum başına";
-                  /* Paket kodu yalnızca ArvoOS'ta lisansa yazılıyor (YAYIN_KODU); öteki ürünlerde basamak başına müşteri sayılamıyor. */
-                  const paketKodu = cekirdek ? Object.entries(YAYIN_KODU).find(([, kod]) => kod === plan.code)?.[0] : undefined;
-                  return (
-                    <tr key={plan.code}>
-                      <td data-label="Basamak"><span className="crm-table-title">{plan.ad.tr}</span><span className="crm-table-sub plt-mono">{plan.code}</span></td>
-                      <td data-label="Birim"><span className="crm-table-sub">{birim}</span></td>
-                      <td className="crm-col-amount" data-label="Aylık"><span className="crm-table-title">{aylik === null ? "Teklif" : para(aylik)}</span></td>
-                      <td className="crm-col-amount" data-label="Yıllık"><span className="crm-table-sub">{yillik === null ? "—" : para(yillik)}</span></td>
-                      {cekirdek ? <td data-label="Müşteri"><span className="crm-table-title">{paketKodu ? sayi(satirlar.filter((s) => s.paket === paketKodu && ACIK.has(s.durum)).length) : "—"}</span></td> : null}
-                      <MobilSatir baslik={plan.ad.tr} alt={[aylik === null ? "Teklif" : `${para(aylik)} / ay`, birim]} />
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}
-
         {/*
+          TEK TABLO (28.11.2026). Burada İKİ fiyat tablosu üst üste
+          duruyordu: salt okunur özet (Basamak · Birim · Aylık ·
+          Yıllık) ve hemen altında düzenleme tablosu. Aynı rakam iki
+          kez yazılıyor, üstelik iki ayrı kaynaktan okunuyordu (özet
+          sitenin anon okuyucusundan, düzenleme oturum istemcisinden)
+          — canlı ölçümde ikisi farklı tutar gösterdi. Özet kaldırıldı;
+          `Birim` ve `Müşteri` sütunları düzenleme tablosuna taşındı,
+          yani ekranda her basamağın tek satırı var.
+
           DÜZENLEME ÜRÜN BAĞLAMINDA (27.11.2026). Bölüm salt okunurdu ve
           "Fiyatları düzenle" düğmesi kurucuyu üründen çıkarıp Fiyatlar
           ekranına atıyordu: fiyat değiştirmek için ürünü terk etmek
@@ -502,7 +496,9 @@ export default async function UrunPage({ params, searchParams }: {
           hepsi isPlatformOwner + konsolAlaniniDogrula(..., "urunler")
           kapısından geçiyor.
         */}
-        {fiyatliUrun ? <FiyatDuzenleme urun={urun as FiyatUrunu} /> : null}
+        {fiyatliUrun ? (
+          <FiyatDuzenleme urun={urun as FiyatUrunu} musteriSayisi={basamakMusterisi} />
+        ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}
       </section>
 
       {bireyselVar ? (

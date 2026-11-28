@@ -3,6 +3,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { ADD_ONS, YILLIK_BEDAVA_AY, YILLIK_ODENEN_AY, planlar, urunAdi } from "@/lib/site/pricing";
 import { birimliPlanTutari, cokParaliBirlestir, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { SATIS_PARA_BIRIMLERI, paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
+import { liraYazisi } from "@/lib/turkish-amount";
 import { bekleyenDegisiklikler, fiyatDenetimi, fiyatKaydi, yayimSonrasi, type FiyatKaydi } from "@/lib/fiyat-dogrulama";
 import { fiyatlariYayimla, koddakiDegerleriTaslagaAl, taslagiGeriAl, taslagiKaydet, yayindanKaldir } from "../urunler/actions";
 import { sayi } from "../bicim";
@@ -53,7 +54,7 @@ export const EK_KALEM_ADI: Record<string, string> = {
   düğme. Taslak ile yayın AYRI: tek adım olsaydı yanlış yazılan bir
   rakam yazıldığı anda sitede görünürdü.
 */
-export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik }: {
+export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik, musteri }: {
   kod: string;
   ad: string;
   birim: string;
@@ -62,6 +63,12 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik }: {
   /** Anahtar `kod|BIRIM`. */
   kayitlar: Map<string, FiyatKaydi>;
   yillik?: boolean;
+  /**
+   * Bu basamaktaki açık müşteri sayısı — yalnızca ArvoOS'ta var
+   * (paket kodu yalnızca orada lisansa yazılıyor). Verilmediğinde
+   * sütun hiç çizilmiyor: var olmayan bir sayı "0" diye yazılmaz.
+   */
+  musteri?: string;
 }) {
   const hucre = (pb: ParaBirimi) => {
     const kayit = kayitlar.get(`${kod}|${pb}`);
@@ -93,8 +100,9 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik }: {
     <tr>
       <td data-label="Basamak">
         <span className="crm-table-title">{ad}</span>
-        <span className="crm-table-sub">{birim} · <span className="plt-mono">{kod}</span></span>
+        <span className="crm-table-sub plt-mono">{kod}</span>
       </td>
+      <td data-label="Birim"><span className="crm-table-sub">{birim}</span></td>
       {/*
         HER PARA BİRİMİ KENDİ HÜCRESİNDE (28.11.2026). Eskiden ekranda
         iki ayrı fiyat tablosu vardı ve ikisi de TL'ydi; USD rakamları
@@ -114,8 +122,18 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik }: {
               <input type="hidden" name="para_birimi" value={h.pb} />
               {/* Para kutusu type="number" DEĞİL: iki ayırıcılı tutarı
                   ("1.234.567") sayı kutusu geçersiz sayıp boşaltıyor. */}
+              {/*
+                VARSAYILAN DEĞER TÜRKÇE YAZIMLA (28.11.2026). Eskiden
+                `String(kurus / 100)` yazılıyordu: 1690 kuruş kutuya
+                "16.9" diye geliyor ve kullanıcı hiç dokunmadan
+                kaydederse `parseTurkishAmount` noktayı BİN AYIRICI
+                sayıp 169 lira okuyor — tutarı on katına çıkaran
+                sessiz bir hata. Yazım `liraYazisi` ile ("16,90"),
+                okuma zaten `parseTurkishAmount` ile: iki uç aynı dili
+                konuşuyor.
+              */}
               <input type="text" name="tutar" inputMode="decimal"
-                defaultValue={h.taslak === null ? "" : String(h.taslak / 100)}
+                defaultValue={h.taslak === null ? "" : liraYazisi(h.taslak)}
                 placeholder="boş = teklif" aria-label={`${ad} ${h.pb} taslak tutar`} />
               <button className="panel-secondary" type="submit">Kaydet</button>
             </form>
@@ -136,6 +154,7 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik }: {
           </div>
         </td>
       ))}
+      {musteri === undefined ? null : <td data-label="Müşteri"><span className="crm-table-title">{musteri}</span></td>}
       <MobilSatir
         baslik={ad}
         durum={durum}
@@ -202,8 +221,13 @@ export async function fiyatVerisi() {
  * önizlemesi. Ürün detayının "Fiyat basamakları" sekmesi ve Fiyatlar
  * ekranının tek ürün görünümü AYNI bileşeni çiziyor.
  */
-export async function FiyatDuzenleme({ urun, etkilenenKiraci }: {
+export async function FiyatDuzenleme({ urun, etkilenenKiraci, musteriSayisi }: {
   urun: FiyatUrunu;
+  /**
+   * Basamak kodu → o basamaktaki açık müşteri sayısı. Yalnızca ürün
+   * sayfası veriyor (ArvoOS); verilmezse sütun çizilmiyor.
+   */
+  musteriSayisi?: Record<string, string>;
   /**
    * Liste fiyatından ödeyen ve yayımdan sonra "listeden farklı"
    * görünecek ArvoOS kiracısı sayısı. Kiracı listesini okuyan çağıran
@@ -234,17 +258,21 @@ export async function FiyatDuzenleme({ urun, etkilenenKiraci }: {
     <>
       <div className="talep-tablo fn-ic-tablo">
         <table className="crm-data-table" data-cols="ur-fiyat">
-          <thead><tr><th>Basamak</th>{SATIS_PARA_BIRIMLERI.map((pb) => <th key={pb} className="crm-col-amount">{pb}</th>)}</tr></thead>
+          <thead><tr>
+            <th>Basamak</th><th>Birim</th>
+            {SATIS_PARA_BIRIMLERI.map((pb) => <th key={pb} className="crm-col-amount">{pb}</th>)}
+            {musteriSayisi ? <th>Müşteri</th> : null}
+          </tr></thead>
           <tbody>
             {urun === "ek"
               ? ADD_ONS.map((kalem) => (
                   <FiyatSatiri key={kalem.code} kod={kalem.code} ad={EK_KALEM_ADI[kalem.code] ?? kalem.code}
-                    birim="ek kalem" cozulmus={cozulmus} kayitlar={kayitlar} />
+                    birim="ek kalem" cozulmus={cozulmus} kayitlar={kayitlar} musteri={musteriSayisi?.[kalem.code]} />
                 ))
               : planlar(urun).map((plan) => (
                   <FiyatSatiri key={plan.code} kod={plan.code} ad={plan.ad.tr}
                     birim={plan.kisiBasi ? `kullanıcı başına${plan.enAzKullanici ? ` · en az ${plan.enAzKullanici}` : ""}` : "kurum başına"}
-                    cozulmus={cozulmus} kayitlar={kayitlar} yillik />
+                    cozulmus={cozulmus} kayitlar={kayitlar} yillik musteri={musteriSayisi?.[plan.code]} />
                 ))}
           </tbody>
         </table>
