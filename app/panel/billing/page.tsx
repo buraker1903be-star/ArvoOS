@@ -5,7 +5,7 @@ import { KARTLA_ODENEBILEN, PRODUCTS, productLicenseLabels, productName } from "
 import { ekKullaniciSayisi, ekKullaniciUcretiKurus } from "@/lib/kota-durumu";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { submitBankTransferPayment, odemeIstegiAc, odemeIstegiIptal } from "./actions";
-import { paraBirimiCoz, paraYaz, tutar as paraTutari } from "@/lib/para";
+import { paraBirimiCoz, paraYaz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { liraYazisi } from "@/lib/turkish-amount";
 import Link from "next/link";
@@ -54,8 +54,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ] = await Promise.all([
     supabase.from("platform_bank_accounts").select("id,bank_name,account_holder,iban,currency").eq("is_active", true).order("sort_order"),
     supabase.from("organization_payment_requests").select("id,plan_code,product,amount,currency,status,reference_no,review_note,created_at,fiyat_basamagi,beklenen_tutar,beklenen_para_birimi,beklenen_adet").eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(20),
-    supabase.from("organization_licenses").select("plan_code,license_status,current_period_end,trial_ends_at,monthly_fee,user_limit,extra_user_fee,extra_user_cap").eq("organization_id", organization.id).maybeSingle(),
-    supabase.from("organization_product_licenses").select("product,status,monthly_fee,current_period_end,trial_ends_at").eq("organization_id", organization.id),
+    supabase.from("organization_licenses").select("plan_code,license_status,current_period_end,trial_ends_at,monthly_fee,para_birimi,user_limit,extra_user_fee,extra_user_cap").eq("organization_id", organization.id).maybeSingle(),
+    supabase.from("organization_product_licenses").select("product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at").eq("organization_id", organization.id),
     supabase.from("organization_memberships").select("user_id", { count: "exact", head: true })
       .eq("organization_id", organization.id).eq("is_active", true),
   ]);
@@ -113,7 +113,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const platformPaytr = platformId && platformId !== organization.id ? await getPaytrStatus(platformId) : null;
   const storeReady = Boolean(platformPaytr?.available && platformPaytr.connected && platformPaytr.enabled);
 
-  const productRows = new Map(((productLicenses ?? []) as { product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[]).map((row) => [row.product, row]));
+  const productRows = new Map(((productLicenses ?? []) as { product: string; status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[]).map((row) => [row.product, row]));
   const subscriptions = PRODUCTS.map((product) => {
     const row = product.code === "arvoos" ? null : productRows.get(product.code);
     /* ArvoOS'un tutarına ek koltuklar DAHİL: düğmede yazan rakam ile
@@ -121,6 +121,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
        bağlantıyı açarken yeniden yapıyor). */
     const fee = Number((product.code === "arvoos" ? license?.monthly_fee : row?.monthly_fee) ?? 0)
       + (product.code === "arvoos" ? ekUcret : 0);
+    /*
+      ÜCRET KENDİ BİRİMİNDE (28.11.2026). `formatTry` her tutarı ₺ ile
+      yazıyordu: ArvoLab'ı USD satın alan kurumun kartında "₺29,80"
+      görünüyordu — ölçüldü, ilk USD satın alma akışı. Birim lisans
+      satırından geliyor; yazılmamışsa TRY.
+    */
+    const feeBirimi = paraBirimiCoz((product.code === "arvoos" ? license?.para_birimi : row?.para_birimi) ?? "TRY") ?? "TRY";
     /*
       Durum ve bitiş lib/abonelik-donemi'nden (OS-05): denemede bitiş
       trial_ends_at, diğerlerinde current_period_end (platform yenileme
@@ -134,6 +141,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     return {
       ...product,
       fee,
+      feeBirimi,
+      feeYazisi: paraYaz(paraTutari(fee, feeBirimi)),
       status: durum,
       donem: abonelikDonemi({ durum, donemSonu: kaynak?.current_period_end ?? null, denemeSonu: kaynak?.trial_ends_at ?? null }),
       // Ücreti girilmemiş ek ürün kuruma hiç gösterilmez: satın almadığı ürün için kart çıkmasın.
@@ -207,7 +216,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const kalanTonu = (gun: number | null) => gun === null ? "neutral" : gun < 0 ? "danger" : gun <= 7 ? "warning" : "success";
   const acikAbonelikler = subscriptions.filter((p) => p.status !== null && ["active", "trialing", "past_due"].includes(p.status));
   // Tutar ve tarihler bellekteki ürün listesinden (en çok dört ürün); sınırlı bir sorgudan değil.
-  const aylikToplam = acikAbonelikler.reduce((t, p) => t + p.fee, 0);
+  /* BİRİM BİRİM: bir kurumun ArvoOS'u TRY, ArvoLab'ı USD olabilir;
+     ikisini toplamak "₺x" diye yanlış bir rakam üretiyordu. */
+  const aylikToplam = topla(acikAbonelikler.filter((p2) => p2.fee > 0).map((p2) => paraTutari(p2.fee, p2.feeBirimi)));
   /* Özet, kartlarla aynı türetilmiş tarihlerden ve yalnızca açık aboneliklerden (OS-05):
      eskiden iptal/kapalı bir ürünün eski dönem sonu "en yakın" diye çıkabiliyordu. */
   const enYakin = enYakinBitis(subscriptions.map((p) => ({ ...p, durum: p.status })));
@@ -227,7 +238,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div className="talep-bas-metin">
         <small className="panel-kicker">FİNANS · ABONELİK</small>
         <h1>Abonelik ve faturalama</h1>
-        <p className="ek-alt">{organization.display_name || organization.name} · {acikAbonelikler.length} abonelik{aylikToplam ? ` · aylık ${formatTry(aylikToplam)}` : ""}</p>
+        <p className="ek-alt">{organization.display_name || organization.name} · {acikAbonelikler.length} abonelik{aylikToplam.length ? ` · aylık ${toplamYaz(aylikToplam)}` : ""}</p>
       </div>
       <div className="talep-bas-eylem">
         {license ? (
@@ -242,7 +253,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
     <nav className="kayit-serit talep-serit" aria-label="Abonelik özeti">
       <dl>
-        <div><dt>Aylık toplam</dt><dd>{aylikToplam ? formatTry(aylikToplam) : "—"}</dd></div>
+        <div><dt>Aylık toplam</dt><dd>{toplamYaz(aylikToplam)}</dd></div>
         <div><dt>En yakın bitiş</dt><dd className={kalanTonu(enYakinGun) === "danger" ? "cari-eksi" : kalanTonu(enYakinGun) === "warning" ? "talep-uyari" : undefined}>{enYakin?.donem.tarih
           ? <>{istanbulDateTime(enYakin.donem.tarih, { dateStyle: "medium" })}<small className="abk-ozet-not">{enYakin.name} · {enYakin.donem.etiket.toLocaleLowerCase("tr")}</small></>
           : <small className="abk-ozet-not">{acikAbonelikler.length ? "Açık aboneliklerde bitiş tarihi kayıtlı değil" : "Açık abonelik yok"}</small>}</dd></div>
@@ -271,7 +282,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{durumAdi(product.status)}</span>
               </div>
               <div className="abk-fiyat">
-                <span><b>{product.fee > 0 ? formatTry(product.fee) : "—"}</b><small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small></span>
+                <span><b>{product.fee > 0 ? product.feeYazisi : "—"}</b><small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small></span>
                 {product.donem.tarih ? (
                   <span className="abk-donem">
                     <small>{product.donem.etiket} {istanbulDateTime(product.donem.tarih, { dateStyle: "medium" })}</small>
@@ -297,13 +308,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 kartAcik && storeReady && product.fee > 0 && KARTLA_ODENEBILEN.includes(product.code) ? (
                   <form action={kartlaOdemeyeBasla} className="abk-eylem">
                     <input type="hidden" name="product" value={product.code} />
-                    <button className="panel-primary" type="submit">Kartla öde · {formatTry(product.fee)}</button>
+                    <button className="panel-primary" type="submit">Kartla öde · {product.feeYazisi}</button>
                     <small>{yenileme ? "Şimdi öderseniz dönem uzar; otomatik yenileme sonraki dönemde devam eder." : yenilemeAcik ? "Dilerseniz kartınızı kaydedip otomatik yenilemeyi seçebilirsiniz." : "Ödemeyi bankanızın 3D Secure ekranında onaylarsınız; kartınızdan otomatik çekim yapılmaz."}</small>
                   </form>
                 ) : storeReady && product.fee > 0 ? (
                   <form action={payLicenseWithCard} className="abk-eylem">
                     <input type="hidden" name="product" value={product.code} />
-                    <button className="panel-primary" type="submit">Kartla öde · {formatTry(product.fee)}</button>
+                    <button className="panel-primary" type="submit">Kartla öde · {product.feeYazisi}</button>
                     <small>Güvenli PayTR ödeme sayfasına yönlendirilirsiniz. {ODEME_UZAMA_KURALI}</small>
                   </form>
                 ) : <p className="abk-satir-not">{product.fee > 0 ? "Kartla ödeme şu an kullanılamıyor; Havale / EFT sekmesinden ödeyebilirsiniz." : "Aylık ücret henüz belirlenmedi. ArvoOS ile iletişime geçin."}</p>

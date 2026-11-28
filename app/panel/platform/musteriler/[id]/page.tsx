@@ -119,7 +119,7 @@ type Kurum = {
   trial_ends_at: string | null; user_limit: number | null; aktif_uye: number; contact_phone: string | null;
   custom_domain: string | null; davet_eposta: string | null; grup_markasi: boolean | null;
 };
-type UrunLisansi = { product: string; status: string; plan_code: string | null; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null };
+type UrunLisansi = { product: string; status: string; plan_code: string | null; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null };
 
 const ODEME_SECIMI = "id,organization_id,amount,currency,status,product,plan_code,created_at,reviewed_at,payment_method,receipt_path,reference_no,customer_note,review_note";
 
@@ -141,7 +141,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
     bir sınır koymak toplamı sessizce eksiltirdi (check:rakamlar). Kurum
     başına ayda bir-iki satır.
   */
-  const [{ data: kurumSatiri, error: kurumHatasi }, { data: kayit }, { data: urunSatirlari, error: urunHatasi }, { data: odemeSatirlari, error: odemeHatasi }, { data: etkinlikSatirlari }, destekSonucu, varlikSonucu] = await Promise.all([
+  const [{ data: kurumSatiri, error: kurumHatasi }, { data: kayit }, { data: urunSatirlari, error: urunHatasi }, { data: odemeSatirlari, error: odemeHatasi }, { data: cekirdekBirimi }, { data: etkinlikSatirlari }, destekSonucu, varlikSonucu] = await Promise.all([
     supabase.from("platform_kiraci_liste")
       .select("id,name,display_name,slug,kind,plan_code,provisioning_state,license_status,monthly_fee,current_period_end,trial_ends_at,user_limit,aktif_uye,contact_phone,custom_domain,davet_eposta,grup_markasi")
       .eq("id", id).maybeSingle(),
@@ -149,8 +149,15 @@ export default async function MusteriDetayi({ params, searchParams }: {
        kart söylüyor ve Kurum Sahiplerine hatırlatma gönderilebiliyor.
        hata-tamam: okunamazsa yalnızca oluşturma tarihi ve eksik uyarısı çıkmıyor. */
     supabase.from("organizations").select("created_at,name,display_name,legal_name,legal_address,legal_district,legal_city,tax_office,tax_number,contact_email").eq("id", id).maybeSingle(),
-    supabase.from("organization_product_licenses").select("product,status,plan_code,monthly_fee,current_period_end,trial_ends_at").eq("organization_id", id),
+    supabase.from("organization_product_licenses").select("product,status,plan_code,monthly_fee,para_birimi,current_period_end,trial_ends_at").eq("organization_id", id),
     supabase.from("organization_payment_requests").select(ODEME_SECIMI).eq("organization_id", id).order("created_at", { ascending: false }),
+    /* ÇEKİRDEK LİSANSIN BİRİMİ AYRI OKUNUYOR: kart satırı
+       `platform_kiraci_liste` görünümünden geliyor ve görünümde
+       `para_birimi` yok. Görünümü değiştirmek yerine tek sütunluk bir
+       okuma — görünüm değişikliği migration ister ve bu ekranın
+       dışındaki okuyucuları da etkiler.
+       hata-tamam: okunamazsa birim TRY sayılıyor, ekran yine çiziliyor. */
+    supabase.from("organization_licenses").select("para_birimi").eq("organization_id", id).maybeSingle(),
     admin
       /* metadata da okunuyor: aşama adı orada (lib/activity-log) ve
          onsuz liste "Aşamaya sorumlu atandı · İş akışı"yı beş kez
@@ -182,10 +189,10 @@ export default async function MusteriDetayi({ params, searchParams }: {
   // ---- Ürünler: çekirdek (ArvoOS) + ek ürünler, tek liste.
   const urunById = new Map(((urunSatirlari ?? []) as UrunLisansi[]).map((u) => [u.product, u]));
   const urunler: UrunSatiri[] = [
-    { kod: "arvoos", ad: "ArvoOS", status: kurum.license_status ?? "inactive", planCode: kurum.plan_code, ucret: kurum.monthly_fee, donem: kurum.current_period_end, deneme: kurum.trial_ends_at },
+    { kod: "arvoos", ad: "ArvoOS", status: kurum.license_status ?? "inactive", planCode: kurum.plan_code, ucret: kurum.monthly_fee, paraBirimi: (cekirdekBirimi as { para_birimi?: string | null } | null)?.para_birimi ?? null, donem: kurum.current_period_end, deneme: kurum.trial_ends_at },
     ...ADDON_PRODUCTS.map((p) => {
       const l = urunById.get(p.code);
-      return { kod: p.code, ad: p.name, status: l?.status ?? "inactive", planCode: l?.plan_code ?? null, ucret: l?.monthly_fee ?? null, donem: l?.current_period_end ?? null, deneme: l?.trial_ends_at ?? null };
+      return { kod: p.code, ad: p.name, status: l?.status ?? "inactive", planCode: l?.plan_code ?? null, ucret: l?.monthly_fee ?? null, paraBirimi: l?.para_birimi ?? null, donem: l?.current_period_end ?? null, deneme: l?.trial_ends_at ?? null };
     }),
   ];
   const kullandigi = urunler.filter((u) => u.status !== "inactive");
@@ -364,7 +371,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
                         <small>{u.status === "inactive" ? "Kullanmıyor" : [u.planCode ? `${PAKET_ADI[u.planCode] ?? u.planCode} paket` : null, tarihi ? `${u.status === "trialing" ? "deneme bitişi" : "dönem sonu"} ${tarih(tarihi)}` : "dönem girilmedi"].filter(Boolean).join(" · ")}</small>
                       </span>
                       {u.status === "inactive" ? null : (
-                        <span className="mu-tutar">{u.ucret ? <>{para(Number(u.ucret))}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">Ücret yok</span>}</span>
+                        <span className="mu-tutar">{u.ucret ? <>{para(Number(u.ucret), u.paraBirimi ?? "TRY")}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">Ücret yok</span>}</span>
                       )}
                       <span className="status-pill" data-tone={acik ? LISANS_TONU[u.status] ?? "neutral" : "neutral"}>{productLicenseLabels[u.status] ?? u.status}</span>
                     </Link>

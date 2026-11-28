@@ -26,6 +26,10 @@ export type Odeme = {
 
 export type UrunSatiri = {
   kod: string; ad: string; status: string; planCode: string | null; ucret: number | null;
+  /* Lisansın para birimi (28.11.2026): ücret kendi biriminde yazılıyor.
+     Eskiden her tutar ₺ ile yazılıyordu ve USD satın alan kurumun
+     kartında "₺29,80" görünüyordu. */
+  paraBirimi?: string | null;
   donem: string | null; deneme: string | null;
 };
 
