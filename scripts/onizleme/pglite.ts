@@ -152,7 +152,12 @@ on conflict (organization_id) do nothing;
   Beklenen tutar bu alandan okunduğu için ekran "Beklenen tutar
   doğrulanamadı" diyordu. Ücret ayrı bir UPDATE ile yazılıyor.
 */
-update public.organization_licenses set monthly_fee = 450000, user_limit = 25
+update public.organization_licenses set monthly_fee = 450000, user_limit = 25,
+       /* ÖDEYEN ve TRY: aynı kurumun ArvoLab'ı USD, çekirdeği TRY —
+          "Beklenen aylık" iki birimi yan yana göstermeli. */
+       license_status = 'active', para_birimi = 'TRY',
+       current_period_start = now() - interval '10 days',
+       current_period_end = now() + interval '20 days'
  where organization_id = '${MUSTERI}';
 update public.organization_licenses set monthly_fee = 240000, user_limit = 10
  where organization_id = '${MUSTERI2}';
@@ -214,6 +219,52 @@ on conflict (kod, para_birimi) do update set
 /* Kullanım Sözleşmesi ONAYLI: yoksa her panel sayfası tam ekran onay
    penceresiyle açılıyor ve altındaki ekrana tıklanamıyor. Sürüm
    gerçek sabitten (lib/sozlesme/kullanim-sozlesmesi). */
+/*
+  KARIŞIK TRY/USD VERİ (28.11.2026). Dört toplama ekranı (Müşteriler,
+  Yenileme takvimi, Kurulumlar, Bireysel aboneler) ancak aynı listede
+  iki birim varken sınanabiliyor: tek birimle her toplam doğru
+  görünüyor ve kusur görünmez kalıyor.
+*/
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, monthly_fee, para_birimi,
+   current_period_start, current_period_end, updated_at)
+values ('${MUSTERI}', 'arvolab', 'active', 'enterprise', 11900, 'USD',
+        now() - interval '10 days', now() + interval '20 days', now())
+on conflict (organization_id, product) do update
+  set monthly_fee = excluded.monthly_fee, para_birimi = excluded.para_birimi,
+      status = excluded.status, current_period_end = excluded.current_period_end;
+
+/* Bireysel planlar: ArvoLab'ınki yayımlanmış TRY listesinden geliyor,
+   ArvoARC'ınki plan satırından — birimi USD yapınca Bireysel aboneler
+   ekranında iki birim yan yana duruyor. */
+insert into public.product_plans (product, individual_monthly_fee, trial_days, para_birimi, updated_at)
+values ('arvolab', 49900, 14, 'TRY', now()),
+       ('arc', 2900, 14, 'USD', now())
+on conflict (product) do update
+  set individual_monthly_fee = excluded.individual_monthly_fee,
+      para_birimi = excluded.para_birimi, trial_days = excluded.trial_days;
+
+insert into public.product_subscribers
+  (id, product, external_user_id, email, full_name, status, trial_ends_at,
+   current_period_start, current_period_end, created_at, updated_at)
+values ('eeee0000-0000-4000-8000-000000000001', 'arvolab', gen_random_uuid(),
+        'ayse@ornek.test', 'Ayşe Yılmaz', 'active', null,
+        now() - interval '5 days', now() + interval '25 days', now() - interval '40 days', now()),
+       ('eeee0000-0000-4000-8000-000000000002', 'arc', gen_random_uuid(),
+        'mehmet@ornek.test', 'Mehmet Demir', 'active', null,
+        now() - interval '3 days', now() + interval '27 days', now() - interval '20 days', now())
+on conflict (id) do nothing;
+
+/*
+  KURULUM İSTEĞİ TOHUMLANMIYOR. platform_subscription_requests'in
+  contract_id sütunu crm_contracts'e yabancı anahtarla bağlı ve o tablo
+  fırsat + teklif zinciri istiyor; önizleme tohumunda o zincir yok.
+  Ekranın para birimi davranışı bu yüzden TRY veriyle doğrulanıyor,
+  USD tarafı UNVERIFIED olarak bildiriliyor: o tabloya USD satır
+  üreten bir yol da bugün yok (kiracı CRM'i TRY çalışıyor ve kapsam
+  dışı).
+*/
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${KURUCU}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',

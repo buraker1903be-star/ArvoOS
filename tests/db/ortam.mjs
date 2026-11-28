@@ -110,6 +110,7 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261128151822_ilk_satin_almada_birim_serbest.sql",
   "20261128153345_odeme_istegi_kiraci_guncelleme.sql",
   "20261128164703_tahsilat_aylik_birim_kirilimi.sql",
+  "20261128170819_bireysel_plan_para_birimi.sql",
 ];
 
 /*

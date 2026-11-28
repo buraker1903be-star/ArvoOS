@@ -1,4 +1,5 @@
 import { kurumAlicisiKur, type KurumResmiBilgisi } from "@/lib/proforma";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
 import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import { PRODUCTS } from "@/lib/products";
 import { bireyselListeFiyatiKurus } from "@/lib/paket-ucreti";
 import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
 import { KNot } from "../konsol-ui";
-import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../bicim";
+import { basHarfleri, LISANS_TONU, PAKET_ADI, sayi, tarih } from "../bicim";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { createCustomerOrganization } from "../actions";
 import { NewOrganizationWizard } from "../new-organization-wizard";
@@ -83,7 +84,7 @@ type Kurum = {
   grup_markasi: boolean | null;
   davet_eposta: string | null;
 };
-type UrunLisansi = { organization_id: string; product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null };
+type UrunLisansi = { organization_id: string; product: string; status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null };
 
 type Abone = {
   id: string;
@@ -112,13 +113,26 @@ type Satir = {
   href: string;
   durum: string;
   ton: "success" | "warning" | "danger" | "neutral";
-  ucret: number;
+  /*
+    ÜCRET BİRİM BİRİM (28.11.2026). Eskiden tek bir `number` vardı ve
+    TRY ile USD lisans ücretleri aynı sayıya katılıyordu: şeritteki
+    "Beklenen aylık" ₺ ile yazılıp USD tutarı içine giriyordu.
+    `kalemler` birim başına ayrı tutar taşıyor; hiçbir yerde
+    toplanmıyorlar.
+  */
+  kalemler: Tutar[];
   olusma: string | null;
   /** Kullandığı ürünler, durum renginde (kurumsal: çekirdek + ek ürünler). */
   urunler: { kod: string; etiket: string; ton: string }[];
   /** En yakın yenileme ya da deneme bitişi (gösterim için). */
   yenileme: string | null;
   ucretGirilmedi: boolean;
+  /*
+    BİRİMİ ÇÖZÜLEMEYEN ÜCRET (28.11.2026). Ücreti olan ama birimi
+    tanınmayan satır `kalemler`e girmiyor; onu "ücret girilmemiş"
+    diye göstermek yanlış olurdu — ücret var, okunamayan şey birimi.
+  */
+  birimsizKalem: boolean;
   /** Toplu işlemin seçim değeri: "kurum:<id>" ya da "abone:<id>". */
   secim: string;
   /** Dışa aktarımda: kurumun davet adresi ya da abonenin e-postası, telefon. */
@@ -169,7 +183,12 @@ function bireyselErisim(abone: Abone, simdi: number) {
 
 /* Şimdiki zaman bileşen DIŞINDA okunuyor (react-hooks/purity): sunucu
    bileşeninin gövdesinde Date.now() çağırmak saf olmayan bir çağrı. */
-function bireyselSatirlariKur(aboneler: Abone[], liste: (urun: string) => number | null): Satir[] {
+function bireyselSatirlariKur(
+  aboneler: Abone[],
+  liste: (urun: string) => number | null,
+  /* Planın para birimi çağırandan geliyor: bu işlev veri okumuyor. */
+  planBirimi: (urun: string) => ParaBirimi | null,
+): Satir[] {
   const simdi = Date.now();
   return aboneler.map((abone) => {
     const acik = bireyselErisim(abone, simdi);
@@ -181,6 +200,7 @@ function bireyselSatirlariKur(aboneler: Abone[], liste: (urun: string) => number
       urunler: [{ kod: abone.product, etiket: kisaUrun(abone.product), ton: durumTonu }],
       yenileme: abone.status === "trialing" ? abone.trial_ends_at : abone.current_period_end,
       ucretGirilmedi: false,
+      birimsizKalem: Boolean(fiyat) && !planBirimi(abone.product),
       anahtar: `b-${abone.id}`,
       secim: `abone:${abone.id}`,
       eposta: abone.email,
@@ -194,7 +214,11 @@ function bireyselSatirlariKur(aboneler: Abone[], liste: (urun: string) => number
       href: "/panel/platform/subscribers",
       durum: !acik ? "Erişim kapalı" : abone.status === "trialing" ? "Denemede" : "Ödüyor",
       ton: (!acik ? "danger" : abone.status === "trialing" ? "warning" : "success") as Satir["ton"],
-      ucret: fiyat ?? 0,
+      /* Bireysel planın birimi artık sütunda (20261128170819). Birim
+         çözülemiyorsa tutar YAZILMIYOR: sütun not null ve check'i
+         TRY/USD ile sınırlı, yani çözülemeyen bir değer arızadır ve
+         onu ₺ saymak rakamı sessizce yanlış yapar. */
+      kalemler: fiyat && planBirimi(abone.product) ? [paraTutari(fiyat, planBirimi(abone.product)!)] : [],
       olusma: abone.created_at,
     };
   });
@@ -276,7 +300,7 @@ export default async function MusterilerPage({ searchParams }: {
      Aynı kural dört büyük listede de kullanılıyor; ikinci bir kopyası
      yazılmadı. */
   const sunucuDeseni = aranan ? aramaDeseni(aranan) : null;
-  const [kurumSonucu, { data: aboneSatirlari, count: aboneSayisi, error }, { data: urunSatirlari, error: urunHatasi }, kayitSonucu, planSonucu, fiyatlar, paketSonucu, aramaSonucu, etkinlikSonucu, destekSonucu] = await Promise.all([
+  const [kurumSonucu, { data: aboneSatirlari, count: aboneSayisi, error }, { data: urunSatirlari, error: urunHatasi }, kayitSonucu, planSonucu, fiyatlar, paketSonucu, aramaSonucu, etkinlikSonucu, destekSonucu, lisansBirimiSonucu] = await Promise.all([
     sayfaliSonuc<Kurum>("kiracılar", (bas, son) =>
       supabase.from("platform_kiraci_liste")
         .select("id,name,display_name,kind,provisioning_state,license_status,plan_code,monthly_fee,current_period_end,trial_ends_at,user_limit,aktif_uye,contact_phone,grup_markasi,davet_eposta")
@@ -291,7 +315,7 @@ export default async function MusterilerPage({ searchParams }: {
        müşteride rozetler ve aylık toplam sessizce eksilirdi. */
     sayfaliSonuc<UrunLisansi>("ürün lisansları", (bas, son) =>
       supabase.from("organization_product_licenses")
-        .select("organization_id,product,status,monthly_fee,current_period_end,trial_ends_at")
+        .select("organization_id,product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at")
         .order("organization_id").range(bas, son)),
     /* Kayıt tarihi görünümde yok; kiracı sayısı kadar, yine de sayfalı.
        Resmi bilgiler de buradan (02.11.2026): "Resmi bilgi eksik" süzgeci,
@@ -301,7 +325,7 @@ export default async function MusterilerPage({ searchParams }: {
         .select("id,created_at,slug,name,display_name,legal_name,legal_address,legal_district,legal_city,tax_office,tax_number,contact_email")
         .order("id").range(bas, son)),
     // ArvoARC'ın bireysel fiyatı listede değil, ürün planında.
-    supabase.from("product_plans").select("product,individual_monthly_fee"),
+    supabase.from("product_plans").select("product,individual_monthly_fee,para_birimi"),
     yayimlananFiyatlar(),
     // Yeni müşteri sihirbazının paket seçimi (eskiden kiracı sayfasındaydı).
     supabase.from("plans").select("code,name").eq("is_active", true).order("created_at"),
@@ -318,6 +342,15 @@ export default async function MusterilerPage({ searchParams }: {
        Kurucunun oturumuyla; RLS kurucuya bütün kurumları açıyor. */
     sayfaliSonuc<{ organization_id: string; last_message_at: string }>("destek talepleri", (bas, son) =>
       supabase.from("support_tickets").select("organization_id,last_message_at").in("status", YANIT_BEKLEYEN_DURUMLAR).order("id").range(bas, son)),
+    /* ÇEKİRDEK LİSANSIN PARA BİRİMİ. Liste `platform_kiraci_liste`
+       görünümünden geliyor ve görünümde `para_birimi` yok; görünümü
+       değiştirmek migration ister ve bu ekranın dışındaki okuyucuları
+       da etkiler. İki sütunluk ayrı bir okuma yeterli.
+       DİZİNİN SONUNA eklendi: Promise.all'ın ortasına sokmak
+       çözümleme sırasını kaydırıyor ve sayfa "x.filter is not a
+       function" ile düşüyordu (28.11.2026, müşteri kartında yaşandı). */
+    sayfaliSonuc<{ organization_id: string; para_birimi: string | null }>("lisans para birimleri", (bas, son) =>
+      supabase.from("organization_licenses").select("organization_id,para_birimi").order("organization_id").range(bas, son)),
   ]);
   /*
     Sayfanın ASIL verisi: okunamazsa sayfa hata veriyor. Eskiden `?? []`
@@ -335,7 +368,34 @@ export default async function MusterilerPage({ searchParams }: {
   const kayitTarihi = new Map(((kayitTarihleri ?? []) as { id: string; created_at: string }[]).map((k) => [k.id, k.created_at]));
   const resmiEksikleri = new Map(((kayitTarihleri ?? []) as ({ id: string } & KurumResmiBilgisi)[])
     .map((k) => [k.id, kurumAlicisiKur(k, []).eksikler]));
-  const planUcreti = new Map(((planSatirlari ?? []) as { product: string; individual_monthly_fee: number | null }[]).map((p) => [p.product, p.individual_monthly_fee === null ? null : Number(p.individual_monthly_fee)]));
+  const planUcreti = new Map(((planSatirlari ?? []) as { product: string; individual_monthly_fee: number | null; para_birimi?: string | null }[]).map((p) => [p.product, p.individual_monthly_fee === null ? null : Number(p.individual_monthly_fee)]));
+  /* Bireysel planın para birimi (20261128170819); sütun yokken ekran
+     her tutarı ₺ ile yazıyordu. */
+  const planBirimleri = new Map(((planSatirlari ?? []) as { product: string; para_birimi?: string | null }[])
+    .map((p) => [p.product, paraBirimiCoz(p.para_birimi)]));
+  /*
+    TANINMAYAN BİRİM "TRY" DEĞİLDİR (28.11.2026). Sütun not null ve
+    check'i yalnızca TRY/USD'ye izin veriyor (20261128170819), yani
+    tanınmayan bir değer gelirse bu bir ARIZADIR — `?? "TRY"` yazmak
+    onu sessizce ₺'ye çevirir ve ekranda hiçbir belirti kalmaz.
+    Böyle bir satır toplamdan düşüyor, düştüğü de şeritte yazıyor.
+  */
+  const planBirimi = (urun: string): ParaBirimi | null => planBirimleri.get(urun) ?? null;
+  /* Çekirdek lisansın birimi kurum kimliğine göre. Okunamazsa sayfa
+     zaten `zorunlu` ile düşüyor: eksik birimi sessizce TRY saymak,
+     USD ödeyen bir kurumu ₺ ile göstermek olurdu. */
+  const cekirdekBirimi = new Map(
+    (zorunlu(lisansBirimiSonucu, "Lisans para birimleri") ?? []).map((r) => [r.organization_id, r.para_birimi]),
+  );
+  /* Tutarı YALNIZCA birimi çözülebiliyorsa topla: birimsiz bir rakam
+     "₺" ile yazılırsa USD ödeyen kurum ucuz görünür. */
+  const birimli = (kurus: number, birim: string | null | undefined): Tutar[] => {
+    const b = paraBirimiCoz(birim);
+    return b ? [paraTutari(kurus, b)] : [];
+  };
+  /** Bir satırın BİR birimdeki toplamı; sıralama için, toplama için değil. */
+  const birimDegeri = (satir: { kalemler: Tutar[] }, birim: ParaBirimi) =>
+    satir.kalemler.filter((t) => t.paraBirimi === birim).reduce((n, t) => n + t.altBirim, 0);
   const bireyselFiyat = (urunKodu: string) => {
     const liste = bireyselListeFiyatiKurus(urunKodu, fiyatlar);
     return liste !== undefined ? liste : planUcreti.get(urunKodu) ?? null;
@@ -398,8 +458,19 @@ export default async function MusterilerPage({ searchParams }: {
       ...ekler.map((l) => ({ kod: l.product, etiket: kisaUrun(l.product), ton: ACIK.has(l.status) ? LISANS_TONU[l.status] ?? "neutral" : "neutral" })),
     ];
     // Aylık tutar: ödeyen (aktif / gecikmiş) bütün lisansların toplamı.
-    const ucret = (ODEYEN.has(kurum.license_status ?? "") ? Number(kurum.monthly_fee ?? 0) : 0)
-      + ekler.filter((l) => ODEYEN.has(l.status)).reduce((t, l) => t + Number(l.monthly_fee ?? 0), 0);
+    /* Çekirdek ve ek ürün lisansları KENDİ birimleriyle; bir kurumun
+       ArvoOS'u TRY, ArvoLab'ı USD olabiliyor. */
+    const kalemler = topla([
+      ...(ODEYEN.has(kurum.license_status ?? "") && kurum.monthly_fee
+        ? birimli(Number(kurum.monthly_fee), cekirdekBirimi.get(kurum.id)) : []),
+      ...ekler.filter((l) => ODEYEN.has(l.status) && l.monthly_fee)
+        .flatMap((l) => birimli(Number(l.monthly_fee), l.para_birimi)),
+    ]);
+    /* Birimi çözülemeyen bir tutar toplama girmiyor; satırın kendisi
+       listede duruyor ve "birim tanımsız" yazıyor. */
+    const birimsizKalem = (ODEYEN.has(kurum.license_status ?? "") && kurum.monthly_fee
+        && paraBirimiCoz(cekirdekBirimi.get(kurum.id)) === null)
+      || ekler.some((l) => ODEYEN.has(l.status) && l.monthly_fee && paraBirimiCoz(l.para_birimi) === null);
     const odeyenSayisi = (ODEYEN.has(kurum.license_status ?? "") ? 1 : 0) + ekler.filter((l) => ODEYEN.has(l.status)).length;
     const ucretsizOdeyen = (ODEYEN.has(kurum.license_status ?? "") && !kurum.monthly_fee ? 1 : 0)
       + ekler.filter((l) => ODEYEN.has(l.status) && !l.monthly_fee).length;
@@ -474,15 +545,16 @@ export default async function MusterilerPage({ searchParams }: {
       href: `/panel/platform/musteriler/${kurum.id}`,
       durum: durum.ad,
       ton: durum.ton,
-      ucret,
+      kalemler,
       olusma: kayitTarihi.get(kurum.id) ?? null,
       urunler,
       yenileme: tarihler[0] ?? null,
       ucretGirilmedi: odeyenSayisi > 0 && ucretsizOdeyen === odeyenSayisi,
+      birimsizKalem,
     };
   });
 
-  const bireyselSatirlar = bireyselSatirlariKur(aboneler, bireyselFiyat);
+  const bireyselSatirlar = bireyselSatirlariKur(aboneler, bireyselFiyat, planBirimi);
 
   const grupSatirlar = kurumsalSatirlar.filter((satir) => satir.tur === "grup");
   const arvoSatirlar = kurumsalSatirlar.filter((satir) => satir.tur === "arvo");
@@ -490,7 +562,7 @@ export default async function MusterilerPage({ searchParams }: {
   /* Grup içi değer Arvo'nun kendi kaydını da kapsıyor: ikisi de müşteri
      geliri değil (lib/kurum-turu), ikisi de grubun kendi içinde dönen
      tutar. */
-  const grupDegeri = [...grupSatirlar, ...arvoSatirlar].reduce((toplam, satir) => toplam + satir.ucret, 0);
+  const grupDegeri = topla([...grupSatirlar, ...arvoSatirlar].flatMap((satir) => satir.kalemler));
   const tumSatirlar = [...kurumsalSatirlar, ...bireyselSatirlar];
   const desen = aranan ? sadelestir(aranan) : "";
   const liste = tumSatirlar
@@ -500,7 +572,10 @@ export default async function MusterilerPage({ searchParams }: {
     /* Etkinlik süzgeci etkinliği ölçülemeyen satırları (bireysel, ArvoOS'suz kurum) dışarıda bırakıyor. */
     .filter((satir) => (secilenEtkinlik ? satir.etkinlik?.hal === secilenEtkinlik : true))
     .filter((satir) => (resmiEksikSuzgeci ? Boolean(satir.resmiEksikler?.length) : true))
-    .sort((a, b) => secilenSira === "gelir" ? b.ucret - a.ucret || a.ad.localeCompare(b.ad, "tr")
+    /* GELİRE GÖRE SIRALAMA BİRİMLERİ TOPLAMADAN: önce TRY tutarına,
+       eşitlikte USD tutarına, sonra ada göre. Kur çevirmek yasak, iki
+       birimi tek sayıya indirmek de aynı şey olurdu. */
+    .sort((a, b) => secilenSira === "gelir" ? birimDegeri(b, "TRY") - birimDegeri(a, "TRY") || birimDegeri(b, "USD") - birimDegeri(a, "USD") || a.ad.localeCompare(b.ad, "tr")
       : secilenSira === "yeni" ? (b.olusma ?? "").localeCompare(a.olusma ?? "")
       /* En az kullanan önce: hiç girilmemiş en başta, sonra en eski son
          kullanım; etkinliği ölçülemeyenler en sonda (sırada yerleri yok). */
@@ -518,7 +593,7 @@ export default async function MusterilerPage({ searchParams }: {
   const bireyselDeneme = bireyselSatirlar.filter((satir) => satir.durum === "Denemede").length;
   const bireyselKapali = bireyselSatirlar.filter((satir) => satir.durum === "Erişim kapalı").length;
   // Müşteri geliri yalnızca gerçek müşterilerden; grup markası ayrı (grupDegeri).
-  const kurumsalGelir = musteriKurumlari.reduce((toplam, satir) => toplam + satir.ucret, 0);
+  const kurumsalGelir = topla(musteriKurumlari.flatMap((satir) => satir.kalemler));
 
   const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null }) => {
     const p = new URLSearchParams();
@@ -635,8 +710,8 @@ export default async function MusterilerPage({ searchParams }: {
     */}
     <nav className="kayit-serit talep-serit" aria-label="Müşteri özeti">
       <dl>
-        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir ? "cari-arti" : undefined}>{para(kurumsalGelir)}</dd><small>{sayi(kurumsalKullanimda)} kurum kullanımda</small></div>
-        {grupSatirlar.length || arvoSatirlar.length ? <div><dt>Grup içi değer</dt><dd>{para(grupDegeri)}</dd><small>müşteri gelirine girmez</small></div> : null}
+        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir.length ? "cari-arti" : undefined}>{toplamYaz(kurumsalGelir, "₺0,00")}</dd><small>{sayi(kurumsalKullanimda)} kurum kullanımda</small></div>
+        {grupSatirlar.length || arvoSatirlar.length ? <div><dt>Grup içi değer</dt><dd>{toplamYaz(grupDegeri, "₺0,00")}</dd><small>müşteri gelirine girmez</small></div> : null}
         <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length)}</dd><small>kurulum hatası ya da kapalı erişim</small></div>
       </dl>
     </nav>
@@ -739,7 +814,10 @@ export default async function MusterilerPage({ searchParams }: {
         {liste.length ? <TopluIslem satirlar={liste.map((satir): CsvSatiri => ({
           secim: satir.secim, tur: TUR_ADI[satir.tur], ad: satir.ad, eposta: satir.eposta ?? null, telefon: satir.telefon ?? null,
           urunler: satir.urunler.map((u) => u.etiket).join(", "), paket: satir.paket ?? null, kullanici: satir.kullanici ?? null,
-          durum: satir.durum, aylik: satir.ucret || null, yenileme: satir.yenileme, olusma: satir.olusma,
+          /* CSV'de tutar KENDİ biriminde ve birim yazılı: tek sayı iki
+             birimi taşıyamıyordu. */
+          durum: satir.durum, aylik: satir.kalemler.length ? toplamYaz(satir.kalemler) : null,
+          yenileme: satir.yenileme, olusma: satir.olusma,
         }))} /> : null}
 
         {/* Kaydırma konumu: kayıt açıp kapatınca liste başa sarmıyor. */}
@@ -810,7 +888,7 @@ export default async function MusterilerPage({ searchParams }: {
                       durum={{ etiket: satir.durum, ton: satir.ton }}
                       alt={[TUR_ADI[satir.tur], satir.urunler.map((u) => u.etiket).join(", ")]}
                       isaretler={[
-                        satir.ucret ? { metin: `${para(satir.ucret)} / ay`, ton: "sessiz" } : null,
+                        satir.kalemler.length ? { metin: `${toplamYaz(satir.kalemler)} / ay`, ton: "sessiz" } : satir.birimsizKalem ? { metin: "birim tanımsız", ton: "uyari" } : null,
                         satir.yenileme ? { metin: `yenileme ${tarih(satir.yenileme)}`, ton: "sessiz" } : null,
                         satir.saglik && satir.saglik.seviye !== "iyi" ? { metin: `${SAGLIK_ADI[satir.saglik.seviye]}: ${satir.saglik.nedenler[0]}`, ton: satir.saglik.seviye === "riskli" ? "tehlike" : "uyari" } : null,
                       ]}
@@ -871,7 +949,7 @@ export default async function MusterilerPage({ searchParams }: {
               { ad: "Ürünler", deger: seciliSatir.urunler.length ? seciliSatir.urunler.map((u) => u.etiket).join(", ") : <span className="crm-table-sub">Ürün yok</span> },
               ...(seciliSatir.paket ? [{ ad: "Paket", deger: seciliSatir.paket }] : []),
               ...(seciliSatir.kullanici ? [{ ad: "Kullanıcı", deger: seciliSatir.kullanici }] : []),
-              { ad: "Aylık", deger: seciliSatir.ucret ? para(seciliSatir.ucret) : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> },
+              { ad: "Aylık", deger: seciliSatir.kalemler.length ? `${toplamYaz(seciliSatir.kalemler)}${seciliSatir.birimsizKalem ? " · birimi tanınmayan kayıt toplama girmedi" : ""}` : seciliSatir.birimsizKalem ? <span className="k-ios-eksik">Birim tanımsız</span> : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> },
               { ad: "Yenileme", deger: seciliSatir.yenileme ? tarih(seciliSatir.yenileme) : <span className="crm-table-sub">—</span> },
               ...(seciliSatir.olusma ? [{ ad: "Kayıt tarihi", deger: tarih(seciliSatir.olusma) }] : []),
               ...(seciliSatir.etkinlik ? [{ ad: "Panel kullanımı", deger: seciliSatir.etkinlik.yazi }] : []),
@@ -905,7 +983,7 @@ export default async function MusterilerPage({ searchParams }: {
           <IstatistikKarti
             kapsam="bütün kayıtlar"
             kutular={[
-              { ad: "Beklenen aylık", deger: para(kurumsalGelir), alt: "ödeyen kurumlar" },
+              { ad: "Beklenen aylık", deger: toplamYaz(kurumsalGelir, "₺0,00"), alt: "ödeyen kurumlar" },
               { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
               { ad: "Erişimi kapalı", deger: sayi(bireyselKapali + kurumsalSorunlu), alt: "kurumsal ve bireysel", ton: bireyselKapali + kurumsalSorunlu ? "uyari" : undefined },
@@ -952,12 +1030,12 @@ export default async function MusterilerPage({ searchParams }: {
                   <li key={satir.anahtar}>
                     <Link href={satir.href}>
                       <span className="pu-govde"><b>{satir.ad}</b><small>{TUR_ADI[satir.tur]}</small></span>
-                      <span className="mu-grup-tutar">{satir.ucret ? para(satir.ucret) : <span className="k-ios-eksik">Ücret yok</span>}</span>
+                      <span className="mu-grup-tutar">{satir.kalemler.length ? toplamYaz(satir.kalemler) : <span className="k-ios-eksik">{satir.birimsizKalem ? "Birim tanımsız" : "Ücret yok"}</span>}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <p className="ek-alt mu-toplam">Toplam <b>{para(grupDegeri)}</b> / ay</p>
+              <p className="ek-alt mu-toplam">Toplam <b>{toplamYaz(grupDegeri, "₺0,00")}</b> / ay</p>
             </section>
           ) : null}
         </TalepAkis>

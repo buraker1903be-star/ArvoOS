@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { OnayPenceresi, type OnayIstegi } from "../../components/onay-penceresi";
-import { csvMetni, csvTutar } from "@/lib/csv";
+import { csvMetni } from "@/lib/csv";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { topluHatirlatma } from "./toplu-actions";
 import "./toplu-islem.css";
@@ -26,7 +26,10 @@ import "./toplu-islem.css";
 */
 export type CsvSatiri = {
   secim: string; tur: string; ad: string; eposta: string | null; telefon: string | null; urunler: string;
-  paket: string | null; kullanici: string | null; durum: string; aylik: number | null; yenileme: string | null; olusma: string | null;
+  paket: string | null; kullanici: string | null;   /* Tutar artık METİN ve birimi yazılı (28.11.2026): tek bir sayı
+     TRY ile USD'yi birden taşıyamıyor ve dışa aktarımda hangi para
+     olduğu hiç yazmıyordu. */
+  durum: string; aylik: string | null; yenileme: string | null; olusma: string | null;
 };
 
 const FORM = "mu-toplu";
@@ -58,7 +61,7 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
     const liste = secili.length ? satirlar.filter((s) => kume.has(s.secim)) : satirlar;
     const metin = csvMetni(
       ["Tür", "Ad", "E-posta", "Telefon", "Ürünler", "Paket", "Kullanıcı", "Durum", "Aylık (TL, KDV dahil)", "Yenileme", "Kayıt"],
-      liste.map((s) => [s.tur, s.ad, s.eposta, s.telefon, s.urunler, s.paket, s.kullanici, s.durum, csvTutar(s.aylik), s.yenileme?.slice(0, 10) ?? null, s.olusma?.slice(0, 10) ?? null]),
+      liste.map((s) => [s.tur, s.ad, s.eposta, s.telefon, s.urunler, s.paket, s.kullanici, s.durum, s.aylik, s.yenileme?.slice(0, 10) ?? null, s.olusma?.slice(0, 10) ?? null]),
     );
     const adres = URL.createObjectURL(new Blob([metin], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: adres, download: `musteriler-${todayInIstanbul()}.csv` });

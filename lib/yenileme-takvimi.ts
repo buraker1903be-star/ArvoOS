@@ -1,3 +1,4 @@
+import { topla, tutar, type ParaBirimi, type Tutar } from "./para";
 import { OTOMATIK_PROFORMA_GUN } from "./otomatik-proforma";
 
 /*
@@ -35,6 +36,13 @@ export type TakvimAboneligi = {
   bitis: string;
   /** Beklenen tutar (kuruş, KDV dahil); bilinmiyorsa null. */
   tutar: number | null;
+  /*
+    TUTARIN PARA BİRİMİ (28.11.2026). Eskiden yoktu ve özet bütün
+    tutarları tek sayıya katıyordu: USD abonelik ₺ toplamına
+    giriyordu. Birim satırla birlikte taşınıyor; özet birim birim
+    topluyor.
+  */
+  paraBirimi: ParaBirimi | null;
 };
 
 export type TakvimProformasi = {
@@ -89,7 +97,7 @@ export type Takvim = {
   /** Dönemi geçmiş, ödemesi gelmemiş (son 30 gün). */
   gecikmis: TakvimSatiri[];
   gunler: { gun: string; satirlar: TakvimSatiri[] }[];
-  ozet: { adet: number; tutar: number; kesilen: number; gonderilen: number; odenen: number; dikkat: number };
+  ozet: { adet: number; tutar: Tutar[]; kesilen: number; gonderilen: number; odenen: number; dikkat: number };
 };
 
 /** Dikkat isteyen: proforması kesilmemiş ya da kesilip gönderilememiş, ya da dönemi geçmiş. */
@@ -116,7 +124,11 @@ export function takvimiKur(abonelikler: TakvimAboneligi[], proformalar: TakvimPr
     ozet: {
       adet: gelecek.length,
       // Denemenin tutarı beklenen gelir değil: deneme bitince ne alacağı belli değil.
-      tutar: odeyen.reduce((t, s) => t + (s.tutar ?? 0), 0),
+      /* Birim birim: farklı birimler TOPLANMIYOR (lib/para). */
+      /* Birimi çözülemeyen abonelik TAKVİMDE kalıyor (yenileme günü
+         yine önemli) ama toplama girmiyor: birimsiz bir rakamı ₺
+         sanmak USD aboneyi ucuz gösterir. */
+      tutar: topla(odeyen.flatMap((s) => (s.tutar && s.paraBirimi ? [tutar(s.tutar, s.paraBirimi)] : []))),
       kesilen: odeyen.filter((s) => ["kesildi", "gonderildi", "odendi"].includes(s.proforma.tur)).length,
       gonderilen: odeyen.filter((s) => s.proforma.tur === "gonderildi" || s.proforma.tur === "odendi").length,
       odenen: odeyen.filter((s) => s.proforma.tur === "odendi").length,

@@ -1,4 +1,5 @@
 import { konsolAlaniniAc } from "../konsol-alani";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 // Paket adı tek kaynaktan, sitedeki adla aynı (plans.name eski adı taşıyabilir).
@@ -175,7 +176,15 @@ export default async function KurulumlarPage({ searchParams }: {
   const kurumAdi = new Map(tumKiracilar.map((k) => [k.id, k.display_name || k.name]));
   const hareketler = (hareketSatirlari ?? []) as { id: string | number; organization_id: string; action: string; state: string | null; result: string | null; created_at: string }[];
   // tuzak-tamam: tutar bilerek listelenen en yeni 20 isteğin; sayı da aynı kesitten ve istatistik kartı "en yeni 20 kayıttan" diyor.
-  const istekTutari = bekleyenIstekler.reduce((t, i) => t + Number(i.amount ?? 0), 0);
+  /* BİRİM BİRİM (28.11.2026): sözleşme tutarları `currency` taşıyor ve
+     `reduce` hepsini tek sayıya katıp ₺ ile yazıyordu. Tanınmayan
+     birimli bir satır HİÇBİR toplama girmiyor — yanlış birime koymak
+     yerine dışarıda bırakmak doğru; ekran bunu ayrıca söylüyor. */
+  const istekTutari = topla(bekleyenIstekler.flatMap((i) => {
+    const birim = paraBirimiCoz(i.currency);
+    return birim && i.amount ? [paraTutari(Number(i.amount), birim)] : [];
+  }));
+  const tanimsizIstekBirimi = bekleyenIstekler.some((i) => i.amount && paraBirimiCoz(i.currency) === null);
   const hataliKurulum = bekleyenler.filter((k) => k.provisioning_state === "failed" || k.davet_hatasi).length;
 
   /*
@@ -259,7 +268,9 @@ export default async function KurulumlarPage({ searchParams }: {
         <div className={secili === "yeni" ? "is-active" : undefined}>
           <dt>Yeni istek</dt>
           <dd className={bekleyenIstekler.length ? "talep-uyari" : undefined}><Link href={adres("yeni")}>{admin ? sayi(bekleyenIstekler.length) : "—"}</Link></dd>
-          <small>{bekleyenIstekler.length ? `${para(istekTutari)} sözleşme tutarı` : "imzalı, kurumu açılmamış"}</small>
+          <small>{bekleyenIstekler.length
+            ? `${toplamYaz(istekTutari)} sözleşme tutarı${tanimsizIstekBirimi ? " · tanınmayan birimli kayıt toplama girmedi" : ""}`
+            : "imzalı, kurumu açılmamış"}</small>
         </div>
         <div className={secili === "devam" ? "is-active" : undefined}>
           <dt>Süren kurulum</dt>
@@ -300,7 +311,10 @@ export default async function KurulumlarPage({ searchParams }: {
                   <tbody>
                     {bekleyenIstekler.map((istek) => {
                       const ad = istek.customer_name ?? "Adsız müşteri";
-                      const tutar = istek.amount !== null ? para(Number(istek.amount), istek.currency ?? "TRY") : null;
+                      /* `currency` not null; çözülemiyorsa tutar birimsiz
+                         yazılmaz — rakamı ₺ sanmaktansa görünmesin. */
+                      const istekBirimi = paraBirimiCoz(istek.currency);
+                      const tutar = istek.amount !== null && istekBirimi ? para(Number(istek.amount), istekBirimi) : null;
                       /* Satır sözleşme kuyruğuna gider: önce kurum açılır
                          (başlıktaki "Yeni müşteri"), sonra istek o kuruma onaylanır. */
                       return (

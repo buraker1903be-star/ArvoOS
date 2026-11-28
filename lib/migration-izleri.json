@@ -588,5 +588,15 @@
         "ad": "public.platform_tahsilat_aylik"
       }
     ]
+  },
+  {
+    "migration": "20261128170819_bireysel_plan_para_birimi",
+    "izler": [
+      {
+        "tur": "sutun",
+        "tablo": "public.product_plans",
+        "sutun": "para_birimi"
+      }
+    ]
   }
 ]
