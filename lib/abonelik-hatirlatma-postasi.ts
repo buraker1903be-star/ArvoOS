@@ -1,4 +1,5 @@
 import { htmlKacis } from "./posta-imza";
+import { paraYaz, tutar as paraTutari, type ParaBirimi } from "./para";
 
 /*
   ABONELİK HATIRLATMA E-POSTASI (29.10.2026, konsol müşteri listesinin
@@ -17,20 +18,28 @@ export type HatirlatmaKalemi = {
   /** Dönem ya da deneme sonu, YYYY-AA-GG. */
   bitis: string;
   deneme: boolean;
-  /** KDV dahil aylık tutar (kuruş); bilinmiyorsa null. */
+  /** KDV dahil aylık tutar (en küçük birim); bilinmiyorsa null. */
   tutar: number | null;
+  /*
+    PARA BİRİMİ (28.11.2026). Tutar ₺ ile SABİT yazılıyordu
+    (`currency: "TRY"`); USD bir aboneliğin 119,00'ı müşteriye giden
+    mektupta "₺119,00" diye gidiyordu. Birim bilinmiyorsa tutar hiç
+    yazılmıyor: yanlış birimli bir fiyat, fiyatsız bir hatırlatmadan
+    çok daha kötü.
+  */
+  paraBirimi: ParaBirimi | null;
 };
 
 const GUN = 86_400_000;
 const gunYazisi = (gun: string) => gun.split("-").reverse().join(".");
-const para = (kurus: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(kurus / 100);
+const para = (altBirim: number, birim: ParaBirimi) => paraYaz(paraTutari(altBirim, birim));
 
 export function kalemCumlesi(k: HatirlatmaKalemi, bugun: string): string {
   const kalan = Math.round((Date.parse(`${k.bitis}T00:00:00Z`) - Date.parse(`${bugun}T00:00:00Z`)) / GUN);
   const ne = k.deneme ? `${k.urunAdi} deneme süreniz` : `${k.urunAdi} aboneliğinizin dönemi`;
   const ne_zaman = kalan < 0 ? `${gunYazisi(k.bitis)} tarihinde sona erdi` : kalan === 0 ? "bugün sona eriyor"
     : kalan === 1 ? "yarın sona eriyor" : `${gunYazisi(k.bitis)} tarihinde (${kalan} gün sonra) sona eriyor`;
-  return `${ne} ${ne_zaman}${k.tutar ? ` · aylık ${para(k.tutar)} (KDV dahil)` : ""}.`;
+  return `${ne} ${ne_zaman}${k.tutar && k.paraBirimi ? ` · aylık ${para(k.tutar, k.paraBirimi)} (KDV dahil)` : ""}.`;
 }
 
 export function hatirlatmaPostasi(g: { muhatap: string | null; kalemler: HatirlatmaKalemi[]; adres: string; bugun: string; satici: string }): { konu: string; metin: string; html: string } {

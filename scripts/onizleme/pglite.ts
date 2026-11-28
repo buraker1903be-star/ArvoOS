@@ -79,6 +79,7 @@ export async function sifirla() {
     delete from public.support_messages;
     delete from public.support_tickets;
     delete from public.organization_payment_requests;
+    delete from public.platform_subscription_requests;
     delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvolab-arastirmaci');
   `);
   await db.exec(TOHUM);
@@ -256,14 +257,66 @@ values ('eeee0000-0000-4000-8000-000000000001', 'arvolab', gen_random_uuid(),
 on conflict (id) do nothing;
 
 /*
-  KURULUM İSTEĞİ TOHUMLANMIYOR. platform_subscription_requests'in
-  contract_id sütunu crm_contracts'e yabancı anahtarla bağlı ve o tablo
-  fırsat + teklif zinciri istiyor; önizleme tohumunda o zincir yok.
-  Ekranın para birimi davranışı bu yüzden TRY veriyle doğrulanıyor,
-  USD tarafı UNVERIFIED olarak bildiriliyor: o tabloya USD satır
-  üreten bir yol da bugün yok (kiracı CRM'i TRY çalışıyor ve kapsam
-  dışı).
+  KURULUM İSTEĞİ: biri TRY biri USD. Kurulumlar ekranı bekleyen
+  isteklerin tutarını topluyor ve hepsini ₺ ile yazıyordu; karışık
+  veri olmadan bu görülmüyordu.
+
+  Zincir gerekiyor: platform_subscription_requests.contract_id
+  crm_contracts'e bağlı, o da fırsat + teklife. Üçü de burada
+  kuruluyor.
+
+  USD SÖZLEŞME BİR TEST KURGUSUDUR, ürün kararı değil: kiracının
+  kendi CRM belgeleri çok para birimi KAPSAMI DIŞINDA ve bugün o
+  tabloya USD yazan bir yol yok. Kurgu yalnızca konsol ekranının
+  satırda YAZILI birimi okuduğunu kanıtlıyor; akışın kendisi
+  UNVERIFIED olarak bildiriliyor.
 */
+
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, stage, estimated_value, probability,
+   created_by, created_at, updated_at, request_details)
+values ('ffff0000-0000-4000-8000-000000000001', '${MUSTERI}', 'Kurulum talebi', 'Kuzey Eğitim',
+        'won', 1200000, 100, '${KURUCU}', now() - interval '20 days', now(), '{}'::jsonb),
+       ('ffff0000-0000-4000-8000-000000000002', '${MUSTERI}', 'Kurulum talebi (USD)', 'Nordic Press',
+        'won', 240000, 100, '${KURUCU}', now() - interval '18 days', now(), '{}'::jsonb)
+on conflict (id) do nothing;
+
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('ffff1000-0000-4000-8000-000000000001', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000001',
+        'TKL-9001', 'Kurulum teklifi', 1200000, 'TRY', 'accepted', repeat('a', 64),
+        '${KURUCU}', now() - interval '19 days', now(), 1,
+        'included', 20.00, 1000000, 200000, 1200000, 'cash', '[]'::jsonb, 1),
+       ('ffff1000-0000-4000-8000-000000000002', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000002',
+        'TKL-9002', 'Kurulum teklifi (USD)', 240000, 'USD', 'accepted', repeat('b', 64),
+        '${KURUCU}', now() - interval '17 days', now(), 1,
+        'included', 0.00, 240000, 0, 240000, 'cash', '[]'::jsonb, 1)
+on conflict (id) do nothing;
+
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count)
+values ('ffff2000-0000-4000-8000-000000000001', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000001',
+        'ffff1000-0000-4000-8000-000000000001', 'SZL-9001', 'Kurulum sözleşmesi', 1200000, 'TRY',
+        'signed', repeat('c', 64), '${KURUCU}', now() - interval '18 days', now(), 0),
+       ('ffff2000-0000-4000-8000-000000000002', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000002',
+        'ffff1000-0000-4000-8000-000000000002', 'SZL-9002', 'Kurulum sözleşmesi (USD)', 240000, 'USD',
+        'signed', repeat('d', 64), '${KURUCU}', now() - interval '16 days', now(), 0)
+on conflict (id) do nothing;
+
+insert into public.platform_subscription_requests
+  (id, contract_id, source_organization_id, target_organization_id, customer_name,
+   contract_no, amount, currency, requested, status, created_at, updated_at)
+values ('ffff3000-0000-4000-8000-000000000001', 'ffff2000-0000-4000-8000-000000000001',
+        '${MUSTERI}', null, 'Kuzey Eğitim', 'SZL-9001', 1200000, 'TRY',
+        '{"plan_code":"starter"}'::jsonb, 'pending', now() - interval '2 days', now()),
+       ('ffff3000-0000-4000-8000-000000000002', 'ffff2000-0000-4000-8000-000000000002',
+        '${MUSTERI}', null, 'Nordic Press', 'SZL-9002', 240000, 'USD',
+        '{"plan_code":"starter"}'::jsonb, 'pending', now() - interval '1 day', now())
+on conflict (id) do nothing;
 
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)

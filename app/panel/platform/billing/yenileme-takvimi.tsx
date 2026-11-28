@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { musteriMi } from "@/lib/kurum-turu";
 import { productName } from "@/lib/products";
 import { donemTutari } from "@/lib/abonelik-tutari";
-import { bireyselAylikUcret } from "@/lib/bireysel-ucret";
+import { bireyselAylikUcretler } from "@/lib/bireysel-ucret";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { turkiyeGunu } from "@/lib/otomatik-proforma";
 import { dikkatIster, takvimiKur, type ProformaHali, type TakvimAboneligi, type TakvimProformasi, type TakvimSatiri } from "@/lib/yenileme-takvimi";
@@ -118,7 +118,10 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
       admin.from("platform_proformalari")
         .select("id,proforma_no,organization_id,subscriber_id,product,durum,otomatik,donem_sonu,duzenleme_tarihi,toplam,gonderildi_at,bildirildi_at,gonderim_hatasi")
         .gte("duzenleme_tarihi", doksanGunOnce).order("id").range(bas, son)),
-    bireyselAylikUcret(admin, "arvolab"),
+    /* ÜRÜN BAŞINA (28.11.2026): eskiden ArvoLab'ın ücreti bütün
+       bireysel abonelere uygulanıyordu ve ArvoARC abonesi ArvoLab
+       fiyatıyla, ₺ ile görünüyordu (plan USD olduğu hâlde). */
+    bireyselAylikUcretler(admin),
   ]);
   const kurumlar = zorunlu(kurumSonucu, "Kurumlar") ?? [];
   const cekirdek = zorunlu(cekirdekSonucu, "Çekirdek lisanslar") ?? [];
@@ -179,7 +182,7 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
     ...(aboneler as { id: string; product: string; email: string; full_name: string | null; status: string; current_period_end: string | null; trial_ends_at: string | null }[])
       .flatMap((a) => {
         const bitis = bitisi(a.status, a.current_period_end, a.trial_ends_at);
-        return bitis ? [{ anahtar: `abone:${a.id}`, tur: "abone" as const, musteriId: a.id, musteriAdi: a.full_name || a.email, urun: a.product, durum: a.status, bitis, tutar: bireysel.aylik, paraBirimi: bireysel.paraBirimi }] : [];
+        return bitis ? [{ anahtar: `abone:${a.id}`, tur: "abone" as const, musteriId: a.id, musteriAdi: a.full_name || a.email, urun: a.product, durum: a.status, bitis, tutar: bireysel.get(a.product)?.aylik ?? null, paraBirimi: bireysel.get(a.product)?.paraBirimi ?? null }] : [];
       }),
   ];
 

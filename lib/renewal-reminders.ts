@@ -8,12 +8,22 @@
 // Randevu'nun Ayarlar sayfasıdır.
 
 import { productName } from "@/lib/products";
+import { paraBirimiCoz, paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 
 export type RenewalLicense = {
   organization_id: string;
   product: string;
   status: string;
   monthly_fee: number | null;
+  /*
+    PARA BİRİMİ (28.11.2026). Tutar ₺ ile SABİT yazılıyordu; USD bir
+    lisansın 119,00'ı müşteriye giden WhatsApp mesajında ve onaylı
+    şablonda "₺119,00" diye gidiyordu. Sütun not null, check'i
+    TRY/USD; çözülemeyen bir değer arızadır ve tutar o zaman HİÇ
+    yazılmıyor — yanlış birimli bir fiyat, fiyatsız bir hatırlatmadan
+    çok daha kötü.
+  */
+  para_birimi?: string | null;
   current_period_end: string | null;
   trial_ends_at: string | null;
 };
@@ -29,6 +39,8 @@ export type RenewalReminder = {
   /** Negatifse süresi geçmiş. */
   daysLeft: number;
   fee: number | null;
+  /** Ücretin birimi; çözülemezse null ve tutar hiçbir metne girmiyor. */
+  paraBirimi: ParaBirimi | null;
   message: string;
   whatsappUrl: string | null;
   /* Panelden şablonla gönderim için gerekenler. Şablon parametreleri
@@ -59,12 +71,12 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 }
 
 const trDate = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
-const tl = (kurus: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(kurus / 100);
+const para = (altBirim: number, birim: ParaBirimi) => paraYaz(paraTutari(altBirim, birim));
 
-export function renewalMessage(r: { organizationName: string; productName: string; product: string; endsAt: string; daysLeft: number; fee: number | null; trial: boolean }) {
+export function renewalMessage(r: { organizationName: string; productName: string; product: string; endsAt: string; daysLeft: number; fee: number | null; paraBirimi: ParaBirimi | null; trial: boolean }) {
   const what = r.trial ? `${r.productName} deneme süreniz` : `${r.productName} aboneliğiniz`;
   const when = r.daysLeft < 0 ? `${trDate(r.endsAt)} tarihinde sona erdi` : r.daysLeft === 0 ? "bugün sona eriyor" : r.daysLeft === 1 ? "yarın sona eriyor" : `${trDate(r.endsAt)} tarihinde (${r.daysLeft} gün sonra) sona eriyor`;
-  const fee = r.fee ? ` Aylık ücret ${tl(r.fee)}.` : "";
+  const fee = r.fee && r.paraBirimi ? ` Aylık ücret ${para(r.fee, r.paraBirimi)}.` : "";
   return `Merhaba, ${r.organizationName} için ${what} ${when}.${fee} Kesintisiz devam için ödemenizi kartla buradan yapabilirsiniz: ${PAY_URLS[r.product] ?? DEFAULT_PAY_URL}\n\nArvo`;
 }
 
@@ -83,15 +95,16 @@ export function renewalReminders(licenses: RenewalLicense[], organizations: Rene
       const organizationName = organization.display_name || organization.name;
       const name = productName(license.product);
       const fee = license.monthly_fee ? Number(license.monthly_fee) : null;
-      const message = renewalMessage({ organizationName, productName: name, product: license.product, endsAt, daysLeft, fee, trial });
+      const paraBirimi = paraBirimiCoz(license.para_birimi);
+      const message = renewalMessage({ organizationName, productName: name, product: license.product, endsAt, daysLeft, fee, paraBirimi, trial });
       const number = whatsappNumber(organization.contact_phone);
       return [{
-        organizationId: organization.id, organizationName, product: license.product, productName: name, endsAt, daysLeft, fee, message,
+        organizationId: organization.id, organizationName, product: license.product, productName: name, endsAt, daysLeft, fee, paraBirimi, message,
         whatsappUrl: number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : null,
         trial,
         phone: number,
         endsAtLabel: trDate(endsAt),
-        feeLabel: fee ? tl(fee) : null,
+        feeLabel: fee && paraBirimi ? para(fee, paraBirimi) : null,
       }];
     })
     .sort((a, b) => a.daysLeft - b.daysLeft);

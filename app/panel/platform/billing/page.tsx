@@ -146,9 +146,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
      ürünler okunuyordu, panelin asıl aboneliği hatırlatma listesine hiç
      düşmüyordu. Ücret burada paket ücreti; ek kullanıcı bedeli ödeme
      bağlantısı açılırken eklenir. */
-  const cekirdekHatirlatmalari: RenewalLicense[] = ((coreLicenses ?? []) as { organization_id: string; license_status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
+  const cekirdekHatirlatmalari: RenewalLicense[] = ((coreLicenses ?? []) as { organization_id: string; license_status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[])
     .filter((l) => ["active", "trialing", "past_due"].includes(l.license_status))
-    .map((l) => ({ organization_id: l.organization_id, product: "arvoos", status: l.license_status, monthly_fee: l.monthly_fee, current_period_end: l.current_period_end, trial_ends_at: l.trial_ends_at }));
+    /* Birim de taşınıyor (28.11.2026): hatırlatma metni ve onaylı
+       şablon tutarı ₺ ile sabit yazıyordu. */
+    .map((l) => ({ organization_id: l.organization_id, product: "arvoos", status: l.license_status, monthly_fee: l.monthly_fee, para_birimi: l.para_birimi, current_period_end: l.current_period_end, trial_ends_at: l.trial_ends_at }));
   const reminders = remindersNow([...((productLicenses ?? []) as RenewalLicense[]), ...cekirdekHatirlatmalari], (organizationRows ?? []) as RenewalOrganization[]);
 
   /*

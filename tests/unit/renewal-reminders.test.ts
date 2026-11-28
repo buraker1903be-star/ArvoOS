@@ -6,7 +6,7 @@ const NOW = Date.parse("2026-09-20T09:00:00Z");
 const day = (n: number) => new Date(NOW + n * 86_400_000).toISOString();
 const org = { id: "o1", name: "Deneme Salon", display_name: null, contact_phone: "0532 111 22 33" };
 const lic = (x: Partial<RenewalLicense>): RenewalLicense => ({
-  organization_id: "o1", product: "randevu", status: "active", monthly_fee: 75000, current_period_end: day(3), trial_ends_at: null, ...x,
+  organization_id: "o1", product: "randevu", status: "active", monthly_fee: 75000, para_birimi: "TRY", current_period_end: day(3), trial_ends_at: null, ...x,
 });
 
 describe("renewalReminders", () => {
@@ -44,4 +44,20 @@ test("whatsappNumber yalnızca Türkiye cep numarasını kabul eder", () => {
   assert.equal(whatsappNumber("5321112233"), "905321112233");
   assert.equal(whatsappNumber("0212 111 22 33"), null);
   assert.equal(whatsappNumber(null), null);
+});
+
+test("ücretin birimi mesajda ve şablon etiketinde", () => {
+  /*
+    Eskiden tutar `currency: "TRY"` ile sabit yazılıyordu: USD bir
+    lisansın 119,00'ı müşteriye giden WhatsApp mesajında ve ONAYLI
+    ŞABLONDA "₺119,00" diye gidiyordu.
+  */
+  const [usd] = renewalReminders([lic({ monthly_fee: 11900, para_birimi: "USD" })], [org], NOW);
+  assert.match(usd.message, /Aylık ücret 119,00 USD\./);
+  assert.equal(usd.feeLabel, "119,00 USD");
+  assert.equal(usd.paraBirimi, "USD");
+  /* Birim çözülemezse tutar hiçbir metne girmiyor. */
+  const [bos] = renewalReminders([lic({ monthly_fee: 11900, para_birimi: "EUR" })], [org], NOW);
+  assert.ok(!bos.message.includes("Aylık ücret"), "tanınmayan birimle tutar yazılmıyor");
+  assert.equal(bos.feeLabel, null);
 });
