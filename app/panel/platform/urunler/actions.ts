@@ -110,6 +110,9 @@ async function taslagiKaydet__impl(formData: FormData) {
     updated_at: new Date().toISOString(),
   };
   const { data: guncellenen, error: guncelleHatasi } = await supabase
+    /* sınırsız-tamam: liste okuması değil YAZMA; select("kod") yalnızca
+       "satır var mıydı" sorusunu cevaplıyor, (kod, birim) anahtarıyla
+       en çok bir satır. */
     .from("platform_fiyat_listesi")
     .update(satir)
     .eq("kod", kod)
@@ -408,6 +411,8 @@ async function usdSatisiniAyarla__impl(formData: FormData) {
   /* Önce güncelle, yoksa ekle: tek satırlık tabloda da upsert'ten
      kaçınıyoruz (çatışma hedefi şemaya bağımlılık yaratıyor). */
   const satir = { usd_satis_acik: acik, guncelleyen: userData.user?.id ?? null, guncellendi: new Date().toISOString() };
+  /* sınırsız-tamam: liste okuması değil YAZMA; `product` birincil
+     anahtar, dönen satır sayısı en çok bir. */
   const { data: guncellenen, error: guncelleHatasi } = await supabase
     .from("platform_urun_para_ayarlari").update(satir).eq("product", urun).select("product");
   if (guncelleHatasi) throw new Error("USD satış anahtarı değiştirilemedi: " + guncelleHatasi.message);
