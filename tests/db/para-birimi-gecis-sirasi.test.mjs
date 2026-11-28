@@ -32,7 +32,11 @@ import { BEKLEYEN_MIGRATIONLAR, rol, SEMA, veritabani } from "./ortam.mjs";
 const FIYAT_1 = "20261128114027_fiyat_listesi_para_birimi.sql";
 const LISANS = "20261128120350_lisans_para_birimi_ve_usd_anahtari.sql";
 const FIYAT_2 = "20261128122145_fiyat_para_birimi_anahtari.sql";
-const ODEME = "20261128122230_odeme_para_birimi_dogrulamasi.sql";
+/* Bu dosya SIRA sınıyor, davranış değil: 20261128122230'un kendi
+   başına uygulanabildiği (ve ön koşulunun düştüğü) ölçülüyor. Sonraki
+   20261128151822 aynı işlevlerin gövdesini değiştiriyor ama sıra
+   sorusunu değiştirmiyor. */
+const ODEME = "20261128122230_odeme_para_birimi_dogrulamasi.sql"; // govde-tamam: sıra ölçülüyor, gövde değil
 const YENILER = new Set([FIYAT_1, LISANS, FIYAT_2, ODEME]);
 
 /* Geçiş öncesi taban: dördü dışındaki bütün bekleyen migration'lar.

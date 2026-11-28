@@ -514,5 +514,70 @@
         "ad": "public.platform_tahsilat_ozeti"
       }
     ]
+  },
+  {
+    "migration": "20261128150343_odeme_istegi_beklenen_tutar",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_odeme_beklentisi"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_guard_odeme_beklentisi",
+        "tablo": "public.organization_payment_requests"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_tutar"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "fiyat_basamagi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_adet"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenti_sabitlendi"
+      }
+    ]
+  },
+  {
+    "migration": "20261128151822_ilk_satin_almada_birim_serbest",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_license_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_product_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.review_bank_transfer_payment"
+      }
+    ]
+  },
+  {
+    "migration": "20261128153345_odeme_istegi_kiraci_guncelleme",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_odeme_beklentisi"
+      }
+    ]
   }
 ]

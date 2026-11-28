@@ -1,4 +1,5 @@
 import { kurumAlicisiKur, type KurumResmiBilgisi } from "@/lib/proforma";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import { resmiBilgiHatirlat } from "./resmi-bilgi-actions";
 import { alanAcik } from "@/lib/konsol-alanlari";
 import { konsolAlaniniAc } from "../../konsol-alani";
@@ -195,7 +196,12 @@ export default async function MusteriDetayi({ params, searchParams }: {
     .filter((t): t is string => Boolean(t)).sort()[0] ?? null;
 
   const onaylanan = odemeler.filter((o) => o.status === "approved");
-  const toplamTahsilat = onaylanan.reduce((t, o) => t + Number(o.amount ?? 0), 0);
+  /* BİRİM BİRİM (28.11.2026): TRY ve USD ödemesi olan bir kurumda
+     tek bir sayı hangi paranın toplamı olduğunu söylemiyordu. */
+  const toplamTahsilat = topla(onaylanan.flatMap((o) => {
+    const birim = paraBirimiCoz(o.currency ?? "TRY");
+    return birim ? [paraTutari(Number(o.amount ?? 0), birim)] : [];
+  }));
   const bekleyen = odemeler.filter((o) => o.status === "pending");
 
   const saglik = kartSagligi({
@@ -307,7 +313,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
         </div>
         <div>
           <dt>Toplam tahsilat</dt>
-          <dd className={toplamTahsilat ? undefined : "talep-bos"}><Link href={sekmeAdresi("odemeler")} scroll={false}>{toplamTahsilat ? para(toplamTahsilat) : "Yok"}</Link></dd>
+          <dd className={toplamTahsilat.length ? undefined : "talep-bos"}><Link href={sekmeAdresi("odemeler")} scroll={false}>{toplamTahsilat.length ? toplamYaz(toplamTahsilat) : "Yok"}</Link></dd>
           <small>{onaylanan[0] ? `son ${tarih(onaylanan[0].reviewed_at ?? onaylanan[0].created_at)}` : "henüz ödeme yok"}</small>
         </div>
       </dl>

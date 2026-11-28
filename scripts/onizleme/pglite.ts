@@ -217,6 +217,11 @@ on conflict (kod, para_birimi) do update set
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${KURUCU}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now()),
+       /* Müşteri kurumun sahibi de onaylı: kiracı kabuğunda satın alma
+          akışını sürmek için gerekiyor, yoksa tam ekran onay penceresi
+          sayfanın üstünü kapatıyor ve hiçbir alana tıklanamıyor. */
+       ('${YETKISIZ}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
         repeat('a', 64), true, now())
 on conflict do nothing;
 `;

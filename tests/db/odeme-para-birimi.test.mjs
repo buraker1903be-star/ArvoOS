@@ -53,8 +53,16 @@ before(async () => {
   `);
 });
 
-/** Lisansı istenen para birimiyle kurar. */
-async function lisansKur(birim) {
+/**
+ * Lisansı istenen para birimiyle kurar.
+ *
+ * `donemli` AYRIMI (28.11.2026): abonelik birimi ilk dönem açıldığında
+ * sabitleniyor (20261128151822). Dönemi olmayan bir lisansta
+ * `para_birimi` yalnızca sütun varsayılanı ('TRY') ve ilk satın alma
+ * serbest; dönem varsa yenileme birimi izliyor. İki hâl ayrı ayrı
+ * sınanıyor.
+ */
+async function lisansKur(birim, { donemli = true } = {}) {
   await rol(db, "postgres");
   await db.exec(`
     delete from public.billing_subscriptions where organization_id = '${MUSTERI}';
@@ -62,8 +70,10 @@ async function lisansKur(birim) {
     delete from public.organization_licenses where organization_id = '${MUSTERI}';
     insert into public.organization_licenses
       (organization_id, plan_code, license_status, trial_started_at, user_limit, storage_limit_mb, ai_credit_limit,
-       ai_credits_used, module_limits, extra_user_fee, extra_user_cap, monthly_fee, para_birimi, created_at, updated_at)
-    values ('${MUSTERI}', 'professional', 'trialing', now(), 15, 51200, 2500, 0, '{}'::jsonb, 29900, 10, 199000, '${birim}', now(), now());
+       ai_credits_used, module_limits, extra_user_fee, extra_user_cap, monthly_fee, para_birimi,
+       current_period_start, current_period_end, created_at, updated_at)
+    values ('${MUSTERI}', 'professional', 'trialing', now(), 15, 51200, 2500, 0, '{}'::jsonb, 29900, 10, 199000, '${birim}',
+            ${donemli ? "now() - interval '20 days'" : "null"}, ${donemli ? "now() + interval '10 days'" : "null"}, now(), now());
   `);
 }
 
@@ -97,7 +107,9 @@ test("TRY abonelik + USD bildirim: ONAY REDDEDİLİYOR, lisans açılmıyor", as
     await rol(db, "postgres");
     const l = await lisans();
     assert.equal(l.license_status, "trialing", "lisans açılmadı");
-    assert.equal(l.current_period_end, null, "dönem uzamadı");
+    /* Dönem UZAMADI: kurulumdaki dönem sonu olduğu gibi duruyor
+       (lisansKur 10 gün sonrasını yazıyor), yeni bir ay eklenmedi. */
+    assert.ok(new Date(l.current_period_end).getTime() - Date.now() < 11 * 24 * 3600 * 1000, "dönem uzamadı");
     assert.equal(await abonelikSayisi(), 0, "abonelik satırı yazılmadı");
     const durum = (await db.query("select status from public.organization_payment_requests where id = $1", [id])).rows[0].status;
     assert.equal(durum, "pending", "bildirim bekliyor kaldı: tahsilat işlenmedi");

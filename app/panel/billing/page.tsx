@@ -4,7 +4,10 @@ import { paketAdi } from "@/lib/paket-adlari";
 import { KARTLA_ODENEBILEN, PRODUCTS, productLicenseLabels, productName } from "@/lib/products";
 import { ekKullaniciSayisi, ekKullaniciUcretiKurus } from "@/lib/kota-durumu";
 import { istanbulDateTime } from "@/lib/istanbul-date";
-import { submitBankTransferPayment } from "./actions";
+import { submitBankTransferPayment, odemeIstegiAc, odemeIstegiIptal } from "./actions";
+import { paraBirimiCoz, paraYaz, tutar as paraTutari } from "@/lib/para";
+import { planlar, type PricedProduct } from "@/lib/site/pricing";
+import { liraYazisi } from "@/lib/turkish-amount";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { kurumBelgeleri } from "@/lib/faturalama-koprusu";
@@ -20,8 +23,8 @@ import "../crm/kayit-detay/kayit-detay.css";
 import "../hr/hr.css";
 
 /* Ödeme bildiriminin durumu kurumun dilinde (eskiden ham kod: "pending"). */
-const ODEME_DURUMU: Record<string, string> = { pending: "İnceleniyor", approved: "Onaylandı", rejected: "Reddedildi", canceled: "İptal" };
-const ODEME_TONU: Record<string, string> = { pending: "warning", approved: "success", rejected: "danger", canceled: "neutral" };
+const ODEME_DURUMU: Record<string, string> = { awaiting_receipt: "Dekont bekleniyor", pending: "İnceleniyor", approved: "Onaylandı", rejected: "Reddedildi", canceled: "İptal" };
+const ODEME_TONU: Record<string, string> = { awaiting_receipt: "neutral", pending: "warning", approved: "success", rejected: "danger", canceled: "neutral" };
 import { payLicenseWithCard } from "./paytr-actions";
 import "../team.css";
 import "./abonelik.css";
@@ -50,7 +53,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     { count: aktifKullanici },
   ] = await Promise.all([
     supabase.from("platform_bank_accounts").select("id,bank_name,account_holder,iban,currency").eq("is_active", true).order("sort_order"),
-    supabase.from("organization_payment_requests").select("id,plan_code,product,amount,currency,status,reference_no,review_note,created_at").eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(20),
+    supabase.from("organization_payment_requests").select("id,plan_code,product,amount,currency,status,reference_no,review_note,created_at,fiyat_basamagi,beklenen_tutar,beklenen_para_birimi,beklenen_adet").eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(20),
     supabase.from("organization_licenses").select("plan_code,license_status,current_period_end,trial_ends_at,monthly_fee,user_limit,extra_user_fee,extra_user_cap").eq("organization_id", organization.id).maybeSingle(),
     supabase.from("organization_product_licenses").select("product,status,monthly_fee,current_period_end,trial_ends_at").eq("organization_id", organization.id),
     supabase.from("organization_memberships").select("user_id", { count: "exact", head: true })
@@ -82,6 +85,30 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   const canSubmit = membership && izin("finance.lisans.yonet");
   // Kartla ödeme: ürünün aylık ücreti girilmiş + ArvoOS'un PayTR mağazası bağlı olmalı
+  /*
+    AÇIK İSTEK: dekont bekleyen tek kayıt. Sunucu aynı ürün için
+    ikinci bir açık istek açmıyor; ekran da bu yüzden tek kayıt
+    gösteriyor. Okuma düşerse istek "yok" sayılmıyor — liste zaten
+    `odemeHatasi` ile birlikte okunuyor ve sayfa onu bildiriyor.
+  */
+  /*
+    SATIN ALINABİLİR ÜRÜNLER ≠ ABONE OLUNAN ÜRÜNLER (28.11.2026).
+
+    `subscriptions` yalnızca ücreti olan ya da lisans satırı bulunan
+    ürünleri gösteriyor — durum kartları için doğru. Ama ödeme isteği
+    formu onu kullanınca HİÇ ALINMAMIŞ bir ürün listede çıkmıyordu:
+    ArvoLab'ı ilk kez satın almak isteyen bir kurum ürünü seçemiyordu.
+    İstek formu fiyat kataloğunda basamağı olan her ürünü gösteriyor;
+    satılabilirliğe sunucu karar veriyor.
+  */
+  const satinAlinabilir = PRODUCTS.filter((p) => planlar(p.code as PricedProduct).length > 0);
+
+  const acikIstek = ((payments ?? []) as {
+    id: string; product: string; status: string; amount: number; currency: string;
+    fiyat_basamagi: string | null; beklenen_tutar: number | null;
+    beklenen_para_birimi: string | null; beklenen_adet: number | null;
+  }[]).find((o) => o.status === "awaiting_receipt") ?? null;
+
   const platformId = canSubmit ? await getPlatformOrganizationId() : null;
   const platformPaytr = platformId && platformId !== organization.id ? await getPaytrStatus(platformId) : null;
   const storeReady = Boolean(platformPaytr?.available && platformPaytr.connected && platformPaytr.enabled);
@@ -325,7 +352,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <span className="abk-satir-ici">
                 <span className="abk-belge-tur" data-tur="odeme" aria-hidden="true">₺</span>
                 <span className="pu-govde"><b>{productName(payment.product ?? "arvoos")}</b><small>{istanbulDateTime(payment.created_at)}{payment.reference_no ? ` · ${payment.reference_no}` : ""}{payment.review_note ? ` · ${payment.review_note}` : ""}</small></span>
-                <span className="abk-tutar"><strong>{formatTry(payment.amount)}</strong><span className="status-pill" data-tone={ODEME_TONU[payment.status] ?? "neutral"}>{ODEME_DURUMU[payment.status] ?? payment.status}</span></span>
+                {/* Tutar KENDİ biriminde: TRY ve USD ödemeler aynı listede
+                    duruyor ve `formatTry` hepsini ₺ diye yazıyordu. */}
+                <span className="abk-tutar"><strong>{paraYaz(paraTutari(Number(payment.amount), paraBirimiCoz(payment.currency) ?? "TRY"))}</strong><span className="status-pill" data-tone={ODEME_TONU[payment.status] ?? "neutral"}>{ODEME_DURUMU[payment.status] ?? payment.status}</span></span>
               </span>
             </li>)}
           </ul> : <p className="pu-bos">Henüz ödeme bulunmuyor.</p>}
@@ -374,21 +403,109 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </li>)}
           </ul> : <p className="pu-bos">Tanımlı banka hesabı yok; kartla ödeyin ya da ArvoOS ile iletişime geçin.</p>}
           <p className="ek-not">Açıklama alanına kurum adınızı ve ürün adını (ya da proforma numarasını) yazın. Ödemeden sonra dekontu aşağıdan gönderin.</p>
+          {/*
+            SATIN ALMA İKİ ADIM (28.11.2026).
+
+            Eskiden tek adım vardı: müşteri tutarı KENDİSİ yazıp dekontu
+            gönderiyordu. "Beklenen tutar" diye bir kayıt yoktu; kurucunun
+            onay ekranındaki karşılaştırma o anki fiyattan yeniden
+            hesaplanıyordu, yani arada bir zam yayımlanırsa karşılaştırılan
+            rakam müşterinin gördüğü rakam olmuyordu. Üstelik para birimi
+            yalnızca seçilen hesaptan türüyordu: neye karşı doğru olduğu
+            sorulamıyordu.
+
+            1. ÖDEME İSTEĞİ: müşteri ürün ve basamak seçiyor, SUNUCU
+               yayımlanmış fiyattan tutarı ve para birimini hesaplayıp
+               isteğe yazıyor. Beklenti veritabanında kilitli.
+            2. DEKONT: açık isteğe bağlanıyor; banka hesabının birimi
+               isteğin birimiyle karşılaştırılıyor.
+          */}
+          <h3 className="abk-alt">Ödeme isteği</h3>
+          {acikIstek ? (
+            <div className="abk-istek">
+              <p>
+                <b>{productName(acikIstek.product as Parameters<typeof productName>[0])}</b>
+                {/* Konsolun `plt-mono` sınıfı bu rotaya yüklenmiyor (check:css);
+    basamak kodu için düz `code` yeterli. */}
+                {acikIstek.fiyat_basamagi ? <> · <code>{acikIstek.fiyat_basamagi}</code></> : null}
+              </p>
+              <p className="abk-istek-tutar">
+                <strong>{acikIstek.beklenen_tutar !== null
+                  ? paraYaz(paraTutari(Number(acikIstek.beklenen_tutar), paraBirimiCoz(acikIstek.beklenen_para_birimi) ?? "TRY"))
+                  : paraYaz(paraTutari(Number(acikIstek.amount), paraBirimiCoz(acikIstek.currency) ?? "TRY"))}</strong>
+                {Number(acikIstek.beklenen_adet ?? 1) > 1 ? <small>{sayi(Number(acikIstek.beklenen_adet))} kullanıcı</small> : null}
+              </p>
+              <p className="ek-not">
+                Bu tutar ve para birimi isteğin açıldığı andaki yayımlanmış fiyattan hesaplandı ve <b>sabit</b>:
+                fiyat sonradan değişse de bu isteğin karşılığı değişmez. Ödemeyi{" "}
+                <b>{paraBirimiCoz(acikIstek.beklenen_para_birimi) ?? "TRY"}</b> hesabına yapın.
+              </p>
+              <form action={odemeIstegiIptal}>
+                <input type="hidden" name="istek_id" value={acikIstek.id} />
+                <button className="panel-secondary" type="submit">İsteği iptal et</button>
+              </form>
+            </div>
+          ) : canSubmit ? (
+            <form className="panel-form kayit-formu" action={odemeIstegiAc}>
+              <label><span>Ürün<b className="req" aria-hidden="true">*</b></span>
+                <select name="product" defaultValue="arvoos" required>
+                  {satinAlinabilir.map((product) => <option key={product.code} value={product.code}>{product.name}</option>)}
+                </select>
+              </label>
+              {/* Basamaklar bütün ürünler için tek listede: sunucu seçilen
+                  ürünle eşleşmeyen basamağı reddediyor. */}
+              <label><span>Fiyat basamağı<b className="req" aria-hidden="true">*</b></span>
+                <select name="basamak" required defaultValue="">
+                  <option value="" disabled>Seçin</option>
+                  {satinAlinabilir.flatMap((urun) => planlar(urun.code as PricedProduct).map((plan) => (
+                    <option key={plan.code} value={plan.code}>{urun.name} · {plan.ad.tr}</option>
+                  )))}
+                </select>
+              </label>
+              <label>Kullanıcı sayısı<input name="adet" type="text" inputMode="numeric" defaultValue="1" placeholder="1" /></label>
+              <label>Para birimi
+                <select name="para_birimi" defaultValue="">
+                  <option value="">Ürünün varsayılanı</option>
+                  <option value="TRY">TRY</option>
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+              <div className="wide panel-form-actions kayit-formu-eylem">
+                <p>Tutarı sunucu hesaplar; istek açıldıktan sonra değişmez.</p>
+                <button className="panel-primary" type="submit">Ödeme isteği aç</button>
+              </div>
+            </form>
+          ) : null}
+
           <h3 className="abk-alt">Dekont gönder</h3>
-          {canSubmit ? (
+          {!canSubmit ? null : !acikIstek ? (
+            <p className="ek-not">Önce bir ödeme isteği açın: dekont her zaman bir isteğe bağlanır, böylece hangi fiyattan satın alındığı kayıtta durur.</p>
+          ) : (
             <form className="panel-form kayit-formu" action={submitBankTransferPayment}>
-              {/* Önceden ürün gönderilmiyordu (varsayılan ArvoOS); ArvoARC/Randevu için
-                  havaleyle ödeyen kurumun o ürünün lisansı uzamıyordu. */}
-              <label>Ürün<select name="product" defaultValue="arvoos">{subscriptions.map((product) => <option key={product.code} value={product.code}>{product.name}</option>)}</select></label>
-              <label><span>Banka hesabı<b className="req" aria-hidden="true">*</b></span><select name="bank_account_id" required>{(bankAccounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {formatIban(account.iban)}</option>)}</select></label>
-              <label>Paket<select name="plan_code" defaultValue={license?.plan_code ?? organization.plan_code}><option value="starter">Starter</option><option value="professional">Professional</option><option value="enterprise">Enterprise</option></select></label>
-              <label><span>Tutar (TL)<b className="req" aria-hidden="true">*</b></span><input name="amount" inputMode="decimal" required placeholder="0,00" /></label>
-              <label className="wide">İşlem / referans no<input name="reference_no" maxLength={120} placeholder="İsteğe bağlı" /></label>
+              {/* Ürün, basamak ve beklenen tutar FORMDAN GELMİYOR: açık
+                  isteğin içinde ve müşteri bu adımda değiştiremiyor. */}
+              <input type="hidden" name="istek_id" value={acikIstek.id} />
+              <label className="wide"><span>Banka hesabı<b className="req" aria-hidden="true">*</b></span>
+                <select name="bank_account_id" required>
+                  {(bankAccounts ?? [])
+                    .filter((account) => !acikIstek.beklenen_para_birimi
+                      || (account.currency ?? "TRY") === acikIstek.beklenen_para_birimi)
+                    .map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.currency ?? "TRY"} · {formatIban(account.iban)}</option>)}
+                </select>
+              </label>
+              {/* Birimi uymayan hesap listede YOK, ama sunucu yine de
+                  karşılaştırıyor: liste bir kolaylık, kural değil. */}
+              <label><span>Yatırdığınız tutar<b className="req" aria-hidden="true">*</b></span>
+                <input name="amount" inputMode="decimal" required
+                  defaultValue={acikIstek.beklenen_tutar !== null ? liraYazisi(Number(acikIstek.beklenen_tutar)) : ""} />
+              </label>
+              <label>İşlem / referans no<input name="reference_no" maxLength={120} placeholder="İsteğe bağlı" /></label>
               <label className="wide"><span>Dekont<b className="req" aria-hidden="true">*</b></span><input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required /></label>
               <label className="wide">Not<textarea name="customer_note" maxLength={1000} rows={3} placeholder="Ödemeyle ilgili açıklama" /></label>
               <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> zorunlu · dekont PDF, JPG, PNG veya WEBP, en fazla 10 MB</p><button className="panel-primary" type="submit">Dekontu gönder</button></div>
             </form>
-          ) : <p className="ek-not">Dekont gönderimi yalnızca ödeme yetkisi olan kişi (kurum sahibi ya da yetkilendirilen yönetici) tarafından yapılabilir.</p>}
+          )}
+          {canSubmit ? null : <p className="ek-not">Dekont gönderimi yalnızca ödeme yetkisi olan kişi (kurum sahibi ya da yetkilendirilen yönetici) tarafından yapılabilir.</p>}
         </div>
       </TalepAkis>
     </div>

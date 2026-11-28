@@ -56,3 +56,11 @@
 /* OS-05: özetteki bitişin hangi ürüne ve tarih türüne ait olduğu; tarih yokken nedeni uyarı tonunda. */
 .os-root .abk-ozet-not{display:block;color:var(--muted);font-size:var(--fs-micro);font-weight:400}
 .os-root .abk-satir-not[data-tone="warning"]{color:var(--warning)}
+
+/* Açık ödeme isteği kutusu (28.11.2026): beklenen tutar ve para birimi
+   dekont formundan ÖNCE, sabit olduğu yazısıyla birlikte duruyor. */
+.abk-istek{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.abk-istek p{margin:0}
+.abk-istek-tutar{display:flex;align-items:baseline;gap:var(--sp-2)}
+.abk-istek-tutar strong{font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.abk-istek-tutar small{color:var(--muted);font-size:var(--fs-sm)}

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import { productName } from "@/lib/products";
 import { havaleDenetimleri, type HavaleBildirimi } from "@/lib/beklenen-odeme";
 import { farkMetinleri, havaleUyariBasligi } from "@/lib/abonelik-tutari";
@@ -57,8 +58,14 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
 }) {
   const bekleyenler = odemeler.filter((o) => o.status === "pending");
   const onaylanan = odemeler.filter((o) => o.status === "approved");
-  const toplam = onaylanan.reduce((t, o) => t + Number(o.amount), 0);
-  const bekleyenTutar = bekleyenler.reduce((t, o) => t + Number(o.amount), 0);
+  /* BİRİM BİRİM (28.11.2026): aynı kurumun TRY ve USD ödemesi
+     olabilir ve `reduce` ikisini tek sayıya katıyordu. */
+  const kalemler = (liste: Odeme[]) => topla(liste.flatMap((o) => {
+    const birim = paraBirimiCoz(o.currency ?? "TRY");
+    return birim ? [paraTutari(Number(o.amount), birim)] : [];
+  }));
+  const toplam = kalemler(onaylanan);
+  const bekleyenTutar = kalemler(bekleyenler);
   const aylik = urunler.filter((u) => ODEYEN.has(u.status)).reduce((t, u) => t + Number(u.ucret ?? 0), 0);
   const geciken = urunler.filter((u) => u.status === "past_due");
   const gecikenTutar = geciken.reduce((t, u) => t + Number(u.ucret ?? 0), 0);
@@ -69,7 +76,9 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
 
   /* Yürüyen toplam eskiden yeniye (cari kartının okunuşu); liste en yeni üstte. */
   const eskidenYeniye = [...onaylanan].reverse();
-  const yuruyen = new Map(eskidenYeniye.map((o, i) => [o.id, eskidenYeniye.slice(0, i + 1).reduce((t, x) => t + Number(x.amount), 0)]));
+  /* Yürüyen toplam da birim birim: iki birimli bir kurumda tek bir
+     koşan rakam hangi paranın toplamı olduğunu söylemiyordu. */
+  const yuruyen = new Map(eskidenYeniye.map((o, i) => [o.id, kalemler(eskidenYeniye.slice(0, i + 1))]));
   const hareketler = odemeler.filter((o) => o.status !== "pending");
 
   const [dekontlar, denetimler] = await Promise.all([
@@ -86,7 +95,7 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
   return <>
     <nav className="kayit-serit talep-serit" aria-label="Cari özeti">
       <dl>
-        <div><dt>Toplam tahsilat</dt><dd className="cari-arti">{para(toplam)}</dd><small>{onaylanan.length} ödeme</small></div>
+        <div><dt>Toplam tahsilat</dt><dd className="cari-arti">{toplamYaz(toplam, "₺0,00")}</dd><small>{onaylanan.length} ödeme</small></div>
         <div><dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt><dd>{aylik ? para(aylik) : "—"}</dd><small>ödeyen ürünler</small></div>
         <div>
           <dt>Sonraki dönem</dt>
@@ -100,7 +109,7 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
         </div>
         <div>
           <dt>Onay bekleyen</dt>
-          <dd className={bekleyenler.length ? "talep-uyari" : "talep-bos"}>{bekleyenler.length ? para(bekleyenTutar) : "Yok"}</dd>
+          <dd className={bekleyenler.length ? "talep-uyari" : "talep-bos"}>{bekleyenler.length ? toplamYaz(bekleyenTutar) : "Yok"}</dd>
           <small>{bekleyenler.length} bildirim</small>
         </div>
       </dl>
@@ -155,7 +164,7 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
                     <td data-label="Yol"><span className="crm-table-sub">{ODEME_YOLU[o.payment_method ?? ""] ?? o.payment_method}</span></td>
                     <td className="crm-col-date" data-label="Tarih">{tarih(o.reviewed_at ?? o.created_at)}</td>
                     <td className="crm-col-amount" data-label="Tutar"><span className={onayli ? "crm-table-title cari-arti" : "crm-table-title"}>{onayli ? `+${tutar}` : tutar}</span></td>
-                    <td className="crm-col-amount" data-label="Toplam"><span className="crm-table-sub">{onayli ? para(yuruyen.get(o.id) ?? 0) : "—"}</span></td>
+                    <td className="crm-col-amount" data-label="Toplam"><span className="crm-table-sub">{onayli ? toplamYaz(yuruyen.get(o.id) ?? []) : "—"}</span></td>
                     <td data-label="Durum"><span className="status-pill" data-tone={durum.ton}>{durum.ad}</span></td>
                     <MobilSatir baslik={urunAdi} durum={{ etiket: durum.ad, ton: durum.ton }} alt={[tutar, tarih(o.reviewed_at ?? o.created_at), ODEME_YOLU[o.payment_method ?? ""] ?? o.payment_method]} />
                   </tr>

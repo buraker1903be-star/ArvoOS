@@ -48,8 +48,16 @@ async function bildirim(tutar, hesap) {
   return rows[0].id;
 }
 
-/** Lisansı istenen para birimiyle ve dönemsiz kurar. */
-async function lisansKur(birim) {
+/**
+ * Lisansı istenen para birimiyle kurar.
+ *
+ * `donemli` AYRIMI (28.11.2026): abonelik birimi ilk dönem açıldığında
+ * sabitleniyor (20261128151822). Dönemi olmayan lisansta `para_birimi`
+ * yalnızca sütun varsayılanı ve İLK SATIN ALMA SERBEST; dönem varsa
+ * yenileme birimi izliyor. Senaryolar hangisini sınadığını açıkça
+ * söylüyor.
+ */
+async function lisansKur(birim, { donemli = false } = {}) {
   await rol(db, "postgres");
   await db.exec(`
     delete from public.billing_subscriptions where organization_id = '${MUSTERI}';
@@ -57,7 +65,10 @@ async function lisansKur(birim) {
     delete from public.organization_payment_requests where organization_id = '${MUSTERI}';
     update public.organization_licenses
        set plan_code = 'professional', license_status = 'trialing', monthly_fee = 11900,
-           para_birimi = '${birim}', current_period_start = null, current_period_end = null, updated_at = now()
+           para_birimi = '${birim}',
+           current_period_start = ${donemli ? "now() - interval '20 days'" : "null"},
+           current_period_end = ${donemli ? "now() + interval '10 days'" : "null"},
+           updated_at = now()
      where organization_id = '${MUSTERI}';
   `);
 }
@@ -105,9 +116,10 @@ test("1 · birimi eksik ya da tanınmayan bildirim YAZILAMIYOR", async () =>
     );
   }));
 
-test("2 · USD abonelik + TRY hesaba yapılmış bildirim: onay REDDEDİLİYOR", async () =>
+test("2 · USD abonelik (dönemi açık) + TRY hesaba yapılmış bildirim: onay REDDEDİLİYOR", async () =>
   islem(db, async () => {
-    await lisansKur("USD");
+    /* Dönemli: abonelik birimi sabitlenmiş, yenileme onu izliyor. */
+    await lisansKur("USD", { donemli: true });
     /* Müşteri yanlış hesabı seçti: bildirimin birimi hesaptan geldiği
        için satır TRY oluyor. (Sunucu bu bildirimi zaten hiç
        kaydetmiyor — burada veritabanı ayağı sınanıyor: kayıt başka
@@ -123,7 +135,7 @@ test("2 · USD abonelik + TRY hesaba yapılmış bildirim: onay REDDEDİLİYOR",
     await rol(db, "postgres");
     const l = await lisans();
     assert.equal(l.license_status, "trialing", "lisans açılmadı");
-    assert.equal(l.current_period_end, null, "dönem uzamadı");
+    assert.ok(new Date(l.current_period_end).getTime() - Date.now() < 11 * 24 * 3600 * 1000, "dönem uzamadı");
     const durum = (await db.query(
       "select status from public.organization_payment_requests where id = $1", [id])).rows[0].status;
     assert.equal(durum, "pending", "tahsilat işlenmedi");
@@ -212,4 +224,88 @@ test("6 · banka hesabının birimi de ISO: 'TL' bir hesap açılamıyor", async
       [],
       /currency_check/i,
     );
+  }));
+
+
+test("7 · İLK SATIN ALMA SERBEST: dönemi hiç açılmamış lisansta ödemenin birimi aboneliği belirliyor", async () =>
+  islem(db, async () => {
+    /*
+      `organization_licenses.para_birimi` 'TRY' VARSAYILANIYLA eklendi
+      ve satırı kurumla birlikte bir tetikleyici açıyor: hiç ödeme
+      yapmamış bir kurumda da 'TRY' yazıyor. O değer bir karar değil.
+      İlk denemede bu, ArvoOS'u USD ile hiç satın alınamaz yapıyordu
+      (20261128151822 bunu düzeltti).
+    */
+    await lisansKur("TRY", { donemli: false });
+    const id = await bildirim(11900, HESAP_USD);
+    await rol(db, "authenticated", KURUCU);
+    await db.query("select public.review_bank_transfer_payment($1, 'approved', null)", [id]);
+
+    await rol(db, "postgres");
+    const l = await lisans();
+    assert.equal(l.license_status, "active");
+    assert.equal(l.para_birimi, "USD", "ilk ödemenin birimi aboneliği belirledi");
+    const ab = (await db.query(
+      "select currency from public.billing_subscriptions where organization_id = $1", [MUSTERI])).rows[0];
+    assert.equal(ab.currency, "USD");
+  }));
+
+test("8 · AYNI İSTEK İKİ KEZ İŞLENEMİYOR: ikinci onay ne tahsilat ne dönem uzatması yaratıyor", async () =>
+  islem(db, async () => {
+    await lisansKur("USD", { donemli: false });
+    const id = await bildirim(11900, HESAP_USD);
+    await rol(db, "authenticated", KURUCU);
+    await db.query("select public.review_bank_transfer_payment($1, 'approved', null)", [id]);
+    await rol(db, "postgres");
+    const ilkDonem = (await lisans()).current_period_end;
+    const ilkSayi = Number((await db.query(
+      "select count(*)::int as n from public.billing_subscriptions where organization_id = $1", [MUSTERI])).rows[0].n);
+
+    /* İkinci onay: işlev yalnızca 'pending' satırı alıyor, bu satır
+       artık 'approved'. Hiçbir şey olmuyor. */
+    await rol(db, "authenticated", KURUCU);
+    await reddedilir(
+      db,
+      "select public.review_bank_transfer_payment($1, 'approved', null)",
+      [id],
+      /Pending payment not found/i,
+    );
+
+    await rol(db, "postgres");
+    assert.equal(String((await lisans()).current_period_end), String(ilkDonem), "dönem ikinci kez uzamadı");
+    const sonSayi = Number((await db.query(
+      "select count(*)::int as n from public.billing_subscriptions where organization_id = $1", [MUSTERI])).rows[0].n);
+    assert.equal(sonSayi, ilkSayi, "ikinci tahsilat satırı yazılmadı");
+    const fatura = Number((await db.query(
+      "select count(*)::int as n from public.billing_invoices where organization_id = $1", [MUSTERI])).rows[0].n);
+    assert.equal(fatura, 1, "ikinci fatura yazılmadı");
+  }));
+
+test("9 · İLK ÖDEME AYLIK ÜCRETİ DE YAZIYOR, ama elle girileni EZMİYOR", async () =>
+  islem(db, async () => {
+    /*
+      Dönem açma işlevleri `monthly_fee`e hiç dokunmuyordu: para
+      ödenmiş, lisans açılmış ve kiracının ekranında "Aylık ücret
+      henüz belirlenmedi" yazıyordu (ölçüldü, önizleme).
+    */
+    await lisansKur("USD", { donemli: false });
+    await rol(db, "postgres");
+    await db.exec(`update public.organization_licenses set monthly_fee = null where organization_id = '${MUSTERI}'`);
+    const id = await bildirim(29_800, HESAP_USD);
+    await rol(db, "authenticated", KURUCU);
+    await db.query("select public.review_bank_transfer_payment($1, 'approved', null)", [id]);
+    await rol(db, "postgres");
+    const ucret = (await db.query(
+      "select monthly_fee from public.organization_licenses where organization_id = $1", [MUSTERI])).rows[0].monthly_fee;
+    assert.equal(Number(ucret), 29_800, "ücret ödemeden yazıldı");
+
+    /* İkinci ödeme elle belirlenmiş ücreti EZMİYOR. */
+    await db.exec(`update public.organization_licenses set monthly_fee = 11900 where organization_id = '${MUSTERI}'`);
+    const id2 = await bildirim(50_000, HESAP_USD);
+    await rol(db, "authenticated", KURUCU);
+    await db.query("select public.review_bank_transfer_payment($1, 'approved', null)", [id2]);
+    await rol(db, "postgres");
+    const sonra = (await db.query(
+      "select monthly_fee from public.organization_licenses where organization_id = $1", [MUSTERI])).rows[0].monthly_fee;
+    assert.equal(Number(sonra), 11_900, "elle girilen ücret korundu");
   }));
