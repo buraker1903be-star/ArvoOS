@@ -6,6 +6,7 @@ import { runPanelAction } from "@/lib/panel-action";
 import { getPanelContext } from "@/lib/panel-context";
 import { parseTurkishAmount } from "@/lib/turkish-amount";
 import { ADD_ONS, PLANS } from "@/lib/site/pricing";
+import { PRODUCTS } from "@/lib/products";
 import { ROUTES } from "@/lib/site/routes";
 import { cokParaliBirlestir, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { SATIS_PARA_BIRIMLERI, paraBirimiCoz, type ParaBirimi } from "@/lib/para";
@@ -379,4 +380,47 @@ export async function taslagiGeriAl(...args: Parameters<typeof taslagiGeriAl__im
 }
 export async function yayindanKaldir(...args: Parameters<typeof yayindanKaldir__impl>) {
   return runPanelAction(() => yayindanKaldir__impl(...args), "Fiyat yayından kaldırıldı; koddaki değer geçerli");
+}
+
+/*
+  ÜRÜN BAŞINA USD SATIŞ ANAHTARI (28.11.2026).
+
+  ArvoLab koşullar sağlanınca kendiliğinden USD'ye geçiyor
+  (USD_VARSAYILAN_ADAYLARI, kodda); öteki ürünlerde yetkili yönetici
+  açıkça açıyor. Anahtar veritabanında, çünkü dağıtım beklemeden
+  değişebilmeli ve kimin ne zaman açtığı iz bırakmalı.
+
+  Anahtarın açık olması TEK BAŞINA satış açmıyor: yayımlanmış USD
+  fiyatı ve doğrulanmış USD kanalı da gerekiyor (lib/satis-para-birimi).
+  Ekran bunu sebebiyle yazıyor, yoksa "açtım ama satılmıyor" diye
+  anlaşılmaz bir hâl çıkardı.
+*/
+async function usdSatisiniAyarla__impl(formData: FormData) {
+  const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
+  if (!isPlatformOwner) throw new Error("Bu işlem için kurucu yetkisi gerekiyor.");
+  konsolAlaniniDogrula(konsolKapsami, "urunler");
+
+  const urun = String(formData.get("urun") ?? "").trim();
+  if (!PRODUCTS.some((p) => p.code === urun)) throw new Error("Geçerli bir ürün seçin.");
+  const acik = String(formData.get("acik") ?? "") === "evet";
+
+  const { data: userData } = await supabase.auth.getUser();
+  /* Önce güncelle, yoksa ekle: tek satırlık tabloda da upsert'ten
+     kaçınıyoruz (çatışma hedefi şemaya bağımlılık yaratıyor). */
+  const satir = { usd_satis_acik: acik, guncelleyen: userData.user?.id ?? null, guncellendi: new Date().toISOString() };
+  const { data: guncellenen, error: guncelleHatasi } = await supabase
+    .from("platform_urun_para_ayarlari").update(satir).eq("product", urun).select("product");
+  if (guncelleHatasi) throw new Error("USD satış anahtarı değiştirilemedi: " + guncelleHatasi.message);
+  if (!guncellenen?.length) {
+    const { error: eklemeHatasi } = await supabase
+      .from("platform_urun_para_ayarlari").insert({ product: urun, ...satir });
+    if (eklemeHatasi) throw new Error("USD satış anahtarı değiştirilemedi: " + eklemeHatasi.message);
+  }
+
+  revalidatePath("/panel/platform/urunler");
+  revalidatePath(`/panel/platform/urunler/${urun}`);
+}
+
+export async function usdSatisiniAyarla(...args: Parameters<typeof usdSatisiniAyarla__impl>) {
+  return runPanelAction(() => usdSatisiniAyarla__impl(...args), "USD satış anahtarı güncellendi");
 }

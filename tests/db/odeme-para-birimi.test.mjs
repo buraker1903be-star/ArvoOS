@@ -133,10 +133,37 @@ test("USD abonelik + USD bildirim: onay USD olarak işliyor", async () =>
     assert.equal(fatura.currency, "USD");
   }));
 
-test("sağlayıcının 'TL' değeri ISO'ya çevriliyor, TRY aboneliğe uyuyor", async () =>
+test("sağlayıcının 'TL' yazımı ISO'ya çevriliyor (çözümleyici), ama kütüğe GİREMİYOR", async () =>
   islem(db, async () => {
     await lisansKur("TRY");
-    const id = await bildirim(199000, "TL", HESAP_TRY);
+    await rol(db, "postgres");
+    /*
+      İki ayrı kural, ikisi de gerekli.
+
+      1. Çözümleyici "TL"yi TRY sayıyor: dışarıdan (PayTR) gelen bir
+         değer bu yazımla gelebiliyor ve dönem açma işlevi onu
+         reddetmemeli.
+      2. Ama ödeme bildirimi satırına "TL" YAZILAMIYOR
+         (20261128133418): kütükteki birim ISO olmalı, yoksa aynı şey
+         iki yazımla duruyor ve raporlar ikiye bölünüyor.
+
+      Bu test eskiden 'TL' bir bildirim satırı açıyordu; kısıt
+      geldikten sonra premisi geçersiz kaldı ve ikiye ayrıldı.
+    */
+    const cozulen = (await db.query("select private.para_birimi_coz('TL') as b")).rows[0].b;
+    assert.equal(cozulen, "TRY");
+
+    await reddedilir(
+      db,
+      `insert into public.organization_payment_requests
+         (organization_id, bank_account_id, plan_code, product, amount, currency, payment_method, receipt_path, submitted_by, status)
+       values ($1, $2, 'professional', 'arvoos', 199000, 'TL', 'bank_transfer', 'd.pdf', $3, 'pending')`,
+      [MUSTERI, HESAP_TRY, KURUCU],
+      /currency_check/i,
+    );
+
+    /* ISO yazımıyla aynı ödeme geçiyor ve lisansı açıyor. */
+    const id = await bildirim(199000, "TRY", HESAP_TRY);
     await rol(db, "authenticated", KURUCU);
     await db.query("select public.review_bank_transfer_payment($1, 'approved', null)", [id]);
     await rol(db, "postgres");

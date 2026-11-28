@@ -491,5 +491,19 @@
         "ad": "public.review_bank_transfer_payment"
       }
     ]
+  },
+  {
+    "migration": "20261128133418_para_birimi_iso_kisitlari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_abone_odemesi_birimi"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_abone_odemesi_birimi",
+        "tablo": "public.subscriber_payments"
+      }
+    ]
   }
 ]

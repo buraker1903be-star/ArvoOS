@@ -86,7 +86,10 @@ export function birimDurumu(birim: ParaBirimi, fiyatVar: boolean, kanallar: Kana
     : !fiyatVar
       ? `${birim} fiyatı yayımlanmadı.`
       : !acikKanal
-        ? `${birim} tahsilat kanalı yok: ${kanallar.map((k) => k.neden).filter(Boolean).join(" ")}`
+        /* Sebepler TEKİLLEŞTİRİLİYOR: kart ve otomatik yenileme aynı
+           uçtan geçtiği için aynı cümleyi iki kez taşıyor ve ekranda
+           üst üste yazılıyordu. */
+        ? `${birim} tahsilat kanalı yok: ${[...new Set(kanallar.map((k) => k.neden).filter(Boolean))].join(" ")}`
         : null;
   return { paraBirimi: birim, fiyatVar, kanallar, satilabilir: fiyatVar && acikKanal, neden };
 }
@@ -170,3 +173,25 @@ export function secimKarsilanabilir(
 /** Bir birimde kullanılabilir kanallar; ödeme ekranı bunları çiziyor. */
 export const acikKanallar = (durum: UrunParaDurumu, birim: ParaBirimi): Kanal[] =>
   (durum.birimler.find((b) => b.paraBirimi === birim)?.kanallar ?? []).filter((k) => k.kullanilabilir).map((k) => k.kanal);
+
+/*
+  USD'Yİ KOŞULLAR SAĞLANINCA VARSAYILAN YAPAN ÜRÜNLER (iş kararı,
+  28.11.2026). Yalnızca ArvoLab: yeni satışları USD'ye geçiyor. Öteki
+  ürünlerde yetkili yönetici açıkça açıyor
+  (platform_urun_para_ayarlari.usd_satis_acik). Liste KODDA, çünkü bir
+  kiracı ayarı değil ürün kararı; anahtar ise veritabanında, çünkü
+  dağıtım beklemeden değişebilmeli.
+*/
+export const USD_VARSAYILAN_ADAYLARI: readonly string[] = ["arvolab"];
+
+/*
+  KART TAHSİLATI HANGİ BİRİMDE DOĞRULANDI.
+
+  TRY: canlıda çalışıyor. USD: PayTR hesabında USD işlem ve mutabakat
+  DOĞRULANMADI — kurum sahibinin talimatı gereği USD kart ve USD
+  otomatik yenileme, doğrulanana kadar KAPALI. Burası tek anahtar:
+  doğrulandığında yalnızca bu satır değişiyor, karar mantığı değil.
+  Değiştirmeden önce docs/para-birimi-haritasi.md'deki kanal tablosu
+  güncellenmeli.
+*/
+export const KART_DOGRULANDI: Record<ParaBirimi, boolean> = { TRY: true, USD: false };

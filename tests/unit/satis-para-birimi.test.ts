@@ -8,6 +8,7 @@ import {
   urunParaDurumu,
   type UrunGirdisi,
 } from "../../lib/satis-para-birimi";
+import { cokParaliBirlestir, urunFiyatliBirimleri } from "../../lib/site/fiyat-kaynagi";
 
 /*
   Satış para birimi kararı. Sınanan asıl kural tek cümle: para birimi
@@ -124,4 +125,31 @@ describe("açık kanallar", () => {
   test("TRY'de üç kanal da açık", () => {
     assert.deepEqual(acikKanallar(urunParaDurumu(girdi()), "TRY"), ["havale", "kart", "otomatik_yenileme"]);
   });
+});
+
+/*
+  ÜRÜN DÜZEYİNDE FİYATLI BİRİM (28.11.2026). Ürünün bir basamağı
+  teklif usulüyse (ArvoLab Kurum) o ürün o birimde fiyatsız
+  SAYILMAMALI: satılabilirlik ürün düzeyinde soruluyor.
+*/
+test("ürünün fiyatlı birimleri: bir basamağın rakamı yetiyor", () => {
+  const tablo = cokParaliBirlestir([
+    { kod: "arvolab-arastirmaci", paraBirimi: "TRY", aylikKurus: 499_000 },
+    { kod: "arvolab-arastirmaci", paraBirimi: "USD", aylikKurus: 1_490 },
+    { kod: "arvolab-kurum", paraBirimi: "TRY", aylikKurus: null },
+    { kod: "arvolab-kurum", paraBirimi: "USD", aylikKurus: null },
+  ]);
+  assert.deepEqual(urunFiyatliBirimleri(["arvolab-arastirmaci", "arvolab-kurum"], tablo), ["TRY", "USD"]);
+  /* Yalnızca teklif usulü basamakları olan ürün: hiçbir birimde
+     rakam yok. */
+  assert.deepEqual(urunFiyatliBirimleri(["arvolab-kurum"], tablo), []);
+});
+
+test("kapalı kanal sebepleri TEKRARLANMIYOR", () => {
+  /* Kart ve otomatik yenileme aynı uçtan geçiyor, yani aynı cümleyi
+     taşıyorlar; ekranda üst üste iki kez yazılıyordu. */
+  const d = birimDurumu("USD", true, kanalDurumlari("USD", { havaleHesabiVar: false, kartDogrulandi: false }));
+  assert.equal(d.satilabilir, false);
+  const kartCumlesi = "USD kart tahsilatı PayTR hesabında doğrulanmadı; kanal kapalı.";
+  assert.equal(d.neden.split(kartCumlesi).length - 1, 1, "kart sebebi bir kez geçiyor");
 });

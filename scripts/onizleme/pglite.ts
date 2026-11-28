@@ -159,7 +159,10 @@ update public.organization_licenses set monthly_fee = 240000, user_limit = 10
 
 insert into public.platform_bank_accounts
   (id, bank_name, account_holder, iban, currency, is_active, sort_order, created_at, updated_at)
-values ('dddd0000-0000-4000-8000-000000000001', 'Örnek Bank', 'Arvo', 'TR000000000000000000000001', 'TRY', true, 1, now(), now())
+values ('dddd0000-0000-4000-8000-000000000001', 'Örnek Bank', 'Arvo', 'TR000000000000000000000001', 'TRY', true, 1, now(), now()),
+       /* USD hesabı: para birimi kartının "havale açık, kart
+          DOĞRULANMADI" hâli ancak böyle görülebiliyor (28.11.2026). */
+       ('dddd0000-0000-4000-8000-000000000002', 'Örnek Bank', 'Arvo', 'TR000000000000000000000002', 'USD', true, 2, now(), now())
 on conflict (id) do nothing;
 
 /* İki bekleyen bildirim: biri beklenenle UYUŞMUYOR (240.000 beklenirken

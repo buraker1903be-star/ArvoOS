@@ -8,6 +8,10 @@ import { getArcBridgeHealth } from "@/lib/arc-bridge";
 import { getRandevuBridgeHealth } from "@/lib/randevu-bridge";
 import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { FiyatDuzenleme, type FiyatUrunu } from "../../fiyatlar/fiyat-duzenleme";
+import { ParaBirimiKarti } from "./para-birimi-karti";
+import { KART_DOGRULANDI, USD_VARSAYILAN_ADAYLARI, urunParaDurumu } from "@/lib/satis-para-birimi";
+import { SATIS_PARA_BIRIMLERI, type ParaBirimi } from "@/lib/para";
+import { cokParaliBirlestir, urunFiyatliBirimleri, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { KNot } from "../../konsol-ui";
 import { ARC_APP, PRODUCT_APPS } from "@/lib/site/routes";
@@ -82,7 +86,7 @@ export default async function UrunPage({ params, searchParams }: {
   const arananHam = (sorgu?.ara ?? "").trim();
   const seciliDurum = (sorgu?.durum ?? "").trim();
 
-  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, sonAboneSonucu, kopru] = await Promise.all([
+  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, yayimliFiyatSonucu, hesapSonucu, paraAyariSonucu, sonAboneSonucu, kopru] = await Promise.all([
     supabase.from("platform_kiraci_liste")
       .select("id,name,display_name,kind,license_status,plan_code,monthly_fee,current_period_end,trial_ends_at,aktif_uye,grup_markasi"),
     cekirdek
@@ -95,6 +99,11 @@ export default async function UrunPage({ params, searchParams }: {
     /* SİTENİN fiyat okuyucusu BURADAN KALKTI (28.11.2026): sayfa
        fiyatları ikinci bir istemciyle okuyordu ve düzenleme tablosuyla
        farklı rakam gösterebiliyordu. Tek tablo, tek okuyucu. */
+    /* Para birimi kartının üç girdisi: yayımlanmış fiyatlar, aktif
+       banka hesaplarının birimleri ve ürünün USD anahtarı. */
+    supabase.from("platform_fiyat_listesi").select("kod,para_birimi,aylik_kurus").not("yayimlandi_at", "is", null),
+    supabase.from("platform_bank_accounts").select("currency").eq("is_active", true),
+    supabase.from("platform_urun_para_ayarlari").select("usd_satis_acik").eq("product", urun).maybeSingle(),
     bireyselVar
       ? supabase.from("product_subscribers").select("id,full_name,email,status,trial_ends_at,current_period_end,created_at")
           .eq("product", urun).is("kurum_id", null).order("created_at", { ascending: false }).limit(SON_ABONE)
@@ -228,6 +237,49 @@ export default async function UrunPage({ params, searchParams }: {
     başına müşteri sayılamıyor ve sütun hiç çizilmiyor. "0" yazmak,
     sayılamayan bir şeye sıfır demek olurdu.
   */
+  /*
+    SATIŞ PARA BİRİMİ DURUMU. Üç girdi de OKUNAMAYABİLİR ve okunamayan
+    bir girdi "yok" demek değil (AGENTS.md): fiyat ya da hesap listesi
+    düşerse kart "USD kapalı" diye kesin bir hüküm yazmak yerine
+    sebebini söylüyor. Anahtar okunamazsa KAPALI sayılıyor — açık
+    saymak, doğrulanmamış bir kanalı açık göstermek olurdu.
+  */
+  const fiyatHatasi = (yayimliFiyatSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const hesapHatasi = (hesapSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const paraAyariHatasi = (paraAyariSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const yayimliFiyatlar = cokParaliBirlestir(
+    (((yayimliFiyatSonucu as { data: { kod: string; para_birimi: string | null; aylik_kurus: number | null }[] | null }).data) ?? [])
+      .map((r): CokParaliSatir => ({
+        kod: r.kod,
+        paraBirimi: (r.para_birimi === "USD" ? "USD" : "TRY") as ParaBirimi,
+        aylikKurus: r.aylik_kurus === null ? null : Number(r.aylik_kurus),
+      })),
+  );
+  const hesapBirimleri = new Set(
+    (((hesapSonucu as { data: { currency: string | null }[] | null }).data) ?? []).map((h) => h.currency),
+  );
+  const anahtarAcik = Boolean(
+    ((paraAyariSonucu as { data: { usd_satis_acik: boolean } | null }).data)?.usd_satis_acik,
+  );
+  const adayMi = USD_VARSAYILAN_ADAYLARI.includes(urun);
+  const paraDurumu = fiyatliUrun
+    ? urunParaDurumu({
+        urun,
+        fiyatliBirimler: urunFiyatliBirimleri(basamaklar.map((p) => p.code), yayimliFiyatlar),
+        kanal: Object.fromEntries(SATIS_PARA_BIRIMLERI.map((pb) => [pb, {
+          havaleHesabiVar: hesapBirimleri.has(pb),
+          kartDogrulandi: KART_DOGRULANDI[pb],
+        }])) as Record<ParaBirimi, { havaleHesabiVar: boolean; kartDogrulandi: boolean }>,
+        usdAcik: anahtarAcik,
+        usdVarsayilanAday: adayMi,
+      })
+    : null;
+  const paraNotu = [
+    fiyatHatasi ? `Yayımlanmış fiyatlar okunamadı (${fiyatHatasi}); "fiyat yok" demek değil.` : null,
+    hesapHatasi ? `Banka hesapları okunamadı (${hesapHatasi}); "hesap yok" demek değil.` : null,
+    paraAyariHatasi ? `USD anahtarı okunamadı (${paraAyariHatasi}); kapalı sayıldı.` : null,
+  ].filter(Boolean).join(" ") || null;
+
   const basamakMusterisi = cekirdek
     ? Object.fromEntries(basamaklar.map((plan) => {
         const paketKodu = Object.entries(YAYIN_KODU).find(([, kod]) => kod === plan.code)?.[0];
@@ -496,6 +548,9 @@ export default async function UrunPage({ params, searchParams }: {
           hepsi isPlatformOwner + konsolAlaniniDogrula(..., "urunler")
           kapısından geçiyor.
         */}
+        {paraDurumu ? (
+          <ParaBirimiKarti durum={paraDurumu} urun={urun} anahtarAcik={anahtarAcik} adayMi={adayMi} anahtarNotu={paraNotu} />
+        ) : null}
         {fiyatliUrun ? (
           <FiyatDuzenleme urun={urun as FiyatUrunu} musteriSayisi={basamakMusterisi} />
         ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}

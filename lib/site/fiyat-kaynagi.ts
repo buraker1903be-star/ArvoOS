@@ -132,3 +132,14 @@ export const birimliYillikTutar = (kod: string, birim: ParaBirimi, tablo: CokPar
  */
 export const fiyatliBirimler = (kod: string, tablo: CokParaliFiyatlar): ParaBirimi[] =>
   SATIS_PARA_BIRIMLERI.filter((birim) => birimliPlanTutari(kod, birim, tablo) !== null);
+
+/**
+ * Bir ÜRÜNÜN fiyatlı birimleri: basamaklarından en az birinin o
+ * birimde yayımlanmış rakamı varsa birim listede.
+ *
+ * "En az biri" bilerek: teklif usulü basamağı olan bir ürün (ArvoLab
+ * Kurum) o yüzden USD'siz sayılmamalı — satılabilirlik basamak
+ * düzeyinde değil ürün düzeyinde soruluyor.
+ */
+export const urunFiyatliBirimleri = (kodlar: readonly string[], tablo: CokParaliFiyatlar): ParaBirimi[] =>
+  SATIS_PARA_BIRIMLERI.filter((birim) => kodlar.some((kod) => birimliPlanTutari(kod, birim, tablo) !== null));
