@@ -26,10 +26,13 @@ import "./toplu-islem.css";
 */
 export type CsvSatiri = {
   secim: string; tur: string; ad: string; eposta: string | null; telefon: string | null; urunler: string;
-  paket: string | null; kullanici: string | null;   /* Tutar artık METİN ve birimi yazılı (28.11.2026): tek bir sayı
-     TRY ile USD'yi birden taşıyamıyor ve dışa aktarımda hangi para
-     olduğu hiç yazmıyordu. */
-  durum: string; aylik: string | null; yenileme: string | null; olusma: string | null;
+  paket: string | null; kullanici: string | null; durum: string;
+  /*
+    TUTAR ARTIK METİN ve birimi yazılı (28.11.2026). Tek bir sayı TRY
+    ile USD'yi birden taşıyamıyor; dışa aktarımda hangi para olduğu da
+    hiç yazmıyordu. "₺4.500,00 · 119,00 USD" gibi geliyor.
+  */
+  aylik: string | null; yenileme: string | null; olusma: string | null;
 };
 
 const FORM = "mu-toplu";
@@ -60,7 +63,10 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
     const kume = new Set(secili);
     const liste = secili.length ? satirlar.filter((s) => kume.has(s.secim)) : satirlar;
     const metin = csvMetni(
-      ["Tür", "Ad", "E-posta", "Telefon", "Ürünler", "Paket", "Kullanıcı", "Durum", "Aylık (TL, KDV dahil)", "Yenileme", "Kayıt"],
+      /* Başlıkta "TL" YAZMIYOR (28.11.2026): birim artık hücrenin
+         içinde ve satır satır değişebiliyor — sabit "TL" başlığı USD
+         satırın olduğu bir dosyada yalan olurdu. */
+      ["Tür", "Ad", "E-posta", "Telefon", "Ürünler", "Paket", "Kullanıcı", "Durum", "Aylık (KDV dahil)", "Yenileme", "Kayıt"],
       liste.map((s) => [s.tur, s.ad, s.eposta, s.telefon, s.urunler, s.paket, s.kullanici, s.durum, s.aylik, s.yenileme?.slice(0, 10) ?? null, s.olusma?.slice(0, 10) ?? null]),
     );
     const adres = URL.createObjectURL(new Blob([metin], { type: "text/csv;charset=utf-8" }));

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PAKET_SECENEKLERI } from "@/lib/paket-adlari";
 // Ortak kayıt formu düzeni (alan görünümü, zorunlu alan işareti).
 import "../../components/kayit-formu.css";
+import { paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import { parseTurkishAmount } from "@/lib/turkish-amount";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { KayipNedeniAlani } from "./kayip-nedeni-alani";
@@ -52,7 +53,13 @@ const DURUMLAR = [
 const PAKETLER = [{ kod: "", ad: "Belirtilmedi" }, ...PAKET_SECENEKLERI];
 
 const sayiBicimi = new Intl.NumberFormat("tr-TR");
-const paraBicimi = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+/*
+  `parseTurkishAmount` LİRA döndürüyor (kuruş değil), `paraYaz` ise en
+  küçük birimi bekliyor: aradaki 100'ü atlamak önizlemeyi "₺45,00"
+  yapıyordu — lisans ₺4.500,00 olduğu hâlde. Ölçüldü (28.11.2026).
+*/
+const paraYazisi = (lira: number, birim: ParaBirimi | null) =>
+  (birim ? paraYaz(paraTutari(Math.round(lira * 100), birim)) : null);
 
 /** Tarihe ay ekler; <input type="date"> için ISO gün döner. */
 function ayEkle(temel: string, ay: number) {
@@ -79,7 +86,9 @@ export function UrunFormu({
   organizationId: string;
   product: string;
   productName: string;
-  baslangic: { status: string; planCode: string; monthlyFee: string; currentPeriodEnd: string; suspensionReason: string; kapanisNedeni: string; kapanisNotu: string };
+  /* `paraBirimi` lisans satırından (28.11.2026): etiket "(TL)" yazarken
+     kutuya USD ücret giriliyordu. Çözülemezse yazılmıyor. */
+  baslangic: { status: string; planCode: string; monthlyFee: string; paraBirimi: ParaBirimi | null; currentPeriodEnd: string; suspensionReason: string; kapanisNedeni: string; kapanisNotu: string };
   kotalar: KotaAlani[];
   kaydet: (formData: FormData) => void;
   yenidenYansit: (formData: FormData) => void;
@@ -131,7 +140,7 @@ export function UrunFormu({
       </label>
 
       <label>
-        Aylık ücret (TL)
+        Aylık ücret ({deger.paraBirimi ?? "birim tanımsız"})
         <input
           name="monthly_fee" inputMode="decimal" autoComplete="off" value={deger.monthlyFee}
           placeholder="Boşsa kartla ödeme kapalı"
@@ -139,7 +148,7 @@ export function UrunFormu({
         />
         <small className="kota-olcum">
           {deger.monthlyFee && Number.isFinite(ucret) && ucret > 0
-            ? `${paraBicimi.format(ucret)} / ay`
+            ? paraYazisi(ucret, deger.paraBirimi) ? `${paraYazisi(ucret, deger.paraBirimi)} / ay` : "Lisansın para birimi okunamadı; tutar birimsiz gösterilmiyor."
             : `${productName} kartla ödenemez`}
         </small>
       </label>

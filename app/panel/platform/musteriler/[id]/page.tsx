@@ -196,7 +196,19 @@ export default async function MusteriDetayi({ params, searchParams }: {
     }),
   ];
   const kullandigi = urunler.filter((u) => u.status !== "inactive");
-  const aylik = urunler.filter((u) => ODEYEN.has(u.status)).reduce((t, u) => t + Number(u.ucret ?? 0), 0);
+  /*
+    AYLIK TUTAR BİRİM BİRİM (28.11.2026). `reduce` ile tek sayıya
+    katılıyordu ve ekran onu ₺ ile yazıyordu: ArvoOS ₺4.500,00 +
+    ArvoLab 119,00 USD olan bir kurumda kartın başında "₺4.619,00"
+    yazıyordu — iki para bir sayıya toplanmış. Ölçüldü (önizleme).
+    Birimi çözülemeyen lisans toplama girmiyor, ayrıca bildiriliyor.
+  */
+  const odeyenUrunler = urunler.filter((u) => ODEYEN.has(u.status));
+  const aylikKalemler = topla(odeyenUrunler.flatMap((u) => {
+    const birim = paraBirimiCoz(u.paraBirimi);
+    return u.ucret && birim ? [paraTutari(Number(u.ucret), birim)] : [];
+  }));
+  const birimsizLisans = odeyenUrunler.some((u) => u.ucret && !paraBirimiCoz(u.paraBirimi));
   const yenileme = urunler
     .filter((u) => ACIK.has(u.status))
     .map((u) => (u.status === "trialing" ? u.deneme : u.donem))
@@ -309,8 +321,8 @@ export default async function MusteriDetayi({ params, searchParams }: {
         ) : null}
         <div>
           <dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt>
-          <dd className={aylik ? "cari-arti" : "talep-bos"}>{aylik ? para(aylik) : "Ücret yok"}</dd>
-          <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün</small>
+          <dd className={aylikKalemler.length ? "cari-arti" : "talep-bos"}>{aylikKalemler.length ? toplamYaz(aylikKalemler) : birimsizLisans ? "Birim tanımsız" : "Ücret yok"}</dd>
+          <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün{birimsizLisans && aylikKalemler.length ? " · birimi tanınmayan lisans toplama girmedi" : ""}</small>
         </div>
         <div><dt>En yakın yenileme</dt><dd className={yenileme ? undefined : "talep-bos"}>{yenileme ? tarih(yenileme) : "—"}</dd></div>
         <div>
@@ -371,7 +383,8 @@ export default async function MusteriDetayi({ params, searchParams }: {
                         <small>{u.status === "inactive" ? "Kullanmıyor" : [u.planCode ? `${PAKET_ADI[u.planCode] ?? u.planCode} paket` : null, tarihi ? `${u.status === "trialing" ? "deneme bitişi" : "dönem sonu"} ${tarih(tarihi)}` : "dönem girilmedi"].filter(Boolean).join(" · ")}</small>
                       </span>
                       {u.status === "inactive" ? null : (
-                        <span className="mu-tutar">{u.ucret ? <>{para(Number(u.ucret), u.paraBirimi ?? "TRY")}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">Ücret yok</span>}</span>
+                        /* Birim çözülemiyorsa tutar birimsiz YAZILMIYOR. */
+                        <span className="mu-tutar">{u.ucret && paraBirimiCoz(u.paraBirimi) ? <>{para(Number(u.ucret), paraBirimiCoz(u.paraBirimi)!)}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">{u.ucret ? "Birim tanımsız" : "Ücret yok"}</span>}</span>
                       )}
                       <span className="status-pill" data-tone={acik ? LISANS_TONU[u.status] ?? "neutral" : "neutral"}>{productLicenseLabels[u.status] ?? u.status}</span>
                     </Link>
