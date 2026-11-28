@@ -94,6 +94,7 @@ kurup altı yolu deniyor ve bu satırları yazdırıyor.
 | S7 · `20261128150343` beklenen tutar | hayır | evet | evet | evet | **evet** | evet |
 | S8 · `20261128151822` ilk satın alma serbest | hayır | evet | evet | evet | evet | evet |
 | S9 · `20261128153345` kiracı güncelleme | hayır | evet | evet | evet | evet | evet |
+| S10 · `20261128164703` aylık tahsilat kırılımı | hayır | evet | evet | evet | evet | evet |
 
 Okunuşu:
 

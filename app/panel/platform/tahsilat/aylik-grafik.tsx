@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { SATIS_PARA_BIRIMLERI, paraBirimiCoz, paraIsareti, type ParaBirimi } from "@/lib/para";
 import { para } from "../bicim";
 import "./aylik-grafik.css";
 
@@ -18,7 +19,10 @@ import "./aylik-grafik.css";
   çubukta değil, yalnızca bu ayda ve en yüksek ayda.
 */
 export type AylikSatir = {
-  ay: string; tahsilat: number; tahsilat_adet: number; bekleyen: number; bekleyen_adet: number; proforma: number; proforma_adet: number;
+  ay: string;
+  /** İşlev ay × BİRİM döndürüyor (20261128164703); her birim AYRI grafik. */
+  birim?: string | null;
+  tahsilat: number; tahsilat_adet: number; bekleyen: number; bekleyen_adet: number; proforma: number; proforma_adet: number;
 };
 
 const AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
@@ -32,14 +36,43 @@ function yuvarlakTavan(deger: number) {
   const kuvvet = 10 ** Math.floor(Math.log10(deger));
   return ([1, 2, 2.5, 5, 10].find((c) => c * kuvvet >= deger) ?? 10) * kuvvet;
 }
-const kisaPara = (kurus: number) => {
+/* Kısa yazımda da birim kendi işaretiyle: iki grafik yan yana
+   duruyor ve hangisinin hangi para olduğu eksen yazısından okunmalı. */
+const kisaPara = (kurus: number, birim: ParaBirimi = "TRY") => {
+  const isaret = paraIsareti(birim);
   const tl = kurus / 100;
-  if (tl >= 1_000_000) return `₺${(tl / 1_000_000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} mn`;
-  if (tl >= 1_000) return `₺${(tl / 1_000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} bin`;
-  return `₺${tl.toLocaleString("tr-TR", { maximumFractionDigits: 0 })}`;
+  const yaz = (n: number, ek: string) => (birim === "TRY"
+    ? `${isaret}${n.toLocaleString("tr-TR", { maximumFractionDigits: ek ? 1 : 0 })}${ek}`
+    : `${n.toLocaleString("tr-TR", { maximumFractionDigits: ek ? 1 : 0 })}${ek} ${isaret}`);
+  if (tl >= 1_000_000) return yaz(tl / 1_000_000, " mn");
+  if (tl >= 1_000) return yaz(tl / 1_000, " bin");
+  return yaz(tl, "");
 };
 
+/**
+ * Birim başına AYRI grafik (28.11.2026).
+ *
+ * Eskiden tek grafik vardı ve işlev tutarları para birimi ayırmadan
+ * topluyordu: şeritteki rakam "29,80 USD" derken hemen altındaki
+ * çubuk onu TRY toplamına katıyordu. Artık her birim kendi grafiğini
+ * çiziyor; hiçbir yerde toplanmıyorlar.
+ */
 export function AylikGrafik({ satirlar }: { satirlar: AylikSatir[] }) {
+  const birimler = [...new Set(satirlar.map((s) => paraBirimiCoz(s.birim ?? "TRY") ?? "TRY"))]
+    .sort((a, b) => SATIS_PARA_BIRIMLERI.indexOf(a) - SATIS_PARA_BIRIMLERI.indexOf(b));
+  if (birimler.length > 1) {
+    return <>{birimler.map((birim) => (
+      <TekBirimGrafigi
+        key={birim}
+        birim={birim}
+        satirlar={satirlar.filter((s) => (paraBirimiCoz(s.birim ?? "TRY") ?? "TRY") === birim)}
+      />
+    ))}</>;
+  }
+  return <TekBirimGrafigi birim={birimler[0] ?? "TRY"} satirlar={satirlar} />;
+}
+
+function TekBirimGrafigi({ satirlar, birim }: { satirlar: AylikSatir[]; birim: ParaBirimi }) {
   const seri = satirlar.map((s) => ({ ...s, tahsilat: Number(s.tahsilat), bekleyenToplam: Number(s.bekleyen) + Number(s.proforma) }));
   const tavan = yuvarlakTavan(Math.max(0, ...seri.map((s) => s.tahsilat + s.bekleyenToplam)));
   const toplam = seri.reduce((t, s) => t + s.tahsilat, 0);
@@ -56,10 +89,12 @@ export function AylikGrafik({ satirlar }: { satirlar: AylikSatir[] }) {
   const bos = seri.every((s) => !s.tahsilat && !s.bekleyenToplam);
 
   return (
-    <section className="panel-card ag-kart" aria-label="Aylık tahsilat">
+    <section className="panel-card ag-kart" aria-label={`Aylık tahsilat · ${birim}`}>
       <header className="ag-bas">
         <div>
-          <h2>Aylık tahsilat</h2>
+          {/* Başlıkta BİRİM: iki grafik alt alta duruyor ve hangisinin
+              hangi para olduğu başlıktan okunmalı. */}
+          <h2>Aylık tahsilat · {birim}</h2>
           <p>Son {seri.length} ay · Türkiye takvimiyle{ilkAy ? ` · ${ayAdi(ilkAy, true)}'dan beri` : ""}</p>
         </div>
         {bos ? null : (
@@ -69,30 +104,30 @@ export function AylikGrafik({ satirlar }: { satirlar: AylikSatir[] }) {
           </ul>
         )}
         <dl className="ag-toplam">
-          <div><dt>{seri.length} ayda tahsil edilen</dt><dd>{para(toplam)}</dd></div>
-          <div><dt>Bekleyen</dt><dd>{bekleyen ? para(bekleyen) : "Yok"}</dd></div>
+          <div><dt>{seri.length} ayda tahsil edilen</dt><dd>{para(toplam, birim)}</dd></div>
+          <div><dt>Bekleyen</dt><dd>{bekleyen ? para(bekleyen, birim) : "Yok"}</dd></div>
         </dl>
       </header>
 
       {bos ? <p className="ag-bos">Son {seri.length} ayda tahsilat, bekleyen havale ya da açık proforma yok. İlk ödeme onaylandığında ya da ilk proforma kesildiğinde grafik burada çizilir.</p> : <>
       <div className="ag-cizim">
         <div className="ag-eksen" aria-hidden="true">
-          <span>{kisaPara(tavan)}</span><span>{kisaPara(tavan / 2)}</span><span>0</span>
+          <span>{kisaPara(tavan, birim)}</span><span>{kisaPara(tavan / 2, birim)}</span><span>0</span>
         </div>
         <ol className="ag-cubuklar">
           {seri.map((s, i) => {
             const etiket = i === son || (i === enYuksek && s.tahsilat > 0);
             const ipucu = [
               `${ayAdi(s.ay, true)}`,
-              `Tahsil edilen: ${para(s.tahsilat)} (${s.tahsilat_adet} ödeme)`,
-              s.bekleyen_adet ? `Bekleyen havale: ${para(Number(s.bekleyen))} (${s.bekleyen_adet})` : null,
-              s.proforma_adet ? `Açık proforma: ${para(Number(s.proforma))} (${s.proforma_adet})` : null,
+              `Tahsil edilen: ${para(s.tahsilat, birim)} (${s.tahsilat_adet} ödeme)`,
+              s.bekleyen_adet ? `Bekleyen havale: ${para(Number(s.bekleyen), birim)} (${s.bekleyen_adet})` : null,
+              s.proforma_adet ? `Açık proforma: ${para(Number(s.proforma), birim)} (${s.proforma_adet})` : null,
             ].filter(Boolean) as string[];
             return (
               <li key={s.ay} className={i === son ? "is-bu-ay" : undefined} tabIndex={0} aria-label={ipucu.join(", ")}
                 style={{ "--t": `${(s.tahsilat / tavan) * 100}%`, "--b": `${(s.bekleyenToplam / tavan) * 100}%` } as CSSProperties}>
                 <span className="ag-yigin">
-                  {etiket ? <em className="ag-deger">{kisaPara(s.tahsilat)}</em> : null}
+                  {etiket ? <em className="ag-deger">{kisaPara(s.tahsilat, birim)}</em> : null}
                   {s.bekleyenToplam ? <span className="ag-dilim" data-seri="bekleyen" /> : null}
                   {s.tahsilat ? <span className="ag-dilim" data-seri="tahsilat" /> : <span className="ag-dilim is-bos" />}
                 </span>
@@ -113,10 +148,10 @@ export function AylikGrafik({ satirlar }: { satirlar: AylikSatir[] }) {
               {[...seri].reverse().map((s) => (
                 <tr key={s.ay}>
                   <td data-label="Ay"><span className="crm-table-title">{ayAdi(s.ay, true)}</span></td>
-                  <td className="crm-col-amount" data-label="Tahsil edilen">{para(s.tahsilat)}</td>
+                  <td className="crm-col-amount" data-label="Tahsil edilen">{para(s.tahsilat, birim)}</td>
                   <td className="crm-col-amount" data-label="Ödeme">{s.tahsilat_adet}</td>
-                  <td className="crm-col-amount" data-label="Bekleyen havale">{s.bekleyen_adet ? para(Number(s.bekleyen)) : "—"}</td>
-                  <td className="crm-col-amount" data-label="Açık proforma">{s.proforma_adet ? para(Number(s.proforma)) : "—"}</td>
+                  <td className="crm-col-amount" data-label="Bekleyen havale">{s.bekleyen_adet ? para(Number(s.bekleyen), birim) : "—"}</td>
+                  <td className="crm-col-amount" data-label="Açık proforma">{s.proforma_adet ? para(Number(s.proforma), birim) : "—"}</td>
                 </tr>
               ))}
             </tbody>

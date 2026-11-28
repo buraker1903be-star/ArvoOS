@@ -579,5 +579,14 @@
         "ad": "private.arvo_guard_odeme_beklentisi"
       }
     ]
+  },
+  {
+    "migration": "20261128164703_tahsilat_aylik_birim_kirilimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.platform_tahsilat_aylik"
+      }
+    ]
   }
 ]

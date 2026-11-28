@@ -37,6 +37,7 @@ const ADIMLAR = [
   ["S7 · 20261128150343 beklenen tutar", "20261128150343_odeme_istegi_beklenen_tutar.sql"],
   ["S8 · 20261128151822 ilk satın alma serbest", "20261128151822_ilk_satin_almada_birim_serbest.sql"],
   ["S9 · 20261128153345 kiracı güncelleme", "20261128153345_odeme_istegi_kiraci_guncelleme.sql"],
+  ["S10 · 20261128164703 aylık tahsilat kırılımı", "20261128164703_tahsilat_aylik_birim_kirilimi.sql"],
 ];
 const GECIS = ADIMLAR.slice(1).map(([, ad]) => ad);
 const TABAN = BEKLEYEN_MIGRATIONLAR.filter((ad) => !GECIS.includes(ad));
@@ -148,7 +149,7 @@ test("ESKİ SÜRÜM S3'E KADAR ÇALIŞIYOR, S3'TEN SONRA YAZAMIYOR", () => {
   for (const kod of ["S0", "S1", "S2"]) {
     assert.equal(adim(kod).eskiYazma, true, `${kod}: eski sürüm yazabilmeli`);
   }
-  for (const kod of ["S3", "S4", "S5", "S6", "S7", "S8", "S9"]) {
+  for (const kod of ["S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"]) {
     assert.equal(adim(kod).eskiYazma, false, `${kod}: eski sürümün yazması düşmeli (on conflict (kod))`);
   }
 });
@@ -157,17 +158,17 @@ test("USD FİYATI ANCAK S3'TEN SONRA GİRİLEBİLİYOR", () => {
   for (const kod of ["S0", "S1", "S2"]) {
     assert.equal(adim(kod).usdSatiri, false, `${kod}: ikinci birim satırı açılmamalı`);
   }
-  for (const kod of ["S3", "S9"]) {
+  for (const kod of ["S3", "S10"]) {
     assert.equal(adim(kod).usdSatiri, true, `${kod}: USD satırı açılabilmeli`);
   }
 });
 
 test("ÖDEME BEKLENTİSİ ANCAK S7'DEN SONRA YAZILABİLİYOR", () => {
   for (const kod of ["S0", "S3", "S6"]) assert.equal(adim(kod).beklenti, false, `${kod}: beklenti sütunu olmamalı`);
-  for (const kod of ["S7", "S8", "S9"]) assert.equal(adim(kod).beklenti, true, `${kod}: beklenti yazılabilmeli`);
+  for (const kod of ["S7", "S8", "S9", "S10"]) assert.equal(adim(kod).beklenti, true, `${kod}: beklenti yazılabilmeli`);
 });
 
 test("ÖDEME BİRİMİ KAPISI S4'TE AÇILIYOR", () => {
   for (const kod of ["S0", "S1", "S2", "S3"]) assert.equal(adim(kod).birimKapisi, false, `${kod}: kapı olmamalı`);
-  for (const kod of ["S4", "S9"]) assert.equal(adim(kod).birimKapisi, true, `${kod}: kapı olmalı`);
+  for (const kod of ["S4", "S10"]) assert.equal(adim(kod).birimKapisi, true, `${kod}: kapı olmalı`);
 });
