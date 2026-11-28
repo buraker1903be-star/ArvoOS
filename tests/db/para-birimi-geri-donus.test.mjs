@@ -18,7 +18,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { islem, rol, veritabani } from "./ortam.mjs";
+import { islem, reddedilir, rol, veritabani } from "./ortam.mjs";
 
 const BETIK = fs.readFileSync(
   path.resolve(import.meta.dirname, "../../supabase/geri-donus/20261128122145-geri-al.sql"),
@@ -100,4 +100,87 @@ test("aynı kodun iki birimi varsa betik HİÇBİR ŞEY YAPMADAN düşüyor", as
       join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
      where c.conrelid = 'public.platform_fiyat_listesi'::regclass and c.contype = 'p'`)).rows[0].sutunlar;
   assert.equal(anahtar, "kod,para_birimi");
+});
+
+/* ---------- USD KAYITLARI OLUŞTUKTAN SONRA ---------- */
+
+const ARSIV = fs.readFileSync(
+  path.resolve(import.meta.dirname, "../../supabase/geri-donus/20261128122145-usd-arsivle.sql"),
+  "utf8",
+);
+const BILESIK = fs.readFileSync(
+  path.resolve(import.meta.dirname, "../../supabase/migrations/20261128122145_fiyat_para_birimi_anahtari.sql"),
+  "utf8",
+);
+
+test("USD satırları varken: ARŞİVLE → GERİ AL, geçmiş korunuyor, ileri yönde geri yüklenebiliyor", async () => {
+  const db = await veritabani();
+  await kur(db);
+  await rol(db, "postgres");
+  /* USD satırı yayımlanmış ve geçmişi oluşmuş bir dünya. */
+  await db.exec(`
+    insert into public.platform_fiyat_listesi (kod, para_birimi, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_at)
+    values ('${KOD}', 'USD', 'plan', 11900, 11900, false, now(), now());
+    update public.platform_fiyat_listesi set taslak_kurus = 12900, taslak_bekliyor = true
+      where kod = '${KOD}' and para_birimi = 'USD';
+  `);
+  const gecmisOnce = Number((await db.query(
+    "select count(*)::int as n from public.platform_fiyat_gecmisi where kod = $1 and para_birimi = 'USD'", [KOD])).rows[0].n);
+  assert.ok(gecmisOnce > 0, "USD geçmişi oluştu");
+
+  /* Arşivlemeden geri alma DÜŞÜYOR: betik veri silmiyor. */
+  await assert.rejects(() => db.exec(BETIK), /Geri alınamaz/i);
+
+  /* 1) Arşivle. */
+  await db.exec(ARSIV);
+  const arsiv = await db.query(
+    "select kod, para_birimi, aylik_kurus, taslak_kurus from public.platform_fiyat_listesi_usd_arsivi order by kod");
+  assert.equal(arsiv.rows.length, 1, "USD satırı arşive alındı");
+  assert.equal(Number(arsiv.rows[0].aylik_kurus), 11900);
+  assert.equal(Number(arsiv.rows[0].taslak_kurus), 12900, "taslak da korundu");
+  const kalan = await db.query(
+    "select para_birimi from public.platform_fiyat_listesi where kod = $1", [KOD]);
+  assert.deepEqual(kalan.rows.map((r) => r.para_birimi), ["TRY"]);
+  /* GEÇMİŞ ELLENMEDİ. */
+  const gecmisSonra = Number((await db.query(
+    "select count(*)::int as n from public.platform_fiyat_gecmisi where kod = $1 and para_birimi = 'USD'", [KOD])).rows[0].n);
+  assert.equal(gecmisSonra, gecmisOnce, "USD geçmişi olduğu gibi duruyor");
+
+  /* 2) Geri al: artık geçiyor ve eski sürümün yazma yolu dönüyor. */
+  await db.exec(BETIK);
+  const y = await db.query(
+    `insert into public.platform_fiyat_listesi (kod, tur, taslak_kurus, taslak_bekliyor, updated_at)
+     values ($1, 'plan', 549000, true, now())
+     on conflict (kod) do update set taslak_kurus = excluded.taslak_kurus returning para_birimi`, [KOD]);
+  assert.deepEqual(y.rows.map((r) => r.para_birimi), ["TRY"], "eski sürüm yeniden yazabiliyor");
+
+  /* 3) İleri yönde geri yükleme: 122145 yeniden uygulanıp arşiv
+        listeye dönüyor. Tek yönlü bir kayıp değil. */
+  await db.exec(BILESIK);
+  await db.exec(`
+    insert into public.platform_fiyat_listesi
+      (kod, para_birimi, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_by, updated_at)
+    select a.kod, a.para_birimi, a.tur, a.aylik_kurus, a.taslak_kurus, a.taslak_bekliyor,
+           a.yayimlandi_at, a.updated_by, a.updated_at
+      from public.platform_fiyat_listesi_usd_arsivi a
+      join (select kod, para_birimi, max(arsivlendi) as son
+              from public.platform_fiyat_listesi_usd_arsivi group by 1, 2) s
+        on s.kod = a.kod and s.para_birimi = a.para_birimi and s.son = a.arsivlendi
+    on conflict (kod, para_birimi) do nothing;
+  `);
+  const geri = await db.query(
+    "select para_birimi, aylik_kurus from public.platform_fiyat_listesi where kod = $1 order by para_birimi", [KOD]);
+  assert.deepEqual(geri.rows.map((r) => r.para_birimi), ["TRY", "USD"], "USD satırı geri geldi");
+  assert.equal(Number(geri.rows.find((r) => r.para_birimi === "USD").aylik_kurus), 11900);
+});
+
+test("ARŞİV KİRACIYA KAPALI, anon hiç göremiyor", async () => {
+  const db = await veritabani();
+  await kur(db);
+  await rol(db, "postgres");
+  await db.exec(ARSIV);
+  await islem(db, async () => {
+    await rol(db, "anon");
+    await reddedilir(db, "select kod from public.platform_fiyat_listesi_usd_arsivi", [], /permission denied|row-level/i);
+  });
 });

@@ -76,6 +76,36 @@ edilebilir, çünkü USD satışı yayımlanmış bir USD fiyatı istiyor
 Kurucuya ham `duplicate key` değil nedeni yazılıyor: *"USD fiyatı
 henüz açılamıyor: fiyat listesinin para birimi geçişi tamamlanmadı."*
 
+## 2b. Yayın sırası provası (ölçüm, 28.11.2026)
+
+Geçiş on migration'a yayıldı. Aşağıdaki tablo ELLE YAZILMADI:
+`tests/db/yayin-sirasi-provasi.test.mjs` her adımda şemayı sıfırdan
+kurup altı yolu deniyor ve bu satırları yazdırıyor.
+
+| Adım | eski yazma | yeni yazma | USD satırı | yeni yayım | beklenti | birim kapısı |
+| --- | --- | --- | --- | --- | --- | --- |
+| S0 · geçiş öncesi | evet | evet | hayır | evet | hayır | hayır |
+| S1 · `20261128114027` fiyat listesi para birimi | evet | evet | hayır | evet | hayır | hayır |
+| S2 · `20261128120350` lisans birimi + USD anahtarı | evet | evet | hayır | evet | hayır | hayır |
+| S3 · `20261128122145` bileşik anahtar | **hayır** | evet | **evet** | evet | hayır | hayır |
+| S4 · `20261128122230` ödeme birimi denetimi | hayır | evet | evet | evet | hayır | **evet** |
+| S5 · `20261128133418` ISO kısıtları | hayır | evet | evet | evet | hayır | evet |
+| S6 · `20261128140008` tahsilat kırılımı | hayır | evet | evet | evet | hayır | evet |
+| S7 · `20261128150343` beklenen tutar | hayır | evet | evet | evet | **evet** | evet |
+| S8 · `20261128151822` ilk satın alma serbest | hayır | evet | evet | evet | evet | evet |
+| S9 · `20261128153345` kiracı güncelleme | hayır | evet | evet | evet | evet | evet |
+
+Okunuşu:
+
+- **Yeni sürüm her adımda çalışıyor** — yazma da yayım da. Dağıtım ile
+  migration arasındaki hiçbir ara durumda kör nokta yok.
+- **Eski sürüm S3'e kadar çalışıyor.** S3'ten sonra `on conflict (kod)`
+  düşüyor ve eski sürüme dönmek şema geri alınmadan mümkün değil.
+- **USD fiyatı ancak S3'ten sonra girilebiliyor**: ikinci birim satırı
+  tek sütunlu anahtarı çiğniyor. Yani USD satışı S3'ten önce
+  açılamıyor; S1–S2 aralığı TRY için tamamen güvenli.
+- **Ödeme birimi kapısı S4'te**, **beklenen tutar S7'de** açılıyor.
+
 ## 3. Geri dönüş
 
 ### Geri alınan iddia
@@ -124,6 +154,32 @@ sonra **eski sürüm yeniden çalışıyor** (ölçüldü).
 - Aynı kodun iki birimde satırı varsa betik **hiçbir şey yapmadan
   düşüyor** ve hangi satırın kalacağını kurucuya bırakıyor. Veri
   silmiyor.
+
+### USD kayıtları oluştuktan sonra: geçmiş nasıl korunuyor
+
+Tek sütunlu anahtar aynı kodun ikinci satırını taşıyamaz, yani USD
+fiyat satırları yayımlandıktan sonra geri dönüş iki adım:
+
+1. **`supabase/geri-donus/20261128122145-usd-arsivle.sql`** — USD
+   satırlarının tamamını (tutar, taslak, yayım anı, kim)
+   `platform_fiyat_listesi_usd_arsivi` tablosuna **taşıyor**, listeden
+   kaldırıyor. **`platform_fiyat_gecmisi` hiç ellenmiyor:** geçmiş
+   zaten orada ve `para_birimi` sütununu taşıyor, yani hangi birimde ne
+   zaman ne yayımlandığı kayıtlı kalıyor. Arşiv kurucuya okunur,
+   kiracıya ve anon'a kapalı.
+2. **`…-geri-al.sql`** — artık geçiyor; anahtar `(kod)`a dönüyor ve
+   eski sürümün yazma yolu çalışıyor.
+
+**Tek yönlü bir kayıp değil:** 20261128122145 yeniden uygulandıktan
+sonra arşivdeki satırlar listeye geri yazılıyor (hazır `insert`
+arşivleme betiğinin sonunda yorumda). Üç adım da ölçülü:
+`tests/db/para-birimi-geri-donus.test.mjs` → "ARŞİVLE → GERİ AL, geçmiş
+korunuyor, ileri yönde geri yüklenebiliyor".
+
+**Ödeme ve lisans tarafı geri alınmıyor, gerek de yok:** `para_birimi`
+sütunları, beklenti sütunları ve ISO kısıtları yerinde kalıyor; eski
+sürüm onları yazmıyor, varsayılanlar devreye giriyor. USD ödeme ve
+lisans kayıtları olduğu gibi duruyor.
 
 ### Uygulanmamış migration denetimi
 
