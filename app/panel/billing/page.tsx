@@ -5,7 +5,7 @@ import { KARTLA_ODENEBILEN, PRODUCTS, productLicenseLabels, productName } from "
 import { ekKullaniciSayisi, ekKullaniciUcretiKurus } from "@/lib/kota-durumu";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { submitBankTransferPayment, odemeIstegiAc, odemeIstegiIptal } from "./actions";
-import { paraBirimiCoz, paraYaz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
+import { paraBirimiCoz, paraIsareti, paraYaz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { liraYazisi } from "@/lib/turkish-amount";
 import Link from "next/link";
@@ -407,7 +407,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           {(bankAccounts ?? []).length ? <ul className="pu-liste">
             {(bankAccounts ?? []).map((account) => <li key={account.id}>
               <span className="abk-satir-ici">
-                <span className="abk-belge-tur" data-tur="banka" aria-hidden="true">₺</span>
+                {/* İşaret hesabın KENDİ birimi (28.11.2026): USD hesabın
+                    yanında da ₺ yazıyordu. */}
+                <span className="abk-belge-tur" data-tur="banka" aria-hidden="true">{paraIsareti(paraBirimiCoz(account.currency) ?? "TRY")}</span>
                 <span className="pu-govde"><b>{account.bank_name}</b><small>{account.account_holder ?? "Hesap sahibi"} · {account.currency ?? "TRY"}</small></span>
                 <code className="abk-iban">{formatIban(account.iban)}</code>
               </span>
