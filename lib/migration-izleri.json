@@ -505,5 +505,14 @@
         "tablo": "public.subscriber_payments"
       }
     ]
+  },
+  {
+    "migration": "20261128140008_tahsilat_ozeti_birim_kirilimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.platform_tahsilat_ozeti"
+      }
+    ]
   }
 ]

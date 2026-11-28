@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { tutar } from "@/lib/para";
 import test from "node:test";
 import { donem, donemKodu, donemde, DONEMLER } from "@/lib/konsol/donem";
 import { urunPerformansi, type Girdi } from "@/lib/konsol/urun-performansi";
@@ -61,9 +62,9 @@ test("tahsilat yalnızca dönemdeki ve MÜŞTERİ kurumun ödemesini sayar", () 
     // Başka ürün.
     { organization_id: "musteri", product: "randevu", amount: 7000, reviewed_at: ICERIDE },
   ] };
-  assert.deepEqual(satir(g, "arc").tahsilat, { durum: "var", deger: 1000 });
-  assert.deepEqual(satir(g, "randevu").tahsilat, { durum: "var", deger: 7000 });
-  assert.deepEqual(satir(g, "arvoos").tahsilat, { durum: "var", deger: 0 });
+  assert.deepEqual(satir(g, "arc").tahsilat, { durum: "var", deger: [tutar(1000, "TRY")] });
+  assert.deepEqual(satir(g, "randevu").tahsilat, { durum: "var", deger: [tutar(7000, "TRY")] });
+  assert.deepEqual(satir(g, "arvoos").tahsilat, { durum: "var", deger: [] });
 });
 
 test("aynı ödeme iki kez sayılmaz: kurum ve bireysel kaynaklar ayrık", () => {
@@ -75,9 +76,9 @@ test("aynı ödeme iki kez sayılmaz: kurum ve bireysel kaynaklar ayrık", () =>
   g.kurumOdemeleri = { veri: [{ organization_id: "m", product: "arvolab", amount: 300, reviewed_at: ICERIDE }] };
   g.aboneler = { veri: [{ id: "a1", product: "arvolab", status: "active", trial_ends_at: null, created_at: ICERIDE }] };
   g.aboneOdemeleri = { veri: [{ subscriber_id: "a1", amount: 200, paid_at: ICERIDE }] };
-  assert.deepEqual(satir(g, "arvolab").tahsilat, { durum: "var", deger: 500 });
+  assert.deepEqual(satir(g, "arvolab").tahsilat, { durum: "var", deger: [tutar(500, "TRY")] });
   // Abone ödemesi başka ürüne yazılmaz.
-  assert.deepEqual(satir(g, "arc").tahsilat, { durum: "var", deger: 0 });
+  assert.deepEqual(satir(g, "arc").tahsilat, { durum: "var", deger: [] });
 });
 
 test("okunamayan kaynak SIFIR basmaz", () => {
@@ -171,7 +172,7 @@ test("BEŞİNCİ ÜRÜN: liste arayüz değişmeden büyür", () => {
   assert.ok(yeni, "beşinci ürün listede yok");
   assert.equal(yeni.ad, "ArvoDesk");
   assert.deepEqual(yeni.aktifMusteri, { durum: "var", deger: 1 });
-  assert.deepEqual(yeni.tahsilat, { durum: "var", deger: 2500 });
+  assert.deepEqual(yeni.tahsilat, { durum: "var", deger: [tutar(2500, "TRY")] });
   // Bireysel abonesi tanımlı değil: dönüşüm uydurulmuyor.
   assert.equal(yeni.donusum.durum, "kaynak_yok");
 });
@@ -200,7 +201,7 @@ test("BEŞİNCİ ÜRÜN: detay şablonu da tek satırla besleniyor", () => {
   assert.equal(s.donusum.durum, "var");
   if (s.donusum.durum !== "var") return;
   assert.deepEqual(s.donusum.deger, { denemeye: 2, ucretliye: 1, oran: 0.5 });
-  assert.deepEqual(s.tahsilat, { durum: "var", deger: 400 });
+  assert.deepEqual(s.tahsilat, { durum: "var", deger: [tutar(400, "TRY")] });
 });
 
 /*
@@ -257,4 +258,46 @@ test("müşterisi olmayan üründe gerçek sıfır yazılıyor", () => {
   const g = temel();
   g.musteriKurumlar = { veri: new Set(["m1"]) };
   assert.deepEqual(satir(g, "arvolab").aktifMusteri, { durum: "var", deger: 0 });
+});
+
+/*
+  ÇOK PARA BİRİMLİ TAHSİLAT (28.11.2026). Eskiden `amount` alanları
+  toplanıp tek sayı dönüyordu: 100 ₺ ile 100 $ toplanıp "₺200,00"
+  yazılırdı. Artık birim başına ayrı tutar; ekran onları yan yana
+  yazıyor ve hiçbir yerde toplamıyor.
+*/
+test("tahsilat para birimine göre AYRI toplanıyor", () => {
+  const g = temel();
+  g.musteriKurumlar = { veri: new Set(["m1"]) };
+  g.kurumOdemeleri = { veri: [
+    { organization_id: "m1", product: "arvolab", amount: 50_000, currency: "TRY", reviewed_at: ICERIDE },
+    { organization_id: "m1", product: "arvolab", amount: 1_490, currency: "USD", reviewed_at: ICERIDE },
+    { organization_id: "m1", product: "arvolab", amount: 25_000, currency: "TRY", reviewed_at: ICERIDE },
+  ] };
+  assert.deepEqual(satir(g, "arvolab").tahsilat, {
+    durum: "var",
+    deger: [tutar(75_000, "TRY"), tutar(1_490, "USD")],
+  });
+});
+
+test("tanınmayan para birimi hiçbir toplama girmiyor", () => {
+  /* ISO kısıtından (20261128133418) önceki bir satır "EUR" taşıyor
+     olabilir. Onu TRY sayıp toplamak, yanlış rakamı doğru gibi
+     göstermek olurdu; dışarıda bırakılıyor. */
+  const g = temel();
+  g.musteriKurumlar = { veri: new Set(["m1"]) };
+  g.kurumOdemeleri = { veri: [
+    { organization_id: "m1", product: "arvolab", amount: 50_000, currency: "TRY", reviewed_at: ICERIDE },
+    { organization_id: "m1", product: "arvolab", amount: 9_999, currency: "EUR", reviewed_at: ICERIDE },
+  ] };
+  assert.deepEqual(satir(g, "arvolab").tahsilat, { durum: "var", deger: [tutar(50_000, "TRY")] });
+});
+
+test("para birimi yazılmamış eski kayıt TRY sayılıyor", () => {
+  const g = temel();
+  g.musteriKurumlar = { veri: new Set(["m1"]) };
+  g.kurumOdemeleri = { veri: [
+    { organization_id: "m1", product: "arvolab", amount: 1_000, currency: null, reviewed_at: ICERIDE },
+  ] };
+  assert.deepEqual(satir(g, "arvolab").tahsilat, { durum: "var", deger: [tutar(1_000, "TRY")] });
 });

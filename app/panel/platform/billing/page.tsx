@@ -15,6 +15,7 @@ import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+import { paraBirimiCoz, paraYaz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
 import "../platform.css";
 // Panelin başlık ve özet şeridi kalıbı (talep-bas, kayit-serit).
 import "../../crm/crm.css";
@@ -52,6 +53,8 @@ type AbonelikSatiri = {
   durum: string;
   planCode: string | null;
   monthlyFee: number | null;
+  /** Aboneliğin para birimi (organization_licenses.para_birimi). */
+  paraBirimi: ParaBirimi;
   donemSonu: string | null;
   denemeSonu: string | null;
   /** Grup markası (lib/kurum-turu): listede görünür, müşteri gelirine girmez. */
@@ -95,14 +98,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
        eksilirdi (lib/rapor-okuma). */
     sayfaliSonuc<{ id: string }>("iç kurumlar", (bas, son) =>
       supabase.from("organizations").select("id").eq("kind", "internal").order("id").range(bas, son)),
-    sayfaliSonuc<{ organization_id: string; product: string; status: string; plan_code: string | null; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }>("ürün lisansları", (bas, son) =>
-      supabase.from("organization_product_licenses").select("organization_id,product,status,plan_code,monthly_fee,current_period_end,trial_ends_at")
+    sayfaliSonuc<{ organization_id: string; product: string; status: string; plan_code: string | null; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }>("ürün lisansları", (bas, son) =>
+      supabase.from("organization_product_licenses").select("organization_id,product,status,plan_code,monthly_fee,para_birimi,current_period_end,trial_ends_at")
         .in("status", ["active", "trialing", "past_due", "suspended", "canceled"]).order("organization_id").range(bas, son)),
     sayfaliSonuc<{ id: string; name: string; display_name: string | null; contact_phone: string | null; kind: string | null; grup_markasi: boolean | null }>("kurumlar", (bas, son) =>
       supabase.from("organizations").select("id,name,display_name,contact_phone,kind,grup_markasi").order("id").range(bas, son)),
     // ArvoOS çekirdek lisansının aylık ücreti; ek ürünler ayrı tabloda.
-    sayfaliSonuc<{ organization_id: string; license_status: string; plan_code: string | null; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }>("çekirdek lisanslar", (bas, son) =>
-      supabase.from("organization_licenses").select("organization_id,license_status,plan_code,monthly_fee,current_period_end,trial_ends_at")
+    sayfaliSonuc<{ organization_id: string; license_status: string; plan_code: string | null; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }>("çekirdek lisanslar", (bas, son) =>
+      supabase.from("organization_licenses").select("organization_id,license_status,plan_code,monthly_fee,para_birimi,current_period_end,trial_ends_at")
         .order("organization_id").range(bas, son)),
     /* Tahsilat listesi Faturalama ve Tahsilat'a taşındı (14.10.2026);
        burada yalnızca şeridin "bu ay tahsil edilen" sayısı için özet. */
@@ -132,7 +135,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const organizationRows = zorunlu(kurumSonucu, "Kurumlar");
   const coreLicenses = zorunlu(cekirdekSonucu, "Çekirdek lisanslar");
   const sorunluBildirimler = zorunlu(sorunluSonucu, "Ödeme sorunları");
-  const ozet = (tahsilatOzeti ?? {}) as { adet?: number; toplam?: number; bu_ay?: number; birimler?: string[] };
+  const ozet = (tahsilatOzeti ?? {}) as {
+    adet?: number; toplam?: number; bu_ay?: number; birimler?: string[];
+    /* 20261128140008: birim başına adet/toplam/bu_ay. Eski sürümde yok,
+       o yüzden isteğe bağlı — boşsa ekran "—" yazıyor. */
+    birim_kirilimi?: { birim: string; adet: number; toplam: number; bu_ay: number }[];
+  };
   // Otomatik çekim yok: dönem sonu yaklaşanlar burada, kurucu WhatsApp'tan hatırlatır.
   /* ArvoOS çekirdek lisansı da listede (14.10.2026): eskiden yalnızca ek
      ürünler okunuyordu, panelin asıl aboneliği hatırlatma listesine hiç
@@ -158,8 +166,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
      (beklenen aylık) girmiyor; ayrıca "grup içi değer" olarak yazılıyor. */
   const grupMarkasi = new Set(kurumlar.filter((row) => row.grup_markasi).map((row) => row.id));
 
-  const cekirdek = (coreLicenses ?? []) as { organization_id: string; license_status: string; plan_code: string | null; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[];
-  const ekUrunler = (productLicenses ?? []) as unknown as { organization_id: string; product: string; status: string; plan_code: string | null; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[];
+  const cekirdek = (coreLicenses ?? []) as { organization_id: string; license_status: string; plan_code: string | null; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[];
+  const ekUrunler = (productLicenses ?? []) as unknown as { organization_id: string; product: string; status: string; plan_code: string | null; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[];
 
   /* Askıdaki ve iptal edilen abonelikler de listede (14.10.2026): eskiden
      yalnızca açık olanlar okunuyordu, "kim ayrıldı, kim askıda" sorusunun
@@ -176,6 +184,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         durum: satir.license_status,
         planCode: satir.plan_code,
         monthlyFee: satir.monthly_fee,
+        /* Lisansın birimi; eski satırlarda boş olabilir ve TRY sayılıyor
+           (20261128120350 varsayılanı). */
+        paraBirimi: paraBirimiCoz(satir.para_birimi) ?? "TRY",
         donemSonu: satir.current_period_end,
         denemeSonu: satir.trial_ends_at,
         grup: grupMarkasi.has(satir.organization_id),
@@ -190,6 +201,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         durum: satir.status,
         planCode: satir.plan_code,
         monthlyFee: satir.monthly_fee,
+        paraBirimi: paraBirimiCoz(satir.para_birimi) ?? "TRY",
         donemSonu: satir.current_period_end,
         denemeSonu: satir.trial_ends_at,
         grup: grupMarkasi.has(satir.organization_id),
@@ -205,13 +217,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     Denemedekiler ayrı tutuluyor: henüz ödemiyorlar, beklenen gelire katmak
     raporu şişirir. Potansiyel olarak ayrıca gösteriliyor.
   */
-  const topla = (satirlar: AbonelikSatiri[]) => satirlar.reduce((sum, satir) => sum + Number(satir.monthlyFee ?? 0), 0);
+  /*
+    TOPLAMLAR BİRİM BİRİM (28.11.2026). Eskiden `reduce` ile tek bir
+    sayı çıkıyor ve ekran onu tek simgeyle yazıyordu: 100 ₺ ile 100 $
+    toplanıp "₺200,00" olurdu. `topla` (lib/para) birim başına ayrı
+    tutar döndürüyor, `toplamYaz` onları "₺12.500,00 · 850,00 USD"
+    diye yan yana yazıyor — hiçbir yerde toplanmıyorlar.
+  */
+  const toplamlar = (satirlar: AbonelikSatiri[]) =>
+    topla(satirlar.filter((s2) => s2.monthlyFee).map((s2) => paraTutari(Number(s2.monthlyFee), s2.paraBirimi)));
   const odeyenlerTumu = abonelikler.filter((satir) => satir.durum === "active" || satir.durum === "past_due");
   const odeyenler = odeyenlerTumu.filter((satir) => !satir.grup);
   const denemedekiler = abonelikler.filter((satir) => satir.durum === "trialing" && !satir.grup);
-  const mrr = topla(odeyenler);
-  const grupDegeri = topla(odeyenlerTumu.filter((satir) => satir.grup));
-  const denemeGeliri = topla(denemedekiler);
+  const mrr = toplamlar(odeyenler);
+  const grupDegeri = toplamlar(odeyenlerTumu.filter((satir) => satir.grup));
+  const denemeGeliri = toplamlar(denemedekiler);
   const pastDue = abonelikler.filter((satir) => satir.durum === "past_due").length;
   const ucretsiz = abonelikler.filter((satir) => !satir.monthlyFee).length;
 
@@ -221,7 +241,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     "Tahsil edildi" son 50 kaydın toplamıydı; 51. ödemeden sonra rakam
     sessizce eksilmeye başlıyordu. Liste kısa kalıyor, toplam kısalmıyor.
   */
-  const toplamTahsilat = Number(ozet.toplam ?? 0);
+  /*
+    TAHSİLAT DA BİRİM BİRİM (28.11.2026). Özet artık `birim_kirilimi`
+    döndürüyor (20261128140008): her para birimi için ayrı adet/toplam/
+    bu_ay. Eski tek `toplam` anahtarı duruyor ama ARTIK OKUNMUYOR —
+    farklı birimleri toplayan bir sayı, doğru yazılmış olsa bile
+    yanlış.
+  */
+  const kirilim = ((ozet.birim_kirilimi ?? []) as { birim: string; adet: number; toplam: number; bu_ay: number }[])
+    .flatMap((k) => {
+      const birim = paraBirimiCoz(k.birim);
+      return birim ? [{ ...k, birim }] : [];
+    });
+  const toplamTahsilat: Tutar[] = kirilim.map((k) => paraTutari(Number(k.toplam), k.birim));
   const tahsilatAdedi = Number(ozet.adet ?? 0);
   /*
     Ay sınırı Türkiye saatiyle ve ZAMAN DAMGASI olarak karşılaştırılıyor.
@@ -229,7 +261,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     görünürdü ama PostgREST "…+00:00", toISOString() ise "…Z" yazıyor;
     aynı saniyeye denk gelen iki kayıtta sonuç sessizce sapardı.
   */
-  const buAyTahsilat = Number(ozet.bu_ay ?? 0);
+  const buAyTahsilat: Tutar[] = kirilim
+    .filter((k) => Number(k.bu_ay) !== 0)
+    .map((k) => paraTutari(Number(k.bu_ay), k.birim));
 
   /*
     Para birimi karışırsa toplam anlamsız olur: 100 ₺ ile 100 $ toplanıp tek
@@ -239,8 +273,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   */
   const birimler = new Set((ozet.birimler ?? []).map((birim) => birim || "TRY"));
   if (abonelikler.length) birimler.add("TRY");
-  const currency = birimler.size === 1 ? [...birimler][0] : "TRY";
-  const birimKarisik = birimler.size > 1;
+  const tanimsizBirim = [...birimler].some((b) => paraBirimiCoz(b) === null);
 
 
   /*
@@ -252,6 +285,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     ödediği. Denemedekiler toplama girmiyor — henüz ödemiyorlar; grup
     başlığı kaç tanesinin denemede olduğunu ayrıca yazıyor.
   */
+  const birimToplami = (grup: AbonelikGrubu, birim: ParaBirimi) =>
+    grup.aylikToplam.filter((t) => t.paraBirimi === birim).reduce((n, t) => n + t.altBirim, 0);
   const grupHarita = new Map<string, AbonelikGrubu>();
   for (const satir of abonelikler) {
     let grup = grupHarita.get(satir.organizationId);
@@ -259,7 +294,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       grup = {
         organizationId: satir.organizationId,
         ad: satir.organizationName,
-        aylikToplam: 0,
+        aylikToplam: [] as Tutar[],
         grup: satir.grup,
         aylikToplamAdi: "",
         kalemler: [],
@@ -272,8 +307,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     }
     if (satir.durum === "suspended" || satir.durum === "canceled") grup.kapali += 1;
     else if (satir.durum === "trialing") grup.denemede += 1;
-    else if (satir.durum === "past_due") { grup.geciken += 1; grup.aylikToplam += Number(satir.monthlyFee ?? 0); }
-    else { grup.odeyen += 1; grup.aylikToplam += Number(satir.monthlyFee ?? 0); }
+    /* Grup toplamı da birim birim: aynı kurumun TRY ve USD aboneliği
+       olabilir ve ikisi toplanmaz. */
+    else if (satir.durum === "past_due") { grup.geciken += 1; if (satir.monthlyFee) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
+    else { grup.odeyen += 1; if (satir.monthlyFee) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
 
     grup.kalemler.push({
       urun: satir.urun,
@@ -282,7 +319,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       durumAdi: statusLabels[satir.durum] ?? satir.durum,
       tone: statusTones[satir.durum] ?? "neutral",
       planAdi: satir.planCode ? PAKET_ADI[satir.planCode] ?? satir.planCode : null,
-      ucret: satir.monthlyFee ? `${para(Number(satir.monthlyFee), currency)} / ay` : null,
+      ucret: satir.monthlyFee ? `${paraYaz(paraTutari(Number(satir.monthlyFee), satir.paraBirimi))} / ay` : null,
       donemAdi: satir.durum === "trialing"
         ? tarih(satir.denemeSonu)
         : satir.donemSonu ? tarih(satir.donemSonu) : "girilmedi",
@@ -329,8 +366,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ];
 
   const abonelikGruplari = [...grupHarita.values()]
-    .map((grup) => ({ ...grup, aylikToplamAdi: grup.aylikToplam ? para(grup.aylikToplam, currency) : "—" }))
-    .sort((a, b) => b.aylikToplam - a.aylikToplam || a.ad.localeCompare(b.ad, "tr"));
+    .map((grup) => ({ ...grup, aylikToplamAdi: grup.aylikToplam.length ? toplamYaz(grup.aylikToplam) : "—" }))
+    /*
+      SIRALAMA BİRİMLERİ TOPLAMADAN (28.11.2026). "En çok kim ödüyor"
+      sorusu iki birim varken tek bir sayıya inmiyor ve kur çevirmek
+      yasak (kurum sahibinin kararı). Önce TRY tutarına, eşitlikte USD
+      tutarına, sonra ada göre sıralanıyor: iki birim de kendi içinde
+      büyükten küçüğe geliyor ve hiçbir yerde toplanmıyor.
+    */
+    .sort((a, b) => birimToplami(b, "TRY") - birimToplami(a, "TRY")
+      || birimToplami(b, "USD") - birimToplami(a, "USD")
+      || a.ad.localeCompare(b.ad, "tr"));
 
   /* Sağdaki istatistik kartının dağılımları: hepsi yukarıdaki sınırsız
      lisans okumasından (abonelikler), süzgeçten bağımsız. */
@@ -367,7 +413,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div className="talep-bas-metin">
         <small className="panel-kicker">FİNANS</small>
         <h1>Abonelikler</h1>
-        <p className="ek-alt">{odeyenler.length} ödeyen · {denemedekiler.length} denemede · beklenen aylık {para(mrr, currency)}</p>
+        <p className="ek-alt">{odeyenler.length} ödeyen · {denemedekiler.length} denemede · beklenen aylık {toplamYaz(mrr)}</p>
       </div>
       <div className="talep-bas-eylem">
         {/* Sözleşme onayları (14.10.2026): imzalanan sözleşme kuruma
@@ -386,14 +432,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <dl>
         <div>
           <dt>Beklenen aylık</dt>
-          <dd className="cari-arti">{para(mrr, currency)}</dd>
-          <small>{grupDegeri ? `+ ${para(grupDegeri, currency)} grup içi değer` : denemeGeliri ? `${para(denemeGeliri, currency)} denemede` : ucretsiz ? `${ucretsiz} abonelikte ücret girilmedi` : "Denemede gelir yok"}</small>
+          <dd className="cari-arti">{toplamYaz(mrr)}</dd>
+          <small>{grupDegeri.length ? `+ ${toplamYaz(grupDegeri)} grup içi değer` : denemeGeliri.length ? `${toplamYaz(denemeGeliri)} denemede` : ucretsiz ? `${ucretsiz} abonelikte ücret girilmedi` : "Denemede gelir yok"}</small>
         </div>
         {/* Toplam BÜTÜN kayıtlardan; eskiden son 50 kaydın toplamı "tahsil edildi" diye yazılıyordu. */}
         <div>
           <dt>Bu ay tahsil edilen</dt>
-          <dd><Link href="/panel/platform/tahsilat">{para(buAyTahsilat, currency)}</Link></dd>
-          <small>Tüm zamanlar {para(toplamTahsilat, currency)} · {tahsilatAdedi} ödeme</small>
+          <dd><Link href="/panel/platform/tahsilat">{toplamYaz(buAyTahsilat, "₺0,00")}</Link></dd>
+          <small>Tüm zamanlar {toplamYaz(toplamTahsilat, "₺0,00")} · {tahsilatAdedi} ödeme</small>
         </div>
         <div>
           <dt>Aktif abonelik</dt>
@@ -408,8 +454,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       </dl>
     </nav>
 
-    {birimKarisik ? (
-      <KNot ton="uyari">Kayıtlarda birden çok para birimi var; toplamlar {currency} varsayımıyla yazıldı ve güvenilir değil.</KNot>
+    {/*
+      BİRİM UYARISI KALKTI (28.11.2026). Eskiden "birden çok para
+      birimi var, toplam güvenilir değil" yazıp YİNE DE yanlış toplamı
+      gösteriyordu. Artık toplamlar birim birim yazılıyor; tanınmayan
+      bir birim varsa (ISO kısıtından önceki bir satır) onu söylemek
+      hâlâ gerekli, çünkü o satır kırılıma girmiyor.
+    */}
+    {tanimsizBirim ? (
+      <KNot ton="uyari">Tahsilat kayıtlarında tanınmayan bir para birimi var; o kayıtlar toplamlara girmedi.</KNot>
     ) : null}
 
     <div className="talep-izgara personel-iki ekip-izgara">
@@ -500,8 +553,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <IstatistikKarti
             kapsam="bütün abonelikler"
             kutular={[
-              { ad: "Beklenen aylık", deger: para(mrr, currency), alt: "ödeyen müşteriler" },
-              { ad: "Denemede", deger: sayi(denemedekiler.length), alt: denemeGeliri ? `${para(denemeGeliri, currency)} potansiyel` : "abonelik" },
+              { ad: "Beklenen aylık", deger: toplamYaz(mrr), alt: "ödeyen müşteriler" },
+              { ad: "Denemede", deger: sayi(denemedekiler.length), alt: denemeGeliri.length ? `${toplamYaz(denemeGeliri)} potansiyel` : "abonelik" },
               { ad: "Ücreti girilmemiş", deger: sayi(ucretsiz), alt: "açık abonelik", ton: ucretsiz ? "uyari" : undefined },
               { ad: "Ödeme sorunu", deger: sayi(sorunlar.length), alt: "takip edilecek", ton: sorunlar.length ? "uyari" : undefined },
             ]}

@@ -923,7 +923,7 @@ export async function KonsolAnaSayfa({ donem: donemParam, olcut: olcutParam }: {
 
       <UrunPerformansiKarti
         satirlar={performans.map((p) => ({ ...p, saglik: urunSagligi(p.kod) }))}
-        donem={secilenDonem} olcut={secilenOlcut} para={para} sayi={sayi}
+        donem={secilenDonem} olcut={secilenOlcut} sayi={sayi}
         olcutSecici={<OlcutSecici secili={secilenOlcut} taban="/panel" ek={`donem=${secilenDonem.kod}`} />}
       />
     </GenelBakis>

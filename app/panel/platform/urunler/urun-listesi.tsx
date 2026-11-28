@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toplamYaz, type Tutar } from "@/lib/para";
 import type { Donem } from "@/lib/konsol/donem";
 import type { Olcum, UrunSatiri } from "@/lib/konsol/urun-performansi";
 import { OsSimge } from "../../os/os-icons";
@@ -24,7 +25,11 @@ import "./urun-listesi.css";
 */
 
 /** Ölçümü yazar; kaynağı olmayanla okunamayanı ayırır. */
-function Deger({ olcum, bicim }: { olcum: Olcum<number>; bicim: (n: number) => string }) {
+/* Tahsilat artık birim birim ("₺12.500,00 · 850,00 USD"): farklı
+   birimler toplanmıyor (lib/para). Bileşen de bu yüzden jenerik. */
+const tahsilatYazisi = (t: Tutar[]) => toplamYaz(t, "₺0,00");
+
+function Deger<T>({ olcum, bicim }: { olcum: Olcum<T>; bicim: (n: T) => string }) {
   if (olcum.durum === "kaynak_yok") return <span className="url-yok">Veri bağlı değil</span>;
   if (olcum.durum === "okunamadi") return <span className="url-yok" data-tone="danger">Veri okunamadı</span>;
   return <span className="url-sayi">{bicim(olcum.deger)}</span>;
@@ -35,10 +40,9 @@ export type UrunListeSatiri = UrunSatiri & {
   adres?: { url: string; host: string };
 };
 
-export function UrunListesi({ satirlar, donem, para, sayi, secici }: {
+export function UrunListesi({ satirlar, donem, sayi, secici }: {
   satirlar: UrunListeSatiri[];
   donem: Donem;
-  para: (n: number) => string;
   sayi: (n: number) => string;
   /** Dönem seçici; başlık satırının sağında. */
   secici?: React.ReactNode;
@@ -77,7 +81,7 @@ export function UrunListesi({ satirlar, donem, para, sayi, secici }: {
                   ) : null}
                 </th>
                 <td className="url-sag" data-label="Aktif müşteri"><Deger olcum={s.aktifMusteri} bicim={sayi} /></td>
-                <td className="url-sag" data-label={`${donem.etiket} tahsilat`}><Deger olcum={s.tahsilat} bicim={para} /></td>
+                <td className="url-sag" data-label={`${donem.etiket} tahsilat`}><Deger olcum={s.tahsilat} bicim={tahsilatYazisi} /></td>
                 <td data-label="Bağlantı">
                   {/*
                     Ürünün KENDİ adresi ile konsoldaki detayı iki ayrı iş:
@@ -118,7 +122,7 @@ export function UrunListesi({ satirlar, donem, para, sayi, secici }: {
                 </span>
                 <span className="url-mobil-deger">
                   <span><small>Aktif müşteri</small><Deger olcum={s.aktifMusteri} bicim={sayi} /></span>
-                  <span><small>Tahsilat · {donem.etiket}</small><Deger olcum={s.tahsilat} bicim={para} /></span>
+                  <span><small>Tahsilat · {donem.etiket}</small><Deger olcum={s.tahsilat} bicim={tahsilatYazisi} /></span>
                 </span>
               </Link>
               {s.adres ? (

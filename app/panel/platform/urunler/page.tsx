@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { sayfaliSonuc } from "@/lib/rapor-okuma";
 import { zorunlu } from "../konsol-oku";
-import { para, sayi } from "../bicim";
+import { sayi } from "../bicim";
 import { ModulMatrisi } from "./modul-matrisi";
 import { UrunSekmeleri } from "./urun-sekmeleri";
 import { UrunListesi, type UrunListeSatiri } from "./urun-listesi";
@@ -199,7 +199,6 @@ export default async function UrunlerPage({ searchParams }: {
     <UrunListesi
       satirlar={satirlar}
       donem={secilenDonem}
-      para={para}
       sayi={sayi}
       secici={<DonemSecici secili={secilenDonem.kod} taban="/panel/platform/urunler" />}
     />

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Tutar } from "@/lib/para";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { MobilSatir } from "../../crm/table-cells";
@@ -64,7 +65,9 @@ export type AbonelikKalemi = {
 export type AbonelikGrubu = {
   organizationId: string;
   ad: string;
-  aylikToplam: number;
+  /* Birim birim toplam: aynı kurumun TRY ve USD aboneliği olabilir ve
+     ikisi toplanmaz (lib/para). Boş dizi "ödeyen abonelik yok". */
+  aylikToplam: Tutar[];
   aylikToplamAdi: string;
   kalemler: AbonelikKalemi[];
   odeyen: number;
@@ -201,11 +204,11 @@ export function AbonelikListesi({ gruplar, durum, bolum, bolumler, children }: {
                     <td className="crm-col-amount" data-label="Aylık">
                       {/* Denemedekiler toplama girmiyor — henüz ödemiyorlar. */}
                       <span className="crm-table-title">{grup.aylikToplamAdi}</span>
-                      <small>{grup.aylikToplam ? (grup.grup ? "grup içi değer" : "aylık toplam") : "tahsil edilen yok"}</small>
+                      <small>{grup.aylikToplam.length ? (grup.grup ? "grup içi değer" : "aylık toplam") : "tahsil edilen yok"}</small>
                     </td>
                     <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                     <MobilSatir href={lisans} baslik={grup.ad} durum={ana ? { etiket: ana.durumAdi, ton: ana.tone } : null}
-                      alt={[grup.kalemler.map((kalem) => kalem.urunAdi).join(", "), grup.aylikToplam ? `${grup.aylikToplamAdi} / ay` : null]} />
+                      alt={[grup.kalemler.map((kalem) => kalem.urunAdi).join(", "), grup.aylikToplam.length ? `${grup.aylikToplamAdi} / ay` : null]} />
                   </tr>
                 );
               })}

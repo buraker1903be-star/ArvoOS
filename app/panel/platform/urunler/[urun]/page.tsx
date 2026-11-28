@@ -10,7 +10,7 @@ import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { FiyatDuzenleme, type FiyatUrunu } from "../../fiyatlar/fiyat-duzenleme";
 import { ParaBirimiKarti } from "./para-birimi-karti";
 import { KART_DOGRULANDI, USD_VARSAYILAN_ADAYLARI, urunParaDurumu } from "@/lib/satis-para-birimi";
-import { SATIS_PARA_BIRIMLERI, type ParaBirimi } from "@/lib/para";
+import { SATIS_PARA_BIRIMLERI, toplamYaz, type ParaBirimi } from "@/lib/para";
 import { cokParaliBirlestir, urunFiyatliBirimleri, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { KNot } from "../../konsol-ui";
@@ -439,7 +439,7 @@ export default async function UrunPage({ params, searchParams }: {
     <TalepAkis kimlik="urun-kart" sinif="urd-serit" darSecici etiket={`${urunTanimi.name} bölümleri`}
       sekmeler={sekmeler} adresler={bolumAdresleri} baslangic={seciliSira}>
       <section>
-        <UrunGenelBakis satir={performansSatiri} donem={secilenDonem} para={para} sayi={sayi} bekleyenler={bekleyenler} />
+        <UrunGenelBakis satir={performansSatiri} donem={secilenDonem} sayi={sayi} bekleyenler={bekleyenler} />
         {/*
           ÜRÜN KÜNYESİ (27.11.2026). Sağ sütun kalkınca Kod ve
           Veritabanı bilgisi ekranda hiçbir yerde kalmamıştı; ikisi de
@@ -608,7 +608,7 @@ export default async function UrunPage({ params, searchParams }: {
         </header>
         <p className="urd-ozet">
           {performansSatiri.tahsilat.durum === "var"
-            ? <>Bu dönemde <b>{para(performansSatiri.tahsilat.deger)}</b> tahsil edildi · {sayi(tahsilatSatirlari.length)} kayıt</>
+            ? <>Bu dönemde <b>{toplamYaz(performansSatiri.tahsilat.deger, "₺0,00")}</b> tahsil edildi · {sayi(tahsilatSatirlari.length)} kayıt</>
             : performansSatiri.tahsilat.durum === "okunamadi"
               ? <><b>Veri okunamadı.</b> Ödeme kayıtları bu açılışta okunamadı.</>
               : <><b>Veri bağlı değil.</b></>}
