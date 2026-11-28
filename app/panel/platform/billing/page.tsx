@@ -53,8 +53,13 @@ type AbonelikSatiri = {
   durum: string;
   planCode: string | null;
   monthlyFee: number | null;
-  /** Aboneliğin para birimi (organization_licenses.para_birimi). */
-  paraBirimi: ParaBirimi;
+  /*
+    Aboneliğin para birimi (organization_licenses.para_birimi).
+    ÇÖZÜLEMEZSE null (28.11.2026): tanınmayan bir değeri TRY saymak
+    rakamı sessizce yanlış yapar. Böyle bir satır toplamlara girmiyor
+    ve tutarı yazılmıyor; satır listede kalıyor.
+  */
+  paraBirimi: ParaBirimi | null;
   donemSonu: string | null;
   denemeSonu: string | null;
   /** Grup markası (lib/kurum-turu): listede görünür, müşteri gelirine girmez. */
@@ -186,9 +191,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         durum: satir.license_status,
         planCode: satir.plan_code,
         monthlyFee: satir.monthly_fee,
-        /* Lisansın birimi; eski satırlarda boş olabilir ve TRY sayılıyor
-           (20261128120350 varsayılanı). */
-        paraBirimi: paraBirimiCoz(satir.para_birimi) ?? "TRY",
+        /*
+          Lisansın birimi. TANINMAYAN DEĞER TRY SAYILMIYOR (28.11.2026):
+          sütun not null ve check'i TRY/USD ile sınırlı (20261128120350),
+          yani çözülemeyen bir değer arızadır; `?? "TRY"` onu sessizce
+          ₺'ye çevirirdi. Eski satırlar birimi varsayılandan YAZILI
+          alıyor, çıkarsanmıyor.
+        */
+        paraBirimi: paraBirimiCoz(satir.para_birimi),
         donemSonu: satir.current_period_end,
         denemeSonu: satir.trial_ends_at,
         grup: grupMarkasi.has(satir.organization_id),
@@ -203,7 +213,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         durum: satir.status,
         planCode: satir.plan_code,
         monthlyFee: satir.monthly_fee,
-        paraBirimi: paraBirimiCoz(satir.para_birimi) ?? "TRY",
+        paraBirimi: paraBirimiCoz(satir.para_birimi),
         donemSonu: satir.current_period_end,
         denemeSonu: satir.trial_ends_at,
         grup: grupMarkasi.has(satir.organization_id),
@@ -227,7 +237,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     diye yan yana yazıyor — hiçbir yerde toplanmıyorlar.
   */
   const toplamlar = (satirlar: AbonelikSatiri[]) =>
-    topla(satirlar.filter((s2) => s2.monthlyFee).map((s2) => paraTutari(Number(s2.monthlyFee), s2.paraBirimi)));
+    topla(satirlar.flatMap((s2) => (s2.monthlyFee && s2.paraBirimi ? [paraTutari(Number(s2.monthlyFee), s2.paraBirimi)] : [])));
   const odeyenlerTumu = abonelikler.filter((satir) => satir.durum === "active" || satir.durum === "past_due");
   const odeyenler = odeyenlerTumu.filter((satir) => !satir.grup);
   const denemedekiler = abonelikler.filter((satir) => satir.durum === "trialing" && !satir.grup);
@@ -311,8 +321,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     else if (satir.durum === "trialing") grup.denemede += 1;
     /* Grup toplamı da birim birim: aynı kurumun TRY ve USD aboneliği
        olabilir ve ikisi toplanmaz. */
-    else if (satir.durum === "past_due") { grup.geciken += 1; if (satir.monthlyFee) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
-    else { grup.odeyen += 1; if (satir.monthlyFee) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
+    else if (satir.durum === "past_due") { grup.geciken += 1; if (satir.monthlyFee && satir.paraBirimi) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
+    else { grup.odeyen += 1; if (satir.monthlyFee && satir.paraBirimi) grup.aylikToplam.push(paraTutari(Number(satir.monthlyFee), satir.paraBirimi)); }
 
     grup.kalemler.push({
       urun: satir.urun,
@@ -321,7 +331,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       durumAdi: statusLabels[satir.durum] ?? satir.durum,
       tone: statusTones[satir.durum] ?? "neutral",
       planAdi: satir.planCode ? PAKET_ADI[satir.planCode] ?? satir.planCode : null,
-      ucret: satir.monthlyFee ? `${paraYaz(paraTutari(Number(satir.monthlyFee), satir.paraBirimi))} / ay` : null,
+      ucret: satir.monthlyFee
+        ? satir.paraBirimi ? `${paraYaz(paraTutari(Number(satir.monthlyFee), satir.paraBirimi))} / ay` : "birim tanımsız"
+        : null,
       donemAdi: satir.durum === "trialing"
         ? tarih(satir.denemeSonu)
         : satir.donemSonu ? tarih(satir.donemSonu) : "girilmedi",

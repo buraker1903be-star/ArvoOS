@@ -58,18 +58,25 @@ const kisaPara = (kurus: number, birim: ParaBirimi = "TRY") => {
  * çiziyor; hiçbir yerde toplanmıyorlar.
  */
 export function AylikGrafik({ satirlar }: { satirlar: AylikSatir[] }) {
-  const birimler = [...new Set(satirlar.map((s) => paraBirimiCoz(s.birim ?? "TRY") ?? "TRY"))]
+  /* Tanınmayan birimli satır HİÇBİR grafiğe girmiyor: onu TRY saymak
+     çubuğu sessizce yanlış yapar. Boş grafiğin etiketi TRY kalıyor —
+     orada yanlış bildirilecek bir tutar yok. */
+  const birimli = satirlar.flatMap((s) => {
+    const birim = paraBirimiCoz(s.birim);
+    return birim ? [{ satir: s, birim }] : [];
+  });
+  const birimler = [...new Set(birimli.map((x) => x.birim))]
     .sort((a, b) => SATIS_PARA_BIRIMLERI.indexOf(a) - SATIS_PARA_BIRIMLERI.indexOf(b));
   if (birimler.length > 1) {
     return <>{birimler.map((birim) => (
       <TekBirimGrafigi
         key={birim}
         birim={birim}
-        satirlar={satirlar.filter((s) => (paraBirimiCoz(s.birim ?? "TRY") ?? "TRY") === birim)}
+        satirlar={birimli.filter((x) => x.birim === birim).map((x) => x.satir)}
       />
     ))}</>;
   }
-  return <TekBirimGrafigi birim={birimler[0] ?? "TRY"} satirlar={satirlar} />;
+  return <TekBirimGrafigi birim={birimler[0] ?? "TRY"} satirlar={birimli.map((x) => x.satir)} />;
 }
 
 function TekBirimGrafigi({ satirlar, birim }: { satirlar: AylikSatir[]; birim: ParaBirimi }) {
