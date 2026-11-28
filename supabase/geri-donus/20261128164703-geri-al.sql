@@ -27,7 +27,53 @@
   SIRA. 20261128122145 de geri alınacaksa iki betik birlikte
   çalıştırılır; aralarında bağımlılık yok, sıra önemsiz. İkisini bir
   arada prova eden test yukarıda.
+
+  KOŞUL: RAPORDA USD TAHSİLAT VARSA BU BETİK ÇALIŞMAZ (28.11.2026).
+
+  İki geri dönüşün kapısı AYRI şeye bakıyor ve bunu karıştırmak
+  tehlikeli:
+   - Fiyat anahtarı geri dönüşü → `platform_fiyat_listesi`'ndeki USD
+     FİYAT SATIRLARINA bakar (aynı kodun iki birimi duramaz).
+   - Bu betik → raporun kapsadığı USD TAHSİLAT KAYITLARINA bakar.
+
+  Neden: eski işlev birimleri AYIRMIYOR, hepsini tek `sum(amount)`
+  içinde topluyor. Rapor USD tahsilat içeriyorsa eski gövdeyi geri
+  yüklemek 100.000 TRY + 11.900 USD'yi 111.900 diye gösterir — yani
+  PARA KÜTÜĞÜNDE yanlış rakam. Boş bir grafik kabul edilebilir, yanlış
+  toplam edilemez. Bu yüzden betik sayıp düşüyor; o durumda para birimi
+  ayrımını KORUYAN ileri yönlü düzeltme kullanılır
+  (docs/para-birimi-gecis-plani.md → "C · rapor USD içeriyorsa").
+
+  Pencere: işlevin kendi penceresiyle aynı (son 36 ay), yani raporun
+  gerçekten gösterdiği kayıtlar sayılıyor — iki yıl önce kapanmış bir
+  USD tahsilat bugünün raporunu etkilemiyorsa geri dönüşü de
+  engellemiyor.
 */
+
+do $$
+declare
+  v_usd_tahsilat integer;
+  v_usd_bekleyen integer;
+begin
+  select count(*) into v_usd_tahsilat
+  from public.organization_payment_requests r
+  where r.currency = 'USD' and r.status = 'approved' and r.reviewed_at is not null
+    and r.reviewed_at >= date_trunc('month', timezone('Europe/Istanbul', now())) - interval '36 months';
+
+  select count(*) into v_usd_bekleyen
+  from public.organization_payment_requests r
+  where r.currency = 'USD' and r.status = 'pending'
+    and r.created_at >= date_trunc('month', timezone('Europe/Istanbul', now())) - interval '36 months';
+
+  /* Abone ödemelerinde birim sütunu 20261128133418'den beri kısıtlı;
+     sütun yoksa (migration uygulanmamış) sayım atlanıyor. */
+  if v_usd_tahsilat + v_usd_bekleyen > 0 then
+    raise exception 'Geri alınamaz: raporun penceresinde % onaylı ve % bekleyen USD tahsilat kaydı var.',
+      v_usd_tahsilat, v_usd_bekleyen
+      using hint = 'Eski işlev birimleri tek toplama katar; para birimi ayrımını koruyan ileri yönlü düzeltmeyi kullanın (docs/para-birimi-gecis-plani.md).';
+  end if;
+end
+$$;
 
 drop function if exists public.platform_tahsilat_aylik(integer);
 

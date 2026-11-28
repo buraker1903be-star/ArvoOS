@@ -54,12 +54,13 @@ before(async () => {
     insert into public.platform_bank_accounts (id,bank_name,iban,currency,updated_at)
       values ('${HESAP}','Banka','TR000000000000000000000000','TRY',now());
 
-    /* Aynı ayda iki birim: geri dönüşün bedeli tam burada görünüyor. */
+    /* Başlangıçta YALNIZCA TRY tahsilat: aylık geri dönüşün kapısı
+       açık. USD tahsilat kaydı testin içinde ekleniyor ki kapının
+       kapanması ayrıca ölçülebilsin. */
     insert into public.organization_payment_requests
       (organization_id,plan_code,amount,currency,status,submitted_by,reviewed_at,created_at,product,receipt_path,bank_account_id)
     values
-      ('${KIRACI}','starter',100000,'TRY','approved','${KURUCU}', now(), now(), 'arvoos','d/1','${HESAP}'),
-      ('${KIRACI}','starter',11900,'USD','approved','${KURUCU}', now(), now(), 'arvolab','d/2','${HESAP}');
+      ('${KIRACI}','starter',100000,'TRY','approved','${KURUCU}', now(), now(), 'arvoos','d/1','${HESAP}');
 
     update public.platform_fiyat_listesi set taslak_bekliyor = false where taslak_bekliyor;
     delete from public.platform_fiyat_listesi where kod = '${KOD}';
@@ -90,8 +91,7 @@ test("C · geri dönüş ÖNCESİ: eski sürümün iki yolu da kırık", async (
      aynı ay iki satır, hem de fazladan bir sütunla. */
   const yeni = await db.query("select * from public.platform_tahsilat_aylik(1)");
   assert.ok("birim" in yeni.rows[0], "yeni işlev `birim` sütunu döndürüyor");
-  const buAy = yeni.rows.filter((r) => Number(r.tahsilat) > 0);
-  assert.equal(buAy.length, 2, "aynı ay iki birim = iki satır (eski sürümün beklediği şekil değil)");
+  assert.equal(yeni.rows[0].birim, "TRY", "satır kendi birimini taşıyor");
 });
 
 test("C · iki betik birlikte: eski sürümün FİYAT KAYDETMESİ geri geliyor", async () => {
@@ -131,16 +131,10 @@ test("C · iki betik birlikte: eski sürümün AYLIK TAHSİLAT RAPORU geri geliy
     assert.ok(ad in liste.rows[0], `eski sütun ${ad} yerinde`);
   }
 
-  /*
-    GERİ DÖNÜŞÜN BEDELİ ÖLÇÜLÜYOR: eski işlev birimleri AYIRMIYOR,
-    ikisini tek sayıya katıyor (100.000 + 11.900 = 111.900). Bu bir
-    hata değil, eski davranışın kendisi — ve geri dönüşün neden son
-    çare olduğunun sayısal kanıtı. Betiğin başındaki uyarı bunu
-    yazıyor.
-  */
+  /* USD tahsilat yokken eski işlev doğru: tek birim, tek toplam. */
   const buAy = liste.rows.find((r) => Number(r.tahsilat) > 0);
-  assert.equal(Number(buAy.tahsilat), 111900, "iki birim tek toplama katıldı (eski davranış)");
-  assert.equal(Number(buAy.tahsilat_adet), 2);
+  assert.equal(Number(buAy.tahsilat), 100000);
+  assert.equal(Number(buAy.tahsilat_adet), 1);
 
   /* Yetki de canlıdaki gibi geri geldi: işlev yalnızca service_role'de. */
   const yetki = (await db.query(`
@@ -168,6 +162,7 @@ test("C · geri dönüş İKİ KEZ çalıştırılabilir (kriz anında tekrar de
 /* ---------- C2: USD FİYATI YAYIMLANDIKTAN SONRA ---------- */
 
 const BILESIK = oku("supabase/migrations/20261128122145_fiyat_para_birimi_anahtari.sql");
+const AYLIK_MIGRATION = oku("supabase/migrations/20261128164703_tahsilat_aylik_birim_kirilimi.sql");
 
 test("C2 · USD satırı varken anahtar geri alınamaz ama AYLIK İŞLEV alınabilir", async () => {
   /*
@@ -200,4 +195,68 @@ test("C2 · USD satırı varken anahtar geri alınamaz ama AYLIK İŞLEV alınab
   const liste = await db.query("select * from public.platform_tahsilat_aylik(3)");
   assert.equal(liste.rows.length, 3);
   assert.ok(!("birim" in liste.rows[0]), "aylık işlev eski şekle döndü");
+});
+
+/* ---------- İKİ KAPI AYRI ŞEYE BAKIYOR ---------- */
+
+test("C3 · USD TAHSİLAT varsa aylık işlev geri alınamaz, ama anahtar alınabilir", async () => {
+  /*
+    İki geri dönüşün kapısı ayrı ölçüte bakıyor ve karıştırmak
+    tehlikeli:
+     - anahtar  → USD FİYAT SATIRI (aynı kodun iki birimi duramaz)
+     - aylık iş → USD TAHSİLAT KAYDI (eski işlev birimleri ayırmıyor)
+
+    Rapor USD tahsilat içeriyorsa eski gövdeyi geri yüklemek
+    100.000 TRY + 11.900 USD'yi 111.900 diye gösterir: PARA KÜTÜĞÜNDE
+    yanlış rakam. Boş grafik kabul edilebilir, yanlış toplam edilemez.
+  */
+  await rol(db, "postgres");
+  /* Anahtar yeniden bileşik, USD FİYAT satırı YOK (ilk kapı açık);
+     aylık işlev de yeni (ay × birim) hâline geri kuruluyor. */
+  await db.exec("drop function if exists public.platform_tahsilat_aylik(integer);");
+  await db.exec(AYLIK_MIGRATION);
+  await db.exec(BILESIK);
+  await db.exec(`delete from public.platform_fiyat_listesi where kod = '${KOD}' and para_birimi = 'USD';`);
+  /* Ama rapora giren bir USD TAHSİLAT var (ikinci kapı kapalı). */
+  await db.exec(`
+    insert into public.organization_payment_requests
+      (organization_id,plan_code,amount,currency,status,submitted_by,reviewed_at,created_at,product,receipt_path,bank_account_id)
+    values ('${KIRACI}','starter',11900,'USD','approved','${KURUCU}', now(), now(), 'arvolab','d/9','${HESAP}');
+  `);
+
+  await assert.rejects(() => db.exec(AYLIK_GERI), /Geri alınamaz.*USD tahsilat kaydı var/i,
+    "USD tahsilat varken aylık işlev geri yüklenmiyor");
+
+  /* İşlev dokunulmadan kaldı: yarım uygulanmış bir geri dönüş yok. */
+  const hala = await db.query("select * from public.platform_tahsilat_aylik(1)");
+  assert.ok("birim" in hala.rows[0], "ay × birim işlevi yerinde");
+
+  /* Anahtar geri dönüşü ise çalışıyor: kapılar bağımsız. */
+  await db.exec(ANAHTAR_GERI);
+  const anahtar = (await db.query(`
+    select string_agg(a.attname, ',') as s from pg_constraint c
+      join lateral unnest(c.conkey) with ordinality as k(attnum, ord) on true
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+     where c.conrelid = 'public.platform_fiyat_listesi'::regclass and c.contype = 'p'`)).rows[0].s;
+  assert.equal(anahtar, "kod", "fiyat anahtarı geri alındı");
+});
+
+test("C3 · USD tahsilat BEKLEYEN de kapıyı kapatıyor (rapor onu da gösteriyor)", async () => {
+  await rol(db, "postgres");
+  await db.exec("drop function if exists public.platform_tahsilat_aylik(integer);");
+  await db.exec(AYLIK_MIGRATION);
+  await db.exec(`
+    delete from public.organization_payment_requests where currency = 'USD';
+    insert into public.organization_payment_requests
+      (organization_id,plan_code,amount,currency,status,submitted_by,reviewed_at,created_at,product,receipt_path,bank_account_id)
+    values ('${KIRACI}','starter',29900,'USD','pending','${KURUCU}', null, now(), 'arvolab','d/10','${HESAP}');
+  `);
+  await assert.rejects(() => db.exec(AYLIK_GERI), /Geri alınamaz.*USD tahsilat kaydı var/i,
+    "bekleyen USD havale de sayılıyor: rapor onu 'bekleyen' serisinde gösteriyor");
+
+  /* USD kayıt kalmayınca kapı yeniden açılıyor. */
+  await db.exec("delete from public.organization_payment_requests where currency = 'USD';");
+  await db.exec(AYLIK_GERI);
+  const liste = await db.query("select * from public.platform_tahsilat_aylik(2)");
+  assert.ok(!("birim" in liste.rows[0]), "USD kayıt kalmayınca eski şekle dönülebiliyor");
 });

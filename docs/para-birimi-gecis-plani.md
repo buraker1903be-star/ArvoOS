@@ -116,11 +116,33 @@ Geri dönüşün ne olduğu, **nerede durduğuna** bağlı. Üç durak var ve
 (Vercel `dpl_2nkGdn6vy6RxEgVXsRiRdDQb75nf`, `yonetim.arvo-os.com`); bir
 önceki Production dağıtımı `d8244105` ve rollback adayı.
 
-| | Nerede | Geri dönüş | Şemaya dokunulur mu |
-| --- | --- | --- | --- |
-| **A** | Dokuz eklemeli migration uygulandı, yeni sürüm **dağıtılmadı** | **Hiçbir şey yapma.** Eski sürüm o dokuzla çalışıyor | Hayır |
-| **B** | Yeni sürüm dağıtıldı, `122145` ve `164703` **uygulanmadı** | **Yalnızca Vercel'den `d8244105`'e dön** | Hayır |
-| **C** | `122145` ve `164703` **uygulandı** | Vercel'den dönmek **yetmez**; iki geri dönüş betiği de çalıştırılır | Evet |
+| | Nerede | Geri dönüş | Hedef dağıtım | Şemaya dokunulur mu |
+| --- | --- | --- | --- | --- |
+| **A** | Dokuz eklemeli migration uygulandı, yeni sürüm **dağıtılmadı** | **Hiçbir şey yapma.** Eski sürüm o dokuzla çalışıyor | — (zaten `5ef77c8e` koşuyor) | Hayır |
+| **B** | Yeni sürüm dağıtıldı, `122145` ve `164703` **uygulanmadı** | **Yalnızca Vercel'den geri dön** | **BİRİNCİL: `5ef77c8e`** · yedek: `d8244105` | Hayır |
+| **C** | `122145` ve `164703` **uygulandı** | Vercel'den dönmek **yetmez**; aşağıdaki iki kapı ayrı ayrı sorulur | **BİRİNCİL: `5ef77c8e`** · yedek: `d8244105` | Evet |
+
+### Geri dönüş hedefi: `5ef77c8e` birincil, `d8244105` yedek
+
+**Düzeltme (28.11.2026).** Bu plan bir ara B senaryosunun hedefini
+`d8244105` yazıyordu. **Yanlıştı.** `d8244105` (PR #334) bugün koşan
+sürümün BİR ÖNCESİ; yayından sonra ona dönmek **bir adım fazla** geri
+gitmek, yani #335'in bütün Yönetim Merkezi işini de geri almak olur.
+
+Doğru kural:
+
+- **Birincil hedef: `5ef77c8e`** — `dpl_2nkGdn6vy6RxEgVXsRiRdDQb75nf`,
+  bugün `yonetim.arvo-os.com`'a bağlı olan ve **yayın öncesinde canlıda
+  çalışan** dağıtım. "Geri dönmek" tanım gereği buraya dönmektir:
+  yayının geri alınması, bir önceki yayının da geri alınması değil.
+- **Yedek hedef: `d8244105`** — `dpl_Ezw1hm2aSwmdGEcKvkbJbSkiBrro`
+  (PR #334). Yalnızca `5ef77c8e` de kullanılamaz hâldeyse (örn. o
+  dağıtımın kendisinde ayrı bir arıza çıkarsa) kullanılır. Rollback
+  adayı olarak duruyor; `4bc40e23` ve `e766de8b` daha eski adaylar.
+
+Yayından önce ön kontrol: `5ef77c8e`'nin dağıtım kimliğinin hâlâ
+`yonetim.arvo-os.com`'a bağlı olduğu doğrulanır (salt okunur), çünkü
+araya başka bir yayın girerse birincil hedef de değişir.
 
 **A — dağıtımdan önce.** Dokuzun hepsi eski sürümün gördüğü sözleşmeyi
 korur: sütunlar eklemeli, `status_check` üst küme, `transfer_fields`
@@ -177,20 +199,76 @@ supabase/geri-donus/20261128164703-geri-al.sql
   olduğunun kanıtı.
 - Betikler **iki kez** çalıştırılabiliyor (kriz anında tekrar denenir).
 
-#### C'nin iki hâli: USD fiyatı yayımlanmadan / yayımlandıktan sonra
+#### C'de İKİ KAPI AYRI AYRI SORULUR
 
-| | Anahtar geri dönüşü | Aylık işlev geri dönüşü |
+İki betiğin ölçütü **aynı şey değil** ve karıştırmak para kütüğünde
+yanlış rakam demek:
+
+| Betik | Neye bakar | Engel ölçütü |
 | --- | --- | --- |
-| **C1** — hiç USD fiyatı yayımlanmadı | **Güvenli**, tek adım | Güvenli |
-| **C2** — USD fiyatı yayımlandı | **REDDEDİLİYOR** — betik hiçbir şey yapmadan düşüyor | **Yine güvenli** (bağımsız) |
+| `20261128122145-geri-al.sql` (fiyat anahtarı) | **USD FİYAT SATIRI** — `platform_fiyat_listesi` | Aynı kodun iki birimde satırı varsa **reddeder** |
+| `20261128164703-geri-al.sql` (aylık rapor) | **USD TAHSİLAT KAYDI** — raporun penceresindeki onaylı + bekleyen USD ödemeler | Pencerede bir tek USD kayıt varsa **reddeder** |
 
-C2 ölçüldü: USD satırı varken `20261128122145-geri-al.sql`
-*"Geri alınamaz … birden çok para biriminde"* diyerek düşüyor, satırlar
-yerinde kalıyor ve anahtar bileşik kalıyor; `20261128164703-geri-al.sql`
-ise yine çalışıyor. Yani **raporu kurtarabilirsiniz, fiyat yazma yolunu
-kurtaramazsınız.**
+Her iki betik de ölçümü KENDİ içinde yapıp düşüyor; "önce bak sonra
+çalıştır" diye bir el adımı yok.
 
-**C2'de şema geri dönüşü güvenli DEĞİL → ileri yönlü düzeltme yolu:**
+**Yayından önce iki sayı (salt okunur):**
+
+```sql
+-- 1) Fiyat anahtarı kapısı: aynı kodun iki birimi var mı?
+select kod, count(*) from public.platform_fiyat_listesi group by kod having count(*) > 1;
+
+-- 2) Aylık rapor kapısı: raporun penceresinde USD tahsilat var mı?
+select count(*) filter (where status = 'approved') as onayli_usd,
+       count(*) filter (where status = 'pending')  as bekleyen_usd
+  from public.organization_payment_requests
+ where currency = 'USD'
+   and coalesce(reviewed_at, created_at) >= date_trunc('month', timezone('Europe/Istanbul', now())) - interval '36 months';
+```
+
+Dört bileşim ve cevapları:
+
+| | USD fiyat satırı | USD tahsilat | Fiyat anahtarı | Aylık rapor |
+| --- | --- | --- | --- | --- |
+| **C1** | yok | yok | **Geri al** | **Geri al** |
+| **C2** | var | yok | **Reddedilir** → ileri düzeltme | **Geri al** |
+| **C3** | yok | var | **Geri al** | **Reddedilir** → ileri düzeltme |
+| **C4** | var | var | **Reddedilir** | **Reddedilir** |
+
+Ölçüm: `tests/db/dagitim-sonrasi-geri-donus.test.mjs` (7 senaryo) —
+C2 ve C3 iki yönde de sınandı, bekleyen USD havalenin de kapıyı
+kapattığı ayrıca ölçüldü (rapor onu "bekleyen" serisinde gösteriyor).
+
+#### C3/C4 · Rapor USD tahsilat içeriyorsa eski işlev GERİ YÜKLENMEZ
+
+Eski gövde birimleri ayırmıyor, hepsini tek `sum(amount)` içinde
+topluyor: 100.000 TRY + 11.900 USD **111.900** çıkar. **Boş bir grafik
+kabul edilebilir, yanlış bir toplam edilemez** — para kütüğünde yanlış
+rakam, eksik rakamdan kötüdür.
+
+**Para birimi ayrımını KORUYAN ileri yönlü düzeltme:**
+
+1. **Aylık işlevi OLDUĞU GİBİ BIRAK** (ay × birim). Betik zaten
+   reddediyor; elle `drop/create` ile zorlamayın.
+2. **Uygulama katmanını ileri düzelt:** `5ef77c8e`'ye dönmek yerine
+   yeni sürüm üzerinde düzeltici bir dağıtım çıkarın. Rapor ve grafik
+   birim birim çalışmaya devam eder; geri dönüş zaten bu tabloda
+   "yalnızca uygulama kullanılamaz hâldeyse" diye tanımlı.
+3. **Eski sürüme dönmek ZORUNLUYSA** ve rapor USD içeriyorsa, raporun
+   DOĞRU olmaması değil ÇALIŞMAMASI seçilir: `npm run db:new` ile
+   `platform_tahsilat_aylik(integer)` eski imzasını geri veren ama
+   pencerede USD kayıt varken `raise exception` eden bir ara sürüm
+   yazılır. Eski sürümün aylık raporu hata ekranı gösterir (kurucu
+   nedenini okur), **şeritteki özet sayılar** (`platform_tahsilat_ozeti`,
+   birim kırılımlı) doğru kalır ve hiçbir yerde karışık toplam
+   görünmez.
+4. USD tahsilat kayıtları **hiçbir senaryoda silinmez ya da
+   gizlenmez**: tahsil edilmiş para kütükten çıkarılamaz.
+
+C2/C4'te fiyat yazma yolu için seçenekler aşağıda; iki kapı bağımsız
+olduğu için biri reddedilirken öteki uygulanabilir.
+
+**C2/C4'te fiyat anahtarı geri dönüşü güvenli DEĞİL → ileri yönlü düzeltme yolu:**
 
 1. **USD satışını anahtardan kapat** (`platform_urun_para_ayarlari`,
    veritabanından; dağıtım beklemiyor). Yeni satın alma USD'ye
