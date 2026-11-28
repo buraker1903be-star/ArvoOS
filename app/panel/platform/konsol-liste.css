@@ -42,6 +42,22 @@
 
 .kl-liste { padding-right: var(--sp-5); }
 .kl-liste-govde { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/*
+  TABLO TAŞMASI (28.11.2026, ölçümle).
+
+  `.talep-tablo` kart içinde kullanılmak üzere `margin: 0 -20px -20px`
+  ile yazılmış: satırlar kartın kenarına kadar uzasın diye. Liste
+  gövdesinin ise yatay dolgusu YOK, dolayısıyla aynı negatif kenar
+  burada tabloyu kabın DIŞINA taşıyor. Ölçüm (Müşteriler, önizleme):
+  768 px'te tablo [56..776], ana içerik [0..768] — sağdan 8 px kesik ve
+  son sütunun başlığı kırpılıyor; 1363/1440'ta ise tablo liste
+  sütununun 20 px soluna taşıp başlık ve araç satırıyla hizasını
+  kaybediyor (244 vs 264). `scrollWidth` bunu göstermiyor, çünkü taşan
+  kısım kırpılı.
+
+  Alt kenar duruyor: tablonun gövdenin dibine oturması istenen şey.
+*/
+.kl-liste-govde .talep-tablo { margin-inline: 0; }
 
 /*
   PANELİN ÇOCUKLARI BÜZÜLMEZ. Panel bir flex sütun ve kendi içinde

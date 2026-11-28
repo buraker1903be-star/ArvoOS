@@ -1176,6 +1176,9 @@ dialog.plt-pencere[open] { display: flex; flex-direction: column }
 .plt-fiyat-form{display:flex;align-items:center;gap:var(--sp-2)}
 .plt-fiyat-form input[type="text"]{width:96px}
 .plt-fiyat-eylem{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+/* Fiyat çalışma alanı dar ekranda yatay kayar; tablo kabın dışına
+   TAŞMAZ. `min-width` yok: geniş ekranda tablo yine tam genişlikte. */
+.plt-fiyat-tablo{overflow-x:auto}
 /* Basamak sütunu: kod satırı ("arvoos-baslangic") iki parçaya
    bölünüyordu ve "arvoos-b / aslangic" okunmuyordu (28.11.2026).
    Yalnızca tablo görünümünde; dar ekranda satırlar MobilSatir'a

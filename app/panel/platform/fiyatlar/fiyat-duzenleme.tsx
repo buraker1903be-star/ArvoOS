@@ -256,7 +256,14 @@ export async function FiyatDuzenleme({ urun, etkilenenKiraci, musteriSayisi }: {
 
   return (
     <>
-      <div className="talep-tablo fn-ic-tablo">
+      {/* Kaydırma kabı: ölçüldü, 768 px'te beş sütun + iki form
+          sığmıyor (tablo [76..842], ana içerik [0..768] — sağdaki USD
+          formu kesiliyordu). 760 px altında satırlar MobilSatir'a
+          düşüyor ama 761–900 arası bandı hiçbir şey karşılamıyordu.
+          Dar ekranda tabloyu gizlemek burada çözüm değil: kutular ve
+          "Kaydet" düğmeleri o görünümde yok, yani fiyat
+          düzenlenemezdi. */}
+      <div className="talep-tablo fn-ic-tablo plt-fiyat-tablo">
         <table className="crm-data-table" data-cols="ur-fiyat">
           <thead><tr>
             <th>Basamak</th><th>Birim</th>
