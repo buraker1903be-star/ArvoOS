@@ -109,6 +109,112 @@ Okunuşu:
 
 ## 3. Geri dönüş
 
+### Üç senaryo (28.11.2026, provası ölçüldü)
+
+Geri dönüşün ne olduğu, **nerede durduğuna** bağlı. Üç durak var ve
+üçünün cevabı farklı. Üretimde bugün koşan sürüm `main @ 5ef77c8e`
+(Vercel `dpl_2nkGdn6vy6RxEgVXsRiRdDQb75nf`, `yonetim.arvo-os.com`); bir
+önceki Production dağıtımı `d8244105` ve rollback adayı.
+
+| | Nerede | Geri dönüş | Şemaya dokunulur mu |
+| --- | --- | --- | --- |
+| **A** | Dokuz eklemeli migration uygulandı, yeni sürüm **dağıtılmadı** | **Hiçbir şey yapma.** Eski sürüm o dokuzla çalışıyor | Hayır |
+| **B** | Yeni sürüm dağıtıldı, `122145` ve `164703` **uygulanmadı** | **Yalnızca Vercel'den `d8244105`'e dön** | Hayır |
+| **C** | `122145` ve `164703` **uygulandı** | Vercel'den dönmek **yetmez**; iki geri dönüş betiği de çalıştırılır | Evet |
+
+**A — dağıtımdan önce.** Dokuzun hepsi eski sürümün gördüğü sözleşmeyi
+korur: sütunlar eklemeli, `status_check` üst küme, `transfer_fields`
+gevşiyor, beklenti koruması yalnızca `old.beklenen_tutar is not null`
+iken fırlıyor, tahsilat özetinin eski anahtarları duruyor ve eski sürüm
+`currency` değerini açıkça yazdığı için varsayılanın kalkması onu
+etkilemiyor. Ölçüm: `tests/db/fiyat-eski-uygulama-uyumu.test.mjs` (9),
+`tests/db/fiyat-surum-araligi.test.mjs` (11). Geri dönüş kararı
+verilirse yapılacak bir şey yok; dokuz migration yerinde kalabilir,
+çünkü hiçbiri eski sürümü kırmıyor.
+
+**B — dağıtım sonrası, iki geç migration öncesi.** Bu, geçişin
+**en güvenli** durağı: uygulama katmanı tek tıkla geri alınabilir
+(Vercel → `d8244105`), şema hiç değişmemiştir ve yeni sürümün yazdığı
+veri (ödeme isteği beklentisi, lisans para birimi) eski sürüm
+tarafından okunmaz ama **bozulmaz** da. Yayın sırasını bu yüzden
+"dokuz → dağıtım → iki" kuruyoruz: pencerenin büyük kısmı B'de geçiyor.
+
+**C — iki geç migration da uygulandıktan sonra.** Burada iki ayrı
+kırılma var ve ikisi de eski sürümü vuruyor:
+
+1. `122145` anahtarı `(kod, para_birimi)` yapıyor → eski sürümün
+   `on conflict (kod)` yazması düşüyor (`urunler/actions.ts:74`, `:149`).
+2. `164703` `platform_tahsilat_aylik`ı düşürüp **ay × birim** dönen yeni
+   bir işlevle değiştiriyor → eski sürümün üç çağıranı (`rapor/page.tsx:87`,
+   `tahsilat/page.tsx:128`, `lib/aylik-musteri-raporu.ts`) birim sütunsuz
+   şekli bekliyor.
+
+İki hazır betik birlikte çalıştırılır; **aralarında bağımlılık yok,
+sıra önemsiz**:
+
+```
+supabase/geri-donus/20261128122145-geri-al.sql
+supabase/geri-donus/20261128164703-geri-al.sql
+```
+
+**Prova: `tests/db/dagitim-sonrasi-geri-donus.test.mjs` (5 senaryo).**
+Ölçülenler:
+
+- Geri dönüş ÖNCESİ iki yolun ikisi de kırık: fiyat upsert'i
+  `no unique or exclusion constraint` veriyor, aylık işlev `birim`
+  sütunlu ve aynı ay için iki satır dönüyor.
+- İki betikten SONRA eski sürümün **fiyat kaydetmesi** çalışıyor
+  (anahtar `(kod)`, taslak 549.000 yazıldı, `para_birimi` sütunu
+  kalıyor ve varsayılan TRY devreye giriyor) ve **kapsam imzası** eski
+  biçime (`kod:tutar`) dönüyor — yarım bir geri dönüş, geri dönüş
+  değil.
+- İki betikten SONRA eski sürümün **aylık tahsilat raporu** çalışıyor:
+  13 ay = 13 satır, `birim` sütunu yok, yedi eski sütun yerinde, yetki
+  yalnızca `service_role`.
+- **Geri dönüşün bedeli sayıyla:** eski işlev birimleri ayırmıyor;
+  100.000 TRY + 11.900 USD tek toplama katılıp **111.900** çıkıyor.
+  Hata değil, eski davranışın kendisi — ve geri dönüşün neden son çare
+  olduğunun kanıtı.
+- Betikler **iki kez** çalıştırılabiliyor (kriz anında tekrar denenir).
+
+#### C'nin iki hâli: USD fiyatı yayımlanmadan / yayımlandıktan sonra
+
+| | Anahtar geri dönüşü | Aylık işlev geri dönüşü |
+| --- | --- | --- |
+| **C1** — hiç USD fiyatı yayımlanmadı | **Güvenli**, tek adım | Güvenli |
+| **C2** — USD fiyatı yayımlandı | **REDDEDİLİYOR** — betik hiçbir şey yapmadan düşüyor | **Yine güvenli** (bağımsız) |
+
+C2 ölçüldü: USD satırı varken `20261128122145-geri-al.sql`
+*"Geri alınamaz … birden çok para biriminde"* diyerek düşüyor, satırlar
+yerinde kalıyor ve anahtar bileşik kalıyor; `20261128164703-geri-al.sql`
+ise yine çalışıyor. Yani **raporu kurtarabilirsiniz, fiyat yazma yolunu
+kurtaramazsınız.**
+
+**C2'de şema geri dönüşü güvenli DEĞİL → ileri yönlü düzeltme yolu:**
+
+1. **USD satışını anahtardan kapat** (`platform_urun_para_ayarlari`,
+   veritabanından; dağıtım beklemiyor). Yeni satın alma USD'ye
+   düşmüyor, var olan USD abonelik kendi biriminde kalıyor.
+2. **Aylık işlevi geri al** (`20261128164703-geri-al.sql`) — raporu
+   çalışır hâle getirir, bağımsızdır.
+3. **Fiyat yazma yolu için üç seçenek**, kurucunun kararı:
+   - a) **Arşivle, sonra geri al:** `20261128122145-usd-arsivle.sql`
+     USD satırlarını `platform_fiyat_listesi_usd_arsivi`'ne taşır
+     (fiyat geçmişine dokunmaz), sonra anahtar geri dönüşü çalışır.
+     İleri yönde geri yükleme `insert` cümlesi arşiv betiğinin sonunda
+     yorum olarak hazır. Ölçüm:
+     `tests/db/para-birimi-geri-donus.test.mjs` → *"ARŞİVLE → GERİ AL,
+     geçmiş korunuyor, ileri yönde geri yüklenebiliyor"*.
+   - b) **Yeni bir migration ile düzelt:** hatayı tespit edip
+     `npm run db:new` ile ileri yönlü düzeltme yaz. Varsayılan yol bu.
+   - c) **Yeni sürümde kal, fiyat düzenlemesini geçici durdur:** USD
+     satışı kapalıyken fiyat yazma yolu yeni sürümde çalışmaya devam
+     ediyor; yalnızca eski sürüme dönmek mümkün değil.
+
+**Hangi durumda hangisi:** eski sürüme dönmek ZORUNLU değilse (b) ya da
+(c); eski sürüme dönmek zorunluysa ve USD satırları gözden çıkarılabilir
+değilse (a). "USD satırlarını topluca sil" hiçbir senaryoda yok.
+
 ### Geri alınan iddia
 
 28.11.2026'da bir ara **"USD satırları yayından kaldırılırsa eski
