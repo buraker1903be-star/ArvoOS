@@ -23,7 +23,9 @@ import { KonsolArac, KonsolEtkinFiltreler, KonsolFiltreler, KonsolPanelAlanlar, 
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { kaydirmaAnahtari } from "@/lib/konsol/liste-secimi";
 import { grupIciKapsami } from "@/lib/konsol/grup-ici";
-import { KArama } from "../../components/konsol-kontrol";
+import { KDugmeBaglanti, KArama } from "../../components/konsol-kontrol";
+import { SimgeGrafik } from "../../components/konsol-simgeler";
+import { birimSatirlari } from "../para-satirlari";
 import { kDugmeSinifi } from "@/lib/konsol/kontrol";
 import { KSecici } from "../../components/konsol-secici";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
@@ -719,25 +721,21 @@ export default async function MusterilerPage({ searchParams }: {
       </div>
       <div className="talep-bas-eylem">
         {/*
-          İSTATİSTİKLERE GİDEN YOL — YALNIZCA TELEFONDA (29.11.2026).
+          İSTATİSTİKLER BAŞLIĞIN YANINDA TEK DÜĞME (29.11.2026, onaylı
+          tasarım panosu). Panoda sağ sütun SEÇİLİ MÜŞTERİ kartı;
+          istatistikler ekranın kalıcı bir parçası değil, başlığın
+          yanındaki düğmeyle açılan bir görünüm.
 
-          "Kullanımda" ve toplam kurum sayısı sağdaki İstatistikler
-          paneline taşındı; o panel 860 px altında `display:none`, yani
-          telefonda panele HİÇBİR yol yoktu — taşıma tek başına bilgiyi
-          erişilemez yapardı.
-
-          Bağlantı BAŞLIK SATIRINDA, özet şeridinde değil: şeritte
-          denendi ve 44 px'lik dokunma hedefi şeride kendi satırını
-          açıp kazancın yarısını geri aldı (ölçüldü: 390×667'de kazanç
-          21 px'te kaldı). Başlık satırı zaten çiziliyor ve 390 px'te
-          "Müşteriler" ile "⋯" arasında boş yer var; oraya konunca
-          dikey maliyeti sıfır.
-
-          Geniş ekranda gizli: panel listenin yanında duruyor.
+          Düğme 29.11.2026'ya kadar yalnızca telefonda görünüyordu
+          (panele oradan hiçbir yol yoktu); artık her genişlikte, çünkü
+          geniş ekranda da sağ sütunun varsayılanı müşteri kartı.
+          Durum adreste (`?ozet=1`): paylaşılabilir ve yenileme aynı
+          ekranı getiriyor.
         */}
-        <Link className="kl-ozet-yolu" href={adres({ ozet: ozetAcik ? null : "1" })}>
-          İstatistikler<span aria-hidden="true">→</span>
-        </Link>
+        <KDugmeBaglanti tur="ikincil" href={adres({ ozet: ozetAcik ? null : "1" })}
+          aria-pressed={ozetAcik} className="mu-istatistik">
+          <SimgeGrafik boyut={15} />İstatistikler
+        </KDugmeBaglanti>
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
@@ -750,53 +748,14 @@ export default async function MusterilerPage({ searchParams }: {
     </header>
 
     {/*
-      ŞERİTTE YALNIZCA PARA VE DİKKAT. Tür sayaçları (Tüm kayıt,
-      Kurumsal, Bireysel) buradan kalktı: aynı üç sayı araç
-      satırındaki sekmelerde zaten var ve orada SÜZGEÇ olarak iş
-      görüyorlar. Şeritte durduklarında ekranın üstünde ikinci bir
-      gezinme gibi duruyorlardı.
+      ÖZET ŞERİDİ KALKTI (29.11.2026, onaylı tasarım panosu).
+
+      Panoda başlığın altında doğrudan araç çubuğu ve liste var; para
+      özeti ekranın üstünde durmuyor. Hiçbir sayı kaybolmadı: "Beklenen
+      aylık" ve "Dikkat gerektiren" başlığın yanındaki İstatistikler
+      düğmesiyle açılan panelde — şeridi 28.11.2026'da iki kutuya
+      indiren tur da zaten oraya taşımıştı.
     */}
-    <nav className="kayit-serit talep-serit" aria-label="Müşteri özeti">
-      {/*
-        ÜSTTE KARAR, SAĞDA KIRILIM (29.11.2026, sadeleştirme).
-        Envanter: docs/konsol-sadelestirme.md.
-
-        Üç ölçüm ekranda İKİ KEZ yazılıyordu — "Beklenen aylık" sağ
-        panelde birebir aynı tutarla (uzun TRY+USD toplamı ekranda iki
-        kez), "Kullanımda" burada alt satır / sağda kendi kutusu,
-        "Grup içi değer" burada madde / sağda sekme ve aynı toplam.
-        Şerit artık karar için gereken üç sayıyı taşıyor, ayrıntı
-        sağda.
-
-        DİKKAT SAYISI SEKMEYLE AYNI KÜMEYİ SAYIYOR. Eskiden burada
-        yalnızca `dikkatliler` vardı ve şerit "0" derken sağdaki sekme
-        "Dikkat · 3" diyordu: aynı adla iki farklı sayı. Artık ikisi de
-        dikkat + yenileme riskini birlikte sayıyor.
-      */}
-      <dl>
-        {/*
-          TOPLAM BİRİM BİRİM, ALT ALTA (29.11.2026). Eskiden tek satırdı:
-          "₺1.234.567,89 · 98.765,43 USD". 390 px'te kutu 166 px olduğu
-          için satır sarıyor ve ayırıcı nokta satır başına düşüyordu;
-          iki para birimi tek bir tutar gibi okunuyordu. `topla` zaten
-          birim başına bir kalem veriyor — ekranda da öyle duruyor.
-          Kalem yoksa "₺0,00": sıfır ile "veri yok" ayrı şeyler ve bu
-          ekranda sıfır gerçek bir cevap.
-        */}
-        <div>
-          <dt>Beklenen aylık</dt>
-          <dd className={kurumsalGelir.length ? "cari-arti" : undefined}>
-            {/* `kurumsalGelir` zaten `topla()` sonucu: birim başına tek
-                kalem ve satış para birimi sırasında. */}
-            {kurumsalGelir.length
-              ? kurumsalGelir.map((t) => <span key={t.paraBirimi} className="serit-birim">{paraYaz(t)}</span>)
-              : "₺0,00"}
-          </dd>
-          <small>ödeyen kurumlar</small>
-        </div>
-        <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length + riskliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length + riskliler.length)}</dd><small>kurulum/erişim sorunu ya da yenileme riski</small></div>
-      </dl>
-    </nav>
 
     {/*
       LİSTE – SEÇİLİ KAYIT (27.11.2026, onaylı tasarım). Ortada liste,
@@ -829,7 +788,7 @@ export default async function MusterilerPage({ searchParams }: {
         */}
         <KonsolArac
           segment={
-            <nav className="ek-segment" aria-label="Tür">
+            <nav className="kl-sekme" aria-label="Tür">
               {TURLER.map(([kod, ad, adet]) => (
                 <Link key={kod ?? "tumu"} href={adres({ tur: kod })} className={secilenTur === kod ? "is-active" : undefined} aria-current={secilenTur === kod ? "page" : undefined}>
                   {ad} <small>{sayi(adet)}</small>
@@ -945,16 +904,21 @@ export default async function MusterilerPage({ searchParams }: {
               <thead>
                 <tr>
                   {/*
-                    SÜTUNLAR ONAYLI TASARIMA İNDİ (27.11.2026): Müşteri
-                    · Ürün · Durum. Kullanıcı, Yenileme ve Aylık
-                    kaybolmadı — seçili kaydın paneline geçtiler.
-                    Liste artık sayfanın yarısında ve altı sütun
-                    oraya sığmıyordu.
+                    SÜTUNLAR ONAYLI TASARIM PANOSUNDAN (29.11.2026):
+                    Ad / Unvan · Tür · Durum · Oluşturma tarihi · ⋯.
+
+                    "Ürün" sütunu panoda yok; kaybolmadı, seçili
+                    kaydın paneline geçti (orada zaten yazıyordu).
+                    Seçim kutusu panoda da yok ama TOPLU İŞLEM
+                    korunacak diye duruyor — kutu ilk sütunda ve
+                    dar: panonun satır yüksekliği ve hizası
+                    bozulmuyor.
                   */}
                   <th className="mu-secim" aria-label="Seç"></th>
-                  <th>Müşteri</th>
-                  <th>Ürün</th>
+                  <th>Ad / Unvan</th>
+                  <th>Tür</th>
                   <th>Durum</th>
+                  <th>Oluşturma tarihi</th>
                   <th></th>
                 </tr>
               </thead>
@@ -963,34 +927,41 @@ export default async function MusterilerPage({ searchParams }: {
                   <tr key={satir.anahtar}
                     className={[satir.ton === "neutral" ? "is-pasif" : null, satir.secim === seciliAnahtar ? "is-secili" : null].filter(Boolean).join(" ") || undefined}>
                     <td className="mu-secim"><input type="checkbox" form="mu-toplu" name="secim" value={satir.secim} aria-label={`${satir.ad} seç`} /></td>
-                    <td data-label="Müşteri">
+                    <td data-label="Ad / Unvan">
                       {/* Satır SEÇİYOR, tam kartı açmıyor: kart
                           panelin baskın eylemi. Adres değiştiği için
-                          seçim paylaşılabilir ve geri tuşu çalışıyor. */}
-                      <Link className="crm-row-link ek-kisi" href={adres({ secili: satir.secim })}
+                          seçim paylaşılabilir ve geri tuşu çalışıyor.
+
+                          PANODA SATIR TEK SATIR: avatar ve alt bilgi
+                          yok, yalnızca ad. Alt bilgideki paket ve
+                          "resmi bilgi eksik" uyarısı kaybolmadı —
+                          ikisi de seçili kaydın panelinde. */}
+                      <Link className="crm-row-link" href={adres({ secili: satir.secim })}
                         aria-label={`${satir.ad} kaydını seç`}
                         aria-current={satir.secim === seciliAnahtar ? "true" : undefined}>
-                        <span className="ek-avatar" data-tur={satir.tur} aria-hidden="true">{basHarfleri(satir.ad)}</span>
-                        <span className="ek-kisi-metin">
-                          <span className="crm-table-title" title={satir.ad}>{satir.ad}</span>
-                          <span className="crm-table-sub">{[TUR_ADI[satir.tur], satir.tur === "bireysel" ? satir.alt : satir.paket, satir.resmiEksikler?.length ? "resmi bilgi eksik" : null].filter(Boolean).join(" · ")}</span>
-                        </span>
+                        <span className="crm-table-title" title={satir.ad}>{satir.ad}</span>
                       </Link>
                     </td>
-                    <td data-label="Ürünler">
-                      <span className="mu-urunler">
-                        {satir.urunler.length ? satir.urunler.map((u) => <span key={u.kod} data-tone={u.ton}>{u.etiket}</span>) : <span className="crm-table-sub">Ürün yok</span>}
+                    <td data-label="Tür"><span className="mu-tur">{TUR_ADI[satir.tur]}</span></td>
+                    <td data-label="Durum">
+                      {/*
+                        PANODA DURUM NOKTA + YAZI (29.11.2026): hap
+                        zemini yok, renk noktada. Tonlar değişmedi.
+
+                        SAĞLIK SATIRI LİSTEDEN ÇIKTI: panoda satır TEK
+                        SATIR ve sağlık notu satırı ikiye katlıyordu.
+                        Bilgi kaybolmadı — seçili kaydın panelinde
+                        "Sağlık" alanı olarak duruyor ve İstatistikler'in
+                        "Dikkat" sekmesinde zaten listeleniyor. Dikkat
+                        isteyen kayıt sessizleşmesin diye nokta uyarı
+                        tonunu taşımaya devam ediyor.
+                      */}
+                      <span className="mu-durum" data-tone={satir.ton}
+                        title={satir.saglik && satir.saglik.seviye !== "iyi" ? `${SAGLIK_ADI[satir.saglik.seviye]} · ${satir.saglik.nedenler.join(" · ")}` : undefined}>
+                        {satir.durum}
                       </span>
                     </td>
-                    <td data-label="Durum">
-                      <span className="status-pill" data-tone={satir.ton}>{satir.durum}</span>
-                      {/* Sağlık: iyi olan sessiz kalıyor, yalnızca dikkat isteyen yazıyor (gerekçesiyle). */}
-                      {satir.saglik && satir.saglik.seviye !== "iyi" ? (
-                        <span className="crm-table-sub mu-saglik" data-seviye={satir.saglik.seviye} title={satir.saglik.nedenler.join(" · ")}>
-                          {SAGLIK_ADI[satir.saglik.seviye]} · {satir.saglik.nedenler[0]}
-                        </span>
-                      ) : null}
-                    </td>
+                    <td data-label="Oluşturma tarihi"><span className="crm-table-sub">{satir.olusma ? tarih(satir.olusma) : "—"}</span></td>
                     <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                     {/* Telefonda da satır SEÇİYOR: masaüstüyle aynı
                         davranış, detay tam genişlikte açılıyor ve
@@ -998,16 +969,18 @@ export default async function MusterilerPage({ searchParams }: {
                         tam karta gidiyordu; aynı satır iki cihazda iki
                         ayrı yere götürüyordu. Tam kart panelden bir
                         tık uzakta. */}
+                    {/*
+                      TELEFON SATIRI PANODAKİ GİBİ: ad, türü ve durum
+                      (29.11.2026). Tutar, yenileme ve sağlık işaretleri
+                      satırı dört satıra çıkarıyordu; panoda satır iki
+                      satır. Üçü de kaydın panelinde duruyor ve panele
+                      satıra dokununca gidiliyor.
+                    */}
                     <MobilSatir
                       href={adres({ secili: satir.secim })}
                       baslik={satir.ad}
                       durum={{ etiket: satir.durum, ton: satir.ton }}
-                      alt={[TUR_ADI[satir.tur], satir.urunler.map((u) => u.etiket).join(", ")]}
-                      isaretler={[
-                        satir.kalemler.length ? { metin: `${toplamYaz(satir.kalemler)} / ay`, ton: "sessiz" } : satir.birimsizKalem ? { metin: "birim tanımsız", ton: "uyari" } : null,
-                        satir.yenileme ? { metin: `yenileme ${tarih(satir.yenileme)}`, ton: "sessiz" } : null,
-                        satir.saglik && satir.saglik.seviye !== "iyi" ? { metin: `${SAGLIK_ADI[satir.saglik.seviye]}: ${satir.saglik.nedenler[0]}`, ton: satir.saglik.seviye === "riskli" ? "tehlike" : "uyari" } : null,
-                      ]}
+                      alt={[TUR_ADI[satir.tur]]}
                     />
                   </tr>
                 ))}
@@ -1070,6 +1043,16 @@ export default async function MusterilerPage({ searchParams }: {
               ...(seciliSatir.olusma ? [{ ad: "Kayıt tarihi", deger: tarih(seciliSatir.olusma) }] : []),
               ...(seciliSatir.etkinlik ? [{ ad: "Panel kullanımı", deger: seciliSatir.etkinlik.yazi }] : []),
               ...(seciliSatir.resmiEksikler?.length ? [{ ad: "Resmi bilgi", deger: <span className="k-ios-eksik">{seciliSatir.resmiEksikler.length} alan eksik</span> }] : []),
+              /*
+                SAĞLIK LİSTEDEN BURAYA GELDİ (29.11.2026, onaylı
+                tasarım panosu). Panoda liste satırı tek satır;
+                "Riskli · yenileme yakın, panel kullanılmıyor" notu
+                satırı ikiye katlıyordu. Bilgi silinmedi: nedenleriyle
+                burada ve İstatistikler'in "Dikkat" sekmesinde.
+              */
+              ...(seciliSatir.saglik && seciliSatir.saglik.seviye !== "iyi"
+                ? [{ ad: "Sağlık", deger: <span className="k-ios-eksik">{SAGLIK_ADI[seciliSatir.saglik.seviye]} · {seciliSatir.saglik.nedenler.join(" · ")}</span> }]
+                : []),
             ]} />
             {/* Panelin TEK baskın eylemi: tam kart. Öteki işlemler
                 (lisans, kullanıcı, not) orada ve yetkisi orada
@@ -1116,6 +1099,16 @@ export default async function MusterilerPage({ searchParams }: {
                 değil bir kırılım — toplam kurum bilgisiyle birlikte
                 anlamlı, o da burada.
               */
+              /*
+                ŞERİT KALKINCA İKİ KARAR SAYISI BURAYA DÖNDÜ
+                (29.11.2026, onaylı tasarım panosu): panoda ekranın
+                üstünde özet şeridi yok ve "Beklenen aylık" ile
+                "Dikkat gerektiren" başka hiçbir yerde yazmıyordu.
+                Tutar birim birim (para-satirlari): tek satıra
+                yazılınca iki para birimi tek tutar gibi okunuyordu.
+              */
+              { ad: "Beklenen aylık", deger: birimSatirlari(kurumsalGelir), alt: "ödeyen kurumlar" },
+              { ad: "Dikkat gerektiren", deger: sayi(dikkatliler.length + riskliler.length), alt: "kurulum/erişim sorunu ya da yenileme riski", ton: dikkatliler.length + riskliler.length ? "uyari" : undefined },
               { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
               { ad: "Erişimi kapalı", deger: sayi(bireyselKapali + kurumsalSorunlu), alt: "kurumsal ve bireysel", ton: bireyselKapali + kurumsalSorunlu ? "uyari" : undefined },

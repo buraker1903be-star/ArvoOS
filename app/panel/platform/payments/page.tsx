@@ -7,6 +7,7 @@ import { sayfaliSonuc } from "@/lib/rapor-okuma";
 import { productName } from "@/lib/products";
 import { getPaymentIncidents, incidentLabels, incidentNotes } from "@/lib/payment-incidents";
 import { KNot } from "../konsol-ui";
+import { KDugmeBaglanti } from "../../components/konsol-kontrol";
 import { birimSatirlari } from "../para-satirlari";
 import { basHarfleri, ODEME_DURUMU, PAKET_ADI, para, tarih, tarihSaat } from "../bicim";
 import { MobilSatir } from "../../crm/table-cells";
@@ -179,6 +180,10 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       anahtar: `odeme:${payment.id}`,
       ad,
       alt: [organization?.slug ?? null, payment.payment_method === "paytr" ? "Kartla (PayTR)" : "Havale / EFT"].filter(Boolean).join(" · "),
+      /* Panonun sütunları: Tarih · Müşteri · Tür · Tutar. İkisi de
+         zaten okunuyordu, listede ayrı sütun olarak yazılmamıştı. */
+      tarihYazi: payment.created_at ? tarihSaat(payment.created_at as string) : "—",
+      turYazi: payment.payment_method === "paytr" ? "Kartla (PayTR)" : "Banka transferi",
       tutar,
       durum: d.ad,
       ton: d.ton,
@@ -188,7 +193,11 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       /* ONAYDAN ÖNCE GÖRÜNEN ALANLAR. Tutar ve para birimi birlikte:
          kayıtlarda birden çok birim olabiliyor. */
       alanlar: [
-        { ad: "Tutar", deger: tutar },
+        /* TUTAR ARTIK KAHRAMAN SATIRDA (panoda büyük punto); alan
+           listesinde tekrar etmiyor. Yerine panonun ilk satırı:
+           müşteri — başlık "Ödeme detayı" olduğu için kimin ödemesi
+           olduğu listede yazmalı. */
+        { ad: "Müşteri", deger: ad },
         { ad: "Referans", deger: payment.reference_no ? <span className="plt-mono">{payment.reference_no}</span> : <em>Belirtilmedi</em> },
         { ad: "Ürün", deger: productName(payment.product ?? "arvoos") },
         { ad: "Paket", deger: PAKET_ADI[payment.plan_code] ?? payment.plan_code },
@@ -222,6 +231,8 @@ export default async function PaymentApprovalsPage({ searchParams }: {
     anahtar: `olay:${incident.id}`,
     ad: incident.organizationName ?? "Kurum bilinmiyor",
     alt: incident.merchantOid,
+    tarihYazi: incident.createdAt ? tarihSaat(incident.createdAt) : "—",
+    turYazi: "Kartla (PayTR)",
     tutar: incident.paymentAmount !== null ? para(incident.paymentAmount) : "—",
     durum: incidentLabels[incident.result] ?? incident.result,
     ton: "danger" as const,
@@ -255,46 +266,28 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       yeni);
 
   return <main className="plt talep cari ekip finans-sayfa liste-sayfa">
+    {/*
+      BAŞLIK PANODAKİ GİBİ SADE (29.11.2026, onaylı tasarım panosu):
+      yalnızca "Ödeme onayları". Üst etiket (FİNANS) ve iki satırlık
+      kural açıklaması kalktı — kural kaybolmadı, karar panelinde,
+      yani uygulandığı yerde duruyor. Tahsilatlar bağlantısı erişim
+      yolu olduğu için kalıyor.
+    */}
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">FİNANS</small>
         <h1>Ödeme onayları</h1>
-        <p className="ek-alt">Kurumların havale bildirimleri ve PayTR&apos;nin işlenemeyen ödemeleri; onay lisansı açar ve dönemi uzatır.</p>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/tahsilat">Tahsilatlar</Link>
+        <KDugmeBaglanti tur="ikincil" href="/panel/platform/tahsilat">Tahsilatlar</KDugmeBaglanti>
       </div>
     </header>
 
     {/*
-      ŞERİTTE İKİ KARAR SAYISI (29.11.2026, sadeleştirme · envanter
-      docs/konsol-fda.md).
-
-      Dört kutudan ikisi SEKMEYLE AYNI sayıyı yazıyordu: "İnceleme
-      bekliyor" = Bekleyen sekmesi, "Karşılıksız" = Karşılıksız
-      sekmesi. Sekmeler hem sayıyı söylüyor hem süzüyor; şerit yalnızca
-      söylüyordu. "Reddedilen" de bir karar değil bir geçmiş — sağdaki
-      İstatistikler kartında zaten var.
-
-      Kalan ikisi bugün ne yapılacağını söyleyen sayılar: kaç bildirim
-      bekliyor ve ne kadar tahsil edildi. Tutarlar birim birim
-      (para-satirlari): tek satıra yazılınca 166 px'lik telefon
-      kutusunda iki para birimi tek tutar gibi okunuyordu.
+      ÖZET ŞERİDİ KALKTI (29.11.2026, onaylı tasarım panosu). Panoda
+      başlığın altında doğrudan sekmeler ve liste var. İki sayı da
+      kaybolmadı: "İnceleme bekliyor" zaten Bekleyen sekmesinin
+      sayacı, "Onaylanan" tutarı sağdaki İstatistikler kartında.
     */}
-    <nav className="kayit-serit talep-serit" aria-label="Ödeme özeti">
-      <dl>
-        <div>
-          <dt>İnceleme bekliyor</dt>
-          <dd className={incelenecekler.length ? "talep-uyari" : undefined}><a href="#bekleyen">{incelenecekler.length}</a></dd>
-          <small>{incelenecekler.length ? <>{birimSatirlari(pendingTotal, "—")} tutarında</> : "Bekleyen dekont yok"}</small>
-        </div>
-        <div>
-          <dt>Onaylanan</dt>
-          <dd className="cari-arti">{birimSatirlari(approvedTotal)}</dd>
-          <small>{onaylilar.length} bildirim · tüm zamanlar</small>
-        </div>
-      </dl>
-    </nav>
 
     {/* Farklı para birimleri toplanamaz; toplamı doğru sanmaktansa
         güvenilmez olduğunu söylüyoruz. */}
@@ -319,7 +312,7 @@ export default async function PaymentApprovalsPage({ searchParams }: {
     <div className="kl-duzen" data-secim={secili ? "var" : "yok"}>
       <section className="kl-liste" aria-label="Ödeme bildirimleri">
         <div className="ek-arac">
-          <nav className="ek-segment" aria-label="Durum">
+          <nav className="kl-sekme" aria-label="Durum">
             <Link href={odemeAdresi({ suzgec: null })} className={!suzgec ? "is-active" : undefined}>Tümü <small>{tumKayitlar.length}</small></Link>
             <Link href={odemeAdresi({ suzgec: "bekleyen" })} className={suzgec === "bekleyen" ? "is-active" : undefined}>Bekleyen <small>{incelenecekler.length}</small></Link>
             <Link href={odemeAdresi({ suzgec: "karsiliksiz" })} className={suzgec === "karsiliksiz" ? "is-active" : undefined}>Karşılıksız <small>{incidents.length}</small></Link>
@@ -331,24 +324,28 @@ export default async function PaymentApprovalsPage({ searchParams }: {
           {listelenen.length ? (
             <div className="talep-tablo">
               <table className="crm-data-table" data-cols="fn-odeme">
-                <thead><tr><th>Kurum</th><th className="crm-col-amount">Tutar</th><th>Durum</th><th></th></tr></thead>
+                {/* SÜTUNLAR PANODAN (29.11.2026): Tarih · Müşteri ·
+                    Tür · Tutar · ⋯. Durum sütunu panoda yok; durum
+                    sekmeyle süzülüyor ve seçili kaydın panelinde
+                    rozet olarak duruyor. */}
+                <thead><tr><th>Tarih</th><th>Müşteri</th><th>Tür</th><th className="crm-col-amount">Tutar</th><th></th></tr></thead>
                 <tbody>
                   {listelenen.map((k) => (
                     <tr key={k.anahtar} className={[k.ton === "neutral" ? "is-pasif" : null, k.anahtar === seciliAnahtar ? "is-secili" : null].filter(Boolean).join(" ") || undefined}>
-                      <td data-label="Kurum">
-                        <Link className="crm-row-link ek-kisi" href={odemeAdresi({ secili: k.anahtar })}
+                      <td data-label="Tarih"><span className="crm-table-sub fn-tarih">{k.tarihYazi}</span></td>
+                      <td data-label="Müşteri">
+                        <Link className="crm-row-link" href={odemeAdresi({ secili: k.anahtar })}
                           aria-current={k.anahtar === seciliAnahtar ? "true" : undefined} aria-label={`${k.ad} bildirimini seç`}>
-                          <span className="ek-avatar" aria-hidden="true">{basHarfleri(k.ad)}</span>
-                          <span className="ek-kisi-metin">
-                            <span className="crm-table-title" title={k.ad}>{k.ad}</span>
-                            <span className="crm-table-sub">{k.alt}</span>
-                          </span>
+                          <span className="crm-table-title" title={k.ad}>{k.ad}</span>
                         </Link>
                       </td>
+                      <td data-label="Tür"><span className="mu-tur">{k.turYazi}</span></td>
                       <td className="crm-col-amount" data-label="Tutar"><span className="crm-table-title">{k.tutar}</span></td>
-                      <td data-label="Durum"><span className="status-pill" data-tone={k.ton}>{k.durum}</span></td>
                       <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
-                      <MobilSatir href={odemeAdresi({ secili: k.anahtar })} baslik={k.ad} durum={{ etiket: k.durum, ton: k.ton }} alt={[k.alt, k.tutar]} />
+                      {/* Telefonda durum rozetle kalıyor: orada sütun
+                          yok ve bekleyen/sonuçlanan ayrımı satırdan
+                          okunmalı. */}
+                      <MobilSatir href={odemeAdresi({ secili: k.anahtar })} baslik={k.ad} durum={{ etiket: k.durum, ton: k.ton }} alt={[k.turYazi, k.tutar]} />
                     </tr>
                   ))}
                 </tbody>
@@ -375,8 +372,16 @@ export default async function PaymentApprovalsPage({ searchParams }: {
                 <Link href={odemeAdresi({ suzgec: null })}>Süzgeci temizle →</Link>
               </p>
             ) : null}
-            <KonsolPanelBas baslik={secili.ad} durum={{ etiket: secili.durum, ton: secili.ton }}
+            {/*
+              PANELİN BAŞLIĞI "ÖDEME DETAYI" (29.11.2026, onaylı
+              tasarım panosu) ve hemen altında TUTAR büyük punto.
+              Panoda kararın öznesi ödemenin kendisi: kurucu önce ne
+              kadar olduğuna bakıyor, kimin olduğu alan listesinin ilk
+              satırında. Durum rozeti başlığın sağında.
+            */}
+            <KonsolPanelBas baslik="Ödeme detayı" durum={{ etiket: secili.durum, ton: secili.ton }}
               kapatAdresi={odemeAdresi({ secili: null })} />
+            <p className="fn-tutar-hero">{secili.tutar}</p>
             {/*
               ONAYDAN ÖNCE GÖRÜNEN BİLGİ. Tutar ve para birimi
               birlikte yazılıyor: kayıtlarda birden çok para birimi

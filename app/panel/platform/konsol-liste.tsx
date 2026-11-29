@@ -163,16 +163,24 @@ export function KonsolArac({ segment, ara, filtreler, eylem }: {
   /** Açık süzgeç sayısı; sıfırsa rozet çizilmiyor. */
   etkinSayisi?: number;
 }) {
+  /*
+    İKİ SATIR (29.11.2026, onaylı tasarım panosu). Panoda üst satırda
+    arama, Filtreler ve birincil eylem; ALTINDA tür sekmeleri ve hemen
+    altında tablo. Eskiden dördü tek satırdaydı ve sekmeler aramanın
+    soluna düşüyordu: panoda sekme rayı tablonun başlığı gibi
+    çalışıyor, arama satırının bir parçası gibi değil.
+  */
   return (
-    /* `ek-arac` de taşınıyor: tür sekmelerinin (ek-segment) biçimi
-       hr.css'te o atanın altına yazılı ve sekmeler onsuz düz yazıya
-       dönüyordu. */
-    <div className="kl-arac ek-arac">
-      {segment}
-      {ara}
-      {filtreler}
-      {eylem ? <div className="kl-arac-eylem">{eylem}</div> : null}
-    </div>
+    <>
+      <div className="kl-arac">
+        {ara}
+        {filtreler}
+        {eylem ? <div className="kl-arac-eylem">{eylem}</div> : null}
+      </div>
+      {/* `ek-arac` sekme rayının biçimi için gerekli (hr.css o atanın
+          altına yazıyor); ray artık kendi satırında. */}
+      {segment ? <div className="kl-arac-sekme ek-arac">{segment}</div> : null}
+    </>
   );
 }
 

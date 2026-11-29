@@ -214,3 +214,20 @@
 .os-root main.liste-sayfa:has(> .fn-grafik-yuva){height:auto;min-height:0}
 .os-root main.liste-sayfa:has(> .fn-grafik-yuva)>.talep-bilgi{flex:0 0 auto;overflow:visible;max-height:none}
 .os-root main.liste-sayfa:has(> .fn-grafik-yuva) .talep-bilgi>.talep-tablo{overflow:visible;max-height:none}
+
+/* Ödeme listesinde tarih sütunu: panoda sessiz ve sarmıyor. */
+.fn-tarih { white-space: nowrap; }
+
+/*
+  KARAR PANELİNDE TUTAR BÜYÜK PUNTO (29.11.2026, onaylı tasarım
+  panosu). Panoda "119,00 USD" başlığın hemen altında ve ekrandaki en
+  büyük sayı: onay kararının ilk sorusu "ne kadar".
+*/
+.fn-tutar-hero {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-2xl, 28px);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.15;
+}

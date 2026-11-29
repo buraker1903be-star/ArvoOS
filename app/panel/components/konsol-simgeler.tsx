@@ -65,3 +65,16 @@ export function SimgeSuzgec(ozellikler: SVGProps<SVGSVGElement> & { boyut?: numb
     </Simge>
   );
 }
+
+/*
+  Çubuk grafik — "İstatistikler" düğmesi (29.11.2026, onaylı tasarım
+  panosu). lucide `bar-chart-3` yollarının birebir kopyası; ArvoOS'ta
+  ikon kütüphanesi yok, bu dosyadaki ötekiler de aynı yolla geldi.
+*/
+export function SimgeGrafik(ozellikler: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return (
+    <Simge {...ozellikler}>
+      <path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3" />
+    </Simge>
+  );
+}
