@@ -177,6 +177,20 @@
 .kb-arama:focus-within{border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)}
 /* Tarayıcının kendi temizleme çarpısı iki temada da gri bir kare çiziyor. */
 .kb-arama input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+/*
+  KUTUNUN İÇİNDEKİ GİRDİ ÇIPLAK KALIR. Arama kutusu var olan sarmalayıcıların
+  (ör. `.talep-ara`) içine konuyor ve onların kendi girdi kuralları
+  içerideki input'a da uyuyordu: koyu temada odakta İKİ halka birden
+  çıkıyordu — kutunun doğru halkası ve input'un kapsül biçimli kendi
+  halkası (`.talep-ara input:focus` → --shadow-glow, yarıçap 999px).
+  Ölçüldü: scripts/kontrol-durum-kareleri.mjs, klavye odağı karesi.
+  Çerçeve kutunun; içerideki girdi yalnızca metin alanı.
+*/
+.os-root.os-konsol .kb-arama input,
+.os-root.os-konsol .kb-arama input:focus,
+.os-root.os-konsol .kb-arama input:focus-visible{
+  border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;min-height:0;padding:0
+}
 
 /* ---------- İkon düğmesi (40×40) ----------
    Kaynak: ArvoLab app/styles/kaynak-alani.css `.kaynak-arac-menu > summary`
