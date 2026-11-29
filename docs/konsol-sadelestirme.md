@@ -1,0 +1,177 @@
+# Yönetim Merkezi sadeleştirmesi — envanter ve yeni yerleşim
+
+Kapsam: **Müşteriler**, **Ürünler**, **ArvoLab → Fiyat basamakları**.
+Giriş sayfası kapsam dışı. Para birimi, yetki ve yayım kurallarına
+dokunulmuyor; bu belge yalnızca **nerede durduğunu** değiştiriyor.
+
+Yöntem: önce her ekrandaki eylem, filtre ve durum tek tek yazıldı
+(kaynaktan okunarak, ezberden değil), sonra her birinin yeni yeri
+kaydedildi. "Kalkıyor" yazan tek bir yol yok — her satırın bir yeni
+yeri var.
+
+---
+
+## 1. Müşteriler
+
+### Envanter
+
+| # | Öğe | Tür | Bugün nerede |
+|---|---|---|---|
+| M1 | Tür segmenti: Tümü / Kurumsal / Bireysel / Arvo (+sayı) | filtre | araç satırı, solda |
+| M2 | Arama (ad, e-posta, telefon, ürün) | filtre | araç satırı |
+| M3 | Filtreler düğmesi (+ etkin sayısı rozeti) | eylem | araç satırı |
+| M4 | Ürün süzgeci | filtre | Filtreler kutusu |
+| M5 | Panel kullanımı süzgeci | filtre | Filtreler kutusu |
+| M6 | Resmi bilgi süzgeci | filtre | Filtreler kutusu |
+| M7 | Sıralama | filtre | Filtreler kutusu |
+| M8 | Etkin filtre çipleri + "Hepsini temizle" | durum + eylem | araç satırının altı |
+| M9 | Yeni müşteri (sihirbaz) | eylem | araç satırı, sağda (birincil) |
+| M10 | Seç / N seçili / Seçimi kaldır | eylem | toplu işlem satırı |
+| M11 | CSV indir | eylem | toplu işlem satırı |
+| M12 | Duyuru gönder | eylem | toplu işlem satırı |
+| M13 | Hatırlatma e-postası | eylem | toplu işlem satırı |
+| M14 | **Beklenen aylık** (TRY/USD) | ölçüm | **üst şerit** |
+| M15 | **Grup içi değer** | ölçüm | **üst şerit** (koşullu) |
+| M16 | **Dikkat gerektiren** (sayı) | ölçüm | **üst şerit** |
+| M17 | **Beklenen aylık** | ölçüm | **sağ panel · İstatistikler** |
+| M18 | **Kullanımda** (N kurumdan) | ölçüm | **sağ panel · İstatistikler** |
+| M19 | Bireysel ödüyor (N denemede) | ölçüm | sağ panel · İstatistikler |
+| M20 | Erişimi kapalı | ölçüm | sağ panel · İstatistikler |
+| M21 | Ürüne göre kırılım | kırılım | sağ panel · İstatistikler |
+| M22 | Duruma göre kırılım | kırılım | sağ panel · İstatistikler |
+| M23 | **Dikkat · N** sekmesi + listeler | durum | sağ panel |
+| M24 | **Grup içi** sekmesi + liste + toplam | durum | sağ panel |
+| M25 | Bireysel sekmesi notu | durum | listenin üstü |
+| M26 | Eksik kapsam uyarısı | durum | listenin üstü |
+
+### Tekrarlanan ölçümler
+
+Dört tekrar var; dördü de aynı sayıyı iki ayrı yüzeyde gösteriyor:
+
+| Tekrar | Üstte | Sağda |
+|---|---|---|
+| **Beklenen aylık** | M14, birebir aynı değer | M17 |
+| **Kullanımda** | M14'ün alt satırı ("N kurum kullanımda") | M18, kendi kutusu |
+| **Grup içi değer** | M15, toplam | M24, sekme + aynı toplam |
+| **Dikkat gerektiren** | M16, sayı | M23, sekme etiketindeki sayı |
+
+### Yeni yerleşim
+
+Kural: **üstte karar, sağda kırılım.** Üst şerit "bugün neye bakmalıyım"
+sorusunu yanıtlar; sağ panel seçilen kaydın ve bütünün ayrıntısını verir.
+
+| Öğe | Yeni yer | Gerekçe |
+|---|---|---|
+| M14 Beklenen aylık | **üst şerit** (tek yer) | karar sayısı; sağdaki kopyası kalkıyor |
+| M16 Dikkat gerektiren | **üst şerit** (tek yer) | karar sayısı; sağda sekme etiketinde sayı olarak kalıyor (gezinme, tekrar değil) |
+| M18 Kullanımda | **üst şerit**, kendi maddesi | üstteki alt satırdan çıkıp maddeye yükseliyor; sağdaki kutusu kalkıyor |
+| M17 Beklenen aylık (sağ) | **kalkıyor** | M14'ün birebir kopyası |
+| M15 Grup içi değer (üst) | **sağ panel · Grup içi** | karar sayısı değil ("müşteri gelirine girmez"); listesiyle birlikte tek yerde |
+| M19 Bireysel ödüyor | sağ panel · İstatistikler | kırılım |
+| M20 Erişimi kapalı | sağ panel · İstatistikler | kırılım |
+| M21–M22 kırılımlar | sağ panel · İstatistikler | değişmiyor |
+| M23 Dikkat listesi | sağ panel · Dikkat | değişmiyor |
+| M24 Grup içi liste + toplam | sağ panel · Grup içi | değişmiyor; üstten gelen toplamı da o taşıyor |
+| M1–M13, M25, M26 | **değişmiyor** | arama, Filtreler, Yeni müşteri, CSV, toplu seçim ve etkin filtreler yerinde kalıyor |
+
+Üst şerit üç maddede kalıyor: **Beklenen aylık · Kullanımda · Dikkat
+gerektiren**. Sağ panelin İstatistikler kutuları dörtten ikiye iniyor
+(Bireysel ödüyor, Erişimi kapalı) ve kırılımlar olduğu gibi duruyor.
+
+---
+
+## 2. Ürünler
+
+### Envanter
+
+| # | Öğe | Tür | Bugün nerede |
+|---|---|---|---|
+| U1 | Görünüm sekmeleri: Ürünler / Modül matrisi | filtre | 1. satır, solda |
+| U2 | "⋯" menüsü: Ek hizmet fiyatları, Fiyat karşılaştırma, Bireysel abone planları, Sistem sağlığı | eylem | 1. satır, sağda |
+| U3 | `<h1>Ürünler</h1>` | başlık | 2. satır, solda |
+| U4 | Dönem seçicisi (Son 30 gün / 90 gün / 12 ay) | filtre | 2. satır, sağda |
+| U5 | Ürün satırı → detay bağlantısı | eylem | tablo |
+| U6 | Dış bağlantı (app/lab/arc/cal adresi) | eylem | tablo, "Bağlantı" sütunu |
+| U7 | Aktif müşteri (bugün) | ölçüm | tablo |
+| U8 | Tahsilat (seçili dönem) | ölçüm | tablo |
+| U9 | Sağlık rozeti | durum | tablo, ürün adının yanında |
+
+### Sorun
+
+Başlık iki kez okunuyor: **U3 `<h1>Ürünler</h1>`** ile **U1'in etkin
+sekmesi "Ürünler"** aynı sözcük, alt alta iki satırda. Dönem seçicisi
+(U4) sekmelerden ayrı bir satırda ve sağa yaslı; başlıkla sekme
+arasında hizalanmıyor.
+
+### Yeni yerleşim
+
+| Öğe | Yeni yer | Gerekçe |
+|---|---|---|
+| U3 başlık | **tek satırda, solda** | sekme şeridiyle aynı satıra hizalanıyor |
+| U1 sekmeler | **aynı satırda, başlığın yanında** | etkin sekme başlığı tekrarlamıyor |
+| U4 dönem seçicisi | **aynı satırın sağında**; **telefonda kendi satırına** | 390 px'te üç öğe tek satıra sığmıyor |
+| U2 "⋯" menüsü | satırın sağında, dönem seçicisinin yanında | değişmiyor |
+| U5–U9 | **değişmiyor** | ürün detayı, dış bağlantı ve modül matrisi erişimi korunuyor |
+
+---
+
+## 3. ArvoLab → Fiyat basamakları
+
+### Envanter
+
+| # | Öğe | Tür | Bugün nerede |
+|---|---|---|---|
+| F1 | Yayındaki tutar (TRY) + yıllık karşılığı | ölçüm | satır, TRY hücresi |
+| F2 | Yayındaki tutar (USD) + yıllık karşılığı | ölçüm | satır, USD hücresi |
+| F3 | Kaynak: "konsoldan yayımlı" / "koddaki değer" | durum | her hücrede |
+| F4 | Taslak tutar kutusu (birim başına) | eylem | her hücrede |
+| F5 | Kaydet | eylem | her hücrede |
+| F6 | Geri al (taslak bekliyorsa) | eylem | her hücrede |
+| F7 | Koda dön (konsoldan yayımlıysa) | eylem | her hücrede |
+| F8 | Satır durumu: "TRY → … · USD → …" bekleyen rozeti | durum | satır özeti |
+| F9 | Koddaki değerleri taslağa al | eylem | bölüm altı |
+| F10 | Konsoldan yayımlı / Yayım bekleyen sayaçları | ölçüm | "Yayın" kartı |
+| F11 | Yayım önizlemesi (bekleyen bütün değişiklikler) | durum | "Yayın" kartı |
+| F12 | Kapsam imzası + "Uyarıları okudum" onayı | eylem | önizleme |
+| F13 | "N değişikliği yayımla" | eylem | önizleme |
+| F14 | Denetim hataları / uyarıları | durum | önizleme |
+| F15 | Başka ürüne ait bekleyenler uyarısı | durum | önizleme |
+
+### Sorun
+
+Bir satırda **geçerli fiyat** ile **taslak** aynı görsel ağırlıkta:
+yayındaki tutar (F1/F2) düz metin, taslak kutusu (F4) hemen altında, ve
+"konsoldan yayımlı / koddaki değer" (F3) üçüncü bir küçük satır. İlk
+bakışta hangisinin **yürürlükte** olduğu ve hangisinin **beklediği**
+ayırt edilmiyor. TRY ile USD ayrımı yalnızca sütun başlığından geliyor;
+telefonda hücreler alt alta inince bu ayrım da zayıflıyor.
+
+### Yeni yerleşim
+
+| Öğe | Yeni yer | Gerekçe |
+|---|---|---|
+| F1/F2 geçerli fiyat | hücrenin **birincil satırı**, birim etiketiyle ("TRY" / "USD") | ilk bakışta yürürlükteki tutar |
+| F3 kaynak | geçerli fiyatın yanında **rozet** ("konsoldan" / "kodda") | durum rozeti, küçük metin değil |
+| F8 bekleyen durumu | hücrede **ayrı bir "taslak" rozeti** + satır özetinde | taslak varlığı tutara bakmadan görülüyor |
+| F4/F5 kutu + Kaydet | geçerli fiyatın **altında, ayrı bir eylem satırı** | masaüstünde de telefonda da aynı sıra; telefonda ikisi de görünür kalıyor |
+| F6/F7 Geri al, Koda dön | eylem satırının altında, yan yana | mevcut işlev aynen |
+| F9–F15 | **değişmiyor** | "Koda dön", yayım önizlemesi ve toplu yayım onayı mevcut işlevlerini koruyor |
+
+TRY ve USD **ayrı bloklar** olarak kalıyor; birindeki tutar ötekine
+kopyalanmıyor (mevcut kural).
+
+---
+
+## Ortak kontroller
+
+Üç ekranda da ArvoLab'dan uyarlanan ortak aile kullanılıyor:
+`KArama`, `KSecici`, `KGirdi`, `KSecim`, `KDugme`, `KDugmeBaglanti`,
+`KIkonDugme` (`app/panel/components/konsol-kontrol.tsx`,
+`konsol-secici.tsx`; görünüm `app/panel/konsol-bilesen.css`). Yeni
+kontrol üretilmiyor.
+
+## Test verisi
+
+Sadeleştirmenin sınanabilmesi için önizleme tohumunda şunlar bulunmalı:
+uzun TRY ve USD tutarları, açık (etkin) filtreler ve bekleyen bir fiyat
+taslağı. Uzun tutar `ARVOOS_ONIZLEME_UZUN_TUTAR=1` ile açılıyor.
