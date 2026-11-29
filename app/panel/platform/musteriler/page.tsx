@@ -711,10 +711,26 @@ export default async function MusterilerPage({ searchParams }: {
       gezinme gibi duruyorlardı.
     */}
     <nav className="kayit-serit talep-serit" aria-label="Müşteri özeti">
+      {/*
+        ÜSTTE KARAR, SAĞDA KIRILIM (29.11.2026, sadeleştirme).
+        Envanter: docs/konsol-sadelestirme.md.
+
+        Üç ölçüm ekranda İKİ KEZ yazılıyordu — "Beklenen aylık" sağ
+        panelde birebir aynı tutarla (uzun TRY+USD toplamı ekranda iki
+        kez), "Kullanımda" burada alt satır / sağda kendi kutusu,
+        "Grup içi değer" burada madde / sağda sekme ve aynı toplam.
+        Şerit artık karar için gereken üç sayıyı taşıyor, ayrıntı
+        sağda.
+
+        DİKKAT SAYISI SEKMEYLE AYNI KÜMEYİ SAYIYOR. Eskiden burada
+        yalnızca `dikkatliler` vardı ve şerit "0" derken sağdaki sekme
+        "Dikkat · 3" diyordu: aynı adla iki farklı sayı. Artık ikisi de
+        dikkat + yenileme riskini birlikte sayıyor.
+      */}
       <dl>
-        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir.length ? "cari-arti" : undefined}>{toplamYaz(kurumsalGelir, "₺0,00")}</dd><small>{sayi(kurumsalKullanimda)} kurum kullanımda</small></div>
-        {grupSatirlar.length || arvoSatirlar.length ? <div><dt>Grup içi değer</dt><dd>{toplamYaz(grupDegeri, "₺0,00")}</dd><small>müşteri gelirine girmez</small></div> : null}
-        <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length)}</dd><small>kurulum hatası ya da kapalı erişim</small></div>
+        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir.length ? "cari-arti" : undefined}>{toplamYaz(kurumsalGelir, "₺0,00")}</dd><small>ödeyen kurumlar</small></div>
+        <div><dt>Kullanımda</dt><dd>{sayi(kurumsalKullanimda)}</dd><small>{sayi(musteriKurumlari.length)} kurumdan</small></div>
+        <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length + riskliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length + riskliler.length)}</dd><small>kurulum/erişim sorunu ya da yenileme riski</small></div>
       </dl>
     </nav>
 
@@ -1018,9 +1034,13 @@ export default async function MusterilerPage({ searchParams }: {
           sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupSatirlar.length ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
+            /*
+              Üst şeritteki iki ölçüm (Beklenen aylık, Kullanımda)
+              buradan kalktı: aynı sayıyı iki yüzeyde göstermek
+              ekranı büyütüyor, kararı kolaylaştırmıyordu. Burada
+              yalnızca şeritte olmayan kırılımlar kalıyor.
+            */
             kutular={[
-              { ad: "Beklenen aylık", deger: toplamYaz(kurumsalGelir, "₺0,00"), alt: "ödeyen kurumlar" },
-              { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
               { ad: "Erişimi kapalı", deger: sayi(bireyselKapali + kurumsalSorunlu), alt: "kurumsal ve bireysel", ton: bireyselKapali + kurumsalSorunlu ? "uyari" : undefined },
             ]}

@@ -177,7 +177,8 @@ export default async function UrunlerPage({ searchParams }: {
     fiyat listesi sol menüde (Fiyatlar), öteki ekranlar "⋯" menüsünde.
   */
   return <main className="plt urun-liste-sayfa">
-    <UrunSekmeleri aktif="ozet" ek={
+    <UrunSekmeleri aktif="ozet" baslik="Ürünler" ek={<>
+      <DonemSecici secili={secilenDonem.kod} taban="/panel/platform/urunler" />
       <details className="os-menu talep-menu">
         <summary className="panel-secondary" aria-label="Diğer ekranlar">⋯</summary>
         <div className="os-menu-list" role="menu">
@@ -195,12 +196,7 @@ export default async function UrunlerPage({ searchParams }: {
           <Link className="os-menu-item" role="menuitem" href="/panel/platform/saglik">Sistem sağlığı</Link>
         </div>
       </details>
-    } />
-    <UrunListesi
-      satirlar={satirlar}
-      donem={secilenDonem}
-      sayi={sayi}
-      secici={<DonemSecici secili={secilenDonem.kod} taban="/panel/platform/urunler" />}
-    />
+    </>} />
+    <UrunListesi satirlar={satirlar} donem={secilenDonem} sayi={sayi} />
   </main>;
 }

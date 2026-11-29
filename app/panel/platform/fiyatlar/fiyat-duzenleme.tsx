@@ -114,9 +114,28 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik, muster
       */}
       {hucreler.map((h) => (
         <td key={h.pb} className="crm-col-amount" data-label={`Yayında (${h.pb})`}>
-          <span className="crm-table-title">{h.yazi}</span>
-          <small>{yillik ? h.yillikYazi : "aylık"}</small>
-          <small className="crm-table-sub">{h.konsoldan ? "konsoldan yayımlı" : "koddaki değer"}</small>
+          {/*
+            GEÇERLİ FİYAT İLE TASLAK İLK BAKIŞTA AYRIŞIR (29.11.2026,
+            sadeleştirme). Eskiden üçü de aynı ağırlıktaydı: yayındaki
+            tutar düz metin, hemen altında taslak kutusu, üçüncü satırda
+            "konsoldan yayımlı / koddaki değer" küçük yazısı. Hangisinin
+            YÜRÜRLÜKTE olduğu, hangisinin BEKLEDİĞİ okunmuyordu.
+
+            Artık birinci satır yürürlükteki tutar: birim etiketi +
+            tutar + kaynağı söyleyen rozet, taslak varsa ayrı bir
+            "taslak" rozeti. Kutu ve Kaydet altta, kendi eylem
+            satırında. Para birimi kuralına dokunulmadı: TRY ve USD
+            ayrı hücreler, biri ötekine kopyalanmıyor.
+          */}
+          <div className="plt-fiyat-bas">
+            <span className="plt-fiyat-birim">{h.pb}</span>
+            <span className="crm-table-title plt-fiyat-gecerli">{h.yazi}</span>
+            <span className="status-pill plt-fiyat-rozet" data-tone={h.konsoldan ? "info" : undefined}>
+              {h.konsoldan ? "konsoldan" : "kodda"}
+            </span>
+            {h.bekliyor ? <span className="status-pill plt-fiyat-rozet" data-tone="warning">taslak</span> : null}
+          </div>
+          <small className="plt-fiyat-yillik">{yillik ? h.yillikYazi : "aylık"}</small>
           <div className="plt-fiyat-eylem">
             <form action={taslagiKaydet} className="plt-fiyat-form">
               <input type="hidden" name="kod" value={kod} />

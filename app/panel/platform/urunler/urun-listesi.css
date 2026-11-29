@@ -9,14 +9,14 @@
 
 .url-kat { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 
-.url-bas {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  flex-wrap: wrap;
-}
-.url-bas h1 {
+/*
+  BAŞLIK SATIRI = SEKME SATIRI (29.11.2026, sadeleştirme). Eskiden iki
+  ayrı satır vardı: `url-bas` (h1 + dönem seçicisi) ve `urun-arac`
+  (sekmeler + "⋯"). Etkin sekme zaten "Ürünler" yazdığı için başlık
+  alt alta iki kez okunuyordu, seçici de üçüncü bir hizadaydı.
+  Kurallar `.urun-arac` altına taşındı; `url-bas` artık çizilmiyor.
+*/
+.urun-arac-baslik {
   margin: 0;
   /* Ana Sayfa'nın h1'iyle AYNI ölçü (dashboard.css .dash-hero h1):
      iki ekran arasında başlık boyu değişmesin. */
@@ -26,7 +26,7 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.url-bas-eylem { display: flex; align-items: center; gap: var(--sp-2); }
+.urun-arac-sag { display: flex; align-items: center; gap: var(--sp-2); }
 
 .url-kart {
   min-width: 0;
@@ -133,7 +133,18 @@
 */
 .urun-liste-sayfa { display: flex; flex-direction: column; gap: var(--sp-4); }
 /* Sekme şeridinin sağındaki "⋯" menüsü: şerit ile aynı satırda. */
-.urun-arac { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+/* Başlık solda, sekmeler onun yanında, eylemler sağa yaslı. */
+.urun-arac { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
+.urun-arac > .ek-segment { margin-right: auto; }
+@media (max-width: 760px) {
+  /*
+    390 px'te başlık + iki sekme + dönem seçicisi + "⋯" tek satıra
+    sığmıyor; sağ grup kendi satırına iniyor ve soldan hizalanıyor.
+    Sekme rayı başlığın altında tam satır kalıyor.
+  */
+  .urun-arac > .ek-segment { margin-right: 0; flex: 1 1 100%; }
+  .urun-arac-sag { flex: 1 1 100%; justify-content: flex-start; }
+}
 
 /*
   KAYDIRMA ANA İÇERİKTE (27.11.2026). Sayfa içerik boyunda: 768×600'de
