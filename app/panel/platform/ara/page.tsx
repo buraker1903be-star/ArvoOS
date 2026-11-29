@@ -21,6 +21,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../../hr/hr.css";
 import "../finans.css";
 import "./ara.css";
+import { KArama } from "../../components/konsol-kontrol";
 
 export const metadata: Metadata = { title: "Konsolda ara", robots: { index: false, follow: false } };
 
@@ -121,7 +122,9 @@ export default async function AraPage({ searchParams }: { searchParams: Promise<
     </header>
 
     <form action="/panel/platform/ara" className="talep-ara ka-kutu" role="search">
-      <input type="search" name="q" defaultValue={sorgu} placeholder="Ör. Akademik Merkez, ayse@…, 0532…, PRF-2026-0012" aria-label="Konsolda ara" autoFocus />
+        {/* Örnek listesi yer tutucuya sığmıyordu (390 px'te "PRF-…" kesiliyor); örnekler erişilebilir adda ve imleç ipucunda. */}
+        <KArama etiket="Konsolda ara — kurum, kişi, abone ya da proforma numarası (ör. Akademik Merkez, ayse@…, 0532…, PRF-2026-0012)"
+          name="q" defaultValue={sorgu} placeholder="Kurum, kişi ya da proforma" autoFocus />
     </form>
 
     {!desen ? (

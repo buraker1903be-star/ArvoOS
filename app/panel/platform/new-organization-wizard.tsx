@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { SEKTORLER } from "@/lib/sektorler";
+import { KDugme, KGirdi } from "../components/konsol-kontrol";
 
 type Plan = { code: string; name: string };
 type Props = {
@@ -126,25 +127,43 @@ export function NewOrganizationWizard({ action, plans, existingSlugs }: Props) {
 
         <div className="plw-step" hidden={step !== 0} data-step="0">
           <p className="plw-intro">Kurumun adını yazın; panel adresindeki kısa ad kendiliğinden oluşur.</p>
-          <label className="plw-field">Kurum adı
-            <input name="name" value={name} onChange={(event) => handleNameChange(event.target.value)} minLength={2} maxLength={160} required placeholder="Örn. Burak Akademi" autoComplete="organization" />
-          </label>
-          <label className="plw-field">Kısa ad
-            <input
-              name="slug"
-              value={slug}
-              onChange={(event) => { setSlug(event.target.value); setSlugTouched(true); }}
-              minLength={2}
-              maxLength={80}
-              required
-              placeholder="burak-akademi"
-              aria-invalid={slugTaken || undefined}
-              aria-describedby="plw-slug-note"
-            />
-            <small id="plw-slug-note" className={slugTaken ? "plw-note is-bad" : cleanSlug.length >= 2 ? "plw-note is-ok" : "plw-note"}>
-              {slugTaken ? "Bu kısa ad başka bir kurumda kullanılıyor; farklı bir kısa ad yazın." : cleanSlug.length >= 2 ? `Kullanılabilir · ${cleanSlug}` : "Harf, rakam ve tire; kurum adından otomatik oluşur."}
-            </small>
-          </label>
+          {/*
+            FORM GİRDİLERİ ORTAK KONTROLDE (29.11.2026). Kaynak: ArvoLab
+            app/_components/ui/girdi.tsx + alan.tsx — etiket, yardımcı
+            metin ve hata metni tek çerçevede, aria-describedby tek
+            kökten türüyor ve ÖNCE hatayı gösteriyor.
+
+            Eskiden her alan `label.plw-field` içinde çıplak bir
+            input'tu. Hata hâlinin kendisi vardı (platform.css:
+            `.plw-field input[aria-invalid="true"]` kenarlığı kırmızıya
+            çeviriyor); değişen, o hâlin ekran başına yazılmış bir
+            kuraldan değil ORTAK kontrolden gelmesi ve alanın geri
+            kalanının da onunla birlikte taşınması: zorunluluk yıldızı,
+            `htmlFor` ile bağlanmış etiket ve yardımcı metnin
+            kontrolle kurulan aria bağı. Ölçü de değişti: alan 44 px
+            yerine 40 px ve kontrol yarıçapı 4 px.
+          */}
+          <KGirdi etiket="Kurum adı" name="name" value={name} onChange={(event) => handleNameChange(event.target.value)} minLength={2} maxLength={160} required placeholder="Örn. Burak Akademi" autoComplete="organization" />
+          {/*
+            KISA AD: tek alanda üç hâl. Dolu bir kısa ad başka kurumda
+            kullanılıyorsa bu bir DOĞRULAMA HATASI (`hata`): kenarlık
+            kırmızı, metin hata metni ve kontrol aria-invalid taşıyor.
+            Geri kalan iki hâl yardımcı metin — ortak çerçeve hatayı
+            açıklamadan ÖNCE okutuyor (ekran okuyucu ilk kimliği önce
+            okur, kullanıcı önce neyin yanlış olduğunu duymalı).
+          */}
+          <KGirdi
+            etiket="Kısa ad"
+            name="slug"
+            value={slug}
+            onChange={(event) => { setSlug(event.target.value); setSlugTouched(true); }}
+            minLength={2}
+            maxLength={80}
+            required
+            placeholder="burak-akademi"
+            hata={slugTaken ? "Bu kısa ad başka bir kurumda kullanılıyor; farklı bir kısa ad yazın." : undefined}
+            aciklama={slugTaken ? undefined : cleanSlug.length >= 2 ? `Kullanılabilir · ${cleanSlug}` : "Harf, rakam ve tire; kurum adından otomatik oluşur."}
+          />
           <fieldset className="plw-field">
             <legend>Sektör</legend>
             <div className="plw-chips">
@@ -156,7 +175,7 @@ export function NewOrganizationWizard({ action, plans, existingSlugs }: Props) {
               ))}
             </div>
             {sectorChoice === "other" ? (
-              <input className="plw-other" value={customSector} onChange={(event) => setCustomSector(event.target.value)} minLength={2} maxLength={80} required placeholder="Sektörü yazın" aria-label="Sektör" />
+              <input className="plw-other kb-girdi" value={customSector} onChange={(event) => setCustomSector(event.target.value)} minLength={2} maxLength={80} required placeholder="Sektörü yazın" aria-label="Sektör" />
             ) : null}
           </fieldset>
         </div>
@@ -182,21 +201,16 @@ export function NewOrganizationWizard({ action, plans, existingSlugs }: Props) {
               <span className="plw-switch"><input name="seed_operations" type="checkbox" checked={seedOperations} onChange={(event) => setSeedOperations(event.target.checked)} /><i /></span>
             </label>
           </div>
-          <label className="plw-field">Özel alan adı <small className="plw-optional">isteğe bağlı</small>
-            <input name="custom_domain" value={customDomain} onChange={(event) => setCustomDomain(event.target.value.trim())} placeholder="panel.burakakademi.com" inputMode="url" />
-            <small className="plw-note">Boş bırakabilirsiniz; müşteri sonradan Ayarlar’dan kendisi de bağlayabilir.</small>
-          </label>
+          {/* "isteğe bağlı" etiketin İÇİNDE: zorunluluk yıldızının karşılığı, ayrı bir küçük metin değil. */}
+          <KGirdi etiket="Özel alan adı (isteğe bağlı)" name="custom_domain" value={customDomain} onChange={(event) => setCustomDomain(event.target.value.trim())} placeholder="panel.burakakademi.com" inputMode="url"
+            aciklama="Boş bırakabilirsiniz; müşteri sonradan Ayarlar’dan kendisi de bağlayabilir." />
         </div>
 
         <div className="plw-step" hidden={step !== 2} data-step="2">
           <p className="plw-intro">Panele ilk girecek kişi kurumun sahibi olur; ekibini sonradan kendisi davet eder.</p>
-          <label className="plw-field">Ad soyad
-            <input name="owner_name" value={ownerName} onChange={(event) => setOwnerName(event.target.value)} minLength={2} maxLength={120} required placeholder="Ad Soyad" autoComplete="name" />
-          </label>
-          <label className="plw-field">E-posta
-            <input name="owner_email" type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value.trim())} required placeholder="ad@firma.com" autoComplete="email" />
-            <small className="plw-note">Davet bu adrese gider. E-posta ulaşmazsa kurum sayfasından giriş bağlantısı oluşturup WhatsApp’tan gönderebilirsiniz.</small>
-          </label>
+          <KGirdi etiket="Ad soyad" name="owner_name" value={ownerName} onChange={(event) => setOwnerName(event.target.value)} minLength={2} maxLength={120} required placeholder="Ad Soyad" autoComplete="name" />
+          <KGirdi etiket="E-posta" name="owner_email" type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value.trim())} required placeholder="ad@firma.com" autoComplete="email"
+            aciklama="Davet bu adrese gider. E-posta ulaşmazsa kurum sayfasından giriş bağlantısı oluşturup WhatsApp’tan gönderebilirsiniz." />
         </div>
 
         <div className="plw-step" hidden={step !== 3} data-step="3">
@@ -221,10 +235,11 @@ export function NewOrganizationWizard({ action, plans, existingSlugs }: Props) {
         </div>
 
         <div className="plw-nav">
-          {step > 0 ? <button type="button" className="panel-secondary" onClick={goBack}>Geri</button> : <span />}
+          {/* Geri İKİNCİL, Devam/Kurulumu başlat BİRİNCİL: adımın tek ileri yolu. */}
+          {step > 0 ? <KDugme tur="ikincil" onClick={goBack}>Geri</KDugme> : <span />}
           {step < steps.length - 1
-            ? <button type="button" className="panel-primary" onClick={goNext}>Devam</button>
-            : <button type="submit" className="panel-primary" disabled={submitting}>{submitting ? "Kurum hazırlanıyor…" : "Kurulumu başlat"}</button>}
+            ? <KDugme onClick={goNext}>Devam</KDugme>
+            : <KDugme type="submit" disabled={submitting} yukleniyor={submitting}>{submitting ? "Kurum hazırlanıyor…" : "Kurulumu başlat"}</KDugme>}
         </div>
       </form>
     </div>

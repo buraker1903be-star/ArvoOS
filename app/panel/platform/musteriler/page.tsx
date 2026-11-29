@@ -22,7 +22,9 @@ import { MobilSatir } from "../../crm/table-cells";
 import { KonsolArac, KonsolEtkinFiltreler, KonsolFiltreler, KonsolPanelAlanlar, KonsolPanelBas, KonsolPanelBos, KonsolPanelSekmeleri } from "../konsol-liste";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { kaydirmaAnahtari } from "@/lib/konsol/liste-secimi";
-import { OtomatikSecim } from "../../crm/otomatik-secim";
+import { KArama } from "../../components/konsol-kontrol";
+import { kDugmeSinifi } from "@/lib/konsol/kontrol";
+import { KSecici } from "../../components/konsol-secici";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { TopluIslem, type CsvSatiri } from "./toplu-islem";
@@ -760,28 +762,62 @@ export default async function MusterilerPage({ searchParams }: {
               {secilenTur ? <input type="hidden" name="tur" value={secilenTur} /> : null}
               {/* Seçim formla taşınıyor: süzgeç değiştirirken açık kayıt kaybolmasın. */}
               {seciliAnahtar ? <input type="hidden" name="secili" value={seciliAnahtar} /> : null}
-              <input type="search" name="ara" defaultValue={aranan} placeholder="Ad, e-posta, telefon ya da ürün" aria-label="Müşteri ara" />
+              {/*
+                ARAMA KUTUSU 40 px VE İKONLU (29.11.2026). Kaynak:
+                ArvoLab app/dashboard/editor/project-filters.tsx
+                (`.project-filter-search`) ve Kaynaklar ekranındaki 40 px
+                arama. Eskiden çıplak `<input type="search">` idi ve
+                konsolda hiçbir kuralı yoktu: boy tarayıcı varsayılanına
+                kalıyor, ölçülen yükseklik 23 px — yanındaki düğmelerin
+                ortasında asılı duran bir çizgi.
+              */}
+              {/*
+                YER TUTUCU KISA, ERİŞİLEBİLİR AD TAM (29.11.2026).
+                390 px'te "Ad, e-posta, telefon ya da ürün" kutuya
+                sığmıyor ve "…ya da" diye kesiliyordu; yarım kalan bir
+                ipucu hiç ipucu olmamasından kötü. Neyin arandığı artık
+                erişilebilir adda ve imleç ipucunda; ARAMA DAVRANIŞI
+                değişmedi — sunucu yine ad, e-posta, telefon ve ürün
+                üzerinden süzüyor. Kaynak: ArvoLab kaynak-alani.tsx
+                aynı ayrımı yapıyor.
+              */}
+              <KArama etiket="Müşteri ara (ad, e-posta, telefon ya da ürün)" name="ara" defaultValue={aranan} placeholder="Müşteri ara" maxLength={100} />
               {/* Kutunun açıklığı formla da taşınıyor: bir süzgeç
-                  değişince (OtomatikSecim formu gönderiyor) kutu
+                  değişince (seçici formu gönderiyor) kutu
                   kapanmasın. */}
               {filtreAcik ? <input type="hidden" name="filtre" value="1" /> : null}
               <KonsolFiltreler etkinSayisi={etkinFiltreler.length} acik={filtreAcik}
                 degistirAdresi={adres({ filtre: filtreAcik ? null : "1" })}>
-                <OtomatikSecim name="urun" defaultValue={secilenUrun ?? ""} className="talep-temsilci-sec" label="Ürün">
-                  <option value="">Bütün ürünler</option>
-                  {PRODUCTS.map((p) => <option key={p.code} value={p.code}>{p.name} ({sayi(urunSayisi(p.code))})</option>)}
-                </OtomatikSecim>
-                <OtomatikSecim name="etkinlik" defaultValue={secilenEtkinlik ?? ""} className="talep-temsilci-sec" label="Panel kullanımı">
-                  <option value="">Bütün kullanım</option>
-                  {ETKINLIKLER.map((x) => <option key={x.kod} value={x.kod}>{x.ad} ({sayi(tumSatirlar.filter((satir) => satir.etkinlik?.hal === x.kod).length)})</option>)}
-                </OtomatikSecim>
-                <OtomatikSecim name="resmi" defaultValue={resmiEksikSuzgeci ? "eksik" : ""} className="talep-temsilci-sec" label="Resmi bilgi">
-                  <option value="">Bütün resmi bilgi</option>
-                  <option value="eksik">Eksik olanlar ({sayi(tumSatirlar.filter((satir) => satir.resmiEksikler?.length).length)})</option>
-                </OtomatikSecim>
-                <OtomatikSecim name="sira" defaultValue={secilenSira} className="talep-temsilci-sec" label="Sıralama">
-                  {SIRALAR.map((x) => <option key={x.kod} value={x.kod}>{x.ad}</option>)}
-                </OtomatikSecim>
+                {/*
+                  SÜZGEÇLER BAĞLAM SEÇİCİSİYLE (29.11.2026). Kaynak:
+                  ArvoLab app/dashboard/_components/secici.tsx + os5
+                  görünümü; aynı dosyanın kuralı gereği liste
+                  çubuğunda bu seçici, FORMDA yerel <select> kalıyor.
+                  Eskiden `OtomatikSecim` ile işletim sisteminin gri
+                  menüsüydü: seçili değer bağlamsız okunuyordu ("Bütün
+                  ürünler" neyin süzgeci?) ve durum rengi hiç
+                  görünmüyordu. Ön ek ("Ürün:") bağlamı düğmenin
+                  üstünde tutuyor, yani kutu kapalıyken de ne süzdüğü
+                  okunuyor.
+                */}
+                <KSecici name="urun" deger={secilenUrun ?? ""} otomatikGonder etiket="Ürün" onEk="Ürün"
+                  gruplar={[{ secenekler: [
+                    { deger: "", etiket: "Bütün ürünler" },
+                    ...PRODUCTS.map((p) => ({ deger: p.code, etiket: `${p.name} (${sayi(urunSayisi(p.code))})` })),
+                  ] }]} />
+                <KSecici name="etkinlik" deger={secilenEtkinlik ?? ""} otomatikGonder etiket="Panel kullanımı" onEk="Kullanım"
+                  gruplar={[{ secenekler: [
+                    { deger: "", etiket: "Bütün kullanım" },
+                    /* Ton noktası: "sessiz" uyarı, "aktif" başarı — renk listede de görünüyor. */
+                    ...ETKINLIKLER.map((x) => ({ deger: x.kod, etiket: `${x.ad} (${sayi(tumSatirlar.filter((satir) => satir.etkinlik?.hal === x.kod).length)})`, ton: x.kod === "aktif" ? "success" : x.kod === "sessiz" ? "warning" : undefined })),
+                  ] }]} />
+                <KSecici name="resmi" deger={resmiEksikSuzgeci ? "eksik" : ""} otomatikGonder etiket="Resmi bilgi" onEk="Resmi bilgi"
+                  gruplar={[{ secenekler: [
+                    { deger: "", etiket: "Bütün resmi bilgi" },
+                    { deger: "eksik", etiket: `Eksik olanlar (${sayi(tumSatirlar.filter((satir) => satir.resmiEksikler?.length).length)})`, ton: "warning" },
+                  ] }]} />
+                <KSecici name="sira" deger={secilenSira} otomatikGonder etiket="Sıralama" onEk="Sırala"
+                  gruplar={[{ secenekler: SIRALAR.map((x) => ({ deger: x.kod, etiket: x.ad })) }]} />
               </KonsolFiltreler>
             </form>
           }
@@ -791,7 +827,7 @@ export default async function MusterilerPage({ searchParams }: {
                arasında benzersiz olmalı; Arvo'nun kendi kurumları dahil.
                Form DIŞINDA: içeride olsaydı çekmeceyi açan düğme formu
                gönderirdi. */
-            <PanelDrawer triggerLabel="Yeni müşteri" kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
+            <PanelDrawer triggerLabel="Yeni müşteri" triggerClassName={kDugmeSinifi()} kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
               <NewOrganizationWizard
                 action={createCustomerOrganization}
                 plans={((paketler ?? []) as { code: string; name: string }[]).map((p) => ({ code: String(p.code), name: paketAdi(String(p.code)) || String(p.name) }))}

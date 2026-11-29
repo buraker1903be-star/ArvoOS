@@ -274,6 +274,19 @@
   .os-konsol .panel-content .kayit-serit>dl>div:nth-child(odd){padding-left:0;border-left:0}
   /* Not satırı sarabilir: kırpmak yerine iki satıra insin. */
   .os-konsol .panel-content .kayit-serit small{white-space:normal}
+  /*
+    TUTAR DA SARABİLİR (29.11.2026). Aynı gerekçe, bu kez sayıda:
+    madde yarım şerit genişliğinde (min-width:50%) ve değer `nowrap`
+    idi; iki birimli bir toplam ("₺1.234.567,89 · 98.765,43 USD")
+    166 px'lik kutuya sığmayıp YANDAKİ maddenin üstüne taşıyordu —
+    kutuların dikdörtgenleri kesişmiyor, taşan YAZI "Grup içi değer"in
+    üstüne biniyordu (390 px'te ölçüldü, iki temada da).
+
+    Sarma noktası " · " ayıracı: tutarın kendisinde boşluk yok
+    (binlik ayıracı nokta), yani sayı ortadan bölünmüyor ve birim kodu
+    kendi sayısıyla kalıyor.
+  */
+  .os-konsol .panel-content .kayit-serit dd{white-space:normal}
 
   .os-root .panel-content .talep-ara:has(>select){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);width:100%}
   .os-root .panel-content .talep-ara:has(>select)>*{min-width:0;width:100%;margin:0}

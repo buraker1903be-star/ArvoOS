@@ -57,6 +57,7 @@ async function kur(): Promise<Pg> {
   const db = await ortam.veritabani();
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -81,10 +82,11 @@ export async function sifirla() {
     delete from public.support_tickets;
     delete from public.organization_payment_requests;
     delete from public.platform_subscription_requests;
-    delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvolab-arastirmaci');
+    delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvoos-kurumsal', 'arvolab-arastirmaci');
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
 }
 
 /*
@@ -103,6 +105,24 @@ export async function sifirla() {
   oluşamayan bir satırı taklit etmenin tek yolu bu ve düzenek
   izole.
 */
+/*
+  UZUN TUTAR TOHUMU (29.11.2026) — `ARVOOS_ONIZLEME_UZUN_TUTAR=1`.
+
+  Özet şeritleri ("Beklenen aylık", "Grup içi değer") tutarı kendi
+  birimiyle yazıyor ve iki birim yan yana durabiliyor:
+  "₺1.234.567,89 · 98.765,43 USD". 390 px'te bu tek maddeyi şeridin
+  tamamından geniş yapıyor; yerleşim ancak gerçekten uzun bir değerle
+  sınanabilir. Varsayılan tohum bilerek kısa kalıyor — ekranların
+  olağan hâli de görülebilmeli — bu yüzden uzun değer AYRI bir
+  anahtarla açılıyor (hatırlatma tohumuyla aynı kalıp).
+*/
+const UZUN_TUTAR_TOHUMU = `
+update public.organization_licenses set monthly_fee = 123456789, para_birimi = 'TRY'
+ where organization_id = '${MUSTERI}';
+update public.organization_product_licenses set monthly_fee = 9876543, para_birimi = 'USD'
+ where organization_id = '${MUSTERI}' and product = 'arvolab';
+`;
+
 const HATIRLATMA_TOHUMU = `
 insert into auth.users (id, email) values
   ('cccc0000-0000-4000-8000-000000000001', 'sahip@hatirlatma.test')
@@ -287,7 +307,16 @@ insert into public.platform_fiyat_listesi (kod, para_birimi, tur, aylik_kurus, t
 values
   ('arvoos-baslangic', 'TRY', 'plan', 239000, 259000, true, now(), now()),
   ('arvolab-arastirmaci', 'TRY', 'plan', 49900, 54900, true, now(), now()),
-  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now())
+  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now()),
+  /*
+    UZUN TUTAR (29.11.2026). Telefonda taslak kutusu masaüstündeki
+    sabit 96 px'le çiziliyordu ve altı haneli bir tutar
+    ("1.234.567,89") kutuya sığmıyordu. Hatanın görülebilmesi için
+    tohumda ikisi de uzun bir satır duruyor: yayındaki değer ve
+    taslak, TRY ve USD.
+  */
+  ('arvoos-kurumsal', 'TRY', 'plan', 123456789, 198765432, false, now(), now()),
+  ('arvoos-kurumsal', 'USD', 'plan', 9876543, 12345678, false, now(), now())
 on conflict (kod, para_birimi) do update set
   aylik_kurus = excluded.aylik_kurus, taslak_kurus = excluded.taslak_kurus,
   taslak_bekliyor = excluded.taslak_bekliyor, yayimlandi_at = excluded.yayimlandi_at;

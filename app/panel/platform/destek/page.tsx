@@ -19,6 +19,7 @@ import "../../hr/hr.css";
 import "../finans.css";
 import "../konsol-liste.css";
 import "./destek.css";
+import { KDugmeBaglanti } from "../../components/konsol-kontrol";
 
 export const metadata: Metadata = { title: "Destek talepleri", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -109,7 +110,7 @@ export default async function DestekKuyrugu({ searchParams }: { searchParams: Pr
         </p>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/destek/hazir">Hazır yanıtlar</Link>
+        <KDugmeBaglanti tur="ikincil" href="/panel/platform/destek/hazir">Hazır yanıtlar</KDugmeBaglanti>
       </div>
     </header>
 
@@ -222,7 +223,7 @@ export default async function DestekKuyrugu({ searchParams }: { searchParams: Pr
             <Link className="kl-geri" href={destekAdresi({ secili: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
             <KonsolPanelBos ton="uyari" baslik="Talep bulunamadı"
               aciklama="Bu talep silinmiş ya da artık erişilebilir değil. Listeden başka bir talep seçebilirsiniz."
-              eylem={<Link className="panel-secondary" href={destekAdresi({ secili: null })}>Listeye dön</Link>} />
+              eylem={<KDugmeBaglanti tur="ikincil" href={destekAdresi({ secili: null })}>Listeye dön</KDugmeBaglanti>} />
           </>
         ) : (
           <KonsolPanelBos baslik="Görüşme seçilmedi"

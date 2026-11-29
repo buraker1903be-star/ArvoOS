@@ -22,6 +22,7 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
+import { KDugme, KDugmeBaglanti } from "../../components/konsol-kontrol";
 
 /*
   SİSTEM AYARLARI (14.10.2026, Kurucu Konsolu'nun ana menüsü).
@@ -286,7 +287,7 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
         <p className="ek-alt">{bas.alt}</p>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/saglik">Sistem sağlığı</Link>
+        <KDugmeBaglanti tur="ikincil" href="/panel/platform/saglik">Sistem sağlığı</KDugmeBaglanti>
       </div>
     </header>
 
@@ -350,7 +351,7 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
                             {KONSOL_ALANLARI.map((a) => (
                               <label key={a.kod} title={a.aciklama}><input type="checkbox" name="alan" value={a.kod} defaultChecked={Boolean(alanlar?.includes(a.kod))} /> {a.ad}</label>
                             ))}
-                            <button className="panel-secondary" type="submit">Kaydet</button>
+                            <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
                           </form>
                         </details>
                       ) : null}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { StgTone } from "../settings/settings-ui";
+import { KDugmeBaglanti } from "../components/konsol-kontrol";
+import { SimgeSuzgec } from "../components/konsol-simgeler";
 import "./konsol-liste.css";
 
 /*
@@ -196,9 +198,20 @@ export function KonsolFiltreler({ etkinSayisi, acik, degistirAdresi, children }:
 }) {
   return (
     <>
-      <Link className="panel-secondary kl-filtre-dugme" href={degistirAdresi} aria-expanded={acik}>
+      {/*
+        FİLTRELER İKİNCİL EYLEM, ikonlu (29.11.2026). Kaynak: ArvoLab
+        app/dashboard/editor/project-filters.tsx — süzgeç düğmesi
+        `SlidersHorizontal` taşıyor ve açık süzgeç varken yanında bir
+        nokta duruyor. Eskiden `panel-secondary` idi: 34 px boy, 12 px
+        yazı ve degradeli yüzey; yanındaki arama kutusuyla aynı ölçüde
+        değildi. Rozet sayıyı da söylüyor — ArvoLab'ın noktası yalnızca
+        "açık süzgeç var" diyor, konsolda dört süzgeç olduğu için SAYI
+        daha çok şey anlatıyor; nokta yalnızca rozet yokken çizilmiyor.
+      */}
+      <KDugmeBaglanti tur="ikincil" href={degistirAdresi} aria-expanded={acik} className="kl-filtre-dugme">
+        <SimgeSuzgec boyut={15} />
         Filtreler{etkinSayisi ? <span className="kl-filtre-rozet">{etkinSayisi}</span> : null}
-      </Link>
+      </KDugmeBaglanti>
       <div className="kl-filtre-govde" hidden={!acik}>{children}</div>
     </>
   );

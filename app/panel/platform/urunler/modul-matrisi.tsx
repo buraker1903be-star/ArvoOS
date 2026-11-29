@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
 import { UrunSekmeleri } from "./urun-sekmeleri";
 import { sayfaliSonuc } from "@/lib/rapor-okuma";
@@ -13,6 +12,7 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
+import { KDugmeBaglanti } from "../../components/konsol-kontrol";
 
 /*
   Çapraz modül matrisi: hangi modül hangi kiracıda açık.
@@ -128,7 +128,7 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
         <p className="ek-alt">Hangi ürün hangi kiracıda açık. Hücreye tıklayınca o kiracının lisans sekmesi açılır; bağımsız mod yalnızca açık modülde yazılır.</p>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/musteriler">Müşteriler</Link>
+        <KDugmeBaglanti tur="ikincil" href="/panel/platform/musteriler">Müşteriler</KDugmeBaglanti>
       </div>
     </header>
 

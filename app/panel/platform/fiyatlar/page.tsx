@@ -21,6 +21,7 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
+import { KDugme, KDugmeBaglanti } from "../../components/konsol-kontrol";
 
 /*
   ÜCRET VE PAKETLER (14.10.2026, Kurucu Konsolu'nun "en önemli konusu").
@@ -268,7 +269,7 @@ export default async function FiyatlarPage({ searchParams }: {
         <p className="ek-alt">{secili === "liste" && karsilastirma ? "Dört ürünün planları ve ek hizmetler bir arada; düzenleme ürün seçilince açılır." : bas.alt}</p>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/urunler">Ürünler</Link>
+        <KDugmeBaglanti tur="ikincil" href="/panel/platform/urunler">Ürünler</KDugmeBaglanti>
       </div>
     </header>
 
@@ -448,7 +449,7 @@ export default async function FiyatlarPage({ searchParams }: {
                           <label>Kullanıcı <input name="user_limit" inputMode="numeric" pattern="[0-9.]+" required defaultValue={String(limit.userLimit)} size={6} /></label>
                           <label>Depolama (GB) <input name="storage_gb" inputMode="numeric" pattern="[0-9.]+" required defaultValue={String(Math.max(1, Math.round(limit.storageLimitMb / 1024)))} size={6} /></label>
                           <label>AI kredisi <input name="ai_credit_limit" inputMode="numeric" pattern="[0-9.]+" required defaultValue={String(limit.aiCreditLimit)} size={8} /></label>
-                          <button className="panel-secondary" type="submit">Kaydet</button>
+                          <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
                         </form>
                       </details>
                     ) : null}

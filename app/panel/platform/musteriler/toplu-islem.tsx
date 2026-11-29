@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { OnayPenceresi, type OnayIstegi } from "../../components/onay-penceresi";
+import { KDugme } from "../../components/konsol-kontrol";
 import { csvMetni } from "@/lib/csv";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { topluHatirlatma } from "./toplu-actions";
@@ -82,16 +83,24 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
         <input type="checkbox" checked={hepsi} onChange={tumunuSec} aria-label="Listedeki bütün müşterileri seç" />
         <span>{secili.length ? `${secili.length} seçili` : "Seç"}</span>
       </label>
-      {secili.length ? <button type="button" className="mu-toplu-temizle" onClick={temizle}>Seçimi kaldır</button> : null}
+      {/* "Seçimi kaldır" BAĞLANTI GÖRÜNÜMLÜ: satır içinde bir geri alma, düğme ağırlığında değil (ArvoLab `.os5-dugme--sessiz`). */}
+      {secili.length ? <KDugme tur="sessiz" boyut="sik" className="mu-toplu-temizle" onClick={temizle}>Seçimi kaldır</KDugme> : null}
       <span className="mu-toplu-bosluk" />
       {/*
         CSV SEÇİMSİZ DE ÇALIŞIYOR (mevcut davranış korundu): seçim
         yoksa listede GÖRÜNEN satırları indiriyor. Bu yüzden her zaman
         burada.
       */}
-      <button type="button" className="panel-secondary" onClick={indir} title={secili.length ? "Seçilenleri CSV olarak indir" : "Listede görünen bütün müşterileri CSV olarak indir"}>
+      {/*
+        CSV indir İKİNCİL (29.11.2026, ortak kontrol): dışa aktarma ne
+        birincil eylem ne yıkıcı. Kaynak: ArvoLab `.os5-dugme--ikincil`
+        (zeminsiz, 1 px kenarlık). Eskiden `panel-secondary` idi — 34 px
+        boy, 12 px yazı; yanındaki 40 px arama kutusuyla aynı satırda iki
+        ayrı ölçü vardı.
+      */}
+      <KDugme tur="ikincil" onClick={indir} title={secili.length ? "Seçilenleri CSV olarak indir" : "Listede görünen bütün müşterileri CSV olarak indir"}>
         CSV indir{secili.length ? ` (${secili.length})` : ""}
-      </button>
+      </KDugme>
       {/*
         SEÇİME BAĞLI EYLEMLER SEÇİMLE BELİRİYOR (27.11.2026 ara
         kontrolü). Eskiden ikisi de sürekli duruyor ama sönük ve
@@ -100,13 +109,14 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
         varken etkin — bireysel aboneye panel duyurusu gitmiyor.
       */}
       {secili.length ? (
-        <button type="button" className="panel-secondary" disabled={!seciliKurumlar.length}
+        <KDugme tur="ikincil" disabled={!seciliKurumlar.length}
           title={!seciliKurumlar.length ? "Duyuru yalnızca kurumlara gider; seçimde kurum yok" : "Seçili kurumlara panel duyurusu"}
           onClick={() => router.push(`/panel/platform/duyuru?kurumlar=${seciliKurumlar.join(",")}`)}>
           Duyuru gönder ({seciliKurumlar.length})
-        </button>
+        </KDugme>
       ) : null}
-      {secili.length ? <button type="button" className="panel-primary" disabled={calisiyor}
+      {/* Toplu hatırlatma seçimin BİRİNCİL eylemi; gönderim sırasında yazı yerinde kalıyor (düğme zıplamasın). */}
+      {secili.length ? <KDugme disabled={calisiyor} yukleniyor={calisiyor}
         onClick={() => setOnay({
           ust: "Toplu işlem",
           baslik: `${secili.length} müşteriye hatırlatma e-postası gönderilsin mi?`,
@@ -114,7 +124,7 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
           onayEtiketi: "Gönder",
         })}>
         {calisiyor ? "Gönderiliyor…" : `Hatırlatma e-postası (${secili.length})`}
-      </button> : null}
+      </KDugme> : null}
       <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { if (!calisiyor) setOnay(null); }}
         onOnay={() => basla(async () => {
           const veri = new FormData();

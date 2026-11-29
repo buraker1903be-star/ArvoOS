@@ -12,6 +12,7 @@ import "../../../crm/kayit-detay/kayit-detay.css";
 import "../../../hr/hr.css";
 import "../../../components/kayit-formu.css";
 import "../destek.css";
+import { KDugme, KGirdi } from "../../../components/konsol-kontrol";
 
 export const metadata: Metadata = { title: "Hazır yanıtlar", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -40,13 +41,12 @@ export default async function HazirYanitlar() {
 
     <KKart baslik="Yeni hazır yanıt">
       <form action={hazirYanitEkle} className="panel-form kayit-formu">
-        <label className="wide">Başlık (seçicide görünecek ad)
-          <input name="baslik" required minLength={2} maxLength={80} placeholder="Ör. Şifre sıfırlama" />
-        </label>
+        {/* Alan çerçevesi ortak (ArvoLab alan.tsx): etiket htmlFor ile bağlı, zorunluluk yıldızı var, yardımcı metin aria ile kontrole bağlanıyor. */}
+        <KGirdi sinif="wide" etiket="Başlık (seçicide görünecek ad)" name="baslik" required minLength={2} maxLength={80} placeholder="Ör. Şifre sıfırlama" />
         <label className="wide">Metin
           <textarea name="metin" required minLength={2} maxLength={3000} rows={5} placeholder={"Merhaba {kurum} ekibi, …"} />
         </label>
-        <div className="wide panel-form-actions kayit-formu-eylem"><button className="panel-primary" type="submit">Kaydet</button></div>
+        <div className="wide panel-form-actions kayit-formu-eylem"><KDugme type="submit">Kaydet</KDugme></div>
       </form>
     </KKart>
 

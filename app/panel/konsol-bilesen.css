@@ -16,8 +16,21 @@
     önünde dönen halka (düğme zıplamasın).
   - Dokunma hedefi en az 44 px (onay kutusu ve sekme).
 */
+/*
+  DEĞİŞKENLER KONSOLUN TAMAMINDA (29.11.2026). Eskiden yalnızca
+  `.konsol-bilesen` sarmalayıcısının altında tanımlıydı ve aile hiçbir
+  ekranda kullanılmıyordu — yalnızca karşılaştırma düzeneği için vardı
+  (scripts/bilesen-karsilastirma.mjs). Ekranlar kontrolleri doğrudan
+  kullanmaya başlayınca her birini ayrı bir sarmalayıcıya almak gerekirdi.
+  `.os-root.os-konsol` kabuğu YALNIZCA Yönetim Merkezi'nde
+  (app/panel/layout.tsx); kiracı paneli `.os-root` ile kalıyor, yani aile
+  oraya yayılmıyor. Bileşik seçici aynı zamanda `npm run check:css`'in
+  tanıdığı kök: denetim tanımları yalnızca `.panel-root` ve `.os-root`
+  altında arıyor.
+*/
 .konsol-bilesen,
-.os-root .konsol-bilesen{
+.os-root .konsol-bilesen,
+.os-root.os-konsol{
   --kb-h:40px; --kb-h-sik:32px; --kb-h-dokunma:44px;
   /*
     KONTROL YARIÇAPI 4 px (27.11.2026, Tur 2 · madde 4). Kaynak
@@ -130,7 +143,285 @@
 .kb-bildirim[data-ton="uyari"]{border-color:var(--warning);background:var(--warning-soft)}
 .kb-bildirim[data-ton="basari"]{border-color:var(--success);background:var(--success-soft)}
 
+/* ---------- Arama kutusu (40 px, ikonlu) ----------
+   Kaynak: ArvoLab app/dashboard/editor/project-filters.tsx +
+   app/styles/components.css `.project-filter-search` (ikon kutunun
+   İÇİNDE, odak halkası kutunun tamamında) ve Kaynaklar ekranındaki 40 px
+   arama (app/styles/kaynak-alani.css `.kaynak-arama input`). Geometri
+   os5 kontrol ölçüsünde: 40 px boy, 4 px yarıçap, 12 px iç dolgu.
+
+   ESKİDEN KONSOLDA HİÇ KURAL YOKTU: `.kl-arac input[type="search"]`
+   yalnızca esneme/genişlik veriyordu, boy ve kenarlık tarayıcı
+   varsayılanına kalıyordu — ölçülen yükseklik 23 px, yanındaki 34 px'lik
+   düğmenin ortasında asılı duran bir çizgi.
+
+   Odak KUTUNUN TAMAMINDA (`:focus-within`): halkayı input'a vermek
+   ikonu halkanın dışında bırakıyor, kutu iki parçaya bölünmüş görünüyor. */
+.kb-arama{
+  display:inline-flex;align-items:center;gap:var(--sp-2);
+  flex:1 1 240px;min-width:180px;max-width:360px;
+  min-height:var(--kb-h);padding:0 var(--kb-dolgu);
+  border:1px solid var(--kb-kenarlik);border-radius:var(--kb-r);
+  background:var(--kb-zemin);color:var(--kb-ipucu);
+  transition:border-color var(--dur-fast) var(--ctl-ease),box-shadow var(--dur-fast) var(--ctl-ease)
+}
+.kb-arama>svg{flex:none}
+.kb-arama input{
+  flex:1;min-width:0;min-height:calc(var(--kb-h) - 2px);
+  border:0;background:transparent;color:var(--kb-yazi);
+  font:inherit;font-size:var(--fs-base)
+}
+.kb-arama input::placeholder{color:var(--kb-ipucu)}
+.kb-arama input:focus{outline:none}
+.kb-arama:hover:not(:focus-within){border-color:var(--kb-kenarlik-hover)}
+.kb-arama:focus-within{border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)}
+/* Tarayıcının kendi temizleme çarpısı iki temada da gri bir kare çiziyor. */
+.kb-arama input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+/*
+  KUTUNUN İÇİNDEKİ GİRDİ ÇIPLAK KALIR. Arama kutusu var olan sarmalayıcıların
+  (ör. `.talep-ara`) içine konuyor ve onların kendi girdi kuralları
+  içerideki input'a da uyuyordu: koyu temada odakta İKİ halka birden
+  çıkıyordu — kutunun doğru halkası ve input'un kapsül biçimli kendi
+  halkası (`.talep-ara input:focus` → --shadow-glow, yarıçap 999px).
+  Ölçüldü: scripts/kontrol-durum-kareleri.mjs, klavye odağı karesi.
+  Çerçeve kutunun; içerideki girdi yalnızca metin alanı.
+*/
+.os-root.os-konsol .kb-arama input,
+.os-root.os-konsol .kb-arama input:focus,
+.os-root.os-konsol .kb-arama input:focus-visible{
+  border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;min-height:0;padding:0
+}
+
+/* ---------- İkon düğmesi (40×40) ----------
+   Kaynak: ArvoLab app/styles/kaynak-alani.css `.kaynak-arac-menu > summary`
+   (40×40 tetikleyici) + workspace.css `.yazim-ikon` (1 px kenarlık, kısa
+   yarıçap, yüzey zemini). Araç satırında ikincil düğmeyle aynı yüzeyi
+   taşır, yalnızca kare. Erişilebilir ad ÇAĞIRANIN sorumluluğu:
+   ikon `aria-hidden`, düğmede aria-label olmalı. */
+.kb-ikon-dugme{
+  display:inline-grid;place-items:center;flex:none;
+  width:var(--kb-h);height:var(--kb-h);
+  border:1px solid var(--kb-kenarlik);border-radius:var(--kb-r);
+  background:transparent;color:var(--kb-ipucu);cursor:pointer;
+  transition:background-color var(--dur-fast) var(--ctl-ease),border-color var(--dur-fast) var(--ctl-ease),color var(--dur-fast) var(--ctl-ease)
+}
+.kb-ikon-dugme:hover{background:var(--surface-2);border-color:var(--kb-kenarlik-hover);color:var(--kb-yazi)}
+.kb-ikon-dugme:focus-visible{outline:none;box-shadow:var(--kb-odak-halka)}
+.kb-ikon-dugme:disabled{cursor:not-allowed;opacity:.55}
+/* Etkin süzgeç noktası (ArvoLab `.kaynak-arac-nokta` / `.project-filter-nokta`). */
+.kb-nokta{width:6px;height:6px;border-radius:var(--r-pill);background:var(--primary)}
+
+/* ---------- Bağlam seçicisi ----------
+   Kaynak: ArvoLab app/dashboard/_components/secici.tsx +
+   app/styles/components.css `.secici*` + os5-bilesenler.css
+   `.secici.os5-secici` (os5 görünümü). ArvoLab'ın kuralı aynen alındı:
+   LİSTE ÇUBUĞUNDA bu seçici, FORMDA yerel <select> (`.kb-secim`) —
+   formda mobilin sistem seçicisi daha iyi.
+
+   Düğme os5 ölçüsünde (40 px, 4 px yarıçap); ArvoLab'ın eski görünümü
+   kapsül ve 32 px'ti, os5 katmanı tam bunu eziyor. */
+.kb-secici{position:relative;display:inline-flex;min-width:0;max-width:100%;flex:none}
+.kb-secici-dugme{
+  display:inline-flex;align-items:center;gap:7px;
+  min-width:0;max-width:100%;min-height:var(--kb-h);
+  padding:0 10px 0 var(--kb-dolgu);
+  border:1px solid var(--kb-kenarlik);border-radius:var(--kb-r);
+  background:var(--kb-zemin);color:var(--kb-yazi);
+  font-size:var(--fs-base);font-weight:var(--fw-semibold);
+  white-space:nowrap;cursor:pointer;
+  transition:border-color var(--dur-fast) var(--ctl-ease),box-shadow var(--dur-fast) var(--ctl-ease),background-color var(--dur-fast) var(--ctl-ease)
+}
+.kb-secici-dugme:hover{border-color:var(--kb-kenarlik-hover);background:var(--surface-2)}
+.kb-secici-dugme:focus-visible,
+.kb-secici[data-acik] .kb-secici-dugme{outline:none;border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)}
+/* Soluk ön ek ("Ürün:") seçili değeri bağlamıyla okutuyor. */
+.kb-secici-onek{color:var(--kb-ipucu);font-weight:var(--fw-medium)}
+.kb-secici-onek::after{content:":"}
+.kb-secici-deger{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kb-secici-ok{flex:none;color:var(--kb-ipucu);transition:transform var(--dur) var(--ctl-spring)}
+.kb-secici[data-acik] .kb-secici-ok{transform:rotate(180deg);color:var(--kb-odak)}
+
+/*
+  Liste tarayıcının ÜST KATMANINDA (popover) ve EKRANA göre konumlu;
+  konum --acilir-x/y/w değişkenlerinden (components/acilir-konum.ts).
+  Araç satırı kaydırılan bir kartın içinde (`.talep-tablo`): düğmenin
+  altına absolute açılan bir liste o kartın overflow'una takılıp
+  kırpılıyor. Tarayıcının [popover] varsayılanları (inset:0, margin:auto,
+  kenarlık) burada sıfırlanıyor.
+*/
+.kb-secici-liste{
+  position:fixed;inset:auto;
+  top:var(--acilir-y,0);left:var(--acilir-x,0);
+  /* durum-secici.css 60'ta; seçici onun üstünde kalmalı. */
+  z-index:80;
+  min-width:max(var(--acilir-w,0px),230px);
+  max-width:min(320px,calc(100vw - 32px));
+  max-height:min(360px,60vh);
+  margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain;
+  list-style:none;
+  border:1px solid var(--line-soft);border-radius:var(--r-md);
+  background:var(--surface-raised);color:var(--kb-yazi);
+  box-shadow:var(--shadow-lg)
+}
+.kb-secici-liste:popover-open{display:block}
+.kb-secici-liste ul{margin:0;padding:0;list-style:none}
+.kb-secici-grup+.kb-secici-grup{margin-top:4px;padding-top:4px;border-top:1px solid var(--line-soft)}
+.kb-secici-grup-baslik{display:block;padding:4px var(--sp-2) 2px;color:var(--kb-ipucu);font-size:var(--fs-micro);font-weight:var(--fw-semibold)}
+.kb-secici-secenek{
+  display:flex;align-items:center;gap:var(--sp-2);
+  min-height:var(--kb-h-dokunma);padding:0 var(--sp-2);
+  border-radius:var(--kb-r);
+  font-size:var(--fs-base);cursor:pointer
+}
+/* Etkin seçenek FAREYLE de klavyeyle de aynı: imleç ve aria-activedescendant tek görünüm. */
+.kb-secici-secenek[data-etkin]{background:var(--surface-2)}
+.kb-secici-secenek[aria-selected="true"]{font-weight:var(--fw-semibold)}
+.kb-secici-secenek-ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-secici-isaret{flex:none;color:var(--kb-odak)}
+.kb-secici-nokta{flex:none;width:8px;height:8px;border-radius:var(--r-pill);background:var(--dim)}
+.kb-secici-nokta[data-tone="success"]{background:var(--success)}
+.kb-secici-nokta[data-tone="warning"]{background:var(--warning)}
+.kb-secici-nokta[data-tone="danger"]{background:var(--danger)}
+.kb-secici-nokta[data-tone="info"],.kb-secici-nokta[data-tone="accent"]{background:var(--primary)}
+
+/* ---------- Bağlantı görünümlü düğme ----------
+   `kb-dugme--sessiz` zeminsiz ve vurgu renkli (ArvoLab
+   `.os5-dugme--sessiz`); satır içinde bağlantı gibi okunması için
+   altı çizili hâli ayrı bir değiştirici. Gezinme bir düğme DEĞİL:
+   bir yere gidiyorsa `KDugmeBaglanti` kullanılır, ekran okuyucu onu
+   "bağlantı" diye okumalı. */
+.kb-dugme--baglanti{min-height:auto;padding:0;background:transparent;border-color:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.kb-dugme--baglanti:hover:not(:disabled,[aria-disabled="true"]){background:transparent;color:var(--primary-strong)}
+
+@media (max-width:760px){
+  /*
+    DOKUNMA HEDEFİ 44 px. Panel bunu zaten her girdiye uyguluyor
+    (panel-mobile.css: .panel-content içindeki her input/select 44 px);
+    kontrol ailesi de aynı eşiğe çıkıyor — DÜĞME DAHİL. Ölçümde
+    atlanmıştı: telefonda arama kutusu 46 px iken "Filtreler" düğmesi
+    40 px kalıyordu, yani yanındaki kutudan alçak ve panelin kendi
+    eşiğinin altında (scripts/kontrol-gorselleri.mjs).
+
+    Arama kutusu 46 px ölçülüyor, 44 değil: kutu bir sarmalayıcı ve
+    içindeki girdiyi panelin 44 px kuralı zemine oturtuyor, 1 px'lik
+    kenarlık iki yandan ekleniyor. Aynı yapı panelin bütün çerçeveli
+    girdi gruplarında var (mevcut konsolun form alanı da 46 ölçülüyor);
+    kuralı yerel olarak ezmek yerine aynı davranış korundu.
+  */
+  .kb-arama{flex-basis:100%;max-width:none;min-height:var(--kb-h-dokunma)}
+  .kb-arama input{min-height:calc(var(--kb-h-dokunma) - 2px)}
+  .kb-ikon-dugme{width:var(--kb-h-dokunma);height:var(--kb-h-dokunma)}
+  .kb-secici-dugme{min-height:var(--kb-h-dokunma)}
+  .kb-dugme{min-height:var(--kb-h-dokunma)}
+  .kb-dugme--sik{min-height:var(--kb-h-dokunma)}
+  .kb-dugme--baglanti{min-height:var(--kb-h-dokunma)}
+}
+
 @media (prefers-reduced-motion:reduce){
   .kb-donen{animation-duration:2.4s}
-  .kb-dugme,.kb-girdi,.kb-secim,.kb-metin,.kb-sekme{transition:none}
+  .kb-dugme,.kb-girdi,.kb-secim,.kb-metin,.kb-sekme,.kb-arama,.kb-ikon-dugme,.kb-secici-dugme,.kb-secici-ok{transition:none}
+}
+
+/* ---------- ESKİ DÜĞME ADLARI AİLEYE BAĞLANDI (29.11.2026, 2. tur) ----------
+
+   Konsolda altmıştan fazla düğme `panel-primary` / `panel-secondary` /
+   `panel-danger` / `panel-text-link` ile yazılı ve hepsi React bileşeni
+   DEĞİL: `<a href="mailto:…">`, `<a href="tel:…">`, `<summary>` de var —
+   bunlar `KDugme` olamaz, olmamalı da (ekran okuyucu bağlantıyı
+   "bağlantı", açılır özeti "özet" diye okumalı).
+
+   Bu yüzden görünüm sözleşmesi tek yerden, SINIF düzeyinde bağlanıyor:
+   eski adlar ailenin kuralını alıyor. Kazanç, çağrı yerlerini
+   değiştirmeden bütün konsolun aynı ölçüye gelmesi; kaybı yok, çünkü
+   davranış zaten HTML öğesinden geliyor.
+
+   KAPSAM YALNIZCA KONSOL (.os-root.os-konsol). Kiracı panelinde aynı
+   sınıflar yüzlerce yerde ve orada görünüm DEĞİŞMİYOR.
+
+   Özgüllük: buradaki seçici (0,3,0); panel-compact (34 px) ve
+   panel-premium (degrade + gölge) `.panel-primary` ile (0,1,0) yazıyor,
+   yani bu kurallar onları eziyor. Bileşene geçen ekranlar `kb-dugme`
+   yazdığı için iki yoldan da aynı sonucu alıyor.
+
+   Form eylem satırındaki düğmeler (`.panel-form-actions`) ve tablo
+   içindeki eylemler de bu kapsamda: ölçü satırın tamamında tek olsun. */
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link){
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:var(--kb-h);padding:0 16px;
+  border:1px solid transparent;border-radius:var(--kb-r);
+  font-size:var(--fs-base);font-weight:var(--fw-semibold);line-height:1.2;
+  white-space:nowrap;text-decoration:none;cursor:pointer;
+  box-shadow:none;
+  transition:background-color var(--dur-fast) var(--ctl-ease),border-color var(--dur-fast) var(--ctl-ease),color var(--dur-fast) var(--ctl-ease)
+}
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link):focus-visible{outline:none;box-shadow:var(--kb-odak-halka)}
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger):is(:disabled,[aria-disabled="true"]){cursor:not-allowed;opacity:.55}
+/* Basma ölçeği (panel-motion) ailede yok: düz yüzeyde zıplama istenmiyor. */
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link):active{transform:none}
+.os-root.os-konsol .panel-primary{background:var(--primary);color:var(--primary-on)}
+.os-root.os-konsol .panel-primary:hover:not(:disabled,[aria-disabled="true"]){background:var(--primary-strong);transform:none;box-shadow:none}
+.os-root.os-konsol .panel-secondary{background:transparent;border-color:var(--kb-kenarlik);color:var(--kb-yazi)}
+.os-root.os-konsol .panel-secondary:hover:not(:disabled,[aria-disabled="true"]){background:var(--surface-2);border-color:var(--kb-kenarlik-hover)}
+.os-root.os-konsol .panel-danger{background:transparent;border-color:var(--danger);color:var(--danger)}
+.os-root.os-konsol .panel-danger:hover:not(:disabled,[aria-disabled="true"]){background:var(--danger-soft)}
+/* Bağlantı görünümlü: zeminsiz, dolgusuz; satır içinde metinle aynı hizada. */
+.os-root.os-konsol .panel-text-link{min-height:auto;padding:0;background:transparent;border-color:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.os-root.os-konsol .panel-text-link:hover{background:transparent;color:var(--primary-strong)}
+
+/*
+  Açılır özet düğmeleri. "⋯" gibi tek işaretli bir özet KARE durmalı,
+  ama genişlik SABİTLENMEZ: ilk hâlinde `width: var(--kb-h)` yazıyordu
+  ve aynı sınıfı taşıyan dönem seçicisini de 44 px'e sıkıştırıyordu —
+  "Son 30 gün" etiketi kutudan taşıyor, tıklanabilir ama okunamıyordu
+  (29.11.2026, telefonda ölçüldü). Alt sınır + yatay dolgu: tek
+  işaretli özet kare kalıyor, etiketli olan içeriğine göre büyüyor.
+*/
+.os-root.os-konsol summary.panel-secondary{min-width:var(--kb-h);padding:0 var(--kb-dolgu);color:var(--kb-ipucu)}
+
+/* ---------- ESKİ GİRDİ ADLARI ----------
+   Konsolun formlarında girdilerin çoğu çıplak `<input>`/`<select>`;
+   görünümü panel-ui.css'teki battaniye kural veriyordu (8 px yarıçap,
+   --n-300 kenarlık). Bileşene geçmeyen ekranlar da aynı ölçüyü
+   konuşsun diye kural konsolda aileye bağlanıyor. Bileşene geçen
+   ekranlar zaten `kb-girdi` yazıyor ve battaniyeden muaf. */
+.os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *){
+  min-height:var(--kb-h);border-radius:var(--kb-r);border-color:var(--kb-kenarlik);background-color:var(--kb-zemin);color:var(--kb-yazi);font-size:var(--fs-base)
+}
+.os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *):focus{
+  outline:none;border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)
+}
+.os-root.os-konsol .panel-content textarea{min-height:calc(var(--kb-h) * 2.5)}
+
+/* Bağlama katmanının telefon hedefi. Ölçüm 20 rotada eksik bulmuştu:
+   aile kuralı `min-height: var(--kb-h)` (40 px) yazıyor ve özgüllüğü
+   panel-mobile.css'teki 44 px kuralından yüksek — yani eski adla
+   yazılmış her düğme ve çıplak her select telefonda 40 px'e DÜŞÜYORDU.
+   Bileşenlerin kendi 44 px kuralı vardı, bağlama katmanının yoktu. */
+@media (max-width:760px){
+  .os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger){min-height:var(--kb-h-dokunma)}
+  .os-root.os-konsol summary.panel-secondary{min-width:var(--kb-h-dokunma)}
+  /*
+    İKİ EKRAN BAŞINA KURAL bağlama katmanından güçlü çıkıyor ve dokunma
+    hedefini düşürüyordu (ölçüldü, scripts/kontrol-rota-taramasi.mjs):
+      · başlıktaki "⋯" menüsü — os-shell.css `.talep-bas-eylem>.talep-menu>summary`
+        40 px'te tutuyordu (dört rotada).
+      · tablo satırındaki eylem düğmesi — panel-premium.css
+        `.crm-table-actions>.panel-secondary` 36 px'te tutuyordu
+        (Bireysel aboneler).
+    İkisi de tam olarak bu çalışmanın emekliye ayırdığı türden ekran
+    başına kural; kaldırmak kiracı panelini de etkileyeceği için
+    şimdilik KONSOL kapsamında eziliyor.
+  */
+  .os-root.os-konsol .talep-bas-eylem > .talep-menu > summary{min-height:var(--kb-h-dokunma);min-width:var(--kb-h-dokunma)}
+  .os-root.os-konsol .crm-table-actions > :is(.panel-primary,.panel-secondary,.panel-danger){min-height:var(--kb-h-dokunma)}
+  /*
+    Telefonda satır KART olduğunda (mobil-satir.css) eylem düğmesine
+    36 px veren ayrı ve çok derin bir seçici var; o kuralı ancak aynı
+    derinlik eziyor. Tek bir düğmede on altı ayrı min-height kuralının
+    yarıştığı ölçüldü — bu çalışmanın kapatmaya çalıştığı durumun
+    kendisi. Kural kiracı panelinde duruyor, burada yalnızca konsol
+    için 44 px'e çekiliyor.
+  */
+  .os-root.os-konsol .panel-content .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions :is(button,a.panel-secondary,a.panel-primary){min-height:var(--kb-h-dokunma)}
+  .os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *){min-height:var(--kb-h-dokunma)}
 }

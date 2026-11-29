@@ -108,7 +108,7 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
       taşıyor, üzerine gelme yalnızca nötr bir yıkama.
     */
     --os-yan-vurgu: color-mix(in srgb, var(--ink) 5%, transparent);
-    --os-yan-etkin: color-mix(in srgb, var(--primary) 12%, transparent);
+    --os-yan-etkin: color-mix(in srgb, var(--primary) 16%, transparent);
     position: fixed;
     z-index: 56;
     inset-block: var(--os-bar-h) 0;
@@ -119,7 +119,8 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     width: var(--os-yan-g, 64px);
     padding: var(--sp-3) var(--sp-2);
     box-sizing: border-box;
-    border-right: 1px solid var(--line);
+    /* ArvoLab kabuğunun ayracı ince çizgi (--os5-kenar-cizgi → --line-soft); yüzey zaten --surface. */
+    border-right: 1px solid var(--line-soft);
     background: var(--surface);
   }
   /*
@@ -142,11 +143,18 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     align-items: center;
     gap: var(--sp-3);
     width: 100%;
-    min-height: 40px;
-    padding: 0 var(--sp-2);
+    /*
+      GEOMETRİ ARVOLAB'DAN (29.11.2026): gezinme satırı 42 px
+      (--os5-gezinme-satir), iç dolgu 12 px (--os5-gezinme-ic), yarıçap
+      kontrol yarıçapı (4 px, --os5-kontrol-r). Eskiden 40 px / 8 px /
+      10 px idi — aynı kabukta menü girdisi, düğme ve girdi üç ayrı
+      yarıçap konuşuyordu.
+    */
+    min-height: 42px;
+    padding: 0 var(--kb-dolgu);
     box-sizing: border-box;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--kb-r);
     background: transparent;
     color: var(--ink-soft);
     font: inherit;
@@ -160,26 +168,57 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
   .os-konsol .os-yan-oge:hover,
   .os-konsol .os-yan-daralt:hover { background: var(--os-yan-vurgu); color: var(--ink); }
   /* Odak HALKA, zemin değil: fareyle gezinmeden ayrışsın ve etkin
-     girdiye odaklanıldığında ikisi birden okunabilsin. */
+     girdiye odaklanıldığında ikisi birden okunabilsin. Halka ArvoLab'ın
+     iki katmanlısı (--os5-odak-halka → --kb-odak-halka): zemin rengiyle
+     bir ara boşluk, sonra renk — koyu temada da görünüyor. İçe çizilen
+     tek çizgi (outline-offset: -2px) girdinin kendi zemininde
+     kayboluyordu. */
   .os-konsol .os-yan-oge:focus-visible,
-  .os-konsol .os-yan-daralt:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .os-konsol .os-yan-daralt:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
   /* Seçili: zemin + sol çubuk + kalın yazı. Renk tek başına durumu
      taşımasın (renk körlüğü ve düşük kontrastlı ekran). */
-  .os-konsol .os-yan-oge.is-active { background: var(--os-yan-etkin); color: var(--primary); font-weight: var(--fw-semibold); }
-  .os-konsol .os-yan-oge.is-active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    translate: 0 -50%;
-    width: 3px;
-    height: 20px;
-    border-radius: 0 3px 3px 0;
-    background: var(--primary);
+  /*
+    ETKİN İŞARET ARVOLAB'IN BİÇİMİNDE: solda 3 px'lik çubuk, girdinin
+    TAM yüksekliğinde ve `inset box-shadow` ile — ArvoLab os-shell.css'te
+    `inset 3px 0 0` ile --os5-kenar-isaret. Eskiden 20 px'lik bir
+    ::before idi: 42 px'lik satırın ortasında kısa bir tırnak gibi
+    duruyordu ve odak halkasıyla üst üste biniyordu.
+
+    ZEMİN VE YAZI RENGİ ARVOOS'TA KALIYOR. ArvoLab üzerine gelmede
+    --surface-sunken, etkinde --primary-soft kullanıyor; ArvoOS'un
+    paletinde bu iki ad neredeyse aynı açıklığa çözülüyor (#f9fafb ile
+    #eef1f6) ve 26.11.2026 incelemesi tam bunu bulmuştu: üzerine
+    gelinen girdi seçili girdiden daha koyu görünüyordu. Yapı ArvoLab'dan
+    alındı, üç ağırlığın ayrımı korundu.
+  */
+  /*
+    SEÇİLİ ÖĞE "ÜZERİNE GELİNEN ÖĞE + FAZLASI" (29.11.2026, 2. tur).
+
+    Ölçüldü, iki temada da TERSİNE dönüyordu. Koyu temada en belirgini:
+    üzerine gelinen girdinin yazısı rgb(242,244,247) (beyaza yakın
+    --ink), seçili girdininki rgb(132,151,181) — yani --primary koyu
+    temada brand-300'e düşüyor ve seçili satır, üzerine gelinenden
+    SOLUK kalıyordu. Açık temada da aynı yönde: hover --ink (16,24,40),
+    seçili --primary (27,48,80), yani hover daha koyu.
+
+    Çözüm rengi güçlendirmek değil, SIRALAMAYI tek yönlü yapmak: iki
+    durum da yazıyı --ink'e çekiyor, seçili olan üstüne ÜÇ işaret daha
+    koyuyor — vurgu zemini, sol çubuk ve kalın yazı. Böylece seçili
+    girdi hiçbir temada üzerine gelinenden zayıf olamaz.
+
+    Zemin 12%'den 16%'ya çıktı: --ink yazının altında 12% wash, nötr
+    hover washinden (5%) yeterince ayrışmıyordu.
+  */
+  .os-konsol .os-yan-oge.is-active {
+    background: var(--os-yan-etkin);
+    color: var(--ink);
+    font-weight: var(--fw-semibold);
+    box-shadow: inset 3px 0 0 var(--primary);
   }
+  .os-konsol .os-yan-oge.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--primary), var(--kb-odak-halka); }
   /* Üzerine gelinen etkin girdi daha da belirginleşir; "seçili" hissi
      fareyle kaybolmasın. */
-  .os-konsol .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .os-konsol .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 24%, transparent); color: var(--ink); }
   .os-konsol .os-yan-simge { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
   .os-konsol .os-yan-etiket { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .os-konsol .os-yan-rozet {

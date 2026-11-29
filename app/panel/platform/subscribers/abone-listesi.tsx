@@ -9,6 +9,7 @@ import { basHarfleri } from "../bicim";
 import "../../components/kayit-formu.css";
 // Düzenleme penceresi (.plt-pencere) ve gizli düğme (.plt-gizli) konsolun stilinde.
 import "../platform.css";
+import { KArama } from "../../components/konsol-kontrol";
 
 const ADRES = "/panel/platform/subscribers";
 
@@ -123,8 +124,8 @@ export function AboneListesi({ aboneler, kaydet, tasi, kurumlar, durum }: {
           ))}
         </nav>
         <div className="talep-ara" role="search">
-          <input
-            type="search" value={arama} placeholder="Ad, e-posta ya da ürün ara" aria-label="Abone ara"
+          <KArama
+            etiket="Abone ara (ad, e-posta ya da ürün)" value={arama} placeholder="Abone ara"
             onChange={(olay) => setArama(olay.target.value)}
           />
         </div>

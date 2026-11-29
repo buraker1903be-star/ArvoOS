@@ -7,6 +7,7 @@ import { SatirTiklama } from "../../crm/satir-tiklama";
 import { basHarfleri } from "../bicim";
 // Hücre bağlantısı (.plt-matris-hucre) ve "yalnızca müşteriler" kutusu konsolun stilinde.
 import "../platform.css";
+import { KArama } from "../../components/konsol-kontrol";
 
 /* Matris 02.11.2026'dan beri Ürünler'in sekmesi; süzgeç sekmenin adresine eklenir. */
 const ADRES = "/panel/platform/urunler?gorunum=moduller";
@@ -107,7 +108,7 @@ export function Matris({ urunler, satirlar, durum }: {
           <span>Yalnızca müşteriler</span>
         </label>
         <div className="talep-ara" role="search">
-          <input type="search" value={arama} placeholder="Kiracı ara" aria-label="Kiracı ara" onChange={(olay) => setArama(olay.target.value)} />
+          <KArama etiket="Kiracı ara" value={arama} placeholder="Kiracı ara" onChange={(olay) => setArama(olay.target.value)} />
         </div>
       </div>
 
