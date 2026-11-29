@@ -57,6 +57,7 @@ async function kur(): Promise<Pg> {
   const db = await ortam.veritabani();
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -85,6 +86,7 @@ export async function sifirla() {
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
 }
 
 /*
@@ -103,6 +105,24 @@ export async function sifirla() {
   oluşamayan bir satırı taklit etmenin tek yolu bu ve düzenek
   izole.
 */
+/*
+  UZUN TUTAR TOHUMU (29.11.2026) — `ARVOOS_ONIZLEME_UZUN_TUTAR=1`.
+
+  Özet şeritleri ("Beklenen aylık", "Grup içi değer") tutarı kendi
+  birimiyle yazıyor ve iki birim yan yana durabiliyor:
+  "₺1.234.567,89 · 98.765,43 USD". 390 px'te bu tek maddeyi şeridin
+  tamamından geniş yapıyor; yerleşim ancak gerçekten uzun bir değerle
+  sınanabilir. Varsayılan tohum bilerek kısa kalıyor — ekranların
+  olağan hâli de görülebilmeli — bu yüzden uzun değer AYRI bir
+  anahtarla açılıyor (hatırlatma tohumuyla aynı kalıp).
+*/
+const UZUN_TUTAR_TOHUMU = `
+update public.organization_licenses set monthly_fee = 123456789, para_birimi = 'TRY'
+ where organization_id = '${MUSTERI}';
+update public.organization_product_licenses set monthly_fee = 9876543, para_birimi = 'USD'
+ where organization_id = '${MUSTERI}' and product = 'arvolab';
+`;
+
 const HATIRLATMA_TOHUMU = `
 insert into auth.users (id, email) values
   ('cccc0000-0000-4000-8000-000000000001', 'sahip@hatirlatma.test')
