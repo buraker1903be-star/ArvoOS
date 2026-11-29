@@ -195,3 +195,48 @@ kontrol üretilmiyor.
 Sadeleştirmenin sınanabilmesi için önizleme tohumunda şunlar bulunmalı:
 uzun TRY ve USD tutarları, açık (etkin) filtreler ve bekleyen bir fiyat
 taslağı. Uzun tutar `ARVOOS_ONIZLEME_UZUN_TUTAR=1` ile açılıyor.
+
+---
+
+## Koruma kabulü (29.11.2026)
+
+`node scripts/sadelestirme-kabulu.mjs` üç ekranın korunması istenen
+davranışlarını ölçüyor — yazma yok, yalnızca okuma ve tıklama.
+15 koruma, dört kombinasyonun **hepsinde** geçiyor (1440/390 ×
+açık/koyu):
+
+| Ekran | Korunan |
+| --- | --- |
+| Müşteriler | süzgeç değerleri seçicide · iki etkin çip · tek çipe dokunmak YALNIZCA onu kaldırıyor · CSV indir ≥44 px · toplu seçim Duyuru + Hatırlatma açıyor |
+| Ürünler | dönem menüsü açılıyor · her girdi `?donem=` yazıyor · görünüm sekmeleri adreste (`gorunum=moduller`) · `?donem=90g` özet etiketine yansıyor |
+| Fiyat basamakları | TRY ve USD ayrı hücre · birim başına tek tutar kutusu · taslak eylemleri görünür (kutu 4 · Kaydet 4 · Geri al 2 · Koda dön 2) · 2 taslak rozeti · `kapsam-onayi` var ve zorunlu · uyarı onayı yalnızca uyarı varken zorunlu |
+
+Üç etkileşimin kareleri: `docs/kanit/koruma/` (390 px, açık + koyu).
+Çip kaldırmada adres `?urun=arvolab&etkinlik=sessiz` → `?etkinlik=sessiz`:
+kaldırılan süzgeç gidiyor, öteki kalıyor.
+
+### Telefonda ilk müşteri satırına ulaşmak — önce/sonra
+
+`node scripts/ilk-satir-kaydirma.mjs`, aynı tohumla (`UZUN_TUTAR=1`)
+iki sürümde. **Önce** = `e81333f7` (sadeleştirme kodundan bir önceki),
+**sonra** = dal başı.
+
+| | ilk satır | gereken kaydırma | kaydırmasız tam satır |
+| --- | --- | --- | --- |
+| önce · 390×844 | 556–680 | **0 px** | 2 |
+| sonra · 390×844 | 556–680 | **0 px** | 2 |
+| önce · 390×667 | 556–680 | **76 px** | 0 |
+| sonra · 390×667 | 556–680 | **76 px** | 0 |
+
+**Sadeleştirme telefonda kaydırmayı AZALTMIYOR** ve bu ölçülmüş bir
+sonuç, tahmin değil: özet şeridi iki sürümde de ÜÇ kutu taşıyor
+(`.kayit-serit > dl`, 166+166 px ızgara → 2 satır, 160 px). Sadeleştirme
+kutu SAYISINI değil hangi üç kutu olduğunu değiştirdi: "Grup içi değer"
+sağ panele indi, yerine "Kullanımda" çıktı. Şeridin üstündeki yığın da
+aynı: başlık 44 px, şerit 182 px, araç satırı 164 px → liste 330 px'te,
+ilk satır 556 px'te başlıyor.
+
+Yani bu turun kazancı kaydırma değil, **okunabilirlik**: üstte karar
+sayısı, sağda ayrıntılı dökümler. Kaydırmayı gerçekten kısaltmak
+şeridi telefonda iki kutuya indirmeyi (≈98 px) gerektirir; onaylı
+görünümü değiştireceği için yapılmadı, karar ayrı.

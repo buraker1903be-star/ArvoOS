@@ -1,0 +1,202 @@
+/*
+  SADELEŞTİRME KORUMA KABULÜ (29.11.2026).
+
+  Sadeleştirme NEYİ TAŞIDIĞINI değil, NEYİ BOZMADIĞINI kanıtlamalı.
+  Betik üç ekranda korunması istenen davranışları gerçek ekranda
+  çalıştırıyor:
+
+    Müşteriler  filtre değerleri adreste duruyor mu · bir çipi
+                kaldırmak YALNIZCA onu kaldırıyor mu · CSV düğmesi
+                erişilebilir mi · toplu seçim eylemleri açıyor mu
+    Ürünler     dönem ve görünüm seçimi adrese yazılıyor mu (mevcut
+                URL davranışı) · dönem menüsü dokununca açılıyor mu
+    Fiyat       TRY ve USD ayrı hücre mi · taslak eylemleri
+                (kutu/Kaydet/Geri al/Koda dön) erişilebilir mi ·
+                toplu yayım onayı zorunlu mu
+
+  SALT OKUNUR: hiçbir form gönderilmiyor, hiçbir kutuya yazılmıyor.
+  Tıklanan tek şeyler gezinme bağlantıları ve menü açma.
+
+  Kullanım: GENISLIK=390|1440 TEMA=light|dark node scripts/sadelestirme-kabulu.mjs
+*/
+import { createRequire } from "node:module";
+const req = createRequire(import.meta.url);
+const { chromium } = req("playwright");
+
+const TABAN = process.env.TABAN ?? "http://localhost:3126";
+const GENISLIK = Number(process.env.GENISLIK ?? 1440);
+const TEMA = process.env.TEMA ?? "light";
+const DOKUNMA = GENISLIK <= 500;
+
+const kusurlar = [];
+const notlar = [];
+const not = (ad, tamam, ek = "") => {
+  (tamam ? notlar : kusurlar).push(`${ad}${ek ? ` — ${ek}` : ""}`);
+  console.log(`  ${tamam ? "✓" : "✗"} ${ad}${ek ? `  ${ek}` : ""}`);
+};
+
+const t = await chromium.launch({ args: ["--no-sandbox"] });
+const c = await t.newContext({
+  viewport: { width: GENISLIK, height: GENISLIK <= 500 ? 844 : 1000 },
+  hasTouch: DOKUNMA, isMobile: DOKUNMA, colorScheme: TEMA,
+});
+const p = await c.newPage();
+const tema = async () => p.evaluate((x) => document.documentElement.setAttribute("data-theme", x), TEMA);
+
+console.log(`\n═══ ${GENISLIK} px · ${TEMA} ═══`);
+
+/* ── MÜŞTERİLER ─────────────────────────────────────────────── */
+console.log("— Müşteriler —");
+const SUZGECLI = "/panel/platform/musteriler?filtre=1&urun=arvolab&etkinlik=sessiz";
+await p.goto(TABAN + SUZGECLI, { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForSelector(".kayit-serit", { timeout: 60000 });
+await p.waitForTimeout(900);
+
+const secilenler = await p.evaluate(() =>
+  [...document.querySelectorAll(".kl-filtre-govde .kb-secici-deger")].map((e) => e.textContent.trim()));
+not("filtre değerleri seçicilerde duruyor", secilenler.some((x) => /ArvoLab/.test(x)) && secilenler.some((x) => /Sessiz/.test(x)), secilenler.join(" | "));
+
+const cipler = await p.evaluate(() => [...document.querySelectorAll(".kl-cip")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+not("etkin filtre çipleri var", cipler.length === 2, `${cipler.length}: ${cipler.join(" · ")}`);
+
+/* TEK TEK KALDIRMA: bir çipe basınca yalnızca o süzgeç düşmeli. */
+const ilkCip = p.locator(".kl-cip").first();
+await ilkCip.click();
+await p.waitForTimeout(900);
+const adres = new URL(p.url());
+not("bir çipi kaldırmak yalnızca onu kaldırdı",
+  !adres.searchParams.get("urun") && adres.searchParams.get("etkinlik") === "sessiz",
+  `urun=${adres.searchParams.get("urun") ?? "—"} etkinlik=${adres.searchParams.get("etkinlik") ?? "—"}`);
+
+/*
+  TOPLU İŞLEM SÜZGEÇ KUTUSU KAPALIYKEN sınanıyor — ekranın olağan
+  hâli bu. Kutu AÇIKKEN 390 px'te seçim kutusu sayfanın sonunda
+  kalıyor ve sabit alt çubuğun altına giriyor: ekranda görünüyor
+  (y=804) ama tıklanmıyor. Bu MEVCUT bir kusur, sadeleştirmeden
+  gelmiyor — belge yüksekliği iki sürümde de 914 px ve kök neden
+  `main.plt`'nin sabit yüksekliği (ch 772 / sh 842), dock 781–844.
+  Ayrı ele alınması için PR'da bildirildi; burada kapsamı dışında
+  tutmak yerine ÖLÇÜLÜP yazılıyor (aşağıda).
+*/
+await p.goto(TABAN + "/panel/platform/musteriler", { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForSelector(".mu-toplu", { timeout: 60000 });
+await p.waitForTimeout(700);
+const csv = p.locator(".mu-toplu button", { hasText: "CSV indir" }).first();
+const csvKutu = (await csv.count()) ? await csv.boundingBox() : null;
+not("CSV indir erişilebilir", Boolean(csvKutu && csvKutu.width > 2 && csvKutu.height >= (DOKUNMA ? 44 : 40)),
+  csvKutu ? `${Math.round(csvKutu.width)}×${Math.round(csvKutu.height)}` : "yok");
+
+/* TOPLU İŞLEM: seçim yapınca seçime bağlı eylemler beliriyor. */
+const hepsi = p.locator('.mu-toplu-hepsi input[type="checkbox"]').first();
+/* HATA YUTULMUYOR: `.catch(() => {})` ile sessizce geçilince seçim hiç
+   yapılmıyor ve betik bunu "eylemler açılmadı" diye bildiriyordu —
+   ekranda kusur yokken. */
+let secimHatasi = null;
+await hepsi.check({ timeout: 10000 }).catch((h) => { secimHatasi = h.message.split("\n")[0].slice(0, 90); });
+await p.waitForTimeout(700);
+if (secimHatasi) not("toplu seçim kutusu işaretlenebiliyor", false, secimHatasi);
+const eylemler = await p.evaluate(() => [...document.querySelectorAll(".mu-toplu button")].map((b) => b.textContent.trim()));
+not("toplu seçim eylemleri açıyor", eylemler.some((x) => /Hatırlatma/.test(x)) && eylemler.some((x) => /Duyuru/.test(x)), eylemler.join(" · "));
+
+/* MEVCUT KUSURUN ÖLÇÜSÜ: süzgeç kutusu açıkken seçim kutusu dock'un altında mı. */
+if (DOKUNMA) {
+  await p.goto(TABAN + SUZGECLI, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await tema();
+  await p.waitForSelector(".mu-toplu", { timeout: 60000 });
+  await p.waitForTimeout(800);
+  await p.evaluate(() => window.scrollTo(0, 99999));
+  await p.waitForTimeout(400);
+  const o = await p.evaluate(() => {
+    const e = document.querySelector('.mu-toplu-hepsi input[type="checkbox"]');
+    const d = document.querySelector(".os-dock");
+    const k = e?.getBoundingClientRect(); const dk = d?.getBoundingClientRect();
+    return { kutuY: k ? Math.round(k.y) : null, dockUst: dk ? Math.round(dk.top) : null, altinda: Boolean(k && dk && k.y + k.height > dk.top) };
+  });
+  console.log(`  · (mevcut kusur) süzgeç AÇIKKEN seçim kutusu y=${o.kutuY}, dock üstü ${o.dockUst} → dock altında: ${o.altinda}`);
+}
+
+/* ── ÜRÜNLER ────────────────────────────────────────────────── */
+console.log("— Ürünler —");
+await p.goto(`${TABAN}/panel/platform/urunler`, { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForSelector(".urun-arac", { timeout: 60000 });
+await p.waitForTimeout(900);
+
+const ozet = p.locator("details.kds-donem summary").first();
+await (DOKUNMA ? ozet.tap() : ozet.click());
+await p.waitForTimeout(500);
+const menu = await p.evaluate(() => {
+  const d = document.querySelector("details.kds-donem");
+  const l = d?.querySelector(".os-menu-list");
+  return { acik: Boolean(d?.hasAttribute("open")), girdi: l ? [...l.querySelectorAll("a")].map((a) => ({ ad: a.textContent.trim(), href: a.getAttribute("href") })) : [] };
+});
+not("dönem menüsü açıldı", menu.acik && menu.girdi.length >= 2, `${menu.girdi.length} girdi`);
+not("dönem seçimi ADRESE yazılıyor (mevcut URL davranışı)",
+  menu.girdi.every((g) => /[?&]donem=/.test(g.href || "") || g.href === "/panel/platform/urunler"),
+  menu.girdi.map((g) => g.href).join(" | "));
+
+const sekmeler = await p.evaluate(() => [...document.querySelectorAll(".urun-arac .ek-segment a")].map((a) => ({ ad: a.textContent.trim(), href: a.getAttribute("href"), etkin: a.classList.contains("is-active") })));
+not("görünüm sekmeleri adres tabanlı", sekmeler.length === 2 && sekmeler.some((s) => /gorunum=moduller/.test(s.href || "")), sekmeler.map((s) => `${s.ad}${s.etkin ? "*" : ""}`).join(" · "));
+
+/* Seçim gerçekten uygulanıyor mu: dönem adresiyle aç ve etikete bak. */
+await p.goto(`${TABAN}/panel/platform/urunler?donem=90g`, { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForTimeout(900);
+const etiket = await p.evaluate(() => document.querySelector("details.kds-donem summary")?.textContent.trim() ?? "");
+not("adresteki dönem seçime yansıyor", /90/.test(etiket), `etiket: ${etiket}`);
+
+/* ── FİYAT BASAMAKLARI ──────────────────────────────────────── */
+console.log("— ArvoLab · Fiyat basamakları —");
+await p.goto(`${TABAN}/panel/platform/urunler/arvolab?bolum=fiyat`, { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForSelector(".plt-fiyat-tablo", { timeout: 60000 });
+await p.waitForTimeout(1100);
+
+const fiyat = await p.evaluate(() => {
+  const birimler = [...document.querySelectorAll(".plt-fiyat-birim")].map((e) => e.textContent.trim());
+  const satir = document.querySelector(".plt-fiyat-tablo tbody tr");
+  const hucreler = satir ? [...satir.querySelectorAll("td.crm-col-amount")] : [];
+  const gorunur = (e) => { const k = e.getBoundingClientRect(); return k.width > 2 && k.height > 2; };
+  return {
+    birimler: [...new Set(birimler)],
+    hucreAdet: hucreler.length,
+    /* Her hücre KENDİ kutusunu ve Kaydet'ini taşıyor mu. */
+    hucreBasinaKutu: hucreler.map((h) => h.querySelectorAll("input[name='tutar']").length),
+    kutuGorunur: [...document.querySelectorAll("input[name='tutar']")].filter(gorunur).length,
+    kaydetGorunur: [...document.querySelectorAll("button")].filter((b) => /^Kaydet$/.test(b.textContent.trim()) && gorunur(b)).length,
+    geriAl: [...document.querySelectorAll("button")].filter((b) => /^Geri al$/.test(b.textContent.trim()) && gorunur(b)).length,
+    kodaDon: [...document.querySelectorAll("button")].filter((b) => /^Koda dön$/.test(b.textContent.trim()) && gorunur(b)).length,
+    taslakRozeti: document.querySelectorAll('.plt-fiyat-rozet[data-tone="warning"]').length,
+    /*
+      İKİ ONAY KUTUSU VAR ve ikisi ayrı şeyi soruyor:
+        kapsam-onayi → HER ZAMAN, "bu kapsamı yayımlıyorum"
+        onay         → YALNIZCA uyarı varken, "uyarıları okudum"
+      İlk ölçümüm yalnızca `onay`a bakıyordu ve uyarısız tohumda
+      "onay 0" deyip kusur bildirdi; oysa her zaman duran kutu
+      ötekiydi. Betiğin kusuruydu, ekranın değil.
+    */
+    kapsamOnayi: document.querySelectorAll('input[name="kapsam-onayi"]').length,
+    kapsamOnayiZorunlu: [...document.querySelectorAll('input[name="kapsam-onayi"]')].every((e) => e.required),
+    uyariSayisi: document.querySelectorAll(".plt-fiyat-uyari, [data-uyari]").length,
+    onayKutusu: document.querySelectorAll('input[name="onay"]').length,
+    onayZorunlu: [...document.querySelectorAll('input[name="onay"]')].every((e) => e.required),
+    kapsamAlani: document.querySelectorAll('input[name="kapsam"]').length,
+    yayimDugmesi: [...document.querySelectorAll("button")].filter((b) => /değişikliği yayımla/.test(b.textContent)).length,
+  };
+});
+not("TRY ve USD ayrı hücrelerde", fiyat.birimler.includes("TRY") && fiyat.birimler.includes("USD") && fiyat.hucreAdet === 2, fiyat.birimler.join(" · "));
+not("her birim kendi tutar kutusunu taşıyor", fiyat.hucreBasinaKutu.every((n) => n === 1), JSON.stringify(fiyat.hucreBasinaKutu));
+not("taslak eylemleri erişilebilir", fiyat.kutuGorunur > 0 && fiyat.kaydetGorunur > 0, `kutu ${fiyat.kutuGorunur} · Kaydet ${fiyat.kaydetGorunur} · Geri al ${fiyat.geriAl} · Koda dön ${fiyat.kodaDon}`);
+not("bekleyen taslak rozetle görünüyor", fiyat.taslakRozeti > 0, `${fiyat.taslakRozeti} rozet`);
+not("toplu yayım onayı zorunlu (kapsam-onayi)",
+  fiyat.kapsamOnayi > 0 && fiyat.kapsamOnayiZorunlu && fiyat.kapsamAlani > 0 && fiyat.yayimDugmesi > 0,
+  `kapsam-onayi ${fiyat.kapsamOnayi} (zorunlu: ${fiyat.kapsamOnayiZorunlu}) · kapsam imzası ${fiyat.kapsamAlani} · yayım düğmesi ${fiyat.yayimDugmesi}`);
+/* Uyarı onayı KOŞULLU: uyarı varsa olmalı ve zorunlu olmalı, yoksa hiç çizilmemeli. */
+not("uyarı onayı kuralı", fiyat.onayKutusu === 0 || fiyat.onayZorunlu,
+  fiyat.onayKutusu ? `uyarı var: onay kutusu zorunlu (${fiyat.onayZorunlu})` : "uyarı yok: onay kutusu çizilmiyor (beklenen)");
+
+await c.close(); await t.close();
+console.log(kusurlar.length ? `\n✗ ${GENISLIK}px/${TEMA}: ${kusurlar.length} kusur\n  ` + kusurlar.join("\n  ") : `\n✓ ${GENISLIK}px/${TEMA}: ${notlar.length} koruma da yerinde`);
+process.exit(kusurlar.length ? 1 : 0);
