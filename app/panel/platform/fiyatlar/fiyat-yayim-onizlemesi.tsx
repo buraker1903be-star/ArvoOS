@@ -2,6 +2,7 @@ import { paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import { Fragment } from "react";
 import { sayi } from "../bicim";
 import { KKart, KListe, KNot, KOge } from "../konsol-ui";
+import { KDugme } from "../../components/konsol-kontrol";
 
 /**
  * YAYIM ÖNİZLEMESİ — SAF (27.11.2026, kapanış turu · madde 4/5).
@@ -77,9 +78,9 @@ export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakA
                 Etkilenen ürünler yukarıda tek tek listeleniyor ve bu
                 kutu işaretlenmeden düğme çalışmıyor.
               */}
-              <button className="panel-primary" type="submit" disabled={denetim.hatalar.length > 0 || kapsam === null}>
+              <KDugme type="submit" disabled={denetim.hatalar.length > 0 || kapsam === null}>
                 {sayi(degisiklikler.length)} değişikliği yayımla
-              </button>
+              </KDugme>
             </form>
           )}
         >

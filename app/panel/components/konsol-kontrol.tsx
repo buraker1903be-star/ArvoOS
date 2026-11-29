@@ -118,6 +118,7 @@ export function KAlan({
   aciklama,
   hata,
   sonEk,
+  sinif,
   children,
 }: {
   kimlik: string;
@@ -126,11 +127,15 @@ export function KAlan({
   aciklama?: ReactNode;
   hata?: ReactNode;
   sonEk?: ReactNode;
+  /* Çerçevenin YERLEŞİM sınıfı (ör. kayıt formundaki `wide`). Kontrolün
+     görünümü aileden geliyor; ızgaradaki yeri ekranın kendi sınıfından.
+     Olmasaydı bileşen var olan form ızgaralarına hiç giremezdi. */
+  sinif?: string;
   children: ReactNode;
 }) {
   const k = kAlanKimlikleri(kimlik);
   return (
-    <div className="kb-alan">
+    <div className={sinif ? `kb-alan ${sinif}` : "kb-alan"}>
       <label className="kb-etiket" htmlFor={kimlik}>
         {etiket}
         {zorunlu ? (
@@ -161,14 +166,15 @@ export function KGirdi({
   etiket,
   aciklama,
   hata,
+  sinif,
   id,
   required,
   ...geri
-}: { etiket: string; aciklama?: ReactNode; hata?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+}: { etiket: string; aciklama?: ReactNode; hata?: ReactNode; sinif?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const uretilen = useId();
   const kimlik = id ?? uretilen;
   return (
-    <KAlan kimlik={kimlik} etiket={etiket} zorunlu={required} aciklama={aciklama} hata={hata}>
+    <KAlan kimlik={kimlik} etiket={etiket} zorunlu={required} aciklama={aciklama} hata={hata} sinif={sinif}>
       <input
         {...geri}
         id={kimlik}
@@ -192,15 +198,16 @@ export function KSecim({
   etiket,
   aciklama,
   hata,
+  sinif,
   id,
   required,
   children,
   ...geri
-}: { etiket: string; aciklama?: ReactNode; hata?: ReactNode; children: ReactNode } & SelectHTMLAttributes<HTMLSelectElement>) {
+}: { etiket: string; aciklama?: ReactNode; hata?: ReactNode; sinif?: string; children: ReactNode } & SelectHTMLAttributes<HTMLSelectElement>) {
   const uretilen = useId();
   const kimlik = id ?? uretilen;
   return (
-    <KAlan kimlik={kimlik} etiket={etiket} zorunlu={required} aciklama={aciklama} hata={hata}>
+    <KAlan kimlik={kimlik} etiket={etiket} zorunlu={required} aciklama={aciklama} hata={hata} sinif={sinif}>
       <div className="kb-secim-kap">
         <select
           {...geri}

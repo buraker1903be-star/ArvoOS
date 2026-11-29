@@ -13,6 +13,7 @@ import "../../hr/hr.css";
 import "../../components/kayit-formu.css";
 import "../finans.css";
 import "./duyuru.css";
+import { KDugme, KGirdi, KSecim } from "../../components/konsol-kontrol";
 
 export const metadata: Metadata = { title: "Kurumlara duyuru", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -80,22 +81,22 @@ export default async function DuyuruSayfasi({ searchParams }: { searchParams: Pr
             <Link href="/panel/platform/duyuru">Bütün kurumlara ya da bir ürüne gönder</Link>
           </div>
         ) : (
-          <label>Kime
-            <select name="hedef" defaultValue="tum">
-              {DUYURU_HEDEFLERI.map((h) => <option key={h.kod} value={h.kod}>{h.ad}</option>)}
-            </select>
-          </label>
+          /* Form seçicisi YEREL select kalıyor (ArvoLab kuralı): telefonda
+             sistem seçicisi ve erişilebilirlik kendiliğinden geliyor.
+             Değişen yalnızca çerçeve — etiket, ölçü ve odak ortak aileden. */
+          <KSecim etiket="Kime" name="hedef" defaultValue="tum">
+            {DUYURU_HEDEFLERI.map((h) => <option key={h.kod} value={h.kod}>{h.ad}</option>)}
+          </KSecim>
         )}
-        <label>Bağlantı (isteğe bağlı)
-          <input name="baglanti" maxLength={200} placeholder="/panel/kilavuz" pattern="/panel.*" title="Panel içinde bir yol, ör. /panel/kilavuz" />
-        </label>
+        <KGirdi etiket="Bağlantı (isteğe bağlı)" name="baglanti" maxLength={200} placeholder="/panel/kilavuz" pattern="/panel.*"
+          aciklama="Panel içinde bir yol, ör. /panel/kilavuz" />
         <label className="wide duyuru-eposta">
           <input type="checkbox" name="eposta" value="1" />
           <span>Kurum yetkililerine <b>e-postayla da gönder</b> (Kurum Sahipleri; sahip adresi yoksa kurumun iletişim adresi). Panele uzun süredir girmeyen kurumlar da görsün diye.</span>
         </label>
         <div className="wide panel-form-actions kayit-formu-eylem">
           <p>Ürün hedeflerinde yalnızca o ürünün lisansı açık kurumlar alır. Bireysel ArvoLab abonelerine gitmez; onlar ArvoOS panelini kullanmıyor.</p>
-          <button className="panel-primary" type="submit">Duyuruyu gönder</button>
+          <KDugme type="submit">Duyuruyu gönder</KDugme>
         </div>
       </form>
     </section>

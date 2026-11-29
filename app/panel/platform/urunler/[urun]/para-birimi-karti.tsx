@@ -15,6 +15,7 @@
 import { KANAL_ADI, type UrunParaDurumu } from "@/lib/satis-para-birimi";
 import { usdSatisiniAyarla } from "../actions";
 import { KKart, KListe, KNot, KOge } from "../../konsol-ui";
+import { KDugme } from "../../../components/konsol-kontrol";
 
 export function ParaBirimiKarti({ durum, urun, anahtarAcik, adayMi, anahtarNotu }: {
   durum: UrunParaDurumu;
@@ -38,9 +39,9 @@ export function ParaBirimiKarti({ durum, urun, anahtarAcik, adayMi, anahtarNotu 
         <form action={usdSatisiniAyarla}>
           <input type="hidden" name="urun" value={urun} />
           <input type="hidden" name="acik" value={anahtarAcik ? "hayir" : "evet"} />
-          <button type="submit" className="panel-secondary">
+          <KDugme tur="ikincil" type="submit">
             {anahtarAcik ? "USD satışını kapat" : "USD satışını aç"}
-          </button>
+          </KDugme>
         </form>
       )}
     >

@@ -9,6 +9,7 @@ import type { getPanelContext } from "@/lib/panel-context";
    stil hiç yüklenmiyor ve hata da vermiyor. */
 import "../../components/kayit-formu.css";
 import "./destek.css";
+import { KDugme } from "../../components/konsol-kontrol";
 
 /*
   TEK TALEBİN KONUŞMASI — İKİ ROTANIN PAYLAŞTIĞI BÖLÜM (27.11.2026).
@@ -128,7 +129,7 @@ export function Gorusme({ veri }: { veri: GorusmeVerisi }) {
               : "Kuruma görünecek yanıt"} />
           <div className="wide panel-form-actions kayit-formu-eylem">
             <p>Gönderince talep &quot;Müşteri bekleniyor&quot; olur ve kuruma panel bildirimi gider.</p>
-            <button className="panel-primary" type="submit">Yanıtı gönder</button>
+            <KDugme type="submit">Yanıtı gönder</KDugme>
           </div>
         </form>
         <form action={updateSupportTicketStatus} className="destek-durum">
@@ -138,7 +139,7 @@ export function Gorusme({ veri }: { veri: GorusmeVerisi }) {
               {Object.entries(DURUM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <button className="panel-secondary" type="submit">Durumu güncelle</button>
+          <KDugme tur="ikincil" type="submit">Durumu güncelle</KDugme>
         </form>
       </section>
     </>

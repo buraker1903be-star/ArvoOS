@@ -10,6 +10,7 @@ import { sayi } from "../bicim";
 import { KKart, KListe, KNot, KOge } from "../konsol-ui";
 import { MobilSatir } from "../../crm/table-cells";
 import { YayimOnizlemesi } from "./fiyat-yayim-onizlemesi";
+import { KDugme } from "../../components/konsol-kontrol";
 
 /*
   FİYAT DÜZENLEME — İKİ ROTANIN PAYLAŞTIĞI BÖLÜM (27.11.2026).
@@ -135,20 +136,20 @@ export function FiyatSatiri({ kod, ad, birim, cozulmus, kayitlar, yillik, muster
               <input type="text" name="tutar" inputMode="decimal"
                 defaultValue={h.taslak === null ? "" : liraYazisi(h.taslak)}
                 placeholder="boş = teklif" aria-label={`${ad} ${h.pb} taslak tutar`} />
-              <button className="panel-secondary" type="submit">Kaydet</button>
+              <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
             </form>
             {h.bekliyor ? (
               <form action={taslagiGeriAl}>
                 <input type="hidden" name="kod" value={kod} />
                 <input type="hidden" name="para_birimi" value={h.pb} />
-                <button className="panel-secondary" type="submit">Geri al</button>
+                <KDugme tur="ikincil" type="submit">Geri al</KDugme>
               </form>
             ) : null}
             {h.konsoldan ? (
               <form action={yayindanKaldir}>
                 <input type="hidden" name="kod" value={kod} />
                 <input type="hidden" name="para_birimi" value={h.pb} />
-                <button className="panel-secondary" type="submit">Koda dön</button>
+                <KDugme tur="ikincil" type="submit">Koda dön</KDugme>
               </form>
             ) : null}
           </div>
@@ -318,7 +319,7 @@ export async function FiyatDuzenleme({ urun, etkilenenKiraci, musteriSayisi }: {
             gerektiriyor. Koddaki değerleri taslağa alıp yayımlarsanız liste bu ekranın sahipliğine geçer —
             sitedeki rakamlar aynı kalır.
           </KNot>
-          <button type="submit" className="panel-secondary">Koddaki değerleri taslağa al</button>
+          <KDugme tur="ikincil" type="submit">Koddaki değerleri taslağa al</KDugme>
         </form>
       ) : null}
     </>

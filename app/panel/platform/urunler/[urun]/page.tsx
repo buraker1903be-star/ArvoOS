@@ -33,7 +33,7 @@ import "../../../hr/hr.css";
 import "../../../crm/crm.css";
 import "../../../crm/kayit-detay/kayit-detay.css";
 import "../../finans.css";
-import { KArama } from "../../../components/konsol-kontrol";
+import { KArama, KDugme, KDugmeBaglanti } from "../../../components/konsol-kontrol";
 import { KSecici } from "../../../components/konsol-secici";
 
 /*
@@ -496,7 +496,7 @@ export default async function UrunPage({ params, searchParams }: {
               { deger: "", etiket: "Bütün durumlar" },
               ...durumSecenekleri.map((d) => ({ deger: d.kod, etiket: d.ad })),
             ] }]} />
-          <button className="panel-secondary" type="submit">Süz</button>
+          <KDugme tur="ikincil" type="submit">Süz</KDugme>
           {suzgecVar ? <Link className="urd-suzgec-sifirla" href={bolumAdresi(taban, "musteriler", secilenDonem.kod === "30g" ? null : secilenDonem.kod)}>Temizle</Link> : null}
         </form>
         {suzulmus.length ? (
@@ -619,7 +619,7 @@ export default async function UrunPage({ params, searchParams }: {
       <section className="urd-bolum">
         <header className="urd-bolum-bas">
           <div><h2>Tahsilat</h2><small>{secilenDonem.etiket} · onaylı kurum ödemeleri ve bireysel abone ödemeleri</small></div>
-          <Link className="panel-secondary" href="/panel/platform/tahsilat">Tahsilat ekranı</Link>
+          <KDugmeBaglanti tur="ikincil" href="/panel/platform/tahsilat">Tahsilat ekranı</KDugmeBaglanti>
         </header>
         <p className="urd-ozet">
           {performansSatiri.tahsilat.durum === "var"
@@ -664,7 +664,7 @@ export default async function UrunPage({ params, searchParams }: {
       <section className="urd-bolum">
         <header className="urd-bolum-bas">
           <div><h2>Destek</h2><small>Ürün kırılımı yok</small></div>
-          <Link className="panel-secondary" href="/panel/platform/destek">Destek ekranı</Link>
+          <KDugmeBaglanti tur="ikincil" href="/panel/platform/destek">Destek ekranı</KDugmeBaglanti>
         </header>
         {/*
           Destek talepleri KURUMA bağlı, ürüne değil (support_tickets'ta
