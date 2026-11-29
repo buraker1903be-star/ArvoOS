@@ -8,6 +8,10 @@ import { productName } from "@/lib/products";
 import { basHarfleri, para, tarih } from "../bicim";
 import { IstekKarti, type BekleyenIstek, type Kurum } from "./istek-karti";
 import { KNot } from "../konsol-ui";
+import { birimSatirlari } from "../para-satirlari";
+import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+import { IstatistikKarti } from "../../crm/istatistik-karti";
+import { paraBirimiCoz, topla, tutar as paraTutari } from "@/lib/para";
 import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
@@ -106,10 +110,24 @@ export default async function SozlesmelerPage({ searchParams }: {
   const tumDurumlar = ((sayimlar ?? []) as { status: string }[]).map((satir) => satir.status);
   const onaylananSayisi = tumDurumlar.filter((durum) => durum === "approved").length;
   const reddedilenSayisi = tumDurumlar.filter((durum) => durum === "rejected").length;
-  // Kuyrukta bekleyen para: kurucunun "bugün neyi tahsil etmem gerek"
-  // sorusunun yanıtı. Sözleşme tutarı kuruş cinsinden tamsayı.
-  const bekleyenTutar = bekleyenler.reduce((toplam, satir) => toplam + Number(satir.amount ?? 0), 0);
-  const bekleyenBirim = bekleyenler.find((satir) => satir.currency)?.currency ?? "TRY";
+  /*
+    Kuyrukta bekleyen para: kurucunun "bugün neyi tahsil etmem gerek"
+    sorusunun yanıtı. Sözleşme tutarı kuruş cinsinden tamsayı.
+
+    BİRİM BAŞINA AYRI (29.11.2026). Eskiden bütün istekler TEK sayıya
+    toplanıyor ve İLK bulunan birimle yazılıyordu: kuyrukta bir TRY bir
+    USD istek varken ekran "₺x+y" diyordu — iki para birimi toplanmış
+    ve biri yanlış etiketlenmiş oluyordu. Tutar kuruş cinsinden doğru
+    olduğu için sayı da inandırıcı görünüyordu. `topla` birim başına
+    ayırıyor; ekranda da ayrı satırlar.
+  */
+  const bekleyenKalemler = topla(bekleyenler.flatMap((satir) => {
+    const miktar = Number(satir.amount ?? 0);
+    const birim = paraBirimiCoz(satir.currency);
+    /* Tanınmayan birim toplama GİRMİYOR: yanlış birimle toplamaktansa
+       o kaydı saymamak doğru — aynı kural öteki ekranlarda da var. */
+    return miktar > 0 && birim ? [paraTutari(miktar, birim)] : [];
+  }));
 
   const bekleyen = (satir: IstekSatiri): BekleyenIstek => {
     const ad = sadelestir(satir.customer_name ?? "");
@@ -169,13 +187,22 @@ export default async function SozlesmelerPage({ searchParams }: {
       </div>
     </header>
 
-    {/* Hepsi her zaman çiziliyor: sıfır da bir cevaptır. */}
+    {/*
+      ŞERİTTE KUYRUK, SAĞDA GEÇMİŞ (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      "Onaylandı" ve "Reddedildi" bugün yapılacak bir iş değil, olmuş
+      bitmiş kararların sayısı; ikisi de sağdaki İstatistikler kartına
+      indi. Şeritte kuyruğun kendisi kaldı: kaç istek bekliyor ve ne
+      kadar tutuyor.
+    */}
     <nav className="kayit-serit talep-serit" aria-label="Kuyruk özeti">
       <dl>
         <div><dt>Onay bekliyor</dt><dd className={bekleyenler.length ? "talep-uyari" : undefined}>{bekleyenler.length}</dd><small>{bekleyenler.length ? "Tahsilatı doğrulayıp onaylayın" : "Kuyruk boş"}</small></div>
-        <div><dt>Bekleyen tutar</dt><dd>{para(bekleyenTutar, bekleyenBirim)}</dd><small>{bekleyenTutar ? "Onaylanınca modüller açılır" : "Bekleyen tutar yok"}</small></div>
-        <div><dt>Onaylandı</dt><dd className="cari-arti">{onaylananSayisi}</dd><small>Abonelik açıldı</small></div>
-        <div><dt>Reddedildi</dt><dd>{reddedilenSayisi}</dd><small>{reddedilenSayisi ? "Sebebi kayıtta" : "Reddedilen istek yok"}</small></div>
+        {/* Tutar birim birim: kuyrukta TRY ve USD istek birlikte
+            olabiliyor ve tek satıra yazılınca ikisi tek tutar gibi
+            okunuyordu. */}
+        <div><dt>Bekleyen tutar</dt><dd>{birimSatirlari(bekleyenKalemler, "—")}</dd><small>{bekleyenler.length ? "Onaylanınca modüller açılır" : "Bekleyen tutar yok"}</small></div>
       </dl>
     </nav>
 
@@ -259,12 +286,30 @@ export default async function SozlesmelerPage({ searchParams }: {
             )}
           </>
         ) : (
-          <KonsolPanelBos
-            baslik={bekleyenler.length ? "İstek seçilmedi" : "Onay bekleyen istek yok"}
-            aciklama={bekleyenler.length
-              ? "Soldaki listeden bir istek seçin; kiracı seçimi ve karar formu burada açılır."
-              : "ArvoOS kurumunda bir sözleşme imzalandığında isteği burada karara bağlarsınız."}
-          />
+          <>
+            {/*
+              GEÇMİŞ KARARLAR BURADA (29.11.2026). "Onaylandı" ve
+              "Reddedildi" üst şeritten indi: ikisi de bugün yapılacak
+              bir iş değil, olmuş bitmiş kararların sayısı. Şerit
+              kuyruğu, panel geçmişi anlatıyor; hiçbir sayı kaybolmadı.
+            */}
+            <TalepAkis kimlik="sozlesme-sag" sinif="ek-sag" etiket="İstek istatistikleri" sekmeler={["İstatistikler"]}>
+              <IstatistikKarti
+                kapsam="tüm zamanlar"
+                kutular={[
+                  { ad: "Onaylandı", deger: String(onaylananSayisi), alt: "abonelik açıldı" },
+                  { ad: "Reddedildi", deger: String(reddedilenSayisi), alt: reddedilenSayisi ? "sebebi kayıtta" : "reddedilen istek yok", ton: reddedilenSayisi ? "uyari" : undefined },
+                ]}
+                gruplar={[]}
+              />
+              <KonsolPanelBos
+                baslik={bekleyenler.length ? "İstek seçilmedi" : "Onay bekleyen istek yok"}
+                aciklama={bekleyenler.length
+                  ? "Soldaki listeden bir istek seçin; kiracı seçimi ve karar formu burada açılır."
+                  : "ArvoOS kurumunda bir sözleşme imzalandığında isteği burada karara bağlarsınız."}
+              />
+            </TalepAkis>
+          </>
         )}
       </aside>
     </div>

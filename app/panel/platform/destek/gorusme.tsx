@@ -128,7 +128,14 @@ export function Gorusme({ veri }: { veri: GorusmeVerisi }) {
               ? "Yanıt yazarsanız talep \"Müşteri bekleniyor\"a geçer; kapalı kalsın istiyorsanız durumu sonra yeniden kapatın."
               : "Kuruma görünecek yanıt"} />
           <div className="wide panel-form-actions kayit-formu-eylem">
-            <p>Gönderince talep &quot;Müşteri bekleniyor&quot; olur ve kuruma panel bildirimi gider.</p>
+            {/*
+              KURALIN TAMAMI BURADA (29.11.2026). İkinci cümle liste
+              ekranının başlığındaydı ve orada her gün okunuyordu;
+              başlık sadeleşirken kaybolmaması için buraya alındı —
+              zaten kuralın uygulandığı yer burası. Başka hiçbir
+              ekranda yazılı değildi.
+            */}
+            <p>Gönderince talep &quot;Müşteri bekleniyor&quot; olur ve kuruma panel bildirimi gider; müşteri yeniden yazınca talep kendiliğinden kuyruğa döner.</p>
             <KDugme type="submit">Yanıtı gönder</KDugme>
           </div>
         </form>

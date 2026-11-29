@@ -267,6 +267,40 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
     kayitlar: { baslik: "İşlem kayıtları", alt: "Kurulum adımları, lisans ve ayar değişiklikleri, ödeme ve sözleşme kararları, fiyat değişiklikleri ve üye erişimi; en yeni altmış kayıt." },
   };
   const SEKME_ADI: Record<Bolum, string> = { yetkiler: "Kurucu yetkileri", baglantilar: "Bağlantılar ve sırlar", kayitlar: "İşlem kayıtları" };
+  /* Şeritten inen sayılar: her biri kendi sekmesinde. */
+  /*
+    Düzenlenebilir kurucular TABLO DIŞINDA hesaplanıyor: form da tablo
+    dışında çiziliyor (telefonda tablo hücreleri hiç görünmüyor).
+    Koşul değişmedi — tam yetkili kurucu, kendisi hariç, kapsam
+    tablosu okunabiliyorsa.
+  */
+  const duzenlenebilirler = tamYetkili && !kapsamTablosuYok && !kapsamHatasi
+    ? uyeler
+        .filter((u) => u.is_active && u.role === "owner" && u.user_id !== userId)
+        .map((u) => ({
+          user_id: u.user_id,
+          ad: kisiAdi.get(u.user_id) ?? calisanAdi.get(u.user_id) ?? "—",
+          alanlar: kurucuAlanlari.get(u.user_id) ?? null,
+        }))
+    : [];
+  const BOLUM_SAYISI: Record<Bolum, string> = {
+    yetkiler: String(kurucular.length),
+    baglantilar: `${entegrasyonlar.filter((e) => e.durum === "bagli").length + sirlar.filter((x) => x.var).length} / ${entegrasyonlar.length + sirlar.length}`,
+    kayitlar: String(kayitlar.length),
+  };
+  /* Bölümün kendi başlığı: ne olduğu ve şu anki durumu. Şeridin
+     "eksik ayar var" cümlesi buraya geldi. */
+  const BOLUM_DURUMU: Record<Bolum, { metin: string; uyari: boolean }> = {
+    yetkiler: { metin: `${kurucular.length} kişi konsola girebiliyor`, uyari: false },
+    baglantilar: {
+      metin: [
+        `${entegrasyonlar.filter((e) => e.durum === "bagli").length} / ${entegrasyonlar.length} entegrasyon bağlı`,
+        `${sirlar.filter((x) => x.var).length} / ${sirlar.length} sunucu sırrı tanımlı`,
+      ].join(" · "),
+      uyari: Boolean(eksikEntegrasyon || eksikSir),
+    },
+    kayitlar: { metin: `son ${kayitlar.length} kurucu işlemi`, uyari: false },
+  };
   const bas = BOLUM_ADI[bolum];
   const bos = (baslik: string, aciklama: string) => (
     <div className="crm-empty-state talep-bos-kutu ek-bos"><h2>{baslik}</h2><p>{aciklama}</p></div>
@@ -291,22 +325,19 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
       </div>
     </header>
 
-    <nav className="kayit-serit talep-serit" aria-label="Sistem özeti">
-      <dl>
-        <div {...sekme("yetkiler")}><dt>Kurucu</dt><dd><Link {...sekmeBag("yetkiler")}>{kurucular.length}</Link></dd><small>konsola girebilen kişi</small></div>
-        <div {...sekme("baglantilar")}>
-          <dt>Entegrasyon</dt>
-          <dd><Link {...sekmeBag("baglantilar")}>{entegrasyonlar.filter((e) => e.durum === "bagli").length} / {entegrasyonlar.length}</Link></dd>
-          <small>{eksikEntegrasyon ? `${eksikEntegrasyon} eksik ayar` : "bağlı olanlar çalışıyor"}</small>
-        </div>
-        <div {...sekme("baglantilar")}>
-          <dt>Sunucu sırları</dt>
-          <dd className={eksikSir ? "talep-uyari" : undefined}><Link {...sekmeBag("baglantilar")}>{sirlar.filter((s) => s.var).length} / {sirlar.length}</Link></dd>
-          <small>{eksikSir ? "eksik sır var" : "hepsi tanımlı"}</small>
-        </div>
-        <div {...sekme("kayitlar")}><dt>İşlem kaydı</dt><dd><Link {...sekmeBag("kayitlar")}>{kayitlar.length}</Link></dd><small>son kurucu işlemleri</small></div>
-      </dl>
-    </nav>
+    {/*
+      ÖZET ŞERİDİ KALKTI (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      Dört kutunun DÖRDÜ de aşağıdaki sekmelere giden bağlantıydı:
+      "Kurucu" → Kurucu yetkileri, "Entegrasyon" ve "Sunucu sırları" →
+      Bağlantılar ve sırlar, "İşlem kaydı" → İşlem kayıtları. Aynı
+      gezinme iki kere çiziliyordu ve üstteki 158 piksel tutuyordu.
+
+      Hiçbir sayı kaybolmadı: sekmeler sayıyı kendileri taşıyor ve
+      bölümün kendi başlığı durumu bir cümleyle söylüyor. Tek gezinme,
+      tek yer.
+    */}
 
     {/* Bölüm kimlikleri (#yetkiler, #baglantilar, #kayitlar) şeritteki
         bağlantıların hedefi. */}
@@ -314,11 +345,27 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
     <section className="panel-card talep-bilgi" id={bolum} aria-label={bas.baslik}>
       <div className="ekip-suzgec talep-suzgec ek-arac">
         <nav className="ek-segment" aria-label="Bölüm">
+          {/* Sayı sekmenin kendisinde: şeritteki kutular bu sayıyı
+              göstermek için vardı, sekme zaten hem gösteriyor hem
+              süzüyor. Uyarı tonu eksik ayar/sır varken. */}
           {BOLUMLER.map((kod) => (
-            <Link key={kod} {...sekmeBag(kod)} {...sekme(kod)}>{SEKME_ADI[kod]}</Link>
+            <Link key={kod} {...sekmeBag(kod)} {...sekme(kod)}>
+              {SEKME_ADI[kod]} <small>{BOLUM_SAYISI[kod]}</small>
+            </Link>
           ))}
         </nav>
       </div>
+
+      {/*
+        BÖLÜMÜN KENDİ BAŞLIĞI (29.11.2026). Sekme hangi bölümde
+        olduğumuzu söylüyor, bu satır bölümün ŞU ANKİ DURUMUNU: kaç
+        entegrasyon bağlı, kaç sır tanımlı, kaç kurucu var. Cümle
+        şeritten geldi; eksik ayar varsa uyarı tonunda, çünkü "6/10"
+        tek başına iyi mi kötü mü söylemiyor.
+      */}
+      <p className="sy-bolum-durum" data-uyari={BOLUM_DURUMU[bolum].uyari ? "evet" : undefined}>
+        {BOLUM_DURUMU[bolum].metin}
+      </p>
 
       {bolum === "yetkiler" ? <>
         {kapsamHatasi ? <KNot ton="tehlike">Kurucu alanları okunamadı ({kapsamHatasi}); aşağıdaki &quot;Tam yetki&quot; yazıları doğru olmayabilir.</KNot> : null}
@@ -334,7 +381,6 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
                   : alanlar ? { etiket: "Kısıtlı", ton: "warning" } : { etiket: "Tam yetki", ton: "success" };
                 const alanYazisi = alanlar ? alanlar.map(alanAdi).join(", ") : null;
                 /* Düzenleme: yalnızca tam yetkili, kendisi dışındaki kurucular (kural actions.ts'te). */
-                const duzenlenir = kurucu && tamYetkili && u.user_id !== userId && !kapsamTablosuYok && !kapsamHatasi;
                 return (
                   <tr key={u.user_id} className={kurucu ? undefined : "is-pasif"}>
                     <td data-label="Kişi"><span className="ek-kisi"><span className="ek-avatar" data-tur="bireysel" aria-hidden="true">{basHarfleri(ad)}</span><span className="ek-kisi-metin"><span className="crm-table-title">{ad}</span>{u.user_id === userId ? <span className="crm-table-sub">siz</span> : null}</span></span></td>
@@ -342,19 +388,8 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
                     <td data-label="Konsol">
                       <span className="status-pill" data-tone={konsol.ton}>{konsol.etiket}</span>
                       {alanYazisi ? <small>{alanYazisi}</small> : null}
-                      {duzenlenir ? (
-                        <details className="sy-alan-duzen">
-                          <summary>Yetkiyi değiştir</summary>
-                          <form action={kurucuAlanlariniKaydet} className="sy-alan-formu">
-                            <input type="hidden" name="user_id" value={u.user_id} />
-                            <label><input type="checkbox" name="tam" value="1" defaultChecked={!alanlar} /> Tam yetki</label>
-                            {KONSOL_ALANLARI.map((a) => (
-                              <label key={a.kod} title={a.aciklama}><input type="checkbox" name="alan" value={a.kod} defaultChecked={Boolean(alanlar?.includes(a.kod))} /> {a.ad}</label>
-                            ))}
-                            <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
-                          </form>
-                        </details>
-                      ) : null}
+                      {/* Düzenleme formu BU HÜCREDEN ÇIKTI (29.11.2026);
+                          gerekçe tablonun altındaki bölümde. */}
                     </td>
                     <MobilSatir baslik={ad} durum={konsol} alt={[roleNames[u.role] ?? u.role, alanYazisi]} />
                   </tr>
@@ -363,6 +398,40 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
             </tbody>
           </table>
         </div>
+
+        {/*
+          KAYDETME BÖLÜMÜN KENDİ EYLEM ALANINDA (29.11.2026).
+
+          Form tablonun "Konsol" HÜCRESİNİN içindeydi ve telefonda o
+          hücre hiç çizilmiyor (satırlar MobilSatir'a dönüyor):
+          ölçüldü, 390 px'te açıcının yüksekliği SIFIR — yani konsol
+          yetkisi telefondan hiç değiştirilemiyordu. Hata da yoktu,
+          düğme de yoktu.
+
+          Kural DEĞİŞMEDİ: yalnızca tam yetkili kurucu, yalnızca
+          kendisi dışındaki kurucular, ve sunucu bunu yeniden
+          doğruluyor (actions.ts). Değişen, formun hangi kutunun
+          içinde durduğu.
+        */}
+        {duzenlenebilirler.length ? (
+          <div className="sy-yetki-duzen">
+            <h3>Yetkiyi değiştir</h3>
+            {duzenlenebilirler.map((k) => (
+              <details key={k.user_id} className="sy-alan-duzen">
+                <summary>{k.ad}<small>{k.alanlar ? k.alanlar.map(alanAdi).join(", ") : "Tam yetki"}</small></summary>
+                <form action={kurucuAlanlariniKaydet} className="sy-alan-formu">
+                  <input type="hidden" name="user_id" value={k.user_id} />
+                  <label><input type="checkbox" name="tam" value="1" defaultChecked={!k.alanlar} /> Tam yetki</label>
+                  {KONSOL_ALANLARI.map((a) => (
+                    <label key={a.kod} title={a.aciklama}><input type="checkbox" name="alan" value={a.kod} defaultChecked={Boolean(k.alanlar?.includes(a.kod))} /> {a.ad}</label>
+                  ))}
+                  <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
+                </form>
+              </details>
+            ))}
+          </div>
+        ) : null}
+
         <KNot>
           Konsola ArvoOS kurumunun Kurum Sahipleri girer. Kısıtlı kurucu yalnızca işaretli alanları görür ve açar
           (menü, sayfa ve işlemler); ana ekranda yalnızca kendi alanlarının girişleri çıkar. &quot;Tam yetki&quot;

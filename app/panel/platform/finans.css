@@ -123,3 +123,94 @@
 .os-root .talep-tablo .crm-data-table td small.fn-gonderim[data-tone="warning"]{color:var(--warning)}
 .fn-gonderim-serit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .fn-gonderim-serit > :first-child{flex:1 1 320px}
+
+/*
+  BEKLEYEN İŞ SATIRI (29.11.2026, Tahsilatlar sadeleştirmesi).
+
+  Özet şeridinden çıkan iki sayı — onay bekleyen havale ve işlenemeyen
+  kart ödemesi — burada. İkisi de bir ÖZET değil bir İŞ: bakılacak
+  değil yapılacak, ve ikisi de Ödeme onayları ekranına götürüyor.
+  Şerit kutusu olarak dururken telefonda ikinci bir ızgara satırı
+  açıyor, listeyi 80 piksel aşağı itiyorlardı.
+
+  Sıfırken de çiziliyor ("0 onay bekleyen havale"): kuyruğun boş
+  olduğunu söylemek, satırın hiç olmamasından daha çok şey anlatır.
+  İş VARSA satır vurgulanıyor — sıfır sessiz, bir tane bile iş varsa
+  göze çarpıyor.
+*/
+.fn-bekleyen{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0}
+.fn-bekleyen a{
+  display:inline-flex;align-items:baseline;gap:var(--sp-2);
+  min-height:var(--ctl-h-sm);padding:var(--sp-1) var(--sp-3);
+  border:1px solid var(--line-soft);border-radius:var(--r-sm);
+  background:var(--surface);color:var(--ink-soft);
+  font-size:var(--fs-sm);text-decoration:none;
+}
+.fn-bekleyen a b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.fn-bekleyen a small{color:var(--dim)}
+.fn-bekleyen a.is-bekleyen{border-color:var(--warning);background:var(--warning-soft);color:var(--ink)}
+.fn-bekleyen a.is-bekleyen b{color:var(--ink)}
+.fn-bekleyen a:hover{border-color:var(--line)}
+.fn-bekleyen a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (pointer:coarse){ .fn-bekleyen a{min-height:var(--ctl-h-touch)} }
+
+/*
+  GRAFİK YUVASI. Sıra artık DOM'da (tahsilat/page.tsx): `order` ile
+  taşımak görsel sırayı değiştiriyor ama odak ve okuma sırasını
+  değiştirmiyordu — grafikteki 26 odaklanabilir öğe listenin ÖNÜNE
+  düşüyordu. Yuva yalnızca grafiğin kendi boyunda kalması için var.
+*/
+.os-root main.liste-sayfa>.fn-grafik-yuva{flex:0 0 auto}
+
+/*
+  AYARLAR'DA BÖLÜMÜN DURUM SATIRI (29.11.2026).
+
+  Üst şerit kalktı; bölümün "kaç entegrasyon bağlı, kaç sır tanımlı"
+  cümlesi sekmelerin hemen altına indi. Uyarı tonu eksik ayar varken:
+  "6 / 10" tek başına iyi mi kötü mü söylemiyor.
+*/
+.sy-bolum-durum{margin:0 0 var(--sp-3);color:var(--muted);font-size:var(--fs-sm)}
+.sy-bolum-durum[data-uyari="evet"]{color:var(--warning);font-weight:var(--fw-medium)}
+
+/*
+  AYARLAR'DA YETKİ DÜZENLEME ALANI (29.11.2026).
+
+  Form tablonun hücresindeydi ve telefonda o hücre hiç çizilmiyor
+  (satırlar MobilSatir'a dönüyor): 390 px'te açıcının yüksekliği
+  ölçüldü, SIFIR — konsol yetkisi telefondan hiç değiştirilemiyordu.
+  Artık bölümün kendi eylem alanı, tablonun altında.
+*/
+.sy-yetki-duzen{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-4)}
+.sy-yetki-duzen h3{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sy-yetki-duzen .sy-alan-duzen{border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--surface)}
+.sy-yetki-duzen .sy-alan-duzen>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
+  min-height:var(--ctl-h-touch);padding:0 var(--sp-3);cursor:pointer;
+  font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink);
+}
+.sy-yetki-duzen .sy-alan-duzen>summary small{color:var(--muted);font-weight:400}
+.sy-yetki-duzen .sy-alan-formu{padding:0 var(--sp-3) var(--sp-3)}
+
+/*
+  GRAFİKLİ LİSTE SAYFASI KENDİ BOYUNDA (29.11.2026).
+
+  `liste-sayfa` sözleşmesi şu: sayfa görünür alana sabitlenir, liste
+  kartı kalanı doldurur ve yalnızca tablo kendi içinde kayar. Bu,
+  sayfada listeden başka büyük bir blok YOKKEN doğru. Tahsilatlar'da
+  626 pikselllik aylık grafik var: kart `flex:1 1 auto` ile kalanı
+  alıyor ama kalan 38 piksel kalıyordu ve `overflow:hidden` yüzünden
+  liste kanal sekmelerinin yarısında kırpılıyordu.
+
+  Kusur bu turdan ÖNCE de vardı (dab8abc5'te ölçüldü: kart yine 38
+  piksel, ama grafiğin ALTINDA, y=933'te — yani katlanmanın altında
+  olduğu için göze çarpmıyordu, ekranda görünen satır sayısı sıfırdı).
+  Grafik DOM'da listenin altına alınınca kırpılmış kart ekranın
+  ortasına geldi ve görünür oldu.
+
+  Böyle bir sayfada sabit yükseklik tutulamaz: sayfa kayar, iki blok
+  da kendi boyunda durur. Kural yalnızca grafiği OLAN liste sayfasına
+  yazılı — ötekiler sözleşmeyi koruyor.
+*/
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva){height:auto;min-height:0}
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva)>.talep-bilgi{flex:0 0 auto;overflow:visible;max-height:none}
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva) .talep-bilgi>.talep-tablo{overflow:visible;max-height:none}

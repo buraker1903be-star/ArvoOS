@@ -11,6 +11,8 @@ import { Gorusme, gorusmeAlanlari, gorusmeDurumu, gorusmeVerisi } from "./gorusm
 import { kaydirmaAnahtari, listeAdresi } from "@/lib/konsol/liste-secimi";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { MobilSatir } from "../../crm/table-cells";
+import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import "../platform.css";
 import "../../crm/crm.css";
@@ -104,33 +106,41 @@ export default async function DestekKuyrugu({ searchParams }: { searchParams: Pr
       <div className="talep-bas-metin">
         <small className="panel-kicker">DESTEK</small>
         <h1>Destek talepleri</h1>
-        <p className="ek-alt">
-          Kurumların açtığı talepler. Yanıt yazdığınızda talep &quot;Müşteri bekleniyor&quot;a geçer ve kuruma
-          panel bildirimi gider; müşteri yeniden yazınca talep kendiliğinden kuyruğa döner.
-        </p>
+        {/*
+          AÇIKLAMA KISALDI (29.11.2026). İki cümlelik kural metni
+          ekranın beşte birini alıyordu (başlık 169 px) ve her gün
+          bakan kurucuya her gün aynı şeyi anlatıyordu. Kuralın
+          kendisi kaybolmadı: yanıt kutusunun altında, yani tam
+          uygulandığı yerde duruyor — iki cümlenin ikisi de
+          (gorusme.tsx, yanıt kutusunun eylem satırı). İkinci cümle
+          başka hiçbir ekranda yazılı olmadığı için oraya TAŞINDI,
+          silinmedi.
+        */}
+        <p className="ek-alt">Kurumların açtığı talepler.</p>
       </div>
       <div className="talep-bas-eylem">
         <KDugmeBaglanti tur="ikincil" href="/panel/platform/destek/hazir">Hazır yanıtlar</KDugmeBaglanti>
       </div>
     </header>
 
+    {/*
+      ŞERİTTE SIRA BİZDE OLAN İŞ (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      Altı kutu telefonda 265 piksel tutuyordu — üç ızgara satırı — ve
+      altısından dördü kuyruğun kendisi değildi:
+        "Müşteri bekleniyor" sekmede zaten sayılıyor,
+        "Acil / yüksek" bir kırılım,
+        "İlk yanıt (medyan)" ve "24 saatte yanıt" son 30 günün
+        performansı — bugünkü iş değil.
+      Dördü de sağdaki İstatistikler kartına indi. Şeritte kalan iki
+      sayı tek soruya cevap veriyor: şu an sıra bizde olan kaç talep
+      var ve kaçı gecikti.
+    */}
     <nav className="kayit-serit talep-serit" aria-label="Destek özeti">
       <dl>
         <div><dt>Yanıt bekleyen</dt><dd className={yanitBekleyen.length ? "talep-uyari" : undefined}>{yanitBekleyen.length}</dd><small>{yanitBekleyen.length ? "Sıra bizde" : "Kuyruk boş"}</small></div>
         <div><dt>1 günü geçen</dt><dd className={geciken ? "talep-uyari" : undefined}>{geciken}</dd><small>{geciken ? "Yanıtsız 24 saatten uzun" : "Geciken yok"}</small></div>
-        <div><dt>Acil / yüksek</dt><dd className={acil ? "talep-uyari" : undefined}>{acil}</dd><small>Yanıt bekleyenler arasında</small></div>
-        <div><dt>Müşteri bekleniyor</dt><dd>{sayi("musteri")}</dd><small>Sıra müşteride</small></div>
-        {/* Son 30 gün: ilk ekip yanıtına kadar geçen süre (medyan) ve 24 saatte yanıtlanan oranı. */}
-        <div>
-          <dt>İlk yanıt (medyan)</dt>
-          <dd className={hiz?.medyanDakika === null || !hiz ? "talep-bos" : undefined}>{hiz && hiz.medyanDakika !== null ? sureYazisi(hiz.medyanDakika) : "—"}</dd>
-          <small>{hiz ? `son 30 gün · ${hiz.yanitlanan}/${hiz.talep} talep yanıtlandı` : "okunamadı"}</small>
-        </div>
-        <div>
-          <dt>24 saatte yanıt</dt>
-          <dd className={hiz?.gunIcindeOran !== null && hiz && hiz.gunIcindeOran < 80 ? "talep-uyari" : hiz?.gunIcindeOran !== null && hiz ? "cari-arti" : "talep-bos"}>{hiz && hiz.gunIcindeOran !== null ? `%${hiz.gunIcindeOran}` : "—"}</dd>
-          <small>{hiz ? (hiz.yanitsiz ? `${hiz.yanitsiz} talep henüz yanıtsız` : "yanıtsız talep yok") : "okunamadı"}</small>
-        </div>
       </dl>
     </nav>
 
@@ -226,8 +236,25 @@ export default async function DestekKuyrugu({ searchParams }: { searchParams: Pr
               eylem={<KDugmeBaglanti tur="ikincil" href={destekAdresi({ secili: null })}>Listeye dön</KDugmeBaglanti>} />
           </>
         ) : (
-          <KonsolPanelBos baslik="Görüşme seçilmedi"
-            aciklama="Soldaki listeden bir talep seçin; konuşma ve yanıt kutusu burada açılır." />
+          /*
+            KIRILIM VE HIZ BURADA (29.11.2026). Dört ölçüm üst
+            şeritten indi; hiçbiri kaybolmadı, hepsi kuyruğun yanında
+            ama kuyruğun önünde değil.
+          */
+          <TalepAkis kimlik="destek-sag" sinif="ek-sag" etiket="Destek istatistikleri" sekmeler={["İstatistikler"]}>
+            <IstatistikKarti
+              kapsam="son 30 gün"
+              kutular={[
+                { ad: "Acil / yüksek", deger: String(acil), alt: "yanıt bekleyenler arasında", ton: acil ? "uyari" : undefined },
+                { ad: "Müşteri bekleniyor", deger: String(sayi("musteri")), alt: "sıra müşteride" },
+                { ad: "İlk yanıt (medyan)", deger: hiz && hiz.medyanDakika !== null ? sureYazisi(hiz.medyanDakika) : "—", alt: hiz ? `${hiz.yanitlanan}/${hiz.talep} talep yanıtlandı` : "okunamadı" },
+                { ad: "24 saatte yanıt", deger: hiz && hiz.gunIcindeOran !== null ? `%${hiz.gunIcindeOran}` : "—", alt: hiz ? (hiz.yanitsiz ? `${hiz.yanitsiz} talep henüz yanıtsız` : "yanıtsız talep yok") : "okunamadı", ton: hiz && hiz.gunIcindeOran !== null && hiz.gunIcindeOran < 80 ? "uyari" : undefined },
+              ]}
+              gruplar={[]}
+            />
+            <KonsolPanelBos baslik="Görüşme seçilmedi"
+              aciklama="Soldaki listeden bir talep seçin; konuşma ve yanıt kutusu burada açılır." />
+          </TalepAkis>
         )}
       </aside>
     </div>
