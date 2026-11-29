@@ -202,7 +202,7 @@ taslağı. Uzun tutar `ARVOOS_ONIZLEME_UZUN_TUTAR=1` ile açılıyor.
 
 `node scripts/sadelestirme-kabulu.mjs` üç ekranın korunması istenen
 davranışlarını ölçüyor — yazma yok, yalnızca okuma ve tıklama.
-16 koruma, dört kombinasyonun **hepsinde** geçiyor (1440/390 ×
+17 koruma, dört kombinasyonun **hepsinde** geçiyor (1440/390 ×
 açık/koyu):
 
 | Ekran | Korunan |
@@ -241,26 +241,39 @@ sayısı, sağda ayrıntılı dökümler. Kaydırmayı gerçekten kısaltmak
 şeridi telefonda iki kutuya indirmeyi (≈98 px) gerektirir; onaylı
 görünümü değiştireceği için yapılmadı, karar ayrı.
 
-### Düzeltme: telefonda dönem menüsü ekran dışına açılıyordu
+### Düzeltme: telefonda açılır menüler ekran dışına çıkıyordu
 
-Kareleri çekerken çıktı: menü açılıyor, konsolda hata yok, panel
-**boş beyaz** görünüyor. Sebep `.os-menu-list`'in `right:0` kuralı —
-"⋯" işlem menüsü için doğru (o, başlığın sağ ucunda), dönem seçicisi
-içinse değil: telefonda tetikleyici solda (x=12) ve 220 px'lik panel
-sağ kenara yaslanınca **x=−105**'ten başlıyor, yani 105 pikseli
-ekranın dışında kalıyor ve etiketler orada.
+Kareleri çekerken çıktı: dönem menüsü açılıyor, konsolda hata yok,
+panel **boş beyaz** görünüyor. Sebep `.os-menu-list`'in `right:0`
+kuralı — menü tetikleyicisinin SAĞ kenarına yaslanıyor. Bu, "⋯"
+sayfa başlığının sağ ucundayken doğru; sola yakın bir tetikleyicide
+220 px'lik panel ekranın dışına taşıyor ve etiketler orada kalıyor.
 
-| rota | 390 px önce | 390 px sonra | 1440 px |
-| --- | --- | --- | --- |
-| /panel/platform/urunler | −105…115 (sol taşma 105) | 12…232 ✓ | 1147…1367 ✓ |
-| /panel/platform/urunler/arvolab | −105…115 (105) | 12…232 ✓ | 1147…1367 ✓ |
-| /panel (dönem) | −105…115 (105) | 12…232 ✓ | 1196…1416 ✓ |
-| /panel (ölçüt) | −74…146 (74) | 33…253 ✓ | geniş ekranda gizli |
+390 px'te üç ayrı yerde ölçüldü:
 
-Düzeltme `app/panel/konsol-donem-secici.css`'te ve YALNIZCA dar ekranda
-dönem/ölçüt seçicisine: "⋯" menüsünün sağa yaslanması doğru davranış.
+| menü | panel (önce) | panel (sonra) |
+| --- | --- | --- |
+| dönem seçicisi (Ürünler, ürün detayı, Ana Sayfa) | −105…115 | 8…228 ✓ |
+| ölçüt seçicisi (Ana Sayfa) | −74…146 | 8…228 ✓ |
+| "⋯" (Ürünler) | −53…167 | 8…228 ✓ |
+| "⋯" (Fiyat basamakları) | −53…167 | 8…228 ✓ |
+
+Üçüncüsü **bu turun gerilemesi**: sağ grubu kendi satırına alıp sola
+hizalayınca "⋯" x=334'ten x=123'e indi, sağa yaslı menüsü de dışarı
+çıktı. Birinciyi ve ikinciyi tur getirmedi, ama aynı kökten.
+
+Aynı kök üç kez çıkınca nokta yaması yanlış araç: hizayı değiştiren
+bir sonraki dokunuş dördüncüsünü getirir. Kural, menüleri zaten
+yöneten bileşende (`app/panel/os/os-menu-kapat.tsx`): menü açılınca
+paneli ölçüp gerekiyorsa `translateX` ile içeri alıyor. CSS yönü
+seçmeye devam ediyor; bu yalnızca taşanı kurtarıyor. Zaten yerinde
+olan menüler kıpırdamıyor — Müşteriler'in "⋯"i 158…378'de,
+1440 px'teki menüler 1196…1416'da kaldı (ölçüldü).
+
+Süpürme: 11 konsol rotası × 2 genişlik, **17 menü açıldı, taşan yok.**
 
 Kabul betiği bunu KAÇIRMIŞTI — `open` ve href'lere bakıyordu, konuma
-bakmıyordu. Artık panelin ekranın içinde olduğu da ölçülüyor ve
-denetimin kör olmadığı kanıtlandı: düzeltme geçici kapatılınca betik
+bakmıyordu. Artık iki denetim var: dönem menüsünün konumu ve üç
+ekrandaki HER görünür menüyü açıp ölçen bir süpürme. Körlüğün
+kapandığı kanıtlandı: düzeltme geçici kapatılınca betik
 `panel -105…115 / 390px` diyerek düşüyor.

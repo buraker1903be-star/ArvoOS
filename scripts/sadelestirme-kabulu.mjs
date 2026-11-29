@@ -213,6 +213,41 @@ not("toplu yayım onayı zorunlu (kapsam-onayi)",
 not("uyarı onayı kuralı", fiyat.onayKutusu === 0 || fiyat.onayZorunlu,
   fiyat.onayKutusu ? `uyarı var: onay kutusu zorunlu (${fiyat.onayZorunlu})` : "uyarı yok: onay kutusu çizilmiyor (beklenen)");
 
+/* ── HER AÇILIR MENÜ EKRANIN İÇİNDE ──────────────────────────
+   Tek tek menü kovalamak yerine SÜPÜRME. Sebebi iki kez yaşandı ve
+   ikisi de aynı kök: `.os-menu-list` `right:0` ile tetikleyicisinin
+   sağ kenarına yaslanıyor; tetikleyici sola gelince panel ekranın
+   dışına çıkıyor. Önce dönem seçicisinde (x=−105), sonra Ürünler'in
+   "⋯" menüsünde (x=−53) — ikincisini bu turun düzen değişikliği
+   getirdi. Menü AÇILIYOR, konsolda hata yok, panel boş görünüyor:
+   yani hiçbir denetim bağırmıyor. Artık üç ekrandaki her görünür
+   menü açılıp konumu ölçülüyor. */
+console.log("— Açılır menüler —");
+const tasanlar = [];
+for (const rota of ["/panel/platform/musteriler", "/panel/platform/urunler", "/panel/platform/fiyatlar?urun=arvolab"]) {
+  await p.goto(TABAN + rota, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await tema();
+  await p.waitForTimeout(1200);
+  const menuler = p.locator("details.os-menu");
+  for (let i = 0; i < (await menuler.count()); i++) {
+    const d = menuler.nth(i);
+    const ozetim = d.locator("summary").first();
+    if (!(await ozetim.isVisible().catch(() => false))) continue;
+    await (DOKUNMA ? ozetim.tap() : ozetim.click());
+    await p.waitForTimeout(350);
+    const yer = await d.evaluate((el, gen) => {
+      const l = el.querySelector(".os-menu-list");
+      if (!l) return null;
+      const r = l.getBoundingClientRect();
+      return { ad: (el.querySelector("summary")?.textContent || "⋯").trim().slice(0, 18), sol: Math.round(r.left), sag: Math.round(r.right), ic: r.left >= 0 && r.right <= gen };
+    }, GENISLIK);
+    if (yer && !yer.ic) tasanlar.push(`${rota} · ${yer.ad}: ${yer.sol}…${yer.sag}`);
+    await ozetim.click().catch(() => {});
+    await p.waitForTimeout(150);
+  }
+}
+not("açılır menülerin hepsi ekranın içinde", tasanlar.length === 0, tasanlar.length ? tasanlar.join(" | ") : "taşan yok");
+
 await c.close(); await t.close();
 console.log(kusurlar.length ? `\n✗ ${GENISLIK}px/${TEMA}: ${kusurlar.length} kusur\n  ` + kusurlar.join("\n  ") : `\n✓ ${GENISLIK}px/${TEMA}: ${notlar.length} koruma da yerinde`);
 process.exit(kusurlar.length ? 1 : 0);
