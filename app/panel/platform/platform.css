@@ -1188,6 +1188,58 @@ dialog.plt-pencere[open] { display: flex; flex-direction: column }
   .crm-data-table[data-cols="ur-fiyat"] thead th:first-child,
   .crm-data-table[data-cols="ur-fiyat"] td[data-label="Basamak"]{min-width:180px}
 }
+/*
+  TELEFONDA FİYAT DÜZENLENEBİLİR KALIR (29.11.2026).
+
+  760 px altında satır MobilSatir'a düşüyor ve mobil-satir.css özet ile
+  eylem hücresi DIŞINDAKİ her hücreyi `display:none !important` ile
+  gizliyor. Taslak kutusu ile "Kaydet" düğmesi tutar hücresinin
+  (`crm-col-amount`) içinde olduğu için telefonda fiyat hiç
+  düzenlenemiyordu: ölçüldü, kutu da düğme de 0×0
+  (scripts/konsol-mobil-akis.mjs → "taslak tutar kutusu erişilebilir").
+  Bu dosyanın yukarısındaki not zaten "dar ekranda tabloyu gizlemek
+  çözüm değil, kutular ve Kaydet o görünümde yok" diyordu; eksik olan,
+  MobilSatir yolunun da aynı şeyi yapmasıydı.
+
+  Tutar hücresi artık özetin ALTINDA, kendi başlığıyla bir blok.
+  Seçici mobil-satir.css'inkiyle aynı ağırlıkta + bir sınıf
+  (.plt-fiyat-tablo): kural yalnızca fiyat tablosunu açıyor, öteki
+  listelerin mobil satırı olduğu gibi kalıyor.
+*/
+@media (max-width:760px){
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-col-amount{
+    order:1;display:block !important;width:auto;
+    margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line-soft)
+  }
+  /* Hangi para biriminin düzenlendiği yazılı kalsın ("Yayında (USD)"). */
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-col-amount::before{
+    content:attr(data-label);display:block;margin-bottom:6px;
+    color:var(--muted);font-size:var(--fs-micro);font-weight:var(--fw-semibold)
+  }
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody td.crm-col-amount>small{display:inline;margin-right:var(--sp-2)}
+  /*
+    SEÇİCİ HÜCRENİN TAM YOLUNU YAZIYOR. Telefonda hücre çocuklarını
+    satır içine çeviren genel kural (`… tbody td > *{display:inline}`)
+    iki TİP seçici taşıyor ve kısa yazılmış bir sınıf zincirinden
+    güçlü çıkıyor: `.plt-fiyat-eylem` `inline` kalıyor, flex tanımı
+    düşüyor ve üç form da tam genişlikte alt alta diziliyordu —
+    "Kaydet", "Geri al", "Koda dön" her biri kendi satırında
+    (29.11.2026, tarayıcıda ölçüldü).
+  */
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody td>.plt-fiyat-eylem{
+    display:flex;flex-wrap:wrap;align-items:center;margin-top:var(--sp-2);gap:var(--sp-2)
+  }
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody td>.plt-fiyat-eylem>.plt-fiyat-form{display:flex;flex:1 1 100%;gap:var(--sp-2)}
+  /* Yan eylemler ("Geri al", "Koda dön") kutunun altında yan yana. */
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody td>.plt-fiyat-eylem>form:not(.plt-fiyat-form){flex:0 0 auto}
+  /*
+    UZUN TUTAR KESİLMESİN. Kutu masaüstünde sabit 96 px; "1.234.567,89"
+    gibi bir TRY değeri ya da altı haneli bir USD değeri oraya
+    sığmıyor. Telefonda kutu satırın kalanını alıyor, "Kaydet" kendi
+    boyunda kalıyor.
+  */
+  .os-root .panel-content .plt-fiyat-tablo .crm-data-table tbody td .plt-fiyat-form input[type="text"]{flex:1 1 auto;width:auto;min-width:0}
+}
 /* Fiyat yayım önizlemesi (urunler, 14.10.2026): onay kutusu ve toplu yayım düğmesi. */
 .plt-fiyat-yayim{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)}
 .plt-fiyat-onay{display:flex;align-items:center;gap:var(--sp-2);color:var(--ink);font-size:var(--fs-sm)}

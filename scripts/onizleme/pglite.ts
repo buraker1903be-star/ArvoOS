@@ -81,7 +81,7 @@ export async function sifirla() {
     delete from public.support_tickets;
     delete from public.organization_payment_requests;
     delete from public.platform_subscription_requests;
-    delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvolab-arastirmaci');
+    delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvoos-kurumsal', 'arvolab-arastirmaci');
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
@@ -287,7 +287,16 @@ insert into public.platform_fiyat_listesi (kod, para_birimi, tur, aylik_kurus, t
 values
   ('arvoos-baslangic', 'TRY', 'plan', 239000, 259000, true, now(), now()),
   ('arvolab-arastirmaci', 'TRY', 'plan', 49900, 54900, true, now(), now()),
-  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now())
+  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now()),
+  /*
+    UZUN TUTAR (29.11.2026). Telefonda taslak kutusu masaüstündeki
+    sabit 96 px'le çiziliyordu ve altı haneli bir tutar
+    ("1.234.567,89") kutuya sığmıyordu. Hatanın görülebilmesi için
+    tohumda ikisi de uzun bir satır duruyor: yayındaki değer ve
+    taslak, TRY ve USD.
+  */
+  ('arvoos-kurumsal', 'TRY', 'plan', 123456789, 198765432, false, now(), now()),
+  ('arvoos-kurumsal', 'USD', 'plan', 9876543, 12345678, false, now(), now())
 on conflict (kod, para_birimi) do update set
   aylik_kurus = excluded.aylik_kurus, taslak_kurus = excluded.taslak_kurus,
   taslak_bekliyor = excluded.taslak_bekliyor, yayimlandi_at = excluded.yayimlandi_at;

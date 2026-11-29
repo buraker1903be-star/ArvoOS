@@ -368,8 +368,15 @@
 .os-root.os-konsol .panel-text-link{min-height:auto;padding:0;background:transparent;border-color:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .os-root.os-konsol .panel-text-link:hover{background:transparent;color:var(--primary-strong)}
 
-/* Açılır özet düğmeleri (⋯) kare: ikon düğmesiyle aynı ölçü. */
-.os-root.os-konsol summary.panel-secondary{width:var(--kb-h);padding:0;color:var(--kb-ipucu)}
+/*
+  Açılır özet düğmeleri. "⋯" gibi tek işaretli bir özet KARE durmalı,
+  ama genişlik SABİTLENMEZ: ilk hâlinde `width: var(--kb-h)` yazıyordu
+  ve aynı sınıfı taşıyan dönem seçicisini de 44 px'e sıkıştırıyordu —
+  "Son 30 gün" etiketi kutudan taşıyor, tıklanabilir ama okunamıyordu
+  (29.11.2026, telefonda ölçüldü). Alt sınır + yatay dolgu: tek
+  işaretli özet kare kalıyor, etiketli olan içeriğine göre büyüyor.
+*/
+.os-root.os-konsol summary.panel-secondary{min-width:var(--kb-h);padding:0 var(--kb-dolgu);color:var(--kb-ipucu)}
 
 /* ---------- ESKİ GİRDİ ADLARI ----------
    Konsolun formlarında girdilerin çoğu çıplak `<input>`/`<select>`;
@@ -392,7 +399,7 @@
    Bileşenlerin kendi 44 px kuralı vardı, bağlama katmanının yoktu. */
 @media (max-width:760px){
   .os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger){min-height:var(--kb-h-dokunma)}
-  .os-root.os-konsol summary.panel-secondary{width:var(--kb-h-dokunma)}
+  .os-root.os-konsol summary.panel-secondary{min-width:var(--kb-h-dokunma)}
   /*
     İKİ EKRAN BAŞINA KURAL bağlama katmanından güçlü çıkıyor ve dokunma
     hedefini düşürüyordu (ölçüldü, scripts/kontrol-rota-taramasi.mjs):

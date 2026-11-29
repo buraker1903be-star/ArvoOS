@@ -17,7 +17,13 @@
   yeni sonuçlara taşımak kullanıcıyı alakasız bir satırın ortasına
   bırakıyor.
 
-  Önce önizleme sunucusu: `npm run onizleme`.
+  HANGİ ÖNİZLEME: `npm run onizleme` (3124), `onizleme:db` DEĞİL.
+  Kaydırma ancak liste ekrana sığmayınca ölçülebiliyor; 3124'teki
+  sahte istemci yirmi dolgu kaydı taşıyor (scripts/onizleme/veri.ts →
+  DOLGU), PGlite tohumu ise beş kurumla geliyor. 29.11.2026'da bu
+  betik yanlışlıkla 3126'ya karşı koşuldu ve beş liste ekranında da
+  "liste kaydırılabiliyor — konum=null" dedi: kusur ekranlarda değil,
+  veride kısalıktı. Doğru sunucuyla beşi de geçiyor.
 */
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
