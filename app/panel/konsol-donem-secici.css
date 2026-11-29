@@ -30,3 +30,30 @@
    CSS'i container sorgusuyla açıp kapatıyor). Sınıfın tanımı burada,
    çünkü onu çizen bileşen bu dosyayı import ediyor. */
 .kds-olcut{display:none}
+
+/*
+  TELEFONDA MENÜ SOLA YASLANIR (29.11.2026).
+
+  `.os-menu-list` `right:0` ile tetikleyicinin SAĞ kenarına yaslanıyor.
+  O kural "⋯" işlem menüsü için yazıldı ve orada doğru: o menü sayfa
+  başlığının sağ ucunda duruyor. Dönem seçicisi ise telefonda satırın
+  SOLUNDA; 220 px'lik panel sağ kenara yaslanınca x=−105'ten başlıyor,
+  yani panelin 105 pikseli ekranın DIŞINDA kalıyordu. Etiketler o
+  kısımda olduğu için menü boş beyaz bir kutu olarak açılıyordu —
+  seçici dokununca açılıyordu, konsolda hata da yoktu, okunacak bir
+  şey yoktu. Üç ekranda birden ölçüldü (Ürünler 105 px, ürün detayı
+  105 px, Ana Sayfa 105 ve 74 px); 1440 px'te üçü de içerideydi,
+  kusur yalnızca dar ekranda görünüyordu.
+
+  Kural dar ekrana ve YALNIZCA dönem/ölçüt seçicisine: "⋯" menüsünün
+  sağ kenara yaslanması doğru davranış. `max-width` öteki yönü
+  kapatıyor; ileride sağa yakın bir tetikleyici konursa panel bu kez
+  sağdan taşmasın.
+*/
+@media (max-width:760px){
+  .os-root .kds-donem .os-menu-list,
+  .os-root .kds-olcut .os-menu-list{
+    right:auto;left:0;
+    max-width:calc(100vw - 2 * var(--sp-3));
+  }
+}

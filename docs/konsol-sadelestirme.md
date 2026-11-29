@@ -202,13 +202,13 @@ taslağı. Uzun tutar `ARVOOS_ONIZLEME_UZUN_TUTAR=1` ile açılıyor.
 
 `node scripts/sadelestirme-kabulu.mjs` üç ekranın korunması istenen
 davranışlarını ölçüyor — yazma yok, yalnızca okuma ve tıklama.
-15 koruma, dört kombinasyonun **hepsinde** geçiyor (1440/390 ×
+16 koruma, dört kombinasyonun **hepsinde** geçiyor (1440/390 ×
 açık/koyu):
 
 | Ekran | Korunan |
 | --- | --- |
 | Müşteriler | süzgeç değerleri seçicide · iki etkin çip · tek çipe dokunmak YALNIZCA onu kaldırıyor · CSV indir ≥44 px · toplu seçim Duyuru + Hatırlatma açıyor |
-| Ürünler | dönem menüsü açılıyor · her girdi `?donem=` yazıyor · görünüm sekmeleri adreste (`gorunum=moduller`) · `?donem=90g` özet etiketine yansıyor |
+| Ürünler | dönem menüsü açılıyor **ve ekranın içinde** · her girdi `?donem=` yazıyor · görünüm sekmeleri adreste (`gorunum=moduller`) · `?donem=90g` özet etiketine yansıyor |
 | Fiyat basamakları | TRY ve USD ayrı hücre · birim başına tek tutar kutusu · taslak eylemleri görünür (kutu 4 · Kaydet 4 · Geri al 2 · Koda dön 2) · 2 taslak rozeti · `kapsam-onayi` var ve zorunlu · uyarı onayı yalnızca uyarı varken zorunlu |
 
 Üç etkileşimin kareleri: `docs/kanit/koruma/` (390 px, açık + koyu).
@@ -240,3 +240,27 @@ Yani bu turun kazancı kaydırma değil, **okunabilirlik**: üstte karar
 sayısı, sağda ayrıntılı dökümler. Kaydırmayı gerçekten kısaltmak
 şeridi telefonda iki kutuya indirmeyi (≈98 px) gerektirir; onaylı
 görünümü değiştireceği için yapılmadı, karar ayrı.
+
+### Düzeltme: telefonda dönem menüsü ekran dışına açılıyordu
+
+Kareleri çekerken çıktı: menü açılıyor, konsolda hata yok, panel
+**boş beyaz** görünüyor. Sebep `.os-menu-list`'in `right:0` kuralı —
+"⋯" işlem menüsü için doğru (o, başlığın sağ ucunda), dönem seçicisi
+içinse değil: telefonda tetikleyici solda (x=12) ve 220 px'lik panel
+sağ kenara yaslanınca **x=−105**'ten başlıyor, yani 105 pikseli
+ekranın dışında kalıyor ve etiketler orada.
+
+| rota | 390 px önce | 390 px sonra | 1440 px |
+| --- | --- | --- | --- |
+| /panel/platform/urunler | −105…115 (sol taşma 105) | 12…232 ✓ | 1147…1367 ✓ |
+| /panel/platform/urunler/arvolab | −105…115 (105) | 12…232 ✓ | 1147…1367 ✓ |
+| /panel (dönem) | −105…115 (105) | 12…232 ✓ | 1196…1416 ✓ |
+| /panel (ölçüt) | −74…146 (74) | 33…253 ✓ | geniş ekranda gizli |
+
+Düzeltme `app/panel/konsol-donem-secici.css`'te ve YALNIZCA dar ekranda
+dönem/ölçüt seçicisine: "⋯" menüsünün sağa yaslanması doğru davranış.
+
+Kabul betiği bunu KAÇIRMIŞTI — `open` ve href'lere bakıyordu, konuma
+bakmıyordu. Artık panelin ekranın içinde olduğu da ölçülüyor ve
+denetimin kör olmadığı kanıtlandı: düzeltme geçici kapatılınca betik
+`panel -105…115 / 390px` diyerek düşüyor.

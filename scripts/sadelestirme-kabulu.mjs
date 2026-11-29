@@ -130,9 +130,25 @@ await p.waitForTimeout(500);
 const menu = await p.evaluate(() => {
   const d = document.querySelector("details.kds-donem");
   const l = d?.querySelector(".os-menu-list");
-  return { acik: Boolean(d?.hasAttribute("open")), girdi: l ? [...l.querySelectorAll("a")].map((a) => ({ ad: a.textContent.trim(), href: a.getAttribute("href") })) : [] };
+  const r = l?.getBoundingClientRect();
+  return {
+    acik: Boolean(d?.hasAttribute("open")),
+    girdi: l ? [...l.querySelectorAll("a")].map((a) => ({ ad: a.textContent.trim(), href: a.getAttribute("href") })) : [],
+    /* Panelin ekranın İÇİNDE olup olmadığı. Açılmış olması yetmiyor. */
+    sol: r ? Math.round(r.left) : null, sag: r ? Math.round(r.right) : null, gen: window.innerWidth,
+  };
 });
 not("dönem menüsü açıldı", menu.acik && menu.girdi.length >= 2, `${menu.girdi.length} girdi`);
+/*
+  AÇILDI ≠ OKUNABİLİR (29.11.2026). Bu denetim önce yalnızca `open`
+  ve href'lere bakıyordu; 390 px'te menü AÇILIYOR ama paneli
+  `right:0` yüzünden x=−105'ten başlıyor, yani 105 pikseli ekranın
+  dışında kalıyordu ve etiketler görünmüyordu. Denetim yeşil, ekran
+  boş. Konum da ölçülüyor.
+*/
+not("dönem menüsü ekranın İÇİNDE",
+  menu.sol !== null && menu.sol >= 0 && menu.sag <= menu.gen,
+  `panel ${menu.sol}…${menu.sag} / ${menu.gen}px`);
 not("dönem seçimi ADRESE yazılıyor (mevcut URL davranışı)",
   menu.girdi.every((g) => /[?&]donem=/.test(g.href || "") || g.href === "/panel/platform/urunler"),
   menu.girdi.map((g) => g.href).join(" | "));
