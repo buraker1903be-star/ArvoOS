@@ -65,6 +65,22 @@
   .os-root .panel-content .talep-tablo .crm-data-table tbody td.mobil-satir .ms-isaretler>[data-ton="tehlike"]{color:var(--danger);font-weight:600}
   .os-root .panel-content .talep-tablo .crm-data-table tbody td.mobil-satir .ms-isaretler>[data-ton="basari"]{color:var(--success);font-weight:600}
 
+  /*
+    SAĞDA YÖN OKU (29.11.2026, onaylı tasarım panosu).
+
+    Ok MUTLAK KONUMDA ve dikeyde ortalı; yeri hücrenin sağ dolgusuyla
+    açılıyor. Önce ızgarayla denedim ve ok iki satırın ortasına değil
+    BAŞLIK satırının ortasına oturdu (ölçüldü: okun merkezi 367,
+    satırınki 382): `grid-row: 1 / -1` örtük satırlarda işe yaramıyor,
+    `-1` AÇIK ızgaranın son çizgisine bakıyor ve burada açık satır
+    yok. `span 3` de olmaz — satırın kaç parçası olduğu değişken, iki
+    parçalı satırda boş bir üçüncü satır açardı.
+
+    Okun kendi dokunma alanı yok; satırın tamamı zaten bağlantı.
+  */
+  .os-root .panel-content .talep-tablo .crm-data-table tbody tr>td.mobil-satir:has(>.ms-ok){padding-right:22px}
+  .os-root .panel-content .talep-tablo .crm-data-table tbody td.mobil-satir>.ms-ok{position:absolute;top:50%;right:0;transform:translateY(-50%);color:var(--dim);font-size:18px;line-height:1}
+
   /* Yeni mesajı olan satır: solda ince vurgu çizgisi. */
   .os-root .panel-content .talep-tablo .crm-data-table tbody tr.has-alert:has(>td.mobil-satir){box-shadow:inset 3px 0 0 var(--danger)}
 }

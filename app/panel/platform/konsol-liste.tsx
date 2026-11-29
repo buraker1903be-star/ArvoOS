@@ -123,12 +123,19 @@ export function KonsolPanelSekmeleri({ sekmeler, etkin }: {
 
 /** Panelin alan–değer listesi (onaylı tasarımdaki "Genel Bilgiler"). */
 export function KonsolPanelAlanlar({ alanlar }: {
-  alanlar: { ad: string; deger: ReactNode }[];
+  /**
+   * `genis`: değer telefonda da TEK SÜTUN kaplar. Ödeme panelinde
+   * etiket/değer çiftleri telefonda iki sütuna geçti (onaylı pano);
+   * ama karar notu gibi uzun bir metin %60'lık bir sütunda yedi
+   * satıra çıkıyor. "Sığdığı yerde iki sütun" kararı burada
+   * veriliyor, CSS metni ölçemediği için.
+   */
+  alanlar: { ad: string; deger: ReactNode; genis?: boolean }[];
 }) {
   return (
     <dl className="kl-panel-alanlar">
       {alanlar.map((a) => (
-        <div key={a.ad}>
+        <div key={a.ad} data-genis={a.genis ? "evet" : undefined}>
           <dt>{a.ad}</dt>
           <dd>{a.deger}</dd>
         </div>

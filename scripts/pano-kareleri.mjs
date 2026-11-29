@@ -14,7 +14,12 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const TABAN = process.env.TABAN ?? "http://localhost:3126";
 const CIKTI = process.env.CIKTI ?? "docs/kanit/pano";
 const MUSTERI = "kurum:11111111-1111-4111-8111-111111111111";
+/* İki bekleyen bildirim: biri beklenen tutarla UYUŞMUYOR (uyarılı),
+   öteki tam tutarında (uyarısız). Karar ekranının iki hâli de
+   kanıta giriyor — uyarılı hâl daha uzun ve düğmelere erişimi o
+   belirliyor. */
 const ODEME = "odeme:bbbb0000-0000-4000-8000-000000000001";
+const ODEME_UYUMLU = "odeme:bbbb0000-0000-4000-8000-000000000002";
 
 const GORUNUMLER = [
   { ad: "1-musteriler-masaustu-acik", yol: `/panel/platform/musteriler?secili=${MUSTERI}`, g: 1440, h: 900, tema: "light" },
@@ -26,6 +31,12 @@ const GORUNUMLER = [
   { ad: "6-musteriler-mobil-koyu", yol: "/panel/platform/musteriler", g: 390, h: 844, tema: "dark" },
   { ad: "7-odeme-masaustu-acik", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME}`, g: 1440, h: 900, tema: "light" },
   { ad: "8-odeme-mobil-acik", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME}`, g: 390, h: 844, tema: "light" },
+  /* Karar ekranının iki örneği, iki telefon boyunda: 667 küçük
+     telefon (düğmeler en geç orada görünüyor), 844 güncel boy. */
+  { ad: "9-odeme-mobil-uyumlu-koyu", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME_UYUMLU}`, g: 390, h: 844, tema: "dark" },
+  { ad: "10-odeme-mobil-uyumlu-667-koyu", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME_UYUMLU}`, g: 390, h: 667, tema: "dark" },
+  { ad: "11-odeme-mobil-uyusmazlik-667-koyu", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME}`, g: 390, h: 667, tema: "dark" },
+  { ad: "12-odeme-mobil-uyumlu-acik", yol: `/panel/platform/payments?suzgec=bekleyen&secili=${ODEME_UYUMLU}`, g: 390, h: 844, tema: "light" },
 ];
 
 await mkdir(CIKTI, { recursive: true });

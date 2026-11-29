@@ -14,19 +14,22 @@ Karşılaştırma kareleri: `docs/kanit/pano-karsilastirma/` (pano ↔
 | Öğe | Uygulandı |
 | --- | --- |
 | Vurgu rengi | panonun canlı mavisi; birincil düğme, seçili satır, etkin sekme altı, seçili menü öğesi |
-| Müşteriler başlığı | "Müşteriler" + yanında tek "İstatistikler" düğmesi |
+| Müşteriler başlığı | "Müşteriler" + yanında tek "İstatistikler" düğmesi, **liste sütununun sağ ucunda** (başlık satırı listenin üstünde, sağ kart onunla aynı hizada başlıyor) |
 | Müşteriler araç çubuğu | arama · Filtreler · **+ Yeni müşteri**, panodaki sırada, tek satır |
 | Tür sekmeleri | araç çubuğunun ALTINDA, tablonun üstünde; altı çizili, sayılı |
 | Müşteriler sütunları | Ad / Unvan · Tür · Durum · Oluşturma tarihi |
 | Liste satırı | tek satır; durum hap değil **nokta + yazı**; tür sessiz hap |
 | Seçili kayıt | açık mavi zemin + sol kenarda mavi çizgi |
 | Müşteri paneli | ad + durum + sekmeler + alan/değer listesi, sağ sütunda |
-| Telefonda Müşteriler | liste ana görünüm; kayıt seçilince detay tam genişlikte |
+| Telefonda Müşteriler | liste ana görünüm; kayıt seçilince detay tam genişlikte; **satırın sağında yön oku (›)** |
 | Ödeme onayları başlığı | yalnızca "Ödeme onayları" |
 | Ödeme sekmeleri | Bekleyen / Sonuçlanan solda, altı çizili |
 | Ödeme sütunları | Tarih · Müşteri · Tür · Tutar |
 | Karar paneli | başlık "Ödeme detayı" + durum rozeti, altında **tutar büyük punto**, alan listesi, dekont, en altta Reddet + Onayla (masaüstünde panelin dibine yapışık, eşit genişlikte) |
-| Telefonda ödeme | "‹ Listeye dön" üstte, karar düğmeleri altta |
+| Telefonda ödeme | "‹ Listeye dön" üstte, karar düğmeleri altta (normal akışta) |
+| Telefonda ödeme başlığı | **tutar ve durum rozeti tek satır**, "Ödeme detayı" onların üstünde küçük etiket |
+| Telefonda ödeme alanları | **etiket solda, değer sağda** (iki sütun); uzun metin taşıyan alan tek sütun |
+| Dekont | **ataçlı, çerçeveli düğme** — ortak kontrolün ikincil düğme biçimi |
 
 ## Panodan AYRILAN noktalar — yeri ve nedeni
 
@@ -40,10 +43,11 @@ Karşılaştırma kareleri: `docs/kanit/pano-karsilastirma/` (pano ↔
 | 6 | Müşteri paneli sekmeleri | Genel Bilgiler, İletişim, Faturalama, Hareketler | Genel Bilgiler, Kullanıcılar, Lisanslar, Geçmiş | Var olan rotalar bunlar; panodaki adlar örnek. |
 | 7 | Ödeme sekmeleri | iki sekme: Bekleyen (3), Sonuçlanan (18) | dört sekme: Tümü, Bekleyen, Karşılıksız, Sonuçlanan | "Karşılıksız" gerçek bir durum (PayTR ödedi, kayıt oluşmadı) ve acil; raydan kaldırmak onu gömerdi. Karar akışları korunacak dendi. |
 | 8 | Ödeme paneli alanları | Müşteri, Ödeme türü, Tarih, Banka, IBAN, Açıklama | Müşteri, Referans, Ürün, Paket, Beklenen, Ödeme yolu, Banka, Bildirim (+ karar sonrası Karar ve Karar notu) | Onay öncesi görülmesi gereken alanlar bunlar; "Beklenen" ile bildirilen tutarın farkı kararın kendisi. IBAN üründe bildirimde tutulmuyor. |
-| 9 | Telefonda karar düğmeleri | kartın altında, ekranda görünür | içerik akışının sonunda (kaydırılarak); **masaüstünde** panelin dibine yapışık ve görünür | Panonun örnek kartı kısa (6 alan). Üründe aynı panelde Referans, Ürün, Paket, **Beklenen**, Ödeme yolu, Banka, Bildirim, dekont, müşteri notu, fark uyarısı ve inceleme notu alanı var. Dar ekranda düğmeleri yapıştırdığımda çubuk (y=722) FARK UYARISINI (y=752) örttü: kurucu "beklenen tutarla uyuşmuyor" satırını görmeden onaylayabiliyordu. "Uyarılar karar alanından önce görülsün" kuralı panonun yerleşiminden önce geldiği için dar ekranda yapışma kapatıldı; `pano-kabulu` bu çakışmayı ölçüyor (örtülme hâlinde düşüyor). Geniş ekranda çakışma yok — tutar 197, dekont 502, uyarı 608, düğme 828 aynı anda görünüyor — orada çubuk panodaki gibi panelin dibinde. |
+| 9 | Telefonda karar düğmeleri | kartın altında, ekranda görünür | normal akışta, içeriğin sonunda; **masaüstünde** panelin dibine yapışık | Panonun örnek kartı kısa ve uyarısız (6 alan). Üründe aynı panelde Referans, Ürün, Paket, **Beklenen**, dekont, müşteri notu, fark uyarısı ve inceleme notu alanı var. Dar ekranda yapıştırmak, çubuğun (y=722) fark uyarısını (y=752) örtmesi demekti — `scripts/odeme-ortusme.mjs` bunu ölçüyor ve kör deneme hâlâ yakalıyor. Bu turda düğmelere erişim yapıştırarak değil **dikey boşluk azaltılarak** iyileştirildi: uyuşmazlıklı kayıtta 390×844'te gereken kaydırma 331 → 114 px, 390×667'de 508 → 291 px; uyarısız kayıtta 271 → **0** px (844'te tek ekrana sığıyor) ve 448 → 169 px. |
 | 10 | Mobil Müşteriler satırı | ad + tür + durum | aynı | — (fark yok; tutar/yenileme/sağlık işaretleri panele alındı) |
-| 11 | "İstatistikler" düğmesinin yatay yeri | LİSTE sütununun sağ ucunda (panonun başlık satırı yalnızca listenin üstünde) | SAYFA başlık satırının sağ ucunda | Ölçüldü (1440 px): başlık satırı 264…1416, liste sütunu 264…896, panel 896…1416; düğme 1235…1367 — panodaki yerinden ~470 px sağda. Başlık satırını liste sütununa daraltmak konsolun ortak iskeletini (`talep-bas`) yalnızca bu iki ekranda bozardı; AGENTS.md "yeni panel sayfası kardeş sayfanın iskeletiyle yazılır" diyor ve otuz küsur ekran aynı satırı kullanıyor. Düğme panonun istediği gibi BAŞLIK SATIRINDA ve tek; yalnızca satır daha geniş. Görsel kabulde "liste sütununa çekilsin" denirse iskeleti bu iki ekran için ayırmak ayrı bir karar. |
+| 11 | ~~"İstatistikler" düğmesinin yatay yeri~~ | liste sütununun sağ ucunda | **artık aynı yerde** | ÇÖZÜLDÜ (29.11.2026). Başlık satırı liste sütununun İÇİNE alındı; düğme 1235…1367'den 695…827'ye geldi, liste sütunu 264…896. Sağa dolgu vererek hizalamak mümkün değildi (panel sütunu `minmax(360px, 520px)`, sabit genişlik yok); ızgaranın doğrudan çocuğu da olamazdı (liste/panel dışındaki her çocuk iki gözü birden kaplıyor). Yan etkisi panoyla AYNI yönde: sağ kart artık başlıkla aynı hizada başlıyor. |
 | 12 | Müşteriler başlığındaki "⋯" | yok | Kullanıcılar · Bireysel aboneler · Abonelikler menüsü (1375…1416) | Üretimde duran üç rota; panoda karşılıkları yok. Talimat gereği mevcut rotalar yeniden tanımlanmadı, menü de silinmedi — silmek üç ekrana giden tek yolu kapatırdı. |
+| 13 | Karar panelinde "İnceleme notu" alanı ve altındaki "Müşteri kartı" bağlantısı | ikisi de yok | ikisi de duruyor | Not rette ZORUNLU (müşteri görüyor; sebepsiz ret, sebebini söylememek demek) ve karar sunucuda da bu alanı istiyor. "Müşteri kartı" ödeme kaydından kuruma giden tek yol. Panonun örnek kartı karar akışını değil yerleşimi gösteriyor. |
 
 ## Korunduğu ölçülen işlevler
 

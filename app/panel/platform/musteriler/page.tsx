@@ -715,37 +715,6 @@ export default async function MusterilerPage({ searchParams }: {
       altına düşüyordu. Birincil eylem (Yeni müşteri) araç satırına
       indi: her gün kullanılan şey listenin yanında dursun.
     */}
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <h1>Müşteriler</h1>
-      </div>
-      <div className="talep-bas-eylem">
-        {/*
-          İSTATİSTİKLER BAŞLIĞIN YANINDA TEK DÜĞME (29.11.2026, onaylı
-          tasarım panosu). Panoda sağ sütun SEÇİLİ MÜŞTERİ kartı;
-          istatistikler ekranın kalıcı bir parçası değil, başlığın
-          yanındaki düğmeyle açılan bir görünüm.
-
-          Düğme 29.11.2026'ya kadar yalnızca telefonda görünüyordu
-          (panele oradan hiçbir yol yoktu); artık her genişlikte, çünkü
-          geniş ekranda da sağ sütunun varsayılanı müşteri kartı.
-          Durum adreste (`?ozet=1`): paylaşılabilir ve yenileme aynı
-          ekranı getiriyor.
-        */}
-        <KDugmeBaglanti tur="ikincil" href={adres({ ozet: ozetAcik ? null : "1" })}
-          aria-pressed={ozetAcik} className="mu-istatistik">
-          <SimgeGrafik boyut={15} />İstatistikler
-        </KDugmeBaglanti>
-        <details className="os-menu talep-menu">
-          <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
-          <div className="os-menu-list" role="menu">
-            <Link className="os-menu-item" href="/panel/platform/kullanicilar" role="menuitem">Kullanıcılar</Link>
-            <Link className="os-menu-item" href="/panel/platform/subscribers" role="menuitem">Bireysel aboneler</Link>
-            <Link className="os-menu-item" href="/panel/platform/billing" role="menuitem">Abonelikler</Link>
-          </div>
-        </details>
-      </div>
-    </header>
 
     {/*
       ÖZET ŞERİDİ KALKTI (29.11.2026, onaylı tasarım panosu).
@@ -770,6 +739,55 @@ export default async function MusterilerPage({ searchParams }: {
     */}
     <div className="kl-duzen" data-secim={seciliSatir ? "var" : "yok"} data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label="Müşteri listesi">
+        {/*
+          BAŞLIK SATIRI LİSTE SÜTUNUNUN İÇİNDE (29.11.2026, onaylı
+          tasarım panosu). Panoda "Müşteriler" ve yanındaki
+          "İstatistikler" düğmesi listenin üstünde duruyor, sağ kart
+          da onlarla aynı hizada başlıyor.
+
+          Satır daha önce `main`in doğrudan çocuğuydu ve sayfa
+          genişliğine yayılıyordu: düğme panodaki yerinden ~470 px
+          sağdaydı (ölçüldü: satır 264…1416, liste sütunu 264…896,
+          düğme 1235…1367). Sağa dolgu vererek hizalamak mümkün
+          değil — panel sütunu sabit genişlikte değil
+          (`minmax(360px, 520px)`), hizalayan sayı ilk daralmada
+          kayardı.
+
+          Izgaranın doğrudan çocuğu da OLAMAZ: liste ve panel
+          dışındaki her çocuk iki gözü birden kaplıyor
+          (konsol-liste.css), satır yine sayfa genişliğine yayılırdı.
+        */}
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <h1>Müşteriler</h1>
+          </div>
+          <div className="talep-bas-eylem">
+          {/*
+            İSTATİSTİKLER BAŞLIĞIN YANINDA TEK DÜĞME (29.11.2026, onaylı
+          tasarım panosu). Panoda sağ sütun SEÇİLİ MÜŞTERİ kartı;
+          istatistikler ekranın kalıcı bir parçası değil, başlığın
+          yanındaki düğmeyle açılan bir görünüm.
+
+          Düğme 29.11.2026'ya kadar yalnızca telefonda görünüyordu
+          (panele oradan hiçbir yol yoktu); artık her genişlikte, çünkü
+          geniş ekranda da sağ sütunun varsayılanı müşteri kartı.
+          Durum adreste (`?ozet=1`): paylaşılabilir ve yenileme aynı
+          ekranı getiriyor.
+          */}
+            <KDugmeBaglanti tur="ikincil" href={adres({ ozet: ozetAcik ? null : "1" })}
+              aria-pressed={ozetAcik} className="mu-istatistik">
+              <SimgeGrafik boyut={15} />İstatistikler
+            </KDugmeBaglanti>
+            <details className="os-menu talep-menu">
+              <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
+              <div className="os-menu-list" role="menu">
+                <Link className="os-menu-item" href="/panel/platform/kullanicilar" role="menuitem">Kullanıcılar</Link>
+                <Link className="os-menu-item" href="/panel/platform/subscribers" role="menuitem">Bireysel aboneler</Link>
+                <Link className="os-menu-item" href="/panel/platform/billing" role="menuitem">Abonelikler</Link>
+              </div>
+            </details>
+          </div>
+        </header>
         {/* Bireysel aboneler ayrı menü değil (02.11.2026); işlemleri (paket
             fiyatı, aboneyi kuruma bağlama) kendi ekranında, buradan açılıyor.
             Not LİSTE SÜTUNUNUN İÇİNDE: `kl-duzen`un doğrudan çocuğu olduğu
@@ -981,6 +999,7 @@ export default async function MusterilerPage({ searchParams }: {
                       baslik={satir.ad}
                       durum={{ etiket: satir.durum, ton: satir.ton }}
                       alt={[TUR_ADI[satir.tur]]}
+                      ok
                     />
                   </tr>
                 ))}

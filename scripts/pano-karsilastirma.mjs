@@ -24,6 +24,31 @@ const BOLME = {
   "4-odeme-mobil-koyu": { x: 1196, y: 548, w: 320, h: 458, ad: "4 · Mobil – Ödeme detayı (koyu tema)" },
 };
 
+/*
+  KARŞILAŞTIRMALAR: hangi pano bölmesi, hangi ekran karesiyle.
+
+  Dört pano görünümü bire bir eşleşiyor. Ödeme detayının mobil
+  bölmesi (4) ÜÇ kez kullanılıyor: panonun örnek kaydı kısa ve
+  uyarısız, üründe karar ekranının iki hâli var ve ikisi de
+  karşılaştırmaya giriyor — uyarısız bildirim (panonun örneğine
+  karşılık gelen hâl) ve tutar uyuşmazlığı olan bildirim. Küçük
+  telefonda (667) ikisi de ayrıca gösteriliyor: düğmelere erişim
+  orada belirleniyor.
+*/
+const KARSILASTIRMALAR = [
+  { cikti: "1-musteriler-masaustu-acik", bolme: "1-musteriler-masaustu-acik", kare: "1-musteriler-masaustu-acik", ek: "" },
+  { cikti: "2-musteriler-mobil-acik", bolme: "2-musteriler-mobil-acik", kare: "2-musteriler-mobil-acik", ek: "" },
+  { cikti: "3-odeme-masaustu-koyu", bolme: "3-odeme-masaustu-koyu", kare: "3-odeme-masaustu-koyu", ek: "" },
+  { cikti: "4-odeme-mobil-koyu-uyusmazlik", bolme: "4-odeme-mobil-koyu", kare: "4-odeme-mobil-koyu",
+    ek: " · tutar uyuşmazlığı · 390×844" },
+  { cikti: "5-odeme-mobil-koyu-uyumlu", bolme: "4-odeme-mobil-koyu", kare: "9-odeme-mobil-uyumlu-koyu",
+    ek: " · normal ödeme · 390×844" },
+  { cikti: "6-odeme-mobil-koyu-uyumlu-667", bolme: "4-odeme-mobil-koyu", kare: "10-odeme-mobil-uyumlu-667-koyu",
+    ek: " · normal ödeme · 390×667" },
+  { cikti: "7-odeme-mobil-koyu-uyusmazlik-667", bolme: "4-odeme-mobil-koyu", kare: "11-odeme-mobil-uyusmazlik-667-koyu",
+    ek: " · tutar uyuşmazlığı · 390×667" },
+];
+
 await mkdir(CIKTI, { recursive: true });
 /*
   GÖRSELLER GÖMÜLÜ VERİ ADRESİ OLARAK. `setContent` ile açılan sayfanın
@@ -35,7 +60,9 @@ const veriAdresi = async (yol, tur) => `data:${tur};base64,${(await readFile(yol
 const panoAdresi = await veriAdresi(PANO, "image/webp");
 /* Her iki kutunun genişliği; masaüstü bölmeleri geniş, mobil dar. */
 const t = await chromium.launch({ args: ["--no-sandbox"] });
-for (const [ad, b] of Object.entries(BOLME)) {
+for (const karsilastirma of KARSILASTIRMALAR) {
+  const ad = karsilastirma.cikti;
+  const b = BOLME[karsilastirma.bolme];
   const GENISLIK_KARSILASTIRMA = b.w > 600 ? 940 : 330;
   /*
     İKİSİ DE AYNI GENİŞLİKTE. İlk sürüm aynı YÜKSEKLİĞE getiriyordu ve
@@ -47,7 +74,7 @@ for (const [ad, b] of Object.entries(BOLME)) {
   */
   const KUTU_GEN = GENISLIK_KARSILASTIRMA;
   const boy = Math.round(b.h * (KUTU_GEN / b.w));
-  const ekranAdresi = await veriAdresi(`${KARE}/${ad}.png`, "image/png");
+  const ekranAdresi = await veriAdresi(`${KARE}/${karsilastirma.kare}.png`, "image/png");
 
   const html = `<!doctype html><meta charset="utf-8"><style>
     :root{color-scheme:light}
@@ -63,7 +90,7 @@ for (const [ad, b] of Object.entries(BOLME)) {
   </style>
   <div class="sar">
     <div class="kutu"><div class="bas">ONAYLI PANO — ${b.ad}</div><div class="pano"></div></div>
-    <div class="kutu ekran"><div class="bas">ÇALIŞAN EKRAN — gerçek veri</div><img src="${ekranAdresi}"></div>
+    <div class="kutu ekran"><div class="bas">ÇALIŞAN EKRAN — gerçek veri${karsilastirma.ek}</div><img src="${ekranAdresi}"></div>
   </div>`;
   const c = await t.newContext({ viewport: { width: KUTU_GEN * 2 + 80, height: 1400 }, deviceScaleFactor: 1 });
   const p = await c.newPage();
@@ -74,4 +101,4 @@ for (const [ad, b] of Object.entries(BOLME)) {
   await c.close();
 }
 await t.close();
-console.log(`4 karşılaştırma → ${CIKTI}`);
+console.log(`${KARSILASTIRMALAR.length} karşılaştırma → ${CIKTI}`);

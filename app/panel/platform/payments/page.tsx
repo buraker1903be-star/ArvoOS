@@ -8,6 +8,8 @@ import { productName } from "@/lib/products";
 import { getPaymentIncidents, incidentLabels, incidentNotes } from "@/lib/payment-incidents";
 import { KNot } from "../konsol-ui";
 import { KDugmeBaglanti } from "../../components/konsol-kontrol";
+import { SimgeDekont } from "../../components/konsol-simgeler";
+import { kDugmeSinifi } from "@/lib/konsol/kontrol";
 import { birimSatirlari } from "../para-satirlari";
 import { basHarfleri, ODEME_DURUMU, PAKET_ADI, para, tarih, tarihSaat } from "../bicim";
 import { MobilSatir } from "../../crm/table-cells";
@@ -206,16 +208,28 @@ export default async function PaymentApprovalsPage({ searchParams }: {
         ...(account?.bank_name ? [{ ad: "Banka", deger: account.bank_name }] : []),
         { ad: "Bildirim", deger: tarihSaat(payment.created_at) },
         ...(bekleyen ? [] : [{ ad: "Karar", deger: tarih(payment.reviewed_at ?? payment.created_at) }]),
-        ...(!bekleyen && payment.review_note ? [{ ad: "Karar notu", deger: payment.review_note }] : []),
+        /* Karar notu serbest metin: telefonda iki sütunlu düzende
+           dar kalıyor, tek sütun kalsın. */
+        ...(!bekleyen && payment.review_note ? [{ ad: "Karar notu", deger: payment.review_note, genis: true }] : []),
       ],
+      /*
+        DEKONT BAĞLANTISI DÜĞME GÖRÜNÜMÜNDE (29.11.2026, onaylı
+        tasarım panosu). Karardan önce bakılması gereken tek dış
+        belge bu; satır içinde sessiz bir bağlantıyken alan
+        listesinin arasında kayboluyordu. Ortak kontrolün ikincil
+        düğme sınıfı kullanılıyor (`kDugmeSinifi`), bileşenin kendisi
+        değil: hedef dış bir adres ve yeni sekmede açılıyor,
+        `KDugmeBaglanti` ise Next `Link`i ve `target` almıyor.
+      */
       dekont: (
-        <p className="ek-alt">
-          <b>Dekont:</b>{" "}
+        <p className="ek-alt fn-dekont">
           {payment.payment_method === "paytr"
-            ? "Kartla (PayTR) ödendi; otomatik onaylandı"
+            ? <><b>Dekont:</b> Kartla (PayTR) ödendi; otomatik onaylandı</>
             : payment.receiptUrl
-            ? <a className="plt-receipt" href={payment.receiptUrl} target="_blank" rel="noreferrer">Dekontu görüntüle ↗</a>
-            : <em>Eklenmemiş: müşteri bildirimi dekontsuz gönderdi</em>}
+            ? <a className={kDugmeSinifi({ tur: "ikincil", ek: "plt-receipt" })} href={payment.receiptUrl} target="_blank" rel="noreferrer">
+                <SimgeDekont boyut={15} />Dekontu görüntüle
+              </a>
+            : <><b>Dekont:</b> <em>Eklenmemiş: müşteri bildirimi dekontsuz gönderdi</em></>}
         </p>
       ),
       /* KARAR FORMU DEĞİŞMEDİ: aynı bileşen, aynı sunucu işlemi,
@@ -268,7 +282,7 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       { secili: seciliAnahtar, suzgec },
       yeni);
 
-  return <main className="plt talep cari ekip finans-sayfa liste-sayfa">
+  return <main className="plt talep cari ekip finans-sayfa liste-sayfa konsol-odeme">
     {/*
       BAŞLIK PANODAKİ GİBİ SADE (29.11.2026, onaylı tasarım panosu):
       yalnızca "Ödeme onayları". Üst etiket (FİNANS) ve iki satırlık
@@ -383,9 +397,21 @@ export default async function PaymentApprovalsPage({ searchParams }: {
               kadar olduğuna bakıyor, kimin olduğu alan listesinin ilk
               satırında. Durum rozeti başlığın sağında.
             */}
-            <KonsolPanelBas baslik="Ödeme detayı" durum={{ etiket: secili.durum, ton: secili.ton }}
-              kapatAdresi={odemeAdresi({ secili: null })} />
-            <p className="fn-tutar-hero">{secili.tutar}</p>
+            <KonsolPanelBas baslik="Ödeme detayı" kapatAdresi={odemeAdresi({ secili: null })}
+              altBilgi={
+                /*
+                  TUTAR VE DURUM AYNI BAŞLIK GRUBUNDA (29.11.2026,
+                  onaylı tasarım panosu). Panoda telefonda "119,00
+                  USD" ile "Bekliyor" tek satır. Bizde üç ayrı satır
+                  vardı (başlık 112, durum 141, tutar 173) ve karar
+                  ekranının ilk 100 pikseli üç kere aynı şeyi
+                  söylüyordu.
+                */
+                <p className="fn-tutar-bas">
+                  <span className="fn-tutar-hero">{secili.tutar}</span>
+                  <span className="kl-panel-durum" data-tone={secili.ton}>{secili.durum}</span>
+                </p>
+              } />
             {/*
               ONAYDAN ÖNCE GÖRÜNEN BİLGİ. Tutar ve para birimi
               birlikte yazılıyor: kayıtlarda birden çok para birimi

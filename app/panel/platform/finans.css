@@ -293,3 +293,56 @@
 .os-root .kl-panel > .fn-karar-cubugu .kayit-formu-dugmeler > button{ flex: 1 1 0; min-width: 0; justify-content: center; }
 /* Ödeme listesinde tür: panoda hap değil, sessiz düz yazı. */
 .fn-tur { color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; }
+
+/*
+  TELEFONDA ÖDEME DETAYI (29.11.2026, onaylı tasarım panosu).
+
+  Panelin dikey boyu 390×667'de ekranın iki katıydı (içerik 1033,
+  görünen 525 → 508 px kaydırma) ve karar düğmelerine ulaşmak bir
+  ekran boyu kaydırma istiyordu. Panoda aynı kart tek ekranda
+  duruyor. Üç kaynak ölçüldü ve üçü de burada kısalıyor:
+
+   1. Başlık üç satırdı — "Ödeme detayı" (112), durum (141), tutar
+      (173). Panoda tutar ve durum TEK satır; başlık onların üstünde
+      küçük bir etiket. Markup page.tsx'te birleştirildi, burada
+      yalnızca ölçüler.
+   2. Etiket/değer çiftleri alt alta iki satırdı: sekiz alan on altı
+      satır. Panoda etiket solda, değer sağda. Uzun metin taşıyan
+      alan (`data-genis`) tek sütun kalıyor.
+   3. Bölüm araları `--sp-3`ten `--sp-2`ye indi.
+
+  Karar çubuğu bu turda NORMAL AKIŞTA kalıyor (yapışma yalnızca
+  geniş ekranda): telefonda yapıştırıldığında fark uyarısının üstünü
+  örtüyordu.
+*/
+@media (max-width: 860px) {
+  .konsol-odeme .kl-panel-bas { padding-bottom: var(--sp-2); }
+  .konsol-odeme .kl-panel-bas-metin { gap: 2px; }
+  /* Başlık artık üst etiket: tutar görsel olarak başlığın kendisi.
+     Yapı korunuyor — ekran okuyucu h2'yi okumaya devam ediyor. */
+  .konsol-odeme .kl-panel-bas h2 { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--muted); }
+  .konsol-odeme .kl-panel-alanlar { gap: var(--sp-2); }
+  .konsol-odeme .kl-panel-alanlar > div:not([data-genis]) {
+    grid-template-columns: minmax(92px, 36%) minmax(0, 1fr);
+    gap: 2px var(--sp-3);
+    align-items: baseline;
+  }
+  .konsol-odeme .kl-panel > .ek-alt { margin: var(--sp-2) 0 0; }
+  .konsol-odeme .kl-panel > .talep-not { margin-top: var(--sp-2); padding-top: var(--sp-2); }
+  .konsol-odeme .kl-panel > .k-not { margin-top: var(--sp-2); }
+  .konsol-odeme .kl-panel > .fn-karar-cubugu { margin-top: var(--sp-2); padding-top: var(--sp-2); }
+  .konsol-odeme .kl-panel .panel-form { gap: var(--sp-2); }
+  /* Uyarı kutusunun altı ile "İnceleme notu" etiketi yapışıktı;
+     uyarı kararın gerekçesi, forma karışmasın. */
+  .konsol-odeme .kl-panel > .panel-form { margin-top: var(--sp-2); }
+}
+
+/* Tutar ve durum rozeti tek satır; dar ekranda rozet alta sarıyor. */
+.fn-tutar-bas { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--sp-3); margin: 0; }
+.fn-tutar-bas > .kl-panel-durum { flex: none; }
+
+/*
+  DEKONT DÜĞME GÖRÜNÜMÜNDE: satırın tamamını kaplamıyor, metni
+  kadar. Ataç ile yazı arasına boşluk ortak düğme sınıfından geliyor.
+*/
+.fn-dekont { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
