@@ -117,15 +117,28 @@ export function KararFormu({
           onChange={(olay) => setNot(olay.target.value)}
         />
       </label>
-      {hata ? <p className="wide panel-error" role="alert">{hata}</p> : null}
-      <div className="wide panel-form-actions kayit-formu-eylem">
-        <p>Not müşteriye gösterilir; ret için zorunlu.</p>
-        <span className="kayit-formu-dugmeler">
+    </form>
+    {/*
+      KARAR ÇUBUĞU FORMUN DIŞINDA (29.11.2026, onaylı tasarım panosu).
+
+      Panoda düğmeler panelin dibinde ve kaydırmadan görünüyor.
+      Yapışmayı formun İÇİNDE kurmak işe yaramıyordu: sticky elemanı
+      kapsayıcı bloğunun dışına taşımaz, kapsayıcı blok da form —
+      form panelin görünen alanının altında başlıyor. Çubuk artık
+      panelin doğrudan çocuğu (finans.css → `.fn-karar-cubugu`).
+
+      Düğmeler zaten `type="button"`; kararı gizli alana yazıp formu
+      JS gönderiyor, bu yüzden formun dışında da çalışıyorlar.
+      Doğrulama hatası da burada: kullanıcı panelin dibindeyken
+      yukarıdaki alanın yanında yazan uyarıyı görmüyordu.
+    */}
+    <div className="fn-karar-cubugu">
+      {hata ? <p className="panel-error" role="alert">{hata}</p> : <p>Not müşteriye gösterilir; ret için zorunlu.</p>}
+      <span className="kayit-formu-dugmeler">
         <button className="panel-secondary" type="button" onClick={() => gonder("rejected")}>Reddet</button>
         <button className="panel-primary" type="button" onClick={() => gonder("approved")}>Ödemeyi onayla</button>
-        </span>
-      </div>
-    </form>
+      </span>
+    </div>
     <OnayPenceresi
       istek={onay?.istek ?? null}
       onIptal={() => setOnay(null)}

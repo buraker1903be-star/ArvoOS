@@ -1299,3 +1299,34 @@ dialog.plt-pencere[open] { display: flex; flex-direction: column }
   özniteliğiyle bağlı.
 */
 .plt-fiyat-kapsam{margin-top:var(--sp-2);font-weight:var(--fw-medium)}
+
+/*
+  ONAYLI TASARIM PANOSU — MÜŞTERİLER LİSTESİ (29.11.2026).
+
+  Panoda satır TEK SATIR: ad solda, tür sade bir yazı, durum hap,
+  oluşturma tarihi sağda sessiz. Avatar ve iki satırlık alt bilgi
+  panoda yok; ikisi de seçili kaydın paneline taşındı.
+*/
+/* Panoda "Tür" sessiz bir hap: gri zemin, yuvarlak köşe. */
+.mu-tur {
+  display: inline-block;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+/* "İstatistikler" başlığın yanında: panoda ikonlu, ikincil bir düğme. */
+.mu-istatistik { flex: none; }
+/*
+  Durum: panoda hap zemini yok, renk noktada. Tonlar panelin kendi
+  `data-tone` sözlüğünden geliyor; yalnızca kabuk sadeleşti.
+*/
+.mu-durum { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: var(--fs-sm); white-space: nowrap; }
+.mu-durum::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.mu-durum[data-tone="success"]::before { background: var(--success); }
+.mu-durum[data-tone="warning"]::before,
+.mu-durum[data-tone="gold"]::before { background: var(--warning); }
+.mu-durum[data-tone="danger"]::before { background: var(--danger); }
+.mu-durum[data-tone="info"]::before { background: var(--info); }

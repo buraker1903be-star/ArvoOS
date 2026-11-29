@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PanelModal } from "../components/panel-modal";
 
 /*
@@ -6,7 +7,13 @@ import { PanelModal } from "../components/panel-modal";
   Hesaplar lib/liste-istatistik.ts'te; bu bileşen yalnızca çizer.
 */
 
-export type IstatistikKutusu = { ad: string; deger: string; alt?: string; ton?: "arti" | "uyari" };
+/*
+  `deger` METİN DEĞİL DÜĞÜM (29.11.2026): çok para birimli toplam
+  birim başına ayrı satır olarak yazılıyor (para-satirlari) ve tek
+  bir dizeye sığmıyor — tek satıra basınca 166 px'lik kutuda iki
+  birim tek tutar gibi okunuyordu.
+*/
+export type IstatistikKutusu = { ad: string; deger: ReactNode; alt?: string; ton?: "arti" | "uyari" };
 export type IstatistikGrubu = { baslik: string; satirlar: { ad: string; adet: number; etiket?: string }[] };
 
 /** Dağılım kartında görünen kalem sayısı; kalanı pencerede. Sütun listeyle aynı boya uzayınca (03.11.2026) üçten altıya çıktı: altta boş yer kalıyordu; altı, teklif ve sözleşmedeki "son 6 ay" kartının tamamı. */

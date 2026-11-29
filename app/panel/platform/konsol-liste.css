@@ -304,9 +304,6 @@
 
 /* Masaüstünde "Listeye dön" yok: iki sütun yan yana, dönülecek yer yok. */
 .kl-geri { display: none; }
-/* İstatistikler yolu da yalnızca telefonda: geniş ekranda panel
-   listenin yanında duruyor, ikinci bir yol gürültü olur. */
-.kl-ozet-yolu { display: none; }
 
 /* ---------- Dar masaüstü ve tablet ---------- */
 @media (max-width: 1240px) {
@@ -363,18 +360,6 @@
   */
   .kl-duzen[data-secim="yok"][data-ozet="acik"] .kl-panel { display: flex; }
   .kl-duzen[data-secim="yok"][data-ozet="acik"] .kl-liste { display: none; }
-  .kl-ozet-yolu {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    align-self: flex-start;
-    min-height: var(--ctl-h-touch);
-    color: var(--accent);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
-    text-decoration: none;
-  }
-  .kl-ozet-yolu:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-xs); }
 
   .kl-geri {
     display: inline-flex;
@@ -465,3 +450,62 @@
 }
 .kl-panel-durum[data-tone="info"]::before { background: var(--accent); }
 .kl-panel-durum[data-tone="gold"]::before { background: var(--warning); }
+
+/* ---------- Onaylı tasarım panosu: sekme rayı (29.11.2026) ---------- */
+/*
+  Panoda liste sekmeleri ALTI ÇİZİLİ: etkin sekme koyu yazı ve 2 px
+  vurgu çizgisi, ötekiler sessiz. Konsolun öteki ekranlarında rayın
+  hap biçimi (`ek-segment`) sürüyor; bu yüzden biçim ayrı bir sınıfta
+  (`kl-sekme`) ve yalnızca panoda gösterilen iki ekrana veriliyor —
+  bütün konsolu tek seferde değiştirmek, panonun kapsamadığı yirmi
+  ekranı da görmeden değiştirmek olurdu.
+
+  Sayı sekmenin kendisinde: panoda "Tümü (24)" biçiminde, çünkü sekme
+  hem süzgeç hem sayaç.
+*/
+.kl-arac-sekme { margin-bottom: 0; }
+.os-root .kl-sekme {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-5);
+  border-bottom: 1px solid var(--line-soft);
+  background: none;
+  padding: 0;
+}
+.os-root .kl-sekme > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px var(--sp-2);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  min-height: 36px;
+}
+.os-root .kl-sekme > a:hover { color: var(--ink); }
+.os-root .kl-sekme > a.is-active { color: var(--primary); border-bottom-color: var(--primary); }
+.os-root .kl-sekme > a small { color: inherit; font-size: inherit; opacity: .75 }
+.os-root .kl-sekme > a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-xs); }
+@media (pointer: coarse) { .os-root .kl-sekme > a { min-height: var(--ctl-h-touch); } }
+
+/*
+  TELEFONDA ARAÇ ÇUBUĞU: ARAMA TAM SATIR, ALTINDA İKİ DÜĞME
+  (29.11.2026, onaylı tasarım panosu).
+
+  Panoda 390 px'te arama kutusu tam genişlikte, hemen altında
+  "Filtreler" ve "+ Yeni müşteri" yan yana. Kural yazılmadan arama
+  360 pikselde duruyor, Filtreler yanına sıkışıyor ve birincil eylem
+  tek başına ÜÇÜNCÜ satıra düşüyordu (ölçüldü).
+*/
+@media (max-width: 860px) {
+  .kl-arac { gap: var(--sp-2); }
+  .kl-arac .kb-arama { flex: 1 1 100%; max-width: none; }
+  .kl-arac .kl-filtre-dugme { flex: 0 0 auto; }
+  .kl-arac-eylem { margin-left: auto; }
+}

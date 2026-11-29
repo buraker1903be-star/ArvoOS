@@ -65,3 +65,29 @@ export function SimgeSuzgec(ozellikler: SVGProps<SVGSVGElement> & { boyut?: numb
     </Simge>
   );
 }
+
+/*
+  Çubuk grafik — "İstatistikler" düğmesi (29.11.2026, onaylı tasarım
+  panosu). lucide `bar-chart-3` yollarının birebir kopyası; ArvoOS'ta
+  ikon kütüphanesi yok, bu dosyadaki ötekiler de aynı yolla geldi.
+*/
+export function SimgeGrafik(ozellikler: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return (
+    <Simge {...ozellikler}>
+      <path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3" />
+    </Simge>
+  );
+}
+
+/*
+  Ataç — "Dekontu görüntüle" (29.11.2026, onaylı tasarım panosu;
+  panoda bağlantının önünde ataç var). lucide `paperclip` yolunun
+  birebir kopyası.
+*/
+export function SimgeDekont(ozellikler: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return (
+    <Simge {...ozellikler}>
+      <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+    </Simge>
+  );
+}

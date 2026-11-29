@@ -240,3 +240,33 @@ html[data-theme="dark"] .panel-root{
 }
 
 html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
+
+/*
+  YÖNETİM MERKEZİ VURGUSU — ONAYLI TASARIM PANOSUNUN MAVİSİ
+  (29.11.2026).
+
+  Panoda birincil düğme, seçili liste satırı, etkin sekmenin altı ve
+  seçili menü öğesi CANLI MAVİ. Ürünün varsayılan vurgusu lacivert
+  (--brand-600) ve kiracı paneli onu kullanmaya devam ediyor: bu blok
+  YALNIZCA konsolu (.os-konsol) boyuyor. Tek bir `--primary`
+  değiştirmek kiracıların kendi markasını da ezerdi — vurgu zaten
+  `--tenant-accent` ile kiracıya açık, burada konsol kendi
+  "kiracı"sıymış gibi kendi değerini veriyor.
+
+  Koyu temada yumuşak ton ayrı: açık temanın mavi-50'si koyu zeminde
+  bembeyaz bir kutuya dönüyor (aynı hata --accent-50 ile yaşandı,
+  yukarıdaki nota bakın).
+*/
+.panel-root.os-konsol{
+  --tenant-accent:#2563eb;
+  --tenant-accent-strong:#1d4ed8;
+  --tenant-accent-soft:#eff6ff;
+  --tenant-accent-on:#ffffff;
+}
+.panel-root.os-konsol[data-theme="dark"],
+:root[data-theme="dark"] .panel-root.os-konsol{
+  --tenant-accent:#3b82f6;
+  --tenant-accent-strong:#60a5fa;
+  --tenant-accent-soft:#14233d;
+  --tenant-accent-on:#0b1220;
+}

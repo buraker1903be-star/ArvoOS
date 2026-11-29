@@ -123,12 +123,22 @@ export function LastContactCell({ contact }: { contact?: LastContact | null }) {
 */
 export type MobilIsaret = { metin: string; ton?: "sessiz" | "guclu" | "uyari" | "tehlike" | "basari" | "bilgi" };
 
-export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [] }: {
+export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false }: {
   href?: string | null;
   baslik: string;
   durum?: { etiket: string; ton: string } | null;
   alt?: (string | null | undefined | false)[];
   isaretler?: (MobilIsaret | null | undefined | false)[];
+  /**
+   * Satırın sağında yön oku (›): dokununca kaydın açılacağını söyler.
+   *
+   * SEÇMELİ, çünkü her liste satırı bir yere GÖTÜRMÜYOR. Masaüstünde
+   * ok zaten ayrı bir hücrede (`crm-table-actions`) ama telefonda o
+   * hücre gizleniyor — satırın tamamı dokunulabilir olduğu için orada
+   * bir şey eksik görünmüyordu, yine de kaydın açılabildiğini söyleyen
+   * tek işaret yoktu. Onaylı panoda telefon satırının sağında ok var.
+   */
+  ok?: boolean;
 }) {
   const altMetin = alt.filter(Boolean).join(" · ");
   const isaretListesi = isaretler.filter((i): i is MobilIsaret => Boolean(i && i.metin));
@@ -152,6 +162,9 @@ export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [] }: {
           {isaretListesi.map((i, sira) => <span key={sira} data-ton={i.ton}>{i.metin}</span>)}
         </div>
       ) : null}
+      {/* Ok SÜSLEME: satırın dokunma katmanı zaten bağlantının kendisi,
+          ekran okuyucuya ikinci bir "›" okutmanın anlamı yok. */}
+      {ok ? <span className="ms-ok" aria-hidden="true">›</span> : null}
     </td>
   );
 }
