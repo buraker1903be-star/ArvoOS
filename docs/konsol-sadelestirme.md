@@ -277,3 +277,55 @@ bakmıyordu. Artık iki denetim var: dönem menüsünün konumu ve üç
 ekrandaki HER görünür menüyü açıp ölçen bir süpürme. Körlüğün
 kapandığı kanıtlandı: düzeltme geçici kapatılınca betik
 `panel -105…115 / 390px` diyerek düşüyor.
+
+---
+
+## Müşteriler telefon özeti (29.11.2026, ikinci tur)
+
+Birinci turda ölçüm "kaydırma değişmedi" demişti: şerit üç kutu
+taşıyordu ve iki sütunlu ızgarada üç kutu iki satır ediyor. Bu tur
+şeridi telefonda **iki karar sayısına** indirdi.
+
+| | yeni yeri |
+| --- | --- |
+| Beklenen aylık | üst şeritte kaldı, **TRY ve USD ayrı satırlarda** |
+| Dikkat gerektiren | üst şeritte kaldı |
+| Kullanımda + "N kurumdan" | **İstatistikler paneli** (ilk kutu) |
+
+**Paneli telefonda açan bir yol gerekti.** Sağ sütun 860 px altında
+`display:none`; ölçüldü. "Kullanımda"yı oraya taşıyıp yol açmamak
+bilgiyi taşımak değil kaybetmek olurdu. Yol `?ozet=1` ile adreste —
+seçimle aynı kural: paylaşılabilir, yenileme aynı ekranı getirir,
+"Listeye dön" süzgeçleri koruyarak geri döner. Kayıt seçiliyse özet
+kapanıyor; iki panel aynı sütunu paylaşıyor.
+
+**Bağlantı başlık satırında, şeritte değil.** Önce şeride konmuştu:
+44 px'lik dokunma hedefi şeride kendi satırını açtı ve kazancın
+yarısını geri aldı — 390×667'de kaydırma 187 → 166, yalnızca 21 px.
+Başlık satırı zaten çiziliyor ve 390 px'te "Müşteriler" ile "⋯"
+arasında boş yer var; oraya alınınca dikey maliyet sıfır oldu.
+
+### Ölçüm — aynı veri, aynı filtre durumu (iki süzgeç açık)
+
+`node scripts/musteri-ozet-olcumu.mjs`, önce = `3729e87e`.
+İlk müşteri satırının TAMAMINI görmek için gereken kaydırma; sabit alt
+çubuk hesaba katılı.
+
+| | önce | sonra | kazanç |
+| --- | --- | --- | --- |
+| özet şeridi | 182 px · 3 kutu | **105 px · 2 kutu** | **77 px** |
+| ilk satırın üst kenarı | 668 px | **590 px** | **78 px** |
+| **390×667 gereken kaydırma** | 187 px | **110 px** | **77 px** |
+| **390×844 gereken kaydırma** | 10 px | **0 px** | **10 px — kaydırma kalktı** |
+
+Dört ölçüm de açık ve koyu temada birebir aynı çıktı.
+
+Kareler: `docs/kanit/musteri-ozeti/` — önce/sonra × 667 ve 844 ×
+açık/koyu, artı panelin telefonda açılmış hâli. Kareler EKRAN
+kadrajında (tam sayfa değil): ölçülen şey ekranda ne görünüyor, tam
+sayfa karesi tam da gizlemek istediğimiz kaydırmayı görünmez yapar.
+
+Kabul betiğine dört denetim eklendi (şeritte iki kutu, TRY/USD ayrı
+satır, telefonda yolun görünürlüğü ve paneli açması, dönüşün
+süzgeçleri koruması). Kör olmadıkları eski sürüme karşı koşularak
+kanıtlandı: üçü birden düşüyor.

@@ -1,5 +1,5 @@
 import { kurumAlicisiKur, type KurumResmiBilgisi } from "@/lib/proforma";
-import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
+import { paraBirimiCoz, paraYaz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
 import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -252,16 +252,30 @@ const ETKINLIKLER = [
 ] as const;
 
 export default async function MusterilerPage({ searchParams }: {
-  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; filtre?: string }>;
+  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; filtre?: string; ozet?: string }>;
 }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
 
-  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, filtre } = await searchParams;
+  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, filtre, ozet } = await searchParams;
   /* "Filtreler" kutusunun açıklığı da adreste: istemci durumu yok,
      yenileme ve geri/ileri aynı ekranı getiriyor. */
   const filtreAcik = filtre === "1";
+  /*
+    İSTATİSTİKLER TELEFONDA ADRESTEN AÇILIYOR (`?ozet=1`, 29.11.2026).
+
+    Sağ sütun 860 px altında `display:none` — yani telefonda İstatistikler
+    paneline ULAŞILAMIYORDU (ölçüldü). "Kullanımda" ve toplam kurum
+    bilgisi oraya taşınırken erişim yolu da açıldı, yoksa bilgi
+    taşınmış değil kaybolmuş olurdu.
+
+    Durum adreste, seçimle aynı kuralla: paylaşılabilir, yenileme aynı
+    ekranı getirir, tarayıcı geri tuşu listeye döner. Geniş ekranda
+    panel zaten yan yana durduğu için bu bayrağın görünür bir etkisi
+    yok; yalnızca telefonda hangi sütunun çizileceğini belirliyor.
+  */
+  const ozetAcik = ozet === "1" && !secili?.trim();
   const seciliAnahtar = secili?.trim() || null;
   /* Yalnızca resmi bilgisi eksik kurumlar (02.11.2026): proformaya eksik basılanlar. */
   const resmiEksikSuzgeci = resmi === "eksik";
@@ -606,7 +620,7 @@ export default async function MusterilerPage({ searchParams }: {
   // Müşteri geliri yalnızca gerçek müşterilerden; grup markası ayrı (grupDegeri).
   const kurumsalGelir = topla(musteriKurumlari.flatMap((satir) => satir.kalemler));
 
-  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null }) => {
+  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null; ozet?: string | null }) => {
     const p = new URLSearchParams();
     const t = yeni.tur === undefined ? secilenTur : yeni.tur;
     const a = yeni.ara === undefined ? aranan : yeni.ara;
@@ -628,6 +642,9 @@ export default async function MusterilerPage({ searchParams }: {
        KORUYOR, "Listeye dön" ise onu düşürüyor (secili: null). */
     const sc = yeni.secili === undefined ? seciliAnahtar : yeni.secili;
     if (sc) p.set("secili", sc);
+    /* Kayıt seçilince özet kapanıyor: iki panel aynı sütunu paylaşıyor. */
+    const oz = yeni.ozet === undefined ? (ozetAcik ? "1" : null) : yeni.ozet;
+    if (oz && !sc) p.set("ozet", oz);
     const q = p.toString();
     return q ? `/panel/platform/musteriler?${q}` : "/panel/platform/musteriler";
   };
@@ -701,6 +718,26 @@ export default async function MusterilerPage({ searchParams }: {
         <h1>Müşteriler</h1>
       </div>
       <div className="talep-bas-eylem">
+        {/*
+          İSTATİSTİKLERE GİDEN YOL — YALNIZCA TELEFONDA (29.11.2026).
+
+          "Kullanımda" ve toplam kurum sayısı sağdaki İstatistikler
+          paneline taşındı; o panel 860 px altında `display:none`, yani
+          telefonda panele HİÇBİR yol yoktu — taşıma tek başına bilgiyi
+          erişilemez yapardı.
+
+          Bağlantı BAŞLIK SATIRINDA, özet şeridinde değil: şeritte
+          denendi ve 44 px'lik dokunma hedefi şeride kendi satırını
+          açıp kazancın yarısını geri aldı (ölçüldü: 390×667'de kazanç
+          21 px'te kaldı). Başlık satırı zaten çiziliyor ve 390 px'te
+          "Müşteriler" ile "⋯" arasında boş yer var; oraya konunca
+          dikey maliyeti sıfır.
+
+          Geniş ekranda gizli: panel listenin yanında duruyor.
+        */}
+        <Link className="kl-ozet-yolu" href={adres({ ozet: ozetAcik ? null : "1" })}>
+          İstatistikler<span aria-hidden="true">→</span>
+        </Link>
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
@@ -737,8 +774,26 @@ export default async function MusterilerPage({ searchParams }: {
         dikkat + yenileme riskini birlikte sayıyor.
       */}
       <dl>
-        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir.length ? "cari-arti" : undefined}>{toplamYaz(kurumsalGelir, "₺0,00")}</dd><small>ödeyen kurumlar</small></div>
-        <div><dt>Kullanımda</dt><dd>{sayi(kurumsalKullanimda)}</dd><small>{sayi(musteriKurumlari.length)} kurumdan</small></div>
+        {/*
+          TOPLAM BİRİM BİRİM, ALT ALTA (29.11.2026). Eskiden tek satırdı:
+          "₺1.234.567,89 · 98.765,43 USD". 390 px'te kutu 166 px olduğu
+          için satır sarıyor ve ayırıcı nokta satır başına düşüyordu;
+          iki para birimi tek bir tutar gibi okunuyordu. `topla` zaten
+          birim başına bir kalem veriyor — ekranda da öyle duruyor.
+          Kalem yoksa "₺0,00": sıfır ile "veri yok" ayrı şeyler ve bu
+          ekranda sıfır gerçek bir cevap.
+        */}
+        <div>
+          <dt>Beklenen aylık</dt>
+          <dd className={kurumsalGelir.length ? "cari-arti" : undefined}>
+            {/* `kurumsalGelir` zaten `topla()` sonucu: birim başına tek
+                kalem ve satış para birimi sırasında. */}
+            {kurumsalGelir.length
+              ? kurumsalGelir.map((t) => <span key={t.paraBirimi} className="serit-birim">{paraYaz(t)}</span>)
+              : "₺0,00"}
+          </dd>
+          <small>ödeyen kurumlar</small>
+        </div>
         <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length + riskliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length + riskliler.length)}</dd><small>kurulum/erişim sorunu ya da yenileme riski</small></div>
       </dl>
     </nav>
@@ -754,7 +809,7 @@ export default async function MusterilerPage({ searchParams }: {
       görünüyor — boş bir kabuk göstermek yerine ekranın en çok
       sorulan sayılarını orada tutmak daha iyi.
     */}
-    <div className="kl-duzen" data-secim={seciliSatir ? "var" : "yok"}>
+    <div className="kl-duzen" data-secim={seciliSatir ? "var" : "yok"} data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label="Müşteri listesi">
         {/* Bireysel aboneler ayrı menü değil (02.11.2026); işlemleri (paket
             fiyatı, aboneyi kuruma bağlama) kendi ekranında, buradan açılıyor.
@@ -1039,17 +1094,29 @@ export default async function MusterilerPage({ searchParams }: {
           </>
         ) : (
           <>
+        {/* Telefonda özet açıkken listeye dönüş; geniş ekranda `kl-geri`
+            zaten gizli, panel listenin yanında duruyor. */}
+        <Link className="kl-geri" href={adres({ ozet: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
         <TalepAkis kimlik="musteri-sag" sinif="ek-sag" etiket="Müşteri istatistikleri"
           sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
             /*
-              Üst şeritteki iki ölçüm (Beklenen aylık, Kullanımda)
-              buradan kalktı: aynı sayıyı iki yüzeyde göstermek
-              ekranı büyütüyor, kararı kolaylaştırmıyordu. Burada
-              yalnızca şeritte olmayan kırılımlar kalıyor.
+              "Beklenen aylık" buradan kalktı: aynı tutar şeritte de
+              yazıyordu ve iki yüzeyde aynı sayıyı göstermek ekranı
+              büyütüyor, kararı kolaylaştırmıyordu. Burada yalnızca
+              şeritte OLMAYAN kırılımlar var.
             */
             kutular={[
+              /*
+                KULLANIMDA ÜST ŞERİTTEN BURAYA GELDİ (29.11.2026).
+                Şerit telefonda iki kutuyla tek ızgara satırına
+                sığıyor; üçüncü kutu ikinci bir satır açıyor ve
+                listeyi aşağı itiyordu. "Kullanımda" bir KARAR sayısı
+                değil bir kırılım — toplam kurum bilgisiyle birlikte
+                anlamlı, o da burada.
+              */
+              { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
               { ad: "Erişimi kapalı", deger: sayi(bireyselKapali + kurumsalSorunlu), alt: "kurumsal ve bireysel", ton: bireyselKapali + kurumsalSorunlu ? "uyari" : undefined },
             ]}

@@ -213,6 +213,55 @@ not("toplu yayım onayı zorunlu (kapsam-onayi)",
 not("uyarı onayı kuralı", fiyat.onayKutusu === 0 || fiyat.onayZorunlu,
   fiyat.onayKutusu ? `uyarı var: onay kutusu zorunlu (${fiyat.onayZorunlu})` : "uyarı yok: onay kutusu çizilmiyor (beklenen)");
 
+/* ── TELEFON ÖZETİ: İKİ KUTU, AYRI BİRİM, PANELE YOL ────────
+   29.11.2026 turu. Şerit telefonda iki karar sayısı taşıyor;
+   "Kullanımda" ve toplam kurum sağdaki İstatistikler panelinde.
+   O panel 860 px altında `display:none` olduğu için taşımanın
+   şartı görünür bir YOL: yoksa bilgi taşınmış değil kaybolmuş
+   olur. Üç kuralın üçü de burada ölçülüyor. */
+console.log("— Müşteriler telefon özeti —");
+await p.goto(`${TABAN}/panel/platform/musteriler?urun=arvolab&etkinlik=sessiz`, { waitUntil: "domcontentloaded", timeout: 120000 });
+await tema();
+await p.waitForSelector(".kl-liste tbody tr", { timeout: 60000 });
+await p.waitForTimeout(900);
+const ozetDurumu = await p.evaluate(() => {
+  const yol = document.querySelector(".kl-ozet-yolu");
+  const yr = yol?.getBoundingClientRect();
+  return {
+    kutular: [...document.querySelectorAll(".kayit-serit dl > div dt")].map((e) => e.textContent.trim()),
+    birimSatiri: [...document.querySelectorAll(".kayit-serit .serit-birim")].map((e) => e.textContent.trim()),
+    yolGorunur: Boolean(yol) && getComputedStyle(yol).display !== "none" && (yr?.height ?? 0) > 0,
+    yolYuksekligi: Math.round(yr?.height ?? 0),
+    panelGorunur: getComputedStyle(document.querySelector(".kl-panel")).display !== "none",
+  };
+});
+not("şeritte yalnızca iki karar sayısı", ozetDurumu.kutular.length === 2 && ozetDurumu.kutular.includes("Beklenen aylık") && ozetDurumu.kutular.includes("Dikkat gerektiren"), ozetDurumu.kutular.join(" · "));
+not("TRY ve USD ayrı satırlarda", ozetDurumu.birimSatiri.length === 2 && /₺/.test(ozetDurumu.birimSatiri[0]) && /USD/.test(ozetDurumu.birimSatiri[1]), ozetDurumu.birimSatiri.join(" | "));
+/* Geniş ekranda panel zaten yanda; yol yalnızca telefonda gerekli. */
+if (GENISLIK <= 860) {
+  not("telefonda İstatistikler yolu görünür ve dokunulabilir", ozetDurumu.yolGorunur && ozetDurumu.yolYuksekligi >= 40, `${ozetDurumu.yolYuksekligi}px`);
+  await p.locator(".kl-ozet-yolu").first().click();
+  await p.waitForLoadState("domcontentloaded");
+  await p.waitForTimeout(900);
+  const acik = await p.evaluate(() => {
+    const panel = document.querySelector(".kl-panel");
+    const metin = panel?.textContent ?? "";
+    return {
+      adres: location.search,
+      panel: panel ? getComputedStyle(panel).display !== "none" : false,
+      kullanimda: /Kullanımda/.test(metin), kurumdan: /kurumdan/.test(metin),
+      geri: document.querySelector(".kl-geri")?.getAttribute("href") ?? null,
+    };
+  });
+  not("yol paneli açıyor ve Kullanımda orada", acik.panel && acik.kullanimda && acik.kurumdan && /ozet=1/.test(acik.adres), `${acik.adres} · Kullanımda ${acik.kullanimda} · kurumdan ${acik.kurumdan}`);
+  /* Dönüş süzgeçleri KORUMALI: panele gidip gelmek filtreyi düşürmemeli. */
+  not("geri dönüş süzgeçleri koruyor", /urun=arvolab/.test(acik.geri ?? "") && /etkinlik=sessiz/.test(acik.geri ?? "") && !/ozet=/.test(acik.geri ?? ""), acik.geri ?? "geri bağlantısı yok");
+} else {
+  not("geniş ekranda panel zaten yanda, yol gizli", !ozetDurumu.yolGorunur && ozetDurumu.panelGorunur, `yol ${ozetDurumu.yolGorunur} · panel ${ozetDurumu.panelGorunur}`);
+  const kirilim = await p.evaluate(() => /Kullanımda/.test(document.querySelector(".kl-panel")?.textContent ?? "") && /kurumdan/.test(document.querySelector(".kl-panel")?.textContent ?? ""));
+  not("Kullanımda ve toplam kurum panelde", kirilim, String(kirilim));
+}
+
 /* ── HER AÇILIR MENÜ EKRANIN İÇİNDE ──────────────────────────
    Tek tek menü kovalamak yerine SÜPÜRME. Sebebi iki kez yaşandı ve
    ikisi de aynı kök: `.os-menu-list` `right:0` ile tetikleyicisinin
