@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { basHarfleri } from "../bicim";
+import { KArama } from "../../components/konsol-kontrol";
 
 /*
   Kurum abonelikleri: KİRACI BAZINDA gruplu.
@@ -162,7 +163,7 @@ export function AbonelikListesi({ gruplar, durum, bolum, bolumler, children }: {
         </nav>
         {abonelikGorunumu ? (
           <div className="talep-ara" role="search">
-            <input type="search" value={arama} placeholder="Kiracı ya da ürün ara" aria-label="Kiracı ya da ürün ara" onChange={(olay) => setArama(olay.target.value)} />
+            <KArama etiket="Abonelik ara (kiracı ya da ürün)" value={arama} placeholder="Abonelik ara" onChange={(olay) => setArama(olay.target.value)} />
           </div>
         ) : null}
       </div>

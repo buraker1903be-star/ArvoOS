@@ -21,6 +21,7 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
+import { KArama } from "../../components/konsol-kontrol";
 
 /*
   KULLANICILAR (14.10.2026, kurum sahibinin tarifi).
@@ -202,7 +203,8 @@ export default async function KullanicilarPage({ searchParams }: {
           {secili !== "davet" ? (
             <form action="/panel/platform/kullanicilar" className="talep-ara" role="search">
               <input type="hidden" name="evre" value={secili} />
-              <input type="search" name="ara" defaultValue={aranan} placeholder="Ad, e-posta, telefon ya da kurum" aria-label="Kullanıcı ara" />
+              {/* Yer tutucu kısa, erişilebilir ad tam: dar ekranda uzun ipucu kesiliyor (29.11.2026, Müşteriler'de ölçüldü). */}
+            <KArama etiket="Kullanıcı ara (ad, e-posta, telefon ya da kurum)" name="ara" defaultValue={aranan} placeholder="Kullanıcı ara" maxLength={100} />
             </form>
           ) : null}
         </div>

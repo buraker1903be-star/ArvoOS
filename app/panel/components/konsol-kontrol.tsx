@@ -222,14 +222,21 @@ export function KSecim({
   ARAMA KUTUSU: 40 px, simge kutunun İÇİNDE, odak halkası kutunun
   tamamında. Etiket görünmez ama var: `etiket` aria-label'a gidiyor,
   yer tutucu bir etiket değildir (yazı girilince kaybolur).
+
+  ERİŞİLEBİLİR AD AYNI ZAMANDA İMLEÇ İPUCU. Yer tutucu dar ekranda
+  kesiliyor, bu yüzden kısa tutuluyor; neyin arandığının tam listesi
+  `etiket`te duruyor ve `title` ile masaüstünde de okunabiliyor.
+  Kaynak: ArvoLab kaynak-alani.tsx — orada da yer tutucu "Kaynaklarda
+  ara", erişilebilir ad "Kaynaklarda ara (başlık, yazar, dergi, DOI)".
 */
 export function KArama({
   etiket,
   className,
+  title,
   ...geri
 }: { etiket: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className={className ? `kb-arama ${className}` : "kb-arama"}>
+    <label className={className ? `kb-arama ${className}` : "kb-arama"} title={title ?? etiket}>
       <SimgeArama />
       <input {...geri} type="search" aria-label={etiket} />
     </label>

@@ -307,3 +307,66 @@
   .kb-donen{animation-duration:2.4s}
   .kb-dugme,.kb-girdi,.kb-secim,.kb-metin,.kb-sekme,.kb-arama,.kb-ikon-dugme,.kb-secici-dugme,.kb-secici-ok{transition:none}
 }
+
+/* ---------- ESKİ DÜĞME ADLARI AİLEYE BAĞLANDI (29.11.2026, 2. tur) ----------
+
+   Konsolda altmıştan fazla düğme `panel-primary` / `panel-secondary` /
+   `panel-danger` / `panel-text-link` ile yazılı ve hepsi React bileşeni
+   DEĞİL: `<a href="mailto:…">`, `<a href="tel:…">`, `<summary>` de var —
+   bunlar `KDugme` olamaz, olmamalı da (ekran okuyucu bağlantıyı
+   "bağlantı", açılır özeti "özet" diye okumalı).
+
+   Bu yüzden görünüm sözleşmesi tek yerden, SINIF düzeyinde bağlanıyor:
+   eski adlar ailenin kuralını alıyor. Kazanç, çağrı yerlerini
+   değiştirmeden bütün konsolun aynı ölçüye gelmesi; kaybı yok, çünkü
+   davranış zaten HTML öğesinden geliyor.
+
+   KAPSAM YALNIZCA KONSOL (.os-root.os-konsol). Kiracı panelinde aynı
+   sınıflar yüzlerce yerde ve orada görünüm DEĞİŞMİYOR.
+
+   Özgüllük: buradaki seçici (0,3,0); panel-compact (34 px) ve
+   panel-premium (degrade + gölge) `.panel-primary` ile (0,1,0) yazıyor,
+   yani bu kurallar onları eziyor. Bileşene geçen ekranlar `kb-dugme`
+   yazdığı için iki yoldan da aynı sonucu alıyor.
+
+   Form eylem satırındaki düğmeler (`.panel-form-actions`) ve tablo
+   içindeki eylemler de bu kapsamda: ölçü satırın tamamında tek olsun. */
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link){
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:var(--kb-h);padding:0 16px;
+  border:1px solid transparent;border-radius:var(--kb-r);
+  font-size:var(--fs-base);font-weight:var(--fw-semibold);line-height:1.2;
+  white-space:nowrap;text-decoration:none;cursor:pointer;
+  box-shadow:none;
+  transition:background-color var(--dur-fast) var(--ctl-ease),border-color var(--dur-fast) var(--ctl-ease),color var(--dur-fast) var(--ctl-ease)
+}
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link):focus-visible{outline:none;box-shadow:var(--kb-odak-halka)}
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger):is(:disabled,[aria-disabled="true"]){cursor:not-allowed;opacity:.55}
+/* Basma ölçeği (panel-motion) ailede yok: düz yüzeyde zıplama istenmiyor. */
+.os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger,.panel-text-link):active{transform:none}
+.os-root.os-konsol .panel-primary{background:var(--primary);color:var(--primary-on)}
+.os-root.os-konsol .panel-primary:hover:not(:disabled,[aria-disabled="true"]){background:var(--primary-strong);transform:none;box-shadow:none}
+.os-root.os-konsol .panel-secondary{background:transparent;border-color:var(--kb-kenarlik);color:var(--kb-yazi)}
+.os-root.os-konsol .panel-secondary:hover:not(:disabled,[aria-disabled="true"]){background:var(--surface-2);border-color:var(--kb-kenarlik-hover)}
+.os-root.os-konsol .panel-danger{background:transparent;border-color:var(--danger);color:var(--danger)}
+.os-root.os-konsol .panel-danger:hover:not(:disabled,[aria-disabled="true"]){background:var(--danger-soft)}
+/* Bağlantı görünümlü: zeminsiz, dolgusuz; satır içinde metinle aynı hizada. */
+.os-root.os-konsol .panel-text-link{min-height:auto;padding:0;background:transparent;border-color:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.os-root.os-konsol .panel-text-link:hover{background:transparent;color:var(--primary-strong)}
+
+/* Açılır özet düğmeleri (⋯) kare: ikon düğmesiyle aynı ölçü. */
+.os-root.os-konsol summary.panel-secondary{width:var(--kb-h);padding:0;color:var(--kb-ipucu)}
+
+/* ---------- ESKİ GİRDİ ADLARI ----------
+   Konsolun formlarında girdilerin çoğu çıplak `<input>`/`<select>`;
+   görünümü panel-ui.css'teki battaniye kural veriyordu (8 px yarıçap,
+   --n-300 kenarlık). Bileşene geçmeyen ekranlar da aynı ölçüyü
+   konuşsun diye kural konsolda aileye bağlanıyor. Bileşene geçen
+   ekranlar zaten `kb-girdi` yazıyor ve battaniyeden muaf. */
+.os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *){
+  min-height:var(--kb-h);border-radius:var(--kb-r);border-color:var(--kb-kenarlik);background-color:var(--kb-zemin);color:var(--kb-yazi);font-size:var(--fs-base)
+}
+.os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *):focus{
+  outline:none;border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)
+}
+.os-root.os-konsol .panel-content textarea{min-height:calc(var(--kb-h) * 2.5)}

@@ -9,6 +9,7 @@ import "../../hr/hr.css";
 import "./proforma-formu.css";
 import { productName } from "@/lib/products";
 import { PROFORMA_URUNLERI } from "@/lib/proforma";
+import { KArama } from "../../components/konsol-kontrol";
 
 /*
   YENİ PROFORMA FORMU (28.10.2026).
@@ -161,9 +162,10 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
       <section className="wide pfo-bolum" aria-labelledby="pfo-1">
         <h3 id="pfo-1"><i>1</i>Müşteri ve ürün</h3>
         <div className="pfo-izgara">
+          {/* Formun içindeki arama da ortak kutu: ikon ve 40 px ölçü satırın geri kalanıyla aynı. */}
           <label className="pfo-genis"><span>Müşteri ara</span>
-            <input type="search" value={arama} onChange={(e) => setArama(e.target.value)} autoComplete="off"
-              placeholder="Kurum adı, unvan, yetkili ya da e-posta" /></label>
+            <KArama etiket="Müşteri ara (kurum adı, unvan, yetkili ya da e-posta)" value={arama} onChange={(e) => setArama(e.target.value)}
+              autoComplete="off" placeholder="Kurum, yetkili ya da e-posta" /></label>
           <label className="pfo-genis"><span>Müşteri<b className="req" aria-hidden="true">*</b></span>
             <select name="musteri" required value={secili} onChange={(e) => musteriSec(e.target.value)}>
               <option value="" disabled>{gorunen.length ? `Seçin (${gorunen.length})` : "Aramaya uyan müşteri yok"}</option>

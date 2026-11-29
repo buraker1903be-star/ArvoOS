@@ -771,7 +771,17 @@ export default async function MusterilerPage({ searchParams }: {
                 kalıyor, ölçülen yükseklik 23 px — yanındaki düğmelerin
                 ortasında asılı duran bir çizgi.
               */}
-              <KArama etiket="Müşteri ara" name="ara" defaultValue={aranan} placeholder="Ad, e-posta, telefon ya da ürün" maxLength={100} />
+              {/*
+                YER TUTUCU KISA, ERİŞİLEBİLİR AD TAM (29.11.2026).
+                390 px'te "Ad, e-posta, telefon ya da ürün" kutuya
+                sığmıyor ve "…ya da" diye kesiliyordu; yarım kalan bir
+                ipucu hiç ipucu olmamasından kötü. Neyin arandığı artık
+                erişilebilir adda ve imleç ipucunda; ARAMA DAVRANIŞI
+                değişmedi — sunucu yine ad, e-posta, telefon ve ürün
+                üzerinden süzüyor. Kaynak: ArvoLab kaynak-alani.tsx
+                aynı ayrımı yapıyor.
+              */}
+              <KArama etiket="Müşteri ara (ad, e-posta, telefon ya da ürün)" name="ara" defaultValue={aranan} placeholder="Müşteri ara" maxLength={100} />
               {/* Kutunun açıklığı formla da taşınıyor: bir süzgeç
                   değişince (seçici formu gönderiyor) kutu
                   kapanmasın. */}

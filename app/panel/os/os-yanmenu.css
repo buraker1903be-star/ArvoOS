@@ -108,7 +108,7 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
       taşıyor, üzerine gelme yalnızca nötr bir yıkama.
     */
     --os-yan-vurgu: color-mix(in srgb, var(--ink) 5%, transparent);
-    --os-yan-etkin: color-mix(in srgb, var(--primary) 12%, transparent);
+    --os-yan-etkin: color-mix(in srgb, var(--primary) 16%, transparent);
     position: fixed;
     z-index: 56;
     inset-block: var(--os-bar-h) 0;
@@ -191,16 +191,34 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     gelinen girdi seçili girdiden daha koyu görünüyordu. Yapı ArvoLab'dan
     alındı, üç ağırlığın ayrımı korundu.
   */
+  /*
+    SEÇİLİ ÖĞE "ÜZERİNE GELİNEN ÖĞE + FAZLASI" (29.11.2026, 2. tur).
+
+    Ölçüldü, iki temada da TERSİNE dönüyordu. Koyu temada en belirgini:
+    üzerine gelinen girdinin yazısı rgb(242,244,247) (beyaza yakın
+    --ink), seçili girdininki rgb(132,151,181) — yani --primary koyu
+    temada brand-300'e düşüyor ve seçili satır, üzerine gelinenden
+    SOLUK kalıyordu. Açık temada da aynı yönde: hover --ink (16,24,40),
+    seçili --primary (27,48,80), yani hover daha koyu.
+
+    Çözüm rengi güçlendirmek değil, SIRALAMAYI tek yönlü yapmak: iki
+    durum da yazıyı --ink'e çekiyor, seçili olan üstüne ÜÇ işaret daha
+    koyuyor — vurgu zemini, sol çubuk ve kalın yazı. Böylece seçili
+    girdi hiçbir temada üzerine gelinenden zayıf olamaz.
+
+    Zemin 12%'den 16%'ya çıktı: --ink yazının altında 12% wash, nötr
+    hover washinden (5%) yeterince ayrışmıyordu.
+  */
   .os-konsol .os-yan-oge.is-active {
     background: var(--os-yan-etkin);
-    color: var(--primary);
+    color: var(--ink);
     font-weight: var(--fw-semibold);
     box-shadow: inset 3px 0 0 var(--primary);
   }
   .os-konsol .os-yan-oge.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--primary), var(--kb-odak-halka); }
   /* Üzerine gelinen etkin girdi daha da belirginleşir; "seçili" hissi
      fareyle kaybolmasın. */
-  .os-konsol .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .os-konsol .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 24%, transparent); color: var(--ink); }
   .os-konsol .os-yan-simge { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
   .os-konsol .os-yan-etiket { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .os-konsol .os-yan-rozet {

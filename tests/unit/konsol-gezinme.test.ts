@@ -207,6 +207,18 @@ test("üç menü durumu üç farklı işaret taşıyor", () => {
   */
   assert.match(css, /\.os-yan-oge\.is-active \{[^}]*box-shadow: inset 3px 0 0 var\(--primary\)/);
   assert.match(css, /\.os-yan-oge\.is-active \{[^}]*font-weight: var\(--fw-semibold\)/);
+  /*
+    SEÇİLİ = ÜZERİNE GELİNEN + FAZLASI (29.11.2026). İki durum da yazıyı
+    en güçlü mürekkebe (--ink) çekiyor; seçili olan üstüne vurgu zemini,
+    sol çubuk ve kalın yazı koyuyor. Eskiden seçili yazı --primary idi ve
+    İKİ TEMADA DA tersine dönüyordu: koyuda --primary brand-300'e düşüyor,
+    seçili satır rgb(132,151,181) ile üzerine gelinenin rgb(242,244,247)
+    beyazından SOLUK kalıyordu (tarayıcıda ölçüldü). Seçili girdinin
+    --primary'ye dönmesi bu gerilemeyi geri getirir.
+  */
+  assert.match(css, /\.os-yan-oge\.is-active \{[^}]*color: var\(--ink\)/);
+  assert.doesNotMatch(css, /\.os-yan-oge\.is-active \{[^}]*color: var\(--primary\)/);
+  assert.match(css, /\.os-yan-oge\.is-active:hover \{[^}]*color: var\(--ink\)/);
   assert.doesNotMatch(css, /\.os-yan-oge\.is-active::before/);
   /* Odak halkası da ortak aileden (iki katmanlı); içe çizilen tek çizgi girdinin zemininde kayboluyordu. */
   assert.match(css, /\.os-yan-oge:focus-visible,[\s\S]{0,120}box-shadow: var\(--kb-odak-halka\)/);
