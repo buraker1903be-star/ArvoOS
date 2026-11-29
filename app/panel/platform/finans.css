@@ -180,3 +180,22 @@
 */
 .sy-bolum-durum{margin:0 0 var(--sp-3);color:var(--muted);font-size:var(--fs-sm)}
 .sy-bolum-durum[data-uyari="evet"]{color:var(--warning);font-weight:var(--fw-medium)}
+
+/*
+  AYARLAR'DA YETKİ DÜZENLEME ALANI (29.11.2026).
+
+  Form tablonun hücresindeydi ve telefonda o hücre hiç çizilmiyor
+  (satırlar MobilSatir'a dönüyor): 390 px'te açıcının yüksekliği
+  ölçüldü, SIFIR — konsol yetkisi telefondan hiç değiştirilemiyordu.
+  Artık bölümün kendi eylem alanı, tablonun altında.
+*/
+.sy-yetki-duzen{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-4)}
+.sy-yetki-duzen h3{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sy-yetki-duzen .sy-alan-duzen{border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--surface)}
+.sy-yetki-duzen .sy-alan-duzen>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
+  min-height:var(--ctl-h-touch);padding:0 var(--sp-3);cursor:pointer;
+  font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink);
+}
+.sy-yetki-duzen .sy-alan-duzen>summary small{color:var(--muted);font-weight:400}
+.sy-yetki-duzen .sy-alan-formu{padding:0 var(--sp-3) var(--sp-3)}

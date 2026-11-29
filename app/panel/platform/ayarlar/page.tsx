@@ -268,6 +268,21 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
   };
   const SEKME_ADI: Record<Bolum, string> = { yetkiler: "Kurucu yetkileri", baglantilar: "Bağlantılar ve sırlar", kayitlar: "İşlem kayıtları" };
   /* Şeritten inen sayılar: her biri kendi sekmesinde. */
+  /*
+    Düzenlenebilir kurucular TABLO DIŞINDA hesaplanıyor: form da tablo
+    dışında çiziliyor (telefonda tablo hücreleri hiç görünmüyor).
+    Koşul değişmedi — tam yetkili kurucu, kendisi hariç, kapsam
+    tablosu okunabiliyorsa.
+  */
+  const duzenlenebilirler = tamYetkili && !kapsamTablosuYok && !kapsamHatasi
+    ? uyeler
+        .filter((u) => u.is_active && u.role === "owner" && u.user_id !== userId)
+        .map((u) => ({
+          user_id: u.user_id,
+          ad: kisiAdi.get(u.user_id) ?? calisanAdi.get(u.user_id) ?? "—",
+          alanlar: kurucuAlanlari.get(u.user_id) ?? null,
+        }))
+    : [];
   const BOLUM_SAYISI: Record<Bolum, string> = {
     yetkiler: String(kurucular.length),
     baglantilar: `${entegrasyonlar.filter((e) => e.durum === "bagli").length + sirlar.filter((x) => x.var).length} / ${entegrasyonlar.length + sirlar.length}`,
@@ -366,7 +381,6 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
                   : alanlar ? { etiket: "Kısıtlı", ton: "warning" } : { etiket: "Tam yetki", ton: "success" };
                 const alanYazisi = alanlar ? alanlar.map(alanAdi).join(", ") : null;
                 /* Düzenleme: yalnızca tam yetkili, kendisi dışındaki kurucular (kural actions.ts'te). */
-                const duzenlenir = kurucu && tamYetkili && u.user_id !== userId && !kapsamTablosuYok && !kapsamHatasi;
                 return (
                   <tr key={u.user_id} className={kurucu ? undefined : "is-pasif"}>
                     <td data-label="Kişi"><span className="ek-kisi"><span className="ek-avatar" data-tur="bireysel" aria-hidden="true">{basHarfleri(ad)}</span><span className="ek-kisi-metin"><span className="crm-table-title">{ad}</span>{u.user_id === userId ? <span className="crm-table-sub">siz</span> : null}</span></span></td>
@@ -374,19 +388,8 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
                     <td data-label="Konsol">
                       <span className="status-pill" data-tone={konsol.ton}>{konsol.etiket}</span>
                       {alanYazisi ? <small>{alanYazisi}</small> : null}
-                      {duzenlenir ? (
-                        <details className="sy-alan-duzen">
-                          <summary>Yetkiyi değiştir</summary>
-                          <form action={kurucuAlanlariniKaydet} className="sy-alan-formu">
-                            <input type="hidden" name="user_id" value={u.user_id} />
-                            <label><input type="checkbox" name="tam" value="1" defaultChecked={!alanlar} /> Tam yetki</label>
-                            {KONSOL_ALANLARI.map((a) => (
-                              <label key={a.kod} title={a.aciklama}><input type="checkbox" name="alan" value={a.kod} defaultChecked={Boolean(alanlar?.includes(a.kod))} /> {a.ad}</label>
-                            ))}
-                            <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
-                          </form>
-                        </details>
-                      ) : null}
+                      {/* Düzenleme formu BU HÜCREDEN ÇIKTI (29.11.2026);
+                          gerekçe tablonun altındaki bölümde. */}
                     </td>
                     <MobilSatir baslik={ad} durum={konsol} alt={[roleNames[u.role] ?? u.role, alanYazisi]} />
                   </tr>
@@ -395,6 +398,40 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
             </tbody>
           </table>
         </div>
+
+        {/*
+          KAYDETME BÖLÜMÜN KENDİ EYLEM ALANINDA (29.11.2026).
+
+          Form tablonun "Konsol" HÜCRESİNİN içindeydi ve telefonda o
+          hücre hiç çizilmiyor (satırlar MobilSatir'a dönüyor):
+          ölçüldü, 390 px'te açıcının yüksekliği SIFIR — yani konsol
+          yetkisi telefondan hiç değiştirilemiyordu. Hata da yoktu,
+          düğme de yoktu.
+
+          Kural DEĞİŞMEDİ: yalnızca tam yetkili kurucu, yalnızca
+          kendisi dışındaki kurucular, ve sunucu bunu yeniden
+          doğruluyor (actions.ts). Değişen, formun hangi kutunun
+          içinde durduğu.
+        */}
+        {duzenlenebilirler.length ? (
+          <div className="sy-yetki-duzen">
+            <h3>Yetkiyi değiştir</h3>
+            {duzenlenebilirler.map((k) => (
+              <details key={k.user_id} className="sy-alan-duzen">
+                <summary>{k.ad}<small>{k.alanlar ? k.alanlar.map(alanAdi).join(", ") : "Tam yetki"}</small></summary>
+                <form action={kurucuAlanlariniKaydet} className="sy-alan-formu">
+                  <input type="hidden" name="user_id" value={k.user_id} />
+                  <label><input type="checkbox" name="tam" value="1" defaultChecked={!k.alanlar} /> Tam yetki</label>
+                  {KONSOL_ALANLARI.map((a) => (
+                    <label key={a.kod} title={a.aciklama}><input type="checkbox" name="alan" value={a.kod} defaultChecked={Boolean(k.alanlar?.includes(a.kod))} /> {a.ad}</label>
+                  ))}
+                  <KDugme tur="ikincil" type="submit">Kaydet</KDugme>
+                </form>
+              </details>
+            ))}
+          </div>
+        ) : null}
+
         <KNot>
           Konsola ArvoOS kurumunun Kurum Sahipleri girer. Kısıtlı kurucu yalnızca işaretli alanları görür ve açar
           (menü, sayfa ve işlemler); ana ekranda yalnızca kendi alanlarının girişleri çıkar. &quot;Tam yetki&quot;

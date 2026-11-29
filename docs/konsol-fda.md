@@ -148,3 +148,68 @@ Onay ve ret kuralları, sunucu işlemleri ve yetki kontrolleri; destek
 yazma işlemleri (kiracı paneliyle ORTAK `support/actions`); Ayarlar'ın
 yetki kuralı (yalnızca tam yetkili kurucu, kendisi hariç). Bu turda
 hiçbir sunucu işlemi, RLS politikası ya da yetki kararı değişmiyor.
+
+---
+
+## Sonuç — ölçülmüş (29.11.2026)
+
+Önce = `dab8abc5`. **Aynı tohum iki tarafta da:**
+`ARVOOS_ONIZLEME_UZUN_TUTAR=1 ARVOOS_ONIZLEME_FDA=1`. Tohum bu dalın
+parçası olduğu için eski ağaca kopyalandı — ölçümün tek değişkeni
+ürün kodu. `node scripts/fda-olcum.mjs`.
+
+| Ekran | hedefin üstü | 390×667 kaydırma | 390×844 kaydırma |
+| --- | --- | --- | --- |
+| Tahsilatlar | 1377 → **548** (−829) | 858 → **29** | 681 → **0** |
+| Ödeme onayları | 550 → **456** (−94) | 9 → **0** | 0 → 0 |
+| Sözleşme onayları | 428 → **374** (−54) | 0 → 0 | 0 → 0 |
+| Destek | 619 → **356** (−263) | 79 → **0** | 0 → 0 |
+| Ayarlar | 527 → **408** (−119) | 0 → 0 | 0 → 0 |
+
+Beş ekranda da ilk kayda ya da birincil eyleme **390×844'te hiç
+kaydırmadan** ulaşılıyor; 390×667'de yalnızca Tahsilatlar 29 piksel
+istiyor (önce 858).
+
+Şerit ve başlık boyları (390 px): Tahsilatlar 158 → 105, Ödeme
+onayları 215 → 121, Sözleşme onayları 175 → 121, Destek 265 → 100 ve
+başlık 169 → 70, Ayarlar 158 → **0**.
+
+### Kabul
+
+`node scripts/fda-kabulu.mjs` — **26 koruma**, 1440/390 × açık/koyu
+dörtlüsünün hepsinde. Ölçülenler arasında: kanal/durum/kuyruk
+süzgeçlerinin adres davranışı, "⋯" menüsündeki erişim yolları,
+bekleyen iş satırının Ödeme onaylarına gitmesi, grafiğin telefonda
+listenin ALTINDA geniş ekranda ÜSTÜNDE olması, **tutar/dekont/uyarının
+karar düğmelerinden önce** gelmesi, onay ve ret düğmelerinin durması,
+destek kuralının iki cümlesinin de yanıt kutusunda olması, Ayarlar'da
+sekmelerin sayıyı taşıması ve Kaydet'in dokunulabilir olması.
+
+`node scripts/destek-donus.mjs` — telefonda konuşmadan listeye
+dönünce süzgeç ve kaydırma korunuyor: 390×667 ve 390×844'te
+**240 → 240**, adres `?durum=tumu`. Betik liste KAYMADIYSA kusur
+sayıyor; ilk sürümü yanlış kabı kaydırıyordu ve 0'ı 0'la
+karşılaştırıp yeşil kalıyordu.
+
+`node scripts/fda-yazma.mjs` — izole ortamda, her senaryodan önce
+örnek veri sıfırlanarak: havale onayı (o kaydın KENDİSİ Sonuçlanan
+sekmesine geçiyor ve Bekleyen'de kalmıyor), ret düğmesi ve not alanı,
+destek yanıtı (metin konuşmaya işleniyor, talep "Müşteri
+bekleniyor"a geçiyor). 1440 ve 390 px'te temiz.
+
+### Düzeltilen kusurlar
+
+1. **Ayarlar'ın kaydet formu telefonda hiç çizilmiyordu.** Form
+   tablonun "Konsol" hücresindeydi ve telefonda satırlar
+   `MobilSatir`'a dönüyor: 390 px'te açıcının yüksekliği ölçüldü,
+   **sıfır**. Konsol yetkisi telefondan değiştirilemiyordu; hata da
+   yoktu, düğme de yoktu. Form bölümün kendi eylem alanına taşındı
+   (yetki kuralı değişmedi, sunucu yeniden doğruluyor).
+2. **Sözleşme kuyruğunda iki para birimi toplanıyordu.** "Bekleyen
+   tutar" bütün istekleri tek sayıya topluyor ve İLK bulduğu birimle
+   yazıyordu. Tutar kuruş cinsinden doğru olduğu için sayı
+   inandırıcı görünüyordu. Artık birim başına ayrı satır.
+
+### Kareler
+
+`docs/kanit/fda/` — 60 kare, ekran kadrajında.

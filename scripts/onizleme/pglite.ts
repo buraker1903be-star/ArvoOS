@@ -231,6 +231,30 @@ values
    '${YETKISIZ}', '${KURUCU}',
    now() - interval '2 days', now() - interval '3 days', now() - interval '2 days', 'arvoos')
 on conflict (id) do nothing;
+
+/*
+  KUYRUĞU KAYDIRACAK KADAR TALEP. Yirmi kapanmış talep yalnızca HACİM
+  için: "listeye dönünce kaydırma konumu korunuyor" ancak kayabilen
+  bir listede ölçülebilir — tek satırlık kuyrukta test 0'ı 0'la
+  karşılaştırır ve hiçbir şey kanıtlamaz (29.11.2026'da tam olarak
+  böyle oldu).
+*/
+insert into public.support_tickets
+  (id, organization_id, created_by, subject, category, priority, status,
+   last_message_at, resolved_at, created_at, updated_at)
+select
+  ('ffffffff-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+  '${MUSTERI}', 'aaaa0000-0000-4000-8000-000000000001',
+  'Kapanmış talep ' || lpad(i::text, 2, '0'),
+  (array['general','technical','billing','feature'])[1 + (i % 4)],
+  (array['low','normal','high'])[1 + (i % 3)],
+  case when i % 5 = 0 then 'closed' else 'resolved' end,
+  now() - ((60 - i) || ' days')::interval,
+  now() - ((60 - i) || ' days')::interval,
+  now() - ((70 - i) || ' days')::interval,
+  now() - ((60 - i) || ' days')::interval
+from generate_series(1, 20) as i
+on conflict (id) do nothing;
 `;
 
 const HATIRLATMA_TOHUMU = `
