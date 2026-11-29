@@ -7,6 +7,7 @@ import { sayfaliSonuc } from "@/lib/rapor-okuma";
 import { productName } from "@/lib/products";
 import { getPaymentIncidents, incidentLabels, incidentNotes } from "@/lib/payment-incidents";
 import { KNot } from "../konsol-ui";
+import { birimSatirlari } from "../para-satirlari";
 import { basHarfleri, ODEME_DURUMU, PAKET_ADI, para, tarih, tarihSaat } from "../bicim";
 import { MobilSatir } from "../../crm/table-cells";
 import { KonsolPanelAlanlar, KonsolPanelBas, KonsolPanelBos } from "../konsol-liste";
@@ -265,29 +266,32 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       </div>
     </header>
 
-    {/* Dördü de her zaman çiziliyor: "karşılıksız bildirim yok" demek,
-        satırın hiç olmamasından daha çok şey söyler. */}
+    {/*
+      ŞERİTTE İKİ KARAR SAYISI (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      Dört kutudan ikisi SEKMEYLE AYNI sayıyı yazıyordu: "İnceleme
+      bekliyor" = Bekleyen sekmesi, "Karşılıksız" = Karşılıksız
+      sekmesi. Sekmeler hem sayıyı söylüyor hem süzüyor; şerit yalnızca
+      söylüyordu. "Reddedilen" de bir karar değil bir geçmiş — sağdaki
+      İstatistikler kartında zaten var.
+
+      Kalan ikisi bugün ne yapılacağını söyleyen sayılar: kaç bildirim
+      bekliyor ve ne kadar tahsil edildi. Tutarlar birim birim
+      (para-satirlari): tek satıra yazılınca 166 px'lik telefon
+      kutusunda iki para birimi tek tutar gibi okunuyordu.
+    */}
     <nav className="kayit-serit talep-serit" aria-label="Ödeme özeti">
       <dl>
         <div>
           <dt>İnceleme bekliyor</dt>
           <dd className={incelenecekler.length ? "talep-uyari" : undefined}><a href="#bekleyen">{incelenecekler.length}</a></dd>
-          <small>{incelenecekler.length ? `${toplamYaz(pendingTotal)} tutarında` : "Bekleyen dekont yok"}</small>
+          <small>{incelenecekler.length ? <>{birimSatirlari(pendingTotal, "—")} tutarında</> : "Bekleyen dekont yok"}</small>
         </div>
         <div>
           <dt>Onaylanan</dt>
-          <dd className="cari-arti">{toplamYaz(approvedTotal, "₺0,00")}</dd>
+          <dd className="cari-arti">{birimSatirlari(approvedTotal)}</dd>
           <small>{onaylilar.length} bildirim · tüm zamanlar</small>
-        </div>
-        <div>
-          <dt>Reddedilen</dt>
-          <dd>{rejected}</dd>
-          <small>{rejected ? "Müşteriye not yazıldı" : "Reddedilen bildirim yok"}</small>
-        </div>
-        <div>
-          <dt>Karşılıksız</dt>
-          <dd className={incidents.length ? "talep-uyari" : undefined}>{incidents.length ? <a href="#karsiliksiz">{incidents.length}</a> : 0}</dd>
-          <small>{incidents.length ? "PayTR ödedi, kayıt oluşmadı" : "İşlenemeyen bildirim yok"}</small>
         </div>
       </dl>
     </nav>
@@ -410,6 +414,9 @@ export default async function PaymentApprovalsPage({ searchParams }: {
                 { ad: "Kartla (PayTR)", deger: String(gecmisKartla), alt: "son 30 karar" },
                 { ad: "Onaylanan", deger: String(onaylilar.length), alt: "tüm zamanlar" },
                 { ad: "Reddedilen", deger: String(rejected), alt: "tüm zamanlar", ton: rejected ? "uyari" : undefined },
+                /* Şeritten buraya geldi (29.11.2026): sayı zaten
+                   Karşılıksız sekmesinde var, kırılımı burada. */
+                { ad: "Karşılıksız", deger: String(incidents.length), alt: "PayTR ödedi, kayıt oluşmadı", ton: incidents.length ? "uyari" : undefined },
               ]}
               gruplar={[{ baslik: "Ürüne göre", satirlar: urunDagilimi.map(([ad, adet]) => ({ ad, adet })) }]}
             />

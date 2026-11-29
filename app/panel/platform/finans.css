@@ -123,3 +123,60 @@
 .os-root .talep-tablo .crm-data-table td small.fn-gonderim[data-tone="warning"]{color:var(--warning)}
 .fn-gonderim-serit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .fn-gonderim-serit > :first-child{flex:1 1 320px}
+
+/*
+  BEKLEYEN İŞ SATIRI (29.11.2026, Tahsilatlar sadeleştirmesi).
+
+  Özet şeridinden çıkan iki sayı — onay bekleyen havale ve işlenemeyen
+  kart ödemesi — burada. İkisi de bir ÖZET değil bir İŞ: bakılacak
+  değil yapılacak, ve ikisi de Ödeme onayları ekranına götürüyor.
+  Şerit kutusu olarak dururken telefonda ikinci bir ızgara satırı
+  açıyor, listeyi 80 piksel aşağı itiyorlardı.
+
+  Sıfırken de çiziliyor ("0 onay bekleyen havale"): kuyruğun boş
+  olduğunu söylemek, satırın hiç olmamasından daha çok şey anlatır.
+  İş VARSA satır vurgulanıyor — sıfır sessiz, bir tane bile iş varsa
+  göze çarpıyor.
+*/
+.fn-bekleyen{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0}
+.fn-bekleyen a{
+  display:inline-flex;align-items:baseline;gap:var(--sp-2);
+  min-height:var(--ctl-h-sm);padding:var(--sp-1) var(--sp-3);
+  border:1px solid var(--line-soft);border-radius:var(--r-sm);
+  background:var(--surface);color:var(--ink-soft);
+  font-size:var(--fs-sm);text-decoration:none;
+}
+.fn-bekleyen a b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.fn-bekleyen a small{color:var(--dim)}
+.fn-bekleyen a.is-bekleyen{border-color:var(--warning);background:var(--warning-soft);color:var(--ink)}
+.fn-bekleyen a.is-bekleyen b{color:var(--ink)}
+.fn-bekleyen a:hover{border-color:var(--line)}
+.fn-bekleyen a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (pointer:coarse){ .fn-bekleyen a{min-height:var(--ctl-h-touch)} }
+
+/*
+  AYLIK GRAFİK TELEFONDA LİSTENİN ALTINDA (29.11.2026).
+
+  Grafik 400 piksel ve şeridin hemen altındaydı: tahsilat listesi
+  843 pikselinde başlıyordu, ekran 844 — telefonda açan kişi listeden
+  TEK SATIR görmüyordu (ölçüldü). Geniş ekranda grafik üstte doğru
+  yerde: orada liste zaten görünüyor ve genel bakış önce okunuyor.
+
+  Sıra CSS'te, DOM'da değil: okuma ve odak sırası grafiğin gerçek
+  yerini korusun diye. `main.liste-sayfa` zaten flex sütun
+  (os-shell.css), order bu yüzden çalışıyor.
+*/
+@media (max-width:860px){
+  .os-root main.liste-sayfa>.fn-grafik-yuva{order:2}
+  .os-root main.liste-sayfa>.talep-bilgi{order:1}
+}
+
+/*
+  AYARLAR'DA BÖLÜMÜN DURUM SATIRI (29.11.2026).
+
+  Üst şerit kalktı; bölümün "kaç entegrasyon bağlı, kaç sır tanımlı"
+  cümlesi sekmelerin hemen altına indi. Uyarı tonu eksik ayar varken:
+  "6 / 10" tek başına iyi mi kötü mü söylemiyor.
+*/
+.sy-bolum-durum{margin:0 0 var(--sp-3);color:var(--muted);font-size:var(--fs-sm)}
+.sy-bolum-durum[data-uyari="evet"]{color:var(--warning);font-weight:var(--fw-medium)}

@@ -58,6 +58,7 @@ async function kur(): Promise<Pg> {
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -88,6 +89,7 @@ export async function sifirla() {
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -178,6 +180,57 @@ update public.organization_licenses set monthly_fee = 123456789, para_birimi = '
  where organization_id = '${MUSTERI}';
 update public.organization_product_licenses set monthly_fee = 9876543, para_birimi = 'USD'
  where organization_id = '${MUSTERI}' and product = 'arvolab';
+`;
+
+/*
+  FİNANS · DESTEK · AYARLAR TOHUMU (29.11.2026) —
+  `ARVOOS_ONIZLEME_FDA=1`.
+
+  Üç ekranın sadeleştirmesi ancak DOLU ekranda ölçülebiliyor ve
+  varsayılan tohum iki yerde boş kalıyordu:
+
+    1. Tahsilat listesi hiç kayıt içermiyor — "ilk kayda ulaşmak için
+       gereken kaydırma" ölçülemiyor, üstelik iki para birimli toplam
+       da oluşmuyor. İki ONAYLANMIŞ bildirim ekleniyor: biri TRY biri
+       USD, ikisi de bu ay.
+    2. Ayarlar'ın "Yetkiyi değiştir" formu HİÇ ÇİZİLMİYOR: tek kurucu
+       var ve kural gereği kimse kendi yetkisini değiştiremiyor
+       (actions.ts). İkinci bir kurucu olmadan o yazma akışı
+       sınanamaz.
+
+  Varsayılan tohum bilerek sade kalıyor — ekranların boş hâli de
+  görülebilmeli — bu yüzden ayrı anahtar (uzun tutar tohumuyla aynı
+  kalıp).
+*/
+const FDA_TOHUMU = `
+insert into auth.users (id, email) values
+  ('bbbb0000-0000-4000-8000-000000000001', 'ikinci.kurucu@ornek.test')
+on conflict do nothing;
+
+/* İKİNCİ KURUCU: Ayarlar'ın yetki formu ancak başka bir kurucu varken çiziliyor. */
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${ARVO}', 'bbbb0000-0000-4000-8000-000000000001', 'owner', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+
+/* ONAYLANMIŞ TAHSİLATLAR: biri TRY biri USD, ikisi de bu ay —
+   liste doluyor ve "Bu ay" toplamı iki satır oluyor. */
+insert into public.organization_payment_requests
+  (id, organization_id, plan_code, amount, currency, payment_method, status, reference_no,
+   receipt_path, bank_account_id, submitted_by, reviewed_by, reviewed_at, created_at, updated_at, product)
+values
+  /* Havale bildiriminde dekont ve hesap ZORUNLU
+     (organization_payment_requests_transfer_fields); kısıt onay
+     öncesi görülmesi gereken bilgiyi veritabanında da tutuyor. */
+  ('eeee0000-0000-4000-8000-000000000001', '${MUSTERI}', 'enterprise', 123456789, 'TRY', 'bank_transfer', 'approved',
+   'HVL-2026-0041', 'dekont/ornek-try.pdf', 'dddd0000-0000-4000-8000-000000000001',
+   'aaaa0000-0000-4000-8000-000000000001', '${KURUCU}',
+   now() - interval '5 days', now() - interval '6 days', now() - interval '5 days', 'arvoos'),
+  ('eeee0000-0000-4000-8000-000000000002', '${MUSTERI2}', 'starter', 9876543, 'USD', 'bank_transfer', 'approved',
+   'HVL-2026-0042', 'dekont/ornek-usd.pdf', 'dddd0000-0000-4000-8000-000000000002',
+   '${YETKISIZ}', '${KURUCU}',
+   now() - interval '2 days', now() - interval '3 days', now() - interval '2 days', 'arvoos')
+on conflict (id) do nothing;
 `;
 
 const HATIRLATMA_TOHUMU = `

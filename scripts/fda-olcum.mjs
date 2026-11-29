@@ -16,11 +16,13 @@ const ETIKET = process.env.ETIKET ?? "?";
 
 /* Her ekran için: adres ve "ilk kayıt ya da birincil eylem" seçicisi. */
 const EKRANLAR = [
-  { ad: "Tahsilatlar", yol: "/panel/platform/tahsilat", hedef: ".talep-tablo tbody tr, .fn-kanal-kart, .crm-data-table tbody tr" },
+  /* KARTIN KENDİ listesi: ilk ölçümde seçici ".crm-data-table tbody tr"
+     idi ve aylık grafiğin tablosunu yakalıyordu — ekranın hedefi değil. */
+  { ad: "Tahsilatlar", yol: "/panel/platform/tahsilat", hedef: ".talep-bilgi .crm-data-table tbody tr" },
   { ad: "Ödeme onayları", yol: "/panel/platform/payments", hedef: ".kl-liste tbody tr" },
-  { ad: "Sözleşme onayları", yol: "/panel/platform/sozlesmeler", hedef: ".kl-liste tbody tr, .istek-karti" },
+  { ad: "Sözleşme onayları", yol: "/panel/platform/sozlesmeler", hedef: ".kl-liste tbody tr" },
   { ad: "Destek", yol: "/panel/platform/destek", hedef: ".kl-liste tbody tr" },
-  { ad: "Ayarlar", yol: "/panel/platform/ayarlar", hedef: ".talep-tablo tbody tr, .crm-data-table tbody tr" },
+  { ad: "Ayarlar", yol: "/panel/platform/ayarlar", hedef: ".talep-bilgi .crm-data-table tbody tr" },
 ];
 
 const t = await chromium.launch({ args: ["--no-sandbox"] });

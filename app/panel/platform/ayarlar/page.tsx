@@ -267,6 +267,25 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
     kayitlar: { baslik: "İşlem kayıtları", alt: "Kurulum adımları, lisans ve ayar değişiklikleri, ödeme ve sözleşme kararları, fiyat değişiklikleri ve üye erişimi; en yeni altmış kayıt." },
   };
   const SEKME_ADI: Record<Bolum, string> = { yetkiler: "Kurucu yetkileri", baglantilar: "Bağlantılar ve sırlar", kayitlar: "İşlem kayıtları" };
+  /* Şeritten inen sayılar: her biri kendi sekmesinde. */
+  const BOLUM_SAYISI: Record<Bolum, string> = {
+    yetkiler: String(kurucular.length),
+    baglantilar: `${entegrasyonlar.filter((e) => e.durum === "bagli").length + sirlar.filter((x) => x.var).length} / ${entegrasyonlar.length + sirlar.length}`,
+    kayitlar: String(kayitlar.length),
+  };
+  /* Bölümün kendi başlığı: ne olduğu ve şu anki durumu. Şeridin
+     "eksik ayar var" cümlesi buraya geldi. */
+  const BOLUM_DURUMU: Record<Bolum, { metin: string; uyari: boolean }> = {
+    yetkiler: { metin: `${kurucular.length} kişi konsola girebiliyor`, uyari: false },
+    baglantilar: {
+      metin: [
+        `${entegrasyonlar.filter((e) => e.durum === "bagli").length} / ${entegrasyonlar.length} entegrasyon bağlı`,
+        `${sirlar.filter((x) => x.var).length} / ${sirlar.length} sunucu sırrı tanımlı`,
+      ].join(" · "),
+      uyari: Boolean(eksikEntegrasyon || eksikSir),
+    },
+    kayitlar: { metin: `son ${kayitlar.length} kurucu işlemi`, uyari: false },
+  };
   const bas = BOLUM_ADI[bolum];
   const bos = (baslik: string, aciklama: string) => (
     <div className="crm-empty-state talep-bos-kutu ek-bos"><h2>{baslik}</h2><p>{aciklama}</p></div>
@@ -291,22 +310,19 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
       </div>
     </header>
 
-    <nav className="kayit-serit talep-serit" aria-label="Sistem özeti">
-      <dl>
-        <div {...sekme("yetkiler")}><dt>Kurucu</dt><dd><Link {...sekmeBag("yetkiler")}>{kurucular.length}</Link></dd><small>konsola girebilen kişi</small></div>
-        <div {...sekme("baglantilar")}>
-          <dt>Entegrasyon</dt>
-          <dd><Link {...sekmeBag("baglantilar")}>{entegrasyonlar.filter((e) => e.durum === "bagli").length} / {entegrasyonlar.length}</Link></dd>
-          <small>{eksikEntegrasyon ? `${eksikEntegrasyon} eksik ayar` : "bağlı olanlar çalışıyor"}</small>
-        </div>
-        <div {...sekme("baglantilar")}>
-          <dt>Sunucu sırları</dt>
-          <dd className={eksikSir ? "talep-uyari" : undefined}><Link {...sekmeBag("baglantilar")}>{sirlar.filter((s) => s.var).length} / {sirlar.length}</Link></dd>
-          <small>{eksikSir ? "eksik sır var" : "hepsi tanımlı"}</small>
-        </div>
-        <div {...sekme("kayitlar")}><dt>İşlem kaydı</dt><dd><Link {...sekmeBag("kayitlar")}>{kayitlar.length}</Link></dd><small>son kurucu işlemleri</small></div>
-      </dl>
-    </nav>
+    {/*
+      ÖZET ŞERİDİ KALKTI (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      Dört kutunun DÖRDÜ de aşağıdaki sekmelere giden bağlantıydı:
+      "Kurucu" → Kurucu yetkileri, "Entegrasyon" ve "Sunucu sırları" →
+      Bağlantılar ve sırlar, "İşlem kaydı" → İşlem kayıtları. Aynı
+      gezinme iki kere çiziliyordu ve üstteki 158 piksel tutuyordu.
+
+      Hiçbir sayı kaybolmadı: sekmeler sayıyı kendileri taşıyor ve
+      bölümün kendi başlığı durumu bir cümleyle söylüyor. Tek gezinme,
+      tek yer.
+    */}
 
     {/* Bölüm kimlikleri (#yetkiler, #baglantilar, #kayitlar) şeritteki
         bağlantıların hedefi. */}
@@ -314,11 +330,27 @@ export default async function SistemAyarlariPage({ searchParams }: { searchParam
     <section className="panel-card talep-bilgi" id={bolum} aria-label={bas.baslik}>
       <div className="ekip-suzgec talep-suzgec ek-arac">
         <nav className="ek-segment" aria-label="Bölüm">
+          {/* Sayı sekmenin kendisinde: şeritteki kutular bu sayıyı
+              göstermek için vardı, sekme zaten hem gösteriyor hem
+              süzüyor. Uyarı tonu eksik ayar/sır varken. */}
           {BOLUMLER.map((kod) => (
-            <Link key={kod} {...sekmeBag(kod)} {...sekme(kod)}>{SEKME_ADI[kod]}</Link>
+            <Link key={kod} {...sekmeBag(kod)} {...sekme(kod)}>
+              {SEKME_ADI[kod]} <small>{BOLUM_SAYISI[kod]}</small>
+            </Link>
           ))}
         </nav>
       </div>
+
+      {/*
+        BÖLÜMÜN KENDİ BAŞLIĞI (29.11.2026). Sekme hangi bölümde
+        olduğumuzu söylüyor, bu satır bölümün ŞU ANKİ DURUMUNU: kaç
+        entegrasyon bağlı, kaç sır tanımlı, kaç kurucu var. Cümle
+        şeritten geldi; eksik ayar varsa uyarı tonunda, çünkü "6/10"
+        tek başına iyi mi kötü mü söylemiyor.
+      */}
+      <p className="sy-bolum-durum" data-uyari={BOLUM_DURUMU[bolum].uyari ? "evet" : undefined}>
+        {BOLUM_DURUMU[bolum].metin}
+      </p>
 
       {bolum === "yetkiler" ? <>
         {kapsamHatasi ? <KNot ton="tehlike">Kurucu alanları okunamadı ({kapsamHatasi}); aşağıdaki &quot;Tam yetki&quot; yazıları doğru olmayabilir.</KNot> : null}

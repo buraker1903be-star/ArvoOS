@@ -6,6 +6,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { getPaymentIncidents } from "@/lib/payment-incidents";
 import { musteriMi } from "@/lib/kurum-turu";
 import { KNot } from "../konsol-ui";
+import { birimSatirlari } from "../para-satirlari";
 import { basHarfleri, para, sayi, tarih } from "../bicim";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PanelModal } from "../../components/panel-modal";
@@ -513,27 +514,65 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
       </div>
     </header>
 
+    {/*
+      ŞERİTTE YALNIZCA PARA (29.11.2026, sadeleştirme · envanter
+      docs/konsol-fda.md).
+
+      Dört kutudan ikisi (onay bekleyen havale, işlenemeyen kart) ÖDEME
+      ONAYLARI ekranının kendi sayılarıydı: orada hem şeritte hem
+      sekmede yazıyorlar, burada üçüncü kez. Üstelik ikisi de bir
+      ÖZET değil bir İŞ — bakılacak değil, yapılacak. İkisi aşağıdaki
+      bekleyen iş satırına indi; orada hem daha görünürler hem de
+      listeyi aşağı itmiyorlar.
+
+      Toplamlar birim birim: `topla` zaten birim başına bir kalem
+      veriyor ve "₺1.234.567,89 · 98.765,43 USD" tek satıra yazılınca
+      166 px'lik telefon kutusunda sarıp ayırıcı noktayı satır başına
+      düşürüyordu — iki para birimi tek bir tutar gibi okunuyordu.
+    */}
     <nav className="kayit-serit talep-serit" aria-label="Tahsilat özeti">
       <dl>
-        <div><dt>Bu ay tahsil edilen</dt><dd className="cari-arti">{toplamYaz(buAyToplami, "₺0,00")}</dd><small>Türkiye takvimiyle bu ay</small></div>
-        <div><dt>Tüm zamanlar</dt><dd>{toplamYaz(tumZamanlar, "₺0,00")}</dd><small>{sayi(Number(ozet.adet ?? 0))} ödeme</small></div>
         <div>
-          <dt>Onay bekleyen havale</dt>
-          <dd className={bekleyenSatirlar.length ? "talep-uyari" : undefined}><Link href="/panel/platform/payments">{sayi(bekleyenSatirlar.length)}</Link></dd>
-          <small>{bekleyenSatirlar.length ? `${toplamYaz(bekleyenTutar)} tutarında` : "Bekleyen dekont yok"}</small>
+          <dt>Bu ay tahsil edilen</dt>
+          <dd className="cari-arti">{birimSatirlari(buAyToplami)}</dd>
+          <small>Türkiye takvimiyle bu ay</small>
         </div>
         <div>
-          <dt>İşlenemeyen kart ödemesi</dt>
-          <dd className={olaylar.length ? "talep-uyari" : undefined}>{olaylar.length ? <Link href="/panel/platform/payments#karsiliksiz">{sayi(olaylar.length)}</Link> : 0}</dd>
-          <small>{olaylar.length ? "PayTR ödedi, kayıt oluşmadı" : "Yok"}</small>
+          <dt>Tüm zamanlar</dt>
+          <dd>{birimSatirlari(tumZamanlar)}</dd>
+          <small>{sayi(Number(ozet.adet ?? 0))} ödeme</small>
         </div>
       </dl>
     </nav>
 
+    {/*
+      BEKLEYEN İŞ TEK SATIRDA. Sıfırken de çiziliyor: "bekleyen dekont
+      yok" demek, satırın hiç olmamasından daha çok şey söyler — ve
+      kurucu her gün önce buraya bakıyor.
+    */}
+    <nav className="fn-bekleyen" aria-label="Bekleyen işler">
+      <Link href="/panel/platform/payments" className={bekleyenSatirlar.length ? "is-bekleyen" : undefined}>
+        <b>{sayi(bekleyenSatirlar.length)}</b> onay bekleyen havale
+        {bekleyenSatirlar.length ? <small>{toplamYaz(bekleyenTutar)}</small> : null}
+      </Link>
+      <Link href="/panel/platform/payments#karsiliksiz" className={olaylar.length ? "is-bekleyen" : undefined}>
+        <b>{sayi(olaylar.length)}</b> işlenemeyen kart ödemesi
+        {olaylar.length ? <small>PayTR ödedi, kayıt oluşmadı</small> : null}
+      </Link>
+    </nav>
+
+    {/*
+      GRAFİK TELEFONDA LİSTENİN ALTINDA (29.11.2026). 400 piksel
+      tutuyor ve şeridin hemen altında duruyordu: tahsilat listesi
+      843 pikselinde başlıyordu, ekran 844. Yani telefonda açan kişi
+      listeden tek satır görmüyordu. Geniş ekranda yeri değişmiyor;
+      kural CSS'te `order` ile (finans.css), DOM sırası aynı kalıyor
+      ki okuma sırası ve odak sırası bozulmasın.
+    */}
     {aylik ? (
       aylik.hata
         ? <KNot ton="uyari"><b>Aylık tahsilat grafiği okunamadı.</b> {aylik.hata}</KNot>
-        : <AylikGrafik satirlar={aylik.satirlar} />
+        : <div className="fn-grafik-yuva"><AylikGrafik satirlar={aylik.satirlar} /></div>
     ) : null}
 
     <section className="panel-card talep-bilgi" aria-label={ekran.baslik}>
