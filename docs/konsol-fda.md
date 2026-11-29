@@ -1,0 +1,150 @@
+# Finans · Destek · Ayarlar — envanter ve yeni yerleşim
+
+29.11.2026. Önce **ne var** (eylem, filtre, durum, erişim yolu), sonra
+**nereye gidiyor**. "Kalkıyor" yazan tek bir satır yok: taşınan her
+öğenin yeni bir adresi var.
+
+## Ölçülmüş taban (önce)
+
+Telefonda içerik 72 px'te başlıyor; dock 781'de. "Hedef" ilk kayıt ya
+da ekranın birincil eylemi.
+
+| Ekran | başlık | özet şeridi | araya giren | hedefin üstü | 390×667 kaydırma | 390×844 kaydırma |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tahsilatlar | 149 | 158 · 4 kutu | **aylık grafik 400 px** | **798** | **275 px** | **98 px** |
+| Ödeme onayları | 149 | 191 · 4 kutu | — | 526 | 0 | 0 |
+| Sözleşme onayları | 149 | 175 · 4 kutu | — | 428 | 0 | 0 |
+| Destek | 169 | **265 · 6 kutu** | — | 619 | **79 px** | 0 |
+| Ayarlar | 149 | 158 · 4 kutu | — | 527 | 0 | 0 |
+
+İki ekranda liste katlanmanın altında: Tahsilatlar (grafik listeyi 843
+pikseline itiyor) ve Destek (altı kutuluk şerit).
+
+---
+
+## 1. Finans
+
+### 1a. Tahsilatlar · `/panel/platform/tahsilat`
+
+| # | Öğe | Tür | Bugün | Yeni yeri |
+| --- | --- | --- | --- | --- |
+| T1 | Kanal sekmeleri (Tümü/Havale/Kart/Bireysel) | filtre | araç satırı, adreste `?kanal=` | **aynı** |
+| T2 | Öteki kanallar (Faturalar, Proformalar, Kartla ve otomatik, Banka hesapları) | erişim | "⋯" menüsü | **aynı** |
+| T3 | Ödeme onayları · Abonelikler | erişim | "⋯" menüsü | **aynı** |
+| T4 | Yeni proforma / Yeni banka hesabı | eylem | başlık satırı, kanala göre | **aynı** |
+| T5 | Bu ay tahsil edilen | özet | şerit | **şeritte kalıyor, TRY/USD ayrı satırda** |
+| T6 | Tüm zamanlar | özet | şerit | **şeritte kalıyor, TRY/USD ayrı satırda** |
+| T7 | Onay bekleyen havale (sayı + tutar, → Ödeme onayları) | özet + erişim | şerit kutusu | **bekleyen iş satırı** — tek satır, her zaman görünür |
+| T8 | İşlenemeyen kart ödemesi (→ payments#karsiliksiz) | özet + erişim | şerit kutusu | **bekleyen iş satırı** (aynı satır) |
+| T9 | Aylık tahsilat grafiği (Son 12 ay) | görünüm | şeridin altında, 400 px | **listenin ALTINDA** (telefonda); geniş ekranda yeri değişmiyor |
+| T10 | Tanınmayan para birimi uyarısı | durum | kartın başında | **aynı** |
+| T11 | Proforma eşle / iptal, fatura yükle, banka hesabı düzenle/durum | eylem | ilgili kanal sekmesi | **aynı** |
+
+**T7 + T8 neden şeritten çıkıyor:** ikisi de *Ödeme onayları* ekranının
+kendi sayıları; orada hem şeritte hem sekmede yazıyorlar. Burada üçüncü
+kez görünüyorlardı. Yeni yerleri daha görünür: şerit kutusu değil,
+listenin hemen üstünde bir **bekleyen iş satırı** — "Onay bekleyen 2 ·
+İşlenemeyen 0 → Ödeme onayları".
+
+**T9 neden taşınıyor:** grafik telefonda 400 px ve listeyle kullanıcı
+arasında duruyor. Tahsilat listesi 843 pikselinde başlıyor; ekran 844.
+
+### 1b. Ödeme onayları · `/panel/platform/payments`
+
+| # | Öğe | Tür | Bugün | Yeni yeri |
+| --- | --- | --- | --- | --- |
+| O1 | Durum sekmeleri (Tümü/Bekleyen/Karşılıksız/Sonuçlanan) + sayılar | filtre | araç satırı, adreste `?suzgec=` | **aynı** |
+| O2 | İnceleme bekliyor (sayı + tutar) | özet | şerit | **şeritte kalıyor** (karar sayısı), tutar TRY/USD ayrı |
+| O3 | Onaylanan (tutar) | özet | şerit | **şeritte kalıyor**, TRY/USD ayrı |
+| O4 | Reddedilen (sayı) | özet | şerit | **İstatistikler paneli** (zaten orada da var) |
+| O5 | Karşılıksız (sayı) | özet | şerit | **sekme** — sayı zaten sekmede |
+| O6 | Tutar, para birimi, referans | karar bilgisi | panelde, karar formunun üstünde | **aynı** (kural) |
+| O7 | Dekont | karar bilgisi | panelde, karar formunun üstünde | **aynı** (kural) |
+| O8 | Fark uyarıları (`havaleUyariBasligi`) | karar bilgisi | panelde, karar formunun üstünde | **aynı** (kural) |
+| O9 | Onayla / Reddet (`reviewBankTransferPayment`) | eylem | panel | **aynı** — sunucu işlemi ve yetki değişmiyor |
+| O10 | Müşteri kartı bağlantısı | erişim | panel altı | **aynı** |
+| O11 | Süzgeç dışı kayıt uyarısı + "Süzgeci temizle" | durum | panel | **aynı** |
+| O12 | Tahsilatlar bağlantısı | erişim | başlık satırı | **aynı** |
+
+### 1c. Sözleşme onayları · `/panel/platform/sozlesmeler`
+
+| # | Öğe | Tür | Bugün | Yeni yeri |
+| --- | --- | --- | --- | --- |
+| S1 | Onay bekliyor (sayı) | özet | şerit | **şeritte kalıyor** |
+| S2 | Bekleyen tutar | özet | şerit | **şeritte kalıyor**, TRY/USD ayrı |
+| S3 | Onaylandı (sayı) | özet | şerit | **İstatistikler paneli** |
+| S4 | Reddedildi (sayı) | özet | şerit | **İstatistikler paneli** |
+| S5 | Liste (Müşteri/Sözleşme/Tutar/Durum) ve seçim (`?secili=`) | filtre/erişim | liste–panel | **aynı** |
+| S6 | Kiracı seçimi + Onayla (modül açar) | eylem | istek kartı | **aynı** — kural ve onay penceresi değişmiyor |
+| S7 | Sebep + Reddet (sebep zorunlu) | eylem | istek kartı | **aynı** |
+| S8 | "Bu karar geri alınamaz" notu | durum | panel | **aynı** |
+| S9 | Ödeme onayları · Abonelikler bağlantısı | erişim | başlık / kicker | **aynı** |
+
+**Finans'ta dönem seçici YOK.** Üç ekranda da `kds-donem` ya da benzeri
+bir dönem kontrolü bulunmuyor; tek dönem ifadesi aylık grafiğin sabit
+"Son 12 ay · Türkiye takvimiyle" başlığı. Olmayan bir kontrolü
+eklemiyorum; grafiğin dönem cümlesi görünür kalıyor (T9 taşınsa da
+başlığıyla birlikte taşınıyor).
+
+---
+
+## 2. Destek · `/panel/platform/destek`
+
+| # | Öğe | Tür | Bugün | Yeni yeri |
+| --- | --- | --- | --- | --- |
+| D1 | Kuyruk sekmeleri (Yanıt bekleyen / Müşteri bekleniyor / Kapananlar / Tümü) + sayılar | filtre | araç satırı, adreste `?durum=` | **aynı** |
+| D2 | Yanıt bekleyen (sayı) | özet | şerit | **şeritte kalıyor** (sıra bizde olan iş) |
+| D3 | 1 günü geçen | özet | şerit | **şeritte kalıyor** (geciken iş) |
+| D4 | Acil / yüksek | özet | şerit | **İstatistikler paneli** |
+| D5 | Müşteri bekleniyor | özet | şerit | **sekme** — sayı zaten sekmede |
+| D6 | İlk yanıt (medyan) | özet | şerit | **İstatistikler paneli** |
+| D7 | 24 saatte yanıt (%) | özet | şerit | **İstatistikler paneli** |
+| D8 | Hazır yanıtlar | erişim | başlık satırı | **aynı** |
+| D9 | Seçili görüşme (konu, kurum, kategori, öncelik, durum) | durum | sağ panel | **aynı** |
+| D10 | Mesaj akışı | görünüm | sağ panel | **aynı** |
+| D11 | Yanıt kutusu + hazır yanıt ekleme (`replySupportTicket`) | eylem | sağ panel | **aynı** |
+| D12 | Durum değiştirme (`updateSupportTicketStatus`) | eylem | sağ panel | **aynı** |
+| D13 | Kurum kartı bağlantısı | erişim | panel | **aynı** |
+| D14 | `/panel/platform/destek/[id]` paylaşılabilir adres | erişim | ayrı rota, aynı bileşen | **aynı** |
+| D15 | Listeye dönüşte kaydırma konumu (`KonsolListeKaydirma`) | durum | var | **aynı** — telefonda ölçülerek doğrulanıyor |
+
+**Yinelenen başlık:** ekran "DESTEK" üst etiketi + "Destek talepleri"
+başlığı + iki cümlelik açıklama taşıyor (169 px). Açıklama kuyruğun
+nasıl çalıştığını anlatıyor; her gün bakan kurucu için ekranın beşte
+biri. Açıklama kısalıyor, kural metni sekmenin boş durumunda kalıyor.
+
+---
+
+## 3. Ayarlar · `/panel/platform/ayarlar`
+
+| # | Öğe | Tür | Bugün | Yeni yeri |
+| --- | --- | --- | --- | --- |
+| A1 | Bölüm sekmeleri (Kurucu yetkileri / Bağlantılar ve sırlar / İşlem kayıtları) | filtre | araç satırı, adreste `?bolum=` | **aynı — tek gezinme** |
+| A2 | Kurucu (sayı, → yetkiler) | özet + erişim | şerit kutusu | **sekme** (aynı hedef, aynı sayı) |
+| A3 | Entegrasyon (bağlı/toplam, → baglantilar) | özet + erişim | şerit kutusu | **bölümün kendi başlığı** |
+| A4 | Sunucu sırları (tanımlı/toplam, → baglantilar) | özet + erişim | şerit kutusu | **bölümün kendi başlığı** |
+| A5 | İşlem kaydı (sayı, → kayitlar) | özet + erişim | şerit kutusu | **sekme** |
+| A6 | Kurucu listesi ve konsol durumu | durum | tablo | **aynı** |
+| A7 | "Yetkiyi değiştir" + alan seçimi + Kaydet (`kurucuAlanlariniKaydet`) | eylem | tablo hücresinde `<details>` | **bölümün kendi eylem satırı** — kaydet bölümle hizalı |
+| A8 | Kapsam okunamadı uyarısı | doğrulama | bölüm başında | **aynı** |
+| A9 | Yetki kuralı notu | durum | bölüm sonunda | **aynı** |
+| A10 | Entegrasyon/sır durumları ve bedelleri | durum | tablo | **aynı, başlıklı** |
+| A11 | İşlem kayıtları | durum | tablo | **aynı, başlıklı** |
+| A12 | Sistem sağlığı bağlantısı | erişim | başlık satırı | **aynı** |
+
+**Şerit neden kalkıyor:** dört kutunun dördü de sekmelere giden
+bağlantı. Aynı gezinme iki kere, biri 158 piksel. Sayılar bölüm
+başlıklarına ve sekmelere taşınıyor; hiçbir sayı kaybolmuyor.
+
+**A7 bugün telefonda ÖLÇÜLEMEDİ:** önizleme tohumunda tek kurucu var ve
+kural gereği kimse kendi yetkisini değiştiremiyor, bu yüzden form hiç
+çizilmiyor. Tohuma ikinci kurucu eklenip ölçülecek.
+
+---
+
+## Değişmeyenler
+
+Onay ve ret kuralları, sunucu işlemleri ve yetki kontrolleri; destek
+yazma işlemleri (kiracı paneliyle ORTAK `support/actions`); Ayarlar'ın
+yetki kuralı (yalnızca tam yetkili kurucu, kendisi hariç). Bu turda
+hiçbir sunucu işlemi, RLS politikası ya da yetki kararı değişmiyor.
