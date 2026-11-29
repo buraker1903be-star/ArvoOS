@@ -22,6 +22,7 @@ import { MobilSatir } from "../../crm/table-cells";
 import { KonsolArac, KonsolEtkinFiltreler, KonsolFiltreler, KonsolPanelAlanlar, KonsolPanelBas, KonsolPanelBos, KonsolPanelSekmeleri } from "../konsol-liste";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { kaydirmaAnahtari } from "@/lib/konsol/liste-secimi";
+import { grupIciKapsami } from "@/lib/konsol/grup-ici";
 import { KArama } from "../../components/konsol-kontrol";
 import { kDugmeSinifi } from "@/lib/konsol/kontrol";
 import { KSecici } from "../../components/konsol-secici";
@@ -564,7 +565,15 @@ export default async function MusterilerPage({ searchParams }: {
   /* Grup içi değer Arvo'nun kendi kaydını da kapsıyor: ikisi de müşteri
      geliri değil (lib/kurum-turu), ikisi de grubun kendi içinde dönen
      tutar. */
-  const grupDegeri = topla([...grupSatirlar, ...arvoSatirlar].flatMap((satir) => satir.kalemler));
+  /*
+    KAPSAM VE GÖRÜNÜRLÜK TEK YERDEN (lib/konsol/grup-ici.ts). Toplam
+    iki kayıt türünü birden kapsıyor; sekme ve bölüm de aynı kümeye
+    bakıyor. İkisi ayrı yazıldığında ayrışmıştı: yalnızca Arvo kaydı
+    olan bir kurulumda toplam hesaplanıyor ama hiçbir yerde
+    görünmüyordu.
+  */
+  const grupIci = grupIciKapsami(grupSatirlar, arvoSatirlar);
+  const grupDegeri = topla(grupIci.satirlar.flatMap((satir) => satir.kalemler));
   const tumSatirlar = [...kurumsalSatirlar, ...bireyselSatirlar];
   const desen = aranan ? sadelestir(aranan) : "";
   const liste = tumSatirlar
@@ -1031,7 +1040,7 @@ export default async function MusterilerPage({ searchParams }: {
         ) : (
           <>
         <TalepAkis kimlik="musteri-sag" sinif="ek-sag" etiket="Müşteri istatistikleri"
-          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupSatirlar.length ? ["Grup içi"] : [])]}>
+          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
             /*
@@ -1078,11 +1087,11 @@ export default async function MusterilerPage({ searchParams }: {
             </> : null}
             {!dikkatliler.length && !riskliler.length ? <p className="ek-bos-kucuk">Dikkat gerektiren kayıt yok.</p> : null}
           </section>
-          {grupSatirlar.length ? (
+          {grupIci.gorunur ? (
             <section className="ek-panel" aria-label="Grup içi değer">
-              <p className="ek-not">ArvoOS&apos;un grup markalarına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
+              <p className="ek-not">ArvoOS&apos;un grup markalarına ve kendi kaydına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
               <ul className="pu-liste">
-                {[...grupSatirlar, ...arvoSatirlar].map((satir) => (
+                {grupIci.satirlar.map((satir) => (
                   <li key={satir.anahtar}>
                     <Link href={satir.href}>
                       <span className="pu-govde"><b>{satir.ad}</b><small>{TUR_ADI[satir.tur]}</small></span>

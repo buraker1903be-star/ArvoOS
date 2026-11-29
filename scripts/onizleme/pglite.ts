@@ -58,6 +58,7 @@ async function kur(): Promise<Pg> {
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
+  if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -87,6 +88,7 @@ export async function sifirla() {
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
+  if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
 /*
@@ -105,6 +107,61 @@ export async function sifirla() {
   oluşamayan bir satırı taklit etmenin tek yolu bu ve düzenek
   izole.
 */
+/*
+  GRUP İÇİ KURULUMLARI (29.11.2026) — `ARVOOS_ONIZLEME_GRUP_KURULUMU`.
+
+  "Grup içi değer" iki kayıt türünü birden kapsıyor: grup markaları
+  (grup_markasi) ve Arvo'nun kendi kaydı (kind='internal'). Üç kurulum
+  da gerçek ve üçü de ayrı davranıyor; varsayılan tohumda YALNIZCA
+  Arvo kaydı var, öteki ikisi ancak elle kurulabiliyordu.
+
+    grup  → yalnızca grup markası (Arvo kaydı normal müşteriye çevrilir)
+    ikisi → grup markası + Arvo kaydı
+    yok   → ikisi de yok; sekme gizlenmeli
+    (ayarsız) → yalnızca Arvo kaydı
+
+  Görünürlük kuralının üç kurulumda da doğru çalıştığı böyle
+  görülebiliyor; saf kural ve dört hâli tests/unit/grup-ici.test.ts'te.
+*/
+/*
+  Kayıtlara İKİ BİRİMDE ücret yazılıyor: "Grup içi değer" toplamı TRY
+  ve USD'yi AYRI göstermeli ve bu ancak iki birimli veriyle
+  görülebiliyor. Ücretsiz tohumda toplam "₺0,00" çıkıyor ve ayrımın
+  çalıştığı kanıtlanamıyordu.
+*/
+const ucretler = (kurum: string) => `
+update public.organization_licenses
+   set monthly_fee = 32500, para_birimi = 'TRY', license_status = 'active'
+ where organization_id = '${kurum}';
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, monthly_fee, para_birimi,
+   current_period_start, current_period_end, updated_at)
+values ('${kurum}', 'arvolab', 'active', 'enterprise', 4900, 'USD',
+        now() - interval '10 days', now() + interval '20 days', now())
+on conflict (organization_id, product) do update
+  set monthly_fee = excluded.monthly_fee, para_birimi = excluded.para_birimi,
+      status = excluded.status, current_period_end = excluded.current_period_end;
+`;
+const GRUP_MARKASI_TOHUMU = `
+update public.organizations set grup_markasi = true, name = 'AkademikMerkez'
+ where id = '${MUSTERI2}';
+` + ucretler(MUSTERI2);
+const ARVO_MUSTERIYE = `
+update public.organizations set kind = 'customer' where id = '${ARVO}';
+`;
+function grupKurulumu(): string | null {
+  switch (process.env.ARVOOS_ONIZLEME_GRUP_KURULUMU) {
+    /* Yalnızca Arvo: Arvo kaydına ücret yazılıyor (varsayılan tohumda yok). */
+    case "arvo": return ucretler(ARVO);
+    case "grup": return GRUP_MARKASI_TOHUMU + ARVO_MUSTERIYE;
+    case "ikisi": return GRUP_MARKASI_TOHUMU + ucretler(ARVO);
+    /* Hiçbiri: sekme GİZLENMELİ. Arvo kaydı normal müşteriye çevriliyor
+       ve grup markası hiç kurulmuyor. */
+    case "yok": return ARVO_MUSTERIYE;
+    default: return null;
+  }
+}
+
 /*
   UZUN TUTAR TOHUMU (29.11.2026) — `ARVOOS_ONIZLEME_UZUN_TUTAR=1`.
 

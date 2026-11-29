@@ -67,6 +67,26 @@ sorusunu yanıtlar; sağ panel seçilen kaydın ve bütünün ayrıntısını ve
 | M18 Kullanımda | **üst şerit**, kendi maddesi | üstteki alt satırdan çıkıp maddeye yükseliyor; sağdaki kutusu kalkıyor |
 | M17 Beklenen aylık (sağ) | **kalkıyor** | M14'ün birebir kopyası |
 | M15 Grup içi değer (üst) | **sağ panel · Grup içi** | karar sayısı değil ("müşteri gelirine girmez"); listesiyle birlikte tek yerde |
+
+**Görünürlük koşulu eski şeritle eşleştirildi.** Şerit maddesi
+`grup \|\| arvo` ile çiziliyordu, sağdaki sekme ve bölüm ise yalnızca
+`grup` ile. Madde sağ panele taşınınca açık kaldı: **yalnızca Arvo
+kaydı** olan bir kurulumda toplam hesaplanıyor ama hiçbir yerde
+görünmüyordu. Kapsam ile görünürlük artık tek yerden türüyor
+(`lib/konsol/grup-ici.ts`): görünürlük, toplamın kapsadığı kümenin
+boş olmamasıdır — ikisi bir daha ayrışamaz.
+
+| Kurulum | Sekme | Kapsam | Toplam |
+|---|---|---|---|
+| yalnızca Arvo | görünür | 1 kayıt | `₺325,00 · 49,00 USD` |
+| yalnızca grup markası | görünür | 1 kayıt | `₺325,00 · 49,00 USD` |
+| ikisi birlikte | görünür | 2 kayıt (önce grup, sonra Arvo) | `₺650,00 · 98,00 USD` |
+| ikisi de yok | **gizli** | — | — |
+
+Dördü de gerçek ekranda ölçüldü (`scripts/grup-ici-kabulu.mjs`,
+tohum anahtarı `ARVOOS_ONIZLEME_GRUP_KURULUMU`) ve saf kural birim
+testinde sabitlendi (`tests/unit/grup-ici.test.ts`). TRY ve USD
+toplamda **ayrı** yazılıyor; tek sayıya toplanmıyor.
 | M19 Bireysel ödüyor | sağ panel · İstatistikler | kırılım |
 | M20 Erişimi kapalı | sağ panel · İstatistikler | kırılım |
 | M21–M22 kırılımlar | sağ panel · İstatistikler | değişmiyor |
