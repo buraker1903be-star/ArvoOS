@@ -100,6 +100,17 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261103144006_sozlesmeye_ozel_maddeler.sql",
   "20261127182525_fiyat_yayim_kapsam_kilidi.sql",
   "20261127191104_fiyat_yayim_onaylanan_satirlar.sql",
+  "20261128114027_fiyat_listesi_para_birimi.sql",
+  "20261128120350_lisans_para_birimi_ve_usd_anahtari.sql",
+  "20261128122145_fiyat_para_birimi_anahtari.sql",
+  "20261128122230_odeme_para_birimi_dogrulamasi.sql",
+  "20261128133418_para_birimi_iso_kisitlari.sql",
+  "20261128140008_tahsilat_ozeti_birim_kirilimi.sql",
+  "20261128150343_odeme_istegi_beklenen_tutar.sql",
+  "20261128151822_ilk_satin_almada_birim_serbest.sql",
+  "20261128153345_odeme_istegi_kiraci_guncelleme.sql",
+  "20261128164703_tahsilat_aylik_birim_kirilimi.sql",
+  "20261128170819_bireysel_plan_para_birimi.sql",
 ];
 
 /*
@@ -152,7 +163,19 @@ async function yetkileriKur(db, dosyalar) {
 }
 
 /** Canlı şemayla kurulmuş, boş bir veritabanı. */
-export async function veritabani(semaDosyasi = SEMA) {
+/**
+ * Akış testlerinin veritabanı: canlı şema dökümü + bekleyen
+ * migration'lar.
+ *
+ * `migrationlar` BİLEREK parametre (28.11.2026). Çok para birimi geçişi
+ * iki migration'a bölündü ve uygulamanın yeni sürümü, son migration
+ * henüz UYGULANMADAN dağıtılacak. O aralığı ölçebilmek için düzeneğin
+ * eksik şemayı da kurabilmesi gerekiyor; yoksa "dağıtım penceresinde
+ * ne olur" sorusu ancak canlıda cevaplanırdı
+ * (tests/db/fiyat-surum-araligi.test.mjs). Varsayılan değişmedi:
+ * parametresiz çağrı bütün migration'ları uygular.
+ */
+export async function veritabani(semaDosyasi = SEMA, migrationlar = BEKLEYEN_MIGRATIONLAR) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(SUPABASE_KABUGU);
   const sema = fs.readFileSync(semaDosyasi, "utf8");
@@ -182,7 +205,7 @@ export async function veritabani(semaDosyasi = SEMA) {
     Toplu grant bekleyen migration'lardan sonra çalışıyor, çünkü
     Supabase yeni yaratılan tabloya varsayılanı kendisi veriyor.
   */
-  const bekleyen = BEKLEYEN_MIGRATIONLAR.map((ad) =>
+  const bekleyen = migrationlar.map((ad) =>
     fs.readFileSync(path.resolve(KOK, "../../supabase/migrations/", ad), "utf8"),
   );
   for (const dosya of bekleyen) await db.exec(dosya);

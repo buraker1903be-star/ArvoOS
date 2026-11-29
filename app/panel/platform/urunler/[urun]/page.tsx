@@ -8,8 +8,10 @@ import { getArcBridgeHealth } from "@/lib/arc-bridge";
 import { getRandevuBridgeHealth } from "@/lib/randevu-bridge";
 import { planlar, type PricedProduct } from "@/lib/site/pricing";
 import { FiyatDuzenleme, type FiyatUrunu } from "../../fiyatlar/fiyat-duzenleme";
-import { planTutari, planYillikTutari } from "@/lib/site/fiyat-kaynagi";
-import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
+import { ParaBirimiKarti } from "./para-birimi-karti";
+import { KART_DOGRULANDI, USD_VARSAYILAN_ADAYLARI, urunParaDurumu } from "@/lib/satis-para-birimi";
+import { SATIS_PARA_BIRIMLERI, toplamYaz, type ParaBirimi } from "@/lib/para";
+import { cokParaliBirlestir, urunFiyatliBirimleri, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { KNot } from "../../konsol-ui";
 import { ARC_APP, PRODUCT_APPS } from "@/lib/site/routes";
@@ -84,7 +86,7 @@ export default async function UrunPage({ params, searchParams }: {
   const arananHam = (sorgu?.ara ?? "").trim();
   const seciliDurum = (sorgu?.durum ?? "").trim();
 
-  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, fiyatlar, sonAboneSonucu, kopru] = await Promise.all([
+  const [{ data: kiraciSatirlari, error: kiraciHatasi }, { data: urunSatirlari, error: urunHatasi }, { data: aboneSatirlari }, yayimliFiyatSonucu, hesapSonucu, paraAyariSonucu, sonAboneSonucu, kopru] = await Promise.all([
     supabase.from("platform_kiraci_liste")
       .select("id,name,display_name,kind,license_status,plan_code,monthly_fee,current_period_end,trial_ends_at,aktif_uye,grup_markasi"),
     cekirdek
@@ -94,7 +96,14 @@ export default async function UrunPage({ params, searchParams }: {
     bireyselVar
       ? supabase.from("product_subscribers").select("status").eq("product", urun).is("kurum_id", null)
       : Promise.resolve({ data: [] }),
-    yayimlananFiyatlar(),
+    /* SİTENİN fiyat okuyucusu BURADAN KALKTI (28.11.2026): sayfa
+       fiyatları ikinci bir istemciyle okuyordu ve düzenleme tablosuyla
+       farklı rakam gösterebiliyordu. Tek tablo, tek okuyucu. */
+    /* Para birimi kartının üç girdisi: yayımlanmış fiyatlar, aktif
+       banka hesaplarının birimleri ve ürünün USD anahtarı. */
+    supabase.from("platform_fiyat_listesi").select("kod,para_birimi,aylik_kurus").not("yayimlandi_at", "is", null),
+    supabase.from("platform_bank_accounts").select("currency").eq("is_active", true),
+    supabase.from("platform_urun_para_ayarlari").select("usd_satis_acik").eq("product", urun).maybeSingle(),
     bireyselVar
       ? supabase.from("product_subscribers").select("id,full_name,email,status,trial_ends_at,current_period_end,created_at")
           .eq("product", urun).is("kurum_id", null).order("created_at", { ascending: false }).limit(SON_ABONE)
@@ -222,6 +231,61 @@ export default async function UrunPage({ params, searchParams }: {
   /* Düzenleme yalnızca fiyat kataloğunda basamağı olan üründe: basamağı
      olmayan bir üründe boş bir taslak tablosu çizmek anlamsız. */
   const fiyatliUrun = basamaklar.length > 0;
+  /*
+    Basamak başına açık müşteri — YALNIZCA ArvoOS. Paket kodu yalnızca
+    orada lisansa yazılıyor (YAYIN_KODU); öteki ürünlerde basamak
+    başına müşteri sayılamıyor ve sütun hiç çizilmiyor. "0" yazmak,
+    sayılamayan bir şeye sıfır demek olurdu.
+  */
+  /*
+    SATIŞ PARA BİRİMİ DURUMU. Üç girdi de OKUNAMAYABİLİR ve okunamayan
+    bir girdi "yok" demek değil (AGENTS.md): fiyat ya da hesap listesi
+    düşerse kart "USD kapalı" diye kesin bir hüküm yazmak yerine
+    sebebini söylüyor. Anahtar okunamazsa KAPALI sayılıyor — açık
+    saymak, doğrulanmamış bir kanalı açık göstermek olurdu.
+  */
+  const fiyatHatasi = (yayimliFiyatSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const hesapHatasi = (hesapSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const paraAyariHatasi = (paraAyariSonucu as { error: { message: string } | null }).error?.message ?? null;
+  const yayimliFiyatlar = cokParaliBirlestir(
+    (((yayimliFiyatSonucu as { data: { kod: string; para_birimi: string | null; aylik_kurus: number | null }[] | null }).data) ?? [])
+      .map((r): CokParaliSatir => ({
+        kod: r.kod,
+        paraBirimi: (r.para_birimi === "USD" ? "USD" : "TRY") as ParaBirimi,
+        aylikKurus: r.aylik_kurus === null ? null : Number(r.aylik_kurus),
+      })),
+  );
+  const hesapBirimleri = new Set(
+    (((hesapSonucu as { data: { currency: string | null }[] | null }).data) ?? []).map((h) => h.currency),
+  );
+  const anahtarAcik = Boolean(
+    ((paraAyariSonucu as { data: { usd_satis_acik: boolean } | null }).data)?.usd_satis_acik,
+  );
+  const adayMi = USD_VARSAYILAN_ADAYLARI.includes(urun);
+  const paraDurumu = fiyatliUrun
+    ? urunParaDurumu({
+        urun,
+        fiyatliBirimler: urunFiyatliBirimleri(basamaklar.map((p) => p.code), yayimliFiyatlar),
+        kanal: Object.fromEntries(SATIS_PARA_BIRIMLERI.map((pb) => [pb, {
+          havaleHesabiVar: hesapBirimleri.has(pb),
+          kartDogrulandi: KART_DOGRULANDI[pb],
+        }])) as Record<ParaBirimi, { havaleHesabiVar: boolean; kartDogrulandi: boolean }>,
+        usdAcik: anahtarAcik,
+        usdVarsayilanAday: adayMi,
+      })
+    : null;
+  const paraNotu = [
+    fiyatHatasi ? `Yayımlanmış fiyatlar okunamadı (${fiyatHatasi}); "fiyat yok" demek değil.` : null,
+    hesapHatasi ? `Banka hesapları okunamadı (${hesapHatasi}); "hesap yok" demek değil.` : null,
+    paraAyariHatasi ? `USD anahtarı okunamadı (${paraAyariHatasi}); kapalı sayıldı.` : null,
+  ].filter(Boolean).join(" ") || null;
+
+  const basamakMusterisi = cekirdek
+    ? Object.fromEntries(basamaklar.map((plan) => {
+        const paketKodu = Object.entries(YAYIN_KODU).find(([, kod]) => kod === plan.code)?.[0];
+        return [plan.code, paketKodu ? sayi(satirlar.filter((s2) => s2.paket === paketKodu && ACIK.has(s2.durum)).length) : "—"];
+      }))
+    : undefined;
   /* Liste düşerse sekme "abone yok" demesin: hata kendi satırında yazılıyor. */
   const aboneListesiHatasi = (sonAboneSonucu as { error: { message: string } | null }).error?.message ?? null;
   const sonAboneler = ((sonAboneSonucu as { data: unknown[] | null }).data ?? []) as {
@@ -375,7 +439,7 @@ export default async function UrunPage({ params, searchParams }: {
     <TalepAkis kimlik="urun-kart" sinif="urd-serit" darSecici etiket={`${urunTanimi.name} bölümleri`}
       sekmeler={sekmeler} adresler={bolumAdresleri} baslangic={seciliSira}>
       <section>
-        <UrunGenelBakis satir={performansSatiri} donem={secilenDonem} para={para} sayi={sayi} bekleyenler={bekleyenler} />
+        <UrunGenelBakis satir={performansSatiri} donem={secilenDonem} sayi={sayi} bekleyenler={bekleyenler} />
         {/*
           ÜRÜN KÜNYESİ (27.11.2026). Sağ sütun kalkınca Kod ve
           Veritabanı bilgisi ekranda hiçbir yerde kalmamıştı; ikisi de
@@ -464,34 +528,16 @@ export default async function UrunPage({ params, searchParams }: {
         <header className="urd-bolum-bas">
           <div><h2>Fiyat basamakları</h2><small>Yalnızca {urunTanimi.name}; KDV dahil, yıllıkta 10 ay bedeli.</small></div>
         </header>
-        {basamaklar.length ? (
-          <div className="talep-tablo fn-ic-tablo">
-            <table className="crm-data-table" data-cols="ur-basamak">
-              <thead><tr><th>Basamak</th><th>Birim</th><th className="crm-col-amount">Aylık</th><th className="crm-col-amount">Yıllık</th>{cekirdek ? <th>Müşteri</th> : null}</tr></thead>
-              <tbody>
-                {basamaklar.map((plan) => {
-                  const aylik = planTutari(plan, fiyatlar);
-                  const yillik = planYillikTutari(plan, fiyatlar);
-                  const birim = plan.kisiBasi ? `kullanıcı başına${plan.enAzKullanici ? ` · en az ${plan.enAzKullanici}` : ""}` : "kurum başına";
-                  /* Paket kodu yalnızca ArvoOS'ta lisansa yazılıyor (YAYIN_KODU); öteki ürünlerde basamak başına müşteri sayılamıyor. */
-                  const paketKodu = cekirdek ? Object.entries(YAYIN_KODU).find(([, kod]) => kod === plan.code)?.[0] : undefined;
-                  return (
-                    <tr key={plan.code}>
-                      <td data-label="Basamak"><span className="crm-table-title">{plan.ad.tr}</span><span className="crm-table-sub plt-mono">{plan.code}</span></td>
-                      <td data-label="Birim"><span className="crm-table-sub">{birim}</span></td>
-                      <td className="crm-col-amount" data-label="Aylık"><span className="crm-table-title">{aylik === null ? "Teklif" : para(aylik)}</span></td>
-                      <td className="crm-col-amount" data-label="Yıllık"><span className="crm-table-sub">{yillik === null ? "—" : para(yillik)}</span></td>
-                      {cekirdek ? <td data-label="Müşteri"><span className="crm-table-title">{paketKodu ? sayi(satirlar.filter((s) => s.paket === paketKodu && ACIK.has(s.durum)).length) : "—"}</span></td> : null}
-                      <MobilSatir baslik={plan.ad.tr} alt={[aylik === null ? "Teklif" : `${para(aylik)} / ay`, birim]} />
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}
-
         {/*
+          TEK TABLO (28.11.2026). Burada İKİ fiyat tablosu üst üste
+          duruyordu: salt okunur özet (Basamak · Birim · Aylık ·
+          Yıllık) ve hemen altında düzenleme tablosu. Aynı rakam iki
+          kez yazılıyor, üstelik iki ayrı kaynaktan okunuyordu (özet
+          sitenin anon okuyucusundan, düzenleme oturum istemcisinden)
+          — canlı ölçümde ikisi farklı tutar gösterdi. Özet kaldırıldı;
+          `Birim` ve `Müşteri` sütunları düzenleme tablosuna taşındı,
+          yani ekranda her basamağın tek satırı var.
+
           DÜZENLEME ÜRÜN BAĞLAMINDA (27.11.2026). Bölüm salt okunurdu ve
           "Fiyatları düzenle" düğmesi kurucuyu üründen çıkarıp Fiyatlar
           ekranına atıyordu: fiyat değiştirmek için ürünü terk etmek
@@ -502,7 +548,12 @@ export default async function UrunPage({ params, searchParams }: {
           hepsi isPlatformOwner + konsolAlaniniDogrula(..., "urunler")
           kapısından geçiyor.
         */}
-        {fiyatliUrun ? <FiyatDuzenleme urun={urun as FiyatUrunu} /> : null}
+        {paraDurumu ? (
+          <ParaBirimiKarti durum={paraDurumu} urun={urun} anahtarAcik={anahtarAcik} adayMi={adayMi} anahtarNotu={paraNotu} />
+        ) : null}
+        {fiyatliUrun ? (
+          <FiyatDuzenleme urun={urun as FiyatUrunu} musteriSayisi={basamakMusterisi} />
+        ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}
       </section>
 
       {bireyselVar ? (
@@ -557,7 +608,7 @@ export default async function UrunPage({ params, searchParams }: {
         </header>
         <p className="urd-ozet">
           {performansSatiri.tahsilat.durum === "var"
-            ? <>Bu dönemde <b>{para(performansSatiri.tahsilat.deger)}</b> tahsil edildi · {sayi(tahsilatSatirlari.length)} kayıt</>
+            ? <>Bu dönemde <b>{toplamYaz(performansSatiri.tahsilat.deger, "₺0,00")}</b> tahsil edildi · {sayi(tahsilatSatirlari.length)} kayıt</>
             : performansSatiri.tahsilat.durum === "okunamadi"
               ? <><b>Veri okunamadı.</b> Ödeme kayıtları bu açılışta okunamadı.</>
               : <><b>Veri bağlı değil.</b></>}

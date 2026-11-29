@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import { useState, useTransition } from "react";
 import { modulErisimiDegistir, modulKoprusuDegistir } from "./modul-actions";
 import { KBaslik, KDurum, KListe, KOge, KTablo } from "./konsol-ui";
@@ -38,6 +39,12 @@ export type ModulSatiri = {
   /** ArvoOS çekirdeğinde köprü kavramı yok; kendisiyle senkronlanmaz. */
   integrated: boolean | null;
   monthlyFee: number | null;
+  /*
+    LİSANSIN PARA BİRİMİ (28.11.2026). Ücret ₺ ile SABİT yazılıyordu:
+    USD bir lisansın 29,80'i `₺30 / ay` görünüyordu. Birim satırdan
+    geliyor; çözülemiyorsa tutar yazılmıyor.
+  */
+  paraBirimi: ParaBirimi | null;
   /** "250 kullanıcı · 500 GB" gibi; ölçümü olmayan limit yazılmaz. */
   kotaOzeti: string | null;
   /** Çekirdek lisans ayrı tabloda; anahtarları burada çizmiyoruz. */
@@ -54,8 +61,8 @@ const DURUM_TONU: Record<string, string> = {
   suspended: "danger", inactive: "neutral", canceled: "danger",
 };
 
-const tl = (kurus: number) =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(kurus / 100);
+const paraYazisi = (altBirim: number, birim: ParaBirimi | null) =>
+  (birim ? paraYaz(paraTutari(altBirim, birim)) : null);
 
 export function ModulMatrisi({
   organizationId,
@@ -230,7 +237,11 @@ export function ModulMatrisi({
             </td>
 
             <td data-label="Aylık ücret" className="crm-col-amount">
-              {satir.monthlyFee ? `${tl(Number(satir.monthlyFee))} / ay` : <span className="talep-uyari">ücret girilmedi</span>}
+              {satir.monthlyFee
+                ? paraYazisi(Number(satir.monthlyFee), satir.paraBirimi)
+                  ? `${paraYazisi(Number(satir.monthlyFee), satir.paraBirimi)} / ay`
+                  : <span className="talep-uyari">birim tanımsız</span>
+                : <span className="talep-uyari">ücret girilmedi</span>}
               {satir.kotaOzeti ? <span className="crm-table-sub">{satir.kotaOzeti}</span> : null}
             </td>
           </tr>

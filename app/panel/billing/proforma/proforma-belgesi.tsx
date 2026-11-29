@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paraBirimiCoz, paraYaz, tutar as paraTutari } from "@/lib/para";
 import { kalemTutari, vergiNoTuru, type proformaGorunumu } from "@/lib/proforma";
 import { gunFarki } from "@/lib/is-adimlari";
 import { ibanTemizle, ibanYazisi } from "@/lib/iban";
@@ -15,7 +16,17 @@ import "./proforma-belge.css";
   belge olurdu. Veri ve yetki çağıranda; bu bileşen yalnızca çizer.
 */
 
-const para = (kurus: number, birim: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: birim || "TRY" }).format(kurus / 100);
+/*
+  Kayıttaki birim ne ise belge onu yazıyor. Ham dize doğrudan Intl'e
+  VERİLMİYOR (28.11.2026): `currency` geçersizse Intl fırlatıyor ve
+  belge hiç çizilmiyordu; `birim || "TRY"` de tanınmayan bir değeri
+  (örn. 'EUR') ₺ sanmıyor, çözemediğini AÇIKÇA yazıyor. Tutarı
+  birimsiz göstermek, yanlış birimle göstermekten iyidir.
+*/
+const para = (kurus: number, birim: string) => {
+  const cozulen = paraBirimiCoz(birim);
+  return cozulen ? paraYaz(paraTutari(kurus, cozulen)) : `${(kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} (birim tanımsız)`;
+};
 const gun = (g: string) => new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${g}T12:00:00Z`));
 
 export function ProformaBelgesi({ p, s, urun, durum, bugun, geri, ust, yalnizBelge = false }: {

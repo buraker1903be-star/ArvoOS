@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paraBirimiCoz } from "@/lib/para";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { panelModules } from "@/lib/panel-context";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -58,7 +59,9 @@ export async function KiraciDosyasi({ supabase, selected, invitation, planList, 
   planList: { code: string; name: string }[];
   tumUyelikler: DosyaUyeligi[];
   seciliKota: KotaDurumu | null;
-  seciliLisans: { license_status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null } | null;
+  /* `para_birimi` de taşınıyor (28.11.2026): modül kartı aylık ücreti ₺ ile
+     sabit yazıyordu, USD lisansta yanlış. */
+  seciliLisans: { license_status: string; monthly_fee: number | null; para_birimi?: string | null; current_period_end: string | null; trial_ends_at: string | null } | null;
   /*
     Müşteri detayının "Kurum Ayarları" penceresinde (14.10.2026: kiracı
     dosyası sayfası kaldırıldı, müşteri detayına taşındı). Orada özet
@@ -103,7 +106,7 @@ export async function KiraciDosyasi({ supabase, selected, invitation, planList, 
     (ArvoLab, Randevu) gidiyor.
   */
   Promise.all([
-    supabase.from("organization_product_licenses").select("product,status,monthly_fee,integrated,limits").eq("organization_id", targetId),
+    supabase.from("organization_product_licenses").select("product,status,monthly_fee,para_birimi,integrated,limits").eq("organization_id", targetId),
     lisansOlcumleri(targetId),
   ]),
   /*
@@ -129,7 +132,7 @@ export async function KiraciDosyasi({ supabase, selected, invitation, planList, 
 
 
   const urunById = new Map(
-    ((urunLisanslari ?? []) as { product: string; status: string; monthly_fee: number | null; integrated: boolean | null; limits: Record<string, unknown> | null }[])
+    ((urunLisanslari ?? []) as { product: string; status: string; monthly_fee: number | null; para_birimi: string | null; integrated: boolean | null; limits: Record<string, unknown> | null }[])
       .map((row) => [row.product, row]),
   );
   const kullanimById: Record<string, Record<string, number | null> | null> = {
@@ -143,6 +146,7 @@ export async function KiraciDosyasi({ supabase, selected, invitation, planList, 
       status: seciliLisans?.license_status ?? "inactive",
       integrated: null,
       monthlyFee: seciliLisans?.monthly_fee ?? null,
+      paraBirimi: paraBirimiCoz(seciliLisans?.para_birimi),
       // Yalnızca ÖLÇÜLEN kotalar yazılıyor; ölçümü olmayan limit,
       // kurucunun koruma sandığı boş bir sayı olurdu.
       kotaOzeti: seciliKota
@@ -158,6 +162,7 @@ export async function KiraciDosyasi({ supabase, selected, invitation, planList, 
         status: satir?.status ?? "inactive",
         integrated: satir?.integrated ?? true,
         monthlyFee: satir?.monthly_fee ?? null,
+        paraBirimi: paraBirimiCoz(satir?.para_birimi),
         // Kota özeti yalnızca ölçümü yazılmış ürünlerde doluyor.
         kotaOzeti: kotaOzetiYaz(urunKotalari(urun.code, satir?.limits, kullanimById[urun.code])),
         cekirdek: false,

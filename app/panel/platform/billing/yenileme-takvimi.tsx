@@ -1,4 +1,5 @@
 import { konsolAlaniniAc } from "../konsol-alani";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type Tutar } from "@/lib/para";
 import { bitisDamgasi } from "@/lib/abonelik-donemi";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -8,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { musteriMi } from "@/lib/kurum-turu";
 import { productName } from "@/lib/products";
 import { donemTutari } from "@/lib/abonelik-tutari";
-import { bireyselAylikUcret } from "@/lib/bireysel-ucret";
+import { bireyselAylikUcretler } from "@/lib/bireysel-ucret";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { turkiyeGunu } from "@/lib/otomatik-proforma";
 import { dikkatIster, takvimiKur, type ProformaHali, type TakvimAboneligi, type TakvimProformasi, type TakvimSatiri } from "@/lib/yenileme-takvimi";
@@ -101,10 +102,10 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
     sayfaliSonuc<{ id: string; name: string; display_name: string | null; kind: string | null; grup_markasi: boolean | null }>("kurumlar", (bas, son) =>
       supabase.from("organizations").select("id,name,display_name,kind,grup_markasi").order("id").range(bas, son)),
     sayfaliSonuc<{ organization_id: string; license_status: string; monthly_fee: number | null; user_limit: number | null; extra_user_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }>("çekirdek lisanslar", (bas, son) =>
-      supabase.from("organization_licenses").select("organization_id,license_status,monthly_fee,user_limit,extra_user_fee,current_period_end,trial_ends_at")
+      supabase.from("organization_licenses").select("organization_id,license_status,monthly_fee,para_birimi,user_limit,extra_user_fee,current_period_end,trial_ends_at")
         .in("license_status", ["active", "trialing", "past_due"]).order("organization_id").range(bas, son)),
     sayfaliSonuc<{ organization_id: string; product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }>("ürün lisansları", (bas, son) =>
-      supabase.from("organization_product_licenses").select("organization_id,product,status,monthly_fee,current_period_end,trial_ends_at")
+      supabase.from("organization_product_licenses").select("organization_id,product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at")
         .in("status", ["active", "trialing", "past_due"]).order("organization_id").range(bas, son)),
     sayfaliSonuc<{ id: string; product: string; email: string | null; full_name: string | null; status: string; current_period_end: string | null; trial_ends_at: string | null }>("bireysel aboneler", (bas, son) =>
       admin.from("product_subscribers").select("id,product,email,full_name,status,current_period_end,trial_ends_at").is("kurum_id", null)
@@ -117,7 +118,10 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
       admin.from("platform_proformalari")
         .select("id,proforma_no,organization_id,subscriber_id,product,durum,otomatik,donem_sonu,duzenleme_tarihi,toplam,gonderildi_at,bildirildi_at,gonderim_hatasi")
         .gte("duzenleme_tarihi", doksanGunOnce).order("id").range(bas, son)),
-    bireyselAylikUcret(admin, "arvolab"),
+    /* ÜRÜN BAŞINA (28.11.2026): eskiden ArvoLab'ın ücreti bütün
+       bireysel abonelere uygulanıyordu ve ArvoARC abonesi ArvoLab
+       fiyatıyla, ₺ ile görünüyordu (plan USD olduğu hâlde). */
+    bireyselAylikUcretler(admin),
   ]);
   const kurumlar = zorunlu(kurumSonucu, "Kurumlar") ?? [];
   const cekirdek = zorunlu(cekirdekSonucu, "Çekirdek lisanslar") ?? [];
@@ -160,25 +164,25 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
     return damga ? turkiyeGunu(damga) : null;
   };
   const abonelikler: TakvimAboneligi[] = [
-    ...(cekirdek as { organization_id: string; license_status: string; monthly_fee: number | null; user_limit: number | null; extra_user_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
+    ...(cekirdek as { organization_id: string; license_status: string; monthly_fee: number | null; para_birimi: string | null; user_limit: number | null; extra_user_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
       .flatMap((l) => {
         const k = kurum.get(l.organization_id);
         const bitis = bitisi(l.license_status, l.current_period_end, l.trial_ends_at);
         if (!k || !musteriMi(k) || !bitis) return [];
         const tutar = l.monthly_fee ? donemTutari({ urun: "arvoos", aylikUcret: l.monthly_fee, aktifKullanici: uyeSayisi.get(l.organization_id) ?? 0, kullaniciLimiti: l.user_limit, ekKullaniciUcreti: l.extra_user_fee ?? 0 }).tutar : null;
-        return [{ anahtar: `arvoos:${l.organization_id}`, tur: "kurum" as const, musteriId: l.organization_id, musteriAdi: k.display_name || k.name, urun: "arvoos", durum: l.license_status, bitis, tutar }];
+        return [{ anahtar: `arvoos:${l.organization_id}`, tur: "kurum" as const, musteriId: l.organization_id, musteriAdi: k.display_name || k.name, urun: "arvoos", durum: l.license_status, bitis, tutar, paraBirimi: paraBirimiCoz(l.para_birimi) }];
       }),
-    ...(urunler as { organization_id: string; product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
+    ...(urunler as { organization_id: string; product: string; status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[])
       .flatMap((l) => {
         const k = kurum.get(l.organization_id);
         const bitis = bitisi(l.status, l.current_period_end, l.trial_ends_at);
         if (!k || !musteriMi(k) || !bitis) return [];
-        return [{ anahtar: `${l.product}:${l.organization_id}`, tur: "kurum" as const, musteriId: l.organization_id, musteriAdi: k.display_name || k.name, urun: l.product, durum: l.status, bitis, tutar: l.monthly_fee ? Number(l.monthly_fee) : null }];
+        return [{ anahtar: `${l.product}:${l.organization_id}`, tur: "kurum" as const, musteriId: l.organization_id, musteriAdi: k.display_name || k.name, urun: l.product, durum: l.status, bitis, tutar: l.monthly_fee ? Number(l.monthly_fee) : null, paraBirimi: paraBirimiCoz(l.para_birimi) }];
       }),
     ...(aboneler as { id: string; product: string; email: string; full_name: string | null; status: string; current_period_end: string | null; trial_ends_at: string | null }[])
       .flatMap((a) => {
         const bitis = bitisi(a.status, a.current_period_end, a.trial_ends_at);
-        return bitis ? [{ anahtar: `abone:${a.id}`, tur: "abone" as const, musteriId: a.id, musteriAdi: a.full_name || a.email, urun: a.product, durum: a.status, bitis, tutar: bireysel.aylik }] : [];
+        return bitis ? [{ anahtar: `abone:${a.id}`, tur: "abone" as const, musteriId: a.id, musteriAdi: a.full_name || a.email, urun: a.product, durum: a.status, bitis, tutar: bireysel.get(a.product)?.aylik ?? null, paraBirimi: bireysel.get(a.product)?.paraBirimi ?? null }] : [];
       }),
   ];
 
@@ -210,7 +214,9 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
           </Link>
         </td>
         <td data-label="Kalan"><span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span></td>
-        <td className="crm-col-amount" data-label="Tutar">{tutar ? <span className="crm-table-title">{para(tutar)}</span> : <span className="k-ios-eksik">Ücret yok</span>}</td>
+        {/* Birimi çözülemeyen tutar YAZILMIYOR: rakamı ₺ sanmak USD
+            yenilemeyi onda bir gösterir. */}
+        <td className="crm-col-amount" data-label="Tutar">{tutar && s.paraBirimi ? <span className="crm-table-title">{para(tutar, s.paraBirimi)}</span> : <span className="k-ios-eksik">{tutar ? "Birim tanımsız" : "Ücret yok"}</span>}</td>
         <td data-label="Proforma">
           {p ? <Link className="status-pill" data-tone={hal.ton} href={`/panel/platform/tahsilat/proforma/${p.id}`} title={p.proforma_no}>{hal.ad}</Link>
             : <span className="status-pill" data-tone={hal.ton}>{hal.ad}</span>}
@@ -218,13 +224,17 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
         </td>
         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
         <MobilSatir href={href} baslik={s.musteriAdi} durum={{ etiket: hal.ad, ton: hal.ton }}
-          alt={[productName(s.urun as Parameters<typeof productName>[0]), durum.etiket, tutar ? para(tutar) : "ücret yok"]} />
+          alt={[productName(s.urun as Parameters<typeof productName>[0]), durum.etiket, tutar && s.paraBirimi ? para(tutar, s.paraBirimi) : tutar ? "birim tanımsız" : "ücret yok"]} />
       </tr>
     );
   };
-  const grupSatiri = (anahtar: string, baslik: string, alt: string, adet: number, tutar: number) => (
+  /* Grup toplamı birim birim: aynı günde TRY ve USD yenileme olabilir
+     ve ikisi toplanmıyor. */
+  const grupToplami = (satirlar: TakvimSatiri[]) =>
+    topla(satirlar.flatMap((x) => (x.tutar && x.paraBirimi ? [paraTutari(x.tutar, x.paraBirimi)] : [])));
+  const grupSatiri = (anahtar: string, baslik: string, alt: string, adet: number, tutar: Tutar[]) => (
     <tr key={`g-${anahtar}`} className="yt-gun">
-      <th colSpan={5} scope="rowgroup"><b>{baslik}</b><small>{alt} · {adet} abonelik{tutar ? ` · ${para(tutar)}` : ""}</small></th>
+      <th colSpan={5} scope="rowgroup"><b>{baslik}</b><small>{alt} · {adet} abonelik{tutar.length ? ` · ${toplamYaz(tutar)}` : ""}</small></th>
     </tr>
   );
 
@@ -255,7 +265,7 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
     <nav className="kayit-serit talep-serit" aria-label="Takvim özeti">
       <dl>
         <div><dt>{PENCERE} günde yenilenecek</dt><dd>{sayi(takvim.ozet.adet)}</dd><small>deneme dâhil</small></div>
-        <div><dt>Beklenen tutar</dt><dd className={takvim.ozet.tutar ? "cari-arti" : "talep-bos"}>{takvim.ozet.tutar ? para(takvim.ozet.tutar) : "—"}</dd><small>KDV dahil, denemesiz</small></div>
+        <div><dt>Beklenen tutar</dt><dd className={takvim.ozet.tutar.length ? "cari-arti" : "talep-bos"}>{toplamYaz(takvim.ozet.tutar)}</dd><small>KDV dahil, denemesiz</small></div>
         <div><dt>Proforması kesilen</dt><dd>{sayi(takvim.ozet.kesilen)}</dd><small>{sayi(takvim.ozet.gonderilen)} gönderildi · {sayi(takvim.ozet.odenen)} ödendi</small></div>
         <div><dt>Dikkat isteyen</dt><dd className={takvim.ozet.dikkat ? "talep-uyari" : undefined}><Link href={`${TAKVIM}&filtre=dikkat`}>{sayi(takvim.ozet.dikkat)}</Link></dd><small>geciken, kesilmeyen ya da gönderilemeyen</small></div>
         <div><dt>Dönemi geçen</dt><dd className={takvim.gecikmis.length ? "talep-uyari" : undefined}>{sayi(takvim.gecikmis.length)}</dd><small>son 30 gün</small></div>
@@ -282,11 +292,11 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
             <thead><tr><th>Müşteri</th><th>Kalan</th><th className="crm-col-amount">Tutar</th><th>Proforma</th><th></th></tr></thead>
             <tbody>
               {gecikmis.length ? <>
-                {grupSatiri("gecikmis", "Dönemi geçenler", "ödemesi gelmedi", gecikmis.length, gecikmis.reduce((t, s) => t + (s.tutar ?? 0), 0))}
+                {grupSatiri("gecikmis", "Dönemi geçenler", "ödemesi gelmedi", gecikmis.length, grupToplami(gecikmis))}
                 {gecikmis.map(satir)}
               </> : null}
               {gunler.map((g) => <Fragment key={g.gun}>
-                {grupSatiri(g.gun, gunBasligi(g.gun), kalanYazisi(g.satirlar[0].kalan), g.satirlar.length, g.satirlar.filter((s) => s.durum !== "trialing").reduce((t, s) => t + (s.tutar ?? 0), 0))}
+                {grupSatiri(g.gun, gunBasligi(g.gun), kalanYazisi(g.satirlar[0].kalan), g.satirlar.length, grupToplami(g.satirlar.filter((x) => x.durum !== "trialing")))}
                 {g.satirlar.map(satir)}
               </Fragment>)}
             </tbody>

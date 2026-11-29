@@ -1,6 +1,6 @@
-import { kapsamImzasi } from "@/lib/fiyat-dogrulama";
+import { paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import { Fragment } from "react";
-import { para, sayi } from "../bicim";
+import { sayi } from "../bicim";
 import { KKart, KListe, KNot, KOge } from "../konsol-ui";
 
 /**
@@ -13,14 +13,26 @@ import { KKart, KListe, KNot, KOge } from "../konsol-ui";
  *
  * Yayım kuralı burada DEĞİŞMİYOR; bu bileşen yalnızca çiziyor.
  */
-export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakAdi, kodunUrunu, kendiKodlari, etkilenenKiraci, eylem }: {
-  degisiklikler: { kod: string; eski: number | null; yeni: number | null; yuzde: number | null }[];
+export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakAdi, kodunUrunu, kendiKodlari, etkilenenKiraci, kapsam, eylem }: {
+  degisiklikler: { kod: string; paraBirimi: ParaBirimi; eski: number | null; yeni: number | null; yuzde: number | null }[];
   denetim: { hatalar: string[]; uyarilar: string[] };
   baskaUrunler: string[];
   basamakAdi: (kod: string) => string;
   kodunUrunu: (kod: string) => string;
   kendiKodlari: Set<string>;
   etkilenenKiraci?: number;
+  /**
+   * Kapsam imzası — VERİTABANININ ürettiği (28.11.2026). Eskiden
+   * arayüz imzayı kendi hesaplıyordu; biçim iki yerde yaşıyordu ve
+   * çok para birimine geçişte ("kod:tutar" → "kod:birim:tutar")
+   * uygulama ile veritabanı, migration'ın uygulanmadığı aralıkta
+   * ayrışıyor, yayım hiç çalışmıyordu. Artık imza o anda
+   * veritabanından okunuyor: iki taraf tanım gereği aynı biçimi
+   * konuşuyor, hangi aşamada olursa olsun.
+   * null = imza okunamadı; yayım düğmesi kapalı kalıyor. Yanlış
+   * kapsamla yayımlamaktansa durmak doğru.
+   */
+  kapsam: string | null;
   /**
    * Yayım sunucu işlemi. PROP olarak geçiyor ki bu dosya sunucu
    * modüllerini import etmesin: ölçüm düzeneği bileşeni tarayıcıda
@@ -29,7 +41,10 @@ export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakA
    */
   eylem?: (formData: FormData) => void | Promise<void>;
 }) {
-  const tutarYazi = (kurus: number | null) => (kurus === null ? "Teklif" : para(Number(kurus)));
+  /* Tutar KENDİ para biriminde yazılıyor: aynı listede TRY ve USD
+     satırları yan yana durabiliyor ve "4.990" ile "119" rakamlarının
+     hangi birimde olduğu satırdan okunmalı. */
+  const tutarYazi = (kurus: number | null, birim: ParaBirimi) => (kurus === null ? "Teklif" : paraYaz(paraTutari(Number(kurus), birim)));
   if (!degisiklikler.length) return null;
   return (
         <KKart
@@ -50,7 +65,7 @@ export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakA
                 Yoksa kurucu görmediği bir değişikliği yayımlamış
                 oluyordu.
               */}
-              <input type="hidden" name="kapsam" value={kapsamImzasi(degisiklikler)} />
+              <input type="hidden" name="kapsam" value={kapsam ?? ""} />
               {denetim.uyarilar.length ? (
                 <label className="plt-fiyat-onay"><input type="checkbox" name="onay" value="evet" required /> Uyarıları okudum, bu tutarlar doğru.</label>
               ) : null}
@@ -62,7 +77,7 @@ export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakA
                 Etkilenen ürünler yukarıda tek tek listeleniyor ve bu
                 kutu işaretlenmeden düğme çalışmıyor.
               */}
-              <button className="panel-primary" type="submit" disabled={denetim.hatalar.length > 0}>
+              <button className="panel-primary" type="submit" disabled={denetim.hatalar.length > 0 || kapsam === null}>
                 {sayi(degisiklikler.length)} değişikliği yayımla
               </button>
             </form>
@@ -101,15 +116,20 @@ export function YayimOnizlemesi({ degisiklikler, denetim, baskaUrunler, basamakA
               const buyuk = d.yuzde !== null && Math.abs(d.yuzde) >= 50;
               return (
                 <KOge
-                  key={d.kod}
-                  baslik={basamakAdi(d.kod)}
+                  key={`${d.kod}|${d.paraBirimi}`}
+                  baslik={`${basamakAdi(d.kod)} · ${d.paraBirimi}`}
                   alt={<span className="plt-mono">{kendiKodlari.has(d.kod) ? d.kod : `${kodunUrunu(d.kod)} · ${d.kod}`}</span>}
-                  deger={tutarYazi(d.yeni)}
-                  degerAlt={<>önce {tutarYazi(d.eski)} · <span className={buyuk ? "talep-uyari" : undefined}>{degisim}</span></>}
+                  deger={tutarYazi(d.yeni, d.paraBirimi)}
+                  degerAlt={<>önce {tutarYazi(d.eski, d.paraBirimi)} · <span className={buyuk ? "talep-uyari" : undefined}>{degisim}</span></>}
                 />
               );
             })}
           </KListe>
+          {kapsam === null ? (
+            <KNot ton="tehlike">
+              <b>Kapsam imzası okunamadı.</b> Yayım kapalı: hangi taslakların yayımlanacağı doğrulanamıyor. Sayfayı yenileyin.
+            </KNot>
+          ) : null}
           {denetim.hatalar.length ? (
             <KNot ton="tehlike">
               <b>Bu liste yayımlanamaz.</b>

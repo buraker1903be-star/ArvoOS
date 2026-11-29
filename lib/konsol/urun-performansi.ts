@@ -14,6 +14,7 @@
   diye okunur — yani yanlış değil, EMİN EMİN yanlış (AGENTS.md, okunamayan
   sorgu denetimi).
 */
+import { paraBirimiCoz, topla, tutar, type Tutar } from "../para";
 import { PRODUCTS, SUBSCRIBER_PRODUCTS } from "@/lib/products";
 import { donemde, type Donem } from "./donem";
 
@@ -44,8 +45,12 @@ export const okunamadi = <T,>(): Olcum<T> => ({ durum: "okunamadi" });
 export type Okuma<T> = { veri: T; hata?: false } | { veri?: undefined; hata: true };
 
 export type AboneSatiri = { id: string; product: string; status: string; trial_ends_at: string | null; created_at: string };
-export type AboneOdemesi = { subscriber_id: string; amount: number | null; paid_at: string | null };
-export type KurumOdemesi = { organization_id: string; product: string | null; amount: number | null; reviewed_at: string | null };
+/* Para birimi de okunuyor (28.11.2026): tahsilat tek bir sayı değil,
+   birim başına ayrı toplam. Eski kayıtlarda boş olabilir ve TRY
+   sayılıyor — tanınmayan bir birim toplamlara HİÇ girmiyor, çünkü
+   hangi toplamın içine koyulacağı bilinmiyor. */
+export type AboneOdemesi = { subscriber_id: string; amount: number | null; currency?: string | null; paid_at: string | null };
+export type KurumOdemesi = { organization_id: string; product: string | null; amount: number | null; currency?: string | null; reviewed_at: string | null };
 export type UrunLisansi = { organization_id: string; product: string; status: string };
 export type CekirdekLisans = { organization_id: string; license_status: string | null };
 
@@ -61,7 +66,8 @@ export type UrunSatiri = {
   ad: string;
   aktifMusteri: Olcum<number>;
   donusum: Olcum<Donusum>;
-  tahsilat: Olcum<number>;
+  /** Birim başına ayrı toplam; farklı birimler TOPLANMIYOR. */
+  tahsilat: Olcum<Tutar[]>;
   /*
     Ürünün köprü sağlığı (26.11.2026). Ana sayfadaki tabloda "Durum"
     sütunu bunu yazıyor; ölçümden DEĞİL, köprü yoklamasından geliyor ve
@@ -129,16 +135,41 @@ export function urunPerformansi(girdi: Girdi): UrunSatiri[] {
   }));
 }
 
-/** Lisansı açık kurum + açık bireysel abone. */
+/**
+ * Lisansı açık MÜŞTERİ kurumu + açık bireysel abone.
+ *
+ * MÜŞTERİ SÜZGECİ 28.11.2026'da BURAYA ALINDI. Üç ekran aynı göstergeyi
+ * gösteriyordu ama süzgeci yalnızca biri uyguluyordu: Ürünler listesi
+ * `musteriMi` ile süzülmüş lisans satırları veriyor, Ana Sayfa ve ürün
+ * detayı ham listeyi veriyordu. Canlıda ArvoLab için Ana Sayfa 11,
+ * Ürünler listesi 10, ürün detayı 11 yazıyordu — aradaki bir, Arvo'nun
+ * kendi kurumuydu. Gösterge "aktif MÜŞTERİ" olduğuna göre iç ekip
+ * sayılmaz; süzgeç çağıranın elinde kalırsa üç ekran er geç yine
+ * ayrışır. Tahsilat zaten aynı kümeyi kullanıyordu (donemTahsilati).
+ *
+ * Müşteri kümesi okunamadıysa sayı da okunamadı: eksik bir sayı
+ * yazmaktansa "okunamadı" demek doğru (gerçek sıfır, eksik veri ve
+ * okuma hatası birbirinden ayrı gösteriliyor).
+ */
 function aktifMusteri(kod: string, girdi: Girdi): Olcum<number> {
+  if (bos(girdi.musteriKurumlar)) return okunamadi<number>();
+  const musteri = girdi.musteriKurumlar.veri;
   const cekirdek = kod === "arvoos";
   let kurum: number;
   if (cekirdek) {
     if (bos(girdi.cekirdek)) return okunamadi<number>();
-    kurum = girdi.cekirdek.veri.filter((s) => ACIK_LISANS.has(s.license_status ?? "")).length;
+    kurum = girdi.cekirdek.veri.filter((s) => musteri.has(s.organization_id) && ACIK_LISANS.has(s.license_status ?? "")).length;
   } else {
     if (bos(girdi.urunLisanslari)) return okunamadi<number>();
-    kurum = girdi.urunLisanslari.veri.filter((s) => s.product === kod && ACIK_LISANS.has(s.status)).length;
+    /* TEKİLLEŞTİRME: aynı kuruma aynı üründen iki lisans satırı
+       açılabiliyor (ürün köprüsü yeniden yansıtınca). Kurum sayısı
+       satır sayısı değil. */
+    const kurumlar = new Set(
+      girdi.urunLisanslari.veri
+        .filter((s) => s.product === kod && musteri.has(s.organization_id) && ACIK_LISANS.has(s.status))
+        .map((s) => s.organization_id),
+    );
+    kurum = kurumlar.size;
   }
 
   /* Bireysel abonesi olmayan üründe abone okuması gerekmiyor; olanlarda
@@ -190,26 +221,33 @@ function denemeDonusumu(kod: string, girdi: Girdi, odemeliAbone: Set<string>): O
   Kurum tarafında yalnızca MÜŞTERİ kurumlar: iç ekip ve grup markası
   ödemesi gelir değil.
 */
-function donemTahsilati(kod: string, girdi: Girdi, aboneUrunu: Map<string, string>): Olcum<number> {
-  if (bos(girdi.kurumOdemeleri) || bos(girdi.musteriKurumlar)) return okunamadi<number>();
+function donemTahsilati(kod: string, girdi: Girdi, aboneUrunu: Map<string, string>): Olcum<Tutar[]> {
+  if (bos(girdi.kurumOdemeleri) || bos(girdi.musteriKurumlar)) return okunamadi<Tutar[]>();
   const musteri = girdi.musteriKurumlar.veri;
-  let toplam = 0;
+  const kalemler: Tutar[] = [];
+  /* Birimi tanınmayan kayıt (ISO kısıtından önceki bir satır) hiçbir
+     toplama girmiyor: yanlış birime koymaktansa dışarıda bırakmak
+     doğru, ve ekran "tanınmayan birim" uyarısını ayrıca yazıyor. */
+  const ekle = (altBirim: number | null, birim: string | null | undefined) => {
+    const pb = paraBirimiCoz(birim ?? "TRY");
+    if (pb && altBirim) kalemler.push(tutar(altBirim, pb));
+  };
   for (const o of girdi.kurumOdemeleri.veri) {
     if (o.product !== kod) continue;
     if (!musteri.has(o.organization_id)) continue;
     if (!donemde(o.reviewed_at, girdi.donem)) continue;
-    toplam += o.amount ?? 0;
+    ekle(o.amount, o.currency);
   }
   /* Bireysel ödemelerin ürünü abone satırından geliyor; abone listesi
      okunamadıysa bu ürünün toplamı eksik kalırdı. */
   const aboneli = (girdi.aboneliUrunler ?? SUBSCRIBER_PRODUCTS.map((u) => u.code)).includes(kod);
   if (aboneli) {
-    if (bos(girdi.aboneOdemeleri) || bos(girdi.aboneler)) return okunamadi<number>();
+    if (bos(girdi.aboneOdemeleri) || bos(girdi.aboneler)) return okunamadi<Tutar[]>();
     for (const o of girdi.aboneOdemeleri.veri) {
       if (aboneUrunu.get(o.subscriber_id) !== kod) continue;
       if (!donemde(o.paid_at, girdi.donem)) continue;
-      toplam += o.amount ?? 0;
+      ekle(o.amount, o.currency);
     }
   }
-  return olcum(toplam);
+  return olcum(topla(kalemler));
 }

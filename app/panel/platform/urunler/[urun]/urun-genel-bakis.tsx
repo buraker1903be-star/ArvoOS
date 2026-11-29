@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toplamYaz, type Tutar } from "@/lib/para";
 import type { Donem } from "@/lib/konsol/donem";
 import type { Olcum, UrunSatiri } from "@/lib/konsol/urun-performansi";
 import "./urun-genel-bakis.css";
@@ -20,7 +21,11 @@ import "./urun-genel-bakis.css";
   okunur.
 */
 
-function Deger({ olcum, bicim }: { olcum: Olcum<number>; bicim: (n: number) => string }) {
+/* Tahsilat artık birim birim ("₺12.500,00 · 850,00 USD"): farklı
+   birimler toplanmıyor (lib/para). Bileşen de bu yüzden jenerik. */
+const tahsilatYazisi = (t: Tutar[]) => toplamYaz(t, "₺0,00");
+
+function Deger<T>({ olcum, bicim }: { olcum: Olcum<T>; bicim: (n: T) => string }) {
   if (olcum.durum === "kaynak_yok") return <span className="ugb-yok">Veri bağlı değil</span>;
   if (olcum.durum === "okunamadi") return <span className="ugb-yok" data-tone="danger">Veri okunamadı</span>;
   return <>{bicim(olcum.deger)}</>;
@@ -28,10 +33,9 @@ function Deger({ olcum, bicim }: { olcum: Olcum<number>; bicim: (n: number) => s
 
 export type IslemBekleyen = { anahtar: string; baslik: string; alt?: string; href: string; eylem: string };
 
-export function UrunGenelBakis({ satir, donem, para, sayi, bekleyenler }: {
+export function UrunGenelBakis({ satir, donem, sayi, bekleyenler }: {
   satir: UrunSatiri;
   donem: Donem;
-  para: (n: number) => string;
   sayi: (n: number) => string;
   bekleyenler: IslemBekleyen[];
 }) {
@@ -55,7 +59,7 @@ export function UrunGenelBakis({ satir, donem, para, sayi, bekleyenler }: {
         </div>
         <div>
           <dt>Tahsilat <small>{donem.etiket}</small></dt>
-          <dd><Deger olcum={satir.tahsilat} bicim={para} /></dd>
+          <dd><Deger olcum={satir.tahsilat} bicim={tahsilatYazisi} /></dd>
         </div>
       </dl>
 

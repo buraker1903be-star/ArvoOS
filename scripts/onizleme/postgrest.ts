@@ -38,6 +38,12 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
   organization_modules: {
     arvo_modules: { tablo: "arvo_modules", yerel: "module_code", uzak: "code" },
   },
+  /* Otomatik yenileme işi kartı gömülü okuyor; ilişki tanımlı olmayınca
+     `kart` null geliyordu ve iş her kaydı sessizce ATLIYORDU — yani
+     düzenek işi hiç ölçmüyordu. */
+  paytr_otomatik_yenileme: {
+    paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
+  },
 };
 
 /** "a,b,rel(c,d),e" → { sutunlar: [a,b,e], gomululer: [{ad:rel, alanlar:[c,d]}] } */
@@ -77,7 +83,23 @@ function secimiCozumle(secim: string) {
   return { sutunlar, gomululer };
 }
 
-const alinti = (ad: string) => `"${ad.replace(/"/g, '""')}"`;
+/*
+  PostgREST'in JSON YOLU da desteklenir (28.11.2026):
+  `.eq("metadata->>anahtar", x)` canlıda jsonb alanını süzüyor, taklit
+  ise adı sütun sanıp `column "metadata->>anahtar" does not exist`
+  diyordu — abonelik hatırlatma işi önizlemede HER kurumda düşüyordu
+  (yineleme denetimi o süzgeçle yapılıyor). `->` jsonb, `->>` metin
+  döndürür; PostgREST'in anlamı da bu.
+*/
+const alinti = (ad: string) => {
+  if (ad.includes("->")) {
+    const [kok, ...yol] = ad.split(/->>?/);
+    const sonMetin = ad.includes("->>");
+    const parcalar = yol.map((p, i) => `${i === yol.length - 1 && sonMetin ? "->>" : "->"}'${p.replace(/'/g, "''")}'`);
+    return `"${kok.replace(/"/g, '""')}"${parcalar.join("")}`;
+  }
+  return `"${ad.replace(/"/g, '""')}"`;
+};
 
 /*
   PostgREST JSON DÖNDÜRÜYOR: zaman damgası ISO METİN, bigint sayı.
@@ -86,6 +108,58 @@ const alinti = (ad: string) => `"${ad.replace(/"/g, '""')}"`;
   düşüyordu. Çeviri burada tek yerde yapılıyor, yoksa her ekranda
   ayrı bir "acaba Date mi" kontrolü gerekirdi.
 */
+/*
+  `date` SÜTUNLARI "YYYY-AA-GG" DÖNÜYOR (28.11.2026).
+
+  PGlite `date`i JS Date'e çeviriyor, bu taklit de her Date'i tam ISO
+  damgaya ("2026-11-28T00:00:00.000Z"). PostgREST ise bir `date`
+  sütununu gün dizesi veriyor. Sapma görünmez değil: `${gun}T12:00:00Z`
+  kuran sayfalar önizlemede "Invalid time value" ile DÜŞÜYORDU — proforma
+  kayıt ekranı böyleydi, canlıda ise sorunsuz. Taklidin canlıdan sapması,
+  ölçtüğü şeyi anlamsızlaştırıyor.
+
+  Hangi sütunun `date` olduğu değerden okunamıyor (gece yarısı bir
+  `timestamptz` de aynı görünür), bu yüzden şemaya BİR KEZ sorulup
+  tablo+sütun adıyla saklanıyor. `timestamptz` yine ISO damga kalıyor;
+  PostgREST de öyle veriyor.
+*/
+let gunSutunlari: Map<string, Set<string>> | null = null;
+async function gunSutunlariniOku(db: Pg): Promise<Map<string, Set<string>>> {
+  if (gunSutunlari) return gunSutunlari;
+  const harita = new Map<string, Set<string>>();
+  try {
+    const { rows } = await db.query(
+      "select table_name, column_name from information_schema.columns where table_schema = 'public' and data_type = 'date'",
+    );
+    for (const r of rows as { table_name: string; column_name: string }[]) {
+      if (!harita.has(r.table_name)) harita.set(r.table_name, new Set());
+      harita.get(r.table_name)!.add(r.column_name);
+    }
+  } catch {
+    /* Okunamazsa eski davranış: tarihler ISO damga kalır. Düzenek
+       sorunu ekranda görünür, sessiz bir yanlış sonuç üretmez. */
+  }
+  gunSutunlari = harita;
+  return harita;
+}
+
+/** Satırdaki `date` sütunlarını gün dizesine indirir (PostgREST gibi). */
+function gunlerIndir(satir: Satir, gunler: Set<string> | undefined): Satir {
+  if (!gunler?.size) return satir;
+  const sonuc: Satir = { ...satir };
+  for (const ad of gunler) {
+    const deger = sonuc[ad];
+    if (typeof deger === "string" && deger.includes("T")) sonuc[ad] = deger.slice(0, 10);
+  }
+  return sonuc;
+}
+
+/** PostgREST'in verdiği biçim: JSON'a çevir, sonra `date`leri güne indir. */
+async function satirlariCevir(db: Pg, tablo: string, rows: Record<string, unknown>[]): Promise<Satir[]> {
+  const gunler = (await gunSutunlariniOku(db)).get(tablo);
+  return rows.map((r) => gunlerIndir(jsonlastir(r) as Satir, gunler));
+}
+
 function jsonlastir(deger: unknown): unknown {
   if (deger instanceof Date) return deger.toISOString();
   if (typeof deger === "bigint") return Number(deger);
@@ -139,7 +213,7 @@ export function pgSorgu(db: Pg, tablo: string) {
     if (yazma) {
       if (yazma.tur === "delete") {
         const { rows } = await db.query(`delete from public.${alinti(tablo)}${where} returning *`, parametreler);
-        return { data: rows.map(jsonlastir), error: null, count: rows.length };
+        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
       }
       if (yazma.tur === "update") {
         const veri = yazma.veri![0];
@@ -147,7 +221,7 @@ export function pgSorgu(db: Pg, tablo: string) {
         const degerler = Object.values(veri);
         const sql = `update public.${alinti(tablo)} set ${setler.join(", ")}${where} returning *`;
         const { rows } = await db.query(sql, [...parametreler, ...degerler]);
-        return { data: rows.map(jsonlastir), error: null, count: rows.length };
+        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
       }
       /* insert / upsert */
       const satirlar = yazma.veri!;
@@ -162,7 +236,7 @@ export function pgSorgu(db: Pg, tablo: string) {
       }
       sql += " returning *";
       const { rows } = await db.query(sql, degerler);
-      return { data: rows.map(jsonlastir), error: null, count: rows.length };
+      return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
     }
 
     /* Okuma */
@@ -200,7 +274,7 @@ export function pgSorgu(db: Pg, tablo: string) {
       }
     }
 
-    const cevrili = rows.map((r) => jsonlastir(r) as Satir);
+    const cevrili = await satirlariCevir(db, tablo, rows);
     const veri = tek ? (cevrili[0] ?? null) : cevrili;
     return { data: veri, error: null, count: sayim ? cevrili.length : null };
   }

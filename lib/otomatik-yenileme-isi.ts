@@ -12,7 +12,7 @@ import { platformKimligi } from "@/lib/paytr-kart-akisi";
 import { getPlatformOrganizationId } from "@/lib/paytr-status";
 import { kartSuresiGectiMi, paytrEpostasiUygunMu, PAYTR_ODEME_ADRESI, siparisNo, tekrarlayanOdemeAl } from "@/lib/paytr-direkt";
 import type { PaytrCredentials } from "@/lib/paytr";
-import { AZAMI_DENEME, turkiyeGunu, yenilemeBildirimi, yenilemeKarari } from "@/lib/otomatik-yenileme";
+import { AZAMI_DENEME, turkiyeGunu, yenilemeBildirimi, yenilemeHatirlatmaEngeli, yenilemeKarari } from "@/lib/otomatik-yenileme";
 
 /*
   OTOMATİK YENİLEME İŞİ (28.10.2026). Zamanlanmış iş her sabah çağırır
@@ -42,7 +42,17 @@ type Yenileme = {
 
 type Abone = { id: string; email: string; full_name: string | null; external_user_id: string; status: string; current_period_end: string | null; kurum_id: string | null };
 
-export type YenilemeOzeti = { incelenen: number; hatirlatilan: number; cekilen: number; basarisiz: number; durdurulan: number; hatalar: string[] };
+export type YenilemeOzeti = {
+  incelenen: number; hatirlatilan: number; cekilen: number; basarisiz: number; durdurulan: number;
+  /*
+    BİRİMİ ÇÖZÜLEMEDİĞİ İÇİN GÖNDERİLMEYEN HATIRLATMALAR (28.11.2026).
+    `hatalar`a karışmıyor: bu bir arıza değil, bilinçli bir durdurma —
+    ama koşma kaydında görünmeli, yoksa iş "tamam" der ve müşteri
+    çekimden habersiz kalır.
+  */
+  birimsizHatirlatma: string[];
+  hatalar: string[];
+};
 
 type Durma = "kart-suresi" | "deneme-bitti" | "cok-gecikti" | "kart-kapali" | "onay-gecersiz";
 
@@ -102,25 +112,28 @@ async function durdur(admin: Admin, y: Yenileme, abone: Abone | null, neden: Dur
 
 /* Çekim için gereken her şey: tutar, plan, PayTR kimliği, PayTR'ye giden müşteri bilgileri. */
 type CekimHazirligi = {
-  fee: number; baslik: string; planCode: string | null; platformId: string; credentials: PaytrCredentials;
+  fee: number;
+  /** Tutarın para birimi (ham); müşteriye giden metin bunu okuyor. */
+  paraBirimi: string | null;
+  baslik: string; planCode: string | null; platformId: string; credentials: PaytrCredentials;
   eposta: string; adSoyad: string; adres: string; telefon: string; donus: string;
 };
 
 async function cekimHazirligi(admin: Admin, y: Yenileme, abone: Abone | null): Promise<CekimHazirligi> {
   if (abone) {
-    const { aylik } = await bireyselAylikUcret(admin, y.product);
+    const { aylik, paraBirimi } = await bireyselAylikUcret(admin, y.product);
     if (!aylik) throw new CheckoutError("fee_not_set", "bireysel ücret belirlenmedi");
     if (!paytrEpostasiUygunMu(abone.email)) throw new Error("abonenin e-postası ödeme altyapısına uygun değil");
     const [credentials, platformId] = await Promise.all([platformKimligi(admin), getPlatformOrganizationId()]);
     if (!platformId) throw new CheckoutError("unavailable", "platform kurumu yok");
     return {
-      fee: aylik, baslik: `${productName(y.product)} · bireysel aylık abonelik · otomatik yenileme`, planCode: null, platformId, credentials,
+      fee: aylik, paraBirimi, baslik: `${productName(y.product)} · bireysel aylık abonelik · otomatik yenileme`, planCode: null, platformId, credentials,
       eposta: abone.email, adSoyad: (abone.full_name || abone.email.split("@")[0]).slice(0, 60), adres: "Türkiye", telefon: "0",
       donus: `${PRODUCT_APPS.arvolab.url}/dashboard/abonelik`,
     };
   }
   const urun = y.product as ProductCode;
-  const { organization, fee, planCode, ekNot, platformId, credentials } = await lisansOdemeHazirligi(admin, y.organization_id!, urun);
+  const { organization, fee, paraBirimi, planCode, ekNot, platformId, credentials } = await lisansOdemeHazirligi(admin, y.organization_id!, urun);
   const [{ data: yasal, error: yasalHatasi }, kullanici] = await Promise.all([
     admin.from("organizations").select("legal_name,legal_address,legal_district,legal_city,contact_phone,contact_email").eq("id", y.organization_id!).maybeSingle(),
     y.onaylayan ? admin.auth.admin.getUserById(y.onaylayan) : Promise.resolve(null),
@@ -130,7 +143,7 @@ async function cekimHazirligi(admin: Admin, y: Yenileme, abone: Abone | null): P
   if (!eposta) throw new Error("ödeme altyapısının kabul ettiği bir e-posta adresi yok");
   const adres = [yasal.legal_address, [yasal.legal_district, yasal.legal_city].filter(Boolean).join(" / ")].filter(Boolean).join(", ") || "Türkiye";
   return {
-    fee, baslik: `${productName(urun)} · ${paketAdi(planCode)} aylık lisans${ekNot} · otomatik yenileme`, planCode, platformId, credentials,
+    fee, paraBirimi, baslik: `${productName(urun)} · ${paketAdi(planCode)} aylık lisans${ekNot} · otomatik yenileme`, planCode, platformId, credentials,
     eposta, adSoyad: (yasal.legal_name || organization.display_name || organization.name).slice(0, 60),
     adres: adres.slice(0, 400), telefon: (yasal.contact_phone ?? "").replace(/[^\d+]/g, "").slice(0, 20) || "0",
     donus: `https://${PLATFORM_HOST}/panel/billing`,
@@ -186,7 +199,7 @@ async function cek(admin: Admin, y: Yenileme, abone: Abone | null, kart: NonNull
 }
 
 export async function otomatikYenilemeleriIsle(admin: Admin, bugun: string): Promise<YenilemeOzeti> {
-  const ozet: YenilemeOzeti = { incelenen: 0, hatirlatilan: 0, cekilen: 0, basarisiz: 0, durdurulan: 0, hatalar: [] };
+  const ozet: YenilemeOzeti = { incelenen: 0, hatirlatilan: 0, cekilen: 0, basarisiz: 0, durdurulan: 0, birimsizHatirlatma: [], hatalar: [] };
   // Bilerek SINIRSIZ: açık otomatik yenileme sayısı küçük ve biri atlanırsa o ödeyenin dönemi habersiz biter.
   const { data, error } = await admin.from("paytr_otomatik_yenileme")
     .select("id,organization_id,subscriber_id,product,kart_id,onay_ip,onaylayan,deneme_sayisi,son_deneme_at,hatirlatilan_donem,paytr_kayitli_kartlar(utoken,ctoken,son4,son_kullanma_ay,son_kullanma_yil)")
@@ -230,9 +243,27 @@ export async function otomatikYenilemeleriIsle(admin: Admin, bugun: string): Pro
       }
       if (karar.tur === "hatirlat") {
         let tutar: number | null = null;
-        try { tutar = (await cekimHazirligi(admin, y, abone)).fee; } catch (h) { if (!(h instanceof CheckoutError)) throw h; }
+        let paraBirimi: string | null = null;
+        try {
+          const hazirlik = await cekimHazirligi(admin, y, abone);
+          tutar = hazirlik.fee;
+          paraBirimi = hazirlik.paraBirimi;
+        } catch (h) { if (!(h instanceof CheckoutError)) throw h; }
+        /*
+          BİRİM ENGELİ (28.11.2026). Hatırlatma "kartınızdan X çekilecek"
+          diyor: bu bir ödeme VAADİ ve yanlış birimle gönderilemez.
+          Tutar var ama birimi çözülemiyorsa hatırlatma GÖNDERİLMİYOR,
+          `hatirlatilan_donem` de işaretlenmiyor — kayıt düzeltilince
+          bir sonraki koşuda gidiyor. Çekim kararı değişmiyor: bu
+          yalnızca mesajın engeli.
+        */
+        const engel = yenilemeHatirlatmaEngeli({ tutar, paraBirimi });
+        if (engel) {
+          ozet.birimsizHatirlatma.push(`${y.id}: ${engel}`);
+          continue;
+        }
         await bildir(admin, y, abone, `otomatik:hatirlat:${y.id}:${karar.donem}`,
-          yenilemeBildirimi({ tur: "hatirlat", urun: productName(y.product), donem: karar.donem, tutar, son4: kart.son4 }), "bilgi");
+          yenilemeBildirimi({ tur: "hatirlat", urun: productName(y.product), donem: karar.donem, tutar, paraBirimi, son4: kart.son4 }), "bilgi");
         await admin.from("paytr_otomatik_yenileme").update({ hatirlatilan_donem: karar.donem, updated_at: new Date().toISOString() }).eq("id", y.id);
         ozet.hatirlatilan += 1;
         continue;

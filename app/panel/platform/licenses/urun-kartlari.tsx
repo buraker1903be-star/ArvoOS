@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { ParaBirimi } from "@/lib/para";
 import { LisansFormu, type LisansDegerleri } from "./lisans-formu";
 import type { PaketLimiti } from "@/lib/paket-limitleri";
 import { UrunFormu, type KotaAlani } from "./urun-formu";
@@ -54,7 +55,9 @@ export type UrunKarti =
       tur: "ek";
       /** Ürün kullanılıyorsa (lisans satırı inactive değil) erişim açık mı; kullanılmıyorsa null — anahtar yok. */
       erisimAcik: boolean | null;
-      baslangic: { status: string; planCode: string; monthlyFee: string; currentPeriodEnd: string; suspensionReason: string; kapanisNedeni: string; kapanisNotu: string };
+      /* `paraBirimi` lisans satırından (28.11.2026): ücret kutusunun
+         etiketi "(TL)" yazarken kutuya USD tutar giriliyordu. */
+      baslangic: { status: string; planCode: string; monthlyFee: string; paraBirimi: ParaBirimi | null; currentPeriodEnd: string; suspensionReason: string; kapanisNedeni: string; kapanisNotu: string };
       kotalar: KotaAlani[];
       yansima: { uyari: boolean; notu: string };
     });

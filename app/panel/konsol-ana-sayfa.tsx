@@ -132,7 +132,9 @@ const hatirlatmalariHesapla = (lisanslar: RenewalLicense[], kurumlar: RenewalOrg
   renewalReminders(lisanslar, kurumlar, Date.now());
 
 type Kurum = { id: string; name: string; display_name: string | null; kind: string | null; provisioning_state: string; contact_phone: string | null; grup_markasi: boolean | null };
-type UrunLisansi = { organization_id: string; product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null };
+/* `para_birimi` de okunuyor (28.11.2026): yenileme hatırlatmasının
+   tutarı ₺ ile sabit yazılıyordu, USD lisansta yanlış. */
+type UrunLisansi = { organization_id: string; product: string; status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null };
 type BekleyenOdeme = { id: string; organization_id: string; product: string | null; plan_code: string | null; amount: number | null; currency: string | null; payment_method: string | null; created_at: string };
 type BekleyenSozlesme = { id: string; contract_no: string | null; customer_name: string | null; amount: number | null; currency: string | null; created_at: string };
 
@@ -411,7 +413,7 @@ export async function KonsolAnaSayfa({ donem: donemParam, olcut: olcutParam }: {
     */
     tumSatirlar<UrunLisansi>("ürün lisansları", (bas, son) =>
       supabase.from("organization_product_licenses")
-        .select("organization_id,product,status,monthly_fee,current_period_end,trial_ends_at")
+        .select("organization_id,product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at")
         .order("organization_id")
         .range(bas, son))
       /*
@@ -923,7 +925,7 @@ export async function KonsolAnaSayfa({ donem: donemParam, olcut: olcutParam }: {
 
       <UrunPerformansiKarti
         satirlar={performans.map((p) => ({ ...p, saglik: urunSagligi(p.kod) }))}
-        donem={secilenDonem} olcut={secilenOlcut} para={para} sayi={sayi}
+        donem={secilenDonem} olcut={secilenOlcut} sayi={sayi}
         olcutSecici={<OlcutSecici secili={secilenOlcut} taban="/panel" ek={`donem=${secilenDonem.kod}`} />}
       />
     </GenelBakis>

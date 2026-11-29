@@ -1,4 +1,5 @@
 import { konsolAlaniniAc } from "../konsol-alani";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -116,9 +117,18 @@ export default async function PaymentApprovalsPage({ searchParams }: {
   const sonuclananlar = (gecmis ?? []) as typeof incelenecekler;
   const tumBildirimler = (onayliTutarlar ?? []) as { amount: number; currency: string; status: string }[];
 
-  const pendingTotal = incelenecekler.reduce((sum, payment) => sum + Number(payment.amount), 0);
+  /* BİRİM BİRİM (28.11.2026): TRY ve USD bildirim aynı kuyrukta
+     duruyor ve `reduce` ikisini tek sayıya katıyordu — canlı akışta
+     ölçüldü: 6.300 TRY + 29,80 USD "₺6.329,80" diye yazılmıştı. */
+  const pendingTotal = topla(incelenecekler.flatMap((p2) => {
+    const birim = paraBirimiCoz(p2.currency);
+    return birim ? [paraTutari(Number(p2.amount), birim)] : [];
+  }));
   const onaylilar = tumBildirimler.filter((satir) => satir.status === "approved");
-  const approvedTotal = onaylilar.reduce((sum, satir) => sum + Number(satir.amount), 0);
+  const approvedTotal = topla(onaylilar.flatMap((satir) => {
+    const birim = paraBirimiCoz(satir.currency);
+    return birim ? [paraTutari(Number(satir.amount), birim)] : [];
+  }));
   const rejected = tumBildirimler.filter((satir) => satir.status === "rejected").length;
 
   /*
@@ -127,8 +137,9 @@ export default async function PaymentApprovalsPage({ searchParams }: {
     kayıt TRY varsayılıyordu.
   */
   const birimler = new Set(tumBildirimler.map((satir) => satir.currency || "TRY"));
-  const currency = birimler.size === 1 ? [...birimler][0] : "TRY";
-  const birimKarisik = birimler.size > 1;
+  /* Karışık birim artık uyarı değil, AYRI toplam. Uyarı yalnızca
+     tanınmayan bir birim varsa: o kayıt hiçbir toplama girmiyor. */
+  const tanimsizBirim = [...birimler].some((b) => paraBirimiCoz(b) === null);
 
   // tuzak-tamam: ödeme yolu dağılımı bilerek yalnızca gösterilen son 30 karardan; kart başlığı da "son 30 karar" diyor.
   const gecmisKartla = sonuclananlar.filter((payment) => payment.payment_method === "paytr").length;
@@ -261,11 +272,11 @@ export default async function PaymentApprovalsPage({ searchParams }: {
         <div>
           <dt>İnceleme bekliyor</dt>
           <dd className={incelenecekler.length ? "talep-uyari" : undefined}><a href="#bekleyen">{incelenecekler.length}</a></dd>
-          <small>{incelenecekler.length ? `${para(pendingTotal, currency)} tutarında` : "Bekleyen dekont yok"}</small>
+          <small>{incelenecekler.length ? `${toplamYaz(pendingTotal)} tutarında` : "Bekleyen dekont yok"}</small>
         </div>
         <div>
           <dt>Onaylanan</dt>
-          <dd className="cari-arti">{para(approvedTotal, currency)}</dd>
+          <dd className="cari-arti">{toplamYaz(approvedTotal, "₺0,00")}</dd>
           <small>{onaylilar.length} bildirim · tüm zamanlar</small>
         </div>
         <div>
@@ -283,8 +294,8 @@ export default async function PaymentApprovalsPage({ searchParams }: {
 
     {/* Farklı para birimleri toplanamaz; toplamı doğru sanmaktansa
         güvenilmez olduğunu söylüyoruz. */}
-    {birimKarisik ? (
-      <KNot ton="uyari">Kayıtlarda birden çok para birimi var; toplamlar {currency} varsayımıyla yazıldı ve güvenilir değil.</KNot>
+    {tanimsizBirim ? (
+      <KNot ton="uyari">Bildirimlerde tanınmayan bir para birimi var; o kayıtlar toplamlara girmedi.</KNot>
     ) : null}
 
     {/*

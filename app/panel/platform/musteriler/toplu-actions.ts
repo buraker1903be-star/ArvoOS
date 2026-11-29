@@ -7,7 +7,8 @@ import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { productName } from "@/lib/products";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { musteriMi } from "@/lib/kurum-turu";
-import { bireyselAylikUcret } from "@/lib/bireysel-ucret";
+import { bireyselAylikUcretler } from "@/lib/bireysel-ucret";
+import { paraBirimiCoz, type ParaBirimi } from "@/lib/para";
 import { satici } from "@/lib/faturalama-koprusu";
 import { epostaGonder } from "@/lib/eposta-gonder";
 import { alicilariTopla, turkiyeGunu } from "@/lib/otomatik-proforma";
@@ -52,8 +53,8 @@ async function topluHatirlatma__impl(formData: FormData) {
   const bos = { data: [], error: null };
   const [kurumlar, cekirdek, urunler, sahipler, aboneler, s] = await Promise.all([
     kurumIdleri.length ? admin.from("organizations").select("id,name,display_name,kind,grup_markasi,contact_email").in("id", kurumIdleri) : bos,
-    kurumIdleri.length ? admin.from("organization_licenses").select("organization_id,license_status,monthly_fee,current_period_end,trial_ends_at").in("organization_id", kurumIdleri).in("license_status", ACIK) : bos,
-    kurumIdleri.length ? admin.from("organization_product_licenses").select("organization_id,product,status,monthly_fee,current_period_end,trial_ends_at").in("organization_id", kurumIdleri).in("status", ACIK) : bos,
+    kurumIdleri.length ? admin.from("organization_licenses").select("organization_id,license_status,monthly_fee,para_birimi,current_period_end,trial_ends_at").in("organization_id", kurumIdleri).in("license_status", ACIK) : bos,
+    kurumIdleri.length ? admin.from("organization_product_licenses").select("organization_id,product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at").in("organization_id", kurumIdleri).in("status", ACIK) : bos,
     kurumIdleri.length ? admin.from("organization_memberships").select("organization_id,user_id").in("organization_id", kurumIdleri).eq("role", "owner").eq("is_active", true) : bos,
     aboneIdleri.length ? admin.from("product_subscribers").select("id,product,email,full_name,status,current_period_end,trial_ends_at").in("id", aboneIdleri) : bos,
     satici(admin),
@@ -62,10 +63,16 @@ async function topluHatirlatma__impl(formData: FormData) {
   if (hata) throw new Error("Müşteri bilgileri okunamadı: " + hata.message);
 
   const bugun = todayInIstanbul();
-  const bireysel = aboneIdleri.length ? (await bireyselAylikUcret(admin, "arvolab")).aylik : null;
-  const kalem = (urun: string, durum: string, donem: string | null, deneme: string | null, tutar: number | null): HatirlatmaKalemi[] => {
+  /*
+    ÜRÜN BAŞINA ÜCRET (28.11.2026). Eskiden ArvoLab'ın bireysel ücreti
+    SEÇİLEN BÜTÜN abonelere yazılıyordu: ArvoARC abonesine ArvoLab'ın
+    fiyatıyla mektup gidiyordu. Birim de aynı sebeple yanlıştı.
+  */
+  type BireyselUcretler = Awaited<ReturnType<typeof bireyselAylikUcretler>>;
+  const bireysel: BireyselUcretler = aboneIdleri.length ? await bireyselAylikUcretler(admin) : new Map();
+  const kalem = (urun: string, durum: string, donem: string | null, deneme: string | null, tutar: number | null, birim: ParaBirimi | null): HatirlatmaKalemi[] => {
     const damga = durum === "trialing" ? deneme : donem;
-    return damga ? [{ urunAdi: productName(urun as Parameters<typeof productName>[0]), bitis: turkiyeGunu(damga), deneme: durum === "trialing", tutar: tutar ? Number(tutar) : null }] : [];
+    return damga ? [{ urunAdi: productName(urun as Parameters<typeof productName>[0]), bitis: turkiyeGunu(damga), deneme: durum === "trialing", tutar: tutar ? Number(tutar) : null, paraBirimi: birim }] : [];
   };
 
   type Hedef = { ad: string; alicilar: string[]; kalemler: HatirlatmaKalemi[]; adres: string };
@@ -76,10 +83,10 @@ async function topluHatirlatma__impl(formData: FormData) {
   for (const k of (kurumlar.data ?? []) as K[]) {
     if (!musteriMi(k)) { atlanan += 1; continue; }
     const kalemler = [
-      ...((cekirdek.data ?? []) as { organization_id: string; license_status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
-        .filter((l) => l.organization_id === k.id).flatMap((l) => kalem("arvoos", l.license_status, l.current_period_end, l.trial_ends_at, l.monthly_fee)),
-      ...((urunler.data ?? []) as { organization_id: string; product: string; status: string; monthly_fee: number | null; current_period_end: string | null; trial_ends_at: string | null }[])
-        .filter((l) => l.organization_id === k.id).flatMap((l) => kalem(l.product, l.status, l.current_period_end, l.trial_ends_at, l.monthly_fee)),
+      ...((cekirdek.data ?? []) as { organization_id: string; license_status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[])
+        .filter((l) => l.organization_id === k.id).flatMap((l) => kalem("arvoos", l.license_status, l.current_period_end, l.trial_ends_at, l.monthly_fee, paraBirimiCoz(l.para_birimi))),
+      ...((urunler.data ?? []) as { organization_id: string; product: string; status: string; monthly_fee: number | null; para_birimi: string | null; current_period_end: string | null; trial_ends_at: string | null }[])
+        .filter((l) => l.organization_id === k.id).flatMap((l) => kalem(l.product, l.status, l.current_period_end, l.trial_ends_at, l.monthly_fee, paraBirimiCoz(l.para_birimi))),
     ].sort((a, b) => a.bitis.localeCompare(b.bitis));
     if (!kalemler.length) { atlanan += 1; continue; }
     const sahipIdleri = ((sahipler.data ?? []) as { organization_id: string; user_id: string }[]).filter((x) => x.organization_id === k.id).map((x) => x.user_id);
@@ -89,7 +96,8 @@ async function topluHatirlatma__impl(formData: FormData) {
   }
   for (const a of (aboneler.data ?? []) as { id: string; product: string; email: string; full_name: string | null; status: string; current_period_end: string | null; trial_ends_at: string | null }[]) {
     if (!ACIK.includes(a.status)) { atlanan += 1; continue; }
-    const kalemler = kalem(a.product, a.status, a.current_period_end, a.trial_ends_at, bireysel);
+    const abonePlani = bireysel.get(a.product);
+    const kalemler = kalem(a.product, a.status, a.current_period_end, a.trial_ends_at, abonePlani?.aylik ?? null, abonePlani?.paraBirimi ?? null);
     if (!kalemler.length) { atlanan += 1; continue; }
     hedefler.push({ ad: a.full_name || a.email, alicilar: alicilariTopla([a.email]), kalemler, adres: `${PRODUCT_APPS.arvolab.url}/dashboard/abonelik` });
   }

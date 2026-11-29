@@ -1,4 +1,5 @@
 import { ekKullaniciSayisi } from "./kota-durumu";
+import { paraBirimiCoz, paraYaz, tutar as paraTutari } from "./para";
 import { ibanYazisi } from "./iban";
 import { htmlKacis } from "./posta-imza";
 import { kdvDahilProforma, type ProformaKalemi, type ProformaToplami } from "./proforma";
@@ -93,8 +94,17 @@ export function otomatikKalemler(girdi: {
   return kdvDahilProforma(brut, OTOMATIK_KDV_ORANI);
 }
 
-const para = (kurus: number, birim: string) =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: birim || "TRY" }).format(kurus / 100);
+/*
+  Kayıttaki birim ne ise belge onu yazıyor. Ham dize doğrudan Intl'e
+  VERİLMİYOR (28.11.2026): `currency` geçersizse Intl fırlatıyor ve
+  belge hiç çizilmiyordu; `birim || "TRY"` de tanınmayan bir değeri
+  (örn. 'EUR') ₺ sanmıyor, çözemediğini AÇIKÇA yazıyor. Tutarı
+  birimsiz göstermek, yanlış birimle göstermekten iyidir.
+*/
+const para = (kurus: number, birim: string) => {
+  const cozulen = paraBirimiCoz(birim);
+  return cozulen ? paraYaz(paraTutari(kurus, cozulen)) : `${(kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} (birim tanımsız)`;
+};
 
 export type ProformaPostasiGirdisi = {
   /** Selamlamadaki ad: kurumun tabela adı ya da abonenin adı. */

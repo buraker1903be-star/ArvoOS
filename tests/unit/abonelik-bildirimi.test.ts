@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { abonelikAnahtari, abonelikBildirimi, abonelikKademesi } from "@/lib/abonelik-bildirimi";
+import { abonelikAnahtari, abonelikBildirimEngeli, abonelikBildirimi, abonelikKademesi } from "@/lib/abonelik-bildirimi";
 
 describe("abonelik hatırlatma kademesi", () => {
   test("7, 3, 1, 0 gün kala ve bitişten bir gün sonra; aradaki günler sessiz", () => {
@@ -20,7 +20,7 @@ describe("abonelik hatırlatma kademesi", () => {
 });
 
 describe("abonelik hatırlatma metni", () => {
-  const ortak = { urunAdi: "ArvoOS", deneme: false, bitis: "2026-10-20T09:00:00Z", aylikUcret: 150000 };
+  const ortak = { urunAdi: "ArvoOS", deneme: false, bitis: "2026-10-20T09:00:00Z", aylikUcret: 150000, paraBirimi: "TRY" };
 
   test("yarın son gün: ödeme beklenmektedir", () => {
     const b = abonelikBildirimi({ ...ortak, kademe: 1 });
@@ -45,4 +45,29 @@ describe("abonelik hatırlatma metni", () => {
   test("anahtar aynı dönem ve kademe için sabit", () => {
     assert.equal(abonelikAnahtari("k", "arvoos", "2026-10-20T09:00:00Z", 3), "k:arvoos:2026-10-20:3");
   });
+});
+
+test("tutar kaydın para birimiyle; USD abonelik ₺ ile bildirilmiyor", () => {
+  /*
+    Eskiden `currency: "TRY"` ile sabitti: USD bir lisansın 119,00'ı
+    kiracının paneline ve telefonuna "₺119,00" diye düşüyordu.
+  */
+  const usd = abonelikBildirimi({ urunAdi: "ArvoLab", deneme: false, bitis: "2026-10-20T09:00:00Z", aylikUcret: 11900, paraBirimi: "USD", kademe: 7 });
+  assert.match(usd.metin, /Aylık ücret 119,00 USD\./);
+  assert.ok(!usd.metin.includes("₺"), "USD tutar ₺ ile yazılmıyor");
+  const tryBildirim = abonelikBildirimi({ urunAdi: "ArvoOS", deneme: false, bitis: "2026-10-20T09:00:00Z", aylikUcret: 239000, paraBirimi: "TRY", kademe: 7 });
+  assert.match(tryBildirim.metin, /Aylık ücret ₺2\.390,00\./);
+});
+
+test("birim çözülemezse bildirim GÖNDERİLMİYOR; denemede engel yok", () => {
+  /*
+    Yanlış birimli bir tutar kiracıyı yanlış tutarla ödemeye çağırır.
+    Üçüncü seçenek: hiç göndermemek ve nedeni koşma kaydına yazmak.
+  */
+  assert.match(abonelikBildirimEngeli({ deneme: false, aylikUcret: 11900, paraBirimi: "EUR" }) ?? "", /para birimi çözülemedi \(EUR\)/);
+  assert.match(abonelikBildirimEngeli({ deneme: false, aylikUcret: 11900, paraBirimi: null }) ?? "", /para birimi çözülemedi \(boş\)/);
+  assert.equal(abonelikBildirimEngeli({ deneme: false, aylikUcret: 11900, paraBirimi: "USD" }), null);
+  /* Tutar yazılmayan iki hâlde engel yok: deneme ve ücreti olmayan lisans. */
+  assert.equal(abonelikBildirimEngeli({ deneme: true, aylikUcret: 11900, paraBirimi: "EUR" }), null);
+  assert.equal(abonelikBildirimEngeli({ deneme: false, aylikUcret: null, paraBirimi: "EUR" }), null);
 });

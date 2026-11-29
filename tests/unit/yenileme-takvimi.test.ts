@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { proformaHali, takvimiKur, type TakvimAboneligi, type TakvimProformasi } from "@/lib/yenileme-takvimi";
+import { tutar } from "@/lib/para";
 
 const bugun = "2026-10-29";
 const ab = (s: Partial<TakvimAboneligi>): TakvimAboneligi => ({
-  anahtar: "k", tur: "kurum", musteriId: "o1", musteriAdi: "Kurum", urun: "arvoos", durum: "active", bitis: "2026-11-10", tutar: 100000, ...s,
+  anahtar: "k", tur: "kurum", musteriId: "o1", musteriAdi: "Kurum", urun: "arvoos", durum: "active", bitis: "2026-11-10", tutar: 100000, paraBirimi: "TRY", ...s,
 });
 const pr = (s: Partial<TakvimProformasi>): TakvimProformasi => ({
   id: "p", proforma_no: "PRF-1", organization_id: "o1", subscriber_id: null, product: "arvoos", durum: "bekliyor", otomatik: true,
@@ -51,7 +52,44 @@ test("takvim gün gün; geçmişte kalan ayrı, 30 günden uzak ve 30 günden es
   assert.deepEqual(t.gunler.map((g) => [g.gun, g.satirlar.map((s) => s.anahtar)]), [["2026-10-31", ["3"]], ["2026-11-10", ["2", "1"]]]);
   assert.deepEqual(t.gecikmis.map((s) => s.anahtar), ["4"]);
   assert.equal(t.ozet.adet, 3);
-  assert.equal(t.ozet.tutar, 200000);
+  assert.deepEqual(t.ozet.tutar, [tutar(200000, "TRY")]);
   assert.equal(t.ozet.gonderilen, 1);
   assert.equal(t.ozet.dikkat, 1, "yalnızca geciken");
+});
+
+
+test("özet TRY ve USD'yi AYRI topluyor, hiçbir yerde birbirine eklemiyor", () => {
+  /*
+    Eskiden `reduce` bütün tutarları tek sayıya katıyordu ve ekran onu
+    ₺ ile yazıyordu: USD aboneliği olan bir kurum ₺ toplamına
+    giriyordu (28.11.2026, konsol ölçümü).
+  */
+  const t = takvimiKur([
+    ab({ anahtar: "try-1", bitis: "2026-11-10", tutar: 450000, paraBirimi: "TRY" }),
+    ab({ anahtar: "usd-1", bitis: "2026-11-10", tutar: 11900, paraBirimi: "USD", musteriId: "o2" }),
+    ab({ anahtar: "try-2", bitis: "2026-11-12", tutar: 240000, paraBirimi: "TRY", musteriId: "o3" }),
+    /* Deneme tutara girmiyor; birim ayrımı o kuralı değiştirmiyor. */
+    ab({ anahtar: "deneme", bitis: "2026-11-12", tutar: 999999, paraBirimi: "USD", durum: "trialing", musteriId: "o4" }),
+  ], [], bugun);
+  assert.deepEqual(t.ozet.tutar, [tutar(690000, "TRY"), tutar(11900, "USD")]);
+});
+
+test("tutarı olmayan abonelik toplamda yok", () => {
+  const t = takvimiKur([ab({ anahtar: "bos", tutar: null, paraBirimi: "USD" })], [], bugun);
+  assert.deepEqual(t.ozet.tutar, []);
+});
+
+test("birimi çözülemeyen abonelik takvimde kalıyor, toplama girmiyor", () => {
+  /*
+    Eskiden birim okunamazsa `?? "TRY"` devreye giriyordu: USD bir
+    aboneliğin 119,00'ı ₺119,00 sayılıp ₺ toplamına giriyordu, yani
+    rakam yanlış ve ekranda hiçbir belirti yok. Artık tutar toplama
+    girmiyor; satır listede duruyor, çünkü yenileme GÜNÜ yine önemli.
+  */
+  const t = takvimiKur([
+    ab({ anahtar: "tr", bitis: "2026-11-10", tutar: 450000, paraBirimi: "TRY" }),
+    ab({ anahtar: "bos", bitis: "2026-11-10", tutar: 11900, paraBirimi: null, musteriId: "o2" }),
+  ], [], bugun);
+  assert.deepEqual(t.ozet.tutar, [tutar(450000, "TRY")]);
+  assert.equal(t.ozet.adet, 2, "satır listeden düşmüyor");
 });

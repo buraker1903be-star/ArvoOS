@@ -1,4 +1,5 @@
 import { kapanisNedeniAdi, nedenDagilimi } from "@/lib/kapanis-nedeni";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -98,9 +99,22 @@ export default async function AylikRaporSayfasi({ searchParams }: { searchParams
   const aboneListesi: RaporAbonesi[] = aboneler.map((a) => ({ ...a, ad: a.full_name?.trim() || a.email }));
   const r = aylikRapor(ay, kurumlar, lisanslar, aboneListesi);
 
-  const gelir = new Map(((gelirSonucu.data ?? []) as { ay: string; tahsilat: number; tahsilat_adet: number }[]).map((g) => [String(g.ay).slice(0, 10), g]));
+  /*
+    GELİR SATIRLARI ARTIK AY × BİRİM (20261128164703). Haritayı eskisi
+    gibi yalnızca `ay` ile kurmak, aynı ayın ikinci birimini üstüne
+    yazardı: rapor sessizce USD rakamını TRY sanırdı. Rapor TRY
+    üzerinden okunuyor; başka birimde tahsilat varsa AYRICA yazılıyor,
+    toplanmıyor.
+  */
+  const gelirSatirlari = (gelirSonucu.data ?? []) as { ay: string; birim?: string | null; tahsilat: number; tahsilat_adet: number }[];
+  const birimi = (g: { birim?: string | null }) => paraBirimiCoz(g.birim ?? "TRY") ?? "TRY";
+  const gelir = new Map(gelirSatirlari.filter((g) => birimi(g) === "TRY").map((g) => [String(g.ay).slice(0, 10), g]));
   const buGelir = Number(gelir.get(ay)?.tahsilat ?? 0);
   const oncekiGelir = Number(gelir.get(oncekiAy)?.tahsilat ?? 0);
+  /* TRY DIŞI tahsilat: rapora karıştırılmıyor, ayrı yazılıyor. */
+  const digerBirimler = topla(gelirSatirlari
+    .filter((g) => String(g.ay).slice(0, 10) === ay && birimi(g) !== "TRY" && Number(g.tahsilat) > 0)
+    .map((g) => paraTutari(Number(g.tahsilat), birimi(g))));
   const degisim = degisimYuzdesi(buGelir, oncekiGelir);
   const yeni = r.yeniKurumlar.length + r.yeniAboneler.length;
   const kayip = r.kaybedilenKurumlar.length + r.kaybedilenAboneler.length;
@@ -113,7 +127,10 @@ export default async function AylikRaporSayfasi({ searchParams }: { searchParams
     ...r.kaybedilenKurumlar.map((k) => ["Kaybedilen", "Kurumsal", k.ad, kapanisNedeniAdi(k.neden), k.bitis]),
     ...r.kaybedilenAboneler.map((a) => ["Kaybedilen", "Bireysel", a.ad, URUN(a.product), a.bitis]),
     ...r.ekUrunler.map((l) => ["Ek ürün", "Kurumsal", l.kurumAdi, URUN(l.product), gun(l.created_at)]),
-    ["Özet", null, `Tahsilat ${ayEtiketi(ay)}`, csvTutar(buGelir), null],
+    ["Özet", null, `Tahsilat ${ayEtiketi(ay)} (TRY)`, csvTutar(buGelir), null],
+    /* CSV'de de ayrı satır: tek bir "Tahsilat" sütunu iki birimi
+       taşıyamaz ve dışa aktarımda birim yazmıyordu. */
+    ...digerBirimler.map((t) => ["Özet", null, `Tahsilat ${ayEtiketi(ay)} (${t.paraBirimi})`, csvTutar(t.altBirim), null]),
     ["Özet", null, `Tahsilat ${ayEtiketi(oncekiAy)}`, csvTutar(oncekiGelir), null],
   ];
 
@@ -146,6 +163,9 @@ export default async function AylikRaporSayfasi({ searchParams }: { searchParams
         <div><dt>Ek ürün</dt><dd>{sayi(r.ekUrunler.length)}</dd><small>mevcut müşteriden</small></div>
         <div>
           <dt>Tahsilat</dt><dd>{para(buGelir)}</dd>
+          {/* TRY dışı tahsilat varsa AYRICA yazılıyor; rapordaki
+              rakamlara eklenmiyor (toplamak yanlış olurdu). */}
+          {digerBirimler.length ? <dd className="ek-not">Ayrıca {toplamYaz(digerBirimler)} (rapor TRY üzerinden)</dd> : null}
           <small>{degisim === null ? `${ayEtiketi(oncekiAy)}: tahsilat yok` : `${degisim >= 0 ? "+" : ""}${degisim}% · ${ayEtiketi(oncekiAy)} ${para(oncekiGelir)}`}</small>
         </div>
       </dl>

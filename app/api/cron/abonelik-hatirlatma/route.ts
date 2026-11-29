@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { productName } from "@/lib/products";
-import { abonelikAnahtari, abonelikBildirimi, abonelikKademesi } from "@/lib/abonelik-bildirimi";
+import { abonelikAnahtari, abonelikBildirimEngeli, abonelikBildirimi, abonelikKademesi } from "@/lib/abonelik-bildirimi";
 import { yetkisiOlanlar } from "@/lib/kisi-yetkileri";
 import { donemTutari } from "@/lib/abonelik-tutari";
 import { musteriMi } from "@/lib/kurum-turu";
@@ -53,6 +53,9 @@ function yetkili(istek: Request) {
 
 type Lisans = {
   organization_id: string; product: string; status: string; monthly_fee: number | null;
+  /* Lisansın para birimi (20261128120350). Tutar bu birimle yazılıyor;
+     çözülemezse bildirim hiç gönderilmiyor (lib/abonelik-bildirimi). */
+  para_birimi: string | null;
   current_period_end: string | null; trial_ends_at: string | null;
 };
 
@@ -128,10 +131,10 @@ async function kosu(): Promise<CronKosusu> {
 
   const [{ data: lisanslar, error }, { data: cekirdekler, error: cekirdekHatasi }] = await Promise.all([
     admin.from("organization_product_licenses")
-      .select("organization_id,product,status,monthly_fee,current_period_end,trial_ends_at")
+      .select("organization_id,product,status,monthly_fee,para_birimi,current_period_end,trial_ends_at")
       .in("status", ["trialing", "active", "past_due"]).neq("product", "randevu"),
     admin.from("organization_licenses")
-      .select("organization_id,license_status,monthly_fee,user_limit,extra_user_fee,current_period_end,trial_ends_at")
+      .select("organization_id,license_status,monthly_fee,para_birimi,user_limit,extra_user_fee,current_period_end,trial_ends_at")
       .in("license_status", ["trialing", "active", "past_due"]),
   ]);
   if (error || cekirdekHatasi) {
@@ -140,7 +143,8 @@ async function kosu(): Promise<CronKosusu> {
     return { yanit: Response.json({ hata: "lisanslar" }, { status: 500 }), sonuc: "hata", ayrinti: { hata: mesaj } };
   }
   type Cekirdek = {
-    organization_id: string; license_status: string; monthly_fee: number | null; user_limit: number | null;
+    organization_id: string; license_status: string; monthly_fee: number | null; para_birimi: string | null;
+    user_limit: number | null;
     extra_user_fee: number | null; current_period_end: string | null; trial_ends_at: string | null;
   };
   const cekirdekSatirlari = (cekirdekler ?? []) as Cekirdek[];
@@ -148,6 +152,7 @@ async function kosu(): Promise<CronKosusu> {
     ...((lisanslar ?? []) as Lisans[]),
     ...cekirdekSatirlari.map((c) => ({
       organization_id: c.organization_id, product: "arvoos", status: c.license_status, monthly_fee: c.monthly_fee,
+      para_birimi: c.para_birimi,
       current_period_end: c.current_period_end, trial_ends_at: c.trial_ends_at, cekirdek: c,
     })),
   ];
@@ -195,6 +200,11 @@ async function kosu(): Promise<CronKosusu> {
   }
 
   let yazilan = 0;
+  /* Birimi çözülemediği için GÖNDERİLMEYENLER ayrı sayılıyor: bu bir
+     yazma hatası değil, bilinçli bir durdurma — ama koşma kaydında
+     görünmesi gerekiyor, yoksa iş "tamam" deyip kiracı hatırlatmasız
+     kalır ve kimse nedenini bilmez. */
+  const durdurulan: string[] = [];
   const hatalar: string[] = [];
   for (const a of adaylar) {
     if (ic.has(a.organization_id)) continue;
@@ -217,7 +227,15 @@ async function kosu(): Promise<CronKosusu> {
       aylikUcret = sayimHatasi ? null
         : donemTutari({ urun: "arvoos", aylikUcret, aktifKullanici: count ?? 0, kullaniciLimiti: a.cekirdek.user_limit, ekKullaniciUcreti: a.cekirdek.extra_user_fee ?? 0 }).tutar;
     }
-    const metin = abonelikBildirimi({ urunAdi: productName(a.product), deneme: a.deneme, bitis: a.bitis, kademe: a.kademe, aylikUcret });
+    /*
+      BİRİM ENGELİ (28.11.2026). Tutar yazılacak ama birimi
+      çözülemiyorsa bildirim GÖNDERİLMİYOR: yanlış birimli bir tutar,
+      kiracıyı yanlış tutarla ödemeye çağırır. Neden koşma kaydına
+      yazılıyor; kurum ve ürün belli ki kurucu kaydı düzeltebilsin.
+    */
+    const engel = abonelikBildirimEngeli({ deneme: a.deneme, aylikUcret, paraBirimi: a.para_birimi });
+    if (engel) { durdurulan.push(`${a.organization_id}:${a.product}: ${engel}`); continue; }
+    const metin = abonelikBildirimi({ urunAdi: productName(a.product), deneme: a.deneme, bitis: a.bitis, kademe: a.kademe, aylikUcret, paraBirimi: a.para_birimi });
     const { error: yazmaHatasi } = await admin.from("notifications").insert(alicilar.map((kullanici) => ({
       organization_id: a.organization_id,
       user_id: kullanici,
@@ -232,15 +250,19 @@ async function kosu(): Promise<CronKosusu> {
     else yazilan += alicilar.length;
   }
   if (hatalar.length) console.error("[abonelik] hatırlatma yazılamadı", hatalar);
+  if (durdurulan.length) console.error("[abonelik] para birimi çözülemedi, bildirim gönderilmedi", durdurulan);
   /* Gecikenler işaretlenemediyse "eksik": hatırlatma yazıldı ama konsolun
      "Ödemesi gecikmiş" sayısı bu tur güncellenmedi. */
-  const kismi = hatalar.length > 0 || Boolean(isaretHatasi);
+  /* Durdurulan bir bildirim de "eksik": iş koştu ama kiracı
+     hatırlatmasız kaldı; koşma nöbeti bunu görmeli. */
+  const kismi = hatalar.length > 0 || durdurulan.length > 0 || Boolean(isaretHatasi);
   return {
-    yanit: Response.json({ bugun, gecikmis: isaret.cekirdek.length + isaret.urun.length, aday: adaylar.length, yazilan, hata: hatalar.length }, { status: hatalar.length ? 500 : 200 }),
+    yanit: Response.json({ bugun, gecikmis: isaret.cekirdek.length + isaret.urun.length, aday: adaylar.length, yazilan, durduruldu: durdurulan.length, hata: hatalar.length }, { status: hatalar.length ? 500 : 200 }),
     sonuc: kismi ? "eksik" : "tamam",
     ayrinti: {
       gecikmis: isaret.cekirdek.length + isaret.urun.length,
       aday: adaylar.length, yazilan,
+      ...(durdurulan.length ? { durduruldu: durdurulan.slice(0, 5) } : {}),
       hata: [...(isaretHatasi ? ["gecikenler: " + isaretHatasi.message] : []), ...hatalar].slice(0, 5),
     },
   };

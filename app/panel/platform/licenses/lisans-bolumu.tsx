@@ -17,6 +17,7 @@ import { UrunKartlari } from "./urun-kartlari";
 // Ölçer, ürün kartları ve düzenleme penceresi (plt-*) hâlâ buradan; başlık,
 // şerit ve kart düzeninin CSS'ini konsol-ui kendisi import ediyor.
 import "../platform.css";
+import { paraBirimiCoz } from "@/lib/para";
 import { liraYazisi } from "@/lib/turkish-amount";
 
 /*
@@ -44,7 +45,9 @@ type LicenseRow = {
   storage_limit_mb: number;
   ai_credit_limit: number;
   monthly_fee: number | null;
-  /** Ek koltuğun aylık bedeli (kuruş) ve dahil limitin üstüne açılabilen koltuk sayısı. */
+  /** Lisansın para birimi (20261128120350); migration öncesi yok. */
+  para_birimi?: string | null;
+  /** Ek koltuğun aylık bedeli (en küçük birim) ve dahil limitin üstüne açılabilen koltuk sayısı. */
   extra_user_fee: number | null;
   extra_user_cap: number | null;
   suspended_at: string | null;
@@ -60,6 +63,8 @@ type ProductLicenseRow = {
   status: string;
   plan_code: string | null;
   monthly_fee: number | null;
+  /** Lisansın para birimi (20261128120350); migration öncesi yok. */
+  para_birimi?: string | null;
   current_period_end: string | null;
   suspension_reason: string | null;
   kapanis_nedeni?: string | null;
@@ -340,6 +345,9 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 storageLimitMb: String(license.storage_limit_mb),
                 aiCreditLimit: String(license.ai_credit_limit),
                 monthlyFee: license.monthly_fee ? liraYazisi(Number(license.monthly_fee)) : "",
+                /* Lisansın kendi birimi (28.11.2026): etiket ve önizleme
+                   onu yazıyor, "TL" varsayılmıyor. */
+                paraBirimi: paraBirimiCoz(license.para_birimi),
                 extraUserFee: license.extra_user_fee ? liraYazisi(Number(license.extra_user_fee)) : "",
                 extraUserCap: String(Number(license.extra_user_cap ?? 0)),
                 suspensionReason: license.suspension_reason ?? "",
@@ -397,6 +405,8 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                   status,
                   planCode: row?.plan_code ?? "",
                   monthlyFee: row?.monthly_fee ? liraYazisi(Number(row.monthly_fee)) : "",
+                  /* Ürün lisansının kendi birimi; "TL" varsayılmıyor. */
+                  paraBirimi: paraBirimiCoz(row?.para_birimi),
                   currentPeriodEnd: tarihDegeri(row?.current_period_end ?? null),
                   suspensionReason: row?.suspension_reason ?? "",
                   kapanisNedeni: row?.kapanis_nedeni ?? "",

@@ -41,9 +41,13 @@ async function tohum() {
 async function dekont(urun) {
   await rol(db, "authenticated", SAHIP);
   return (await tek(
+    /* Para birimi AÇIKÇA yazılıyor: 20261128133418 sütunun 'TRY'
+       varsayılanını düşürdü, çünkü birim bir karar (seçilen banka
+       hesabından geliyor) ve unutulduğunda sessizce TRY olmamalı.
+       Uygulama da her zaman yazıyor (app/panel/billing/actions.ts). */
     `insert into public.organization_payment_requests
-       (organization_id, bank_account_id, plan_code, product, amount, payment_method, receipt_path, submitted_by)
-     values ($1, $2, 'starter', $3, 150000, 'bank_transfer', 'x/y/z.pdf', $4) returning id`,
+       (organization_id, bank_account_id, plan_code, product, amount, currency, payment_method, receipt_path, submitted_by)
+     values ($1, $2, 'starter', $3, 150000, 'TRY', 'bank_transfer', 'x/y/z.pdf', $4) returning id`,
     [SALON, HESAP, urun, SAHIP],
   )).id;
 }

@@ -37,6 +37,8 @@ const MIGRATIONLAR = [
   "20261014062145_tahsilat_cift_sayim.sql",
   // Grup markası tahsilata girmez (işlevi yeniden yazıyor, SONDA).
   "20261014094146_grup_markasi.sql",
+  // Para birimi kırılımı (işlevi yeniden yazıyor, SONDA).
+  "20261128140008_tahsilat_ozeti_birim_kirilimi.sql",
 ];
 
 const ARVO = "00000000-0000-4000-8000-00000000b1a1";
@@ -203,5 +205,55 @@ test("grup markasının ödemesi müşteri tahsilatına girmiyor", async () => {
     await rol(db, "authenticated", KURUCU);
     const sonra = await ozet();
     assert.equal(Number(sonra.toplam), Number(once.toplam), "grup markasının ödemesi sayılmamalı");
+  });
+});
+
+/*
+  PARA BİRİMİ KIRILIMI (28.11.2026, migration 20261128140008).
+
+  Özet tek bir `toplam` döndürüyordu; USD açılınca 100 ₺ ile 100 $
+  toplanıp tek simgeyle yazılırdı. Kırılım her birim için ayrı
+  adet/toplam/bu_ay veriyor ve ekran ikisini yan yana yazıyor.
+*/
+/** Kırılımı birim → satır haritasına çevirir. */
+const birimHaritasi = (o) => Object.fromEntries((o.birim_kirilimi ?? []).map((k) => [k.birim, k]));
+const topla2 = (h, birim) => Number(h[birim]?.toplam ?? 0);
+const adet = (h, birim) => Number(h[birim]?.adet ?? 0);
+
+test("birim kırılımı: TRY ve USD ayrı satır, hiçbir yerde toplanmıyor", async () => {
+  await islem(db, async () => {
+    /* ÖLÇÜM FARKLA: tohumda zaten ödemeler var, mutlak rakam
+       kırılgan olur. Eklenenin kırılıma NASIL yansıdığı sınanıyor. */
+    await rol(db, "authenticated", KURUCU);
+    const once = birimHaritasi(await ozet());
+    await rol(db, "postgres");
+    await db.query(`insert into public.organization_payment_requests (organization_id,plan_code,amount,currency,status,submitted_by,reviewed_at,product,payment_method,reference_no)
+      values ($1,'professional',100000,'TRY','approved',$2, now(),'arvoos','paytr','PAYTR-TRY-1'),
+             ($1,'professional', 50000,'TRY','approved',$2, now(),'arvoos','paytr','PAYTR-TRY-2'),
+             ($1,'professional',  1490,'USD','approved',$2, now(),'arvoos','paytr','PAYTR-USD-1')`, [KIRACI, KURUCU]);
+    await rol(db, "authenticated", KURUCU);
+    const sonra = birimHaritasi(await ozet());
+    assert.equal(topla2(sonra, "TRY") - topla2(once, "TRY"), 150000, "TRY artışı yalnızca TRY ödemelerden");
+    assert.equal(topla2(sonra, "USD") - topla2(once, "USD"), 1490, "USD artışı yalnızca USD ödemeden");
+    assert.equal(adet(sonra, "USD") - adet(once, "USD"), 1);
+    assert.equal(adet(sonra, "TRY") - adet(once, "TRY"), 2);
+  });
+});
+
+test("birim kırılımı 'bu ay' süzgecini birim birim uyguluyor", async () => {
+  await islem(db, async () => {
+    await rol(db, "authenticated", KURUCU);
+    const once = birimHaritasi(await ozet());
+    await rol(db, "postgres");
+    /* Biri bu ay, biri geçen yıl: aynı birimde bile 'bu_ay' ayrı. */
+    await db.query(`insert into public.organization_payment_requests (organization_id,plan_code,amount,currency,status,submitted_by,reviewed_at,product,payment_method,reference_no)
+      values ($1,'professional',2000,'USD','approved',$2, now(),'arvoos','paytr','PAYTR-USD-BUAY'),
+             ($1,'professional',3000,'USD','approved',$2, now() - interval '400 days','arvoos','paytr','PAYTR-USD-ESKI')`, [KIRACI, KURUCU]);
+    await rol(db, "authenticated", KURUCU);
+    const sonra = birimHaritasi(await ozet());
+    assert.equal(topla2(sonra, "USD") - topla2(once, "USD"), 5000, "tüm zamanlar iki ödeme");
+    assert.equal(Number(sonra.USD.bu_ay) - Number(once.USD?.bu_ay ?? 0), 2000, "bu ay yalnızca biri");
+    /* TRY tarafı bu eklemeden hiç etkilenmiyor. */
+    assert.equal(topla2(sonra, "TRY"), topla2(once, "TRY"), "TRY toplamı değişmedi");
   });
 });

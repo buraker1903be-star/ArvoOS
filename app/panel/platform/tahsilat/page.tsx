@@ -14,7 +14,7 @@ import { GONDERIM_ADI, GONDERIM_TONU, gonderimDurumu } from "@/lib/proforma-gond
 import { ibanYazisi } from "@/lib/iban";
 import { eslesmeSirasi, kalemleriCoz, PROFORMA_DURUM_ADI, proformaGorunumu, VARSAYILAN_KDV_ORANI, type ProformaAlici } from "@/lib/proforma";
 import { productName } from "@/lib/products";
-import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
+import { cokParaliBirlestir, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { ProformaFormu, type ProformaFiyatKisayolu, type ProformaMusterisi } from "./proforma-formu";
 import { arvolabAdlari, fiyatKisayollari, kurumAlicilari } from "./proforma-verisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
@@ -27,6 +27,7 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
+import { SATIS_PARA_BIRIMLERI, paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
 
 /*
   FATURALAMA VE TAHSİLAT (14.10.2026, Kurucu Konsolu'nun ana menüsü).
@@ -158,9 +159,23 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
   const hata = ozetHatasi ?? kurumHatasi ?? aboneHatasi ?? bekleyenHatasi ?? kurumlarHatasi;
   if (hata) throw new Error("Tahsilat okunamadı: " + hata.message);
 
-  const ozet = (ozetVerisi ?? {}) as { adet?: number; toplam?: number; bu_ay?: number; birimler?: string[] };
+  const ozet = (ozetVerisi ?? {}) as {
+    adet?: number; toplam?: number; bu_ay?: number; birimler?: string[];
+    birim_kirilimi?: { birim: string; adet: number; toplam: number; bu_ay: number }[];
+  };
+  /*
+    TOPLAMLAR BİRİM BİRİM (28.11.2026). Eskiden tek `toplam` okunup tek
+    simgeyle yazılıyor, karışık birim varsa altına "güvenilir değil"
+    notu düşülüyordu: yanlış rakamı uyarıyla göstermek yine yanlış
+    rakam. Özet artık birim kırılımı veriyor (20261128140008) ve iki
+    toplam yan yana yazılıyor; hiçbir yerde toplanmıyorlar.
+  */
+  const kirilim = ((ozet.birim_kirilimi ?? []) as { birim: string; adet: number; toplam: number; bu_ay: number }[])
+    .flatMap((k) => { const b = paraBirimiCoz(k.birim); return b ? [{ ...k, birim: b }] : []; });
+  const buAyToplami = kirilim.filter((k) => Number(k.bu_ay) !== 0).map((k) => paraTutari(Number(k.bu_ay), k.birim));
+  const tumZamanlar = kirilim.map((k) => paraTutari(Number(k.toplam), k.birim));
   const kurumBilgisi = new Map(((kurumlar ?? []) as { id: string; name: string; display_name: string | null; kind: string | null; grup_markasi: boolean | null }[]).map((k) => [k.id, k]));
-  const birimKarisik = (ozet.birimler ?? []).length > 1;
+  const tanimsizBirim = (ozet.birimler ?? []).some((b) => paraBirimiCoz(b) === null);
 
   /* Kendi kurumlarımızın ödemesi gelir değil (özet işleviyle aynı kural). */
   const tahsilatlar: Tahsilat[] = [
@@ -256,7 +271,13 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
       <label><span>Banka<b className="req" aria-hidden="true">*</b></span><input name="bank_name" required minLength={2} maxLength={120} defaultValue={h?.bank_name ?? ""} placeholder="Örn. T. Garanti Bankası" /></label>
       <label><span>Hesap sahibi<b className="req" aria-hidden="true">*</b></span><input name="account_holder" required minLength={2} maxLength={160} defaultValue={h?.account_holder ?? ""} placeholder="Ticari unvan, örn. Arvo Yazılım A.Ş." /></label>
       <label className="wide"><span>IBAN<b className="req" aria-hidden="true">*</b></span><input name="iban" required maxLength={42} defaultValue={h ? ibanYazisi(h.iban) : ""} placeholder="TR00 0000 0000 0000 0000 0000 00" autoComplete="off" spellCheck={false} /></label>
-      <label>Para birimi<select name="currency" defaultValue={h?.currency ?? "TRY"}><option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></label>
+      {/* Yalnızca SATIŞ birimleri (28.11.2026). Liste EUR ve GBP de
+    sunuyordu; 20261128133418 ile `currency` ISO kısıtlı hâle geldi ve
+    o seçimler artık ham bir veritabanı hatası verirdi. Satılmayan bir
+    birimi seçtirmek zaten hesabın hiçbir işe yaramaması demekti. */}
+<label>Para birimi<select name="currency" defaultValue={h?.currency ?? "TRY"}>
+  {SATIS_PARA_BIRIMLERI.map((pb) => <option key={pb} value={pb}>{pb}</option>)}
+</select></label>
       <label>Sıra<input name="sort_order" type="number" min="0" max="999" step="1" defaultValue={h?.sort_order ?? 10} /></label>
       <p className="wide kayit-formu-not">IBAN denetim hanesinden geçer; tek hanesi yanlış yazılmış IBAN kaydedilmez. Hesap proformada ve müşterinin Havale / EFT sekmesinde bu sırayla görünür.</p>
       <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p><button className="panel-primary" type="submit">{h ? "Değişiklikleri kaydet" : "Hesabı ekle"}</button></div>
@@ -291,11 +312,30 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
     proformalar = (pYaniti.data ?? []) as Proforma[];
     gitmeyenProforma = gYaniti.count ?? 0;
     const aboneSatirlari = (aYaniti.data ?? []) as { id: string; full_name: string | null; email: string; external_user_id: string }[];
-    const [kurumAlici, aboneAdlari, fiyatlar] = await Promise.all([
+    /*
+      KISAYOLLAR İÇİN ÇOK PARA BİRİMLİ TABLO (28.11.2026). Eskiden
+      `yayimlananFiyatlar()` okunuyordu; o okuyucu yalnızca TRY
+      satırlarını alıyor (lib/site/fiyat-oku), yani USD proforma kesen
+      kurucuya TL kısayollar öneriliyordu. Tablo kurulamazsa kısayol
+      listesi boş kalır — tutar elle yazılabildiği için akış durmuyor.
+    */
+    const [kurumAlici, aboneAdlari, fiyatSonucu] = await Promise.all([
       kurumAlicilari(admin),
       arvolabAdlari(aboneSatirlari.filter((a) => !a.full_name).map((a) => a.external_user_id)),
-      yayimlananFiyatlar(),
+      // sınırsız-tamam: yayımlanmış fiyat listesi ürün × basamak × birim kadar (bugün ~40 satır); tavana yaklaşmıyor.
+      admin.from("platform_fiyat_listesi").select("kod,para_birimi,aylik_kurus").not("yayimlandi_at", "is", null),
     ]);
+    // hata-tamam: kısayol listesi boş kalıyor, tutar elle yazılıyor; şeritte nedeni yazıyor.
+    if (fiyatSonucu.error) console.error("[proforma] yayımlanmış fiyatlar okunamadı", fiyatSonucu.error.message);
+    const cokParaliTablo = cokParaliBirlestir(
+      ((fiyatSonucu.data ?? []) as { kod: string; para_birimi: string | null; aylik_kurus: number | null }[])
+        .flatMap((r): CokParaliSatir[] => {
+          const birim = paraBirimiCoz(r.para_birimi);
+          /* Tanınmayan birimli satır tabloya GİRMİYOR: onu TRY saymak
+             kurucuya yanlış birimde bir kısayol önermek olurdu. */
+          return birim ? [{ kod: r.kod, paraBirimi: birim, aylikKurus: r.aylik_kurus === null ? null : Number(r.aylik_kurus) }] : [];
+        }),
+    );
     proformaMusterileri = [
       ...kurumAlici.filter((k) => musteriMi(k)).map((k): ProformaMusterisi => ({
         deger: `kurum:${k.id}`, tur: "kurum", ad: k.ad, alici: k.alici, sahipler: k.sahipler, eksikler: k.eksikler,
@@ -309,7 +349,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
         };
       }),
     ];
-    kisayollar = fiyatKisayollari(fiyatlar);
+    kisayollar = fiyatKisayollari(cokParaliTablo);
     yeniMusteri = proformaMusterileri.some((m) => m.deger === yeni) ? yeni! : null;
 
     const bekleyen = proformalar.filter((p) => p.durum === "bekliyor");
@@ -375,7 +415,12 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
 
   const bekleyenSatirlar = (bekleyenler ?? []) as { amount: number; currency: string }[];
   // tuzak-tamam: sınırsız sorgu (bekleyen havalelerin hepsi), toplam doğru.
-  const bekleyenTutar = bekleyenSatirlar.reduce((t, b) => t + Number(b.amount), 0);
+  /* Bekleyen havalelerin toplamı da birim birim: USD ve TRY bildirim
+     aynı kuyrukta duruyor. */
+  const bekleyenTutar = topla(bekleyenSatirlar.flatMap((b) => {
+    const birim = paraBirimiCoz(b.currency);
+    return birim ? [paraTutari(Number(b.amount), birim)] : [];
+  }));
 
   /*
     Aylık grafik yalnızca ana Tahsilatlar ekranında (süzgeçsiz): kanal
@@ -470,12 +515,12 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
 
     <nav className="kayit-serit talep-serit" aria-label="Tahsilat özeti">
       <dl>
-        <div><dt>Bu ay tahsil edilen</dt><dd className="cari-arti">{para(Number(ozet.bu_ay ?? 0))}</dd><small>Türkiye takvimiyle bu ay</small></div>
-        <div><dt>Tüm zamanlar</dt><dd>{para(Number(ozet.toplam ?? 0))}</dd><small>{sayi(Number(ozet.adet ?? 0))} ödeme</small></div>
+        <div><dt>Bu ay tahsil edilen</dt><dd className="cari-arti">{toplamYaz(buAyToplami, "₺0,00")}</dd><small>Türkiye takvimiyle bu ay</small></div>
+        <div><dt>Tüm zamanlar</dt><dd>{toplamYaz(tumZamanlar, "₺0,00")}</dd><small>{sayi(Number(ozet.adet ?? 0))} ödeme</small></div>
         <div>
           <dt>Onay bekleyen havale</dt>
           <dd className={bekleyenSatirlar.length ? "talep-uyari" : undefined}><Link href="/panel/platform/payments">{sayi(bekleyenSatirlar.length)}</Link></dd>
-          <small>{bekleyenSatirlar.length ? `${para(bekleyenTutar)} tutarında` : "Bekleyen dekont yok"}</small>
+          <small>{bekleyenSatirlar.length ? `${toplamYaz(bekleyenTutar)} tutarında` : "Bekleyen dekont yok"}</small>
         </div>
         <div>
           <dt>İşlenemeyen kart ödemesi</dt>
@@ -505,7 +550,10 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
         </div>
       ) : null}
 
-      {birimKarisik ? <KNot ton="uyari">Kayıtlarda birden çok para birimi var; toplamlar TRY varsayımıyla yazıldı ve güvenilir değil.</KNot> : null}
+      {/* Karışık birim artık uyarı değil, ayrı toplam. Uyarı yalnızca
+          KIRILIMA GİREMEYEN bir birim varsa: o kayıt hiçbir toplamda
+          görünmüyor ve bunu söylemek gerekiyor. */}
+      {tanimsizBirim ? <KNot ton="uyari">Tahsilat kayıtlarında tanınmayan bir para birimi var; o kayıtlar toplamlara girmedi.</KNot> : null}
 
       {secili === "banka" ? (
         <>

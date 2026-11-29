@@ -20,6 +20,8 @@ const MIGRATIONLAR = [
   "20261014071519_suresi_dolan_gecikmise.sql",
   // Grup markası otomatik "gecikmiş" olmaz (işlevi yeniden yazıyor, SONDA).
   "20261014094146_grup_markasi.sql",
+  // Para birimi kırılımı (işlevi yeniden yazıyor, SONDA).
+  "20261128140008_tahsilat_ozeti_birim_kirilimi.sql",
 ];
 
 const BITMIS = "00000000-0000-4000-8000-00000000e101";

@@ -1,3 +1,4 @@
+import { toplamYaz, type Tutar } from "@/lib/para";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Donem } from "@/lib/konsol/donem";
@@ -20,7 +21,12 @@ import "./konsol-urun-performansi.css";
 */
 
 /** Ölçümü ekrana yazar; kaynağı olmayanla okunamayanı ayırır. */
-function Deger({ olcum, bicim }: { olcum: Olcum<number>; bicim: (n: number) => string }) {
+/* Tahsilat birim birim yazılıyor ("₺12.500,00 · 850,00 USD"); hiç
+   kayıt yoksa "₺0,00", çünkü burada sıfır gerçekten ölçülmüş bir
+   sonuç (okunamayan hâli Olcum ayrı taşıyor). */
+const tahsilatYazisi = (t: Tutar[]) => toplamYaz(t, "₺0,00");
+
+function Deger<T>({ olcum, bicim }: { olcum: Olcum<T>; bicim: (n: T) => string }) {
   if (olcum.durum === "kaynak_yok") return <span className="kup-yok">Veri bağlı değil</span>;
   if (olcum.durum === "okunamadi") return <span className="kup-yok" data-tone="danger">Veri okunamadı</span>;
   return <>{bicim(olcum.deger)}</>;
@@ -51,12 +57,11 @@ function Donusum({ olcum }: { olcum: UrunSatiri["donusum"] }) {
 
 export { DonemSecici } from "./konsol-donem-secici";
 
-export function UrunPerformansiKarti({ satirlar, donem, olcut = "musteri", para, sayi, secici, olcutSecici }: {
+export function UrunPerformansiKarti({ satirlar, donem, olcut = "musteri", sayi, secici, olcutSecici }: {
   satirlar: UrunSatiri[];
   donem: Donem;
   /** Dar kartta gösterilecek tek ölçüt; geniş kartta üçü de çizilir. */
   olcut?: OlcutKodu;
-  para: (n: number) => string;
   sayi: (n: number) => string;
   secici?: ReactNode;
   olcutSecici?: ReactNode;
@@ -116,7 +121,7 @@ export function UrunPerformansiKarti({ satirlar, donem, olcut = "musteri", para,
               <tr key={s.kod}>
                 <th scope="row">{s.ad}</th>
                 <td data-olcut="musteri" data-label="Aktif müşteri"><Deger olcum={s.aktifMusteri} bicim={sayi} /></td>
-                <td data-olcut="tahsilat" data-label={`${donem.etiket} tahsilat`}><Deger olcum={s.tahsilat} bicim={para} /></td>
+                <td data-olcut="tahsilat" data-label={`${donem.etiket} tahsilat`}><Deger olcum={s.tahsilat} bicim={tahsilatYazisi} /></td>
                 <td className="kup-durum" data-label="Durum">
                   {s.saglik ? <span className="kup-saglik" data-tone={s.saglik.ton} title={s.saglik.not}>{s.saglik.etiket}</span> : <span className="kup-yok">—</span>}
                 </td>
@@ -143,7 +148,7 @@ export function UrunPerformansiKarti({ satirlar, donem, olcut = "musteri", para,
                 {s.saglik ? <span className="kup-saglik" data-tone={s.saglik.ton}>{s.saglik.etiket}</span> : null}
                 <span className="kup-mobil-deger">
                   {olcut === "donusum" ? <Donusum olcum={s.donusum} />
-                    : olcut === "tahsilat" ? <Deger olcum={s.tahsilat} bicim={para} />
+                    : olcut === "tahsilat" ? <Deger olcum={s.tahsilat} bicim={tahsilatYazisi} />
                     : <Deger olcum={s.aktifMusteri} bicim={sayi} />}
                 </span>
               </Link>

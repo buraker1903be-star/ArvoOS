@@ -415,5 +415,188 @@
         "ad": "public.platform_fiyatlari_yayimla"
       }
     ]
+  },
+  {
+    "migration": "20261128114027_fiyat_listesi_para_birimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_fiyat_gecmisi_yaz"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.platform_fiyat_listesi",
+        "sutun": "para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.platform_fiyat_gecmisi",
+        "sutun": "para_birimi"
+      }
+    ]
+  },
+  {
+    "migration": "20261128120350_lisans_para_birimi_ve_usd_anahtari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.platform_urun_para_ayarlari"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_licenses",
+        "sutun": "para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_product_licenses",
+        "sutun": "para_birimi"
+      }
+    ]
+  },
+  {
+    "migration": "20261128122145_fiyat_para_birimi_anahtari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.platform_fiyat_kapsam_imzasi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.fiyat_kapsam_cozumle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.fiyat_kapsam_yayimla"
+      }
+    ]
+  },
+  {
+    "migration": "20261128122230_odeme_para_birimi_dogrulamasi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.para_birimi_coz"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_license_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_product_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.review_bank_transfer_payment"
+      }
+    ]
+  },
+  {
+    "migration": "20261128133418_para_birimi_iso_kisitlari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_abone_odemesi_birimi"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_abone_odemesi_birimi",
+        "tablo": "public.subscriber_payments"
+      }
+    ]
+  },
+  {
+    "migration": "20261128140008_tahsilat_ozeti_birim_kirilimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.platform_tahsilat_ozeti"
+      }
+    ]
+  },
+  {
+    "migration": "20261128150343_odeme_istegi_beklenen_tutar",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_odeme_beklentisi"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_guard_odeme_beklentisi",
+        "tablo": "public.organization_payment_requests"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_tutar"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "fiyat_basamagi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenen_adet"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_payment_requests",
+        "sutun": "beklenti_sabitlendi"
+      }
+    ]
+  },
+  {
+    "migration": "20261128151822_ilk_satin_almada_birim_serbest",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_license_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_product_period"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.review_bank_transfer_payment"
+      }
+    ]
+  },
+  {
+    "migration": "20261128153345_odeme_istegi_kiraci_guncelleme",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_odeme_beklentisi"
+      }
+    ]
+  },
+  {
+    "migration": "20261128164703_tahsilat_aylik_birim_kirilimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.platform_tahsilat_aylik"
+      }
+    ]
+  },
+  {
+    "migration": "20261128170819_bireysel_plan_para_birimi",
+    "izler": [
+      {
+        "tur": "sutun",
+        "tablo": "public.product_plans",
+        "sutun": "para_birimi"
+      }
+    ]
   }
 ]

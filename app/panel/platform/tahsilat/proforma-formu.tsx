@@ -4,6 +4,7 @@ import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { useMemo, useState } from "react";
 import { aliciAdi, kdvDahilProforma, PROFORMA_KALEM_SINIRI, proformaToplami, type ProformaAlici, type ProformaKalemi } from "@/lib/proforma";
 import { kurusOku, liraYazisi } from "@/lib/turkish-amount";
+import { paraIsareti, paraYaz, tutar as paraTutari, SATIS_PARA_BIRIMLERI, type ParaBirimi } from "@/lib/para";
 import "../../hr/hr.css";
 import "./proforma-formu.css";
 import { productName } from "@/lib/products";
@@ -48,7 +49,9 @@ export type ProformaMusterisi = {
   eksikler?: string[];
 };
 
-export type ProformaFiyatKisayolu = { urun: string; etiket: string; aciklama: string; kurus: number };
+/* Kısayol kendi birimini taşıyor (28.11.2026): aynı basamağın TL ve USD
+   fiyatı ayrı satırlar ve form yalnızca seçili birimi gösteriyor. */
+export type ProformaFiyatKisayolu = { urun: string; paraBirimi: ParaBirimi; etiket: string; aciklama: string; kurus: number };
 
 /* Ürün adları tek kaynaktan (lib/products): elle yazılan bu harita
    ArvoARC'ı atlıyordu ve o ürünün proforması hiç kesilemiyordu. */
@@ -56,7 +59,12 @@ const URUN_ADI: Record<string, string> = Object.fromEntries(PROFORMA_URUNLERI.ma
 const BOS_ALICI: ProformaAlici = { adSoyad: null, unvan: null, vergiDairesi: null, vergiNo: null, adres: null, eposta: null };
 const BOS_SATIR = { aciklama: "", miktar: "", fiyat: "" };
 
-const tl = (kurus: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(kurus / 100);
+/*
+  Önizleme SEÇİLİ BİRİMDE (28.11.2026). Eskiden `currency: "TRY"` ile
+  sabitti: USD proformanın kalemleri, toplamı ve kısayolları "₺" ile
+  yazılıyordu — kurucu belgeyi oluşturmadan yanlış birimi görüyordu.
+*/
+const para = (altBirim: number, birim: ParaBirimi) => paraYaz(paraTutari(altBirim, birim));
 
 export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOrani, action, baslangicMusteri }: {
   musteriler: ProformaMusterisi[];
@@ -79,6 +87,9 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
   const [satirlar, setSatirlar] = useState([BOS_SATIR]);
   const [kdvDahil, setKdvDahil] = useState(true);
   const [oran, setOran] = useState(String(kdvOrani));
+  /* Varsayılan TRY: bugün satışların tamamı TL ve kurucu USD'yi
+     bilerek seçiyor. Sunucu da aynı değeri doğruluyor. */
+  const [paraBirimi, setParaBirimi] = useState<ParaBirimi>("TRY");
 
   const musteri = musteriler.find((m) => m.deger === secili) ?? null;
   const sorgu = arama.trim().toLocaleLowerCase("tr");
@@ -97,6 +108,10 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
   function kisayolEkle(k: ProformaFiyatKisayolu) {
     setUrun(k.urun);
     setKdvDahil(true);
+    /* Kısayolun birimi kayda yazılacak birimi belirliyor: seçili birimi
+       değiştirmeden USD bir kısayolu eklemek, TL yazan bir belgeye USD
+       tutar koymak olurdu. */
+    setParaBirimi(k.paraBirimi);
     /* Boş satır varsa ona, yoksa yeni satıra (sınıra kadar). Eskiden boş
        satır yoksa İLK kalemin üstüne yazıyordu: ikinci kısayol birincisini
        sessizce siliyordu. */
@@ -135,7 +150,11 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
   }, [satirlar, oran, kdvDahil]);
 
   const kurumMu = musteri?.tur === "kurum";
-  const urunKisayollari = kisayollar.filter((k) => k.urun === urun);
+  const urunKisayollari = kisayollar.filter((k) => k.urun === urun && k.paraBirimi === paraBirimi);
+  /* Seçili birimde hiç fiyatı olmayan ürün: kısayol yok, ama kurucu
+     tutarı elle yazabiliyor. Boş bir şeritle "fiyat yok" demek yerine
+     nedeni yazılıyor. */
+  const birimdeFiyatYok = paraBirimi !== "TRY" && !kisayollar.some((k) => k.urun === urun && k.paraBirimi === paraBirimi);
 
   return (
     <form className="panel-form kayit-formu pfo" action={action}>
@@ -164,6 +183,24 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
                 <label key={kod}>
                   <input type="radio" name="urun" value={kod} checked={urun === kod} onChange={() => setUrun(kod)} disabled={musteri?.tur === "abone" && kod !== "arvolab"} required />
                   <span>{ad}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="pfo-alan">
+            <span className="pfo-etiket">Para birimi<b className="req" aria-hidden="true">*</b></span>
+            {/*
+              PARA BİRİMİ KAYDA YAZILIYOR (28.11.2026). Eskiden form birim
+              sormuyordu, sunucu da yazmıyordu: `para_birimi` sütunun
+              varsayılanını (TRY) alıyordu, yani USD proforma elle hiç
+              kesilemiyordu. Belge, posta ve ödeme eşleştirmesi kayıttaki
+              birimi okuyor; seçim burada yapılıyor.
+            */}
+            <div className="pf-secenek pfo-birim" role="radiogroup" aria-label="Para birimi">
+              {SATIS_PARA_BIRIMLERI.map((birim) => (
+                <label key={birim}>
+                  <input type="radio" name="para_birimi" value={birim} checked={paraBirimi === birim} onChange={() => setParaBirimi(birim)} required />
+                  <span>{birim === "TRY" ? "₺ TRY" : "$ USD"}</span>
                 </label>
               ))}
             </div>
@@ -209,11 +246,17 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
 
       <section className="wide pfo-bolum" aria-labelledby="pfo-3">
         <h3 id="pfo-3"><i>3</i>Kalemler<small>Birim fiyatlar {kdvDahil ? "KDV dahil" : "KDV hariç"} yazılıyor (4. bölümde değişir). Boş satır atlanır; en çok {PROFORMA_KALEM_SINIRI} kalem.</small></h3>
+        {birimdeFiyatYok ? (
+          <p className="pfo-kisayol panel-muted">
+            {URUN_ADI[urun]} için yayımlanmış {paraBirimi} fiyatı yok; tutarı elle yazın.
+            Fiyat yayımlamak için <b>Fiyat listesi</b>.
+          </p>
+        ) : null}
         {urunKisayollari.length ? (
           <div className="pfo-kisayol">
-            <span className="pfo-etiket">Fiyat listesinden · {URUN_ADI[urun]}, KDV dahil</span>
+            <span className="pfo-etiket">Fiyat listesinden · {URUN_ADI[urun]}, {paraBirimi}, KDV dahil</span>
             {urunKisayollari.map((k) => (
-              <button key={k.etiket} type="button" className="pfo-cip" onClick={() => kisayolEkle(k)}>+ {k.etiket} · {tl(k.kurus)}</button>
+              <button key={k.etiket} type="button" className="pfo-cip" onClick={() => kisayolEkle(k)}>+ {k.etiket} · {para(k.kurus, k.paraBirimi)}</button>
             ))}
           </div>
         ) : null}
@@ -222,7 +265,7 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
             <span role="columnheader">#</span>
             <span role="columnheader">Açıklama</span>
             <span role="columnheader">Miktar</span>
-            <span role="columnheader">Birim fiyat (₺)</span>
+            <span role="columnheader">Birim fiyat ({paraIsareti(paraBirimi)})</span>
             <span role="columnheader" className="pfo-sag">Tutar</span>
             <span role="columnheader" aria-label="Sil" />
           </div>
@@ -235,7 +278,7 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
                   aria-label={`${i + 1}. kalemin açıklaması`} placeholder={i === 0 ? "ArvoOS Kurumsal aboneliği (1 ay)" : "Açıklama"} />
                 <input name={`miktar_${i}`} value={s.miktar} onChange={(e) => satirGuncelle(i, "miktar", e.target.value)} inputMode="decimal" placeholder="1" autoComplete="off" aria-label={`${i + 1}. kalemin miktarı`} />
                 <input name={`birim_fiyat_${i}`} value={s.fiyat} onChange={(e) => satirGuncelle(i, "fiyat", e.target.value)} inputMode="decimal" required={i === 0} autoComplete="off" placeholder="0,00" aria-label={`${i + 1}. kalemin birim fiyatı`} />
-                <span className="pfo-sag pfo-tutar" data-hata={Number.isNaN(tutar) ? "evet" : undefined}>{tutar === null ? "—" : Number.isNaN(tutar) ? "geçersiz" : tl(tutar)}</span>
+                <span className="pfo-sag pfo-tutar" data-hata={Number.isNaN(tutar) ? "evet" : undefined}>{tutar === null ? "—" : Number.isNaN(tutar) ? "geçersiz" : para(tutar, paraBirimi)}</span>
                 <button type="button" className="pfo-sil" onClick={() => satirSil(i)} aria-label={`${i + 1}. kalemi sil`} title="Kalemi sil">×</button>
               </div>
             );
@@ -261,16 +304,16 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
             <label className="pfo-genis"><span>Not</span><textarea name="notlar" maxLength={1000} rows={2} placeholder="Ödeme açıklamasına proforma numarasını yazınız." /></label>
           </div>
           <dl className="pfo-toplam" aria-live="polite">
-            <div><dt>Ara toplam <small>KDV hariç</small></dt><dd>{onizleme ? tl(onizleme.araToplam) : "—"}</dd></div>
-            <div><dt>KDV <small>%{oran || "0"}</small></dt><dd>{onizleme ? tl(onizleme.kdv) : "—"}</dd></div>
-            <div className="pfo-genel"><dt>Genel toplam</dt><dd>{onizleme ? tl(onizleme.toplam) : "—"}</dd></div>
+            <div><dt>Ara toplam <small>KDV hariç</small></dt><dd>{onizleme ? para(onizleme.araToplam, paraBirimi) : "—"}</dd></div>
+            <div><dt>KDV <small>%{oran || "0"}</small></dt><dd>{onizleme ? para(onizleme.kdv, paraBirimi) : "—"}</dd></div>
+            <div className="pfo-genel"><dt>Genel toplam</dt><dd>{onizleme ? para(onizleme.toplam, paraBirimi) : "—"}</dd></div>
           </dl>
         </div>
       </section>
 
       <div className="wide panel-form-actions kayit-formu-eylem">
         <p>
-          {musteri ? <>Sayın <b>{aliciAdi({ ...BOS_ALICI, ...alici }) || musteri.ad}</b> · {URUN_ADI[urun]} · numara (PRF-…) kayıtta verilir.</> : "Numara (PRF-…) kayıtta verilir."}
+          {musteri ? <>Sayın <b>{aliciAdi({ ...BOS_ALICI, ...alici }) || musteri.ad}</b> · {URUN_ADI[urun]} · <b>{paraBirimi}</b> · numara (PRF-…) kayıtta verilir.</> : "Numara (PRF-…) kayıtta verilir."}
         </p>
         <button className="panel-primary" type="submit">Proformayı oluştur</button>
       </div>

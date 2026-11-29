@@ -1176,6 +1176,18 @@ dialog.plt-pencere[open] { display: flex; flex-direction: column }
 .plt-fiyat-form{display:flex;align-items:center;gap:var(--sp-2)}
 .plt-fiyat-form input[type="text"]{width:96px}
 .plt-fiyat-eylem{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+/* Fiyat çalışma alanı dar ekranda yatay kayar; tablo kabın dışına
+   TAŞMAZ. `min-width` yok: geniş ekranda tablo yine tam genişlikte. */
+.plt-fiyat-tablo{overflow-x:auto}
+/* Basamak sütunu: kod satırı ("arvoos-baslangic") iki parçaya
+   bölünüyordu ve "arvoos-b / aslangic" okunmuyordu (28.11.2026).
+   Yalnızca tablo görünümünde; dar ekranda satırlar MobilSatir'a
+   düşüyor ve bu kural yatay taşma üretmesin diye 761px'ten geniş
+   ekranlarla sınırlı. */
+@media (min-width:761px){
+  .crm-data-table[data-cols="ur-fiyat"] thead th:first-child,
+  .crm-data-table[data-cols="ur-fiyat"] td[data-label="Basamak"]{min-width:180px}
+}
 /* Fiyat yayım önizlemesi (urunler, 14.10.2026): onay kutusu ve toplu yayım düğmesi. */
 .plt-fiyat-yayim{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-3)}
 .plt-fiyat-onay{display:flex;align-items:center;gap:var(--sp-2);color:var(--ink);font-size:var(--fs-sm)}

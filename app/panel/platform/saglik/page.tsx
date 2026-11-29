@@ -510,7 +510,10 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
             {okunamayan.length ? "—" : sayi(toplamSorun)}
           </dd>
           <small>{okunamayan.length ? "Bazı kayıtlar okunamadı"
-            : toplamSorun ? "Aşağıda sekme sekme"
+            /* "Aşağıda sekme sekme" (28.11.2026): sözcük tekrarı
+               kırpılmış bir cümle gibi okunuyordu ve nereye
+               bakılacağını da söylemiyordu. */
+            : toplamSorun ? "Sekmelerde ayrıntısıyla"
             : "Her şey yolunda"}</small>
         </div>
         <div>
@@ -607,7 +610,23 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
                   {cronDurum.map((is) => {
                     const sorunlu = is.durum === "gecikti" || is.durum === "dustu";
                     const hata = cronHataMetni(is.ayrinti ?? null);
-                    const alt = is.durum === "hic" ? "Koşma kaydı tutma bugün başladı; ilk koşmada yazılacak." : sorunlu ? (hata ?? is.aciklama) : is.aciklama;
+                    /*
+                      AYNI OLGU ÜÇ KEZ YAZILMIYOR (28.11.2026). Hiç
+                      koşmamış bir iş satırında üç ayrı metin aynı şeyi
+                      söylüyordu: iş adının altında "Koşma kaydı tutma
+                      bugün başladı; ilk koşmada yazılacak.", "En son
+                      koşma" sütununda "— kayıt bekleniyor" ve durum
+                      rozetinde "Kayıt yok". Üstelik o uzun cümle
+                      hücreye sığmayıp kırpılıyor (title ile tam metin
+                      veriliyordu) ve "bugün başladı" ÖLÇÜLMÜŞ bir şey
+                      değil — varsayım.
+
+                      Kayıt yokluğu iki sütunda zaten yazıyor; iş adının
+                      altı artık işin NE YAPTIĞINI söylüyor (durursa ne
+                      olur — lib/cron-isleri.ts). Kurucunun bu satırda
+                      bilmek istediği şey o.
+                    */
+                    const alt = sorunlu ? (hata ?? is.aciklama) : is.aciklama;
                     return (
                       <tr key={is.yol}>
                         <td data-label="İş"><Link className="crm-row-link crm-table-title" href={`/panel/platform/saglik/is?yol=${encodeURIComponent(is.yol)}`}>{is.ad}</Link><span className="crm-table-sub" title={alt}>{alt}</span></td>

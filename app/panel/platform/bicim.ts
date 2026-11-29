@@ -9,11 +9,27 @@ import { PAKET_ADLARI } from "@/lib/paket-adlari";
   yazarken lisans sayfasında hâlâ "512000 MB" idi.
 */
 
+import { paraBirimiCoz, paraYaz, tutar } from "@/lib/para";
+
 const sayiBicimi = new Intl.NumberFormat("tr-TR");
 
-/** Tutarlar kuruş cinsinden tamsayı (AGENTS.md "Değişmezler"). */
-export const para = (kurus: number, birim = "TRY") =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: birim || "TRY" }).format(kurus / 100);
+/**
+ * Tutarlar kuruş cinsinden tamsayı (AGENTS.md "Değişmezler").
+ *
+ * SATIŞ BİRİMLERİNDE YAZIM `lib/para`'DAN (28.11.2026). `Intl` ile
+ * `style: "currency"` USD'yi "$29,80" diye yazıyordu: dolar işareti
+ * önde, ondalık Türkçe. Konsolun geri kalanı (finans şeritleri,
+ * tahsilat toplamları, fiyat çalışma alanı) "29,80 USD" yazıyor ve
+ * aynı ekranda iki yazım bir arada duruyordu. Tanınmayan bir birim
+ * gelirse eski yol sürüyor — uydurma bir biçim yazmaktansa Intl'in
+ * cevabı daha doğru.
+ */
+export const para = (kurus: number, birim = "TRY") => {
+  const satis = paraBirimiCoz(birim);
+  return satis
+    ? paraYaz(tutar(kurus, satis))
+    : new Intl.NumberFormat("tr-TR", { style: "currency", currency: birim || "TRY" }).format(kurus / 100);
+};
 
 export const sayi = (deger: number) => sayiBicimi.format(deger);
 

@@ -1,4 +1,5 @@
 import { konsolAlaniniAc } from "../konsol-alani";
+import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -21,7 +22,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
 import { liraYazisi } from "@/lib/turkish-amount";
 
-type PlanRow = { product: string; individual_monthly_fee: number | null; trial_days: number };
+type PlanRow = { product: string; individual_monthly_fee: number | null; trial_days: number; para_birimi?: string | null };
 type SubscriberRow = {
   id: string;
   product: string;
@@ -57,7 +58,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
   */
   const LISTE_SINIRI = 1000;
   const [{ data: planData, error: planHatasi }, { data: subscriberData, count, error }, fiyatlar, { data: kurumdakiSatirlar, error: kurumdakiHatasi }, { data: kurumSatirlari, error: kurumHatasi }, { data: urunLisansSatirlari, error: urunLisansHatasi }] = await Promise.all([
-    supabase.from("product_plans").select("product,individual_monthly_fee,trial_days"),
+    supabase.from("product_plans").select("product,individual_monthly_fee,trial_days,para_birimi"),
     supabase.from("product_subscribers")
       .select("id,product,email,full_name,status,trial_ends_at,current_period_end,suspension_reason,created_at", { count: "exact" })
       // Kuruma geçmiş abone bireysel sayılmaz (sağdaki "Kurum lisansında" kartı).
@@ -135,14 +136,30 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
 
   /* Listede karşılığı olan ürünün (ArvoLab → Araştırmacı) ücreti
      yayımlanmış fiyat listesinden; köprü de oradan tahsil ediyor. */
+  /*
+    PARA BİRİMİ DE TAŞINIYOR (28.11.2026). Ekran bütün tutarları ₺ ile
+    yazıyordu ve `product_plans`'ın birim sütunu yoktu (20261128170819
+    ekledi). İki kaynak, iki cevap: ücret YAYIMLANMIŞ listeden
+    geliyorsa birim tanım gereği TRY (`yayimlananFiyatlar` yalnızca TRY
+    satırlarını okuyor), `product_plans`tan geliyorsa sütunun kendi
+    birimi. Eksik birimi "herhalde TRY" diye varsaymıyoruz; sütunun
+    varsayılanı TRY ve bu ekranda yazılı.
+  */
   const plans = new Map(((planData ?? []) as PlanRow[]).map((row) => {
     const liste = bireyselListeFiyatiKurus(row.product, fiyatlar);
-    return [row.product, liste === undefined ? row : { ...row, individual_monthly_fee: liste }];
+    return [row.product, liste === undefined
+      ? { ...row, para_birimi: paraBirimiCoz(row.para_birimi) }
+      : { ...row, individual_monthly_fee: liste, para_birimi: "TRY" as const }];
   }));
   for (const product of SUBSCRIBER_PRODUCTS) {
     const liste = bireyselListeFiyatiKurus(product.code, fiyatlar);
-    if (liste !== undefined && !plans.has(product.code)) plans.set(product.code, { product: product.code, individual_monthly_fee: liste, trial_days: 14 });
+    if (liste !== undefined && !plans.has(product.code)) plans.set(product.code, { product: product.code, individual_monthly_fee: liste, trial_days: 14, para_birimi: "TRY" });
   }
+  /* Tanınmayan birim TRY SAYILMIYOR: sütun not null ve check'i
+     TRY/USD ile sınırlı, yani başka bir değer arızadır. Arızayı ₺'ye
+     çevirmek rakamı sessizce yanlış yapar; burada birim yazılmıyor ve
+     tutar toplama girmiyor. */
+  const planBirimi = (urun: string): ParaBirimi | null => paraBirimiCoz(plans.get(urun)?.para_birimi);
   const subscribers = (subscriberData ?? []) as SubscriberRow[];
   const toplamKayit = count ?? subscribers.length;
   const eksikKapsam = toplamKayit > subscribers.length;
@@ -151,7 +168,16 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
   const paying = active.filter((row) => row.status === "active");
   // tuzak-tamam: sınır 1000 ve tamamını kapsamadığında `eksikKapsam`
   // hem widget notunda hem listenin üstünde yazıyor; sessiz bir eksilme yok.
-  const monthlyRevenue = paying.reduce((sum, row) => sum + Number(plans.get(row.product)?.individual_monthly_fee ?? 0), 0);
+  /* Gelir birim birim: ürünler farklı birimlerde fiyatlanabiliyor ve
+     tek bir ₺ toplamı ikisini birden taşıyamıyor. */
+  const monthlyRevenue = topla(paying.flatMap((row) => {
+    const ucret = Number(plans.get(row.product)?.individual_monthly_fee ?? 0);
+    const birim = planBirimi(row.product);
+    return ucret && birim ? [paraTutari(ucret, birim)] : [];
+  }));
+  /* Birimi çözülemeyen ürünün ücreti toplama girmedi; şerit bunu
+     söylüyor, yoksa gelir sessizce eksik görünürdü. */
+  const birimsizPlan = paying.some((row) => plans.get(row.product)?.individual_monthly_fee && !planBirimi(row.product));
   const kapali = subscribers.length - active.length;
   // Ücreti girilmemiş ürün kimseden para tahsil edemez; kurucunun görmesi gereken ilk şey bu.
   const ucretsizUrunler = SUBSCRIBER_PRODUCTS.filter((product) => !plans.get(product.code)?.individual_monthly_fee);
@@ -166,7 +192,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
       <div className="talep-bas-metin">
         <small className="panel-kicker"><Link href="/panel/platform/musteriler?tur=bireysel">MÜŞTERİLER · BİREYSEL</Link></small>
         <h1>Bireysel aboneler</h1>
-        <p className="ek-alt">Kendi adına abone olan kişiler · {paying.length} ödeyen · {trialing.length} denemede{monthlyRevenue ? ` · ${para(monthlyRevenue)} / ay` : ""}</p>
+        <p className="ek-alt">Kendi adına abone olan kişiler · {paying.length} ödeyen · {trialing.length} denemede{monthlyRevenue.length ? ` · ${toplamYaz(monthlyRevenue)} / ay` : ""}</p>
       </div>
       <div className="talep-bas-eylem">
         <Link className="panel-secondary" href="/panel/platform/kullanicilar">Kullanıcılar</Link>
@@ -183,7 +209,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
     {/* Dördü de her zaman çiziliyor: sıfır da bir cevaptır. */}
     <nav className="kayit-serit talep-serit" aria-label="Abone özeti">
       <dl>
-        <div><dt>Ödeyen abone</dt><dd className="cari-arti">{paying.length}</dd><small>{monthlyRevenue ? `${para(monthlyRevenue)} / ay` : "Aylık gelir yok"}</small></div>
+        <div><dt>Ödeyen abone</dt><dd className="cari-arti">{paying.length}</dd><small>{monthlyRevenue.length ? `${toplamYaz(monthlyRevenue)} / ay${birimsizPlan ? " · birimi tanınmayan plan toplama girmedi" : ""}` : birimsizPlan ? "Birimi tanınmayan plan: gelir hesaplanamadı" : "Aylık gelir yok"}</small></div>
         <div><dt>Denemede</dt><dd>{trialing.length}</dd><small>{trialing.length ? "Henüz ödeme yok" : "Denemede kimse yok"}</small></div>
         <div><dt>Erişimi kapalı</dt><dd className={kapali ? "talep-uyari" : undefined}>{kapali}</dd><small>{kapali ? "Süresi geçmiş ya da askıda" : "Kapalı abone yok"}</small></div>
         <div><dt>Toplam kayıt</dt><dd>{toplamKayit}</dd><small>{eksikKapsam ? `En yeni ${subscribers.length} kayıt işleniyor` : "Tamamı listeleniyor"}</small></div>
@@ -242,7 +268,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
                 <section key={product.code} id={`plan-${product.code}`} className="ab-plan" aria-label={`${product.name} bireysel planı`}>
                   <header className="phr-bas">
                     <h2>{product.name}</h2>
-                    <span className="status-pill" data-tone={tone}>{plan?.individual_monthly_fee ? `${para(Number(plan.individual_monthly_fee))} / ay` : "Ücret yok"}</span>
+                    <span className="status-pill" data-tone={tone}>{plan?.individual_monthly_fee ? (planBirimi(product.code) ? `${para(Number(plan.individual_monthly_fee), planBirimi(product.code)!)} / ay` : "Birim tanımsız") : "Ücret yok"}</span>
                   </header>
                   <form className="panel-form kayit-formu" action={updateProductPlan}>
                     <input type="hidden" name="product" value={product.code} />
@@ -251,7 +277,9 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
                         Ücret fiyat listesinden{plan?.individual_monthly_fee ? "" : ": teklif usulü (kartla satılmaz)"}. Değiştirmek için <Link href="/panel/platform/fiyatlar">Fiyat listesi</Link>.
                       </p>
                     ) : (
-                      <label className="wide">Bireysel aylık ücret (TL)<input name="individual_monthly_fee" inputMode="decimal" autoComplete="off" defaultValue={plan?.individual_monthly_fee ? liraYazisi(Number(plan.individual_monthly_fee)) : ""} placeholder="Boşsa ödeme kapalı" /></label>
+                      /* Etiket birimi SÖYLÜYOR: "(TL)" yazarken kutuya USD
+                         fiyat girilebiliyordu (28.11.2026). */
+                      <label className="wide">Bireysel aylık ücret ({planBirimi(product.code) ?? "birim tanımsız"})<input name="individual_monthly_fee" inputMode="decimal" autoComplete="off" defaultValue={plan?.individual_monthly_fee ? liraYazisi(Number(plan.individual_monthly_fee)) : ""} placeholder="Boşsa ödeme kapalı" /></label>
                     )}
                     <label className="wide"><span>Deneme süresi (gün)<b className="req" aria-hidden="true">*</b></span><input name="trial_days" type="number" min={0} max={365} defaultValue={plan?.trial_days ?? 14} required /></label>
                     <div className="wide panel-form-actions kayit-formu-eylem"><p>{listeden ? "Burada yalnızca deneme süresi değişir." : "Ücret boşsa bu ürün kartla satılmaz."}</p><button className="panel-primary" type="submit">Kaydet</button></div>

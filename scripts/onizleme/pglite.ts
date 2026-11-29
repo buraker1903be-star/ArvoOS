@@ -56,6 +56,7 @@ async function kur(): Promise<Pg> {
   const ortam = (await import(/* turbopackIgnore: true */ yol)) as { veritabani: () => Promise<Pg> };
   const db = await ortam.veritabani();
   await db.exec(TOHUM);
+  if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -79,10 +80,85 @@ export async function sifirla() {
     delete from public.support_messages;
     delete from public.support_tickets;
     delete from public.organization_payment_requests;
+    delete from public.platform_subscription_requests;
     delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvolab-arastirmaci');
   `);
   await db.exec(TOHUM);
+  if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
 }
+
+/*
+  HATIRLATMA SENARYOSU (28.11.2026) — yalnızca
+  ARVOOS_ONIZLEME_HATIRLATMA=1 ile kuruluyor.
+
+  Zamanlanmış iki hatırlatmanın müşteriye giden metnini ölçmek için
+  dönem sonu TAM 7 GÜN sonra olan lisanslar gerekiyor (kademe 7);
+  varsayılan tohumdaki lisanslar 20+ gün uzakta, yani hiçbir kademeye
+  düşmüyor. Ayrı bir kurum kullanılıyor ki varsayılan tohumun
+  ekranlardaki ölçülmüş rakamları DEĞİŞMESİN.
+
+  Üç lisans, üç cevap: TRY (₺ ile gider), USD (USD ile gider) ve
+  birimi bozulmuş olan (hiç gitmez, nedeni koşma kaydına yazılır).
+  Üçüncüsü için check kısıtı GEÇİCİ olarak kaldırılıyor: canlıda
+  oluşamayan bir satırı taklit etmenin tek yolu bu ve düzenek
+  izole.
+*/
+const HATIRLATMA_TOHUMU = `
+insert into auth.users (id, email) values
+  ('cccc0000-0000-4000-8000-000000000001', 'sahip@hatirlatma.test')
+on conflict do nothing;
+
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi)
+values ('cccc1111-0000-4000-8000-000000000001', 'Hatırlatma Testi A.Ş.', 'hatirlatma', 'yazilim', 'active', 'starter',
+        now() - interval '100 days', now(), 'active', '#1b3050', 'customer', true, false)
+on conflict (id) do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('cccc1111-0000-4000-8000-000000000001', 'cccc0000-0000-4000-8000-000000000001', 'owner', '{}'::jsonb, true, now(), false)
+on conflict (organization_id, user_id) do nothing;
+
+/* ÇEKİRDEK: TRY, dönem sonu 7 gün sonra → kademe 7, tutar ₺ ile. */
+insert into public.organization_licenses
+  (organization_id, plan_code, license_status, monthly_fee, para_birimi, user_limit, storage_limit_mb,
+   ai_credit_limit, extra_user_fee, extra_user_cap, current_period_end, created_at, updated_at)
+values ('cccc1111-0000-4000-8000-000000000001', 'starter', 'active', 239000, 'TRY', 25, 5120,
+        0, 0, 0, (now() + interval '7 days'), now(), now())
+on conflict (organization_id) do update set
+  license_status = excluded.license_status, monthly_fee = excluded.monthly_fee,
+  para_birimi = excluded.para_birimi, current_period_end = excluded.current_period_end;
+
+/* ÜRÜN LİSANSLARI: biri USD (USD ile gider), biri birimi bozuk (hiç gitmez). */
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, monthly_fee, para_birimi, current_period_end, created_at, updated_at)
+values ('cccc1111-0000-4000-8000-000000000001', 'arvolab', 'active', 'enterprise', 11900, 'USD',
+        (now() + interval '7 days'), now(), now()),
+       ('cccc1111-0000-4000-8000-000000000001', 'arc', 'active', 'enterprise', 2900, 'TRY',
+        (now() + interval '7 days'), now(), now())
+on conflict (organization_id, product) do update set
+  status = excluded.status, monthly_fee = excluded.monthly_fee,
+  para_birimi = excluded.para_birimi, current_period_end = excluded.current_period_end;
+
+/*
+  BOZUK BİRİM. Check kısıtı yalnızca TRY/USD'ye izin veriyor; canlıda
+  böyle bir satır OLUŞAMAZ. Engelin çalıştığını göstermek için kısıt
+  geçici kaldırılıp satır yazılıyor, sonra kısıt geri konmuyor
+  (önizleme veritabanı geçici ve her açılışta yeniden kuruluyor).
+*/
+alter table public.organization_product_licenses
+  drop constraint if exists organization_product_licenses_para_birimi_check;
+update public.organization_product_licenses
+  set para_birimi = 'EUR'
+  where organization_id = 'cccc1111-0000-4000-8000-000000000001' and product = 'arc';
+
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('cccc0000-0000-4000-8000-000000000001', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now())
+on conflict do nothing;
+`;
 
 /**
  * Oturumu kurar: rol ve JWT iddiası. `postgres` veritabanı sahibi
@@ -152,14 +228,22 @@ on conflict (organization_id) do nothing;
   Beklenen tutar bu alandan okunduğu için ekran "Beklenen tutar
   doğrulanamadı" diyordu. Ücret ayrı bir UPDATE ile yazılıyor.
 */
-update public.organization_licenses set monthly_fee = 450000, user_limit = 25
+update public.organization_licenses set monthly_fee = 450000, user_limit = 25,
+       /* ÖDEYEN ve TRY: aynı kurumun ArvoLab'ı USD, çekirdeği TRY —
+          "Beklenen aylık" iki birimi yan yana göstermeli. */
+       license_status = 'active', para_birimi = 'TRY',
+       current_period_start = now() - interval '10 days',
+       current_period_end = now() + interval '20 days'
  where organization_id = '${MUSTERI}';
 update public.organization_licenses set monthly_fee = 240000, user_limit = 10
  where organization_id = '${MUSTERI2}';
 
 insert into public.platform_bank_accounts
   (id, bank_name, account_holder, iban, currency, is_active, sort_order, created_at, updated_at)
-values ('dddd0000-0000-4000-8000-000000000001', 'Örnek Bank', 'Arvo', 'TR000000000000000000000001', 'TRY', true, 1, now(), now())
+values ('dddd0000-0000-4000-8000-000000000001', 'Örnek Bank', 'Arvo', 'TR000000000000000000000001', 'TRY', true, 1, now(), now()),
+       /* USD hesabı: para birimi kartının "havale açık, kart
+          DOĞRULANMADI" hâli ancak böyle görülebiliyor (28.11.2026). */
+       ('dddd0000-0000-4000-8000-000000000002', 'Örnek Bank', 'Arvo', 'TR000000000000000000000002', 'USD', true, 2, now(), now())
 on conflict (id) do nothing;
 
 /* İki bekleyen bildirim: biri beklenenle UYUŞMUYOR (240.000 beklenirken
@@ -187,22 +271,136 @@ select gen_random_uuid(), 'cccc0000-0000-4000-8000-000000000001', '${MUSTERI}', 
        'Fatura adresimizi değiştirdik ama proformada eski adres görünüyor.', false, now() - interval '1 day'
 where not exists (select 1 from public.support_messages where ticket_id = 'cccc0000-0000-4000-8000-000000000001');
 
-/* İKİ ÜRÜNDE taslak: yayım kapsamının iki ürünü birden kapsadığı
-   ekranda görülebilsin. */
-insert into public.platform_fiyat_listesi (kod, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_at)
+/*
+  İKİ ÜRÜNDE taslak: yayım kapsamının iki ürünü birden kapsadığı
+  ekranda görülebilsin.
+
+  PARA BİRİMİ DE TOHUMDA (28.11.2026). Çatışma hedefi (kod) değil
+  (kod, para_birimi): anahtar genişledi ve eski hedef "no unique or
+  exclusion constraint" ile düşüyordu. ArvoLab'a bir USD satırı da
+  konuyor — fiyat çalışma alanının iki birimi yan yana gösterdiği ve
+  yayım önizlemesinin birimi ayırt ettiği ekranda görülebilsin.
+  arvoos-baslangic'in USD satırı BİLEREK yok: "bu planda USD fiyatı
+  yayımlanmamış" hâli de bir durum.
+*/
+insert into public.platform_fiyat_listesi (kod, para_birimi, tur, aylik_kurus, taslak_kurus, taslak_bekliyor, yayimlandi_at, updated_at)
 values
-  ('arvoos-baslangic', 'plan', 239000, 259000, true, now(), now()),
-  ('arvolab-arastirmaci', 'plan', 49900, 54900, true, now(), now())
-on conflict (kod) do update set
+  ('arvoos-baslangic', 'TRY', 'plan', 239000, 259000, true, now(), now()),
+  ('arvolab-arastirmaci', 'TRY', 'plan', 49900, 54900, true, now(), now()),
+  ('arvolab-arastirmaci', 'USD', 'plan', 1490, 1690, true, now(), now())
+on conflict (kod, para_birimi) do update set
   aylik_kurus = excluded.aylik_kurus, taslak_kurus = excluded.taslak_kurus,
   taslak_bekliyor = excluded.taslak_bekliyor, yayimlandi_at = excluded.yayimlandi_at;
 
 /* Kullanım Sözleşmesi ONAYLI: yoksa her panel sayfası tam ekran onay
    penceresiyle açılıyor ve altındaki ekrana tıklanamıyor. Sürüm
    gerçek sabitten (lib/sozlesme/kullanim-sozlesmesi). */
+/*
+  KARIŞIK TRY/USD VERİ (28.11.2026). Dört toplama ekranı (Müşteriler,
+  Yenileme takvimi, Kurulumlar, Bireysel aboneler) ancak aynı listede
+  iki birim varken sınanabiliyor: tek birimle her toplam doğru
+  görünüyor ve kusur görünmez kalıyor.
+*/
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, monthly_fee, para_birimi,
+   current_period_start, current_period_end, updated_at)
+values ('${MUSTERI}', 'arvolab', 'active', 'enterprise', 11900, 'USD',
+        now() - interval '10 days', now() + interval '20 days', now())
+on conflict (organization_id, product) do update
+  set monthly_fee = excluded.monthly_fee, para_birimi = excluded.para_birimi,
+      status = excluded.status, current_period_end = excluded.current_period_end;
+
+/* Bireysel planlar: ArvoLab'ınki yayımlanmış TRY listesinden geliyor,
+   ArvoARC'ınki plan satırından — birimi USD yapınca Bireysel aboneler
+   ekranında iki birim yan yana duruyor. */
+insert into public.product_plans (product, individual_monthly_fee, trial_days, para_birimi, updated_at)
+values ('arvolab', 49900, 14, 'TRY', now()),
+       ('arc', 2900, 14, 'USD', now())
+on conflict (product) do update
+  set individual_monthly_fee = excluded.individual_monthly_fee,
+      para_birimi = excluded.para_birimi, trial_days = excluded.trial_days;
+
+insert into public.product_subscribers
+  (id, product, external_user_id, email, full_name, status, trial_ends_at,
+   current_period_start, current_period_end, created_at, updated_at)
+values ('eeee0000-0000-4000-8000-000000000001', 'arvolab', gen_random_uuid(),
+        'ayse@ornek.test', 'Ayşe Yılmaz', 'active', null,
+        now() - interval '5 days', now() + interval '25 days', now() - interval '40 days', now()),
+       ('eeee0000-0000-4000-8000-000000000002', 'arc', gen_random_uuid(),
+        'mehmet@ornek.test', 'Mehmet Demir', 'active', null,
+        now() - interval '3 days', now() + interval '27 days', now() - interval '20 days', now())
+on conflict (id) do nothing;
+
+/*
+  KURULUM İSTEĞİ: biri TRY biri USD. Kurulumlar ekranı bekleyen
+  isteklerin tutarını topluyor ve hepsini ₺ ile yazıyordu; karışık
+  veri olmadan bu görülmüyordu.
+
+  Zincir gerekiyor: platform_subscription_requests.contract_id
+  crm_contracts'e bağlı, o da fırsat + teklife. Üçü de burada
+  kuruluyor.
+
+  USD SÖZLEŞME BİR TEST KURGUSUDUR, ürün kararı değil: kiracının
+  kendi CRM belgeleri çok para birimi KAPSAMI DIŞINDA ve bugün o
+  tabloya USD yazan bir yol yok. Kurgu yalnızca konsol ekranının
+  satırda YAZILI birimi okuduğunu kanıtlıyor; akışın kendisi
+  UNVERIFIED olarak bildiriliyor.
+*/
+
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, stage, estimated_value, probability,
+   created_by, created_at, updated_at, request_details)
+values ('ffff0000-0000-4000-8000-000000000001', '${MUSTERI}', 'Kurulum talebi', 'Kuzey Eğitim',
+        'won', 1200000, 100, '${KURUCU}', now() - interval '20 days', now(), '{}'::jsonb),
+       ('ffff0000-0000-4000-8000-000000000002', '${MUSTERI}', 'Kurulum talebi (USD)', 'Nordic Press',
+        'won', 240000, 100, '${KURUCU}', now() - interval '18 days', now(), '{}'::jsonb)
+on conflict (id) do nothing;
+
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('ffff1000-0000-4000-8000-000000000001', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000001',
+        'TKL-9001', 'Kurulum teklifi', 1200000, 'TRY', 'accepted', repeat('a', 64),
+        '${KURUCU}', now() - interval '19 days', now(), 1,
+        'included', 20.00, 1000000, 200000, 1200000, 'cash', '[]'::jsonb, 1),
+       ('ffff1000-0000-4000-8000-000000000002', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000002',
+        'TKL-9002', 'Kurulum teklifi (USD)', 240000, 'USD', 'accepted', repeat('b', 64),
+        '${KURUCU}', now() - interval '17 days', now(), 1,
+        'included', 0.00, 240000, 0, 240000, 'cash', '[]'::jsonb, 1)
+on conflict (id) do nothing;
+
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count)
+values ('ffff2000-0000-4000-8000-000000000001', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000001',
+        'ffff1000-0000-4000-8000-000000000001', 'SZL-9001', 'Kurulum sözleşmesi', 1200000, 'TRY',
+        'signed', repeat('c', 64), '${KURUCU}', now() - interval '18 days', now(), 0),
+       ('ffff2000-0000-4000-8000-000000000002', '${MUSTERI}', 'ffff0000-0000-4000-8000-000000000002',
+        'ffff1000-0000-4000-8000-000000000002', 'SZL-9002', 'Kurulum sözleşmesi (USD)', 240000, 'USD',
+        'signed', repeat('d', 64), '${KURUCU}', now() - interval '16 days', now(), 0)
+on conflict (id) do nothing;
+
+insert into public.platform_subscription_requests
+  (id, contract_id, source_organization_id, target_organization_id, customer_name,
+   contract_no, amount, currency, requested, status, created_at, updated_at)
+values ('ffff3000-0000-4000-8000-000000000001', 'ffff2000-0000-4000-8000-000000000001',
+        '${MUSTERI}', null, 'Kuzey Eğitim', 'SZL-9001', 1200000, 'TRY',
+        '{"plan_code":"starter"}'::jsonb, 'pending', now() - interval '2 days', now()),
+       ('ffff3000-0000-4000-8000-000000000002', 'ffff2000-0000-4000-8000-000000000002',
+        '${MUSTERI}', null, 'Nordic Press', 'SZL-9002', 240000, 'USD',
+        '{"plan_code":"starter"}'::jsonb, 'pending', now() - interval '1 day', now())
+on conflict (id) do nothing;
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${KURUCU}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now()),
+       /* Müşteri kurumun sahibi de onaylı: kiracı kabuğunda satın alma
+          akışını sürmek için gerekiyor, yoksa tam ekran onay penceresi
+          sayfanın üstünü kapatıyor ve hiçbir alana tıklanamıyor. */
+       ('${YETKISIZ}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
         repeat('a', 64), true, now())
 on conflict do nothing;
 `;

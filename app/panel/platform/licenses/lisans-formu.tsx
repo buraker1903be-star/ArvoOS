@@ -8,6 +8,7 @@ import { PAKET_VARSAYILANI, type PaketLimiti } from "@/lib/paket-limitleri";
 import { PAKET_SECENEKLERI } from "@/lib/paket-adlari";
 import { parseTurkishAmount } from "@/lib/turkish-amount";
 import { todayInIstanbul } from "@/lib/istanbul-date";
+import { paraYaz, tutar as paraTutari, type ParaBirimi } from "@/lib/para";
 import { KayipNedeniAlani } from "./kayip-nedeni-alani";
 
 /*
@@ -45,7 +46,14 @@ export type LisansDegerleri = {
   storageLimitMb: string;
   aiCreditLimit: string;
   monthlyFee: string;
-  /** Ek koltuğun aylık bedeli, TL (boş = ücretsiz). */
+  /*
+    LİSANSIN PARA BİRİMİ (28.11.2026). Etiket "Aylık ücret (TL)"
+    yazıyordu: USD bir lisansın ücretini o kutuya girmek, tutarı
+    doğru yazsa bile kurucuya yanlış birimi söylüyordu. Birim
+    lisans satırından geliyor; çözülemiyorsa yazılmıyor, uydurulmuyor.
+  */
+  paraBirimi: ParaBirimi | null;
+  /** Ek koltuğun aylık bedeli, lisansın biriminde (boş = ücretsiz). */
   extraUserFee: string;
   /** Dahil limitin üstüne açılabilen koltuk sayısı. */
   extraUserCap: string;
@@ -77,7 +85,13 @@ const DURUMLAR = [
 */
 
 const sayiBicimi = new Intl.NumberFormat("tr-TR");
-const paraBicimi = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+/*
+  `parseTurkishAmount` LİRA döndürüyor (kuruş değil), `paraYaz` ise en
+  küçük birimi bekliyor: aradaki 100'ü atlamak önizlemeyi "₺45,00"
+  yapıyordu — lisans ₺4.500,00 olduğu hâlde. Ölçüldü (28.11.2026).
+*/
+const paraYazisi = (lira: number, birim: ParaBirimi | null) =>
+  (birim ? paraYaz(paraTutari(Math.round(lira * 100), birim)) : null);
 
 const gb = (mb: number) =>
   mb >= 1024
@@ -230,14 +244,14 @@ export function LisansFormu({
             </small>
           </label>
           <label>
-            Aylık ücret (TL)
+            Aylık ücret ({deger.paraBirimi ?? "birim tanımsız"})
             <input
               name="monthly_fee" inputMode="decimal" autoComplete="off" value={deger.monthlyFee}
               placeholder="Boşsa kartla ödeme kapalı" onChange={(o) => yaz("monthlyFee", o.target.value)}
             />
             <small className="plt-field-note">
               {deger.monthlyFee && Number.isFinite(ucret) && ucret > 0
-                ? `${paraBicimi.format(ucret)} / ay`
+                ? paraYazisi(ucret, deger.paraBirimi) ? `${paraYazisi(ucret, deger.paraBirimi)} / ay` : "Lisansın para birimi okunamadı; tutar birimsiz gösterilmiyor."
                 : "Girilmezse kurum ArvoOS'u kartla ödeyemez."}
             </small>
           </label>
@@ -248,14 +262,14 @@ export function LisansFormu({
             geliyor, burada yalnızca kuruma özel anlaşma için değiştirilir.
           */}
           <label>
-            Ek kullanıcı bedeli (TL / ay)
+            Ek kullanıcı bedeli ({deger.paraBirimi ?? "birim tanımsız"} / ay)
             <input
               name="extra_user_fee" inputMode="decimal" autoComplete="off" value={deger.extraUserFee}
               placeholder="Boşsa ek koltuk ücretsiz" onChange={(o) => yaz("extraUserFee", o.target.value)}
             />
             <small className="plt-field-note">
               {ekUcret > 0
-                ? `Dahil limiti aşan her kullanıcı ${paraBicimi.format(ekUcret)} / ay`
+                ? paraYazisi(ekUcret, deger.paraBirimi) ? `Dahil limiti aşan her kullanıcı ${paraYazisi(ekUcret, deger.paraBirimi)} / ay` : "Lisansın para birimi okunamadı; tutar birimsiz gösterilmiyor."
                 : "Girilmezse bu kurumdan ek koltuk için ücret alınmaz."}
             </small>
           </label>

@@ -68,3 +68,29 @@ test("bildirim metni kısa ve sınırların içinde", async () => {
   assert.match(b.metin, /PRF-2026-0009 · ₺4\.990,00 \(KDV dahil\) · son ödeme 01\.11\.2026/);
   assert.ok(b.baslik.length <= 200 && b.metin.length <= 500, "ArvoLab bildirim sınırları");
 });
+
+test("posta ve bildirim KAYITTAKİ birimi yazıyor; tanınmayan birim ₺ sanılmıyor", () => {
+  /*
+    Belge, posta ve bildirim `platform_proformalari.para_birimi`'yi
+    okuyor. Birim ham dize geldiği için Intl'e doğrudan verilmiyordu:
+    geçersiz bir `currency` Intl'i fırlatıyor (belge hiç çizilmiyor) ve
+    `birim || "TRY"` yazımı tanınmayan bir değeri ₺ sanıyordu.
+  */
+  const usd = proformaPostasi({
+    muhatap: "Nordic Press", urun: "arvolab", proformaNo: "PRF-2026-0100", toplam: 11900, paraBirimi: "USD", sonGun: "2026-12-10",
+    adres: "https://app.arvo-os.com/panel/billing/proforma/y", satici: "Arvo Ltd.", otomatik: false,
+    hesaplar: [{ banka: "Banka", hesapSahibi: "Arvo Ltd.", iban: "TR000000000000000000000000" }],
+  });
+  assert.ok(usd.metin.includes("119,00 USD"), "düz metinde USD tutar");
+  assert.ok(usd.html.includes("119,00 USD"), "HTML'de USD tutar");
+  assert.ok(!usd.metin.includes("₺"), "USD proforma ₺ ile yazılmıyor");
+});
+
+test("tanınmayan birimli proforma: tutar birimsiz yazılıyor, fırlatmıyor", () => {
+  const bozuk = proformaPostasi({
+    muhatap: "X", urun: "arvolab", proformaNo: "PRF-2026-0101", toplam: 11900, paraBirimi: "EUR", sonGun: "2026-12-10",
+    adres: "https://app.arvo-os.com/panel/billing/proforma/z", satici: "Arvo Ltd.", otomatik: false, hesaplar: [],
+  });
+  assert.match(bozuk.metin, /119,00 \(birim tanımsız\)/);
+  assert.ok(!bozuk.metin.includes("₺"), "tanınmayan birim ₺ sanılmıyor");
+});
