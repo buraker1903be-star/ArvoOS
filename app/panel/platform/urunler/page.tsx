@@ -7,9 +7,11 @@ import { sayfaliSonuc } from "@/lib/rapor-okuma";
 import { zorunlu } from "../konsol-oku";
 import { sayi } from "../bicim";
 import { ModulMatrisi } from "./modul-matrisi";
+import { UrunTanimlari } from "./urun-tanimlari";
 import { UrunSekmeleri } from "./urun-sekmeleri";
 import { UrunListesi, type UrunListeSatiri } from "./urun-listesi";
-import { ARC_APP, PRODUCT_APPS } from "@/lib/site/routes";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
+import { panelUrunSagligi } from "@/lib/urun-koprusu";
 import { donem as donemiCoz, donemKodu } from "@/lib/konsol/donem";
 import { urunPerformansi, type Okuma, type UrunSagligi } from "@/lib/konsol/urun-performansi";
 import { DonemSecici } from "../../konsol-donem-secici";
@@ -71,8 +73,11 @@ export default async function UrunlerPage({ searchParams }: {
   */
   if (bolum === "fiyat") redirect("/panel/platform/urunler");
   /* Modül matrisi 02.11.2026'dan beri bu sayfanın sekmesi; sorguları
-     ayrı, özetinkiler boşuna çalışmasın diye erken dönüyor. */
+     ayrı, özetinkiler boşuna çalışmasın diye erken dönüyor. Tanımlar
+     sekmesi (29.11.2026) aynı sebeple: ürün ekleme ekranının satış
+     sayılarına ihtiyacı yok. */
   if (gorunum === "moduller") return <ModulMatrisi suzgec={suzgec} />;
+  if (gorunum === "tanimlar") return <UrunTanimlari />;
 
   /* Dönem adreste: Tahsilat sütununun kapsamı paylaşılabilir olmalı ve
      ürün detayındaki seçiciyle aynı kodu kullanmalı (lib/konsol/donem). */
@@ -80,7 +85,11 @@ export default async function UrunlerPage({ searchParams }: {
 
   /* Köprü sağlığı 60 sn önbellekte (lib/kopru-sagliklari); Sistem sağlığı canlı okuyor. */
   const kopruSagligi = kopruSagliklari();
-  const [kiraciSonucu, urunLisansSonucu, aboneSonucu, kurumOdemeSonucu, aboneOdemeSonucu, arvolab, arc, randevu] = await Promise.all([
+  const [katalog, kiraciSonucu, urunLisansSonucu, aboneSonucu, kurumOdemeSonucu, aboneOdemeSonucu, arvolab, arc, randevu] = await Promise.all([
+    /* ÜRÜN LİSTESİ KATALOGDAN (29.11.2026): panelden tanımlanan ürün
+       kod değişikliği olmadan bu tabloda görünüyor. Okuma düşerse
+       kodda tanımlı dört ürünle devam ediyor (lib/urun-katalogu.ts). */
+    urunKataloguOku(supabase),
     /* HEPSİ SAYFALI. Müşteri ve ödeme sayısıyla büyüyorlar ve PostgREST
        1.000 satırda kesip söylemiyor: aktif müşteri ve tahsilat tavana
        çarpıldığı gün sessizce eksilirdi (lib/rapor-okuma). */
@@ -127,6 +136,9 @@ export default async function UrunlerPage({ searchParams }: {
 
   const performans = urunPerformansi({
     donem: secilenDonem,
+    /* Satırı çizilecek ürünler katalogdan: beşinci ürün burada görünür,
+       JSX değişmez (lib/konsol/urun-performansi.ts'teki `urunler`). */
+    urunler: katalog.hepsi.map((u) => ({ code: u.kod, name: u.ad })),
     cekirdek: { veri: kiracilar.map((k) => ({ organization_id: k.id, license_status: k.license_status })) },
     /* Müşteri süzgeci ARTIK ÇEKİRDEKTE (lib/konsol/urun-performansi):
        burada da süzmek üç ekranın ayrışmasının sebebiydi. */
@@ -157,15 +169,27 @@ export default async function UrunlerPage({ searchParams }: {
     return { durum: "saglikli", etiket: "Sağlıklı", ton: "success" };
   };
 
-  /* ArvoARC'ın adresi PRODUCT_APPS'te değil (lib/site/routes: oraya
-     konulsaydı hukuki metinlere ve llms.txt'ye de girerdi). */
-  const adresi = (kod: string) =>
-    kod === "arc" ? ARC_APP : (PRODUCT_APPS as Record<string, { url: string; host: string } | undefined>)[kod];
+  /*
+    PANELDEN TANIMLANAN ÜRÜNÜN SAĞLIĞI yoklamadan (lib/urun-koprusu.ts);
+    kodda tanımlı üçünün köprüsü yukarıdaki yoklamadan geliyor.
+    Etiketler iki yolda da AYNI sözlükten: aynı durumu iki kelimeyle
+    yazmak bu depoda bir kez yaşandı (urun-performansi.ts).
+
+    Yoklamalar koşut ve 60 sn önbellekte: kataloğa beş ürün eklenirse
+    sayfa beş ayrı isteği SIRAYLA beklemez.
+    Adres de katalogdan — ArvoARC'ın PRODUCT_APPS dışında durması
+    (lib/site/routes) orada çözülüyor.
+  */
+  const saglikGirisleri = await Promise.all(katalog.hepsi.map(async (urun) =>
+    [urun.kod, urun.koddaTanimli ? urunSagligi(urun.kod) : await panelUrunSagligi(urun)] as const,
+  ));
+  const saglikHaritasi = new Map(saglikGirisleri);
+  const adresHaritasi = new Map(katalog.hepsi.map((u) => [u.kod, u.adres]));
 
   const satirlar: UrunListeSatiri[] = performans.map((p) => ({
     ...p,
-    saglik: urunSagligi(p.kod),
-    adres: adresi(p.kod),
+    saglik: saglikHaritasi.get(p.kod),
+    adres: adresHaritasi.get(p.kod) ?? undefined,
   }));
 
   /*

@@ -27,7 +27,7 @@ test("sonraki dönem ayın son gününe kırpılır", () => {
 
 test("ArvoOS kalemleri ödeme bağlantısının tutarını verir; KDV dahil tutar ayrıştırılır", () => {
   const girdi = { aylikUcret: 719000, aktifKullanici: 7, kullaniciLimiti: 5, ekKullaniciUcreti: 29900 };
-  const p = otomatikKalemler({ urun: "arvoos", paketAdi: "Kurumsal", bireysel: false, donemBasi: "2026-11-01", donemSonu: "2026-12-01", ...girdi });
+  const p = otomatikKalemler({ urun: "arvoos", urunAdi: "ArvoOS", paketAdi: "Kurumsal", bireysel: false, donemBasi: "2026-11-01", donemSonu: "2026-12-01", ...girdi });
   assert.equal(p.kalemler.length, 2);
   assert.equal(p.kalemler[1].miktar, 2);
   assert.equal(p.toplam, donemTutari({ urun: "arvoos", aylikUcret: 719000, aktifKullanici: 7, kullaniciLimiti: 5, ekKullaniciUcreti: 29900 }).tutar);
@@ -36,7 +36,7 @@ test("ArvoOS kalemleri ödeme bağlantısının tutarını verir; KDV dahil tuta
 });
 
 test("öteki ürünlerde ek kullanıcı kalemi yok; bireysel ArvoLab adıyla", () => {
-  const p = otomatikKalemler({ urun: "arvolab", paketAdi: null, bireysel: true, aylikUcret: 499000, donemBasi: "2026-11-01", donemSonu: "2026-12-01", aktifKullanici: 9, kullaniciLimiti: 1, ekKullaniciUcreti: 100 });
+  const p = otomatikKalemler({ urun: "arvolab", urunAdi: "ArvoLab", paketAdi: null, bireysel: true, aylikUcret: 499000, donemBasi: "2026-11-01", donemSonu: "2026-12-01", aktifKullanici: 9, kullaniciLimiti: 1, ekKullaniciUcreti: 100 });
   assert.equal(p.kalemler.length, 1);
   assert.equal(p.toplam, 499000);
   assert.match(p.kalemler[0].aciklama, /^ArvoLab bireysel aboneliği/);
@@ -44,7 +44,7 @@ test("öteki ürünlerde ek kullanıcı kalemi yok; bireysel ArvoLab adıyla", (
 
 test("posta: düz metin ve HTML aynı bilgiyi taşır, HTML kaçırılır", () => {
   const posta = proformaPostasi({
-    muhatap: "Ayşe <b>", urun: "randevu", proformaNo: "PRF-2026-0007", toplam: 89900, paraBirimi: "TRY", sonGun: "2026-11-01",
+    muhatap: "Ayşe <b>", urunAdi: "ArvoCal", proformaNo: "PRF-2026-0007", toplam: 89900, paraBirimi: "TRY", sonGun: "2026-11-01",
     adres: "https://app.arvo-os.com/panel/billing/proforma/x", satici: "Arvo Ltd.", otomatik: true,
     hesaplar: [{ banka: "Banka", hesapSahibi: "Arvo Ltd.", iban: "TR000000000000000000000000" }],
   });
@@ -63,7 +63,7 @@ test("alıcılar tekrarsız, küçük harf, geçersizler düşer", () => {
 
 test("bildirim metni kısa ve sınırların içinde", async () => {
   const { proformaBildirimi } = await import("@/lib/otomatik-proforma");
-  const b = proformaBildirimi({ urun: "arvolab", proformaNo: "PRF-2026-0009", toplam: 499000, paraBirimi: "TRY", sonGun: "2026-11-01" });
+  const b = proformaBildirimi({ urunAdi: "ArvoLab", proformaNo: "PRF-2026-0009", toplam: 499000, paraBirimi: "TRY", sonGun: "2026-11-01" });
   assert.equal(b.baslik, "ArvoLab proforma faturanız hazır");
   assert.match(b.metin, /PRF-2026-0009 · ₺4\.990,00 \(KDV dahil\) · son ödeme 01\.11\.2026/);
   assert.ok(b.baslik.length <= 200 && b.metin.length <= 500, "ArvoLab bildirim sınırları");
@@ -77,7 +77,7 @@ test("posta ve bildirim KAYITTAKİ birimi yazıyor; tanınmayan birim ₺ sanıl
     `birim || "TRY"` yazımı tanınmayan bir değeri ₺ sanıyordu.
   */
   const usd = proformaPostasi({
-    muhatap: "Nordic Press", urun: "arvolab", proformaNo: "PRF-2026-0100", toplam: 11900, paraBirimi: "USD", sonGun: "2026-12-10",
+    muhatap: "Nordic Press", urunAdi: "ArvoLab", proformaNo: "PRF-2026-0100", toplam: 11900, paraBirimi: "USD", sonGun: "2026-12-10",
     adres: "https://app.arvo-os.com/panel/billing/proforma/y", satici: "Arvo Ltd.", otomatik: false,
     hesaplar: [{ banka: "Banka", hesapSahibi: "Arvo Ltd.", iban: "TR000000000000000000000000" }],
   });
@@ -88,7 +88,7 @@ test("posta ve bildirim KAYITTAKİ birimi yazıyor; tanınmayan birim ₺ sanıl
 
 test("tanınmayan birimli proforma: tutar birimsiz yazılıyor, fırlatmıyor", () => {
   const bozuk = proformaPostasi({
-    muhatap: "X", urun: "arvolab", proformaNo: "PRF-2026-0101", toplam: 11900, paraBirimi: "EUR", sonGun: "2026-12-10",
+    muhatap: "X", urunAdi: "ArvoLab", proformaNo: "PRF-2026-0101", toplam: 11900, paraBirimi: "EUR", sonGun: "2026-12-10",
     adres: "https://app.arvo-os.com/panel/billing/proforma/z", satici: "Arvo Ltd.", otomatik: false, hesaplar: [],
   });
   assert.match(bozuk.metin, /119,00 \(birim tanımsız\)/);

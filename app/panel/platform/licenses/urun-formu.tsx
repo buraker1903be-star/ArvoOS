@@ -92,8 +92,10 @@ export function UrunFormu({
   kotalar: KotaAlani[];
   kaydet: (formData: FormData) => void;
   yenidenYansit: (formData: FormData) => void;
-  /** Ürün veritabanındaki kopyanın durumu (lib/yansima-durumu.ts). */
-  yansima: { uyari: boolean; notu: string };
+  /* Ürün veritabanındaki kopyanın durumu (lib/yansima-durumu.ts).
+     null: ürünün lisans yansıtan bir köprüsü YOK (panelden tanımlanan
+     ürün) — yeniden yansıtma formu hiç çizilmiyor. */
+  yansima: { uyari: boolean; notu: string } | null;
 }) {
   const [deger, setDeger] = useState(baslangic);
   const [kota, setKota] = useState<Record<string, string>>(
@@ -227,7 +229,7 @@ export function UrunFormu({
       Veriye dokunmuyor; yalnızca mevcut durumu ürün veritabanına
       yeniden yazıyor.
     */}
-    <form action={yenidenYansit} className="plt-yansit" data-uyari={yansima.uyari}>
+    {yansima ? <form action={yenidenYansit} className="plt-yansit" data-uyari={yansima.uyari}>
       <input type="hidden" name="organization_id" value={organizationId} />
       <input type="hidden" name="product" value={product} />
       {/*
@@ -238,7 +240,7 @@ export function UrunFormu({
       */}
       <small className="kota-olcum" data-tone={yansima.uyari ? "danger" : undefined}>{yansima.notu}</small>
       <button type="submit" className={yansima.uyari ? "panel-primary" : "panel-secondary"}>Ürüne yeniden yansıt</button>
-    </form>
+    </form> : null}
     </>
   );
 }

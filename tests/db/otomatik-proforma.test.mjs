@@ -78,6 +78,10 @@ test("ArvoARC proforması kabul ediliyor, bilinmeyen ürün reddediliyor", async
     await rol(db, "service_role");
     await kes({ product: "arc", donem: "2026-11-05" });
     await reddedilir(db, `insert into public.platform_proformalari (product, organization_id, musteri_adi, kalemler, ara_toplam, kdv_orani, kdv, toplam, duzenleme_tarihi, gecerlilik_tarihi)
-      values ('arcc', $1, 'M', '[{"aciklama":"a","miktar":1,"birim_fiyat":1}]', 1, 20, 0, 1, '2026-10-30', '2026-11-01')`, [KURUM], /product_check|check constraint/i);
+      values ('arcc', $1, 'M', '[{"aciklama":"a","miktar":1,"birim_fiyat":1}]', 1, 20, 0, 1, '2026-10-30', '2026-11-01')`, [KURUM],
+      /* Ürün kısıtı 29.11.2026'da yabancı anahtara döndü
+         (20261129195631): yazım hatalı kod yine reddediliyor, kısıtın
+         adı değişti. */
+      /urun_fkey|product_check|check constraint/i);
   });
 });

@@ -1,8 +1,39 @@
-// ArvoOS üzerinden faturalanan ürünler.
+// ArvoOS üzerinden faturalanan ürünler — KODDA TANIMLI OLANLAR.
 //
 // ArvoOS'un kendi aboneliği organization_licenses'ta (limitler de orada),
 // diğer ürünler organization_product_licenses'ta tutulur. Ekranlarda ve
 // ödeme akışında aynı adları kullanmak için tek kaynak burası.
+//
+// ----------------------------------------------------------------------
+// BU LİSTE ARTIK ÜRÜNLERİN TAMAMI DEĞİL (29.11.2026).
+//
+// Konsoldan ürün tanımlanabiliyor (Platform → Ürünler → Yeni ürün);
+// panelden tanımlananlar `platform_urunleri` tablosunda. Ekranların
+// çizdiği liste ikisinin birleşimi: lib/urun-katalogu.ts (saf çekirdek
+// lib/urun-katalogu-cekirdek.ts, birleştirme kuralı orada yazılı).
+//
+// BURADAKİ DÖRT KOD BİLEREK KODDA KALIYOR, çünkü üzerlerinde KOD
+// DALLANIYOR ve veritabanından gelen bir kod için yazılacak gövdesi yok:
+//
+//   - köprüler (lib/arvolab.ts, arc-bridge.ts, randevu-bridge.ts) ve
+//     yansıtma kararı (lib/yansitma-hatasi.ts → KOPRULER),
+//   - fiyat basamakları (lib/site/pricing.ts) ve kota alanları
+//     (lib/urun-kotasi.ts → URUN_KOTALARI),
+//   - kartla ödeme (KARTLA_ODENEBILEN; paytr_otomatik_yenileme kısıtı),
+//   - bireysel abonelik (product_plans / product_subscribers).
+//
+// `ProductCode` bu yüzden hâlâ dört kodun birliği: tipi `string`e açmak
+// derleyicinin bu dalları denetlemesini bitirir ve karşılığında bir şey
+// kazandırmaz. Panelden tanımlanan ürünün kodu `string`tir ve DALLANMAYAN
+// yollardan geçer — lisans, ödeme isteği, proforma, faturalama ikizi,
+// ödeme bağlantısı, WhatsApp kaydı. O yolların kısıtı 29.11.2026'dan
+// beri `platform_urunleri`ne yabancı anahtar; yeni ürün için migration
+// gerekmiyor (20261129195631_panelden_urun_tanimi.sql).
+//
+// Yani: bu listeye dokunmak hâlâ bir KOD işi (yeni bir köprü, yeni bir
+// fiyat basamağı, kartla ödeme). Yalnızca satılacak bir ürün tanımlamak
+// panelin işi.
+// ----------------------------------------------------------------------
 
 export const PRODUCTS = [
   { code: "arvoos", name: "ArvoOS", badge: "OS", description: "Yönetim paneli" },
@@ -87,6 +118,20 @@ export const SUBSCRIBER_PRODUCTS = ADDON_PRODUCTS.filter((product) => product.co
 export const isSubscriberProduct = (value: string): value is (typeof SUBSCRIBER_PRODUCTS)[number]["code"] =>
   SUBSCRIBER_PRODUCTS.some((product) => product.code === value);
 
+/*
+  KODDA TANIMLI ÜRÜNÜN ADI; bulunamazsa kodun kendisi.
+
+  Panelden tanımlanan ürünün adı BURADA YOK — veritabanında. Bu
+  fonksiyon bilerek eşzamanlı (sync) kalıyor: arka plan işleri, e-posta
+  şablonları ve ödeme bildirimi kataloğu okumadan ada ulaşabilmeli
+  (lib/renewal-reminders.ts, otomatik-proforma-isi.ts, paytr-kart-akisi.ts).
+  Oralarda panelden tanımlı bir ürünün kodu geçerse metinde kod görünür —
+  yanlış bir ad yazmaktansa doğrusu bu.
+
+  Kullanıcının ürün listesi gördüğü EKRANLAR kataloğu kullanır
+  (lib/urun-katalogu.ts → katalog.ad); orada panelden tanımlı ürün de
+  adıyla görünür.
+*/
 export const productName = (code: string) => PRODUCTS.find((product) => product.code === code)?.name ?? code;
 
 export const productLicenseLabels: Record<string, string> = {

@@ -1,0 +1,17 @@
+{
+  "_not": "Sunucunun çağıracağı adresin genel olup olmadığı. İKİ YERDE sınanıyor: TS (lib/genel-adres.ts → genelHttpsAdresMi) ve veritabanı (public.arvo_genel_https_adres). Kuralı iki kez yazmak zorunda kaldık (biri kısıtta çalışmak zorunda), o yüzden örnekler ORTAK: tests/unit/genel-adres.test.ts ile tests/db/urun-katalogu.test.mjs aynı tabloyu sınıyor. AGENTS.md: türetilmiş kuralın TS ikizi varsa araya ortak bir örnek tablosu konur.",
+  "ornekler": [
+    { "adres": "https://desk.arvo-os.com", "genel": true, "neden": "olağan ürün adresi" },
+    { "adres": "https://desk.arvo-os.com/api/kopru/saglik", "genel": true, "neden": "yollu yoklama adresi" },
+    { "adres": "https://cdn.a-b.co.uk/x.png", "genel": true, "neden": "çok etiketli ad ve tireli etiket" },
+    { "adres": "http://desk.arvo-os.com", "genel": false, "neden": "https değil" },
+    { "adres": "https://localhost/kopru", "genel": false, "neden": "localhost" },
+    { "adres": "https://desk.local/kopru", "genel": false, "neden": "iç ağ son eki" },
+    { "adres": "https://api.internal/x", "genel": false, "neden": "iç ağ son eki" },
+    { "adres": "https://169.254.169.254/latest/meta-data", "genel": false, "neden": "bulut üst verisi: IP yazılamaz" },
+    { "adres": "https://10.0.0.5", "genel": false, "neden": "iç ağ IP'si" },
+    { "adres": "https://arvo-os", "genel": false, "neden": "noktasız ad, DNS'te genel değil" },
+    { "adres": "https://[::1]/x", "genel": false, "neden": "IPv6" },
+    { "adres": "", "genel": false, "neden": "boş" }
+  ]
+}

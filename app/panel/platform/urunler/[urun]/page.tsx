@@ -2,7 +2,9 @@ import { konsolAlaniniAc } from "../../konsol-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
-import { PRODUCTS, SUBSCRIBER_PRODUCTS, productLicenseLabels } from "@/lib/products";
+import { SUBSCRIBER_PRODUCTS, productLicenseLabels } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
+import { panelUrunSagligi } from "@/lib/urun-koprusu";
 import { getArvolabBridgeHealth } from "@/lib/arvolab";
 import { getArcBridgeHealth } from "@/lib/arc-bridge";
 import { getRandevuBridgeHealth } from "@/lib/randevu-bridge";
@@ -14,7 +16,6 @@ import { SATIS_PARA_BIRIMLERI, toplamYaz, type ParaBirimi } from "@/lib/para";
 import { cokParaliBirlestir, urunFiyatliBirimleri, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { basHarfleri, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { KNot } from "../../konsol-ui";
-import { ARC_APP, PRODUCT_APPS } from "@/lib/site/routes";
 import { YAYIN_KODU } from "@/lib/paket-ucreti";
 import { MobilSatir } from "../../../crm/table-cells";
 import { SatirTiklama } from "../../../crm/satir-tiklama";
@@ -73,9 +74,22 @@ export default async function UrunPage({ params, searchParams }: {
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "urunler");
   const { urun } = await params;
-  const urunTanimi = PRODUCTS.find((p) => p.code === urun);
+  /*
+    ÜRÜN TANIMI KATALOGDAN (29.11.2026). Liste koddaydı (PRODUCTS) ve
+    panelden tanımlanan ürünün bu sayfası 404 veriyordu: lisansı,
+    ödeme isteği ve proforması olan bir ürünün inceleme ekranı yoktu.
+
+    Katalog sayfanın ÖTEKİ okumalarından önce bekleniyor: hangi ürün
+    olduğu (adı, adresi, köprüsü) ve var olup olmadığı sonraki
+    sorguların kurulumunu belirliyor. Tek satırlık, indeksli bir okuma.
+  */
+  const katalog = await urunKataloguOku(supabase);
+  const urunTanimi = katalog.bul(urun);
   if (!urunTanimi) notFound();
-  const cekirdek = urun === "arvoos";
+  /* Çekirdek = ArvoOS: aboneliği organization_licenses'ta (lib/products). */
+  const cekirdek = urunTanimi.cekirdek;
+  /* Bireysel abonelik kodda tanımlı ürünlere özel (lib/products.ts'teki
+     katman notu); panelden tanımlanan ürün kuruma lisanslanıyor. */
   const bireyselVar = SUBSCRIBER_PRODUCTS.some((p) => p.code === urun);
   /* Dönem ve bölüm adreste: derin bağlantı, yenileme ve geri/ileri. */
   const sorgu = await searchParams;
@@ -113,7 +127,10 @@ export default async function UrunPage({ params, searchParams }: {
     urun === "arc" ? getArcBridgeHealth().then((h) => ({ ok: h.ok, not: h.ok ? "Köprü sağlıklı" : h.missing.length ? `Eksik ayar: ${h.missing.join(", ")}` : "Köprü yanıt vermiyor" }))
       : urun === "randevu" ? getRandevuBridgeHealth().then((h) => ({ ok: h.ok, not: h.ok ? "Köprü sağlıklı" : h.missing.length ? `Eksik ayar: ${h.missing.join(", ")}` : "Köprü yanıt vermiyor" }))
       : urun === "arvolab" ? getArvolabBridgeHealth().then((h) => ({ ok: Boolean(h && !h.broken), not: !h ? "Köprü ayarı eksik" : h.broken ? "Köprü yanıt vermiyor" : "Köprü sağlıklı" }))
-      : Promise.resolve({ ok: true, not: "Konsolun kendi veritabanı" }),
+      : cekirdek ? Promise.resolve({ ok: true, not: "Konsolun kendi veritabanı" })
+      /* Panelden tanımlanan ürünün köprüsü YOKLAMA: ayarı katalog
+         satırında, lisans yansıtmıyor (lib/urun-koprusu.ts'teki not). */
+      : panelUrunSagligi(urunTanimi).then((s) => ({ ok: s.durum === "saglikli", not: s.not ?? s.etiket })),
   ]);
   // Okunamayan liste "kiracı yok" demek değil (AGENTS.md: engelin sorgusu hata yutmaz).
   if (kiraciHatasi) throw new Error("Kiracılar okunamadı: " + kiraciHatasi.message);
@@ -203,7 +220,7 @@ export default async function UrunPage({ params, searchParams }: {
     aboneOdemeleri: okumaOlarak(donemAboneOdemeleri),
     kurumOdemeleri: okumaOlarak(donemKurumOdemeleri),
     musteriKurumlar: { veri: musteriKurumKumesi },
-    urunler: [{ code: urun, name: urunTanimi.name }],
+    urunler: [{ code: urun, name: urunTanimi.ad }],
     aboneliUrunler: bireyselVar ? [urun] : [],
   })[0];
 
@@ -309,7 +326,9 @@ export default async function UrunPage({ params, searchParams }: {
     Sekmeler istemci tarafında (TalepAkis): üç sekmenin verisi zaten
     okunuyor ve hepsi küçük; adreste sekme tutmak gerekmiyor.
   */
-  const uygulama = urun === "arc" ? ARC_APP : (PRODUCT_APPS as Record<string, { url: string; host: string } | undefined>)[urun];
+  /* Adres de katalogdan (ARC_APP / PRODUCT_APPS ayrımı orada çözülüyor:
+     lib/urun-katalogu-cekirdek.ts). */
+  const uygulama = urunTanimi.adres ?? undefined;
   /*
     SEKME SEÇİMİ ADRESTE (26.11.2026, ürün kararı). Liste koşullu:
     bireysel aboneliği olmayan üründe "Abonelikler" hiç çizilmiyor, o
@@ -404,16 +423,16 @@ export default async function UrunPage({ params, searchParams }: {
         <nav className="urd-yol" aria-label="Sayfa yolu">
           <Link href="/panel/platform/urunler">Ürünler</Link>
           <span aria-hidden="true">›</span>
-          <span aria-current="page">{urunTanimi.name}</span>
+          <span aria-current="page">{urunTanimi.ad}</span>
         </nav>
         <div className="urd-ad">
-          <h1>{urunTanimi.name}</h1>
+          <h1>{urunTanimi.ad}</h1>
           {/* Sağlık rozeti ürün listesindekiyle AYNI sözlükten. */}
           <span className="urun-saglik" data-tone={kopru.ok ? "success" : "danger"} title={kopru.not}>
             {kopru.ok ? "Sağlıklı" : "Dikkat gerektiriyor"}
           </span>
         </div>
-        <p className="urd-alt">{[urunTanimi.description, uygulama?.host].filter(Boolean).join(" · ")}</p>
+        <p className="urd-alt">{[urunTanimi.aciklama, uygulama?.host].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="urd-bas-eylem">
         {/* Dönem seçici BÖLÜMÜ korur: iki parametre birbirini silmiyor. */}
@@ -438,7 +457,7 @@ export default async function UrunPage({ params, searchParams }: {
       görünüm — kart kabuğu kalktı, seçili sekme kalın yazı ve alt
       çizgiyle ayrışıyor (urun-detay.css).
     */}
-    <TalepAkis kimlik="urun-kart" sinif="urd-serit" darSecici etiket={`${urunTanimi.name} bölümleri`}
+    <TalepAkis kimlik="urun-kart" sinif="urd-serit" darSecici etiket={`${urunTanimi.ad} bölümleri`}
       sekmeler={sekmeler} adresler={bolumAdresleri} baslangic={seciliSira}>
       <section>
         <UrunGenelBakis satir={performansSatiri} donem={secilenDonem} sayi={sayi} bekleyenler={bekleyenler} />
@@ -541,7 +560,7 @@ export default async function UrunPage({ params, searchParams }: {
         {/* Fiyat düzenleme eylemi kendi bölümünde: başlıkta dururken
             hangi bölümü etkilediği belli değildi. Yetki değişmedi. */}
         <header className="urd-bolum-bas">
-          <div><h2>Fiyat basamakları</h2><small>Yalnızca {urunTanimi.name}; KDV dahil, yıllıkta 10 ay bedeli.</small></div>
+          <div><h2>Fiyat basamakları</h2><small>Yalnızca {urunTanimi.ad}; KDV dahil, yıllıkta 10 ay bedeli.</small></div>
         </header>
         {/*
           TEK TABLO (28.11.2026). Burada İKİ fiyat tablosu üst üste
@@ -568,7 +587,15 @@ export default async function UrunPage({ params, searchParams }: {
         ) : null}
         {fiyatliUrun ? (
           <FiyatDuzenleme urun={urun as FiyatUrunu} musteriSayisi={basamakMusterisi} />
-        ) : bos("Yayımlanmış basamak yok", `${urunTanimi.name} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)}
+        ) : urunTanimi.koddaTanimli
+          ? bos("Yayımlanmış basamak yok", `${urunTanimi.ad} için fiyat basamağı tanımlı değil. Fiyat listesinde tanımlandığında burada görünür.`)
+          /* PANELDEN TANIMLANAN ÜRÜNÜN BASAMAĞI YOK ve olmaması bir
+             eksiklik değil: basamak katalogu kodda (lib/site/pricing)
+             çünkü her basamağın kendi kodu, birimi ve ödeme akışı var.
+             "Fiyat listesinde tanımlanınca görünür" demek, olmayan bir
+             yolu varmış gibi göstermek olurdu. Ücret lisans satırında:
+             müşteri kartının Ürünler sekmesi. */
+          : bos("Fiyat basamağı yok", `${urunTanimi.ad} panelden tanımlandı; fiyat basamakları kodda tanımlı ürünlere özel. Aylık ücret kurum lisansına yazılıyor (müşteri kartı → Ürünler ve lisans).`)}
       </section>
 
       {bireyselVar ? (
@@ -599,12 +626,12 @@ export default async function UrunPage({ params, searchParams }: {
                         {/* Paket ve ücret bireysel abonelikte kaynakta tutulmuyor:
                             plan Bireysel abone planları ekranında tek, abone
                             satırında kopyası yok. Uydurmak yerine yazılıyor. */}
-                        <td data-label="Paket"><span className="crm-table-sub">{urunTanimi.name} aboneliği</span></td>
+                        <td data-label="Paket"><span className="crm-table-sub">{urunTanimi.ad} aboneliği</span></td>
                         <td className="crm-col-date" data-label="Dönem">{bitis ? tarih(bitis) : "—"}{bitis ? <small>{deneme ? "deneme bitişi" : "dönem sonu"}</small> : null}</td>
                         <td className="crm-col-amount" data-label="Ücret"><span className="k-ios-eksik">Kayıtta yok</span></td>
                         <td data-label="Durum"><span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span></td>
                         <MobilSatir href="/panel/platform/subscribers" baslik={ad} durum={durum}
-                          alt={[`${urunTanimi.name} aboneliği`, bitis ? (deneme ? `deneme bitişi ${tarih(bitis)}` : `dönem sonu ${tarih(bitis)}`) : null, "Ücret kayıtta yok"]} />
+                          alt={[`${urunTanimi.ad} aboneliği`, bitis ? (deneme ? `deneme bitişi ${tarih(bitis)}` : `dönem sonu ${tarih(bitis)}`) : null, "Ücret kayıtta yok"]} />
                       </tr>
                     );
                   })}
@@ -612,7 +639,7 @@ export default async function UrunPage({ params, searchParams }: {
               </table>
               <SatirTiklama />
             </div>
-          ) : bos("Abonelik yok", `Bir kişi ${urunTanimi.name}'a kendi adına abone olduğunda burada listelenir.`)}
+          ) : bos("Abonelik yok", `Bir kişi ${urunTanimi.ad}'a kendi adına abone olduğunda burada listelenir.`)}
         </section>
       ) : null}
 
@@ -655,7 +682,7 @@ export default async function UrunPage({ params, searchParams }: {
             </table>
             <SatirTiklama />
           </div>
-        ) : bos("Bu dönemde tahsilat yok", `${secilenDonem.etiket} içinde ${urunTanimi.name} için onaylanmış ödeme kaydı yok. Dönemi değiştirip bakabilirsiniz.`)}
+        ) : bos("Bu dönemde tahsilat yok", `${secilenDonem.etiket} içinde ${urunTanimi.ad} için onaylanmış ödeme kaydı yok. Dönemi değiştirip bakabilirsiniz.`)}
         {/* İade kaynakta tutulmuyor: olmayan bir durumu sütun yapmak
             ölçülmemiş bir şeyi ölçülmüş göstermek olurdu. */}
         <p className="urd-not">İade kaydı tutulmuyor; tabloda yalnızca tahsil edilen ödemeler var.</p>
@@ -671,7 +698,7 @@ export default async function UrunPage({ params, searchParams }: {
           product sütunu yok). Ürün başına sayı üretmek, ölçülmemiş bir
           şeyi ölçülmüş göstermek olurdu.
         */}
-        <p className="urd-ozet"><b>Veri bağlı değil.</b> Destek talepleri kuruma bağlı; ürün kırılımı tutulmadığı için {urunTanimi.name} kapsamında talep listesi üretilemiyor.</p>
+        <p className="urd-ozet"><b>Veri bağlı değil.</b> Destek talepleri kuruma bağlı; ürün kırılımı tutulmadığı için {urunTanimi.ad} kapsamında talep listesi üretilemiyor.</p>
       </section>
     </TalepAkis>
   </main>;

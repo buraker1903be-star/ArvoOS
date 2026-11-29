@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { HAREKET_TURU_ADI, hareketSayimi, musteriHareketleri, type HareketTuru } from "@/lib/musteri-hareketleri";
 import { zorunlu } from "../../konsol-oku";
 import { KBos, KKart, KNot } from "../../konsol-ui";
@@ -28,7 +28,7 @@ export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcil
 }) {
   if (!admin) return <KBos baslik="Hareketler okunamıyor" aciklama="Sunucu anahtarı tanımlı değil; proforma ve kurulum kayıtları yalnızca onunla okunuyor." />;
   const odemeIdleri = odemeler.map((o) => o.id);
-  const [proformaSonucu, faturaSonucu, kurulumSonucu, konsolSonucu, destekSonucu, notSonucu] = await Promise.all([
+  const [proformaSonucu, faturaSonucu, kurulumSonucu, konsolSonucu, destekSonucu, notSonucu, katalog] = await Promise.all([
     admin.from("platform_proformalari").select("id,proforma_no,durum,toplam,para_birimi,product,created_at,odendi_at,updated_at")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(SINIR),
     // Faturalar ödemeye bağlı; ödemeler zaten bu kurumla sınırlı ve tam.
@@ -46,6 +46,7 @@ export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcil
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(SINIR),
     admin.from("platform_musteri_notlari").select("id,metin,takip_tarihi,tamamlandi_at,olusturuldu")
       .eq("organization_id", organizationId).order("olusturuldu", { ascending: false }).limit(SINIR),
+    urunKataloguOku(admin),
   ]);
   const destek = zorunlu(destekSonucu, "Destek talepleri") ?? [];
   const notlar = zorunlu(notSonucu, "Müşteri notları") ?? [];
@@ -62,7 +63,9 @@ export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcil
     konsol: konsol as Parameters<typeof musteriHareketleri>[0]["konsol"],
     destek: destek as NonNullable<Parameters<typeof musteriHareketleri>[0]["destek"]>,
     notlar: notlar as NonNullable<Parameters<typeof musteriHareketleri>[0]["notlar"]>,
-    urunAdi: productName,
+    /* Ürün adı KATALOGDAN (29.11.2026): panelden tanımlanan ürünün adı
+       kodda yok ve hareket satırı kodunu değil adını yazıyor. */
+    urunAdi: katalog.ad,
     kurulumIslemi: (k) => KURULUM_ISLEMI[k] ?? k,
     kurulumAsamasi: (k) => KURULUM_ADI[k] ?? k,
   });

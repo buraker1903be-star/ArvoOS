@@ -1,7 +1,8 @@
 import { getPanelContext } from "@/lib/panel-context";
 import { UrunSekmeleri } from "./urun-sekmeleri";
 import { sayfaliSonuc } from "@/lib/rapor-okuma";
-import { PRODUCTS, productLicenseLabels } from "@/lib/products";
+import { productLicenseLabels } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
 import { LISANS_TONU } from "../bicim";
@@ -59,7 +60,7 @@ type CekirdekLisans = { organization_id: string; license_status: string };
 export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
   const { supabase } = await getPanelContext();
 
-  const [{ data: kurumlar, error }, { data: urunLisanslari, error: urunHatasi }, { data: cekirdek, error: cekirdekHatasi }] = await Promise.all([
+  const [{ data: kurumlar, error }, { data: urunLisanslari, error: urunHatasi }, { data: cekirdek, error: cekirdekHatasi }, katalog] = await Promise.all([
     /* SAYFALI: kiracı (× ürün) büyüyen tablolar; PostgREST 1.000
        satırda kesip söylemiyor ve bu ekranın sayıları o gün sessizce
        eksilirdi (lib/rapor-okuma). */
@@ -69,6 +70,10 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
       supabase.from("organization_product_licenses").select("organization_id,product,status,integrated").order("organization_id").range(bas, son)),
     sayfaliSonuc<{ organization_id: string; license_status: string }>("çekirdek lisanslar", (bas, son) =>
       supabase.from("organization_licenses").select("organization_id,license_status").order("organization_id").range(bas, son)),
+    /* SÜTUNLAR KATALOGDAN (29.11.2026): panelden tanımlanan ürün de
+       matriste bir sütun. Eskiden liste koddaydı (PRODUCTS) ve beşinci
+       ürünün lisansı hiçbir hücrede görünmüyordu. */
+    urunKataloguOku(supabase),
   ]);
   if (error) throw new Error("Kurum listesi okunamadı.");
   /* Lisanslar okunamazsa matristeki her hücre "Kapalı" çıkar: kurucu
@@ -109,7 +114,8 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
 
   const acikMi = (durum: string) => ACIK_DURUMLAR.has(durum);
 
-  const sayim = PRODUCTS.map((urun) => ({
+  const urunler = katalog.hepsi.map((urun) => ({ code: urun.kod, name: urun.ad, badge: urun.rozet, description: urun.aciklama }));
+  const sayim = urunler.map((urun) => ({
     ...urun,
     acik: kiracilar.filter((kurum) => acikMi(durumAl(kurum, urun.code))).length,
     bagimsiz: urun.code === "arvoos"
@@ -172,12 +178,12 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
           <>
             <Matris
               durum={suzgec}
-              urunler={PRODUCTS.map((urun) => ({ code: urun.code, name: urun.name }))}
+              urunler={urunler.map((urun) => ({ code: urun.code, name: urun.name }))}
               satirlar={satirlar.map((kurum) => ({
                 id: kurum.id,
                 ad: kurum.display_name || kurum.name,
                 kendiMarkamiz: !musteriMi(kurum),
-                hucreler: Object.fromEntries(PRODUCTS.map((urun) => {
+                hucreler: Object.fromEntries(urunler.map((urun) => {
                   const durum = durumAl(kurum, urun.code);
                   const lisans = urun.code === "arvoos" ? null : urunById.get(`${kurum.id}:${urun.code}`);
                   return [urun.code, {

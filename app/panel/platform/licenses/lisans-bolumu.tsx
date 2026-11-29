@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ADDON_PRODUCTS, productLicenseLabels } from "@/lib/products";
+import { productLicenseLabels } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { URUN_KOTALARI, urunKotalari } from "@/lib/urun-kotasi";
+import type { ProductCode } from "@/lib/products";
 import { depolamaKullanimi, lisansOlcumleri } from "@/lib/lisans-olcumleri";
 import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
 import { PLANS } from "@/lib/site/pricing";
 import { planTutari } from "@/lib/site/fiyat-kaynagi";
 import { paketListeFiyatiKurus } from "@/lib/paket-ucreti";
 import { yansimaDurumu, yansimaGunu, type YansimaKopyasi } from "@/lib/yansima-durumu";
+import { kopruluUrun } from "@/lib/yansitma-hatasi";
 import { limitSapmalari, type PaketLimiti } from "@/lib/paket-limitleri";
 import { paketLimitleriOku } from "../paket-limitleri-oku";
 import { KKart, KNot } from "../konsol-ui";
@@ -97,6 +100,7 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
     { kullanim, arvolabKopyasi, arcKopyasi, randevuKopyasi },
     fiyatlar,
     paketLimitleri,
+    katalog,
   ] = await Promise.all([
     Promise.all([
       supabase.from("organization_licenses").select("*").eq("organization_id", selected.id).maybeSingle(),
@@ -118,7 +122,20 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
     /* Konsoldan düzenlenen paket varsayılanları (02.11.2026); sapma notu ve
        formun "uygula" kısayolu bunlara bakıyor. */
     paketLimitleriOku(supabase),
+    /*
+      ÜRÜN LİSTESİ KATALOGDAN (29.11.2026): panelden tanımlanan ürün de
+      bu pencerede kartını alıyor, yoksa lisansı verilemeyen bir ürün
+      olurdu. Katalog okunamazsa kodda tanımlı dörtle devam ediyor
+      (lib/urun-katalogu.ts).
+    */
+    urunKataloguOku(supabase),
   ]);
+  /*
+    KARTI ÇİZİLECEK EK ÜRÜNLER (çekirdek hariç): katalogdan. Panelden
+    tanımlanan ürün burada görünür görünmez lisansı verilebilir hâle
+    geliyor — kısıtlar da onu kabul ediyor (20261129195631).
+  */
+  const ekUrunler = katalog.ek;
   if (licenseError) throw new Error(`Lisans okunamadı: ${licenseError.message}`);
   const license = licenseData as LicenseRow | null;
   if (!license) throw new Error("Kurum lisansı bulunamadı. Migration ve lisans backfill işlemini kontrol edin.");
@@ -176,10 +193,14 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
   /* Ek ürünün basamağı listede yalnızca yayımlanmış koduyla (arc-buyume
      gibi) bulunuyor; eski paket kodlu satırda (enterprise) liste yok. */
   const listedeki = (kod: string | null | undefined) => PLANS.find((plan) => plan.code === kod);
+  /* Kota alanları yalnızca ÖLÇÜMÜ YAZILMIŞ ürünlerde (lib/urun-kotasi.ts);
+     panelden tanımlanan üründe liste boş döner ve kart kota satırı
+     çizmez — ölçümü olmayan bir limit kutusu, kurucunun koruma sandığı
+     boş bir sayı olurdu. */
   const kotaSatirlari: Record<string, ReturnType<typeof urunKotalari>> = Object.fromEntries(
-    ADDON_PRODUCTS.map((urun) => [
-      urun.code,
-      urunKotalari(urun.code, productLicenses.get(urun.code)?.limits, ({ arvolab: kullanim.arvolab, randevu: kullanim.randevu } as Record<string, Record<string, number | null> | null>)[urun.code]),
+    ekUrunler.map((urun) => [
+      urun.kod,
+      urunKotalari(urun.kod as ProductCode, productLicenses.get(urun.kod)?.limits, ({ arvolab: kullanim.arvolab, randevu: kullanim.randevu } as Record<string, Record<string, number | null> | null>)[urun.kod]),
     ]),
   );
 
@@ -204,7 +225,7 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
   const durumAdi = productLicenseLabels[license.license_status] ?? license.license_status;
   // Açık abonelik = ücret tahsil edilen ya da denemede olan ürün.
   const cekirdekAcik = ["active", "trialing", "past_due"].includes(license.license_status);
-  const acikUrunler = ADDON_PRODUCTS.filter((urun) => ["active", "trialing", "past_due"].includes(productLicenses.get(urun.code)?.status ?? "inactive"));
+  const acikUrunler = ekUrunler.filter((urun) => ["active", "trialing", "past_due"].includes(productLicenses.get(urun.kod)?.status ?? "inactive"));
 
 
   return <>
@@ -283,7 +304,7 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
       <KKart
         id="urunler" baslik="Ürünler"
         sag={<span className="status-pill" data-tone={acikUrunler.length ? "success" : "neutral"}>
-          {acikUrunler.length + (cekirdekAcik ? 1 : 0)} / {ADDON_PRODUCTS.length + 1} açık
+          {acikUrunler.length + (cekirdekAcik ? 1 : 0)} / {ekUrunler.length + 1} açık
         </span>}
       >
         <UrunKartlari
@@ -355,11 +376,11 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 kapanisNotu: license.kapanis_notu ?? "",
               },
             },
-            ...ADDON_PRODUCTS.map((product) => {
-              const row = productLicenses.get(product.code);
+            ...ekUrunler.map((product) => {
+              const row = productLicenses.get(product.kod);
               const status = row?.status ?? "inactive";
-              const kotalar = (URUN_KOTALARI[product.code] ?? []).map((alan) => {
-                const olcum = kotaSatirlari[product.code]?.find((satir) => satir.alan.anahtar === alan.anahtar);
+              const kotalar = (URUN_KOTALARI[product.kod as ProductCode] ?? []).map((alan) => {
+                const olcum = kotaSatirlari[product.kod]?.find((satir) => satir.alan.anahtar === alan.anahtar);
                 return {
                   anahtar: alan.anahtar,
                   etiket: alan.etiket,
@@ -380,16 +401,20 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 /* İptal edilmiş ürün de ürün tarafında kapalı (ArvoLab yalnızca açık
                    durumları içeri alıyor); anahtar onu açık göstermesin. */
                 erisimAcik: status === "inactive" ? null : ["active", "trialing", "past_due"].includes(status),
-                kod: product.code,
+                kod: product.kod,
                 /*
                   Karşılaştırma yalnızca ArvoLab için yapılabiliyor: ArvoARC ve
                   Randevu ayrı köprüler ve kopyalarını okuyan bir yol henüz
                   yok. Onlarda yansima null geçiyor, metin de eskisi gibi
                   genel kalıyor — uydurma bir "güncel" yazmaktansa.
                 */
-                yansima: yansimaDurumu(urunYansimasi(product.code), product.name),
-                ad: product.name,
-                aciklama: product.description,
+                /* Lisans yansıtan köprüsü olan ürünler kodda tanımlı
+                   (lib/yansitma-hatasi → KOPRULER); panelden tanımlanan
+                   üründe yeniden yansıtma formu çizilmiyor. */
+                kopruVar: kopruluUrun(product.kod),
+                yansima: yansimaDurumu(urunYansimasi(product.kod), product.ad),
+                ad: product.ad,
+                aciklama: product.aciklama,
                 durumAdi: productLicenseLabels[status] ?? status,
                 tone: LISANS_TONU[status] ?? "neutral",
                 acik: ["active", "trialing", "past_due"].includes(status),

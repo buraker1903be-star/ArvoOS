@@ -6,7 +6,9 @@ import { runPanelAction } from "@/lib/panel-action";
 import { revalidatePath, updateTag } from "next/cache";
 import { lisansOlcumEtiketi } from "@/lib/lisans-olcumleri";
 import { getPanelContext } from "@/lib/panel-context";
-import { isAddonProduct, productName, type ProductCode } from "@/lib/products";
+import { type ProductCode } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
+import { kopruluUrun } from "@/lib/yansitma-hatasi";
 import { URUN_KOTALARI } from "@/lib/urun-kotasi";
 import { urunLisansiniYansit } from "@/lib/urun-yansitma";
 import { OZEL_ALAN_ADI_UYARISI, ozelAlanAdiAcikMi } from "@/lib/paket-adlari";
@@ -182,7 +184,20 @@ async function updateProductLicense__impl(formData: FormData) {
   }
 
   if (!organizationId) throw new Error("Kurum seçilmedi.");
-  if (!isAddonProduct(product)) throw new Error("Geçerli bir ürün seçin.");
+  /*
+    ÜRÜN KATALOGDAN DOĞRULANIYOR (29.11.2026). Eskiden `isAddonProduct`
+    ile kodda tanımlı üçe karşı sınanıyordu: panelden tanımlanan bir
+    ürünün lisansı formda görünüyor ama kaydedilemiyordu. Kapalı ürün
+    de kabul ediliyor — kapatmak YENİ satışı durduruyor, var olan
+    lisansın düzenlenmesini değil (urun-tanim-actions.ts).
+
+    Çekirdek (ArvoOS) bu tabloya girmez: aboneliği
+    organization_licenses'ta ve veritabanı da reddediyor
+    (organization_product_licenses_cekirdek_haric).
+  */
+  const katalog = await urunKataloguOku(supabase);
+  const urunTanimi = katalog.bul(product);
+  if (!urunTanimi || urunTanimi.cekirdek) throw new Error("Geçerli bir ürün seçin.");
   if (!productStatuses.has(status)) throw new Error("Geçerli bir lisans durumu seçin.");
   if (planCode && !planCodes.has(planCode)) throw new Error("Geçerli bir paket seçin.");
 
@@ -190,7 +205,7 @@ async function updateProductLicense__impl(formData: FormData) {
   const once = await oncekiSatir(
     supabase.from("organization_product_licenses").select(Object.keys(URUN_LISANS_ALANLARI).join(","))
       .eq("organization_id", organizationId).eq("product", product).maybeSingle(),
-    `${productName(product)} lisansı`,
+    `${urunTanimi.ad} lisansı`,
   );
   const kapanis = kapanisNedeniOku({
     yeniDurum: status,
@@ -215,14 +230,14 @@ async function updateProductLicense__impl(formData: FormData) {
     updated_at: now,
   };
   const { error } = await supabase.from("organization_product_licenses").upsert(yeni, { onConflict: "organization_id,product" });
-  if (error) throw new Error(`${productName(product)} lisansı kaydedilemedi: ${error.message}`);
+  if (error) throw new Error(`${urunTanimi.ad} lisansı kaydedilemedi: ${error.message}`);
 
   /* Kayıt yansıtmadan ÖNCE: yansıtma düşüp fırlatsa da lisans
      veritabanında değişti ve bunun izi kalmalı. */
   if (once !== undefined) {
     await konsolKaydiYaz({
       organizationId, userId: userData.user?.id ?? null, entityType: "product_license", entityId: product,
-      baslik: `${productName(product)} lisansı ${once ? "değişti" : "açıldı"}`,
+      baslik: `${urunTanimi.ad} lisansı ${once ? "değişti" : "açıldı"}`,
       degisiklikler: alanFarki(once, yeni, URUN_LISANS_ALANLARI),
     });
   }
@@ -257,7 +272,11 @@ async function urunuYenidenYansit__impl(formData: FormData) {
   kendiKurumuysaTamYetki(konsolKapsami, organizationId, organization.id);
   const product = String(formData.get("product") ?? "").trim();
   if (!organizationId) throw new Error("Kurum seçilmedi.");
-  if (!isAddonProduct(product)) throw new Error("Bu ürünün köprüsü yok.");
+  /* Lisans yansıtan köprüsü olan ürünler kodda tanımlı
+     (lib/yansitma-hatasi → KOPRULER): panelden tanımlanan ürünün
+     köprüsü yalnızca yoklanıyor, lisans yazmıyor. Düğme de o yüzden
+     çizilmiyor (urun-kartlari.tsx, kopruVar). */
+  if (!kopruluUrun(product)) throw new Error("Bu ürünün köprüsü yok.");
 
   /*
     YANSITMA TEK YERDEN (17.10.2026 düzeltmesi).

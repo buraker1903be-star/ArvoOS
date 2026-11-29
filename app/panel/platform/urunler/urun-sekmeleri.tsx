@@ -7,7 +7,11 @@ import Link from "next/link";
   geri tuşu çalışıyor.
 */
 export function UrunSekmeleri({ aktif, baslik, ek }: {
-  aktif: "ozet" | "moduller";
+  /* "tanimlar" 29.11.2026'da eklendi: ürün ekleme/düzenleme ekranı.
+     Özet sekmesi SATIŞI gösteriyor (kaç müşteri, kaç tahsilat), tanımlar
+     sekmesi ürünün KENDİSİNİ. İkisini tek tabloya sıkıştırmak, satır
+     başına on sütun demekti. */
+  aktif: "ozet" | "moduller" | "tanimlar";
   /*
     BAŞLIK BU SATIRDA (29.11.2026, sadeleştirme). Eskiden sayfa başlığı
     ayrı bir satırdaydı (`url-bas` → `<h1>Ürünler</h1>`) ve etkin sekme
@@ -26,6 +30,7 @@ export function UrunSekmeleri({ aktif, baslik, ek }: {
       <nav className="ek-segment" aria-label="Ürün görünümü">
         <Link href="/panel/platform/urunler" className={aktif === "ozet" ? "is-active" : undefined} aria-current={aktif === "ozet" ? "page" : undefined}>Ürünler</Link>
         <Link href="/panel/platform/urunler?gorunum=moduller" className={aktif === "moduller" ? "is-active" : undefined} aria-current={aktif === "moduller" ? "page" : undefined}>Modül matrisi</Link>
+        <Link href="/panel/platform/urunler?gorunum=tanimlar" className={aktif === "tanimlar" ? "is-active" : undefined} aria-current={aktif === "tanimlar" ? "page" : undefined}>Tanımlar</Link>
       </nav>
       {ek ? <div className="urun-arac-sag">{ek}</div> : null}
     </div>

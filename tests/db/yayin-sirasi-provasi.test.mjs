@@ -35,7 +35,13 @@ const ADIMLAR = [
   ["S5 · 20261128133418 ISO kısıtları", "20261128133418_para_birimi_iso_kisitlari.sql"],
   ["S6 · 20261128140008 tahsilat kırılımı", "20261128140008_tahsilat_ozeti_birim_kirilimi.sql"],
   ["S7 · 20261128150343 beklenen tutar", "20261128150343_odeme_istegi_beklenen_tutar.sql"],
-  ["S8 · 20261128151822 ilk satın alma serbest", "20261128151822_ilk_satin_almada_birim_serbest.sql"],
+  /* Prova KASIM PARA BİRİMİ geçişini canlandırıyor: bu adım
+     arvo_activate_product_period'u o günkü gövdesiyle yeniden yazıyor ve
+     ölçülen şey tam olarak "bu dosyaya kadar uygulanmışken ne oluyor".
+     İşlevin bugünkü gövdesi (20261129195631, ürün kataloğu kısıtı)
+     provanın konusu değil; onu da uygulamak adımların anlamını bozardı.
+     Kataloğun kendi senaryoları tests/db/urun-katalogu.test.mjs'te. */
+  ["S8 · 20261128151822 ilk satın alma serbest", "20261128151822_ilk_satin_almada_birim_serbest.sql"], // govde-tamam: prova o günkü gövdeyi ölçüyor (üstteki not)
   ["S9 · 20261128153345 kiracı güncelleme", "20261128153345_odeme_istegi_kiraci_guncelleme.sql"],
   ["S10 · 20261128164703 aylık tahsilat kırılımı", "20261128164703_tahsilat_aylik_birim_kirilimi.sql"],
 ];

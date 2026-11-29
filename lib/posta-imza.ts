@@ -16,6 +16,7 @@
 */
 
 import { alintiBasligi, kisaltilmisAlinti } from "@/lib/posta-gonderim";
+import { genelHttpsAdresMi } from "@/lib/genel-adres";
 
 /*
   Logo mesajın İÇİNDE gidiyor (multipart/related + cid), uzaktaki
@@ -202,30 +203,16 @@ export function htmlGovdesi(girdi: HtmlGovdeGirdisi): string {
   Adres kurum ayarlarından geliyor ve SUNUCU onu indiriyor; indirileni de
   postaya gömüyor. Bu, kurumu yöneten birine sunucunun ağından bir şey
   çekip kendi postasına koyma yolu açıyor (bulut üst verisi 169.254.169.254,
-  iç ağdaki bir servis). Yalnızca https ve genel adlar: IP yazılamıyor,
-  localhost ve iç alan adları reddediliyor. Kurumların logosu bizim
-  storage'ımızda (organization-assets) ya da kendi sitelerinde; ikisi de
-  bu kuralın içinde kalıyor.
-*/
-const OZEL_ADLAR = /(^|\.)(localhost|local|internal|intranet|home|lan)$/i;
+  iç ağdaki bir servis). Kurumların logosu bizim storage'ımızda
+  (organization-assets) ya da kendi sitelerinde; ikisi de bu kuralın
+  içinde kalıyor.
 
-export function logoAdresiUygunMu(ham: string | null | undefined): boolean {
-  const sade = (ham ?? "").trim();
-  if (!sade) return false;
-  let adres: URL;
-  try {
-    adres = new URL(sade);
-  } catch {
-    return false;
-  }
-  if (adres.protocol !== "https:") return false;
-  const makine = adres.hostname.replace(/^\[|\]$/g, "");
-  if (!makine.includes(".") || OZEL_ADLAR.test(makine)) return false;
-  /* IP yazılmış: 169.254.169.254 ve 10.x gibi iç adresler bu kapıdan
-     geçmesin diye sayısal ve altıgen gösterimlerin tamamı reddediliyor. */
-  if (/^[0-9.]+$/.test(makine) || makine.includes(":")) return false;
-  return true;
-}
+  KURALIN KENDİSİ ARTIK lib/genel-adres.ts'TE (29.11.2026): panelden
+  tanımlanan ürünün köprü adresi aynı kapıdan geçiyor ve kuralı ikinci
+  kez yazmak, birini düzeltip ötekini unutmak demekti. Bu ad korunuyor —
+  çağıranları ve testi bu adla yazılı.
+*/
+export const logoAdresiUygunMu = genelHttpsAdresMi;
 
 /*
   GÖRSELİN ÖZGÜN ÖLÇÜSÜ, baytlarından okunuyor.

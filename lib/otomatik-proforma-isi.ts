@@ -14,7 +14,8 @@ import {
   alicilariTopla, OTOMATIK_KDV_ORANI, otomatikKalemler, proformaBildirimi, proformaPostasi, proformaZamaniMi, sonrakiDonemSonu, turkiyeGunu,
   type OtomatikUrun,
 } from "@/lib/otomatik-proforma";
-import { EK_URUN_KODLARI } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
+import type { Katalog } from "@/lib/urun-katalogu-cekirdek";
 
 /*
   OTOMATİK PROFORMA İŞİ (29.10.2026). Karar ve metin saf modülde
@@ -72,14 +73,30 @@ export async function otomatikProformaKos(admin: Admin, bugun: string): Promise<
   const sonuc: OtomatikProformaSonucu = { aday: 0, kesilen: [], gonderilen: 0, bildirilen: 0, gonderilemeyen: [], atlanan: {}, hatalar: [] };
   const atla = (neden: string) => { sonuc.atlanan[neden] = (sonuc.atlanan[neden] ?? 0) + 1; };
 
-  const [cekirdek, urunler, aboneler] = await Promise.all([
+  const [cekirdek, urunler, aboneler, katalog] = await Promise.all([
     admin.from("organization_licenses").select("organization_id,license_status,plan_code,monthly_fee,user_limit,extra_user_fee,current_period_end").eq("license_status", "active"),
-    admin.from("organization_product_licenses").select("organization_id,product,status,plan_code,monthly_fee,current_period_end")/* Çekirdek dışı ürünlerin TAMAMI (lib/products · EK_URUN_KODLARI):
-       elle yazılan liste ArvoARC'ı atlıyordu, yani o lisansın dönemi
-       dolduğunda proforma hiç kesilmiyordu. */
-    .eq("status", "active").in("product", [...EK_URUN_KODLARI]),
+    /*
+      ÜRÜN SÜZGECİ KALKTI (29.11.2026). Burada `.in("product", EK_URUN_KODLARI)`
+      vardı: kodda tanımlı ürünlerin listesi. İlk hâli elle yazılıydı ve
+      ArvoARC'ı atlıyordu (o lisansın dönemi dolduğunda proforma hiç
+      kesilmiyordu); kataloğa bağlanınca o kapandı ama panelden
+      tanımlanan ürün yine atlanıyordu.
+
+      Süzgeç artık GEREKSİZ: bu tablo çekirdeği hiç taşımıyor
+      (organization_product_licenses_cekirdek_haric kısıtı) ve her
+      satırının ürünü katalogda (…_urun_fkey). "Çekirdek dışı ürünlerin
+      tamamı" ile "tablonun tamamı" aynı küme — listeyi yeniden yazmak
+      aynı hatanın üçüncü kez olma fırsatıydı.
+    */
+    admin.from("organization_product_licenses").select("organization_id,product,status,plan_code,monthly_fee,current_period_end")
+    .eq("status", "active"),
     // Kuruma geçmiş abone (kurum_id dolu) kurumun lisansıyla ödüyor; ona ayrıca bireysel proforma kesilmez (otomatik yenilemeyle aynı kural).
     admin.from("product_subscribers").select("id,product,status,current_period_end").eq("status", "active").eq("product", "arvolab").is("kurum_id", null),
+    /* Belgeye yazılacak ürün ADI katalogdan: kodda tanımlı ürünün adı
+       kodda, panelden tanımlananın tabloda (lib/urun-katalogu.ts).
+       Eskiden üç satırlık bir harita vardı ve ArvoARC'ın adı belgeye
+       hiç yazılmıyordu (lib/otomatik-proforma.ts'teki not). */
+    urunKataloguOku(admin),
   ]);
   const okumaHatasi = cekirdek.error ?? urunler.error ?? aboneler.error;
   if (okumaHatasi) throw new Error("Lisanslar okunamadı: " + okumaHatasi.message);
@@ -97,7 +114,7 @@ export async function otomatikProformaKos(admin: Admin, bugun: string): Promise<
   ];
   sonuc.aday = adaylar.length;
 
-  if (adaylar.length) await adaylariKes(admin, bugun, adaylar, sonuc, atla);
+  if (adaylar.length) await adaylariKes(admin, bugun, adaylar, sonuc, atla, katalog);
 
   /* Bugün kesilenler ve dünden kalan gönderilmemişler (anahtar yoktu,
      sağlayıcı düştü). Süresi geçen proforma gönderilmez. */
@@ -133,7 +150,8 @@ export async function otomatikProformaKos(admin: Admin, bugun: string): Promise<
   return sonuc;
 }
 
-async function adaylariKes(admin: Admin, bugun: string, adaylar: Aday[], sonuc: OtomatikProformaSonucu, atla: (neden: string) => void) {
+/* `katalog` ürünün adını taşıyor; belgeye yazılan ad oradan gelir. */
+async function adaylariKes(admin: Admin, bugun: string, adaylar: Aday[], sonuc: OtomatikProformaSonucu, atla: (neden: string) => void, katalog: Katalog) {
   const kurumIdleri = [...new Set(adaylar.filter((a) => a.tur === "kurum").map((a) => a.musteriId))];
   const aboneIdleri = adaylar.filter((a) => a.tur === "abone").map((a) => a.musteriId);
   const [kurumlar, sahipler, aboneler, otomatikler, elle] = await Promise.all([
@@ -203,7 +221,7 @@ async function adaylariKes(admin: Admin, bugun: string, adaylar: Aday[], sonuc: 
 
     const yeniSon = sonrakiDonemSonu(a.donemSonu);
     const { kalemler, araToplam, kdv, toplam } = otomatikKalemler({
-      urun: a.urun, paketAdi: a.planCode ? paketAdi(a.planCode) : null, bireysel: a.tur === "abone", aylikUcret: aylik,
+      urun: a.urun, urunAdi: katalog.ad(a.urun), paketAdi: a.planCode ? paketAdi(a.planCode) : null, bireysel: a.tur === "abone", aylikUcret: aylik,
       donemBasi: a.donemSonu, donemSonu: yeniSon,
       aktifKullanici, kullaniciLimiti: a.kullaniciLimiti, ekKullaniciUcreti: a.ekKullaniciUcreti,
     });
@@ -278,7 +296,12 @@ export async function proformayiUlastir(admin: Admin, id: string, yalnizEksik = 
   if (p.durum !== "bekliyor") return { eposta: { ok: false, hata: "Yalnızca ödeme bekleyen proforma gönderilir.", alicilar: [] }, bildirim: null };
 
   const urun = p.product as OtomatikUrun;
-  const ozet = { urun, proformaNo: p.proforma_no as string, toplam: Number(p.toplam), paraBirimi: (p.para_birimi as string) || "TRY", sonGun: p.gecerlilik_tarihi as string };
+  /* Ürünün adı katalogdan: belgenin konusu ve bildirimin başlığı onu
+     yazıyor. Katalog okunamazsa kodda tanımlı adlar geçerli, panelden
+     tanımlı üründe kodun kendisi görünür — adsız bir konu satırından
+     ("proforma faturanız hazır") iyidir. */
+  const urunAdi = (await urunKataloguOku(admin)).ad(urun);
+  const ozet = { urun, urunAdi, proformaNo: p.proforma_no as string, toplam: Number(p.toplam), paraBirimi: (p.para_birimi as string) || "TRY", sonGun: p.gecerlilik_tarihi as string };
 
   /* Alıcılar: kurumda etkin Kurum Sahipleri (ArvoOS kimliği ve e-postası),
      bireyselde abone. */

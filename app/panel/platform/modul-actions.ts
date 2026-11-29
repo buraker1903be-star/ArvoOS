@@ -6,7 +6,7 @@ import { lisansOlcumEtiketi } from "@/lib/lisans-olcumleri";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { getPanelContext } from "@/lib/panel-context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isAddonProduct, productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { syncArcTenantQuietly } from "@/lib/arc-bridge";
 import { urunLisansiniYansit } from "@/lib/urun-yansitma";
 import { alanFarki, konsolKaydiYaz, URUN_LISANS_ALANLARI } from "./konsol-kaydi";
@@ -39,7 +39,7 @@ async function oncekiLisans(admin: NonNullable<ReturnType<typeof createAdminClie
 */
 
 async function kurucuVeUrun(formData: FormData) {
-  const { userId, isPlatformOwner, konsolKapsami, organization } = await getPanelContext();
+  const { supabase, userId, isPlatformOwner, konsolKapsami, organization } = await getPanelContext();
   if (!isPlatformOwner) throw new Error("Bu işlem için kurucu yetkisi gerekiyor.");
   konsolAlaniniDogrula(konsolKapsami, "musteriler");
 
@@ -47,19 +47,33 @@ async function kurucuVeUrun(formData: FormData) {
   kendiKurumuysaTamYetki(konsolKapsami, organizationId, organization.id);
   const product = String(formData.get("product") ?? "").trim();
   if (!organizationId) throw new Error("Kurum seçilmedi.");
-  // ArvoOS çekirdeği bu tabloda değil; onun lisansı organization_licenses'ta.
-  if (!isAddonProduct(product)) throw new Error("Bu işlem yalnızca ek ürünler için geçerli.");
+  /*
+    ÜRÜN KATALOGDAN (29.11.2026): panelden tanımlanan ürünün erişim
+    anahtarı da bu işlemden geçiyor. Eskiden `isAddonProduct` ile kodda
+    tanımlı üçe karşı sınanıyordu ve beşinci ürünün anahtarı "yalnızca
+    ek ürünler için geçerli" diyordu.
+
+    DENETİM BURADA ŞART: yazma service_role ile yapılıyor
+    (organization_product_licenses'ta authenticated için UPDATE
+    politikası yok), yani RLS bu yolda kapı değil (AGENTS.md).
+
+    ArvoOS çekirdeği bu tabloda değil; onun lisansı
+    organization_licenses'ta.
+  */
+  const katalog = await urunKataloguOku(supabase);
+  const urunTanimi = katalog.bul(product);
+  if (!urunTanimi || urunTanimi.cekirdek) throw new Error("Bu işlem yalnızca ek ürünler için geçerli.");
 
   const admin = createAdminClient();
   if (!admin) throw new Error("Sunucu anahtarı tanımlı değil.");
 
-  return { admin, organizationId, product, userId };
+  return { admin, organizationId, product, urunAdi: urunTanimi.ad, userId };
 }
 
 const DURUMLAR = new Set(["active", "trialing", "past_due", "suspended", "inactive"]);
 
 async function modulErisimiDegistir__impl(formData: FormData) {
-  const { admin, organizationId, product, userId } = await kurucuVeUrun(formData);
+  const { admin, organizationId, product, urunAdi, userId } = await kurucuVeUrun(formData);
   const durum = String(formData.get("status") ?? "").trim();
   const sebep = String(formData.get("reason") ?? "").trim();
   if (!DURUMLAR.has(durum)) throw new Error("Geçersiz erişim durumu.");
@@ -90,7 +104,7 @@ async function modulErisimiDegistir__impl(formData: FormData) {
   if (once !== undefined) {
     await konsolKaydiYaz({
       organizationId, userId, entityType: "product_license", entityId: product,
-      baslik: `${productName(product)} erişimi değişti`,
+      baslik: `${urunAdi} erişimi değişti`,
       degisiklikler: alanFarki(once, { status: durum, suspension_reason: durum === "suspended" ? sebep : null }, URUN_LISANS_ALANLARI),
     });
   }
@@ -107,10 +121,10 @@ async function modulErisimiDegistir__impl(formData: FormData) {
   updateTag(lisansOlcumEtiketi(organizationId));
   await flashSuccess(
     durum === "suspended"
-      ? `${productName(product)} donduruldu`
+      ? `${urunAdi} donduruldu`
       : durum === "inactive"
-        ? `${productName(product)} kapatıldı`
-        : `${productName(product)} açıldı`,
+        ? `${urunAdi} kapatıldı`
+        : `${urunAdi} açıldı`,
   );
 }
 
@@ -119,7 +133,7 @@ export async function modulErisimiDegistir(formData: FormData): Promise<void> {
 }
 
 async function modulKoprusuDegistir__impl(formData: FormData) {
-  const { admin, organizationId, product, userId } = await kurucuVeUrun(formData);
+  const { admin, organizationId, product, urunAdi, userId } = await kurucuVeUrun(formData);
   const entegre = String(formData.get("integrated") ?? "") === "1";
   const once = await oncekiLisans(admin, organizationId, product);
 
@@ -132,7 +146,7 @@ async function modulKoprusuDegistir__impl(formData: FormData) {
   if (once !== undefined) {
     await konsolKaydiYaz({
       organizationId, userId, entityType: "product_bridge", entityId: product,
-      baslik: `${productName(product)} köprü modu değişti`,
+      baslik: `${urunAdi} köprü modu değişti`,
       degisiklikler: alanFarki(once, { integrated: entegre }, URUN_LISANS_ALANLARI),
     });
   }
@@ -149,8 +163,8 @@ async function modulKoprusuDegistir__impl(formData: FormData) {
   updateTag(lisansOlcumEtiketi(organizationId));
   await flashSuccess(
     entegre
-      ? `${productName(product)} ArvoOS ile entegre çalışacak`
-      : `${productName(product)} bağımsız çalışacak; otomatik veri akışı durdu`,
+      ? `${urunAdi} ArvoOS ile entegre çalışacak`
+      : `${urunAdi} bağımsız çalışacak; otomatik veri akışı durdu`,
   );
 }
 

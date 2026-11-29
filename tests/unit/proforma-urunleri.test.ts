@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EK_URUN_KODLARI, KARTLA_ODENEBILEN, PRODUCTS } from "../../lib/products";
-import { PROFORMA_URUNLERI } from "../../lib/proforma";
 
 /*
   ÜRÜN LİSTESİ ÜÇ YERDE AYRI YAZILIYDI ve biri geride kaldı
@@ -11,17 +10,17 @@ import { PROFORMA_URUNLERI } from "../../lib/proforma";
   otomatik iş dönem sonunda onu kesiyordu — para akışında sessiz bir
   boşluk.
 
-  Bu testler listelerin kataloğa bağlı kalmasını sabitliyor: yeni bir
-  ürün eklendiğinde faturalanması unutulamaz.
+  29.11.2026'DA LİSTENİN KENDİSİ KALKTI. Proforma kesilebilen ürünler
+  artık kataloğun tamamı (lib/urun-katalogu.ts) ve veritabanı kısıtı
+  `platform_urunleri`ne yabancı anahtar (20261129195631). Yani
+  karşılaştırılacak iki liste YOK: koddaki liste ile kısıttaki liste
+  ayrışamıyor, çünkü ikisi de aynı tabloyu okuyor.
+
+  Geriye kodda tanımlı ürünlerin kendi listelerinin kataloğa bağlı
+  kalması kaldı (kart ve ek ürün listeleri) ve bir de kısıtın
+  gerçekten yabancı anahtara DÖNÜŞTÜĞÜ — eski `check` migration'da
+  duruyor ve yalnızca ondan sonra gelen bir dosya onu düşürüyor.
 */
-
-test("proforma kesilebilen ürünler = ürün kataloğunun tamamı", () => {
-  assert.deepEqual([...PROFORMA_URUNLERI].sort(), PRODUCTS.map((u) => u.code).sort());
-});
-
-test("ArvoARC proforma kesilebilen ürünler arasında", () => {
-  assert.ok(PROFORMA_URUNLERI.includes("arc"), "ArvoARC lisansına proforma kesilebilmeli");
-});
 
 /* organization_product_licenses çekirdeği TUTMUYOR: ArvoOS'un
    aboneliği organization_licenses'ta. O tabloyu okuyan sorgu
@@ -31,8 +30,7 @@ test("çekirdek dışı ürünler ArvoOS'u dışlıyor, ötekilerin hepsini kaps
   assert.deepEqual([...EK_URUN_KODLARI].sort(), PRODUCTS.map((u) => u.code).filter((k) => k !== "arvoos").sort());
 });
 
-test("katalog büyüyünce iki liste de büyüyor", () => {
-  assert.equal(PROFORMA_URUNLERI.length, PRODUCTS.length);
+test("katalog büyüyünce ek ürün listesi de büyüyor", () => {
   assert.equal(EK_URUN_KODLARI.length, PRODUCTS.length - 1);
 });
 
@@ -42,6 +40,10 @@ test("katalog büyüyünce iki liste de büyüyor", () => {
   listesi) ve tesadüfen tutuyordu; biri değişse müşteri "geçerli ürün
   seçilmedi" hatasına düşerdi. Sebebi hiçbir yerde yazmıyordu —
   lib/products'taki not durumu olduğu gibi kaydediyor.
+
+  Kartla ödeme KODDA TANIMLI ürünlere özel kalıyor (29.11.2026):
+  panelden tanımlanan ürün havale/EFT ve proformayla satılıyor,
+  paytr_otomatik_yenileme kısıtı da o yüzden olduğu gibi bırakıldı.
 */
 test("kartla ödenebilen ürünler listesi kataloğa bağlı", () => {
   for (const kod of KARTLA_ODENEBILEN) {
@@ -53,20 +55,31 @@ test("kartla ödenebilen ürünler listesi kataloğa bağlı", () => {
 });
 
 /*
-  VERİTABANI KISITI DA AYNI LİSTE (30.10.2026). caf618a kodu dört ürüne
-  açtı ama platform_proformalari_product_check üç ürüne izin veriyordu;
-  ArvoARC proforması veritabanında düşüyordu ve hiçbir test bunu
-  göremedi. Kısıtın SON tanımı migration'lardan okunup kodla
-  karşılaştırılıyor: ürün eklenir de migration yazılmazsa burada düşer.
+  PROFORMANIN ÜRÜN KISITI ARTIK YABANCI ANAHTAR.
+
+  Eski `check (product = any (array[…]))` migration'larda duruyor
+  (20261028155350, 20261030062700) ve bu test ONDAN SONRA gelen bir
+  dosyanın onu düşürüp yabancı anahtarı eklediğini sabitliyor. Sıra
+  önemli: eski dosya yeniden uygulanırsa (tests/db'nin bekleyen
+  listesinde olabiliyor — AGENTS.md) kısıt geri gelir ve panelden
+  tanımlanan ürünün proforması sessizce reddedilirdi.
 */
-test("proforma ürün kısıtı (son migration) = PROFORMA_URUNLERI", async () => {
+test("proforma ürün kısıtı: son söz yabancı anahtarda", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
   const klasor = path.resolve(import.meta.dirname, "../../supabase/migrations");
-  const tanimlar = fs.readdirSync(klasor).sort()
-    .map((ad) => fs.readFileSync(path.join(klasor, ad), "utf8"))
-    .flatMap((metin) => [...metin.matchAll(/platform_proformalari_product_check check \(product = any \(array\[([^\]]*)\]\)\)/g)].map((m) => m[1]));
-  assert.ok(tanimlar.length, "kısıt tanımı bulunamadı");
-  const son = tanimlar.at(-1)!.split(",").map((s) => s.trim().replace(/'/g, "")).sort();
-  assert.deepEqual(son, [...PROFORMA_URUNLERI].sort());
+  const dosyalar = fs.readdirSync(klasor).sort();
+  let sonCheck = -1;
+  let sonDusurme = -1;
+  let sonFk = -1;
+  dosyalar.forEach((ad, sira) => {
+    const metin = fs.readFileSync(path.join(klasor, ad), "utf8");
+    if (/add constraint platform_proformalari_product_check/.test(metin)) sonCheck = sira;
+    if (/drop constraint if exists platform_proformalari_product_check/.test(metin)) sonDusurme = sira;
+    if (/platform_proformalari_urun_fkey[\s\S]*?references public\.platform_urunleri/.test(metin)) sonFk = sira;
+  });
+  assert.ok(sonCheck >= 0, "eski check kısıtı migration'larda bulunamadı");
+  assert.ok(sonFk >= 0, "yabancı anahtar migration'ı bulunamadı");
+  assert.ok(sonFk > sonCheck, "yabancı anahtar eski check kısıtından SONRA gelmeli");
+  assert.ok(sonDusurme >= sonFk, "yabancı anahtarı ekleyen dosya eski check kısıtını da düşürmeli");
 });

@@ -272,6 +272,62 @@ listelerle aynı yapıya geçti:
   gerekçesi dosyada yazılı olmalı, yoksa bir sonraki "iyileştirme"
   onu sessizce kırar.
 
+## Ürün kataloğu
+
+Ürün listesi 29.11.2026'dan beri İKİ KAYNAKTAN geliyor ve birleştirme
+kuralı tek yerde: `lib/urun-katalogu.ts` (saf çekirdeği
+`lib/urun-katalogu-cekirdek.ts`). Ekranların çizdiği liste odur;
+`lib/products.ts` artık ürünlerin TAMAMI değil.
+
+- **Kodda tanımlı ürünler** (`PRODUCTS`, bugün dört): adı, rozeti,
+  açıklaması ve adresi KODDA. Ekranda da kod kazanır — arka plan işleri,
+  e-posta şablonları ve ödeme bildirimi `productName()` ile veritabanına
+  gitmeden ada ulaşmak zorunda; tablo kazansaydı aynı ürün cron
+  e-postasında bir, konsolda başka adla görünürdü.
+- **Panelden tanımlanan ürünler** (`platform_urunleri`): Platform →
+  Ürünler → Tanımlar'dan eklenir. Kod değişikliği ve migration
+  gerektirmez.
+
+**`ProductCode` dört kodun birliği KALIYOR**, çünkü bu kodların üzerinde
+kod dallanıyor ve veritabanından gelen bir kod için yazılacak gövdesi
+yok: köprüler (`lib/arvolab.ts`, `arc-bridge.ts`, `randevu-bridge.ts`,
+`yansitma-hatasi.ts`), fiyat basamakları (`lib/site/pricing.ts`), kota
+alanları (`lib/urun-kotasi.ts`), kartla ödeme (`KARTLA_ODENEBILEN`,
+`paytr_otomatik_yenileme` kısıtı) ve bireysel abonelik (`product_plans`,
+`product_subscribers`). Tipi `string`e açmak derleyicinin bu dalları
+denetlemesini bitirir, karşılığında bir şey kazandırmaz. Panelden
+tanımlanan ürün bu yüzden DALLANMAYAN yollardan geçer: kurum lisansı,
+ödeme isteği, proforma, faturalama ikizi, ödeme bağlantısı, WhatsApp
+kaydı — hiçbiri "hangi ürün" diye sormuyor, kodu yalnızca taşıyor.
+
+**Ürün kodu DEĞİŞMEZ ve adıyla eşitlenemez.** ArvoCal'ın kodu bilerek
+`randevu` (aşağıdaki not); panelden eklenen ürünün kodu da sonradan
+değişemiyor — tetikleyici (`private.arvo_guard_platform_urunu`) kodu,
+"kodda tanımlı" ve "çekirdek" işaretlerini kilitliyor ve kodda tanımlı
+satırı silinmez yapıyor.
+
+**İzinli ürün kodu artık `check` DEĞİL, YABANCI ANAHTAR**
+(`20261129195631`). Yeni ürün için kısıt genişletmek gerekmiyor: kısıt
+"şu dört kod" demek yerine "katalogda olan bir kod" diyor. Ürün kodu
+taşıyan bir tablo eklerken yabancı anahtarı da yazın VE
+`lib/urun-tanimi.ts` → `URUN_BAGIMLILIKLARI`'na bir satır ekleyin
+(silme engeli o listeden besleniyor; birim testi ikisini karşılaştırıyor).
+Eski kısıt listesi iki kez geride kaldı — 30.10.2026'da kod ArvoARC'a
+proforma açtı, kısıt üç ürüne izin veriyordu ve kayıt veritabanında
+sessizce düşüyordu.
+
+**Katalog okunamazsa kodda tanımlı dört ürün geçerli.** Tablo canlıya
+uygulanmamış ya da sorgu düşmüş olabilir; ekranı ürünsüz bırakmak
+panelin bütün ürün yollarını kapatmak olurdu. `okunabildi` yanlış döner
+ve yönetim ekranı bunu yazar.
+
+**Panelden tanımlanan üründe OLMAYANLAR** (bilerek): bireysel abonelik,
+kartla ödeme ve lisansı ürünün kendi veritabanına yansıtma. Üçü de
+ürüne özel kod istiyor. Köprü ayarı panelden girilebiliyor ama yalnızca
+YOKLAMA: `lib/urun-koprusu.ts` adresi "ayakta mı" diye soruyor, lisans
+yazmıyor. Tabloda SIR YOK — anahtarın kendisi değil, onu taşıyan ortam
+değişkeninin ADI tutuluyor.
+
 ## Ürün köprüleri
 
 ArvoARC, ArvoLab ve ArvoCal kendi Supabase projelerinde; lisansı,

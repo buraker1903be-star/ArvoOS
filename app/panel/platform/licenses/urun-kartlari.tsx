@@ -60,6 +60,15 @@ export type UrunKarti =
       baslangic: { status: string; planCode: string; monthlyFee: string; paraBirimi: ParaBirimi | null; currentPeriodEnd: string; suspensionReason: string; kapanisNedeni: string; kapanisNotu: string };
       kotalar: KotaAlani[];
       yansima: { uyari: boolean; notu: string };
+      /*
+        Ürünün lisans YANSITAN bir köprüsü var mı (lib/yansitma-hatasi
+        → KOPRULER). Panelden tanımlanan üründe yok: köprüsü yalnızca
+        "ayakta mı" diye yoklanıyor, lisansı ürün ArvoOS'tan kendisi
+        soruyor. "Ürüne yeniden yansıt" düğmesi o yüzden çizilmiyor —
+        basıldığında "bu ürünün köprüsü yok" diyen bir düğme, olmayan
+        bir yetenek sunuyor demekti.
+      */
+      kopruVar: boolean;
     });
 
 export function UrunKartlari({
@@ -270,7 +279,7 @@ export function UrunKartlari({
                 kotalar={secili.kotalar}
                 kaydet={urunuKaydet}
                 yenidenYansit={urunuYansit}
-                yansima={secili.yansima}
+                yansima={secili.kopruVar ? secili.yansima : null}
               />
             )}
           </div>

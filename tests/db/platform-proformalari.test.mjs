@@ -116,10 +116,14 @@ describe("platform proformaları", () => {
       await reddedilir(db,
         `insert into public.platform_proformalari (product, organization_id, musteri_adi, kalemler, ara_toplam, kdv, toplam, gecerlilik_tarihi)
          values ('bilinmeyen', $1, 'X', $2::jsonb, 100000, 20000, 120000, current_date + 15)`,
-        [SALON, KALEM], /platform_proformalari_product_check/);
+        /* ÜRÜN KISITI ARTIK YABANCI ANAHTAR (29.11.2026, 20261129195631):
+           kısıt "şu dört kod" demek yerine "katalogda olan bir kod"
+           diyor, çünkü ürün panelden tanımlanabiliyor. Reddetme aynı,
+           kısıtın adı değişti. */
+        [SALON, KALEM], /platform_proformalari_urun_fkey/);
       /* Eskiden burada 'arc' reddediliyordu; 20261030062700 ArvoARC'ı
-         kısıta ekledi (lib/proforma URUNLER ile aynı liste) ve bu satır
-         artık KABUL edilmeli. */
+         kısıta ekledi (katalogla aynı liste) ve bu satır artık KABUL
+         edilmeli. */
       await db.query(
         `insert into public.platform_proformalari (product, organization_id, musteri_adi, kalemler, ara_toplam, kdv, toplam, gecerlilik_tarihi)
          values ('arc', $1, 'X', $2::jsonb, 100000, 20000, 120000, current_date + 15)`,

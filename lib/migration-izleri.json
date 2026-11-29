@@ -598,5 +598,31 @@
         "sutun": "para_birimi"
       }
     ]
+  },
+  {
+    "migration": "20261129195631_panelden_urun_tanimi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.platform_urunleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_genel_https_adres"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_platform_urunu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_activate_product_period"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "platform_urunleri_koruma",
+        "tablo": "public.platform_urunleri"
+      }
+    ]
   }
 ]

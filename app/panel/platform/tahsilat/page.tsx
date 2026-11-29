@@ -14,7 +14,7 @@ import { bankaHesabiDurumu, bankaHesabiKaydet, faturaYukle, gitmeyenleriGonder, 
 import { GONDERIM_ADI, GONDERIM_TONU, gonderimDurumu } from "@/lib/proforma-gonderim";
 import { ibanYazisi } from "@/lib/iban";
 import { eslesmeSirasi, kalemleriCoz, PROFORMA_DURUM_ADI, proformaGorunumu, VARSAYILAN_KDV_ORANI, type ProformaAlici } from "@/lib/proforma";
-import { productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { cokParaliBirlestir, type CokParaliSatir } from "@/lib/site/fiyat-kaynagi";
 import { ProformaFormu, type ProformaFiyatKisayolu, type ProformaMusterisi } from "./proforma-formu";
 import { arvolabAdlari, fiyatKisayollari, kurumAlicilari } from "./proforma-verisi";
@@ -137,6 +137,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
     { data: bekleyenler, error: bekleyenHatasi },
     { data: kurumlar, error: kurumlarHatasi },
     olaylar,
+    katalog,
   ] = await Promise.all([
     supabase.rpc("platform_tahsilat_ozeti"),
     supabase.from("organization_payment_requests").select("id,organization_id,amount,currency,payment_method,reviewed_at")
@@ -146,6 +147,10 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
     supabase.from("organization_payment_requests").select("id,amount,currency").eq("status", "pending"),
     supabase.from("organizations").select("id,name,display_name,kind,grup_markasi"),
     getPaymentIncidents(),
+    /* ÜRÜN ADI KATALOGDAN (29.11.2026): proforma, otomatik yenileme ve
+       taksit satırları ürün adını yazıyor ve panelden tanımlanan ürünün
+       adı kodda yok (lib/urun-katalogu.ts). */
+    urunKataloguOku(supabase),
   ]);
   /*
     KURUM LİSTESİ DE ZORUNLU (15.10.2026). Hatası alınmıyordu, oysa
@@ -292,8 +297,15 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
   let gitmeyenProforma = 0;
   let proformaMusterileri: ProformaMusterisi[] = [];
   let kisayollar: ProformaFiyatKisayolu[] = [];
+  /*
+    PROFORMA KESİLEBİLEN ÜRÜNLER KATALOGDAN (29.11.2026): panelden
+    tanımlanan ürün de formda seçenek. Yalnızca proforma sekmesinde
+    okunuyor — öteki sekmelerin ürün listesine ihtiyacı yok.
+  */
+  let proformaUrunleri: { kod: string; ad: string }[] = [];
   const adaylar = new Map<string, (Aday & { tutarTutuyor: boolean })[]>();
   if (admin && secili === "proforma") {
+    proformaUrunleri = katalog.hepsi.map((u) => ({ kod: u.kod, ad: u.ad }));
     const [pYaniti, aYaniti, gYaniti] = await Promise.all([
       admin.from("platform_proformalari")
         .select("id,proforma_no,product,organization_id,subscriber_id,musteri_adi,alici,kalemler,ara_toplam,kdv_orani,kdv,toplam,para_birimi,duzenleme_tarihi,gecerlilik_tarihi,durum,gonderildi_at,bildirildi_at,gonderim_hatasi")
@@ -494,7 +506,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
                pencere açık ve müşteri seçili başlar; kapanınca adres temizlenir ki yenileyince yeniden açılmasın. */
             baslangicAcik={Boolean(yeniMusteri)} kapaninca={yeniMusteri ? "/panel/platform/tahsilat?kanal=proforma" : undefined}
             description="Müşteriyi seçin; alıcı bilgileri kayıttan dolar. Kurum ArvoOS ve ArvoCal proformasını ArvoOS panelinde, ArvoLab proformasını ArvoLab'da görür ve yazdırır." basaridaKapan>
-            <ProformaFormu musteriler={proformaMusterileri} kisayollar={kisayollar} bugun={bugun} gecerlilik={onBesGunSonra(bugun)}
+            <ProformaFormu urunler={proformaUrunleri} musteriler={proformaMusterileri} kisayollar={kisayollar} bugun={bugun} gecerlilik={onBesGunSonra(bugun)}
               kdvOrani={VARSAYILAN_KDV_ORANI} action={proformaOlustur} baslangicMusteri={yeniMusteri ?? undefined} />
           </PanelModal>
         ) : secili === "banka" ? (
@@ -640,7 +652,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
                       <td data-label="Proforma">
                         <Link className="crm-row-link" href={belge}>
                           <span className="crm-table-title plt-mono">{p.proforma_no}</span>
-                          <span className="crm-table-sub">{[productName(p.product), kalemler.map((k) => k.aciklama).join(", ")].filter(Boolean).join(" · ")}</span>
+                          <span className="crm-table-sub">{[katalog.ad(p.product), kalemler.map((k) => k.aciklama).join(", ")].filter(Boolean).join(" · ")}</span>
                         </Link>
                       </td>
                       <td data-label="Müşteri">
@@ -686,7 +698,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
                         ) : <span className="crm-row-chevron" aria-hidden="true">›</span>}
                       </td>
                       <MobilSatir href={belge} baslik={`${p.proforma_no} · ${p.musteri_adi}`} durum={durum}
-                        alt={[productName(p.product), para(Number(p.toplam), p.para_birimi), `son gün ${tarih(p.gecerlilik_tarihi)}`]} />
+                        alt={[katalog.ad(p.product), para(Number(p.toplam), p.para_birimi), `son gün ${tarih(p.gecerlilik_tarihi)}`]} />
                     </tr>
                   );
                 })}
@@ -707,12 +719,12 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
                     const durum = y.deneme_sayisi > 0 ? { etiket: `${y.deneme_sayisi}. deneme başarısız`, ton: "warning" } : { etiket: "Açık", ton: "success" };
                     return (
                       <tr key={`${y.organization_id}-${y.product}`}>
-                        <td data-label="Kurum">{kisi(kurumAdi(y.organization_id), productName(y.product), `/panel/platform/musteriler/${y.organization_id}`, "kurum")}</td>
+                        <td data-label="Kurum">{kisi(kurumAdi(y.organization_id), katalog.ad(y.product), `/panel/platform/musteriler/${y.organization_id}`, "kurum")}</td>
                         <td data-label="Kart"><span className="crm-table-title plt-mono">•••• {y.paytr_kayitli_kartlar?.son4 ?? "????"}</span>{y.son_hata ? <span className="crm-table-sub" title={y.son_hata}>{y.son_hata}</span> : null}</td>
                         <td className="crm-col-date" data-label="Onay">{tarih(y.onay_at)}</td>
                         <td data-label="Durum"><span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span></td>
                         <MobilSatir href={`/panel/platform/musteriler/${y.organization_id}`} baslik={kurumAdi(y.organization_id)} durum={durum}
-                          alt={[productName(y.product), `•••• ${y.paytr_kayitli_kartlar?.son4 ?? "????"}`, y.son_hata]} />
+                          alt={[katalog.ad(y.product), `•••• ${y.paytr_kayitli_kartlar?.son4 ?? "????"}`, y.son_hata]} />
                       </tr>
                     );
                   })}
@@ -733,7 +745,7 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
                     const durum = KART_DURUMU[i.durum] ?? { etiket: i.durum, ton: "neutral" };
                     return (
                       <tr key={i.merchant_oid}>
-                        <td data-label="Kurum">{kisi(kurumAdi(kurum), productName(i.payment_links?.product ?? "arvoos"), kurum ? `/panel/platform/musteriler/${kurum}` : null, "kurum")}</td>
+                        <td data-label="Kurum">{kisi(kurumAdi(kurum), katalog.ad(i.payment_links?.product ?? "arvoos"), kurum ? `/panel/platform/musteriler/${kurum}` : null, "kurum")}</td>
                         <td data-label="Tür"><span className="crm-table-title">{KART_TURU[i.tur] ?? i.tur}</span><span className="crm-table-sub plt-mono" title={i.hata_mesaji ?? undefined}>{i.hata_mesaji ?? i.merchant_oid}</span></td>
                         <td className="crm-col-date" data-label="Tarih">{tarih(i.created_at)}</td>
                         <td className="crm-col-amount" data-label="Tutar"><span className="crm-table-title">{para(Number(i.tutar), "TRY")}</span></td>

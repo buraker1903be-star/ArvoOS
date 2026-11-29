@@ -94,7 +94,15 @@ describe("WhatsApp kurum numarası", () => {
     islem(db, async () => {
       await tohum();
       await rol(db, "postgres");
-      for (const [alan, deger] of [["product", "bilinmeyen"], ["sender", "musteri"], ["direction", "yatay"]]) {
+      /* `product` kısıtı 29.11.2026'da yabancı anahtara döndü
+         (20261129195631): ürün panelden tanımlanabildiği için liste
+         kataloğa taşındı. Reddetme aynı, hatanın adı değişti —
+         `sender` ve `direction` hâlâ check kısıtı. */
+      for (const [alan, deger, desen] of [
+        ["product", "bilinmeyen", /whatsapp_messages_urun_fkey/],
+        ["sender", "musteri", /check constraint/],
+        ["direction", "yatay", /check constraint/],
+      ]) {
         await reddedilir(
           db,
           `insert into public.whatsapp_messages (organization_id, product, sender, direction, counterpart_phone)
@@ -104,7 +112,7 @@ describe("WhatsApp kurum numarası", () => {
                    ${alan === "direction" ? `'${deger}'` : "'outbound'"},
                    '905321112233')`,
           [],
-          /check constraint/,
+          desen,
         );
       }
     }));

@@ -1,4 +1,3 @@
-import { PRODUCTS, type ProductCode } from "@/lib/products";
 /*
   PLATFORM PROFORMASI: kalemler, KDV ve ödeme eşleştirme (27.10.2026).
 
@@ -21,19 +20,25 @@ export type ProformaToplami = { araToplam: number; kdv: number; toplam: number }
 
 export const AZAMI_KALEM = 20;
 
-/* Proforma kesilebilen ürünler; veritabanı kısıtıyla (platform_proformalari_product_check,
-   son tanımı 20261030062700) AYNI küme — tests/unit/proforma-urunleri.test.ts
-   ikisini karşılaştırıyor. Kurum ArvoOS, ArvoCal ve ArvoARC proformasını
-   ArvoOS panelinde, ArvoLab proformasını ArvoLab'da görür. */
 /*
-  PROFORMA KESİLEBİLEN ÜRÜNLER = BÜTÜN ÜRÜNLER (lib/products).
+  PROFORMA KESİLEBİLEN ÜRÜNLER = KATALOĞUN TAMAMI, ve liste artık BURADA
+  DEĞİL (29.11.2026).
 
-  Liste elle yazılıydı ve ArvoARC'ı atlıyordu: ürün dört, proforma üç
-  biliyordu. Sonucu, ArvoARC lisansı olan müşteriye ne elle ne otomatik
-  proforma kesilebilmesiydi — form seçeneği hiç göstermiyor, sunucu da
-  reddediyordu (30.10.2026, kurum sahibinin kararıyla düzeltildi).
+  Önce elle yazılıydı ve ArvoARC'ı atlıyordu: ürün dört, proforma üç
+  biliyordu — ArvoARC lisansı olan müşteriye ne elle ne otomatik
+  proforma kesilebiliyordu (30.10.2026). Düzeltme listeyi kodda
+  tanımlı ürünlere (PRODUCTS) bağladı; veritabanı kısıtı da aynı
+  dört koda sabitlendi (20261030062700).
+
+  Panelden ürün tanımlanabildiğinden beri "bütün ürünler" artık kodda
+  değil katalogda (lib/urun-katalogu.ts): form seçenekleri ve sunucu
+  doğrulaması oradan okuyor, veritabanı kısıtı da yabancı anahtar oldu
+  (20261129195631). Burada ikinci bir liste TUTULMUYOR — tutulsaydı
+  aynı hata üçüncü kez olurdu, bu kez beşinci üründe.
+
+  Kurum ArvoOS, ArvoCal ve ArvoARC proformasını ArvoOS panelinde,
+  ArvoLab proformasını ArvoLab'da görür.
 */
-export const PROFORMA_URUNLERI: readonly ProductCode[] = PRODUCTS.map((urun) => urun.code);
 export const VARSAYILAN_KDV_ORANI = 20;
 
 /** Satır tutarı: miktar × birim fiyat, kuruşa yuvarlanmış. */

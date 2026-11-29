@@ -119,7 +119,10 @@ describe("randevu ürünü tablolara girebilir", () => {
       );
       await reddedilir(db,
         `insert into public.organization_product_licenses (organization_id, product, status) values ($1, 'bilinmeyen', 'active')`,
-        [SALON], /organization_product_licenses_product_check/);
+        /* Kısıt 29.11.2026'da yabancı anahtara döndü (20261129195631):
+           ürün panelden tanımlanabildiği için izinli kod listesi
+           katalog tablosuna taşındı. */
+        [SALON], /organization_product_licenses_urun_fkey/);
     }));
 });
 

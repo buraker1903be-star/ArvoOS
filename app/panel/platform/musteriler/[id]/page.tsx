@@ -10,7 +10,8 @@ import { getPanelContext } from "@/lib/panel-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { kurumTuru } from "@/lib/kurum-turu";
 import { zorunlu } from "../../konsol-oku";
-import { ADDON_PRODUCTS, productLicenseLabels, urunSimgesi } from "@/lib/products";
+import { productLicenseLabels } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { KBos, KKart, KListe, KNot, KOge } from "../../konsol-ui";
 import { KURULUM_ADI, LISANS_TONU, PAKET_ADI, para, sayi, tarih } from "../../bicim";
 import { eylemEtiketi, varlikEtiketi } from "@/lib/kayit-etiketleri";
@@ -141,7 +142,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
     bir sınır koymak toplamı sessizce eksiltirdi (check:rakamlar). Kurum
     başına ayda bir-iki satır.
   */
-  const [{ data: kurumSatiri, error: kurumHatasi }, { data: kayit }, { data: urunSatirlari, error: urunHatasi }, { data: odemeSatirlari, error: odemeHatasi }, { data: cekirdekBirimi }, { data: etkinlikSatirlari }, destekSonucu, varlikSonucu] = await Promise.all([
+  const [{ data: kurumSatiri, error: kurumHatasi }, { data: kayit }, { data: urunSatirlari, error: urunHatasi }, { data: odemeSatirlari, error: odemeHatasi }, { data: cekirdekBirimi }, { data: etkinlikSatirlari }, destekSonucu, varlikSonucu, katalog] = await Promise.all([
     supabase.from("platform_kiraci_liste")
       .select("id,name,display_name,slug,kind,plan_code,provisioning_state,license_status,monthly_fee,current_period_end,trial_ends_at,user_limit,aktif_uye,contact_phone,custom_domain,davet_eposta,grup_markasi")
       .eq("id", id).maybeSingle(),
@@ -169,6 +170,10 @@ export default async function MusteriDetayi({ params, searchParams }: {
     supabase.from("support_tickets").select("last_message_at").eq("organization_id", id).in("status", YANIT_BEKLEYEN_DURUMLAR),
     /* Panel etkinliği: kurum × kişi başına bir satır (lib/musteri-etkinligi). */
     admin ? admin.from("user_presence").select("organization_id,last_seen_at").eq("organization_id", id) : Promise.resolve({ data: null, error: { message: "sunucu anahtarı yok" } }),
+    /* ÜRÜN LİSTESİ KATALOGDAN (29.11.2026): panelden tanımlanan ürünün
+       lisansı da bu karttaki Ürünler bölümünde görünmeli — adı ve
+       rozeti kodda yok (lib/urun-katalogu.ts). */
+    urunKataloguOku(supabase),
   ]);
   if (destekSonucu.error) console.error("[müşteri kartı] destek talepleri okunamadı", destekSonucu.error.message);
   if (varlikSonucu.error) console.error("[müşteri kartı] panel etkinliği okunamadı", varlikSonucu.error.message);
@@ -190,9 +195,9 @@ export default async function MusteriDetayi({ params, searchParams }: {
   const urunById = new Map(((urunSatirlari ?? []) as UrunLisansi[]).map((u) => [u.product, u]));
   const urunler: UrunSatiri[] = [
     { kod: "arvoos", ad: "ArvoOS", status: kurum.license_status ?? "inactive", planCode: kurum.plan_code, ucret: kurum.monthly_fee, paraBirimi: (cekirdekBirimi as { para_birimi?: string | null } | null)?.para_birimi ?? null, donem: kurum.current_period_end, deneme: kurum.trial_ends_at },
-    ...ADDON_PRODUCTS.map((p) => {
-      const l = urunById.get(p.code);
-      return { kod: p.code, ad: p.name, status: l?.status ?? "inactive", planCode: l?.plan_code ?? null, ucret: l?.monthly_fee ?? null, paraBirimi: l?.para_birimi ?? null, donem: l?.current_period_end ?? null, deneme: l?.trial_ends_at ?? null };
+    ...katalog.ek.map((p) => {
+      const l = urunById.get(p.kod);
+      return { kod: p.kod, ad: p.ad, status: l?.status ?? "inactive", planCode: l?.plan_code ?? null, ucret: l?.monthly_fee ?? null, paraBirimi: l?.para_birimi ?? null, donem: l?.current_period_end ?? null, deneme: l?.trial_ends_at ?? null };
     }),
   ];
   const kullandigi = urunler.filter((u) => u.status !== "inactive");
@@ -377,7 +382,9 @@ export default async function MusteriDetayi({ params, searchParams }: {
                 return (
                   <li key={u.kod} className={u.status === "inactive" ? "is-pasif" : undefined}>
                     <Link href={sekmeAdresi("urunler")} scroll={false}>
-                      <span className="mu-simge" aria-hidden="true">{urunSimgesi(u.kod) ?? u.ad.slice(0, 2)}</span>
+                      {/* Rozet ürünün tanımından (katalog): dört ürün adı da "Arvo" ile
+                          başlıyor, baş harf hiçbir şey ayırt etmiyor. */}
+                      <span className="mu-simge" aria-hidden="true">{katalog.bul(u.kod)?.rozet ?? u.ad.slice(0, 2)}</span>
                       <span className="pu-govde">
                         <b>{u.ad}</b>
                         <small>{u.status === "inactive" ? "Kullanmıyor" : [u.planCode ? `${PAKET_ADI[u.planCode] ?? u.planCode} paket` : null, tarihi ? `${u.status === "trialing" ? "deneme bitişi" : "dönem sonu"} ${tarih(tarihi)}` : "dönem girilmedi"].filter(Boolean).join(" · ")}</small>

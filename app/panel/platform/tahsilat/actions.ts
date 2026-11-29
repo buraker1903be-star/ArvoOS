@@ -13,7 +13,8 @@ import { kurusOku } from "@/lib/turkish-amount";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { ibanHatasi, ibanTemizle } from "@/lib/iban";
 import { proformayiUlastir } from "@/lib/otomatik-proforma-isi";
-import { aliciAdi, aliciOku, kalemleriOku, kdvDahilProforma, PROFORMA_KALEM_SINIRI, PROFORMA_URUNLERI, proformaToplami, VARSAYILAN_KDV_ORANI } from "@/lib/proforma";
+import { aliciAdi, aliciOku, kalemleriOku, kdvDahilProforma, PROFORMA_KALEM_SINIRI, proformaToplami, VARSAYILAN_KDV_ORANI } from "@/lib/proforma";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 
 /*
   PLATFORM FATURASI YÜKLEME (26.10.2026, migration 20261026191235).
@@ -111,16 +112,19 @@ export async function faturaYukle(...args: Parameters<typeof faturaYukle__impl>)
 */
 
 async function kurucuYoneticisi() {
-  const { isPlatformOwner, konsolKapsami, userId } = await getPanelContext();
+  const { supabase, isPlatformOwner, konsolKapsami, userId } = await getPanelContext();
   if (!isPlatformOwner) throw new Error("Proforma yalnızca platform kurucusu tarafından düzenlenebilir.");
   konsolAlaniniDogrula(konsolKapsami, "finans");
   const admin = createAdminClient();
   if (!admin) throw new Error("Sunucu yapılandırması eksik; proforma kaydedilemedi.");
-  return { admin, userId };
+  /* `supabase` (çağıranın yetkisi) kataloğu okumak için: proforma
+     kaydını admin yazıyor ama ürünün geçerliliği kurucunun kendi
+     oturumuyla sorulabiliyor ve bu yolda RLS kapıyı tutuyor. */
+  return { admin, supabase, userId };
 }
 
 async function proformaOlustur__impl(formData: FormData) {
-  const { admin, userId } = await kurucuYoneticisi();
+  const { admin, supabase, userId } = await kurucuYoneticisi();
 
   // Müşteri "kurum:<id>" ya da "abone:<id>" olarak geliyor; tek seçim kutusu iki türü de taşıyor.
   const [tur, musteriId] = String(formData.get("musteri") ?? "").split(":");
@@ -131,8 +135,17 @@ async function proformaOlustur__impl(formData: FormData) {
     kesilen proforma ArvoLab ürününe yazılıyor ve kurumun ArvoOS
     panelinde hiç görünmüyordu. Bireysel abone yalnızca ArvoLab'da var.
   */
+  /*
+    ÜRÜN KATALOGDAN DOĞRULANIYOR (29.11.2026): kod listesi yerine
+    kataloğa bakılıyor, böylece panelden tanımlanan ürünün de
+    proforması kesilebiliyor. Veritabanı kısıtı da artık kataloğa
+    yabancı anahtar (20261129195631), yani ikisi ayrışamıyor — eskiden
+    kodun kabul ettiği bir ürün veritabanında düşebiliyordu
+    (30.10.2026, ArvoARC).
+  */
   const urun = String(formData.get("urun") ?? "");
-  if (!PROFORMA_URUNLERI.includes(urun as (typeof PROFORMA_URUNLERI)[number])) throw new Error("Ürünü seçin.");
+  const katalog = await urunKataloguOku(supabase);
+  if (!katalog.bul(urun)) throw new Error("Ürünü seçin.");
   if (tur === "abone" && urun !== "arvolab") throw new Error("Bireysel aboneye yalnızca ArvoLab proforması kesilebilir.");
 
   if (tur === "kurum") {

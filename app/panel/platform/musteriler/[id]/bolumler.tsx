@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
-import { productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { havaleDenetimleri, type HavaleBildirimi } from "@/lib/beklenen-odeme";
 import { farkMetinleri, havaleUyariBasligi } from "@/lib/abonelik-tutari";
 import { KKart, KNot } from "../../konsol-ui";
@@ -60,6 +60,9 @@ const ODEYEN = new Set(["active", "past_due"]);
 export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup }: {
   supabase: SupabaseClient; odemeler: Odeme[]; kurumAdi: string; urunler: UrunSatiri[]; grup: boolean;
 }) {
+  /* ÜRÜN ADI KATALOGDAN (29.11.2026): panelden tanımlanan ürünün
+     ödemesi de bu listede ve adı kodda yok (lib/urun-katalogu.ts). */
+  const katalog = await urunKataloguOku(supabase);
   const bekleyenler = odemeler.filter((o) => o.status === "pending");
   const onaylanan = odemeler.filter((o) => o.status === "approved");
   /* BİRİM BİRİM (28.11.2026): aynı kurumun TRY ve USD ödemesi
@@ -124,7 +127,7 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
       const tutar = para(Number(o.amount), o.currency ?? "TRY");
       const denetim = denetimler.get(o.id);
       return (
-        <KKart key={o.id} baslik={`${productName(o.product ?? "arvoos")} · ${tutar}`} aciklama="Tutarın hesaba geçtiğini doğrulayın; onay lisansı açar ve dönemi uzatır."
+        <KKart key={o.id} baslik={`${katalog.ad(o.product ?? "arvoos")} · ${tutar}`} aciklama="Tutarın hesaba geçtiğini doğrulayın; onay lisansı açar ve dönemi uzatır."
           sag={<span className="status-pill" data-tone="warning">Onay bekliyor</span>}>
           <dl className="talep-liste talep-liste--iki">
             <div><dt>Paket</dt><dd>{o.plan_code ? PAKET_ADI[o.plan_code] ?? o.plan_code : <em>Belirtilmedi</em>}</dd></div>
@@ -161,7 +164,7 @@ export async function OdemeBolumu({ supabase, odemeler, kurumAdi, urunler, grup 
                 const onayli = o.status === "approved";
                 const durum = ODEME_DURUMU[o.status] ?? { ad: o.status, ton: "neutral" };
                 const tutar = para(Number(o.amount), o.currency ?? "TRY");
-                const urunAdi = o.product ? productName(o.product) : "Abonelik ödemesi";
+                const urunAdi = o.product ? katalog.ad(o.product) : "Abonelik ödemesi";
                 return (
                   <tr key={o.id} className={onayli ? undefined : "is-pasif"}>
                     <td data-label="Ürün"><span className="crm-table-title">{urunAdi}</span>{o.review_note ? <span className="crm-table-sub" title={o.review_note}>{o.review_note}</span> : null}</td>

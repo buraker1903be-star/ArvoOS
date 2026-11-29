@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { kurumBelgeleri } from "@/lib/faturalama-koprusu";
 import { PROFORMA_DURUM_ADI } from "@/lib/proforma";
-import { productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { KBos, KKart } from "../../konsol-ui";
 import { MobilSatir } from "../../../crm/table-cells";
 import { SatirTiklama } from "../../../crm/satir-tiklama";
@@ -23,7 +23,12 @@ import { para, tarih } from "../../bicim";
 export async function BelgeBolumu({ organizationId }: { organizationId: string }) {
   const admin = createAdminClient();
   if (!admin) return <KBos baslik="Belgeler okunamıyor" aciklama="Sunucu anahtarı tanımlı değil." />;
-  const { proformalar, faturalar } = await kurumBelgeleri(admin, organizationId);
+  /* ÜRÜN ADI KATALOGDAN (29.11.2026): panelden tanımlanan ürünün
+     proformasında da ürün adı yazması gerekiyor. */
+  const [{ proformalar, faturalar }, katalog] = await Promise.all([
+    kurumBelgeleri(admin, organizationId),
+    urunKataloguOku(admin),
+  ]);
 
   return <>
     <KKart baslik="Proformalar" aciklama="Ödemeden önce müşteriye giden belgeler"
@@ -38,13 +43,13 @@ export async function BelgeBolumu({ organizationId }: { organizationId: string }
                 const durum = { etiket: PROFORMA_DURUM_ADI[p.durum], ton: p.durum === "odendi" ? "success" : "warning" };
                 return (
                   <tr key={p.id}>
-                    <td data-label="Proforma"><Link className="crm-row-link" href={href}><span className="crm-table-title plt-mono">{p.no}</span><span className="crm-table-sub">{productName(p.urun)}</span></Link></td>
+                    <td data-label="Proforma"><Link className="crm-row-link" href={href}><span className="crm-table-title plt-mono">{p.no}</span><span className="crm-table-sub">{katalog.ad(p.urun)}</span></Link></td>
                     <td className="crm-col-date" data-label="Düzenleme">{tarih(p.duzenlemeTarihi)}</td>
                     <td className="crm-col-date" data-label="Son gün">{p.durum === "bekliyor" ? tarih(p.gecerlilikTarihi) : "—"}</td>
                     <td className="crm-col-amount" data-label="Tutar"><span className="crm-table-title">{para(p.toplam, p.paraBirimi)}</span><small>KDV dahil</small></td>
                     <td data-label="Durum"><span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span></td>
                     <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
-                    <MobilSatir href={href} baslik={p.no} durum={durum} alt={[productName(p.urun), para(p.toplam, p.paraBirimi)]} />
+                    <MobilSatir href={href} baslik={p.no} durum={durum} alt={[katalog.ad(p.urun), para(p.toplam, p.paraBirimi)]} />
                   </tr>
                 );
               })}
@@ -63,11 +68,11 @@ export async function BelgeBolumu({ organizationId }: { organizationId: string }
             <tbody>
               {faturalar.map((f) => (
                 <tr key={`${f.no}-${f.tarih}`}>
-                  <td data-label="Fatura"><span className="crm-table-title plt-mono">{f.no}</span><span className="crm-table-sub">{productName(f.urun)}</span></td>
+                  <td data-label="Fatura"><span className="crm-table-title plt-mono">{f.no}</span><span className="crm-table-sub">{katalog.ad(f.urun)}</span></td>
                   <td className="crm-col-date" data-label="Tarih">{tarih(f.tarih)}</td>
                   <td className="crm-col-amount" data-label="Tutar"><span className="crm-table-title">{para(f.tutar, f.paraBirimi)}</span></td>
                   <td className="crm-table-actions">{f.url ? <a className="panel-secondary" href={f.url} target="_blank" rel="noreferrer">PDF</a> : <span className="crm-table-sub">dosya açılamadı</span>}</td>
-                  <MobilSatir baslik={f.no} alt={[productName(f.urun), tarih(f.tarih), para(f.tutar, f.paraBirimi)]} />
+                  <MobilSatir baslik={f.no} alt={[katalog.ad(f.urun), tarih(f.tarih), para(f.tutar, f.paraBirimi)]} />
                 </tr>
               ))}
             </tbody>

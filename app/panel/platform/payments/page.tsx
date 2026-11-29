@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { sayfaliSonuc } from "@/lib/rapor-okuma";
-import { productName } from "@/lib/products";
+import { urunKataloguOku } from "@/lib/urun-katalogu";
 import { getPaymentIncidents, incidentLabels, incidentNotes } from "@/lib/payment-incidents";
 import { KNot } from "../konsol-ui";
 import { birimSatirlari } from "../para-satirlari";
@@ -70,7 +70,7 @@ export default async function PaymentApprovalsPage({ searchParams }: {
     sessizce eksilmeye başlayacaktı. Liste kısa kalıyor, toplam kısalmıyor.
   */
   const SECIM = "id,organization_id,plan_code,product,amount,currency,status,payment_method,receipt_path,reference_no,customer_note,review_note,created_at,reviewed_at,organizations(name,slug),platform_bank_accounts(bank_name,iban)";
-  const [{ data: bekleyenler, error }, { data: gecmis, error: gecmisHatasi }, { data: onayliTutarlar, error: tutarHatasi }, incidents] = await Promise.all([
+  const [{ data: bekleyenler, error }, { data: gecmis, error: gecmisHatasi }, { data: onayliTutarlar, error: tutarHatasi }, incidents, katalog] = await Promise.all([
     supabase.from("organization_payment_requests").select(SECIM).eq("status", "pending").order("created_at", { ascending: false }),
     supabase.from("organization_payment_requests").select(SECIM).neq("status", "pending").order("created_at", { ascending: false }).limit(30),
     /*
@@ -81,6 +81,10 @@ export default async function PaymentApprovalsPage({ searchParams }: {
     sayfaliSonuc<{ amount: number; currency: string; status: string }>("onaylı tutarlar", (bas, son) =>
       supabase.from("organization_payment_requests").select("amount,currency,status").order("id").range(bas, son)),
     olayIstegi,
+    /* ÜRÜN ADI KATALOGDAN (29.11.2026): panelden tanımlanan ürünün
+       ödeme isteği de bu ekranda inceleniyor ve satırda kodu değil adı
+       yazması gerekiyor (lib/urun-katalogu.ts). */
+    urunKataloguOku(supabase),
   ]);
   if (error) throw new Error(`Ödeme bildirimleri okunamadı: ${error.message}`);
   /* Geçmiş ve onaylı tutarlar da para: düşerlerse ekran "hiç ödeme
@@ -146,7 +150,7 @@ export default async function PaymentApprovalsPage({ searchParams }: {
   const gecmisKartla = sonuclananlar.filter((payment) => payment.payment_method === "paytr").length;
 
   /* tuzak-tamam: ürün dağılımı bilerek yalnızca gösterilen son 30 karardan; kartın kapsamı da "son 30 karar" diyor. */
-  const urunDagilimi = enCok(sonuclananlar.map((payment) => productName(payment.product ?? "arvoos")), 5);
+  const urunDagilimi = enCok(sonuclananlar.map((payment) => katalog.ad(payment.product ?? "arvoos")), 5);
 
   /*
     PANELİN DİLİ (29.10.2026, konsol yeniden kurulurken). Karşılıksız
@@ -190,7 +194,7 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       alanlar: [
         { ad: "Tutar", deger: tutar },
         { ad: "Referans", deger: payment.reference_no ? <span className="plt-mono">{payment.reference_no}</span> : <em>Belirtilmedi</em> },
-        { ad: "Ürün", deger: productName(payment.product ?? "arvoos") },
+        { ad: "Ürün", deger: katalog.ad(payment.product ?? "arvoos") },
         { ad: "Paket", deger: PAKET_ADI[payment.plan_code] ?? payment.plan_code },
         { ad: "Beklenen", deger: beklenen ? para(beklenen, payment.currency) : <em>ücret girilmemiş</em> },
         { ad: "Ödeme yolu", deger: payment.payment_method === "paytr" ? "Kartla (PayTR)" : "Havale / EFT" },

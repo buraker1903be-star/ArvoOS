@@ -7,8 +7,6 @@ import { kurusOku, liraYazisi } from "@/lib/turkish-amount";
 import { paraIsareti, paraYaz, tutar as paraTutari, SATIS_PARA_BIRIMLERI, type ParaBirimi } from "@/lib/para";
 import "../../hr/hr.css";
 import "./proforma-formu.css";
-import { productName } from "@/lib/products";
-import { PROFORMA_URUNLERI } from "@/lib/proforma";
 import { KArama } from "../../components/konsol-kontrol";
 
 /*
@@ -54,9 +52,6 @@ export type ProformaMusterisi = {
    fiyatı ayrı satırlar ve form yalnızca seçili birimi gösteriyor. */
 export type ProformaFiyatKisayolu = { urun: string; paraBirimi: ParaBirimi; etiket: string; aciklama: string; kurus: number };
 
-/* Ürün adları tek kaynaktan (lib/products): elle yazılan bu harita
-   ArvoARC'ı atlıyordu ve o ürünün proforması hiç kesilemiyordu. */
-const URUN_ADI: Record<string, string> = Object.fromEntries(PROFORMA_URUNLERI.map((kod) => [kod, productName(kod)]));
 const BOS_ALICI: ProformaAlici = { adSoyad: null, unvan: null, vergiDairesi: null, vergiNo: null, adres: null, eposta: null };
 const BOS_SATIR = { aciklama: "", miktar: "", fiyat: "" };
 
@@ -67,7 +62,15 @@ const BOS_SATIR = { aciklama: "", miktar: "", fiyat: "" };
 */
 const para = (altBirim: number, birim: ParaBirimi) => paraYaz(paraTutari(altBirim, birim));
 
-export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOrani, action, baslangicMusteri }: {
+export function ProformaFormu({ urunler, musteriler, kisayollar, bugun, gecerlilik, kdvOrani, action, baslangicMusteri }: {
+  /*
+    ÜRÜN LİSTESİ SUNUCUDAN (29.11.2026). Elle yazılan harita ArvoARC'ı
+    atlamış ve o ürünün proforması hiç kesilememişti (30.10.2026);
+    kodda tanımlı listeye bağlanınca o hata kapandı ama panelden
+    tanımlanan ürün yine görünmüyordu. Liste artık katalogdan geliyor
+    (lib/urun-katalogu.ts) ve sayfa onu sunucuda okuyor.
+  */
+  urunler: { kod: string; ad: string }[];
   musteriler: ProformaMusterisi[];
   /** Müşteri kartından gelindiyse seçili başlayacak müşteri ("kurum:<id>" / "abone:<id>"). */
   baslangicMusteri?: string;
@@ -84,6 +87,9 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
   const [arama, setArama] = useState("");
   const [secili, setSecili] = useState(ilk?.deger ?? "");
   const [urun, setUrun] = useState(ilk?.tur === "abone" ? "arvolab" : "arvoos");
+  /* Seçili ürünün adı; liste sunucudan geldiği için katalogda olmayan
+     bir kodda kodun kendisi yazılır (boş bir etiketten iyidir). */
+  const urunAdi = urunler.find((u) => u.kod === urun)?.ad ?? urun;
   const [alici, setAlici] = useState<ProformaAlici>(ilk?.alici ?? BOS_ALICI);
   const [satirlar, setSatirlar] = useState([BOS_SATIR]);
   const [kdvDahil, setKdvDahil] = useState(true);
@@ -181,7 +187,7 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
             <span className="pfo-etiket">Ürün<b className="req" aria-hidden="true">*</b></span>
             {/* Bireysel abone yalnızca ArvoLab kullanıyor; öteki ürünler o zaman kapalı. */}
             <div className="pf-secenek pfo-urun" role="radiogroup" aria-label="Ürün">
-              {Object.entries(URUN_ADI).map(([kod, ad]) => (
+              {urunler.map(({ kod, ad }) => (
                 <label key={kod}>
                   <input type="radio" name="urun" value={kod} checked={urun === kod} onChange={() => setUrun(kod)} disabled={musteri?.tur === "abone" && kod !== "arvolab"} required />
                   <span>{ad}</span>
@@ -250,13 +256,13 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
         <h3 id="pfo-3"><i>3</i>Kalemler<small>Birim fiyatlar {kdvDahil ? "KDV dahil" : "KDV hariç"} yazılıyor (4. bölümde değişir). Boş satır atlanır; en çok {PROFORMA_KALEM_SINIRI} kalem.</small></h3>
         {birimdeFiyatYok ? (
           <p className="pfo-kisayol panel-muted">
-            {URUN_ADI[urun]} için yayımlanmış {paraBirimi} fiyatı yok; tutarı elle yazın.
+            {urunAdi} için yayımlanmış {paraBirimi} fiyatı yok; tutarı elle yazın.
             Fiyat yayımlamak için <b>Fiyat listesi</b>.
           </p>
         ) : null}
         {urunKisayollari.length ? (
           <div className="pfo-kisayol">
-            <span className="pfo-etiket">Fiyat listesinden · {URUN_ADI[urun]}, {paraBirimi}, KDV dahil</span>
+            <span className="pfo-etiket">Fiyat listesinden · {urunAdi}, {paraBirimi}, KDV dahil</span>
             {urunKisayollari.map((k) => (
               <button key={k.etiket} type="button" className="pfo-cip" onClick={() => kisayolEkle(k)}>+ {k.etiket} · {para(k.kurus, k.paraBirimi)}</button>
             ))}
@@ -315,7 +321,7 @@ export function ProformaFormu({ musteriler, kisayollar, bugun, gecerlilik, kdvOr
 
       <div className="wide panel-form-actions kayit-formu-eylem">
         <p>
-          {musteri ? <>Sayın <b>{aliciAdi({ ...BOS_ALICI, ...alici }) || musteri.ad}</b> · {URUN_ADI[urun]} · <b>{paraBirimi}</b> · numara (PRF-…) kayıtta verilir.</> : "Numara (PRF-…) kayıtta verilir."}
+          {musteri ? <>Sayın <b>{aliciAdi({ ...BOS_ALICI, ...alici }) || musteri.ad}</b> · {urunAdi} · <b>{paraBirimi}</b> · numara (PRF-…) kayıtta verilir.</> : "Numara (PRF-…) kayıtta verilir."}
         </p>
         <button className="panel-primary" type="submit">Proformayı oluştur</button>
       </div>

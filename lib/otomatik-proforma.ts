@@ -27,7 +27,27 @@ import { kdvDahilProforma, type ProformaKalemi, type ProformaToplami } from "./p
 export const OTOMATIK_PROFORMA_GUN = 3;
 export const OTOMATIK_KDV_ORANI = 20;
 
-export type OtomatikUrun = "arvoos" | "arvolab" | "randevu";
+/*
+  ÜRÜN KODU BURADA BİR DİZE (29.11.2026) ve ADI ARTIK PARAMETRE.
+
+  Eskiden `"arvoos" | "arvolab" | "randevu"` idi ve adlar üç satırlık
+  bir haritadan okunuyordu (URUN_ADI). İki sorunu vardı:
+
+   1. ArvoARC bu birliğin DIŞINDAYDI, oysa çağıran taraf ArvoARC
+      lisanslarını da gönderiyor ve değeri bu tipe CAST ediyordu
+      (lib/otomatik-proforma-isi.ts). Haritada karşılığı olmadığı için
+      kalem açıklaması ve posta konusu adsız çıkıyordu
+      ("aboneliği (1 ay · …)"), yani müşteriye giden belgede ürünün adı
+      hiç yazmıyordu.
+   2. Panelden tanımlanan ürünün adı kodda yok (lib/urun-katalogu.ts);
+      ikinci bir harita onu da atlardı — otomatik proformanın elle
+      yazılan listesi 30.10.2026'da tam bu yüzden ArvoARC'ı atlamıştı.
+
+  Ad çağırandan geliyor: iş kataloğu okuyup ürünün adını veriyor.
+  Çekirdeğe özel kalem (ek kullanıcı) hâlâ koda bakıyor — o satır
+  ArvoOS'un paket kuralından geliyor, adından değil.
+*/
+export type OtomatikUrun = string;
 
 const GUN = 86_400_000;
 
@@ -59,8 +79,6 @@ export function sonrakiDonemSonu(gun: string): string {
 
 export const gunYazisi = (gun: string) => gun.split("-").reverse().join(".");
 
-const URUN_ADI: Record<OtomatikUrun, string> = { arvoos: "ArvoOS", arvolab: "ArvoLab", randevu: "ArvoCal" };
-
 /**
  * Kalemler ve toplam. Lisanstaki aylık ücret müşterinin ÖDEDİĞİ tutar
  * (ödeme bağlantısı onu çekiyor) yani KDV DAHİL; proforma onu ara toplam
@@ -71,6 +89,8 @@ const URUN_ADI: Record<OtomatikUrun, string> = { arvoos: "ArvoOS", arvolab: "Arv
  */
 export function otomatikKalemler(girdi: {
   urun: OtomatikUrun;
+  /** Ürünün gösterilen adı (katalogdan); belgede bu yazar. */
+  urunAdi: string;
   paketAdi: string | null;
   bireysel: boolean;
   aylikUcret: number;
@@ -80,7 +100,7 @@ export function otomatikKalemler(girdi: {
   kullaniciLimiti?: number | null;
   ekKullaniciUcreti?: number | null;
 }): { kalemler: ProformaKalemi[] } & ProformaToplami {
-  const ad = [URUN_ADI[girdi.urun], girdi.bireysel ? "bireysel" : girdi.paketAdi].filter(Boolean).join(" ");
+  const ad = [girdi.urunAdi, girdi.bireysel ? "bireysel" : girdi.paketAdi].filter(Boolean).join(" ");
   const brut: ProformaKalemi[] = [{
     aciklama: `${ad} aboneliği (1 ay · ${gunYazisi(girdi.donemBasi)} – ${gunYazisi(girdi.donemSonu)})`,
     miktar: 1,
@@ -109,7 +129,8 @@ const para = (kurus: number, birim: string) => {
 export type ProformaPostasiGirdisi = {
   /** Selamlamadaki ad: kurumun tabela adı ya da abonenin adı. */
   muhatap: string | null;
-  urun: OtomatikUrun;
+  /** Ürünün gösterilen adı (katalogdan). */
+  urunAdi: string;
   proformaNo: string;
   toplam: number;
   paraBirimi: string;
@@ -135,7 +156,7 @@ export type ProformaPostasiGirdisi = {
   taşıması, birinin eskimesi demek.
 */
 export function proformaPostasi(g: ProformaPostasiGirdisi): { konu: string; metin: string; html: string } {
-  const urun = URUN_ADI[g.urun];
+  const urun = g.urunAdi;
   const tutar = para(g.toplam, g.paraBirimi);
   const son = gunYazisi(g.sonGun);
   const konu = `${urun} proforma faturanız · ${g.proformaNo} · son ödeme ${son}`;
@@ -181,9 +202,9 @@ ${hesapSatirlari.length ? `<p style="margin:0 0 6px;font-weight:600">Havale / EF
  * Uygulama içi bildirimin metni (ArvoOS paneli ve ArvoLab). Kısa: bildirim
  * sınırları (ArvoLab başlık 200, gövde 500) ve zilin tek satırı.
  */
-export function proformaBildirimi(g: { urun: OtomatikUrun; proformaNo: string; toplam: number; paraBirimi: string; sonGun: string }): { baslik: string; metin: string } {
+export function proformaBildirimi(g: { urunAdi: string; proformaNo: string; toplam: number; paraBirimi: string; sonGun: string }): { baslik: string; metin: string } {
   return {
-    baslik: `${URUN_ADI[g.urun]} proforma faturanız hazır`,
+    baslik: `${g.urunAdi} proforma faturanız hazır`,
     metin: `${g.proformaNo} · ${para(g.toplam, g.paraBirimi)} (KDV dahil) · son ödeme ${gunYazisi(g.sonGun)}. Abonelik ve faturalama sayfasından görüntüleyip ödeyebilirsiniz.`,
   };
 }
