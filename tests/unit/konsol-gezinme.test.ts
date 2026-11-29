@@ -199,8 +199,19 @@ test("üç menü durumu üç farklı işaret taşıyor", () => {
   const css = oku("app/panel/os/os-yanmenu.css");
   assert.match(css, /--os-yan-vurgu: color-mix/);
   assert.match(css, /--os-yan-etkin: color-mix/);
-  assert.match(css, /\.os-yan-oge\.is-active::before/);
-  assert.match(css, /\.os-yan-oge:focus-visible,[\s\S]{0,80}outline: 2px solid var\(--primary\)/);
+  /*
+    29.11.2026: işaretin BİÇİMİ ArvoLab'ın kabuğuna geçti — 20 px'lik
+    ::before yerine girdinin tam yüksekliğinde `inset` çubuk. Sınanan
+    şey değişmedi: etkin girdi hâlâ ÜÇ işaret taşıyor (zemin + sol
+    çubuk + kalın yazı) ve üzerine gelme yalnızca nötr bir yıkama.
+  */
+  assert.match(css, /\.os-yan-oge\.is-active \{[^}]*box-shadow: inset 3px 0 0 var\(--primary\)/);
+  assert.match(css, /\.os-yan-oge\.is-active \{[^}]*font-weight: var\(--fw-semibold\)/);
+  assert.doesNotMatch(css, /\.os-yan-oge\.is-active::before/);
+  /* Odak halkası da ortak aileden (iki katmanlı); içe çizilen tek çizgi girdinin zemininde kayboluyordu. */
+  assert.match(css, /\.os-yan-oge:focus-visible,[\s\S]{0,120}box-shadow: var\(--kb-odak-halka\)/);
+  /* Etkin girdiye odaklanınca İKİ işaret birden okunabilsin. */
+  assert.match(css, /\.os-yan-oge\.is-active:focus-visible \{ box-shadow: inset 3px 0 0 var\(--primary\), var\(--kb-odak-halka\)/);
   /* Üzerine gelme artık --surface-2 kullanmıyor: etkin zeminle aynı
      açıklıktaydı. */
   assert.doesNotMatch(css.slice(css.indexOf(".os-konsol .os-yan-oge:hover")), /^[\s\S]{0,200}--surface-2/);

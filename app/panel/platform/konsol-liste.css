@@ -124,7 +124,19 @@
 .kl-arac .kl-arac-form { display: contents; }
 /* Arama büyüyor ama satırı yutmuyor: 360'ın üstünde birincil eylem
    alt satıra düşüyordu. */
+/*
+  ARAMA KUTUSUNUN YERLEŞİMİ. Ortak kontrol (`.kb-arama`, 40 px ve
+  ikonlu) kendi esneme değerlerini taşıyor; buradaki iki satır yalnızca
+  araç satırının içindeki yeri ayarlıyor. Çıplak `input[type="search"]`
+  kuralı HENÜZ GEÇMEYEN ekranlar için duruyor (Kullanıcılar, Abonelik,
+  Ürünler matrisi, Arama): onlar ikinci turda `KArama`ya geçecek,
+  o zaman bu satır silinir.
+*/
 .kl-arac input[type="search"] { flex: 1 1 240px; min-width: 180px; max-width: 360px; }
+/* Kutu esneyen parça; içindeki girdi kutuyu dolduruyor (yukarıdaki
+   çıplak kural onu da yakalıyor, bu yüzden açıkça geri alınıyor). */
+.kl-arac .kb-arama { flex: 1 1 240px; min-width: 180px; max-width: 360px; }
+.kl-arac .kb-arama input[type="search"] { flex: 1; min-width: 0; max-width: none; }
 
 .kl-filtre-dugme { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
 .kl-filtre-rozet {

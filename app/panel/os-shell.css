@@ -22,9 +22,21 @@
      1px çizgi 61px ediyordu; sayfalar çubuğu 60px (--os-bar-h) sayıp ekranı doldurduğu için
      bütün liste sayfaları 1px taşıyordu (2026-10). İçerik align-items ile ortalanıyor. */
   height:var(--os-bar-h);padding:0 var(--sp-5);box-sizing:border-box;
-  background:color-mix(in srgb,var(--surface) 86%,transparent);
-  border-bottom:1px solid var(--line);
-  -webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);
+  /*
+    YÜZEY DÜZ VE OPAK (29.11.2026). Kaynak: ArvoLab os-shell.css —
+    kabuğun yüzeyi `--os5-kenar-zemin` (yani --surface), ayracı
+    `--os5-kenar-cizgi` (--line-soft); cam ya da bulanıklık yok.
+    Eskiden %86 saydam yüzey + `backdrop-filter: saturate(1.6) blur(14px)`
+    vardı.
+
+    Bulanıklığın kalkması görünümden fazlasını düzeltiyor:
+    `backdrop-filter` kutuyu `position:fixed` ÇOCUKLARI için bir
+    KAPSAYICI BLOK yapıyor (AGENTS.md'de yazılı; pazarlama sitesinin
+    mobil menüsü bu yüzden bir ay hiç açılmadı). Çubuğun içindeki
+    açılır katmanlar artık ekrana göre konumlanıyor.
+  */
+  background:var(--surface);
+  border-bottom:1px solid var(--line-soft);
 }
 .os-brand{display:flex;align-items:center;gap:var(--sp-3);min-height:44px;min-width:0;color:var(--ink);text-decoration:none}
 .os-brand>i,.os-brand>img{flex:none;width:34px;height:34px;border-radius:var(--r-md);object-fit:cover}

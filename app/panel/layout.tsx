@@ -45,6 +45,11 @@ import "./panel-premium.css";
 import "./panel-tables.css";
 import "./panel-motion.css";
 import "./os-shell.css";
+/* Konsolun ortak kontrol ailesi (kb-*): değişkenleri .os-root.os-konsol
+   altında, yani yalnızca Yönetim Merkezi'nde. Burada import ediliyor ki
+   panelin cascade sırası tek yerden okunabilsin — bileşenler de kendi
+   CSS'ini import ediyor (rota denetimi için gerekli). */
+import "./konsol-bilesen.css";
 import "./panel-ui.css";
 // Telefonda uygulama gibi: yalnızca ≤760px kuralları (masaüstüne dokunmaz).
 import "./mobil-uygulama.css";
