@@ -6,20 +6,28 @@ import Link from "next/link";
   sekmesi oldu. Sekme adreste (?gorunum=moduller): sorgular sunucuda,
   geri tuşu çalışıyor.
 */
-export function UrunSekmeleri({ aktif, ek }: {
+export function UrunSekmeleri({ aktif, baslik, ek }: {
   aktif: "ozet" | "moduller";
-  /* Sekmelerin sağındaki ikincil eylemler ("⋯" menüsü). Ürünler listesi
-     27.11.2026'da tek tabloya indi; başlık satırında yalnızca dönem
-     seçicisi kaldı, öteki ekranların yolları buraya taşındı. */
+  /*
+    BAŞLIK BU SATIRDA (29.11.2026, sadeleştirme). Eskiden sayfa başlığı
+    ayrı bir satırdaydı (`url-bas` → `<h1>Ürünler</h1>`) ve etkin sekme
+    de "Ürünler" yazıyordu: aynı sözcük alt alta iki kez, dönem
+    seçicisi de üçüncü bir hizada. Başlık, sekmeler ve sağdaki
+    eylemler artık TEK satırda hizalı; telefonda sağ grup kendi
+    satırına iniyor (urun-listesi.css).
+  */
+  baslik?: string;
+  /* Sekmelerin sağındaki eylemler: dönem seçicisi ve "⋯" menüsü. */
   ek?: React.ReactNode;
 }) {
   return (
     <div className="ek-arac urun-arac">
+      {baslik ? <h1 className="urun-arac-baslik">{baslik}</h1> : null}
       <nav className="ek-segment" aria-label="Ürün görünümü">
         <Link href="/panel/platform/urunler" className={aktif === "ozet" ? "is-active" : undefined} aria-current={aktif === "ozet" ? "page" : undefined}>Ürünler</Link>
         <Link href="/panel/platform/urunler?gorunum=moduller" className={aktif === "moduller" ? "is-active" : undefined} aria-current={aktif === "moduller" ? "page" : undefined}>Modül matrisi</Link>
       </nav>
-      {ek}
+      {ek ? <div className="urun-arac-sag">{ek}</div> : null}
     </div>
   );
 }

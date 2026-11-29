@@ -221,6 +221,17 @@
 .kayit-serit dl>div{display:flex;flex-direction:column;gap:2px}
 .kayit-serit dt{color:var(--muted);font-size:var(--fs-micro);font-weight:var(--fw-medium)}
 .kayit-serit dd{margin:0;font-size:var(--fs-md);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:var(--ink)}
+/*
+  ÇOK PARA BİRİMLİ TOPLAM ALT ALTA (29.11.2026). Tek satırda
+  "₺1.234.567,89 · 98.765,43 USD" yazılınca 166 px'lik telefon
+  kutusunda satır sarıyor ve ayırıcı nokta satır başına düşüyor:
+  iki ayrı para birimi tek bir tutar gibi okunuyordu. Her birim
+  kendi satırında; ikincisi biraz küçük, çünkü satırın başı hangi
+  birimin ana tutar olduğunu söylemeli.
+*/
+.kayit-serit dd:has(.serit-birim){display:flex;flex-direction:column;gap:1px}
+.kayit-serit .serit-birim{display:block;white-space:nowrap}
+.kayit-serit .serit-birim~.serit-birim{font-size:var(--fs-sm);color:var(--ink-soft)}
 /* Kurucu konsolunun şeritleri sayının altına bir not satırı koyuyor
    ("3 bildirim · tüm zamanlar"); panelin şeritlerinde bu yok, oradan
    gelen şeritler etkilenmiyor (13.10.2026). Notsuz bırakılsaydı sayfa

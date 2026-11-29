@@ -1176,6 +1176,22 @@ dialog.plt-pencere[open] { display: flex; flex-direction: column }
 .plt-fiyat-form{display:flex;align-items:center;gap:var(--sp-2)}
 .plt-fiyat-form input[type="text"]{width:96px}
 .plt-fiyat-eylem{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+/*
+  FİYAT HÜCRESİNİN BİRİNCİ SATIRI (29.11.2026, sadeleştirme):
+  birim · yürürlükteki tutar · kaynak rozeti · (varsa) taslak rozeti.
+  Rozetler panelin kendi `status-pill` dilinde; yeni bir rozet biçimi
+  üretilmiyor. Satır sarılabilir: iki rozet dar hücrede alt satıra
+  insin, tutarı kırpmasın.
+*/
+.plt-fiyat-bas { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+/* Birim, tutarın önünde soluk bir etiket: TRY ile USD hücreleri
+   sütun başlığına bakmadan ayrışsın (telefonda sütun başlığı yok). */
+.plt-fiyat-birim { color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-semibold); letter-spacing: .04em; }
+.plt-fiyat-gecerli { font-variant-numeric: tabular-nums; }
+/* Rozet satır içinde küçülüyor: hücre dar, 24 px'lik rozet tutarı aşağı itiyordu. */
+.os-root .plt-fiyat-rozet { min-height: 20px; padding: 1px 8px; font-size: var(--fs-micro); }
+.plt-fiyat-yillik { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-micro); }
+
 /* Fiyat çalışma alanı dar ekranda yatay kayar; tablo kabın dışına
    TAŞMAZ. `min-width` yok: geniş ekranda tablo yine tam genişlikte. */
 .plt-fiyat-tablo{overflow-x:auto}

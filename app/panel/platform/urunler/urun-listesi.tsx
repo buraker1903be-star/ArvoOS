@@ -40,20 +40,15 @@ export type UrunListeSatiri = UrunSatiri & {
   adres?: { url: string; host: string };
 };
 
-export function UrunListesi({ satirlar, donem, sayi, secici }: {
+export function UrunListesi({ satirlar, donem, sayi }: {
   satirlar: UrunListeSatiri[];
   donem: Donem;
   sayi: (n: number) => string;
-  /** Dönem seçici; başlık satırının sağında. */
-  secici?: React.ReactNode;
 }) {
+  /* Başlık ve dönem seçicisi sekme satırında (urun-sekmeleri.tsx):
+     burada ikinci bir başlık satırı çizilmiyor. */
   return (
     <section className="url-kat">
-      <header className="url-bas">
-        <h1>Ürünler</h1>
-        <div className="url-bas-eylem">{secici}</div>
-      </header>
-
       <article className="url-kart">
         <table className="url-tablo">
           <thead>

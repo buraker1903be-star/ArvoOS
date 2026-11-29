@@ -304,6 +304,9 @@
 
 /* Masaüstünde "Listeye dön" yok: iki sütun yan yana, dönülecek yer yok. */
 .kl-geri { display: none; }
+/* İstatistikler yolu da yalnızca telefonda: geniş ekranda panel
+   listenin yanında duruyor, ikinci bir yol gürültü olur. */
+.kl-ozet-yolu { display: none; }
 
 /* ---------- Dar masaüstü ve tablet ---------- */
 @media (max-width: 1240px) {
@@ -350,6 +353,28 @@
   .kl-panel { padding-left: 0; border-left: 0; }
   .kl-duzen[data-secim="var"] .kl-liste { display: none; }
   .kl-duzen[data-secim="yok"] .kl-panel { display: none; }
+  /*
+    ÖZET SÜTUNU (29.11.2026). Telefonda tek sütun var ve seçim yokken
+    o sütun listenin; İstatistikler paneline hiçbir yol yoktu. `?ozet=1`
+    aynı sütunu panele veriyor, dönüş `kl-geri` ile. İki seçici de
+    `[data-secim="yok"]` taşıyor: üstteki kuralı özgüllükle değil
+    AYNI özgüllükte sonra gelerek değil, fazladan bir öznitelikle
+    yeniyor — kural sırası değişse de ayakta kalsın.
+  */
+  .kl-duzen[data-secim="yok"][data-ozet="acik"] .kl-panel { display: flex; }
+  .kl-duzen[data-secim="yok"][data-ozet="acik"] .kl-liste { display: none; }
+  .kl-ozet-yolu {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    align-self: flex-start;
+    min-height: var(--ctl-h-touch);
+    color: var(--accent);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+  .kl-ozet-yolu:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-xs); }
 
   .kl-geri {
     display: inline-flex;
@@ -433,6 +458,10 @@
      tutuyor ve seçili kaydın detayı ekranın alt üçte birine sıkışıyordu.
      Şerit listenin özeti; kayıt açıkken bakılan şey kayıt. */
   .os-root main:has(.kl-duzen[data-secim="var"]) > .kayit-serit { display: none; }
+  /* Özet açıkken de aynısı: şeridin iki kutusu panelin içindeki
+     kırılımların üstünde ikinci bir özet gibi duruyordu. */
+  .os-root main:has(.kl-duzen[data-ozet="acik"]) > .talep-bas { display: none; }
+  .os-root main:has(.kl-duzen[data-ozet="acik"]) > .kayit-serit { display: none; }
 }
 .kl-panel-durum[data-tone="info"]::before { background: var(--accent); }
 .kl-panel-durum[data-tone="gold"]::before { background: var(--warning); }

@@ -1,5 +1,5 @@
 import { kurumAlicisiKur, type KurumResmiBilgisi } from "@/lib/proforma";
-import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
+import { paraBirimiCoz, paraYaz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
 import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,6 +22,7 @@ import { MobilSatir } from "../../crm/table-cells";
 import { KonsolArac, KonsolEtkinFiltreler, KonsolFiltreler, KonsolPanelAlanlar, KonsolPanelBas, KonsolPanelBos, KonsolPanelSekmeleri } from "../konsol-liste";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { kaydirmaAnahtari } from "@/lib/konsol/liste-secimi";
+import { grupIciKapsami } from "@/lib/konsol/grup-ici";
 import { KArama } from "../../components/konsol-kontrol";
 import { kDugmeSinifi } from "@/lib/konsol/kontrol";
 import { KSecici } from "../../components/konsol-secici";
@@ -251,16 +252,30 @@ const ETKINLIKLER = [
 ] as const;
 
 export default async function MusterilerPage({ searchParams }: {
-  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; filtre?: string }>;
+  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; filtre?: string; ozet?: string }>;
 }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
 
-  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, filtre } = await searchParams;
+  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, filtre, ozet } = await searchParams;
   /* "Filtreler" kutusunun açıklığı da adreste: istemci durumu yok,
      yenileme ve geri/ileri aynı ekranı getiriyor. */
   const filtreAcik = filtre === "1";
+  /*
+    İSTATİSTİKLER TELEFONDA ADRESTEN AÇILIYOR (`?ozet=1`, 29.11.2026).
+
+    Sağ sütun 860 px altında `display:none` — yani telefonda İstatistikler
+    paneline ULAŞILAMIYORDU (ölçüldü). "Kullanımda" ve toplam kurum
+    bilgisi oraya taşınırken erişim yolu da açıldı, yoksa bilgi
+    taşınmış değil kaybolmuş olurdu.
+
+    Durum adreste, seçimle aynı kuralla: paylaşılabilir, yenileme aynı
+    ekranı getirir, tarayıcı geri tuşu listeye döner. Geniş ekranda
+    panel zaten yan yana durduğu için bu bayrağın görünür bir etkisi
+    yok; yalnızca telefonda hangi sütunun çizileceğini belirliyor.
+  */
+  const ozetAcik = ozet === "1" && !secili?.trim();
   const seciliAnahtar = secili?.trim() || null;
   /* Yalnızca resmi bilgisi eksik kurumlar (02.11.2026): proformaya eksik basılanlar. */
   const resmiEksikSuzgeci = resmi === "eksik";
@@ -564,7 +579,15 @@ export default async function MusterilerPage({ searchParams }: {
   /* Grup içi değer Arvo'nun kendi kaydını da kapsıyor: ikisi de müşteri
      geliri değil (lib/kurum-turu), ikisi de grubun kendi içinde dönen
      tutar. */
-  const grupDegeri = topla([...grupSatirlar, ...arvoSatirlar].flatMap((satir) => satir.kalemler));
+  /*
+    KAPSAM VE GÖRÜNÜRLÜK TEK YERDEN (lib/konsol/grup-ici.ts). Toplam
+    iki kayıt türünü birden kapsıyor; sekme ve bölüm de aynı kümeye
+    bakıyor. İkisi ayrı yazıldığında ayrışmıştı: yalnızca Arvo kaydı
+    olan bir kurulumda toplam hesaplanıyor ama hiçbir yerde
+    görünmüyordu.
+  */
+  const grupIci = grupIciKapsami(grupSatirlar, arvoSatirlar);
+  const grupDegeri = topla(grupIci.satirlar.flatMap((satir) => satir.kalemler));
   const tumSatirlar = [...kurumsalSatirlar, ...bireyselSatirlar];
   const desen = aranan ? sadelestir(aranan) : "";
   const liste = tumSatirlar
@@ -597,7 +620,7 @@ export default async function MusterilerPage({ searchParams }: {
   // Müşteri geliri yalnızca gerçek müşterilerden; grup markası ayrı (grupDegeri).
   const kurumsalGelir = topla(musteriKurumlari.flatMap((satir) => satir.kalemler));
 
-  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null }) => {
+  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null; ozet?: string | null }) => {
     const p = new URLSearchParams();
     const t = yeni.tur === undefined ? secilenTur : yeni.tur;
     const a = yeni.ara === undefined ? aranan : yeni.ara;
@@ -619,6 +642,9 @@ export default async function MusterilerPage({ searchParams }: {
        KORUYOR, "Listeye dön" ise onu düşürüyor (secili: null). */
     const sc = yeni.secili === undefined ? seciliAnahtar : yeni.secili;
     if (sc) p.set("secili", sc);
+    /* Kayıt seçilince özet kapanıyor: iki panel aynı sütunu paylaşıyor. */
+    const oz = yeni.ozet === undefined ? (ozetAcik ? "1" : null) : yeni.ozet;
+    if (oz && !sc) p.set("ozet", oz);
     const q = p.toString();
     return q ? `/panel/platform/musteriler?${q}` : "/panel/platform/musteriler";
   };
@@ -692,6 +718,26 @@ export default async function MusterilerPage({ searchParams }: {
         <h1>Müşteriler</h1>
       </div>
       <div className="talep-bas-eylem">
+        {/*
+          İSTATİSTİKLERE GİDEN YOL — YALNIZCA TELEFONDA (29.11.2026).
+
+          "Kullanımda" ve toplam kurum sayısı sağdaki İstatistikler
+          paneline taşındı; o panel 860 px altında `display:none`, yani
+          telefonda panele HİÇBİR yol yoktu — taşıma tek başına bilgiyi
+          erişilemez yapardı.
+
+          Bağlantı BAŞLIK SATIRINDA, özet şeridinde değil: şeritte
+          denendi ve 44 px'lik dokunma hedefi şeride kendi satırını
+          açıp kazancın yarısını geri aldı (ölçüldü: 390×667'de kazanç
+          21 px'te kaldı). Başlık satırı zaten çiziliyor ve 390 px'te
+          "Müşteriler" ile "⋯" arasında boş yer var; oraya konunca
+          dikey maliyeti sıfır.
+
+          Geniş ekranda gizli: panel listenin yanında duruyor.
+        */}
+        <Link className="kl-ozet-yolu" href={adres({ ozet: ozetAcik ? null : "1" })}>
+          İstatistikler<span aria-hidden="true">→</span>
+        </Link>
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
@@ -711,10 +757,44 @@ export default async function MusterilerPage({ searchParams }: {
       gezinme gibi duruyorlardı.
     */}
     <nav className="kayit-serit talep-serit" aria-label="Müşteri özeti">
+      {/*
+        ÜSTTE KARAR, SAĞDA KIRILIM (29.11.2026, sadeleştirme).
+        Envanter: docs/konsol-sadelestirme.md.
+
+        Üç ölçüm ekranda İKİ KEZ yazılıyordu — "Beklenen aylık" sağ
+        panelde birebir aynı tutarla (uzun TRY+USD toplamı ekranda iki
+        kez), "Kullanımda" burada alt satır / sağda kendi kutusu,
+        "Grup içi değer" burada madde / sağda sekme ve aynı toplam.
+        Şerit artık karar için gereken üç sayıyı taşıyor, ayrıntı
+        sağda.
+
+        DİKKAT SAYISI SEKMEYLE AYNI KÜMEYİ SAYIYOR. Eskiden burada
+        yalnızca `dikkatliler` vardı ve şerit "0" derken sağdaki sekme
+        "Dikkat · 3" diyordu: aynı adla iki farklı sayı. Artık ikisi de
+        dikkat + yenileme riskini birlikte sayıyor.
+      */}
       <dl>
-        <div><dt>Beklenen aylık</dt><dd className={kurumsalGelir.length ? "cari-arti" : undefined}>{toplamYaz(kurumsalGelir, "₺0,00")}</dd><small>{sayi(kurumsalKullanimda)} kurum kullanımda</small></div>
-        {grupSatirlar.length || arvoSatirlar.length ? <div><dt>Grup içi değer</dt><dd>{toplamYaz(grupDegeri, "₺0,00")}</dd><small>müşteri gelirine girmez</small></div> : null}
-        <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length)}</dd><small>kurulum hatası ya da kapalı erişim</small></div>
+        {/*
+          TOPLAM BİRİM BİRİM, ALT ALTA (29.11.2026). Eskiden tek satırdı:
+          "₺1.234.567,89 · 98.765,43 USD". 390 px'te kutu 166 px olduğu
+          için satır sarıyor ve ayırıcı nokta satır başına düşüyordu;
+          iki para birimi tek bir tutar gibi okunuyordu. `topla` zaten
+          birim başına bir kalem veriyor — ekranda da öyle duruyor.
+          Kalem yoksa "₺0,00": sıfır ile "veri yok" ayrı şeyler ve bu
+          ekranda sıfır gerçek bir cevap.
+        */}
+        <div>
+          <dt>Beklenen aylık</dt>
+          <dd className={kurumsalGelir.length ? "cari-arti" : undefined}>
+            {/* `kurumsalGelir` zaten `topla()` sonucu: birim başına tek
+                kalem ve satış para birimi sırasında. */}
+            {kurumsalGelir.length
+              ? kurumsalGelir.map((t) => <span key={t.paraBirimi} className="serit-birim">{paraYaz(t)}</span>)
+              : "₺0,00"}
+          </dd>
+          <small>ödeyen kurumlar</small>
+        </div>
+        <div><dt>Dikkat gerektiren</dt><dd className={dikkatliler.length + riskliler.length ? "talep-uyari" : undefined}>{sayi(dikkatliler.length + riskliler.length)}</dd><small>kurulum/erişim sorunu ya da yenileme riski</small></div>
       </dl>
     </nav>
 
@@ -729,7 +809,7 @@ export default async function MusterilerPage({ searchParams }: {
       görünüyor — boş bir kabuk göstermek yerine ekranın en çok
       sorulan sayılarını orada tutmak daha iyi.
     */}
-    <div className="kl-duzen" data-secim={seciliSatir ? "var" : "yok"}>
+    <div className="kl-duzen" data-secim={seciliSatir ? "var" : "yok"} data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label="Müşteri listesi">
         {/* Bireysel aboneler ayrı menü değil (02.11.2026); işlemleri (paket
             fiyatı, aboneyi kuruma bağlama) kendi ekranında, buradan açılıyor.
@@ -1014,12 +1094,28 @@ export default async function MusterilerPage({ searchParams }: {
           </>
         ) : (
           <>
+        {/* Telefonda özet açıkken listeye dönüş; geniş ekranda `kl-geri`
+            zaten gizli, panel listenin yanında duruyor. */}
+        <Link className="kl-geri" href={adres({ ozet: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
         <TalepAkis kimlik="musteri-sag" sinif="ek-sag" etiket="Müşteri istatistikleri"
-          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupSatirlar.length ? ["Grup içi"] : [])]}>
+          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
+            /*
+              "Beklenen aylık" buradan kalktı: aynı tutar şeritte de
+              yazıyordu ve iki yüzeyde aynı sayıyı göstermek ekranı
+              büyütüyor, kararı kolaylaştırmıyordu. Burada yalnızca
+              şeritte OLMAYAN kırılımlar var.
+            */
             kutular={[
-              { ad: "Beklenen aylık", deger: toplamYaz(kurumsalGelir, "₺0,00"), alt: "ödeyen kurumlar" },
+              /*
+                KULLANIMDA ÜST ŞERİTTEN BURAYA GELDİ (29.11.2026).
+                Şerit telefonda iki kutuyla tek ızgara satırına
+                sığıyor; üçüncü kutu ikinci bir satır açıyor ve
+                listeyi aşağı itiyordu. "Kullanımda" bir KARAR sayısı
+                değil bir kırılım — toplam kurum bilgisiyle birlikte
+                anlamlı, o da burada.
+              */
               { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
               { ad: "Erişimi kapalı", deger: sayi(bireyselKapali + kurumsalSorunlu), alt: "kurumsal ve bireysel", ton: bireyselKapali + kurumsalSorunlu ? "uyari" : undefined },
@@ -1058,11 +1154,11 @@ export default async function MusterilerPage({ searchParams }: {
             </> : null}
             {!dikkatliler.length && !riskliler.length ? <p className="ek-bos-kucuk">Dikkat gerektiren kayıt yok.</p> : null}
           </section>
-          {grupSatirlar.length ? (
+          {grupIci.gorunur ? (
             <section className="ek-panel" aria-label="Grup içi değer">
-              <p className="ek-not">ArvoOS&apos;un grup markalarına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
+              <p className="ek-not">ArvoOS&apos;un grup markalarına ve kendi kaydına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
               <ul className="pu-liste">
-                {[...grupSatirlar, ...arvoSatirlar].map((satir) => (
+                {grupIci.satirlar.map((satir) => (
                   <li key={satir.anahtar}>
                     <Link href={satir.href}>
                       <span className="pu-govde"><b>{satir.ad}</b><small>{TUR_ADI[satir.tur]}</small></span>
