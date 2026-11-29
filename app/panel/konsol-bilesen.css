@@ -280,11 +280,26 @@
 .kb-dugme--baglanti:hover:not(:disabled,[aria-disabled="true"]){background:transparent;color:var(--primary-strong)}
 
 @media (max-width:760px){
-  /* Dokunma hedefi: araç satırındaki kontroller 44 px'e çıkıyor. */
+  /*
+    DOKUNMA HEDEFİ 44 px. Panel bunu zaten her girdiye uyguluyor
+    (panel-mobile.css: .panel-content içindeki her input/select 44 px);
+    kontrol ailesi de aynı eşiğe çıkıyor — DÜĞME DAHİL. Ölçümde
+    atlanmıştı: telefonda arama kutusu 46 px iken "Filtreler" düğmesi
+    40 px kalıyordu, yani yanındaki kutudan alçak ve panelin kendi
+    eşiğinin altında (scripts/kontrol-gorselleri.mjs).
+
+    Arama kutusu 46 px ölçülüyor, 44 değil: kutu bir sarmalayıcı ve
+    içindeki girdiyi panelin 44 px kuralı zemine oturtuyor, 1 px'lik
+    kenarlık iki yandan ekleniyor. Aynı yapı panelin bütün çerçeveli
+    girdi gruplarında var (mevcut konsolun form alanı da 46 ölçülüyor);
+    kuralı yerel olarak ezmek yerine aynı davranış korundu.
+  */
   .kb-arama{flex-basis:100%;max-width:none;min-height:var(--kb-h-dokunma)}
   .kb-arama input{min-height:calc(var(--kb-h-dokunma) - 2px)}
   .kb-ikon-dugme{width:var(--kb-h-dokunma);height:var(--kb-h-dokunma)}
   .kb-secici-dugme{min-height:var(--kb-h-dokunma)}
+  .kb-dugme{min-height:var(--kb-h-dokunma)}
+  .kb-dugme--sik{min-height:var(--kb-h-dokunma)}
   .kb-dugme--baglanti{min-height:var(--kb-h-dokunma)}
 }
 

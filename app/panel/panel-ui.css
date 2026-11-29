@@ -94,16 +94,26 @@ html[data-theme="dark"] .os-root .panel-secondary{border-color:var(--line);color
 
   Bu kuralın niyeti rengi belirlemek; görseli yok etmek değil.
 */
-.os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kayit-formu > label > *){
+/*
+  ORTAK KONTROL AİLESİ BU BATTANİYENİN DIŞINDA (29.11.2026). Kural
+  `.panel-content` içindeki HER girdiye kenarlık, yarıçap ve zemin
+  veriyor; `kb-girdi`/`kb-secim`/`kb-metin` kendi ölçülerini
+  (40 px, 4 px yarıçap) konsol-bilesen.css'ten alıyor ve seçici
+  buradan daha zayıf olduğu için eziliyordu. Arama kutusunun İÇİNDEKİ
+  girdi de muaf: sarmalayıcının kenarlığının içinde ikinci bir
+  kenarlık çiziliyor, kutu çift çerçeveli görünüyordu (ölçüldü,
+  scripts/kontrol-gorselleri.mjs).
+*/
+.os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kayit-formu > label > *):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *){
   border:1px solid var(--n-300);border-radius:var(--r-sm);background-color:var(--surface);color:var(--ink);font-size:var(--fs-base);
   transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
-.os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kayit-formu > label > *):focus{
+.os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kayit-formu > label > *):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):focus{
   outline:none;border-color:var(--primary);box-shadow:var(--shadow-glow)
 }
 .os-root .panel-content :is(input,textarea)::placeholder{color:var(--muted)}
 .os-root .panel-content label>:is(span,small):first-child{font-weight:var(--fw-medium)}
-html[data-theme="dark"] .os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):not(.kayit-formu > label > *){border-color:var(--line);background-color:var(--surface-2)}
+html[data-theme="dark"] .os-root .panel-content :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):not(.kayit-formu > label > *):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *){border-color:var(--line);background-color:var(--surface-2)}
 
 /* ---------- Boş durumlar ----------
    ~18 ayrı tasarım vardı; ortak çerçeve: kesik çizgili, ortalanmış, sakin. */

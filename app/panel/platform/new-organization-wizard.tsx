@@ -131,11 +131,17 @@ export function NewOrganizationWizard({ action, plans, existingSlugs }: Props) {
             FORM GİRDİLERİ ORTAK KONTROLDE (29.11.2026). Kaynak: ArvoLab
             app/_components/ui/girdi.tsx + alan.tsx — etiket, yardımcı
             metin ve hata metni tek çerçevede, aria-describedby tek
-            kökten türüyor. Eskiden her alan `label.plw-field` içinde
-            çıplak bir input'tu: etiket yalnızca metin düğümüydü
-            (htmlFor yok), yardımcı metnin kontrolle bağı yoktu ve hata
-            hâli yalnızca `aria-invalid` ile belirtiliyordu — kenarlık
-            rengi değişmiyordu.
+            kökten türüyor ve ÖNCE hatayı gösteriyor.
+
+            Eskiden her alan `label.plw-field` içinde çıplak bir
+            input'tu. Hata hâlinin kendisi vardı (platform.css:
+            `.plw-field input[aria-invalid="true"]` kenarlığı kırmızıya
+            çeviriyor); değişen, o hâlin ekran başına yazılmış bir
+            kuraldan değil ORTAK kontrolden gelmesi ve alanın geri
+            kalanının da onunla birlikte taşınması: zorunluluk yıldızı,
+            `htmlFor` ile bağlanmış etiket ve yardımcı metnin
+            kontrolle kurulan aria bağı. Ölçü de değişti: alan 44 px
+            yerine 40 px ve kontrol yarıçapı 4 px.
           */}
           <KGirdi etiket="Kurum adı" name="name" value={name} onChange={(event) => handleNameChange(event.target.value)} minLength={2} maxLength={160} required placeholder="Örn. Burak Akademi" autoComplete="organization" />
           {/*

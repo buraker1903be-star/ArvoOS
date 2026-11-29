@@ -23,6 +23,7 @@ import { KonsolArac, KonsolEtkinFiltreler, KonsolFiltreler, KonsolPanelAlanlar, 
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
 import { kaydirmaAnahtari } from "@/lib/konsol/liste-secimi";
 import { KArama } from "../../components/konsol-kontrol";
+import { kDugmeSinifi } from "@/lib/konsol/kontrol";
 import { KSecici } from "../../components/konsol-secici";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { SatirTiklama } from "../../crm/satir-tiklama";
@@ -816,7 +817,7 @@ export default async function MusterilerPage({ searchParams }: {
                arasında benzersiz olmalı; Arvo'nun kendi kurumları dahil.
                Form DIŞINDA: içeride olsaydı çekmeceyi açan düğme formu
                gönderirdi. */
-            <PanelDrawer triggerLabel="Yeni müşteri" kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
+            <PanelDrawer triggerLabel="Yeni müşteri" triggerClassName={kDugmeSinifi()} kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
               <NewOrganizationWizard
                 action={createCustomerOrganization}
                 plans={((paketler ?? []) as { code: string; name: string }[]).map((p) => ({ code: String(p.code), name: paketAdi(String(p.code)) || String(p.name) }))}
