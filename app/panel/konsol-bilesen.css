@@ -370,3 +370,37 @@
   outline:none;border-color:var(--kb-odak);box-shadow:var(--kb-odak-halka)
 }
 .os-root.os-konsol .panel-content textarea{min-height:calc(var(--kb-h) * 2.5)}
+
+/* Bağlama katmanının telefon hedefi. Ölçüm 20 rotada eksik bulmuştu:
+   aile kuralı `min-height: var(--kb-h)` (40 px) yazıyor ve özgüllüğü
+   panel-mobile.css'teki 44 px kuralından yüksek — yani eski adla
+   yazılmış her düğme ve çıplak her select telefonda 40 px'e DÜŞÜYORDU.
+   Bileşenlerin kendi 44 px kuralı vardı, bağlama katmanının yoktu. */
+@media (max-width:760px){
+  .os-root.os-konsol :is(.panel-primary,.panel-secondary,.panel-danger){min-height:var(--kb-h-dokunma)}
+  .os-root.os-konsol summary.panel-secondary{width:var(--kb-h-dokunma)}
+  /*
+    İKİ EKRAN BAŞINA KURAL bağlama katmanından güçlü çıkıyor ve dokunma
+    hedefini düşürüyordu (ölçüldü, scripts/kontrol-rota-taramasi.mjs):
+      · başlıktaki "⋯" menüsü — os-shell.css `.talep-bas-eylem>.talep-menu>summary`
+        40 px'te tutuyordu (dört rotada).
+      · tablo satırındaki eylem düğmesi — panel-premium.css
+        `.crm-table-actions>.panel-secondary` 36 px'te tutuyordu
+        (Bireysel aboneler).
+    İkisi de tam olarak bu çalışmanın emekliye ayırdığı türden ekran
+    başına kural; kaldırmak kiracı panelini de etkileyeceği için
+    şimdilik KONSOL kapsamında eziliyor.
+  */
+  .os-root.os-konsol .talep-bas-eylem > .talep-menu > summary{min-height:var(--kb-h-dokunma);min-width:var(--kb-h-dokunma)}
+  .os-root.os-konsol .crm-table-actions > :is(.panel-primary,.panel-secondary,.panel-danger){min-height:var(--kb-h-dokunma)}
+  /*
+    Telefonda satır KART olduğunda (mobil-satir.css) eylem düğmesine
+    36 px veren ayrı ve çok derin bir seçici var; o kuralı ancak aynı
+    derinlik eziyor. Tek bir düğmede on altı ayrı min-height kuralının
+    yarıştığı ölçüldü — bu çalışmanın kapatmaya çalıştığı durumun
+    kendisi. Kural kiracı panelinde duruyor, burada yalnızca konsol
+    için 44 px'e çekiliyor.
+  */
+  .os-root.os-konsol .panel-content .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions :is(button,a.panel-secondary,a.panel-primary){min-height:var(--kb-h-dokunma)}
+  .os-root.os-konsol .panel-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea):not(.kb-girdi):not(.kb-secim):not(.kb-metin):not(.kb-arama *):not(.kayit-formu > label > *){min-height:var(--kb-h-dokunma)}
+}
