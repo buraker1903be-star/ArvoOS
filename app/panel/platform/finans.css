@@ -155,21 +155,12 @@
 @media (pointer:coarse){ .fn-bekleyen a{min-height:var(--ctl-h-touch)} }
 
 /*
-  AYLIK GRAFİK TELEFONDA LİSTENİN ALTINDA (29.11.2026).
-
-  Grafik 400 piksel ve şeridin hemen altındaydı: tahsilat listesi
-  843 pikselinde başlıyordu, ekran 844 — telefonda açan kişi listeden
-  TEK SATIR görmüyordu (ölçüldü). Geniş ekranda grafik üstte doğru
-  yerde: orada liste zaten görünüyor ve genel bakış önce okunuyor.
-
-  Sıra CSS'te, DOM'da değil: okuma ve odak sırası grafiğin gerçek
-  yerini korusun diye. `main.liste-sayfa` zaten flex sütun
-  (os-shell.css), order bu yüzden çalışıyor.
+  GRAFİK YUVASI. Sıra artık DOM'da (tahsilat/page.tsx): `order` ile
+  taşımak görsel sırayı değiştiriyor ama odak ve okuma sırasını
+  değiştirmiyordu — grafikteki 26 odaklanabilir öğe listenin ÖNÜNE
+  düşüyordu. Yuva yalnızca grafiğin kendi boyunda kalması için var.
 */
-@media (max-width:860px){
-  .os-root main.liste-sayfa>.fn-grafik-yuva{order:2}
-  .os-root main.liste-sayfa>.talep-bilgi{order:1}
-}
+.os-root main.liste-sayfa>.fn-grafik-yuva{flex:0 0 auto}
 
 /*
   AYARLAR'DA BÖLÜMÜN DURUM SATIRI (29.11.2026).
@@ -199,3 +190,27 @@
 }
 .sy-yetki-duzen .sy-alan-duzen>summary small{color:var(--muted);font-weight:400}
 .sy-yetki-duzen .sy-alan-formu{padding:0 var(--sp-3) var(--sp-3)}
+
+/*
+  GRAFİKLİ LİSTE SAYFASI KENDİ BOYUNDA (29.11.2026).
+
+  `liste-sayfa` sözleşmesi şu: sayfa görünür alana sabitlenir, liste
+  kartı kalanı doldurur ve yalnızca tablo kendi içinde kayar. Bu,
+  sayfada listeden başka büyük bir blok YOKKEN doğru. Tahsilatlar'da
+  626 pikselllik aylık grafik var: kart `flex:1 1 auto` ile kalanı
+  alıyor ama kalan 38 piksel kalıyordu ve `overflow:hidden` yüzünden
+  liste kanal sekmelerinin yarısında kırpılıyordu.
+
+  Kusur bu turdan ÖNCE de vardı (dab8abc5'te ölçüldü: kart yine 38
+  piksel, ama grafiğin ALTINDA, y=933'te — yani katlanmanın altında
+  olduğu için göze çarpmıyordu, ekranda görünen satır sayısı sıfırdı).
+  Grafik DOM'da listenin altına alınınca kırpılmış kart ekranın
+  ortasına geldi ve görünür oldu.
+
+  Böyle bir sayfada sabit yükseklik tutulamaz: sayfa kayar, iki blok
+  da kendi boyunda durur. Kural yalnızca grafiği OLAN liste sayfasına
+  yazılı — ötekiler sözleşmeyi koruyor.
+*/
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva){height:auto;min-height:0}
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva)>.talep-bilgi{flex:0 0 auto;overflow:visible;max-height:none}
+.os-root main.liste-sayfa:has(> .fn-grafik-yuva) .talep-bilgi>.talep-tablo{overflow:visible;max-height:none}

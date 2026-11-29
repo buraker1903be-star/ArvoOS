@@ -213,3 +213,88 @@ bekleniyor"a geçiyor). 1440 ve 390 px'te temiz.
 ### Kareler
 
 `docs/kanit/fda/` — 60 kare, ekran kadrajında.
+
+---
+
+## İstenen iki ek kontrol (29.11.2026)
+
+### 1. Grafiğin yeni yeri: klavye odağı ve ekran okuyucu
+
+`node scripts/tahsilat-odak.mjs` — hesaplanmış bir sıra değil, **gerçek
+Tab tuşlarıyla** gezinti.
+
+İlk düzeltme grafiği telefonda CSS `order` ile taşıyordu ve **ölçüm onu
+reddetti**: `order` görsel sırayı değiştiriyor ama DOM sırasını
+değiştirmiyor, yani odak ve okuma sırası ayrışıyordu.
+
+| | önce (`dab8abc5`) | `order` ile | şimdi (DOM'da) |
+| --- | --- | --- | --- |
+| ana içerikteki Tab durağı | 55 / 57 | 43 | **12** |
+| listeye kaçıncı durakta | **29.** | 29. | **4.** |
+| blok sıçraması | 1 | 1 | **0** |
+
+Grafikte **26 odaklanabilir öğe** var (her ay bir çubuk, bir de "Tablo
+olarak göster"): klavye kullanıcısı listeyi ekranda hemen üstte
+görüyor ama ona ulaşmak için 26 durak geçiyordu. Yani düzeltmenin
+amacı olan "listeye çabuk ulaş", klavye ve ekran okuyucu kullanıcısı
+için tam tersine dönüyordu.
+
+Sıra artık DOM'da: görsel, okuma ve odak sırası üçü de aynı — ve iki
+genişlikte de aynı, çünkü iki farklı sıra tutmanın tek yolu ya `order`
+(ayrışma) ya da içeriği iki kez çizmek (ekran okuyucuya iki grafik)
+olurdu.
+
+**Ekran okuyucu:** liste `<section aria-label="Tahsilatlar">`, başlıklar
+belge sırasında (H1 Tahsilatlar → H2 Aylık tahsilat · TRY → H2 · USD) ve
+hepsi artan Y'de. Grafik listeden sonra okunuyor.
+
+**Kalan, bu turun kusuru olmayan bir not:** her liste satırında eylem
+düğmesi ("Fatura yükle") ad bağlantısından önce odaklanıyor — aynı
+görsel satırda 8 piksellik fark. `dab8abc5`'te de böyleydi; betik
+bunu "satır içi ters sıra" olarak ayrı sayıp bildiriyor.
+
+**Yan çıktı — bulunan ve düzeltilen bir kırpılma:** grafik DOM'da
+listenin altına alınınca liste kartının **38 piksele kırpıldığı**
+görüldü. `liste-sayfa` sözleşmesi sayfayı görünür alana sabitliyor ve
+kartı `flex:1 1 auto` ile kalana yerleştiriyor; 626 piksellik grafik
+varken kalan 38 piksel kalıyordu. Kusur **bu turdan önce de vardı**
+(`dab8abc5`: kart yine 38 piksel ama grafiğin altında, y=933 —
+katlanmanın altında olduğu için göze çarpmıyor, ekranda görünen satır
+sayısı sıfır). Grafiği olan liste sayfası artık kendi boyunda:
+kart 38 → **248 px**, tablo 147 px, iki satır görünür.
+
+### 2. Ayarlar: mobil yetki formu ve yetkisiz kullanıcı
+
+`node scripts/fda-yetki-ret.mjs`, izole önizlemede, 390 ve 1440 px'te.
+
+| Adım | Sonuç |
+| --- | --- |
+| Yetkili kurucu telefonda formu açıyor | form çizildi, sunucu işlemi bağlı |
+| Tam yetki kaldırılıp Finans + Destek seçiliyor, Kaydet | — |
+| **Sayfa yenileniyor** | kurucu **Kısıtlı**, alanlar **Finans, Destek** — kayıt kalıcı |
+| Yetkisiz (kısıtlı) kurucu aynı sayfayı açıyor | düzenleme alanı ve form **çizilmiyor** (0 / 0) |
+| Yetkisiz kullanıcı sunucu işlemini **doğrudan** çağırıyor (`tam=1`) | sunucu reddetti: *"Bu işlem için konsolda Sistem yetkisi gerekiyor."* |
+| Kayıt yeniden okunuyor | **değişmedi**: hâlâ Kısıtlı · Finans, Destek |
+
+Doğrudan çağrı, yetkili oturumdan alınan sunucu işlemi kimliğiyle ve
+yetkisiz kullanıcının çereziyle gönderiliyor — paneldeki gizleme
+yalnızca ekranı kapattığı için asıl sınav bu.
+
+**Bir denetimim kördü ve değiştirildi:** ret kanıtı önce yanıt
+GÖVDESİNDE `/yetki/` arıyordu; sayfanın her yerinde "Kurucu yetkileri"
+geçtiği için yazma başarılı olsa bile geçerdi. Kanıt artık
+`runPanelAction`'ın yazdığı `arvo_flash` çerezi ve kaydın
+değişmemiş olması.
+
+### 3. Ödeme reddi uçtan uca
+
+Kabul raporu şimdiye kadar yalnızca ret düğmesinin ve not alanının
+VARLIĞINI gösteriyordu. Ret tamamlandı:
+
+| Adım | Sonuç |
+| --- | --- |
+| Bekleyen bildirim seçiliyor, sebep yazılıp Reddet | — |
+| Sonuçlanan sekmesi | **o kaydın kendisi** orada, durumu **"Reddedildi"** |
+| Bekleyen sekmesi | aynı bildirim **yok** |
+
+1440 ve 390 px'te aynı sonuç.

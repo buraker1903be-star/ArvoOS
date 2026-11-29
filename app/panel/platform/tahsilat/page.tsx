@@ -561,20 +561,6 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
       </Link>
     </nav>
 
-    {/*
-      GRAFİK TELEFONDA LİSTENİN ALTINDA (29.11.2026). 400 piksel
-      tutuyor ve şeridin hemen altında duruyordu: tahsilat listesi
-      843 pikselinde başlıyordu, ekran 844. Yani telefonda açan kişi
-      listeden tek satır görmüyordu. Geniş ekranda yeri değişmiyor;
-      kural CSS'te `order` ile (finans.css), DOM sırası aynı kalıyor
-      ki okuma sırası ve odak sırası bozulmasın.
-    */}
-    {aylik ? (
-      aylik.hata
-        ? <KNot ton="uyari"><b>Aylık tahsilat grafiği okunamadı.</b> {aylik.hata}</KNot>
-        : <div className="fn-grafik-yuva"><AylikGrafik satirlar={aylik.satirlar} /></div>
-    ) : null}
-
     <section className="panel-card talep-bilgi" aria-label={ekran.baslik}>
       {SUZGEC_KANALLARI.has(secili) ? (
         <div className="ekip-suzgec talep-suzgec ek-arac">
@@ -814,5 +800,35 @@ export default async function TahsilatPage({ searchParams }: { searchParams: Pro
         </div>
       ) : bosKutu(secili ? "Bu kanalda tahsilat yok" : "Henüz tahsilat yok", "Havale onayları, kart ödemeleri ve bireysel abonelikler burada toplanır.")}
     </section>
+
+    {/*
+      GRAFİK LİSTENİN ALTINDA — DOM'DA, CSS'te DEĞİL (29.11.2026).
+
+      Grafik 400 piksel tutuyor ve şeridin hemen altındaydı: telefonda
+      tahsilat listesi 1377 pikselinde başlıyordu, ekran 844 — açan
+      kişi listeden tek satır görmüyordu.
+
+      İlk düzeltme CSS `order` ile yapılmıştı ve YANLIŞTI. Ölçüldü:
+      390 px'te görsel sıra liste → grafik oluyor ama odak sırası DOM
+      sırasını izliyor, yani grafik → liste. Grafikte 26 odaklanabilir
+      öğe var (her ay bir çubuk, bir de "Tablo olarak göster"):
+      klavye kullanıcısı listeyi ekranda hemen üstte görüyor ama ona
+      ulaşmak için 26 durak geçiyordu ve odak 4 kez geri sıçrıyordu.
+      Ekran okuyucu da listeden önce on iki ayı okuyordu. Yani
+      düzeltmenin amacı olan "listeye çabuk ulaş", klavye ve ekran
+      okuyucu kullanıcısı için tam tersine dönüyordu.
+
+      Artık grafik DOM'da da listenin altında: görsel sıra, okuma
+      sırası ve odak sırası üçü de aynı — ve geniş ekranda da aynı,
+      çünkü iki farklı sıra tutmanın tek yolu ya `order` (ayrışma) ya
+      da içeriği iki kez çizmek (ekran okuyucuya iki grafik) olurdu.
+      Geniş ekranda grafik listenin altında kalıyor; sayfa o genişlikte
+      zaten görünür alana sabit ve grafik kendi boyunda duruyor.
+    */}
+    {aylik ? (
+      aylik.hata
+        ? <KNot ton="uyari"><b>Aylık tahsilat grafiği okunamadı.</b> {aylik.hata}</KNot>
+        : <div className="fn-grafik-yuva"><AylikGrafik satirlar={aylik.satirlar} /></div>
+    ) : null}
   </main>;
 }

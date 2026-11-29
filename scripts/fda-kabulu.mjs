@@ -52,6 +52,7 @@ const tah = await p.evaluate(() => {
     menu: g("details.talep-menu .os-menu-item").map((a) => a.textContent.trim()),
     grafik: (() => { const el = document.querySelector(".fn-grafik-yuva"); return el ? { var: true, baslik: el.textContent.replace(/\s+/g, " ").trim().slice(0, 40) } : { var: false }; })(),
     kartUst: Math.round(document.querySelector(".talep-bilgi")?.getBoundingClientRect().top ?? -1),
+    kartYuksekligi: Math.round(document.querySelector(".talep-bilgi")?.getBoundingClientRect().height ?? 0),
     grafikUst: Math.round(document.querySelector(".fn-grafik-yuva")?.getBoundingClientRect().top ?? -1),
   };
 });
@@ -63,8 +64,20 @@ not("bekleyen iş satırı görünür ve Ödeme onaylarına gidiyor",
 not("kanal süzgeci adreste", tah.kanal.length >= 4 && tah.kanal.some((k) => /kanal=havale/.test(k.href ?? "")), tah.kanal.map((k) => k.ad).join(" · "));
 not("öteki kanallar ve ekranlar ⋯ menüsünde", tah.menu.length >= 5 && tah.menu.includes("Ödeme onayları"), tah.menu.join(" · "));
 not("aylık grafik ve dönem cümlesi duruyor", tah.grafik.var && /Son 12 ay/.test(tah.grafik.baslik), tah.grafik.baslik ?? "yok");
-if (DOKUNMA) not("telefonda grafik listenin ALTINDA", tah.grafikUst > tah.kartUst, `kart ${tah.kartUst} · grafik ${tah.grafikUst}`);
-else not("geniş ekranda grafik listenin ÜSTÜNDE", tah.grafikUst < tah.kartUst, `grafik ${tah.grafikUst} · kart ${tah.kartUst}`);
+/*
+  GRAFİK HER GENİŞLİKTE LİSTENİN ALTINDA (29.11.2026, düzeltme).
+
+  İlk sürüm bunu telefonda CSS `order` ile yapıyor, geniş ekranda
+  grafiği üstte bırakıyordu. Ölçüm reddetti: `order` görsel sırayı
+  değiştiriyor ama DOM sırasını değiştirmiyor, yani odak ve okuma
+  sırası ayrışıyordu — grafikteki 26 odaklanabilir öğe (her ay bir
+  çubuk) listenin ÖNÜNE düşüyordu ve listeye 29. Tab durağında
+  ulaşılıyordu. İki ayrı sıra tutmanın tek yolu ya bu ayrışma ya da
+  içeriği iki kez çizmekti (ekran okuyucuya iki grafik). Sıra artık
+  DOM'da ve üç sıra da (görsel, okuma, odak) aynı.
+*/
+not("grafik listenin ALTINDA (iki genişlikte de)", tah.grafikUst > tah.kartUst, `kart ${tah.kartUst} · grafik ${tah.grafikUst}`);
+not("liste kartı kırpılmıyor", tah.kartYuksekligi >= 120, `${tah.kartYuksekligi}px`);
 
 /* ── ÖDEME ONAYLARI ──────────────────────────────────────────── */
 console.log("— Ödeme onayları —");
