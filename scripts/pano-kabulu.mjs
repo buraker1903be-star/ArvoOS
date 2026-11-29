@@ -11,9 +11,26 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const TABAN = process.env.TABAN ?? "http://localhost:3126";
-const GENISLIK = Number(process.env.GENISLIK ?? 1440);
-const TEMA = process.env.TEMA === "dark" ? "dark" : "light";
+/*
+  AYARLAR HEM ORTAM DEĞİŞKENİ HEM BAYRAK (29.11.2026). Betik yalnızca
+  ortam değişkeni okuyordu ve `--genislik=390 --tema=dark` ile
+  çağrıldığında bayrakları SESSİZCE yok sayıp 1440/light koşuyordu:
+  dört kombinasyonu koştuğumu sanırken aynı kombinasyonu dört kez
+  koşmuş ve dördü de yeşil gelmişti. Tanımadığı bayrakta artık
+  düşüyor — yanlış yeşil, kaçırılan kusurdan sinsidir.
+*/
+const bayrak = (ad) => {
+  const e = process.argv.slice(2).find((x) => x.startsWith(`--${ad}=`));
+  return e ? e.slice(ad.length + 3) : null;
+};
+const bilinmeyen = process.argv.slice(2).filter((x) => !/^--(genislik|tema|taban)=/.test(x));
+if (bilinmeyen.length) {
+  console.error(`Tanınmayan argüman: ${bilinmeyen.join(" ")}\nKullanım: node scripts/pano-kabulu.mjs [--genislik=1440|390] [--tema=light|dark] [--taban=<adres>]`);
+  process.exit(2);
+}
+const TABAN = bayrak("taban") ?? process.env.TABAN ?? "http://localhost:3126";
+const GENISLIK = Number(bayrak("genislik") ?? process.env.GENISLIK ?? 1440);
+const TEMA = (bayrak("tema") ?? process.env.TEMA) === "dark" ? "dark" : "light";
 const DOKUNMA = GENISLIK <= 860;
 const MUSTERI = "kurum:11111111-1111-4111-8111-111111111111";
 const ODEME = "odeme:bbbb0000-0000-4000-8000-000000000001";

@@ -25,7 +25,7 @@ Karşılaştırma kareleri: `docs/kanit/pano-karsilastirma/` (pano ↔
 | Ödeme onayları başlığı | yalnızca "Ödeme onayları" |
 | Ödeme sekmeleri | Bekleyen / Sonuçlanan solda, altı çizili |
 | Ödeme sütunları | Tarih · Müşteri · Tür · Tutar |
-| Karar paneli | başlık "Ödeme detayı" + durum rozeti, altında **tutar büyük punto**, alan listesi, dekont, en altta Reddet + Onayla |
+| Karar paneli | başlık "Ödeme detayı" + durum rozeti, altında **tutar büyük punto**, alan listesi, dekont, en altta Reddet + Onayla (masaüstünde panelin dibine yapışık, eşit genişlikte) |
 | Telefonda ödeme | "‹ Listeye dön" üstte, karar düğmeleri altta |
 
 ## Panodan AYRILAN noktalar — yeri ve nedeni
@@ -40,7 +40,7 @@ Karşılaştırma kareleri: `docs/kanit/pano-karsilastirma/` (pano ↔
 | 6 | Müşteri paneli sekmeleri | Genel Bilgiler, İletişim, Faturalama, Hareketler | Genel Bilgiler, Kullanıcılar, Lisanslar, Geçmiş | Var olan rotalar bunlar; panodaki adlar örnek. |
 | 7 | Ödeme sekmeleri | iki sekme: Bekleyen (3), Sonuçlanan (18) | dört sekme: Tümü, Bekleyen, Karşılıksız, Sonuçlanan | "Karşılıksız" gerçek bir durum (PayTR ödedi, kayıt oluşmadı) ve acil; raydan kaldırmak onu gömerdi. Karar akışları korunacak dendi. |
 | 8 | Ödeme paneli alanları | Müşteri, Ödeme türü, Tarih, Banka, IBAN, Açıklama | Müşteri, Referans, Ürün, Paket, Beklenen, Ödeme yolu, Banka, Bildirim (+ karar sonrası Karar ve Karar notu) | Onay öncesi görülmesi gereken alanlar bunlar; "Beklenen" ile bildirilen tutarın farkı kararın kendisi. IBAN üründe bildirimde tutulmuyor. |
-| 9 | Telefonda karar düğmeleri | kartın altında, ekranda görünür | içerik akışının sonunda (kaydırılarak) | Üründe panelde ayrıca inceleme notu alanı ve uyarılar var; içerik panodaki örnekten uzun. Düğmeleri sabitlemek alt gezinme çubuğuyla çakışıyordu. |
+| 9 | Telefonda karar düğmeleri | kartın altında, ekranda görünür | içerik akışının sonunda (kaydırılarak); **masaüstünde** panelin dibine yapışık ve görünür | Panonun örnek kartı kısa (6 alan). Üründe aynı panelde Referans, Ürün, Paket, **Beklenen**, Ödeme yolu, Banka, Bildirim, dekont, müşteri notu, fark uyarısı ve inceleme notu alanı var. Dar ekranda düğmeleri yapıştırdığımda çubuk (y=722) FARK UYARISINI (y=752) örttü: kurucu "beklenen tutarla uyuşmuyor" satırını görmeden onaylayabiliyordu. "Uyarılar karar alanından önce görülsün" kuralı panonun yerleşiminden önce geldiği için dar ekranda yapışma kapatıldı; `pano-kabulu` bu çakışmayı ölçüyor (örtülme hâlinde düşüyor). Geniş ekranda çakışma yok — tutar 197, dekont 502, uyarı 608, düğme 828 aynı anda görünüyor — orada çubuk panodaki gibi panelin dibinde. |
 | 10 | Mobil Müşteriler satırı | ad + tür + durum | aynı | — (fark yok; tutar/yenileme/sağlık işaretleri panele alındı) |
 
 ## Korunduğu ölçülen işlevler

@@ -231,3 +231,65 @@
   color: var(--ink);
   line-height: 1.15;
 }
+
+/*
+  KARAR ÇUBUĞU PANELİN DİBİNE YAPIŞIK (29.11.2026, onaylı tasarım
+  panosu).
+
+  Panoda "Reddet" ve "Onayla" panelin en altında, yan yana ve
+  kaydırmadan görünüyor. Üründe panelde ayrıca inceleme notu alanı,
+  müşteri notu ve fark uyarıları var; içerik panodaki örnekten uzun
+  ve düğmeler katlanmanın ALTINDA kalıyordu (ölçüldü: 1440×900'de
+  ilk düğme y=883, 390×844'te y=893). Karar ekranında kararın
+  kendisi görünmeli.
+
+  ÇUBUK FORMUN DIŞINDA, kaydırma kabının (`.kl-panel`) DOĞRUDAN
+  çocuğu — yoksa yapışma tutmuyor: `position:sticky` elemanı
+  kapsayıcı bloğunun dışına taşımaz. Çubuk formun içindeyken
+  kapsayıcı blok formun kendisiydi, form da panelin görünen
+  alanının altında başlıyordu (ölçüldü: form üstü y=837, panelin
+  görünen alanı 72…774): kural yazılı, yapışma hiç çalışmıyordu.
+  Düğmeler `type="button"` ve kararı JS gönderiyor, bu yüzden
+  formun dışında da çalışıyorlar (aynı kalıp müşterilerin toplu
+  işlem çubuğunda da var).
+
+  Zemin opak: altından geçen metin düğmelerin arkasından
+  görünmesin. Panelin alt dolgusu çubuğun boyu kadar artırılıyor,
+  yoksa son satır çubuğun altında kalıyor.
+*/
+.os-root .kl-panel > .fn-karar-cubugu{
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) 0 var(--sp-2);
+  border-top: 1px solid var(--line-soft);
+}
+/*
+  YAPIŞMA YALNIZCA GENİŞ EKRANDA.
+
+  Telefonda yapıştırdığımda çubuk (y=722) FARK UYARISININ (y=752)
+  üstünü örtüyordu: kurucu "beklenen tutarla uyuşmuyor" satırını
+  görmeden "Onayla"ya basabiliyordu. Para kararında uyarının karar
+  alanından ÖNCE görülmesi, panonun yerleşiminden önce gelir; bu
+  yüzden dar ekranda düğmeler kartın sonunda duruyor ve uyarı
+  kaydırılırken geçiliyor. Geniş ekranda böyle bir çakışma yok
+  (1440×900: tutar 197, dekont 502, uyarı 608, düğme 828 — hepsi
+  aynı anda görünüyor), orada çubuk panodaki gibi panelin dibinde.
+*/
+@media (min-width: 861px) {
+  .os-root .kl-panel > .fn-karar-cubugu{
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: 0 -8px 12px -10px rgb(0 0 0 / .35);
+  }
+}
+.os-root .kl-panel > .fn-karar-cubugu > p{
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+/* Panoda iki düğme eşit genişlikte ve satırı dolduruyor. */
+.os-root .kl-panel > .fn-karar-cubugu .kayit-formu-dugmeler{ display: flex; gap: var(--sp-2); }
+.os-root .kl-panel > .fn-karar-cubugu .kayit-formu-dugmeler > button{ flex: 1 1 0; min-width: 0; justify-content: center; }
+/* Ödeme listesinde tür: panoda hap değil, sessiz düz yazı. */
+.fn-tur { color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; }

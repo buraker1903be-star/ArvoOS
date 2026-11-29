@@ -220,10 +220,13 @@ export default async function PaymentApprovalsPage({ searchParams }: {
       ),
       /* KARAR FORMU DEĞİŞMEDİ: aynı bileşen, aynı sunucu işlemi,
          aynı yetki. Yalnızca bulunduğu yer değişti. */
+      /* `.talep-not` SARMALAYICISI KALDIRILDI (29.11.2026): karar
+         çubuğunun yapışabilmesi için kaydırma kabının DOĞRUDAN
+         çocuğu olması gerekiyor — araya bir kutu girdiğinde
+         kapsayıcı blok o kutu oluyor ve sticky tutmuyor. Ayırıcı
+         çizgi artık çubuğun kendi üst kenarlığı. */
       karar: bekleyen ? (
-        <div className="talep-not">
-          <KararFormu paymentId={payment.id} kurumAdi={ad} tutar={tutar} farklar={farkMetinleri(farklar)} kaydet={reviewBankTransferPayment} />
-        </div>
+        <KararFormu paymentId={payment.id} kurumAdi={ad} tutar={tutar} farklar={farkMetinleri(farklar)} kaydet={reviewBankTransferPayment} />
       ) : null,
     };
   };
@@ -339,7 +342,8 @@ export default async function PaymentApprovalsPage({ searchParams }: {
                           <span className="crm-table-title" title={k.ad}>{k.ad}</span>
                         </Link>
                       </td>
-                      <td data-label="Tür"><span className="mu-tur">{k.turYazi}</span></td>
+                      {/* Panoda ödeme listesinde tür DÜZ YAZI (Müşteriler'de hap). */}
+                      <td data-label="Tür"><span className="fn-tur">{k.turYazi}</span></td>
                       <td className="crm-col-amount" data-label="Tutar"><span className="crm-table-title">{k.tutar}</span></td>
                       <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                       {/* Telefonda durum rozetle kalıyor: orada sütun
