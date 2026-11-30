@@ -112,8 +112,102 @@
   .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input, select, textarea) { transition: none; }
 }
 
-/* Aşama şeridi: arşiv ve teklife geçmiş talepler açık aşamalardan ince bir çizgiyle ayrılır (Aktif'e girmezler). */
+/*
+  ---- Aşama şeridi: kompakt çipler (30.11.2026 görsel turu) ----
+  Eskiden her aşama iki satırlık bir sütundu (küçük etiket, büyük sayı)
+  ve telefonda iki sütunlu bir ızgaraya dönüyordu: akademik kurumda
+  sekiz öğe dört satır, ~260 px tutuyor ve listeyi ekranın altına
+  itiyordu. Şimdi her aşama tek satırlık bir çip ("2 Yeni talep");
+  telefonda çipler yana kayan TEK bir satırda. Sayı hâlâ bağlantı ve
+  çipin tamamı tıklanıyor (kayit-detay.css'teki ::after örtüsü).
+  Arşiv ve teklife geçmiş grup ince bir çizgiyle ayrı (Aktif'e girmez).
+*/
+.os-root:not(.os-konsol) main.talepler .talep-serit {
+  padding: var(--sp-2);
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dl {
+  gap: var(--sp-2);
+  align-items: center;
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dl > div {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--surface);
+  display: inline-flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dt { font-size: 13px; color: var(--ink-soft); }
+.os-root:not(.os-konsol) main.talepler .talep-serit dd { font-size: 14px; }
+.os-root:not(.os-konsol) main.talepler .talep-serit dl > div.is-active {
+  border-color: var(--accent);
+  background: var(--primary-soft);
+}
 .os-root:not(.os-konsol) main.talepler .talep-serit .talep-serit-kapali {
+  position: relative;
+  margin-left: var(--sp-3);
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit .talep-serit-kapali::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: calc(var(--sp-3) / -2 - 5px);
   border-left: 1px solid var(--line);
-  padding-left: var(--sp-4);
+}
+
+@media (max-width: 760px) {
+  /* Tek satır, yana kayan; sayfanın kendisi yatay kaymaz. */
+  .os-root:not(.os-konsol) main.talepler .talep-serit { padding: var(--sp-2) 0; overflow: hidden; }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-template-columns: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 0 var(--sp-2);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl::-webkit-scrollbar { display: none; }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl > div {
+    flex: none;
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl > div:last-child:nth-child(odd) { grid-column: auto; }
+
+  /*
+    Arama kesilmeden okunsun: telefonda temsilci seçimiyle aynı satırı
+    paylaşıyordu ve yer tutucu "Müşteri, telefon, k" diye kesiliyordu.
+    Arama kendi satırında ve önce (asıl iş arama), temsilci altında.
+  */
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli input[name="arama"] { order: -1; width: 100%; }
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli .talep-temsilci-sec { width: 100%; max-width: none; }
+}
+
+/*
+  ---- Telefonda Talep Girişi: klavye açıkken odaklanan alan ----
+  Kaydet çubuğu çekmecenin altına yapışık (panel-drawer.css). Klavye
+  açılıp görünen alan küçülünce tarayıcı odaklanan kutuyu görünür alana
+  kaydırıyor ama yapışık çubuğu hesaba katmıyor: kutu çubuğun ALTINDA
+  kalıyordu. scroll-margin-bottom, kaydırmayı çubuğun yüksekliği kadar
+  yukarıda bitiriyor.
+*/
+@media (max-width: 760px) {
+  .os-root:not(.os-konsol) .request-entry-form > label > :is(input, select, textarea),
+  .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu {
+    scroll-margin-top: 16px;
+    scroll-margin-bottom: 96px;
+  }
 }
