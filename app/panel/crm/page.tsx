@@ -22,6 +22,8 @@ import { PostadanTalep } from "./postadan-talep";
 import "./crm.css";
 import "./request-page.css";
 import "./kayit-detay/kayit-detay.css";
+/* Talepler pilotu (30.11.2026): kompakt kontroller, yalnızca müşteri panelinde. */
+import "./talep-kontrolleri.css";
 import { SatirTiklama } from "./satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { PanelModal } from "../components/panel-modal";

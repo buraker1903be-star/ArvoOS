@@ -182,6 +182,8 @@ export function pgSorgu(db: Pg, tablo: string) {
   let yalnizSayim = false;
   /** insert/update/upsert/delete: null ise okuma. */
   let yazma: { tur: "insert" | "update" | "upsert" | "delete"; veri?: Satir[]; cakisma?: string } | null = null;
+  /** Yazmadan sonra .select() çağrıldı mı (yalnızca insert/upsert'te RETURNING'i belirler). */
+  let donus = false;
 
   const ham: Record<string, unknown> = {};
   const kurucu: Record<string, unknown> = new Proxy(ham, {
@@ -234,9 +236,21 @@ export function pgSorgu(db: Pg, tablo: string) {
         const guncel = sutunlar.filter((c) => !(yazma!.cakisma ?? "id").split(",").map((x) => x.trim()).includes(c));
         sql += ` on conflict (${anahtar}) do update set ${guncel.map((c) => `${alinti(c)} = excluded.${alinti(c)}`).join(", ")}`;
       }
-      sql += " returning *";
+      /*
+        RETURNING YALNIZCA .select() İSTENDİYSE (30.11.2026). Gerçek
+        PostgREST select'siz insert'te satırı geri istemiyor
+        (return=minimal); RETURNING olunca PostgreSQL yeni satırın SELECT
+        politikasından da geçmesini şart koşuyor. Taklit her insert'e
+        "returning *" ekliyordu ve satışçının görme kuralı dar olan
+        tablolarda (crm_opportunities) meşru bir kayıt "new row violates
+        row-level security policy" ile düşüyordu — canlıda olmayan bir
+        hata. crm/actions.ts kaydı bu yüzden zaten ayrı bir sorguyla okuyor.
+      */
+      if (donus) sql += " returning *";
       const { rows } = await db.query(sql, degerler);
-      return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+      return donus
+        ? { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length }
+        : { data: null, error: null, count: null };
     }
 
     /* Okuma */
@@ -281,7 +295,7 @@ export function pgSorgu(db: Pg, tablo: string) {
 
   Object.assign(ham, {
     select: (s?: string, o?: { count?: string; head?: boolean }) => {
-      if (yazma) return kurucu; /* insert(...).select() → zaten returning * */
+      if (yazma) { donus = true; return kurucu; } /* insert(...).select() → returning * */
       if (s) secim = s;
       if (o?.count) sayim = true;
       if (o?.head) yalnizSayim = true;
@@ -323,30 +337,61 @@ export function pgSorgu(db: Pg, tablo: string) {
 }
 
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
-export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>) {
+/*
+  RPC. Set döndüren işlevlerde PostgREST, sonucun üstüne tablo gibi
+  süzgeç, sıralama, aralık ve sayım uygular. Talep listesi tam olarak
+  bunu yapıyor: rpc("crm_talep_suz", …, { count: "exact" })
+  .in("stage", …).order(…).range(…). Taklit eskiden select/eq/order'ı
+  zincirde kabul edip YOK sayıyordu, `in` ve `range` hiç yoktu ve liste
+  "zincir[c.ad] is not a function" ile düşüyordu (30.11.2026). Şimdi
+  süzgeç, sıralama ve aralık SQL'e yazılıyor; sayım aralıktan önceki
+  kümeden.
+*/
+export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) {
   let tek = false;
+  const kosullar: { sutun: string; islec: "eq" | "in"; deger: unknown }[] = [];
+  const siralar: string[] = [];
+  let aralik: [number, number] | null = null;
   const calistir = async () => {
     const girdiler = Object.entries(args ?? {});
-    const sql = `select * from public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
+    const params: unknown[] = girdiler.map(([, v]) => v);
+    const cagri = `public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
+    const parcalar = kosullar.map((k) => {
+      params.push(k.deger);
+      return k.islec === "in" ? `r.${alinti(k.sutun)} = any($${params.length})` : `r.${alinti(k.sutun)} = $${params.length}`;
+    });
+    const nerede = parcalar.length ? ` where ${parcalar.join(" and ")}` : "";
+    const sira = siralar.length ? ` order by ${siralar.join(", ")}` : "";
+    const sinir = aralik ? ` limit ${aralik[1] - aralik[0] + 1} offset ${aralik[0]}` : "";
     try {
-      const { rows } = await db.query(sql, girdiler.map(([, v]) => v));
+      /* Takma ad YALNIZCA süzgeç/sıralama varken: skaler dönüşlü işlevde
+         "as r" sütunun adını da "r" yapıyor ve tek değer algılanmıyordu. */
+      const kaynak = parcalar.length || siralar.length ? `${cagri} as r` : cagri;
+      const { rows } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
+      let count: number | null = null;
+      if (secenek?.count === "exact") {
+        const say = await db.query(`select count(*)::int as n from ${kaynak}${nerede}`, params);
+        count = Number(say.rows[0]?.n ?? 0);
+      }
       /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur. */
       const tekSutun = rows.length && Object.keys(rows[0]).length === 1 && Object.keys(rows[0])[0] === ad;
       const cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
       const veri = tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
-      return { data: veri, error: null };
+      return { data: veri, error: null, count };
     } catch (hata) {
       const mesaj = hata instanceof Error ? hata.message : String(hata);
       console.warn(`[onizleme] rpc hatası (${ad}): ${mesaj}`);
-      return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" } };
+      return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" }, count: null };
     }
   };
   const kurucu: Record<string, unknown> = {
     single: () => { tek = true; return kurucu; },
     maybeSingle: () => { tek = true; return kurucu; },
     select: () => kurucu,
-    eq: () => kurucu,
-    order: () => kurucu,
+    eq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "eq", deger }); return kurucu; },
+    in: (sutun: string, liste: unknown[]) => { kosullar.push({ sutun, islec: "in", deger: liste }); return kurucu; },
+    order: (sutun: string, ayar?: { ascending?: boolean }) => { siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"}`); return kurucu; },
+    range: (bas: number, son: number) => { aralik = [bas, son]; return kurucu; },
     then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => calistir().then(coz).catch(red),
   };
   return kurucu;

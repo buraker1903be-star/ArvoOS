@@ -79,7 +79,7 @@ export function dbIstemcisi(kullanici?: string) {
 
   return {
     from: (tablo: string) => ertelenmisZincir((db) => pgSorgu(db, tablo)),
-    rpc: (ad: string, args?: Record<string, unknown>) => ertelenmisZincir((db) => pgRpc(db, ad, args)),
+    rpc: (ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) => ertelenmisZincir((db) => pgRpc(db, ad, args, secenek)),
     auth: {
       getClaims: async () => ({ data: { claims: { sub: await kimlik() } }, error: null }),
       getUser: async () => ({ data: { user: { id: await kimlik() } }, error: null }),

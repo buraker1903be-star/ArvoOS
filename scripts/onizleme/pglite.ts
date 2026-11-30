@@ -29,6 +29,10 @@ export const YETKISIZ = "88888888-8888-4888-8888-888888888888";
 export const ARVO = "00000000-0000-4000-8000-000000000001";
 export const MUSTERI = "11111111-1111-4111-8111-111111111111";
 export const MUSTERI2 = "22222222-2222-4222-8222-222222222222";
+/* Akademik müşteri pilotu (ARVOOS_ONIZLEME_AKADEMIK=1): kurum, yönetici ve kısıtlı satışçı. */
+export const AKADEMIK = "abab0000-0000-4000-8000-000000000001";
+export const AKADEMIK_YONETICI = "abab0000-0000-4000-8000-000000000011";
+export const AKADEMIK_SATIS = "abab0000-0000-4000-8000-000000000012";
 
 type Pg = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
@@ -59,6 +63,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -90,6 +95,7 @@ export async function sifirla() {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -565,5 +571,104 @@ values ('${KURUCU}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
           sayfanın üstünü kapatıyor ve hiçbir alana tıklanamıyor. */
        ('${YETKISIZ}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
         repeat('a', 64), true, now())
+on conflict do nothing;
+`;
+
+/*
+  AKADEMİK MÜŞTERİ PİLOTU (30.11.2026) — `ARVOOS_ONIZLEME_AKADEMIK=1`.
+
+  Müşteri panelinin CRM → Talepler ve Talep Girişi ekranları
+  varsayılan tohumda AÇILMIYORDU: örnek kurumlarda modül kaydı yok
+  (arvo_modules dökümde veri taşımıyor), akademik aşamalar da yok —
+  Talep Girişi'nin "Akademik künye" ve "Kapsam ve plan" bölümleri ancak
+  kurumda `academic_review` aşaması varken çiziliyor (crm/page.tsx).
+
+  Kurum AkademikMerkez örneği: kurumsal rengi #0B2A5B. İki hesap:
+  yönetici (owner) ve KISITLI satışçı (member) — kısıtlı rolün
+  temsilci atayamadığı ("Bu talep otomatik olarak size atanacak") ve
+  müşteri sorgulamayı göremediği hâl de aynı turda ölçülebilsin.
+  Ekrana `app.localhost` ile girilir: önizlemede localhost yönetim
+  konağı sayılıyor (scripts/onizleme/host-rules.ts), *.localhost değil.
+*/
+const AKADEMIK_TOHUMU = `
+insert into public.arvo_modules (code, name, description, sort_order, is_active) values
+  ('crm', 'Müşteri ve Satış', 'Talep, teklif, sözleşme', 10, true),
+  ('operations', 'Operasyon', 'İşler ve adımlar', 20, true),
+  ('finance', 'Finans', 'Cari ve tahsilat', 30, true)
+on conflict do nothing;
+
+insert into auth.users (id, email) values
+  ('${AKADEMIK_YONETICI}', 'deniz.yilmaz@akademikmerkez.test'),
+  ('${AKADEMIK_SATIS}', 'merve.arslan@akademikmerkez.test')
+on conflict do nothing;
+
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi)
+values ('${AKADEMIK}', 'AkademikMerkez', 'akademikmerkez', 'akademik', 'active', 'enterprise',
+        now() - interval '120 days', now(), 'active', '#0B2A5B', 'customer', true, false)
+on conflict (id) do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'owner', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'member', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+
+update public.organization_licenses
+   set license_status = 'active', plan_code = 'enterprise', monthly_fee = 450000, para_birimi = 'TRY',
+       current_period_start = now() - interval '10 days', current_period_end = now() + interval '20 days'
+ where organization_id = '${AKADEMIK}';
+
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance')
+on conflict do nothing;
+
+insert into public.organization_crm_stages (organization_id, code, name, probability, sort_order, is_terminal, is_active) values
+  ('${AKADEMIK}', 'lead', 'Yeni Talep', 10, 10, false, true),
+  ('${AKADEMIK}', 'pre_review', 'Ön İnceleme', 20, 20, false, true),
+  ('${AKADEMIK}', 'academic_review', 'Akademik Değerlendirme', 30, 30, false, true),
+  ('${AKADEMIK}', 'proposal_ready', 'Teklif Hazır', 50, 40, false, true),
+  ('${AKADEMIK}', 'won', 'Kazanıldı', 100, 90, true, true),
+  ('${AKADEMIK}', 'lost', 'Arşivlendi', 0, 99, true, true)
+on conflict do nothing;
+
+insert into public.hr_employees
+  (id, organization_id, user_id, full_name, job_title, email, employment_type, employment_status,
+   can_receive_sales_requests, created_at, updated_at, commission_rate, operation_commission_rate)
+values ('abab1000-0000-4000-8000-000000000011', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', 'Kurum Yöneticisi',
+        'deniz.yilmaz@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000012', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'Merve Arslan', 'Satış Uzmanı',
+        'merve.arslan@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+on conflict do nothing;
+
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values
+  ('abab2000-0000-4000-8000-000000000001', '${AKADEMIK}', 'Yüksek lisans tezi analiz desteği', 'H. Öztürk', '0532 111 22 33', 'h.ozturk@ornek.test',
+   'academic_review', 0, 30, 'WhatsApp', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '2 days', now(),
+   '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans","university":"İstanbul Üniversitesi","department":"İşletme","language":"Türkçe","scope":"SPSS ile regresyon ve bulgular bölümü"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000002', '${AKADEMIK}', 'Doktora tezi literatür taraması', 'E. Güneş', '0533 222 33 44', null,
+   'lead', 0, 10, 'Web sitesi', null, '${AKADEMIK_YONETICI}', now() - interval '1 day', now(),
+   '{"service_type":"Literatür taraması","academic_level":"Doktora","university":"Ankara Üniversitesi","department":"Eğitim Bilimleri"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000003', '${AKADEMIK}', 'Makale için veri seti düzenleme', 'K. Kılıç', null, 'k.kilic@ornek.test',
+   'pre_review', 0, 20, 'E-posta', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', now() - interval '5 days', now(),
+   '{"service_type":"Veri düzenleme","academic_level":"Doktora"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000004', '${AKADEMIK}', 'Tez önerisi değerlendirme raporu', 'A. Çelik', '0535 444 55 66', null,
+   'proposal_ready', 0, 50, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '8 days', now(),
+   '{"service_type":"Danışmanlık","academic_level":"Yüksek Lisans"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000005', '${AKADEMIK}', 'Nitel veri analizi (kodlama ve tema)', 'D. Kaya', '0536 555 66 77', null,
+   'lead', 0, 10, 'Instagram', null, '${AKADEMIK_SATIS}', now() - interval '3 hours', now(),
+   '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000006', '${AKADEMIK}', 'Bildiri özeti İngilizce düzenleme', 'P. Erdem', null, null,
+   'lost', 0, 0, 'Telefon', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '20 days', now(),
+   '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
 `;

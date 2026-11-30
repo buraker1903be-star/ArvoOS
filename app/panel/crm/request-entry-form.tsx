@@ -7,6 +7,8 @@ import { CustomerHistoryNotice } from "./customer-history";
 import { NEW_REQUEST_PREFILL_EVENT, type NewRequestPrefill } from "./customer-history-keys";
 // Bileşen stilini kendisi alıyor (AGENTS.md: sınıfın CSS'i rotaya kendi importuyla girer).
 import "../components/kayit-formu.css";
+/* Talepler pilotu: ArvoLAB'ın kompakt kontrol ölçüleri, yalnızca müşteri panelinde (dosyanın başındaki not). */
+import "./talep-kontrolleri.css";
 
 import { DIGER, VARSAYILAN_HIZMET_TURLERI, formSecenekleri } from "@/lib/hizmet-turleri";
 import { calismaTuruBul } from "@/lib/is-adimlari";
@@ -48,8 +50,17 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
      söyleniyor, yoksa "neden burada bir yazışma yazıyor" sorusu doğar. */
   const [postaThreadId, setPostaThreadId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  /*
+    Gönderim denendi mi: boş zorunlu alanların kırmızı kenarı ancak bir
+    gönderim denemesinden sonra görünür (talep-kontrolleri.css). Eskiden
+    tarayıcı yalnızca İLK boş alanda balon gösteriyordu; öteki zorunlu
+    alanlar uyarısız kalıyor, kullanıcı formu birkaç kez göndererek
+    eksikleri tek tek buluyordu. Baştan kırmızı çizmek de boş formu
+    hatalı gösterirdi.
+  */
+  const [denendi, setDenendi] = useState(false);
   // Kayıttan sonra React formu sıfırlıyor; geçmiş uyarısı da sıfırlansın
-  const resetLookup = () => { setCustomerName(""); setPhone(""); setLookupField(null); setPrefilled(false); setPostaThreadId(null); setFormVersion((version) => version + 1); setServiceType(""); setCalismaTuru(""); setOtomatikTur(false); };
+  const resetLookup = () => { setDenendi(false); setCustomerName(""); setPhone(""); setLookupField(null); setPrefilled(false); setPostaThreadId(null); setFormVersion((version) => version + 1); setServiceType(""); setCalismaTuru(""); setOtomatikTur(false); };
 
   // Müşteri sorgulama penceresindeki "+ Bu müşteri için yeni talep"
   useEffect(() => {
@@ -98,7 +109,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     Görünüm panelin ortak kayıt formu düzeninde (components/kayit-formu.css).
   */
   const ontanimli = calismaTurleri.find((tur) => tur.is_default);
-  return <form ref={formRef} className="panel-form request-entry-form kayit-formu" action={createOpportunity} onReset={resetLookup}>
+  return <form ref={formRef} className={denendi ? "panel-form request-entry-form kayit-formu talep-denendi" : "panel-form request-entry-form kayit-formu"} action={createOpportunity} onReset={resetLookup} onInvalidCapture={() => setDenendi(true)}>
     {postaThreadId ? <>
       <input type="hidden" name="posta_thread_id" value={postaThreadId} />
       <p className="wide kayit-formu-not">Bu talep bir posta yazışmasından açılıyor; kaydedilince yazışma talebe bağlanacak.</p>

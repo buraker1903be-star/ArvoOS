@@ -1,0 +1,113 @@
+/*
+  TALEPLER PİLOTU: ArvoLAB'ın KOMPAKT KONTROL AİLESİ (30.11.2026).
+
+  Kaynak: ArvoLab commit b3fab7a4, app/styles/os5-tokens.css ve
+  os5-bilesenler.css — kontrol 40 px, köşe 4 px, odak halkası
+  "2 px zemin + 2 px vurgu" (kutunun dışında, yazıyı örtmüyor). Müşteri
+  girişi aynı ölçülere 30.11.2026'da geçti (app/login/login-konsol.css);
+  kullanıcı girişten panele geçerken kontrol dili değişmesin diye pilot
+  CRM → Talepler ve Talep Girişi'nde başlıyor.
+
+  Eskiden bu ekranda kutular 42 px ve 12 px köşeli, düğmeler 10 px
+  köşeli ve hap biçimliydi; odak 3 px'lik yarı saydam bir hale ile
+  gösteriliyordu ve açık temada zemine karışıyordu.
+
+  KAPSAM BİLEREK DAR:
+   - YALNIZCA müşteri paneli: `.os-root:not(.os-konsol)`. Kurucu konsolu
+     aynı kayıt formu sınıflarını (kayit-formu) kullanıyor; o ekranlar
+     değişmez.
+   - YALNIZCA Talepler sayfası (`main.talepler`) ve Talep Girişi formu
+     (`.request-entry-form`). Pilot onaylanınca aile panel token'larına
+     taşınır; o zamana kadar öteki ekranlar eski ölçüde kalır.
+   - Alan adları, doğrulama, düzen (dört bölüm) ve davranış aynı; bu
+     dosya yalnızca ölçü, köşe ve odak yazar.
+
+  Telefonda ve dokunmatik ekranda kontroller 44 px'e çıkar (dokunma
+  hedefi). Renkler panelin kendi token'larından (--accent, --surface).
+*/
+
+/* ---- Talep Girişi: kutular ---- */
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
+  border-radius: 4px;
+  transition: border-color 120ms cubic-bezier(.22, 1, .36, 1), box-shadow 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) {
+  height: 40px;
+  min-height: 40px;
+}
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):hover:not(:focus, :disabled) {
+  border-color: var(--muted);
+}
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+/* Fareyle odaklanınca da kenar vurgulu kalsın (yazılan alanı göstermek için); halka yalnızca klavyede. */
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus:not(:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+/* Tarayıcının doğrulaması (gönderimden sonra boş kalan zorunlu alan): kırmızı kenar. Girilen değerler zaten korunuyor. */
+.os-root:not(.os-konsol) .request-entry-form.kayit-formu.talep-denendi > label > :is(input, select, textarea):invalid {
+  border-color: var(--danger);
+}
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-not { border-radius: 4px; }
+
+/* ---- Talep Girişi: tarih seçici (Planlanan teslim tarihi) ----
+   Kendi bileşeni (components/tarih-secici.css); kutusu formun öteki
+   alanlarıyla aynı ölçüye gelir. Takvim penceresi değişmez. Görünmez
+   yerel kutu (.tsc-yerel) yalnızca dokunmatik yedek, ölçüsü kabuğundan. */
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 4px;
+}
+/* Görünmez yerel kutu genel form kuralından 42 px'lik bir alt sınır alıyor
+   ve kabuğun 2 px dışına taşıyordu; zorunlu alan balonu ona bağlanıyor. */
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-yerel { min-height: 0; }
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---- Talep Girişi: kaydet düğmesi ---- */
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---- Talepler sayfası: başlık düğmeleri, süzgeç ve sayfalama ---- */
+.os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .liste-sayfalar, .crm-empty-actions) :is(.panel-primary, .panel-secondary) {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) main.talepler .talep-ara :is(input, select) {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .talep-suzgec, .talep-ara) :is(a, button, input, select):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---- Dokunma hedefi ---- */
+@media (max-width: 760px), (pointer: coarse) {
+  .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select),
+  .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu,
+  .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary,
+  .os-root:not(.os-konsol) main.talepler .talep-bas-eylem :is(.panel-primary, .panel-secondary),
+  .os-root:not(.os-konsol) main.talepler .talep-ara :is(input, select) {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input, select, textarea) { transition: none; }
+}
