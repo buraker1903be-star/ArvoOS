@@ -80,4 +80,71 @@ iyi" demek değil; ekran yine de işleniyor.
 ## Rota başına kayıt
 
 Her işlenen ekran için **önceki eylem → yeni konum**; dokunulmayan
-ekranlarda kabul satırı. Tur ilerledikçe doldurulur.
+ekranlarda kabul satırı.
+
+### 1. tur · Kullanıcılar, Kurulumlar, Abonelikler, Sistem sağlığı
+
+Dördü de aynı kalıba geçti: başlık satırı **liste sütununun içinde**,
+altında ortak araç çubuğu ve altı çizili sekme rayı, sağda panel.
+
+#### `/panel/platform/kullanicilar`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Özet şeridi: Aktif · Pasif · Davet sayıları | Sekme rayı (zaten oradaydı) ve sağdaki İstatistikler kartı |
+| Özet şeridi: "Kişi" kutusu + "N bireysel" | İstatistikler kartında yeni kutu |
+| Başlık altı cümlesi (4 sayı) | Aynı sayılar rayda ve kartta; cümle kaldırıldı |
+| "Müşteriler" düğmesi | Başlığın üstündeki MÜŞTERİLER etiketi (aynı hedef) |
+| — | **Yeni:** İstatistikler düğmesi (`?ozet=1`) — kayıt seçiliyken karta dönüş yolu yoktu |
+
+Kaydırma 390×667: **49 → 0 px**. `evre`, `ara`, `secili` süzgeçleri ve
+davet tablosunun yetki kuralı değişmedi.
+
+#### `/panel/platform/kurulumlar`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Şerit: üç aşama sayısı | Sekme rayı ve İstatistikler kartı (ikisinde de vardı) |
+| Şerit: "Ücreti girilmemiş" | İstatistikler kartı (zaten vardı) |
+| Şerit: bekleyen isteklerin sözleşme tutarı | "Yeni kurulum" kutusunun alt satırı |
+| Şerit: "N hatada ya da davet gitmedi" | "Kurulumu devam eden" kutusunun alt satırı, uyarı tonunda |
+| Başlık altı tanıtım cümlesi | Kaldırıldı (ekranın kendisini anlatıyordu) |
+| "Yeni müşteri" sihirbazı | Aynı yerde, liste sütununun başlık satırında |
+
+Erişim zaten iyiydi (dolu sekmede 0–3 px) ve öyle kaldı; buradaki iş
+tutarlılıktı. Düzen `talep-izgara`dan `kl-duzen`e geçti.
+
+#### `/panel/platform/billing`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Şerit: Beklenen aylık | İstatistikler kartı (zaten vardı; grup içi değer alt satıra eklendi) |
+| Şerit: Bu ay tahsil edilen + tüm zamanlar | İstatistikler kartında **iki kutu**, tahsilat bağlantısıyla |
+| Şerit: Aktif abonelik · Ödemesi gecikmiş | Kartın "Duruma göre" kırılımı (zaten vardı) |
+| "Abonelikler / Yenileme takvimi" çubuğu | Görünüm rayı (liste sütununda) |
+| Liste içindeki "Ödeme sorunları / Dönem sonu yaklaşanlar" rayı | Aynı görünüm rayı — dördü de başka bir LİSTE açıyor |
+| Durum süzgeci (hepsi/aktif/deneme/gecikmiş/ücretsiz/kapalı) | Yerinde: listeyi değiştirmiyor, daraltıyor |
+| Başlık altı cümlesi (3 sayı) | Kaldırıldı |
+
+Kaydırma 390×667: **278 → 0 px**. `durum`, `bolum`, `gorunum`, `filtre`
+süzgeçleri ve "Sözleşme onayları" bağlantısı korundu.
+
+#### `/panel/platform/saglik`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Yedi kutuluk şerit: "Açık sorun" toplamı | Başlığın altında tek satır durum |
+| Şerit: Zamanlanmış iş ve Köprü oranları | Sağdaki "Sorun özeti" listesinin ilk iki satırı |
+| Şerit: Kota · Kurulum · Ödeme · Platform ayarı | Aynı listede zaten vardı |
+| Şerit: "N kurulum sürüyor" | "Kurulum hatası" satırının alt yazısı |
+| "Her şey yolunda" ayrı notu | Aynı tek satır duruma katıldı |
+| Yenile · Kurulumlar düğmeleri | Liste sütununun başlık satırı |
+
+Kaydırma 390×667, **tabanla aynı hedefe göre** (ilk tablo satırı):
+914 → 541 px. O hedef bu ekran için yanlış — ilk kayıt listenin
+üstündeki teşhis kartı; doğru hedefle **0–93 px**. Kalan 541 pikselin
+tamamı iki teşhis kartı (her biri 339 px).
+
+**Yan etki:** sekiz sekmeli ray liste sütununa sığmayıp sayfayı 264 px
+taşırıyordu. `kl-sekme` artık taşınca kendi içinde kayıyor — bu
+düzeltme bütün konsol raylarını ilgilendiriyor.
