@@ -17,6 +17,7 @@ import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { formSecenekleri } from "@/lib/hizmet-turleri";
 import { CustomerLookupButton } from "./customer-lookup";
 import { requestStageNames } from "./request-status";
+import { TALEP_ACIK_ASAMALARI, TALEP_SERIT_ADI, talepSeridi } from "@/lib/talep-asamalari";
 import { EmptyNewRequestButton } from "./empty-new-request";
 import { PostadanTalep } from "./postadan-talep";
 import "./crm.css";
@@ -111,16 +112,16 @@ type SalesRepresentative = {
   job_title: string | null;
   user_id: string | null;
 };
-const ASAMALAR = [
-  { kod: "lead", ad: "Yeni talep" },
-  { kod: "qualified", ad: "İnceleniyor" },
-  { kod: "proposal", ad: "Teklife devredildi" },
-  { kod: "lost", ad: "Arşivlendi" },
-] as const;
 /** Teklife ya da ötesine geçmiş talepler: dönüşüm oranının payı. */
 const ILERLEYEN = new Set(["proposal", "contract", "won"]);
 const clean = (v?: string) => (v ?? "").trim().slice(0, 100);
-const active = new Set(["lead", "qualified"]);
+/*
+  Aktif = açık talep aşamaları; kural lib/talep-asamalari.ts'te
+  (TALEP_ACIK_ASAMALARI). Eskiden burada sabit ["lead","qualified"]
+  vardı ve akademik kurumun Ön inceleme, Akademik değerlendirme ve
+  Teklif hazır aşamaları listeden, sayaçtan ve şeritten düşüyordu.
+*/
+const active = new Set<string>(TALEP_ACIK_ASAMALARI);
 export default async function RequestsPage({
   searchParams,
 }: {
@@ -190,7 +191,7 @@ export default async function RequestsPage({
       .range(sayfaAraligi(sayfaNo)[0], sayfaAraligi(sayfaNo)[1]),
     supabase
       .from("organization_crm_stages")
-      .select("code")
+      .select("code,name")
       .eq("organization_id", membership.organization_id)
       .eq("is_active", true),
     supabase
@@ -304,7 +305,19 @@ export default async function RequestsPage({
   const hizmetDagilimi = (ozet.hizmetler ?? []).map((satir) => ({ ad: satir.ad, adet: Number(satir.adet) }));
   /* Kaynak adları serbest yazılmış ("INSTAGRAM", "WEB SİTESİ"); ham
      değer veritabanından geliyor, okunur ada burada çevriliyor. */
-  const gorunumAdi = selected === "tumu" ? "Tüm kayıtlar" : selected ? requestStageNames[selected] ?? selected : "Aktif talepler";
+  const gorunumAdi = selected === "tumu" ? "Tüm kayıtlar" : selected ? TALEP_SERIT_ADI[selected] ?? requestStageNames[selected] ?? selected : "Aktif talepler";
+  /* Şerit, liste ve sayaçlarla AYNI kuraldan (talepSeridi): açık grubun
+     toplamı Aktif sayısına eşit; arşiv ve teklife geçmiş ayrı grupta. */
+  const serit = talepSeridi((stages ?? []).map((s) => s.code as string), seritSayilari);
+  /*
+    Aşama adı: önce kurumun kendi adı (organization_crm_stages.name),
+    yoksa şeridin adı, o da yoksa yedek harita. Eskiden rozet yalnızca
+    yedek haritaya bakıyordu ve akademik aşamalarda ham kodu yazıyordu
+    ("pre_review") — Aktif'e girene kadar bu aşamalar zaten listede
+    görünmediği için fark edilmemişti.
+  */
+  const kurumAsamaAdi = new Map((stages ?? []).map((s) => [s.code as string, (s as { name?: string }).name ?? ""]));
+  const asamaAdi = (kod: string) => kurumAsamaAdi.get(kod) || TALEP_SERIT_ADI[kod] || requestStageNames[kod] || kod;
 
   return (
     <main className="talep cari ekip talepler liste-sayfa">
@@ -344,13 +357,20 @@ export default async function RequestsPage({
       */}
       <nav className="kayit-serit talep-serit" aria-label="Aşamaya göre süz">
         <dl>
-          {ASAMALAR.map((asama) => (
+          {serit.acik.map((asama) => (
             <div key={asama.kod} className={selected === asama.kod ? "is-active" : undefined}>
               <dt>{asama.ad}</dt>
               <dd><Link href={adres({ durum: asama.kod })} aria-current={selected === asama.kod ? "page" : undefined}>{counts(asama.kod)}</Link></dd>
             </div>
           ))}
           <div><dt>Atanmamış (aktif)</dt><dd><Link href={adres({ durum: "", temsilci: "atanmamis" })}>{atanmamis}</Link></dd></div>
+          {/* Arşiv ve teklife geçmiş talepler Aktif'e girmez; ayrı grupta. */}
+          {serit.kapali.map((asama, sira) => (
+            <div key={asama.kod} className={[sira === 0 ? "talep-serit-kapali" : "", selected === asama.kod ? "is-active" : ""].filter(Boolean).join(" ") || undefined}>
+              <dt>{asama.ad}</dt>
+              <dd><Link href={adres({ durum: asama.kod })} aria-current={selected === asama.kod ? "page" : undefined}>{counts(asama.kod)}</Link></dd>
+            </div>
+          ))}
         </dl>
       </nav>
 
@@ -412,7 +432,7 @@ export default async function RequestsPage({
                         <ServiceCell service={d.service_type} />
                         <RepresentativeCell name={ownerName} />
                         <td data-label="Durum">
-                          <span className="status-pill" data-tone={statusTone(item.stage)}>{requestStageNames[item.stage] ?? item.stage}</span>
+                          <span className="status-pill" data-tone={statusTone(item.stage)}>{asamaAdi(item.stage)}</span>
                           {/* Arşiv sebebi listede de görünüyor: hepsi aynı
                               rozeti taşıyor, neden kapandığını görmek için tek
                               tek kayıt açmak gerekiyordu. */}
@@ -456,7 +476,7 @@ export default async function RequestsPage({
                         <MobilSatir
                           href={`/panel/crm/requests/${item.id}`}
                           baslik={formatPersonName(item.customer_name) || "—"}
-                          durum={{ etiket: requestStageNames[item.stage] ?? item.stage, ton: statusTone(item.stage) }}
+                          durum={{ etiket: asamaAdi(item.stage), ton: statusTone(item.stage) }}
                           alt={[d.service_type?.trim() || "Hizmet belirtilmedi", ownerName ? formatPersonName(ownerName) : "Atanmamış"]}
                           isaretler={[
                             { metin: `TLP-${item.id.slice(0, 8).toUpperCase()}`, ton: "sessiz" },

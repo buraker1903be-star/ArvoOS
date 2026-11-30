@@ -111,3 +111,9 @@
 @media (prefers-reduced-motion: reduce) {
   .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input, select, textarea) { transition: none; }
 }
+
+/* Aşama şeridi: arşiv ve teklife geçmiş talepler açık aşamalardan ince bir çizgiyle ayrılır (Aktif'e girmezler). */
+.os-root:not(.os-konsol) main.talepler .talep-serit .talep-serit-kapali {
+  border-left: 1px solid var(--line);
+  padding-left: var(--sp-4);
+}
