@@ -615,5 +615,14 @@
         "ad": "public.platform_bakim_ozeti"
       }
     ]
+  },
+  {
+    "migration": "20261130135545_bakim_yeniden_deneme_talebi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.bakim_gonderim_talebi"
+      }
+    ]
   }
 ]

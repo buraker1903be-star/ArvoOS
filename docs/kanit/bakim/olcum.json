@@ -2,7 +2,7 @@
   "kusurlar": [],
   "kayit": {
     "senaryo1": {
-      "duyuru": "01af4e41-33ff-494f-bdee-3fbcb5b2bada",
+      "duyuru": "d1a99281-22f2-4efe-87fd-d8e21f767ae3",
       "panel": [
         "11111111-1111-4111-8111-111111111111"
       ],
@@ -12,7 +12,7 @@
       ]
     },
     "senaryo2": {
-      "duyuru": "35c079b2-7e68-471b-a5ea-bc8e4503fc4e",
+      "duyuru": "1b995e9b-abe0-4131-b5b4-74e4cd93e6d1",
       "adresler": [
         "ayse@ornek.test",
         "uye@akademi.test",
@@ -20,7 +20,7 @@
       ]
     },
     "senaryo4": {
-      "duyuru": "f442122e-9e61-4ec2-bfba-b21885d5d82c",
+      "duyuru": "912fc280-dfb9-418d-8c43-3034176cae3b",
       "ozet": [
         {
           "kanal": "eposta",

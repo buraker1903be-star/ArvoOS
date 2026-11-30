@@ -237,19 +237,30 @@ async function bakimYenidenDene__impl(f: FormData) {
   if (error) throw new Error("Bakım duyurusu okunamadı: " + error.message);
   if (!duyuru) throw new Error("Bakım duyurusu bulunamadı.");
 
-  /* SAYFALI: düşen alıcı sayısı kurum sayısı kadar olabilir ve
-     PostgREST'in satır tavanı sessizce keserdi — yeniden deneme
-     "bitti" der, bir kısmı hiç denenmemiş olurdu. */
-  const liste = await tumSatirlar<{ hedef: string; kurum_id: string | null }>("gönderim kayıtları", (bas, son) =>
-    admin.from("platform_bakim_gonderimleri").select("hedef,kurum_id")
-      .eq("duyuru_id", duyuruId).eq("kanal", kanal).neq("durum", "tamam").order("hedef").range(bas, son));
+  /*
+    ALICIYI TALEP ET, OKUMA (20261130135545). Eskiden düşen satırlar
+    okunup gönderiliyordu: iki tıklama aynı listeyi okuyup aynı adrese
+    İKİ POSTA gönderirdi — yayımlamada satırı INSERT açtığı için bu
+    yarış yoktu, yeniden denemede satır zaten açık. Karar artık tek
+    bir UPDATE ... RETURNING'de: satırı 'gonderiliyor'a çeviren
+    gönderiyor, ikinci istek o satırı hiç almıyor.
+
+    Satır tavanı sorusu da yok: fonksiyon düşen satırların TAMAMINI
+    tek seferde döndürüyor (sayfalı okuma sınırı PostgREST'in
+    temsilinde, fonksiyonun sonucunda değil) — yine de kurum sayısı
+    kadar satır dönebilir, bu yüzden sonuç listesi akışta tek tek
+    işleniyor.
+  */
+  const { data: talep, error: talepHatasi } = await admin.rpc("bakim_gonderim_talebi", { p_duyuru: duyuruId, p_kanal: kanal });
+  if (talepHatasi) throw new Error("Gönderim kayıtları okunamadı: " + talepHatasi.message);
+  const liste = (talep ?? []) as { hedef: string; kurum_id: string | null }[];
   if (!liste.length) {
-    await flashSuccess("Bu kanalda yeniden denenecek alıcı yok.");
+    await flashSuccess("Bu kanalda yeniden denenecek alıcı yok (ya da başka bir gönderim onları şu an deniyor).");
     return;
   }
 
-  /* Satırlar zaten açık; yeniden denemede talep adımı atlanıyor ve
-     doğrudan gönderiliyor. */
+  /* Satırlar talep edildi (durum 'gonderiliyor'); sonuç
+     sonucuYaz ile yazılıyor. */
   if (kanal === "panel") {
     const aralik = `${istanbulDateTime(duyuru.baslangic, { dateStyle: "medium", timeStyle: "short" })} – ${istanbulDateTime(duyuru.bitis, { dateStyle: "medium", timeStyle: "short" })}`;
     for (const satir of liste) {

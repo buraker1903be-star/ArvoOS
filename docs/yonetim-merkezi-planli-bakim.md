@@ -65,8 +65,20 @@ geri getirirdi. Kanal durumları: gönderim yok / gönderiliyor /
 tamamlandı / kısmen gitti / gönderilemedi.
 
 - Bir kanal düşerse öteki **tamam** kalıyor; "Düşenleri yeniden dene"
-  yalnızca `durum <> 'tamam'` satırları topluyor, başarılı alıcıya
-  ikinci posta gitmiyor.
+  yalnızca düşen alıcıları topluyor, başarılı alıcıya ikinci posta
+  gitmiyor.
+- **Yeniden deneme de alıcıyı TALEP EDİYOR** (`public.bakim_gonderim_talebi`,
+  20261130135545). İlk hâlinde düşen satırlar okunup gönderiliyordu:
+  yayımlamada satırı INSERT açtığı için yarış yoktu, yeniden denemede
+  satır zaten açık — iki tıklama aynı listeyi okuyup aynı adrese iki
+  posta gönderirdi. Karar artık tek bir `update … returning`'de:
+  satırı `hata` → `gonderiliyor` çeviren gönderiyor, ikinci istek
+  satır kilidinde bekleyip koşulu yeniden değerlendirince o satırı
+  hiç almıyor. Gönderim ortasında düşmüş (5 dakikadan eski)
+  `gonderiliyor` satırları da alınıyor, yoksa o alıcı bir daha hiç
+  denenmezdi. Ölçümü
+  `tests/pg/bakim-yeniden-deneme-esanzamanli.test.mjs` (PGlite tek
+  bağlantılı; eşzamanlılık orada ölçülemez).
 - Teslim satırlarını yalnızca sunucu anahtarı yazıyor; kurucu okuyor
   ama **düzeltemiyor** — teslim durumu bir ölçüm, elle doldurulacak bir
   alan değil.
@@ -75,7 +87,10 @@ tamamlandı / kısmen gitti / gönderilemedi.
 
 ## Ölçüm
 
-`npm run test:unit` (10 birim testi), `tests/db/bakim-duyurusu.test.mjs`
+`npm run test:unit` (10 birim testi),
+`tests/pg/bakim-yeniden-deneme-esanzamanli.test.mjs` (3 senaryo:
+eşzamanlı yeniden deneme, bayat satır, fonksiyon yetkisi),
+`tests/db/bakim-duyurusu.test.mjs`
 (5 senaryo: geçersiz aralık, boş/yanlış ürün kodu, çift anahtar, alıcı
 tekilliği, RLS + görünüm yetkisi, teslim satırının elle
 değiştirilemediği).
