@@ -59,6 +59,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -104,6 +105,7 @@ export async function sifirla() {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
@@ -245,6 +247,32 @@ const kisitliTohum = () => `
 insert into public.platform_kurucu_alanlari (user_id, alanlar)
 values ('${KURUCU}', array[${kisitliAlanlar().map((a) => `'${a}'`).join(", ") || "null"}]::text[])
 on conflict (user_id) do update set alanlar = excluded.alanlar;
+`;
+
+/*
+  BİREYSEL BELGE TOHUMU (30.11.2026) — `ARVOOS_ONIZLEME_BIREYSEL_BELGE=1`.
+
+  "Bireysel belgeye yalnızca abonenin kendisi erişir" kuralı
+  ölçülemiyordu: varsayılan tohumda hiç bireysel ödeme yok, köprü ucu
+  HER kimlik için boş dönüyor ve ölçüm "yalıtıldı" ile "herkese boş"
+  arasını ayırt edemiyordu — yani kabul DOĞRULANAMADI kalıyordu.
+
+  Ayrı anahtar bilerek: varsayılan tohuma ödeme eklemek Bireysel
+  aboneler ve finans ekranlarının ölçülmüş sayılarını değiştirirdi
+  (uzun tutar ve FDA tohumlarıyla aynı kalıp).
+
+  İKİ abonenin de ödemesi var: tek taraflı bir tohumda "boş döndü"
+  cevabı yalıtımı değil veri yokluğunu gösterirdi.
+*/
+const BIREYSEL_BELGE_TOHUMU = `
+insert into public.subscriber_payments
+  (id, subscriber_id, provider, merchant_oid, amount, currency, period_start, period_end, paid_at, created_at)
+values
+  ('ffff0000-0000-4000-8000-000000000001', 'eeee0000-0000-4000-8000-000000000001', 'paytr', 'BIREYSEL-AYSE-1',
+   49900, 'TRY', now() - interval '5 days', now() + interval '25 days', now() - interval '5 days', now() - interval '5 days'),
+  ('ffff0000-0000-4000-8000-000000000002', 'eeee0000-0000-4000-8000-000000000002', 'paytr', 'BIREYSEL-MEHMET-1',
+   2900, 'USD', now() - interval '3 days', now() + interval '27 days', now() - interval '3 days', now() - interval '3 days')
+on conflict (id) do nothing;
 `;
 
 const FDA_TOHUMU = `

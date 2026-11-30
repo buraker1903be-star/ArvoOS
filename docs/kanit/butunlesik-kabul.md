@@ -76,7 +76,7 @@ kör olmadığının kanıtı: aynı betik aynı yüzeylerde tutarları buluyor.
 | **Yinelenen** ödeme bildirimi (sıralı) | `tests/db/belge-zinciri` — ikincisi "recorded" demiyor, sayım değişmiyor | **PASS** |
 | **Eşzamanlı** iki ödeme bildirimi | `tests/pg` (iki gerçek psql oturumu) — tek tahsilat satırı | **PASS** |
 | Kurumsal belge: yalnızca yetkili hesap | gerçek köprü ucu (`/api/bridge/subscription`): yetkili **200** (proformalar+ödemeler döndü), başka kurumun kullanıcısı **403**, kimliksiz **400**, yanlış köprü anahtarı **401**; ayrıca `tests/db` RLS (kendi kurumu 1 satır, yabancı 0) | **PASS** |
-| Bireysel belge: yalnızca abonenin kendisi | köprü ucu `billing` üç kimlikte de **boş** döndü | **DOĞRULANAMADI** — önizleme tohumunda bireysel ödeme/proforma yok, ölçüm "yalıtıldı" ile "herkese boş" arasını ayırt edemiyor. Kod yolunda yalıtım `external_user_id` eşleşmesiyle; kapatmak için tohuma bir bireysel ödeme + proforma eklemek gerekiyor. |
+| Bireysel belge: yalnızca abonenin kendisi | köprü ucu `billing`, iki abonenin de ödemesi varken (`ARVOOS_ONIZLEME_BIREYSEL_BELGE=1`) | **PASS** — Ayşe yalnızca kendi ödemesini görüyor (49900, `BIREYSEL-AYSE-1`), Mehmet yalnızca kendininkini (2900, `BIREYSEL-MEHMET-1`), Mehmet ArvoLab ürününü sorunca **boş**, kayıtsız kimlik **boş** |
 
 ## 4 · Planlı bakım
 
@@ -106,5 +106,20 @@ bırakılınca ölçüm **düştü** (2 duyuru, 2 fazla posta) — denetim gör�
 
 ## Özet
 
-**PASS: 29 · FAIL: 0 · DOĞRULANAMADI: 1** (bireysel belge erişimi — önizleme
-tohumunda bireysel belge yok).
+**PASS: 30 · FAIL: 0 · DOĞRULANAMADI: 0**
+
+### İlk turda DOĞRULANAMADI olan madde ve nasıl kapatıldı
+
+Bireysel belge erişimi ilk ölçümde **DOĞRULANAMADI** idi: köprü ucu üç kimlikte
+de boş dönüyordu, çünkü varsayılan önizleme tohumunda hiç bireysel ödeme yok.
+"Yalıtıldı" ile "herkese boş" aynı görünüyordu — yani ölçüm bir şey
+söylemiyordu. İsteğe bağlı bir tohum anahtarı eklendi
+(`ARVOOS_ONIZLEME_BIREYSEL_BELGE=1`, uzun tutar ve FDA tohumlarıyla aynı
+kalıp; varsayılan tohum değişmedi, böylece yukarıdaki ölçülmüş sayılar
+etkilenmiyor) ve İKİ abonenin de ödemesi tohumlandı: tek taraflı bir tohumda
+"boş döndü" cevabı yine veri yokluğu olabilirdi.
+
+**Not:** aboneler `external_user_id`'yi `gen_random_uuid()` ile alıyor ve
+önizleme veritabanı her sunucu başlangıcında yeniden kuruluyor — kimlikleri
+koşan örnekten okuyun, önceki koşudan taşımayın (ilk denemede böyle yapıldı
+ve dört çağrı da boş döndü).
