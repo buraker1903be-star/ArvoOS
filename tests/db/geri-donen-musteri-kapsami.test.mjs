@@ -111,3 +111,34 @@ describe("otomatik notun görünürlüğü", () => {
     assert.deepEqual(await okuyabilir(SATISCI2), ["Geri dönen müşteri"], "devirden sonra yeni satışçı okuyor");
   });
 });
+
+/*
+  BİLDİRİM DE AYNI KISA METNİ TAŞIYOR (#349). Yorum eklenince
+  notify_crm_internal_comment bildirim satırı açıyor ve
+  private.arvo_bildirim_metni bildirim metnine yorumun ilk 300
+  karakterini kopyalıyor. Eski notlarda ayrıntı bu yoldan bildirim
+  kaydına da geçiyordu; sabit notla bildirim de yalnızca
+  "Geri dönen müşteri" taşımalı.
+*/
+describe("otomatik notun bildirimi", () => {
+  const F_BILDIRIM = "00000000-0000-4000-8000-00000000f834";
+  test("yöneticinin notu atanan satışçıya 'Geri dönen müşteri' bildirimi olarak gidiyor; ayrıntı yok", async () => {
+    await rol(db, "postgres");
+    await db.exec(`
+      insert into public.crm_opportunities (id,organization_id,title,customer_name,contact_phone,stage,assigned_employee_id,created_by)
+        values ('${F_BILDIRIM}','${KURUM}','Bildirim','Ayşe Kaya','0532 111 22 33','lead','${P_SATISCI}','${YONETICI}');
+      insert into public.crm_internal_comments (organization_id,opportunity_id,context_type,context_id,body,created_by)
+        values ('${KURUM}','${F_BILDIRIM}','request','${F_BILDIRIM}','Geri dönen müşteri','${YONETICI}');
+    `);
+    const { rows } = await db.query(
+      `select n.user_id, n.title, n.message, n.metadata->>'comment_id' as yorum, c.body
+         from public.notifications n
+         join public.crm_internal_comments c on c.id::text = n.metadata->>'comment_id'
+        where n.category = 'internal_comment' and c.opportunity_id = $1`, [F_BILDIRIM]);
+    assert.equal(rows.length, 1, "bildirim sayısı (yazar kendine bildirim almaz; atanan satışçı alır)");
+    assert.equal(rows[0].user_id, SATISCI);
+    assert.equal(rows[0].body, "Geri dönen müşteri", "yorum panelindeki not metni");
+    assert.equal(rows[0].message, "Geri dönen müşteri", "bildirim metni notla aynı kısa metin");
+    assert.doesNotMatch(rows[0].message + rows[0].title, /\d+ (teklif|sözleşme|talep)|•|₺|Son kayıtlar/);
+  });
+});
