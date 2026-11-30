@@ -327,7 +327,8 @@ export default async function RequestsPage({
           <h1>Talepler</h1>
         </div>
         <div className="talep-bas-eylem">
-          <CustomerLookupButton />
+          {/* Yalnızca crm.musteri.sorgula yeteneği olana (Ayarlar → Yetkilendirme). Sunucu işlemi de aynı yeteneği istiyor. */}
+          {izin("crm.musteri.sorgula") ? <CustomerLookupButton /> : null}
           {/* Postadaki "Talep aç" buraya adresle geliyor; aşağıdaki
               pencereyi ön doldurup açıyor. */}
           <PostadanTalep />

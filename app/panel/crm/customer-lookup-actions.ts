@@ -1,15 +1,23 @@
 "use server";
 
 import { getPanelContext } from "@/lib/panel-context";
+import { assertYetki } from "@/lib/yetkiler";
 import { isCustomerKey, parseLookupQuery } from "./customer-history-keys";
 import { assertCrmAccess, loadCustomerHistoryByKey, type CustomerHistoryResult } from "./customer-history-query";
 import { searchCustomers, type CustomerLookupSummary } from "./customer-lookup-query";
 
 /**
  * "Müşteri sorgula" penceresinin sunucu işlemleri. Arama metni POST
- * gövdesinde gider (URL'ye kişisel veri yazılmaz). Yetki: CRM modülüne
- * erişen her kullanıcı (satış personeli dahil); veritabanı fonksiyonları
- * aynı kuralı ayrıca uygular.
+ * gövdesinde gider (URL'ye kişisel veri yazılmaz).
+ *
+ * Yetki: CRM modülü + crm.musteri.sorgula yeteneği (30.11.2026). Eskiden
+ * CRM'e erişen herkes (satış personeli dahil) arayabiliyordu; yeteneği
+ * olmayan kişi kendi atandığı kayıtlarla sınırlı bir geçmiş görüyordu
+ * (fullHistory=false). Düğme de herkese çiziliyordu, yeteneğin
+ * varsayılanı ise yönetici ve şef. Artık düğme, Ctrl+K satırı ve bu iki
+ * işlem aynı yeteneğe bağlı; kim alacağı Ayarlar → Yetkilendirme'de.
+ * Yalnızca sayfada gizlemek işlemi açıkta bırakırdı (AGENTS.md: yetki
+ * üç yerde). Veritabanı işlevleri kendi kuralını ayrıca uygular.
  */
 
 export type CustomerLookupSearchResponse =
@@ -33,6 +41,7 @@ export async function searchCustomerLookup(input: string): Promise<CustomerLooku
   try {
     const context = await getPanelContext();
     assertCrmAccess(context);
+    assertYetki(context.yetkiler, "crm.musteri.sorgula");
     const { customers, fullHistory } = await searchCustomers(context, query, raw);
     return { ok: true, customers, fullHistory };
   } catch (error) {
@@ -47,6 +56,7 @@ export async function loadCustomerLookupHistory(customerKey: string): Promise<Cu
   try {
     const context = await getPanelContext();
     assertCrmAccess(context);
+    assertYetki(context.yetkiler, "crm.musteri.sorgula");
     return { ok: true, result: await loadCustomerHistoryByKey(context, customerKey) };
   } catch (error) {
     if (isControlFlowSignal(error)) throw error;
