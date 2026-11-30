@@ -22,15 +22,27 @@ const SINIR = 200;
 const GOSTERILEN = 150;
 const TURLER: HareketTuru[] = ["odeme", "proforma", "fatura", "kurulum", "konsol", "destek", "not"];
 
-export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcildi, tur, adres }: {
+export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcildi, tur, adres, finansAcik = true }: {
   admin: SupabaseClient | null; organizationId: string; odemeler: Odeme[]; kayitAcildi: string | null;
   tur: string | undefined; adres: string;
+  /**
+   * Finans alanı kapalıysa PARA SATIRLARI HİÇ OKUNMUYOR (30.11.2026).
+   *
+   * Çizelge ödemeyi çağırandan alıyor ve o taraf yetkiye bağlandı; ama
+   * PROFORMA burada okunuyordu ve `toplam` taşıyordu — yani finans
+   * yetkisi olmayan kurucu Hareketler sekmesinden tutarları
+   * görebiliyordu. Fatura zaten ödemeye bağlı olduğu için kendiliğinden
+   * düşüyordu; proformayı da aynı kapıya aldık.
+   */
+  finansAcik?: boolean;
 }) {
   if (!admin) return <KBos baslik="Hareketler okunamıyor" aciklama="Sunucu anahtarı tanımlı değil; proforma ve kurulum kayıtları yalnızca onunla okunuyor." />;
   const odemeIdleri = odemeler.map((o) => o.id);
   const [proformaSonucu, faturaSonucu, kurulumSonucu, konsolSonucu, destekSonucu, notSonucu] = await Promise.all([
-    admin.from("platform_proformalari").select("id,proforma_no,durum,toplam,para_birimi,product,created_at,odendi_at,updated_at")
-      .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(SINIR),
+    finansAcik
+      ? admin.from("platform_proformalari").select("id,proforma_no,durum,toplam,para_birimi,product,created_at,odendi_at,updated_at")
+        .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(SINIR)
+      : Promise.resolve({ data: [], error: null }),
     // Faturalar ödemeye bağlı; ödemeler zaten bu kurumla sınırlı ve tam.
     odemeIdleri.length
       ? admin.from("platform_faturalari").select("id,fatura_no,fatura_tarihi,created_at,payment_request_id").in("payment_request_id", odemeIdleri)
@@ -83,6 +95,9 @@ export async function HareketBolumu({ admin, organizationId, odemeler, kayitAcil
     <KKart baslik="Hareketler" aciklama="Ödeme, proforma, fatura, kurulum, konsol işlemleri, destek talepleri ve notlarınız tek çizelgede; en yeni üstte."
       sag={<span className="status-pill">{sayi(suzulen.length)} olay</span>}>
       <div className="ekip-suzgec talep-suzgec ek-arac">
+        {/* Para satırları gizliyse EKRANDA yazıyor: sessizce eksik bir
+            çizelge "başka hareket yok" diye okunur. */}
+        {finansAcik ? null : <KNot>Ödeme, proforma ve fatura satırları Finans yetkisi gerektirdiği için bu çizelgede yok.</KNot>}
         <nav className="ek-segment" aria-label="Hareket türü">
           <Link href={turAdresi(null)} scroll={false} replace className={secili ? undefined : "is-active"} aria-current={secili ? undefined : "page"}>
             Tümü <small>{sayi(hepsi.length)}</small>

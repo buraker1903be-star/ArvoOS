@@ -1,0 +1,63 @@
+{
+  "sekme-bilgiler": {
+    "etkin": "Bilgiler",
+    "liste": 5,
+    "uzunluk": 373
+  },
+  "sekme-urunler": {
+    "etkin": "Ürünler ve Lisans",
+    "liste": 5,
+    "uzunluk": 252
+  },
+  "sekme-hareketler": {
+    "etkin": "Hareketler",
+    "liste": 5,
+    "uzunluk": 163
+  },
+  "durum": {
+    "oncekiKaydirma": 120,
+    "sonrakiKaydirma": 120,
+    "acik": "?sira=gelir&filtre=1&secili=kurum%3A11111111-1111-4111-8111-111111111111",
+    "kapali": "?sira=gelir&filtre=1"
+  },
+  "gezinme": {
+    "hareketlerde": "Hareketler",
+    "geriSekme": "Bilgiler",
+    "ileriSekme": "Hareketler",
+    "yenilemeSekme": "Hareketler",
+    "dogrudan": "Hareketler"
+  },
+  "tamSayfa": {
+    "kart": true,
+    "liste": false,
+    "baslik": "Akademi Yayıncılık"
+  },
+  "kredi": "— · köprü yapılandırılmamış",
+  "kisitli-secili=kurum%3A11111111-1111-4111-8111-111111111111&pencere=odemeler": {
+    "uyari": true,
+    "odemeSekmesi": false,
+    "belge": 0,
+    "tutarlar": [
+      "₺4.500,00",
+      "119,00 USD"
+    ]
+  },
+  "kisitli-pencere=odemeler": {
+    "uyari": true,
+    "odemeSekmesi": false,
+    "belge": 0,
+    "tutarlar": [
+      "₺4.500,00",
+      "119,00 USD"
+    ]
+  },
+  "kisitli-pencere=hareketler": {
+    "uyari": true,
+    "odemeSekmesi": false,
+    "belge": 0,
+    "tutarlar": [
+      "₺4.500,00",
+      "119,00 USD"
+    ]
+  }
+}

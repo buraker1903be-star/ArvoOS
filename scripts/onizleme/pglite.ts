@@ -59,6 +59,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI === "1") await db.exec(KISITLI_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -103,6 +104,7 @@ export async function sifirla() {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI === "1") await db.exec(KISITLI_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -215,6 +217,25 @@ update public.organization_product_licenses set monthly_fee = 9876543, para_biri
   görülebilmeli — bu yüzden ayrı anahtar (uzun tutar tohumuyla aynı
   kalıp).
 */
+/*
+  KISITLI KURUCU TOHUMU (30.11.2026) — `ARVOOS_ONIZLEME_KISITLI=1`.
+
+  Konsolu yalnızca bazı alanlara açık bir kurucu da açıyor
+  (lib/konsol-alanlari · platform_kurucu_alanlari). "Teknik rol finans
+  göremez" kuralı ancak böyle bir oturumla ÖLÇÜLEBİLİR: ekranı taklit
+  etmek yerine gerçek yetki yolunun (panel-context → kapsamOku) ne
+  döndürdüğüne bakılıyor.
+
+  Alanlar finans HARİÇ hepsi: müşteri kartı ve çekmece açılabilmeli,
+  yalnızca para ve belge kapanmalı. Kapatmak yerine açık alanları
+  saymak bilerek — kural "yalnızca bunlar" diye yazılı.
+*/
+const KISITLI_TOHUMU = `
+insert into public.platform_kurucu_alanlari (user_id, alanlar)
+values ('${KURUCU}', array['musteriler','destek','urunler','sistem'])
+on conflict (user_id) do update set alanlar = excluded.alanlar;
+`;
+
 const FDA_TOHUMU = `
 insert into auth.users (id, email) values
   ('bbbb0000-0000-4000-8000-000000000001', 'ikinci.kurucu@ornek.test')

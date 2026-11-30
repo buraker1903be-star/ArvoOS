@@ -528,3 +528,16 @@
   .kl-arac .kl-filtre-dugme { flex: 0 0 auto; }
   .kl-arac-eylem { margin-left: auto; }
 }
+
+/*
+  ÇEKMECEDEKİ LİSTE SON ELEMAN DEĞİLSE TAŞMASIN (30.11.2026).
+
+  `.talep-tablo` kart içinde kenara kadar uzansın diye
+  `margin: 0 -20px -20px` taşıyor; alttaki eksi pay listenin kartın SON
+  parçası olduğu varsayımına dayanıyor. Müşteri çekmecesinde böyle
+  değil: lisans listesinin ardından "Kalan AI kredisi" satırı geliyor
+  ve o satır listenin üstüne biniyordu (ölçüldü: liste 198–318,
+  alan listesi 298–319 — 20 px çakışma). Yatay taşma duruyor, yalnızca
+  ardında bir şey varken alttaki eksi pay sıfırlanıyor.
+*/
+.kl-panel .talep-tablo:not(:last-child) { margin-bottom: 0; }

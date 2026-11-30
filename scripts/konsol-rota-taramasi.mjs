@@ -19,6 +19,9 @@
       Y sırasıyla uyumu. CSS `order`/`flex-direction` görsel sırayı
       değiştirir, DOM sırasını DEĞİŞTİRMEZ: Tahsilatlar'da grafik
       mobilde listenin altına alınınca liste 29. durağa düşmüştü.
+   3a. ÇAKIŞAN KOMŞULAR — panel ve liste sütununun ardışık çocukları
+      birbirinin üstüne binmiyor (eksi payla kenara taşan bir blok,
+      ardından bir şey gelince komşusunu örtüyor).
    4a. PARA YAZIMI — kırpılmış tutar (üç noktayla kesilen bir rakam
       yanlış bilgidir) ve BİTİŞİK tutar (iki para birimi ayırıcısız
       birleşip tek tutar gibi okunuyor).
@@ -94,8 +97,10 @@ const SIFIRLA = process.argv.includes("--sifirla");
      yukarı açılan panel üstten taşıyor,
    - bitişik tutar: çok para birimli toplamın satırları satır içine
      alınıyor, yani iki tutar ayırıcısız birleşiyor (PR #342'de
-     gerçekten böyle olmuştu).
-  Üçü de yakalanmazsa denetim kördür.
+     gerçekten böyle olmuştu),
+   - çakışan komşular: panelin bir bloğuna eksi pay verilip komşusunun
+     üstüne bindiriliyor (müşteri çekmecesinde gerçekten böyle oldu).
+  Dördü de yakalanmazsa denetim kördür.
 */
 const KOR_STIL = ".kl-liste, .talep-akis { display: flex; flex-direction: column-reverse; }"
   + " .os-konsol .os-profil-panel { height: 1200px; }"
@@ -103,7 +108,10 @@ const KOR_STIL = ".kl-liste, .talep-akis { display: flex; flex-direction: column
      da enjekte edebiliyor ve eşit özgüllükte kör denemenin kuralı
      kaybediyordu. */
   + " html body .istat-satirlar dd:has(.serit-birim) { display: block !important; }"
-  + " html body .istat-satirlar .serit-birim { display: inline !important; }";
+  + " html body .istat-satirlar .serit-birim { display: inline !important; }"
+  /* Çakışma denetimi için: panelin ilk bloğuna eksi pay verip
+     komşusunun üstüne bindiriyoruz. */
+  + " html body .kl-panel > .kl-panel-sekmeler { margin-bottom: -24px !important; }";
 
 const BOYLAR = [
   { ad: "1440x900", g: 1440, h: 900 },
@@ -264,6 +272,36 @@ const olc = ({ yukseklik }) => {
       Kırpılma denetiminden AYRI bildiriliyor; sebebi de çözümü de
       farklı.
     */
+    /*
+      ÇAKIŞAN KOMŞULAR. Dikey akan bir kutunun ardışık çocukları
+      BİRBİRİNİN ÜSTÜNE BİNMEMELİ. 30.11.2026'da müşteri çekmecesinde
+      ölçüldü: `.talep-tablo` kartın dibine yapışsın diye
+      `margin-bottom: -20px` taşıyor ve bu "liste son eleman" kabulüne
+      dayanıyor; çekmecede ardından "Kalan AI kredisi" satırı gelince
+      o satır listenin üstüne bindi (liste 198–318, alan listesi
+      298–319).
+
+      Yatay taşma denetimi bunu göremiyor: kutular ekranın içinde,
+      yalnızca birbirine giriyorlar. Eşik 2 px — bir pikselik yuvarlama
+      farkı çakışma değil.
+    */
+    cakisanKomsular: (() => {
+      const bulunan = [];
+      for (const kap of document.querySelectorAll(".os-workspace .kl-panel, .os-workspace .kl-liste")) {
+        const cocuklar = [...kap.children]
+          .map((c) => ({ c, r: c.getBoundingClientRect() }))
+          .filter((x) => x.r.width > 0 && x.r.height > 0 && getComputedStyle(x.c).position === "static");
+        for (let i = 1; i < cocuklar.length; i += 1) {
+          const onceki = cocuklar[i - 1];
+          const simdiki = cocuklar[i];
+          if (simdiki.r.top < onceki.r.bottom - 2) {
+            const ad = (e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`;
+            bulunan.push(`${ad(onceki.c)} (${Math.round(onceki.r.top)}…${Math.round(onceki.r.bottom)}) × ${ad(simdiki.c)} (${Math.round(simdiki.r.top)}…)`);
+          }
+        }
+      }
+      return bulunan.slice(0, 3);
+    })(),
     bitisikPara: [...document.querySelectorAll(".os-workspace *")]
       .filter((e) => e.querySelectorAll(":scope > .serit-birim").length > 1)
       .filter((e) => {
@@ -337,6 +375,7 @@ for (const rota of rotalar) {
         if (o.hataMetni) kayit.kusurlar.push("ekranda hata metni");
         for (const kirpik of o.kirpikPara) kayit.kusurlar.push(`kırpılmış tutar: ${kirpik}`);
         for (const bitisik of o.bitisikPara) kayit.kusurlar.push(`bitişik tutar: ${bitisik}`);
+        for (const cakisma of o.cakisanKomsular) kayit.kusurlar.push(`çakışan komşular: ${cakisma}`);
         if (o.yatayTasma > 1) kayit.kusurlar.push(`yatay taşma ${o.yatayTasma}px`);
         if (!o.baslik) kayit.kusurlar.push("başlık yok");
 
@@ -496,13 +535,17 @@ if (KOR_DENEME) {
     ? "✓ Kör deneme: ters çevrilmiş görsel sıra YAKALANDI. Odak denetimi kör değil."
     : "✗ Kör deneme: ters çevrilmiş görsel sıra yakalanmadı — denetim bu hatayı görmüyor.");
   const bitisik = sonuclar.some((s) => s.kusurlar.some((k) => k.startsWith("bitişik tutar")));
+  const cakisma = sonuclar.some((s) => s.kusurlar.some((k) => k.startsWith("çakışan komşular")));
   console.log(dikey
     ? "✓ Kör deneme: ekranı aşan profil paneli YAKALANDI. Dikey taşma denetimi kör değil."
     : "✗ Kör deneme: ekranı aşan profil paneli yakalanmadı — denetim bu hatayı görmüyor.");
   console.log(bitisik
     ? "✓ Kör deneme: birleşen iki para birimi YAKALANDI. Bitişik tutar denetimi kör değil."
     : "✗ Kör deneme: birleşen iki para birimi yakalanmadı — denetim bu hatayı görmüyor.");
-  process.exit(odak && dikey && bitisik ? 0 : 3);
+  console.log(cakisma
+    ? "✓ Kör deneme: eksi payla bindirilen komşu YAKALANDI. Çakışma denetimi kör değil."
+    : "✗ Kör deneme: eksi payla bindirilen komşu yakalanmadı — denetim bu hatayı görmüyor.");
+  process.exit(odak && dikey && bitisik && cakisma ? 0 : 3);
 }
 const kusurluRota = new Set(sonuclar.filter((s) => s.kusurlar.length).map((s) => s.rota));
 console.log(kusurSayisi
