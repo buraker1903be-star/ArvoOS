@@ -139,7 +139,8 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
         {otomatikTur ? <small className="kayit-formu-ipucu">Hizmet türüne göre seçildi; adımlar bu türün listesinden gelir.</small> : null}
       </label>
     ) : null}
-    <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} placeholder={academicMode ? "Örn. Yüksek lisans tezi analiz desteği" : "Talebin kısa başlığı"} /></label>
+    {/* İpucu kısaldı (30.11.2026, #346): eski "Örn. Yüksek lisans tezi analiz desteği" masaüstündeki iki sütunlu kartta 1200 ve 1440 px'te kutuya sığmıyordu. */}
+    <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} placeholder={academicMode ? "Örn. Tez analiz desteği" : "Talebin kısa başlığı"} /></label>
     </fieldset>
 
     <fieldset className="talep-bolum" data-bolum="musteri">
