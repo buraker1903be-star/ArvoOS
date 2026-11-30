@@ -33,6 +33,8 @@ export const MUSTERI2 = "22222222-2222-4222-8222-222222222222";
 export const AKADEMIK = "abab0000-0000-4000-8000-000000000001";
 export const AKADEMIK_YONETICI = "abab0000-0000-4000-8000-000000000011";
 export const AKADEMIK_SATIS = "abab0000-0000-4000-8000-000000000012";
+/* İkinci kısıtlı satışçı: talep devri sınaması (#349). */
+export const AKADEMIK_SATIS2 = "abab0000-0000-4000-8000-000000000013";
 
 type Pg = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
@@ -632,7 +634,8 @@ on conflict do nothing;
 
 insert into auth.users (id, email) values
   ('${AKADEMIK_YONETICI}', 'deniz.yilmaz@akademikmerkez.test'),
-  ('${AKADEMIK_SATIS}', 'merve.arslan@akademikmerkez.test')
+  ('${AKADEMIK_SATIS}', 'merve.arslan@akademikmerkez.test'),
+  ('${AKADEMIK_SATIS2}', 'emre.kaya@akademikmerkez.test')
 on conflict do nothing;
 
 insert into public.organizations
@@ -645,7 +648,8 @@ on conflict (id) do nothing;
 insert into public.organization_memberships
   (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
 values ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'owner', '{}'::jsonb, true, now(), false),
-       ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'member', '{}'::jsonb, true, now(), false)
+       ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'member', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'member', '{}'::jsonb, true, now(), false)
 on conflict do nothing;
 
 update public.organization_licenses
@@ -672,7 +676,9 @@ insert into public.hr_employees
 values ('abab1000-0000-4000-8000-000000000011', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', 'Kurum Yöneticisi',
         'deniz.yilmaz@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
        ('abab1000-0000-4000-8000-000000000012', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'Merve Arslan', 'Satış Uzmanı',
-        'merve.arslan@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+        'merve.arslan@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000013', '${AKADEMIK}', '${AKADEMIK_SATIS2}', 'Emre Kaya', 'Satış Uzmanı',
+        'emre.kaya@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
 on conflict do nothing;
 
 insert into public.crm_opportunities
@@ -727,6 +733,7 @@ on conflict (id) do nothing;
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
-       ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+       ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
 `;
