@@ -36,7 +36,7 @@ const bayrak = (ad) => {
   const e = process.argv.slice(2).find((x) => x.startsWith(`--${ad}=`));
   return e ? e.slice(ad.length + 3) : null;
 };
-const bilinmeyen = process.argv.slice(2).filter((x) => !/^--(taban|rota|cikti|kare)=/.test(x));
+const bilinmeyen = process.argv.slice(2).filter((x) => !/^--(taban|rota|cikti|kare)=/.test(x) && x !== "--kor-deneme");
 if (bilinmeyen.length) {
   console.error(`Tanınmayan argüman: ${bilinmeyen.join(" ")}`);
   console.error("Kullanım: node scripts/konsol-rota-taramasi.mjs [--taban=<adres>] [--rota=<ad>] [--cikti=<dosya>] [--kare=<dizin>]");
@@ -47,6 +47,30 @@ const TABAN = bayrak("taban") ?? process.env.TABAN ?? "http://localhost:3126";
 const SUZGEC = bayrak("rota");
 const CIKTI = bayrak("cikti");
 const KARE = bayrak("kare");
+/*
+  KÖR DENEME: liste gövdesinin çocuklarını GÖRSEL olarak ters
+  çeviriyor, DOM sırasına dokunmadan. Odak denetiminin aradığı sınıf
+  tam olarak bu — CSS görsel sırayı değiştirir, Tab sırasını
+  değiştirmez (Tahsilatlar'da grafik mobilde listenin altına alınınca
+  liste 29. durağa düşmüştü). Denetim bunu yakalamıyorsa kör demektir.
+*/
+const KOR_DENEME = process.argv.includes("--kor-deneme");
+/*
+  Deneme stilini iki kez düzeltmek gerekti ve ikisi de denetimin ne
+  ölçtüğünü netleştirdi:
+
+   1. `.kl-liste-govde`yi çevirmek hiçbir şey yapmadı — tek çocuğu
+      tablo sarmalayıcısı.
+   2. Satırları çevirmek de yakalanmadı, HAKLI OLARAK: beş kısa satır
+      ters çevrilince ardışık geri adım bir satır boyu (~55 px), yani
+      ekran boyunun çok altında. Denetim küçük geri adımları
+      kovalamıyor; aynı satırdaki iki düğme de öyle görünür.
+
+  Denetimin aradığı sınıf bir BÖLÜMÜN yer değiştirmesi. Stil liste
+  sütununun çocuklarını çeviriyor: başlık ve sekme rayı görsel olarak
+  en alta iner, DOM'da ilk sırada kalır.
+*/
+const KOR_STIL = ".kl-liste, .talep-akis { display: flex; flex-direction: column-reverse; }";
 
 const BOYLAR = [
   { ad: "1440x900", g: 1440, h: 900 },
@@ -209,6 +233,7 @@ for (const rota of rotalar) {
         const yanit = await sayfa.goto(TABAN + rota.yol, { waitUntil: "domcontentloaded", timeout: 120000 });
         kayit.durum = yanit?.status() ?? null;
         await sayfa.evaluate((t) => document.documentElement.setAttribute("data-theme", t), tema);
+        if (KOR_DENEME) await sayfa.addStyleTag({ content: KOR_STIL });
         await sayfa.waitForTimeout(900);
 
         const o = await sayfa.evaluate(olc, { yukseklik: boy.h });
@@ -256,26 +281,66 @@ for (const rota of rotalar) {
         */
         await sayfa.evaluate(() => document.body.focus());
         const duraklar = [];
-        for (let i = 0; i < 20; i += 1) {
+        for (let i = 0; i < 24; i += 1) {
           await sayfa.keyboard.press("Tab");
           const d = await sayfa.evaluate(() => {
             const e = document.activeElement;
             if (!e || e === document.body) return null;
             const r = e.getBoundingClientRect();
-            return { y: Math.round(r.top), ad: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 22) };
+            return {
+              y: Math.round(r.top),
+              ad: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 22),
+              /*
+                SAYFANIN İÇİ Mİ, KABUK MU? Konsol kabuğu içeriği sol
+                menüden ÖNCE çiziyor — klavye kullanıcısı menüyü
+                atlayıp doğrudan içeriğe gelsin diye, bilerek. Uzun
+                bir sayfada içeriğin sonundan menünün başına dönmek
+                ekran boyundan büyük bir "geri sıçrama" üretiyor ve
+                denetim bunu rota kusuru sanıyordu (30.11.2026:
+                Yenilemeler ve Modül matrisi böyle işaretlendi,
+                oysa ikisinde de sorun yoktu). Denetim artık yalnızca
+                İÇERİK alanındaki duraklara bakıyor; aradığı şey
+                CSS `order` ile görsel sırası değiştirilmiş bir
+                bölüm (Tahsilatlar'da grafik listenin altına
+                alınınca liste 29. durağa düşmüştü).
+              */
+              icerikte: Boolean(e.closest(".panel-content")),
+            };
           });
           if (!d) break;
           duraklar.push(d);
         }
+        /*
+          TERS ÇİFT SAYISI. Önce "en büyük geri sıçrama ekran boyunu
+          aşıyor mu" diye bakılıyordu; o eşik bir BÖLÜMÜN tek ekran
+          içinde yer değiştirmesini kaçırıyor (liste sütununun
+          çocukları ters çevrildiğinde sıçrama 550 px'te kalıyor ve
+          900 px'lik eşiği geçmiyor). Şimdi okuma sırasıyla Tab
+          sırası arasındaki uyumsuzluk sayılıyor: i < j iken durak i
+          durak j'den AŞAĞIDAYSA bu bir ters çift.
+
+          Satır içi zikzak sayılmıyor (24 px tolerans): aynı satırdaki
+          iki düğme ya da iki sütunlu bir form doğru çalışıyor.
+        */
+        const icerikDuraklari = duraklar.filter((d) => d.icerikte);
         kayit.odakDuraklari = duraklar.length;
-        const sicrama = duraklar.reduce((enKotu, d, i) => {
-          if (i === 0) return enKotu;
-          const geri = duraklar[i - 1].y - d.y;
-          return geri > enKotu.px ? { px: geri, nereden: duraklar[i - 1].ad, nereye: d.ad } : enKotu;
-        }, { px: 0 });
-        kayit.odakSicramasi = sicrama.px;
-        if (sicrama.px > boy.h) {
-          kayit.kusurlar.push(`odak sırası görsel sırayı izlemiyor: ${sicrama.px}px geri (${sicrama.nereden} → ${sicrama.nereye})`);
+        kayit.icerikDuraklari = icerikDuraklari.length;
+        let tersCift = 0, toplamCift = 0, ornek = null;
+        for (let i = 0; i < icerikDuraklari.length; i += 1) {
+          for (let j = i + 1; j < icerikDuraklari.length; j += 1) {
+            toplamCift += 1;
+            if (icerikDuraklari[i].y > icerikDuraklari[j].y + 24) {
+              tersCift += 1;
+              if (!ornek) ornek = `${icerikDuraklari[i].ad} (y=${icerikDuraklari[i].y}) → ${icerikDuraklari[j].ad} (y=${icerikDuraklari[j].y})`;
+            }
+          }
+        }
+        const oran = toplamCift ? tersCift / toplamCift : 0;
+        kayit.odakTersOrani = Number(oran.toFixed(2));
+        /* Eşik %20: dörtte bir çift ters ise sıra artık "birkaç
+           düğme yan yana" ile açıklanamıyor. */
+        if (toplamCift >= 6 && oran > 0.2) {
+          kayit.kusurlar.push(`odak sırası görsel sırayı izlemiyor: ${tersCift}/${toplamCift} çift ters (${ornek})`);
         }
 
         if (KARE) {
@@ -302,6 +367,13 @@ await tarayici.close();
 if (CIKTI) {
   await writeFile(CIKTI, JSON.stringify(sonuclar, null, 1));
   console.log(`\nAyrıntı → ${CIKTI}`);
+}
+if (KOR_DENEME) {
+  const yakalandi = sonuclar.some((s) => s.kusurlar.some((k) => k.startsWith("odak sırası")));
+  console.log(yakalandi
+    ? "\n✓ Kör deneme: ters çevrilmiş görsel sıra YAKALANDI. Odak denetimi kör değil."
+    : "\n✗ Kör deneme: ters çevrilmiş görsel sıra yakalanmadı — denetim bu hatayı görmüyor.");
+  process.exit(yakalandi ? 0 : 3);
 }
 const kusurluRota = new Set(sonuclar.filter((s) => s.kusurlar.length).map((s) => s.rota));
 console.log(kusurSayisi
