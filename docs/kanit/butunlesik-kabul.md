@@ -161,3 +161,23 @@ kalabalık bir liste bu adımı gerçek koşulda sınamıyor.
 "satırlarda aylık tutar" göreceğini yazıyordu. 29.11.2026'daki onaylı
 tasarım panosu o sütunu kaldırdı; tutar şeritte, çekmecede ve CSV'de.
 Kabulü yapan kişi olmayan bir sütunu arayacaktı.
+
+### Görsel kanıt — 390 px açık tema, müşteri çekmecesi · Kullanıcılar
+
+![Telefonda (390 px, açık tema) Akademi Yayıncılık çekmecesi: Listeye dön bağlantısı, başlık ve müşteri türü, aktif Kullanıcılar sekmesi, kullanıcı satırı (ad, rol, durum) ve Müşteri kartını aç düğmesi](goruntuler/390-acik-musteri-cekmecesi-kullanicilar.jpg)
+
+İzole önizlemeden (`ARVOOS_ONIZLEME_DB=1`, PGlite + canlı şema, port 3126),
+dal ucu `ec04b89f` ile alındı. Kare, çekmecenin geçişi BİTTİKTEN sonra
+çekildi: `document.getAnimations()` ile beklendi ve karedeki yedi öğenin
+yedisi de `opacity: 1` ölçüldü — Listeye dön, başlık, müşteri türü, aktif
+sekme, ad, rol, durum.
+
+Üst çubuktaki şerit (`nav-progress`) DOM'da kalıyor ve parıltı keyframe'i
+sonsuz dönüyor; `opacity: 0` olduğu için kareye girmiyor. "Animasyon
+bitti mi" sorusu bu yüzden çalışan animasyon sayısıyla değil, çekmecenin
+kendi öğelerinin görünürlüğüyle yanıtlandı.
+
+Kullanıcı satırında ad yerine e-posta yazıyor: bu hesabın `profiles`,
+personel ve auth üstverisinde adı yok ve çekmece böyle hâllerde
+e-postayı başlık yapıyor (`cekmece.tsx`; "Adı kayıtlı değil" yazan üç
+satır arasında kimin kim olduğu ayırt edilemiyordu).
