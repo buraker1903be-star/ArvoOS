@@ -55,6 +55,13 @@
     "tamSayfa": true
   },
   {
+    "ad": "08b-denemeler",
+    "yol": "/panel/platform/denemeler",
+    "w": 1440,
+    "h": 900,
+    "icerik": "Denemeler"
+  },
+  {
     "ad": "09-tahsilat",
     "yol": "/panel/platform/tahsilat",
     "w": 1440,
@@ -152,6 +159,13 @@
     "w": 1440,
     "h": 900,
     "tamSayfa": true
+  },
+  {
+    "ad": "22b-krediler",
+    "yol": "/panel/platform/krediler",
+    "w": 1440,
+    "h": 900,
+    "icerik": "ArvoLab Kredileri"
   },
   {
     "ad": "23-fiyatlar-eski",

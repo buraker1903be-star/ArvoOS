@@ -1,0 +1,502 @@
+[
+  {
+    "tema": "light",
+    "boy": "1440x900",
+    "beklenen": "genis",
+    "blok": {
+      "g": 223,
+      "h": 42,
+      "gizli": false
+    },
+    "avatar": {
+      "g": 34,
+      "h": 34,
+      "gizli": false
+    },
+    "kimlik": {
+      "g": 99,
+      "h": 16,
+      "gizli": false
+    },
+    "ustCip": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "light",
+    "panel": {
+      "odakOzette": true,
+      "duraklar": [
+        {
+          "ad": "Açık",
+          "y": 589
+        },
+        {
+          "ad": "Koyu",
+          "y": 589
+        },
+        {
+          "ad": "Sistem",
+          "y": 589
+        },
+        {
+          "ad": "Ayarlar",
+          "y": 628
+        },
+        {
+          "ad": "Bildirimler",
+          "y": 664
+        },
+        {
+          "ad": "Kullanım kılavuzu",
+          "y": 700
+        },
+        {
+          "ad": "Çıkış yap",
+          "y": 751
+        }
+      ],
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Açık",
+      "sigiyor": true,
+      "temaSinamasi": {
+        "hedef": "Koyu",
+        "beklenen": "dark",
+        "sonra": {
+          "tema": "dark",
+          "tercih": "dark"
+        },
+        "yenileme": {
+          "tema": "dark",
+          "tercih": "dark"
+        }
+      }
+    }
+  },
+  {
+    "tema": "light",
+    "boy": "1024x768",
+    "beklenen": "ray",
+    "blok": {
+      "g": 47,
+      "h": 42,
+      "gizli": false
+    },
+    "avatar": {
+      "g": 34,
+      "h": 34,
+      "gizli": false
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "light",
+    "panel": {
+      "odakOzette": true,
+      "duraklar": [
+        {
+          "ad": "Açık",
+          "y": 501
+        },
+        {
+          "ad": "Koyu",
+          "y": 501
+        },
+        {
+          "ad": "Sistem",
+          "y": 501
+        },
+        {
+          "ad": "Ayarlar",
+          "y": 540
+        },
+        {
+          "ad": "Bildirimler",
+          "y": 576
+        },
+        {
+          "ad": "Kullanım kılavuzu",
+          "y": 612
+        },
+        {
+          "ad": "Çıkış yap",
+          "y": 663
+        }
+      ],
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Açık",
+      "sigiyor": true,
+      "temaSinamasi": {
+        "hedef": "Koyu",
+        "beklenen": "dark",
+        "sonra": {
+          "tema": "dark",
+          "tercih": "dark"
+        },
+        "yenileme": {
+          "tema": "dark",
+          "tercih": "dark"
+        }
+      }
+    }
+  },
+  {
+    "tema": "light",
+    "boy": "390x844",
+    "beklenen": "yok",
+    "blok": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "avatar": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 44,
+      "h": 44,
+      "gizli": false
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "light",
+    "telefonMenu": {
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Açık",
+      "sigiyor": true
+    }
+  },
+  {
+    "tema": "light",
+    "boy": "390x667",
+    "beklenen": "yok",
+    "blok": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "avatar": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 44,
+      "h": 44,
+      "gizli": false
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "light",
+    "telefonMenu": {
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Açık",
+      "sigiyor": true
+    }
+  },
+  {
+    "tema": "dark",
+    "boy": "1440x900",
+    "beklenen": "genis",
+    "blok": {
+      "g": 223,
+      "h": 42,
+      "gizli": false
+    },
+    "avatar": {
+      "g": 34,
+      "h": 34,
+      "gizli": false
+    },
+    "kimlik": {
+      "g": 99,
+      "h": 16,
+      "gizli": false
+    },
+    "ustCip": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "dark",
+    "panel": {
+      "odakOzette": true,
+      "duraklar": [
+        {
+          "ad": "Açık",
+          "y": 589
+        },
+        {
+          "ad": "Koyu",
+          "y": 589
+        },
+        {
+          "ad": "Sistem",
+          "y": 589
+        },
+        {
+          "ad": "Ayarlar",
+          "y": 628
+        },
+        {
+          "ad": "Bildirimler",
+          "y": 664
+        },
+        {
+          "ad": "Kullanım kılavuzu",
+          "y": 700
+        },
+        {
+          "ad": "Çıkış yap",
+          "y": 751
+        }
+      ],
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Koyu",
+      "sigiyor": true,
+      "temaSinamasi": {
+        "hedef": "Açık",
+        "beklenen": "light",
+        "sonra": {
+          "tema": "light",
+          "tercih": "light"
+        },
+        "yenileme": {
+          "tema": "light",
+          "tercih": "light"
+        }
+      }
+    }
+  },
+  {
+    "tema": "dark",
+    "boy": "1024x768",
+    "beklenen": "ray",
+    "blok": {
+      "g": 47,
+      "h": 42,
+      "gizli": false
+    },
+    "avatar": {
+      "g": 34,
+      "h": 34,
+      "gizli": false
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "dark",
+    "panel": {
+      "odakOzette": true,
+      "duraklar": [
+        {
+          "ad": "Açık",
+          "y": 501
+        },
+        {
+          "ad": "Koyu",
+          "y": 501
+        },
+        {
+          "ad": "Sistem",
+          "y": 501
+        },
+        {
+          "ad": "Ayarlar",
+          "y": 540
+        },
+        {
+          "ad": "Bildirimler",
+          "y": 576
+        },
+        {
+          "ad": "Kullanım kılavuzu",
+          "y": 612
+        },
+        {
+          "ad": "Çıkış yap",
+          "y": 663
+        }
+      ],
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Koyu",
+      "sigiyor": true,
+      "temaSinamasi": {
+        "hedef": "Açık",
+        "beklenen": "light",
+        "sonra": {
+          "tema": "light",
+          "tercih": "light"
+        },
+        "yenileme": {
+          "tema": "light",
+          "tercih": "light"
+        }
+      }
+    }
+  },
+  {
+    "tema": "dark",
+    "boy": "390x844",
+    "beklenen": "yok",
+    "blok": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "avatar": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 44,
+      "h": 44,
+      "gizli": false
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "dark",
+    "telefonMenu": {
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Koyu",
+      "sigiyor": true
+    }
+  },
+  {
+    "tema": "dark",
+    "boy": "390x667",
+    "beklenen": "yok",
+    "blok": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "avatar": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "kimlik": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ustCip": {
+      "g": 44,
+      "h": 44,
+      "gizli": false
+    },
+    "ustTema": {
+      "g": 0,
+      "h": 0,
+      "gizli": true
+    },
+    "ozetEtiketi": "Hesap: Kurucu / Owner",
+    "tercih": "dark",
+    "telefonMenu": {
+      "temaDugmeleri": [
+        "Açık",
+        "Koyu",
+        "Sistem"
+      ],
+      "secili": "Koyu",
+      "sigiyor": true
+    }
+  }
+]

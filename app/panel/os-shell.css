@@ -343,3 +343,18 @@ a.os-ws-item:focus-visible{outline:none;box-shadow:var(--shadow-glow)}
   min-height:40px;padding:0 var(--sp-5);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap
 }
 .os-root .talep-bas-eylem>.talep-menu>summary{min-width:40px;min-height:40px;padding:0 var(--sp-3);border-radius:var(--r-pill);justify-content:center}
+
+/*
+  ÜÇ DURUMLU GÖRÜNÜM SEÇİMİ (30.11.2026): tek satırda üç eşit düğme.
+  İki yerde kullanılıyor — sol menünün altındaki profil bloğu
+  (os-yan-profil.tsx, ≥761px) ve üst çubuktaki hesap menüsü
+  (os-user-menu.tsx, telefon dahil). Kurallar bu yüzden konsola
+  (`.os-konsol`) DEĞİL kabuğa yazılı: kiracı paneli de aynı hesap
+  menüsünü kullanıyor ve temayı 520 px altında hiç seçemiyordu
+  (yukarıdaki `.os-bar .panel-theme-toggle{display:none}`).
+*/
+.os-tema-secim{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border:1px solid var(--line-soft);border-radius:var(--kb-r)}
+.os-tema-secim button{min-height:28px;border:0;border-radius:3px;background:transparent;color:var(--ink-soft);font:inherit;font-size:var(--fs-micro);font-weight:var(--fw-medium);cursor:pointer}
+.os-tema-secim button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
+.os-tema-secim button:focus-visible{outline:none;box-shadow:var(--kb-odak-halka)}
+.os-tema-secim button.is-active{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--ink)}

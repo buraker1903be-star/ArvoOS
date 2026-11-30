@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { TEMA_TERCIHLERI, type TemaTercihi } from "@/lib/konsol-giris/tema";
 import { ceviriciKur, type Dil, type Metin } from "@/lib/konsol-giris/dil";
-import { temaAbone, temaDurumu, temaTercihiniUygula } from "./tema-istemci";
+import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
 import { AySimgesi, EkranSimgesi, GunesSimgesi, OnaySimgesi } from "./simgeler";
 
 /*

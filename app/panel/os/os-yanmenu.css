@@ -395,3 +395,147 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
 /* Çekmece bölüm listesindeyken içeriği kadar: üç satır için 88dvh'lik
    bir kutu açmak kaplamayı boş gösteriyordu. */
 dialog.os-uygulamalar:has(.os-uygulamalar-bolum-listesi) { max-height: min(60dvh, 420px); }
+
+/* ---------- Sol menünün altındaki profil bloğu ---------- */
+/*
+  30.11.2026, referans paket. Blok YALNIZCA sol menünün göründüğü
+  genişlikte (≥761px) çiziliyor; telefonda sol menü yok ve hesap menüsü
+  üst çubukta kalıyor. Aynı genişlikte üst çubuktaki çip ve tema düğmesi
+  gizleniyor (aşağıda): iki hesap menüsü aynı anda durursa ekran
+  okuyucuda iki kez okunur ve kullanıcı hangisinin "asıl" olduğunu
+  bilemez.
+
+  Panel YUKARI açılıyor (bottom: 100%): blok menünün dibinde, aşağı
+  açılan bir panel ekranın dışında kalırdı.
+*/
+@media (min-width: 761px) {
+  /* Üst çubuktaki hesap çipi ve tema düğmesi yalnızca telefonda. */
+  .os-konsol .os-bar .os-user,
+  .os-konsol .os-bar .panel-theme-toggle { display: none; }
+
+  .os-konsol .os-yan-profil { position: relative; }
+  .os-konsol .os-yan-profil > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 42px;
+    padding: 0 var(--kb-dolgu);
+    box-sizing: border-box;
+    border-radius: var(--kb-r);
+    color: var(--ink-soft);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  /* Safari'nin kendi üçgeni: ok bizim (chevron-up). */
+  .os-konsol .os-yan-profil > summary::-webkit-details-marker { display: none; }
+  .os-konsol .os-yan-profil > summary:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  .os-konsol .os-yan-profil > summary:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  .os-konsol .os-yan-profil[open] > summary { background: var(--os-yan-vurgu); color: var(--ink); }
+
+  /*
+    KİMLİK İKİ SATIR: ad üstte, rol altta. Taşan ad kesiliyor —
+    240 px'lik menüde "Mehmet Ali Küçükosmanoğlu" iki satıra sarsa
+    blok her kullanıcıda farklı yükseklikte olurdu.
+  */
+  /*
+    KİMLİK VE OK `display` YAZMIYOR (30.11.2026'da ölçüldü). İlk sürüm
+    `.os-profil-kimlik { display: flex }` diyordu ve bu, aynı
+    özgüllükteki rail kuralını (`.os-konsol .os-yan-etiket
+    { display: none }`) dosyada SONRA geldiği için yeniyordu: 1024
+    px'lik rayda 64 px'e sığmayan ad ve rol yazısı görünüyordu
+    (profil-blogu-kabulu.mjs ölçtü). Görünürlük kararı tek yerde
+    kalsın diye satır-içi yerleşim çocuklara veriliyor.
+  */
+  .os-konsol .os-profil-kimlik { min-width: 0; }
+  .os-konsol .os-profil-kimlik b,
+  .os-konsol .os-profil-kimlik small { display: block; }
+  .os-konsol .os-profil-kimlik b {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .os-konsol .os-profil-kimlik small {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--fs-micro);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .os-konsol .os-profil-ok { margin-left: auto; color: var(--muted); }
+  .os-konsol .os-profil-ok > svg { display: block; }
+  .os-konsol .os-yan-profil[open] .os-profil-ok { transform: rotate(180deg); }
+
+  .os-konsol .os-profil-panel {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    width: max(220px, 100%);
+    margin-bottom: var(--sp-2);
+    padding: var(--sp-2);
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+  }
+  .os-konsol .os-profil-bolum { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .os-konsol .os-profil-baslik {
+    padding: 0 var(--sp-1);
+    color: var(--muted);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .os-konsol .os-profil-baglantilar { display: flex; flex-direction: column; gap: 2px; }
+  .os-konsol .os-profil-baglantilar a,
+  .os-konsol .os-profil-cikis button {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    min-height: 34px;
+    padding: 0 var(--sp-2);
+    box-sizing: border-box;
+    border: 0;
+    border-radius: var(--kb-r);
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: var(--fs-sm);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .os-konsol .os-profil-baglantilar a:hover,
+  .os-konsol .os-profil-cikis button:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  .os-konsol .os-profil-baglantilar a:focus-visible,
+  .os-konsol .os-profil-cikis button:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  .os-konsol .os-profil-cikis { margin: 0; padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+
+  /* Ray (64 px): yalnızca avatar. Ad, rol ve ok `os-yan-etiket` taşıyor,
+     yukarıdaki kural onları zaten gizliyor; summary de ortalanıyor. */
+  .os-konsol .os-yan-profil > summary { justify-content: center; gap: 0; padding-inline: 0; }
+}
+
+@media (min-width: 1200px) {
+  .os-konsol .os-yan-profil > summary { justify-content: flex-start; gap: var(--sp-3); padding-inline: var(--sp-2); }
+  html[data-konsol-menu="dar"] .os-konsol .os-yan-profil > summary { justify-content: center; gap: 0; padding-inline: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-konsol .os-yan-profil > summary { transition: none; }
+}

@@ -206,7 +206,15 @@ export function osSayfalari(uygulamalar: OsUygulama[]): OsSayfa[] {
 
 /** Avatar için baş harfler: "burak erdoğan" → "BE". Türkçe büyük harf (i → İ). */
 export function basHarfler(ad: string): string {
-  return ad.split(/\s+/).filter(Boolean).slice(0, 2).map((parca) => parca[0]!.toLocaleUpperCase("tr")).join("") || "?";
+  /*
+    HARFLE BAŞLAMAYAN PARÇA ATLANIYOR (30.11.2026). Eskiden ilk iki
+    parçanın ilk karakteri alınıyordu, karakterin harf olup olmadığına
+    bakılmadan: personel kaydı olmayan kurucunun adı role düşüyor
+    ("Kurucu / Owner") ve avatarda "K/" yazıyordu. Ayıraç bir baş harf
+    değildir.
+  */
+  const parcalar = ad.split(/\s+/).filter((parca) => /\p{L}/u.test(parca[0] ?? ""));
+  return parcalar.slice(0, 2).map((parca) => parca[0]!.toLocaleUpperCase("tr")).join("") || "?";
 }
 
 /** Türkçe büyük/küçük harf ve aksan duyarsız arama (İ/ı, ş/s…). */
