@@ -16,6 +16,13 @@ type PanelDrawerProps = {
   triggerClassName?: string;
   /** Geniş pencere (960 px): içinde liste ya da tablo olan formlar için (ör. prim ödemesinin iş listesi). */
   genis?: boolean;
+  /*
+    Masaüstünde pencerenin yeri. "orta" (varsayılan): ortada açılan
+    pencere. "sag": sağdan tam yükseklikte açılan çekmece, arkadaki liste
+    hafif karartılmış ve okunur kalır (30.11.2026, Talep Girişi). Telefonda
+    (≤760 px) ikisi de alttan açılan sayfa; bu seçenek telefonu etkilemez.
+  */
+  yerlesim?: "orta" | "sag";
   children: ReactNode;
 };
 
@@ -25,7 +32,7 @@ const subscribeNothing = () => () => undefined;
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", children }: PanelDrawerProps) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
@@ -58,7 +65,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   }, [open]);
 
   const drawer = (
-    <div className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open}>
+    <div className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
       <button className="panel-drawer-backdrop" type="button" aria-label="Pencereyi kapat" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
       {/* tabIndex -1: açılışta odak buraya alınır, ilk Tab pencerenin
           kendi ilk alanına geçer. */}

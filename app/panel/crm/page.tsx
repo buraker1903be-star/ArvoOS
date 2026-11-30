@@ -26,6 +26,7 @@ import "./kayit-detay/kayit-detay.css";
 /* Talepler pilotu (30.11.2026): kompakt kontroller, yalnızca müşteri panelinde. */
 import "./talep-kontrolleri.css";
 import { SatirTiklama } from "./satir-tiklama";
+import { SeritKaydirma } from "./serit-kaydirma";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { PanelModal } from "../components/panel-modal";
 import { talebiBirak } from "./actions";
@@ -337,6 +338,8 @@ export default async function RequestsPage({
             // Müşteri sorgulamadaki "+ Bu müşteri için yeni talep" bu düğmeyi bulur
             triggerClassName="panel-primary crm-new-request-trigger"
             title={academicMode ? "Talep Girişi" : "Yeni talep"}
+            // Masaüstünde sağdan açılır, liste okunur kalır; telefonda alttan açılan sayfa (30.11.2026).
+            yerlesim="sag"
             description="Müşteri ve talep bilgilerini kaydedin."
           >
             <RequestEntryForm
@@ -357,14 +360,15 @@ export default async function RequestsPage({
         yok sanılmasına yol açmıştı.
       */}
       <nav className="kayit-serit talep-serit" aria-label="Aşamaya göre süz">
-        <dl>
+        {/* Telefonda yana kayan tek satır; kaydırma ipucu ve seçili çipin görünür kalması serit-kaydirma.tsx. */}
+        <SeritKaydirma>
           {serit.acik.map((asama) => (
             <div key={asama.kod} className={selected === asama.kod ? "is-active" : undefined}>
               <dt>{asama.ad}</dt>
               <dd><Link href={adres({ durum: asama.kod })} aria-current={selected === asama.kod ? "page" : undefined}>{counts(asama.kod)}</Link></dd>
             </div>
           ))}
-          <div><dt>Atanmamış (aktif)</dt><dd><Link href={adres({ durum: "", temsilci: "atanmamis" })}>{atanmamis}</Link></dd></div>
+          <div className={!selected && selectedRepresentative === "atanmamis" ? "is-active" : undefined}><dt>Atanmamış (aktif)</dt><dd><Link href={adres({ durum: "", temsilci: "atanmamis" })} aria-current={!selected && selectedRepresentative === "atanmamis" ? "page" : undefined}>{atanmamis}</Link></dd></div>
           {/* Arşiv ve teklife geçmiş talepler Aktif'e girmez; ayrı grupta. */}
           {serit.kapali.map((asama, sira) => (
             <div key={asama.kod} className={[sira === 0 ? "talep-serit-kapali" : "", selected === asama.kod ? "is-active" : ""].filter(Boolean).join(" ") || undefined}>
@@ -372,7 +376,7 @@ export default async function RequestsPage({
               <dd><Link href={adres({ durum: asama.kod })} aria-current={selected === asama.kod ? "page" : undefined}>{counts(asama.kod)}</Link></dd>
             </div>
           ))}
-        </dl>
+        </SeritKaydirma>
       </nav>
 
       <div className="talep-izgara personel-iki ekip-izgara">

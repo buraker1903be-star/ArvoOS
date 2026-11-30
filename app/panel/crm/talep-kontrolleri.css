@@ -175,6 +175,25 @@
     padding: 0 var(--sp-2);
   }
   .os-root:not(.os-konsol) main.talepler .talep-serit dl::-webkit-scrollbar { display: none; }
+  /*
+    Kaydırılabildiği anlaşılsın: taşan kenarda solma. Hangi kenarın
+    taştığını serit-kaydirma.tsx yazıyor (data-sol / data-sag); sona
+    gelince sağdaki solma kalkıyor. Odaklanan çip solmanın altında
+    kalmasın diye scroll-padding.
+  */
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl { scroll-padding-inline: 40px; }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sol="evet"] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sol="evet"][data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  }
   .os-root:not(.os-konsol) main.talepler .talep-serit dl > div {
     flex: none;
     min-height: 44px;
