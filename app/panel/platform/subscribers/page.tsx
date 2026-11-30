@@ -8,7 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SUBSCRIBER_PRODUCTS, productLicenseLabels, productName } from "@/lib/products";
 import { KNot } from "../konsol-ui";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
-import { LISANS_TONU, para, tarih, tarihDegeri } from "../bicim";
+import { IstatistikKarti } from "../../crm/istatistik-karti";
+import { KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
+// Liste–panel düzeni (kl-duzen, kl-liste, kl-panel).
+import "../konsol-liste.css";
+import { LISANS_TONU, para, tarih, tarihDegeri, sayi } from "../bicim";
 import { setSubscriberOrganization, updateProductPlan, updateSubscriber } from "./actions";
 import { bireyselListeFiyatiKurus } from "@/lib/paket-ucreti";
 import { yayimlananFiyatlar } from "@/lib/site/fiyat-oku";
@@ -43,11 +47,13 @@ function hasAccess(subscriber: SubscriberRow) {
   return false;
 }
 
-export default async function SubscribersPage({ searchParams }: { searchParams: Promise<{ durum?: string }> }) {
+export default async function SubscribersPage({ searchParams }: { searchParams: Promise<{ durum?: string; ozet?: string }> }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
-  const { durum } = await searchParams;
+  const { durum, ozet } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozet === "1";
 
   /*
     Sayım sorgudan geliyor (count: exact), listenin uzunluğundan değil.
@@ -188,17 +194,6 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
     lisansındakiler, bireysel planlar) tek sekmeli kart oldu.
   */
   return <main className="plt talep cari ekip talepler teklifler liste-sayfa kisi-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker"><Link href="/panel/platform/musteriler?tur=bireysel">MÜŞTERİLER · BİREYSEL</Link></small>
-        <h1>Bireysel aboneler</h1>
-        <p className="ek-alt">Kendi adına abone olan kişiler · {paying.length} ödeyen · {trialing.length} denemede{monthlyRevenue.length ? ` · ${toplamYaz(monthlyRevenue)} / ay` : ""}</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/kullanicilar">Kullanıcılar</Link>
-      </div>
-    </header>
-
     {ucretsizUrunler.length ? (
       <KNot ton="uyari">
         <b>{ucretsizUrunler.map((product) => product.name).join(", ")} için bireysel ücret girilmemiş.</b>
@@ -206,18 +201,28 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
       </KNot>
     ) : null}
 
-    {/* Dördü de her zaman çiziliyor: sıfır da bir cevaptır. */}
-    <nav className="kayit-serit talep-serit" aria-label="Abone özeti">
-      <dl>
-        <div><dt>Ödeyen abone</dt><dd className="cari-arti">{paying.length}</dd><small>{monthlyRevenue.length ? `${toplamYaz(monthlyRevenue)} / ay${birimsizPlan ? " · birimi tanınmayan plan toplama girmedi" : ""}` : birimsizPlan ? "Birimi tanınmayan plan: gelir hesaplanamadı" : "Aylık gelir yok"}</small></div>
-        <div><dt>Denemede</dt><dd>{trialing.length}</dd><small>{trialing.length ? "Henüz ödeme yok" : "Denemede kimse yok"}</small></div>
-        <div><dt>Erişimi kapalı</dt><dd className={kapali ? "talep-uyari" : undefined}>{kapali}</dd><small>{kapali ? "Süresi geçmiş ya da askıda" : "Kapalı abone yok"}</small></div>
-        <div><dt>Toplam kayıt</dt><dd>{toplamKayit}</dd><small>{eksikKapsam ? `En yeni ${subscribers.length} kayıt işleniyor` : "Tamamı listeleniyor"}</small></div>
-      </dl>
-    </nav>
+    {/*
+      ÖZET ŞERİDİ SAĞ PANELE TAŞINDI (30.11.2026, #341'in kalıbı).
 
-    <div className="talep-izgara personel-iki ekip-izgara">
-      <section id="aboneler" className="panel-card talep-bilgi" aria-label="Bireysel aboneler">
+      Dört kutu (ödeyen · denemede · erişimi kapalı · toplam kayıt)
+      ekranın üstünde yer tutuyordu; başlığın altındaki cümle de aynı
+      iki sayıyı tekrar yazıyordu. Sağ sütunda istatistik kartı YOKTU
+      (orada bireysel plan formları var), bu yüzden kart yeni bir
+      sekme olarak eklendi — sayılar kayboldu değil, yer değiştirdi.
+    */}
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
+      <section id="aboneler" className="kl-liste" aria-label="Bireysel aboneler">
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker"><Link href="/panel/platform/musteriler?tur=bireysel">MÜŞTERİLER · BİREYSEL</Link></small>
+            <h1>Bireysel aboneler</h1>
+          </div>
+          <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi("/panel/platform/subscribers", ozetAcik)} />
+            <Link className="panel-secondary" href="/panel/platform/kullanicilar">Kullanıcılar</Link>
+          </div>
+        </header>
+        <div className="kl-liste-govde">
         {eksikKapsam ? (
           <KNot ton="uyari">Toplam {toplamKayit} abone var; bu listede en yeni {subscribers.length} tanesi işleniyor. Üstteki sayılar da bu kesiti kapsıyor.</KNot>
         ) : null}
@@ -247,17 +252,32 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
             };
           })}
         />
+        </div>
       </section>
 
       {/*
-        Sağ sütun: bireysel planlar ve kurum lisansına geçmiş kişiler tek
-        sekmeli kartta. Ürün başına abone dağılımı bilerek yok: liste
+        Sağ sütun: istatistikler, bireysel planlar ve kurum lisansına
+        geçmiş kişiler. Ürün başına abone dağılımı bilerek yok: liste
         sınırlı (LISTE_SINIRI) ve listeden sayılan adet sınıra varınca
         sessizce eksilir.
       */}
-      <div className="liste-sag">
-        <TalepAkis kimlik="abone-sag" sinif="ek-sag" etiket="Bireysel planlar ve kurum lisansı"
-          sekmeler={[ucretsizUrunler.length ? `Planlar · ${ucretsizUrunler.length} eksik` : "Planlar", ...(kurumdakiler.length ? [`Kurum lisansında · ${kurumdakiler.length}`] : [])]}>
+      <aside className="kl-panel" aria-label="Abone istatistikleri ve planlar">
+        <TalepAkis kimlik="abone-sag" sinif="ek-sag" etiket="Abone istatistikleri, bireysel planlar ve kurum lisansı"
+          sekmeler={["İstatistikler", ucretsizUrunler.length ? `Planlar · ${ucretsizUrunler.length} eksik` : "Planlar", ...(kurumdakiler.length ? [`Kurum lisansında · ${kurumdakiler.length}`] : [])]}>
+          {/* Özet şeridinin dört kutusu buraya geldi (30.11.2026). */}
+          <IstatistikKarti
+            kapsam={eksikKapsam ? `en yeni ${subscribers.length} kayıt` : "bütün bireysel aboneler"}
+            kutular={[
+              { ad: "Ödeyen abone", deger: sayi(paying.length), ton: "arti",
+                alt: monthlyRevenue.length
+                  ? `${toplamYaz(monthlyRevenue)} / ay${birimsizPlan ? " · birimi tanınmayan plan toplama girmedi" : ""}`
+                  : birimsizPlan ? "Birimi tanınmayan plan: gelir hesaplanamadı" : "Aylık gelir yok" },
+              { ad: "Denemede", deger: sayi(trialing.length), alt: trialing.length ? "Henüz ödeme yok" : "Denemede kimse yok" },
+              { ad: "Erişimi kapalı", deger: sayi(kapali), ton: kapali ? "uyari" : undefined, alt: kapali ? "Süresi geçmiş ya da askıda" : "Kapalı abone yok" },
+              { ad: "Toplam kayıt", deger: sayi(toplamKayit), alt: eksikKapsam ? `En yeni ${subscribers.length} kayıt işleniyor` : "Tamamı listeleniyor" },
+            ]}
+            gruplar={[]}
+          />
           <section className="ek-panel" id="planlar" aria-label="Bireysel planlar">
             <p className="ek-not">Fiyat herkese aynı uygulanır. Ücret girilmezse kişi ödeme yapamaz; deneme süresi 0 girilirse kayıt olan kişi doğrudan kapalı başlar.</p>
             {SUBSCRIBER_PRODUCTS.map((product) => {
@@ -311,7 +331,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
             </section>
           ) : null}
         </TalepAkis>
-      </div>
+      </aside>
     </div>
   </main>;
 }

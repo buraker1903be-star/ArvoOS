@@ -325,14 +325,36 @@ export function pgSorgu(db: Pg, tablo: string) {
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
 export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>) {
   let tek = false;
+  /*
+    RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026).
+
+    Zincir DÜZ BİR NESNEYDİ ve `select/eq/order` hiçbir şey yapmayan
+    boş işlemlerdi. İki sonucu vardı:
+
+     - Nesnede olmayan bir yöntem (`range`) TypeError fırlatıyor,
+       sayfa "Bir sorun oluştu" ekranına düşüyordu: /panel/notifications
+       önizlemede hiç açılmıyordu ve bu, ÜRÜNÜN hatası sanılabilirdi
+       (30.11.2026 taramasında tam olarak öyle sanıldı).
+     - `order` ve `eq` sessizce atlanıyordu: önizleme üretimden başka
+       bir SIRA ya da fazla satır gösterip doğru görünüyordu. Dosyanın
+       başındaki kural "desteklenmeyen süzgeç sessizce atlanmaz"
+       diyor; `from(...)` zinciri buna uyuyordu, rpc zinciri uymuyordu.
+
+    PostgREST bunları SQL'e çeviriyor; burada dönen satırlara
+    uygulanıyor. Set döndüren bir fonksiyonda görünen sonuç aynı, tek
+    fark bütün satırların okunması — önizlemede veri zaten küçük.
+  */
+  const islemler: ((s: Satir[]) => Satir[])[] = [];
   const calistir = async () => {
     const girdiler = Object.entries(args ?? {});
     const sql = `select * from public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
     try {
       const { rows } = await db.query(sql, girdiler.map(([, v]) => v));
-      /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur. */
+      /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur;
+         satır işlemleri ona uygulanmıyor. */
       const tekSutun = rows.length && Object.keys(rows[0]).length === 1 && Object.keys(rows[0])[0] === ad;
-      const cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
+      let cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
+      if (!tekSutun) for (const islem of islemler) cevrili = islem(cevrili);
       const veri = tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
       return { data: veri, error: null };
     } catch (hata) {
@@ -341,13 +363,39 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>) {
       return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" } };
     }
   };
-  const kurucu: Record<string, unknown> = {
+  /* `from(...)` zinciri de boşları sona atıyor; iki zincir aynı sırayı
+     vermezse önizlemedeki liste üretimdekinden farklı dizilir. */
+  const karsilastir = (a: unknown, b: unknown) => {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    return String(a).localeCompare(String(b), "tr");
+  };
+  const yontemler: Record<string, unknown> = {
     single: () => { tek = true; return kurucu; },
     maybeSingle: () => { tek = true; return kurucu; },
+    /* select RPC'de sütun seçmiyor: fonksiyon ne döndürüyorsa o. */
     select: () => kurucu,
-    eq: () => kurucu,
-    order: () => kurucu,
+    eq: (c: string, v: unknown) => { islemler.push((s) => s.filter((r) => r[c] === v)); return kurucu; },
+    order: (c: string, o?: { ascending?: boolean }) => {
+      const yon = o?.ascending === false ? -1 : 1;
+      islemler.push((s) => [...s].sort((x, y) => yon * karsilastir(x[c], y[c])));
+      return kurucu;
+    },
+    limit: (n: number) => { islemler.push((s) => s.slice(0, n)); return kurucu; },
+    range: (a: number, b: number) => { islemler.push((s) => s.slice(a, b + 1)); return kurucu; },
     then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => calistir().then(coz).catch(red),
   };
+  /* Tanınmayan çağrı sayfayı ÇÖKERTMİYOR ama sessiz de kalmıyor. */
+  const kurucu: Record<string, unknown> = new Proxy(yontemler, {
+    get: (h, a) => {
+      if (a in h) return h[a as string];
+      return (...x: unknown[]) => {
+        console.warn(`[onizleme] rpc zincirinde desteklenmeyen çağrı atlandı: ${ad}.${String(a)}(${x.map(String).join(", ").slice(0, 60)})`);
+        return kurucu;
+      };
+    },
+  });
   return kurucu;
 }
