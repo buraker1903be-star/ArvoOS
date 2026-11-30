@@ -100,7 +100,6 @@ await git("/panel/platform/destek?durum=yanit", ".kl-liste tbody tr");
 const talepAdres = await seciliAdres(".kl-liste tbody tr a[href*='secili=']");
 not("yanıt bekleyen talep bulundu", Boolean(talepAdres), talepAdres ?? "yok");
 await git(talepAdres, ".kl-panel");
-const oncekiMesaj = await p.evaluate(() => document.querySelectorAll(".kl-panel .destek-mesaj, .kl-panel li, .kl-panel article").length);
 const kutu = p.locator(".kl-panel textarea").first();
 not("yanıt kutusu dokunulabilir", await kutu.isVisible().catch(() => false));
 await kutu.fill("Önizleme kabul testi: kayıt güncellendi, yeni proformada doğru görünecek.");

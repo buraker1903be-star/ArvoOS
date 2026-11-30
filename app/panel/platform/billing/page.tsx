@@ -2,6 +2,9 @@ import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { YenilemeTakvimi } from "./yenileme-takvimi";
 import { AbonelikSekmeleri } from "./abonelik-sekmeleri";
+import { KonsolArac } from "../konsol-liste";
+// Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
+import "../konsol-liste.css";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelContext } from "@/lib/panel-context";
@@ -244,7 +247,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const mrr = toplamlar(odeyenler);
   const grupDegeri = toplamlar(odeyenlerTumu.filter((satir) => satir.grup));
   const denemeGeliri = toplamlar(denemedekiler);
-  const pastDue = abonelikler.filter((satir) => satir.durum === "past_due").length;
   const ucretsiz = abonelikler.filter((satir) => !satir.monthlyFee).length;
 
 
@@ -423,50 +425,18 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     satırın sonunda.
   */
   return <main className="plt talep cari ekip talepler teklifler liste-sayfa finans-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">FİNANS</small>
-        <h1>Abonelikler</h1>
-        <p className="ek-alt">{odeyenler.length} ödeyen · {denemedekiler.length} denemede · beklenen aylık {toplamYaz(mrr)}</p>
-      </div>
-      <div className="talep-bas-eylem">
-        {/* Sözleşme onayları (14.10.2026): imzalanan sözleşme kuruma
-            onaylanınca abonelik açılır. */}
-        <Link className={bekleyenSozlesme ? "panel-primary" : "panel-secondary"} href="/panel/platform/sozlesmeler">
-          Sözleşme onayları{bekleyenSozlesme ? ` · ${bekleyenSozlesme} bekliyor` : ""}
-        </Link>
-      </div>
-    </header>
 
-    <AbonelikSekmeleri aktif="liste" />
+    {/*
+      ÖZET ŞERİDİ KALKTI (30.11.2026, #341'in kalıbı).
 
-    {/* Dördü de her zaman çiziliyor: "ödemesi gecikmiş kurum yok" demek,
-        satırın hiç olmamasından daha çok şey söyler. */}
-    <nav className="kayit-serit talep-serit" aria-label="Abonelik özeti">
-      <dl>
-        <div>
-          <dt>Beklenen aylık</dt>
-          <dd className="cari-arti">{toplamYaz(mrr)}</dd>
-          <small>{grupDegeri.length ? `+ ${toplamYaz(grupDegeri)} grup içi değer` : denemeGeliri.length ? `${toplamYaz(denemeGeliri)} denemede` : ucretsiz ? `${ucretsiz} abonelikte ücret girilmedi` : "Denemede gelir yok"}</small>
-        </div>
-        {/* Toplam BÜTÜN kayıtlardan; eskiden son 50 kaydın toplamı "tahsil edildi" diye yazılıyordu. */}
-        <div>
-          <dt>Bu ay tahsil edilen</dt>
-          <dd><Link href="/panel/platform/tahsilat">{toplamYaz(buAyTahsilat, "₺0,00")}</Link></dd>
-          <small>Tüm zamanlar {toplamYaz(toplamTahsilat, "₺0,00")} · {tahsilatAdedi} ödeme</small>
-        </div>
-        <div>
-          <dt>Aktif abonelik</dt>
-          <dd>{odeyenler.length}</dd>
-          <small>{denemedekiler.length ? `${denemedekiler.length} deneme sürüyor` : `${odeyenler.length + denemedekiler.length} açık abonelik`}</small>
-        </div>
-        <div className={!bolum && durum === "geciken" ? "is-active" : undefined}>
-          <dt>Ödemesi gecikmiş</dt>
-          <dd className={pastDue ? "talep-uyari" : undefined}><Link href="/panel/platform/billing?durum=geciken">{pastDue}</Link></dd>
-          <small>{pastDue ? "Hatırlatma gönderin" : "Gecikmiş abonelik yok"}</small>
-        </div>
-      </dl>
-    </nav>
+      Dört kutudan üçü sağdaki İstatistikler kartında zaten vardı
+      (beklenen aylık; aktif ve gecikmiş, "Duruma göre" kırılımında).
+      Karta özel olan tek kutu "Bu ay tahsil edilen"di; o da oraya
+      taşındı, tahsilat ekranına giden bağlantısıyla birlikte.
+      Başlığın altındaki özet cümlesi de aynı üç sayıyı tekrarlıyordu.
+
+      Ölçüm (390×667, aynı veri): ilk satıra kaydırma 278 px → aşağıda.
+    */}
 
     {/*
       BİRİM UYARISI KALKTI (28.11.2026). Eskiden "birden çok para
@@ -479,16 +449,45 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <KNot ton="uyari">Tahsilat kayıtlarında tanınmayan bir para birimi var; o kayıtlar toplamlara girmedi.</KNot>
     ) : null}
 
-    <div className="talep-izgara personel-iki ekip-izgara">
-      <section className="panel-card talep-bilgi" aria-label="Abonelik listesi">
+    <div className="kl-duzen" data-secim="yok">
+      <section className="kl-liste" aria-label="Abonelik listesi">
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker">FİNANS</small>
+            <h1>Abonelikler</h1>
+          </div>
+          <div className="talep-bas-eylem">
+            {/* Sözleşme onayları (14.10.2026): imzalanan sözleşme kuruma
+                onaylanınca abonelik açılır. Bekleyen varsa birincil. */}
+            <Link className={bekleyenSozlesme ? "panel-primary" : "panel-secondary"} href="/panel/platform/sozlesmeler">
+              Sözleşme onayları{bekleyenSozlesme ? ` · ${bekleyenSozlesme} bekliyor` : ""}
+            </Link>
+          </div>
+        </header>
+        {/*
+          GÖRÜNÜM RAYI (30.11.2026): "Abonelikler / Yenileme takvimi"
+          ayrı bir çubuktu ve "Ödeme sorunları / Dönem sonu yaklaşanlar"
+          listenin içinde İKİNCİ bir raydı. Dördü de aynı soruyu
+          yanıtlıyor — HANGİ listeye bakıyorum — ve artık tek rayda.
+          Durum süzgeci (hepsi/aktif/deneme/gecikmiş) listenin kendi
+          süzgeci olarak yerinde kaldı: o, listeyi değiştirmiyor,
+          daraltıyor.
+        */}
+        <KonsolArac
+          segment={
+            <AbonelikSekmeleri
+              aktif={bolum === "sorunlar" ? "sorunlar" : bolum === "hatirlatma" ? "hatirlatma" : "liste"}
+              sorunlar={sorunlar.length}
+              hatirlatma={reminders.length}
+              hatirlatmaUyari={reminders.some((r) => r.daysLeft < 0)}
+            />
+          }
+        />
+        <div className="kl-liste-govde">
         <AbonelikListesi
           gruplar={abonelikGruplari}
           durum={durum}
           bolum={bolum}
-          bolumler={[
-            { kod: "sorunlar", ad: "Ödeme sorunları", adet: sorunlar.length, uyari: sorunlar.length > 0 },
-            { kod: "hatirlatma", ad: "Dönem sonu yaklaşanlar", adet: reminders.length, uyari: reminders.some((r) => r.daysLeft < 0) },
-          ]}
         >
           {bolum === "sorunlar" ? (
             sorunlar.length ? (
@@ -559,15 +558,30 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             ) : bos("Yaklaşan dönem sonu yok", `Önümüzdeki ${REMINDER_WINDOW_DAYS} gün içinde biten ya da süresi geçmiş abonelik yok.`)
           ) : null}
         </AbonelikListesi>
+        </div>
       </section>
 
       {/* Sağ sütun: bütün lisans kayıtlarından, süzgeçten bağımsız dağılımlar. */}
-      <div className="liste-sag">
+      <aside className="kl-panel" aria-label="Abonelik istatistikleri">
         <TalepAkis kimlik="abonelik-sag" sinif="ek-sag" etiket="Abonelik istatistikleri" sekmeler={["İstatistikler"]}>
           <IstatistikKarti
             kapsam="bütün abonelikler"
             kutular={[
-              { ad: "Beklenen aylık", deger: toplamYaz(mrr), alt: "ödeyen müşteriler" },
+              { ad: "Beklenen aylık", deger: toplamYaz(mrr), alt: grupDegeri.length ? `ödeyen müşteriler · + ${toplamYaz(grupDegeri)} grup içi değer` : "ödeyen müşteriler" },
+              /*
+                ŞERİTTEN GELDİ (30.11.2026): özet şeridi kalkarken bu
+                iki sayı başka hiçbir yerde yazmıyordu. Tahsilat
+                ekranına giden bağlantı da korundu.
+
+                İKİ KUTU, tek kutu değil: alt satır (`dt small`)
+                bilerek tek satır ve taşanı üç noktayla kesiyor —
+                "Tüm zamanlar ₺1.234.567,89 · 98.765,43 US…" diye
+                PARANIN ORTASINDAN kırpılıyordu (ölçüldü: 318 px
+                metin, 262 px yer). İki para birimi tek satıra
+                sığmıyor.
+              */
+              { ad: "Bu ay tahsil edilen", deger: <Link href="/panel/platform/tahsilat">{toplamYaz(buAyTahsilat, "₺0,00")}</Link>, alt: "tahsilat ekranı" },
+              { ad: "Tüm zamanlar", deger: toplamYaz(toplamTahsilat, "₺0,00"), alt: `${tahsilatAdedi} ödeme` },
               { ad: "Denemede", deger: sayi(denemedekiler.length), alt: denemeGeliri.length ? `${toplamYaz(denemeGeliri)} potansiyel` : "abonelik" },
               { ad: "Ücreti girilmemiş", deger: sayi(ucretsiz), alt: "açık abonelik", ton: ucretsiz ? "uyari" : undefined },
               { ad: "Ödeme sorunu", deger: sayi(sorunlar.length), alt: "takip edilecek", ton: sorunlar.length ? "uyari" : undefined },
@@ -584,7 +598,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             ]}
           />
         </TalepAkis>
-      </div>
+      </aside>
     </div>
   </main>;
 }

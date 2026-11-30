@@ -112,13 +112,12 @@ const suzgeceUyar = (grup: AbonelikGrubu, suzgec: string) => {
   return true;
 };
 
-export function AbonelikListesi({ gruplar, durum, bolum, bolumler, children }: {
+export function AbonelikListesi({ gruplar, durum, bolum, children }: {
   gruplar: AbonelikGrubu[];
   /** ?durum= — geçersizse "hepsi". */
   durum?: string;
   /** ?bolum= — boşsa abonelik listesi, değilse `children` çizilir. */
   bolum?: string;
-  bolumler: AbonelikBolumu[];
   children?: ReactNode;
 }) {
   const [arama, setArama] = useState("");
@@ -152,15 +151,11 @@ export function AbonelikListesi({ gruplar, durum, bolum, bolumler, children }: {
             );
           })}
         </nav>
-        {/* Bölümler ayrı segmentte: süzgeç değil, başka bir liste açıyorlar. */}
-        <nav className="ek-segment" aria-label="Takip">
-          {bolumler.map((b) => (
-            <Link key={b.kod} href={`${ADRES}?bolum=${b.kod}`}
-              className={bolum === b.kod ? "is-active" : undefined} aria-current={bolum === b.kod ? "page" : undefined}>
-              {b.ad} <small className={b.uyari ? "talep-uyari" : undefined}>{b.adet}</small>
-            </Link>
-          ))}
-        </nav>
+        {/* BÖLÜM RAYI BURADAN KALKTI (30.11.2026): "Ödeme sorunları"
+            ve "Dönem sonu yaklaşanlar" başka bir LİSTE açıyor, süzgeç
+            değil — ikisi de sayfanın üstündeki görünüm rayına geçti
+            (abonelik-sekmeleri.tsx). Burada kalan tek ray, listeyi
+            daraltan durum süzgeci. */}
         {abonelikGorunumu ? (
           <div className="talep-ara" role="search">
             <KArama etiket="Abonelik ara (kiracı ya da ürün)" value={arama} placeholder="Abonelik ara" onChange={(olay) => setArama(olay.target.value)} />

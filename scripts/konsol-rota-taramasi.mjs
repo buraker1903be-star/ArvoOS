@@ -157,6 +157,22 @@ const olc = ({ yukseklik }) => {
     kaydirma,
     menuSayisi: menuler.length,
     baslik: (document.querySelector("h1, .talep-bas h1, .kl-panel-bas h2")?.textContent ?? "").trim().slice(0, 40),
+    /*
+      KIRPILMIŞ PARA. Üç noktayla kesilen bir ad zararsız; kesilen bir
+      TUTAR yanlış bilgidir. 30.11.2026'da Abonelikler'in istatistik
+      kartında ölçüldü: "Tüm zamanlar ₺1.234.567,89 · 98.765,43 US…"
+      — iki para birimi tek satıra sığmıyordu ve ikincisi yarım
+      kalmıştı (318 px metin, 262 px yer).
+
+      Yalnızca içinde para simgesi ya da ISO kodu geçen, çocuğu
+      olmayan öğelere bakılıyor: her kırpılmayı bildiren bir denetim,
+      herkesin susturmayı öğrendiği bir denetim olur.
+    */
+    kirpikPara: [...document.querySelectorAll(".os-workspace *")]
+      .filter((e) => !e.children.length && e.scrollWidth > e.clientWidth + 1)
+      .filter((e) => /[₺$€]|\b(TRY|USD|EUR)\b/.test(e.textContent ?? ""))
+      .slice(0, 3)
+      .map((e) => `${(e.textContent ?? "").trim().slice(0, 44)}… (${e.clientWidth}/${e.scrollWidth}px)`),
     /* Yatay taşma: gövdeden geniş çizilen her şey. Konsol kabuğunda
        html/body `overflow-x: clip`, yani taşma GÖRÜNMÜYOR ama içerik
        kesiliyor — ölçmeden fark edilmiyor. */
@@ -192,6 +208,7 @@ for (const rota of rotalar) {
           yatayTasma: o.yatayTasma, menuSayisi: o.menuSayisi,
         });
         if (o.hataMetni) kayit.kusurlar.push("ekranda hata metni");
+        for (const kirpik of o.kirpikPara) kayit.kusurlar.push(`kırpılmış tutar: ${kirpik}`);
         if (o.yatayTasma > 1) kayit.kusurlar.push(`yatay taşma ${o.yatayTasma}px`);
         if (!o.baslik) kayit.kusurlar.push("başlık yok");
 

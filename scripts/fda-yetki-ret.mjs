@@ -168,7 +168,7 @@ if (await pencere.count() > 0 && await pencere.isVisible().catch(() => false)) {
 }
 await p.waitForTimeout(1500);
 
-const sonuc = await p.evaluate(async (k) => {
+await p.evaluate(async (k) => {
   const al = async (s) => {
     const y = await fetch(s, { headers: { "RSC": "0" } });
     const h = await y.text();
