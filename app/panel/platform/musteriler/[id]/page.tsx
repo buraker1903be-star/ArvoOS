@@ -267,7 +267,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
   const adres = `/panel/platform/musteriler/${id}`;
 
   async function sekmeyiKur(kod: Exclude<SekmeKodu, "bilgiler">) {
-    if (kod === "urunler") return <LisansBolumu supabase={supabase} organizationId={id} label={ad} />;
+    if (kod === "urunler") return <LisansBolumu supabase={supabase} organizationId={id} label={ad} finansAcik={finansAcik} />;
     if (kod === "odemeler") return <>
       <OdemeBolumu supabase={supabase} odemeler={odemeler} kurumAdi={ad} urunler={urunler} grup={grup} />
       <BelgeBolumu organizationId={id} />
@@ -336,11 +336,17 @@ export default async function MusteriDetayi({ params, searchParams }: {
             <small>{saglik.nedenler.length ? saglik.nedenler.join(" · ") : "kullanım, ödeme ve destek yolunda"}</small>
           </div>
         ) : null}
-        <div>
-          <dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt>
-          <dd className={aylikKalemler.length ? "cari-arti" : "talep-bos"}>{aylikKalemler.length ? toplamYaz(aylikKalemler) : birimsizLisans ? "Birim tanımsız" : "Ücret yok"}</dd>
-          <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün{birimsizLisans && aylikKalemler.length ? " · birimi tanınmayan lisans toplama girmedi" : ""}</small>
-        </div>
+        {/* LİSANS ÜCRETİ FİNANS (30.11.2026, kurum sahibinin kararı).
+            Kutu tutarı ve "ödeyen ürün" sayısını birlikte taşıyor;
+            ikincisi tek başına ücret bilgisi değil ama tutarsız bir
+            "3 ödeyen ürün" satırı da yalnızca kafa karıştırır. */}
+        {finansAcik ? (
+          <div>
+            <dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt>
+            <dd className={aylikKalemler.length ? "cari-arti" : "talep-bos"}>{aylikKalemler.length ? toplamYaz(aylikKalemler) : birimsizLisans ? "Birim tanımsız" : "Ücret yok"}</dd>
+            <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün{birimsizLisans && aylikKalemler.length ? " · birimi tanınmayan lisans toplama girmedi" : ""}</small>
+          </div>
+        ) : null}
         <div><dt>En yakın yenileme</dt><dd className={yenileme ? undefined : "talep-bos"}>{yenileme ? tarih(yenileme) : "—"}</dd></div>
         <div>
           <dt>Kullanıcı</dt>
@@ -407,8 +413,15 @@ export default async function MusteriDetayi({ params, searchParams }: {
                         <b>{u.ad}</b>
                         <small>{u.status === "inactive" ? "Kullanmıyor" : [u.planCode ? `${PAKET_ADI[u.planCode] ?? u.planCode} paket` : null, tarihi ? `${u.status === "trialing" ? "deneme bitişi" : "dönem sonu"} ${tarih(tarihi)}` : "dönem girilmedi"].filter(Boolean).join(" · ")}</small>
                       </span>
-                      {u.status === "inactive" ? null : (
-                        /* Birim çözülemiyorsa tutar birimsiz YAZILMIYOR. */
+                      {/*
+                        Birim çözülemiyorsa tutar birimsiz YAZILMIYOR.
+
+                        Bilgiler sekmesinin ürün listesindeki ücret de
+                        FİNANS: kapalıyken sütun hiç çizilmiyor —
+                        ölçüldü, kartın şeridi kapatıldıktan sonra tutar
+                        buradan sızmaya devam ediyordu.
+                      */}
+                      {u.status === "inactive" || !finansAcik ? null : (
                         <span className="mu-tutar">{u.ucret && paraBirimiCoz(u.paraBirimi) ? <>{para(Number(u.ucret), paraBirimiCoz(u.paraBirimi)!)}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">{u.ucret ? "Birim tanımsız" : "Ücret yok"}</span>}</span>
                       )}
                       <span className="status-pill" data-tone={acik ? LISANS_TONU[u.status] ?? "neutral" : "neutral"}>{productLicenseLabels[u.status] ?? u.status}</span>

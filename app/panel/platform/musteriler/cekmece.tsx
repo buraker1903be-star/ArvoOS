@@ -57,7 +57,7 @@ export async function MusteriCekmecesi({ supabase, sekme, kayit, finansAcik }: {
   kayit: Kayit;
   finansAcik: boolean;
 }) {
-  if (sekme === "urunler") return <LisansBolumu supabase={supabase} kayit={kayit} />;
+  if (sekme === "urunler") return <LisansBolumu supabase={supabase} kayit={kayit} finansAcik={finansAcik} />;
   if (sekme === "odemeler") {
     /*
       İKİNCİ KAPI. Sekme listesi zaten finansı eliyor; burada bir kez
@@ -72,7 +72,7 @@ export async function MusteriCekmecesi({ supabase, sekme, kayit, finansAcik }: {
 
 /* ---------- Ürünler ve Lisans ---------- */
 
-async function LisansBolumu({ supabase, kayit }: { supabase: SupabaseClient; kayit: Kayit }) {
+async function LisansBolumu({ supabase, kayit, finansAcik }: { supabase: SupabaseClient; kayit: Kayit; finansAcik: boolean }) {
   if (kayit.aboneId) return <BireyselLisans supabase={supabase} aboneId={kayit.aboneId} />;
   const kurumId = kayit.kurumId!;
   const [{ data: cekirdek, error: cekirdekHatasi }, { data: ekler, error: ekHatasi }] = await Promise.all([
@@ -114,7 +114,9 @@ async function LisansBolumu({ supabase, kayit }: { supabase: SupabaseClient; kay
           <KOge key={s.kod} simge={s.rozet} baslik={s.ad}
             alt={[s.paket ? PAKET_ADI[s.paket] ?? s.paket : null, s.durum === "trialing" ? `deneme ${tarih(s.deneme)}` : s.donem ? `dönem sonu ${tarih(s.donem)}` : null].filter(Boolean).join(" · ")}
             durum={{ etiket: productLicenseLabels[s.durum] ?? s.durum, ton: LISANS_TONU[s.durum] ?? "neutral" }}
-            deger={s.ucret && paraBirimiCoz(s.birim) ? para(Number(s.ucret), paraBirimiCoz(s.birim)!) : undefined} />
+            /* ÜCRET FİNANS (30.11.2026): paket adı, lisans durumu ve
+               dönem teknik rolde kalıyor, tutar kapanıyor. */
+            deger={finansAcik && s.ucret && paraBirimiCoz(s.birim) ? para(Number(s.ucret), paraBirimiCoz(s.birim)!) : undefined} />
         ))}
       </KListe>
     ) : <KBos baslik="Açık lisans yok" aciklama="Lisans müşteri kartındaki Ürünler ve lisans sekmesinden açılıyor." />}

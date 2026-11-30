@@ -39,7 +39,18 @@ export type CsvSatiri = {
 const FORM = "mu-toplu";
 const kutular = () => [...document.querySelectorAll<HTMLInputElement>(`input[type=checkbox][form=${FORM}][name=secim]`)];
 
-export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
+export function TopluIslem({ satirlar, finansAcik = true }: {
+  satirlar: CsvSatiri[];
+  /**
+   * Finans yetkisi yoksa "Aylık" SÜTUNU DOSYADAN ÇIKIYOR (30.11.2026).
+   *
+   * Sunucu zaten değeri boş gönderiyor; sütunu da düşürmek gerekiyor,
+   * çünkü boş bir "Aylık (KDV dahil)" sütunu "bu müşterinin ücreti
+   * yok" diye okunur. Dışa aktarım, yetkinin unutulduğu klasik
+   * yüzeydir: ekranda kapatılan alan dosyada açık kalır.
+   */
+  finansAcik?: boolean;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const [secili, setSecili] = useState<string[]>([]);
   const [onay, setOnay] = useState<OnayIstegi | null>(null);
@@ -67,8 +78,8 @@ export function TopluIslem({ satirlar }: { satirlar: CsvSatiri[] }) {
       /* Başlıkta "TL" YAZMIYOR (28.11.2026): birim artık hücrenin
          içinde ve satır satır değişebiliyor — sabit "TL" başlığı USD
          satırın olduğu bir dosyada yalan olurdu. */
-      ["Tür", "Ad", "E-posta", "Telefon", "Ürünler", "Paket", "Kullanıcı", "Durum", "Aylık (KDV dahil)", "Yenileme", "Kayıt"],
-      liste.map((s) => [s.tur, s.ad, s.eposta, s.telefon, s.urunler, s.paket, s.kullanici, s.durum, s.aylik, s.yenileme?.slice(0, 10) ?? null, s.olusma?.slice(0, 10) ?? null]),
+      ["Tür", "Ad", "E-posta", "Telefon", "Ürünler", "Paket", "Kullanıcı", "Durum", ...(finansAcik ? ["Aylık (KDV dahil)"] : []), "Yenileme", "Kayıt"],
+      liste.map((s) => [s.tur, s.ad, s.eposta, s.telefon, s.urunler, s.paket, s.kullanici, s.durum, ...(finansAcik ? [s.aylik] : []), s.yenileme?.slice(0, 10) ?? null, s.olusma?.slice(0, 10) ?? null]),
     );
     const adres = URL.createObjectURL(new Blob([metin], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: adres, download: `musteriler-${todayInIstanbul()}.csv` });

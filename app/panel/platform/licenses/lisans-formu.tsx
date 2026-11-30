@@ -118,7 +118,10 @@ export function LisansFormu({
   aiKullanilan,
   kaydet,
   varsayilanlar = PAKET_VARSAYILANI,
+  finansAcik = true,
 }: {
+  /** Ücret kutuları yalnızca finans yetkisiyle çiziliyor. */
+  finansAcik?: boolean;
   organizationId: string;
   baslangic: LisansDegerleri;
   aktifUye: number;
@@ -243,6 +246,14 @@ export function LisansFormu({
               {" · henüz kısıtlama uygulanmıyor"}
             </small>
           </label>
+          {/*
+            ÜCRET KUTULARI FİNANS YETKİSİNE BAĞLI (30.11.2026). Kapalıyken
+            çizilmiyorlar: boş bir kutu "ücret girilmemiş" diye okunur ve
+            kullanıcı yazdığını kaydettiğini sanır. Sunucu işlemi de
+            kapalıyken alanı okumuyor, kayıttaki değeri koruyor
+            (licenses/actions.ts · ucretKorumasi).
+          */}
+          {finansAcik ? <>
           <label>
             Aylık ücret ({deger.paraBirimi ?? "birim tanımsız"})
             <input
@@ -273,6 +284,7 @@ export function LisansFormu({
                 : "Girilmezse bu kurumdan ek koltuk için ücret alınmaz."}
             </small>
           </label>
+          </> : null}
           <label>
             <span>Ek koltuk tavanı<b className="req" aria-hidden="true">*</b></span>
             <input

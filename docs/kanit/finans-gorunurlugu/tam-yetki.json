@@ -1,0 +1,91 @@
+{
+  "liste": {
+    "ekranda": [
+      "₺4.500,00",
+      "119,00 USD"
+    ],
+    "kaynakta": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺0,00",
+      "₺4.990,00",
+      "29,00 USD"
+    ]
+  },
+  "cekmece-bilgiler": {
+    "ekranda": [
+      "₺4.500,00",
+      "119,00 USD"
+    ],
+    "kaynakta": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺4.990,00",
+      "29,00 USD"
+    ]
+  },
+  "cekmece-lisans": {
+    "ekranda": [
+      "₺4.500,00",
+      "119,00 USD"
+    ],
+    "kaynakta": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺4.990,00",
+      "29,00 USD"
+    ]
+  },
+  "kart-bilgiler": {
+    "ekranda": [
+      "₺4.500,00",
+      "119,00 USD"
+    ],
+    "kaynakta": [
+      "₺4.500,00",
+      "119,00 USD"
+    ]
+  },
+  "kart-lisans": {
+    "ekranda": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺119,00"
+    ],
+    "kaynakta": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺119,00"
+    ]
+  },
+  "ara": {
+    "ekranda": [],
+    "kaynakta": [],
+    "proformaKarti": true
+  },
+  "kalanlar": {
+    "paket": true,
+    "durum": true,
+    "kredi": true,
+    "metin": "‹ Listeye dönAkademi YayıncılıkKullanımda×BilgilerÜrünler ve LisansÖdemelerHareketlerOSArvoOSÖzel kurum · dönem sonu 20.12.2026Aktif₺4.500,00LBArvoLabÖzel kurum · dönem sonu 20.12.2026Aktif119,00 USDKalan AI kredisi— · köprü yapılandırılmamışMüşteri kartını aç"
+  },
+  "siralama": {
+    "gelirSecenegi": true
+  },
+  "csv": {
+    "basliklar": "Tür;Ad;E-posta;Telefon;Ürünler;Paket;Kullanıcı;Durum;Aylık (KDV dahil);Yenileme;Kayıt",
+    "tutarlar": [
+      "₺4.500,00",
+      "119,00 USD",
+      "₺4.990,00",
+      "29,00 USD"
+    ]
+  },
+  "dogrudanGonderim": {
+    "acildi": true,
+    "form": true,
+    "kutuVardi": true,
+    "oncekiUcret": 450000,
+    "sonrakiUcret": 100
+  }
+}

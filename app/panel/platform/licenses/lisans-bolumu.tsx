@@ -79,7 +79,22 @@ type ProductLicenseRow = {
   yazılsaydı biri düzeltilip öteki unutulurdu. Kurucu doğrulamasını
   çağıran sayfa yapar.
 */
-export async function LisansBolumu({ supabase, organizationId, label }: { supabase: SupabaseClient; organizationId: string; label: string }) {
+export async function LisansBolumu({ supabase, organizationId, label, finansAcik = true }: {
+  supabase: SupabaseClient; organizationId: string; label: string;
+  /**
+   * LİSANS ÜCRETİ FİNANS (30.11.2026, kurum sahibinin kararı).
+   *
+   * Kapalıyken ücret satırları çizilmiyor ve forma BAŞLANGIÇ DEĞERİ
+   * OLARAK DA gönderilmiyor: sayfa verisi istemciye gidiyor, ekranda
+   * gizlemek onu göndermemek demek değil. Formun ücret kutusu da
+   * kapanıyor; sunucu işlemi (actions.ts · ucretKorumasi) kapalıyken
+   * alanı hiç okumuyor ve kayıttaki değeri koruyor.
+   *
+   * Paket adı, lisans durumu, dönem, kapasite ve kalan AI kredisi
+   * açık kalıyor — onlar `musteriler` alanının verisi.
+   */
+  finansAcik?: boolean;
+}) {
   const selected = { id: organizationId };
   /*
     HEPSİ TEK TURDA (14.10.2026). Okumalar sırayla bekleniyordu: önce
@@ -287,6 +302,7 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
         </span>}
       >
         <UrunKartlari
+          finansAcik={finansAcik}
           organizationId={selected.id}
           kurumAdi={label}
           cekirdegiKaydet={updateOrganizationLicense}
@@ -307,10 +323,13 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
               acik: cekirdekAcik,
               ozet: [
                 { etiket: "Paket", deger: PAKET_ADI[license.plan_code] ?? license.plan_code },
-                { etiket: "Aylık ücret", deger: license.monthly_fee ? `${para(Number(license.monthly_fee))} / ay` : "girilmedi" },
-                /* Ödediğinin yanında yayımlanmış liste fiyatı: sapma hata değil
-                   (pazarlık), ama görünür olmalı (lib/paket-ucreti ucretSapmasi). */
-                { etiket: "Liste", deger: listeMetni(paketListeFiyatiKurus(license.plan_code, fiyatlar)) },
+                /* Ücret ve liste fiyatı finans yetkisine bağlı. */
+                ...(finansAcik ? [
+                  { etiket: "Aylık ücret", deger: license.monthly_fee ? `${para(Number(license.monthly_fee))} / ay` : "girilmedi" },
+                  /* Ödediğinin yanında yayımlanmış liste fiyatı: sapma hata değil
+                     (pazarlık), ama görünür olmalı (lib/paket-ucreti ucretSapmasi). */
+                  { etiket: "Liste", deger: listeMetni(paketListeFiyatiKurus(license.plan_code, fiyatlar)) },
+                ] : []),
                 { etiket: "Dönem sonu", deger: tarih(license.current_period_end) },
                 /*
                   Kapasitenin yanında PAKETİN varsayılanı: Sistem Sağlığı
@@ -328,8 +347,12 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                    limiti aşmışsa faturaya eklenen tutar budur. */
                 {
                   etiket: "Ek kullanıcı",
+                  /* Aşım SAYISI kapasite bilgisi, bedeli finans: kapalıyken
+                     sayı yazılıyor, çarpım yazılmıyor. */
                   deger: Math.max(0, users - license.user_limit) > 0
-                    ? `${sayi(Math.max(0, users - license.user_limit))} × ${para(Number(license.extra_user_fee ?? 0))} / ay`
+                    ? (finansAcik
+                        ? `${sayi(Math.max(0, users - license.user_limit))} × ${para(Number(license.extra_user_fee ?? 0))} / ay`
+                        : `${sayi(Math.max(0, users - license.user_limit))} kullanıcı`)
                     : `yok · tavan ${sayi(Number(license.extra_user_cap ?? 0))}`,
                 },
               ],
@@ -344,11 +367,12 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 userLimit: String(license.user_limit),
                 storageLimitMb: String(license.storage_limit_mb),
                 aiCreditLimit: String(license.ai_credit_limit),
-                monthlyFee: license.monthly_fee ? liraYazisi(Number(license.monthly_fee)) : "",
+                /* Finans kapalıyken ücret İSTEMCİYE HİÇ GİTMİYOR. */
+                monthlyFee: finansAcik && license.monthly_fee ? liraYazisi(Number(license.monthly_fee)) : "",
                 /* Lisansın kendi birimi (28.11.2026): etiket ve önizleme
                    onu yazıyor, "TL" varsayılmıyor. */
                 paraBirimi: paraBirimiCoz(license.para_birimi),
-                extraUserFee: license.extra_user_fee ? liraYazisi(Number(license.extra_user_fee)) : "",
+                extraUserFee: finansAcik && license.extra_user_fee ? liraYazisi(Number(license.extra_user_fee)) : "",
                 extraUserCap: String(Number(license.extra_user_cap ?? 0)),
                 suspensionReason: license.suspension_reason ?? "",
                 kapanisNedeni: license.kapanis_nedeni ?? "",
@@ -395,8 +419,10 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 acik: ["active", "trialing", "past_due"].includes(status),
                 ozet: [
                   { etiket: "Paket", deger: row?.plan_code ? (PAKET_ADI[row.plan_code] ?? row.plan_code) : "belirtilmedi" },
-                  { etiket: "Aylık ücret", deger: row?.monthly_fee ? `${para(Number(row.monthly_fee))} / ay` : "girilmedi" },
-                  ...(listedeki(row?.plan_code) ? [{ etiket: "Liste", deger: listeMetni(planTutari(listedeki(row?.plan_code)!, fiyatlar)) }] : []),
+                  ...(finansAcik ? [
+                    { etiket: "Aylık ücret", deger: row?.monthly_fee ? `${para(Number(row.monthly_fee))} / ay` : "girilmedi" },
+                    ...(listedeki(row?.plan_code) ? [{ etiket: "Liste", deger: listeMetni(planTutari(listedeki(row?.plan_code)!, fiyatlar)) }] : []),
+                  ] : []),
                   { etiket: "Dönem sonu", deger: tarih(row?.current_period_end ?? null) },
                   { etiket: "Kota", deger: kotaOzeti || (kotalar.length ? "sınırsız" : "yok") },
                 ],
@@ -404,7 +430,7 @@ export async function LisansBolumu({ supabase, organizationId, label }: { supaba
                 baslangic: {
                   status,
                   planCode: row?.plan_code ?? "",
-                  monthlyFee: row?.monthly_fee ? liraYazisi(Number(row.monthly_fee)) : "",
+                  monthlyFee: finansAcik && row?.monthly_fee ? liraYazisi(Number(row.monthly_fee)) : "",
                   /* Ürün lisansının kendi birimi; "TL" varsayılmıyor. */
                   paraBirimi: paraBirimiCoz(row?.para_birimi),
                   currentPeriodEnd: tarihDegeri(row?.current_period_end ?? null),

@@ -295,7 +295,14 @@ export default async function MusterilerPage({ searchParams }: {
   const resmiEksikSuzgeci = resmi === "eksik";
   const secilenEtkinlik = ETKINLIKLER.some((x) => x.kod === etkinlikParam) ? etkinlikParam! : null;
   const secilenUrun = PRODUCTS.some((p) => p.code === urun) ? urun! : null;
-  const secilenSira = SIRALAR.some((x) => x.kod === sira) ? sira! : "ad";
+  /*
+    "Gelire göre" sıralama FİNANS. Tutarı yazmasa da müşterileri
+    ücretlerine göre diziyor: finans yetkisi olmayan kurucu listenin
+    sırasından kimin daha çok ödediğini okuyabilirdi. Seçenek
+    gizleniyor ve adresten gelen değer ada düşüyor (bayat yer imi
+    çökme değil).
+  */
+  const secilenSira = SIRALAR.some((x) => x.kod === sira) && (sira !== "gelir" || finansAcik) ? sira! : "ad";
   const secilenTur = tur === "kurumsal" || tur === "bireysel" || tur === "grup" || tur === "arvo" ? tur : null;
   const aranan = (ara ?? "").trim().slice(0, 80);
 
@@ -893,7 +900,10 @@ export default async function MusterilerPage({ searchParams }: {
                     { deger: "eksik", etiket: `Eksik olanlar (${sayi(tumSatirlar.filter((satir) => satir.resmiEksikler?.length).length)})`, ton: "warning" },
                   ] }]} />
                 <KSecici name="sira" deger={secilenSira} otomatikGonder etiket="Sıralama" onEk="Sırala"
-                  gruplar={[{ secenekler: SIRALAR.map((x) => ({ deger: x.kod, etiket: x.ad })) }]} />
+                  /* "Gelire göre" finans yetkisi olmayan kurucuda yok:
+                     sıralama tutarı yazmasa da müşterileri ücretlerine
+                     göre diziyor. */
+                  gruplar={[{ secenekler: SIRALAR.filter((x) => x.kod !== "gelir" || finansAcik).map((x) => ({ deger: x.kod, etiket: x.ad })) }]} />
               </KonsolFiltreler>
             </form>
           }
@@ -928,9 +938,13 @@ export default async function MusterilerPage({ searchParams }: {
           urunler: satir.urunler.map((u) => u.etiket).join(", "), paket: satir.paket ?? null, kullanici: satir.kullanici ?? null,
           /* CSV'de tutar KENDİ biriminde ve birim yazılı: tek sayı iki
              birimi taşıyamıyordu. */
-          durum: satir.durum, aylik: satir.kalemler.length ? toplamYaz(satir.kalemler) : null,
+          /* Finans kapalıysa sütun DOSYADAN DA çıkıyor (aşağıdaki
+             `finansAcik`): boş bir "Aylık" sütunu "ücreti yok" diye
+             okunur ve dışa aktarım yetkinin dışına çıkmanın en sessiz
+             yoludur. */
+          durum: satir.durum, aylik: finansAcik && satir.kalemler.length ? toplamYaz(satir.kalemler) : null,
           yenileme: satir.yenileme, olusma: satir.olusma,
-        }))} /> : null}
+        }))} finansAcik={finansAcik} /> : null}
 
         {/* Kaydırma konumu: kayıt açıp kapatınca liste başa sarmıyor. */}
         <KonsolListeKaydirma anahtar={kaydirmaAnahtari("/panel/platform/musteriler", { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi })} adres={adres({})} />
@@ -1101,7 +1115,11 @@ export default async function MusterilerPage({ searchParams }: {
               { ad: "Ürünler", deger: seciliSatir.urunler.length ? seciliSatir.urunler.map((u) => u.etiket).join(", ") : <span className="crm-table-sub">Ürün yok</span> },
               ...(seciliSatir.paket ? [{ ad: "Paket", deger: seciliSatir.paket }] : []),
               ...(seciliSatir.kullanici ? [{ ad: "Kullanıcı", deger: seciliSatir.kullanici }] : []),
-              { ad: "Aylık", deger: seciliSatir.kalemler.length ? `${toplamYaz(seciliSatir.kalemler)}${seciliSatir.birimsizKalem ? " · birimi tanınmayan kayıt toplama girmedi" : ""}` : seciliSatir.birimsizKalem ? <span className="k-ios-eksik">Birim tanımsız</span> : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> },
+              /* LİSANS ÜCRETİ FİNANS (30.11.2026, kurum sahibinin
+                 kararı). Paket adı, lisans durumu ve kalan AI kredisi
+                 teknik rolde kalıyor; ücret ve ondan türetilen her
+                 toplam kapanıyor. */
+              ...(finansAcik ? [{ ad: "Aylık", deger: seciliSatir.kalemler.length ? `${toplamYaz(seciliSatir.kalemler)}${seciliSatir.birimsizKalem ? " · birimi tanınmayan kayıt toplama girmedi" : ""}` : seciliSatir.birimsizKalem ? <span className="k-ios-eksik">Birim tanımsız</span> : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> }] : []),
               { ad: "Yenileme", deger: seciliSatir.yenileme ? tarih(seciliSatir.yenileme) : <span className="crm-table-sub">—</span> },
               ...(seciliSatir.olusma ? [{ ad: "Kayıt tarihi", deger: tarih(seciliSatir.olusma) }] : []),
               ...(seciliSatir.etkinlik ? [{ ad: "Panel kullanımı", deger: seciliSatir.etkinlik.yazi }] : []),
@@ -1152,7 +1170,7 @@ export default async function MusterilerPage({ searchParams }: {
             zaten gizli, panel listenin yanında duruyor. */}
         <Link className="kl-geri" href={adres({ ozet: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
         <TalepAkis kimlik="musteri-sag" sinif="ek-sag" etiket="Müşteri istatistikleri"
-          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur ? ["Grup içi"] : [])]}>
+          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur && finansAcik ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
             /*
@@ -1178,7 +1196,9 @@ export default async function MusterilerPage({ searchParams }: {
                 Tutar birim birim (para-satirlari): tek satıra
                 yazılınca iki para birimi tek tutar gibi okunuyordu.
               */
-              { ad: "Beklenen aylık", deger: birimSatirlari(kurumsalGelir), alt: "ödeyen kurumlar" },
+              /* "Beklenen aylık" lisans ücretlerinin toplamı: finans
+                 yetkisi olmayan kurucuda kutu hiç çizilmiyor. */
+              ...(finansAcik ? [{ ad: "Beklenen aylık", deger: birimSatirlari(kurumsalGelir), alt: "ödeyen kurumlar" }] : []),
               { ad: "Dikkat gerektiren", deger: sayi(dikkatliler.length + riskliler.length), alt: "kurulum/erişim sorunu ya da yenileme riski", ton: dikkatliler.length + riskliler.length ? "uyari" : undefined },
               { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
@@ -1218,7 +1238,10 @@ export default async function MusterilerPage({ searchParams }: {
             </> : null}
             {!dikkatliler.length && !riskliler.length ? <p className="ek-bos-kucuk">Dikkat gerektiren kayıt yok.</p> : null}
           </section>
-          {grupIci.gorunur ? (
+          {/* "Grup içi değer" de liste fiyatından türeyen bir tutar
+              listesi: finans kapalıyken sekmesiyle birlikte düşüyor
+              (sekme listesi aşağıda aynı koşula bakıyor). */}
+          {grupIci.gorunur && finansAcik ? (
             <section className="ek-panel" aria-label="Grup içi değer">
               <p className="ek-not">ArvoOS&apos;un grup markalarına ve kendi kaydına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
               <ul className="pu-liste">
