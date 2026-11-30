@@ -184,6 +184,12 @@
     "tamSayfa": true
   },
   {
+    "ad": "26b-kurulumlar-tamam",
+    "yol": "/panel/platform/kurulumlar?asama=tamam",
+    "w": 1440,
+    "h": 900
+  },
+  {
     "ad": "27-ayarlar",
     "yol": "/panel/platform/ayarlar",
     "w": 1440,

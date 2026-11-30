@@ -25,6 +25,9 @@ import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+import { KonsolArac } from "../konsol-liste";
+// Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
+import "../konsol-liste.css";
 // Sihirbaz (.plw) ve sözleşme no (.plt-mono) burada.
 import "../platform.css";
 import "../../hr/hr.css";
@@ -235,19 +238,6 @@ export default async function KurulumlarPage({ searchParams }: {
     biri kendi sütununda; aşama seçimi Ekip listesindeki segment.
   */
   return <main className="plt talep cari ekip talepler teklifler liste-sayfa sistem-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">SİSTEM</small>
-        <h1>Kurulumlar</h1>
-        <p className="ek-alt">İmzalanan sözleşmeden kurumun açılmasına, sahibin davetinden ilk girişe kadar.</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <PanelDrawer triggerLabel="Yeni müşteri" kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
-          <NewOrganizationWizard action={createCustomerOrganization} plans={planList} existingSlugs={tumKiracilar.map((k) => k.slug)} />
-        </PanelDrawer>
-      </div>
-    </header>
-
     {kurulumHatalari.length ? (
       <div className="sy-teshisler">
         {kurulumHatalari.map((kayit) => {
@@ -260,47 +250,43 @@ export default async function KurulumlarPage({ searchParams }: {
       </div>
     ) : hataKaydiHatasi ? <KNot ton="uyari">Kurulum hata kayıtları okunamadı; teşhis kartları gösterilemiyor.</KNot> : null}
 
-    {/* Şerit ÖZET, sekme değil (29.10.2026): aşama seçimi listenin
-        segmentinde; şerit eskiden aynı üç sayıyı ikinci kez yazıyordu.
-        Artık segmentte olmayanı söylüyor: tutar, hata, deneme. */}
-    <nav className="kayit-serit talep-serit" aria-label="Kurulum özeti">
-      <dl>
-        <div className={secili === "yeni" ? "is-active" : undefined}>
-          <dt>Yeni istek</dt>
-          <dd className={bekleyenIstekler.length ? "talep-uyari" : undefined}><Link href={adres("yeni")}>{admin ? sayi(bekleyenIstekler.length) : "—"}</Link></dd>
-          <small>{bekleyenIstekler.length
-            ? `${toplamYaz(istekTutari)} sözleşme tutarı${tanimsizIstekBirimi ? " · tanınmayan birimli kayıt toplama girmedi" : ""}`
-            : "imzalı, kurumu açılmamış"}</small>
-        </div>
-        <div className={secili === "devam" ? "is-active" : undefined}>
-          <dt>Süren kurulum</dt>
-          <dd><Link href={adres("devam")}>{sayi(bekleyenler.length)}</Link></dd>
-          <small className={hataliKurulum ? "talep-uyari" : undefined}>{hataliKurulum ? `${sayi(hataliKurulum)} hatada ya da davet gitmedi` : "takılan yok"}</small>
-        </div>
-        <div className={secili === "tamam" ? "is-active" : undefined}>
-          <dt>Tamamlanan</dt>
-          <dd className="cari-arti"><Link href={adres("tamam")}>{sayi(tamamlananlar.length)}</Link></dd>
-          <small>{denemede ? `${sayi(denemede)} kiracı denemede` : "denemede kiracı yok"}</small>
-        </div>
-        <div>
-          <dt>Ücreti girilmemiş</dt>
-          <dd className={ucretsiz ? "talep-uyari" : undefined}>{sayi(ucretsiz)}</dd>
-          <small>{ucretsiz ? "Tamamlananlarda liste fiyatını uygulayın" : "her kiracının ücreti var"}</small>
-        </div>
-      </dl>
-    </nav>
+    {/*
+      ÖZET ŞERİDİ KALKTI, BAŞLIK LİSTE SÜTUNUNA GİRDİ (30.11.2026,
+      #341'in kalıbı).
 
-    <div className="talep-izgara personel-iki ekip-izgara">
-      <section className="panel-card talep-bilgi" aria-label={ASAMALAR.find((a) => a.kod === secili)?.ad ?? "Kurulumlar"}>
-        <div className="ekip-suzgec talep-suzgec ek-arac">
-          <nav className="ek-segment" aria-label="Aşama">
-            {ASAMALAR.map((a) => (
-              <Link key={a.kod} href={adres(a.kod)} className={secili === a.kod ? "is-active" : undefined} aria-current={secili === a.kod ? "page" : undefined}>
-                {a.ad} <small>{sayi(sayim[a.kod])}</small>
-              </Link>
-            ))}
-          </nav>
-        </div>
+      Şeridin dört kutusundan üçü aşama sayılarıydı ve aynı üç sayı
+      hem altındaki sekme rayında hem sağdaki İstatistikler kartında
+      zaten vardı; dördüncüsü ("Ücreti girilmemiş") da kartta var.
+      Şeride özel olan iki cümle — bekleyen isteklerin sözleşme
+      tutarı ve "hatada ya da davet gitmedi" sayısı — kartın ilgili
+      kutusunun altına taşındı. Başlığın altındaki tanıtım cümlesi
+      ekranın kendisini anlatıyordu, kaldırıldı.
+    */}
+    <div className="kl-duzen" data-secim="yok">
+      <section className="kl-liste" aria-label={ASAMALAR.find((a) => a.kod === secili)?.ad ?? "Kurulumlar"}>
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker">SİSTEM</small>
+            <h1>Kurulumlar</h1>
+          </div>
+          <div className="talep-bas-eylem">
+            <PanelDrawer triggerLabel="Yeni müşteri" kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
+              <NewOrganizationWizard action={createCustomerOrganization} plans={planList} existingSlugs={tumKiracilar.map((k) => k.slug)} />
+            </PanelDrawer>
+          </div>
+        </header>
+        <KonsolArac
+          segment={
+            <nav className="kl-sekme" aria-label="Aşama">
+              {ASAMALAR.map((a) => (
+                <Link key={a.kod} href={adres(a.kod)} className={secili === a.kod ? "is-active" : undefined} aria-current={secili === a.kod ? "page" : undefined}>
+                  {a.ad} <small>{sayi(sayim[a.kod])}</small>
+                </Link>
+              ))}
+            </nav>
+          }
+        />
+        <div className="kl-liste-govde">
 
         {secili === "yeni" ? (
           admin ? (
@@ -439,16 +425,32 @@ export default async function KurulumlarPage({ searchParams }: {
             </div>
           ) : bos("Tamamlanmış kurulum yok", "Kurulumu biten kurumlar burada listelenir.")
         ) : null}
+        </div>
       </section>
 
       {/* Sağ sütun: süren kurulumların aşama dağılımı. Yeni istekler en
           yeni yirmiyle sınırlı okunuyor ve kart bunu söylüyor. */}
-      <div className="liste-sag">
+      <aside className="kl-panel" aria-label="Kurulum istatistikleri">
         <TalepAkis kimlik="kurulum-sag" sinif="ek-sag" etiket="Kurulum istatistikleri ve son hareketler" sekmeler={["İstatistikler", "Son hareketler"]}>
           <IstatistikKarti
             kapsam="Arvo'nun kendi kurumu hariç; yeni istekler en yeni 20 kayıttan"
             kutular={[
-              ...ASAMALAR.map((a) => ({ ad: a.ad, deger: sayi(sayim[a.kod]), alt: a.kod === "yeni" ? "imzalı, kurum açılmadı" : a.kod === "devam" ? "davet ya da hata bekliyor" : "çalışıyor" })),
+              /* Alt satırlar özet şeridinden geldi (30.11.2026): şerit
+                 kalkarken bekleyen isteklerin TUTARI ve süren
+                 kurulumlardaki hata sayısı başka hiçbir yerde
+                 yazmıyordu. */
+              ...ASAMALAR.map((a) => ({
+                ad: a.ad,
+                deger: sayi(sayim[a.kod]),
+                alt: a.kod === "yeni"
+                  ? (bekleyenIstekler.length
+                      ? `${toplamYaz(istekTutari)} sözleşme tutarı${tanimsizIstekBirimi ? " · tanınmayan birimli kayıt toplama girmedi" : ""}`
+                      : "imzalı, kurum açılmadı")
+                  : a.kod === "devam"
+                  ? (hataliKurulum ? `${sayi(hataliKurulum)} hatada ya da davet gitmedi` : "davet ya da hata bekliyor")
+                  : "çalışıyor",
+                ton: a.kod === "devam" && hataliKurulum ? "uyari" as const : undefined,
+              })),
               { ad: "Ücreti girilmemiş", deger: sayi(ucretsiz), alt: denemede ? `${sayi(denemede)} denemede` : "açık lisans" },
             ]}
             gruplar={[{ baslik: "Süren kurulumun aşaması", satirlar: asamaDagilimi }]}
@@ -476,7 +478,7 @@ export default async function KurulumlarPage({ searchParams }: {
             ) : <p className="ek-bos-kucuk">Henüz kurulum kaydı yok.</p>}
           </section>
         </TalepAkis>
-      </div>
+      </aside>
     </div>
   </main>;
 }

@@ -100,6 +100,11 @@ const olc = ({ yukseklik }) => {
     [".talep-tablo tbody tr", "ilk tablo satırı"],
     [".crm-data-table tbody tr", "ilk tablo satırı"],
     [".k-ios-satir, .os-liste-satir", "ilk satır"],
+    /* Genel yedek: ekranın kendi tablo sınıfı olabiliyor. Ürünler
+       `.url-tablo` kullanıyor ve liste ölçütlerinin hiçbirine
+       uymadığı için hedefi "—" çıkmıştı — ölçülmeyen bir ekran,
+       ölçülüp geçen bir ekrandan daha kötüdür. */
+    [".os-workspace table tbody tr", "ilk tablo satırı"],
     [".os5-dugme--birincil, .panel-primary", "birincil eylem"],
     [".panel-card, .talep-bilgi, .kayit-serit", "ilk kart"],
   ];
