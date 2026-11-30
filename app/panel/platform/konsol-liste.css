@@ -471,7 +471,26 @@
   border-bottom: 1px solid var(--line-soft);
   background: none;
   padding: 0;
+  /*
+    RAY TAŞARSA KENDİ İÇİNDE KAYIYOR (30.11.2026).
+
+    Ray üç-dört sekme için yazılmıştı. Sistem sağlığının sekiz
+    sekmesi liste sütununa sığmadı ve SAYFAYI 264 px taşırdı:
+    "Veritabanı" yarım, sonraki iki sekme ekran dışında kaldı —
+    html/body'de `overflow-x: clip` olduğu için kaydırılarak da
+    görülemiyorlardı (ölçüldü, 1440 px).
+
+    `min-width: 0` olmadan flex çocuğu içeriğinden küçülmüyor ve
+    kaydırma hiç başlamıyor. Kaydırma çubuğu gizli: ray zaten
+    görünür biçimde kesiliyor ve klavye odağı sekmeyi kendi
+    görüş alanına getiriyor.
+  */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.os-root .kl-sekme::-webkit-scrollbar { display: none; }
+.os-root .kl-sekme > a { flex: none; white-space: nowrap; }
 .os-root .kl-sekme > a {
   display: inline-flex;
   align-items: center;

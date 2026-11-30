@@ -96,6 +96,15 @@ const olc = ({ yukseklik }) => {
     "0 px" demek, neyin 0 olduğunu söylemeden işe yaramaz.
   */
   const adaylar = [
+    /*
+      TEŞHİS KARTI TABLODAN ÖNCE GELİR. Sistem sağlığı ve Kurulumlar
+      "ne bozuldu, neden, ne yapmalı" kartını listenin ÜSTÜNDE
+      gösteriyor; o ekranda ilk kayıt odur, tablo satırı değil.
+      Kartı saymayıp tabloyu ölçmek, doğru sıralanmış bir ekranı
+      "erişimi kötü" diye işaretliyordu (30.11.2026: ilk kart 358,
+      ilk tablo satırı 1082 — arada iki tane 339 px'lik kart var).
+    */
+    [".kl-liste-govde .sy-teshisler > *", "ilk teşhis kartı"],
     [".kl-liste tbody tr", "ilk liste satırı"],
     [".talep-tablo tbody tr", "ilk tablo satırı"],
     [".crm-data-table tbody tr", "ilk tablo satırı"],
