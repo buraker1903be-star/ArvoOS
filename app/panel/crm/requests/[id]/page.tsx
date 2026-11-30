@@ -648,7 +648,13 @@ export default async function RequestDetailPage({
                     </ul>
                   </>
                 ) : (
-                  <p className="talep-bos">Bu müşterinin başka kaydı yok; ilk talebi.</p>
+                  /*
+                    Kısıtlı kullanıcıda geçmiş yalnızca ERİŞEBİLDİĞİ kayıtlardan
+                    (findCustomerHistory). Boş olması "müşterinin başka kaydı yok"
+                    demek değil: eskiden "ilk talebi" yazıyordu, oysa aynı talepte
+                    "Geri dönen müşteri" notu durabiliyor (başka satışçının kaydı).
+                  */
+                  <p className="talep-bos">{izin("crm.musteri.sorgula") ? "Bu müşterinin başka kaydı yok; ilk talebi." : "Erişebildiğiniz başka kayıt yok."}</p>
                 )}
         </section>
 

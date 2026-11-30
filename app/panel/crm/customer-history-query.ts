@@ -1,5 +1,8 @@
 import type { getPanelContext } from "@/lib/panel-context";
 import { erisilebilirKayitlar } from "@/lib/musteri-gecmisi-kapsam";
+import { GERI_DONEN_MUSTERI_NOTU } from "@/lib/geri-donen-musteri-notu";
+/* Aşama adı: akademik açık aşamalar yedek haritada yoktu ve geçmiş kartında ham kodla ("academic_review") yazılıyordu. */
+import { TALEP_SERIT_ADI } from "@/lib/talep-asamalari";
 import { formatPersonName } from "@/lib/format-name";
 import { formatSubject } from "@/lib/table-format";
 import { statusTone, type StatusTone } from "@/lib/status-tone";
@@ -388,7 +391,7 @@ function itemFromRow(row: HistoryRpcRow, operationsVisible: boolean, isDurumlari
       return {
         ...base,
         detail: joinParts(row.service_type, requestNo(row.record_id)),
-        statusLabel: requestStageNames[status] ?? status,
+        statusLabel: TALEP_SERIT_ADI[status] ?? requestStageNames[status] ?? status,
         tone: toneFor(status),
         person: rep,
         personRole: rep ? "Satış" : null,
@@ -773,7 +776,7 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(row.request_details), requestNo(row.id)),
       customerName: formatPersonName(row.customer_name),
       amountLabel: null,
-      statusLabel: requestStageNames[row.stage] ?? row.stage,
+      statusLabel: TALEP_SERIT_ADI[row.stage] ?? requestStageNames[row.stage] ?? row.stage,
       tone: toneFor(row.stage),
       dateLabel: formatHistoryDate(row.created_at),
       person: rep,
@@ -797,55 +800,23 @@ async function findCustomerHistoryViaRls(
 /* ------------------------------------------------------------------------ */
 
 /**
- * Talep kaydına düşülecek not metni (yalnızca telefon eşleşmesi).
- *
- * NOTTA TUTAR YOK. Bu not crm_internal_comments'e yazılıyor ve kurum
- * içi yorumlar operasyon ekibine de açık — tasarım gereği, çünkü işi
- * yürüten kişinin müşteriyle ne konuşulduğunu bilmesi gerekiyor. Ama
- * tutar satış/finans bilgisi: veritabanı tarafında operasyon
- * personelinden kapatıldı (20261001143617) ve aynı sayının yorum
- * METNİNDEN sızması o korumayı anlamsız kılardı.
- *
- * Sayılar (kaç teklif, kaç sözleşme) kalıyor: satışçının "bu müşteri
- * geri döndü" sinyali için yeterli, tutarı zaten kendi ekranında
- * görüyor (crm-lookup / customer-history panelleri değişmedi).
- */
-export function describeReturningCustomer(result: CustomerHistoryResult): string {
-  const { counts } = result;
-  const parts = [
-    counts.proposal ? `${counts.proposal} teklif` : null,
-    counts.contract ? `${counts.contract} sözleşme` : null,
-    counts.job ? `${counts.job} iş${result.archivedJobs ? ` (${result.archivedJobs} tanesi arşivde)` : ""}` : null,
-    counts.request ? `${counts.request} önceki talep` : null,
-  ].filter(Boolean);
-  const lines = result.items.slice(0, 5).map((item) =>
-    "• " + [item.kindLabel, item.title, item.statusLabel, item.dateLabel, item.person].filter(Boolean).join(" · "),
-  );
-  return [
-    `Geri dönen müşteri: bu telefon numarasıyla geçmişte ${parts.join(", ")} bulundu.`,
-    result.lastContactLabel ? `Son temas: ${result.lastContactLabel}.` : null,
-    lines.length ? `Son kayıtlar:\n${lines.join("\n")}` : null,
-    result.total > lines.length ? `…ve ${result.total - lines.length} kayıt daha.` : null,
-    "Bu not talep girişinde otomatik eklendi.",
-  ]
-    .filter(Boolean)
-    .join("\n")
-    .slice(0, 3900);
-}
-
-/**
  * Yeni talebin telefonu geçmiş kayıtlarla eşleşiyorsa talebe kurum içi not
  * düşer. crm_internal_comments'e eklenen her yorum veritabanı
  * tetikleyicisiyle (notify_crm_internal_comment) atanan satış
  * temsilcisine ve yöneticilere bildirim olarak gider; ayrı bir bildirim
  * türüne gerek kalmıyor.
  *
- * KAPSAM (30.11.2026): not, talebi giren kullanıcının ERİŞEBİLDİĞİ
- * kayıtlarla yazılır (findCustomerHistory). Eskiden "satış personelinin
- * girdiği talepte de müşterinin tüm geçmişi özetlenir" kuralı vardı:
- * kısıtlı satışçının kendi talebine, açamadığı kayıtların başlığı,
- * tutarı ve temsilci adı kalıcı olarak yazılıyordu. Yöneticinin girdiği
- * talepte not eskisi gibi tam.
+ * METİN SABİT (30.11.2026, #349): yalnızca "Geri dönen müşteri"
+ * (lib/geri-donen-musteri-notu.ts). Eskiden not geçmişin özetini
+ * (sayılar, son kayıtların başlığı, durumu, tarihi, temsilci adı)
+ * yazıyordu; notu talebe erişebilen herkes okuduğu için yöneticinin
+ * yazdığı tam özet, talebe atanan kısıtlı satışçıya — ve talep
+ * devredildiğinde yeni satışçıya — açılıyordu. Ayrıntı okuyanın
+ * yetkisiyle her açılışta hesaplanan geçmiş kartında.
+ *
+ * Notun YAZILIP YAZILMAYACAĞI hâlâ yazanın erişebildiği geçmişe bağlı
+ * (findCustomerHistory): kısıtlı satışçı, erişemediği bir kayıt yüzünden
+ * not düşürmez.
  * Hata talebin kaydını asla bozmaz.
  */
 export async function noteReturningCustomer(
@@ -861,7 +832,7 @@ export async function noteReturningCustomer(
       opportunity_id: input.opportunityId,
       context_type: "request",
       context_id: input.opportunityId,
-      body: describeReturningCustomer(result),
+      body: GERI_DONEN_MUSTERI_NOTU,
       created_by: context.userId,
     });
     if (error) {

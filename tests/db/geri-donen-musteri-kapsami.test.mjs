@@ -73,3 +73,41 @@ describe("yönetici", () => {
     assert.deepEqual(await okunabilen(), [F_BASKASI, F_BENIM].sort());
   }));
 });
+
+/*
+  OTOMATİK NOTUN GÖRÜNÜRLÜĞÜ ATAMAYI İZLİYOR (#349). Not, yazanın değil
+  talebe ERİŞEBİLENİN gözünde: yöneticinin yazdığı not talebe atanan
+  satışçıya okunuyor, talep devredilince eski satışçı kaybedip yenisi
+  kazanıyor. Notun metni yazıldığı anda donduğu için ayrıntı taşıyamaz;
+  yalnızca "Geri dönen müşteri" yazıyor (lib/geri-donen-musteri-notu.ts).
+*/
+describe("otomatik notun görünürlüğü", () => {
+  const SATISCI2 = "00000000-0000-4000-8000-00000000f813";
+  const P_SATISCI2 = "00000000-0000-4000-8000-00000000f823";
+  const F_DEVIR = "00000000-0000-4000-8000-00000000f833";
+  const okuyabilir = (kim) => islem(db, async () => {
+    await rol(db, "authenticated", kim);
+    const { rows } = await db.query(`select body from public.crm_internal_comments where opportunity_id = $1`, [F_DEVIR]);
+    return rows.map((r) => r.body);
+  });
+
+  test("yöneticinin yazdığı not atanan satışçıya okunuyor; devirle yeni satışçıya geçiyor", async () => {
+    await rol(db, "postgres");
+    await db.exec(`
+      insert into auth.users (id,email) values ('${SATISCI2}','s2@x.test') on conflict do nothing;
+      insert into public.organization_memberships (organization_id,user_id,role) values ('${KURUM}','${SATISCI2}','member') on conflict do nothing;
+      insert into public.hr_employees (id,organization_id,user_id,full_name,employment_type,employment_status,can_receive_sales_requests,created_at,updated_at,commission_rate,operation_commission_rate)
+        values ('${P_SATISCI2}','${KURUM}','${SATISCI2}','Emre Kaya','full_time','active',true,now(),now(),0,0) on conflict do nothing;
+      insert into public.crm_opportunities (id,organization_id,title,customer_name,contact_phone,stage,assigned_employee_id,created_by)
+        values ('${F_DEVIR}','${KURUM}','Devir','Ayşe Kaya','0532 111 22 33','lead','${P_SATISCI}','${YONETICI}');
+      insert into public.crm_internal_comments (organization_id,opportunity_id,context_type,context_id,body,created_by)
+        values ('${KURUM}','${F_DEVIR}','request','${F_DEVIR}','Geri dönen müşteri','${YONETICI}');
+    `);
+    assert.deepEqual(await okuyabilir(SATISCI), ["Geri dönen müşteri"], "atanan satışçı yöneticinin notunu okuyor");
+    assert.deepEqual(await okuyabilir(SATISCI2), [], "atanmamış satışçı okumuyor");
+    await rol(db, "postgres");
+    await db.exec(`update public.crm_opportunities set assigned_employee_id = '${P_SATISCI2}' where id = '${F_DEVIR}'`);
+    assert.deepEqual(await okuyabilir(SATISCI), [], "devirden sonra eski satışçı okumuyor");
+    assert.deepEqual(await okuyabilir(SATISCI2), ["Geri dönen müşteri"], "devirden sonra yeni satışçı okuyor");
+  });
+});
