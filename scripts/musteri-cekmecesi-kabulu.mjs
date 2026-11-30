@@ -101,7 +101,19 @@ console.log("\n2. Arama, süzgeç ve kaydırma konumu korunuyor");
    listeyi iki satıra indiriyor, gövde taşmıyor ve kaydırma ölçümü
    anlamsızlaşıyordu. Sıralama ve açık filtre kutusu ikisi de adreste
    taşınan durum. */
-const SUZGECLI = `${TABAN}${LISTE}?sira=gelir&filtre=1`;
+/*
+  SIRALAMA ROLE GÖRE (30.11.2026). Ölçüm `sira=gelir` kullanıyordu;
+  finans alanı kapalı teknik rolde bu sıralama YOK ve sayfa onu
+  adresten düşürüyor (lisans ücretinden türeyen sıralama finans
+  verisidir). Sonuç: üretilen bağlantılar `?filtre=1` oluyor, kaydırma
+  anahtarı tutmuyor ve betik dört kusur bildiriyordu — ölçüm hatası,
+  ekran hatası değil. Teknik rolde role AÇIK bir sıralama ile
+  ölçülüyor; adresin normalleşmesi ayrı bir doğrulama. ("ad"
+  varsayılan olduğu için adresten zaten düşüyor; "yeni" hem role açık
+  hem adreste kalan bir sıralama.)
+*/
+const SIRA = KISITLI ? "yeni" : "gelir";
+const SUZGECLI = `${TABAN}${LISTE}?sira=${SIRA}&filtre=1`;
 /*
   ÖLÇÜM KISA PENCEREDE. İlk sürüm 1440×900'de ölçüyordu: örnek veride
   beş satır var, liste gövdesi hiç taşmıyor ve `scrollTop` 0'dan 0'a
@@ -120,14 +132,14 @@ const satirBaglantisi = await sayfa.evaluate(() => [...document.querySelectorAll
 await sayfa.goto(new URL(satirBaglantisi, TABAN).href, { waitUntil: "networkidle" });
 await sayfa.waitForTimeout(400);
 const acikken = new URL(sayfa.url());
-for (const [ad, deger] of [["sira", "gelir"], ["filtre", "1"]]) {
+for (const [ad, deger] of [["sira", SIRA], ["filtre", "1"]]) {
   if (acikken.searchParams.get(ad) !== deger) bildir(`çekmece açılınca "${ad}" süzgeci düştü (${acikken.searchParams.get(ad)})`);
 }
 /* Sekme değiştir, sonra kapat: süzgeçler ve konum yerinde mi. */
 await sayfa.click('.kl-panel-sekmeler a:has-text("Ürünler ve Lisans")');
 await sayfa.waitForTimeout(500);
 const sekmedeyken = new URL(sayfa.url());
-if (sekmedeyken.searchParams.get("filtre") !== "1" || sekmedeyken.searchParams.get("sira") !== "gelir") {
+if (sekmedeyken.searchParams.get("filtre") !== "1" || sekmedeyken.searchParams.get("sira") !== SIRA) {
   bildir(`sekme değişince süzgeçler düştü (${sekmedeyken.search})`);
 }
 await sayfa.click(".kl-panel-kapat");
@@ -135,7 +147,7 @@ await sayfa.waitForTimeout(600);
 const kapandiktan = new URL(sayfa.url());
 if (kapandiktan.searchParams.get("secili")) bildir("kapat çekmeceyi kapatmadı");
 if (kapandiktan.searchParams.get("pencere")) bildir("kapatınca `pencere` adreste kaldı");
-if (kapandiktan.searchParams.get("filtre") !== "1" || kapandiktan.searchParams.get("sira") !== "gelir") {
+if (kapandiktan.searchParams.get("filtre") !== "1" || kapandiktan.searchParams.get("sira") !== SIRA) {
   bildir(`kapatınca süzgeçler düştü (${kapandiktan.search})`);
 }
 const sonrakiKaydirma = await sayfa.evaluate(() => document.querySelector(".kl-liste-govde")?.scrollTop ?? 0);
