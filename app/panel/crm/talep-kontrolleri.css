@@ -27,29 +27,29 @@
 */
 
 /* ---- Talep Girişi: kutular ---- */
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
   border-radius: 4px;
   transition: border-color 120ms cubic-bezier(.22, 1, .36, 1), box-shadow 120ms cubic-bezier(.22, 1, .36, 1);
 }
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) {
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) {
   height: 40px;
   min-height: 40px;
 }
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):hover:not(:focus, :disabled) {
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):hover:not(:focus, :disabled) {
   border-color: var(--muted);
 }
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus-visible {
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 /* Fareyle odaklanınca da kenar vurgulu kalsın (yazılan alanı göstermek için); halka yalnızca klavyede. */
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus:not(:focus-visible) {
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus:not(:focus-visible) {
   border-color: var(--accent);
   box-shadow: none;
 }
 /* Tarayıcının doğrulaması (gönderimden sonra boş kalan zorunlu alan): kırmızı kenar. Girilen değerler zaten korunuyor. */
-.os-root:not(.os-konsol) .request-entry-form.kayit-formu.talep-denendi > label > :is(input, select, textarea):invalid {
+.os-root:not(.os-konsol) .request-entry-form.talep-denendi .talep-bolum > label > :is(input, select, textarea):invalid {
   border-color: var(--danger);
 }
 .os-root:not(.os-konsol) .request-entry-form .kayit-formu-not { border-radius: 4px; }
@@ -98,7 +98,7 @@
 
 /* ---- Dokunma hedefi ---- */
 @media (max-width: 760px), (pointer: coarse) {
-  .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select),
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select),
   .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu,
   .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary,
   .os-root:not(.os-konsol) main.talepler .talep-bas-eylem :is(.panel-primary, .panel-secondary),
@@ -109,7 +109,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .os-root:not(.os-konsol) .request-entry-form.kayit-formu > label > :is(input, select, textarea) { transition: none; }
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input, select, textarea) { transition: none; }
 }
 
 /*
@@ -224,9 +224,139 @@
   yukarıda bitiriyor.
 */
 @media (max-width: 760px) {
-  .os-root:not(.os-konsol) .request-entry-form > label > :is(input, select, textarea),
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input, select, textarea),
   .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu {
     scroll-margin-top: 16px;
     scroll-margin-bottom: 96px;
   }
+}
+
+/*
+  ============================================================
+  TALEP GİRİŞİ BÖLÜMLERİ VE 2×2 DÜZEN (30.11.2026, onaylı AkademikMerkez mockup'ı)
+  ============================================================
+  Bölümler artık fieldset (request-entry-form.tsx). Alanlar formun
+  DOĞRUDAN çocuğu olmadığı için ortak kayıt formunun ".kayit-formu >
+  label" kuralları onlara ulaşmıyor; aynı temel kurallar burada, yalnızca
+  talep formu için yazılı (ortak dosyaya dokunulmadı: panelde başka
+  fieldset'li formlar var, konsolda da). Ölçü, köşe ve odak yukarıdaki
+  pilot kurallarından geliyor.
+*/
+.panel-root .request-entry-form .talep-bolum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.panel-root .request-entry-form .talep-bolum > .wide,
+.panel-root .request-entry-form .talep-bolum > legend { grid-column: 1 / -1; }
+.panel-root .request-entry-form > .talep-bolum { grid-column: 1 / -1; }
+.panel-root .request-entry-form .talep-bolum > legend.kayit-formu-bolum {
+  float: left; /* legend'i fieldset'in kenarından alıp ızgaraya sokar */
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-4) 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+.panel-root .request-entry-form > .talep-bolum:first-of-type > legend.kayit-formu-bolum { padding-top: 0; border-top: 0; }
+.panel-root .request-entry-form .talep-bolum > label { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.panel-root .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
+  width: 100%; margin: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 500; box-shadow: none;
+}
+.panel-root .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) { padding: 0 12px; }
+.panel-root .request-entry-form .talep-bolum > label > textarea { min-height: 96px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.panel-root .request-entry-form .talep-bolum > label > :is(input, textarea)::placeholder { color: var(--muted); font-weight: 400; }
+.panel-root .request-entry-form .talep-bolum > label > select:not([multiple]):not([size]) {
+  appearance: none; -webkit-appearance: none; padding: 0 36px 0 12px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.panel-root .request-entry-form .talep-bolum > label .kayit-formu-ipucu { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+
+/* Telefonda bölümün içi tek sütun (çekmece telefonda alttan açılan sayfa). */
+@media (max-width: 760px) {
+  .panel-root .request-entry-form .talep-bolum { grid-template-columns: minmax(0, 1fr); }
+}
+
+/*
+  GENİŞ MASAÜSTÜ (≥1200 px): Talep Girişi sağda GENİŞ çekmecede, dört
+  bölüm 2×2 — Talep | Müşteri / Akademik künye | Kapsam ve plan. Bölümün
+  içi tek sütun: her bölüm kendi sütununda yukarıdan aşağı okunuyor.
+  Akademik künyesi olmayan kurumda üç bölüm: Kapsam ve plan sola iner.
+
+  Form açıkken liste OKUNUR kalıyor: içerik çekmecenin genişliği kadar
+  daralıyor (liste çekmecenin altına girmiyor) ve arka plan karartılmıyor,
+  bulanıklaştırılmıyor. Liste bu sırada etkileşime kapalı (pencere modal:
+  odak çekmecede, öteki alanlar inert); arkaya tıklamak çekmeceyi kapatır.
+  Dar orta alanda listenin ikincil sütunları (hizmet türü, teslim, son
+  temas) ve istatistik kartı gizleniyor; satırın kendisi (no, müşteri,
+  temsilci, durum) okunuyor. Hizmet türü kayıt detayında ve kapalı
+  hâlde listede. Eskiden (ilk denemede) tablo 657 px'ti, 530 px'lik orta
+  alana sığmayıp yatay kayıyordu; durum rozeti de kelime ortasından
+  bölünüyordu ("Değerlendir-me").
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-yanli:has(main.talepler) { --sag-cekmece-g: clamp(600px, calc(50vw - 100px), 780px); }
+  .panel-root.os-yanli:has(main.talepler) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-backdrop {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .panel-root.os-yanli:has(main.talepler) .os-workspace { transition: padding-right 240ms cubic-bezier(.22, 1, .36, 1); }
+  .panel-root.os-yanli:has(main.talepler):has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace { padding-right: var(--sag-cekmece-g); }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-istatistik { display: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-izgara { grid-template-columns: minmax(0, 1fr); }
+  /* Orta alanda gizlenen ikincil sütunlar: hizmet türü, teslim, son temas.
+     "No" kalıyor: satırı açan bağlantı o hücrede (satir-tiklama.tsx). */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table thead th:nth-child(3),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(.crm-col-date, .crm-col-contact),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td:is([data-label="Hizmet türü"], [data-label="Teslim"], [data-label="Son temas"]) { display: none; }
+  /* Kalan sütunlar orta alana sığsın: tablo sabit düzende, metin satır kırar
+     (durum rozeti ve kişi adı tek satıra zorlanınca tablo kabını 130 px aşıyordu). */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table { table-layout: fixed; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:first-child { width: 124px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:last-child { width: 72px; }
+  /* Sütun payı müşteriye: telefon numarası müşteri sütununda okunabilir kalsın. Temsilcinin baş harf rozeti dar
+     sütunda adı "Atanma…"ya kırpıyordu; ad yeterli, rozet bu hâlde gizli. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th.crm-col-rep { width: 92px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 120px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody .crm-rep > i { display: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 8px; }
+  /* Kırılma yalnızca kelime aralarında ("Akademik / Değerlendirme"), kelimenin ortasında değil; talep numarası tek satır. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td:not(:first-child),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td :is(.status-pill, .crm-table-title, .crm-table-sub) { white-space: normal; overflow-wrap: normal; word-break: normal; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td:first-child { white-space: nowrap; }
+  /* Telefon/e-posta alt satırı tek satır: üç satıra bölünen numara okunmuyordu ve satırı iki katına çıkarıyordu. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td .crm-table-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* "Kaldır" düğmesi dar sütunda chevron'un yerini alıyor; iç boşluk kısılmazsa Durum sütununun üstüne taşıyordu. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td.crm-table-actions { padding-inline: 4px 8px; text-align: right; }
+  /* Aşama şeridi orta alanda üç satıra dağılıyordu: telefondaki gibi tek
+     satır, yana kayan; kaydırma ipucu serit-kaydirma.tsx'ten. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-serit { overflow: hidden; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-serit dl {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 40px;
+  }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-serit dl > div { flex: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-serit dl[data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+
+  .panel-root .request-entry-form:has(> .talep-bolum) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--sp-6);
+  }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum { padding-top: 0; border-top: 0; }
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli:has(main.talepler) .os-workspace { transition: none; }
 }

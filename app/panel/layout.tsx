@@ -441,7 +441,8 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
     sure.bitir();
-    return <div className="panel-root os-root" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
+    /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
+    return <div className="panel-root os-root os-yanli" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
       <PresenceHeartbeat />
       <NavProgress />
       <GlobalActionFeedback />
@@ -486,7 +487,25 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         <div className="panel-content">{agreementBanner}{children}</div>
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
-      {sozlesmeGerekli ? null : <OsNavigasyon uygulamalar={uygulamalar} digerUygulamalar={digerUygulamalar} />}
+      {/*
+        SOL MENÜ (30.11.2026, onaylı AkademikMerkez mockup'ı). Eskiden
+        masaüstünde de altta yüzen dock vardı; konsol 26.11.2026'da sol
+        menüye geçmişti, kiracı paneli şimdi aynı bileşene geçiyor:
+        masaüstünde 240 px (daraltılabilir), tablette ikon rayı, telefonda
+        alt çubuk DEĞİŞMEDİ. Tek katlı: ana liste hep görünür, açık
+        modülün bölümleri içeriğin üstündeki sekmelerde (os-bolum-menusu).
+        Sıra mockup'tan; yetkisiz ya da kapalı modül listede yoksa atlanır,
+        sırada olmayan uygulama (WhatsApp, Posta, Mesajlar) "Uygulamalar"
+        penceresinde kalır.
+      */}
+      {sozlesmeGerekli ? null : <OsNavigasyon
+        uygulamalar={uygulamalar}
+        digerUygulamalar={digerUygulamalar}
+        yanMenu
+        ikiKat={false}
+        yanMenuAdi="Ana menü"
+        yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}
+      />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}
       <OsUygulamaKabugu />
       {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} />}

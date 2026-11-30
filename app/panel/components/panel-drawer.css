@@ -83,7 +83,8 @@
     backdrop-filter: blur(1px);
   }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
-    width: min(520px, 100%);
+    /* Genişlik sayfa verebilir (--sag-cekmece-g): Talep Girişi 2×2 için daha geniş. */
+    width: min(var(--sag-cekmece-g, 520px), 100%);
     height: 100dvh;
     max-height: 100dvh;
     border: 0;

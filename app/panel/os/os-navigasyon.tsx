@@ -44,7 +44,7 @@ import "./os-yanmenu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, ikiKat = true, yanMenuAdi = "Konsol menüsü" }: {
   uygulamalar: OsUygulama[];
   digerUygulamalar: DigerUygulama[];
   /**
@@ -56,6 +56,15 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   yanMenu?: boolean;
   /** Sol menüdeki birincil sıra (anahtarlar); verilmezse liste sırası. */
   yanMenuSirasi?: string[];
+  /*
+    İKİ KATLI MENÜ (konsol): modüle girince ana liste yerini o modülün
+    bölümlerine bırakır. Müşteri panelinde KAPALI (30.11.2026, onaylı
+    AkademikMerkez mockup'ı): ana liste hep görünür, bölümler içeriğin
+    üstündeki sekmelerde (os-bolum-menusu.tsx).
+  */
+  ikiKat?: boolean;
+  /** Sol menünün erişilebilir adı. */
+  yanMenuAdi?: string;
 
 }) {
   const yol = usePathname();
@@ -158,6 +167,8 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
         <YanMenu
           uygulamalar={uygulamalar}
           sira={yanMenuSirasi}
+          ikiKat={ikiKat}
+          ad={yanMenuAdi}
           etkin={etkin ?? undefined}
           pencereAcik={pencereAcik}
           panelModul={panelModul}
@@ -344,9 +355,11 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   ad `title` ve `aria-label` olarak kalır. Erişilebilir ad hiçbir
   biçimde kaybolmaz; rozetler görünür durur.
 */
-function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni }: {
+function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
+  ikiKat: boolean;
+  ad: string;
   /** Rotadan çözülen etkin uygulama; alt menü de ondan geliyor. */
   etkin?: OsUygulama;
   /** Uygulamalar penceresi açık mı; düğmenin vurgusu buna bakıyor. */
@@ -388,7 +401,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
   const genis = masaustu && !dar;
   const bolumler = etkin?.bolumler ?? [];
   const [altKapali, setAltKapali] = useState<string | null>(null);
-  const altAcik = genis && bolumler.length >= 2 && altKapali !== etkinKey;
+  const altAcik = ikiKat && genis && bolumler.length >= 2 && altKapali !== etkinKey;
   const etkinBolumKey = altAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
 
   /*
@@ -419,7 +432,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
     : uygulamalar.filter((u) => !u.yalnizBaslatici);
 
   return (
-    <nav ref={kokRef} className="os-yan" aria-label="Konsol menüsü" data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
+    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
 
       {altAcik && etkin ? (
         <div className="os-yan-kat">
