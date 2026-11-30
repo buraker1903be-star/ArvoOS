@@ -65,6 +65,36 @@ test("dar görünüm kuralları yalnızca masaüstü sorgusunun içinde", () => 
   assert.ok(css.includes(`html[${YANMENU_OZNITELIGI}="${YANMENU_DAR}"]`), "dar tercih kuralı hiç yok");
 });
 
+test("ray geometrisi masaüstü bloğunda geri alınıyor", () => {
+  /*
+    30.11.2026'da yaşandı. ArvoLab hizalamasında ray satırına kare bir
+    dokunma hedefi verildi (44 × 44) ve kural TABLET sorgusuna
+    (`min-width: 761px`) yazıldı. O sorgu masaüstünü de kapsıyor:
+    240 px'lik menüde satır 44 px genişliğinde kaldı ve etiketler tek
+    harfe kırpıldı ("M", "D", "K"). Ekranda görülmeseydi fark
+    edilmezdi — denetim değil göz yakalamıştı.
+
+    Kural: rayın genişlik/kenar boşluğu ne zaman 761 bloğunda
+    ayarlanırsa, 1200 bloğu onu açıkça geri almalı. Burada iki
+    bloğun İÇERİĞİ karşılaştırılıyor, çünkü sorunun kendisi
+    "miras alınan ölçü".
+  */
+  const css = oku("app/panel/os/os-yanmenu.css");
+  const bloklar = css.split("@media").slice(1);
+  const koşul = (b: string) => b.split("{")[0];
+  const tablet = bloklar.filter((b) => new RegExp(`min-width:\\s*${TELEFON_EN_FAZLA + 1}px`).test(koşul(b)));
+  const masaustu = bloklar.filter((b) => new RegExp(`min-width:\\s*${MASAUSTU_EN_AZ}px`).test(koşul(b)));
+  assert.ok(tablet.length && masaustu.length, "iki sorgu da bulunamadı");
+
+  const rayKare = tablet.some((b) => /\.os-yan-oge[^{]*\{[^}]*width:\s*44px/.test(b));
+  assert.ok(rayKare, "ray satırının kare hedefi tablet sorgusunda yok — kural taşınmışsa bu test de güncellenmeli");
+
+  /* Masaüstü bloğu genişliği ve kenar boşluğunu AÇIKÇA geri alıyor mu. */
+  const geriAlim = masaustu.find((b) => /\.os-yan-oge[^{]*\{[^}]*width:\s*100%/.test(b));
+  assert.ok(geriAlim, "masaüstü bloğu satır genişliğini 100%'e döndürmüyor: 240 px'lik menüde satır 44 px kalır");
+  assert.match(geriAlim!, /margin-inline:\s*0/, "masaüstü bloğu rayın kenar boşluğunu geri almıyor");
+});
+
 test("sol menünün birincil sırası onaylı mockup'takiyle aynı", () => {
   /* Sıra yerleşimde yazılı; mockup: Ana Sayfa · Ürünler · Müşteriler ·
      Finans · Destek · Otomasyonlar. Uygulamalar ikincil bölümde.
