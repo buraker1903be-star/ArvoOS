@@ -81,7 +81,10 @@ export function veritabani(): Promise<Pg> {
  * yayımlıyor; ikinci koşuda o kayıtlar artık "bekleyen" değil ve
  * betik hiçbir şey bulamıyordu. Sıfırlama YALNIZCA önizlemede var.
  */
-export async function sifirla() {
+export function sifirla() {
+  return kilitli(sifirlaKilitsiz);
+}
+async function sifirlaKilitsiz() {
   const db = await veritabani();
   await oturumAc(db, null);
   await db.exec(`
@@ -325,6 +328,32 @@ on conflict do nothing;
  * (tohum ve doğrulama için); `authenticated` gerçek kullanıcı, RLS
  * onun üzerinden işliyor.
  */
+/*
+  OTURUM + SORGU TEK KİLİT ALTINDA (30.11.2026).
+
+  PGlite TEK BAĞLANTILI (AGENTS.md). Oturum bir bağlantı durumu: rol ve
+  JWT iddiası `oturumAc` ile yazılıyor ve bir sonraki yazana kadar
+  geçerli. Eskiden oturum istemci başına BİR KEZ kuruluyordu (önbellekli)
+  ve sorgu daha sonra koşuyordu: aynı anda çalışan başka bir sorgu
+  (RLS'siz yönetici istemcisi, başka bir kullanıcının isteği) araya girip
+  rolü sıfırlıyor, sorgu RLS'SİZ koşuyordu. Talep detayında ölçüldü:
+  kısıtlı satışçının "okuyabildiği fırsatlar" sorgusu başkasının
+  fırsatını da döndürdü, oysa canlıda (her istek kendi bağlantısında)
+  döndürmez. Önizlemede yetki kanıtı bu yüzden güvenilmezdi.
+
+  Artık her zincir "oturumu kur → sorguyu çalıştır" adımlarını sırayla,
+  başka bir zincir araya giremeden koşuyor. Zincirin içi (pgSorgu /
+  pgRpc) yalnızca db'ye doğrudan gidiyor, istemciye geri dönmüyor; kilit
+  yeniden girilmiyor.
+*/
+let kuyruk: Promise<unknown> = Promise.resolve();
+export function kilitli<T>(is: () => Promise<T>): Promise<T> {
+  const sonuc = kuyruk.then(is, is);
+  kuyruk = sonuc.catch(() => undefined);
+  return sonuc;
+}
+
+/* sifirla ve önizleme sorgu ucu da aynı bağlantıda oturum açıyor; aynı kilidi kullanıyorlar. */
 export async function oturumAc(db: Pg, kullaniciId: string | null) {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claims', $1, false)", [
@@ -594,7 +623,11 @@ const AKADEMIK_TOHUMU = `
 insert into public.arvo_modules (code, name, description, sort_order, is_active) values
   ('crm', 'Müşteri ve Satış', 'Talep, teklif, sözleşme', 10, true),
   ('operations', 'Operasyon', 'İşler ve adımlar', 20, true),
-  ('finance', 'Finans', 'Cari ve tahsilat', 30, true)
+  ('finance', 'Finans', 'Cari ve tahsilat', 30, true),
+  /* İK: personel detayındaki "açık talepler" sayacı ekranda doğrulanabilsin.
+     Kapalıyken sayfa modül kapısına yönleniyor ve geliştirme sunucusunda
+     istemci Router'ı "Rendered more hooks" ile çöküyor (ayrı iş). */
+  ('hr', 'İnsan Kaynakları', 'Personel', 40, true)
 on conflict do nothing;
 
 insert into auth.users (id, email) values
@@ -621,7 +654,7 @@ update public.organization_licenses
  where organization_id = '${AKADEMIK}';
 
 insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
-select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance')
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr')
 on conflict do nothing;
 
 insert into public.organization_crm_stages (organization_id, code, name, probability, sort_order, is_terminal, is_active) values
@@ -664,6 +697,31 @@ values
   ('abab2000-0000-4000-8000-000000000006', '${AKADEMIK}', 'Bildiri özeti İngilizce düzenleme', 'P. Erdem', null, null,
    'lost', 0, 0, 'Telefon', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '20 days', now(),
    '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+
+/*
+  ERİŞİM SINIRI İÇİN: H. Öztürk'ün (Merve'ye atanmış talep) aynı telefonla
+  ESKİ bir kaydı, Deniz'e atanmış ve teklifli. Kısıtlı satışçı (Merve)
+  bunun başlığını, tutarını ve temsilci adını geçmiş kartında, müşteri
+  sayfasında ve otomatik notta GÖRMEMELİ. Başlık ve tutar ayırt edilsin
+  diye belirgin: metinde aranıyor.
+*/
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-000000000007', '${AKADEMIK}', 'Gizli eski makale işi', 'H. Öztürk', '0532 111 22 33',
+        'proposal', 0, 60, 'Referans', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}',
+        now() - interval '90 days', now() - interval '80 days', '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'TKL-7777', 'Gizli eski makale teklifi', 7777700, 'TRY', 'accepted', repeat('e', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '85 days', now() - interval '80 days', 1,
+        'included', 20.00, 6481417, 1296283, 7777700, 'cash', '[]'::jsonb, 1)
 on conflict (id) do nothing;
 
 insert into public.sozlesme_onaylari

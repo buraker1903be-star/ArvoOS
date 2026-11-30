@@ -12,7 +12,7 @@
   raporda öyle yazıyor.
 */
 import { cookies } from "next/headers";
-import { KURUCU, oturumAc, veritabani } from "./pglite";
+import { KURUCU, kilitli, oturumAc, veritabani } from "./pglite";
 import { pgRpc, pgSorgu } from "./postgrest";
 
 export const OTURUM_COOKIE = "onizleme_oturum";
@@ -30,21 +30,15 @@ async function oturumKullanicisi(): Promise<string> {
   }
 }
 
-/** Her çağrıdan önce oturumu kurar; sonra zinciri döndürür. */
-function gecikmeli<T>(uret: () => Promise<T>) {
-  /* Zincir eşzamanlı kuruluyor, çalıştırma asenkron: `then`
-     çağrıldığında önce oturum açılıyor. */
-  let cozum: Promise<T> | null = null;
-  return () => (cozum ??= uret());
-}
-
+/* Oturum + sorgu tek kilit altında: gerekçe pglite.ts → kilitli. */
 export function dbIstemcisi(kullanici?: string) {
-  const hazirla = gecikmeli(async () => {
+  /* Her zincirde YENİDEN kuruluyor (önbellek yok): oturum bağlantı durumu. */
+  const hazirla = async () => {
     const db = await veritabani();
     /* SAHIP: rol kurulmuyor, politikalar uygulanmıyor (service_role). */
     await oturumAc(db, kullanici === SAHIP ? null : kullanici ?? (await oturumKullanicisi()));
     return db;
-  });
+  };
 
   /* Zincir kurulurken db hazır olmayabilir: vekil, `then` anında
      gerçek zinciri kurup devreye alıyor. */
@@ -61,13 +55,13 @@ export function dbIstemcisi(kullanici?: string) {
             sürülüyor.
           */
           return (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) =>
-            (async () => {
+            kilitli(async () => {
               const db = await hazirla();
               let zincir = kur(db);
               for (const c of cagrilar) zincir = (zincir[c.ad] as (...a: unknown[]) => Record<string, unknown>)(...c.args);
               const sur = zincir as unknown as { then: (c: (v: unknown) => void, r: (h: unknown) => void) => void };
               return await new Promise((coz2, red2) => sur.then(coz2, red2));
-            })().then(coz, red);
+            }).then(coz, red);
         }
         return (...args: unknown[]) => { cagrilar.push({ ad: String(ad), args }); return vekil; };
       },
@@ -87,12 +81,12 @@ export function dbIstemcisi(kullanici?: string) {
       signOut: async () => ({ error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       admin: {
-        listUsers: async () => {
+        listUsers: () => kilitli(async () => {
           const db = await veritabani();
           await oturumAc(db, null);
           const { rows } = await db.query("select id, email from auth.users");
           return { data: { users: rows.map((r) => ({ ...r, user_metadata: {} })) }, error: null };
-        },
+        }),
         getUserById: async () => ({ data: { user: null }, error: null }),
         inviteUserByEmail: async () => ({ data: { user: null }, error: null }),
         generateLink: async () => ({ data: { properties: { action_link: "#" } }, error: null }),
