@@ -11,8 +11,7 @@ import { setInitialPassword } from "./actions";
 import "../../login/login.css";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
-import { aktifDil, ceviri } from "@/lib/konsol-giris/dil-sunucu";
-import type { Metin } from "@/lib/konsol-giris/dil";
+import { ceviriciKur, MUSTERI_EKRAN_DILI, type Metin } from "@/lib/konsol-giris/dil";
 import KurumKimlikYerlesimi from "../../login/kurum-kimlik-yerlesimi";
 import GonderDugmesi from "../../login/gonder-dugmesi";
 import SifreAlani from "../../login/sifre-alani";
@@ -179,8 +178,9 @@ async function MusteriGorunumu({ error, next, yenileme, signedIn, email, marka }
   email: string | null;
   marka: { name: string; logo_url: string | null; primary_color: string | null } | null;
 }) {
-  const t = await ceviri();
-  const dil = await aktifDil();
+  /* Dil SABİT Türkçe (MUSTERI_EKRAN_DILI). */
+  const dil = MUSTERI_EKRAN_DILI;
+  const t = ceviriciKur(dil);
 
   if (!signedIn) {
     return (

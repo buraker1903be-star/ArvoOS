@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
-import { loginAccentStyle } from "@/lib/login-branding";
-import { readableOn } from "@/lib/tenant-theme";
-import { aktifDil, ceviri } from "@/lib/konsol-giris/dil-sunucu";
-import DilSecici from "./dil-secici";
+import type { CSSProperties, ReactNode } from "react";
+import { getLoginBrand } from "@/lib/login-branding";
+import { ceviriciKur, MUSTERI_EKRAN_DILI } from "@/lib/konsol-giris/dil";
+import { kurumVurgusu } from "@/lib/konsol-giris/kurum-vurgusu";
+import { gizlilikBaglantisi } from "@/lib/konsol-giris/kurum-gizlilik";
 import TemaSecici from "./tema-secici";
 import "./login-konsol.css";
 import "./login-kurum.css";
@@ -34,7 +34,12 @@ import "./login-kurum.css";
   üstünde — kurum logoları çoğunlukla açık zemin için çizilmiş, koyu
   marka alanında kayboluyordu) ya da logo yoksa kurum adı; paylaşılan
   alanda resmî ArvoOS logosu. Vurgu rengi kurumun primary_color'ı;
-  geçersizse ArvoOS laciverti kalır (loginAccentStyle).
+  türetilen tonlar kontrastı ölçülerek seçilir (lib/konsol-giris/
+  kurum-vurgusu.ts), geçersiz renkte ArvoOS laciverti kalır.
+
+  Dil SABİT Türkçe ve dil seçicisi YOK (MUSTERI_EKRAN_DILI): panel
+  Türkçe olduğu sürece kimlik ekranları İngilizce açılmaz. Tema seçicisi
+  kalıyor; tema panelle ortak anahtarda.
 
   DOM sırası ArvoLab'daki gibi: önce form, sonra marka alanı (CSS order
   ile sola/üste alınır). Marka alanının etkileşimli öğeleri (kurum
@@ -49,29 +54,32 @@ export type KurumMarkasi = {
 } | null;
 
 export default async function KurumKimlikYerlesimi({ marka, children }: { marka: KurumMarkasi; children: ReactNode }) {
-  const t = await ceviri();
-  const dil = await aktifDil();
-  const vurgu = loginAccentStyle(marka?.primary_color);
+  const t = ceviriciKur(MUSTERI_EKRAN_DILI);
+  const vurgu = kurumVurgusu(marka?.primary_color);
   /*
-    Açık bir kurum rengi (sarı, açık yeşil) marka alanının zeminine
-    karıştırılınca beyaz yazının altında bulanık bir zeytin tonu
-    çıkıyordu. Üstüne koyu yazı gereken renkte ("açık") marka alanı
-    ArvoOS lacivertinde kalır; vurgu yalnızca düğme ve bağlantıdadır.
+    Özel alan mı: getLoginBrand yalnızca DOĞRULANMIŞ bir kurum alan
+    adında marka döndürür (resolve_organization_by_domain). Bilerek
+    `marka`ya bakılmıyor: şifre belirleme paylaşılan alanda da davetlinin
+    kurumunu marka olarak gösterebiliyor, ama orası hâlâ ArvoOS'un alanı.
   */
-  const vurguTonu = vurgu && marka?.primary_color ? (readableOn(marka.primary_color) === "#ffffff" ? "koyu" : "acik") : undefined;
+  const ozelAlan = Boolean(await getLoginBrand());
+  const gizlilik = gizlilikBaglantisi({ ozelAlan });
 
   /*
     Yasal satır iki kez çizilir (marka alanının dibi ve formun altı);
     yalnızca biri görünür, gizli olan display:none olduğu için ekran
-    okuyucu tek kez okur. Kurumun alanında arvo-os.com bağlantısı yok:
-    ekran kurumun ekranı. Gizlilik metni ArvoOS'un (veri işleyen).
+    okuyucu tek kez okur. Kurum markasıyla arvo-os.com bağlantısı yok:
+    ekran kurumun ekranı. Gizlilik bağlantısının kuralı
+    lib/konsol-giris/kurum-gizlilik.ts'te.
   */
   const yasal = (
     <>
       <span>© {new Date().getFullYear()} {marka ? marka.name : "ArvoCulture Group"}</span>
-      <a href="https://arvo-os.com/gizlilik" target="_blank" rel="noreferrer">
-        {t({ tr: "Gizlilik ve KVKK", en: "Privacy" })}
-      </a>
+      {gizlilik ? (
+        <a href={gizlilik} target="_blank" rel="noreferrer">
+          {t({ tr: "Gizlilik ve KVKK", en: "Privacy" })}
+        </a>
+      ) : null}
       {marka ? null : (
         <a href="https://arvo-os.com" target="_blank" rel="noreferrer">
           arvo-os.com
@@ -106,11 +114,10 @@ export default async function KurumKimlikYerlesimi({ marka, children }: { marka:
   );
 
   return (
-    <div className="kg-kimlik kg-kimlik--kurum" data-vurgu={vurguTonu} style={vurgu}>
+    <div className="kg-kimlik kg-kimlik--kurum" data-vurgu={vurgu?.ton} style={vurgu?.degiskenler as CSSProperties | undefined}>
       <div className="kg-form">
         <div className="kg-arac">
-          <DilSecici dil={dil} />
-          <TemaSecici dil={dil} />
+          <TemaSecici dil={MUSTERI_EKRAN_DILI} />
         </div>
         <main className="kg-icerik">
           <div className="kg-kutu">{children}</div>

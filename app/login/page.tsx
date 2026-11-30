@@ -8,7 +8,7 @@ import { hatirlananEposta } from "@/lib/eposta-hatirla";
 import { headers } from "next/headers";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { aktifDil, ceviri } from "@/lib/konsol-giris/dil-sunucu";
-import type { Metin } from "@/lib/konsol-giris/dil";
+import { ceviriciKur, MUSTERI_EKRAN_DILI, type Metin } from "@/lib/konsol-giris/dil";
 import DilSecici from "./dil-secici";
 import TemaSecici from "./tema-secici";
 import GirisFormu from "./giris-formu";
@@ -101,8 +101,9 @@ export default async function LoginPage({
 */
 async function MusteriGirisi({ error, eposta }: { error?: string; eposta: string }) {
   const marka = await getLoginBrand();
-  const t = await ceviri();
-  const dil = await aktifDil();
+  /* Dil SABİT Türkçe (MUSTERI_EKRAN_DILI): dil çerezi ve tarayıcı dili müşteri girişini çevirmez. */
+  const dil = MUSTERI_EKRAN_DILI;
+  const t = ceviriciKur(dil);
   const ad = marka?.name ?? "ArvoOS";
   const hata = error ? (GIRIS_HATASI[error] ?? GIRIS_HATASI.invalid) : undefined;
 

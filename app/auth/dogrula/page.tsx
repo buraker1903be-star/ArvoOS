@@ -10,8 +10,7 @@ import { baglantiyiDogrula } from "./actions";
 import "../../login/login.css";
 import { headers } from "next/headers";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
-import { ceviri } from "@/lib/konsol-giris/dil-sunucu";
-import type { Metin } from "@/lib/konsol-giris/dil";
+import { ceviriciKur, MUSTERI_EKRAN_DILI, type Metin } from "@/lib/konsol-giris/dil";
 import KurumKimlikYerlesimi from "../../login/kurum-kimlik-yerlesimi";
 import GonderDugmesi from "../../login/gonder-dugmesi";
 
@@ -85,7 +84,8 @@ export default async function BaglantiyiOnayla({ searchParams }: {
     alanlar ve server action iki görünümde aynı.
   */
   if (!isManagementHost(hostFromHeaders(await headers()))) {
-    const t = await ceviri();
+    /* Dil SABİT Türkçe (MUSTERI_EKRAN_DILI). */
+    const t = ceviriciKur(MUSTERI_EKRAN_DILI);
     const m = MUSTERI_METNI[(gecerli ? type : "recovery") as BaglantiTuru];
     return (
       <KurumKimlikYerlesimi marka={marka}>

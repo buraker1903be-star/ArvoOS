@@ -10,16 +10,16 @@
   Eklediği üç şey:
    1. Kurum markası: logo plakası ya da kurum adı, altında
       "ArvoOS altyapısıyla".
-   2. Kurumun vurgu rengi (data-vurgu, --login-accent): birincil düğme,
+   2. Kurumun vurgu rengi (data-vurgu, --kv-*): birincil düğme,
       bağlantı, odak halkası ve marka alanının zemini.
    3. Müşteri ekranlarının yönetimde olmayan durumları: başarı ve bilgi
       bildirimi, giriş e-postası kutusu, alt bağlantı satırı.
 
   KOYU TEMADA VURGU AÇILIR. Kurum renkleri çoğunlukla koyu (AkademikMerkez
   #0B2A5B); koyu zeminde koyu düğme kayboluyordu. ArvoLab'ın koyu teması
-  da birincil eylemi açık bir tona çekiyor; burada kurum rengi beyazla
-  karıştırılıp üstüne koyu yazı konuyor. Açık bir kurum rengi (sarı)
-  karışımdan sonra da açık kalır, koyu yazı yine okunur.
+  da birincil eylemi açık bir tona çekiyor; burada kurum rengi koyu
+  yazıyla 4,5:1'e ulaşana kadar beyaza doğru açılıyor. Açık bir kurum
+  rengi (sarı) zaten yeterli, olduğu gibi kalır.
 */
 
 /* ---- Kurum markası ---- */
@@ -45,36 +45,37 @@
 }
 .kg-kurum-alt { color: var(--kg-marka-soluk); font-size: var(--kg-fs-govde); line-height: 1.4; }
 
-/* ---- Kurum vurgu rengi ---- */
+/*
+  ---- Kurum vurgu rengi ----
+  Değerler SUNUCUDA hesaplanıp style özniteliğiyle --kv-* olarak gelir
+  (lib/konsol-giris/kurum-vurgusu.ts). Eskiden burada sabit color-mix
+  oranlarıyla türetiliyordu ve sarı bir kurum renginde bağlantı beyaz
+  zeminde 2,9:1'de kalıyordu; artık her ton kontrastı ölçülerek seçiliyor.
+  Odak halkası bağlantı rengini kullanır (en az 4,5:1, halka için gereken 3:1'in üstünde).
+*/
 .kg-kimlik--kurum[data-vurgu] {
-  --kg-birincil: var(--login-accent);
-  --kg-birincil-hover: color-mix(in srgb, var(--login-accent) 86%, #000000);
-  --kg-birincil-yazi: var(--login-accent-on);
-  --kg-birincil-ink: color-mix(in srgb, var(--login-accent) 72%, #141b2b);
-  --kg-birincil-soft: color-mix(in srgb, var(--login-accent) 10%, #ffffff);
-  --kg-odak: var(--kg-birincil-ink);
-  --kg-marka-zemin: color-mix(in srgb, var(--login-accent) 38%, #050c1a);
-  --kg-marka-soluk: color-mix(in srgb, var(--login-accent) 20%, #b4c0d2);
+  --kg-birincil: var(--kv-birincil);
+  --kg-birincil-hover: var(--kv-birincil-hover);
+  --kg-birincil-yazi: var(--kv-birincil-yazi);
+  --kg-birincil-ink: var(--kv-baglanti);
+  --kg-birincil-soft: var(--kv-yumusak);
+  --kg-odak: var(--kv-baglanti);
+  --kg-marka-zemin: var(--kv-marka-zemin);
 }
 /*
   Koyu temada yönetim kuralının (html[data-theme=dark] .kg-kimlik) bütün
-  değişkenleri burada AÇIKÇA yeniden yazılıyor: o kural özgüllükte açık
-  tema kuralımızı yeniyor, yazılmayan her değer yönetimin laciverti olur.
+  vurgu değişkenleri burada AÇIKÇA yeniden yazılıyor: o kural özgüllükte
+  açık tema kuralımızı yeniyor, yazılmayan her değer yönetimin laciverti olur.
 */
 html[data-theme="dark"] .kg-kimlik--kurum[data-vurgu] {
-  --kg-birincil: color-mix(in srgb, var(--login-accent) 52%, #ffffff);
-  --kg-birincil-hover: color-mix(in srgb, var(--login-accent) 42%, #ffffff);
-  --kg-birincil-yazi: #050c1a;
-  --kg-birincil-ink: color-mix(in srgb, var(--login-accent) 40%, #ffffff);
-  --kg-birincil-soft: color-mix(in srgb, var(--login-accent) 22%, #0f1626);
-  --kg-odak: var(--kg-birincil);
-  --kg-marka-zemin: color-mix(in srgb, var(--login-accent) 26%, #050c1a);
-  --kg-marka-soluk: color-mix(in srgb, var(--login-accent) 16%, #9eafc5);
+  --kg-birincil: var(--kv-k-birincil);
+  --kg-birincil-hover: var(--kv-k-birincil-hover);
+  --kg-birincil-yazi: var(--kv-k-birincil-yazi);
+  --kg-birincil-ink: var(--kv-k-baglanti);
+  --kg-birincil-soft: var(--kv-k-yumusak);
+  --kg-odak: var(--kv-k-baglanti);
+  --kg-marka-zemin: var(--kv-k-marka-zemin);
 }
-
-/* Açık kurum renginde marka alanı lacivert kalır (bkz. kurum-kimlik-yerlesimi.tsx). */
-.kg-kimlik--kurum[data-vurgu="acik"] { --kg-marka-zemin: #08142a; --kg-marka-soluk: #9eafc5; }
-html[data-theme="dark"] .kg-kimlik--kurum[data-vurgu="acik"] { --kg-marka-zemin: #050c1a; --kg-marka-soluk: #9eafc5; }
 
 /* ---- Bildirim tonları: yönetimde yalnızca hata vardı ---- */
 .kg-kimlik--kurum .kg-bildirim[data-ton="basari"] {

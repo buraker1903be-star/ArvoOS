@@ -10,8 +10,7 @@ import { hatirlananEposta } from "@/lib/eposta-hatirla";
 import { HashOturumu } from "./hash-oturumu";
 import { headers } from "next/headers";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
-import { aktifDil, ceviri } from "@/lib/konsol-giris/dil-sunucu";
-import type { Metin } from "@/lib/konsol-giris/dil";
+import { ceviriciKur, MUSTERI_EKRAN_DILI, type Metin } from "@/lib/konsol-giris/dil";
 import KurumKimlikYerlesimi from "../../login/kurum-kimlik-yerlesimi";
 import GonderDugmesi from "../../login/gonder-dugmesi";
 
@@ -119,8 +118,9 @@ async function MusteriGorunumu({ error, sent, email, marka }: {
   email: string;
   marka: Awaited<ReturnType<typeof getLoginBrand>>;
 }) {
-  const t = await ceviri();
-  const dil = await aktifDil();
+  /* Dil SABİT Türkçe (MUSTERI_EKRAN_DILI). */
+  const dil = MUSTERI_EKRAN_DILI;
+  const t = ceviriciKur(dil);
   return (
     <KurumKimlikYerlesimi marka={marka}>
       <header className="kg-baslik">
