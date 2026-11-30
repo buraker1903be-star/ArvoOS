@@ -123,3 +123,41 @@ etkilenmiyor) ve İKİ abonenin de ödemesi tohumlandı: tek taraflı bir tohumd
 önizleme veritabanı her sunucu başlangıcında yeniden kuruluyor — kimlikleri
 koşan örnekten okuyun, önceki koşudan taşımayın (ilk denemede böyle yapıldı
 ve dört çağrı da boş döndü).
+
+---
+
+## Yerel kabul turu (30.11.2026, dal ucu `d7e753b9`)
+
+Devir notundaki "sıradaki iş" — `docs/onizleme-test-oturumlari.md`'deki üç
+akış — yerelde, bu kez **test oturumu çerezi** yoluyla koşuldu
+(`ARVOOS_ONIZLEME_TEST_OTURUMLARI=1` + `/onizleme-oturum?kullanici=…`).
+Bulut turu teknik rolü ortam değişkeniyle kuruyordu
+(`ARVOOS_ONIZLEME_KISITLI=1`); yani bu tur aynı kuralı **başka bir
+mekanizmadan** doğruluyor. Uygulama kodu `165b040d` ile birebir aynı
+(`git diff 165b040d..d7e753b9 -- app lib supabase scripts` boş).
+
+| Ölçüm | Nasıl | Sonuç |
+| --- | --- | --- |
+| Çekmece dört sekme, adres `&secili=…&pencere=…` | arayüzden | **PASS** |
+| Esc çekmeceyi kapatır, `?sira=gelir&filtre=1` kalır | arayüzden | **PASS** |
+| Liste kaydırma konumu korunur | `.kl-liste-govde` scrollTop 180 → 180 | **PASS** |
+| F5 açık sekmeyi korur | `aria-current="page"` Ödemeler'de | **PASS** |
+| Doğrudan adres tam kartı açar | `/musteriler/<id>` | **PASS** |
+| Teknik rolde tutar ekranda ve KAYNAKTA yok | `RSC: 1` yükünde `4.500` aranarak | **PASS** |
+| Teknik rolde "Gelire göre" ve "Beklenen aylık" yok | arayüzden | **PASS** |
+| `?pencere=odemeler` elle yazılınca | sekme yok + "Ödemeler bölümü Finans yetkisi gerektiriyor; Bilgiler sekmesi açıldı." | **PASS** |
+| CSV başlıkları | finans: `…;Durum;Aylık (KDV dahil);Yenileme;Kayıt` · teknik: `…;Durum;Yenileme;Kayıt` | **PASS** |
+| Bakım duyurusu ArvoLab'a | rozet Planlandı, Panel bildirimi 1 gitti, E-posta 2 gitti (ayrı kanallar), süzgeç `Tümü 1 · ArvoLab 1` | **PASS** |
+| Postanın gerçek alıcıları | sahte sağlayıcı kütüğü: `uye@akademi.test`, `ayse@ornek.test` — `yetkisiz@ornek.test` ve `mehmet@ornek.test` YOK | **PASS** |
+| Geçersiz aralık | "Bitiş, başlangıçtan sonra olmalı." + geçmişte yeni kayıt yok | **PASS** |
+| Kanal hatası ve yeniden deneme | E-posta "Kısmen gitti · 1 gitti · 1 düştü" → yeniden denemede **yalnızca** `uye@akademi.test`; panel kanalı "Tamamlandı" kaldı | **PASS** |
+| Çift tıklama | tek duyuru, o duyuru için toplam 2 posta (4 değil) | **PASS** |
+
+**Ölçülemeyen:** kaydırma konumu varsayılan tohumdaki **beş** müşteriyle
+1440×900'de hiç kaymıyor; ölçüm için pencere 1440×560'a indirildi. Daha
+kalabalık bir liste bu adımı gerçek koşulda sınamıyor.
+
+**Düzeltildi:** `onizleme-test-oturumlari.md` finans yetkilisinin
+"satırlarda aylık tutar" göreceğini yazıyordu. 29.11.2026'daki onaylı
+tasarım panosu o sütunu kaldırdı; tutar şeritte, çekmecede ve CSV'de.
+Kabulü yapan kişi olmayan bir sütunu arayacaktı.

@@ -112,9 +112,17 @@ ekleyerek doğrudan bir ekrana dönebilirsiniz.
 Aynı ekranı iki oturumda yan yana açın (biri normal, biri gizli pencere).
 
 1. **Finans yetkilisi:** <http://127.0.0.1:3126/panel/platform/musteriler>
-   → satırlarda aylık tutar, şeritte "Beklenen aylık", sıralama
-   listesinde **"Gelire göre"**, çekmecenin **Ödemeler** sekmesi, "Dışa
-   aktar" CSV'sinde **Aylık (KDV dahil)** sütunu.
+   → sağdaki şeritte **"Beklenen aylık"** (₺4.500,00 · 119,00 USD),
+   sıralama listesinde **"Gelire göre"**, seçili kaydın çekmecesinde
+   **Aylık** satırı ve **Ödemeler** sekmesi, "CSV indir" dosyasında
+   **Aylık (KDV dahil)** sütunu.
+
+   > Tutar LİSTE SATIRINDA değil. 29.11.2026'da onaylı tasarım panosu
+   > sütunları "Ad / Unvan · Tür · Durum · Oluşturma tarihi"ne indirdi;
+   > tutar seçili kaydın çekmecesine taşındı
+   > (`app/panel/platform/musteriler/page.tsx`). Bu satır eskiden
+   > "satırlarda aylık tutar" diyordu ve kabulü yapan kişi olmayan bir
+   > sütunu arıyordu (30.11.2026, yerel kabul turunda ölçüldü).
 2. **Teknik personele geçin:**
    <http://127.0.0.1:3126/onizleme-oturum?kullanici=cccc1111-0000-4000-8000-000000000001&devam=/panel/platform/musteriler>
 3. Aynı ekranda beklenen: **hiçbir tutar yok**, "Gelire göre" seçeneği
