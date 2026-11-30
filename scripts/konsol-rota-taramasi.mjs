@@ -138,7 +138,11 @@ const olc = ({ yukseklik }) => {
        uymadığı için hedefi "—" çıkmıştı — ölçülmeyen bir ekran,
        ölçülüp geçen bir ekrandan daha kötüdür. */
     [".os-workspace table tbody tr", "ilk tablo satırı"],
-    [".os5-dugme--birincil, .panel-primary", "birincil eylem"],
+    /* Ortak kontrolün birincil düğmesi `kb-dugme--birincil`
+       (lib/konsol/kontrol.ts). İlk sürümde yalnızca eski iki sınıf
+       yazılıydı ve ortak düğmeye geçmiş her ekranın ANA EYLEMİ
+       ölçümde hiç görünmüyordu. */
+    [".kb-dugme--birincil, .os5-dugme--birincil, .panel-primary", "birincil eylem"],
     [".panel-card, .talep-bilgi, .kayit-serit", "ilk kart"],
   ];
   let hedef = null, hedefAd = "—";

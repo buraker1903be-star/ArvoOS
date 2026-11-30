@@ -57,10 +57,14 @@ export default async function DuyuruSayfasi({ searchParams }: { searchParams: Pr
       <div className="talep-bas-metin">
         <small className="panel-kicker"><Link href="/panel/platform/musteriler">MÜŞTERİLER</Link></small>
         <h1>Kurumlara duyuru</h1>
-        <p className="ek-alt">
-          Bakım, yeni özellik ya da fiyat değişikliği: seçtiğiniz kurumların panel bildirimlerine
-          &quot;ArvoOS duyurusu&quot; olarak düşer ve kurumun bütün kullanıcıları görür. Gönderilen duyuru geri alınamaz.
-        </p>
+        {/*
+          AÇIKLAMA KARARIN YANINA TAŞINDI (30.11.2026). Üç satırlık
+          bu paragraf formun üstündeydi: telefonda okunuyor, sonra
+          form dolduruluyor ve "geri alınamaz" uyarısı gönder
+          düğmesine gelindiğinde ekranda olmuyordu. Bir işlemin
+          sonucu, işlemin yapıldığı yerde yazmalı (Destek ekranında
+          #340'ta aynısı yapıldı).
+        */}
       </div>
     </header>
 
@@ -95,7 +99,11 @@ export default async function DuyuruSayfasi({ searchParams }: { searchParams: Pr
           <span>Kurum yetkililerine <b>e-postayla da gönder</b> (Kurum Sahipleri; sahip adresi yoksa kurumun iletişim adresi). Panele uzun süredir girmeyen kurumlar da görsün diye.</span>
         </label>
         <div className="wide panel-form-actions kayit-formu-eylem">
-          <p>Ürün hedeflerinde yalnızca o ürünün lisansı açık kurumlar alır. Bireysel ArvoLab abonelerine gitmez; onlar ArvoOS panelini kullanmıyor.</p>
+          <p>
+            Duyuru, seçilen kurumların panel bildirimlerine &quot;ArvoOS duyurusu&quot; olarak düşer ve kurumun bütün
+            kullanıcıları görür; <b>gönderilen duyuru geri alınamaz</b>. Ürün hedeflerinde yalnızca o ürünün lisansı
+            açık kurumlar alır. Bireysel ArvoLab abonelerine gitmez; onlar ArvoOS panelini kullanmıyor.
+          </p>
           <KDugme type="submit">Duyuruyu gönder</KDugme>
         </div>
       </form>
