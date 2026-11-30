@@ -64,7 +64,25 @@ export function dbIstemcisi(kullanici?: string) {
             (async () => {
               const db = await hazirla();
               let zincir = kur(db);
-              for (const c of cagrilar) zincir = (zincir[c.ad] as (...a: unknown[]) => Record<string, unknown>)(...c.args);
+              for (const c of cagrilar) {
+                /*
+                  ZİNCİRDE OLMAYAN ÇAĞRI SAYFAYI DÜŞÜRMESİN (30.11.2026).
+
+                  Eskiden doğrudan çağrılıyordu; eksik bir yöntem
+                  "zincir[c.ad] is not a function" ile bütün sayfayı
+                  hata ekranına düşürüyordu. /panel/notifications
+                  önizlemede hiç açılmıyor, 30.11.2026 taramasında bu
+                  ÜRÜNÜN çökmesi sanıldı — oysa eksik olan rpc
+                  zincirinin `range`iydi (postgrest.ts'te kapatıldı).
+                  İki zincir de artık tanımadığı çağrıyı kendi içinde
+                  günlüğe yazıp atlıyor; bu satır son durak.
+                */
+                if (typeof zincir[c.ad] !== "function") {
+                  console.warn(`[onizleme] zincirde yok, atlandı: ${c.ad}()`);
+                  continue;
+                }
+                zincir = (zincir[c.ad] as (...a: unknown[]) => Record<string, unknown>)(...c.args);
+              }
               const sur = zincir as unknown as { then: (c: (v: unknown) => void, r: (h: unknown) => void) => void };
               return await new Promise((coz2, red2) => sur.then(coz2, red2));
             })().then(coz, red);
