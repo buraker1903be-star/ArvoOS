@@ -20,7 +20,14 @@ export async function lookupCustomerHistory(input: { phone?: string; name?: stri
   try {
     const context = await getPanelContext();
     assertCrmAccess(context);
-    return await findCustomerHistory(context, { phone, name });
+    /*
+      Kısıtlı satışçı (crm.musteri.sorgula yok) uyarıyı yalnızca
+      erişebildiği kayıtlar üzerinden görür (30.11.2026). Eskiden kurumun
+      eşleşen bütün kayıtları "Yalnızca özet" olarak, tutarlarıyla
+      geliyordu. Genel müşteri sorgulaması yeteneğe bağlı ve ayrı
+      (customer-lookup-actions.ts).
+    */
+    return await findCustomerHistory(context, { phone, name }, { erisilebilir: !context.izin("crm.musteri.sorgula") });
   } catch (error) {
     if (isControlFlowSignal(error)) throw error; // oturum düştüyse girişe yönlendirme
     console.error("[customer-history]", error);

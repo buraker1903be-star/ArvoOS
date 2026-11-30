@@ -1,4 +1,5 @@
 import type { getPanelContext } from "@/lib/panel-context";
+import { erisilebilirKayitlar } from "@/lib/musteri-gecmisi-kapsam";
 import { formatPersonName } from "@/lib/format-name";
 import { formatSubject } from "@/lib/table-format";
 import { statusTone, type StatusTone } from "@/lib/status-tone";
@@ -430,6 +431,28 @@ async function historyViaRpc(
   };
 }
 
+/*
+  Kullanıcının OKUYABİLDİĞİ fırsatlar: crm_opportunities kullanıcının
+  kendi oturumuyla (RLS) soruluyor; kararı veritabanı veriyor
+  (private.arvo_firsat_tutar_gorebilir), burada rol yazılmıyor.
+
+  Sorgu düşerse HATA fırlatılır, "kısıt yok" sayılmaz (AGENTS.md: engelin
+  sorgusu hata yutmaz). Çağıran (lookupCustomerHistory) hatayı yakalayıp
+  uyarıyı boş bırakıyor: okunamayan kapsamda hiçbir şey göstermemek,
+  her şeyi göstermekten doğrudur.
+*/
+async function erisilebilirFirsatlar(context: PanelContext, items: Dated[]): Promise<Set<string>> {
+  const kimlikler = [...new Set(items.map((item) => item.opportunityId).filter((id): id is string => Boolean(id)))];
+  if (!kimlikler.length) return new Set();
+  const { data, error } = await context.supabase
+    .from("crm_opportunities")
+    .select("id")
+    .eq("organization_id", context.membership.organization_id)
+    .in("id", kimlikler);
+  if (error) throw new Error("Erişilebilir kayıtlar okunamadı: " + error.message);
+  return new Set(((data ?? []) as { id: string }[]).map((satir) => satir.id));
+}
+
 /**
  * Talep formu ve talep kaydı notu: telefon (son 10 hane) VEYA ad soyad
  * birebir eşleşen kayıtlar.
@@ -437,7 +460,12 @@ async function historyViaRpc(
 export async function findCustomerHistory(
   context: PanelContext,
   input: { phone?: string | null; name?: string | null; excludeOpportunityId?: string | null },
-  options: { maxItems?: number } = {},
+  /*
+    erisilebilir: yalnızca kullanıcının RLS ile okuyabildiği fırsatların
+    kayıtları (lib/musteri-gecmisi-kapsam.ts). Talep formundaki uyarı,
+    crm.musteri.sorgula yeteneği olmayan kullanıcıda bunu istiyor.
+  */
+  options: { maxItems?: number; erisilebilir?: boolean } = {},
 ): Promise<CustomerHistoryResult | null> {
   const phone = phoneReady(input.phone) ? phoneKey(input.phone) : "";
   const name = nameReady(input.name) ? nameKey(input.name) : "";
@@ -445,6 +473,10 @@ export async function findCustomerHistory(
   const maxItems = options.maxItems ?? NOTICE_MAX_ITEMS;
 
   const outcome = await historyViaRpc(context, { phone: phone || null, name: name || null, excludeOpportunityId: input.excludeOpportunityId });
+  if (outcome.ok && options.erisilebilir) {
+    const kapsam = await erisilebilirFirsatlar(context, outcome.items);
+    return summarize(erisilebilirKayitlar(outcome.items, kapsam), { scopedToAssigned: true, maxItems });
+  }
   if (outcome.ok) return summarize(outcome.items, { scopedToAssigned: false, maxItems });
   return findCustomerHistoryViaRls(context, { phone, name, excludeOpportunityId: input.excludeOpportunityId ?? null }, maxItems);
 }
