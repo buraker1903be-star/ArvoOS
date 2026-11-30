@@ -60,6 +60,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -100,12 +101,20 @@ export async function sifirla() {
     /* Duyuru GEÇMİŞİ ayrı tabloda: ekran buradan okuyor,
        notifications ise kurumların panel bildirimi. */
     delete from public.platform_duyurulari;
+    /* Planlı bakım da öyle (30.11.2026): sıfırlamadan sonra geçmiş
+       dolu kalıyordu ve ürün süzgecinin sayıları koşudan koşuya
+       değişiyordu — "aynı veriyle ölç" sözü tutulmuyordu. Gönderimler
+       kaskatla gidiyor, yine de açıkça siliniyor (sıra okunabilir
+       olsun). */
+    delete from public.platform_bakim_gonderimleri;
+    delete from public.platform_bakim_duyurulari;
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
@@ -272,6 +281,61 @@ values
    49900, 'TRY', now() - interval '5 days', now() + interval '25 days', now() - interval '5 days', now() - interval '5 days'),
   ('ffff0000-0000-4000-8000-000000000002', 'eeee0000-0000-4000-8000-000000000002', 'paytr', 'BIREYSEL-MEHMET-1',
    2900, 'USD', now() - interval '3 days', now() + interval '27 days', now() - interval '3 days', now() - interval '3 days')
+on conflict (id) do nothing;
+`;
+
+/*
+  TEST OTURUMLARI (30.11.2026) — `ARVOOS_ONIZLEME_TEST_OTURUMLARI=1`.
+
+  Finans yetkilisi ile teknik personeli YAN YANA denemek için ikinci
+  bir kurucu: aynı önizlemede, sunucuyu yeniden başlatmadan
+  `/onizleme-oturum` ile geçiliyor. `ARVOOS_ONIZLEME_KISITLI` tek
+  kullanıcının alanlarını değiştiriyor ve iki rolü karşılaştırmak için
+  iki ayrı sunucu gerekiyordu.
+
+  Kurucunun kendi satırı YAZILMIYOR: `platform_kurucu_alanlari`'nda
+  satırı olmayan kurucu bütün alanlara açık (lib/konsol-alanlari →
+  kapsamOku(null)). Teknik personelde finans YOK; ötekiler açık, yoksa
+  "ücreti göremiyor ama paketi görebiliyor" kuralı sınanamazdı.
+*/
+const TEKNIK = "cccc1111-0000-4000-8000-000000000001";
+const TEST_OTURUMLARI_TOHUMU = `
+insert into auth.users (id, email) values ('${TEKNIK}', 'teknik@ornek.test')
+on conflict do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${ARVO}', '${TEKNIK}', 'owner', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+
+insert into public.platform_kurucu_alanlari (user_id, alanlar)
+values ('${TEKNIK}', array['musteriler','destek','urunler','sistem'])
+on conflict (user_id) do update set alanlar = excluded.alanlar;
+
+/*
+  KULLANIM SÖZLEŞMESİ ONAYI DA TOHUMDA. Onaysız kullanıcıya panel
+  kabuğu HİÇ çizilmiyor, tam ekran onay penceresi açılıyor (layout →
+  sozlesmeOnayGerekli) — doğru davranış, ama test oturumu her açılışta
+  o pencereye düşerse rolü karşılaştıran kimse ekrana varamaz.
+  Kurucunun onayı da varsayılan tohumda böyle veriliyor.
+*/
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('${TEKNIK}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now())
+on conflict do nothing;
+
+/*
+  PERSONEL KAYDI DA VAR, çünkü profil bloğu adı oradan okuyor ve kayıt
+  yoksa ROLE düşüyor (layout → konsolAdim). İki test oturumu da
+  "Kurucu / Owner" yazınca hangi oturumda olunduğu ekrandan
+  anlaşılmıyordu — rolü karşılaştıran biri için bu bilginin kendisi.
+*/
+insert into public.hr_employees
+  (id, organization_id, user_id, full_name, job_title, email, employment_type, employment_status,
+   can_receive_sales_requests, created_by, created_at, updated_at, commission_rate, operation_commission_rate)
+values ('cccc1111-0000-4000-8000-0000000000e1', '${ARVO}', '${TEKNIK}', 'Teknik Personel', 'Teknik personel',
+        'teknik@ornek.test', 'full_time', 'active', false, '${KURUCU}', now(), now(), 0, 0)
 on conflict (id) do nothing;
 `;
 
