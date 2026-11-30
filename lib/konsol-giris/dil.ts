@@ -2,7 +2,10 @@
   YÖNETİM GİRİŞİNİN ARAYÜZ DİLİ (26.11.2026). Saf modül; DOM'a ve
   Next'e dokunmaz, testi tests/unit/konsol-giris-dil.test.ts.
 
-  Kapsam BİLEREK dar: yalnızca yonetim.arvo-os.com'daki giriş ekranı.
+  Kapsam BİLEREK dar: giriş ekranları. Önce yalnızca
+  yonetim.arvo-os.com'daki giriş; 30.11.2026'dan beri müşteri alanındaki
+  giriş, şifremi unuttum, şifre belirleme ve bağlantı onayı da (aynı
+  ArvoLab iskeleti, aynı dil seçicisi). Panelin kendisi hâlâ Türkçe.
   Panelin tamamı Türkçe (AGENTS.md) ve bu teslim onu değiştirmiyor;
   giriş ekranı ArvoLab'ın iki dilli giriş ekranıyla eşleşsin diye iki
   dilli. Panele dil geldiğinde bu modül oraya taşınabilir — o yüzden
