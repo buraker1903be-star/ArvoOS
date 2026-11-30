@@ -23,3 +23,27 @@ test("fırsata bağlı olmayan kayıt yalnızca işlev 'açabilir' diyorsa kalı
 test("erişilebilir küme boşsa hiçbir fırsat kaydı gösterilmez (kapsam okunamadığında da)", () => {
   assert.equal(erisilebilirKayitlar([kayit("x", true, "a"), kayit("y", false, "b")], new Set()).length, 0);
 });
+
+/*
+  Kural findCustomerHistory'nin İÇİNDE (30.11.2026): dört yüzey (form
+  uyarısı, talep detayındaki diğer kayıtlar, müşteri sayfası, otomatik
+  not) aynı işlevi çağırıyor. Önce yalnızca uyarı bir seçenekle
+  sınırlanmıştı ve öteki üçü kısıtlı satışçıya başkasının kayıtlarını
+  gösteriyordu.
+*/
+test("kapsam findCustomerHistory'nin içinde; dört yüzey de o işlevi çağırıyor", async () => {
+  const { readFileSync } = await import("node:fs");
+  const kaynak = readFileSync("app/panel/crm/customer-history-query.ts", "utf8");
+  const govde = kaynak.slice(kaynak.indexOf("export async function findCustomerHistory"), kaynak.indexOf("export async function loadCustomerHistoryByKey"));
+  assert.match(govde, /const kisitli = !context\.izin\("crm\.musteri\.sorgula"\)/);
+  assert.match(govde, /erisilebilirKayitlar\(outcome\.items, kapsam\)/);
+  assert.doesNotMatch(govde, /erisilebilir\?: boolean/, "kapsam yeniden isteğe bağlı bir seçeneğe dönmüş");
+  const cagiranlar = [
+    "app/panel/crm/customer-history-actions.ts",
+    "app/panel/crm/requests/[id]/page.tsx",
+    "app/panel/musteri/musteri-detayi.tsx",
+  ];
+  for (const dosya of cagiranlar) assert.match(readFileSync(dosya, "utf8"), /findCustomerHistory\(context,/, dosya);
+  const not = kaynak.slice(kaynak.indexOf("export async function noteReturningCustomer"));
+  assert.match(not, /await findCustomerHistory\(context,/, "otomatik not");
+});

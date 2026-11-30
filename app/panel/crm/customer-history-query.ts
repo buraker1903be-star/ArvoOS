@@ -460,12 +460,7 @@ async function erisilebilirFirsatlar(context: PanelContext, items: Dated[]): Pro
 export async function findCustomerHistory(
   context: PanelContext,
   input: { phone?: string | null; name?: string | null; excludeOpportunityId?: string | null },
-  /*
-    erisilebilir: yalnızca kullanıcının RLS ile okuyabildiği fırsatların
-    kayıtları (lib/musteri-gecmisi-kapsam.ts). Talep formundaki uyarı,
-    crm.musteri.sorgula yeteneği olmayan kullanıcıda bunu istiyor.
-  */
-  options: { maxItems?: number; erisilebilir?: boolean } = {},
+  options: { maxItems?: number } = {},
 ): Promise<CustomerHistoryResult | null> {
   const phone = phoneReady(input.phone) ? phoneKey(input.phone) : "";
   const name = nameReady(input.name) ? nameKey(input.name) : "";
@@ -473,7 +468,18 @@ export async function findCustomerHistory(
   const maxItems = options.maxItems ?? NOTICE_MAX_ITEMS;
 
   const outcome = await historyViaRpc(context, { phone: phone || null, name: name || null, excludeOpportunityId: input.excludeOpportunityId });
-  if (outcome.ok && options.erisilebilir) {
+  /*
+    KAPSAM İŞLEVİN İÇİNDE, ÇAĞIRANDA DEĞİL (30.11.2026). Geçmiş dört
+    yerde kullanılıyor: talep formundaki uyarı, talep detayındaki
+    "Müşterinin diğer kayıtları", müşteri sayfası ve yeni talebe otomatik
+    eklenen not. Önce yalnızca uyarı sınırlanmıştı (seçenekle); öteki üçü
+    kısıtlı satışçıya başkasının kayıtlarını tutar, başlık ve temsilci
+    adıyla göstermeye devam ediyordu — otomatik not bunu satışçının kendi
+    talebine KALICI olarak yazıyordu. Yetenek yoksa kapsam artık her
+    zaman uygulanıyor; yeni bir çağıran onu unutamaz.
+  */
+  const kisitli = !context.izin("crm.musteri.sorgula");
+  if (outcome.ok && kisitli) {
     const kapsam = await erisilebilirFirsatlar(context, outcome.items);
     return summarize(erisilebilirKayitlar(outcome.items, kapsam), { scopedToAssigned: true, maxItems });
   }
@@ -832,8 +838,14 @@ export function describeReturningCustomer(result: CustomerHistoryResult): string
  * düşer. crm_internal_comments'e eklenen her yorum veritabanı
  * tetikleyicisiyle (notify_crm_internal_comment) atanan satış
  * temsilcisine ve yöneticilere bildirim olarak gider; ayrı bir bildirim
- * türüne gerek kalmıyor. Geçmiş crm_customer_history'den geldiği için
- * satış personelinin girdiği talepte de müşterinin tüm geçmişi özetlenir.
+ * türüne gerek kalmıyor.
+ *
+ * KAPSAM (30.11.2026): not, talebi giren kullanıcının ERİŞEBİLDİĞİ
+ * kayıtlarla yazılır (findCustomerHistory). Eskiden "satış personelinin
+ * girdiği talepte de müşterinin tüm geçmişi özetlenir" kuralı vardı:
+ * kısıtlı satışçının kendi talebine, açamadığı kayıtların başlığı,
+ * tutarı ve temsilci adı kalıcı olarak yazılıyordu. Yöneticinin girdiği
+ * talepte not eskisi gibi tam.
  * Hata talebin kaydını asla bozmaz.
  */
 export async function noteReturningCustomer(
