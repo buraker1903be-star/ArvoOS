@@ -309,6 +309,23 @@ export function pgSorgu(db: Pg, tablo: string) {
     lte: (c: string, v: unknown) => kosul(`${alinti(c)} <= ?`, v),
     in: (c: string, v: unknown[]) => kosul(`${alinti(c)} = any(?)`, v),
     is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
+    /*
+      not(sütun, işleç, değer): is, eq ve in (30.11.2026). Taklitte
+      HİÇ yoktu; bilinmeyen yöntem sessizce yutulup sorgu süzgeçsiz
+      koşuyordu. CRM Genel Bakış'taki "atanmış yeni talepler"
+      (.not("assigned_employee_id", "is", null)) bu yüzden atanmamışları
+      da döndürüyor, liste aynı kaydı iki kez çiziyordu.
+    */
+    not: (c: string, islec: string, v: unknown) => {
+      if (islec === "is") return kosul(v === null ? `${alinti(c)} is not null` : `${alinti(c)} is not ${v ? "true" : "false"}`);
+      if (islec === "eq") return kosul(`${alinti(c)} is distinct from ?`, v);
+      /* PostgREST biçimi: "(a,b,\"c d\")". SQL'deki NOT IN gibi NULL satırı da dışarıda bırakır. */
+      if (islec === "in") {
+        const liste = String(v).replace(/^\(|\)$/g, "").split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean);
+        return kosul(`${alinti(c)} <> all(?)`, liste);
+      }
+      throw new Error(`[onizleme] not(${c}, ${islec}) taklit edilmiyor`);
+    },
     order: (c: string, o?: { ascending?: boolean }) => {
       siralama.push(`${alinti(c)} ${o?.ascending === false ? "desc" : "asc"} nulls last`);
       return kurucu;
