@@ -1,0 +1,6 @@
+/* PROTOTİP — kodda değil. Mockup'taki sağ çekmece: tam yükseklik, 520 px, tek sütun form, altta yapışık kaydet çubuğu. */
+.panel-root .panel-drawer-root{justify-content:flex-end!important;align-items:stretch!important;padding:0!important}
+.panel-root .panel-drawer-root .panel-drawer{width:min(520px,100%)!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;border-left:1px solid var(--line)!important;display:flex!important;flex-direction:column!important}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body{flex:1 1 auto!important;overflow:auto!important;padding-bottom:0!important}
+.panel-root .request-entry-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.panel-root .request-entry-form .kayit-formu-eylem{position:sticky!important;bottom:0!important;z-index:4;margin:var(--sp-4) calc(-1 * var(--sp-6)) 0!important;padding:var(--sp-3) var(--sp-6)!important;background:var(--surface)!important;border-top:1px solid var(--line)!important}
