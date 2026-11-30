@@ -598,5 +598,22 @@
         "sutun": "para_birimi"
       }
     ]
+  },
+  {
+    "migration": "20261130130628_planli_bakim_duyurulari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_duyurulari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_gonderimleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_ozeti"
+      }
+    ]
   }
 ]

@@ -160,10 +160,14 @@ export function konsolUygulamalari(bekleyen?: { odeme?: number; sozlesme?: numbe
     },
     {
       key: "sistem", label: "Sistem", href: "/panel/platform/kurulumlar", ikon: "settings",
-      yollar: ["/panel/platform/kurulumlar", "/panel/platform/saglik", "/panel/platform/ayarlar"],
+      yollar: ["/panel/platform/kurulumlar", "/panel/platform/saglik", "/panel/platform/bakim", "/panel/platform/ayarlar"],
       bolumler: [
         { key: "kurulumlar", href: "/panel/platform/kurulumlar", label: "Kurulumlar" },
         { key: "saglik", href: "/panel/platform/saglik", label: "Sistem sağlığı" },
+        /* Planlı bakım SİSTEM altında (30.11.2026): kesinti kararı
+           sistem işi, müşteri iletişimi değil — Müşterilere duyuru
+           ekranı serbest metin için duruyor. */
+        { key: "bakim", href: "/panel/platform/bakim", label: "Planlı bakım" },
         /* Ayarlar tek bölüm (02.11.2026): yetkiler, bağlantılar ve kayıtlar
            sayfanın kendi sekmeleri. */
         { key: "ayarlar", href: "/panel/platform/ayarlar", label: "Ayarlar" },

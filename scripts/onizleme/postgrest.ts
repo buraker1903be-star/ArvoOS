@@ -201,6 +201,21 @@ export function pgSorgu(db: Pg, tablo: string) {
     return kurucu;
   };
 
+  /*
+    YAZMA SONUCU DA `single()` UYGULUYOR (30.11.2026). Eskiden
+    insert/update/delete her zaman DİZİ döndürüyordu: gerçek Supabase
+    `insert(...).select(...).single()` çağrısına TEK NESNE veriyor,
+    yani önizlemede `kayit.urunler` undefined kalıyordu ve ekran
+    "duyuru kaydedilemedi" diyordu. Hata önizlemenin kendisindeydi;
+    kod doğruydu. Bu sınıf hatada ürün kodunu "düzeltmek" en kötü
+    sonuç olurdu — düzenek yanlış ölçerken kod bozulur.
+  */
+  const yazmaSonucu = (cevrili: Satir[]) => ({
+    data: tek ? (cevrili[0] ?? null) : cevrili,
+    error: null,
+    count: cevrili.length,
+  });
+
   async function calistir() {
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
@@ -213,7 +228,7 @@ export function pgSorgu(db: Pg, tablo: string) {
     if (yazma) {
       if (yazma.tur === "delete") {
         const { rows } = await db.query(`delete from public.${alinti(tablo)}${where} returning *`, parametreler);
-        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+        return yazmaSonucu(await satirlariCevir(db, tablo, rows));
       }
       if (yazma.tur === "update") {
         const veri = yazma.veri![0];
@@ -221,7 +236,7 @@ export function pgSorgu(db: Pg, tablo: string) {
         const degerler = Object.values(veri);
         const sql = `update public.${alinti(tablo)} set ${setler.join(", ")}${where} returning *`;
         const { rows } = await db.query(sql, [...parametreler, ...degerler]);
-        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+        return yazmaSonucu(await satirlariCevir(db, tablo, rows));
       }
       /* insert / upsert */
       const satirlar = yazma.veri!;
@@ -236,7 +251,7 @@ export function pgSorgu(db: Pg, tablo: string) {
       }
       sql += " returning *";
       const { rows } = await db.query(sql, degerler);
-      return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+      return yazmaSonucu(await satirlariCevir(db, tablo, rows));
     }
 
     /* Okuma */
@@ -294,6 +309,12 @@ export function pgSorgu(db: Pg, tablo: string) {
     lt: (c: string, v: unknown) => kosul(`${alinti(c)} < ?`, v),
     lte: (c: string, v: unknown) => kosul(`${alinti(c)} <= ?`, v),
     in: (c: string, v: unknown[]) => kosul(`${alinti(c)} = any(?)`, v),
+    /* Dizi sütununda kapsama: PostgREST `cs` süzgeci → `@>`.
+       Desteklenmediği sürece bakım geçmişinin ürün süzgeci
+       önizlemede SESSİZCE her kaydı gösteriyordu (uyarı yazıyordu
+       ama sonuç yanlıştı). */
+    contains: (c: string, v: unknown) => kosul(`${alinti(c)} @> ?`, v),
+    overlaps: (c: string, v: unknown) => kosul(`${alinti(c)} && ?`, v),
     is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
     order: (c: string, o?: { ascending?: boolean }) => {
       siralama.push(`${alinti(c)} ${o?.ascending === false ? "desc" : "asc"} nulls last`);

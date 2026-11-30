@@ -111,7 +111,21 @@ export function dbIstemcisi(kullanici?: string) {
           const { rows } = await db.query("select id, email from auth.users");
           return { data: { users: rows.map((r) => ({ ...r, user_metadata: {} })) }, error: null };
         },
-        getUserById: async () => ({ data: { user: null }, error: null }),
+        /*
+          GERÇEKTEN OKUYOR (30.11.2026). Eskiden her zaman null
+          dönüyordu ve kuruma giden postanın alıcısı
+          (lib/konsol/kurum-yetkilileri → Kurum Sahibinin adresi)
+          önizlemede HİÇ bulunamıyordu: posta yalnızca bireysel
+          aboneye gidiyor, ekran da "1 adres" diyordu. Düzenek
+          sessizce az ölçüyordu; ölçülen akış doğruydu.
+        */
+        getUserById: async (id: string) => {
+          const db = await veritabani();
+          await oturumAc(db, null);
+          const { rows } = await db.query("select id, email from auth.users where id = $1", [id]);
+          const k = rows[0];
+          return { data: { user: k ? { ...k, user_metadata: {} } : null }, error: null };
+        },
         inviteUserByEmail: async () => ({ data: { user: null }, error: null }),
         generateLink: async () => ({ data: { properties: { action_link: "#" } }, error: null }),
         updateUserById: async () => ({ data: { user: null }, error: null }),

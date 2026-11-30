@@ -59,7 +59,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
-  if (process.env.ARVOOS_ONIZLEME_KISITLI === "1") await db.exec(KISITLI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -104,7 +104,7 @@ export async function sifirla() {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
-  if (process.env.ARVOOS_ONIZLEME_KISITLI === "1") await db.exec(KISITLI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -229,10 +229,21 @@ update public.organization_product_licenses set monthly_fee = 9876543, para_biri
   Alanlar finans HARİÇ hepsi: müşteri kartı ve çekmece açılabilmeli,
   yalnızca para ve belge kapanmalı. Kapatmak yerine açık alanları
   saymak bilerek — kural "yalnızca bunlar" diye yazılı.
+
+  AÇIK ALANLAR SEÇİLEBİLİR (30.11.2026): `=1` finansı kapatıyor,
+  virgüllü bir liste (`=musteriler,destek,urunler`) ise tam o alanları
+  açıyor. Planlı bakım kabulü SİSTEM alanı kapalı bir kurucu istiyor;
+  ikinci bir tohum anahtarı eklemek iki listenin sapmasına davetiye
+  olurdu.
 */
-const KISITLI_TOHUMU = `
+const kisitliAlanlar = () => {
+  const deger = process.env.ARVOOS_ONIZLEME_KISITLI ?? "";
+  if (deger === "1") return ["musteriler", "destek", "urunler", "sistem"];
+  return deger.split(",").map((x) => x.trim()).filter(Boolean);
+};
+const kisitliTohum = () => `
 insert into public.platform_kurucu_alanlari (user_id, alanlar)
-values ('${KURUCU}', array['musteriler','destek','urunler','sistem'])
+values ('${KURUCU}', array[${kisitliAlanlar().map((a) => `'${a}'`).join(", ") || "null"}]::text[])
 on conflict (user_id) do update set alanlar = excluded.alanlar;
 `;
 
