@@ -26,7 +26,7 @@ import "../../hr/hr.css";
 import "../finans.css";
 import "./yenilemeler.css";
 import { AbonelikSekmeleri } from "./abonelik-sekmeleri";
-import { KonsolArac } from "../konsol-liste";
+import { KonsolArac, KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
 // Liste–panel düzeni (kl-duzen, kl-liste, kl-panel).
@@ -83,7 +83,11 @@ const kalanYazisi = (k: number) => (k < 0 ? `${-k} gün geçti` : k === 0 ? "bug
 
 const TAKVIM = "/panel/platform/billing?gorunum=takvim";
 
-export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
+export async function YenilemeTakvimi({ filtre, ozetAcik = false }: {
+  filtre?: string;
+  /** `?ozet=1`: sağ panel telefonda gizli, bu onu açıyor. */
+  ozetAcik?: boolean;
+}) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "finans");
@@ -264,7 +268,7 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
       Başlığın altındaki tanıtım cümlesi takvimin ne gösterdiğini
       anlatıyordu, tablonun başlığından zaten belli.
     */}
-    <div className="kl-duzen" data-secim="yok">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label="Yenileme takvimi">
         <header className="talep-bas">
           <div className="talep-bas-metin">
@@ -272,6 +276,7 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
             <h1>Abonelikler</h1>
           </div>
           <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi(secili ? `${TAKVIM}&filtre=${secili}` : TAKVIM, ozetAcik)} />
             <Link className="panel-secondary" href="/panel/platform/tahsilat?kanal=proforma">Proformalar</Link>
           </div>
         </header>

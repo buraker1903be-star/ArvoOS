@@ -85,6 +85,19 @@ export async function sifirla() {
     delete from public.organization_payment_requests;
     delete from public.platform_subscription_requests;
     delete from public.platform_fiyat_listesi where kod in ('arvoos-baslangic', 'arvoos-kurumsal', 'arvolab-arastirmaci');
+    /*
+      DUYURULAR DA SİLİNİYOR (30.11.2026). Yazma akışı denemesi duyuru
+      gönderiyor; sıfırlama onu bırakınca Duyuru ekranının "Gönderilenler"
+      tablosu doluyor ve ölçüm başka bir şeyi hedef alıyordu — koşular
+      arasında rakam değişiyor, ekran değişmiyordu. Sıfırlama "aynı
+      veriyle ölç" sözünü tutmazsa ölçümün karşılaştırılabilirliği yok.
+    */
+    delete from public.notification_user_reads;
+    delete from public.notification_user_dismissals;
+    delete from public.notifications;
+    /* Duyuru GEÇMİŞİ ayrı tabloda: ekran buradan okuyor,
+       notifications ise kurumların panel bildirimi. */
+    delete from public.platform_duyurulari;
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);

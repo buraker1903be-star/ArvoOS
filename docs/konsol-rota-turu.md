@@ -148,3 +148,131 @@ tamamı iki teşhis kartı (her biri 339 px).
 **Yan etki:** sekiz sekmeli ray liste sütununa sığmayıp sayfayı 264 px
 taşırıyordu. `kl-sekme` artık taşınca kendi içinde kayıyor — bu
 düzeltme bütün konsol raylarını ilgilendiriyor.
+
+
+### 2. tur · kalan ekranlar
+
+#### `/panel/platform/duyuru`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Başlıktaki üç satırlık açıklama ("…geri alınamaz") | Formun eylem satırı, gönder düğmesinin yanı |
+
+Ana eyleme kaydırma 390×667: **309 → 288 px**. Kalanı altı alanlı
+formun kendi boyu; başka yere taşınacak bir şey yok. Kazanç küçük ama
+doğru olan şu: geri alınamaz bir işlemin uyarısı, işlemin yapıldığı
+yerde yazıyor.
+
+#### `/panel/platform/subscribers`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Şerit: Ödeyen · Denemede · Erişimi kapalı · Toplam kayıt | Sağ panelde **yeni İstatistikler sekmesi** (orada kart yoktu, plan formları vardı) |
+| Başlık altı cümlesi (2 sayı) | Kaldırıldı; ikisi de kartta |
+
+Kaydırma 390×667: **63 → 0 px**.
+
+#### `…/fiyatlar?urun=ek` ve `?gorunum=karsilastirma`
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Üç kutuluk "şerit" (aslında navigasyon) | Altı çizili sekme rayı |
+| "N taslak yayım bekliyor" | Rayın sayısı, uyarı tonunda |
+| "N tutar konsoldan yayımlı" | Görünümün altyazısı |
+| "ArvoOS paketleri", "Kim, ne zaman, neyden neye" | Kaldırıldı (sekmenin adını tekrar ediyorlardı) |
+
+Kaydırma 390×667: ek hizmetler **217 → 122 px**, karşılaştırma
+**189 → 75 px**.
+
+**Ayrıca iki ölü bağlantı kapandı.** "Paket limitleri" ve "Fiyat
+geçmişi" `?bolum=paket` / `?bolum=gecmis` adreslerine gidiyordu; o
+adresler `urun` ya da `gorunum` taşımadığı için sayfanın kendi
+yönlendirmesine takılıp **Ürünler listesine** düşüyordu. Yani iki
+görünüm arayüzden hiç açılamıyordu ve bunu söyleyen bir hata yoktu.
+Main'de de böyleydi (ölçüldü). Adres artık görünüm bağlamını taşıyor.
+
+#### `…/urunler?gorunum=moduller` (ve eski `/moduller`)
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Ekranın kendi başlığı ("Ürünler") | Sekme satırının başlığı — aynı sözcük alt alta iki kez yazılıyordu |
+| Başlık altı açıklaması | Matrisin kendi kartı |
+| Şerit: ürün başına "açık / toplam" | Sağ kartın "Modülü açık kiracı" kırılımı (zaten vardı) |
+| Şerit: ürün başına "bağımsız modda" | Sağ karta ikinci kırılım olarak eklendi |
+
+Kaydırma 390×667: **164 → 0 px**.
+
+#### `…/billing?gorunum=takvim` (ve eski `/yenilemeler`)
+
+| Önceki eylem / bilgi | Yeni konum |
+| --- | --- |
+| Beş kutuluk şerit (hepsi özgün sayı) | Sağ panelde İstatistikler kartı |
+| "Dikkat isteyen" süzgeç bağlantısı | Kartın içinde, aynı adres |
+| Başlık altı tanıtım cümlesi | Kartın kapsam satırı |
+
+Kaydırma 390×667: **144 → 0 px**.
+
+#### `…/urunler/[urun]` — kabul
+
+Ekran 27.11.2026 turunda zaten sadeleştirilmişti (şerit ve sağ sütun
+kalkmış, sayılar bölüm başlıklarına geçmişti). Kalan 297 px, Genel
+Bakış bölümünün kendi boyu. **Dokunulmadı; kabul.**
+
+## Telefonda panele erişim — turun içinde çıkan kusur
+
+Beş ekranda özet sayıları sağ panele taşıdım. Yazma akışı denemesi
+şunu gösterdi: telefonda `.kl-panel` gizli (iki sütun 390 pikselde
+okunmuyor) ve o ekranlarda paneli açacak bir düğme yoktu — yani
+sayılar **telefonda ulaşılamaz** olmuştu. Müşteriler'de #341'de
+kurulan kalıp (`?ozet=1`) ortak bileşene alındı
+(`KonsolOzetDugmesi`) ve beşine de eklendi: Bireysel aboneler,
+Abonelikler, Kurulumlar, Sistem sağlığı, Yenileme takvimi.
+
+Bu, görünüm ölçümünün tek başına yetmediğinin örneği: tarama beş
+ekranı da "kusursuz" diye geçmişti, çünkü bir düğmenin YERİNİ
+ölçüyor, YOKLUĞUNU değil.
+
+## Ölçüm aracında kapatılan kör noktalar
+
+Tur boyunca aracın kendisinde beş kusur çıktı; hepsi ölçümü yanlış
+yöne çekiyordu:
+
+| Kusur | Etkisi |
+| --- | --- |
+| Önizlemenin rpc zinciri `range`de çöküyordu | `/panel/notifications` ürün hatası sanıldı |
+| Aynı zincirde `select/eq/order` boş işlemdi | Önizleme üretimden başka sırada çizebiliyordu |
+| Ortak birincil düğme (`kb-dugme--birincil`) ölçütte yoktu | Form ekranlarının ana eylemi hiç ölçülmüyordu |
+| "İlk kart" kapsayan bir kabuğu seçebiliyordu | Ürün detayı 504 px göründü; gerçek 297 |
+| Odak ölçütü kabuk duraklarını sayıyordu | Üç rota yanlışlıkla işaretlendi |
+
+Ayrıca **sıfırlama sessizce eksikti**: `/onizleme-sifirla` duyuru
+geçmişini silmiyordu, bu yüzden yazma testinden sonra Duyuru
+ekranının ölçümü 288 px'ten 442 px'e çıkıyordu — rakam değişiyor,
+ekran değişmiyordu. Teşhis sırasında iki kez yanlış yola saptım
+(önce iki ayrı veritabanı sandım — tanı satırını yanlış fonksiyona
+koymuştum; sonra RLS sandım — gerekçesiz eklediğim
+`set row_security = off` satırını ölçüp kaldırdım). Sebep tek bir
+eksik `delete` satırıydı.
+
+## Son tarama
+
+`node scripts/konsol-rota-taramasi.mjs --sifirla` — **31 rota × 3 boy
+× 2 tema, kusur yok.** Sıfırdan büyük kalan kaydırmalar ve nedenleri:
+
+| Rota | Kaydırma | Neden |
+| --- | --- | --- |
+| `…/duyuru` | 288 px | Altı alanlı formun boyu; ana eylem formun sonunda |
+| `…/urunler/[urun]` | 297 px | Genel Bakış bölümünün kendi boyu |
+| `…/fiyatlar?urun=ek` | 122 px | Düzenleme formu listenin altında |
+| `…/saglik` | 93 px | İlk teşhis kartının boyu |
+| `…/fiyatlar?gorunum=karsilastirma` | 75 px | Süzgeç satırı + tablo başlığı |
+| `…/tahsilat` | 29 px | Dönem seçici |
+
+## Yazma ve süzgeç akışları
+
+`node scripts/rota-turu-yazma.mjs` — **18 kontrol**, izole PGlite
+önizlemesinde, 390×844'te: kurulum sihirbazı açılıyor; duyuru
+gönderiliyor ve geçmişe düşüyor; bireysel abone planı kaydedilip
+yenilemede kalıcı; Abonelikler'in dört görünümü ve `durum` süzgeci;
+takvimin panelden süzgeci; fiyat rayının üç görünümü ve `urun`
+süzgeci.

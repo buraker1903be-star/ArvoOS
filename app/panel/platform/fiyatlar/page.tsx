@@ -191,7 +191,22 @@ export default async function FiyatlarPage({ searchParams }: {
   const koddakiTutar = (kod: string) => PLANS.find((p) => p.code === kod)?.aylikKurus ?? ADD_ONS.find((a) => a.code === kod)?.aylikKurus ?? null;
   const tutarYazi = (kurus: number | null) => (kurus === null ? "Teklif" : para(Number(kurus)));
 
-  const adres = (kod: string) => `/panel/platform/fiyatlar${kod === "liste" ? "" : `?bolum=${kod}`}`;
+  /*
+    GÖRÜNÜM BAĞLAMI ADRESTE KALMALI (30.11.2026).
+
+    Adres `?bolum=paket` ve `?bolum=gecmis` üretiyordu; o iki adres
+    `urun` ya da `gorunum` taşımadığı için yukarıdaki yönlendirmeye
+    takılıp ÜRÜNLER LİSTESİNE düşüyordu. Yani şeritteki "Paket
+    limitleri" ve "Fiyat geçmişi" bağlantıları ölüydü: tıklayan
+    kullanıcı istediği ekranı hiç göremiyordu ve bunu söyleyen bir
+    hata da yoktu. Bu tur raya dönüştürülürken ölçüldü; main'de de
+    aynıydı.
+
+    Bağlam (`urun=ek` ya da `gorunum=karsilastirma`) artık adresle
+    birlikte taşınıyor.
+  */
+  const baglam = seciliUrun === "ek" ? "urun=ek" : "gorunum=karsilastirma";
+  const adres = (kod: string) => `/panel/platform/fiyatlar?${baglam}${kod === "liste" ? "" : `&bolum=${kod}`}`;
   /* Paket başına kiracı sayısı: limitin kaç kiracıya varsayılan olarak
      yazıldığını değil, bugün o pakette kaç kiracı olduğunu söylüyor. */
   const paketKiracisi = (paket: string) => kiracilar.filter((k) => k.plan_code === paket).length;

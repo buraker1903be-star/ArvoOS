@@ -2,7 +2,7 @@ import { konsolAlaniniAc } from "../konsol-alani";
 import Link from "next/link";
 import { YenilemeTakvimi } from "./yenileme-takvimi";
 import { AbonelikSekmeleri } from "./abonelik-sekmeleri";
-import { KonsolArac } from "../konsol-liste";
+import { KonsolArac, KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
 // Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
 import "../konsol-liste.css";
 import { notFound } from "next/navigation";
@@ -81,10 +81,14 @@ const remindersNow = (licenses: RenewalLicense[], organizations: RenewalOrganiza
 
 const BOLUMLER = ["sorunlar", "hatirlatma"] as const;
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ durum?: string; bolum?: string; gorunum?: string; filtre?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ durum?: string; bolum?: string; gorunum?: string; filtre?: string; ozet?: string }> }) {
   /* Yenileme takvimi bu sayfanın sekmesi (02.11.2026; eskiden ayrı sayfa). */
-  const { gorunum, filtre } = await searchParams;
-  if (gorunum === "takvim") return <YenilemeTakvimi filtre={filtre} />;
+  /* `ozetParam` adı bilerek: bu dosyada `ozet` zaten tahsilat
+     özeti nesnesi. */
+  const { gorunum, filtre, ozet: ozetParam } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozetParam === "1";
+  if (gorunum === "takvim") return <YenilemeTakvimi filtre={filtre} ozetAcik={ozetParam === "1"} />;
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "finans");
@@ -449,7 +453,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <KNot ton="uyari">Tahsilat kayıtlarında tanınmayan bir para birimi var; o kayıtlar toplamlara girmedi.</KNot>
     ) : null}
 
-    <div className="kl-duzen" data-secim="yok">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label="Abonelik listesi">
         <header className="talep-bas">
           <div className="talep-bas-metin">
@@ -457,6 +461,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <h1>Abonelikler</h1>
           </div>
           <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi(`/panel/platform/billing${bolum ? `?bolum=${bolum}` : durum ? `?durum=${durum}` : ""}`, ozetAcik)} />
             {/* Sözleşme onayları (14.10.2026): imzalanan sözleşme kuruma
                 onaylanınca abonelik açılır. Bekleyen varsa birincil. */}
             <Link className={bekleyenSozlesme ? "panel-primary" : "panel-secondary"} href="/panel/platform/sozlesmeler">

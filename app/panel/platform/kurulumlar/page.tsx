@@ -25,7 +25,7 @@ import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
-import { KonsolArac } from "../konsol-liste";
+import { KonsolArac, KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
 // Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
 import "../konsol-liste.css";
 // Sihirbaz (.plw) ve sözleşme no (.plt-mono) burada.
@@ -74,14 +74,16 @@ const ASAMALAR = [
 ] as const;
 
 export default async function KurulumlarPage({ searchParams }: {
-  searchParams: Promise<{ asama?: string }>;
+  searchParams: Promise<{ asama?: string; ozet?: string }>;
 }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "sistem");
   const admin = createAdminClient();
 
-  const { asama } = await searchParams;
+  const { asama, ozet } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozet === "1";
   const secili = ASAMALAR.some((a) => a.kod === asama) ? asama! : "devam";
 
   const [kiraciSonucu, planSonucu, fiyatlar] = await Promise.all([
@@ -262,7 +264,7 @@ export default async function KurulumlarPage({ searchParams }: {
       kutusunun altına taşındı. Başlığın altındaki tanıtım cümlesi
       ekranın kendisini anlatıyordu, kaldırıldı.
     */}
-    <div className="kl-duzen" data-secim="yok">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label={ASAMALAR.find((a) => a.kod === secili)?.ad ?? "Kurulumlar"}>
         <header className="talep-bas">
           <div className="talep-bas-metin">
@@ -270,6 +272,7 @@ export default async function KurulumlarPage({ searchParams }: {
             <h1>Kurulumlar</h1>
           </div>
           <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi(`/panel/platform/kurulumlar?asama=${secili}`, ozetAcik)} />
             <PanelDrawer triggerLabel="Yeni müşteri" kicker="YENİ MÜŞTERİ" title="Yeni müşteri kurulumu" description="Dört adımda kurum, paket ve sahip hesabı hazırlanır; davet otomatik gönderilir.">
               <NewOrganizationWizard action={createCustomerOrganization} plans={planList} existingSlugs={tumKiracilar.map((k) => k.slug)} />
             </PanelDrawer>

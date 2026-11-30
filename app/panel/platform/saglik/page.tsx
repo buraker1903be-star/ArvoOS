@@ -28,7 +28,7 @@ import { KNot } from "../konsol-ui";
 import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
-import { KonsolArac } from "../konsol-liste";
+import { KonsolArac, KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
 // Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
 import "../konsol-liste.css";
 import "../platform.css";
@@ -92,8 +92,10 @@ type Kiraci = {
 /* Eksik nesnenin türü ekranda Türkçe (lib/migration-izleri). */
 const TUR_ADI: Record<string, string> = { tablo: "tablo", sutun: "sütun", islev: "işlev", tetikleyici: "tetikleyici" };
 
-export default async function SistemSagligiPage({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
-  const { sekme: istenenSekme } = await searchParams;
+export default async function SistemSagligiPage({ searchParams }: { searchParams: Promise<{ sekme?: string; ozet?: string }> }) {
+  const { sekme: istenenSekme, ozet } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozet === "1";
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "sistem");
@@ -509,7 +511,7 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
       </KNot>
     ) : null}
 
-    <div className="kl-duzen" data-secim="yok">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste sy-kart" aria-label="Sistem sağlığı">
         <header className="talep-bas">
           <div className="talep-bas-metin">
@@ -531,6 +533,7 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
             </p>
           </div>
           <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi(sekmeAdresi(sekme), ozetAcik)} etiket="Sorun özeti" />
             {/* Sayfa her açılışta canlı okuyor; düğme aynı sekmeyi yeniden çiziyor. */}
             <Link className="panel-secondary" href={sekmeAdresi(sekme)} prefetch={false}>Yenile</Link>
             <Link className="panel-secondary" href="/panel/platform/kurulumlar">Kurulumlar</Link>

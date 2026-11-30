@@ -9,6 +9,7 @@ import { SUBSCRIBER_PRODUCTS, productLicenseLabels, productName } from "@/lib/pr
 import { KNot } from "../konsol-ui";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
 import { IstatistikKarti } from "../../crm/istatistik-karti";
+import { KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
 // Liste–panel düzeni (kl-duzen, kl-liste, kl-panel).
 import "../konsol-liste.css";
 import { LISANS_TONU, para, tarih, tarihDegeri, sayi } from "../bicim";
@@ -46,11 +47,13 @@ function hasAccess(subscriber: SubscriberRow) {
   return false;
 }
 
-export default async function SubscribersPage({ searchParams }: { searchParams: Promise<{ durum?: string }> }) {
+export default async function SubscribersPage({ searchParams }: { searchParams: Promise<{ durum?: string; ozet?: string }> }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
-  const { durum } = await searchParams;
+  const { durum, ozet } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozet === "1";
 
   /*
     Sayım sorgudan geliyor (count: exact), listenin uzunluğundan değil.
@@ -207,7 +210,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
       (orada bireysel plan formları var), bu yüzden kart yeni bir
       sekme olarak eklendi — sayılar kayboldu değil, yer değiştirdi.
     */}
-    <div className="kl-duzen" data-secim="yok">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section id="aboneler" className="kl-liste" aria-label="Bireysel aboneler">
         <header className="talep-bas">
           <div className="talep-bas-metin">
@@ -215,6 +218,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
             <h1>Bireysel aboneler</h1>
           </div>
           <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi("/panel/platform/subscribers", ozetAcik)} />
             <Link className="panel-secondary" href="/panel/platform/kullanicilar">Kullanıcılar</Link>
           </div>
         </header>

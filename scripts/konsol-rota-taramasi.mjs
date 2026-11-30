@@ -36,7 +36,7 @@ const bayrak = (ad) => {
   const e = process.argv.slice(2).find((x) => x.startsWith(`--${ad}=`));
   return e ? e.slice(ad.length + 3) : null;
 };
-const bilinmeyen = process.argv.slice(2).filter((x) => !/^--(taban|rota|cikti|kare)=/.test(x) && x !== "--kor-deneme");
+const bilinmeyen = process.argv.slice(2).filter((x) => !/^--(taban|rota|cikti|kare)=/.test(x) && !["--kor-deneme", "--sifirla"].includes(x));
 if (bilinmeyen.length) {
   console.error(`Tanınmayan argüman: ${bilinmeyen.join(" ")}`);
   console.error("Kullanım: node scripts/konsol-rota-taramasi.mjs [--taban=<adres>] [--rota=<ad>] [--cikti=<dosya>] [--kare=<dizin>]");
@@ -55,6 +55,16 @@ const KARE = bayrak("kare");
   liste 29. durağa düşmüştü). Denetim bunu yakalamıyorsa kör demektir.
 */
 const KOR_DENEME = process.argv.includes("--kor-deneme");
+/*
+  AYNI VERİYLE ÖLÇMEK (30.11.2026). Ölçüm önizleme veritabanından
+  okuyor ve o veritabanına yazan testler var: yazma akışı denemesi
+  bir duyuru gönderdikten sonra Duyuru ekranının geçmiş tablosu
+  dolunca hedef "birincil eylem"den "ilk tablo satırı"na kaydı ve
+  288 px, 442 px göründü. Rakam değişmişti, ekran değil. `--sifirla`
+  taramadan önce tohumu geri yükleyerek koşuları karşılaştırılabilir
+  tutuyor.
+*/
+const SIFIRLA = process.argv.includes("--sifirla");
 /*
   Deneme stilini iki kez düzeltmek gerekti ve ikisi de denetimin ne
   ölçtüğünü netleştirdi:
@@ -227,6 +237,15 @@ const olc = ({ yukseklik }) => {
     hataMetni: /Bir sorun oluştu|Hata kodu|Application error/.test(document.body.innerText) ? "VAR" : null,
   };
 };
+
+if (SIFIRLA) {
+  const yanit = await fetch(`${TABAN}/onizleme-sifirla`, { method: "POST" }).catch(() => null);
+  if (!yanit?.ok) {
+    console.error(`✗ Tohum sıfırlanamadı (${TABAN}/onizleme-sifirla). Önizleme PGlite kipinde mi?`);
+    process.exit(2);
+  }
+  console.log("Tohum sıfırlandı.\n");
+}
 
 const tarayici = await chromium.launch({ args: ["--no-sandbox"] });
 const sonuclar = [];
