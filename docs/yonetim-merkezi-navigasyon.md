@@ -80,3 +80,66 @@ kapıları yerinde: iki yeni ekran da `konsolAlaniniAc` çağırıyor
   olarak bildiriliyor.
 - Dört eski sayfadaki `kisi` kopyası ortak bileşene (`KKisi`) henüz
   geçmedi; not bileşenin başında duruyor.
+
+---
+
+## ArvoLab Signature OS 5 ile hizalama (30.11.2026)
+
+### Referans
+
+| | |
+| --- | --- |
+| Depo | `buraker1903be-star/ArvoLab` |
+| Dal | `main` |
+| Commit | `b3fab7a415e42535ad7400c7cd6c678cd6625a18` |
+
+Okunan dosyalar:
+
+- `app/dashboard/_components/os-gezinme.tsx` — tek gezinme bileşeni, üç biçim
+- `lib/os5/gezinme.ts` — grup açıklığı ve dar/açık tercihinin saf kararları
+- `app/styles/os5-tokens.css` — ölçülerin kaynağı (`--os5-*`)
+- `app/styles/os-shell.css` — kenar çubuğunun kuralları
+- `lib/os/uygulamalar.ts` — menü kataloğu (ArvoOS kendi kataloğunu kullanıyor)
+
+Ölçüm yöntemi: ArvoLab'ın kendi önizlemesi (`ARVOLAB_ONIZLEME=1`, port 3123)
+ile ArvoOS konsolu (port 3126) **aynı anda** açıldı ve iki kenar çubuğu
+tarayıcıda ölçüldü (1440 / 900 / 390 px).
+
+### Ölçülen fark ve yapılan
+
+| Ölçü | ArvoLab (kaynak) | ArvoOS (önce) | ArvoOS (sonra) |
+| --- | --- | --- | --- |
+| Menü genişliği | 240 | 240 | — |
+| Menü yatay dolgusu | 12 | 8 | **12** |
+| Satır yüksekliği | 42 | 42 | — |
+| Satır iç dolgusu | 12 | 8 | **12** |
+| Satır yazısı | 14 | 13 | **14** |
+| İkon | 20 | 20 | — |
+| İkon–yazı aralığı | 12 | 12 | — |
+| Yarıçap | 4 | 4 | — |
+| Alt bağlantı girintisi | 24 | 44 | **24** |
+| Ray genişliği | 64 | 64 | — |
+| Ray satırı | 44 × 44, ortalanmış | 42 × 47 | **44 × 44** |
+| Ray dolgusu | `12px 0` | `12px 8px` | **`12px 0`** |
+| "Geri" satırı | — | 36 px / 13 px / r10 | **42 px / 14 px / r4** |
+| Etkin: zemin + sol çubuk + kalın | ✓ | ✓ | — |
+| Alt çubuk (telefon) | 64 | 63 | — (dokunulmadı) |
+| Mobil profil | üst çubukta | üst çubukta | — |
+
+### Bilerek AYNI BIRAKILANLAR
+
+- **Etkin satırın zemini.** ArvoLab `--primary-soft` kullanıyor; konsol
+  `color-mix(primary 16%)`. Konsolun değeri 26.11.2026'da ÖLÇÜLEREK
+  yükseltildi: `--primary-soft` ile üzerine gelme yıkaması neredeyse aynı
+  açıklıktaydı ve koyu temada seçili satır üzerine gelinenden SOLUK
+  kalıyordu (gerekçe `os-yanmenu.css` içinde). Kaynağın değerine dönmek
+  o düzeltmeyi geri almak olurdu. Yapı zaten aynı: zemin + 3 px sol çubuk
+  + kalın yazı, ikisinde de.
+- **Kenar çubuğunun ÜST dolgusu 12 px.** Kaynakta 0, çünkü boşluğu kenar
+  çubuğunun kendi marka satırı veriyor; konsolda marka ÜST ÇUBUKTA, 0
+  yazılsa ilk satır çubuğun dibine yapışırdı.
+- **Alt çubuk (`.os-dock`) 63 px.** Kaynakta 64. Dock kiracı paneliyle
+  ORTAK; 1 px için iki ürünü birden değiştirmek bu turun kapsamı değil.
+- **Menü kataloğu, rotalar, roller ve erişim kapıları.** Uyarlanan şey
+  ArvoLab'ın yerleşimi; ne göründüğü ArvoOS'un kendi kataloğundan
+  (`app/panel/os/konsol-apps.ts`) ve `konsolAlaniniAc` kapısından geliyor.

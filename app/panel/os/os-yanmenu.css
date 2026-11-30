@@ -117,7 +117,11 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     flex-direction: column;
     gap: var(--sp-2);
     width: var(--os-yan-g, 64px);
-    padding: var(--sp-3) var(--sp-2);
+    /* Yatay 12 px ArvoLab'dan (`padding: 0 12px 12px`). Üstteki 12 px
+       KALIYOR: ArvoLab'da boşluğu kenar çubuğunun kendi marka satırı
+       veriyor, konsolda marka üst çubukta — 0 yazılsa ilk satır
+       çubuğun dibine yapışırdı. */
+    padding: var(--sp-3) 12px;
     box-sizing: border-box;
     /* ArvoLab kabuğunun ayracı ince çizgi (--os5-kenar-cizgi → --line-soft); yüzey zaten --surface. */
     border-right: 1px solid var(--line-soft);
@@ -158,7 +162,10 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     background: transparent;
     color: var(--ink-soft);
     font: inherit;
-    font-size: var(--fs-sm);
+    /* 14 px (--os5-fs-govde): ArvoLab'ın gezinme satırı 14, ArvoOS
+       13 ölçüyordu. Aynı kabuğun iki ürününde menü iki ayrı boyda
+       konuşuyordu (30.11.2026, iki uygulama yan yana ölçüldü). */
+    font-size: var(--fs-base);
     font-weight: var(--fw-medium);
     text-align: left;
     text-decoration: none;
@@ -257,8 +264,16 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     bekleyen iş sayısı dar menüde de görünmeli.
   */
   .os-konsol .os-yan-etiket { display: none; }
+  /*
+    RAY SATIRI 44 × 44, ORTALANMIŞ (30.11.2026, ArvoLab kaynağı).
+    Ölçüldü: ArvoLab rayda 64 px'lik çubuğun içinde 44×44'lük kare bir
+    hedef çiziyor ve çubuğun yatay dolgusu 0; konsolda satır 42 yüksek
+    ve 47 genişti, yani hedef ne kare ne de dokunma ölçüsündeydi.
+  */
+  .os-konsol .os-yan { padding-inline: 0; }
   .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; }
+  .os-konsol .os-yan-geri,
+  .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
   .os-konsol .os-yan-rozet {
     position: absolute;
     top: 2px;
@@ -276,16 +291,35 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
   .os-konsol .os-yan { --os-yan-g: 240px; }
   .os-konsol .os-workspace { padding-left: 240px; }
   .os-konsol .os-yan-etiket { display: block; }
+  /* İç dolgu 12 px: ArvoLab'ın --os5-gezinme-ic değeri. Buradaki
+     --sp-2 (8 px) temel kuralın `0 var(--kb-dolgu)` niyetini de
+     eziyordu — yorum 12 diyor, ekran 8 ölçüyordu (30.11.2026).
+     RAY ÖLÇÜLERİ GERİ ALINIYOR: ray kuralı `min-width: 761px`
+     bloğunda, yani bu blok da onu miras alıyor. Genişlik ve kenar
+     boşluğu sıfırlanmazsa 240 px'lik menüde satır 44 px kalıyor ve
+     etiketler tek harfe kırpılıyordu (ölçüldü, 30.11.2026). */
+  .os-konsol .os-yan { padding-inline: 12px; }
   .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-daralt { justify-content: flex-start; gap: var(--sp-3); padding-inline: var(--sp-2); }
+  .os-konsol .os-yan-geri,
+  .os-konsol .os-yan-daralt {
+    justify-content: flex-start;
+    gap: var(--sp-3);
+    padding-inline: 12px;
+    width: 100%;
+    min-height: 42px;
+    margin-inline: 0;
+  }
   .os-konsol .os-yan-rozet { position: static; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin-left: auto; }
 
   /* Kullanıcının tercihi: dar. Ray görünümüne dönülür. */
   html[data-konsol-menu="dar"] .os-konsol .os-yan { --os-yan-g: 64px; }
   html[data-konsol-menu="dar"] .os-konsol .os-workspace { padding-left: 64px; }
   html[data-konsol-menu="dar"] .os-konsol .os-yan-etiket { display: none; }
+  /* Daraltılmış masaüstü de RAY: tabletle aynı 44×44 hedef. */
+  html[data-konsol-menu="dar"] .os-konsol .os-yan { padding-inline: 0; }
   html[data-konsol-menu="dar"] .os-konsol .os-yan-oge,
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; }
+  html[data-konsol-menu="dar"] .os-konsol .os-yan-geri,
+  html[data-konsol-menu="dar"] .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
   html[data-konsol-menu="dar"] .os-konsol .os-yan-rozet {
     position: absolute;
     top: 2px;
@@ -319,15 +353,18 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     align-items: center;
     gap: var(--sp-2);
     width: 100%;
-    min-height: 36px;
-    padding: 0 var(--sp-2);
+    /* Aynı listedeki öteki satırlarla aynı geometri (42 / 12 / 4):
+       36 px yükseklik ve 10 px yarıçap bu satırı listenin dışından
+       gelmiş gibi gösteriyordu. */
+    min-height: 42px;
+    padding: 0 12px;
     box-sizing: border-box;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--kb-r);
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-base);
     font-weight: var(--fw-medium);
     text-align: left;
     cursor: pointer;
@@ -349,9 +386,17 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     font-weight: var(--fw-semibold);
   }
 
-  /* Bölüm satırında ikon yok: metin, modül adının yazısıyla aynı
-     hatta başlasın diye ikon genişliği kadar içeriden. */
-  .os-konsol .os-yan-kat .os-yan-oge { padding-left: calc(var(--sp-2) + 24px + var(--sp-3)); }
+  /*
+    ALT BAĞLANTI GİRİNTİSİ 24 px (30.11.2026, ArvoLab kaynağı).
+
+    Eskiden 44 px'ti (8 + 24 + 12) ve gerekçesi "metin modül adının
+    yazısıyla aynı hatta başlasın" idi. ArvoLab'ın aynı yapısı —
+    "Araçlar" grubunun altındaki yapraklar — 24 px kullanıyor
+    (ölçüldü: `padding: 0 12px 0 24px`): yaprak ÜST SATIRIN YAZISIYLA
+    değil, kenar çubuğunun kendi hizasıyla konuşuyor. İki üründe aynı
+    menü iki ayrı girintiyle duruyordu; kaynak olan ArvoLab.
+  */
+  .os-konsol .os-yan-kat .os-yan-oge { padding-left: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
