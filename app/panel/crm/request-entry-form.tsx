@@ -123,7 +123,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
       <p className="wide kayit-formu-not">Bu talep bir posta yazışmasından açılıyor; kaydedilince yazışma talebe bağlanacak.</p>
     </> : null}
 
-    <fieldset className="talep-bolum">
+    <fieldset className="talep-bolum" data-bolum="talep">
     <legend className="kayit-formu-bolum">Talep</legend>
     {academicMode ? <>
       <label><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span><select name="service_type" required value={serviceType} onChange={(event) => hizmetSecildi(event.target.value)}><option value="" disabled>Seçin</option>{hizmetTurleri.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
@@ -142,7 +142,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} placeholder={academicMode ? "Örn. Yüksek lisans tezi analiz desteği" : "Talebin kısa başlığı"} /></label>
     </fieldset>
 
-    <fieldset className="talep-bolum">
+    <fieldset className="talep-bolum" data-bolum="musteri">
     <legend className="kayit-formu-bolum">Müşteri</legend>
     <label className={academicMode ? undefined : "wide"}><span>Müşteri / kurum<b className="req" aria-hidden="true">*</b></span><input name="customer_name" required minLength={2} maxLength={180} autoComplete="off" placeholder="Ad soyad ya da kurum adı" onChange={(event) => { setCustomerName(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("name")} onBlur={() => setLookupField(null)} /></label>
     {academicMode ? <label>Müşteri türü<select name="customer_type" defaultValue="Bireysel"><option>Bireysel</option><option>Kurumsal</option></select></label> : null}
@@ -151,7 +151,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <CustomerHistoryNotice key={formVersion} name={customerName} phone={phone} editing={lookupField !== null} autoOpen={!prefilled} />
     </fieldset>
 
-    {academicMode ? <fieldset className="talep-bolum">
+    {academicMode ? <fieldset className="talep-bolum" data-bolum="kunye">
       <legend className="kayit-formu-bolum">Akademik künye</legend>
       <label>Üniversite<input name="university" placeholder="Örn. İstanbul Üniversitesi" /></label>
       <label>Bölüm / alan<input name="department" placeholder="Örn. İşletme" /></label>
@@ -162,7 +162,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
       <datalist id="talep-calisma-dili"><option value="Türkçe" /><option value="İngilizce" /><option value="Arapça" /><option value="Almanca" /></datalist>
     </fieldset> : null}
 
-    <fieldset className="talep-bolum">
+    <fieldset className="talep-bolum" data-bolum="kapsam">
     <legend className="kayit-formu-bolum">Kapsam ve plan</legend>
     {academicMode ? <label className="wide"><span>Beklenen kapsam ve teslimler<b className="req" aria-hidden="true">*</b></span><textarea name="scope" required placeholder="Hangi bölümler, hangi teslimler, özel istekler…" /></label> : null}
     <label>Planlanan teslim tarihi<TarihSecici name="expected_close_date" /></label>

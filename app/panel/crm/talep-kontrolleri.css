@@ -403,6 +403,10 @@
 }
 @media (min-width: 1200px) and (max-width: 1439px) {
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+  /* 350 px'lik orta alanda süzgeç tek satıra sığmıyor: arama kutusu 25 px'e
+     eziliyordu. Temsilci seçimi ve arama ikinci satırda, tam genişlik. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-suzgec { flex-wrap: wrap; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-ara--secimli { flex: 1 1 100%; }
 }
 /*
   Form kapalıyken de tablo kartına sığsın (1440'ta 834 px). Konu sütunu
@@ -432,4 +436,57 @@
 @media (min-width: 1200px) {
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 12px; }
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Durum"] .status-pill { white-space: normal; }
+}
+
+/*
+  TALEP GİRİŞİ: DİKEY SIKILAŞTIRMA (30.11.2026, #346 incelemesi).
+  Yerleşim kabul edildi; 1440×900'de alt iki bölümün (Akademik künye,
+  Kapsam ve plan) yalnızca başı görünüyordu. Üç kaynak vardı:
+
+  1. Çekmece başlığı 128 px: büyük harfli etiket, başlık ve açıklama
+     ortak çekmecenin cömert boşluklarıyla. Burada daha sıkı.
+  2. Kart içi aralıklar: alanlar arası 12 px, etiket ile kutu arası 6 px,
+     kart iç boşluğu 16/20 px. 10 / 4 / 14 px'e indi; kutu yüksekliği
+     (40 px) ve yazı boyu değişmedi.
+  3. Kısa Talep kartı: aynı satırdaki kartlar eş boy (stretch) olduğu için
+     iki alanlı Talep kartı dört alanlı Müşteri kartı kadar uzuyor, altında
+     ~150 px boşluk kalıyordu. Artık iki BAĞIMSIZ sütun: Akademik künye
+     doğrudan Talep'in altından, Kapsam ve plan Müşteri'nin altından
+     başlıyor. Izgarada üç satır var ve kartlar satırlara yayılıyor
+     (Talep 1, Müşteri 1–2, Akademik künye 2–3, Kapsam 3); satır
+     yükseklikleri kartların kendi boyundan çıkıyor, sabit bir sayı yok.
+     DOM sırası (Talep → Müşteri → Akademik künye → Kapsam) ve sekme
+     sırası değişmedi. Akademik künyesi olmayan kurumda üç bölüm: düzen
+     önceki gibi.
+
+  Yalnızca geniş masaüstü (≥1200 px) sağ çekmece; telefonda tek sütun ve
+  alttan açılan sayfa aynı.
+*/
+@media (min-width: 1200px) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer { --drawer-gutter: 24px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header { min-height: 0; padding: 16px 64px 12px var(--drawer-gutter) !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header .panel-kicker { margin-bottom: 4px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header p { margin-top: 2px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-close { top: 14px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body:has(> .request-entry-form) { padding-top: var(--sp-4) !important; }
+
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> .talep-bolum) { gap: var(--sp-3); }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum { gap: 10px; padding: 14px 14px 16px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum { margin-bottom: 2px; line-height: 1.3; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label { gap: 4px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) { padding-inline: 10px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > select:not([multiple]):not([size]) { padding-right: 26px; background-position: right 8px center; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > textarea { min-height: 76px; padding: 8px 10px; }
+
+  /* İki bağımsız sütun (yukarıdaki 3. madde). */
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) { grid-template-rows: auto auto auto; align-items: start; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="talep"] { grid-column: 1; grid-row: 1; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="musteri"] { grid-column: 2; grid-row: 1 / span 2; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kunye"] { grid-column: 1; grid-row: 2 / span 2; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kapsam"] { grid-column: 2; grid-row: 3; }
+  /* Kaydetme çubuğu ve gizli alanlar ızgaranın sonunda, iki sütun boyunca. */
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > :not(.talep-bolum) { grid-column: 1 / -1; }
+
+  /* Sığmayan metin kesik değil "…" ile bitiyor: kullanıcı devamı olduğunu görür. */
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input, select) { text-overflow: ellipsis; }
 }
