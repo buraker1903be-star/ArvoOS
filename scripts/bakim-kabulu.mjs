@@ -95,6 +95,7 @@ if (KISITLI) {
     EKRANIN KAPALI OLDUĞU.
   */
   bilgi(`HTTP ${yanit.status()} (panelde yumuşak 404 bekleniyor)`);
+  kayit.ekran = { http: yanit.status(), formCizildi: ekran.form, metin: ekran.metin.slice(0, 200) };
   if (ekran.form) bildir("yayımlama formu çizildi: ekran kapalı değil");
   else gecti("yayımlama formu çizilmedi");
   if (/Bu sayfa açılamıyor|SAYFA BULUNAMADI/.test(ekran.metin)) gecti("panelin 'bulunamadı' ekranı gösterildi");
@@ -128,12 +129,13 @@ if (KISITLI) {
       bilgi(`doğrudan çağrı ${kimlik.slice(0, 8)}… → HTTP ${y.status}`);
     }
     const sonra = (await sorgu("select count(*)::int as n from platform_bakim_duyurulari"))[0].n;
+    kayit.dogrudanCagri = { kimlikler, once, sonra };
     if (sonra === once) gecti(`doğrudan çağrı yazmadı: duyuru sayısı ${once} → ${sonra}`);
     else bildir(`doğrudan çağrı YAZDI: duyuru sayısı ${once} → ${sonra}`);
   }
   await tarayici.close();
   await mkdir(CIKTI, { recursive: true });
-  await writeFile(`${CIKTI}/kisitli.json`, JSON.stringify({ kusurlar }, null, 2));
+  await writeFile(`${CIKTI}/kisitli.json`, JSON.stringify({ kusurlar, kayit }, null, 2));
   console.log(kusurlar.length ? `\n${kusurlar.length} kusur` : "\nTemiz");
   process.exit(kusurlar.length ? 1 : 0);
 }
@@ -273,6 +275,7 @@ console.log("\n3 · Geçersiz saat aralığı");
   const sonra = (await sorgu("select count(*)::int as n from platform_bakim_duyurulari"))[0].n;
   if (sonra === once) gecti(`sunucu reddetti: duyuru sayısı ${once} → ${sonra}`);
   else bildir(`geçersiz aralık KAYDEDİLDİ: ${once} → ${sonra}`);
+  kayit.senaryo3 = { once, sonra, bildirim };
   if (!bildirim) bildir("bildirim kutusu boş: gerekçe kullanıcıya gösterilmedi");
   else if (/bitiş|aralık|sonra olmalı/i.test(bildirim)) gecti(`kullanıcıya Türkçe gerekçe yazıldı: "${bildirim.slice(0, 120)}"`);
   else bildir(`gerekçe anlaşılır değil: "${bildirim.slice(0, 160)}"`);
