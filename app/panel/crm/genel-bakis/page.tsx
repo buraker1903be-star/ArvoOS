@@ -1,4 +1,5 @@
 import { getPanelContext } from "@/lib/panel-context";
+import { TALEP_ACIK_ASAMALARI } from "@/lib/talep-asamalari";
 import { formatPersonName } from "@/lib/format-name";
 import { formatSubject } from "@/lib/table-format";
 import { gunlukSeriDilimler } from "@/lib/gunluk-seri";
@@ -38,10 +39,17 @@ type Ozet = {
 };
 
 const TZ = "Europe/Istanbul";
-/* Teklif öncesi aşamalar (genel ve akademik kurumlar) ve imzalı sayılan
-   sözleşme durumları. İkisi de özet işlevine PARAMETRE olarak gidiyor:
-   kural burada yaşıyor, SQL'e kopyalanmadı (AGENTS.md "Liste sayfaları"). */
-const NEW_STAGES = ["lead", "qualified", "pre_review", "academic_review"] as const;
+/* Teklif öncesi (açık) aşamalar ve imzalı sayılan sözleşme durumları.
+   İkisi de özet işlevine PARAMETRE olarak gidiyor: kural SQL'e
+   kopyalanmadı (AGENTS.md "Liste sayfaları").
+
+   "Yeni talepler" kartı Talepler listesinin Aktif'iyle AYNI ölçü: kart
+   "Tüm talepler" ile oraya götürüyor. 30.11.2026'dan beri küme ortak
+   kuraldan (lib/talep-asamalari.ts → TALEP_ACIK_ASAMALARI). Eskiden
+   burada ayrı bir liste vardı ve `proposal_ready` (Teklif hazır) yoktu:
+   akademik kurumda kart listedekinden eksik sayıyordu ve "x talep
+   temsilci bekliyor" listedeki "Atanmamış (aktif)"tan farklıydı. */
+const NEW_STAGES = TALEP_ACIK_ASAMALARI;
 const IMZALI = ["signed", "completed"] as const;
 
 const money = (amount: number, currency = "TRY") =>

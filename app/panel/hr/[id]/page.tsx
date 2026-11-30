@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TALEP_ACIK_ASAMALARI } from "@/lib/talep-asamalari";
 import { kimlikMi } from "@/lib/kimlik";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -96,12 +97,16 @@ function kidem(baslangic: string, bugun: string) {
    yerde yazmıyordu. E-posta eşleşmesi JS tarafında: ilike, adresteki
    "_" karakterini joker sayardı. */
 /*
-  Açık talep: talepler listesinin "Aktif" kümesi (yeni + inceleniyor).
-  Eskiden kazanılan ve kaybedilen dışındaki her aşama sayılıyordu
-  (teklif ve sözleşme aşamaları dahil): başlıkta 58 yazıp "tümünü gör"
-  talepler listesinde 4 kayıt açıyordu.
+  Açık talep: talepler listesinin "Aktif" kümesi. Eskiden kazanılan ve
+  kaybedilen dışındaki her aşama sayılıyordu (teklif ve sözleşme
+  aşamaları dahil): başlıkta 58 yazıp "tümünü gör" talepler listesinde
+  4 kayıt açıyordu.
+
+  30.11.2026: küme ortak kuraldan (lib/talep-asamalari.ts). Burada
+  sabit ["lead","qualified"] vardı; Talepler listesi akademik açık
+  aşamaları da saymaya başlayınca bu sayaç yeniden ayrışacaktı.
 */
-const AKTIF_ASAMALAR = ["lead", "qualified"];
+const AKTIF_ASAMALAR = [...TALEP_ACIK_ASAMALARI];
 /*
   Üstündeki iş: işler listesinde görünen küme (arşivlenmemiş, iptal
   edilmemiş; tamamlanıp arşive gönderilmeyi bekleyen dahil). Eskiden
