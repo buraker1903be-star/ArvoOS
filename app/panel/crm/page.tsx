@@ -2,7 +2,10 @@
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { statusTone } from "@/lib/status-tone";
 import { fetchLastContacts } from "./last-contact";
-import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "./table-cells";
+import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, TalepKonusuCell, kisaTarih } from "./table-cells";
+import { headers } from "next/headers";
+import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
+import { talepKonusu } from "@/lib/talep-konusu";
 import { OtomatikSecim } from "./otomatik-secim";
 import { IstatistikKarti, degisimYazisi } from "./istatistik-karti";
 import { oran } from "@/lib/liste-istatistik";
@@ -130,6 +133,13 @@ export default async function RequestsPage({
 }) {
   const parametreler = await searchParams;
   const { arama, durum, temsilci, sayfa } = parametreler;
+  /*
+    Talep konusu sütunu yalnızca MÜŞTERİ panelinde (30.11.2026, onaylı
+    AkademikMerkez CRM mockup'ı). Bu sayfa kurucu konsolunda da (Arvo'nun
+    kendi CRM'i) çiziliyor ve konsol bu çalışmanın kapsamı dışında:
+    orada sütunlar olduğu gibi (hizmet türü) kalıyor.
+  */
+  const konuSutunu = !isManagementHost(hostFromHeaders(await headers()));
   const search = clean(arama).toLocaleLowerCase("tr-TR");
   const selected = clean(durum);
   const selectedRepresentative = clean(temsilci);
@@ -410,9 +420,12 @@ export default async function RequestsPage({
               <table className="crm-data-table" data-cols="requests">
                 <thead>
                   <tr>
+                    {/* Konu öne çıktı (30.11.2026, onaylı AkademikMerkez CRM
+                        mockup'ı); hizmet türü konunun alt satırında. */}
                     <th>No</th>
+                    {konuSutunu ? <th className="crm-col-konu">Talep konusu</th> : null}
                     <th>Müşteri</th>
-                    <th>Hizmet türü</th>
+                    {konuSutunu ? null : <th>Hizmet türü</th>}
                     <th className="crm-col-rep">Temsilci</th>
                     <th>Durum</th>
                     <th className="crm-col-date">Teslim</th>
@@ -433,8 +446,9 @@ export default async function RequestsPage({
                             TLP-{item.id.slice(0, 8).toUpperCase()}
                           </Link>
                         </td>
+                        {konuSutunu ? <TalepKonusuCell title={item.title} service={d.service_type} /> : null}
                         <CustomerCell name={item.customer_name} phone={item.contact_phone} email={item.contact_email} href={`/panel/crm/musteri/${item.id}`} />
-                        <ServiceCell service={d.service_type} />
+                        {konuSutunu ? null : <ServiceCell service={d.service_type} />}
                         <RepresentativeCell name={ownerName} />
                         <td data-label="Durum">
                           <span className="status-pill" data-tone={statusTone(item.stage)}>{asamaAdi(item.stage)}</span>
@@ -482,7 +496,7 @@ export default async function RequestsPage({
                           href={`/panel/crm/requests/${item.id}`}
                           baslik={formatPersonName(item.customer_name) || "—"}
                           durum={{ etiket: asamaAdi(item.stage), ton: statusTone(item.stage) }}
-                          alt={[d.service_type?.trim() || "Hizmet belirtilmedi", ownerName ? formatPersonName(ownerName) : "Atanmamış"]}
+                          alt={[konuSutunu ? talepKonusu(item.title, d.service_type).konu : (d.service_type?.trim() || "Hizmet belirtilmedi"), ownerName ? formatPersonName(ownerName) : "Atanmamış"]}
                           isaretler={[
                             { metin: `TLP-${item.id.slice(0, 8).toUpperCase()}`, ton: "sessiz" },
                             item.expected_close_date ? { metin: `Teslim ${kisaTarih(item.expected_close_date)}`, ton: "bilgi" } : null,

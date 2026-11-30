@@ -6,6 +6,7 @@ import "../components/mobil-satir.css";
    yüklenmiyordu (npm run check:css yakaladı). */
 import "./crm.css";
 import { formatPhone } from "@/lib/format-phone";
+import { talepKonusu } from "@/lib/talep-konusu";
 import { formatPersonName } from "@/lib/format-name";
 import { initials } from "@/lib/table-format";
 import { relativeTime, type LastContact } from "./last-contact";
@@ -40,6 +41,21 @@ export function CustomerCell({
         <span className="crm-table-title" title={display}>{display}</span>
       )}
       <span className="crm-table-sub">{formatPhone(phone) || email || "İletişim yok"}</span>
+    </td>
+  );
+}
+
+/**
+ * Talepler listesinin konu sütunu: konu öne çıkıyor, hizmet türü altında
+ * (kural ve tekrar ayıklaması lib/talep-konusu.ts). Uzun konu iki satırda
+ * kırpılıyor, tamamı title'da.
+ */
+export function TalepKonusuCell({ title, service }: { title?: string | null; service?: string | null }) {
+  const { konu, alt, bos } = talepKonusu(title, service);
+  return (
+    <td data-label="Talep konusu" className="crm-col-konu">
+      <span className={bos ? "crm-table-sub" : "crm-table-title crm-konu-baslik"} title={konu}>{konu}</span>
+      {alt ? <span className="crm-table-sub">{alt}</span> : null}
     </td>
   );
 }

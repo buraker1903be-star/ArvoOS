@@ -292,15 +292,14 @@
   daralıyor (liste çekmecenin altına girmiyor) ve arka plan karartılmıyor,
   bulanıklaştırılmıyor. Liste bu sırada etkileşime kapalı (pencere modal:
   odak çekmecede, öteki alanlar inert); arkaya tıklamak çekmeceyi kapatır.
-  Dar orta alanda listenin ikincil sütunları (hizmet türü, teslim, son
-  temas) ve istatistik kartı gizleniyor; satırın kendisi (no, müşteri,
-  temsilci, durum) okunuyor. Hizmet türü kayıt detayında ve kapalı
-  hâlde listede. Eskiden (ilk denemede) tablo 657 px'ti, 530 px'lik orta
+  Dar orta alanda listenin ikincil sütunları (temsilci, teslim, son
+  temas) ve istatistik kartı gizleniyor; satırın kendisi (no, talep
+  konusu, müşteri, durum) okunuyor. Eskiden (ilk denemede) tablo 657 px'ti, 530 px'lik orta
   alana sığmayıp yatay kayıyordu; durum rozeti de kelime ortasından
   bölünüyordu ("Değerlendir-me").
 */
 @media (min-width: 1200px) {
-  .panel-root.os-yanli:has(main.talepler) { --sag-cekmece-g: clamp(600px, calc(50vw - 100px), 780px); }
+  .panel-root.os-yanli:has(main.talepler) { --sag-cekmece-g: clamp(560px, calc(50vw - 100px), 780px); }
   .panel-root.os-yanli:has(main.talepler) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-backdrop {
     background: transparent;
     -webkit-backdrop-filter: none;
@@ -310,30 +309,35 @@
   .panel-root.os-yanli:has(main.talepler):has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace { padding-right: var(--sag-cekmece-g); }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-istatistik { display: none; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-izgara { grid-template-columns: minmax(0, 1fr); }
-  /* Orta alanda gizlenen ikincil sütunlar: hizmet türü, teslim, son temas.
-     "No" kalıyor: satırı açan bağlantı o hücrede (satir-tiklama.tsx). */
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table thead th:nth-child(3),
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(.crm-col-date, .crm-col-contact),
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td:is([data-label="Hizmet türü"], [data-label="Teslim"], [data-label="Son temas"]) { display: none; }
+  /* Orta alanda gizlenen ikincil sütunlar: temsilci, teslim, son temas.
+     Kalan: no · talep konusu · müşteri · durum. "No" kalıyor: satırı açan
+     bağlantı o hücrede (satir-tiklama.tsx). Konu (hizmet türü altında)
+     mockup'ta da form açıkken görünen bilgi; temsilci kayıt detayında ve
+     form kapalıyken listede. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(.crm-col-rep, .crm-col-date, .crm-col-contact),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td:is([data-label="Temsilci"], [data-label="Teslim"], [data-label="Son temas"]) { display: none; }
+  /* Form açıkken liste etkileşime kapalı (pencere modal), yani satır
+     eylemi (ok / "Kaldır") yalnızca yer tutuyordu: o sütun da çıkıyor.
+     1440'ın altında "No" da çıkıyor; konu sütunu 50 px'e düşüyordu. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(thead th:last-child, td.crm-table-actions) { display: none; }
   /* Kalan sütunlar orta alana sığsın: tablo sabit düzende, metin satır kırar
      (durum rozeti ve kişi adı tek satıra zorlanınca tablo kabını 130 px aşıyordu). */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table { table-layout: fixed; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:first-child { width: 124px; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:last-child { width: 72px; }
-  /* Sütun payı müşteriye: telefon numarası müşteri sütununda okunabilir kalsın. Temsilcinin baş harf rozeti dar
-     sütunda adı "Atanma…"ya kırpıyordu; ad yeterli, rozet bu hâlde gizli. */
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th.crm-col-rep { width: 92px; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 120px; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody .crm-rep > i { display: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(3) { width: 112px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 124px; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 8px; }
   /* Kırılma yalnızca kelime aralarında ("Akademik / Değerlendirme"), kelimenin ortasında değil; talep numarası tek satır. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td:not(:first-child),
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td :is(.status-pill, .crm-table-title, .crm-table-sub) { white-space: normal; overflow-wrap: normal; word-break: normal; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td:first-child { white-space: nowrap; }
-  /* Telefon/e-posta alt satırı tek satır: üç satıra bölünen numara okunmuyordu ve satırı iki katına çıkarıyordu. */
+  /* Alt satırlar (telefon, hizmet türü) tek satır: üç satıra bölünen numara okunmuyordu ve satırı iki katına çıkarıyordu. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td .crm-table-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* "Kaldır" düğmesi dar sütunda chevron'un yerini alıyor; iç boşluk kısılmazsa Durum sütununun üstüne taşıyordu. */
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table tbody td.crm-table-actions { padding-inline: 4px 8px; text-align: right; }
+  /* Süzgeç satırı tek satır: arama formu "margin-left: auto" ile alt satıra
+     düşüyor ve girintili kalıyordu. Temsilci seçimi daralıyor, arama kalanı alıyor. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-suzgec { flex-wrap: nowrap; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-ara--secimli { flex: 1 1 0; min-width: 0; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-temsilci-sec { max-width: 148px; }
   /* Aşama şeridi orta alanda üç satıra dağılıyordu: telefondaki gibi tek
      satır, yana kayan; kaydırma ipucu serit-kaydirma.tsx'ten. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-serit { overflow: hidden; }
@@ -349,14 +353,83 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
 
+  /*
+    BÖLÜM KARTLARI (30.11.2026, onaylı AkademikMerkez CRM mockup'ı). Dört
+    bölüm ince çerçeveli kartlarda, aynı iç boşlukla; aynı satırdaki iki
+    kart aynı boyda (stretch). Eskiden bölümler çerçevesizdi ve aralarında
+    yalnızca 24 px'lik sütun aralığı vardı: satırın kısa bölümünün
+    (Talep) altında 150 px'lik boşluk kalıyor, hangi alanın hangi bölüme
+    ait olduğu boşluktan okunamıyordu. Başlık artık büyük harfli küçük
+    etiket değil, kartın başlığı.
+  */
   .panel-root .request-entry-form:has(> .talep-bolum) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    column-gap: var(--sp-6);
+    align-items: stretch;
+    gap: var(--sp-4);
   }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum { padding-top: 0; border-top: 0; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum {
+    margin: 0 0 var(--sp-1);
+    padding: 0;
+    border-top: 0;
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 @media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
   .panel-root.os-yanli:has(main.talepler) .os-workspace { transition: none; }
+}
+
+/*
+  TALEP KONUSU SÜTUNU (30.11.2026, onaylı AkademikMerkez CRM mockup'ı).
+  Konu satırın en okunur bilgisi; sütun en geniş payı alıyor.
+*/
+.panel-root main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 200px; }
+/* Konu metninin iki satır kırpması crm.css'te: hücre bileşeni (table-cells.tsx) onu import ediyor. */
+@media (min-width: 1200px) {
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 0; }
+}
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+}
+/*
+  Form kapalıyken de tablo kartına sığsın (1440'ta 834 px). Konu sütunu
+  eklenince tablo 986 px'e çıkıp yana kaydı: durum rozeti tek satıra
+  zorlanıyordu (189 px), "Teslim" çoğu satırda "—". 1600 px'in altında
+  teslim tarihi listeden çıkıyor (kayıt detayında ve telefondaki satırda
+  duruyor), rozet kelime aralarından kırılıyor, hücre iç boşluğu 12 px.
+*/
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-date, td[data-label="Teslim"]) { display: none; }
+  /* Temsilcinin adı yeterli; baş harf rozeti 30 px yer tutuyordu. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody .crm-rep > i { display: none; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 150px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td:first-child { padding-right: 8px; }
+  /* Telefon alt satırı sütunu 150 px'e itiyordu; tamamı kayıt detayında, burada üç noktayla kısalıyor. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] { min-width: 112px; max-width: 124px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td.crm-col-rep { min-width: 96px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.crm-table-actions { padding-inline: 0 12px; }
+}
+/* 1440'ın altında "Son temas" da çıkıyor: "Notsuz aktif talep" sayısı
+   istatistik kartında, son temasın kendisi kayıt detayında. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-contact, td[data-label="Son temas"]) { display: none; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 120px; }
+}
+@media (min-width: 1200px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 12px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Durum"] .status-pill { white-space: normal; }
 }

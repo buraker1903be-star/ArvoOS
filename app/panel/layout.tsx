@@ -492,8 +492,11 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         masaüstünde de altta yüzen dock vardı; konsol 26.11.2026'da sol
         menüye geçmişti, kiracı paneli şimdi aynı bileşene geçiyor:
         masaüstünde 240 px (daraltılabilir), tablette ikon rayı, telefonda
-        alt çubuk DEĞİŞMEDİ. Tek katlı: ana liste hep görünür, açık
-        modülün bölümleri içeriğin üstündeki sekmelerde (os-bolum-menusu).
+        alt çubuk DEĞİŞMEDİ. Ana liste hep görünür; açık modülün bölümleri
+        geniş menüde modülün altında girintili (altMenu="ic"), rayda ve
+        telefonda içeriğin üstündeki sekmelerde (os-bolum-menusu). En altta
+        kullanıcının adı ve rolü: hesap menüsünün ikizi, geniş menüdeyken
+        üst çubuktaki gizleniyor.
         Sıra mockup'tan; yetkisiz ya da kapalı modül listede yoksa atlanır,
         sırada olmayan uygulama (WhatsApp, Posta, Mesajlar) "Uygulamalar"
         penceresinde kalır.
@@ -502,8 +505,9 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         uygulamalar={uygulamalar}
         digerUygulamalar={digerUygulamalar}
         yanMenu
-        ikiKat={false}
+        altMenu="ic"
         yanMenuAdi="Ana menü"
+        yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
         yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}
       />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}

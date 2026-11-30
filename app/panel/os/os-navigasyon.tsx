@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MarkaLogosu, type DigerUygulama } from "../panel-navigation";
 import { aramaAnahtari, etkinUygulama, mobilAltCubuk, type OsUygulama } from "./os-apps";
@@ -44,7 +44,7 @@ import "./os-yanmenu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, ikiKat = true, yanMenuAdi = "Konsol menüsü" }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuAlti }: {
   uygulamalar: OsUygulama[];
   digerUygulamalar: DigerUygulama[];
   /**
@@ -57,14 +57,26 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   /** Sol menüdeki birincil sıra (anahtarlar); verilmezse liste sırası. */
   yanMenuSirasi?: string[];
   /*
-    İKİ KATLI MENÜ (konsol): modüle girince ana liste yerini o modülün
-    bölümlerine bırakır. Müşteri panelinde KAPALI (30.11.2026, onaylı
-    AkademikMerkez mockup'ı): ana liste hep görünür, bölümler içeriğin
-    üstündeki sekmelerde (os-bolum-menusu.tsx).
+    Modülün bölümleri sol menüde NASIL görünür (yalnızca 240 px'lik
+    panelde; rayda ikisi de pencereye düşer):
+    - "kat" (konsol): modüle girince ana liste yerini o modülün
+      bölümlerine bırakır, başında "Ana menüye dön".
+    - "ic" (müşteri paneli, 30.11.2026, onaylı AkademikMerkez CRM
+      mockup'ı): ana liste yerinde kalır, bölümler ETKİN modülün
+      hemen altında girintili açılır. Müşteri personeli modüller arası
+      sık geçiyor; ana listeyi saklamak her geçişte bir tık daha
+      demekti. Bu hâlde içeriğin üstündeki sekme şeridi yerini
+      "CRM › Talepler" iz satırına bırakır (os-bolum-menusu.tsx).
   */
-  ikiKat?: boolean;
+  altMenu?: "kat" | "ic";
   /** Sol menünün erişilebilir adı. */
   yanMenuAdi?: string;
+  /*
+    Menünün en altında, "Uygulamalar"ın altında duran içerik: müşteri
+    panelinde kullanıcının adı ve rolü (hesap menüsü). Sunucuda
+    çiziliyor (çıkış bir server action), bu yüzden düğüm olarak geliyor.
+  */
+  yanMenuAlti?: ReactNode;
 
 }) {
   const yol = usePathname();
@@ -167,8 +179,9 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
         <YanMenu
           uygulamalar={uygulamalar}
           sira={yanMenuSirasi}
-          ikiKat={ikiKat}
+          altMenu={altMenu}
           ad={yanMenuAdi}
+          alti={yanMenuAlti}
           etkin={etkin ?? undefined}
           pencereAcik={pencereAcik}
           panelModul={panelModul}
@@ -355,11 +368,12 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   ad `title` ve `aria-label` olarak kalır. Erişilebilir ad hiçbir
   biçimde kaybolmaz; rozetler görünür durur.
 */
-function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni }: {
+function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
-  ikiKat: boolean;
+  altMenu: "kat" | "ic";
   ad: string;
+  alti?: ReactNode;
   /** Rotadan çözülen etkin uygulama; alt menü de ondan geliyor. */
   etkin?: OsUygulama;
   /** Uygulamalar penceresi açık mı; düğmenin vurgusu buna bakıyor. */
@@ -401,8 +415,9 @@ function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul
   const genis = masaustu && !dar;
   const bolumler = etkin?.bolumler ?? [];
   const [altKapali, setAltKapali] = useState<string | null>(null);
-  const altAcik = ikiKat && genis && bolumler.length >= 2 && altKapali !== etkinKey;
-  const etkinBolumKey = altAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
+  const altAcik = altMenu === "kat" && genis && bolumler.length >= 2 && altKapali !== etkinKey;
+  const icAcik = altMenu === "ic" && genis && bolumler.length >= 2;
+  const etkinBolumKey = altAcik || icAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
 
   /*
     ODAK KAYBOLMASIN: modüle girince odak "Ana menüye dön"e, geri
@@ -432,7 +447,7 @@ function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul
     : uygulamalar.filter((u) => !u.yalnizBaslatici);
 
   return (
-    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
+    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : icAcik ? "ic" : "ana"}>
 
       {altAcik && etkin ? (
         <div className="os-yan-kat">
@@ -516,18 +531,36 @@ function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul
                   href={u.href}
                   data-modul={u.key}
                   className={acik ? "os-yan-oge is-active" : "os-yan-oge"}
-                  aria-current={acik ? "page" : undefined}
+                  aria-current={acik ? (icAcik ? "true" : "page") : undefined}
                   aria-label={etiket}
                   title={u.kisaEtiket ?? u.label}
                   onClick={() => {
                     setAltKapali(null);
-                    if (altiVar && genis) odakIstegi.current = "geri";
+                    if (altiVar && genis && altMenu === "kat") odakIstegi.current = "geri";
                   }}
                 >
                   <span className="os-yan-simge"><OsSimge ad={u.ikon} boyut={20} /></span>
                   <span className="os-yan-etiket">{u.kisaEtiket ?? u.label}</span>
                   {u.rozet ? <b className="os-yan-rozet" aria-hidden="true">{rozetMetni(u.rozet)}</b> : null}
                 </Link>
+                {/* Etkin modülün bölümleri satırın hemen altında. Modül
+                    satırı "page" değil "true" işaretli olsaydı daha doğru
+                    olurdu, ama sayfayı işaretleyen bölüm satırı; modül
+                    satırı yalnızca hangi modülde olunduğunu gösteriyor. */}
+                {icAcik && acik ? (
+                  <ul className="os-yan-ic" aria-label={`${u.label} bölümleri`}>
+                    {bolumler.map((b) => {
+                      const secili = etkinBolumKey === b.key;
+                      return (
+                        <li key={b.key}>
+                          <Link href={b.href} className={secili ? "os-yan-ic-oge is-active" : "os-yan-ic-oge"} aria-current={secili ? "page" : undefined}>
+                            {b.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
               </li>
             );
           })}
@@ -575,6 +608,7 @@ function YanMenu({ uygulamalar, sira, ikiKat, ad, etkin, pencereAcik, panelModul
             <span className="os-yan-etiket">{dar ? "Menüyü genişlet" : "Menüyü daralt"}</span>
           </button>
         ) : null}
+        {alti ? <div className="os-yan-kisi">{alti}</div> : null}
       </div>
     </nav>
   );

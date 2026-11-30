@@ -62,6 +62,19 @@ export function OsBolumMenusu({ uygulamalar }: { uygulamalar: OsUygulama[] }) {
   if (!gorunur || !uygulama) return null;
   return (
     <nav ref={kutu} className="os-bolumler" aria-label={`${uygulama.label} bölümleri`}>
+      {/*
+        İZ SATIRI (30.11.2026, onaylı AkademikMerkez CRM mockup'ı). Müşteri
+        panelinin geniş sol menüsü bölümleri modülün altında gösteriyor;
+        aynı bağlantıları burada ikinci kez sekme olarak çizmek iki yerde
+        "seçili" demekti. O genişlikte sekmeler gizlenip yerine yalnızca
+        "CRM › Talepler" yazıyor (os-yanmenu.css). Öteki her hâlde (ray,
+        telefon, konsol) bu satır gizli, sekmeler görünür.
+      */}
+      <p className="os-bolumler-iz">
+        <span>{uygulama.label}</span>
+        <OsSimge ad="chevron-right" boyut={14} />
+        <b>{etkin?.label ?? "Bölümler"}</b>
+      </p>
       <button
         ref={dugme}
         type="button"

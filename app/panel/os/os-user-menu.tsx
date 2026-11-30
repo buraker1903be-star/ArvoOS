@@ -22,6 +22,7 @@ export function OsKullaniciMenusu({
   aktifKurumId,
   abonelik = false,
   cikis,
+  yerlesim = "ust",
 }: {
   ad: string;
   rol: string;
@@ -32,11 +33,26 @@ export function OsKullaniciMenusu({
   /** Abonelik ve faturalama bağlantısı (finance.lisans.yonet; os-bolumler abonelikGorur). */
   abonelik?: boolean;
   cikis: () => Promise<void>;
+  /*
+    "yan": müşteri panelinin sol menüsünün altında (30.11.2026, onaylı
+    AkademikMerkez CRM mockup'ı) — düğmede baş harfler, ad ve rol;
+    menü yukarı açılır. Masaüstünde (≥1200 px, geniş menü) üst
+    çubuktaki ikizi gizleniyor (os-yanmenu.css); rayda ve telefonda
+    bu gizli, üstteki görünür. İkisi aynı bileşen, aynı bağlantılar.
+  */
+  yerlesim?: "ust" | "yan";
 }) {
+  const yan = yerlesim === "yan";
   return (
-    <details className="os-user">
+    <details className={yan ? "os-user os-user--yan" : "os-user"}>
       <summary aria-label={`Hesap: ${ad}`}>
         <span className="os-avatar">{basHarfler(ad)}</span>
+        {yan ? (
+          <>
+            <span className="os-user-ozet"><b>{ad}</b><small>{rol}</small></span>
+            <OsSimge ad="chevron-down" boyut={16} />
+          </>
+        ) : null}
       </summary>
       <div className="os-user-menu">
         <div className="os-user-head">

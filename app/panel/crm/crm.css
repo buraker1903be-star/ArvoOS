@@ -296,3 +296,9 @@
 .panel-root .crm-satir-kaldir{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line));border-radius:999px;background:var(--surface);color:var(--danger);font:inherit;font-size:var(--fs-micro);font-weight:600;cursor:pointer;white-space:nowrap}
 .panel-root .crm-satir-kaldir:hover{background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
 .panel-root .crm-data-table td[data-label="Durum"] .crm-alert-chip{display:flex;width:max-content;margin-top:6px}
+
+/* Talep konusu hücresi (table-cells.tsx · TalepKonusuCell, 30.11.2026): konu kalın,
+   en fazla iki satır (tamamı title'da), altında hizmet türü. Bileşen bu dosyayı
+   import ediyor; stil talep sayfasının CSS'inde dursaydı hücreyi kullanan başka
+   bir rotada kırpma olmazdı (npm run check:css). */
+.panel-root .crm-data-table td.crm-col-konu .crm-konu-baslik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal;font-weight:var(--fw-semibold);line-height:1.35}
