@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KonsolSekmeGorunur } from "./konsol-sekme-gorunur";
 import type { ReactNode } from "react";
 import type { StgTone } from "../settings/settings-ui";
 import { KDugmeBaglanti } from "../components/konsol-kontrol";
@@ -117,6 +118,9 @@ export function KonsolPanelSekmeleri({ sekmeler, etkin }: {
           {s.etiket}
         </Link>
       ))}
+      {/* Telefonda şerit yatay kayıyor; açık sekme görünür alana
+          getiriliyor (konsol-sekme-gorunur). */}
+      <KonsolSekmeGorunur />
     </nav>
   );
 }

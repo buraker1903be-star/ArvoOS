@@ -20,11 +20,22 @@
   Saf modül; testi tests/unit/konsol-musteri-cekmecesi.test.ts.
 */
 
+/*
+  SEKME ADLARI MOCKUP'TAN (30.11.2026): Genel Bilgiler · Kullanıcılar ·
+  Lisanslar · Ödemeler · Geçmiş.
+
+  KOD ADLARI DEĞİŞMEDİ, bilerek. `pencere=urunler` ve
+  `pencere=hareketler` adreste yaşıyor: yer imleri, paylaşılan
+  bağlantılar ve kabul kılavuzundaki adresler onlara bakıyor. Ekran
+  adını değiştirmek bedava, adres anahtarını değiştirmek bayat her
+  bağlantıyı sessizce "Genel Bilgiler"e düşürürdü.
+*/
 export const CEKMECE_SEKMELERI = [
-  { kod: "bilgiler", ad: "Bilgiler" },
-  { kod: "urunler", ad: "Ürünler ve Lisans" },
+  { kod: "bilgiler", ad: "Genel Bilgiler" },
+  { kod: "kullanicilar", ad: "Kullanıcılar" },
+  { kod: "urunler", ad: "Lisanslar" },
   { kod: "odemeler", ad: "Ödemeler" },
-  { kod: "hareketler", ad: "Hareketler" },
+  { kod: "hareketler", ad: "Geçmiş" },
 ] as const;
 
 export type CekmeceSekmesi = (typeof CEKMECE_SEKMELERI)[number]["kod"];
@@ -34,6 +45,17 @@ export type CekmeceKaydiTuru = "kurumsal" | "bireysel" | "grup" | "arvo";
 /** Kurumsal tarafta sayılan türler: etkinlik kütüğü kuruma bağlı. */
 const KURUMSAL = new Set<CekmeceKaydiTuru>(["kurumsal", "grup", "arvo"]);
 
+/*
+  KULLANICILAR HER TÜRDE VAR ama kaynağı iki ayrı yer:
+
+   - kurumsalda kurumun panel hesapları (organization_memberships →
+     kiraciUyeleriniOku, müşteri kartındakiyle AYNI okuma),
+   - bireysel abonede yalnızca o aboneliğe bağlı tek hesap.
+
+  Bireyselde sekmeyi gizlemek düşünüldü ve bırakıldı: abonenin de bir
+  hesabı var ve kurucunun ilk sorduğu şey "bu abonelik kimin
+  hesabında". Boş bir sekme değil, tek satırlık bir cevap.
+*/
 export function cekmeceSekmeleri(tur: CekmeceKaydiTuru, finansAcik: boolean): { kod: CekmeceSekmesi; ad: string }[] {
   return CEKMECE_SEKMELERI.filter((s) => {
     if (s.kod === "odemeler") return finansAcik;

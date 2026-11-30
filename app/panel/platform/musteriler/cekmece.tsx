@@ -7,6 +7,10 @@ import { LISANS_TONU, ODEME_DURUMU, PAKET_ADI, para, sayi, tarih, tarihSaat } fr
 import { konsolKaydiCumlesi } from "@/lib/konsol-degisiklik";
 import { KBos, KListe, KNot, KOge } from "../konsol-ui";
 import { krediDurumu, type CekmeceSekmesi } from "@/lib/konsol/musteri-cekmecesi";
+import { kiraciRolAdi } from "@/lib/konsol/kiraci-uyeligi";
+/* Üyeleri okuyan tek yol: müşteri kartı da bunu çağırıyor. */
+import { kiraciUyeleriniOku } from "../kiraci-uyeleri-oku";
+import { zorunlu } from "../konsol-oku";
 
 /*
   MÜŞTERİ ÇEKMECESİNİN İÇERİĞİ (30.11.2026, referans paket).
@@ -57,6 +61,7 @@ export async function MusteriCekmecesi({ supabase, sekme, kayit, finansAcik }: {
   kayit: Kayit;
   finansAcik: boolean;
 }) {
+  if (sekme === "kullanicilar") return <KullaniciBolumu supabase={supabase} kayit={kayit} />;
   if (sekme === "urunler") return <LisansBolumu supabase={supabase} kayit={kayit} finansAcik={finansAcik} />;
   if (sekme === "odemeler") {
     /*
@@ -70,7 +75,108 @@ export async function MusteriCekmecesi({ supabase, sekme, kayit, finansAcik }: {
   return <HareketBolumu kayit={kayit} />;
 }
 
-/* ---------- Ürünler ve Lisans ---------- */
+/* ---------- Kullanıcılar ---------- */
+
+/*
+  ÇEKMECEDEKİ KULLANICILAR SALT OKUNUR (30.11.2026, mockup).
+
+  Müşteri kartındaki aynı bölümde satır başına bir anahtar var
+  (erişimi aç/kapat, onay penceresiyle). Çekmeceye onu koymadık:
+  panelin tek eylemi altındaki "Müşteri kartını aç" ve bu bilinçli —
+  iki tıkla ulaşılan bir yerde, geri alınması kullanıcının kurumunu
+  etkileyen bir anahtarı yanlışlıkla çevirmek kolaydır. Çekmece
+  "kimler var"ı, kart "ne yapılacak"ı yanıtlıyor.
+
+  OKUMA KARTLA AYNI (kiraciUyeleriniOku): ad üç kaynaktan sırayla
+  (profiles → personel → auth üstverisi) çözülüyor ve e-posta yönetim
+  API'sinden geliyor. İkinci bir okuma yazsaydık biri ötekinden
+  saparadı — kartta adı görünen kişi çekmecede "Adı kayıtlı değil"
+  olurdu.
+
+  HATA YUTULMUYOR: üyelik okuması düşerse `zorunlu` fırlatıyor.
+  "Kullanıcı yok" ile "kullanıcıları okuyamadım" aynı şey değil ve
+  ikincisi erişimin yönetildiği ekranda tehlikeli.
+*/
+async function KullaniciBolumu({ supabase, kayit }: { supabase: SupabaseClient; kayit: Kayit }) {
+  if (kayit.aboneId) return <BireyselHesap supabase={supabase} aboneId={kayit.aboneId} />;
+  const admin = createAdminClient();
+  const uyelikSonucu = await (admin ?? supabase).from("organization_memberships")
+    .select("organization_id,user_id,role,is_active").eq("organization_id", kayit.kurumId!);
+  const uyelikler = zorunlu(uyelikSonucu, "Kurumun üyelikleri") as
+    { organization_id: string; user_id: string; role: string; is_active: boolean }[] | null;
+  const uyeler = await kiraciUyeleriniOku(supabase, admin, kayit.kurumId!, uyelikler ?? []);
+  if (!uyeler.length) {
+    return <KBos baslik="Panel hesabı yok" aciklama="Kurumun henüz giriş yapabilen bir kullanıcısı yok; davet müşteri kartından gönderilir." />;
+  }
+  return (
+    <div className="talep-tablo mu-cekmece-tablo">
+      <table className="crm-data-table" data-cols="konsol-cekmece-kullanici">
+        <thead>
+          <tr><th>Ad soyad</th><th>Rol</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+          {uyeler.map((uye) => (
+            <tr key={uye.userId}>
+              {/* Ad yoksa e-posta BAŞLIK oluyor: "Adı kayıtlı değil"
+                  yazan üç satır arasında kimin kim olduğu ayırt
+                  edilemiyordu (kiraci-uyeleri.tsx'te aynı karar). */}
+              <td data-label="Ad soyad">
+                <span className="crm-table-title">{uye.name || uye.email || "Adı kayıtlı değil"}</span>
+                {uye.name && uye.email ? <small className="mu-cekmece-ikincil">{uye.email}</small> : null}
+              </td>
+              <td data-label="Rol"><span className="mu-cekmece-ikincil">{kiraciRolAdi(uye.role)}</span></td>
+              <td data-label="Durum">
+                <span className="mu-durum" data-tone={uye.active ? "success" : "neutral"}>
+                  {uye.active ? "Aktif" : "Kapalı"}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/*
+  BİREYSEL ABONENİN HESABI. Kurumu yok, yani üyelik tablosunda satırı
+  da yok; gösterilecek tek hesap aboneliğin kendisi. Sekmeyi bireysel
+  kayıtta gizlemek yerine tek satırla yanıtlıyoruz: kurucunun ilk
+  sorduğu şey "bu abonelik kimin hesabında".
+*/
+async function BireyselHesap({ supabase, aboneId }: { supabase: SupabaseClient; aboneId: string }) {
+  const { data, error } = await supabase.from("product_subscribers")
+    .select("full_name,email,status,suspended_at").eq("id", aboneId).maybeSingle();
+  if (error) return <KNot ton="uyari">Abone hesabı okunamadı ({error.message}) — &quot;hesap yok&quot; demek değil.</KNot>;
+  const a = data as { full_name: string | null; email: string | null; status: string; suspended_at: string | null } | null;
+  if (!a) return <KBos baslik="Abone kaydı bulunamadı" aciklama="Kayıt silinmiş ya da artık erişilebilir değil." />;
+  const acik = !a.suspended_at && a.status !== "canceled" && a.status !== "suspended";
+  return (
+    <div className="talep-tablo mu-cekmece-tablo">
+      <table className="crm-data-table" data-cols="konsol-cekmece-kullanici">
+        <thead>
+          <tr><th>Ad soyad</th><th>Rol</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Ad soyad">
+              <span className="crm-table-title">{a.full_name || a.email || "Adı kayıtlı değil"}</span>
+              {a.full_name && a.email ? <small className="mu-cekmece-ikincil">{a.email}</small> : null}
+            </td>
+            <td data-label="Rol"><span className="mu-cekmece-ikincil">Bireysel abone</span></td>
+            <td data-label="Durum">
+              <span className="mu-durum" data-tone={acik ? "success" : "neutral"}>
+                {acik ? "Aktif" : "Kapalı"}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ---------- Lisanslar ---------- */
 
 async function LisansBolumu({ supabase, kayit, finansAcik }: { supabase: SupabaseClient; kayit: Kayit; finansAcik: boolean }) {
   if (kayit.aboneId) return <BireyselLisans supabase={supabase} aboneId={kayit.aboneId} />;

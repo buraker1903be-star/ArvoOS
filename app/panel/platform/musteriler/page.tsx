@@ -5,6 +5,7 @@ import { alanAcik } from "@/lib/konsol-alanlari";
 import { cekmeceSekmeleri, cekmeceSekmesi } from "@/lib/konsol/musteri-cekmecesi";
 import { MusteriCekmecesi } from "./cekmece";
 import { KonsolPanelEsc } from "../konsol-panel-esc";
+import { KonsolSecimOdagi } from "../konsol-secim-odagi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 // Paket adı tek kaynaktan, sitedeki adla aynı (plans.name eski adı taşıyabilir).
@@ -948,6 +949,8 @@ export default async function MusterilerPage({ searchParams }: {
 
         {/* Kaydırma konumu: kayıt açıp kapatınca liste başa sarmıyor. */}
         <KonsolListeKaydirma anahtar={kaydirmaAnahtari("/panel/platform/musteriler", { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi })} adres={adres({})} />
+        {/* Çekmece kapanınca odak seçili satıra dönüyor (klavye). */}
+        <KonsolSecimOdagi secili={seciliAnahtar ?? null} />
         <div className="kl-liste-govde">
         {liste.length ? (
           <div className="talep-tablo">
@@ -988,6 +991,9 @@ export default async function MusterilerPage({ searchParams }: {
                           "resmi bilgi eksik" uyarısı kaybolmadı —
                           ikisi de seçili kaydın panelinde. */}
                       <Link className="crm-row-link" href={adres({ secili: satir.secim })}
+                        /* Çekmece kapanınca odak buraya dönüyor
+                           (KonsolSecimOdagi); anahtar seçimin kendisi. */
+                        data-satir={satir.secim}
                         aria-label={`${satir.ad} kaydını seç`}
                         aria-current={satir.secim === seciliAnahtar ? "true" : undefined}>
                         <span className="crm-table-title" title={satir.ad}>{satir.ad}</span>
@@ -1058,9 +1064,16 @@ export default async function MusterilerPage({ searchParams }: {
           <>
             <Link className="kl-geri" href={adres({ secili: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
             <KonsolPanelEsc kapatAdresi={adres({ secili: null, pencere: null })} />
+            {/*
+              BAŞLIKTA AD VE TÜR (30.11.2026, mockup). Eskiden adın
+              altında DURUM vardı; mockup orada müşteri türünü
+              istiyor ve ikisini alt alta koymak başlığı üç satıra
+              çıkarıyordu. Durum kaybolmadı: listede satırın kendi
+              sütununda ve aşağıda "Genel Bilgiler"in ilk alanında.
+            */}
             <KonsolPanelBas
               baslik={seciliSatir.ad}
-              durum={{ etiket: seciliSatir.durum, ton: seciliSatir.ton }}
+              altBilgi={<p className="kl-panel-tur">{TUR_ADI[seciliSatir.tur]}</p>}
               kapatAdresi={adres({ secili: null })}
             />
             {/* Sekmeler TAM KARTA gidiyor: paneldeki önizleme liste
@@ -1111,6 +1124,9 @@ export default async function MusterilerPage({ searchParams }: {
               />
             ) : (
             <KonsolPanelAlanlar alanlar={[
+              /* Durum başlıktan buraya geldi: başlıkta artık tür var
+                 (mockup). Nokta + yazı, listedeki sütunla aynı dil. */
+              { ad: "Durum", deger: <span className="mu-durum" data-tone={seciliSatir.ton}>{seciliSatir.durum}</span> },
               { ad: "Tür", deger: TUR_ADI[seciliSatir.tur] },
               { ad: "Ürünler", deger: seciliSatir.urunler.length ? seciliSatir.urunler.map((u) => u.etiket).join(", ") : <span className="crm-table-sub">Ürün yok</span> },
               ...(seciliSatir.paket ? [{ ad: "Paket", deger: seciliSatir.paket }] : []),

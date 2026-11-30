@@ -5,6 +5,8 @@ import { uyeErisimiDegistir } from "./members/actions";
 import { MobilSatir } from "../crm/table-cells";
 import { basHarfleri } from "./bicim";
 import { OnayPenceresi, type OnayIstegi } from "../components/onay-penceresi";
+/* Rol adları çekmecenin Kullanıcılar sekmesiyle ORTAK (lib/konsol/kiraci-rolleri). */
+import { KIRACI_ROL_ADI as ROL_ADI, type KiraciUyesi } from "@/lib/konsol/kiraci-uyeligi";
 
 /*
   Seçili kiracının üyeleri, kiracı dosyasının içinde.
@@ -22,18 +24,9 @@ import { OnayPenceresi, type OnayIstegi } from "../components/onay-penceresi";
   bilerek yok — biri geri alınamaz, diğeri kurumun kendi kararı.
 */
 
-export type KiraciUyesi = {
-  userId: string;
-  name: string | null;
-  email: string | null;
-  role: string;
-  active: boolean;
-};
-
-const ROL_ADI: Record<string, string> = {
-  owner: "Kurum sahibi", admin: "Yönetici", manager: "Müdür",
-  member: "Satış personeli", operasyoncu: "Operasyon personeli", viewer: "İzleyici",
-};
+/* Tip saf modülde (lib/konsol/kiraci-uyeligi): sunucu tarafı onu bu
+   istemci dosyasına bağlanmadan okuyabilsin. */
+export type { KiraciUyesi };
 
 export function KiraciUyeleri({
   organizationId,

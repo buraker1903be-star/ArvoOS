@@ -8,13 +8,48 @@ import { cekmeceSekmeleri, cekmeceSekmesi, krediDurumu } from "../../lib/konsol/
 */
 describe("müşteri çekmecesi sekmeleri", () => {
   test("finans kapalıyken Ödemeler sekmesi hiç yok", () => {
-    assert.deepEqual(cekmeceSekmeleri("kurumsal", true).map((s) => s.kod), ["bilgiler", "urunler", "odemeler", "hareketler"]);
-    assert.deepEqual(cekmeceSekmeleri("kurumsal", false).map((s) => s.kod), ["bilgiler", "urunler", "hareketler"]);
+    assert.deepEqual(cekmeceSekmeleri("kurumsal", true).map((s) => s.kod), ["bilgiler", "kullanicilar", "urunler", "odemeler", "hareketler"]);
+    assert.deepEqual(cekmeceSekmeleri("kurumsal", false).map((s) => s.kod), ["bilgiler", "kullanicilar", "urunler", "hareketler"]);
   });
 
   test("bireysel abonede Hareketler yok: etkinlik kütüğü kuruma bağlı", () => {
-    assert.deepEqual(cekmeceSekmeleri("bireysel", true).map((s) => s.kod), ["bilgiler", "urunler", "odemeler"]);
-    assert.deepEqual(cekmeceSekmeleri("bireysel", false).map((s) => s.kod), ["bilgiler", "urunler"]);
+    assert.deepEqual(cekmeceSekmeleri("bireysel", true).map((s) => s.kod), ["bilgiler", "kullanicilar", "urunler", "odemeler"]);
+    assert.deepEqual(cekmeceSekmeleri("bireysel", false).map((s) => s.kod), ["bilgiler", "kullanicilar", "urunler"]);
+  });
+
+  /*
+    KULLANICILAR HER TÜRDE VAR (30.11.2026, mockup). Bireyselde kaynak
+    başka — aboneliğin kendi hesabı — ama sekme duruyor: kurucunun ilk
+    sorduğu şey "bu abonelik kimin hesabında" ve sekmeyi gizlemek
+    cevabı iki tık uzağa, tam karta atardı.
+  */
+  test("Kullanıcılar sekmesi finanstan ve türden BAĞIMSIZ", () => {
+    for (const tur of ["kurumsal", "bireysel", "grup", "arvo"] as const) {
+      for (const finans of [true, false]) {
+        assert.ok(cekmeceSekmeleri(tur, finans).some((s) => s.kod === "kullanicilar"), `${tur}/${finans}`);
+      }
+    }
+    assert.deepEqual(cekmeceSekmesi("kullanicilar", "bireysel", false), { sekme: "kullanicilar", yetkisiz: false });
+  });
+
+  /*
+    ADRES ANAHTARLARI DEĞİŞMEDİ. Ekran adları mockup'a göre yenilendi
+    (Bilgiler → Genel Bilgiler, Ürünler ve Lisans → Lisanslar,
+    Hareketler → Geçmiş) ama `pencere=` değerleri aynı kaldı: bayat
+    bir yer imi ya da kabul kılavuzundaki bir adres sessizce
+    "Genel Bilgiler"e düşmesin.
+  */
+  test("ekran adı mockup'tan, adres anahtarı eski", () => {
+    const adlar = Object.fromEntries(cekmeceSekmeleri("kurumsal", true).map((s) => [s.kod, s.ad]));
+    assert.deepEqual(adlar, {
+      bilgiler: "Genel Bilgiler",
+      kullanicilar: "Kullanıcılar",
+      urunler: "Lisanslar",
+      odemeler: "Ödemeler",
+      hareketler: "Geçmiş",
+    });
+    assert.equal(cekmeceSekmesi("urunler", "kurumsal", true).sekme, "urunler");
+    assert.equal(cekmeceSekmesi("hareketler", "kurumsal", true).sekme, "hareketler");
   });
 
   test("grup markası ve Arvo'nun kendi kaydı kurumsal sayılıyor", () => {
