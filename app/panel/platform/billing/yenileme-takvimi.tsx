@@ -26,6 +26,11 @@ import "../../hr/hr.css";
 import "../finans.css";
 import "./yenilemeler.css";
 import { AbonelikSekmeleri } from "./abonelik-sekmeleri";
+import { KonsolArac } from "../konsol-liste";
+import { IstatistikKarti } from "../../crm/istatistik-karti";
+import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+// Liste–panel düzeni (kl-duzen, kl-liste, kl-panel).
+import "../konsol-liste.css";
 
 
 /*
@@ -239,18 +244,6 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
   );
 
   return <main className="plt talep cari ekip talepler teklifler liste-sayfa finans-sayfa yenileme-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">FİNANS</small>
-        <h1>Abonelikler</h1>
-        <p className="ek-alt">Önümüzdeki {PENCERE} günde dönemi dolan abonelikler gün gün; proforma dönem sonuna 3 gün kala otomatik kesilir.</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/tahsilat?kanal=proforma">Proformalar</Link>
-      </div>
-    </header>
-
-    <AbonelikSekmeleri aktif="takvim" />
 
     {/* Okunamayan bölüm EKRANDA yazıyor: "proforma kesilmemiş" ile
         "proforma okunamadı" aynı görünürse kurucu olmayan bir işi
@@ -262,17 +255,28 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
       </p>
     ) : null}
 
-    <nav className="kayit-serit talep-serit" aria-label="Takvim özeti">
-      <dl>
-        <div><dt>{PENCERE} günde yenilenecek</dt><dd>{sayi(takvim.ozet.adet)}</dd><small>deneme dâhil</small></div>
-        <div><dt>Beklenen tutar</dt><dd className={takvim.ozet.tutar.length ? "cari-arti" : "talep-bos"}>{toplamYaz(takvim.ozet.tutar)}</dd><small>KDV dahil, denemesiz</small></div>
-        <div><dt>Proforması kesilen</dt><dd>{sayi(takvim.ozet.kesilen)}</dd><small>{sayi(takvim.ozet.gonderilen)} gönderildi · {sayi(takvim.ozet.odenen)} ödendi</small></div>
-        <div><dt>Dikkat isteyen</dt><dd className={takvim.ozet.dikkat ? "talep-uyari" : undefined}><Link href={`${TAKVIM}&filtre=dikkat`}>{sayi(takvim.ozet.dikkat)}</Link></dd><small>geciken, kesilmeyen ya da gönderilemeyen</small></div>
-        <div><dt>Dönemi geçen</dt><dd className={takvim.gecikmis.length ? "talep-uyari" : undefined}>{sayi(takvim.gecikmis.length)}</dd><small>son 30 gün</small></div>
-      </dl>
-    </nav>
-
-    <section className="panel-card talep-bilgi" aria-label="Yenileme takvimi">
+    {/*
+      ÖZET ŞERİDİ SAĞ PANELE TAŞINDI (30.11.2026, #341'in kalıbı).
+      Beş kutunun taşıdığı sayılar özgündü — başka hiçbir yerde
+      yazmıyorlardı — ama ekranın üstünde beş kutu, telefonda beş
+      satır demekti. Hepsi İstatistikler kartına geçti; "Dikkat
+      isteyen" kutusundaki süzgeç bağlantısı da korundu.
+      Başlığın altındaki tanıtım cümlesi takvimin ne gösterdiğini
+      anlatıyordu, tablonun başlığından zaten belli.
+    */}
+    <div className="kl-duzen" data-secim="yok">
+      <section className="kl-liste" aria-label="Yenileme takvimi">
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker">FİNANS</small>
+            <h1>Abonelikler</h1>
+          </div>
+          <div className="talep-bas-eylem">
+            <Link className="panel-secondary" href="/panel/platform/tahsilat?kanal=proforma">Proformalar</Link>
+          </div>
+        </header>
+        <KonsolArac segment={<AbonelikSekmeleri aktif="takvim" />} />
+        <div className="kl-liste-govde">
       <div className="ekip-suzgec talep-suzgec ek-arac">
         <nav className="ek-segment" aria-label="Görünüm">
           {GORUNUMLER.map((g) => (
@@ -309,6 +313,25 @@ export async function YenilemeTakvimi({ filtre }: { filtre?: string }) {
           <p>{sadeceDikkat ? "Bütün yaklaşan dönemlerin proforması zamanında kesilecek ya da kesildi." : "Dönemi dolacak bir abonelik olduğunda gün gün burada listelenir."}</p>
         </div>
       )}
-    </section>
+        </div>
+      </section>
+
+      <aside className="kl-panel" aria-label="Takvim istatistikleri">
+        <TalepAkis kimlik="takvim-sag" sinif="ek-sag" etiket="Takvim istatistikleri" sekmeler={["İstatistikler"]}>
+          <IstatistikKarti
+            kapsam={`önümüzdeki ${PENCERE} gün · proforma dönem sonuna 3 gün kala otomatik kesilir`}
+            kutular={[
+              { ad: `${PENCERE} günde yenilenecek`, deger: sayi(takvim.ozet.adet), alt: "deneme dâhil" },
+              { ad: "Beklenen tutar", deger: toplamYaz(takvim.ozet.tutar), ton: takvim.ozet.tutar.length ? "arti" : undefined, alt: "KDV dahil, denemesiz" },
+              { ad: "Proforması kesilen", deger: sayi(takvim.ozet.kesilen), alt: `${sayi(takvim.ozet.gonderilen)} gönderildi · ${sayi(takvim.ozet.odenen)} ödendi` },
+              { ad: "Dikkat isteyen", deger: <Link href={`${TAKVIM}&filtre=dikkat`}>{sayi(takvim.ozet.dikkat)}</Link>,
+                ton: takvim.ozet.dikkat ? "uyari" : undefined, alt: "geciken, kesilmeyen ya da gönderilemeyen" },
+              { ad: "Dönemi geçen", deger: sayi(takvim.gecikmis.length), ton: takvim.gecikmis.length ? "uyari" : undefined, alt: "son 30 gün" },
+            ]}
+            gruplar={[]}
+          />
+        </TalepAkis>
+      </aside>
+    </div>
   </main>;
 }

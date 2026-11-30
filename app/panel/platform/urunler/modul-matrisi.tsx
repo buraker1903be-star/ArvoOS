@@ -118,49 +118,26 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
   }));
 
   return <main className="plt talep cari ekip liste-sayfa urun-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">ÜRÜNLER VE FİYATLAR</small>
-        <h1>Ürünler</h1>
-        {/* Kartın başlığındaki uzun açıklama buraya indi (29.10.2026): kart
-            başlığı tablonun üstünde 90 piksel tutuyordu. Sayım kuralı sağdaki
-            istatistik kartının kapsam satırında. */}
-        <p className="ek-alt">Hangi ürün hangi kiracıda açık. Hücreye tıklayınca o kiracının lisans sekmesi açılır; bağımsız mod yalnızca açık modülde yazılır.</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <KDugmeBaglanti tur="ikincil" href="/panel/platform/musteriler">Müşteriler</KDugmeBaglanti>
-      </div>
-    </header>
-
-    <UrunSekmeleri aktif="moduller" />
+    {/*
+      BAŞLIK SEKME SATIRINDA (30.11.2026). Ekranın kendi `talep-bas`
+      başlığı vardı ve hemen altında `UrunSekmeleri` yine "Ürünler"
+      yazan bir sekme çiziyordu: aynı sözcük alt alta iki kez, araya
+      bir de dört kutuluk şerit giriyordu. Ürünler listesi 29.11'de
+      zaten tek satıra geçmişti; matris onunla aynı satırı kullanıyor.
+      Açıklama cümlesi matrisin kendi kartına indi — neyi anlattığı
+      orada belli.
+    */}
+    <UrunSekmeleri aktif="moduller" baslik="Ürünler"
+      ek={<KDugmeBaglanti tur="ikincil" href="/panel/platform/musteriler">Müşteriler</KDugmeBaglanti>} />
 
     {/*
-      Ürün başına bir widget. Sayı, MÜŞTERİ kurumları sayıyor: kendi
-      markalarımızı da katmak "ArvoLab'ı kaç kurum kullanıyor" sorusunun
-      yanıtını kendimizle şişirirdi.
+      ÖZET ŞERİDİ KALKTI (30.11.2026). Dört kutu ürün başına
+      "açık / toplam" ve "N kiracı bağımsız modda" yazıyordu; ilki
+      sağdaki kartın "Modülü açık kiracı" kırılımında zaten var,
+      ikincisi oraya ikinci bir kırılım olarak eklendi. Kutular
+      telefonda alt alta diziliyor ve matrise inmeden önce yer
+      tutuyordu.
     */}
-    {/*
-      13.10.2026: StgWidget kutuları yerine panelin özet şeridi. Konsol
-      kendi tasarım dilini kullanıyordu; aynı kurucunun gün içinde gidip
-      geldiği panel ekranları şerit kullanıyor ve iki dil arasında geçiş
-      sayıları her seferinde yeniden aramak demekti.
-
-      Hepsi her zaman çiziliyor: sıfır da bir cevaptır ve satırın hiç
-      olmamasından daha çok şey söyler.
-    */}
-    <nav className="kayit-serit talep-serit" aria-label="Modül özeti">
-      <dl>
-        {sayim.map((urun) => (
-          <div key={urun.code}>
-            <dt>{urun.name}</dt>
-            <dd className={urun.acik ? "cari-arti" : undefined}>{urun.acik} / {kiracilar.length}</dd>
-            <small>{urun.bagimsiz
-              ? `${urun.bagimsiz} kiracı bağımsız modda`
-              : urun.acik ? "Tümü köprü üzerinden" : "Kullanan kiracı yok"}</small>
-          </div>
-        ))}
-      </dl>
-    </nav>
 
     {/*
       14.10.2026: panelin liste düzeni. Matris solda liste kartında, sağda
@@ -168,6 +145,7 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
     */}
     <div className="talep-izgara personel-iki ekip-izgara">
       <section id="matris" className="panel-card talep-bilgi" aria-label="Kiracı × modül">
+        <p className="ek-not">Hangi ürün hangi kiracıda açık. Hücreye tıklayınca o kiracının lisans sekmesi açılır; bağımsız mod yalnızca açık modülde yazılır.</p>
         {satirlar.length ? (
           <>
             <Matris
@@ -229,7 +207,11 @@ export async function ModulMatrisi({ suzgec }: { suzgec?: string }) {
               { ad: "Arvo", deger: String(satirlar.filter((k) => kurumTuru(k) === "arvo").length), alt: "tabloda, sayımda yok" },
               { ad: "Bağımsız modda", deger: String(sayim.reduce((t, u) => t + u.bagimsiz, 0)), alt: "köprüsüz ürün lisansı" },
             ]}
-            gruplar={[{ baslik: "Modülü açık kiracı", satirlar: sayim.map((u) => ({ ad: u.name, adet: u.acik })) }]}
+            gruplar={[
+              { baslik: "Modülü açık kiracı", satirlar: sayim.map((u) => ({ ad: u.name, adet: u.acik })) },
+              /* Şeritten geldi: ürün başına bağımsız mod sayısı. */
+              { baslik: "Bağımsız modda", satirlar: sayim.filter((u) => u.bagimsiz).map((u) => ({ ad: u.name, adet: u.bagimsiz })) },
+            ]}
           />
         </TalepAkis>
       </div>

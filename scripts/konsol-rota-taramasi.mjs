@@ -147,7 +147,16 @@ const olc = ({ yukseklik }) => {
   ];
   let hedef = null, hedefAd = "—";
   for (const [secici, ad] of adaylar) {
-    const e = [...document.querySelectorAll(secici)].find(gorunur);
+    const hepsi = [...document.querySelectorAll(secici)].filter(gorunur);
+    /*
+      KAPSAYAN ADAYI ATLA. Ürün detayında `.panel-card` sekmelerin
+      TAMAMINI saran 855 px'lik kabuk; "bu kartın tamamını görmek
+      için 504 px kaydırmak gerekiyor" ölçümü o yüzden anlamsızdı —
+      ölçülen şey bir kayıt değil, sayfanın kendisi. İçinde aynı
+      ölçütten başka bir aday barındıran öğe atlanıyor, en içteki
+      alınıyor.
+    */
+    const e = hepsi.find((x) => !hepsi.some((y) => y !== x && x.contains(y))) ?? hepsi[0];
     if (e) { hedef = e; hedefAd = ad; break; }
   }
 
