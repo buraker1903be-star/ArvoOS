@@ -1,7 +1,16 @@
 # İzole önizleme: test oturumları ve üç kontrol akışı (165b040d)
 
-PR #343, **`165b040d`** — CI Kontrol #1893 geçti ve bu belgedeki
-akışlar bu sürümde ölçüldü. Bu belge, Yönetim Merkezi'ni **izole önizlemede**
+PR #343. **Doğrulanmış sürüm `165b040d`** — CI Kontrol #1893 geçti ve
+bu belgedeki akışların tamamı o sürümde ölçüldü.
+
+Kurulumda dalın ucu alınıyor, SHA değil: dal ucunda uygulama kodu
+(`app/`, `lib/`, `supabase/`, `scripts/`) `165b040d` ile **birebir
+aynı**, yalnızca bu kılavuz ve kanıt dosyaları daha yeni —
+`git diff 165b040d..HEAD` bunu gösterir. `git checkout 165b040d`
+derseniz aynı uygulamayı ama kılavuzun **düzeltilmemiş** hâlini
+alırsınız (eski checkout komutu ve `--hostname`'siz önizleme satırı).
+
+Bu belge, Yönetim Merkezi'ni **izole önizlemede**
 denemek içindir: gerçek müşteri verisi yok, gerçek e-posta gitmiyor,
 canlıya hiçbir şey yazılmıyor.
 
@@ -25,7 +34,7 @@ git clone https://github.com/buraker1903be-star/ArvoOS.git
 ```
 
 ```bash
-cd ArvoOS && git checkout 165b040d && npm ci
+cd ArvoOS && git checkout claude/yonetim-merkezi-referans && npm ci
 ```
 
 ## Çalıştırma (iki terminal)
