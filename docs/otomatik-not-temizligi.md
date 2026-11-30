@@ -67,13 +67,15 @@ Elle yazılmış notlar korunuyor: tek bir koşul bile tutmazsa not `otomatik` s
 
 ## Adımlar (her biri ayrı onay)
 
-1. **#346'nın canlıya alınması.** Önce yeni notların düzeltmesi yayında olmalı; yoksa temizlik sırasında eski biçimde yeni notlar yazılmaya devam eder.
+1. **#346'nın canlıya alınması ve yeni biçimin canlıda görülmesi.** Önce yeni notların düzeltmesi yayında olmalı; yoksa temizlik sırasında eski biçimde yeni notlar yazılmaya devam eder. `duzeltme.sql` bunu başta **kendisi denetler** ve tutmazsa hiçbir şey yazmadan hata verir:
+   - canlıda en az bir yeni biçimli ("Geri dönen müşteri") not olmalı; düzeltmenin kendi çevirdikleri sayılmaz,
+   - ilk yeni nottan sonra **kodun** eski biçimde yazdığı not olmamalı. Elle yapıştırılmış eski bir metin bu kontrolü engellemez.
 2. **Sayım**: `scripts/bakim/otomatik-not/sayim.sql`. Salt okunur ve **içerik döndürmez**. Kurum başına `otomatik`, `otomatik_tutarli` (B1/B2), `inceleme`, `yeni`, `elle` sayılarını, ilk/son otomatik not tarihini ve bu notlardan üretilmiş bildirim sayısını (`otomatik_bildirim`) verir.
 3. **İnceleme listesi** (`inceleme` > 0 ise): `inceleme-listesi.sql`. Salt okunur ama **not gövdesini döndürür**; ayrı onay ister, sonuç dışarı aktarılmaz. Her satırda hangi koşulun tutmadığı yazar. Bu notlar bu planla düzeltilmez; gerekirse her biri için ayrı karar verilir.
 4. **Düzeltme**: `duzeltme.sql`. Tek işlem içinde:
    - `otomatik` notların özgün gövdesini `private.otomatik_not_yedegi`'ne yazar,
    - gövdelerini "Geri dönen müşteri" yapar (kimlik, yazar, tarih ve `edited_at` değişmez),
-   - bu notlardan üretilmiş ve metni hâlâ notun ilk 300 karakteri olan bildirimleri `private.otomatik_not_bildirim_yedegi`'ne yedekleyip aynı metne çevirir,
+   - bu notlardan üretilmiş bildirimleri `private.otomatik_not_bildirim_yedegi`'ne yedekleyip aynı metne çevirir. Yalnızca **hedef bildirimler**: kategorisi `internal_comment`, `otomatik` bir nota bağlı ve metni hâlâ notun ilk 300 karakteri. Metni sonradan değişmiş bir bildirim ya da başka kategoride aynı metni taşıyan bir bildirim korunur,
    - doğrulama sayılarını gösterir.
 
    **İşlemi açık bırakır:** sayılar sayımla uyuşuyorsa operatör `commit;`, uyuşmuyorsa `rollback;` yazar. İkinci kez çalıştırmak zararsızdır.
@@ -82,6 +84,9 @@ Elle yazılmış notlar korunuyor: tek bir koşul bile tutmazsa not `otomatik` s
 Yedek tablolar sızan ayrıntıyı taşıyor. RLS açık ve `anon`/`authenticated`'dan bütün yetkiler alınmış durumda; hiçbir uygulama rolü okuyamaz. Ne zaman silineceği ayrıca karar ister.
 
 ## Doğrulama (test verisi)
+
+Okunur özet: [`docs/kanit/otomatik-not/test-sonucu.md`](kanit/otomatik-not/test-sonucu.md). Not ve bildirim başına önce/sonra tablosu, geri alma sayıları ve ön koşul durumları orada.
+
 
 `tests/db/otomatik-not-temizligi.test.mjs` dosyaları canlı şemayı kuran PGlite'ta koşturuyor:
 
@@ -97,8 +102,17 @@ Yedek tablolar sızan ayrıntıyı taşıyor. RLS açık ve `anon`/`authenticate
   - imzayı alıntılayan başka bir not → `inceleme`
 - Sabit yeni not → `yeni`; ilgisiz not aday bile değil.
 - Yorum eklenince gerçek tetikleyici bildirime yorumun ilk 300 karakterini kopyalıyor; testte gizli kaydın başlığı ve temsilci adları bildirimde görünüyor.
-- Düzeltme yalnızca dört `otomatik` notu ve onların dört bildirimini değiştiriyor; öteki notlar ve bildirimler birebir aynı kalıyor; yazar, tarih ve `edited_at` değişmiyor.
-- İkinci çalıştırma hiçbir şey değiştirmiyor; geri alma notları ve bildirimleri birebir döndürüyor.
+- Düzeltme yalnızca dört `otomatik` notu ve onların hedef bildirimlerini değiştiriyor (iki alıcılı hedef notun iki bildirimi dahil, toplam 4). Öteki notlar ve bildirimler birebir aynı kalıyor:
+  - metni sonradan değişmiş hedef not bildirimi,
+  - başka kategoride aynı metni taşıyan bildirim,
+  - talep atama bildirimleri.
+
+  Yazar, tarih ve `edited_at` değişmiyor.
+- İkinci çalıştırma hiçbir şey değiştirmiyor. Geri alma notları (14/14) ve bildirimleri (30/30) birebir döndürüyor.
+- Ön koşul:
+  - yeni biçimli not yoksa düzeltme durur ve yedek tablo bile oluşmaz,
+  - ilk yeni nottan sonra kod eski biçimde not yazmışsa durur,
+  - elle yapıştırılmış eski metin engellemez.
 - Yedek tabloları `authenticated` okuyamıyor.
 - Sayım içerik döndürmüyor ve doğru sayıyor (4 / 2 / 7 / 1 / 1, bildirim 4).
 - Veri değiştiren dosyalar `commit`/`rollback` içermiyor; salt okunur dosyalar hiçbir şey yazmıyor.

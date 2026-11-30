@@ -1,6 +1,8 @@
 -- OTOMATİK NOT DÜZELTMESİ (#349) — VERİ DEĞİŞTİRİR.
 -- Canlıda çalıştırmak için kurum sahibinin AYRI ve AÇIK onayı gerekir;
--- önce sayim.sql çalıştırılıp sonuç onaylanmış olmalı.
+-- önce sayim.sql çalıştırılıp sonuç onaylanmış olmalı. Yalnızca #346
+-- canlıda yeni not biçimini kullanmaya başladıktan sonra: dosya bunu
+-- başta kendisi denetler (ön koşul) ve tutmazsa hiçbir şey yazmadan durur.
 --
 -- Ne yapar:
 --   1. Yalnızca 'otomatik' sınıfındaki notların özgün gövdesini
@@ -21,6 +23,48 @@
 -- gövdesi zaten sabit olan not yeniden yazılmaz.
 -- Geri alma: geri-alma.sql.
 begin;
+
+-- ÖN KOŞUL: #346 canlıda yeni not biçimini kullanıyor olmalı. Değilse
+-- temizlik sırasında eski biçimde yeni notlar yazılmaya devam eder.
+-- Koşul tutmazsa işlem hata verir ve HİÇBİR ŞEY YAZILMAZ (operatör "rollback;").
+do $$
+declare
+  ilk_yeni timestamptz;
+begin
+  -- İlk YENİ biçimli not: bu düzeltmenin daha önce sabit metne çevirdiği
+  -- eski notlar sayılmaz (yedekte duruyorlar), yoksa ikinci çalıştırma
+  -- kendi düzeltmesine takılırdı.
+  if to_regclass('private.otomatik_not_yedegi') is null then
+    select min(c.created_at) into ilk_yeni
+    from public.crm_internal_comments c
+    where c.body = 'Geri dönen müşteri';
+  else
+    execute $q$
+      select min(c.created_at)
+      from public.crm_internal_comments c
+      where c.body = 'Geri dönen müşteri'
+        and not exists (select 1 from private.otomatik_not_yedegi y where y.comment_id = c.id)
+    $q$ into ilk_yeni;
+  end if;
+  if ilk_yeni is null then
+    raise exception 'Ön koşul tutmadı: canlıda henüz yeni biçimde ("Geri dönen müşteri") not yok; #346 yayında değil ya da yayından sonra hiç not yazılmadı. Düzeltme yapılmadı.';
+  end if;
+  -- İlk yeni nottan SONRA KOD tarafından eski biçimde yazılmış not var mı.
+  -- Yalnızca kodun yazdığı notlar (talebi oluşturan, talepten en geç 10 dk
+  -- sonra, talep bağlamında): elle yapıştırılmış eski bir metin engellemez.
+  if exists (
+    select 1
+    from public.crm_internal_comments c
+    join public.crm_opportunities o on o.id = c.opportunity_id
+    where c.created_at > ilk_yeni
+      and (string_to_array(c.body, E'\n'))[1] ~ '^Geri dönen müşteri: bu telefon numarasıyla geçmişte .+ bulundu\.$'
+      and c.context_type = 'request' and c.context_id = c.opportunity_id
+      and c.created_by = o.created_by
+      and c.created_at between o.created_at and o.created_at + interval '10 minutes'
+  ) then
+    raise exception 'Ön koşul tutmadı: ilk yeni biçimli nottan (%) sonra kod eski biçimde not yazmış; eski kod hâlâ bir yerde çalışıyor olabilir. Düzeltme yapılmadı.', ilk_yeni;
+  end if;
+end $$;
 
 create table if not exists private.otomatik_not_yedegi (
   comment_id uuid primary key,

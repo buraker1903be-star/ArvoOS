@@ -93,7 +93,7 @@ const NOTLAR = [
   ["fb16", B3.replace("Son kayıtlar:", "Ek: müşteri indirim istedi.\nSon kayıtlar:"), "olusturan", 0, "request", null, "inceleme"], // ara satır eklenmiş
   ["fb17", B3.replace(`\n${IMZA}`, ""), "olusturan", 0, "request", null, "inceleme"], // imza satırı silinmiş
   ["fb18", `Toplantı notu.\n${IMZA}`, "olusturan", 0, "request", null, "inceleme"],  // imzayı alıntılamış
-  ["fb19", "Geri dönen müşteri", "olusturan", 0, "request", null, "yeni"],            // #349 sonrası sabit not
+  ["fb19", "Geri dönen müşteri", "olusturan", 7 * 24 * 60, "request", null, "yeni"], // #346 sonrası sabit not (eskilerden sonra)
   ["fb20", "Müşteri yarın dönecek.", "olusturan", 0, "request", null, null],          // aday bile değil
 ];
 const kimlik = (k) => `00000000-0000-4000-8000-0000000${k}00`.slice(0, 36);
@@ -121,9 +121,42 @@ before(async () => {
       [kimlik(k), KURUM, talep(k), baglam, baglam === "request" ? talep(k) : kimlik(k), govde, yazan === "olusturan" ? SAHIP : SATISCI, dakika, duzenlendi],
     );
   }
+  await bildirimUcDurumlari();
 });
 
-const bildirimler = async () => Object.fromEntries((await db.query(`select id, message, metadata->>'comment_id' as yorum from public.notifications where category = 'internal_comment'`)).rows.map((r) => [r.id, r]));
+/*
+  BİLDİRİM UÇ DURUMLARI. Yorum eklemeleri gerçek tetikleyicilerle zaten
+  her not için bir bildirim üretiyor (atanan satışçıya). Bunlara ek:
+   - fb03 için yöneticiye İKİNCİ bir bildirim (iki alıcılı hedef not):
+     ikisi de düzeltilmeli.
+   - fb01'in bildirimi sonradan başka bir metne dönmüş: hedef nota bağlı
+     ama metni artık notun ilk 300 karakteri değil — DOKUNULMAMALI.
+   - Başka kategoride, fb02'nin kimliğini ve aynı metni taşıyan bildirim:
+     DOKUNULMAMALI (yalnızca 'internal_comment').
+*/
+const EK_BILDIRIM = {
+  ikinciAlici: "00000000-0000-4000-8000-00000000fc01",
+  metniDegismis: null,
+  baskaKategori: "00000000-0000-4000-8000-00000000fc03",
+};
+async function bildirimUcDurumlari() {
+  await rol(db, "postgres");
+  await db.query(
+    `insert into public.notifications (id, organization_id, user_id, audience, category, title, message, metadata)
+     values ($1, $2, $3, 'organization', 'internal_comment', 'x', 'x', jsonb_build_object('comment_id', $4::text))`,
+    [EK_BILDIRIM.ikinciAlici, KURUM, SAHIP, kimlik("fb03")],
+  );
+  const { rows } = await db.query(`select id from public.notifications where category = 'internal_comment' and metadata->>'comment_id' = $1 and user_id = $2`, [kimlik("fb01"), SATISCI]);
+  EK_BILDIRIM.metniDegismis = rows[0].id;
+  await db.query(`update public.notifications set message = 'Kullanıcı bu bildirimi düzenlenmiş hâliyle görüyor' where id = $1`, [EK_BILDIRIM.metniDegismis]);
+  await db.query(
+    `insert into public.notifications (id, organization_id, user_id, audience, category, title, message, metadata)
+     values ($1, $2, $3, 'organization', 'test_baska_kategori', 'x', $4, jsonb_build_object('comment_id', $5::text))`,
+    [EK_BILDIRIM.baskaKategori, KURUM, SATISCI, B2.slice(0, 300), kimlik("fb02")],
+  );
+}
+
+const bildirimler = async () => Object.fromEntries((await db.query(`select id, category, user_id, message, metadata->>'comment_id' as yorum from public.notifications`)).rows.map((r) => [r.id, r]));
 const govdeler = async () => Object.fromEntries((await db.query(`select id, body, created_by, created_at, edited_at from public.crm_internal_comments`)).rows.map((r) => [r.id, r]));
 const sinifSorgusu = () => `with ${blok(oku("_siniflandirma.sql"))}\nselect id, sinif, bicim from siniflandirma`;
 
@@ -202,11 +235,27 @@ describe("düzeltme ve geri alma", () => {
     for (const id of otomatik) assert.equal(yedek[id], once[id].body);
 
     const bildirimSonra = await bildirimler();
+    /* Hedef bildirim: 'internal_comment', 'otomatik' bir nota bağlı ve metni
+       düzeltme anında notun ilk 300 karakteri. Öteki her bildirim aynı kalmalı. */
+    const hedefBildirim = (id) => {
+      const b = bildirimOnce[id];
+      if (b.category !== "internal_comment" || !otomatik.includes(b.yorum)) return false;
+      return b.message === once[b.yorum].body.slice(0, 300);
+    };
+    const tablo = [];
     for (const [id, b] of Object.entries(bildirimSonra)) {
-      if (otomatik.includes(b.yorum)) assert.equal(b.message, "Geri dönen müşteri", `bildirim ${id}`);
+      const hedef = hedefBildirim(id);
+      if (hedef) assert.equal(b.message, "Geri dönen müşteri", `hedef bildirim ${id}`);
       else assert.equal(b.message, bildirimOnce[id].message, `bildirim ${id} değişmemeliydi`);
+      tablo.push({ yorum: NOTLAR.find((n) => kimlik(n[0]) === b.yorum)?.[0] ?? "-", kategori: b.category, alici: b.user_id === SATISCI ? "satışçı" : "yönetici", hedef, degisti: b.message !== bildirimOnce[id].message });
     }
-    assert.equal(Object.values(bildirimSonra).filter((b) => otomatik.includes(b.yorum)).length, 4);
+    const hedefSayisi = Object.keys(bildirimSonra).filter(hedefBildirim).length;
+    assert.equal(hedefSayisi, 4, "hedef bildirim sayısı: fb01 (metni değişmiş) hariç fb02, fb03×2, fb04");
+    assert.equal(bildirimSonra[EK_BILDIRIM.ikinciAlici].message, "Geri dönen müşteri", "iki alıcılı hedef notun ikinci bildirimi");
+    assert.equal(bildirimSonra[EK_BILDIRIM.metniDegismis].message, bildirimOnce[EK_BILDIRIM.metniDegismis].message, "metni değişmiş bildirim korunmalı");
+    assert.equal(bildirimSonra[EK_BILDIRIM.baskaKategori].message, bildirimOnce[EK_BILDIRIM.baskaKategori].message, "başka kategori korunmalı");
+    tablo.sort((a, b) => a.yorum.localeCompare(b.yorum) || a.kategori.localeCompare(b.kategori));
+    console.log("KANIT_BILDIRIM " + JSON.stringify(tablo.filter((x) => x.yorum !== "-")));
 
     // İkinci çalıştırma: hiçbir şey değişmiyor.
     await db.exec(oku("duzeltme.sql"));
@@ -219,6 +268,10 @@ describe("düzeltme ve geri alma", () => {
     const geri = await govdeler();
     for (const [id, satir] of Object.entries(geri)) assert.equal(satir.body, once[id].body, `${id} özgün hâline dönmedi`);
     for (const [id, b] of Object.entries(await bildirimler())) assert.equal(b.message, bildirimOnce[id].message, `bildirim ${id} özgün hâline dönmedi`);
+    console.log("KANIT_GERI_ALMA " + JSON.stringify({
+      not: Object.keys(geri).filter((id) => geri[id].body === once[id].body).length + "/" + Object.keys(geri).length,
+      bildirim: Object.entries(await bildirimler()).filter(([id, b]) => b.message === bildirimOnce[id].message).length + "/" + Object.keys(bildirimOnce).length,
+    }));
   });
 
   test("yedek tabloyu uygulama rolleri okuyamıyor", async () => islem(db, async () => {
@@ -226,4 +279,53 @@ describe("düzeltme ve geri alma", () => {
     await reddedilir(db, `select * from private.otomatik_not_yedegi`, [], /permission denied/);
     await reddedilir(db, `select * from private.otomatik_not_bildirim_yedegi`, [], /permission denied/);
   }));
+});
+
+/*
+  ÖN KOŞUL: düzeltme yalnızca #346 canlıda yeni biçimi kullandıktan sonra.
+  Ayrı veritabanlarında: (1) hiç yeni biçimli not yok, (2) ilk yeni nottan
+  sonra eski biçimde not yazılmış. İkisinde de dosya hata verip hiçbir
+  şey yazmamalı.
+*/
+describe("düzeltmenin ön koşulu (#346 canlıda)", () => {
+  const kur = async (notlar) => {
+    const v = await veritabani();
+    await rol(v, "postgres");
+    await v.exec(`
+      insert into auth.users (id,email) values ('${SAHIP}','s@x.test');
+      insert into public.plans (code,name,description) values ('starter','B','');
+      insert into public.organizations (id,name,slug,status,plan_code,primary_color) values ('${KURUM}','AM','am','active','starter','#0B2A5B');
+      insert into public.organization_memberships (organization_id,user_id,role) values ('${KURUM}','${SAHIP}','owner');
+    `);
+    for (const [k, govde, dakika] of notlar) {
+      // Talep notla aynı anda açılıyor: kodun yazdığı not gibi.
+      await v.query(`insert into public.crm_opportunities (id,organization_id,title,customer_name,stage,created_by,created_at) values ($1,$2,'Talep','Ayşe Kaya','lead',$3,'2026-11-01T09:00:00Z'::timestamptz + make_interval(mins => $4))`, [talep(k), KURUM, SAHIP, dakika]);
+      await v.query(`insert into public.crm_internal_comments (id,organization_id,opportunity_id,context_type,context_id,body,created_by,created_at) values ($1,$2,$3,'request',$3,$4,$5,'2026-11-01T09:00:00Z'::timestamptz + make_interval(mins => $6))`, [kimlik(k), KURUM, talep(k), govde, SAHIP, dakika]);
+    }
+    return v;
+  };
+  const dene = async (v) => {
+    try { await v.exec(oku("duzeltme.sql")); return null; } catch (hata) { await v.exec("rollback"); return hata.message; }
+  };
+
+  test("yeni biçimli not yoksa durur, hiçbir şey yazmaz", async () => {
+    const v = await kur([["fd01", B3, 0]]);
+    assert.match(await dene(v), /Ön koşul tutmadı: canlıda henüz yeni biçimde/);
+    assert.equal((await v.query(`select body from public.crm_internal_comments`)).rows[0].body, B3);
+    assert.equal((await v.query(`select to_regclass('private.otomatik_not_yedegi') as t`)).rows[0].t, null, "yedek tablo bile oluşmamalı");
+  });
+
+  test("ilk yeni nottan sonra ELLE yapıştırılmış eski metin engellemez", async () => {
+    const v = await kur([["fd01", B3, 0], ["fd02", "Geri dönen müşteri", 60]]);
+    // Talepten 3 gün sonra yapıştırılmış: kodun yazdığı not değil.
+    await v.query(`insert into public.crm_internal_comments (organization_id,opportunity_id,context_type,context_id,body,created_by,created_at) values ($1,$2,'request',$2,$3,$4,'2026-11-05T09:00:00Z')`, [KURUM, talep("fd01"), B3, SAHIP]);
+    assert.equal(await dene(v), null);
+    await v.exec("rollback");
+  });
+
+  test("ilk yeni nottan sonra kod eski biçimde not yazmışsa durur", async () => {
+    const v = await kur([["fd01", B3, 0], ["fd02", "Geri dönen müşteri", 60], ["fd03", B3, 120]]);
+    assert.match(await dene(v), /Ön koşul tutmadı: ilk yeni biçimli nottan .* kod eski biçimde/);
+    assert.equal((await v.query(`select count(*)::int as n from public.crm_internal_comments where body = $1`, [B3])).rows[0].n, 2);
+  });
 });
