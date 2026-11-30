@@ -580,7 +580,12 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         </div>
         <OsMenuKapat />
         <OsKullaniciMenusu
-          ad={konsolAdim} rol="Kurucu" kurum="ArvoOS" paket="PLATFORM"
+          /* ROL SABİT YAZILIYDI (30.11.2026). Menüde herkese "Kurucu"
+             görünüyordu; oysa konsolu KISITLI kurucu da açıyor
+             (lib/konsol-alanlari) ve rolü yukarıda zaten çözülmüş
+             (`roleName`). Referans pakette profil bloğu oturumdaki
+             kullanıcının gerçek adını, soyadını ve ROLÜNÜ gösteriyor. */
+          ad={konsolAdim} rol={roleName} kurum="ArvoOS" paket="PLATFORM"
           workspaces={[]} aktifKurumId={organization.id} cikis={logout}
         />
       </div>
