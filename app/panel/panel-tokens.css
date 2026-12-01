@@ -45,6 +45,15 @@
   --surface-2:#f9fafb;
   --surface-raised:#ffffff;
   --sidebar-from:#0e2139; --sidebar-to:#050c1a; --sidebar-glow:#2c4368;
+  /* Müşteri kabuğunun LACİVERT ana menüsü (01.12.2026, onaylı AkademikMerkez
+     CRM mockup'ı; os/os-musteri-kabugu.css). Değer ArvoLab'ın tokens.css
+     brand-900'ü (#001733): iki ürünün kabuğu aynı laciverti konuşsun.
+     ArvoOS'un kendi brand-900'ü (#08142a) neredeyse siyah ve mavisi
+     yok; mockup'taki menü doygun bir lacivert. Kurum rengine
+     (--primary) bağlanmadı: beyaz etiketli bir kurumun açık ya da
+     canlı rengi menüyü okunmaz yapardı; kurum rengi vurgu ve
+     düğmelerde kalıyor. */
+  --os-lacivert:#001733;
   --ink:#101828; --muted:#667085; --dim:#98a2b3; --ink-soft:#344054;
   --line:#e4e7ec; --line-soft:#f2f4f7;
 
@@ -196,6 +205,8 @@ html[data-theme="dark"] .panel-root{
   --surface-2:#0f1217;
   --surface-raised:#191d25;
   --sidebar-from:#08142a; --sidebar-to:#03070f; --sidebar-glow:#1b3050;
+  /* Koyu temada menü sayfa zemininden de koyu kalsın: ArvoLab brand-950. */
+  --os-lacivert:#000d1f;
   --ink:#f2f4f7; --muted:#98a2b3; --dim:#667085;
   /* --ink-soft koyu temada tanımsızdı: açık temanın koyu grisi koyu zeminde
      okunmuyordu (ikincil metinler, ana sayfa, İK, finans). */

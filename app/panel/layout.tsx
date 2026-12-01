@@ -21,6 +21,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
 import { ArvoOsIsareti, ArvoOsLogosu } from "./os/arvoos-markasi";
 import { OsNavigasyon } from "./os/os-navigasyon";
+import { OsBaglamCekmecesi, OsUstKonum } from "./os/os-baglam-cekmecesi";
 import { konsolUygulamalari } from "./os/konsol-apps";
 import { YANIT_BEKLEYEN_DURUMLAR } from "@/lib/destek-kuyrugu";
 import { OsGeri } from "./os/os-geri";
@@ -465,6 +466,8 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
             : <i aria-hidden="true">{basHarf(brandName)}</i>}
           <span><b>{brandName}</b><OsUygulamaAdi uygulamalar={uygulamalar} /></span>
         </Link>
+        {/* Masaüstünde marka sol menüde; çubuğun solunda "CRM › Talepler" (os-baglam-cekmecesi.tsx). */}
+        <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
         <div className="os-bar-right">
           <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} />
@@ -489,15 +492,14 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
       {/*
-        SOL MENÜ (30.11.2026, onaylı AkademikMerkez mockup'ı). Eskiden
-        masaüstünde de altta yüzen dock vardı; konsol 26.11.2026'da sol
-        menüye geçmişti, kiracı paneli şimdi aynı bileşene geçiyor:
-        masaüstünde 240 px (daraltılabilir), tablette ikon rayı, telefonda
-        alt çubuk DEĞİŞMEDİ. Ana liste hep görünür; açık modülün bölümleri
-        geniş menüde modülün altında girintili (altMenu="ic"), rayda ve
-        telefonda içeriğin üstündeki sekmelerde (os-bolum-menusu). En altta
-        kullanıcının adı ve rolü: hesap menüsünün ikizi, geniş menüdeyken
-        üst çubuktaki gizleniyor.
+        SOL MENÜ + BAĞLAM ÇEKMECESİ (01.12.2026, onaylı AkademikMerkez CRM
+        mockup'ı; 30.11.2026'daki ilk sürümün yerine). Masaüstünde (≥1200)
+        tam boy LACİVERT ana menü (240 px, daraltılabilir; tepede kurumun
+        markası, en altta kullanıcının adı ve rolü) ve hemen sağında açık
+        modülün bölümleri (os-baglam-cekmecesi.tsx, sola kapanır). Tablette
+        ikon rayı, telefonda alt çubuk DEĞİŞMEDİ; orada bölümler içeriğin
+        üstündeki sekmelerde (os-bolum-menusu). Eskiden bölümler ana
+        menünün içinde, etkin modülün altında girintiliydi.
         Sıra mockup'tan; yetkisiz ya da kapalı modül listede yoksa atlanır,
         sırada olmayan uygulama (WhatsApp, Posta, Mesajlar) "Uygulamalar"
         penceresinde kalır.
@@ -506,11 +508,23 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         uygulamalar={uygulamalar}
         digerUygulamalar={digerUygulamalar}
         yanMenu
-        altMenu="ic"
+        altMenu="baglam"
         yanMenuAdi="Ana menü"
+        yanMenuUstu={
+          <Link className="os-yan-marka" href="/panel" aria-label={`${brandName} ana ekran`}>
+            <b className="os-yan-marka-urun">ArvoOS</b>
+            <span className="os-yan-marka-kurum">
+              {!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
+                ? <img src={kurumSimgesi} alt="" />
+                : <i aria-hidden="true">{basHarf(brandName)}</i>}
+              <span>{brandName}</span>
+            </span>
+          </Link>
+        }
         yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
         yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}
       />}
+      {sozlesmeGerekli ? null : <OsBaglamCekmecesi uygulamalar={uygulamalar} />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}
       <OsUygulamaKabugu />
       {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} />}

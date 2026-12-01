@@ -10,6 +10,7 @@ import { OsSimge } from "./os-icons";
 import { masaustuAbone, masaustuMu, yanMenuAbone, yanMenuDarMi, yanMenuTercihiniUygula } from "./gezinme-istemci";
 import "./os-navigasyon.css";
 import "./os-yanmenu.css";
+import "./os-musteri-kabugu.css";
 
 /*
   ETİKETLİ DOCK + UYGULAMALAR PANELİ (10.11.2026, ürün kararı).
@@ -44,7 +45,7 @@ import "./os-yanmenu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuAlti, yanProfil }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil }: {
   uygulamalar: OsUygulama[];
   digerUygulamalar: DigerUygulama[];
   /**
@@ -61,16 +62,24 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
     panelde; rayda ikisi de pencereye düşer):
     - "kat" (konsol): modüle girince ana liste yerini o modülün
       bölümlerine bırakır, başında "Ana menüye dön".
-    - "ic" (müşteri paneli, 30.11.2026, onaylı AkademikMerkez CRM
-      mockup'ı): ana liste yerinde kalır, bölümler ETKİN modülün
-      hemen altında girintili açılır. Müşteri personeli modüller arası
-      sık geçiyor; ana listeyi saklamak her geçişte bir tık daha
-      demekti. Bu hâlde içeriğin üstündeki sekme şeridi yerini
-      "CRM › Talepler" iz satırına bırakır (os-bolum-menusu.tsx).
+    - "baglam" (müşteri paneli, 01.12.2026, onaylı AkademikMerkez CRM
+      mockup'ı): ana liste HER MODÜLDE AYNI kalır, bölümler menünün
+      sağındaki ayrı çekmecede (os-baglam-cekmecesi.tsx). Müşteri
+      personeli modüller arası sık geçiyor; ana listeyi saklamak her
+      geçişte bir tık daha demekti. Eskiden (30.11.2026, "ic") bölümler
+      etkin modülün altında girintili açılıyordu; menünün boyu modüle
+      göre değişiyor ve alttaki modüller aşağı kayıyordu.
   */
-  altMenu?: "kat" | "ic";
+  altMenu?: "kat" | "baglam";
   /** Sol menünün erişilebilir adı. */
   yanMenuAdi?: string;
+  /*
+    Menünün TEPESİNDE duran içerik: müşteri panelinde kurumun markası
+    (onaylı mockup: menü tam boy, marka içinde). Verilince daralt düğmesi
+    de alttan tepeye, markanın yanına geçiyor (ArvoLab os-gezinme.tsx:
+    logo + daralt aynı satırda). Konsolda verilmiyor; marka üst çubukta.
+  */
+  yanMenuUstu?: ReactNode;
   /*
     Menünün en altında, "Uygulamalar"ın altında duran içerik: müşteri
     panelinde kullanıcının adı ve rolü (hesap menüsü). Sunucuda
@@ -187,6 +196,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           sira={yanMenuSirasi}
           altMenu={altMenu}
           ad={yanMenuAdi}
+          ustu={yanMenuUstu}
           alti={yanMenuAlti}
           etkin={etkin ?? undefined}
           pencereAcik={pencereAcik}
@@ -375,11 +385,12 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   ad `title` ve `aria-label` olarak kalır. Erişilebilir ad hiçbir
   biçimde kaybolmaz; rozetler görünür durur.
 */
-function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
+function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
-  altMenu: "kat" | "ic";
+  altMenu: "kat" | "baglam";
   ad: string;
+  ustu?: ReactNode;
   alti?: ReactNode;
   /** Rotadan çözülen etkin uygulama; alt menü de ondan geliyor. */
   etkin?: OsUygulama;
@@ -425,8 +436,10 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, pan
   const bolumler = etkin?.bolumler ?? [];
   const [altKapali, setAltKapali] = useState<string | null>(null);
   const altAcik = altMenu === "kat" && genis && bolumler.length >= 2 && altKapali !== etkinKey;
-  const icAcik = altMenu === "ic" && genis && bolumler.length >= 2;
-  const etkinBolumKey = altAcik || icAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
+  /* "baglam": geniş menüde bölümler çekmecede; modül satırı yalnızca
+     hangi modülde olunduğunu söylüyor, sayfayı bölüm satırı işaretliyor. */
+  const baglamda = altMenu === "baglam" && genis && bolumler.length >= 2;
+  const etkinBolumKey = altAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
 
   /*
     ODAK KAYBOLMASIN: modüle girince odak "Ana menüye dön"e, geri
@@ -455,8 +468,28 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, pan
     ? sira.map((k) => uygulamalar.find((u) => u.key === k)).filter((u): u is OsUygulama => Boolean(u))
     : uygulamalar.filter((u) => !u.yalnizBaslatici);
 
+  const daraltDugmesi = (ust: boolean) => (
+    <button
+      type="button"
+      className={ust ? "os-yan-daralt os-yan-daralt--ust" : "os-yan-daralt"}
+      onClick={() => yanMenuTercihiniUygula(!dar)}
+      aria-pressed={dar}
+      aria-label={ust ? (dar ? "Menüyü genişlet" : "Menüyü daralt") : undefined}
+      title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
+    >
+      <span className="os-yan-simge" aria-hidden="true"><OsSimge ad={dar ? "chevron-right" : "chevron-left"} boyut={18} /></span>
+      {ust ? null : <span className="os-yan-etiket">{dar ? "Menüyü genişlet" : "Menüyü daralt"}</span>}
+    </button>
+  );
+
   return (
-    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : icAcik ? "ic" : "ana"}>
+    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
+      {ustu ? (
+        <div className="os-yan-ust">
+          {ustu}
+          {masaustu ? daraltDugmesi(true) : null}
+        </div>
+      ) : null}
 
       {altAcik && etkin ? (
         <div className="os-yan-kat">
@@ -540,7 +573,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, pan
                   href={u.href}
                   data-modul={u.key}
                   className={acik ? "os-yan-oge is-active" : "os-yan-oge"}
-                  aria-current={acik ? (icAcik ? "true" : "page") : undefined}
+                  aria-current={acik ? (baglamda ? "true" : "page") : undefined}
                   aria-label={etiket}
                   title={u.kisaEtiket ?? u.label}
                   onClick={() => {
@@ -552,24 +585,6 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, pan
                   <span className="os-yan-etiket">{u.kisaEtiket ?? u.label}</span>
                   {u.rozet ? <b className="os-yan-rozet" aria-hidden="true">{rozetMetni(u.rozet)}</b> : null}
                 </Link>
-                {/* Etkin modülün bölümleri satırın hemen altında. Modül
-                    satırı "page" değil "true" işaretli olsaydı daha doğru
-                    olurdu, ama sayfayı işaretleyen bölüm satırı; modül
-                    satırı yalnızca hangi modülde olunduğunu gösteriyor. */}
-                {icAcik && acik ? (
-                  <ul className="os-yan-ic" aria-label={`${u.label} bölümleri`}>
-                    {bolumler.map((b) => {
-                      const secili = etkinBolumKey === b.key;
-                      return (
-                        <li key={b.key}>
-                          <Link href={b.href} className={secili ? "os-yan-ic-oge is-active" : "os-yan-ic-oge"} aria-current={secili ? "page" : undefined}>
-                            {b.label}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
               </li>
             );
           })}
@@ -614,18 +629,8 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, alti, etkin, pencereAcik, pan
         */}
         {profil}
 
-        {masaustu ? (
-          <button
-            type="button"
-            className="os-yan-daralt"
-            onClick={() => yanMenuTercihiniUygula(!dar)}
-            aria-pressed={dar}
-            title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
-          >
-            <span className="os-yan-simge" aria-hidden="true"><OsSimge ad={dar ? "chevron-right" : "chevron-left"} boyut={18} /></span>
-            <span className="os-yan-etiket">{dar ? "Menüyü genişlet" : "Menüyü daralt"}</span>
-          </button>
-        ) : null}
+        {/* Tepede marka varsa daralt düğmesi orada (yukarıda). */}
+        {masaustu && !ustu ? daraltDugmesi(false) : null}
         {alti ? <div className="os-yan-kisi">{alti}</div> : null}
       </div>
     </nav>

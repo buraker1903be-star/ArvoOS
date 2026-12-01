@@ -50,6 +50,28 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   useOdakTuzagi(open, pencereRef, "panel-drawer-root");
 
+  /*
+    ARKADAKİ LİSTENİN KAYDIRMASI KORUNUR (01.12.2026). Sağ çekmece
+    açıkken liste daralıyor ve bazı sütunlar çıkıyor (talep-kontrolleri.css);
+    satırlar kısalınca tarayıcı kaydırmayı yeni üst sınıra KIRPIYOR ve
+    çekmece kapanınca eski yerine dönmüyordu (ölçüldü: 60 → 53 px). Açılışta
+    içerikte kaydırılmış alanlar ve sayfa konumu saklanıyor, kapanışta
+    yerleşim eski hâline döndükten sonraki karede geri yazılıyor.
+  */
+  useEffect(() => {
+    if (!open || yerlesim !== "sag") return;
+    const alanlar = [...document.querySelectorAll<HTMLElement>(".os-workspace *")]
+      .filter((oge) => oge.scrollTop > 0)
+      .map((oge) => [oge, oge.scrollTop] as const);
+    const sayfa = window.scrollY;
+    return () => {
+      requestAnimationFrame(() => {
+        for (const [oge, konum] of alanlar) if (oge.isConnected) oge.scrollTop = konum;
+        if (window.scrollY !== sayfa) window.scrollTo({ top: sayfa });
+      });
+    };
+  }, [open, yerlesim]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {

@@ -490,3 +490,93 @@
   /* Sığmayan metin kesik değil "…" ile bitiyor: kullanıcı devamı olduğunu görür. */
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input, select) { text-overflow: ellipsis; }
 }
+
+/*
+  İKİ ÇEKMECE AÇIKKEN LİSTE (01.12.2026, onaylı AkademikMerkez CRM
+  mockup'ı). Masaüstünde artık solda iki sütun var: lacivert ana menü
+  (240) ve bağlam çekmecesi (168; os-musteri-kabugu.css). Talep Girişi
+  açılınca liste ikisinin ve formun arasında kalıyor. Mockup'ta 1440'ta
+  okunan sütunlar: talep konusu · müşteri · temsilci · durum.
+
+  - Form 520–600 px (iki sütunlu düzenin alt sınırı 520); eskiden
+    50vw − 100 (1440'ta 620) idi ve çekmeceyle birlikte konu sütunu
+    SIFIR genişliğe düşüyordu (ölçüldü: tablo 360 px, konu 0).
+  - "No" form açıkken gizli: liste o sırada etkileşime kapalı (pencere
+    modal), satırı açan bağlantının yeri olarak durması gerekmiyor.
+  - Temsilci yalnızca baş harfleriyle (mockup: "DY"); tam ad hücrenin
+    title'ında ve ekran okuyucuda.
+  - 1440'ın altında form açıkken bağlam çekmecesi GEÇİCİ olarak çekiliyor
+    (kullanıcının tercihi değişmiyor; form kapanınca geri geliyor). 1200
+    px'te üç sütun ve form birlikte listeye 256 px bırakıyordu; çekmece
+    çekilince 440 px. Hangi modülde olunduğunu üst çubuktaki konum satırı
+    söylemeye devam ediyor.
+  - Form üst çubuğun ALTINDAN başlıyor (mockup): Ctrl K ve bildirimler
+    görünür kalıyor. Arka plan tıklaması yine formu kapatıyor.
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(main.talepler) { --sag-cekmece-g: clamp(520px, calc(100vw - var(--os-kabuk-sol, 408px) - 520px), 600px); }
+  .panel-root.os-root.os-yanli:has(main.talepler) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
+    height: calc(100dvh - var(--os-bar-h));
+    max-height: calc(100dvh - var(--os-bar-h));
+    margin-top: var(--os-bar-h);
+    box-shadow: -16px 0 40px rgba(6, 13, 25, .10);
+  }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(th.crm-col-rep, td.crm-col-rep) { display: table-cell; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(3) { width: 100px; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(4) { width: 76px; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 128px; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td.crm-col-rep .crm-rep > i { display: grid; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td.crm-col-rep .crm-rep > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* Süzgeç iki satır: sekmeler ve temsilci üstte, arama altta tam genişlik. */
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-suzgec { flex-wrap: wrap; }
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-ara--secimli { flex: 1 1 100%; }
+  /* Sayfa kenar boşluğu bu dar alanda 24 → 16: konu sütununa 16 px. */
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace:has(main.talepler) .panel-content { padding-inline: var(--sp-4); }
+}
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) { --os-baglam-g: 0px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) .os-baglam { transform: translateX(-100%); visibility: hidden; }
+}
+/*
+  Form KAPALIYKEN de çekmece 168 px alıyor: 1440'ta tablo (801 px) kartı
+  aşıp "Son temas" sütunu kesiliyordu (ölçüldü). Viewport'a bağlı
+  kırılımlar çekmece açıkken kayıyor: "Teslim" ve "Son temas" 1800'ün
+  altında listeden çıkıyor (ikisi de kayıt detayında ve telefondaki
+  satırda duruyor; çekmece kapalıyken eski kırılımlar). 1680'de "Son
+  temas" görünürken tablo 30 px taşıyordu (ölçüldü).
+*/
+@media (min-width: 1200px) and (max-width: 1799px) {
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table :is(.crm-col-date, td[data-label="Teslim"]) { display: none; }
+}
+@media (min-width: 1200px) and (max-width: 1799px) {
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table :is(.crm-col-contact, td[data-label="Son temas"]) { display: none; }
+}
+/* 1200–1607, çekmece açık, form kapalı: eylem sütunu ("Kaldır") kartı
+   48 px aşıyordu (ölçüldü, 1440). Konu ve temsilcinin alt sınırları
+   daralıyor; ikisi de satır kırıyor. */
+@media (min-width: 1200px) and (max-width: 1607px) {
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 112px; }
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table td.crm-col-rep { min-width: 72px; }
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] { min-width: 96px; max-width: 104px; }
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-tablo .crm-data-table td.crm-col-rep .crm-rep > span { white-space: normal; }
+}
+/* 1440'ın altında form açıkken temsilci sütunu da çıkıyor: 1200'de konu
+   110 px'e düşüyordu. Kalan: konu · müşteri · durum (önceki adayla aynı). */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-root.os-yanli:has(.os-baglam):has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(th.crm-col-rep, td.crm-col-rep) { display: none; }
+}
+/* İstatistik kartı listenin yanına 1200'ün üstünde geçiyor
+   (kayit-detay.css); çekmece açıkken 1440'ın altında kart listenin
+   altında kalıyor. Yandayken 1280'de listeyi 506 px'e indirip tabloyu
+   155 px, 1368'de 67 px taşırıyordu (ölçüldü); 1440'ta tam sığıyor. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  html:not([data-baglam="kapali"]) .panel-root.os-yanli:has(.os-baglam) main.talepler .talep-izgara.ekip-izgara:has(.talep-istatistik) { grid-template-columns: minmax(0, 1fr); }
+}
