@@ -2,7 +2,9 @@
   YÖNETİM GİRİŞİNİN ARAYÜZ DİLİ (26.11.2026). Saf modül; DOM'a ve
   Next'e dokunmaz, testi tests/unit/konsol-giris-dil.test.ts.
 
-  Kapsam BİLEREK dar: yalnızca yonetim.arvo-os.com'daki giriş ekranı.
+  Kapsam BİLEREK dar: yalnızca yonetim.arvo-os.com'daki giriş ekranı
+  iki dilli. Müşteri kimlik ekranları metinlerini aynı biçimde iki dilde
+  yazar ama MUSTERI_EKRAN_DILI ile Türkçe sabitlenir (aşağıda).
   Panelin tamamı Türkçe (AGENTS.md) ve bu teslim onu değiştirmiyor;
   giriş ekranı ArvoLab'ın iki dilli giriş ekranıyla eşleşsin diye iki
   dilli. Panele dil geldiğinde bu modül oraya taşınabilir — o yüzden
@@ -28,6 +30,18 @@ export type Metin = Record<Dil, string>;
 export type Cevirici = (metin: Metin) => string;
 
 export const VARSAYILAN_DIL: Dil = "tr";
+
+/*
+  MÜŞTERİ KİMLİK EKRANLARININ DİLİ: SABİT TÜRKÇE (30.11.2026, kurum
+  sahibinin kararı). Giriş, şifremi unuttum, şifre belirleme ve bağlantı
+  onayı müşteri alanında bir süre iki dilliydi; panel Türkçe olduğu için
+  İngilizce seçen kullanıcı girişten sonra Türkçe panele düşüyordu. Panel
+  Türkçe kaldıkça bu ekranlar ne dil çerezine (DIL_CEREZI) ne tarayıcının
+  diline bakar. Metinler iki dilde yazılı kaldı: panele dil geldiğinde
+  bu sabit aktifDil()'e döner, metin yeniden yazılmaz. Yönetim girişi
+  iki dilli kalıyor.
+*/
+export const MUSTERI_EKRAN_DILI: Dil = "tr";
 export const DIL_CEREZI = "arvoos_giris_dil";
 
 /** Dil adı, KENDİ dilinde: yanlış dilde açılmış ekranda kullanıcı kendi dilini ancak böyle tanır. */

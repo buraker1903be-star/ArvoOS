@@ -21,8 +21,12 @@
 
   Neden kendi değişkenleri: /login kiracılarla PAYLAŞIMLI, panelin
   token'ları (.panel-root) burada tanımsız ve login.css'in paleti altın
-  eksenli. Bu dosyadaki her kural .kg- önekli sınıflara bakar; kiracı
-  girişi (.login-shell) hiç etkilenmez.
+  eksenli. Bu dosyadaki her kural .kg- önekli sınıflara bakar.
+
+  30.11.2026'dan beri müşteri girişi ve kardeş ekranları da bu dosyayı
+  kullanıyor (app/login/kurum-kimlik-yerlesimi.tsx). Kurum markası ve
+  vurgu rengi login-kurum.css'te, .kg-kimlik--kurum altında; buradaki
+  bir değişiklik İKİ ekranı birden değiştirir.
 
   Tema `html[data-theme]` ile; kök yerleşimdeki ön boyama betiği onu
   sayfa boyanmadan yazıyor (lib/konsol-giris/tema.ts), bu yüzden koyu

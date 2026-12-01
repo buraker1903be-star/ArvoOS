@@ -1,0 +1,122 @@
+/*
+  MÜŞTERİ KİMLİK EKRANLARI (30.11.2026) — login-konsol.css'in ÜSTÜNE.
+
+  Yerleşim, kontrol ölçüleri, tipografi (Inter) ve iki tema
+  login-konsol.css'ten gelir; o dosya yönetim girişinin ve burada hiçbir
+  kuralı DEĞİŞTİRİLMEDİ. Bu dosya yalnızca .kg-kimlik--kurum ile
+  başlayan seçicilere ve yeni sınıflara bakar, yani yönetim ekranına
+  sızamaz.
+
+  Eklediği üç şey:
+   1. Kurum markası: logo plakası ya da kurum adı, altında
+      "ArvoOS altyapısıyla".
+   2. Kurumun vurgu rengi (data-vurgu, --kv-*): birincil düğme,
+      bağlantı, odak halkası ve marka alanının zemini.
+   3. Müşteri ekranlarının yönetimde olmayan durumları: başarı ve bilgi
+      bildirimi, giriş e-postası kutusu, alt bağlantı satırı.
+
+  KOYU TEMADA VURGU AÇILIR. Kurum renkleri çoğunlukla koyu (AkademikMerkez
+  #0B2A5B); koyu zeminde koyu düğme kayboluyordu. ArvoLab'ın koyu teması
+  da birincil eylemi açık bir tona çekiyor; burada kurum rengi koyu
+  yazıyla 4,5:1'e ulaşana kadar beyaza doğru açılıyor. Açık bir kurum
+  rengi (sarı) zaten yeterli, olduğu gibi kalır.
+*/
+
+/* ---- Kurum markası ---- */
+.kg-kurum-site { display: inline-flex; color: inherit; text-decoration: none; border-radius: var(--kg-r); }
+.kg-kurum-site:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kg-marka-zemin), 0 0 0 4px var(--kg-marka-yazi); }
+.kg-kurum { display: grid; justify-items: start; gap: 6px; }
+.kg-kurum-plaka {
+  display: inline-flex;
+  align-items: center;
+  height: 56px;
+  padding: 8px 14px;
+  border-radius: var(--kg-r);
+  background: #ffffff;
+}
+.kg-kurum-plaka img { display: block; width: auto; max-width: 200px; height: 100%; object-fit: contain; }
+.kg-kurum-ad {
+  color: var(--kg-marka-yazi);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.kg-kurum-alt { color: var(--kg-marka-soluk); font-size: var(--kg-fs-govde); line-height: 1.4; }
+
+/*
+  ---- Kurum vurgu rengi ----
+  Değerler SUNUCUDA hesaplanıp style özniteliğiyle --kv-* olarak gelir
+  (lib/konsol-giris/kurum-vurgusu.ts). Eskiden burada sabit color-mix
+  oranlarıyla türetiliyordu ve sarı bir kurum renginde bağlantı beyaz
+  zeminde 2,9:1'de kalıyordu; artık her ton kontrastı ölçülerek seçiliyor.
+  Odak halkası bağlantı rengini kullanır (en az 4,5:1, halka için gereken 3:1'in üstünde).
+*/
+.kg-kimlik--kurum[data-vurgu] {
+  --kg-birincil: var(--kv-birincil);
+  --kg-birincil-hover: var(--kv-birincil-hover);
+  --kg-birincil-yazi: var(--kv-birincil-yazi);
+  --kg-birincil-ink: var(--kv-baglanti);
+  --kg-birincil-soft: var(--kv-yumusak);
+  --kg-odak: var(--kv-baglanti);
+  --kg-marka-zemin: var(--kv-marka-zemin);
+}
+/*
+  Koyu temada yönetim kuralının (html[data-theme=dark] .kg-kimlik) bütün
+  vurgu değişkenleri burada AÇIKÇA yeniden yazılıyor: o kural özgüllükte
+  açık tema kuralımızı yeniyor, yazılmayan her değer yönetimin laciverti olur.
+*/
+html[data-theme="dark"] .kg-kimlik--kurum[data-vurgu] {
+  --kg-birincil: var(--kv-k-birincil);
+  --kg-birincil-hover: var(--kv-k-birincil-hover);
+  --kg-birincil-yazi: var(--kv-k-birincil-yazi);
+  --kg-birincil-ink: var(--kv-k-baglanti);
+  --kg-birincil-soft: var(--kv-k-yumusak);
+  --kg-odak: var(--kv-k-baglanti);
+  --kg-marka-zemin: var(--kv-k-marka-zemin);
+}
+
+/* ---- Bildirim tonları: yönetimde yalnızca hata vardı ---- */
+.kg-kimlik--kurum .kg-bildirim[data-ton="basari"] {
+  border-color: color-mix(in srgb, #1f7a4d 40%, transparent);
+  background: #e7f3ec;
+  color: #1f5c3f;
+}
+html[data-theme="dark"] .kg-kimlik--kurum .kg-bildirim[data-ton="basari"] {
+  border-color: #2c5a43;
+  background: #12271d;
+  color: #8fd4ac;
+}
+
+/* ---- Şifre belirleme: hangi hesaba şifre yazıldığı ---- */
+.kg-hesap {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--kg-alan-aralik);
+  padding: 10px 12px;
+  border: 1px solid var(--kg-cizgi-ince);
+  border-radius: var(--kg-r);
+  background: var(--kg-kontrol-pasif);
+}
+.kg-hesap small { color: var(--kg-soluk); font-size: var(--kg-fs-meta); font-weight: 600; }
+.kg-hesap b { overflow: hidden; color: var(--kg-ink); font-size: var(--kg-fs-govde); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Formun altındaki ikincil yollar (geri dön, yeni bağlantı) ---- */
+.kg-alt { display: grid; gap: 12px; margin-top: 24px; }
+.kg-alt .kg-baglanti { justify-self: start; font-size: var(--kg-fs-govde); }
+.kg-alt small { color: var(--kg-soluk); font-size: var(--kg-fs-meta); line-height: 1.5; }
+.kg-eylemler { display: grid; gap: 12px; }
+
+/* ---- Telefon: marka şeridi ince kalsın ---- */
+@media (max-width: 900px) {
+  .kg-kurum { grid-auto-flow: column; align-items: center; gap: 10px; }
+  .kg-kurum-plaka { height: 34px; padding: 5px 9px; }
+  .kg-kurum-plaka img { max-width: 140px; }
+  .kg-kurum-ad { font-size: 18px; }
+  .kg-kurum-alt { display: none; }
+}
+
+/* Bildirim kabı her zaman çiziliyor (hash yakalayıcı içine yazabilsin);
+   boşken alttaki 20 px'lik aralık başlıkla form arasını açıyordu. */
+.kg-kimlik--kurum .kg-bildirimler:empty { display: none; }
