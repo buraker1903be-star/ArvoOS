@@ -81,6 +81,22 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
+/*
+  KOYU TEMADA ETKİN KAYDET (01.12.2026). Koyu temanın varsayılan
+  vurgusu brand-300 (#8497b5): yazı oranı yeterli (6,6:1) ama doygunluğu
+  düşük gri-mavi, telefonda düğme "pasif" okunuyordu. Formun tek birincil
+  eylemi koyu temada doygun maviye geçiyor: beyaz yazıyla 5,2:1, koyu
+  yüzeye (#13161c) karşı 3,5:1. Kurum rengi tanımlıysa o kullanılıyor.
+  Pasif hâl (:disabled) panel kuralındaki soluk görünümünü koruyor.
+*/
+html[data-theme="dark"] .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:not(:disabled) {
+  background: var(--tenant-accent, #2563eb);
+  color: var(--tenant-accent-on, #ffffff);
+}
+html[data-theme="dark"] .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:not(:disabled):hover {
+  background: var(--tenant-accent-strong, #1d4ed8);
+  filter: none;
+}
 
 /* ---- Talepler sayfası: başlık düğmeleri, süzgeç ve sayfalama ---- */
 .os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .liste-sayfalar, .crm-empty-actions) :is(.panel-primary, .panel-secondary) {
