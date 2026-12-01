@@ -89,6 +89,12 @@ denetimi, ArvoARC ayrımı ve plpgsql tuzakları için `docs/veritabani.md`'ye b
 testi de ekleyin. **Erişim sınayan her senaryo `islem()` içinde yazılır.**
 `olarak()`/`rol()` tuzakları ve PGlite sınırları için `docs/testler.md`'ye bakın.
 
+## Gizli bilgi ve veri
+
+- Anahtar, token ve `.env*` içeriği ekrana basılmaz, log'a yazılmaz, commit'lenmez.
+  Yeni değişken `.env.example`'a yalnızca adıyla eklenir.
+- Testte, örnekte ve ekran görüntüsünde gerçek müşteri verisi kullanılmaz; sahte veri üretilir.
+
 ## Kontroller
 
 `npx tsc --noEmit`, `npm run lint`, `npm run test:unit`, `npm run test:db`,
