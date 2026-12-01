@@ -2,5 +2,9 @@
   {
     "migration": "20261030062700_proforma_arc_urunu",
     "izler": []
+  },
+  {
+    "migration": "20261201125254_fazla_tablo_yetkileri",
+    "izler": []
   }
 ]

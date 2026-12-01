@@ -105,6 +105,9 @@ export const BEKLEYEN_MIGRATIONLAR = [
     karşılaştırılarak bulundu. Canlıya uygulanınca buradan da çıkar.
   */
   "20261030062700_proforma_arc_urunu.sql",
+  // İstemci rollerinden TRUNCATE/REFERENCES/TRIGGER alınıyor; yalnızca
+  // yetki satırları, nesne yaratmıyor (tests/db/fazla-tablo-yetkileri).
+  "20261201125254_fazla_tablo_yetkileri.sql",
 ];
 
 /*
