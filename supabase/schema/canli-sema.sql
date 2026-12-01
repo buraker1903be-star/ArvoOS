@@ -20489,28 +20489,28 @@ create policy "privileged members read org whatsapp quick replies" on public.wha
   using (private.arvo_is_privileged_member(organization_id));
 
 revoke all on table public.account_entries from public, anon, authenticated, service_role;
-grant all on table public.account_entries to anon;
-grant all on table public.account_entries to authenticated;
+grant delete, insert, select, update on table public.account_entries to anon;
+grant delete, insert, select, update on table public.account_entries to authenticated;
 grant all on table public.account_entries to service_role;
 
 revoke all on table public.account_parties from public, anon, authenticated, service_role;
-grant all on table public.account_parties to anon;
-grant all on table public.account_parties to authenticated;
+grant delete, insert, select, update on table public.account_parties to anon;
+grant delete, insert, select, update on table public.account_parties to authenticated;
 grant all on table public.account_parties to service_role;
 
 revoke all on table public.activity_logs from public, anon, authenticated, service_role;
-grant all on table public.activity_logs to authenticated;
+grant delete, insert, select, update on table public.activity_logs to authenticated;
 grant all on table public.activity_logs to service_role;
 
 revoke all on table public.ai_credit_orders from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.ai_credit_orders to authenticated;
+grant select on table public.ai_credit_orders to authenticated;
 grant all on table public.ai_credit_orders to service_role;
 
 revoke all on table public.analitik_olaylar from public, anon, authenticated, service_role;
 grant all on table public.analitik_olaylar to service_role;
 
 revoke all on table public.analitik_siteler from public, anon, authenticated, service_role;
-grant all on table public.analitik_siteler to authenticated;
+grant delete, insert, select, update on table public.analitik_siteler to authenticated;
 grant all on table public.analitik_siteler to service_role;
 
 revoke all on table public.arc_collection_products from public, anon, authenticated, service_role;
@@ -20522,8 +20522,8 @@ grant delete, insert, select, update on table public.arc_collections to authenti
 grant all on table public.arc_collections to service_role;
 
 revoke all on table public.arc_customer_addresses from public, anon, authenticated, service_role;
-grant all on table public.arc_customer_addresses to anon;
-grant all on table public.arc_customer_addresses to authenticated;
+grant delete, insert, select, update on table public.arc_customer_addresses to anon;
+grant delete, insert, select, update on table public.arc_customer_addresses to authenticated;
 grant all on table public.arc_customer_addresses to service_role;
 
 revoke all on table public.arc_customer_favourites from public, anon, authenticated, service_role;
@@ -20535,56 +20535,56 @@ grant delete, insert, select, update on table public.arc_discounts to authentica
 grant all on table public.arc_discounts to service_role;
 
 revoke all on table public.arc_import_batches from public, anon, authenticated, service_role;
-grant all on table public.arc_import_batches to anon;
-grant all on table public.arc_import_batches to authenticated;
+grant delete, insert, select, update on table public.arc_import_batches to anon;
+grant delete, insert, select, update on table public.arc_import_batches to authenticated;
 grant all on table public.arc_import_batches to service_role;
 
 revoke all on table public.arc_import_errors from public, anon, authenticated, service_role;
-grant all on table public.arc_import_errors to anon;
-grant all on table public.arc_import_errors to authenticated;
+grant delete, insert, select, update on table public.arc_import_errors to anon;
+grant delete, insert, select, update on table public.arc_import_errors to authenticated;
 grant all on table public.arc_import_errors to service_role;
 
 revoke all on table public.arc_inventory_movements from public, anon, authenticated, service_role;
-grant all on table public.arc_inventory_movements to anon;
-grant all on table public.arc_inventory_movements to authenticated;
+grant delete, insert, select, update on table public.arc_inventory_movements to anon;
+grant delete, insert, select, update on table public.arc_inventory_movements to authenticated;
 grant all on table public.arc_inventory_movements to service_role;
 
 revoke all on table public.arc_order_events from public, anon, authenticated, service_role;
-grant all on table public.arc_order_events to anon;
-grant all on table public.arc_order_events to authenticated;
+grant delete, insert, select, update on table public.arc_order_events to anon;
+grant delete, insert, select, update on table public.arc_order_events to authenticated;
 grant all on table public.arc_order_events to service_role;
 
 revoke all on table public.arc_order_items from public, anon, authenticated, service_role;
-grant all on table public.arc_order_items to anon;
-grant all on table public.arc_order_items to authenticated;
+grant delete, insert, select, update on table public.arc_order_items to anon;
+grant delete, insert, select, update on table public.arc_order_items to authenticated;
 grant all on table public.arc_order_items to service_role;
 
 revoke all on table public.arc_orders from public, anon, authenticated, service_role;
-grant all on table public.arc_orders to anon;
-grant all on table public.arc_orders to authenticated;
+grant delete, insert, select, update on table public.arc_orders to anon;
+grant delete, insert, select, update on table public.arc_orders to authenticated;
 grant all on table public.arc_orders to service_role;
 
 revoke all on table public.arc_payment_orders from public, anon, authenticated, service_role;
 grant all on table public.arc_payment_orders to service_role;
 
 revoke all on table public.arc_product_variants from public, anon, authenticated, service_role;
-grant all on table public.arc_product_variants to anon;
-grant all on table public.arc_product_variants to authenticated;
+grant delete, insert, select, update on table public.arc_product_variants to anon;
+grant delete, insert, select, update on table public.arc_product_variants to authenticated;
 grant all on table public.arc_product_variants to service_role;
 
 revoke all on table public.arc_products from public, anon, authenticated, service_role;
-grant all on table public.arc_products to anon;
-grant all on table public.arc_products to authenticated;
+grant delete, insert, select, update on table public.arc_products to anon;
+grant delete, insert, select, update on table public.arc_products to authenticated;
 grant all on table public.arc_products to service_role;
 
 revoke all on table public.arc_return_requests from public, anon, authenticated, service_role;
-grant all on table public.arc_return_requests to anon;
-grant all on table public.arc_return_requests to authenticated;
+grant delete, insert, select, update on table public.arc_return_requests to anon;
+grant delete, insert, select, update on table public.arc_return_requests to authenticated;
 grant all on table public.arc_return_requests to service_role;
 
 revoke all on table public.arc_store_settings from public, anon, authenticated, service_role;
-grant all on table public.arc_store_settings to anon;
-grant all on table public.arc_store_settings to authenticated;
+grant delete, insert, select, update on table public.arc_store_settings to anon;
+grant delete, insert, select, update on table public.arc_store_settings to authenticated;
 grant all on table public.arc_store_settings to service_role;
 
 revoke all on table public.arc_store_themes from public, anon, authenticated, service_role;
@@ -20593,57 +20593,57 @@ grant delete, insert, select, update on table public.arc_store_themes to authent
 grant all on table public.arc_store_themes to service_role;
 
 revoke all on table public.arc_suppliers from public, anon, authenticated, service_role;
-grant all on table public.arc_suppliers to anon;
-grant all on table public.arc_suppliers to authenticated;
+grant delete, insert, select, update on table public.arc_suppliers to anon;
+grant delete, insert, select, update on table public.arc_suppliers to authenticated;
 grant all on table public.arc_suppliers to service_role;
 
 revoke all on table public.arvo_modules from public, anon, authenticated, service_role;
-grant all on table public.arvo_modules to anon;
-grant all on table public.arvo_modules to authenticated;
+grant delete, insert, select, update on table public.arvo_modules to anon;
+grant delete, insert, select, update on table public.arvo_modules to authenticated;
 grant all on table public.arvo_modules to service_role;
 
 revoke all on table public.bank_transactions from public, anon, authenticated, service_role;
-grant all on table public.bank_transactions to anon;
-grant all on table public.bank_transactions to authenticated;
+grant delete, insert, select, update on table public.bank_transactions to anon;
+grant delete, insert, select, update on table public.bank_transactions to authenticated;
 grant all on table public.bank_transactions to service_role;
 
 revoke all on table public.billing_customers from public, anon, authenticated, service_role;
-grant all on table public.billing_customers to anon;
-grant all on table public.billing_customers to authenticated;
+grant delete, insert, select, update on table public.billing_customers to anon;
+grant delete, insert, select, update on table public.billing_customers to authenticated;
 grant all on table public.billing_customers to service_role;
 
 revoke all on table public.billing_events from public, anon, authenticated, service_role;
-grant all on table public.billing_events to anon;
-grant all on table public.billing_events to authenticated;
+grant delete, insert, select, update on table public.billing_events to anon;
+grant delete, insert, select, update on table public.billing_events to authenticated;
 grant all on table public.billing_events to service_role;
 
 revoke all on table public.billing_invoices from public, anon, authenticated, service_role;
-grant all on table public.billing_invoices to anon;
-grant all on table public.billing_invoices to authenticated;
+grant delete, insert, select, update on table public.billing_invoices to anon;
+grant delete, insert, select, update on table public.billing_invoices to authenticated;
 grant all on table public.billing_invoices to service_role;
 
 revoke all on table public.billing_subscriptions from public, anon, authenticated, service_role;
-grant all on table public.billing_subscriptions to anon;
-grant all on table public.billing_subscriptions to authenticated;
+grant delete, insert, select, update on table public.billing_subscriptions to anon;
+grant delete, insert, select, update on table public.billing_subscriptions to authenticated;
 grant all on table public.billing_subscriptions to service_role;
 
 revoke all on table public.cari_liste from public, anon, authenticated, service_role;
-grant all on table public.cari_liste to authenticated;
+grant delete, insert, select, update on table public.cari_liste to authenticated;
 grant all on table public.cari_liste to service_role;
 
 revoke all on table public.contract_cost_items from public, anon, authenticated, service_role;
-grant all on table public.contract_cost_items to anon;
-grant all on table public.contract_cost_items to authenticated;
+grant delete, insert, select, update on table public.contract_cost_items to anon;
+grant delete, insert, select, update on table public.contract_cost_items to authenticated;
 grant all on table public.contract_cost_items to service_role;
 
 revoke all on table public.crm_appointments from public, anon, authenticated, service_role;
-grant all on table public.crm_appointments to anon;
-grant all on table public.crm_appointments to authenticated;
+grant delete, insert, select, update on table public.crm_appointments to anon;
+grant delete, insert, select, update on table public.crm_appointments to authenticated;
 grant all on table public.crm_appointments to service_role;
 
 revoke all on table public.crm_automation_runs from public, anon, authenticated, service_role;
-grant all on table public.crm_automation_runs to anon;
-grant all on table public.crm_automation_runs to authenticated;
+grant delete, insert, select, update on table public.crm_automation_runs to anon;
+grant delete, insert, select, update on table public.crm_automation_runs to authenticated;
 grant all on table public.crm_automation_runs to service_role;
 
 revoke all on table public.crm_contract_addenda from public, anon, authenticated, service_role;
@@ -20655,63 +20655,63 @@ grant select on table public.crm_contract_portal_visits to authenticated;
 grant all on table public.crm_contract_portal_visits to service_role;
 
 revoke all on table public.crm_contracts from public, anon, authenticated, service_role;
-grant all on table public.crm_contracts to anon;
-grant all on table public.crm_contracts to authenticated;
+grant delete, insert, select, update on table public.crm_contracts to anon;
+grant delete, insert, select, update on table public.crm_contracts to authenticated;
 grant all on table public.crm_contracts to service_role;
 
 revoke all on table public.crm_internal_comments from public, anon, authenticated, service_role;
-grant all on table public.crm_internal_comments to authenticated;
+grant delete, insert, select, update on table public.crm_internal_comments to authenticated;
 grant all on table public.crm_internal_comments to service_role;
 
 revoke all on table public.crm_opportunities from public, anon, authenticated, service_role;
-grant all on table public.crm_opportunities to anon;
-grant all on table public.crm_opportunities to authenticated;
+grant delete, insert, select, update on table public.crm_opportunities to anon;
+grant delete, insert, select, update on table public.crm_opportunities to authenticated;
 grant all on table public.crm_opportunities to service_role;
 
 revoke all on table public.crm_proposals from public, anon, authenticated, service_role;
-grant all on table public.crm_proposals to anon;
-grant all on table public.crm_proposals to authenticated;
+grant delete, insert, select, update on table public.crm_proposals to anon;
+grant delete, insert, select, update on table public.crm_proposals to authenticated;
 grant all on table public.crm_proposals to service_role;
 
 revoke all on table public.crm_requests from public, anon, authenticated, service_role;
-grant all on table public.crm_requests to anon;
-grant all on table public.crm_requests to authenticated;
+grant delete, insert, select, update on table public.crm_requests to anon;
+grant delete, insert, select, update on table public.crm_requests to authenticated;
 grant all on table public.crm_requests to service_role;
 
 revoke all on table public.crm_sozlesme_liste from public, anon, authenticated, service_role;
-grant all on table public.crm_sozlesme_liste to authenticated;
+grant delete, insert, select, update on table public.crm_sozlesme_liste to authenticated;
 grant all on table public.crm_sozlesme_liste to service_role;
 
 revoke all on table public.crm_talep_liste from public, anon, authenticated, service_role;
-grant all on table public.crm_talep_liste to authenticated;
+grant delete, insert, select, update on table public.crm_talep_liste to authenticated;
 grant all on table public.crm_talep_liste to service_role;
 
 revoke all on table public.crm_teklif_liste from public, anon, authenticated, service_role;
-grant all on table public.crm_teklif_liste to authenticated;
+grant delete, insert, select, update on table public.crm_teklif_liste to authenticated;
 grant all on table public.crm_teklif_liste to service_role;
 
 revoke all on table public.customer_file_messages from public, anon, authenticated, service_role;
-grant delete, insert, references, select, trigger, truncate on table public.customer_file_messages to authenticated;
+grant delete, insert, select on table public.customer_file_messages to authenticated;
 grant all on table public.customer_file_messages to service_role;
 
 revoke all on table public.document_access_logs from public, anon, authenticated, service_role;
-grant all on table public.document_access_logs to anon;
-grant all on table public.document_access_logs to authenticated;
+grant delete, insert, select, update on table public.document_access_logs to anon;
+grant delete, insert, select, update on table public.document_access_logs to authenticated;
 grant all on table public.document_access_logs to service_role;
 
 revoke all on table public.document_number_sequences from public, anon, authenticated, service_role;
-grant all on table public.document_number_sequences to anon;
-grant all on table public.document_number_sequences to authenticated;
+grant delete, insert, select, update on table public.document_number_sequences to anon;
+grant delete, insert, select, update on table public.document_number_sequences to authenticated;
 grant all on table public.document_number_sequences to service_role;
 
 revoke all on table public.finance_transactions from public, anon, authenticated, service_role;
-grant all on table public.finance_transactions to anon;
-grant all on table public.finance_transactions to authenticated;
+grant delete, insert, select, update on table public.finance_transactions to anon;
+grant delete, insert, select, update on table public.finance_transactions to authenticated;
 grant all on table public.finance_transactions to service_role;
 
 revoke all on table public.garanti_payment_attempts from public, anon, authenticated, service_role;
-grant all on table public.garanti_payment_attempts to anon;
-grant all on table public.garanti_payment_attempts to authenticated;
+grant delete, insert, select, update on table public.garanti_payment_attempts to anon;
+grant delete, insert, select, update on table public.garanti_payment_attempts to authenticated;
 grant all on table public.garanti_payment_attempts to service_role;
 
 revoke all on table public.hr_commission_payment_allocations from public, anon, authenticated, service_role;
@@ -20719,129 +20719,129 @@ grant select on table public.hr_commission_payment_allocations to authenticated;
 grant all on table public.hr_commission_payment_allocations to service_role;
 
 revoke all on table public.hr_commission_payments from public, anon, authenticated, service_role;
-grant all on table public.hr_commission_payments to anon;
-grant all on table public.hr_commission_payments to authenticated;
+grant delete, insert, select, update on table public.hr_commission_payments to anon;
+grant delete, insert, select, update on table public.hr_commission_payments to authenticated;
 grant all on table public.hr_commission_payments to service_role;
 
 revoke all on table public.hr_confidentiality_agreements from public, anon, authenticated, service_role;
-grant all on table public.hr_confidentiality_agreements to authenticated;
+grant delete, insert, select, update on table public.hr_confidentiality_agreements to authenticated;
 grant all on table public.hr_confidentiality_agreements to service_role;
 
 revoke all on table public.hr_departments from public, anon, authenticated, service_role;
-grant all on table public.hr_departments to anon;
-grant all on table public.hr_departments to authenticated;
+grant delete, insert, select, update on table public.hr_departments to anon;
+grant delete, insert, select, update on table public.hr_departments to authenticated;
 grant all on table public.hr_departments to service_role;
 
 revoke all on table public.hr_employee_commission_rates from public, anon, authenticated, service_role;
-grant all on table public.hr_employee_commission_rates to authenticated;
+grant delete, insert, select, update on table public.hr_employee_commission_rates to authenticated;
 grant all on table public.hr_employee_commission_rates to service_role;
 
 revoke all on table public.hr_employee_documents from public, anon, authenticated, service_role;
-grant all on table public.hr_employee_documents to anon;
-grant all on table public.hr_employee_documents to authenticated;
+grant delete, insert, select, update on table public.hr_employee_documents to anon;
+grant delete, insert, select, update on table public.hr_employee_documents to authenticated;
 grant all on table public.hr_employee_documents to service_role;
 
 revoke all on table public.hr_employees from public, anon, authenticated, service_role;
-grant all on table public.hr_employees to anon;
-grant all on table public.hr_employees to authenticated;
+grant delete, insert, select, update on table public.hr_employees to anon;
+grant delete, insert, select, update on table public.hr_employees to authenticated;
 grant all on table public.hr_employees to service_role;
 
 revoke all on table public.hr_hakedisler from public, anon, authenticated, service_role;
-grant all on table public.hr_hakedisler to authenticated;
+grant delete, insert, select, update on table public.hr_hakedisler to authenticated;
 grant all on table public.hr_hakedisler to service_role;
 
 revoke all on table public.hr_leave_requests from public, anon, authenticated, service_role;
-grant all on table public.hr_leave_requests to anon;
-grant all on table public.hr_leave_requests to authenticated;
+grant delete, insert, select, update on table public.hr_leave_requests to anon;
+grant delete, insert, select, update on table public.hr_leave_requests to authenticated;
 grant all on table public.hr_leave_requests to service_role;
 
 revoke all on table public.hr_maaslar from public, anon, authenticated, service_role;
-grant all on table public.hr_maaslar to authenticated;
+grant delete, insert, select, update on table public.hr_maaslar to authenticated;
 grant all on table public.hr_maaslar to service_role;
 
 revoke all on table public.hr_operation_commissions from public, anon, authenticated, service_role;
-grant all on table public.hr_operation_commissions to anon;
-grant all on table public.hr_operation_commissions to authenticated;
+grant delete, insert, select, update on table public.hr_operation_commissions to anon;
+grant delete, insert, select, update on table public.hr_operation_commissions to authenticated;
 grant all on table public.hr_operation_commissions to service_role;
 
 revoke all on table public.hr_personel_hedefleri from public, anon, authenticated, service_role;
-grant all on table public.hr_personel_hedefleri to authenticated;
+grant delete, insert, select, update on table public.hr_personel_hedefleri to authenticated;
 grant all on table public.hr_personel_hedefleri to service_role;
 
 revoke all on table public.hr_sales_commissions from public, anon, authenticated, service_role;
-grant all on table public.hr_sales_commissions to anon;
-grant all on table public.hr_sales_commissions to authenticated;
+grant delete, insert, select, update on table public.hr_sales_commissions to anon;
+grant delete, insert, select, update on table public.hr_sales_commissions to authenticated;
 grant all on table public.hr_sales_commissions to service_role;
 
 revoke all on table public.internal_messages from public, anon, authenticated, service_role;
-grant insert, references, select, trigger, truncate on table public.internal_messages to authenticated;
+grant insert, select on table public.internal_messages to authenticated;
 grant all on table public.internal_messages to service_role;
 
 revoke all on table public.mail_accounts from public, anon, authenticated, service_role;
 grant all on table public.mail_accounts to service_role;
 
 revoke all on table public.mail_drafts from public, anon, authenticated, service_role;
-grant all on table public.mail_drafts to anon;
-grant all on table public.mail_drafts to authenticated;
+grant delete, insert, select, update on table public.mail_drafts to anon;
+grant delete, insert, select, update on table public.mail_drafts to authenticated;
 grant all on table public.mail_drafts to service_role;
 
 revoke all on table public.mail_labels from public, anon, authenticated, service_role;
-grant all on table public.mail_labels to anon;
-grant all on table public.mail_labels to authenticated;
+grant delete, insert, select, update on table public.mail_labels to anon;
+grant delete, insert, select, update on table public.mail_labels to authenticated;
 grant all on table public.mail_labels to service_role;
 
 revoke all on table public.mail_messages from public, anon, authenticated, service_role;
-grant all on table public.mail_messages to anon;
-grant all on table public.mail_messages to authenticated;
+grant delete, insert, select, update on table public.mail_messages to anon;
+grant delete, insert, select, update on table public.mail_messages to authenticated;
 grant all on table public.mail_messages to service_role;
 
 revoke all on table public.mail_templates from public, anon, authenticated, service_role;
-grant all on table public.mail_templates to anon;
-grant all on table public.mail_templates to authenticated;
+grant delete, insert, select, update on table public.mail_templates to anon;
+grant delete, insert, select, update on table public.mail_templates to authenticated;
 grant all on table public.mail_templates to service_role;
 
 revoke all on table public.mail_threads from public, anon, authenticated, service_role;
-grant insert, references, select, trigger, truncate, update on table public.mail_threads to anon;
-grant insert, references, select, trigger, truncate, update on table public.mail_threads to authenticated;
+grant insert, select, update on table public.mail_threads to anon;
+grant insert, select, update on table public.mail_threads to authenticated;
 grant all on table public.mail_threads to service_role;
 
 revoke all on table public.member_capability_permissions from public, anon, authenticated, service_role;
-grant all on table public.member_capability_permissions to anon;
-grant all on table public.member_capability_permissions to authenticated;
+grant delete, insert, select, update on table public.member_capability_permissions to anon;
+grant delete, insert, select, update on table public.member_capability_permissions to authenticated;
 grant all on table public.member_capability_permissions to service_role;
 
 revoke all on table public.member_module_permissions from public, anon, authenticated, service_role;
-grant all on table public.member_module_permissions to anon;
-grant all on table public.member_module_permissions to authenticated;
+grant delete, insert, select, update on table public.member_module_permissions to anon;
+grant delete, insert, select, update on table public.member_module_permissions to authenticated;
 grant all on table public.member_module_permissions to service_role;
 
 revoke all on table public.message_channel_members from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.message_channel_members to authenticated;
+grant select on table public.message_channel_members to authenticated;
 grant all on table public.message_channel_members to service_role;
 
 revoke all on table public.message_channels from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.message_channels to authenticated;
+grant select on table public.message_channels to authenticated;
 grant all on table public.message_channels to service_role;
 
 revoke all on table public.message_read_states from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.message_read_states to authenticated;
+grant select on table public.message_read_states to authenticated;
 grant all on table public.message_read_states to service_role;
 
 revoke all on table public.notification_user_dismissals from public, anon, authenticated, service_role;
-grant all on table public.notification_user_dismissals to authenticated;
+grant delete, insert, select, update on table public.notification_user_dismissals to authenticated;
 grant all on table public.notification_user_dismissals to service_role;
 
 revoke all on table public.notification_user_reads from public, anon, authenticated, service_role;
-grant all on table public.notification_user_reads to authenticated;
+grant delete, insert, select, update on table public.notification_user_reads to authenticated;
 grant all on table public.notification_user_reads to service_role;
 
 revoke all on table public.notifications from public, anon, authenticated, service_role;
-grant all on table public.notifications to anon;
-grant delete, insert, references, select, trigger, truncate on table public.notifications to authenticated;
+grant delete, insert, select, update on table public.notifications to anon;
+grant delete, insert, select on table public.notifications to authenticated;
 grant all on table public.notifications to service_role;
 
 revoke all on table public.operasyon_is_liste from public, anon, authenticated, service_role;
-grant all on table public.operasyon_is_liste to authenticated;
+grant delete, insert, select, update on table public.operasyon_is_liste to authenticated;
 grant all on table public.operasyon_is_liste to service_role;
 
 revoke all on table public.operation_customer_file_downloads from public, anon, authenticated, service_role;
@@ -20853,8 +20853,8 @@ grant insert, select on table public.operation_customer_files to authenticated;
 grant all on table public.operation_customer_files to service_role;
 
 revoke all on table public.operation_steps from public, anon, authenticated, service_role;
-grant all on table public.operation_steps to anon;
-grant all on table public.operation_steps to authenticated;
+grant delete, insert, select, update on table public.operation_steps to anon;
+grant delete, insert, select, update on table public.operation_steps to authenticated;
 grant all on table public.operation_steps to service_role;
 
 revoke all on table public.operation_team_files from public, anon, authenticated, service_role;
@@ -20862,17 +20862,17 @@ grant insert, select on table public.operation_team_files to authenticated;
 grant all on table public.operation_team_files to service_role;
 
 revoke all on table public.operation_workflow_assignees from public, anon, authenticated, service_role;
-grant all on table public.operation_workflow_assignees to authenticated;
+grant delete, insert, select, update on table public.operation_workflow_assignees to authenticated;
 grant all on table public.operation_workflow_assignees to service_role;
 
 revoke all on table public.operation_workflow_comments from public, anon, authenticated, service_role;
-grant all on table public.operation_workflow_comments to anon;
-grant all on table public.operation_workflow_comments to authenticated;
+grant delete, insert, select, update on table public.operation_workflow_comments to anon;
+grant delete, insert, select, update on table public.operation_workflow_comments to authenticated;
 grant all on table public.operation_workflow_comments to service_role;
 
 revoke all on table public.operation_workflows from public, anon, authenticated, service_role;
-grant all on table public.operation_workflows to anon;
-grant all on table public.operation_workflows to authenticated;
+grant delete, insert, select, update on table public.operation_workflows to anon;
+grant delete, insert, select, update on table public.operation_workflows to authenticated;
 grant all on table public.operation_workflows to service_role;
 
 revoke all on table public.ops_contracts from public, anon, authenticated, service_role;
@@ -20888,96 +20888,96 @@ grant select on table public.ops_proposals to authenticated;
 grant select on table public.ops_proposals to service_role;
 
 revoke all on table public.organization_bank_accounts from public, anon, authenticated, service_role;
-grant all on table public.organization_bank_accounts to anon;
-grant all on table public.organization_bank_accounts to authenticated;
+grant delete, insert, select, update on table public.organization_bank_accounts to anon;
+grant delete, insert, select, update on table public.organization_bank_accounts to authenticated;
 grant all on table public.organization_bank_accounts to service_role;
 
 revoke all on table public.organization_crm_stages from public, anon, authenticated, service_role;
-grant all on table public.organization_crm_stages to anon;
-grant all on table public.organization_crm_stages to authenticated;
+grant delete, insert, select, update on table public.organization_crm_stages to anon;
+grant delete, insert, select, update on table public.organization_crm_stages to authenticated;
 grant all on table public.organization_crm_stages to service_role;
 
 revoke all on table public.organization_document_texts from public, anon, authenticated, service_role;
-grant all on table public.organization_document_texts to authenticated;
+grant delete, insert, select, update on table public.organization_document_texts to authenticated;
 grant all on table public.organization_document_texts to service_role;
 
 revoke all on table public.organization_form_templates from public, anon, authenticated, service_role;
-grant all on table public.organization_form_templates to anon;
-grant all on table public.organization_form_templates to authenticated;
+grant delete, insert, select, update on table public.organization_form_templates to anon;
+grant delete, insert, select, update on table public.organization_form_templates to authenticated;
 grant all on table public.organization_form_templates to service_role;
 
 revoke all on table public.organization_invitations from public, anon, authenticated, service_role;
-grant all on table public.organization_invitations to anon;
-grant all on table public.organization_invitations to authenticated;
+grant delete, insert, select, update on table public.organization_invitations to anon;
+grant delete, insert, select, update on table public.organization_invitations to authenticated;
 grant all on table public.organization_invitations to service_role;
 
 revoke all on table public.organization_licenses from public, anon, authenticated, service_role;
-grant all on table public.organization_licenses to anon;
-grant all on table public.organization_licenses to authenticated;
+grant delete, insert, select, update on table public.organization_licenses to anon;
+grant delete, insert, select, update on table public.organization_licenses to authenticated;
 grant all on table public.organization_licenses to service_role;
 
 revoke all on table public.organization_memberships from public, anon, authenticated, service_role;
-grant all on table public.organization_memberships to anon;
-grant all on table public.organization_memberships to authenticated;
+grant delete, insert, select, update on table public.organization_memberships to anon;
+grant delete, insert, select, update on table public.organization_memberships to authenticated;
 grant all on table public.organization_memberships to service_role;
 
 revoke all on table public.organization_modules from public, anon, authenticated, service_role;
-grant all on table public.organization_modules to anon;
-grant all on table public.organization_modules to authenticated;
+grant delete, insert, select, update on table public.organization_modules to anon;
+grant delete, insert, select, update on table public.organization_modules to authenticated;
 grant all on table public.organization_modules to service_role;
 
 revoke all on table public.organization_onboarding from public, anon, authenticated, service_role;
-grant all on table public.organization_onboarding to anon;
-grant all on table public.organization_onboarding to authenticated;
+grant delete, insert, select, update on table public.organization_onboarding to anon;
+grant delete, insert, select, update on table public.organization_onboarding to authenticated;
 grant all on table public.organization_onboarding to service_role;
 
 revoke all on table public.organization_payment_providers from public, anon, authenticated, service_role;
 grant all on table public.organization_payment_providers to service_role;
 
 revoke all on table public.organization_payment_requests from public, anon, authenticated, service_role;
-grant all on table public.organization_payment_requests to anon;
-grant all on table public.organization_payment_requests to authenticated;
+grant delete, insert, select, update on table public.organization_payment_requests to anon;
+grant delete, insert, select, update on table public.organization_payment_requests to authenticated;
 grant all on table public.organization_payment_requests to service_role;
 
 revoke all on table public.organization_product_licenses from public, anon, authenticated, service_role;
-grant all on table public.organization_product_licenses to anon;
-grant all on table public.organization_product_licenses to authenticated;
+grant delete, insert, select, update on table public.organization_product_licenses to anon;
+grant delete, insert, select, update on table public.organization_product_licenses to authenticated;
 grant all on table public.organization_product_licenses to service_role;
 
 revoke all on table public.organization_service_types from public, anon, authenticated, service_role;
-grant all on table public.organization_service_types to authenticated;
+grant delete, insert, select, update on table public.organization_service_types to authenticated;
 grant all on table public.organization_service_types to service_role;
 
 revoke all on table public.organization_step_template_sets from public, anon, authenticated, service_role;
-grant all on table public.organization_step_template_sets to authenticated;
+grant delete, insert, select, update on table public.organization_step_template_sets to authenticated;
 grant all on table public.organization_step_template_sets to service_role;
 
 revoke all on table public.organization_step_templates from public, anon, authenticated, service_role;
-grant all on table public.organization_step_templates to anon;
-grant all on table public.organization_step_templates to authenticated;
+grant delete, insert, select, update on table public.organization_step_templates to anon;
+grant delete, insert, select, update on table public.organization_step_templates to authenticated;
 grant all on table public.organization_step_templates to service_role;
 
 revoke all on table public.organization_vertical_profiles from public, anon, authenticated, service_role;
-grant all on table public.organization_vertical_profiles to anon;
-grant all on table public.organization_vertical_profiles to authenticated;
+grant delete, insert, select, update on table public.organization_vertical_profiles to anon;
+grant delete, insert, select, update on table public.organization_vertical_profiles to authenticated;
 grant all on table public.organization_vertical_profiles to service_role;
 
 revoke all on table public.organizations from public, anon, authenticated, service_role;
-grant all on table public.organizations to anon;
-grant all on table public.organizations to authenticated;
+grant delete, insert, select, update on table public.organizations to anon;
+grant delete, insert, select, update on table public.organizations to authenticated;
 grant all on table public.organizations to service_role;
 
 revoke all on table public.payment_installments from public, anon, authenticated, service_role;
-grant all on table public.payment_installments to anon;
-grant all on table public.payment_installments to authenticated;
+grant delete, insert, select, update on table public.payment_installments to anon;
+grant delete, insert, select, update on table public.payment_installments to authenticated;
 grant all on table public.payment_installments to service_role;
 
 revoke all on table public.payment_links from public, anon, authenticated, service_role;
 grant all on table public.payment_links to service_role;
 
 revoke all on table public.payment_plans from public, anon, authenticated, service_role;
-grant all on table public.payment_plans to anon;
-grant all on table public.payment_plans to authenticated;
+grant delete, insert, select, update on table public.payment_plans to anon;
+grant delete, insert, select, update on table public.payment_plans to authenticated;
 grant all on table public.payment_plans to service_role;
 
 revoke all on table public.payment_provider_events from public, anon, authenticated, service_role;
@@ -20993,8 +20993,8 @@ revoke all on table public.paytr_otomatik_yenileme from public, anon, authentica
 grant all on table public.paytr_otomatik_yenileme to service_role;
 
 revoke all on table public.plans from public, anon, authenticated, service_role;
-grant all on table public.plans to anon;
-grant all on table public.plans to authenticated;
+grant delete, insert, select, update on table public.plans to anon;
+grant delete, insert, select, update on table public.plans to authenticated;
 grant all on table public.plans to service_role;
 
 revoke all on table public.platform_bakim_duyurulari from public, anon, authenticated, service_role;
@@ -21010,12 +21010,12 @@ grant select on table public.platform_bakim_ozeti to authenticated;
 grant all on table public.platform_bakim_ozeti to service_role;
 
 revoke all on table public.platform_bank_accounts from public, anon, authenticated, service_role;
-grant all on table public.platform_bank_accounts to anon;
-grant all on table public.platform_bank_accounts to authenticated;
+grant delete, insert, select, update on table public.platform_bank_accounts to anon;
+grant delete, insert, select, update on table public.platform_bank_accounts to authenticated;
 grant all on table public.platform_bank_accounts to service_role;
 
 revoke all on table public.platform_cron_durumu from public, anon, authenticated, service_role;
-grant all on table public.platform_cron_durumu to authenticated;
+grant delete, insert, select, update on table public.platform_cron_durumu to authenticated;
 grant all on table public.platform_cron_durumu to service_role;
 
 revoke all on table public.platform_cron_kayitlari from public, anon, authenticated, service_role;
@@ -21023,11 +21023,11 @@ grant select on table public.platform_cron_kayitlari to authenticated;
 grant all on table public.platform_cron_kayitlari to service_role;
 
 revoke all on table public.platform_duyurulari from public, anon, authenticated, service_role;
-grant all on table public.platform_duyurulari to authenticated;
+grant delete, insert, select, update on table public.platform_duyurulari to authenticated;
 grant all on table public.platform_duyurulari to service_role;
 
 revoke all on table public.platform_faturalari from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.platform_faturalari to authenticated;
+grant select on table public.platform_faturalari to authenticated;
 grant all on table public.platform_faturalari to service_role;
 
 revoke all on table public.platform_fiyat_gecmisi from public, anon, authenticated, service_role;
@@ -21040,11 +21040,11 @@ grant insert, select, update on table public.platform_fiyat_listesi to authentic
 grant all on table public.platform_fiyat_listesi to service_role;
 
 revoke all on table public.platform_hazir_yanitlar from public, anon, authenticated, service_role;
-grant all on table public.platform_hazir_yanitlar to authenticated;
+grant delete, insert, select, update on table public.platform_hazir_yanitlar to authenticated;
 grant all on table public.platform_hazir_yanitlar to service_role;
 
 revoke all on table public.platform_kiraci_liste from public, anon, authenticated, service_role;
-grant all on table public.platform_kiraci_liste to authenticated;
+grant delete, insert, select, update on table public.platform_kiraci_liste to authenticated;
 grant all on table public.platform_kiraci_liste to service_role;
 
 revoke all on table public.platform_kurucu_alanlari from public, anon, authenticated, service_role;
@@ -21052,7 +21052,7 @@ grant delete, insert, select, update on table public.platform_kurucu_alanlari to
 grant all on table public.platform_kurucu_alanlari to service_role;
 
 revoke all on table public.platform_musteri_notlari from public, anon, authenticated, service_role;
-grant all on table public.platform_musteri_notlari to authenticated;
+grant delete, insert, select, update on table public.platform_musteri_notlari to authenticated;
 grant all on table public.platform_musteri_notlari to service_role;
 
 revoke all on table public.platform_paket_limitleri from public, anon, authenticated, service_role;
@@ -21060,34 +21060,34 @@ grant select, update on table public.platform_paket_limitleri to authenticated;
 grant all on table public.platform_paket_limitleri to service_role;
 
 revoke all on table public.platform_proformalari from public, anon, authenticated, service_role;
-grant references, select, trigger, truncate on table public.platform_proformalari to authenticated;
+grant select on table public.platform_proformalari to authenticated;
 grant all on table public.platform_proformalari to service_role;
 
 revoke all on table public.platform_subscription_requests from public, anon, authenticated, service_role;
 grant all on table public.platform_subscription_requests to service_role;
 
 revoke all on table public.platform_urun_para_ayarlari from public, anon, authenticated, service_role;
-grant all on table public.platform_urun_para_ayarlari to authenticated;
+grant delete, insert, select, update on table public.platform_urun_para_ayarlari to authenticated;
 grant all on table public.platform_urun_para_ayarlari to service_role;
 
 revoke all on table public.product_plans from public, anon, authenticated, service_role;
-grant all on table public.product_plans to anon;
-grant all on table public.product_plans to authenticated;
+grant delete, insert, select, update on table public.product_plans to anon;
+grant delete, insert, select, update on table public.product_plans to authenticated;
 grant all on table public.product_plans to service_role;
 
 revoke all on table public.product_subscribers from public, anon, authenticated, service_role;
-grant all on table public.product_subscribers to anon;
-grant all on table public.product_subscribers to authenticated;
+grant delete, insert, select, update on table public.product_subscribers to anon;
+grant delete, insert, select, update on table public.product_subscribers to authenticated;
 grant all on table public.product_subscribers to service_role;
 
 revoke all on table public.profiles from public, anon, authenticated, service_role;
-grant all on table public.profiles to anon;
-grant all on table public.profiles to authenticated;
+grant delete, insert, select, update on table public.profiles to anon;
+grant delete, insert, select, update on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
 
 revoke all on table public.provisioning_audit_logs from public, anon, authenticated, service_role;
-grant all on table public.provisioning_audit_logs to anon;
-grant all on table public.provisioning_audit_logs to authenticated;
+grant delete, insert, select, update on table public.provisioning_audit_logs to anon;
+grant delete, insert, select, update on table public.provisioning_audit_logs to authenticated;
 grant all on table public.provisioning_audit_logs to service_role;
 
 revoke all on table public.push_subscriptions from public, anon, authenticated, service_role;
@@ -21097,13 +21097,13 @@ revoke all on table public.push_tercihleri from public, anon, authenticated, ser
 grant all on table public.push_tercihleri to service_role;
 
 revoke all on table public.role_capability_permissions from public, anon, authenticated, service_role;
-grant all on table public.role_capability_permissions to anon;
-grant all on table public.role_capability_permissions to authenticated;
+grant delete, insert, select, update on table public.role_capability_permissions to anon;
+grant delete, insert, select, update on table public.role_capability_permissions to authenticated;
 grant all on table public.role_capability_permissions to service_role;
 
 revoke all on table public.role_module_permissions from public, anon, authenticated, service_role;
-grant all on table public.role_module_permissions to anon;
-grant all on table public.role_module_permissions to authenticated;
+grant delete, insert, select, update on table public.role_module_permissions to anon;
+grant delete, insert, select, update on table public.role_module_permissions to authenticated;
 grant all on table public.role_module_permissions to service_role;
 
 revoke all on table public.site_lead_attempts from public, anon, authenticated, service_role;
@@ -21114,47 +21114,47 @@ grant select on table public.sozlesme_onaylari to authenticated;
 grant insert, select on table public.sozlesme_onaylari to service_role;
 
 revoke all on table public.subscriber_payments from public, anon, authenticated, service_role;
-grant all on table public.subscriber_payments to anon;
-grant all on table public.subscriber_payments to authenticated;
+grant delete, insert, select, update on table public.subscriber_payments to anon;
+grant delete, insert, select, update on table public.subscriber_payments to authenticated;
 grant all on table public.subscriber_payments to service_role;
 
 revoke all on table public.support_messages from public, anon, authenticated, service_role;
-grant all on table public.support_messages to anon;
-grant all on table public.support_messages to authenticated;
+grant delete, insert, select, update on table public.support_messages to anon;
+grant delete, insert, select, update on table public.support_messages to authenticated;
 grant all on table public.support_messages to service_role;
 
 revoke all on table public.support_tickets from public, anon, authenticated, service_role;
-grant all on table public.support_tickets to anon;
-grant all on table public.support_tickets to authenticated;
+grant delete, insert, select, update on table public.support_tickets to anon;
+grant delete, insert, select, update on table public.support_tickets to authenticated;
 grant all on table public.support_tickets to service_role;
 
 revoke all on table public.tracking_lookup_attempts from public, anon, authenticated, service_role;
 grant all on table public.tracking_lookup_attempts to service_role;
 
 revoke all on table public.user_presence from public, anon, authenticated, service_role;
-grant delete, insert, references, trigger, truncate, update on table public.user_presence to authenticated;
+grant delete, insert, update on table public.user_presence to authenticated;
 grant all on table public.user_presence to service_role;
 
 revoke all on table public.user_session_logs from public, anon, authenticated, service_role;
-grant all on table public.user_session_logs to authenticated;
+grant delete, insert, select, update on table public.user_session_logs to authenticated;
 grant all on table public.user_session_logs to service_role;
 
 revoke all on table public.whatsapp_accounts from public, anon, authenticated, service_role;
 grant all on table public.whatsapp_accounts to service_role;
 
 revoke all on table public.whatsapp_conversation_state from public, anon, authenticated, service_role;
-grant all on table public.whatsapp_conversation_state to anon;
-grant all on table public.whatsapp_conversation_state to authenticated;
+grant delete, insert, select, update on table public.whatsapp_conversation_state to anon;
+grant delete, insert, select, update on table public.whatsapp_conversation_state to authenticated;
 grant all on table public.whatsapp_conversation_state to service_role;
 
 revoke all on table public.whatsapp_messages from public, anon, authenticated, service_role;
-grant all on table public.whatsapp_messages to anon;
-grant all on table public.whatsapp_messages to authenticated;
+grant delete, insert, select, update on table public.whatsapp_messages to anon;
+grant delete, insert, select, update on table public.whatsapp_messages to authenticated;
 grant all on table public.whatsapp_messages to service_role;
 
 revoke all on table public.whatsapp_quick_replies from public, anon, authenticated, service_role;
-grant all on table public.whatsapp_quick_replies to anon;
-grant all on table public.whatsapp_quick_replies to authenticated;
+grant delete, insert, select, update on table public.whatsapp_quick_replies to anon;
+grant delete, insert, select, update on table public.whatsapp_quick_replies to authenticated;
 grant all on table public.whatsapp_quick_replies to service_role;
 
 grant update (read_at) on table public.customer_file_messages to authenticated;
