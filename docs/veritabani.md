@@ -31,14 +31,31 @@ Bu deponun migration'ları şemanın tamamını kurmaz (`crm_contracts`, `crm_pr
 `organization_memberships` gibi çekirdek tabloların `CREATE`'i hiçbir
 migration'da yok). Canlı şemanın tam anlık görüntüsü
 `supabase/schema/canli-sema.sql`: ArvoARC'taki `scripts/sema-disa-aktar.sql`
-bu projenin SQL Editor'ünde çalıştırılır, sonuç **"Download CSV"** ile
-indirilir (hücreyi elle kopyalamayın: tırnak kaçışları bozuluyor) ve iki
-betikle dosyaya çevrilir — ikisi de hedef depoyu ikinci argümandan alır:
+bu projede çalıştırılır ve çıktısı iki betikle dosyaya çevrilir — ikisi
+de hedef depoyu ikinci argümandan alır:
 
 ```
-node ../ArvoARC/scripts/sema-kaydet.mjs ~/Downloads/<indirilen>.csv .
+eval "$(supabase db dump --linked --dry-run 2>&1 | grep '^export PG')"
+```
+
+```
+/opt/homebrew/opt/libpq/bin/psql -q -A -t -X -v ON_ERROR_STOP=1 -f ../ArvoARC/scripts/sema-disa-aktar.sql -o /tmp/dokum.txt
+```
+
+```
+node ../ArvoARC/scripts/sema-kaydet.mjs /tmp/dokum.txt .
+```
+
+```
 node ../ArvoARC/scripts/sema-katalog.mjs .
 ```
+
+`db dump --dry-run` hiçbir şey yazmıyor, yalnızca geçici bir oturum rolü
+için `export PG*` satırlarını basıyor; `eval` onları alıyor. Yolun
+tamamı salt okunur. SQL Editor'den de çalıştırılabilir ama sonuç
+**"Download CSV"** ile indirilmeli (hücreyi elle kopyalamayın: tırnak
+kaçışları bozuluyor) — `psql -o` ile dosya bayt bayt aynı geliyor ve ara
+adım hiç olmuyor.
 
 Bir fonksiyonun canlıdaki gövdesini ya da bir tablonun
 gerçek sütunlarını oradan okuyun — buradaki eski migration'dan değil.

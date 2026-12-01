@@ -21,14 +21,25 @@ kalıyor ama ölçtüğü şey yok: 10.10.2026'da teklif liste görünümünün
 satırı da gördü. `reddedilir()` de aynı sebeple işlem ister
 (savepoint). Erişim sınayan her senaryo `islem()` içinde yazılır.
 
-**Döküm GÖRÜNÜM yetkilerini taşımıyor.** Dışa aktarma betiği yalnızca
-fonksiyon yetkilerini üretiyor; düzenek de Supabase varsayılanını taklit
-edip her tabloyu/görünümü anon'a açıyor. Bir görünümü anon'a kapatan tek
-şey migration'ın kendi `revoke` satırıdır: döküm yenilendi diye o
-migration'ı test dosyasının `MIGRATIONLAR` listesinden çıkarmak,
-"anon görünüme erişemiyor" senaryosunu hiçbir şey ölçmeyen bir teste
-çevirir (11.10.2026, `crm_talep_liste`). Fonksiyonlar için bu geçerli
-değil — onların `revoke`/`grant` satırları dökümde var.
+**Döküm artık TABLO, GÖRÜNÜM ve SÜTUN yetkilerini de taşıyor**
+(01.12.2026). Dışa aktarma betiği her tablo/görünüm için
+`revoke all on table … from public, anon, authenticated, service_role`
+ve yalnızca canlıda var olan hakların `grant`'ini yazıyor; sütun
+düzeyindeki haklar da (`grant select (…) on …`) tablodan sonra geliyor.
+Düzenekteki toplu grant (`SUPABASE_VARSAYILAN_YETKI`) artık Supabase'in
+VARSAYILANINI taklit ediyor, son sözü döküm söylüyor.
+
+Eskiden betik yalnızca fonksiyon yetkilerini üretiyordu ve bir görünümü
+anon'a kapatan tek şey migration'ın kendi `revoke` satırıydı: döküm
+yenilendi diye o migration'ı listeden çıkarmak, "anon görünüme
+erişemiyor" senaryosunu hiçbir şey ölçmeyen bir teste çeviriyordu
+(11.10.2026, `crm_talep_liste`). Bedeli dökümün hiç yenilenememesiydi —
+28.10.2026'dan 01.12.2026'ya kadar 41 migration birikti. Ölçüldü: döküm
+yenilendikten sonra yetki satırları dökümden silinirse 8 dosyadaki 12
+senaryo düşüyor (`bakim-yetkileri`, `sozlesme-onaylari`,
+`platform-duyurulari`, `platform-musteri-notlari`, `urun-para-ayari`,
+`maas-hakedis`, `paytr-kart-saklama`, `bakim-duyurusu`), yani yetki
+gerçekten dökümden geliyor ve beklenen ret 42501 ile çıkıyor.
 
 **Eski bir migration'ı yeniden uygulamak yeni korumayı düşürebilir.**
 `tests/db/` dosyalarındaki `MIGRATIONLAR` listesi anlık görüntünün

@@ -19,16 +19,19 @@ kullanıyorsanız satırın üstündeki yorum bloğuna `tuzak-tamam: <sebep>`
 yazın — sebebi yazmak, denetimi susturmanın bedeli. Yeni bir tuzak
 öğrenildiğinde betikteki listeye eklenir.
 
-**Döküm tablo ve SÜTUN yetkilerini taşımıyor.** `user_presence`'ta
+**Sütun düzeyinde yetki sessizce kapalı gelir.** `user_presence`'ta
 SELECT sütun düzeyinde kısıtlı (sayfa ve cihaz bilgisi herkese kapalı):
 sonradan eklenen her sütun varsayılan olarak okunamaz geliyor ve hata
 "permission denied for table …" diye çıkıyor — upsert'in ON CONFLICT
 dalı excluded değerini okuduğu için UPDATE yetkisi olsa bile. Böyle bir
 tabloya sütun eklerken `grant select (<sütun>) on … to authenticated`
-yazın. Akış testleri bunu YAKALAMAZ: düzenek Supabase varsayılanını
-taklit edip her tabloya tam yetki veriyor, sütun düzeyinde yetki
-yalnızca canlıda var (10.10.2026'da görünürlük anahtarı bu yüzden
-canlıda düştü).
+yazın. Akış testleri 01.12.2026'dan beri bunu YAKALIYOR: döküm sütun
+yetkilerini de taşıyor, yani eksik grant düzenekte de eksik kalıyor.
+Eskiden yakalamıyordu — düzenek Supabase varsayılanını taklit edip her
+tabloya tam yetki veriyor, sütun düzeyinde yetki yalnızca canlıda vardı
+(10.10.2026'da görünürlük anahtarı bu yüzden canlıda düştü). Bu,
+migration'ı yazmaktan kurtarmıyor: döküm canlıyı KOPYALIYOR, canlıda
+yoksa dökümde de yok.
 
 **Okunamayan sorgu denetimi** (`npm run check:okunamayan`): Supabase
 istemcisi hata **fırlatmıyor**, `error` alanına yazıyor. `const { data } =
