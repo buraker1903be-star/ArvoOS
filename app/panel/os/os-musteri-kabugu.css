@@ -27,8 +27,7 @@
    sorgusunda kullanılamıyor).
    ============================================================ */
 
-/* Bağlam çekmecesi ve üst çubuktaki konum satırı yalnızca masaüstünde. */
-.os-baglam,
+/* Üst çubuktaki konum satırı yalnızca masaüstünde. */
 .os-ust-konum { display: none; }
 
 /* ---------- Lacivert menü: tablet rayı ve masaüstü ---------- */
@@ -80,18 +79,12 @@
   .panel-root.os-yanli .os-yan-ust { display: none; }
 }
 
-/* ---------- Masaüstü: üç sütun ---------- */
+/* ---------- Masaüstü: ana menü ve çalışma alanı ---------- */
 @media (min-width: 1200px) {
   .panel-root.os-root.os-yanli {
     --os-ana-g: 240px;
-    --os-baglam-g: 0px;
-    --os-kabuk-sol: calc(var(--os-ana-g) + var(--os-baglam-g));
   }
   html[data-konsol-menu="dar"] .panel-root.os-root.os-yanli { --os-ana-g: 64px; }
-  /* Çekmece yalnızca bölümü olan modülde çiziliyor; yoksa genişlik de yok. */
-  .panel-root.os-root.os-yanli:has(.os-baglam) { --os-baglam-g: 168px; }
-  html[data-baglam="kapali"] .panel-root.os-root.os-yanli:has(.os-baglam) { --os-baglam-g: 0px; }
-
   /* Ana menü TAM BOY: tepede kendi marka satırı var, üst çubuğun altından
      başlamıyor (eskiden inset-block: var(--os-bar-h) 0). Çubuğun üstünde
      dursun diye z-index çubuktan (60) büyük. */
@@ -106,7 +99,7 @@
      Talepler" çekmecenin hizasından okunuyor. Eskiden çubuk iki
      sütunun da sağından başlıyordu ve çekmece tam boydu. */
   .panel-root.os-root.os-yanli .os-bar { margin-left: var(--os-ana-g); }
-  .panel-root.os-root.os-yanli .os-workspace { padding-left: var(--os-kabuk-sol); }
+  .panel-root.os-root.os-yanli .os-workspace { padding-left: var(--os-ana-g); }
 
   /* Marka satırı: üst çubukla aynı boyda, altı ince çizgi yok (mockup). */
   .panel-root.os-yanli .os-yan-ust {
@@ -164,111 +157,13 @@
   html[data-konsol-menu="dar"] .panel-root.os-yanli .os-yan .os-yan-daralt--ust { align-self: center; width: 44px; min-height: 36px; margin: 0; }
 
   /* ---------- Bağlam çekmecesi ---------- */
-  .panel-root.os-yanli .os-baglam {
-    position: fixed;
-    z-index: 58;
-    top: var(--os-bar-h);
-    bottom: 0;
-    left: var(--os-ana-g);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-1);
-    width: 168px;
-    padding: 0 12px 12px;
-    box-sizing: border-box;
-    border-right: 1px solid var(--line-soft);
-    /* Sayfa zemini tonunda (mockup: #f5f6f9): beyaz liste ve form
-       yüzeylerinden ayrılıyor. Koyu temada --bg yüzeyden koyu. */
-    background: var(--bg);
-    /* SOLA KAPANIR: kendi genişliği kadar sola, ana menünün ALTINA kayıyor
-       (menü z-index'te üstte). Kapalıyken `inert` (bileşende). */
-    transition: transform var(--dur) var(--ease), left var(--dur) var(--ease), visibility 0s linear 0s;
+  .panel-root.os-yanli .os-yan-liste.os-yan-ic-liste {
+    margin-block: 2px var(--sp-1);
+    padding-inline-start: var(--sp-6);
   }
-  html[data-baglam="kapali"] .panel-root.os-yanli .os-baglam {
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform var(--dur) var(--ease), left var(--dur) var(--ease), visibility 0s linear var(--dur);
-  }
-  .os-baglam-bas {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-2);
-    /* Çubuğun altında: kendi çizgisi yok, başlık listenin yazısıyla aynı hatta. */
-    height: 52px;
-    margin: var(--sp-2) -12px var(--sp-1);
-    padding: 0 8px 0 22px;
-  }
-  .os-baglam-baslik { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-bold); }
-  .os-baglam-kapat,
-  .os-baglam-ac {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--kb-r);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .os-baglam-kapat:hover,
-  .os-baglam-ac:hover { background: var(--surface-2); color: var(--ink); }
-  .os-baglam-kapat:focus-visible,
-  .os-baglam-ac:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
-  .os-baglam-ac[hidden] { display: none; }
-  .os-baglam-ac { border: 1px solid var(--line); }
 
-  .os-baglam-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .os-baglam-oge {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    padding: 0 10px;
-    box-sizing: border-box;
-    border-radius: var(--kb-r);
-    color: var(--ink-soft);
-    font-size: var(--fs-base);
-    font-weight: var(--fw-medium);
-    text-decoration: none;
-    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-  }
-  .os-baglam-oge > svg { flex: none; color: var(--muted); }
-  .os-baglam-oge > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .os-baglam-oge:hover { background: var(--surface-2); color: var(--ink); }
-  .os-baglam-oge:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
-  /*
-    Seçili bölüm (onaylı mockup, 2. tur; ArvoLab'ın etkin satır kalıbı:
-    vurgu zemini + vurgu yazısı + solda 3 px çizgi + kalın). Vurgu kurum
-    rengi; kurum rengi yoksa mockup'un mavisi (#2563eb, zemin %14 →
-    #dee7fc ölçülen tonla aynı). Eskiden --primary-soft/--primary idi:
-    varsayılan lacivertte zemin gri (#eef1f6), yazı koyu çıkıyor, seçili
-    satır üzerine gelinen satırdan ayırt edilmiyordu.
-  */
-  .panel-root.os-yanli .os-baglam {
-    --baglam-vurgu: var(--tenant-accent, #2563eb);
-    --baglam-vurgu-yazi: var(--tenant-accent-strong, #1d4ed8);
-  }
-  .os-baglam-oge.is-active {
-    background: color-mix(in srgb, var(--baglam-vurgu) 14%, var(--surface));
-    color: var(--baglam-vurgu-yazi);
-    font-weight: var(--fw-semibold);
-    box-shadow: inset 3px 0 0 var(--baglam-vurgu);
-  }
-  .os-baglam-oge.is-active > svg { color: var(--baglam-vurgu-yazi); }
-  .os-baglam-oge.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--baglam-vurgu), var(--kb-odak-halka); }
-  .os-baglam-oge:hover:not(.is-active) { background: var(--surface); }
-  /* Koyu temada kurum rengi lacivertse yazı zeminde kaybolur: etkin yazı --ink. */
-  html[data-theme="dark"] .os-baglam-oge.is-active,
-  html[data-theme="dark"] .os-baglam-oge.is-active > svg { color: var(--ink); }
+  .panel-root.os-yanli .os-yan-ic-liste .os-yan-oge { min-height: 34px; }
 
-  /* ---------- Üst çubuk ---------- */
-  /* Marka sol menüde; çubuğun solunda konum satırı. */
-  .panel-root.os-yanli .os-bar .os-brand { display: none; }
   .os-ust-konum { display: flex; flex: 1 1 auto; align-items: center; gap: var(--sp-2); min-width: 0; }
   .os-ust-konum-iz { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-base); }
   .os-ust-konum-iz li { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
@@ -295,14 +190,14 @@
   .panel-root.os-yanli .os-bar .os-search kbd { padding: 0; border: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
   .panel-root.os-yanli .os-bar .os-bar-right { margin-left: var(--sp-2); }
 
-  /* Bölümler çekmecede ve konum üst çubukta: içeriğin üstündeki sekme
+  /* Bölümler ana menüde ve konum üst çubukta: içeriğin üstündeki sekme
      satırı bu genişlikte gizli (os-bolum-menusu.tsx). Ölçtüğü yükseklik
      (--os-bolum-h) gizliyken 0'a düşüyor; sabit yükseklikli sayfalar
      boşluğu geri alıyor. */
   .panel-root.os-yanli .os-workspace > .os-bolumler { display: none; }
   /* Konum satırı modülün adını zaten söylüyor; sayfa başlığının üstündeki
      "CRM" etiketi aynı ekranda ikinci kez yazmasın (mockup'ta yok). */
-  .panel-root.os-yanli:has(.os-baglam) .talep-bas .panel-kicker { display: none; }
+  .panel-root.os-yanli .talep-bas .panel-kicker { display: none; }
 
   /* Açılış/kapanış: yalnızca genişlik ve kenar boşluğu. */
   .panel-root.os-root.os-yanli .os-yan { transition: width var(--dur) var(--ease); }
@@ -311,8 +206,6 @@
 }
 
 @media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
-  .panel-root.os-yanli .os-baglam,
-  html[data-baglam="kapali"] .panel-root.os-yanli .os-baglam,
   .panel-root.os-root.os-yanli .os-yan,
   .panel-root.os-root.os-yanli .os-bar,
   .panel-root.os-root.os-yanli .os-workspace { transition: none; }
