@@ -39,6 +39,18 @@ if (ONIZLEME && process.env.NODE_ENV === "production" && !URETIM_DENEMESI) {
 const nextConfig: NextConfig = {
   ...(ONIZLEME
     ? {
+        /*
+          TELEFONDAN ÖNİZLEME (01.12.2026). Geliştirme sunucusu
+          localhost dışındaki bir adresten gelen _next isteklerini
+          engelliyor: sayfa sunucudan geliyor ama istemci paketi
+          bağlanmıyor, "Yeni talep" formu hiç açılmıyor
+          (scripts/onizleme/host-rules.ts'teki ölçüm). Erişim korumalı
+          HTTPS önizleme adresi (Caddy → 127.0.0.1) yalnızca açıkça
+          verildiğinde izinli; değişken yoksa davranış değişmiyor.
+        */
+        ...(process.env.ARVOOS_ONIZLEME_DIS_ADRES
+          ? { allowedDevOrigins: [process.env.ARVOOS_ONIZLEME_DIS_ADRES] }
+          : {}),
         turbopack: {
           resolveAlias: {
             "@/lib/supabase/server": "./scripts/onizleme/server.ts",
