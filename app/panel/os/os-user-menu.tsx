@@ -3,6 +3,7 @@ import type { PanelWorkspace } from "@/lib/panel-context";
 import { paketAdi } from "@/lib/paket-adlari";
 import { basHarfler } from "./os-apps";
 import { OsSimge } from "./os-icons";
+import { OsTemaSecimi } from "./os-tema-secimi";
 
 /*
   Kullanıcı menüsü. Eskiden sağ üstteki çip KURUMUN baş harfini ve rolü
@@ -97,6 +98,18 @@ export function OsKullaniciMenusu({
             </ul>
           </div>
         ) : null}
+        {/*
+          GÖRÜNÜM SEÇİMİ MENÜDE (30.11.2026). Üst çubuktaki tema düğmesi
+          520 px altında gizli (os-shell.css) ve telefonda temayı
+          değiştirmenin başka yolu yoktu; üstelik o düğme iki durumlu,
+          tercih ise 26.11.2026'dan beri ÜÇ durumlu (Açık/Koyu/Sistem)
+          ve "sisteme uy"a dönmenin yolu kalmıyordu. Konsolda aynı
+          seçim sol menünün altındaki profil bloğunda.
+        */}
+        <div className="os-user-section">
+          <small className="os-user-label">Görünüm</small>
+          <OsTemaSecimi />
+        </div>
         <nav className="os-user-links" aria-label="Hesap">
           {/* Abonelik ve faturalama 29.10.2026'ya kadar panelde hiçbir menüde yoktu. */}
           {abonelik ? <Link href="/panel/billing"><OsSimge ad="wallet" boyut={16} />Abonelik ve faturalama</Link> : null}

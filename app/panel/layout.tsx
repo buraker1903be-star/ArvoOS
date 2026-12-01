@@ -30,6 +30,7 @@ import { basHarf, depodakiSimgeMi } from "@/lib/kurum-simgesi";
 import { OsCanli, OsSaat, OsUygulamaAdi } from "./os/os-status";
 import { OsAramaDugmesi, OsKomutPaleti } from "./os/os-command-palette";
 import { OsKullaniciMenusu } from "./os/os-user-menu";
+import { OsYanProfil } from "./os/os-yan-profil";
 import { OsMenuKapat } from "./os/os-menu-kapat";
 import { OsCanliSayfa } from "./os/os-canli-yenile";
 import { CustomerLookupHost } from "./crm/customer-lookup";
@@ -573,6 +574,14 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   const konsolUygulamalariListesi = uygulamalariSuz(konsolUygulamalari({ odeme: bekleyenOdeme, sozlesme: bekleyenSozlesme, destek: bekleyenDestek }), konsolKapsami);
 
   const konsolAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
+  /*
+    Profil menüsündeki Ayarlar bağlantısı YETKİDEN türetiliyor, elle
+    yazılmıyor: liste yukarıda kısıtlı kurucuya göre süzüldü
+    (uygulamalariSuz). Adresi sabit yazsaydık sistem alanı kapalı olan
+    kurucu tıklayınca "yetkiniz yok" ekranına düşerdi.
+  */
+  const konsolAyarlari = konsolUygulamalariListesi
+    .find((u) => u.key === "sistem")?.bolumler?.find((b) => b.key === "ayarlar")?.href ?? null;
 
   sure.bitir();
   return <div className="panel-root os-root os-konsol"><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
@@ -603,7 +612,12 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         </div>
         <OsMenuKapat />
         <OsKullaniciMenusu
-          ad={konsolAdim} rol="Kurucu" kurum="ArvoOS" paket="PLATFORM"
+          /* ROL SABİT YAZILIYDI (30.11.2026). Menüde herkese "Kurucu"
+             görünüyordu; oysa konsolu KISITLI kurucu da açıyor
+             (lib/konsol-alanlari) ve rolü yukarıda zaten çözülmüş
+             (`roleName`). Referans pakette profil bloğu oturumdaki
+             kullanıcının gerçek adını, soyadını ve ROLÜNÜ gösteriyor. */
+          ad={konsolAdim} rol={roleName} kurum="ArvoOS" paket="PLATFORM"
           workspaces={[]} aktifKurumId={organization.id} cikis={logout}
         />
       </div>
@@ -634,6 +648,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       digerUygulamalar={[{ kod: "panel", ad: "Kiracı Paneli", href: `https://${DEFAULT_APP_HOST}/panel`, ayniSekme: false, marka: "arvoos" as const }]}
       yanMenu
       yanMenuSirasi={["home", "urunler", "musteriler", "finans", "destek", "otomasyonlar"]}
+      yanProfil={<OsYanProfil ad={konsolAdim} rol={roleName} ayarlar={konsolAyarlari} cikis={logout} />}
     />}
     <OsUygulamaKabugu />
     {/* Ctrl+K kiracı adıyla da arıyor: konsolda en çok tekrarlanan

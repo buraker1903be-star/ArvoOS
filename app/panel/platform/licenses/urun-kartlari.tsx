@@ -72,10 +72,13 @@ export function UrunKartlari({
   erisimiDegistir,
   urunErisiminiDegistir,
   paketVarsayilanlari,
+  finansAcik = true,
 }: {
   organizationId: string;
   kurumAdi: string;
   kartlar: UrunKarti[];
+  /** Ücret kutuları finans yetkisine bağlı (lisans-bolumu.tsx'teki not). */
+  finansAcik?: boolean;
   /** Konsoldan düzenlenen paket limitleri (lib/paket-limitleri, paketLimitleriOku). */
   paketVarsayilanlari: Record<string, PaketLimiti>;
   /** ArvoOS erişimini kapat / aç (licenses/actions cekirdekErisimi). */
@@ -253,6 +256,7 @@ export function UrunKartlari({
 
             {secili.tur === "cekirdek" ? (
               <LisansFormu
+                finansAcik={finansAcik}
                 organizationId={organizationId}
                 baslangic={secili.baslangic}
                 aktifUye={secili.aktifUye}
@@ -263,6 +267,7 @@ export function UrunKartlari({
               />
             ) : (
               <UrunFormu
+                finansAcik={finansAcik}
                 organizationId={organizationId}
                 product={secili.kod}
                 productName={secili.ad}

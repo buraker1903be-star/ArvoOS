@@ -1,5 +1,6 @@
 "use server";
 
+import { alanAcik } from "@/lib/konsol-alanlari";
 import { konsolAlaniniDogrula, kendiKurumuysaTamYetki } from "../konsol-alani";
 import { runPanelAction } from "@/lib/panel-action";
 
@@ -53,10 +54,30 @@ function readOptionalMonthlyFee(formData: FormData, key = "monthly_fee") {
   return value;
 }
 
+/*
+  ÜCRET ALANLARI FİNANS YETKİSİNE BAĞLI (30.11.2026).
+
+  Lisans formu `musteriler` alanıyla açılıyor ve ücreti de o form
+  yazıyordu: finans alanı kapalı bir kurucu fiyat değiştirebiliyordu.
+  Ekranda alanı gizlemek YETMEZ — form doğrudan da gönderilebilir
+  (AGENTS.md: yetki üç yerde). Kapalıyken alan OKUNMUYOR ve kayıttaki
+  değer olduğu gibi korunuyor.
+
+  ÖNCEKİ DEĞER OKUNAMAZSA İŞLEM DÜŞÜYOR. `?? null` yazmak, okuma
+  düştüğünde kurumun ücretini sessizce SIFIRLARDI; bu, yetkisiz bir
+  kullanıcının fiyatı silmesiyle aynı sonuç.
+*/
+function ucretKorumasi<T>(finansAcik: boolean, yeni: T, eski: T | undefined, alan: string): T {
+  if (finansAcik) return yeni;
+  if (eski === undefined) throw new Error(`${alan} korunamadı: lisansın önceki değeri okunamadı. Finans yetkisi olmadan ücret alanı değiştirilemez.`);
+  return eski;
+}
+
 async function updateOrganizationLicense__impl(formData: FormData) {
   const { supabase, isPlatformOwner, konsolKapsami, organization } = await getPanelContext();
   if (!isPlatformOwner) throw new Error("Bu işlem için kurucu yetkisi gerekiyor.");
   konsolAlaniniDogrula(konsolKapsami, "musteriler");
+  const finansAcik = alanAcik(konsolKapsami, "finans");
 
   const organizationId = String(formData.get("organization_id") ?? "").trim();
   kendiKurumuysaTamYetki(konsolKapsami, organizationId, organization.id);
@@ -99,6 +120,7 @@ async function updateOrganizationLicense__impl(formData: FormData) {
     not: String(formData.get("kapanis_notu") ?? ""),
   });
   const now = new Date().toISOString();
+  const eskiLisans = once as { monthly_fee?: number | null; extra_user_fee?: number | null } | undefined;
   const payload = {
     organization_id: organizationId,
     kapanis_nedeni: kapanis.neden,
@@ -110,8 +132,8 @@ async function updateOrganizationLicense__impl(formData: FormData) {
     user_limit: userLimit,
     storage_limit_mb: storageLimitMb,
     ai_credit_limit: aiCreditLimit,
-    monthly_fee: monthlyFee,
-    extra_user_fee: extraUserFee,
+    monthly_fee: ucretKorumasi(finansAcik, monthlyFee, eskiLisans?.monthly_fee ?? null, "Aylık ücret"),
+    extra_user_fee: ucretKorumasi(finansAcik, extraUserFee, eskiLisans?.extra_user_fee ?? 0, "Ek koltuk bedeli"),
     extra_user_cap: extraUserCap,
     suspended_at: licenseStatus === "suspended" ? now : null,
     suspension_reason: licenseStatus === "suspended" ? suspensionReason || "Kurucu tarafından askıya alındı" : null,

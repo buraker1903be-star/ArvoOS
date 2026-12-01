@@ -27,8 +27,21 @@
 .mu-grup-tutar{flex:none;font-size:var(--fs-sm);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:var(--ink)}
 .os-root .ek-sag .mu-toplam{margin:0;text-align:right}
 
+/*
+  DAR MASAÜSTÜNDE BİR SÜTUN GİZLENİYOR — AMA DURUM DEĞİL (30.11.2026).
+
+  Kural 4. sütunu gizliyordu. Sütun düzeni 29.11.2026'da onaylı
+  tasarım panosuyla değişti (Ad / Unvan · Tür · Durum · Oluşturma
+  tarihi) ve 4. sütun artık DURUM: 1200px'te ölçüldü, müşterinin
+  "Ödüyor / Denemede / Kullanımda" bilgisi ekrandan düşüyordu — yani
+  listenin en çok bakılan işareti. Sıra kaydığı hâlde eski sayıyla
+  kalan bir seçicinin klasik hatası.
+
+  Gizlenen artık 5. sütun, oluşturma tarihi: aynı bilgi seçili kaydın
+  panelinde "Kayıt tarihi" olarak duruyor.
+*/
 @media (max-width:1360px) and (min-width:761px){
-  .os-root .talep-tablo .crm-data-table[data-cols="konsol-musteri"] :is(th,td):nth-child(4){display:none}
+  .os-root .talep-tablo .crm-data-table[data-cols="konsol-musteri"] :is(th,td):nth-child(5){display:none}
 }
 
 /* Son kullanım (lib/musteri-etkinligi): kullanıcı sayısının altında, hâline göre renkli. */
@@ -41,3 +54,106 @@
 .konsol-musteriler .mu-saglik{display:block;margin-top:2px}
 .konsol-musteriler .mu-saglik[data-seviye="riskli"]{color:var(--danger)}
 .konsol-musteriler .mu-saglik[data-seviye="izlenmeli"]{color:var(--warning)}
+
+/*
+  ================================================================
+  MOCKUP ÖLÇÜLERİ (30.11.2026, kurum sahibinin ekran görüntüsü)
+  ================================================================
+
+  Ölçüler bu EKRANA özgü yazıldı, panel token'ları değişmedi:
+  --fs-xl (24px) ve --fs-base (14px) konsolun on beş ekranında daha
+  kullanılıyor ve mockup yalnızca Müşteriler'i anlatıyor. Token'ı
+  değiştirmek, görmediğimiz ekranlarda ölçü kaydırmak olurdu.
+*/
+
+/* Sayfa başlığı 22px (varsayılan --fs-xl: 24px). */
+.konsol-musteriler .talep-bas-metin h1{font-size:22px}
+
+/* Sekme metni 13px (varsayılan --fs-base: 14px); şeridin yüksekliği
+   ve ince mavi alt çizgisi panelin kendi kuralından geliyor. */
+.konsol-musteriler .kl-panel-sekmeler>a{font-size:var(--fs-sm)}
+
+/* Çekmece başlığının altındaki müşteri türü. Durum noktası YOK:
+   başlıkta ad ve tür var, durum "Genel Bilgiler"in ilk alanında. */
+.kl-panel-tur{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+
+/*
+  MASAÜSTÜ SATIRI 34–36 px.
+
+  Yüksekliği metin değil, SON HÜCREDEKİ DOKUNMA HEDEFİ belirliyordu:
+  ölçüldü (1440px, 30.11.2026) satır 56,5px; hücre dolgusu 8+8 ve en
+  uzun içerik 20,25px olmasına rağmen `.crm-row-chevron` 40px
+  yüksekliğinde. Telefonda satır karta dönüyor ve orada 40px bilinçli
+  bir dokunma hedefi — bu yüzden kural yalnızca masaüstünde.
+  Ölçülen sonuç: 56,5px → 36,25px.
+*/
+@media (min-width:761px){
+  .konsol-musteriler .kl-liste .crm-row-chevron{height:18px}
+  /* Tür etiketinin kendi 2px dikey dolgusu satırı 37,3px'te
+     tutuyordu; burada hap değil düz yazı. */
+  .konsol-musteriler .kl-liste .mu-tur{padding-block:0}
+  /* İkinci kaynak: panelin genel kuralı hücreye SABİT yükseklik
+     veriyor (`.os-root .talep-tablo .crm-data-table tbody td{height:56px}`,
+     kayit-detay.css). Chevron'u kısaltmak tek başına yetmedi —
+     ölçülünce satır yine 56,5px çıktı. */
+  .konsol-musteriler .kl-liste .talep-tablo .crm-data-table tbody td{height:34px}
+}
+
+/*
+  ARAMA VE FİLTRE 32 px. İkisi de 40px'lik genel kontrol yüksekliğini
+  (--ctl-h) kullanıyordu; mockup sıkı satırın yanında 32px istiyor
+  (--ctl-h-sm). Köşe yarıçapı zaten 4px. Telefonda DOKUNMA HEDEFİ
+  korunuyor: 44px'in altına inen bir arama kutusu parmakla
+  ıskalanıyor (--ctl-h-touch).
+*/
+@media (min-width:761px){
+  .konsol-musteriler .kl-arac-form .kb-arama,
+  .konsol-musteriler .kl-arac-form .kl-filtre-dugme{min-height:var(--ctl-h-sm);height:var(--ctl-h-sm)}
+}
+
+/* Çekmecedeki Kullanıcılar tablosu: kartın dolgusunu geri alan
+   negatif kenar boşluğu burada istenmiyor, tablo panelin içinde. */
+.mu-cekmece-tablo{margin:0}
+.os-root .mu-cekmece-tablo .crm-data-table[data-cols="konsol-cekmece-kullanici"] th:nth-child(2){width:34%}
+.os-root .mu-cekmece-tablo .crm-data-table[data-cols="konsol-cekmece-kullanici"] th:nth-child(3){width:26%}
+/*
+  İKİNCİL METNİN KENDİ SINIFI (30.11.2026). Rol ve e-posta önce
+  `.crm-table-sub` ile yazılmıştı; panelin telefon kuralı o sınıfı
+  kart görünümünde GİZLİYOR (`td:not([data-label="Müşteri"]…) …
+  display:none`) ve rol satırı boş çıkıyordu (390px'te ölçüldü).
+  Özgüllük yarışına girmek yerine kendi sınıfı: paylaşılan sınıfın
+  kuralı değişince bu tablo da sessizce değişmesin.
+*/
+.mu-cekmece-ikincil{display:block;color:var(--muted);font-size:var(--fs-micro);line-height:1.35}
+
+@media (max-width:760px){
+  /* Telefonda çekmece tam ekran (kl-duzen[data-secim]) ve satırlar
+     karta dönüyor; sekme şeridi kendi içinde kayıyor. Dokunma hedefi
+     44px — 40px'lik masaüstü sekmesi parmakla ıskalanıyor. */
+  .konsol-musteriler .kl-panel-sekmeler>a{min-height:var(--ctl-h-touch)}
+  /*
+    KULLANICI SATIRI TELEFONDA KART: ad ilk satırda, rol altında,
+    durum sağda (mockup). Panelin hazır kart dönüşümü burada işe
+    yaramadı — ölçüldü (390px): hücreler tek satıra dizilip sağa
+    yaslanıyor ve etiketler değerlerin arasına giriyordu
+    ("Aktif  Ad soyad uye@akademi.test  Rol"). Üç hücreli bu tablo
+    için düzeni açıkça yazmak, genel kuralı bu ekran uğruna
+    esnetmekten temiz.
+  */
+  /* ÖZGÜLLÜK: panelin telefon kuralı dört sınıfla yazılı
+     (`.os-root .panel-content .talep-tablo .crm-data-table tbody tr`)
+     ve `display:flex` veriyor. İki sınıflı bir kural ÖLÇÜLDÜ:
+     `grid-template-columns` uygulanıyor, `display:grid` yenik
+     düşüyordu — yani satır yine tek sıra kalıyordu. */
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table thead{display:none}
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody tr{
+    display:grid;grid-template-columns:1fr auto;align-items:center;
+    column-gap:var(--sp-3);padding:10px 0;border-bottom:1px solid var(--line-soft);
+    border-top:0;box-shadow:none;background:transparent;
+  }
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody td{display:block;height:auto;min-height:0;padding:0;border:0;text-align:left}
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody td::before{content:none}
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody td[data-label="Ad soyad"]{grid-column:1;grid-row:1}
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody td[data-label="Rol"]{grid-column:1;grid-row:2}
+  .os-root .panel-content .talep-tablo.mu-cekmece-tablo .crm-data-table tbody td[data-label="Durum"]{grid-column:2;grid-row:1/span 2;text-align:right}
+}

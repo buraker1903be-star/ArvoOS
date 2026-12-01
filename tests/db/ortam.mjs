@@ -38,8 +38,16 @@ grant usage on schema auth, extensions, private, public to anon, authenticated, 
 grant execute on all functions in schema auth, extensions to anon, authenticated, service_role;
 `;
 
-// Supabase public şemasındaki tablolara bu üç role varsayılan olarak her hakkı
-// verir; asıl kapıyı RLS tutar. Döküm tablo yetkilerini içermeyebilir.
+/*
+  Supabase public şemasındaki tablolara bu üç role varsayılan olarak her
+  hakkı verir (pg_default_acl); asıl kapıyı RLS tutar.
+
+  Bu toplu grant canlıyı değil Supabase'in VARSAYILANINI taklit ediyor:
+  üstüne dökümün kendi `revoke all on table … / grant …` satırları
+  geliyor ve son durum canlıyla aynı oluyor. 01.12.2026'dan önce döküm o
+  satırları hiç içermiyordu, yani toplu grant son söz oluyordu ve düzenek
+  her tabloyu anon'a açıyordu.
+*/
 export const SUPABASE_VARSAYILAN_YETKI = `
 grant all on all tables in schema public to anon, authenticated, service_role;
 grant all on all sequences in schema public to anon, authenticated, service_role;
@@ -65,52 +73,41 @@ export const SEMA = path.resolve(KOK, "../../supabase/schema/canli-sema.sql");
   BÜTÜN akış testlerine uygulanıyor — tek bir dosyanın listesine
   koymak, aynı kuralı sınamayan yirmi testi kuralsız bırakırdı.
 
-  Döküm yenilenince bu liste BOŞALTILIR: dolu kalırsa migration iki kez
+  Döküm yenilenince bu liste BUDANIR: dolu kalırsa migration iki kez
   uygulanır ve (bir işlevi yeniden yaratan migration'da) anlık
   görüntüdeki yeni gövdeyi eskisine döndürebilir — npm run
   check:db-testleri tam bunu arıyor.
+
+  LİSTEDE KALMA ÖLÇÜTÜ TEK: nesnesi canlıda YOK. Eskiden ikinci bir
+  ölçüt vardı — "tablo ya da görünüm yetkisi taşıyor" — çünkü döküm
+  yalnızca fonksiyon yetkilerini üretiyordu ve bir görünümü anon'a
+  kapatan tek şey migration'ın kendi revoke satırıydı. O ölçüt
+  01.12.2026'da kalktı: dışa aktarma betiği (ArvoARC/scripts/
+  sema-disa-aktar.sql) artık tablo, görünüm ve SÜTUN yetkilerini de
+  yazıyor, yani yetki durumu dökümden geliyor. Ölçüt kalkmasaydı döküm
+  hiç yenilenemezdi: 28.10.2026'dan beri 41 migration birikmişti,
+  13'ü tablo/görünüm yetkisi taşıyor, 9'u aynı zamanda idempotent
+  olmayan DDL (`create table`/`create index`/`create policy`, `if not
+  exists` yok) içeriyordu — o dokuzu ne listede tutmak ne çıkarmak
+  mümkündü.
 */
 export const BEKLEYEN_MIGRATIONLAR = [
-  // Döküm 28.10.2026'da yenilendi; sonrası burada. Migration canlıya
-  // uygulanıp döküm yenilenince listeden çıkar (iki kez uygulanmasın).
-  "20261028083410_site_formu_arvobook_ve_diller.sql",
-  "20261028145027_ek_kullanici_kdv_dahil.sql",
-  "20261028145415_site_formu_arvocal.sql",
-  "20261028155350_proforma_alici.sql",
-  "20261028165823_paytr_kart_saklama.sql",
-  "20261029112549_departman_yonetim_adi_korumasi.sql",
-  "20261029152535_platform_tahsilat_aylik.sql",
-  "20261029160309_otomatik_proforma.sql",
-  "20261029162437_sozlesme_onaylari.sql",
-  "20261029181748_personel_satis_hedefleri.sql",
+  /*
+    Döküm 01.12.2026'da yenilendi. Önceki 41 dosyanın nesneleri canlıda
+    bulundu (lib/migration-izleri.ts'in izleri + kısıt/politika/indeks
+    adları tek tek sorgulandı) ve dökümden geliyor; biri dışında hepsi
+    listeden çıktı.
+
+    Bu dosya CANLIYA UYGULANMADI: canlıdaki
+    platform_proformalari_product_check hâlâ üç ürün sayıyor
+    (arvoos, arvolab, randevu), yani "arc" reddediliyor. Kısıt adı
+    aynı kaldığı için iz denetimi bunu göremiyor — kısıt TANIMI
+    karşılaştırılarak bulundu. Canlıya uygulanınca buradan da çıkar.
+  */
   "20261030062700_proforma_arc_urunu.sql",
-  "20261030065444_maas_ve_hakedis.sql",
-  "20261030080627_teklif_revizyonu_kapat.sql",
-  "20261102083212_platform_duyurulari.sql",
-  "20261102101259_lisans_kapanis_tarihi.sql",
-  "20261102131114_platform_musteri_notlari.sql",
-  "20261102134522_hazir_yanit_ve_secili_duyuru.sql",
-  "20261102181453_konsol_paket_limitleri_ve_kurucu_alanlari.sql",
-  "20261102190813_proforma_silme_korumasi.sql",
-  "20261102192458_platform_sema_eksikleri.sql",
-  "20261102205003_lisans_kayip_nedeni.sql",
-  "20261103062213_kurucu_bildirim_sayim_dizini.sql",
-  "20261103065144_konsol_ana_ozeti.sql",
-  "20261103142231_sozlesme_imza_son_tarihi.sql",
-  "20261103144006_sozlesmeye_ozel_maddeler.sql",
-  "20261127182525_fiyat_yayim_kapsam_kilidi.sql",
-  "20261127191104_fiyat_yayim_onaylanan_satirlar.sql",
-  "20261128114027_fiyat_listesi_para_birimi.sql",
-  "20261128120350_lisans_para_birimi_ve_usd_anahtari.sql",
-  "20261128122145_fiyat_para_birimi_anahtari.sql",
-  "20261128122230_odeme_para_birimi_dogrulamasi.sql",
-  "20261128133418_para_birimi_iso_kisitlari.sql",
-  "20261128140008_tahsilat_ozeti_birim_kirilimi.sql",
-  "20261128150343_odeme_istegi_beklenen_tutar.sql",
-  "20261128151822_ilk_satin_almada_birim_serbest.sql",
-  "20261128153345_odeme_istegi_kiraci_guncelleme.sql",
-  "20261128164703_tahsilat_aylik_birim_kirilimi.sql",
-  "20261128170819_bireysel_plan_para_birimi.sql",
+  // İstemci rollerinden TRUNCATE/REFERENCES/TRIGGER alınıyor; yalnızca
+  // yetki satırları, nesne yaratmıyor (tests/db/fazla-tablo-yetkileri).
+  "20261201125254_fazla_tablo_yetkileri.sql",
 ];
 
 /*
@@ -136,11 +133,14 @@ export const yetkiSatirlari = (sql) => yorumsuz(sql).match(/^\s*(?:grant|revoke)
  * 20261012131639 böyle düştü (`create function arvo_tracking_guard` —
  * işlev dökümde zaten vardı, `create or replace` değil `create` yazıyor).
  *
- * Dosyayı test listesinden tamamen çıkarmak da yanlış: döküm TABLO ve
- * SÜTUN yetkilerini taşımıyor, düzenek de Supabase varsayılanını taklit
- * edip her tabloyu anon'a açıyor. O migration'ın
+ * Dosyayı test listesinden tamamen çıkarmak 01.12.2026'dan önce yanlıştı:
+ * döküm tablo ve sütun yetkilerini taşımıyordu, düzenek de Supabase
+ * varsayılanını taklit edip her tabloyu anon'a açıyordu. O migration'ın
  * `revoke all on table … from anon` satırı gitseydi "anon erişemiyor"
- * senaryosu hiçbir şey ölçmeyen, ama yeşil kalan bir teste dönerdi.
+ * senaryosu hiçbir şey ölçmeyen, ama yeşil kalan bir teste dönerdi. Döküm
+ * artık o satırları da içeriyor, ama bu işlev duruyor: canlıya henüz
+ * uygulanmamış bir migration'ın yetkisini dökümün üstüne koymak hâlâ
+ * gerekebiliyor.
  *
  * Bu yüzden DDL atlanıp yalnızca grant/revoke satırları tekrarlanıyor.
  */

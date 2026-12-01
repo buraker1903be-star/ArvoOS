@@ -23,7 +23,7 @@
   b3fab7a4); değerler ArvoOS'un kendi zeminleri.
 
   Bu dosya saf: DOM'a dokunan iki yer (ön boyama betiği ve
-  app/login/tema-istemci.ts) buradaki karar fonksiyonlarını kullanır,
+  app/_components/tema-istemci.ts) buradaki karar fonksiyonlarını kullanır,
   birim testi de onları sınar (tests/unit/konsol-giris-tema.test.ts).
 */
 

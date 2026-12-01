@@ -203,6 +203,21 @@ export function pgSorgu(db: Pg, tablo: string) {
     return kurucu;
   };
 
+  /*
+    YAZMA SONUCU DA `single()` UYGULUYOR (30.11.2026). Eskiden
+    insert/update/delete her zaman DİZİ döndürüyordu: gerçek Supabase
+    `insert(...).select(...).single()` çağrısına TEK NESNE veriyor,
+    yani önizlemede `kayit.urunler` undefined kalıyordu ve ekran
+    "duyuru kaydedilemedi" diyordu. Hata önizlemenin kendisindeydi;
+    kod doğruydu. Bu sınıf hatada ürün kodunu "düzeltmek" en kötü
+    sonuç olurdu — düzenek yanlış ölçerken kod bozulur.
+  */
+  const yazmaSonucu = (cevrili: Satir[]) => ({
+    data: tek ? (cevrili[0] ?? null) : cevrili,
+    error: null,
+    count: cevrili.length,
+  });
+
   async function calistir() {
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
@@ -215,7 +230,7 @@ export function pgSorgu(db: Pg, tablo: string) {
     if (yazma) {
       if (yazma.tur === "delete") {
         const { rows } = await db.query(`delete from public.${alinti(tablo)}${where} returning *`, parametreler);
-        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+        return yazmaSonucu(await satirlariCevir(db, tablo, rows));
       }
       if (yazma.tur === "update") {
         const veri = yazma.veri![0];
@@ -223,7 +238,7 @@ export function pgSorgu(db: Pg, tablo: string) {
         const degerler = Object.values(veri);
         const sql = `update public.${alinti(tablo)} set ${setler.join(", ")}${where} returning *`;
         const { rows } = await db.query(sql, [...parametreler, ...degerler]);
-        return { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length };
+        return yazmaSonucu(await satirlariCevir(db, tablo, rows));
       }
       /* insert / upsert */
       const satirlar = yazma.veri!;
@@ -248,8 +263,10 @@ export function pgSorgu(db: Pg, tablo: string) {
       */
       if (donus) sql += " returning *";
       const { rows } = await db.query(sql, degerler);
+      /* RETURNING yoksa (select'siz insert) dönen veri de yok; varsa
+         single() uygulanarak (yazmaSonucu). İki kural iki ayrı turdan. */
       return donus
-        ? { data: await satirlariCevir(db, tablo, rows), error: null, count: rows.length }
+        ? yazmaSonucu(await satirlariCevir(db, tablo, rows))
         : { data: null, error: null, count: null };
     }
 
@@ -308,6 +325,12 @@ export function pgSorgu(db: Pg, tablo: string) {
     lt: (c: string, v: unknown) => kosul(`${alinti(c)} < ?`, v),
     lte: (c: string, v: unknown) => kosul(`${alinti(c)} <= ?`, v),
     in: (c: string, v: unknown[]) => kosul(`${alinti(c)} = any(?)`, v),
+    /* Dizi sütununda kapsama: PostgREST `cs` süzgeci → `@>`.
+       Desteklenmediği sürece bakım geçmişinin ürün süzgeci
+       önizlemede SESSİZCE her kaydı gösteriyordu (uyarı yazıyordu
+       ama sonuç yanlıştı). */
+    contains: (c: string, v: unknown) => kosul(`${alinti(c)} @> ?`, v),
+    overlaps: (c: string, v: unknown) => kosul(`${alinti(c)} && ?`, v),
     is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
     /*
       not(sütun, işleç, değer): is, eq ve in (30.11.2026). Taklitte
@@ -366,9 +389,24 @@ export function pgSorgu(db: Pg, tablo: string) {
 */
 export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) {
   let tek = false;
+  /*
+    RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026, iki dalda ayrı ayrı).
+
+    Zincir DÜZ BİR NESNEYDİ ve `select/eq/order` hiçbir şey yapmayan
+    boş işlemlerdi: nesnede olmayan bir yöntem (`range`) TypeError
+    fırlatıp sayfayı "Bir sorun oluştu"ya düşürüyor, `order` ve `eq`
+    sessizce atlanıp önizleme üretimden başka bir sıra ya da fazla
+    satır gösteriyordu.
+
+    Süzgeç, sıra ve aralık PostgREST'teki gibi SQL'e çevriliyor
+    (liste süzgeç işlevleri `count: "exact"` ve `in` ile sayfalanıyor;
+    sayıyı dönen satırlardan saymak sayfanın boyunu verirdi).
+    Tanınmayan bir çağrı sayfayı çökertmiyor ama sessiz de kalmıyor.
+  */
   const kosullar: { sutun: string; islec: "eq" | "in"; deger: unknown }[] = [];
   const siralar: string[] = [];
   let aralik: [number, number] | null = null;
+  let sinirSayi: number | null = null;
   const calistir = async () => {
     const girdiler = Object.entries(args ?? {});
     const params: unknown[] = girdiler.map(([, v]) => v);
@@ -378,12 +416,17 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       return k.islec === "in" ? `r.${alinti(k.sutun)} = any($${params.length})` : `r.${alinti(k.sutun)} = $${params.length}`;
     });
     const nerede = parcalar.length ? ` where ${parcalar.join(" and ")}` : "";
+    /* Boşlar sonda: `from(...)` zinciri de öyle; iki zincir aynı sırayı
+       vermezse önizlemedeki liste üretimdekinden farklı dizilir. */
     const sira = siralar.length ? ` order by ${siralar.join(", ")}` : "";
-    const sinir = aralik ? ` limit ${aralik[1] - aralik[0] + 1} offset ${aralik[0]}` : "";
+    const sinir = aralik
+      ? ` limit ${aralik[1] - aralik[0] + 1} offset ${aralik[0]}`
+      : sinirSayi != null ? ` limit ${sinirSayi}` : "";
     try {
-      /* Takma ad YALNIZCA süzgeç/sıralama varken: skaler dönüşlü işlevde
-         "as r" sütunun adını da "r" yapıyor ve tek değer algılanmıyordu. */
-      const kaynak = parcalar.length || siralar.length ? `${cagri} as r` : cagri;
+      /* Takma ad YALNIZCA süzgeç/sıralama/sınır varken: skaler dönüşlü
+         işlevde "as r" sütunun adını da "r" yapıyor ve tek değer
+         algılanmıyordu. */
+      const kaynak = parcalar.length || siralar.length || sinir ? `${cagri} as r` : cagri;
       const { rows } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
       let count: number | null = null;
       if (secenek?.count === "exact") {
@@ -401,15 +444,29 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" }, count: null };
     }
   };
-  const kurucu: Record<string, unknown> = {
+  const yontemler: Record<string, unknown> = {
     single: () => { tek = true; return kurucu; },
     maybeSingle: () => { tek = true; return kurucu; },
+    /* select RPC'de sütun seçmiyor: fonksiyon ne döndürüyorsa o. */
     select: () => kurucu,
     eq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "eq", deger }); return kurucu; },
     in: (sutun: string, liste: unknown[]) => { kosullar.push({ sutun, islec: "in", deger: liste }); return kurucu; },
-    order: (sutun: string, ayar?: { ascending?: boolean }) => { siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"}`); return kurucu; },
+    order: (sutun: string, ayar?: { ascending?: boolean }) => {
+      siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"} nulls last`);
+      return kurucu;
+    },
+    limit: (n: number) => { sinirSayi = Math.max(0, Math.floor(Number(n))); return kurucu; },
     range: (bas: number, son: number) => { aralik = [bas, son]; return kurucu; },
     then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => calistir().then(coz).catch(red),
   };
+  const kurucu: Record<string, unknown> = new Proxy(yontemler, {
+    get: (h, a) => {
+      if (a in h) return h[a as string];
+      return (...x: unknown[]) => {
+        console.warn(`[onizleme] rpc zincirinde desteklenmeyen çağrı atlandı: ${ad}.${String(a)}(${x.map(String).join(", ").slice(0, 60)})`);
+        return kurucu;
+      };
+    },
+  });
   return kurucu;
 }

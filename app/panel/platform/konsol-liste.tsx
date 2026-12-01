@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { KonsolSekmeGorunur } from "./konsol-sekme-gorunur";
 import type { ReactNode } from "react";
 import type { StgTone } from "../settings/settings-ui";
 import { KDugmeBaglanti } from "../components/konsol-kontrol";
-import { SimgeSuzgec } from "../components/konsol-simgeler";
+import { SimgeGrafik, SimgeSuzgec } from "../components/konsol-simgeler";
 import "./konsol-liste.css";
 
 /*
@@ -117,6 +118,9 @@ export function KonsolPanelSekmeleri({ sekmeler, etkin }: {
           {s.etiket}
         </Link>
       ))}
+      {/* Telefonda şerit yatay kayıyor; açık sekme görünür alana
+          getiriliyor (konsol-sekme-gorunur). */}
+      <KonsolSekmeGorunur />
     </nav>
   );
 }
@@ -255,4 +259,42 @@ export function KonsolEtkinFiltreler({ cipler, temizleAdresi }: {
       {cipler.length > 1 ? <Link className="kl-cip-hepsi" href={temizleAdresi}>Hepsini temizle</Link> : null}
     </div>
   );
+}
+
+/*
+  SAĞ PANELİ TELEFONDA AÇAN DÜĞME (30.11.2026).
+
+  Telefonda `.kl-panel` gizli: iki sütun 390 pikselde okunmuyor ve
+  seçim yokken liste ana görünüm. Ama özet sayıları panele taşıyan
+  her ekranda bu, sayıların telefonda HİÇ görünmemesi demek —
+  30.11.2026 yazma akışı denemesinde tam olarak bu çıktı: Bireysel
+  aboneler, Abonelikler, Kurulumlar, Sistem sağlığı ve Yenileme
+  takviminde şerit panele taşınmıştı ve telefonda ulaşılamıyordu.
+
+  Müşteriler'de #341'de kurulan kalıp buraya alındı: durum ADRESTE
+  (`?ozet=1`), yani paylaşılabilir ve yenileme aynı ekranı getirir.
+  Düğme geniş ekranda da duruyor — orada panel zaten görünür, düğme
+  yalnızca odağı oraya taşıyan bir işaret değil, aynı adresi veren
+  bir bağlantı; iki genişlikte iki ayrı davranış, açıklaması zor bir
+  tutarsızlık olurdu.
+
+  `data-ozet` özniteliğini `kl-duzen`e KOYMAYI UNUTMAYIN: düğme tek
+  başına hiçbir şey yapmaz, telefon kuralı o özniteliğe bakıyor.
+*/
+export function KonsolOzetDugmesi({ acik, adres, etiket = "İstatistikler" }: {
+  acik: boolean;
+  /** Açıkken `ozet`i kaldıran, kapalıyken ekleyen adres. */
+  adres: string;
+  etiket?: string;
+}) {
+  return (
+    <KDugmeBaglanti tur="ikincil" href={adres} aria-pressed={acik} className="mu-istatistik">
+      <SimgeGrafik boyut={15} />{etiket}
+    </KDugmeBaglanti>
+  );
+}
+
+/** `?ozet=1` adresini kuran yardımcı: her ekranda aynı kural. */
+export function ozetAdresi(taban: string, acik: boolean): string {
+  return acik ? taban : `${taban}${taban.includes("?") ? "&" : "?"}ozet=1`;
 }

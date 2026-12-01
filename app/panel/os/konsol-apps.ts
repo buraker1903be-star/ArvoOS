@@ -14,6 +14,7 @@
 
   Saf modül: Next/React/Supabase'e dokunmaz, birim testi konsol-apps.test.ts.
 */
+import { PRODUCTS } from "@/lib/products";
 import type { OsUygulama } from "./os-apps";
 
 /*
@@ -64,9 +65,17 @@ export function konsolUygulamalari(bekleyen?: { odeme?: number; sozlesme?: numbe
     { key: "home", label: "Ana Sayfa", href: "/panel", ikon: "home", yollar: [] },
     {
       key: "musteriler", label: "Müşteriler", href: "/panel/platform/musteriler", ikon: "crm",
-      yollar: ["/panel/platform/musteriler", "/panel/platform/kullanicilar", "/panel/platform/subscribers", "/panel/platform/duyuru", "/panel/platform/rapor"],
+      yollar: ["/panel/platform/musteriler", "/panel/platform/denemeler", "/panel/platform/kullanicilar", "/panel/platform/subscribers", "/panel/platform/duyuru", "/panel/platform/rapor"],
       bolumler: [
-        { key: "musteriler", href: "/panel/platform/musteriler", label: "Müşteriler" },
+        /*
+          "MÜŞTERİ DİZİNİ" (30.11.2026, referans paket). Bölümün adı
+          "Müşteriler"di ve modülün adı da "Müşteriler": menü
+          "Müşteriler → Müşteriler" diye okunuyordu. Adres DEĞİŞMEDİ.
+        */
+        { key: "musteriler", href: "/panel/platform/musteriler", label: "Müşteri dizini" },
+        /* Denemeler (30.11.2026): deneme kaydı üç tabloya dağılmıştı ve
+           hiçbir ekran üçünü birden göstermiyordu (app/panel/platform/denemeler). */
+        { key: "denemeler", href: "/panel/platform/denemeler", label: "Denemeler" },
         /* Tek "Kullanıcılar" (14.10.2026): aktif, pasif ve davet bekleyenler
            sayfanın kendi sekmeleri. */
         { key: "kullanicilar", href: "/panel/platform/kullanicilar", label: "Kullanıcılar" },
@@ -105,23 +114,36 @@ export function konsolUygulamalari(bekleyen?: { odeme?: number; sozlesme?: numbe
     },
     {
       key: "urunler", label: "Ürünler", href: "/panel/platform/urunler", ikon: "box",
-      yollar: ["/panel/platform/urunler", "/panel/platform/moduller", "/panel/platform/fiyatlar"],
+      yollar: ["/panel/platform/urunler", "/panel/platform/moduller", "/panel/platform/fiyatlar", "/panel/platform/krediler"],
       /*
-        İKİNCİ KAT KALDIRILDI (27.11.2026).
+        İKİNCİ KAT GERİ GELDİ, AMA ÜRÜN BAŞINA (30.11.2026, referans
+        paket).
 
-        Modülün adı "Ürünler ve Fiyatlar"dı ve ikinci katında yine
-        "Ürünler" yazıyordu: menü "Ürünler → Ürünler" diye okunuyordu,
-        yani bir tık hiçbir yere götürmüyordu. İkinci kat yalnızca
-        İKİ hedef taşıyordu ve ikincisi (Fiyatlar) artık ürünün kendi
-        "Fiyat basamakları" bölümü — fiyat yönetimine ürün bağlamından
-        giriliyor. Tek hedefi kalan bir modülün ikinci katı yok.
+        27.11.2026'da kaldırılmıştı ve gerekçesi doğruydu: ikinci kat
+        "Ürünler → Ürünler · Fiyatlar" diye okunuyordu, yani bir tık
+        hiçbir yere götürmüyordu. Referans paket aynı sorunu başka
+        türlü çözüyor — ikinci kat ürünün KENDİSİNE giriyor:
+        "Ürün kataloğu" (liste) + dört ürün + "ArvoLab Kredileri".
+        Dört ürün sayfası zaten vardı (urunler/[urun]) ve oraya ancak
+        listeden tıklayarak giriliyordu.
 
-        Ürün dışı EK HİZMET fiyatları bir ürüne ait olmadığı için
-        oraya taşınamıyor; erişimi Ürünler listesinin ⋯ menüsünde,
-        yani yine Ürünler bağlamında duruyor (urunler/page.tsx).
-        /panel/platform/fiyatlar `yollar`da kalıyor: o adres
-        açıldığında sol menüde Ürünler etkin kalmalı.
+        Ürün girdileri PRODUCTS'tan türetiliyor, elle yazılmıyor:
+        beşinci ürün eklendiğinde menüde kendiliğinden görünsün.
+        "ArvoCal" metinde, kodda `randevu` (AGENTS.md).
+
+        Fiyatlar ikinci katta YOK: fiyat ürünün kendi "Fiyat
+        basamakları" bölümü ve ürün dışı ek hizmet fiyatları
+        listenin ⋯ menüsünde. /panel/platform/fiyatlar `yollar`da
+        kalıyor: o adres açıldığında sol menüde Ürünler etkin kalmalı.
       */
+      bolumler: [
+        { key: "katalog", href: "/panel/platform/urunler", label: "Ürün kataloğu" },
+        ...PRODUCTS.map((u) => ({ key: `urun-${u.code}`, href: `/panel/platform/urunler/${u.code}`, label: u.name })),
+        /* ArvoLab Kredileri (30.11.2026): paket hakkı, satılan ek kredi
+           ve ArvoLab'daki canlı bakiye tek listede
+           (app/panel/platform/krediler). */
+        { key: "krediler", href: "/panel/platform/krediler", label: "ArvoLab Kredileri" },
+      ],
     },
     /*
       OTOMASYONLAR (26.11.2026): zamanlanmış işlerin kendi girdisi.
@@ -138,10 +160,14 @@ export function konsolUygulamalari(bekleyen?: { odeme?: number; sozlesme?: numbe
     },
     {
       key: "sistem", label: "Sistem", href: "/panel/platform/kurulumlar", ikon: "settings",
-      yollar: ["/panel/platform/kurulumlar", "/panel/platform/saglik", "/panel/platform/ayarlar"],
+      yollar: ["/panel/platform/kurulumlar", "/panel/platform/saglik", "/panel/platform/bakim", "/panel/platform/ayarlar"],
       bolumler: [
         { key: "kurulumlar", href: "/panel/platform/kurulumlar", label: "Kurulumlar" },
         { key: "saglik", href: "/panel/platform/saglik", label: "Sistem sağlığı" },
+        /* Planlı bakım SİSTEM altında (30.11.2026): kesinti kararı
+           sistem işi, müşteri iletişimi değil — Müşterilere duyuru
+           ekranı serbest metin için duruyor. */
+        { key: "bakim", href: "/panel/platform/bakim", label: "Planlı bakım" },
         /* Ayarlar tek bölüm (02.11.2026): yetkiler, bağlantılar ve kayıtlar
            sayfanın kendi sekmeleri. */
         { key: "ayarlar", href: "/panel/platform/ayarlar", label: "Ayarlar" },

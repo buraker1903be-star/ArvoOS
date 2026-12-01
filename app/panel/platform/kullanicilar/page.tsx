@@ -10,7 +10,7 @@ import { KNot } from "../konsol-ui";
 import { basHarfleri, sayi, tarih, tarihSaat } from "../bicim";
 import { MobilSatir } from "../../crm/table-cells";
 import { KonsolListeKaydirma } from "../konsol-liste-kaydirma";
-import { KonsolPanelAlanlar, KonsolPanelBas } from "../konsol-liste";
+import { KonsolArac, KonsolPanelAlanlar, KonsolPanelBas } from "../konsol-liste";
 import { kaydirmaAnahtari, listeAdresi } from "@/lib/konsol/liste-secimi";
 import "../konsol-liste.css";
 import { SatirTiklama } from "../../crm/satir-tiklama";
@@ -21,7 +21,8 @@ import "../../hr/hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../finans.css";
-import { KArama } from "../../components/konsol-kontrol";
+import { KArama, KDugmeBaglanti } from "../../components/konsol-kontrol";
+import { SimgeGrafik } from "../../components/konsol-simgeler";
 
 /*
   KULLANICILAR (14.10.2026, kurum sahibinin tarifi).
@@ -68,15 +69,24 @@ const davetleriIsaretle = (davetler: Davet[]) => {
 };
 
 export default async function KullanicilarPage({ searchParams }: {
-  searchParams: Promise<{ evre?: string; ara?: string; secili?: string }>;
+  searchParams: Promise<{ evre?: string; ara?: string; secili?: string; ozet?: string }>;
 }) {
   const { isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
   const admin = createAdminClient();
 
-  const { evre, ara, secili: seciliParam } = await searchParams;
+  const { evre, ara, secili: seciliParam, ozet } = await searchParams;
   const seciliKimlik = seciliParam?.trim() || null;
+  /*
+    İSTATİSTİKLER ADRESTEN AÇILIYOR (`?ozet=1`, 30.11.2026) —
+    Müşteriler'deki kalıbın aynısı. Sağ sütun seçim yokken zaten
+    istatistik kartını gösteriyordu, ama bir kayıt seçiliyken karta
+    dönmenin yolu yoktu: telefonda hiç, geniş ekranda ancak seçimi
+    bırakarak. Durum adreste olduğu için paylaşılabiliyor ve yenileme
+    aynı ekranı getiriyor.
+  */
+  const ozetAcik = ozet === "1" && !seciliParam?.trim();
   const secili: Evre = EVRELER.some((e) => e.kod === evre) ? (evre as Evre) : "aktif";
   const aranan = (ara ?? "").trim().slice(0, 80);
 
@@ -125,6 +135,13 @@ export default async function KullanicilarPage({ searchParams }: {
      paylaşılabilir, yenilemeye dayanıklı, geri/ileri çalışıyor. */
   const adres = (kod: Evre, secim?: string | null) =>
     listeAdresi("/panel/platform/kullanicilar", { evre: kod, ara: aranan, secili: secim === undefined ? seciliKimlik : secim });
+  /* İstatistik düğmesinin adresi: seçimi bırakıp `ozet`i çeviriyor.
+     `ozet` ile `secili` birlikte anlamsız — ikisi de sağ sütunu
+     istiyor; seçim kazanıyor (ozetAcik tanımına bak). */
+  const ozetAdresi = (() => {
+    const taban = listeAdresi("/panel/platform/kullanicilar", { evre: secili, ara: aranan, secili: null });
+    return ozetAcik ? taban : `${taban}${taban.includes("?") ? "&" : "?"}ozet=1`;
+  })();
 
   /* Sağ kartın dağılımları zaten okunmuş kişilerden sayılıyor; yeni sorgu
      yok. Arama ve evre süzgecinden bağımsız: kart her zaman bütün
@@ -156,58 +173,58 @@ export default async function KullanicilarPage({ searchParams }: {
     telefon satırda yine tıklanır bağlantı.
   */
   return <main className="plt talep cari ekip talepler teklifler liste-sayfa kisi-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker"><Link href="/panel/platform/musteriler">MÜŞTERİLER</Link></small>
-        <h1>Kullanıcılar</h1>
-        <p className="ek-alt">{sayi(kisiler.length)} kişi · {sayi(aktifler.length)} aktif · {sayi(kisiler.filter((k) => k.bireysel).length)} bireysel · ArvoOS ve ArvoLab birlikte</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/platform/musteriler">Müşteriler</Link>
-      </div>
-    </header>
-
-    <nav className="kayit-serit talep-serit" aria-label="Kullanıcı evreleri">
-      <dl>
-        {EVRELER.map((e) => (
-          <div key={e.kod} className={secili === e.kod ? "is-active" : undefined}>
-            <dt>{e.ad}</dt>
-            <dd className={e.kod !== "aktif" && sayim[e.kod] ? "talep-uyari" : undefined}>
-              <Link href={adres(e.kod)} aria-current={secili === e.kod ? "page" : undefined}>{sayi(sayim[e.kod])}</Link>
-            </dd>
-          </div>
-        ))}
-        <div>
-          <dt>Kişi</dt>
-          <dd>{sayi(kisiler.length)}</dd>
-          <small>{sayi(kisiler.filter((k) => k.bireysel).length)} bireysel</small>
-        </div>
-      </dl>
-    </nav>
-
     {/*
-      LİSTE – SEÇİLİ KİŞİ (27.11.2026). Sağ sütun istatistik kartıydı;
-      onaylı tasarımda seçili kaydın paneli. Seçim yokken kart hâlâ
-      orada: boş bir kabuk yerine ekranın en çok sorulan sayıları.
+      ÖZET ŞERİDİ KALKTI, BAŞLIK LİSTE SÜTUNUNA GİRDİ (30.11.2026,
+      #341'in kalıbı).
+
+      Şerit evre sayılarını (aktif · pasif · davet) ikinci kez
+      yazıyordu: aynı üç sayı hemen altındaki sekme rayında zaten
+      var ve seçili evreyi de o gösteriyor. Şeritte yalnız olan tek
+      şey "Kişi" kutusuydu; o sağdaki İstatistikler kartına bir
+      kutu olarak taşındı. Başlığın altındaki özet cümlesi de aynı
+      sayıları üçüncü kez yazıyordu.
+
+      Ölçüm (390×667, aynı veri): ilk satıra ulaşmak için gereken
+      kaydırma 49 px → 0 px.
     */}
-    <div className="kl-duzen" data-secim={seciliKisi ? "var" : "yok"}>
+    <div className="kl-duzen" data-secim={seciliKisi ? "var" : "yok"} data-ozet={ozetAcik ? "acik" : "kapali"}>
       <section className="kl-liste" aria-label={EVRELER.find((e) => e.kod === secili)!.ad}>
-        <div className="ekip-suzgec talep-suzgec ek-arac">
-          <nav className="ek-segment" aria-label="Evre">
-            {EVRELER.map((e) => (
-              <Link key={e.kod} href={adres(e.kod)} className={secili === e.kod ? "is-active" : undefined} aria-current={secili === e.kod ? "page" : undefined}>
-                {e.ad} <small>{sayi(sayim[e.kod])}</small>
-              </Link>
-            ))}
-          </nav>
-          {secili !== "davet" ? (
-            <form action="/panel/platform/kullanicilar" className="talep-ara" role="search">
-              <input type="hidden" name="evre" value={secili} />
-              {/* Yer tutucu kısa, erişilebilir ad tam: dar ekranda uzun ipucu kesiliyor (29.11.2026, Müşteriler'de ölçüldü). */}
-            <KArama etiket="Kullanıcı ara (ad, e-posta, telefon ya da kurum)" name="ara" defaultValue={aranan} placeholder="Kullanıcı ara" maxLength={100} />
-            </form>
-          ) : null}
-        </div>
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker"><Link href="/panel/platform/musteriler">MÜŞTERİLER</Link></small>
+            <h1>Kullanıcılar</h1>
+          </div>
+          <div className="talep-bas-eylem">
+            {/* Müşteriler bağlantısı ÜSTTEKİ etiketten de gidiyor; düğme
+                dar ekranda ikinci bir satır açtığı için kaldırıldı ve
+                hedef aynı kaldı. */}
+            <KDugmeBaglanti tur="ikincil" href={ozetAdresi} aria-pressed={ozetAcik} className="mu-istatistik">
+              <SimgeGrafik boyut={15} />İstatistikler
+            </KDugmeBaglanti>
+          </div>
+        </header>
+        <KonsolArac
+          segment={
+            <nav className="kl-sekme" aria-label="Evre">
+              {EVRELER.map((e) => (
+                <Link key={e.kod} href={adres(e.kod)} className={secili === e.kod ? "is-active" : undefined} aria-current={secili === e.kod ? "page" : undefined}>
+                  {e.ad} <small>{sayi(sayim[e.kod])}</small>
+                </Link>
+              ))}
+            </nav>
+          }
+          ara={
+            /* Davet evresinde arama YOK: davetler ayrı bir tablo ve
+               arama alanları (ad, telefon, kurum) orada karşılıksız. */
+            secili !== "davet" ? (
+              <form action="/panel/platform/kullanicilar" className="kl-arac-form" role="search">
+                <input type="hidden" name="evre" value={secili} />
+                {/* Yer tutucu kısa, erişilebilir ad tam: dar ekranda uzun ipucu kesiliyor (29.11.2026, Müşteriler'de ölçüldü). */}
+                <KArama etiket="Kullanıcı ara (ad, e-posta, telefon ya da kurum)" name="ara" defaultValue={aranan} placeholder="Kullanıcı ara" maxLength={100} />
+              </form>
+            ) : null
+          }
+        />
 
         {/* Eksik veriyle dolu bir liste, dolu bir liste gibi görünür. */}
         {!arvolabReachable || !kullanicilarTam ? (
@@ -355,6 +372,10 @@ export default async function KullanicilarPage({ searchParams }: {
               { ad: "Pasif", deger: sayi(pasifler.length), alt: "hiçbir yere giremiyor", ton: pasifler.length ? "uyari" : undefined },
               { ad: "Bekleyen davet", deger: admin ? sayi(davetler.length) : "—", alt: admin ? "en yeni 100 kayıttan" : "sunucu anahtarı yok" },
               { ad: "Süresi geçen davet", deger: admin ? sayi(suresiGecenDavet) : "—", alt: "yeniden gönderilmeli", ton: suresiGecenDavet ? "uyari" : undefined },
+              /* Özet şeridinin tek kendine ait kutusu buraya taşındı
+                 (30.11.2026): şerit kalktı, bu sayı başka hiçbir yerde
+                 yazmıyordu. */
+              { ad: "Kişi", deger: sayi(kisiler.length), alt: `${sayi(kisiler.filter((k) => k.bireysel).length)} bireysel · ArvoOS ve ArvoLab birlikte` },
             ]}
             gruplar={[
               { baslik: "Aktiflerin ürünleri", satirlar: urunDagilimi },

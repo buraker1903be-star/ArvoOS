@@ -12,6 +12,7 @@ import { KREDI_PAKETLERI } from "@/lib/ai-kredi-paketleri";
 import { createAiKrediCheckout, createBireyselKrediCheckout } from "@/lib/ai-kredi-checkout";
 import { CheckoutError } from "@/lib/license-checkout";
 import { aboneFaturalamasi, BOS_FATURALAMA, kurumFaturalamasi } from "@/lib/faturalama-koprusu";
+import { kurumBelgeYetkisi } from "@/lib/kurum-belge-yetkisi";
 import { aboneKartOdemesiAc, kartOnayiniKaydet, kartSaklamaAcik, OTOMATIK_YENILEME_ONAY_METNI, otomatikYenilemeAcik, platformKimligi } from "@/lib/paytr-kart-akisi";
 import { kayitliKartiSil, PAYTR_ODEME_ADRESI, paytrEpostasiUygunMu } from "@/lib/paytr-direkt";
 
@@ -101,14 +102,30 @@ export async function POST(request: Request) {
   /*
     org_billing (26.10.2026): kurumun bu üründeki ödemeleri ve faturaları,
     ArvoLab'daki kurum yöneticisine. Abone kaydına dokunmuyor (kurum abone
-    değil). Yetki ArvoLab'da: çağıran kullanıcının o kurumun yöneticisi
-    olduğunu ArvoLab doğruluyor; burası paylaşılan anahtarla korunuyor.
+    değil).
+
+    YETKİ ARTIK BURADA DA DOĞRULANIYOR (30.11.2026). Eskiden karar
+    tamamen ürün tarafındaydı ("ArvoLab doğruluyor, burası paylaşılan
+    anahtarla korunuyor") ve ArvoOS gövdede gelen `organizationId`'yi
+    sorgulamadan o kurumun bütün finans belgelerini veriyordu. Kurum
+    sahibinin kuralı kurumsal belgeye YALNIZCA kurum yöneticisinin
+    erişmesi; karar lib/kurum-belge-yetkisi.ts'te ve yetenek
+    anahtarıyla veriliyor (rol listesiyle değil).
   */
   if (action === "org_billing") {
     const organizationId = String(body.organizationId ?? "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) return json(400, { error: "missing_organization" });
+    if (!userId) return json(400, { error: "missing_user" });
     const yonetici = createAdminClient();
     if (!yonetici) return json(503, { error: "unavailable" });
+    const yetki = await kurumBelgeYetkisi(yonetici, organizationId, userId);
+    if (!yetki.acik) {
+      /* Üye olmayanla yetkisi olmayan AYNI yanıtı alıyor: "üye değilsin"
+         demek, kimin hangi kurumda olduğunu sızdırırdı. Sebep yalnızca
+         sunucu günlüğünde. */
+      console.warn("[kopru] org_billing reddedildi", organizationId, yetki.neden);
+      return json(403, { error: "forbidden" });
+    }
     try {
       /* Kredi paketleri de burada (28.10.2026): kurumun kredisi artık ArvoLab'dan
          alınıyor, liste ArvoLab'a kopyalanmıyor — fiyat değiştiği gün iki taraf

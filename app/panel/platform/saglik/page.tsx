@@ -28,6 +28,9 @@ import { KNot } from "../konsol-ui";
 import { MobilSatir } from "../../crm/table-cells";
 import { SatirTiklama } from "../../crm/satir-tiklama";
 import { TalepAkis } from "../../crm/kayit-detay/kayit-akis";
+import { KonsolArac, KonsolOzetDugmesi, ozetAdresi } from "../konsol-liste";
+// Liste–panel düzeni (kl-duzen, kl-liste, kl-panel, kl-sekme).
+import "../konsol-liste.css";
 import "../platform.css";
 import "../../hr/hr.css";
 import "../../crm/crm.css";
@@ -89,8 +92,10 @@ type Kiraci = {
 /* Eksik nesnenin türü ekranda Türkçe (lib/migration-izleri). */
 const TUR_ADI: Record<string, string> = { tablo: "tablo", sutun: "sütun", islev: "işlev", tetikleyici: "tetikleyici" };
 
-export default async function SistemSagligiPage({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
-  const { sekme: istenenSekme } = await searchParams;
+export default async function SistemSagligiPage({ searchParams }: { searchParams: Promise<{ sekme?: string; ozet?: string }> }) {
+  const { sekme: istenenSekme, ozet } = await searchParams;
+  /* Sağ panel telefonda gizli; `?ozet=1` onu açıyor (konsol-liste.tsx). */
+  const ozetAcik = ozet === "1";
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "sistem");
@@ -484,79 +489,18 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
   const sekmeAdresi = (kod: SekmeKodu) => `/panel/platform/saglik?sekme=${kod}`;
 
   return <main className="plt talep cari ekip sistem-sayfa">
-    <header className="talep-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">SİSTEM</small>
-        <h1>Sistem sağlığı</h1>
-        <p className="ek-alt">Zamanlanmış işler, ürün köprüleri, kota, kurulum ve ödeme; açık sorunlar sekmelerin adında.</p>
-      </div>
-      <div className="talep-bas-eylem">
-        {/* Sayfa her açılışta canlı okuyor; düğme aynı sekmeyi yeniden çiziyor. */}
-        <Link className="panel-secondary" href={sekmeAdresi(sekme)} prefetch={false}>Yenile</Link>
-        <Link className="panel-secondary" href="/panel/platform/kurulumlar">Kurulumlar</Link>
-      </div>
-    </header>
+    {/*
+      YEDİ KUTULUK ÖZET ŞERİDİ KALKTI (30.11.2026, #341'in kalıbı).
 
-    {!okunamayan.length && !toplamSorun ? (
-      <KNot ton="basari"><b>Her şey yolunda.</b> Zamanlanmış işler zamanında, köprüler yanıt veriyor, kota, kurulum ve ödeme tarafında açık sorun yok.</KNot>
-    ) : null}
+      Şeridin yedi kutusu da sağdaki "Sorun özeti" listesinde ya da
+      sekmelerin adındaki sayıda zaten vardı; ekranın ilk 500 pikseli
+      aynı şeyi üçüncü kez söylüyordu ve ilk tabloya ulaşmak
+      390×667'de 914 piksel kaydırma istiyordu (ölçüldü).
 
-    <nav className="kayit-serit talep-serit" aria-label="Sağlık özeti">
-      <dl>
-        <div>
-          <dt>Açık sorun</dt>
-          {/* Okuma düşmüşken "0" yazmak, göremediğini temiz göstermektir. */}
-          <dd className={okunamayan.length || toplamSorun ? "talep-uyari" : "cari-arti"}>
-            {okunamayan.length ? "—" : sayi(toplamSorun)}
-          </dd>
-          <small>{okunamayan.length ? "Bazı kayıtlar okunamadı"
-            /* "Aşağıda sekme sekme" (28.11.2026): sözcük tekrarı
-               kırpılmış bir cümle gibi okunuyordu ve nereye
-               bakılacağını da söylemiyordu. */
-            : toplamSorun ? "Sekmelerde ayrıntısıyla"
-            : "Her şey yolunda"}</small>
-        </div>
-        <div>
-          <dt>Köprü</dt>
-          <dd className={kopukKopru ? "talep-uyari" : "cari-arti"}><Link href={sekmeAdresi("kopru")}>{sayi(kopruler.length - kopukKopru)} / {sayi(kopruler.length)}</Link></dd>
-          <small>{kopukKopru ? `${sayi(kopukKopru)} köprü yanıt vermiyor` : "Üçü de yanıt veriyor"}</small>
-        </div>
-        <div>
-          <dt>Zamanlanmış iş</dt>
-          <dd className={cronSorun.length || cronHatasi ? "talep-uyari" : cronBekleyen ? undefined : "cari-arti"}>
-            {cronHatasi ? "—" : <Link href={sekmeAdresi("isler")}>{sayi(cronSaglikli)} / {sayi(cronDurum.length)}</Link>}
-          </dd>
-          <small>{cronHatasi ? "Kayıtlar okunamadı"
-            : cronSorun.length ? `${sayi(cronSorun.length)} iş gecikti ya da düştü`
-            : cronBekleyen ? `${sayi(cronBekleyen)} işin ilk kaydı bekleniyor`
-            : "Hepsi zamanında koşuyor"}</small>
-        </div>
-        <div>
-          <dt>Kota</dt>
-          <dd className={kiraciHatasi || kotalar.length ? "talep-uyari" : undefined}>
-            {kiraciHatasi ? "—" : <Link href={sekmeAdresi("kota")}>{sayi(kotalar.length)}</Link>}
-          </dd>
-          <small>{kiraciHatasi ? "Kiracı listesi okunamadı"
-            : kotalar.length ? "Limite yaklaşan ya da aşan kiracı"
-            : "Kota sorunu yok"}</small>
-        </div>
-        <div>
-          <dt>Kurulum</dt>
-          <dd className={kurulumHatalari.length ? "talep-uyari" : undefined}><Link href="/panel/platform/kurulumlar">{sayi(kurulumHatalari.length)}</Link></dd>
-          <small>{kurulumBekleyen ? `${sayi(kurulumBekleyen)} kurulum sürüyor` : "Son hatalı kurulum kaydı"}</small>
-        </div>
-        <div>
-          <dt>Ödeme ve kredi</dt>
-          <dd className={odemeSorunu ? "talep-uyari" : undefined}><Link href={sekmeAdresi("odeme")}>{krediSonucu.hata ? "—" : sayi(odemeSorunu)}</Link></dd>
-          <small>{odemeSorunu ? "İşlenemeyen ödeme ya da yüklenemeyen kredi" : "Ödeme tarafı temiz"}</small>
-        </div>
-        <div>
-          <dt>Platform ayarı</dt>
-          <dd className={ayarSorunu ? "talep-uyari" : undefined}><Link href={AYAR_ADRESI}>{postaHatasiHatasi ? "—" : sayi(ayarSorunu)}</Link></dd>
-          <small>{ayarSorunu ? "Eksik anahtar ya da düşen gönderim" : "Mesaj ve bildirim tamam"}</small>
-        </div>
-      </dl>
-    </nav>
+      Şeride özel iki oran — zamanlanmış işlerin ve köprülerin
+      "kaçı sağlıklı" sayısı — sağdaki listenin başına taşındı.
+      "Açık sorun" toplamı da aşağıdaki tek satırlık durumda.
+    */}
 
     {/* Okunamayan sorgu en üstte: aşağıdaki sekmelerin boş görünmesinin
         sebebi burada yazılı olsun (yukarıdaki nota bakın). */}
@@ -567,17 +511,47 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
       </KNot>
     ) : null}
 
-    <div className="talep-izgara personel-iki ekip-izgara">
-      <section className="talep-akis panel-card sy-kart" aria-label="Sistem sağlığı">
-        <nav className="talep-akis-sekmeler sy-sekmeler" aria-label="Sağlık bölümleri">
-          {sekmeler.map((x) => (
-            <Link key={x.kod} href={sekmeAdresi(x.kod)} scroll={false} replace
-              className={sekme === x.kod ? "is-active" : undefined} aria-current={sekme === x.kod ? "page" : undefined}>
-              {x.ad}{x.adet ? <span className="pu-sayi" data-tone="warning">{x.adet}</span> : null}
-            </Link>
-          ))}
-        </nav>
-        <div className="talep-akis-panel">
+    <div className="kl-duzen" data-secim="yok" data-ozet={ozetAcik ? "acik" : "kapali"}>
+      <section className="kl-liste sy-kart" aria-label="Sistem sağlığı">
+        <header className="talep-bas">
+          <div className="talep-bas-metin">
+            <small className="panel-kicker">SİSTEM</small>
+            <h1>Sistem sağlığı</h1>
+            {/*
+              DURUM TEK SATIR. Eskiden yedi kutuluk bir şerit ve
+              altında ayrı bir "Her şey yolunda" notu vardı; ikisi
+              aynı şeyi söylüyordu. Okuma düşmüşken sayı YAZILMIYOR:
+              göremediğini temiz göstermek, sorunu saklamanın en
+              kolay yolu.
+            */}
+            <p className="ek-alt" data-tone={okunamayan.length || toplamSorun ? "danger" : undefined}>
+              {okunamayan.length
+                ? "Bazı kayıtlar okunamadı — açık sorun sayısı bilinmiyor"
+                : toplamSorun
+                ? `${sayi(toplamSorun)} açık sorun · ayrıntısı sekmelerde`
+                : "Her şey yolunda · işler zamanında, köprüler yanıt veriyor"}
+            </p>
+          </div>
+          <div className="talep-bas-eylem">
+            <KonsolOzetDugmesi acik={ozetAcik} adres={ozetAdresi(sekmeAdresi(sekme), ozetAcik)} etiket="Sorun özeti" />
+            {/* Sayfa her açılışta canlı okuyor; düğme aynı sekmeyi yeniden çiziyor. */}
+            <Link className="panel-secondary" href={sekmeAdresi(sekme)} prefetch={false}>Yenile</Link>
+            <Link className="panel-secondary" href="/panel/platform/kurulumlar">Kurulumlar</Link>
+          </div>
+        </header>
+        <KonsolArac
+          segment={
+            <nav className="kl-sekme sy-sekmeler" aria-label="Sağlık bölümleri">
+              {sekmeler.map((x) => (
+                <Link key={x.kod} href={sekmeAdresi(x.kod)} scroll={false} replace
+                  className={sekme === x.kod ? "is-active" : undefined} aria-current={sekme === x.kod ? "page" : undefined}>
+                  {x.ad}{x.adet ? <small className="talep-uyari">{x.adet}</small> : null}
+                </Link>
+              ))}
+            </nav>
+          }
+        />
+        <div className="kl-liste-govde talep-akis-panel">
         {/* ZAMANLANMIŞ İŞLER İLK SEKME: öteki sekmelerin çoğu bunların
             BELİRTİSİ. Posta eşitlemesi durduğunda kullanıcı "postalar
             gelmiyor" diyor, köprü işi durduğunda "ürün kopyası bayat". */}
@@ -863,18 +837,28 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
 
       {/* Sağ sütun: açık sorunların bölüm bölüm özeti. Satır sekmeyi
           söylüyor; sekme kartın kendisinde. */}
-      <div className="liste-sag">
+      <aside className="kl-panel" aria-label="Sorun özeti">
         <TalepAkis kimlik="saglik-sag" sinif="ek-sag" etiket="Sorun özeti" sekmeler={["Sorun özeti"]}>
           <section className="ek-panel" aria-label="Sorun özeti">
             <ul className="pu-liste">
               {[
+                /* İKİ ORAN ŞERİTTEN GELDİ (30.11.2026): "kaçı
+                   sağlıklı" sayısı sorun listesinde yoktu ve şerit
+                   kalkınca başka hiçbir yerde yazmıyordu. Sayı
+                   değil oran taşıdıkları için `oran` alanıyla
+                   ayrı yazılıyorlar. */
+                { ad: "Zamanlanmış iş", oran: cronHatasi ? null : `${sayi(cronSaglikli)} / ${sayi(cronDurum.length)}`, adet: cronHatasi ? null : cronSorun.length, kod: "isler" },
+                { ad: "Köprü", oran: `${sayi(kopruler.length - kopukKopru)} / ${sayi(kopruler.length)}`, adet: kopukKopru, kod: "kopru" },
                 { ad: "Gecikti ya da düştü", adet: cronHatasi ? null : cronSorun.length, kod: "isler" },
                 { ad: "Kopuk köprü", adet: kopukKopru, kod: "kopru" },
                 { ad: "Bayat ürün kopyası", adet: bayatKopyalar.length, kod: "kopru" },
                 { ad: "Kota sorunu", adet: kiraciHatasi ? null : kotalar.length, kod: "kota" },
                 { ad: "Paketinden fazla limit", adet: kiraciHatasi ? null : limitSapanlar.length, kod: "kota" },
                 /* Kurulum hataları 02.11.2026'dan beri Kurulumlar sayfasında (teşhisiyle); satır oraya gidiyor. */
-                { ad: "Kurulum hatası", adet: kurulumHatalari.length, kod: "kurulum", href: "/panel/platform/kurulumlar" },
+                /* "N kurulum sürüyor" da şeritten geldi; satırın alt
+                   yazısına eklendi, yoksa hiçbir yerde kalmıyordu. */
+                { ad: "Kurulum hatası", adet: kurulumHatalari.length, kod: "kurulum", href: "/panel/platform/kurulumlar",
+                  yer: kurulumBekleyen ? `Kurulumlar · ${sayi(kurulumBekleyen)} sürüyor` : "Kurulumlar" },
                 { ad: "Yüklenemeyen AI kredisi", adet: krediSonucu.hata ? null : krediSonucu.veri.length, kod: "odeme" },
                 { ad: "İşlenemeyen ödeme", adet: odemeOlaylari.length, kod: "odeme" },
                 { ad: "Uygulanmamış migration", adet: veritabaniSorunu, kod: "veritabani" },
@@ -883,14 +867,18 @@ export default async function SistemSagligiPage({ searchParams }: { searchParams
                 <li key={satir.ad}>
                   <Link href={"href" in satir && satir.href ? satir.href : sekmeAdresi(satir.kod as SekmeKodu)} scroll={false} replace={!("href" in satir && satir.href)} aria-current={sekme === satir.kod ? "true" : undefined}>
                     <span className="pu-govde"><b>{satir.ad}</b><small>{sekmeler.find((x) => x.kod === satir.kod)?.ad ?? ("yer" in satir ? satir.yer : "Kurulumlar")}</small></span>
-                    <span className="status-pill" data-tone={satir.adet === null ? "danger" : satir.adet ? "warning" : "success"}>{satir.adet === null ? "okunamadı" : satir.adet ? sayi(satir.adet) : "yok"}</span>
+                    <span className="status-pill" data-tone={satir.adet === null ? "danger" : satir.adet ? "warning" : "success"}>
+                      {"oran" in satir && satir.oran
+                        ? satir.oran
+                        : satir.adet === null ? "okunamadı" : satir.adet ? sayi(satir.adet) : "yok"}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           </section>
         </TalepAkis>
-      </div>
+      </aside>
     </div>
   </main>;
 }

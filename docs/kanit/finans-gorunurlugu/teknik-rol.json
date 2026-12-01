@@ -1,0 +1,47 @@
+{
+  "liste": {
+    "ekranda": [],
+    "kaynakta": []
+  },
+  "cekmece-bilgiler": {
+    "ekranda": [],
+    "kaynakta": []
+  },
+  "cekmece-lisans": {
+    "ekranda": [],
+    "kaynakta": []
+  },
+  "kart-bilgiler": {
+    "ekranda": [],
+    "kaynakta": []
+  },
+  "kart-lisans": {
+    "ekranda": [],
+    "kaynakta": []
+  },
+  "ara": {
+    "ekranda": [],
+    "kaynakta": [],
+    "proformaKarti": false
+  },
+  "kalanlar": {
+    "paket": true,
+    "durum": true,
+    "kredi": true,
+    "metin": "‹ Listeye dönAkademi YayıncılıkKullanımda×BilgilerÜrünler ve LisansHareketlerOSArvoOSÖzel kurum · dönem sonu 20.12.2026AktifLBArvoLabÖzel kurum · dönem sonu 20.12.2026AktifKalan AI kredisi— · köprü yapılandırılmamışMüşteri kartını aç"
+  },
+  "siralama": {
+    "gelirSecenegi": false
+  },
+  "csv": {
+    "basliklar": "Tür;Ad;E-posta;Telefon;Ürünler;Paket;Kullanıcı;Durum;Yenileme;Kayıt",
+    "tutarlar": []
+  },
+  "dogrudanGonderim": {
+    "acildi": true,
+    "form": true,
+    "kutuVardi": false,
+    "oncekiUcret": 450000,
+    "sonrakiUcret": 450000
+  }
+}

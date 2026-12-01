@@ -291,3 +291,17 @@ a.k-ios-ic:focus-visible{outline:none;background:var(--surface-2);box-shadow:ins
 }
 /* Geniş ekranda sarmalayıcı yokmuş gibi: çipler doğrudan flex çocuğu. */
 .suzgec-ray{display:contents}
+
+/*
+  "KİM" HÜCRESİNİN SATIR DÜZENİ (30.11.2026). Avatar ve ad YAN YANA.
+
+  Kural dört ayrı dosyada ve her biri kendi sayfasına bağlıydı
+  (finans.css'te `:is(.finans-sayfa,.urun-sayfa,.sistem-sayfa,…)`,
+  musteriler.css'te `td[data-label="Müşteri"]`, hr.css'te
+  `td[data-label="Personel"]`). Ortak bileşen (KKisi) yeni bir sayfada
+  kullanılınca dördünden hiçbiri tutmuyor ve avatar adın ÜSTÜNE
+  düşüyordu — Denemeler ekranında ölçüldü. Bileşenin düzeni artık
+  bileşenin CSS'inde: hangi sayfada kullanıldığına bağlı değil.
+*/
+.os-root .talep-tablo .crm-data-table tbody td:first-child .crm-row-link.ek-kisi,
+.os-root .talep-tablo .crm-data-table tbody td .crm-row-link.ek-kisi{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--sp-3);min-width:0;text-align:left}

@@ -16,6 +16,8 @@ import { bekleyenDegisiklikler, fiyatKaydi } from "@/lib/fiyat-dogrulama";
 import { YAYIN_KODU } from "@/lib/paket-ucreti";
 import { KKart, KNot } from "../konsol-ui";
 import { MobilSatir } from "../../crm/table-cells";
+// Sekme rayı (kl-sekme) konsol-liste.css'te.
+import "../konsol-liste.css";
 import "../platform.css";
 import "../../hr/hr.css";
 import "../../crm/crm.css";
@@ -189,7 +191,22 @@ export default async function FiyatlarPage({ searchParams }: {
   const koddakiTutar = (kod: string) => PLANS.find((p) => p.code === kod)?.aylikKurus ?? ADD_ONS.find((a) => a.code === kod)?.aylikKurus ?? null;
   const tutarYazi = (kurus: number | null) => (kurus === null ? "Teklif" : para(Number(kurus)));
 
-  const adres = (kod: string) => `/panel/platform/fiyatlar${kod === "liste" ? "" : `?bolum=${kod}`}`;
+  /*
+    GÖRÜNÜM BAĞLAMI ADRESTE KALMALI (30.11.2026).
+
+    Adres `?bolum=paket` ve `?bolum=gecmis` üretiyordu; o iki adres
+    `urun` ya da `gorunum` taşımadığı için yukarıdaki yönlendirmeye
+    takılıp ÜRÜNLER LİSTESİNE düşüyordu. Yani şeritteki "Paket
+    limitleri" ve "Fiyat geçmişi" bağlantıları ölüydü: tıklayan
+    kullanıcı istediği ekranı hiç göremiyordu ve bunu söyleyen bir
+    hata da yoktu. Bu tur raya dönüştürülürken ölçüldü; main'de de
+    aynıydı.
+
+    Bağlam (`urun=ek` ya da `gorunum=karsilastirma`) artık adresle
+    birlikte taşınıyor.
+  */
+  const baglam = seciliUrun === "ek" ? "urun=ek" : "gorunum=karsilastirma";
+  const adres = (kod: string) => `/panel/platform/fiyatlar?${baglam}${kod === "liste" ? "" : `&bolum=${kod}`}`;
   /* Paket başına kiracı sayısı: limitin kaç kiracıya varsayılan olarak
      yazıldığını değil, bugün o pakette kaç kiracı olduğunu söylüyor. */
   const paketKiracisi = (paket: string) => kiracilar.filter((k) => k.plan_code === paket).length;
@@ -266,34 +283,52 @@ export default async function FiyatlarPage({ searchParams }: {
       <div className="talep-bas-metin">
         <small className="panel-kicker">ÜRÜNLER VE FİYATLAR</small>
         <h1>{secili === "liste" && karsilastirma ? "Fiyatlar" : bas.baslik}</h1>
-        <p className="ek-alt">{secili === "liste" && karsilastirma ? "Dört ürünün planları ve ek hizmetler bir arada; düzenleme ürün seçilince açılır." : bas.alt}</p>
+        {/* "N tutar konsoldan yayımlı" özet şeridinden geldi
+            (30.11.2026): şerit raya dönüşünce bu sayı başka hiçbir
+            yerde yazmıyordu ve fiyatların kaçının koddaki
+            varsayılanı ezdiğini yalnızca o söylüyor. */}
+        <p className="ek-alt">
+          {secili === "liste" && karsilastirma ? "Dört ürünün planları ve ek hizmetler bir arada; düzenleme ürün seçilince açılır." : bas.alt}
+          {secili === "liste" ? ` · ${sayi(yayimliSayisi)} tutar konsoldan yayımlı` : ""}
+        </p>
       </div>
       <div className="talep-bas-eylem">
         <KDugmeBaglanti tur="ikincil" href="/panel/platform/urunler">Ürünler</KDugmeBaglanti>
       </div>
     </header>
 
-    <nav className="kayit-serit talep-serit" aria-label="Ücret özeti">
-      <dl>
-        <div className={secili === "liste" ? "is-active" : undefined}>
-          <dt>Fiyat listesi</dt>
-          <dd className={bekleyenTaslak ? "talep-uyari" : undefined}>
-            <Link href={adres("liste")} aria-current={secili === "liste" ? "page" : undefined}>{sayi(PLANS.length + ADD_ONS.length)}</Link>
-          </dd>
-          <small>{bekleyenTaslak ? `${sayi(bekleyenTaslak)} taslak yayım bekliyor` : `${sayi(yayimliSayisi)} tutar konsoldan yayımlı`}</small>
-        </div>
-        <div className={secili === "paket" ? "is-active" : undefined}>
-          <dt>Paket limitleri</dt>
-          <dd><Link href={adres("paket")} aria-current={secili === "paket" ? "page" : undefined}>{sayi(Object.keys(paketLimitleri.limitler).length)}</Link></dd>
-          <small>ArvoOS paketleri</small>
-        </div>
-        <div className={secili === "gecmis" ? "is-active" : undefined}>
-          <dt>Fiyat geçmişi</dt>
-          <dd><Link href={adres("gecmis")} aria-current={secili === "gecmis" ? "page" : undefined}>Aç</Link></dd>
-          <small>Kim, ne zaman, neyden neye</small>
-        </div>
-      </dl>
+    {/*
+      ŞERİT RAYA DÖNÜŞTÜ (30.11.2026, #341'in kalıbı).
+
+      Üç kutu özet değil NAVİGASYONDU: üçü de bağlantı, biri her
+      zaman `is-active` ve tıklanınca görünüm değişiyordu. Özet
+      şeridi biçiminde çizilince telefonda üç kutu alt alta
+      diziliyor ve tabloya inmeden önce 150 pikseli yiyordu;
+      konsolun geri kalanında aynı iş altı çizili tek satırlık
+      rayla yapılıyor.
+
+      Kutulardaki alt yazılardan tek bilgi taşıyan "N taslak yayım
+      bekliyor" uyarısı rayın sayısına taşındı; "ArvoOS paketleri"
+      ve "Kim, ne zaman, neyden neye" sekmenin adını tekrar
+      ediyordu.
+    */}
+    <div className="kl-arac-sekme ek-arac">
+    <nav className="kl-sekme" aria-label="Fiyat görünümü">
+      <Link href={adres("liste")} className={secili === "liste" ? "is-active" : undefined}
+        aria-current={secili === "liste" ? "page" : undefined}>
+        Fiyat listesi
+        <small className={bekleyenTaslak ? "talep-uyari" : undefined}>
+          {bekleyenTaslak ? `${sayi(bekleyenTaslak)} taslak` : sayi(PLANS.length + ADD_ONS.length)}
+        </small>
+      </Link>
+      <Link href={adres("paket")} className={secili === "paket" ? "is-active" : undefined}
+        aria-current={secili === "paket" ? "page" : undefined}>
+        Paket limitleri <small>{sayi(Object.keys(paketLimitleri.limitler).length)}</small>
+      </Link>
+      <Link href={adres("gecmis")} className={secili === "gecmis" ? "is-active" : undefined}
+        aria-current={secili === "gecmis" ? "page" : undefined}>Fiyat geçmişi</Link>
     </nav>
+    </div>
 
     {secili === "liste" ? (
       <div className="talep-izgara personel-iki ekip-izgara">

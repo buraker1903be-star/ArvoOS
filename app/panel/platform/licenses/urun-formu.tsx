@@ -82,7 +82,10 @@ export function UrunFormu({
   kaydet,
   yenidenYansit,
   yansima,
+  finansAcik = true,
 }: {
+  /** Ücret kutusu yalnızca finans yetkisiyle çiziliyor (lisans-bolumu.tsx'teki not). */
+  finansAcik?: boolean;
   organizationId: string;
   product: string;
   productName: string;
@@ -139,19 +142,21 @@ export function UrunFormu({
         </select>
       </label>
 
-      <label>
-        Aylık ücret ({deger.paraBirimi ?? "birim tanımsız"})
-        <input
-          name="monthly_fee" inputMode="decimal" autoComplete="off" value={deger.monthlyFee}
-          placeholder="Boşsa kartla ödeme kapalı"
-          onChange={(o) => setDeger({ ...deger, monthlyFee: o.target.value })}
-        />
-        <small className="kota-olcum">
-          {deger.monthlyFee && Number.isFinite(ucret) && ucret > 0
-            ? paraYazisi(ucret, deger.paraBirimi) ? `${paraYazisi(ucret, deger.paraBirimi)} / ay` : "Lisansın para birimi okunamadı; tutar birimsiz gösterilmiyor."
-            : `${productName} kartla ödenemez`}
-        </small>
-      </label>
+      {finansAcik ? (
+        <label>
+          Aylık ücret ({deger.paraBirimi ?? "birim tanımsız"})
+          <input
+            name="monthly_fee" inputMode="decimal" autoComplete="off" value={deger.monthlyFee}
+            placeholder="Boşsa kartla ödeme kapalı"
+            onChange={(o) => setDeger({ ...deger, monthlyFee: o.target.value })}
+          />
+          <small className="kota-olcum">
+            {deger.monthlyFee && Number.isFinite(ucret) && ucret > 0
+              ? paraYazisi(ucret, deger.paraBirimi) ? `${paraYazisi(ucret, deger.paraBirimi)} / ay` : "Lisansın para birimi okunamadı; tutar birimsiz gösterilmiyor."
+              : `${productName} kartla ödenemez`}
+          </small>
+        </label>
+      ) : null}
 
       <label>
         Dönem bitişi

@@ -1,5 +1,5 @@
 import { konsolAlaniniAc } from "../konsol-alani";
-import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari } from "@/lib/para";
+import { paraBirimiCoz } from "@/lib/para";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -10,8 +10,7 @@ import { KNot } from "../konsol-ui";
 import { KDugmeBaglanti } from "../../components/konsol-kontrol";
 import { SimgeDekont } from "../../components/konsol-simgeler";
 import { kDugmeSinifi } from "@/lib/konsol/kontrol";
-import { birimSatirlari } from "../para-satirlari";
-import { basHarfleri, ODEME_DURUMU, PAKET_ADI, para, tarih, tarihSaat } from "../bicim";
+import { ODEME_DURUMU, PAKET_ADI, para, tarih, tarihSaat } from "../bicim";
 import { MobilSatir } from "../../crm/table-cells";
 import { KonsolPanelAlanlar, KonsolPanelBas, KonsolPanelBos } from "../konsol-liste";
 import { kaydirmaAnahtari, listeAdresi } from "@/lib/konsol/liste-secimi";
@@ -121,18 +120,12 @@ export default async function PaymentApprovalsPage({ searchParams }: {
   const sonuclananlar = (gecmis ?? []) as typeof incelenecekler;
   const tumBildirimler = (onayliTutarlar ?? []) as { amount: number; currency: string; status: string }[];
 
-  /* BİRİM BİRİM (28.11.2026): TRY ve USD bildirim aynı kuyrukta
-     duruyor ve `reduce` ikisini tek sayıya katıyordu — canlı akışta
-     ölçüldü: 6.300 TRY + 29,80 USD "₺6.329,80" diye yazılmıştı. */
-  const pendingTotal = topla(incelenecekler.flatMap((p2) => {
-    const birim = paraBirimiCoz(p2.currency);
-    return birim ? [paraTutari(Number(p2.amount), birim)] : [];
-  }));
+  /* BEKLEYEN VE ONAYLI TOPLAMLARI KALKTI (30.11.2026): ikisi de özet
+     şeridi içindi, şerit #341'de kalktı ve o gün sayılar hesaplanmaya
+     devam ediyordu. Birim birim toplama kuralı (TRY ile USD'yi tek
+     sayıya katmama) yerinde duruyor — Abonelikler ve Tahsilatlar hâlâ
+     `topla` kullanıyor. */
   const onaylilar = tumBildirimler.filter((satir) => satir.status === "approved");
-  const approvedTotal = topla(onaylilar.flatMap((satir) => {
-    const birim = paraBirimiCoz(satir.currency);
-    return birim ? [paraTutari(Number(satir.amount), birim)] : [];
-  }));
   const rejected = tumBildirimler.filter((satir) => satir.status === "rejected").length;
 
   /*

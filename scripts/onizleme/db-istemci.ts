@@ -58,7 +58,25 @@ export function dbIstemcisi(kullanici?: string) {
             kilitli(async () => {
               const db = await hazirla();
               let zincir = kur(db);
-              for (const c of cagrilar) zincir = (zincir[c.ad] as (...a: unknown[]) => Record<string, unknown>)(...c.args);
+              for (const c of cagrilar) {
+                /*
+                  ZİNCİRDE OLMAYAN ÇAĞRI SAYFAYI DÜŞÜRMESİN (30.11.2026).
+
+                  Eskiden doğrudan çağrılıyordu; eksik bir yöntem
+                  "zincir[c.ad] is not a function" ile bütün sayfayı
+                  hata ekranına düşürüyordu. /panel/notifications
+                  önizlemede hiç açılmıyor, 30.11.2026 taramasında bu
+                  ÜRÜNÜN çökmesi sanıldı — oysa eksik olan rpc
+                  zincirinin `range`iydi (postgrest.ts'te kapatıldı).
+                  İki zincir de artık tanımadığı çağrıyı kendi içinde
+                  günlüğe yazıp atlıyor; bu satır son durak.
+                */
+                if (typeof zincir[c.ad] !== "function") {
+                  console.warn(`[onizleme] zincirde yok, atlandı: ${c.ad}()`);
+                  continue;
+                }
+                zincir = (zincir[c.ad] as (...a: unknown[]) => Record<string, unknown>)(...c.args);
+              }
               const sur = zincir as unknown as { then: (c: (v: unknown) => void, r: (h: unknown) => void) => void };
               return await new Promise((coz2, red2) => sur.then(coz2, red2));
             }).then(coz, red);
@@ -87,7 +105,22 @@ export function dbIstemcisi(kullanici?: string) {
           const { rows } = await db.query("select id, email from auth.users");
           return { data: { users: rows.map((r) => ({ ...r, user_metadata: {} })) }, error: null };
         }),
-        getUserById: async () => ({ data: { user: null }, error: null }),
+        /*
+          GERÇEKTEN OKUYOR (30.11.2026). Eskiden her zaman null
+          dönüyordu ve kuruma giden postanın alıcısı
+          (lib/konsol/kurum-yetkilileri → Kurum Sahibinin adresi)
+          önizlemede HİÇ bulunamıyordu: posta yalnızca bireysel
+          aboneye gidiyor, ekran da "1 adres" diyordu. Düzenek
+          sessizce az ölçüyordu; ölçülen akış doğruydu.
+          Oturum + sorgu kilit altında: gerekçe pglite.ts → kilitli.
+        */
+        getUserById: (id: string) => kilitli(async () => {
+          const db = await veritabani();
+          await oturumAc(db, null);
+          const { rows } = await db.query("select id, email from auth.users where id = $1", [id]);
+          const k = rows[0];
+          return { data: { user: k ? { ...k, user_metadata: {} } : null }, error: null };
+        }),
         inviteUserByEmail: async () => ({ data: { user: null }, error: null }),
         generateLink: async () => ({ data: { properties: { action_link: "#" } }, error: null }),
         updateUserById: async () => ({ data: { user: null }, error: null }),

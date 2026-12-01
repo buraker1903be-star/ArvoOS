@@ -132,7 +132,19 @@ export default async function MusteriDetayi({ params, searchParams }: {
   konsolAlaniniAc(konsolKapsami, "musteriler");
   const [{ id }, { pencere: pencereParametresi, provisioned, tur: hareketTuru }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const sekme: SekmeKodu = SEKMELER.find((x) => x.kod === pencereParametresi)?.kod ?? ESKI_SEKME[pencereParametresi ?? ""] ?? "bilgiler";
+  /*
+    FİNANS KAPISI KARTTA DA (30.11.2026). "Ödemeler ve proformalar"
+    sekmesi herkese açıktı: finans alanı kapalı bir kurucu ödeme
+    tutarlarını, dekontları ve faturaları görebiliyordu — üstelik
+    sorgu sekmeden BAĞIMSIZ çalıştığı için sekmeyi hiç açmasa bile
+    tutarlar şeride yazılıyordu. Menüde gizlemek yetmez (AGENTS.md:
+    yetki üç yerde): kapalıyken sekme çizilmiyor, doğrudan adres
+    reddediliyor ve ödeme sorgusu HİÇ KURULMUYOR.
+  */
+  const finansAcik = alanAcik(konsolKapsami, "finans");
+  const istenenSekme: SekmeKodu | undefined = SEKMELER.find((x) => x.kod === pencereParametresi)?.kod ?? ESKI_SEKME[pencereParametresi ?? ""];
+  const finansSekmesiReddedildi = istenenSekme === "odemeler" && !finansAcik;
+  const sekme: SekmeKodu = finansSekmesiReddedildi ? "bilgiler" : istenenSekme ?? "bilgiler";
 
   const admin = createAdminClient();
   /*
@@ -150,7 +162,11 @@ export default async function MusteriDetayi({ params, searchParams }: {
        hata-tamam: okunamazsa yalnızca oluşturma tarihi ve eksik uyarısı çıkmıyor. */
     supabase.from("organizations").select("created_at,name,display_name,legal_name,legal_address,legal_district,legal_city,tax_office,tax_number,contact_email").eq("id", id).maybeSingle(),
     supabase.from("organization_product_licenses").select("product,status,plan_code,monthly_fee,para_birimi,current_period_end,trial_ends_at").eq("organization_id", id),
-    supabase.from("organization_payment_requests").select(ODEME_SECIMI).eq("organization_id", id).order("created_at", { ascending: false }),
+    /* Finans kapalıysa sorgu hiç kurulmuyor: yetkisiz istemciye
+       tutar göndermemek için ekranı değil OKUMAYI kesmek gerekiyor. */
+    finansAcik
+      ? supabase.from("organization_payment_requests").select(ODEME_SECIMI).eq("organization_id", id).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
     /* ÇEKİRDEK LİSANSIN BİRİMİ AYRI OKUNUYOR: kart satırı
        `platform_kiraci_liste` görünümünden geliyor ve görünümde
        `para_birimi` yok. Görünümü değiştirmek yerine tek sütunluk bir
@@ -251,14 +267,14 @@ export default async function MusteriDetayi({ params, searchParams }: {
   const adres = `/panel/platform/musteriler/${id}`;
 
   async function sekmeyiKur(kod: Exclude<SekmeKodu, "bilgiler">) {
-    if (kod === "urunler") return <LisansBolumu supabase={supabase} organizationId={id} label={ad} />;
+    if (kod === "urunler") return <LisansBolumu supabase={supabase} organizationId={id} label={ad} finansAcik={finansAcik} />;
     if (kod === "odemeler") return <>
       <OdemeBolumu supabase={supabase} odemeler={odemeler} kurumAdi={ad} urunler={urunler} grup={grup} />
       <BelgeBolumu organizationId={id} />
     </>;
     if (kod === "notlar") return <NotBolumu supabase={supabase} organizationId={id} />;
     if (kod === "destek") return <DestekBolumu supabase={supabase} organizationId={id} />;
-    if (kod === "hareketler") return <HareketBolumu admin={admin} organizationId={id} odemeler={odemeler} kayitAcildi={olusma} tur={hareketTuru} adres={adres} />;
+    if (kod === "hareketler") return <HareketBolumu admin={admin} organizationId={id} odemeler={odemeler} kayitAcildi={olusma} tur={hareketTuru} adres={adres} finansAcik={finansAcik} />;
     if (kod === "kurulum") {
       const veri = await kiraciDosyasiVerisi(supabase, id);
       return veri ? <KiraciDosyasi supabase={supabase} {...veri} pencerede /> : <KBos baslik="Kurum bulunamadı" />;
@@ -283,6 +299,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
   const olusma = (kayit as { created_at?: string } | null)?.created_at ?? null;
   /* Arvo'nun kendi kurumuna hatırlatma gönderilmiyor; okuma düştüyse (kayit yok) uyarı da yok. */
   const resmiEksikler = kayit && tur !== "arvo" ? kurumAlicisiKur(kayit as unknown as KurumResmiBilgisi, []).eksikler : [];
+  const gorunurSekmeler = SEKMELER.filter((x) => x.kod !== "odemeler" || finansAcik);
   const sekmeAdresi = (kod: SekmeKodu) => (kod === "bilgiler" ? adres : `${adres}?pencere=${kod}`);
   const sekmeEki = (kod: SekmeKodu) =>
     kod === "odemeler" && bekleyen.length ? <span className="pu-sayi" data-tone="warning">{bekleyen.length}</span>
@@ -319,22 +336,32 @@ export default async function MusteriDetayi({ params, searchParams }: {
             <small>{saglik.nedenler.length ? saglik.nedenler.join(" · ") : "kullanım, ödeme ve destek yolunda"}</small>
           </div>
         ) : null}
-        <div>
-          <dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt>
-          <dd className={aylikKalemler.length ? "cari-arti" : "talep-bos"}>{aylikKalemler.length ? toplamYaz(aylikKalemler) : birimsizLisans ? "Birim tanımsız" : "Ücret yok"}</dd>
-          <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün{birimsizLisans && aylikKalemler.length ? " · birimi tanınmayan lisans toplama girmedi" : ""}</small>
-        </div>
+        {/* LİSANS ÜCRETİ FİNANS (30.11.2026, kurum sahibinin kararı).
+            Kutu tutarı ve "ödeyen ürün" sayısını birlikte taşıyor;
+            ikincisi tek başına ücret bilgisi değil ama tutarsız bir
+            "3 ödeyen ürün" satırı da yalnızca kafa karıştırır. */}
+        {finansAcik ? (
+          <div>
+            <dt>{grup ? "Grup içi değer" : "Aylık tutar"}</dt>
+            <dd className={aylikKalemler.length ? "cari-arti" : "talep-bos"}>{aylikKalemler.length ? toplamYaz(aylikKalemler) : birimsizLisans ? "Birim tanımsız" : "Ücret yok"}</dd>
+            <small>{kullandigi.filter((u) => ODEYEN.has(u.status)).length} ödeyen ürün{birimsizLisans && aylikKalemler.length ? " · birimi tanınmayan lisans toplama girmedi" : ""}</small>
+          </div>
+        ) : null}
         <div><dt>En yakın yenileme</dt><dd className={yenileme ? undefined : "talep-bos"}>{yenileme ? tarih(yenileme) : "—"}</dd></div>
         <div>
           <dt>Kullanıcı</dt>
           <dd><Link href={sekmeAdresi("kullanicilar")} scroll={false}>{sayi(Number(kurum.aktif_uye))}{kurum.user_limit ? ` / ${sayi(Number(kurum.user_limit))}` : ""}</Link></dd>
           <small>{kurum.plan_code ? `${PAKET_ADI[kurum.plan_code] ?? kurum.plan_code} paket` : "Paket yok"}</small>
         </div>
-        <div>
-          <dt>Toplam tahsilat</dt>
-          <dd className={toplamTahsilat.length ? undefined : "talep-bos"}><Link href={sekmeAdresi("odemeler")} scroll={false}>{toplamTahsilat.length ? toplamYaz(toplamTahsilat) : "Yok"}</Link></dd>
-          <small>{onaylanan[0] ? `son ${tarih(onaylanan[0].reviewed_at ?? onaylanan[0].created_at)}` : "henüz ödeme yok"}</small>
-        </div>
+        {/* Tahsilat FİNANS: kapalıyken kutu hiç çizilmiyor. "Yok"
+            yazmak da bir tutar bilgisidir ve yanlış olurdu. */}
+        {finansAcik ? (
+          <div>
+            <dt>Toplam tahsilat</dt>
+            <dd className={toplamTahsilat.length ? undefined : "talep-bos"}><Link href={sekmeAdresi("odemeler")} scroll={false}>{toplamTahsilat.length ? toplamYaz(toplamTahsilat) : "Yok"}</Link></dd>
+            <small>{onaylanan[0] ? `son ${tarih(onaylanan[0].reviewed_at ?? onaylanan[0].created_at)}` : "henüz ödeme yok"}</small>
+          </div>
+        ) : null}
       </dl>
     </nav>
 
@@ -349,6 +376,10 @@ export default async function MusteriDetayi({ params, searchParams }: {
       </form>
     ) : null}
 
+    {/* YETKİSİ OLMAYAN DOĞRUDAN ADRES SESSİZCE DÜŞMÜYOR. */}
+    {finansSekmesiReddedildi ? (
+      <KNot ton="uyari">Ödemeler ve proformalar bölümü Finans yetkisi gerektiriyor; Bilgiler sekmesi açıldı.</KNot>
+    ) : null}
     {provisioned === "1" ? (
       <KNot ton="basari"><b>{ad} kuruldu.</b> Davet {kurum.davet_eposta ?? "sahibin e-posta adresine"} gönderildi. E-posta gelmezse Kurulum sekmesinden giriş bağlantısı oluşturup WhatsApp&apos;tan gönderin.</KNot>
     ) : null}
@@ -360,7 +391,7 @@ export default async function MusteriDetayi({ params, searchParams }: {
     <div className="talep-izgara personel-iki ekip-izgara">
       <section className="talep-akis panel-card" aria-label="Müşteri kartı">
         <nav className="talep-akis-sekmeler" aria-label="Müşteri bölümleri">
-          {SEKMELER.map((x) => (
+          {gorunurSekmeler.map((x) => (
             <Link key={x.kod} href={sekmeAdresi(x.kod)} scroll={false} replace
               className={sekme === x.kod ? "is-active" : undefined} aria-current={sekme === x.kod ? "page" : undefined}>
               {x.ad}{sekmeEki(x.kod)}
@@ -382,8 +413,15 @@ export default async function MusteriDetayi({ params, searchParams }: {
                         <b>{u.ad}</b>
                         <small>{u.status === "inactive" ? "Kullanmıyor" : [u.planCode ? `${PAKET_ADI[u.planCode] ?? u.planCode} paket` : null, tarihi ? `${u.status === "trialing" ? "deneme bitişi" : "dönem sonu"} ${tarih(tarihi)}` : "dönem girilmedi"].filter(Boolean).join(" · ")}</small>
                       </span>
-                      {u.status === "inactive" ? null : (
-                        /* Birim çözülemiyorsa tutar birimsiz YAZILMIYOR. */
+                      {/*
+                        Birim çözülemiyorsa tutar birimsiz YAZILMIYOR.
+
+                        Bilgiler sekmesinin ürün listesindeki ücret de
+                        FİNANS: kapalıyken sütun hiç çizilmiyor —
+                        ölçüldü, kartın şeridi kapatıldıktan sonra tutar
+                        buradan sızmaya devam ediyordu.
+                      */}
+                      {u.status === "inactive" || !finansAcik ? null : (
                         <span className="mu-tutar">{u.ucret && paraBirimiCoz(u.paraBirimi) ? <>{para(Number(u.ucret), paraBirimiCoz(u.paraBirimi)!)}<small>{grup ? "grup içi" : "aylık"}</small></> : <span className="k-ios-eksik">{u.ucret ? "Birim tanımsız" : "Ücret yok"}</span>}</span>
                       )}
                       <span className="status-pill" data-tone={acik ? LISANS_TONU[u.status] ?? "neutral" : "neutral"}>{productLicenseLabels[u.status] ?? u.status}</span>

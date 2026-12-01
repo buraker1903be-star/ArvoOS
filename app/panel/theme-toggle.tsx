@@ -1,10 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-
-const THEME_KEY = "arvoos.theme";
-
-type Tema = "light" | "dark";
+import type { Tema } from "@/lib/konsol-giris/tema";
+import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
 
 /*
   TEMA DÜĞMESİ.
@@ -29,19 +27,22 @@ type Tema = "light" | "dark";
   sonra `useEffect` ile alınıyor. Simge bir kare geç düzeliyor, buna
   karşılık tema seçimi yerinde kalıyor.
 */
-/** Tek doğruluk kaynağı DOM: temayı kök betik ve düğme aynı niteliğe yazıyor. */
-const temaOku = (): Tema =>
-  document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+/*
+  TERCİHİ DE YAZMAK ZORUNDA (30.11.2026). Düğme eskiden yalnızca
+  localStorage'a "light"/"dark" yazıyor ve <html data-theme>'i
+  değiştiriyordu; 26.11.2026'da gelen ÜÇÜNCÜ durumun (system) niteliği
+  `data-theme-tercih` güncellenmiyordu. Sonuç: düğmeyle koyuya geçen
+  kullanıcı aynı sayfadaki profil menüsünde hâlâ "Sistem" seçili
+  görüyordu — iki kontrol aynı tercihi iki ayrı yerden okuyordu.
+  Yazma artık ortak modülde (app/_components/tema-istemci.ts); karar ve
+  depolama anahtarı lib/konsol-giris/tema.ts'te, tek yerde.
+*/
+/** Tek doğruluk kaynağı DOM: temayı kök betik, düğme ve menü aynı niteliğe yazıyor. */
+const temaOku = (): Tema => temaDurumu().tema;
 
 /* Sunucuda tema bilinmiyor; istemcinin ilk çizimi de bununla aynı olsun diye
    sabit. Gerçek değer hidrasyondan SONRA okunuyor. */
 const sunucuTemasi = (): Tema => "light";
-
-function temayaAbone(bildir: () => void) {
-  const gozcu = new MutationObserver(bildir);
-  gozcu.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => gozcu.disconnect();
-}
 
 export function ThemeToggle() {
   /*
@@ -49,19 +50,13 @@ export function ThemeToggle() {
     değer vermesi burada beklenen bir durum ve React bunu uyuşmazlık
     saymadan, yalnızca bu bileşeni yeniden çizerek karşılıyor.
   */
-  const theme = useSyncExternalStore(temayaAbone, temaOku, sunucuTemasi);
+  const theme = useSyncExternalStore(temaAbone, temaOku, sunucuTemasi);
 
   function toggle() {
-    const next: Tema = theme === "dark" ? "light" : "dark";
     /* Durum ayrıca tutulmuyor: niteliği yazmak gözcüyü tetikliyor ve
        bileşen zaten yeniden çiziliyor. İki kaynak olsaydı biri
        ötekinden sapabilirdi. */
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* Gizli sekmede yazılamayabilir; seçim o oturum için yine geçerli. */
-    }
+    temaTercihiniUygula(theme === "dark" ? "light" : "dark");
   }
 
   return (

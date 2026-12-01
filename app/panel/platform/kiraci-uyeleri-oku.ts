@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { KiraciUyesi } from "./kiraci-uyeleri";
+import type { KiraciUyesi } from "@/lib/konsol/kiraci-uyeligi";
 
 /*
   Bir kiracının üyeleri, adı ve e-postasıyla (14.10.2026).

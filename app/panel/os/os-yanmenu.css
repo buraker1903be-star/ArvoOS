@@ -134,7 +134,11 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     flex-direction: column;
     gap: var(--sp-2);
     width: var(--os-yan-g, 64px);
-    padding: var(--sp-3) var(--sp-2);
+    /* Yatay 12 px ArvoLab'dan (`padding: 0 12px 12px`). Üstteki 12 px
+       KALIYOR: ArvoLab'da boşluğu kenar çubuğunun kendi marka satırı
+       veriyor, konsolda marka üst çubukta — 0 yazılsa ilk satır
+       çubuğun dibine yapışırdı. */
+    padding: var(--sp-3) 12px;
     box-sizing: border-box;
     /* ArvoLab kabuğunun ayracı ince çizgi (--os5-kenar-cizgi → --line-soft); yüzey zaten --surface. */
     border-right: 1px solid var(--line-soft);
@@ -175,7 +179,10 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     background: transparent;
     color: var(--ink-soft);
     font: inherit;
-    font-size: var(--fs-sm);
+    /* 14 px (--os5-fs-govde): ArvoLab'ın gezinme satırı 14, ArvoOS
+       13 ölçüyordu. Aynı kabuğun iki ürününde menü iki ayrı boyda
+       konuşuyordu (30.11.2026, iki uygulama yan yana ölçüldü). */
+    font-size: var(--fs-base);
     font-weight: var(--fw-medium);
     text-align: left;
     text-decoration: none;
@@ -274,8 +281,16 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     bekleyen iş sayısı dar menüde de görünmeli.
   */
   :is(.os-konsol, .os-yanli) .os-yan-etiket { display: none; }
+  /*
+    RAY SATIRI 44 × 44, ORTALANMIŞ (30.11.2026, ArvoLab kaynağı).
+    Ölçüldü: ArvoLab rayda 64 px'lik çubuğun içinde 44×44'lük kare bir
+    hedef çiziyor ve çubuğun yatay dolgusu 0; konsolda satır 42 yüksek
+    ve 47 genişti, yani hedef ne kare ne de dokunma ölçüsündeydi.
+  */
+  :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 0; }
   :is(.os-konsol, .os-yanli) .os-yan-oge,
-  :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; }
+  :is(.os-konsol, .os-yanli) .os-yan-geri,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
   :is(.os-konsol, .os-yanli) .os-yan-rozet {
     position: absolute;
     top: 2px;
@@ -293,16 +308,35 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
   :is(.os-konsol, .os-yanli) .os-yan { --os-yan-g: 240px; }
   :is(.os-konsol, .os-yanli) .os-workspace { padding-left: 240px; }
   :is(.os-konsol, .os-yanli) .os-yan-etiket { display: block; }
+  /* İç dolgu 12 px: ArvoLab'ın --os5-gezinme-ic değeri. Buradaki
+     --sp-2 (8 px) temel kuralın `0 var(--kb-dolgu)` niyetini de
+     eziyordu — yorum 12 diyor, ekran 8 ölçüyordu (30.11.2026).
+     RAY ÖLÇÜLERİ GERİ ALINIYOR: ray kuralı `min-width: 761px`
+     bloğunda, yani bu blok da onu miras alıyor. Genişlik ve kenar
+     boşluğu sıfırlanmazsa 240 px'lik menüde satır 44 px kalıyor ve
+     etiketler tek harfe kırpılıyordu (ölçüldü, 30.11.2026). */
+  :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 12px; }
   :is(.os-konsol, .os-yanli) .os-yan-oge,
-  :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: flex-start; gap: var(--sp-3); padding-inline: var(--sp-2); }
+  :is(.os-konsol, .os-yanli) .os-yan-geri,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt {
+    justify-content: flex-start;
+    gap: var(--sp-3);
+    padding-inline: 12px;
+    width: 100%;
+    min-height: 42px;
+    margin-inline: 0;
+  }
   :is(.os-konsol, .os-yanli) .os-yan-rozet { position: static; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin-left: auto; }
 
   /* Kullanıcının tercihi: dar. Ray görünümüne dönülür. */
   html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan { --os-yan-g: 64px; }
   html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-workspace { padding-left: 64px; }
   html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-etiket { display: none; }
+  /* Daraltılmış masaüstü de RAY: tabletle aynı 44×44 hedef. */
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 0; }
   html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-oge,
-  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-geri,
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
   html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-rozet {
     position: absolute;
     top: 2px;
@@ -336,15 +370,18 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     align-items: center;
     gap: var(--sp-2);
     width: 100%;
-    min-height: 36px;
-    padding: 0 var(--sp-2);
+    /* Aynı listedeki öteki satırlarla aynı geometri (42 / 12 / 4):
+       36 px yükseklik ve 10 px yarıçap bu satırı listenin dışından
+       gelmiş gibi gösteriyordu. */
+    min-height: 42px;
+    padding: 0 12px;
     box-sizing: border-box;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--kb-r);
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-base);
     font-weight: var(--fw-medium);
     text-align: left;
     cursor: pointer;
@@ -366,9 +403,17 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     font-weight: var(--fw-semibold);
   }
 
-  /* Bölüm satırında ikon yok: metin, modül adının yazısıyla aynı
-     hatta başlasın diye ikon genişliği kadar içeriden. */
-  :is(.os-konsol, .os-yanli) .os-yan-kat .os-yan-oge { padding-left: calc(var(--sp-2) + 24px + var(--sp-3)); }
+  /*
+    ALT BAĞLANTI GİRİNTİSİ 24 px (30.11.2026, ArvoLab kaynağı).
+
+    Eskiden 44 px'ti (8 + 24 + 12) ve gerekçesi "metin modül adının
+    yazısıyla aynı hatta başlasın" idi. ArvoLab'ın aynı yapısı —
+    "Araçlar" grubunun altındaki yapraklar — 24 px kullanıyor
+    (ölçüldü: `padding: 0 12px 0 24px`): yaprak ÜST SATIRIN YAZISIYLA
+    değil, kenar çubuğunun kendi hizasıyla konuşuyor. İki üründe aynı
+    menü iki ayrı girintiyle duruyordu; kaynak olan ArvoLab.
+  */
+  :is(.os-konsol, .os-yanli) .os-yan-kat .os-yan-oge { padding-left: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -487,3 +532,147 @@ dialog.os-uygulamalar:has(.os-uygulamalar-bolum-listesi) { max-height: min(60dvh
 .os-user--yan .os-user-ozet small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .os-user--yan[open] > summary > svg { rotate: 180deg; }
 .os-user.os-user--yan .os-user-menu { top: auto; right: auto; bottom: calc(100% + 8px); left: 0; width: 280px; }
+
+/* ---------- Sol menünün altındaki profil bloğu ---------- */
+/*
+  30.11.2026, referans paket. Blok YALNIZCA sol menünün göründüğü
+  genişlikte (≥761px) çiziliyor; telefonda sol menü yok ve hesap menüsü
+  üst çubukta kalıyor. Aynı genişlikte üst çubuktaki çip ve tema düğmesi
+  gizleniyor (aşağıda): iki hesap menüsü aynı anda durursa ekran
+  okuyucuda iki kez okunur ve kullanıcı hangisinin "asıl" olduğunu
+  bilemez.
+
+  Panel YUKARI açılıyor (bottom: 100%): blok menünün dibinde, aşağı
+  açılan bir panel ekranın dışında kalırdı.
+*/
+@media (min-width: 761px) {
+  /* Üst çubuktaki hesap çipi ve tema düğmesi yalnızca telefonda. */
+  .os-konsol .os-bar .os-user,
+  .os-konsol .os-bar .panel-theme-toggle { display: none; }
+
+  .os-konsol .os-yan-profil { position: relative; }
+  .os-konsol .os-yan-profil > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 42px;
+    padding: 0 var(--kb-dolgu);
+    box-sizing: border-box;
+    border-radius: var(--kb-r);
+    color: var(--ink-soft);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  /* Safari'nin kendi üçgeni: ok bizim (chevron-up). */
+  .os-konsol .os-yan-profil > summary::-webkit-details-marker { display: none; }
+  .os-konsol .os-yan-profil > summary:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  .os-konsol .os-yan-profil > summary:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  .os-konsol .os-yan-profil[open] > summary { background: var(--os-yan-vurgu); color: var(--ink); }
+
+  /*
+    KİMLİK İKİ SATIR: ad üstte, rol altta. Taşan ad kesiliyor —
+    240 px'lik menüde "Mehmet Ali Küçükosmanoğlu" iki satıra sarsa
+    blok her kullanıcıda farklı yükseklikte olurdu.
+  */
+  /*
+    KİMLİK VE OK `display` YAZMIYOR (30.11.2026'da ölçüldü). İlk sürüm
+    `.os-profil-kimlik { display: flex }` diyordu ve bu, aynı
+    özgüllükteki rail kuralını (`.os-konsol .os-yan-etiket
+    { display: none }`) dosyada SONRA geldiği için yeniyordu: 1024
+    px'lik rayda 64 px'e sığmayan ad ve rol yazısı görünüyordu
+    (profil-blogu-kabulu.mjs ölçtü). Görünürlük kararı tek yerde
+    kalsın diye satır-içi yerleşim çocuklara veriliyor.
+  */
+  .os-konsol .os-profil-kimlik { min-width: 0; }
+  .os-konsol .os-profil-kimlik b,
+  .os-konsol .os-profil-kimlik small { display: block; }
+  .os-konsol .os-profil-kimlik b {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .os-konsol .os-profil-kimlik small {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--fs-micro);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .os-konsol .os-profil-ok { margin-left: auto; color: var(--muted); }
+  .os-konsol .os-profil-ok > svg { display: block; }
+  .os-konsol .os-yan-profil[open] .os-profil-ok { transform: rotate(180deg); }
+
+  .os-konsol .os-profil-panel {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    width: max(220px, 100%);
+    margin-bottom: var(--sp-2);
+    padding: var(--sp-2);
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+  }
+  .os-konsol .os-profil-bolum { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .os-konsol .os-profil-baslik {
+    padding: 0 var(--sp-1);
+    color: var(--muted);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .os-konsol .os-profil-baglantilar { display: flex; flex-direction: column; gap: 2px; }
+  .os-konsol .os-profil-baglantilar a,
+  .os-konsol .os-profil-cikis button {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    min-height: 34px;
+    padding: 0 var(--sp-2);
+    box-sizing: border-box;
+    border: 0;
+    border-radius: var(--kb-r);
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: var(--fs-sm);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .os-konsol .os-profil-baglantilar a:hover,
+  .os-konsol .os-profil-cikis button:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  .os-konsol .os-profil-baglantilar a:focus-visible,
+  .os-konsol .os-profil-cikis button:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  .os-konsol .os-profil-cikis { margin: 0; padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+
+  /* Ray (64 px): yalnızca avatar. Ad, rol ve ok `os-yan-etiket` taşıyor,
+     yukarıdaki kural onları zaten gizliyor; summary de ortalanıyor. */
+  .os-konsol .os-yan-profil > summary { justify-content: center; gap: 0; padding-inline: 0; }
+}
+
+@media (min-width: 1200px) {
+  .os-konsol .os-yan-profil > summary { justify-content: flex-start; gap: var(--sp-3); padding-inline: var(--sp-2); }
+  html[data-konsol-menu="dar"] .os-konsol .os-yan-profil > summary { justify-content: center; gap: 0; padding-inline: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-konsol .os-yan-profil > summary { transition: none; }
+}

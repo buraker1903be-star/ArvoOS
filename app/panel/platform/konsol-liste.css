@@ -471,7 +471,26 @@
   border-bottom: 1px solid var(--line-soft);
   background: none;
   padding: 0;
+  /*
+    RAY TAŞARSA KENDİ İÇİNDE KAYIYOR (30.11.2026).
+
+    Ray üç-dört sekme için yazılmıştı. Sistem sağlığının sekiz
+    sekmesi liste sütununa sığmadı ve SAYFAYI 264 px taşırdı:
+    "Veritabanı" yarım, sonraki iki sekme ekran dışında kaldı —
+    html/body'de `overflow-x: clip` olduğu için kaydırılarak da
+    görülemiyorlardı (ölçüldü, 1440 px).
+
+    `min-width: 0` olmadan flex çocuğu içeriğinden küçülmüyor ve
+    kaydırma hiç başlamıyor. Kaydırma çubuğu gizli: ray zaten
+    görünür biçimde kesiliyor ve klavye odağı sekmeyi kendi
+    görüş alanına getiriyor.
+  */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.os-root .kl-sekme::-webkit-scrollbar { display: none; }
+.os-root .kl-sekme > a { flex: none; white-space: nowrap; }
 .os-root .kl-sekme > a {
   display: inline-flex;
   align-items: center;
@@ -509,3 +528,16 @@
   .kl-arac .kl-filtre-dugme { flex: 0 0 auto; }
   .kl-arac-eylem { margin-left: auto; }
 }
+
+/*
+  ÇEKMECEDEKİ LİSTE SON ELEMAN DEĞİLSE TAŞMASIN (30.11.2026).
+
+  `.talep-tablo` kart içinde kenara kadar uzansın diye
+  `margin: 0 -20px -20px` taşıyor; alttaki eksi pay listenin kartın SON
+  parçası olduğu varsayımına dayanıyor. Müşteri çekmecesinde böyle
+  değil: lisans listesinin ardından "Kalan AI kredisi" satırı geliyor
+  ve o satır listenin üstüne biniyordu (ölçüldü: liste 198–318,
+  alan listesi 298–319 — 20 px çakışma). Yatay taşma duruyor, yalnızca
+  ardında bir şey varken alttaki eksi pay sıfırlanıyor.
+*/
+.kl-panel .talep-tablo:not(:last-child) { margin-bottom: 0; }
