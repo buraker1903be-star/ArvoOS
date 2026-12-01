@@ -103,11 +103,15 @@ export const BEKLEYEN_MIGRATIONLAR = [
     (arvoos, arvolab, randevu), yani "arc" reddediliyor. Kısıt adı
     aynı kaldığı için iz denetimi bunu göremiyor — kısıt TANIMI
     karşılaştırılarak bulundu. Canlıya uygulanınca buradan da çıkar.
+
+    20261201125254_fazla_tablo_yetkileri.sql 01.12.2026'da canlıya
+    uygulandı ve aynı gün yenilenen dökümle listeden çıktı: dökümde
+    anon/authenticated için TRUNCATE, REFERENCES ve TRIGGER taşıyan tek
+    tablo/görünüm grant'i kalmadı (önce authenticated 113, anon 78).
+    Korumayı artık döküm taşıyor; tests/db/fazla-tablo-yetkileri bunu
+    migration'sız ölçüyor.
   */
   "20261030062700_proforma_arc_urunu.sql",
-  // İstemci rollerinden TRUNCATE/REFERENCES/TRIGGER alınıyor; yalnızca
-  // yetki satırları, nesne yaratmıyor (tests/db/fazla-tablo-yetkileri).
-  "20261201125254_fazla_tablo_yetkileri.sql",
 ];
 
 /*
