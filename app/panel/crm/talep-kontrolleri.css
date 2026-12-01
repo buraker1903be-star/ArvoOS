@@ -647,11 +647,12 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
   /* Tek satır kırpma line-clamp ile (nowrap DEĞİL): otomatik tablo
      düzeninde nowrap sütunu metnin tamamı kadar genişletip kartı
      taşırıyor; line-clamp sütunu en uzun kelimeye göre bırakıyor.
-     Müşteri ve temsilci adı da tek satır: iki satıra kırılan ad satırı
-     yine 67 px'e çıkarıyordu (ölçüldü, 1440). */
+     Müşteri adı da tek satır: iki satıra kırılan ad satırı yine 67 px'e
+     çıkarıyordu (ölçüldü, 1440). Temsilci adı BİLEREK kırpılmıyor: dar
+     sütunda "Merve…" kalıyordu, sütunu genişletmek de 1440'ta tabloyu
+     taşırdı; uzun ad ikinci satıra iniyor. */
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td .crm-table-sub,
-  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td[data-label="Müşteri"] .crm-table-title,
-  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.crm-col-rep .crm-rep > span {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td[data-label="Müşteri"] .crm-table-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
@@ -734,3 +735,21 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
   .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header { min-height: 0; padding-block: 20px 16px !important; }
   .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-close { top: 16px !important; }
 }
+
+/*
+  KOYU TEMADA "YENİ TALEP" (01.12.2026). ArvoOS'un koyu vurgusu brand-300
+  (#8497b5) düşük doygunlukta gri-mavi: etkin düğme pasif gibi okunuyordu.
+  ArvoLab'ın koyu temadaki birincil düğmesinin değerleri (tokens.css,
+  19.11.2026 onaylı tasarım): zemin --vurgu-koyu-300 #6f8fc6, yazı
+  --vurgu-koyu-yazi #0c1424, üzerine gelince --vurgu-koyu-200 #87a3d3.
+  Kurum rengi tanımlıysa o kullanılıyor. Pasif hâl panel kuralında.
+*/
+html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:not(:disabled) {
+  background: var(--tenant-accent, #6f8fc6);
+  color: var(--tenant-accent-on, #0c1424);
+}
+html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:not(:disabled):hover {
+  background: var(--tenant-accent-strong, #87a3d3);
+  filter: none;
+}
+
