@@ -123,6 +123,11 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
       <p className="wide kayit-formu-not">Bu talep bir posta yazışmasından açılıyor; kaydedilince yazışma talebe bağlanacak.</p>
     </> : null}
 
+    {/* Zorunlu alan açıklaması formun başında: alt çubukta artık iki
+        düğme var (Vazgeç · Talebi kaydet) ve telefonda üçüncü bir öğeye
+        yer kalmıyordu. Yıldızın anlamı ilk alandan önce okunuyor. */}
+    <p className="wide kayit-formu-not talep-zorunlu-not"><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
+
     <fieldset className="talep-bolum" data-bolum="talep">
     <legend className="kayit-formu-bolum">Talep</legend>
     {academicMode ? <>
@@ -176,8 +181,11 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <p className="wide kayit-formu-not">Yalnızca ekip görür; teklife, sözleşmeye ve müşteri sayfasına aktarılmaz.</p>
     </fieldset>
 
-    <div className="wide panel-form-actions kayit-formu-eylem">
-      <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
+    {/* Vazgeç (01.12.2026, onaylı mockup): X ile aynı kapanış
+        (panel-drawer.tsx, `panel-drawer-kapat`). Formu SIFIRLAMIYOR:
+        yanlışlıkla basılırsa yazılanlar yeniden açınca yerinde. */}
+    <div className="wide panel-form-actions kayit-formu-eylem talep-eylem">
+      <button className="panel-secondary" type="button" onClick={(event) => event.currentTarget.dispatchEvent(new CustomEvent("panel-drawer-kapat", { bubbles: true }))}>Vazgeç</button>
       <button className="panel-primary" type="submit">Talebi kaydet</button>
     </div>
   </form>;

@@ -47,6 +47,21 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     return () => window.removeEventListener("arvo:action-success", onSuccess);
   }, [open]);
 
+  /*
+    İÇERİKTEN KAPATMA (01.12.2026, Talep Girişi "Vazgeç"). Formun kendi
+    düğmesi pencerenin durumuna erişemiyor; pencerenin içinden yayılan
+    `panel-drawer-kapat` olayı X ile AYNI yoldan kapatıyor: taslak
+    korunuyor, odak açan düğmeye dönüyor (odak-tuzagi), liste kaydırması
+    aşağıdaki etkiyle geri yazılıyor.
+  */
+  useEffect(() => {
+    const pencere = pencereRef.current;
+    if (!open || !pencere) return;
+    const kapat = () => setOpen(false);
+    pencere.addEventListener("panel-drawer-kapat", kapat);
+    return () => pencere.removeEventListener("panel-drawer-kapat", kapat);
+  }, [open]);
+
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   useOdakTuzagi(open, pencereRef, "panel-drawer-root");
 

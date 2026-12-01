@@ -344,13 +344,13 @@ export default async function RequestsPage({
               pencereyi ön doldurup açıyor. */}
           <PostadanTalep />
           <PanelDrawer
-            triggerLabel="Yeni talep" kicker="YENİ KAYIT"
+            triggerLabel="Yeni talep"
             // Müşteri sorgulamadaki "+ Bu müşteri için yeni talep" bu düğmeyi bulur
             triggerClassName="panel-primary crm-new-request-trigger"
             title={academicMode ? "Talep Girişi" : "Yeni talep"}
             // Masaüstünde sağdan açılır, liste okunur kalır; telefonda alttan açılan sayfa (30.11.2026).
             yerlesim="sag"
-            description="Müşteri ve talep bilgilerini kaydedin."
+            // Başlık yalnızca "Talep Girişi" (01.12.2026, onaylı mockup): "YENİ KAYIT" etiketi ve açıklama satırı kalktı.
           >
             <RequestEntryForm
               academicMode={academicMode}

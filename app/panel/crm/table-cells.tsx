@@ -40,7 +40,8 @@ export function CustomerCell({
       ) : (
         <span className="crm-table-title" title={display}>{display}</span>
       )}
-      <span className="crm-table-sub">{formatPhone(phone) || email || "İletişim yok"}</span>
+      {/* title: dar sütunda üç noktayla kısalan numara/e-posta fareyle de okunur (klavye için satır odaklanınca açılıyor, talep-kontrolleri.css). */}
+      <span className="crm-table-sub" title={formatPhone(phone) || email || undefined}>{formatPhone(phone) || email || "İletişim yok"}</span>
     </td>
   );
 }
@@ -55,7 +56,7 @@ export function TalepKonusuCell({ title, service }: { title?: string | null; ser
   return (
     <td data-label="Talep konusu" className="crm-col-konu">
       <span className={bos ? "crm-table-sub" : "crm-table-title crm-konu-baslik"} title={konu}>{konu}</span>
-      {alt ? <span className="crm-table-sub">{alt}</span> : null}
+      {alt ? <span className="crm-table-sub" title={alt}>{alt}</span> : null}
     </td>
   );
 }
