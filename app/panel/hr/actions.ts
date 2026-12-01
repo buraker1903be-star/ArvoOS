@@ -250,6 +250,22 @@ async function personelSil__impl(formData: FormData) {
     ["prim ödemesi", say("hr_commission_payments", "employee_id")],
     ["izin talebi", say("hr_leave_requests", "employee_id")],
     ["oturum kaydı", say("user_session_logs", "employee_id")],
+    /* MAAŞ, HAKEDİŞ VE HEDEF DE ENGEL (01.12.2026). Üç tablo
+       29-30.10.2026'da eklendi, silme engeline girmemişti; döküm
+       01.12.2026'da yenilenince tests/unit/personel-silme.test.ts
+       yakaladı — bir önceki dökümde bu tablolar yoktu, yani test
+       onları göremiyordu (aynı sessizlik 24.10.2026'da
+       operation_workflow_assignees'ta yaşandı).
+       hr_maaslar ile hr_personel_hedefleri ON DELETE CASCADE: personeli
+       silmek maaş geçmişini ve aylık hedeflerini SESSİZCE götürüyordu —
+       personel performansı raporu geçmişe dönük bozulur ve kimse
+       sebebini bilmez. hr_hakedisler RESTRICT, yani silme zaten
+       düşüyordu ama veritabanı diliyle ("violates foreign key
+       constraint"); burada olması kullanıcıya hangi kayıt yüzünden
+       silinemediğini söylüyor. */
+    ["maaş kaydı", say("hr_maaslar", "employee_id")],
+    ["hakediş", say("hr_hakedisler", "employee_id")],
+    ["aylık satış hedefi", say("hr_personel_hedefleri", "employee_id")],
   ];
   const sonuclar = await Promise.all(kontroller.map(([, sorgu]) => sorgu));
   const bagli: string[] = [];

@@ -79,10 +79,26 @@ export const LISANS_KOPRU_ALANLARI = [
 
 /*
   ArvoOS'a özel lisans alanları — hedefte yok, gerek de yok:
-    integrated — köprünün kendisi bunu okuyor (kapsam kararı ArvoOS'ta)
-    limits     — ürün kotaları, ölçümü ArvoOS tarafında
+    integrated     — köprünün kendisi bunu okuyor (kapsam kararı ArvoOS'ta)
+    limits         — ürün kotaları, ölçümü ArvoOS tarafında
+    closed_at      — lisansın kapanış damgası; hedef için `status` yeterli
+    kapanis_nedeni — kayıp nedeni (fiyat, rakip…), konsolun satış verisi
+    kapanis_notu   — aynı kaydın serbest notu
+    para_birimi    — ücretin birimi; tahsilat ArvoOS'ta, hedef ücret
+                     görmüyor (monthly_fee yalnızca gösterim için gidiyor)
+
+  DÖRDÜ 01.12.2026'DA EKLENDİ, döküm yenilenirken. Sütunlar canlıya
+  02.11.2026 (kayıp nedeni) ve 28.11.2026'da (para birimi) girmişti ama
+  dökümde olmadıkları için bu test onları göremiyordu. Sınıflandırma
+  TAHMİNLE değil, hedefin şemasına bakılarak yapıldı
+  (ArvoARC/supabase/schema/canli-sema.sql): hedefteki
+  organization_product_licenses bu dördünü de tanımıyor, yani
+  gönderilseler lisans yazımı "Could not find the … column" ile düşer —
+  22.09.2026'da üç hafta süren hatanın aynısı.
 */
-export const ARVOOS_OZEL_LISANS_ALANLARI = ["integrated", "limits"];
+export const ARVOOS_OZEL_LISANS_ALANLARI = [
+  "integrated", "limits", "closed_at", "kapanis_nedeni", "kapanis_notu", "para_birimi",
+];
 
 /** Lisans satırını hedefe yazılacak alanlara indirir. */
 export function lisansKopyasi<T extends Record<string, unknown>>(satir: T): Record<string, unknown> {
