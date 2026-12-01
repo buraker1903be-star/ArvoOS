@@ -62,9 +62,13 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
     panelde; rayda ikisi de pencereye düşer):
     - "kat" (konsol): modüle girince ana liste yerini o modülün
       bölümlerine bırakır, başında "Ana menüye dön".
-    - "ic" (müşteri paneli): bölümler etkin modülün altında açılır.
+    Müşteri paneli de 01.12.2026'dan beri "kat" kullanıyor (kurum sahibinin
+    kararı, docs/musteri-paneli-tasarim.md): tek sütunda modül odaklı
+    gezinme, ArvoLab'ın "Çalışmalarıma dön" iki düzeyli kalıbıyla aynı.
+    Önce ayrı bir bağlam çekmecesi (ikinci sütun), sonra etkin modülün
+    altında girintili liste ("ic", da424971) denendi; ikisi de kaldırıldı.
   */
-  altMenu?: "kat" | "ic";
+  altMenu?: "kat";
   /** Sol menünün erişilebilir adı. */
   yanMenuAdi?: string;
   /*
@@ -382,7 +386,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
 function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
-  altMenu: "kat" | "ic";
+  altMenu: "kat";
   ad: string;
   ustu?: ReactNode;
   alti?: ReactNode;
@@ -430,8 +434,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
   const bolumler = etkin?.bolumler ?? [];
   const [altKapali, setAltKapali] = useState<string | null>(null);
   const altAcik = altMenu === "kat" && genis && bolumler.length >= 2 && altKapali !== etkinKey;
-  const icAcik = altMenu === "ic" && genis && bolumler.length >= 2 && altKapali !== etkinKey;
-  const etkinBolumKey = altAcik || icAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
+  const etkinBolumKey = altAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
 
   /*
     ODAK KAYBOLMASIN: modüle girince odak "Ana menüye dön"e, geri
@@ -565,7 +568,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
                   href={u.href}
                   data-modul={u.key}
                   className={acik ? "os-yan-oge is-active" : "os-yan-oge"}
-                  aria-current={acik ? (icAcik ? "true" : "page") : undefined}
+                  aria-current={acik ? "page" : undefined}
                   aria-label={etiket}
                   title={u.kisaEtiket ?? u.label}
                   onClick={() => {
@@ -577,21 +580,6 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
                   <span className="os-yan-etiket">{u.kisaEtiket ?? u.label}</span>
                   {u.rozet ? <b className="os-yan-rozet" aria-hidden="true">{rozetMetni(u.rozet)}</b> : null}
                 </Link>
-                {acik && icAcik ? (
-                  <ul className="os-yan-liste os-yan-ic-liste" aria-label={`${u.label} bölümleri`}>
-                    {bolumler.map((b) => (
-                      <li key={b.key}>
-                        <Link
-                          href={b.href}
-                          className={etkinBolumKey === b.key ? "os-yan-oge is-active" : "os-yan-oge"}
-                          aria-current={etkinBolumKey === b.key ? "page" : undefined}
-                        >
-                          <span className="os-yan-etiket">{b.label}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
               </li>
             );
           })}

@@ -75,6 +75,32 @@
   .panel-root.os-yanli .os-yan .os-user--yan .os-user-ozet small { color: var(--os-yan-soluk); }
   .panel-root.os-yanli .os-yan .os-user--yan .os-user-menu { color: var(--ink); }
 
+  /*
+    KOYU TEMADA MENÜ = ArvoLab'ın kenar çubuğu (os5-tokens.css, origin/main
+    b3fab7a4): zemin --surface, yazı --ink-soft, üzerine gelince
+    --surface-sunken, etkin satır --primary-soft zemin + --primary-ink yazı
+    + solda 3 px --primary, ayraç --line-soft. Eskiden koyu temada da
+    lacivert-siyah (#000d1f) bir blok ve beyazın saydamlarıydı: sayfa
+    zemini ArvoLab'ın gece laciverti olunca menü ondan kopuk duruyordu.
+  */
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan {
+    --os-yan-yazi: var(--ink-soft);
+    --os-yan-soluk: var(--muted);
+    --os-yan-vurgu: var(--surface-sunken);
+    --os-yan-etkin: var(--primary-soft);
+    --os-yan-cizgi: var(--line-soft);
+    --os-yan-isaret: var(--primary);
+    --kb-odak-halka: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+    border-right-color: var(--line-soft);
+  }
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan .os-yan-oge.is-active,
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan .os-yan-oge.is-active:hover { color: var(--primary-ink); }
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan :is(.os-yan-oge, .os-yan-geri):hover { color: var(--ink); }
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan .os-yan-modul { color: var(--ink); }
+  html[data-theme="dark"] .panel-root.os-yanli .os-yan .os-user--yan .os-user-ozet b,
+  html[data-theme="dark"] .os-yan-marka { color: var(--ink); }
+
   /* Tepe satırı (marka + daralt) yalnızca masaüstünde; tablette marka üst çubukta. */
   .panel-root.os-yanli .os-yan-ust { display: none; }
 }
@@ -156,13 +182,22 @@
   html[data-konsol-menu="dar"] .os-yan-marka-kurum > :is(i, img) { width: 28px; height: 28px; font-size: var(--fs-sm); }
   html[data-konsol-menu="dar"] .panel-root.os-yanli .os-yan .os-yan-daralt--ust { align-self: center; width: 44px; min-height: 36px; margin: 0; }
 
-  /* ---------- Bağlam çekmecesi ---------- */
-  .panel-root.os-yanli .os-yan-liste.os-yan-ic-liste {
-    margin-block: 2px var(--sp-1);
-    padding-inline-start: var(--sp-6);
-  }
+  /* ---------- Modül katı: Ana menüye dön · modül başlığı · bölümler ----------
+     (01.12.2026, tek sütun; docs/musteri-paneli-tasarim.md). Geometri
+     os-yanmenu.css'ten (konsolla aynı bileşen, 42 px satır, 24 px girinti);
+     burada yalnızca lacivert zemin üstündeki renkler. Ortak kurallar
+     "Ana menüye dön"ü --muted, başlığı --ink ile yazıyor: lacivertte
+     okunmuyordu. */
+  .panel-root.os-yanli .os-yan .os-yan-geri { color: var(--os-yan-yazi); }
+  .panel-root.os-yanli .os-yan .os-yan-geri:hover { background: var(--os-yan-vurgu); color: var(--n-0); }
+  .panel-root.os-yanli .os-yan .os-yan-geri:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  .panel-root.os-yanli .os-yan .os-yan-modul { border-bottom-color: var(--os-yan-cizgi); color: var(--n-0); }
+  .panel-root.os-yanli .os-yan .os-yan-modul .os-yan-simge { color: var(--os-yan-isaret); }
 
-  .panel-root.os-yanli .os-yan-ic-liste .os-yan-oge { min-height: 34px; }
+  /* Üst çubukta kurum markası YOK: marka sol menünün tepesinde. Kural
+     bağlam çekmecesiyle birlikte silinmişti (da424971) ve marka iki kez
+     görünüyordu (ölçüldü, 1440). */
+  .panel-root.os-yanli .os-bar .os-brand { display: none; }
 
   .os-ust-konum { display: flex; flex: 1 1 auto; align-items: center; gap: var(--sp-2); min-width: 0; }
   .os-ust-konum-iz { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-base); }

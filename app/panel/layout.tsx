@@ -491,13 +491,18 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         <div className="panel-content">{agreementBanner}{children}</div>
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
-      {/* Bölümler masaüstünde etkin modülün altında açılır. Tablette
-          ikon rayı, telefonda alt çubuk kullanılır. */}
+      {/*
+        TEK SÜTUN, MODÜL ODAKLI GEZİNME (01.12.2026; karar ve gerekçe
+        docs/musteri-paneli-tasarim.md). Masaüstünde bir modüle girince
+        AYNI sol menüde ana liste yerini "Ana menüye dön", modül başlığı ve
+        bölümlere bırakıyor ("kat"; konsolla aynı bileşen). Tablette ikon
+        rayı, telefonda alt çubuk değişmedi.
+      */}
       {sozlesmeGerekli ? null : <OsNavigasyon
         uygulamalar={uygulamalar}
         digerUygulamalar={digerUygulamalar}
         yanMenu
-        altMenu="ic"
+        altMenu="kat"
         yanMenuAdi="Ana menü"
         yanMenuUstu={
           <Link className="os-yan-marka" href="/panel" aria-label={`${brandName} ana ekran`}>

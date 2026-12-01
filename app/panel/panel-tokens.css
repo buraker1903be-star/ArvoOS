@@ -253,6 +253,67 @@ html[data-theme="dark"] .panel-root{
 html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
 
 /*
+  MÜŞTERİ PANELİ KOYU TEMASI = ArvoLab "SOFT MIDNIGHT" (01.12.2026).
+  Kaynak: ArvoLab app/styles/tokens.css, html[data-theme="dark"] bloğu ve
+  palet (--gece-*, --vurgu-koyu-*, --brand-*), origin/main b3fab7a4;
+  kontrol değerleri app/styles/os5-tokens.css. Değerler ekran
+  görüntüsünden değil, dosyadan birebir; eşleme tablosu
+  docs/musteri-paneli-tasarim.md'de.
+
+  Yalnızca müşteri paneli (.os-yanli). Kurucu konsolu (.os-konsol) ve
+  yukarıdaki genel koyu palet değişmedi. Eskiden müşteri paneli de
+  nötr gri koyu temadaydı (#0c0e12 zemin, #13161c kart): ArvoLab'ın gece
+  lacivertiyle yan yana iki ayrı ürün gibi duruyordu.
+
+  ArvoOS adı          ArvoLab kaynağı
+  --bg                --bg = --gece-900
+  --surface, --paper  --surface = --gece-800
+  --surface-2         --surface-2 = --gece-850
+  --surface-raised    --surface-raised = --gece-750
+  --surface-sunken    --surface-sunken = --gece-950
+  --ink / -soft       --gece-yazi-100 / -300
+  --muted / --dim     --gece-yazi-400 / -500
+  --line / -soft      --gece-600 / --gece-700
+  --primary           --primary = --vurgu-koyu-300 (kurum rengi önce)
+  --primary-strong    --primary-hover = --vurgu-koyu-200 (ArvoOS'ta
+                      "güçlü/üzerinde" anlamında; ArvoLab'ın --primary-
+                      strong'u koyu temada brand-700, başka bir rol)
+  --primary-soft      brand-300 %16
+  --primary-on        --on-primary = --vurgu-koyu-yazi
+  --primary-ink       --primary-ink = brand-200 (bağlantı, seçili yazı)
+  --focus             brand-300 %65
+  durum renkleri      ArvoLab ile zaten aynıydı (success/warning/danger/info)
+  gölgeler            --shadow-sm yok, -md/-lg gece lacivertine yumuşak
+*/
+html[data-theme="dark"] .panel-root.os-yanli{
+  --bg:#0f1626;
+  --surface:#162033;
+  --paper:#162033;
+  --surface-2:#131c2e;
+  --surface-raised:#1c273d;
+  --surface-sunken:#0c1321;
+  --ink:#ece9e2;
+  --ink-soft:#c6c7cb;
+  --muted:#9ca3b2;
+  --dim:#7d8595;
+  --line:#2a3650;
+  --line-soft:#212c42;
+  --primary:        var(--tenant-accent,        #6f8fc6);
+  --primary-strong: var(--tenant-accent-strong, #87a3d3);
+  --primary-soft:   color-mix(in srgb,#8199bf 16%,transparent);
+  --primary-on:     var(--tenant-accent-on,     #0c1424);
+  --primary-ink:#b1c2dc;
+  --focus:color-mix(in srgb,#8199bf 65%,transparent);
+  --shadow-xs:0 0 #0000;
+  --shadow-sm:0 0 #0000;
+  --shadow-md:0 16px 40px #00000040;
+  --shadow-lg:0 28px 70px #00000066;
+  /* Sol menü koyu temada ArvoLab'ın kenar çubuğu gibi yüzey renginde
+     (os5-tokens.css: --os5-kenar-zemin = --surface). */
+  --os-lacivert:#162033;
+}
+
+/*
   YÖNETİM MERKEZİ VURGUSU — ONAYLI TASARIM PANOSUNUN MAVİSİ
   (29.11.2026).
 

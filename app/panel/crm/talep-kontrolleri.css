@@ -721,3 +721,50 @@ html[data-theme="dark"] .panel-root.os-yanli:has(main.talepler) {
   .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger,
   .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary { transition: none; }
 }
+
+/*
+  FORM AÇIKKEN LİSTE, TEK SÜTUNLU MENÜYLE (01.12.2026). Bağlam çekmecesi
+  kaldırılınca (da424971) ona bağlı yazılmış liste kuralları da silindi:
+  form eski genel kurala döndü (50vw − 100 → 1440'ta 620, 1200'de 560 px)
+  ve liste 2 px taştı, durum rozeti kesildi (ölçüldü). Kurallar artık
+  çekmeceye değil yalnızca ana menünün genişliğine (--os-ana-g) bağlı.
+
+  - Form 520–600 px: listeye en az 560 px bırakacak kadar. 1440'ta 600,
+    1200'de 520.
+  - "No" form açıkken gizli: liste o sırada etkileşime kapalı (pencere
+    modal), satırı açan bağlantının yeri olarak durması gerekmiyor.
+  - 1440 ve üstünde mockup'taki dört sütun (konu · müşteri · temsilci ·
+    durum); temsilci baş harfleriyle, tam ad title'da ve ekran okuyucuda.
+    1440'ın altında temsilci gizli (genel kural).
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-root.os-yanli:has(main.talepler) { --sag-cekmece-g: clamp(520px, calc(100vw - var(--os-ana-g, 240px) - 560px), 600px); }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-suzgec { flex-wrap: wrap; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-ara--secimli { flex: 1 1 100%; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace:has(main.talepler) .panel-content { padding-inline: var(--sp-4); }
+  /* Durum sütunu en uzun aşama adının en uzun kelimesi kadar: 124 px'te
+     "Değerlendirme" 2 px taşıyordu (ölçüldü, 1200). */
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 136px; }
+}
+@media (min-width: 1440px) {
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table :is(th.crm-col-rep, td.crm-col-rep) { display: table-cell; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(3) { width: 104px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(4) { width: 76px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .talep-tablo .crm-data-table thead th:nth-child(5) { width: 136px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td.crm-col-rep .crm-rep > i { display: grid; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler .crm-data-table tbody td.crm-col-rep .crm-rep > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Koyu temada form alanları ArvoLab'ın kontrol zemininde
+   (os5-tokens.css koyu: --os5-kontrol-zemin = --surface-2): kart
+   yüzeyiyle aynı renkte kutu, kenarlığı olmasa zeminden ayrılmıyordu. */
+html[data-theme="dark"] .panel-root.os-yanli .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea),
+html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input, select) { background-color: var(--surface-2); }
