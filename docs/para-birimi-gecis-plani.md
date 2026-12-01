@@ -1,15 +1,29 @@
 # Çok para birimi: geçiş, dağıtım penceresi ve geri dönüş
 
 Dört migration, iki uygulama sürümü ve aralarındaki aralık. Bu
-dosyadaki her satır `tests/db/` altında ölçülüyor; ölçülmeyen bir
-cümle buraya yazılmıyor.
+dosyadaki her satır `tests/db/` altında ölçülmüştü; ölçülmeyen bir
+cümle buraya yazılmadı.
+
+> **ARALIK 28.11.2026'DA KAPANDI; ölçümü 01.12.2026'da kaldırıldı.**
+> Geçişin on migration'ı canlıya uygulandı ve 01.12.2026'da döküm
+> (`supabase/schema/canli-sema.sql`) yenilendi: hepsi artık dökümün
+> içinde, `BEKLEYEN_MIGRATIONLAR` listesinden çıktılar. "Aralık"
+> şemasını kurmanın yolu listeden migration kesmekti; döküm yetişince o
+> yol kalmadı (migration'ı geri almak gerekirdi). Aralığı ölçen üç dosya
+> bu yüzden kaldırıldı — `para-birimi-gecis-sirasi` ve
+> `yayin-sirasi-provasi` tümüyle, `fiyat-surum-araligi`'nın "eklemeli
+> şema" yarısı. Yarım kalmış bir ölçüm, sessizce yeşil kalan bir teste
+> dönerdi. Aşağıdaki tablolar o koşuların çıktısı; artık KAYIT, ölçüm
+> değil. Geçişin kalıcı sonuçları (önce güncelle-yoksa ekle, imzanın
+> veritabanından okunması, bileşik anahtar, ödeme birimi denetimi)
+> aşağıdaki diğer dosyalarda sabitlenmeye devam ediyor.
 
 Ölçüm dosyaları:
 
 | Dosya | Ne sabitliyor |
 | --- | --- |
-| `tests/db/para-birimi-gecis-sirasi.test.mjs` | Migration bağımlılıkları ve uygulama sırası |
-| `tests/db/fiyat-surum-araligi.test.mjs` | İki uygulama sürümü × iki şema |
+| ~~`tests/db/para-birimi-gecis-sirasi.test.mjs`~~ | Migration bağımlılıkları ve uygulama sırası (kaldırıldı 01.12.2026) |
+| `tests/db/fiyat-surum-araligi.test.mjs` | İki uygulama sürümü (aralık yarısı kaldırıldı 01.12.2026) |
 | `tests/db/fiyat-eski-uygulama-uyumu.test.mjs` | Canlıdaki sürümün (main @ `5ef77c8e`) ürettiği SQL |
 | `tests/db/para-birimi-geri-donus.test.mjs` | Hazırlanmış geri dönüş betiği |
 | `tests/db/fiyat-para-birimi.test.mjs` | Bileşik anahtar ve kapsamlı yayım |
@@ -80,7 +94,8 @@ henüz açılamıyor: fiyat listesinin para birimi geçişi tamamlanmadı."*
 
 Geçiş on migration'a yayıldı. Aşağıdaki tablo ELLE YAZILMADI:
 `tests/db/yayin-sirasi-provasi.test.mjs` her adımda şemayı sıfırdan
-kurup altı yolu deniyor ve bu satırları yazdırıyor.
+kurup altı yolu deniyor ve bu satırları yazdırıyordu. Dosya 01.12.2026'da
+kaldırıldı (yukarıdaki nota bakın); tablo o koşunun kaydı.
 
 | Adım | eski yazma | yeni yazma | USD satırı | yeni yayım | beklenti | birim kapısı |
 | --- | --- | --- | --- | --- | --- | --- |

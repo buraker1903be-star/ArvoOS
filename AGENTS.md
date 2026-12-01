@@ -376,14 +376,31 @@ Bu deponun migration'ları şemanın tamamını kurmaz (`crm_contracts`, `crm_pr
 `organization_memberships` gibi çekirdek tabloların `CREATE`'i hiçbir
 migration'da yok). Canlı şemanın tam anlık görüntüsü
 `supabase/schema/canli-sema.sql`: ArvoARC'taki `scripts/sema-disa-aktar.sql`
-bu projenin SQL Editor'ünde çalıştırılır, sonuç **"Download CSV"** ile
-indirilir (hücreyi elle kopyalamayın: tırnak kaçışları bozuluyor) ve iki
-betikle dosyaya çevrilir — ikisi de hedef depoyu ikinci argümandan alır:
+bu projede çalıştırılır ve çıktısı iki betikle dosyaya çevrilir — ikisi
+de hedef depoyu ikinci argümandan alır:
 
 ```
-node ../ArvoARC/scripts/sema-kaydet.mjs ~/Downloads/<indirilen>.csv .
+eval "$(supabase db dump --linked --dry-run 2>&1 | grep '^export PG')"
+```
+
+```
+/opt/homebrew/opt/libpq/bin/psql -q -A -t -X -v ON_ERROR_STOP=1 -f ../ArvoARC/scripts/sema-disa-aktar.sql -o /tmp/dokum.txt
+```
+
+```
+node ../ArvoARC/scripts/sema-kaydet.mjs /tmp/dokum.txt .
+```
+
+```
 node ../ArvoARC/scripts/sema-katalog.mjs .
 ```
+
+`db dump --dry-run` hiçbir şey yazmıyor, yalnızca geçici bir oturum rolü
+için `export PG*` satırlarını basıyor; `eval` onları alıyor. Yolun
+tamamı salt okunur. SQL Editor'den de çalıştırılabilir ama sonuç
+**"Download CSV"** ile indirilmeli (hücreyi elle kopyalamayın: tırnak
+kaçışları bozuluyor) — `psql -o` ile dosya bayt bayt aynı geliyor ve ara
+adım hiç olmuyor.
 
 Bir fonksiyonun canlıdaki gövdesini ya da bir tablonun
 gerçek sütunlarını oradan okuyun — buradaki eski migration'dan değil.
@@ -430,14 +447,25 @@ kalıyor ama ölçtüğü şey yok: 10.10.2026'da teklif liste görünümünün
 satırı da gördü. `reddedilir()` de aynı sebeple işlem ister
 (savepoint). Erişim sınayan her senaryo `islem()` içinde yazılır.
 
-**Döküm GÖRÜNÜM yetkilerini taşımıyor.** Dışa aktarma betiği yalnızca
-fonksiyon yetkilerini üretiyor; düzenek de Supabase varsayılanını taklit
-edip her tabloyu/görünümü anon'a açıyor. Bir görünümü anon'a kapatan tek
-şey migration'ın kendi `revoke` satırıdır: döküm yenilendi diye o
-migration'ı test dosyasının `MIGRATIONLAR` listesinden çıkarmak,
-"anon görünüme erişemiyor" senaryosunu hiçbir şey ölçmeyen bir teste
-çevirir (11.10.2026, `crm_talep_liste`). Fonksiyonlar için bu geçerli
-değil — onların `revoke`/`grant` satırları dökümde var.
+**Döküm artık TABLO, GÖRÜNÜM ve SÜTUN yetkilerini de taşıyor**
+(01.12.2026). Dışa aktarma betiği her tablo/görünüm için
+`revoke all on table … from public, anon, authenticated, service_role`
+ve yalnızca canlıda var olan hakların `grant`'ini yazıyor; sütun
+düzeyindeki haklar da (`grant select (…) on …`) tablodan sonra geliyor.
+Düzenekteki toplu grant (`SUPABASE_VARSAYILAN_YETKI`) artık Supabase'in
+VARSAYILANINI taklit ediyor, son sözü döküm söylüyor.
+
+Eskiden betik yalnızca fonksiyon yetkilerini üretiyordu ve bir görünümü
+anon'a kapatan tek şey migration'ın kendi `revoke` satırıydı: döküm
+yenilendi diye o migration'ı listeden çıkarmak, "anon görünüme
+erişemiyor" senaryosunu hiçbir şey ölçmeyen bir teste çeviriyordu
+(11.10.2026, `crm_talep_liste`). Bedeli dökümün hiç yenilenememesiydi —
+28.10.2026'dan 01.12.2026'ya kadar 41 migration birikti. Ölçüldü: döküm
+yenilendikten sonra yetki satırları dökümden silinirse 8 dosyadaki 12
+senaryo düşüyor (`bakim-yetkileri`, `sozlesme-onaylari`,
+`platform-duyurulari`, `platform-musteri-notlari`, `urun-para-ayari`,
+`maas-hakedis`, `paytr-kart-saklama`, `bakim-duyurusu`), yani yetki
+gerçekten dökümden geliyor ve beklenen ret 42501 ile çıkıyor.
 
 **Eski bir migration'ı yeniden uygulamak yeni korumayı düşürebilir.**
 `tests/db/` dosyalarındaki `MIGRATIONLAR` listesi anlık görüntünün
@@ -497,16 +525,19 @@ kullanıyorsanız satırın üstündeki yorum bloğuna `tuzak-tamam: <sebep>`
 yazın — sebebi yazmak, denetimi susturmanın bedeli. Yeni bir tuzak
 öğrenildiğinde betikteki listeye eklenir.
 
-**Döküm tablo ve SÜTUN yetkilerini taşımıyor.** `user_presence`'ta
+**Sütun düzeyinde yetki sessizce kapalı gelir.** `user_presence`'ta
 SELECT sütun düzeyinde kısıtlı (sayfa ve cihaz bilgisi herkese kapalı):
 sonradan eklenen her sütun varsayılan olarak okunamaz geliyor ve hata
 "permission denied for table …" diye çıkıyor — upsert'in ON CONFLICT
 dalı excluded değerini okuduğu için UPDATE yetkisi olsa bile. Böyle bir
 tabloya sütun eklerken `grant select (<sütun>) on … to authenticated`
-yazın. Akış testleri bunu YAKALAMAZ: düzenek Supabase varsayılanını
-taklit edip her tabloya tam yetki veriyor, sütun düzeyinde yetki
-yalnızca canlıda var (10.10.2026'da görünürlük anahtarı bu yüzden
-canlıda düştü).
+yazın. Akış testleri 01.12.2026'dan beri bunu YAKALIYOR: döküm sütun
+yetkilerini de taşıyor, yani eksik grant düzenekte de eksik kalıyor.
+Eskiden yakalamıyordu — düzenek Supabase varsayılanını taklit edip her
+tabloya tam yetki veriyor, sütun düzeyinde yetki yalnızca canlıda vardı
+(10.10.2026'da görünürlük anahtarı bu yüzden canlıda düştü). Bu,
+migration'ı yazmaktan kurtarmıyor: döküm canlıyı KOPYALIYOR, canlıda
+yoksa dökümde de yok.
 
 **Okunamayan sorgu denetimi** (`npm run check:okunamayan`): Supabase
 istemcisi hata **fırlatmıyor**, `error` alanına yazıyor. `const { data } =

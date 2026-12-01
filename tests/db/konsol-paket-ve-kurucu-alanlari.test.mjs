@@ -28,7 +28,31 @@ before(async () => {
   db = await veritabani();
 });
 
+/*
+  ÜÇ PAKETİN LİMİT SATIRI.
+
+  Satırları 20261102181453 tohumluyordu ve döküm 01.12.2026'da
+  yenilenene kadar o migration her testin üstüne yeniden uygulanıyordu.
+  Döküm YAPI taşıyor, VERİ taşımıyor: migration listeden çıkınca tablo
+  boş kaldı ve üç senaryo sessizce anlamını yitirdi — "kurucu limiti
+  değiştirir" hiçbir satır güncellemediği için düştü (gürültülü, iyi),
+  ama "kiracının sahibi limiti değiştiremez" de hiçbir satır
+  güncellemiyor, yani YEŞİL kalıp hiçbir şey ölçmüyordu. Tohum artık
+  testin kendisinde; değerler migration'ın tohumuyla aynı.
+*/
+async function paketLimitleri() {
+  await rol(db, "postgres");
+  await db.exec(`
+    insert into public.platform_paket_limitleri (plan_code, user_limit, storage_limit_mb, ai_credit_limit) values
+      ('starter', 3, 5120, 500),
+      ('professional', 15, 51200, 2500),
+      ('enterprise', 250, 512000, 10000)
+    on conflict (plan_code) do nothing;
+  `);
+}
+
 async function tohum() {
+  await paketLimitleri();
   await rol(db, "postgres");
   await db.exec(`
     insert into auth.users (id, email) values ('${KURUCU}', 'p-kurucu@x.co'), ('${IKINCI}', 'p-ikinci@x.co'), ('${KIRACI}', 'p-kiraci@x.co');
@@ -64,7 +88,13 @@ describe("paket limitleri", () => {
 
   test("satır yoksa eski sabit değer geçerli", () =>
     islem(db, async () => {
+      /* Satır ÖNCE kuruluyor, sonra siliniyor: yoksa "silindi mi"
+         sorusu hiç sorulmamış olur (tablo dökümde boş geliyor). */
+      await paketLimitleri();
       await rol(db, "postgres");
+      assert.equal(
+        (await db.query(`select 1 from public.platform_paket_limitleri where plan_code = 'professional'`)).rows.length,
+        1, "silmeden önce satır var");
       await db.query(`delete from public.platform_paket_limitleri where plan_code = 'professional'`);
       assert.equal(Number((await limit("professional")).user_limit), 15);
     }));
