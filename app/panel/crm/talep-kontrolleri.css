@@ -81,22 +81,6 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
-/*
-  KOYU TEMADA ETKİN KAYDET (01.12.2026). Koyu temanın varsayılan
-  vurgusu brand-300 (#8497b5): yazı oranı yeterli (6,6:1) ama doygunluğu
-  düşük gri-mavi, telefonda düğme "pasif" okunuyordu. Formun tek birincil
-  eylemi koyu temada doygun maviye geçiyor: beyaz yazıyla 5,2:1, koyu
-  yüzeye (#13161c) karşı 3,5:1. Kurum rengi tanımlıysa o kullanılıyor.
-  Pasif hâl (:disabled) panel kuralındaki soluk görünümünü koruyor.
-*/
-html[data-theme="dark"] .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:not(:disabled) {
-  background: var(--tenant-accent, #2563eb);
-  color: var(--tenant-accent-on, #ffffff);
-}
-html[data-theme="dark"] .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:not(:disabled):hover {
-  background: var(--tenant-accent-strong, #1d4ed8);
-  filter: none;
-}
 
 /* ---- Talepler sayfası: başlık düğmeleri, süzgeç ve sayfalama ---- */
 .os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .liste-sayfalar, .crm-empty-actions) :is(.panel-primary, .panel-secondary) {
@@ -737,19 +721,67 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
 }
 
 /*
-  KOYU TEMADA "YENİ TALEP" (01.12.2026). ArvoOS'un koyu vurgusu brand-300
-  (#8497b5) düşük doygunlukta gri-mavi: etkin düğme pasif gibi okunuyordu.
-  ArvoLab'ın koyu temadaki birincil düğmesinin değerleri (tokens.css,
-  19.11.2026 onaylı tasarım): zemin --vurgu-koyu-300 #6f8fc6, yazı
-  --vurgu-koyu-yazi #0c1424, üzerine gelince --vurgu-koyu-200 #87a3d3.
-  Kurum rengi tanımlıysa o kullanılıyor. Pasif hâl panel kuralında.
-*/
-html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:not(:disabled) {
-  background: var(--tenant-accent, #6f8fc6);
-  color: var(--tenant-accent-on, #0c1424);
-}
-html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:not(:disabled):hover {
-  background: var(--tenant-accent-strong, #87a3d3);
-  filter: none;
-}
+  BİRİNCİL DÜĞMELER: ArvoLab'ın .os5-dugme--birincil DEĞERLERİ
+  (01.12.2026). "Yeni talep" ve "Talebi kaydet" aynı birincil düğme:
+  ArvoLab os5-bilesenler.css + os5-tokens.css + tokens.css.
 
+                 açık                koyu
+    zemin        #1f3d6e (vurgu-500) #6f8fc6 (vurgu-koyu-300)
+    üzerinde     #183257 (vurgu-600) #87a3d3 (vurgu-koyu-200)
+    yazı         #ffffff             #0c1424 (vurgu-koyu-yazi)
+    odak halkası 2 px yüzey + 2 px #1f3d6e / #8199bf (brand-300)
+    devre dışı   opacity .55, imleç not-allowed (iki temada aynı)
+
+  Eskiden iki düğme ayrı kurallardaydı: koyu temada "Talebi kaydet"
+  #2563eb + beyaz, "Yeni talep" #6f8fc6 + koyu yazı; aynı ekranda iki
+  ayrı mavi. Kurum rengi tanımlıysa o kullanılıyor (--tenant-accent*).
+  Değişkenler yalnızca Talepler sayfasında (:has(main.talepler));
+  Talep Girişi çekmecesi panelin köküne çizildiği için onları miras
+  alıyor. Panelin öteki birincil düğmeleri değişmedi.
+*/
+.panel-root.os-yanli:has(main.talepler) {
+  --talep-birincil: var(--tenant-accent, #1f3d6e);
+  --talep-birincil-hover: var(--tenant-accent-strong, #183257);
+  --talep-birincil-yazi: var(--tenant-accent-on, #ffffff);
+  --talep-birincil-odak: var(--tenant-accent, #1f3d6e);
+}
+html[data-theme="dark"] .panel-root.os-yanli:has(main.talepler) {
+  --talep-birincil: var(--tenant-accent, #6f8fc6);
+  --talep-birincil-hover: var(--tenant-accent-strong, #87a3d3);
+  --talep-birincil-yazi: var(--tenant-accent-on, #0c1424);
+  --talep-birincil-odak: #8199bf;
+}
+.panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger,
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--talep-birincil);
+  color: var(--talep-birincil-yazi);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:hover:not(:disabled, [aria-disabled="true"]),
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--talep-birincil-hover);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+.panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:focus-visible,
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--talep-birincil-odak);
+}
+.panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:is(:disabled, [aria-disabled="true"]),
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: .55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger,
+  .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary { transition: none; }
+}
