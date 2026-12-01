@@ -624,5 +624,9 @@
         "ad": "public.bakim_gonderim_talebi"
       }
     ]
+  },
+  {
+    "migration": "20261130223346_bakim_tablolarinda_authenticated_yetkisi",
+    "izler": []
   }
 ]

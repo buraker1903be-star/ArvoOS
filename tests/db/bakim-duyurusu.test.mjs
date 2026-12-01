@@ -158,8 +158,15 @@ describe("planlı bakım duyurusu", () => {
          ekranın gerçek sonucu yansıtmasını bitirirdi. Satırları
          yalnızca sunucu anahtarı yazıyor. */
       await rol(db, "authenticated", KURUCU);
-      const guncelleme = await db.query(`update public.platform_bakim_gonderimleri set durum = 'tamam' where duyuru_id = '${DUYURU}' returning id`);
-      assert.equal(guncelleme.rows.length, 0);
+      /* YETKİ KATMANI ÖNCE DEVREYE GİRİYOR (20261130223346'dan beri).
+         Eskiden bu UPDATE sessizce SIFIR SATIR döndürüyordu: hak
+         authenticated'ta duruyordu (Supabase varsayılanı) ve satırı
+         yalnızca RLS eliyordu. Artık hak alındığı için sorgu 42501
+         ile reddediliyor — "sildim ama silinmedi" izlenimi veren
+         sessiz eleme yerine açık ret. */
+      await reddedilir(db,
+        `update public.platform_bakim_gonderimleri set durum = 'tamam' where duyuru_id = $1`,
+        [DUYURU], /permission denied for table platform_bakim_gonderimleri/);
       await reddedilir(db, `
         insert into public.platform_bakim_gonderimleri (duyuru_id, kanal, hedef, durum)
         values ('${DUYURU}', 'panel', '${MUSTERI}', 'tamam')
