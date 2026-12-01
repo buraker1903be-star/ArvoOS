@@ -28,6 +28,8 @@ import "./request-page.css";
 import "./kayit-detay/kayit-detay.css";
 /* Talepler pilotu (30.11.2026): kompakt kontroller, yalnızca müşteri panelinde. */
 import "./talep-kontrolleri.css";
+/* Aktif / Kapanan / Tümü altı çizili sekmeleri (Talepler, Teklifler, Sözleşmeler ortak). */
+import "./liste-sekmeleri.css";
 import { SatirTiklama } from "./satir-tiklama";
 import { SeritKaydirma } from "./serit-kaydirma";
 import { modulGerek } from "@/lib/modul-kapisi";

@@ -6,10 +6,13 @@ import { PanelDrawer } from "../../components/panel-drawer";
 import { AppointmentForm } from "./appointment-form";
 import { updateAppointmentStatus, deleteAppointment } from "./actions";
 import { ConfirmDeleteButton } from "../../accounts/confirm-delete-button";
-import { OtomatikSecim } from "../otomatik-secim";
+import { Secim } from "../../components/ui";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { AyGezinme, GunBolumu, TakvimIzgarasi, ayAnahtari, ayBasi, gunAnahtari, gunTarihi, type TakvimMaddesi } from "../takvim-izgara";
 import "../kayit-detay/kayit-detay.css";
 import "../takvim.css";
+/* "Yeni randevu" tetikleyicisi sınıfını dugmeSinifi()'nden alıyor: stil burada da import ediliyor. */
+import "../../components/ui/os5-bilesenler.css";
 import { modulGerek } from "@/lib/modul-kapisi";
 
 /*
@@ -152,14 +155,15 @@ export default async function CrmCalendarPage({ searchParams }: { searchParams: 
           <h1>Satış takvimi</h1>
         </div>
         <div className="talep-bas-eylem">
-          <PanelDrawer triggerLabel="Yeni randevu" kicker="YENİ KAYIT" title="Yeni randevu" description="Randevu bilgilerini girin.">
+          {/* Talep Girişi gibi: masaüstünde sağdan, telefonda alttan; başlık sade (01.12.2026). */}
+          <PanelDrawer triggerLabel="Yeni randevu" triggerClassName={dugmeSinifi()} title="Yeni randevu" yerlesim="sag">
             <AppointmentForm isManager={isManager} employees={employees} defaultDate={seciliGun} returnTo={adres({})} />
           </PanelDrawer>
         </div>
       </header>
 
       <section className="kayit-serit talep-serit tk-arac" aria-label="Takvim araçları">
-        <AyGezinme ay={ay} oncekiHref={adres({ ay: oncekiAy })} sonrakiHref={adres({ ay: sonrakiAy })} bugunHref={adres({ ay: bugun.slice(0, 7), tarih: bugun })} />
+        <AyGezinme ortak ay={ay} oncekiHref={adres({ ay: oncekiAy })} sonrakiHref={adres({ ay: sonrakiAy })} bugunHref={adres({ ay: bugun.slice(0, 7), tarih: bugun })} />
         <div className="tk-sag">
           <dl>
             <div><dt>Bu ay</dt><dd>{buAyRandevu} randevu</dd></div>
@@ -170,10 +174,10 @@ export default async function CrmCalendarPage({ searchParams }: { searchParams: 
             <form method="get" action="/panel/crm/takvim">
               <input type="hidden" name="ay" value={buAy} />
               <input type="hidden" name="tarih" value={seciliGun} />
-              <OtomatikSecim name="calisan" defaultValue={params.calisan ?? ""} className="talep-temsilci-sec" label="Temsilci">
+              <Secim etiket="Temsilci" etiketGizli otomatikGonder name="calisan" defaultValue={params.calisan ?? ""} className="talep-temsilci-sec">
                 <option value="">Tüm ekip</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{formatPersonName(e.full_name)}</option>)}
-              </OtomatikSecim>
+              </Secim>
             </form>
           ) : null}
         </div>

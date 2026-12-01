@@ -134,7 +134,7 @@ sayfa:
 |---|---|---|---|---|
 | 1 | CRM → Talepler (pilot) | ✓ | ✓ | birincil düğme ✓, form ✓, liste ✓ |
 | 2 | CRM: Genel Bakış, Teklifler, Sözleşmeler | ✓ | ✓ | ortak düğme + alan ✓ |
-| 2b | CRM: Takvim | ✓ | değişkenlerle | farklar listelendi (aşağıda), sırada |
+| 2b | CRM: Takvim | ✓ | ✓ | ortak düğme + alan ✓, Yeni randevu sağ çekmece ✓ |
 | 3 | Operasyon | ✓ | değişkenlerle | sırada |
 | 4 | Finans | ✓ | değişkenlerle | sırada |
 | 5 | İnsan Kaynakları | ✓ | değişkenlerle | sırada |
@@ -144,12 +144,30 @@ sayfa:
 Ürün özellikleri (yazım stüdyosu, DOI, literatür, AI) bu arayüz işinden ayrıdır:
 `docs/musteri-paneli-arvolab-ozellikleri.md`.
 
-## Takvim: ortak standarttan farklar (ölçüldü 01.12.2026, uygulanmadı)
+## CRM Takvim (01.12.2026)
 
-| Öğe | Bugün | Ortak standart |
-|---|---|---|
-| "Yeni randevu" | `.panel-primary`, hap (999 px köşe) | `Dugme` birincil, 4 px |
-| Ay gezinme ‹ › | `.tk-ok`, 32 px, 8 px köşe | `Dugme` ikincil sık, 4 px |
-| "Bugün" | `.tk-bugun`, hap | `Dugme` sessiz/ikincil sık |
-| Ekip seçimi | `OtomatikSecim`, 34 px, 8 px köşe | `Secim` (`otomatikGonder`, `etiketGizli`), 40 px, 4 px |
-| Yeni randevu formu | ortada 760 px pencere, "YENİ KAYIT" etiketi + açıklama, alanlar 42 px / 12 px köşe, yalnızca "Randevuyu kaydet" | Talep Girişi gibi sağ çekmece, başlık sade, `Girdi/Secim/MetinAlani`, altta Vazgeç · Kaydet |
+- "Yeni randevu" birincil düğme; ay gezinmesi ikincil sık (‹ ›) ve sessiz sık
+  ("Bugün") — `AyGezinme ortak` (iş takvimi henüz eski görünümde); ekip seçimi
+  `Secim` (`otomatikGonder`, `etiketGizli`).
+- Yeni randevu formu Talep Girişi düzeninde: masaüstünde sağ çekmece (üst
+  çubuğun altından), telefonda alttan sayfa; başlık sade; Görüşme / Zaman
+  bölümleri ince ayırıcılı; altta Vazgeç · Randevuyu kaydet. Alan adları,
+  zorunluluk, sınırlar ve varsayılanlar aynı; kaydedince `return_to` ile seçili
+  ay, gün ve ekip süzgecine dönülür. Vazgeç/X/Esc/arka plan: adres değişmez,
+  odak "Yeni randevu"ya döner, taslak korunur.
+- Takvim formu açıkken ARKA KARARIR (Talep Girişi'nde liste daralıyor): ızgara
+  ve gün paneli 520 px'lik formla birlikte okunur kalmıyor.
+
+## Liste sekmeleri
+
+Aktif / Kapanan / Tümü (Talepler, Teklifler, Sözleşmeler) `app/panel/crm/liste-sekmeleri.css`;
+üç sayfa da kendisi import ediyor. Eskiden kurallar yalnızca Talepler'in
+yüklediği `talep-kontrolleri.css`'teydi: Teklifler/Sözleşmeler doğrudan açılınca
+hap, Talepler'den geçilince altı çizili görünüyordu.
+
+**Açık konu:** `talep-kontrolleri.css`'in geri kalanı (`main.talepler` kuralları:
+sıkı satırlar, form açıkken liste) Teklifler ve Sözleşmeler'de de `main.talepler`
+sınıfıyla eşleşiyor; dosya yalnızca Talepler'den sonra (istemci gezinmesiyle)
+yüklü olduğu için o iki sayfanın görünümü gelinen yola bağlı. Kapsamı
+`main.talepler:not(.teklifler)` ile daraltmak ya da ortak kuralları ayrı dosyaya
+almak gerekiyor.

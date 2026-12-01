@@ -94,3 +94,11 @@
   .tk-gun{align-items:center}
   .tk-gun.is-dolu::after{content:"";width:6px;height:6px;margin-top:2px;border-radius:50%;background:var(--primary)}
 }
+
+/* CRM takviminde ay gezinmesi ortak düğmeyle (takvim-izgara.tsx `ortak`):
+   oklar kare (32 px; telefonda 44 px dokunma hedefi), "Bugün" sessiz düğme. */
+.tk-gezinme--ortak{gap:var(--sp-2)}
+.panel-root.os-yanli .tk-gezinme--ortak .tk-ok-ortak{width:var(--os5-kontrol-h-sik);padding:0;font-size:var(--fs-lg);line-height:1}
+@media (max-width:760px),(pointer:coarse){
+  .panel-root.os-yanli .panel-content .tk-gezinme--ortak .tk-ok-ortak{width:var(--os5-kontrol-h-dokunma)}
+}

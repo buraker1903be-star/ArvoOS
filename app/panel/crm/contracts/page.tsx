@@ -27,6 +27,8 @@ import { redirect } from "next/navigation";
 import { simdi } from "../../os/genel-bakis";
 import "../crm.css";
 import "../kayit-detay/kayit-detay.css";
+/* Aktif / Kapanan / Tümü altı çizili sekmeleri (Talepler, Teklifler, Sözleşmeler ortak). */
+import "../liste-sekmeleri.css";
 import { SatirTiklama } from "../satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
 
