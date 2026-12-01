@@ -28,6 +28,14 @@ type PanelDrawerProps = {
 
 const subscribeNothing = () => () => undefined;
 
+/** İçerikte kaydırılmış alanlar ve sayfa konumu (sağ çekmece kapanınca geri yazılır). */
+function kaydirmaOku() {
+  const alanlar = [...document.querySelectorAll<HTMLElement>(".os-workspace *")]
+    .filter((oge) => oge.scrollTop > 0)
+    .map((oge) => [oge, oge.scrollTop] as const);
+  return { alanlar, sayfa: window.scrollY };
+}
+
 // Pencere, düğmenin bulunduğu yerde değil panelin kökünde (.panel-root;
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
@@ -36,6 +44,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
+  const acilisKaydirmasi = useRef<ReturnType<typeof kaydirmaOku> | null>(null);
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const portalTarget = isClient ? (document.querySelector(".panel-root") ?? document.body) : null;
 
@@ -72,13 +81,18 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     çekmece kapanınca eski yerine dönmüyordu (ölçüldü: 60 → 53 px). Açılışta
     içerikte kaydırılmış alanlar ve sayfa konumu saklanıyor, kapanışta
     yerleşim eski hâline döndükten sonraki karede geri yazılıyor.
+
+    Konum AÇAN TIKLAMADA okunuyor (01.12.2026): etki çizimden sonra
+    çalıştığı için o anda liste zaten daralmış ve kaydırma kırpılmış
+    oluyordu; kapanışta kırpılmış değer geri yazılıyordu (temiz örnek
+    veride ölçüldü: 28 → 24 px). Düğme dışından açılış olursa (yalnızca
+    o durumda) etki anındaki değer kullanılıyor.
   */
   useEffect(() => {
     if (!open || yerlesim !== "sag") return;
-    const alanlar = [...document.querySelectorAll<HTMLElement>(".os-workspace *")]
-      .filter((oge) => oge.scrollTop > 0)
-      .map((oge) => [oge, oge.scrollTop] as const);
-    const sayfa = window.scrollY;
+    const kayit = acilisKaydirmasi.current ?? kaydirmaOku();
+    acilisKaydirmasi.current = null;
+    const { alanlar, sayfa } = kayit;
     return () => {
       requestAnimationFrame(() => {
         for (const [oge, konum] of alanlar) if (oge.isConnected) oge.scrollTop = konum;
@@ -117,7 +131,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   );
 
   return <>
-    <button className={triggerClassName} type="button" onClick={() => setOpen(true)}>{triggerLabel}</button>
+    <button className={triggerClassName} type="button" onClick={() => { if (yerlesim === "sag") acilisKaydirmasi.current = kaydirmaOku(); setOpen(true); }}>{triggerLabel}</button>
     {portalTarget ? createPortal(drawer, portalTarget) : null}
   </>;
 }
