@@ -1,8 +1,9 @@
--- Canlı şema dışa aktarımı: 2026-10-28
+-- Canlı şema dışa aktarımı: 2026-12-01
 -- scripts/sema-disa-aktar.sql ile üretildi. Elle düzenlemeyin.
 -- Sıra: tipler, sekanslar, tablolar, fonksiyonlar, varsayılanlar,
 -- kısıtlar, yabancı anahtarlar, indeksler, görünümler, RLS, politikalar,
--- yetkiler, tetikleyiciler. Fonksiyon gövdeleri tablolar tamamlanmadan
+-- tablo/görünüm ve sütun yetkileri, fonksiyon yetkileri, tetikleyiciler.
+-- Fonksiyon gövdeleri tablolar tamamlanmadan
 -- denetlenmesin diye:
 set check_function_bodies = false;
 -- Politikalar ve tetikleyiciler private şemasındaki fonksiyonlara dayanıyor.
@@ -642,7 +643,9 @@ create table if not exists public.crm_contracts (
   tracking_open_before_signature boolean not null,
   subscription_intent jsonb,
   issuer_snapshot jsonb,
-  document_text jsonb
+  document_text jsonb,
+  imza_son_tarihi date,
+  ozel_maddeler jsonb
 );
 
 create table if not exists public.crm_internal_comments (
@@ -911,6 +914,26 @@ create table if not exists public.hr_employees (
   operation_commission_rate numeric(5,2) not null
 );
 
+create table if not exists public.hr_hakedisler (
+  id uuid not null,
+  organization_id uuid not null,
+  employee_id uuid not null,
+  aciklama text not null,
+  tarih date not null,
+  tutar bigint not null,
+  stopaj bigint not null,
+  belge_turu text not null,
+  belge_no text,
+  notlar text,
+  durum text not null,
+  odendi_on date,
+  odeme_yontemi text,
+  finance_transaction_id uuid,
+  olusturan uuid,
+  olusturuldu timestamp with time zone not null,
+  guncellendi timestamp with time zone not null
+);
+
 create table if not exists public.hr_leave_requests (
   id uuid not null,
   organization_id uuid not null,
@@ -929,6 +952,27 @@ create table if not exists public.hr_leave_requests (
   updated_at timestamp with time zone not null
 );
 
+create table if not exists public.hr_maaslar (
+  id uuid not null,
+  organization_id uuid not null,
+  employee_id uuid not null,
+  donem date not null,
+  anlasilan_net bigint,
+  resmi_net bigint,
+  resmi_brut bigint,
+  ek_odeme bigint not null,
+  avans bigint not null,
+  kesinti bigint not null,
+  notlar text,
+  odendi_on date,
+  odenen bigint,
+  odeme_yontemi text,
+  finance_transaction_id uuid,
+  olusturan uuid,
+  olusturuldu timestamp with time zone not null,
+  guncellendi timestamp with time zone not null
+);
+
 create table if not exists public.hr_operation_commissions (
   id uuid not null,
   organization_id uuid not null,
@@ -943,6 +987,17 @@ create table if not exists public.hr_operation_commissions (
   approved_at timestamp with time zone,
   paid_at timestamp with time zone,
   created_at timestamp with time zone not null
+);
+
+create table if not exists public.hr_personel_hedefleri (
+  id uuid not null,
+  organization_id uuid not null,
+  employee_id uuid not null,
+  donem date not null,
+  tutar bigint not null,
+  olusturan uuid,
+  olusturuldu timestamp with time zone not null,
+  guncellendi timestamp with time zone not null
 );
 
 create table if not exists public.hr_sales_commissions (
@@ -1333,7 +1388,11 @@ create table if not exists public.organization_licenses (
   updated_at timestamp with time zone not null,
   monthly_fee bigint,
   extra_user_fee bigint not null,
-  extra_user_cap integer not null
+  extra_user_cap integer not null,
+  closed_at timestamp with time zone,
+  kapanis_nedeni text,
+  kapanis_notu text,
+  para_birimi text not null
 );
 
 create table if not exists public.organization_memberships (
@@ -1404,7 +1463,12 @@ create table if not exists public.organization_payment_requests (
   reviewed_at timestamp with time zone,
   created_at timestamp with time zone not null,
   updated_at timestamp with time zone not null,
-  product text not null
+  product text not null,
+  beklenen_tutar bigint,
+  beklenen_para_birimi text,
+  fiyat_basamagi text,
+  beklenen_adet integer,
+  beklenti_sabitlendi timestamp with time zone
 );
 
 create table if not exists public.organization_product_licenses (
@@ -1422,7 +1486,11 @@ create table if not exists public.organization_product_licenses (
   created_at timestamp with time zone not null,
   updated_at timestamp with time zone not null,
   integrated boolean not null,
-  limits jsonb not null
+  limits jsonb not null,
+  closed_at timestamp with time zone,
+  kapanis_nedeni text,
+  kapanis_notu text,
+  para_birimi text not null
 );
 
 create table if not exists public.organization_service_types (
@@ -1579,12 +1647,93 @@ create table if not exists public.payment_provider_events (
   received_at timestamp with time zone not null
 );
 
+create table if not exists public.paytr_kart_islemleri (
+  merchant_oid text not null,
+  payment_link_id uuid not null,
+  tur text not null,
+  tutar bigint not null,
+  kullanici_ip text not null,
+  kart_sakla boolean not null,
+  otomatik_onay boolean not null,
+  onay_at timestamp with time zone,
+  onay_ip text,
+  onay_metni text,
+  onaylayan uuid,
+  durum text not null,
+  hata_kodu text,
+  hata_mesaji text,
+  created_at timestamp with time zone not null,
+  sonuc_at timestamp with time zone
+);
+
+create table if not exists public.paytr_kayitli_kartlar (
+  id uuid not null,
+  organization_id uuid,
+  subscriber_id uuid,
+  utoken text not null,
+  ctoken text not null,
+  son4 text not null,
+  banka text,
+  program text,
+  kart_turu text,
+  sema text,
+  son_kullanma_ay text,
+  son_kullanma_yil text,
+  created_at timestamp with time zone not null
+);
+
+create table if not exists public.paytr_otomatik_yenileme (
+  id uuid not null,
+  organization_id uuid,
+  subscriber_id uuid,
+  product text not null,
+  kart_id uuid not null,
+  aktif boolean not null,
+  onay_at timestamp with time zone not null,
+  onay_ip text not null,
+  onay_metni text not null,
+  onaylayan uuid,
+  kapatildi_at timestamp with time zone,
+  kapatan uuid,
+  son_deneme_at timestamp with time zone,
+  deneme_sayisi integer not null,
+  son_hata text,
+  hatirlatilan_donem date,
+  created_at timestamp with time zone not null,
+  updated_at timestamp with time zone not null
+);
+
 create table if not exists public.plans (
   code plan_code not null,
   name text not null,
   description text not null,
   is_active boolean not null,
   created_at timestamp with time zone not null
+);
+
+create table if not exists public.platform_bakim_duyurulari (
+  id uuid not null,
+  istek_anahtari uuid not null,
+  baslik text not null,
+  mesaj text not null,
+  baslangic timestamp with time zone not null,
+  bitis timestamp with time zone not null,
+  urunler text[] not null,
+  olusturan uuid,
+  olusturuldu timestamp with time zone not null,
+  yayimlandi timestamp with time zone
+);
+
+create table if not exists public.platform_bakim_gonderimleri (
+  id uuid not null,
+  duyuru_id uuid not null,
+  kanal text not null,
+  hedef text not null,
+  durum text not null,
+  hata text,
+  kurum_id uuid,
+  olusturuldu timestamp with time zone not null,
+  guncellendi timestamp with time zone not null
 );
 
 create table if not exists public.platform_bank_accounts (
@@ -1609,6 +1758,17 @@ create table if not exists public.platform_cron_kayitlari (
   ayrinti jsonb not null
 );
 
+create table if not exists public.platform_duyurulari (
+  id uuid not null,
+  baslik text not null,
+  metin text not null,
+  baglanti text,
+  hedef text not null,
+  alici_sayisi integer not null,
+  gonderen uuid,
+  olusturuldu timestamp with time zone not null
+);
+
 create table if not exists public.platform_faturalari (
   id uuid not null,
   fatura_no text not null,
@@ -1629,7 +1789,8 @@ create table if not exists public.platform_fiyat_gecmisi (
   onceki_yayimli boolean not null,
   yeni_kurus bigint,
   kim uuid,
-  zaman timestamp with time zone not null
+  zaman timestamp with time zone not null,
+  para_birimi text not null
 );
 
 create table if not exists public.platform_fiyat_listesi (
@@ -1640,7 +1801,42 @@ create table if not exists public.platform_fiyat_listesi (
   yayimlandi_at timestamp with time zone,
   updated_by uuid,
   updated_at timestamp with time zone not null,
-  taslak_bekliyor boolean not null
+  taslak_bekliyor boolean not null,
+  para_birimi text not null
+);
+
+create table if not exists public.platform_hazir_yanitlar (
+  id uuid not null,
+  baslik text not null,
+  metin text not null,
+  olusturan uuid,
+  olusturuldu timestamp with time zone not null
+);
+
+create table if not exists public.platform_kurucu_alanlari (
+  user_id uuid not null,
+  alanlar text[] not null,
+  guncelleyen uuid,
+  guncellendi timestamp with time zone not null
+);
+
+create table if not exists public.platform_musteri_notlari (
+  id uuid not null,
+  organization_id uuid not null,
+  metin text not null,
+  takip_tarihi date,
+  tamamlandi_at timestamp with time zone,
+  yazan uuid,
+  olusturuldu timestamp with time zone not null
+);
+
+create table if not exists public.platform_paket_limitleri (
+  plan_code plan_code not null,
+  user_limit integer not null,
+  storage_limit_mb bigint not null,
+  ai_credit_limit bigint not null,
+  guncelleyen uuid,
+  guncellendi timestamp with time zone not null
 );
 
 create table if not exists public.platform_proformalari (
@@ -1665,7 +1861,14 @@ create table if not exists public.platform_proformalari (
   odendi_at timestamp with time zone,
   olusturan uuid,
   created_at timestamp with time zone not null,
-  updated_at timestamp with time zone not null
+  updated_at timestamp with time zone not null,
+  alici jsonb,
+  otomatik boolean not null,
+  donem_sonu date,
+  gonderildi_at timestamp with time zone,
+  gonderilen text[],
+  bildirildi_at timestamp with time zone,
+  gonderim_hatasi text
 );
 
 create table if not exists public.platform_subscription_requests (
@@ -1686,12 +1889,20 @@ create table if not exists public.platform_subscription_requests (
   updated_at timestamp with time zone not null
 );
 
+create table if not exists public.platform_urun_para_ayarlari (
+  product text not null,
+  usd_satis_acik boolean not null,
+  guncelleyen uuid,
+  guncellendi timestamp with time zone not null
+);
+
 create table if not exists public.product_plans (
   product text not null,
   individual_monthly_fee bigint,
   trial_days integer not null,
   updated_by uuid,
-  updated_at timestamp with time zone not null
+  updated_at timestamp with time zone not null,
+  para_birimi text not null
 );
 
 create table if not exists public.product_subscribers (
@@ -1785,6 +1996,31 @@ create table if not exists public.site_lead_attempts (
   reference text,
   opportunity_id uuid,
   created_at timestamp with time zone not null
+);
+
+create table if not exists public.sozlesme_onaylari (
+  id uuid not null,
+  user_id uuid,
+  belge text not null,
+  surum text not null,
+  dil text not null,
+  metin_ozeti text not null,
+  kaydirma_tamamlandi boolean not null,
+  ip text,
+  kullanici_araci text,
+  tarayici_dili text,
+  ulke text,
+  bolge text,
+  sehir text,
+  enlem numeric,
+  boylam numeric,
+  saat_dilimi text,
+  adres text,
+  eposta text,
+  ad_soyad text,
+  organization_id uuid,
+  kurum_adi text,
+  onaylandi timestamp with time zone not null
 );
 
 create table if not exists public.subscriber_payments (
@@ -2115,6 +2351,23 @@ end
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION private.arvo_abone_odemesi_birimi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  new.currency := upper(coalesce(nullif(trim(new.currency), ''), 'TRY'));
+  if new.currency = 'TL' then new.currency := 'TRY'; end if;
+  if new.currency not in ('TRY', 'USD') then
+    raise exception 'Tanınmayan para birimi: %', new.currency;
+  end if;
+  return new;
+end
+$function$
+;
+
 CREATE OR REPLACE FUNCTION private.arvo_account_entry_reconcile()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2189,11 +2442,22 @@ declare
   v_current_end timestamptz;
   v_start timestamptz;
   v_end timestamptz;
+  v_birim text := private.para_birimi_coz(p_currency);
+  v_lisans_birimi text;
 begin
-  select current_period_end into v_current_end
+  select current_period_end, para_birimi into v_current_end, v_lisans_birimi
   from public.organization_licenses
   where organization_id = p_organization_id
   for update;
+
+  /*
+    PARA BİRİMİ UYUŞMAZLIĞINDA HİÇBİR ŞEY YAPILMIYOR — AMA YALNIZCA
+    ÖDENMİŞ BİR DÖNEM VARSA (28.11.2026). Abonelik birimi ilk dönem
+    açıldığında sabitlenir; dönem yoksa ilk satın alma serbesttir.
+  */
+  if v_current_end is not null and v_lisans_birimi is not null and v_lisans_birimi <> v_birim then
+    raise exception 'Para birimi uyuşmuyor: abonelik %, ödeme %. Lisans açılmadı.', v_lisans_birimi, v_birim;
+  end if;
 
   -- Süre dolmadıysa yeni ay mevcut dönem sonundan başlar.
   v_start := greatest(now(), coalesce(v_current_end, now()));
@@ -2202,6 +2466,11 @@ begin
   update public.organization_licenses
   set plan_code = p_plan_code,
       license_status = 'active',
+      /* Ücret yalnızca BOŞKEN ödemeden yazılıyor; kurucunun elle
+         girdiği tutar ezilmiyor. */
+      monthly_fee = coalesce(monthly_fee, p_amount),
+      /* İlk satın almada abonelik para birimi buradan sabitleniyor. */
+      para_birimi = v_birim,
       current_period_start = case when v_current_end is not null and v_current_end > now() then coalesce(current_period_start, now()) else now() end,
       current_period_end = v_end,
       trial_ends_at = null,
@@ -2222,14 +2491,14 @@ begin
     organization_id, provider, plan_code, status, currency, unit_amount,
     interval, current_period_start, current_period_end, updated_at
   ) values (
-    p_organization_id, p_provider, p_plan_code, 'active', coalesce(p_currency, 'TRY'),
+    p_organization_id, p_provider, p_plan_code, 'active', v_birim,
     p_amount, 'month', v_start, v_end, now()
   );
 
   insert into public.billing_invoices (
     organization_id, provider, status, currency, subtotal, tax, total, due_at, paid_at
   ) values (
-    p_organization_id, p_provider, 'paid', coalesce(p_currency, 'TRY'),
+    p_organization_id, p_provider, 'paid', v_birim,
     p_amount, 0, p_amount, now(), now()
   );
 
@@ -2249,30 +2518,42 @@ declare
   v_start timestamptz;
   v_end timestamptz;
   v_period_start timestamptz;
+  v_birim text := private.para_birimi_coz(p_currency);
+  v_lisans_birimi text;
 begin
   if p_product not in ('arvolab', 'arc', 'randevu') then
     raise exception 'Bilinmeyen ürün: %', p_product;
   end if;
 
-  select current_period_end into v_current_end
+  select current_period_end, para_birimi into v_current_end, v_lisans_birimi
   from public.organization_product_licenses
   where organization_id = p_organization_id and product = p_product
   for update;
+
+  /* Aynı kural ürün lisansında: dönem açılmamışsa ilk satın alma
+     serbest, açılmışsa yenileme birimi izler. */
+  if v_current_end is not null and v_lisans_birimi is not null and v_lisans_birimi <> v_birim then
+    raise exception 'Para birimi uyuşmuyor: % aboneliği %, ödeme %. Lisans açılmadı.', p_product, v_lisans_birimi, v_birim;
+  end if;
 
   v_start := greatest(now(), coalesce(v_current_end, now()));
   v_end := v_start + interval '1 month';
   v_period_start := case when v_current_end is not null and v_current_end > now() then null else now() end;
 
   insert into public.organization_product_licenses (
-    organization_id, product, status, plan_code, current_period_start, current_period_end,
+    organization_id, product, status, plan_code, para_birimi, monthly_fee,
+    current_period_start, current_period_end,
     trial_ends_at, suspended_at, suspension_reason, updated_by, updated_at
   ) values (
-    p_organization_id, p_product, 'active', p_plan_code, now(), v_end,
+    p_organization_id, p_product, 'active', p_plan_code, v_birim, p_amount, now(), v_end,
     null, null, null, p_actor, now()
   )
   on conflict (organization_id, product) do update
   set status = 'active',
+      /* Ücret yalnızca BOŞKEN ödemeden yazılıyor. */
+      monthly_fee = coalesce(public.organization_product_licenses.monthly_fee, p_amount),
       plan_code = coalesce(excluded.plan_code, public.organization_product_licenses.plan_code),
+      para_birimi = v_birim,
       current_period_start = coalesce(v_period_start, public.organization_product_licenses.current_period_start, now()),
       current_period_end = v_end,
       trial_ends_at = null,
@@ -2285,14 +2566,14 @@ begin
     organization_id, product, provider, plan_code, status, currency, unit_amount,
     interval, current_period_start, current_period_end, updated_at
   ) values (
-    p_organization_id, p_product, p_provider, p_plan_code, 'active', coalesce(p_currency, 'TRY'),
+    p_organization_id, p_product, p_provider, p_plan_code, 'active', v_birim,
     p_amount, 'month', v_start, v_end, now()
   );
 
   insert into public.billing_invoices (
     organization_id, product, provider, status, currency, subtotal, tax, total, due_at, paid_at
   ) values (
-    p_organization_id, p_product, p_provider, 'paid', coalesce(p_currency, 'TRY'),
+    p_organization_id, p_product, p_provider, 'paid', v_birim,
     p_amount, 0, p_amount, now(), now()
   );
 
@@ -2387,8 +2668,10 @@ begin
   end if;
   if donuyor then
     select coalesce(
-      (select t.content from public.organization_document_texts t
-        where t.organization_id = new.organization_id and t.document_type = tur),
+      private.arvo_sozlesme_metni_birlestir(
+        (select t.content from public.organization_document_texts t
+          where t.organization_id = new.organization_id and t.document_type = tur),
+        case when tur = 'contract' then to_jsonb(new) -> 'ozel_maddeler' else null end),
       '{}'::jsonb)
     into new.document_text;
   end if;
@@ -3052,31 +3335,24 @@ CREATE OR REPLACE FUNCTION private.arvo_department_management_guard()
  SET search_path TO ''
 AS $function$
 declare
-  v_org uuid;
-  v_new boolean := false;
-  v_old boolean := false;
+  v_org uuid := coalesce(new.organization_id, old.organization_id);
+  v_yetkili boolean := private.arvo_request_role() = 'service_role'
+    or private.arvo_caller_is_owner(v_org);
 begin
-  -- INSERT'te OLD, DELETE'te NEW boş; yalnızca dolu olanı okuyoruz.
-  if tg_op = 'DELETE' then
-    v_org := old.organization_id;
-    v_old := private.arvo_is_management_name(old.name);
-  else
-    v_org := new.organization_id;
-    v_new := private.arvo_is_management_name(new.name);
-    if tg_op = 'UPDATE' then
-      v_old := private.arvo_is_management_name(old.name);
+  if tg_op = 'UPDATE' then
+    if private.arvo_is_management_name(old.name) is distinct from private.arvo_is_management_name(new.name)
+       and not v_yetkili then
+      raise exception 'Bir departmanı yönetim departmanına çevirmek ya da yönetim departmanının adını değiştirmek yalnızca Kurum Sahibi tarafından yapılabilir.'
+        using errcode = 'insufficient_privilege';
     end if;
+    return new;
   end if;
 
-  if v_new is distinct from v_old and not private.arvo_caller_is_owner(v_org) then
-    raise exception 'Yönetici departmanını oluşturma, yeniden adlandırma veya silme yalnızca Kurum Sahibi tarafından yapılabilir.'
+  if private.arvo_is_management_name(old.name) and not v_yetkili then
+    raise exception 'Yönetim departmanını yalnızca Kurum Sahibi silebilir.'
       using errcode = 'insufficient_privilege';
   end if;
-
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
-  return new;
+  return old;
 end
 $function$
 ;
@@ -3088,15 +3364,19 @@ CREATE OR REPLACE FUNCTION private.arvo_department_management_sync()
  SET search_path TO ''
 AS $function$
 declare
-  r record;
+  v_kullanici uuid;
 begin
-  for r in
-    select distinct e.organization_id, e.user_id
-    from public.hr_employees e
-    where e.department_id = new.id
-      and e.user_id is not null
+  if private.arvo_is_management_name(old.name) is not distinct from private.arvo_is_management_name(new.name) then
+    return null;
+  end if;
+  for v_kullanici in
+    select distinct e.user_id
+      from public.hr_employees e
+     where e.organization_id = new.organization_id
+       and e.department_id = new.id
+       and e.user_id is not null
   loop
-    perform private.arvo_sync_management_owner(r.organization_id, r.user_id);
+    perform private.arvo_sync_management_owner(new.organization_id, v_kullanici);
   end loop;
   return null;
 end
@@ -3225,20 +3505,24 @@ declare
   v_kim uuid := coalesce((select auth.uid()), new.updated_by);
   v_eski_yayimli boolean := tg_op = 'UPDATE' and old.yayimlandi_at is not null;
 begin
+  -- Yayım: yayım anı değişti ve satır yayında.
   if new.yayimlandi_at is not null
      and (tg_op = 'INSERT' or old.yayimlandi_at is distinct from new.yayimlandi_at) then
-    insert into public.platform_fiyat_gecmisi (kod, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
-    values (new.kod, 'yayim', case when v_eski_yayimli then old.aylik_kurus end, v_eski_yayimli, new.aylik_kurus, v_kim);
+    insert into public.platform_fiyat_gecmisi (kod, para_birimi, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
+    values (new.kod, new.para_birimi, 'yayim', case when v_eski_yayimli then old.aylik_kurus end, v_eski_yayimli, new.aylik_kurus, v_kim);
+  -- Koda dönüş: yayındaydı, artık değil.
   elsif v_eski_yayimli and new.yayimlandi_at is null then
-    insert into public.platform_fiyat_gecmisi (kod, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
-    values (new.kod, 'koda_donus', old.aylik_kurus, true, null, v_kim);
+    insert into public.platform_fiyat_gecmisi (kod, para_birimi, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
+    values (new.kod, new.para_birimi, 'koda_donus', old.aylik_kurus, true, null, v_kim);
+  -- Taslak kaydı: bekleyen taslak açıldı ya da tutarı değişti.
   elsif new.taslak_bekliyor
      and (tg_op = 'INSERT' or not old.taslak_bekliyor or old.taslak_kurus is distinct from new.taslak_kurus) then
-    insert into public.platform_fiyat_gecmisi (kod, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
-    values (new.kod, 'taslak', new.aylik_kurus, new.yayimlandi_at is not null, new.taslak_kurus, v_kim);
+    insert into public.platform_fiyat_gecmisi (kod, para_birimi, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
+    values (new.kod, new.para_birimi, 'taslak', new.aylik_kurus, new.yayimlandi_at is not null, new.taslak_kurus, v_kim);
+  -- Taslak geri alındı (yayımlanmadan kapandı).
   elsif tg_op = 'UPDATE' and old.taslak_bekliyor and not new.taslak_bekliyor then
-    insert into public.platform_fiyat_gecmisi (kod, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
-    values (new.kod, 'taslak_iptal', old.taslak_kurus, false, new.aylik_kurus, v_kim);
+    insert into public.platform_fiyat_gecmisi (kod, para_birimi, islem, onceki_kurus, onceki_yayimli, yeni_kurus, kim)
+    values (new.kod, new.para_birimi, 'taslak_iptal', old.taslak_kurus, false, new.aylik_kurus, v_kim);
   end if;
   return new;
 end
@@ -3621,6 +3905,44 @@ begin
   end if;
   return new;
 end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.arvo_guard_odeme_beklentisi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if old.beklenen_tutar is not null
+     and (new.beklenen_tutar is distinct from old.beklenen_tutar
+          or new.beklenen_para_birimi is distinct from old.beklenen_para_birimi
+          or new.beklenen_adet is distinct from old.beklenen_adet
+          or new.fiyat_basamagi is distinct from old.fiyat_basamagi) then
+    raise exception 'Açık ödeme isteğinin beklenen tutarı ve para birimi değiştirilemez (istek %).', old.id
+      using hint = 'Fiyat değiştiyse yeni bir ödeme isteği açın; açık istek kendi fiyatını taşır.';
+  end if;
+
+  /* Kurum ve ürün isteğin kimliği: değişirse beklenti başka bir şeyin
+     karşılığı olur. */
+  if new.organization_id is distinct from old.organization_id
+     or new.product is distinct from old.product then
+    raise exception 'Ödeme isteğinin kurumu ve ürünü değiştirilemez (istek %).', old.id;
+  end if;
+
+  /*
+    DURUM GEÇİŞİ. Kurucu her geçişi yapabilir (onay/ret onun işi).
+    Kurucu olmayan bir çağıran yalnızca kendi açık isteğini dekonta
+    bağlayabilir ya da iptal edebilir; 'approved'/'rejected' yazamaz.
+  */
+  if new.status is distinct from old.status and not (select private.is_arvoos_founder()) then
+    if old.status <> 'awaiting_receipt' or new.status not in ('pending', 'canceled') then
+      raise exception 'Bu durum değişikliği için kurucu yetkisi gerekiyor (% → %).', old.status, new.status;
+    end if;
+  end if;
+
+  return new;
+end
 $function$
 ;
 
@@ -4249,6 +4571,25 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION private.arvo_ozel_madde_koruma()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if new.ozel_maddeler is distinct from old.ozel_maddeler
+     and old.status not in ('draft', 'sent') then
+    raise exception 'İmzalanmış ya da kapanmış sözleşmenin maddeleri değiştirilemez.'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION private.arvo_phone_key(value text)
  RETURNS text
  LANGUAGE sql
@@ -4708,6 +5049,20 @@ exception when others then
   raise warning 'imza bildirimi yazılamadı: %', sqlerrm;
   return null;
 end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.arvo_sozlesme_metni_birlestir(p_kurum jsonb, p_ozel jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when p_ozel is null or jsonb_typeof(p_ozel) <> 'object' or p_ozel = '{}'::jsonb then p_kurum
+    else (case when jsonb_typeof(p_kurum) = 'object' then p_kurum else '{"surum": 1}'::jsonb end)
+      || jsonb_build_object('maddeler', (case when jsonb_typeof(p_kurum -> 'maddeler') = 'object' then p_kurum -> 'maddeler' else '{}'::jsonb end) || p_ozel)
+  end;
+$function$
 ;
 
 CREATE OR REPLACE FUNCTION private.arvo_sozlesme_tutari_korunsun()
@@ -5178,14 +5533,65 @@ $function$
 CREATE OR REPLACE FUNCTION private.default_license_limits(p_plan plan_code)
  RETURNS jsonb
  LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select coalesce(
+    (select jsonb_build_object('user_limit', l.user_limit, 'storage_limit_mb', l.storage_limit_mb, 'ai_credit_limit', l.ai_credit_limit)
+       from public.platform_paket_limitleri l where l.plan_code = p_plan),
+    case p_plan
+      when 'starter'::public.plan_code then jsonb_build_object('user_limit', 3, 'storage_limit_mb', 5120, 'ai_credit_limit', 500)
+      when 'professional'::public.plan_code then jsonb_build_object('user_limit', 15, 'storage_limit_mb', 51200, 'ai_credit_limit', 2500)
+      else jsonb_build_object('user_limit', 250, 'storage_limit_mb', 512000, 'ai_credit_limit', 10000)
+    end);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.fiyat_kapsam_cozumle(p_kapsam text)
+ RETURNS TABLE(kod text, para_birimi text, taslak_kurus bigint)
+ LANGUAGE sql
  IMMUTABLE
  SET search_path TO ''
 AS $function$
-  select case p_plan
-    when 'starter'::public.plan_code then jsonb_build_object('user_limit', 3, 'storage_limit_mb', 5120, 'ai_credit_limit', 500)
-    when 'professional'::public.plan_code then jsonb_build_object('user_limit', 15, 'storage_limit_mb', 51200, 'ai_credit_limit', 2500)
-    else jsonb_build_object('user_limit', 250, 'storage_limit_mb', 512000, 'ai_credit_limit', 10000)
-  end;
+  select
+    split_part(parca, ':', 1) as kod,
+    split_part(parca, ':', 2) as para_birimi,
+    case
+      when split_part(parca, ':', 3) = 'teklif' then null
+      else split_part(parca, ':', 3)::bigint
+    end as taslak_kurus
+  from unnest(string_to_array(coalesce(p_kapsam, ''), '|')) as parca
+  /* Üç parçası olmayan girdi (eski "kod:tutar" biçimi) hiç satır
+     üretmiyor: imza karşılaştırması zaten uyuşmayacak, ama yazma
+     yoluna yanlış bir çift sızmasın. */
+  where parca <> '' and split_part(parca, ':', 3) <> '';
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.fiyat_kapsam_yayimla(p_kapsam text, p_an timestamp with time zone)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_sayi integer;
+begin
+  /* Yazma ONAYLANAN üçlülerle sınırlı: kod + para birimi + tutar.
+     `is not distinct from` teklif satırı için gerekiyor (taslak NULL). */
+  update public.platform_fiyat_listesi f
+  set aylik_kurus = f.taslak_kurus,
+      yayimlandi_at = p_an,
+      taslak_bekliyor = false,
+      updated_by = (select auth.uid()),
+      updated_at = p_an
+  from private.fiyat_kapsam_cozumle(p_kapsam) k
+  where f.taslak_bekliyor
+    and f.kod = k.kod
+    and f.para_birimi = k.para_birimi
+    and f.taslak_kurus is not distinct from k.taslak_kurus;
+  get diagnostics v_sayi = row_count;
+  return v_sayi;
+end
 $function$
 ;
 
@@ -5205,6 +5611,67 @@ AS $function$
       and membership.is_active = true
       and membership.role = 'owner'
   );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.kurucu_tam_yetkili()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select private.is_arvoos_founder()
+     and not exists (select 1 from public.platform_kurucu_alanlari k where k.user_id = (select auth.uid()));
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.lisans_kapanis_tarihi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  eski_durum text;
+  yeni_durum text;
+begin
+  if tg_table_name = 'organization_licenses' then
+    eski_durum := case when tg_op = 'UPDATE' then old.license_status end;
+    yeni_durum := new.license_status;
+  else
+    eski_durum := case when tg_op = 'UPDATE' then old.status end;
+    yeni_durum := new.status;
+  end if;
+
+  if yeni_durum in ('active', 'trialing', 'past_due') then
+    new.closed_at := null;
+    new.kapanis_nedeni := null;
+    new.kapanis_notu := null;
+  elsif tg_op = 'INSERT' then
+    new.closed_at := null;
+  elsif eski_durum in ('active', 'trialing', 'past_due') then
+    new.closed_at := now();
+  else
+    new.closed_at := old.closed_at;
+  end if;
+  return new;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.musteri_notu_degismez()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if new.metin is distinct from old.metin
+     or new.organization_id is distinct from old.organization_id
+     or new.yazan is distinct from old.yazan
+     or new.olusturuldu is distinct from old.olusturuldu then
+    raise exception 'Notun metni değiştirilemez; yanlışsa silip yenisini yazın.';
+  end if;
+  return new;
+end;
 $function$
 ;
 
@@ -5461,6 +5928,43 @@ begin
     jsonb_build_object('payment_id', new.id, 'status', new.status, 'review_note', new.review_note)
   );
   return new;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.para_birimi_coz(p_deger text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v text := upper(coalesce(nullif(trim(p_deger), ''), 'TRY'));
+begin
+  if v = 'TL' then v := 'TRY'; end if;
+  if v not in ('TRY', 'USD') then
+    raise exception 'Tanınmayan para birimi: %', v;
+  end if;
+  return v;
+end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.platform_proforma_silme_korumasi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if old.durum = 'odendi' or old.payment_request_id is not null or old.subscriber_payment_id is not null then
+    raise exception 'Ödenmiş ya da ödemeyle eşlenmiş proforma silinemez (%).', old.proforma_no
+      using errcode = 'P0001';
+  end if;
+  if old.otomatik then
+    raise exception 'Otomatik düzenlenen proforma silinemez, iptal edilir (%): silinirse günlük iş aynısını yeniden keser.', old.proforma_no
+      using errcode = 'P0001';
+  end if;
+  return old;
 end;
 $function$
 ;
@@ -8138,6 +8642,18 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.arvo_public_contract_deadline(public_token text)
+ RETURNS date
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select c.imza_son_tarihi
+  from public.crm_contracts c
+  where c.access_token_hash = encode(extensions.digest(public_token, 'sha256'), 'hex');
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.arvo_public_contract_links(public_token text)
  RETURNS TABLE(proposal_share_token text, proposal_no text, proposal_status text)
  LANGUAGE sql
@@ -8194,21 +8710,23 @@ CREATE OR REPLACE FUNCTION public.arvo_public_document_text(public_token text, d
  SET search_path TO 'public', 'extensions'
 AS $function$
   with target as (
-    select p.organization_id, p.document_text
+    select p.organization_id, p.document_text, null::jsonb as ozel
     from public.crm_proposals p
     where arvo_public_document_text.document_type = 'proposal'
       and p.access_token_hash = encode(extensions.digest(public_token, 'sha256'), 'hex')
     union all
-    select c.organization_id, c.document_text
+    select c.organization_id, c.document_text, c.ozel_maddeler
     from public.crm_contracts c
     where arvo_public_document_text.document_type = 'contract'
       and c.access_token_hash = encode(extensions.digest(public_token, 'sha256'), 'hex')
   )
   select coalesce(
     t.document_text,
-    (select d.content from public.organization_document_texts d
-      where d.organization_id = t.organization_id
-        and d.document_type = arvo_public_document_text.document_type)
+    private.arvo_sozlesme_metni_birlestir(
+      (select d.content from public.organization_document_texts d
+        where d.organization_id = t.organization_id
+          and d.document_type = arvo_public_document_text.document_type),
+      t.ozel)
   )
   from target t
   where coalesce(public_token, '') <> ''
@@ -9376,6 +9894,21 @@ begin
   values (target_file.organization_id, target_file.workflow_id, p_file_id, 'granted', clean_ip, clean_ua);
   return query select 'ok'::text, target_file.storage_path, target_file.file_name, target_file.mime_type;
 end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.bakim_gonderim_talebi(p_duyuru uuid, p_kanal text, p_bayat interval DEFAULT '00:05:00'::interval)
+ RETURNS TABLE(hedef text, kurum_id uuid)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  update public.platform_bakim_gonderimleri g
+     set durum = 'gonderiliyor', guncellendi = now()
+   where g.duyuru_id = p_duyuru
+     and g.kanal = p_kanal
+     and (g.durum = 'hata' or (g.durum = 'gonderiliyor' and g.guncellendi < now() - p_bayat))
+  returning g.hedef, g.kurum_id;
+$function$
 ;
 
 CREATE OR REPLACE FUNCTION public.cari_tahsilat_ozeti(p_organization_id uuid)
@@ -11704,6 +12237,42 @@ begin
 end $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.hr_hedef_kurum_tutarli()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (
+    select 1 from public.hr_employees e
+    where e.id = new.employee_id and e.organization_id = new.organization_id
+  ) then
+    raise exception 'Hedef, kurumun kendi personeline yazılır.';
+  end if;
+  new.guncellendi := now();
+  return new;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.hr_kisi_kaydi_kurum_tutarli()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (
+    select 1 from public.hr_employees e
+    where e.id = new.employee_id and e.organization_id = new.organization_id
+  ) then
+    raise exception 'Kayıt, kurumun kendi personeline yazılır.';
+  end if;
+  new.guncellendi := now();
+  return new;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.issue_crm_contract_link(target_contract_id uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -12473,6 +13042,21 @@ end
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.platform_fiyat_kapsam_imzasi()
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select coalesce(string_agg(parca, '|' order by parca), '')
+  from (
+    select kod || ':' || para_birimi || ':' || coalesce(taslak_kurus::text, 'teklif') as parca
+    from public.platform_fiyat_listesi
+    where taslak_bekliyor
+  ) as parcalar;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.platform_fiyatlari_yayimla()
  RETURNS integer
  LANGUAGE plpgsql
@@ -12493,6 +13077,42 @@ begin
       updated_at = v_an
   where taslak_bekliyor;
   get diagnostics v_sayi = row_count;
+  return v_sayi;
+end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.platform_fiyatlari_yayimla(p_kapsam text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_sayi integer;
+  v_onaylanan integer;
+  v_an timestamptz := clock_timestamp();
+  v_kapsam text;
+begin
+  if not (select private.is_arvoos_founder()) then
+    raise exception 'Bu işlem için kurucu yetkisi gerekiyor.';
+  end if;
+
+  perform 1 from public.platform_fiyat_listesi where taslak_bekliyor for update;
+
+  select public.platform_fiyat_kapsam_imzasi() into v_kapsam;
+  if v_kapsam is distinct from p_kapsam then
+    raise exception 'Taslak listesi önizlemeden sonra değişti; yayımlanmadı.'
+      using hint = 'Ekranı yenileyip etkilenen ürünleri yeniden gözden geçirin.';
+  end if;
+
+  select count(*)::integer into v_onaylanan from private.fiyat_kapsam_cozumle(p_kapsam);
+  v_sayi := private.fiyat_kapsam_yayimla(p_kapsam, v_an);
+
+  if v_sayi <> v_onaylanan then
+    raise exception 'Onaylanan % satırın % tanesi yayımlanabildi; hiçbiri yayımlanmadı.', v_onaylanan, v_sayi
+      using hint = 'Liste bu sırada değişmiş olabilir; ekranı yenileyip yeniden onaylayın.';
+  end if;
+
   return v_sayi;
 end
 $function$
@@ -12542,6 +13162,74 @@ end
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.platform_konsol_ana_ozeti(p_ay_basi timestamp with time zone, p_seri_basi timestamp with time zone, p_bugun date, p_destek_durumlari text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  ben uuid := (select auth.uid());
+begin
+  if not (select private.kurucu_tam_yetkili()) then
+    raise exception 'Tam yetkili kurucu gerekli' using errcode = '42501';
+  end if;
+
+  return jsonb_build_object(
+    'sozlesmeler', coalesce((
+      select jsonb_agg(jsonb_build_object('id', r.id, 'contract_no', r.contract_no, 'customer_name', r.customer_name,
+               'amount', r.amount, 'currency', r.currency, 'created_at', r.created_at) order by r.created_at desc)
+      from public.platform_subscription_requests r where r.status = 'pending'), '[]'::jsonb),
+    'kurulum', coalesce((
+      select jsonb_agg(to_jsonb(k) order by k.created_at desc) from (
+        select l.id, l.organization_id, l.action, l.result, l.state, l.created_at
+        from public.provisioning_audit_logs l order by l.created_at desc limit 6) k), '[]'::jsonb),
+    'proformalar', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'proforma_no', p.proforma_no, 'musteri_adi', p.musteri_adi,
+               'product', p.product, 'toplam', p.toplam, 'para_birimi', p.para_birimi,
+               'gecerlilik_tarihi', p.gecerlilik_tarihi, 'gonderildi_at', p.gonderildi_at,
+               'bildirildi_at', p.bildirildi_at, 'gonderim_hatasi', p.gonderim_hatasi) order by p.gecerlilik_tarihi asc)
+      from public.platform_proformalari p where p.durum = 'bekliyor'), '[]'::jsonb),
+    'aski_cekirdek', coalesce((
+      select jsonb_agg(jsonb_build_object('organization_id', l.organization_id, 'suspended_at', l.suspended_at,
+               'suspension_reason', l.suspension_reason))
+      from public.organization_licenses l where l.license_status = 'suspended'), '[]'::jsonb),
+    'aski_urun', coalesce((
+      select jsonb_agg(jsonb_build_object('organization_id', l.organization_id, 'product', l.product,
+               'suspended_at', l.suspended_at, 'suspension_reason', l.suspension_reason))
+      from public.organization_product_licenses l where l.status = 'suspended'), '[]'::jsonb),
+    'yeni_kurum', (select count(*) from public.organizations o
+      where o.created_at >= p_ay_basi and o.kind <> 'internal' and o.grup_markasi = false),
+    'yeni_abone', (select count(*) from public.product_subscribers s
+      where s.kurum_id is null and s.created_at >= p_ay_basi),
+    'takipler', coalesce((
+      select jsonb_agg(jsonb_build_object('id', n.id, 'organization_id', n.organization_id, 'metin', n.metin,
+               'takip_tarihi', n.takip_tarihi) order by n.takip_tarihi asc)
+      from public.platform_musteri_notlari n where n.takip_tarihi <= p_bugun and n.tamamlandi_at is null), '[]'::jsonb),
+    'destek', coalesce((
+      select jsonb_agg(jsonb_build_object('id', t.id, 'subject', t.subject, 'priority', t.priority, 'status', t.status,
+               'last_message_at', t.last_message_at, 'organization_id', t.organization_id) order by t.last_message_at asc)
+      from public.support_tickets t where t.status = any (p_destek_durumlari)), '[]'::jsonb),
+    'havaleler', coalesce((
+      select jsonb_agg(jsonb_build_object('id', r.id, 'organization_id', r.organization_id, 'product', r.product,
+               'amount', r.amount, 'payment_method', r.payment_method, 'reviewed_at', r.reviewed_at))
+      from public.organization_payment_requests r where r.status = 'approved' and r.reviewed_at >= p_seri_basi), '[]'::jsonb),
+    'bireysel', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'amount', s.amount, 'paid_at', s.paid_at))
+      from public.subscriber_payments s where s.paid_at >= p_seri_basi), '[]'::jsonb),
+    'bekleyen_odemeler', coalesce((
+      select jsonb_agg(jsonb_build_object('id', r.id, 'organization_id', r.organization_id, 'product', r.product,
+               'plan_code', r.plan_code, 'amount', r.amount, 'currency', r.currency,
+               'payment_method', r.payment_method, 'created_at', r.created_at) order by r.created_at desc)
+      from public.organization_payment_requests r where r.status = 'pending'), '[]'::jsonb),
+    'ad', coalesce(
+      nullif((select p.full_name from public.profiles p where p.id = ben), ''),
+      (select e.full_name from public.hr_employees e where e.user_id = ben limit 1))
+  );
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.platform_proforma_numarasi()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -12556,6 +13244,108 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.platform_sema_eksikleri(p_izler jsonb)
+ RETURNS TABLE(eksik_migration text, eksik_tur text, eksik_ad text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  m jsonb;
+  i jsonb;
+  var_mi boolean;
+begin
+  for m in select value from jsonb_array_elements(coalesce(p_izler, '[]'::jsonb)) loop
+    for i in select value from jsonb_array_elements(coalesce(m->'izler', '[]'::jsonb)) loop
+      var_mi := case i->>'tur'
+        when 'tablo' then to_regclass(i->>'ad') is not null
+        when 'islev' then exists (
+          select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = split_part(i->>'ad', '.', 1) and p.proname = split_part(i->>'ad', '.', 2))
+        when 'sutun' then exists (
+          select 1 from pg_catalog.pg_attribute a
+          where a.attrelid = to_regclass(i->>'tablo') and a.attname = i->>'sutun' and not a.attisdropped and a.attnum > 0)
+        when 'tetikleyici' then exists (
+          select 1 from pg_catalog.pg_trigger t
+          where t.tgrelid = to_regclass(i->>'tablo') and t.tgname = i->>'ad' and not t.tgisinternal)
+        else true
+      end;
+      if not coalesce(var_mi, false) then
+        eksik_migration := m->>'migration';
+        eksik_tur := i->>'tur';
+        eksik_ad := case when i->>'tur' = 'sutun' then (i->>'tablo') || '.' || (i->>'sutun')
+                         when i->>'tur' = 'tetikleyici' then (i->>'ad') || ' (' || (i->>'tablo') || ')'
+                         else i->>'ad' end;
+        return next;
+      end if;
+    end loop;
+  end loop;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.platform_tahsilat_aylik(p_ay integer DEFAULT 12)
+ RETURNS TABLE(ay date, birim text, tahsilat bigint, tahsilat_adet integer, bekleyen bigint, bekleyen_adet integer, proforma bigint, proforma_adet integer)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  with aylar as (
+    select (date_trunc('month', timezone('Europe/Istanbul', now())) - make_interval(months => g))::date as ay
+    from generate_series(0, greatest(least(coalesce(p_ay, 12), 36), 1) - 1) g
+  ),
+  musteri as (
+    select id from public.organizations
+    where coalesce(kind, 'customer') <> 'internal' and not grup_markasi
+  ),
+  gelen as (
+    select r.amount, coalesce(nullif(btrim(r.currency), ''), 'TRY') as birim,
+           date_trunc('month', timezone('Europe/Istanbul', r.reviewed_at))::date as ay
+    from public.organization_payment_requests r
+    join musteri m on m.id = r.organization_id
+    where r.status = 'approved' and r.reviewed_at is not null
+    union all
+    select s.amount, coalesce(nullif(btrim(s.currency), ''), 'TRY'),
+           date_trunc('month', timezone('Europe/Istanbul', s.paid_at))::date
+    from public.subscriber_payments s
+    where s.paid_at is not null
+  ),
+  bekleyen as (
+    select r.amount, coalesce(nullif(btrim(r.currency), ''), 'TRY') as birim,
+           date_trunc('month', timezone('Europe/Istanbul', r.created_at))::date as ay
+    from public.organization_payment_requests r
+    join musteri m on m.id = r.organization_id
+    where r.status = 'pending'
+  ),
+  proforma as (
+    select p.toplam as amount, coalesce(nullif(btrim(p.para_birimi), ''), 'TRY') as birim,
+           date_trunc('month', p.duzenleme_tarihi)::date as ay
+    from public.platform_proformalari p
+    where p.durum = 'bekliyor'
+      and p.gecerlilik_tarihi >= timezone('Europe/Istanbul', now())::date
+      and (p.organization_id is null or p.organization_id in (select id from musteri))
+  ),
+  /* Hangi birimlerde veri var: ay × birim ızgarası ancak böyle
+     kurulabiliyor. Hiç veri yoksa TRY tek başına kalıyor ki grafik
+     boş bir seriyle de çizilebilsin. */
+  birimler as (
+    select distinct birim from (
+      select birim from gelen union all select birim from bekleyen union all select birim from proforma
+    ) t
+    union select 'TRY'
+  )
+  select a.ay, b.birim,
+    coalesce((select sum(amount) from gelen g where g.ay = a.ay and g.birim = b.birim), 0)::bigint,
+    (select count(*) from gelen g where g.ay = a.ay and g.birim = b.birim)::integer,
+    coalesce((select sum(amount) from bekleyen k where k.ay = a.ay and k.birim = b.birim), 0)::bigint,
+    (select count(*) from bekleyen k where k.ay = a.ay and k.birim = b.birim)::integer,
+    coalesce((select sum(amount) from proforma p where p.ay = a.ay and p.birim = b.birim), 0)::bigint,
+    (select count(*) from proforma p where p.ay = a.ay and p.birim = b.birim)::integer
+  from aylar a cross join birimler b
+  order by b.birim, a.ay
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.platform_tahsilat_ozeti()
  RETURNS jsonb
  LANGUAGE sql
@@ -12567,13 +13357,25 @@ AS $function$
     where coalesce(kind, 'customer') <> 'internal' and not grup_markasi
   ),
   hepsi as (
-    select r.amount, r.currency, r.reviewed_at as tarih
+    select r.amount, coalesce(nullif(btrim(r.currency), ''), 'TRY') as birim, r.reviewed_at as tarih
     from public.organization_payment_requests r
     join musteri m on m.id = r.organization_id
     where r.status = 'approved'
     union all
-    select s.amount, s.currency, s.paid_at as tarih
+    select s.amount, coalesce(nullif(btrim(s.currency), ''), 'TRY') as birim, s.paid_at as tarih
     from public.subscriber_payments s
+  ),
+  kirilim as (
+    select
+      birim,
+      count(*) as adet,
+      sum(amount) as toplam,
+      coalesce(sum(amount) filter (
+        where tarih is not null
+          and timezone('Europe/Istanbul', tarih) >= date_trunc('month', timezone('Europe/Istanbul', now()))
+      ), 0) as bu_ay
+    from hepsi
+    group by birim
   )
   select jsonb_build_object(
     'adet', (select count(*) from hepsi),
@@ -12582,7 +13384,12 @@ AS $function$
                        where tarih is not null
                          and timezone('Europe/Istanbul', tarih)
                              >= date_trunc('month', timezone('Europe/Istanbul', now()))), 0),
-    'birimler', coalesce((select jsonb_agg(distinct coalesce(nullif(btrim(currency), ''), 'TRY')) from hepsi), '[]'::jsonb)
+    'birimler', coalesce((select jsonb_agg(distinct birim) from hepsi), '[]'::jsonb),
+    'birim_kirilimi', coalesce((
+      select jsonb_agg(jsonb_build_object('birim', birim, 'adet', adet, 'toplam', toplam, 'bu_ay', bu_ay)
+                       order by birim)
+      from kirilim
+    ), '[]'::jsonb)
   )
 $function$
 ;
@@ -12895,6 +13702,8 @@ CREATE OR REPLACE FUNCTION public.review_bank_transfer_payment(p_payment_id uuid
 AS $function$
 declare
   payment public.organization_payment_requests%rowtype;
+  v_odeme_birimi text;
+  v_lisans_birimi text;
 begin
   if not (select private.is_arvoos_founder()) then
     raise exception 'Founder authorization required';
@@ -12908,6 +13717,29 @@ begin
   where id = p_payment_id and status = 'pending'
   for update;
   if not found then raise exception 'Pending payment not found'; end if;
+
+  /*
+    ONAYDAN ÖNCE PARA BİRİMİ. Ret serbest: uyuşmayan bildirim zaten
+    reddedilmeli. Onayda uyuşmazlık varsa işlem düşüyor; bildirim
+    "bekliyor" kalıyor, yani tahsilat da işlenmiyor.
+  */
+  if p_decision = 'approved' then
+    v_odeme_birimi := private.para_birimi_coz(payment.currency);
+    /* Dönem açılmamışsa lisanstaki birim bir KARAR değil, varsayılan:
+       ilk satın alma serbest (28.11.2026). */
+    if coalesce(payment.product, 'arvoos') = 'arvoos' then
+      select case when current_period_end is null then null else para_birimi end
+        into v_lisans_birimi from public.organization_licenses
+       where organization_id = payment.organization_id;
+    else
+      select case when current_period_end is null then null else para_birimi end
+        into v_lisans_birimi from public.organization_product_licenses
+       where organization_id = payment.organization_id and product = payment.product;
+    end if;
+    if v_lisans_birimi is not null and v_lisans_birimi <> v_odeme_birimi then
+      raise exception 'Para birimi uyuşmuyor: abonelik %, bildirim %. Onaylanmadı; lisans açılmadı.', v_lisans_birimi, v_odeme_birimi;
+    end if;
+  end if;
 
   update public.organization_payment_requests
   set status = p_decision,
@@ -13368,6 +14200,7 @@ AS $function$
 declare
   signed_result record;
   onceden_imzali boolean;
+  son_tarih date;
 begin
   if signature_data is null
      or length(signature_data) < 200
@@ -13376,16 +14209,19 @@ begin
     raise exception 'invalid_signature';
   end if;
 
-  select (c.status = 'signed' or c.signed_at is not null) into onceden_imzali
+  select (c.status = 'signed' or c.signed_at is not null), c.imza_son_tarihi into onceden_imzali, son_tarih
   from public.crm_contracts c
   where c.access_token_hash = encode(extensions.digest(public_token, 'sha256'), 'hex');
+
+  if not coalesce(onceden_imzali, false)
+     and son_tarih is not null
+     and son_tarih < (now() at time zone 'Europe/Istanbul')::date then
+    raise exception 'contract_expired';
+  end if;
 
   select * into signed_result
   from public.sign_crm_contract(public_token, signer_name, signer_ip, signer_user_agent);
 
-  -- Eskiden bu UPDATE koşulsuzdu: bağlantıyı ele geçiren biri imzalı
-  -- sözleşmenin imza görselini değiştirebiliyordu (imzacı adı ve zamanı
-  -- eskisi gibi kalıyor, yalnızca görsel değişiyordu).
   if not coalesce(onceden_imzali, false) then
     update public.crm_contracts
     set signed_signature_data = signature_data,
@@ -13412,6 +14248,27 @@ AS $function$
     where c.organization_id = p_organization_id and c.status = any(p_durumlar)
     group by c.id
   ) t
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sozlesme_onayi_degismez()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_beklenen public.sozlesme_onaylari;
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'Sözleşme onay kaydı silinemez.' using errcode = 'insufficient_privilege';
+  end if;
+  v_beklenen := old;
+  v_beklenen.user_id := null;
+  if new.user_id is not null or new is distinct from v_beklenen then
+    raise exception 'Sözleşme onay kaydı değiştirilemez.' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end;
 $function$
 ;
 
@@ -13605,7 +14462,7 @@ declare
   v_company text := btrim(regexp_replace(coalesce(p_company, ''), '\s+', ' ', 'g'));
   v_interest text := lower(btrim(coalesce(p_interest, '')));
   v_message text := btrim(coalesce(p_message, ''));
-  v_locale text := case when lower(coalesce(p_locale, '')) = 'en' then 'en' else 'tr' end;
+  v_locale text := case when lower(coalesce(p_locale, '')) in ('en', 'de', 'es', 'fr', 'ar') then lower(p_locale) else 'tr' end;
   v_page text := left(btrim(coalesce(p_page, '')), 300);
   v_ip text := lower(btrim(coalesce(p_ip_hash, '')));
   v_org uuid;
@@ -13646,7 +14503,7 @@ begin
   v_reference := case
     when p_consent is distinct from true then 'consent_required'
     when char_length(v_name) not between 2 and 120 then 'invalid_name'
-    when v_interest not in ('arvoos', 'arvolab', 'arc', 'services', 'other') then 'invalid_interest'
+    when v_interest not in ('arvoos', 'arvolab', 'randevu', 'arc', 'services', 'other') then 'invalid_interest'
     when v_email = '' and v_phone = '' then 'contact_required'
     when v_email <> '' and (char_length(v_email) > 200
       or v_email !~ '^[a-z0-9._%+''-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$') then 'invalid_email'
@@ -13703,14 +14560,16 @@ begin
   v_title := case v_interest
     when 'arvoos' then 'Web sitesi · ArvoOS demo talebi'
     when 'arvolab' then 'Web sitesi · ArvoLab talebi'
-    when 'arc' then 'Web sitesi · Arc talebi'
+    when 'randevu' then 'Web sitesi · ArvoCal demo talebi'
+    when 'arc' then 'Web sitesi · E-ticaret sitesi talebi'
     when 'services' then 'Web sitesi · Hizmet talebi'
     else 'Web sitesi · Genel talep'
   end;
   v_service := case v_interest
     when 'arvoos' then 'ArvoOS demo'
     when 'arvolab' then 'ArvoLab'
-    when 'arc' then 'Arc'
+    when 'randevu' then 'ArvoCal demo'
+    when 'arc' then 'E-ticaret sitesi'
     when 'services' then 'Dijital hizmetler'
     else 'Genel iletişim'
   end;
@@ -13734,7 +14593,7 @@ begin
     concat_ws(E'\n',
       'Web sitesi formu · Ref ' || v_reference,
       case when v_company <> '' then 'Şirket: ' || v_company end,
-      'Dil: ' || case v_locale when 'en' then 'İngilizce' else 'Türkçe' end,
+      'Dil: ' || case v_locale when 'en' then 'İngilizce' when 'de' then 'Almanca' when 'es' then 'İspanyolca' when 'fr' then 'Fransızca' when 'ar' then 'Arapça' else 'Türkçe' end,
       case when v_page <> '' then 'Sayfa: ' || v_page end,
       'KVKK aydınlatma metni onayı: ' || v_now_local || ' (TSİ)'
     ),
@@ -14608,6 +15467,18 @@ alter table public.hr_employees alter column operation_commission_rate set defau
 
 alter table public.hr_employees alter column updated_at set default now();
 
+alter table public.hr_hakedisler alter column belge_turu set default 'yok'::text;
+
+alter table public.hr_hakedisler alter column durum set default 'bekliyor'::text;
+
+alter table public.hr_hakedisler alter column guncellendi set default now();
+
+alter table public.hr_hakedisler alter column id set default gen_random_uuid();
+
+alter table public.hr_hakedisler alter column olusturuldu set default now();
+
+alter table public.hr_hakedisler alter column stopaj set default 0;
+
 alter table public.hr_leave_requests alter column created_at set default now();
 
 alter table public.hr_leave_requests alter column id set default gen_random_uuid();
@@ -14615,6 +15486,18 @@ alter table public.hr_leave_requests alter column id set default gen_random_uuid
 alter table public.hr_leave_requests alter column status set default 'pending'::text;
 
 alter table public.hr_leave_requests alter column updated_at set default now();
+
+alter table public.hr_maaslar alter column avans set default 0;
+
+alter table public.hr_maaslar alter column ek_odeme set default 0;
+
+alter table public.hr_maaslar alter column guncellendi set default now();
+
+alter table public.hr_maaslar alter column id set default gen_random_uuid();
+
+alter table public.hr_maaslar alter column kesinti set default 0;
+
+alter table public.hr_maaslar alter column olusturuldu set default now();
 
 alter table public.hr_operation_commissions alter column accrued_at set default now();
 
@@ -14627,6 +15510,12 @@ alter table public.hr_operation_commissions alter column created_at set default 
 alter table public.hr_operation_commissions alter column id set default gen_random_uuid();
 
 alter table public.hr_operation_commissions alter column status set default 'accrued'::text;
+
+alter table public.hr_personel_hedefleri alter column guncellendi set default now();
+
+alter table public.hr_personel_hedefleri alter column id set default gen_random_uuid();
+
+alter table public.hr_personel_hedefleri alter column olusturuldu set default now();
 
 alter table public.hr_sales_commissions alter column accrued_at set default now();
 
@@ -14822,11 +15711,13 @@ alter table public.organization_licenses alter column created_at set default now
 
 alter table public.organization_licenses alter column extra_user_cap set default 10;
 
-alter table public.organization_licenses alter column extra_user_fee set default 24900;
+alter table public.organization_licenses alter column extra_user_fee set default 29900;
 
 alter table public.organization_licenses alter column license_status set default 'trialing'::text;
 
 alter table public.organization_licenses alter column module_limits set default '{}'::jsonb;
+
+alter table public.organization_licenses alter column para_birimi set default 'TRY'::text;
 
 alter table public.organization_licenses alter column trial_started_at set default now();
 
@@ -14870,8 +15761,6 @@ alter table public.organization_payment_providers alter column updated_at set de
 
 alter table public.organization_payment_requests alter column created_at set default now();
 
-alter table public.organization_payment_requests alter column currency set default 'TRY'::text;
-
 alter table public.organization_payment_requests alter column id set default gen_random_uuid();
 
 alter table public.organization_payment_requests alter column payment_method set default 'bank_transfer'::text;
@@ -14887,6 +15776,8 @@ alter table public.organization_product_licenses alter column created_at set def
 alter table public.organization_product_licenses alter column integrated set default true;
 
 alter table public.organization_product_licenses alter column limits set default '{}'::jsonb;
+
+alter table public.organization_product_licenses alter column para_birimi set default 'TRY'::text;
 
 alter table public.organization_product_licenses alter column status set default 'inactive'::text;
 
@@ -14982,9 +15873,43 @@ alter table public.payment_provider_events alter column received_at set default 
 
 alter table public.payment_provider_events alter column test_mode set default false;
 
+alter table public.paytr_kart_islemleri alter column created_at set default now();
+
+alter table public.paytr_kart_islemleri alter column durum set default 'bekliyor'::text;
+
+alter table public.paytr_kart_islemleri alter column kart_sakla set default false;
+
+alter table public.paytr_kart_islemleri alter column otomatik_onay set default false;
+
+alter table public.paytr_kayitli_kartlar alter column created_at set default now();
+
+alter table public.paytr_kayitli_kartlar alter column id set default gen_random_uuid();
+
+alter table public.paytr_otomatik_yenileme alter column aktif set default true;
+
+alter table public.paytr_otomatik_yenileme alter column created_at set default now();
+
+alter table public.paytr_otomatik_yenileme alter column deneme_sayisi set default 0;
+
+alter table public.paytr_otomatik_yenileme alter column id set default gen_random_uuid();
+
+alter table public.paytr_otomatik_yenileme alter column updated_at set default now();
+
 alter table public.plans alter column created_at set default now();
 
 alter table public.plans alter column is_active set default true;
+
+alter table public.platform_bakim_duyurulari alter column id set default gen_random_uuid();
+
+alter table public.platform_bakim_duyurulari alter column olusturuldu set default now();
+
+alter table public.platform_bakim_gonderimleri alter column durum set default 'gonderiliyor'::text;
+
+alter table public.platform_bakim_gonderimleri alter column guncellendi set default now();
+
+alter table public.platform_bakim_gonderimleri alter column id set default gen_random_uuid();
+
+alter table public.platform_bakim_gonderimleri alter column olusturuldu set default now();
 
 alter table public.platform_bank_accounts alter column created_at set default now();
 
@@ -15002,6 +15927,12 @@ alter table public.platform_cron_kayitlari alter column ayrinti set default '{}'
 
 alter table public.platform_cron_kayitlari alter column basladi_at set default now();
 
+alter table public.platform_duyurulari alter column alici_sayisi set default 0;
+
+alter table public.platform_duyurulari alter column id set default gen_random_uuid();
+
+alter table public.platform_duyurulari alter column olusturuldu set default now();
+
 alter table public.platform_faturalari alter column created_at set default now();
 
 alter table public.platform_faturalari alter column id set default gen_random_uuid();
@@ -15010,11 +15941,27 @@ alter table public.platform_faturalari alter column updated_at set default now()
 
 alter table public.platform_fiyat_gecmisi alter column onceki_yayimli set default false;
 
+alter table public.platform_fiyat_gecmisi alter column para_birimi set default 'TRY'::text;
+
 alter table public.platform_fiyat_gecmisi alter column zaman set default now();
+
+alter table public.platform_fiyat_listesi alter column para_birimi set default 'TRY'::text;
 
 alter table public.platform_fiyat_listesi alter column taslak_bekliyor set default false;
 
 alter table public.platform_fiyat_listesi alter column updated_at set default now();
+
+alter table public.platform_hazir_yanitlar alter column id set default gen_random_uuid();
+
+alter table public.platform_hazir_yanitlar alter column olusturuldu set default now();
+
+alter table public.platform_kurucu_alanlari alter column guncellendi set default now();
+
+alter table public.platform_musteri_notlari alter column id set default gen_random_uuid();
+
+alter table public.platform_musteri_notlari alter column olusturuldu set default now();
+
+alter table public.platform_paket_limitleri alter column guncellendi set default now();
 
 alter table public.platform_proformalari alter column created_at set default now();
 
@@ -15025,6 +15972,8 @@ alter table public.platform_proformalari alter column duzenleme_tarihi set defau
 alter table public.platform_proformalari alter column id set default gen_random_uuid();
 
 alter table public.platform_proformalari alter column kdv_orani set default 20;
+
+alter table public.platform_proformalari alter column otomatik set default false;
 
 alter table public.platform_proformalari alter column para_birimi set default 'TRY'::text;
 
@@ -15043,6 +15992,12 @@ alter table public.platform_subscription_requests alter column requested set def
 alter table public.platform_subscription_requests alter column status set default 'pending'::text;
 
 alter table public.platform_subscription_requests alter column updated_at set default now();
+
+alter table public.platform_urun_para_ayarlari alter column guncellendi set default now();
+
+alter table public.platform_urun_para_ayarlari alter column usd_satis_acik set default false;
+
+alter table public.product_plans alter column para_birimi set default 'TRY'::text;
 
 alter table public.product_plans alter column trial_days set default 14;
 
@@ -15087,6 +16042,10 @@ alter table public.role_module_permissions alter column can_access set default t
 alter table public.role_module_permissions alter column updated_at set default now();
 
 alter table public.site_lead_attempts alter column created_at set default now();
+
+alter table public.sozlesme_onaylari alter column id set default gen_random_uuid();
+
+alter table public.sozlesme_onaylari alter column onaylandi set default now();
 
 alter table public.subscriber_payments alter column created_at set default now();
 
@@ -15458,6 +16417,8 @@ alter table public.billing_events add constraint billing_events_pkey PRIMARY KEY
 
 alter table public.billing_events add constraint billing_events_provider_provider_event_id_key UNIQUE (provider, provider_event_id);
 
+alter table public.billing_invoices add constraint billing_invoices_currency_check CHECK ((currency = ANY (ARRAY['TRY'::text, 'USD'::text])));
+
 alter table public.billing_invoices add constraint billing_invoices_pkey PRIMARY KEY (id);
 
 alter table public.billing_invoices add constraint billing_invoices_product_check CHECK ((product = ANY (ARRAY['arvoos'::text, 'arvolab'::text, 'arc'::text, 'randevu'::text])));
@@ -15467,6 +16428,8 @@ alter table public.billing_invoices add constraint billing_invoices_provider_che
 alter table public.billing_invoices add constraint billing_invoices_provider_provider_invoice_id_key UNIQUE (provider, provider_invoice_id);
 
 alter table public.billing_invoices add constraint billing_invoices_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'open'::text, 'paid'::text, 'void'::text, 'uncollectible'::text])));
+
+alter table public.billing_subscriptions add constraint billing_subscriptions_currency_check CHECK ((currency = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.billing_subscriptions add constraint billing_subscriptions_interval_check CHECK (("interval" = ANY (ARRAY['month'::text, 'year'::text])));
 
@@ -15654,6 +16617,28 @@ alter table public.hr_employees add constraint hr_employees_organization_id_user
 
 alter table public.hr_employees add constraint hr_employees_pkey PRIMARY KEY (id);
 
+alter table public.hr_hakedisler add constraint hr_hakedisler_aciklama_check CHECK (((char_length(btrim(aciklama)) >= 2) AND (char_length(btrim(aciklama)) <= 200)));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_belge_no_check CHECK (((belge_no IS NULL) OR (char_length(belge_no) <= 60)));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_belge_turu_check CHECK ((belge_turu = ANY (ARRAY['fatura'::text, 'smm'::text, 'yok'::text])));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_durum_check CHECK ((durum = ANY (ARRAY['bekliyor'::text, 'odendi'::text, 'iptal'::text])));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_notlar_check CHECK (((notlar IS NULL) OR (char_length(notlar) <= 500)));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_odeme_tutarli CHECK (((durum = 'odendi'::text) = (odendi_on IS NOT NULL)));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_odeme_yontemi_check CHECK (((odeme_yontemi IS NULL) OR (odeme_yontemi = ANY (ARRAY['havale'::text, 'nakit'::text, 'diger'::text]))));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_pkey PRIMARY KEY (id);
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_stopaj CHECK ((stopaj < tutar));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_stopaj_check CHECK ((stopaj >= 0));
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_tutar_check CHECK ((tutar > 0));
+
 alter table public.hr_leave_requests add constraint hr_leave_requests_check CHECK ((end_date >= start_date));
 
 alter table public.hr_leave_requests add constraint hr_leave_requests_leave_type_check CHECK ((leave_type = ANY (ARRAY['annual'::text, 'excuse'::text, 'sick'::text, 'unpaid'::text, 'other'::text])));
@@ -15663,6 +16648,32 @@ alter table public.hr_leave_requests add constraint hr_leave_requests_pkey PRIMA
 alter table public.hr_leave_requests add constraint hr_leave_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text])));
 
 alter table public.hr_leave_requests add constraint hr_leave_requests_total_days_check CHECK ((total_days > 0));
+
+alter table public.hr_maaslar add constraint hr_maaslar_anlasilan_net_check CHECK (((anlasilan_net IS NULL) OR (anlasilan_net >= 0)));
+
+alter table public.hr_maaslar add constraint hr_maaslar_avans_check CHECK ((avans >= 0));
+
+alter table public.hr_maaslar add constraint hr_maaslar_donem_check CHECK ((donem = (date_trunc('month'::text, (donem)::timestamp with time zone))::date));
+
+alter table public.hr_maaslar add constraint hr_maaslar_ek_odeme_check CHECK ((ek_odeme >= 0));
+
+alter table public.hr_maaslar add constraint hr_maaslar_kesinti_check CHECK ((kesinti >= 0));
+
+alter table public.hr_maaslar add constraint hr_maaslar_notlar_check CHECK (((notlar IS NULL) OR (char_length(notlar) <= 500)));
+
+alter table public.hr_maaslar add constraint hr_maaslar_odeme_tutarli CHECK (((odendi_on IS NULL) = (odenen IS NULL)));
+
+alter table public.hr_maaslar add constraint hr_maaslar_odeme_yontemi_check CHECK (((odeme_yontemi IS NULL) OR (odeme_yontemi = ANY (ARRAY['havale'::text, 'nakit'::text, 'diger'::text]))));
+
+alter table public.hr_maaslar add constraint hr_maaslar_odenen_check CHECK (((odenen IS NULL) OR (odenen > 0)));
+
+alter table public.hr_maaslar add constraint hr_maaslar_organization_id_employee_id_donem_key UNIQUE (organization_id, employee_id, donem);
+
+alter table public.hr_maaslar add constraint hr_maaslar_pkey PRIMARY KEY (id);
+
+alter table public.hr_maaslar add constraint hr_maaslar_resmi_brut_check CHECK (((resmi_brut IS NULL) OR (resmi_brut >= 0)));
+
+alter table public.hr_maaslar add constraint hr_maaslar_resmi_net_check CHECK (((resmi_net IS NULL) OR (resmi_net >= 0)));
 
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_base_amount_check CHECK ((base_amount >= 0));
 
@@ -15675,6 +16686,14 @@ alter table public.hr_operation_commissions add constraint hr_operation_commissi
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_status_check CHECK ((status = ANY (ARRAY['accrued'::text, 'approved'::text, 'paid'::text, 'cancelled'::text])));
 
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_workflow_id_key UNIQUE (workflow_id);
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_donem_check CHECK ((donem = (date_trunc('month'::text, (donem)::timestamp with time zone))::date));
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_organization_id_employee_id_donem_key UNIQUE (organization_id, employee_id, donem);
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_pkey PRIMARY KEY (id);
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_tutar_check CHECK ((tutar >= 0));
 
 alter table public.hr_sales_commissions add constraint hr_sales_commissions_collected_amount_check CHECK ((collected_amount >= 0));
 
@@ -15856,9 +16875,15 @@ alter table public.organization_licenses add constraint organization_licenses_ex
 
 alter table public.organization_licenses add constraint organization_licenses_extra_user_fee_check CHECK ((extra_user_fee >= 0));
 
+alter table public.organization_licenses add constraint organization_licenses_kapanis_nedeni_check CHECK (((kapanis_nedeni IS NULL) OR (kapanis_nedeni = ANY (ARRAY['fiyat'::text, 'kullanmiyor'::text, 'rakip'::text, 'eksik_ozellik'::text, 'odeme'::text, 'is_kapandi'::text, 'diger'::text]))));
+
+alter table public.organization_licenses add constraint organization_licenses_kapanis_notu_check CHECK (((kapanis_notu IS NULL) OR (char_length(kapanis_notu) <= 500)));
+
 alter table public.organization_licenses add constraint organization_licenses_license_status_check CHECK ((license_status = ANY (ARRAY['trialing'::text, 'active'::text, 'past_due'::text, 'suspended'::text, 'canceled'::text])));
 
 alter table public.organization_licenses add constraint organization_licenses_monthly_fee_check CHECK (((monthly_fee IS NULL) OR (monthly_fee > 0)));
+
+alter table public.organization_licenses add constraint organization_licenses_para_birimi_check CHECK ((para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.organization_licenses add constraint organization_licenses_pkey PRIMARY KEY (organization_id);
 
@@ -15892,17 +16917,33 @@ alter table public.organization_payment_providers add constraint organization_pa
 
 alter table public.organization_payment_requests add constraint organization_payment_requests_amount_check CHECK ((amount > 0));
 
+alter table public.organization_payment_requests add constraint organization_payment_requests_beklenen_adet_check CHECK (((beklenen_adet IS NULL) OR ((beklenen_adet >= 1) AND (beklenen_adet <= 10000))));
+
+alter table public.organization_payment_requests add constraint organization_payment_requests_beklenen_birim_check CHECK (((beklenen_para_birimi IS NULL) OR (beklenen_para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text]))));
+
+alter table public.organization_payment_requests add constraint organization_payment_requests_beklenen_tutar_check CHECK (((beklenen_tutar IS NULL) OR (beklenen_tutar > 0)));
+
+alter table public.organization_payment_requests add constraint organization_payment_requests_beklenti_butun CHECK (((beklenen_tutar IS NULL) = (beklenen_para_birimi IS NULL)));
+
+alter table public.organization_payment_requests add constraint organization_payment_requests_currency_check CHECK ((currency = ANY (ARRAY['TRY'::text, 'USD'::text])));
+
 alter table public.organization_payment_requests add constraint organization_payment_requests_payment_method_check CHECK ((payment_method = ANY ('{bank_transfer,paytr,garanti}'::text[])));
 
 alter table public.organization_payment_requests add constraint organization_payment_requests_pkey PRIMARY KEY (id);
 
 alter table public.organization_payment_requests add constraint organization_payment_requests_product_check CHECK ((product = ANY (ARRAY['arvoos'::text, 'arvolab'::text, 'arc'::text, 'randevu'::text])));
 
-alter table public.organization_payment_requests add constraint organization_payment_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'canceled'::text])));
+alter table public.organization_payment_requests add constraint organization_payment_requests_status_check CHECK ((status = ANY (ARRAY['awaiting_receipt'::text, 'pending'::text, 'approved'::text, 'rejected'::text, 'canceled'::text])));
 
-alter table public.organization_payment_requests add constraint organization_payment_requests_transfer_fields CHECK (((payment_method <> 'bank_transfer'::text) OR ((receipt_path IS NOT NULL) AND (bank_account_id IS NOT NULL))));
+alter table public.organization_payment_requests add constraint organization_payment_requests_transfer_fields CHECK (((payment_method <> 'bank_transfer'::text) OR (status = 'awaiting_receipt'::text) OR ((receipt_path IS NOT NULL) AND (bank_account_id IS NOT NULL))));
+
+alter table public.organization_product_licenses add constraint organization_product_licenses_kapanis_nedeni_check CHECK (((kapanis_nedeni IS NULL) OR (kapanis_nedeni = ANY (ARRAY['fiyat'::text, 'kullanmiyor'::text, 'rakip'::text, 'eksik_ozellik'::text, 'odeme'::text, 'is_kapandi'::text, 'diger'::text]))));
+
+alter table public.organization_product_licenses add constraint organization_product_licenses_kapanis_notu_check CHECK (((kapanis_notu IS NULL) OR (char_length(kapanis_notu) <= 500)));
 
 alter table public.organization_product_licenses add constraint organization_product_licenses_monthly_fee_check CHECK (((monthly_fee IS NULL) OR (monthly_fee > 0)));
+
+alter table public.organization_product_licenses add constraint organization_product_licenses_para_birimi_check CHECK ((para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.organization_product_licenses add constraint organization_product_licenses_pkey PRIMARY KEY (organization_id, product);
 
@@ -16020,7 +17061,61 @@ alter table public.payment_provider_events add constraint payment_provider_event
 
 alter table public.payment_provider_events add constraint payment_provider_events_provider_merchant_oid_key UNIQUE (provider, merchant_oid);
 
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_durum_check CHECK ((durum = ANY (ARRAY['bekliyor'::text, 'basarili'::text, 'basarisiz'::text])));
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_oid_check CHECK ((merchant_oid ~ '^[A-Z0-9]{1,64}$'::text));
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_onay_check CHECK (((NOT otomatik_onay) OR (kart_sakla AND (onay_at IS NOT NULL) AND (onay_ip IS NOT NULL) AND (onay_metni IS NOT NULL))));
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_pkey PRIMARY KEY (merchant_oid);
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_tur_check CHECK ((tur = ANY (ARRAY['ilk'::text, 'kayitli'::text, 'otomatik'::text])));
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_tutar_check CHECK ((tutar > 0));
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_ctoken_key UNIQUE (ctoken);
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_pkey PRIMARY KEY (id);
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_sahip_check CHECK (((organization_id IS NULL) <> (subscriber_id IS NULL)));
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_son4_check CHECK ((son4 ~ '^[0-9]{4}$'::text));
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_deneme_check CHECK ((deneme_sayisi >= 0));
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_kapanis_check CHECK ((aktif OR (kapatildi_at IS NOT NULL)));
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_pkey PRIMARY KEY (id);
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_product_check CHECK ((product = ANY (ARRAY['arvoos'::text, 'arvolab'::text, 'randevu'::text])));
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_sahip_check CHECK (((organization_id IS NULL) <> (subscriber_id IS NULL)));
+
 alter table public.plans add constraint plans_pkey PRIMARY KEY (code);
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_araligi CHECK ((bitis > baslangic));
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_duyurulari_baslik_check CHECK (((char_length(baslik) >= 3) AND (char_length(baslik) <= 120)));
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_duyurulari_istek_anahtari_key UNIQUE (istek_anahtari);
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_duyurulari_mesaj_check CHECK (((char_length(mesaj) >= 3) AND (char_length(mesaj) <= 2000)));
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_duyurulari_pkey PRIMARY KEY (id);
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_urunleri CHECK ((((COALESCE(array_length(urunler, 1), 0) >= 1) AND (COALESCE(array_length(urunler, 1), 0) <= 4)) AND (urunler <@ ARRAY['arvoos'::text, 'arvolab'::text, 'arc'::text, 'randevu'::text])));
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderim_tekil UNIQUE (duyuru_id, kanal, hedef);
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_durum_check CHECK ((durum = ANY (ARRAY['gonderiliyor'::text, 'tamam'::text, 'hata'::text])));
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_hedef_check CHECK (((char_length(hedef) >= 1) AND (char_length(hedef) <= 320)));
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_kanal_check CHECK ((kanal = ANY (ARRAY['panel'::text, 'eposta'::text])));
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_pkey PRIMARY KEY (id);
+
+alter table public.platform_bank_accounts add constraint platform_bank_accounts_currency_check CHECK ((currency = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.platform_bank_accounts add constraint platform_bank_accounts_iban_key UNIQUE (iban);
 
@@ -16029,6 +17124,18 @@ alter table public.platform_bank_accounts add constraint platform_bank_accounts_
 alter table public.platform_cron_kayitlari add constraint platform_cron_kayitlari_pkey PRIMARY KEY (id);
 
 alter table public.platform_cron_kayitlari add constraint platform_cron_kayitlari_sonuc_check CHECK ((sonuc = ANY (ARRAY['tamam'::text, 'eksik'::text, 'hata'::text])));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_alici_sayisi_check CHECK ((alici_sayisi >= 0));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_baglanti_check CHECK (((baglanti IS NULL) OR (baglanti ~~ '/panel%'::text)));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_baslik_check CHECK (((char_length(baslik) >= 3) AND (char_length(baslik) <= 120)));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_hedef_check CHECK ((hedef = ANY (ARRAY['tum'::text, 'arvoos'::text, 'arvolab'::text, 'arc'::text, 'randevu'::text, 'secili'::text])));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_metin_check CHECK (((char_length(metin) >= 3) AND (char_length(metin) <= 2000)));
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_pkey PRIMARY KEY (id);
 
 alter table public.platform_faturalari add constraint platform_faturalari_fatura_no_check CHECK (((char_length(btrim(fatura_no)) >= 1) AND (char_length(btrim(fatura_no)) <= 60)));
 
@@ -16042,21 +17149,51 @@ alter table public.platform_faturalari add constraint platform_faturalari_subscr
 
 alter table public.platform_fiyat_gecmisi add constraint platform_fiyat_gecmisi_islem_check CHECK ((islem = ANY (ARRAY['taslak'::text, 'taslak_iptal'::text, 'yayim'::text, 'koda_donus'::text])));
 
+alter table public.platform_fiyat_gecmisi add constraint platform_fiyat_gecmisi_para_birimi_check CHECK ((para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text])));
+
 alter table public.platform_fiyat_gecmisi add constraint platform_fiyat_gecmisi_pkey PRIMARY KEY (id);
 
 alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_aylik_check CHECK (((aylik_kurus IS NULL) OR (aylik_kurus >= 0)));
 
-alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_pkey PRIMARY KEY (kod);
+alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_para_birimi_check CHECK ((para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text])));
+
+alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_pkey PRIMARY KEY (kod, para_birimi);
 
 alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_taslak_check CHECK (((taslak_kurus IS NULL) OR (taslak_kurus >= 0)));
 
 alter table public.platform_fiyat_listesi add constraint platform_fiyat_listesi_tur_check CHECK ((tur = ANY (ARRAY['plan'::text, 'ek'::text])));
+
+alter table public.platform_hazir_yanitlar add constraint platform_hazir_yanitlar_baslik_check CHECK (((char_length(btrim(baslik)) >= 2) AND (char_length(btrim(baslik)) <= 80)));
+
+alter table public.platform_hazir_yanitlar add constraint platform_hazir_yanitlar_metin_check CHECK (((char_length(btrim(metin)) >= 2) AND (char_length(btrim(metin)) <= 3000)));
+
+alter table public.platform_hazir_yanitlar add constraint platform_hazir_yanitlar_pkey PRIMARY KEY (id);
+
+alter table public.platform_kurucu_alanlari add constraint platform_kurucu_alanlari_alanlar_check CHECK ((((cardinality(alanlar) >= 1) AND (cardinality(alanlar) <= 5)) AND (alanlar <@ ARRAY['musteriler'::text, 'finans'::text, 'destek'::text, 'urunler'::text, 'sistem'::text])));
+
+alter table public.platform_kurucu_alanlari add constraint platform_kurucu_alanlari_pkey PRIMARY KEY (user_id);
+
+alter table public.platform_musteri_notlari add constraint platform_musteri_notlari_metin_check CHECK (((char_length(btrim(metin)) >= 2) AND (char_length(btrim(metin)) <= 2000)));
+
+alter table public.platform_musteri_notlari add constraint platform_musteri_notlari_pkey PRIMARY KEY (id);
+
+alter table public.platform_paket_limitleri add constraint platform_paket_limitleri_ai_credit_limit_check CHECK (((ai_credit_limit >= 0) AND (ai_credit_limit <= 100000000)));
+
+alter table public.platform_paket_limitleri add constraint platform_paket_limitleri_pkey PRIMARY KEY (plan_code);
+
+alter table public.platform_paket_limitleri add constraint platform_paket_limitleri_storage_limit_mb_check CHECK (((storage_limit_mb >= 1) AND (storage_limit_mb <= 100000000)));
+
+alter table public.platform_paket_limitleri add constraint platform_paket_limitleri_user_limit_check CHECK (((user_limit >= 1) AND (user_limit <= 100000)));
+
+alter table public.platform_proformalari add constraint platform_proformalari_alici_check CHECK (((alici IS NULL) OR (jsonb_typeof(alici) = 'object'::text)));
 
 alter table public.platform_proformalari add constraint platform_proformalari_ara_toplam_check CHECK ((ara_toplam > 0));
 
 alter table public.platform_proformalari add constraint platform_proformalari_durum_check CHECK ((durum = ANY (ARRAY['bekliyor'::text, 'odendi'::text, 'iptal'::text])));
 
 alter table public.platform_proformalari add constraint platform_proformalari_gecerlilik CHECK ((gecerlilik_tarihi >= duzenleme_tarihi));
+
+alter table public.platform_proformalari add constraint platform_proformalari_gonderim_hatasi_check CHECK (((gonderim_hatasi IS NULL) OR (char_length(gonderim_hatasi) <= 500)));
 
 alter table public.platform_proformalari add constraint platform_proformalari_kalemler_check CHECK (((jsonb_typeof(kalemler) = 'array'::text) AND ((jsonb_array_length(kalemler) >= 1) AND (jsonb_array_length(kalemler) <= 20))));
 
@@ -16078,6 +17215,8 @@ alter table public.platform_proformalari add constraint platform_proformalari_pa
 
 alter table public.platform_proformalari add constraint platform_proformalari_pkey PRIMARY KEY (id);
 
+alter table public.platform_proformalari add constraint platform_proformalari_product_check CHECK ((product = ANY (ARRAY['arvoos'::text, 'arvolab'::text, 'randevu'::text])));
+
 alter table public.platform_proformalari add constraint platform_proformalari_proforma_no_key UNIQUE (proforma_no);
 
 alter table public.platform_proformalari add constraint platform_proformalari_subscriber_payment_id_key UNIQUE (subscriber_payment_id);
@@ -16088,7 +17227,11 @@ alter table public.platform_subscription_requests add constraint platform_subscr
 
 alter table public.platform_subscription_requests add constraint platform_subscription_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
 
+alter table public.platform_urun_para_ayarlari add constraint platform_urun_para_ayarlari_pkey PRIMARY KEY (product);
+
 alter table public.product_plans add constraint product_plans_individual_monthly_fee_check CHECK (((individual_monthly_fee IS NULL) OR (individual_monthly_fee > 0)));
+
+alter table public.product_plans add constraint product_plans_para_birimi_check CHECK ((para_birimi = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.product_plans add constraint product_plans_pkey PRIMARY KEY (product);
 
@@ -16132,7 +17275,45 @@ alter table public.role_module_permissions add constraint role_module_permission
 
 alter table public.site_lead_attempts add constraint site_lead_attempts_pkey PRIMARY KEY (id);
 
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_ad_soyad_check CHECK (((ad_soyad IS NULL) OR (char_length(ad_soyad) <= 200)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_adres_check CHECK (((adres IS NULL) OR (char_length(adres) <= 255)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_belge_check CHECK ((belge = 'kullanim_sozlesmesi'::text));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_bolge_check CHECK (((bolge IS NULL) OR (char_length(bolge) <= 100)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_boylam_check CHECK (((boylam IS NULL) OR ((boylam >= ('-180'::integer)::numeric) AND (boylam <= (180)::numeric))));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_dil_check CHECK ((dil = ANY (ARRAY['tr'::text, 'en'::text])));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_enlem_check CHECK (((enlem IS NULL) OR ((enlem >= ('-90'::integer)::numeric) AND (enlem <= (90)::numeric))));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_eposta_check CHECK (((eposta IS NULL) OR (char_length(eposta) <= 320)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_ip_check CHECK (((ip IS NULL) OR (char_length(ip) <= 100)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_kullanici_araci_check CHECK (((kullanici_araci IS NULL) OR (char_length(kullanici_araci) <= 1000)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_kurum_adi_check CHECK (((kurum_adi IS NULL) OR (char_length(kurum_adi) <= 200)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_metin_ozeti_check CHECK ((metin_ozeti ~ '^[0-9a-f]{64}$'::text));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_pkey PRIMARY KEY (id);
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_saat_dilimi_check CHECK (((saat_dilimi IS NULL) OR (char_length(saat_dilimi) <= 60)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_sehir_check CHECK (((sehir IS NULL) OR (char_length(sehir) <= 120)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_surum_check CHECK (((char_length(surum) >= 1) AND (char_length(surum) <= 40)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_tarayici_dili_check CHECK (((tarayici_dili IS NULL) OR (char_length(tarayici_dili) <= 200)));
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_ulke_check CHECK (((ulke IS NULL) OR (char_length(ulke) <= 10)));
+
 alter table public.subscriber_payments add constraint subscriber_payments_amount_check CHECK ((amount > 0));
+
+alter table public.subscriber_payments add constraint subscriber_payments_currency_check CHECK ((currency = ANY (ARRAY['TRY'::text, 'USD'::text])));
 
 alter table public.subscriber_payments add constraint subscriber_payments_pkey PRIMARY KEY (id);
 
@@ -16406,9 +17587,17 @@ CREATE INDEX hr_employees_sales_idx ON public.hr_employees USING btree (organiza
 
 CREATE INDEX hr_employees_user_idx ON public.hr_employees USING btree (user_id) WHERE (user_id IS NOT NULL);
 
+CREATE INDEX hr_hakedisler_kisi_idx ON public.hr_hakedisler USING btree (organization_id, employee_id, tarih DESC);
+
+CREATE INDEX hr_hakedisler_kurum_idx ON public.hr_hakedisler USING btree (organization_id, durum, tarih DESC);
+
 CREATE INDEX hr_leave_requests_employee_idx ON public.hr_leave_requests USING btree (employee_id, start_date);
 
 CREATE INDEX hr_leave_requests_org_status_idx ON public.hr_leave_requests USING btree (organization_id, status, start_date);
+
+CREATE INDEX hr_maaslar_donem_idx ON public.hr_maaslar USING btree (organization_id, donem, employee_id);
+
+CREATE INDEX hr_personel_hedefleri_donem_idx ON public.hr_personel_hedefleri USING btree (organization_id, donem, employee_id);
 
 CREATE INDEX hr_sales_commissions_org_status_idx ON public.hr_sales_commissions USING btree (organization_id, status, accrued_at);
 
@@ -16457,6 +17646,8 @@ CREATE INDEX notification_user_reads_user_idx ON public.notification_user_reads 
 CREATE INDEX notifications_category_user_created_idx ON public.notifications USING btree (organization_id, category, user_id, created_at DESC);
 
 CREATE INDEX notifications_founder_created_idx ON public.notifications USING btree (audience, created_at DESC);
+
+CREATE INDEX notifications_kurucu_okunmamis_idx ON public.notifications USING btree (created_at DESC) WHERE ((audience = 'founder'::text) AND (read_at IS NULL));
 
 CREATE INDEX notifications_org_created_idx ON public.notifications USING btree (organization_id, created_at DESC);
 
@@ -16510,6 +17701,8 @@ CREATE INDEX organization_modules_org_enabled_idx ON public.organization_modules
 
 CREATE INDEX organization_modules_org_idx ON public.organization_modules USING btree (organization_id) WHERE (is_enabled = true);
 
+CREATE INDEX organization_payment_requests_acik_istek_idx ON public.organization_payment_requests USING btree (organization_id, product, status) WHERE (status = 'awaiting_receipt'::text);
+
 CREATE INDEX organization_payment_requests_org_status_idx ON public.organization_payment_requests USING btree (organization_id, status, created_at DESC);
 
 CREATE INDEX organization_payment_requests_pending_idx ON public.organization_payment_requests USING btree (status, created_at DESC) WHERE (status = 'pending'::text);
@@ -16546,13 +17739,37 @@ CREATE UNIQUE INDEX payment_links_one_active_subscription ON public.payment_link
 
 CREATE INDEX payment_plans_org_contract_idx ON public.payment_plans USING btree (organization_id, contract_id);
 
+CREATE INDEX paytr_kart_islemleri_link_idx ON public.paytr_kart_islemleri USING btree (payment_link_id);
+
+CREATE INDEX paytr_kayitli_kartlar_abone_idx ON public.paytr_kayitli_kartlar USING btree (subscriber_id) WHERE (subscriber_id IS NOT NULL);
+
+CREATE INDEX paytr_kayitli_kartlar_kurum_idx ON public.paytr_kayitli_kartlar USING btree (organization_id) WHERE (organization_id IS NOT NULL);
+
+CREATE UNIQUE INDEX paytr_otomatik_yenileme_abone_urun ON public.paytr_otomatik_yenileme USING btree (subscriber_id, product) WHERE (subscriber_id IS NOT NULL);
+
+CREATE UNIQUE INDEX paytr_otomatik_yenileme_kurum_urun ON public.paytr_otomatik_yenileme USING btree (organization_id, product) WHERE (organization_id IS NOT NULL);
+
+CREATE INDEX platform_bakim_duyurulari_baslangic_idx ON public.platform_bakim_duyurulari USING btree (baslangic DESC);
+
+CREATE INDEX platform_bakim_gonderimleri_duyuru_idx ON public.platform_bakim_gonderimleri USING btree (duyuru_id, kanal, durum);
+
 CREATE INDEX platform_cron_kayitlari_is_zaman ON public.platform_cron_kayitlari USING btree (is_adi, basladi_at DESC);
+
+CREATE INDEX platform_duyurulari_tarih_idx ON public.platform_duyurulari USING btree (olusturuldu DESC);
 
 CREATE INDEX platform_fiyat_gecmisi_zaman_idx ON public.platform_fiyat_gecmisi USING btree (zaman DESC);
 
+CREATE INDEX platform_musteri_notlari_kurum_idx ON public.platform_musteri_notlari USING btree (organization_id, olusturuldu DESC);
+
+CREATE INDEX platform_musteri_notlari_takip_idx ON public.platform_musteri_notlari USING btree (takip_tarihi) WHERE ((takip_tarihi IS NOT NULL) AND (tamamlandi_at IS NULL));
+
 CREATE INDEX platform_proformalari_abone_idx ON public.platform_proformalari USING btree (subscriber_id, created_at DESC);
 
+CREATE INDEX platform_proformalari_gonderilmemis_idx ON public.platform_proformalari USING btree (gecerlilik_tarihi) WHERE (otomatik AND ((gonderildi_at IS NULL) OR (bildirildi_at IS NULL)) AND (durum = 'bekliyor'::text));
+
 CREATE INDEX platform_proformalari_kurum_idx ON public.platform_proformalari USING btree (organization_id, created_at DESC);
+
+CREATE UNIQUE INDEX platform_proformalari_otomatik_donem_idx ON public.platform_proformalari USING btree (product, COALESCE(organization_id, subscriber_id), donem_sonu) WHERE otomatik;
 
 CREATE INDEX platform_subscription_requests_bekleyen_idx ON public.platform_subscription_requests USING btree (created_at DESC) WHERE (status = 'pending'::text);
 
@@ -16577,6 +17794,8 @@ CREATE INDEX site_lead_attempts_created_idx ON public.site_lead_attempts USING b
 CREATE INDEX site_lead_attempts_dedupe_idx ON public.site_lead_attempts USING btree (email_norm, interest, created_at DESC) WHERE (outcome = 'accepted'::text);
 
 CREATE INDEX site_lead_attempts_ip_idx ON public.site_lead_attempts USING btree (ip_hash, created_at DESC);
+
+CREATE INDEX sozlesme_onaylari_kullanici_idx ON public.sozlesme_onaylari USING btree (user_id, belge, surum, onaylandi DESC);
 
 CREATE INDEX subscriber_payments_subscriber_idx ON public.subscriber_payments USING btree (subscriber_id, paid_at DESC);
 
@@ -16880,6 +18099,14 @@ alter table public.hr_employees add constraint hr_employees_organization_id_fkey
 
 alter table public.hr_employees add constraint hr_employees_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
+alter table public.hr_hakedisler add constraint hr_hakedisler_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE RESTRICT;
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_finance_transaction_id_fkey FOREIGN KEY (finance_transaction_id) REFERENCES finance_transactions(id) ON DELETE SET NULL;
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.hr_hakedisler add constraint hr_hakedisler_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
 alter table public.hr_leave_requests add constraint hr_leave_requests_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
 alter table public.hr_leave_requests add constraint hr_leave_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE;
@@ -16888,6 +18115,14 @@ alter table public.hr_leave_requests add constraint hr_leave_requests_organizati
 
 alter table public.hr_leave_requests add constraint hr_leave_requests_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 
+alter table public.hr_maaslar add constraint hr_maaslar_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE;
+
+alter table public.hr_maaslar add constraint hr_maaslar_finance_transaction_id_fkey FOREIGN KEY (finance_transaction_id) REFERENCES finance_transactions(id) ON DELETE SET NULL;
+
+alter table public.hr_maaslar add constraint hr_maaslar_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.hr_maaslar add constraint hr_maaslar_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_contract_id_fkey FOREIGN KEY (contract_id) REFERENCES crm_contracts(id) ON DELETE SET NULL;
 
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE RESTRICT;
@@ -16895,6 +18130,12 @@ alter table public.hr_operation_commissions add constraint hr_operation_commissi
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
 alter table public.hr_operation_commissions add constraint hr_operation_commissions_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES operation_workflows(id) ON DELETE RESTRICT;
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE;
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.hr_personel_hedefleri add constraint hr_personel_hedefleri_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
 alter table public.hr_sales_commissions add constraint hr_sales_commissions_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE;
 
@@ -17126,11 +18367,49 @@ alter table public.payment_provider_events add constraint payment_provider_event
 
 alter table public.payment_provider_events add constraint payment_provider_events_payment_link_id_fkey FOREIGN KEY (payment_link_id) REFERENCES payment_links(id) ON DELETE SET NULL;
 
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_onaylayan_fkey FOREIGN KEY (onaylayan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.paytr_kart_islemleri add constraint paytr_kart_islemleri_payment_link_id_fkey FOREIGN KEY (payment_link_id) REFERENCES payment_links(id) ON DELETE CASCADE;
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table public.paytr_kayitli_kartlar add constraint paytr_kayitli_kartlar_subscriber_id_fkey FOREIGN KEY (subscriber_id) REFERENCES product_subscribers(id) ON DELETE CASCADE;
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_kapatan_fkey FOREIGN KEY (kapatan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_kart_id_fkey FOREIGN KEY (kart_id) REFERENCES paytr_kayitli_kartlar(id) ON DELETE CASCADE;
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_onaylayan_fkey FOREIGN KEY (onaylayan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table public.paytr_otomatik_yenileme add constraint paytr_otomatik_yenileme_subscriber_id_fkey FOREIGN KEY (subscriber_id) REFERENCES product_subscribers(id) ON DELETE CASCADE;
+
+alter table public.platform_bakim_duyurulari add constraint platform_bakim_duyurulari_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_duyuru_id_fkey FOREIGN KEY (duyuru_id) REFERENCES platform_bakim_duyurulari(id) ON DELETE CASCADE;
+
+alter table public.platform_bakim_gonderimleri add constraint platform_bakim_gonderimleri_kurum_id_fkey FOREIGN KEY (kurum_id) REFERENCES organizations(id) ON DELETE SET NULL;
+
+alter table public.platform_duyurulari add constraint platform_duyurulari_gonderen_fkey FOREIGN KEY (gonderen) REFERENCES auth.users(id) ON DELETE SET NULL;
+
 alter table public.platform_faturalari add constraint platform_faturalari_payment_request_id_fkey FOREIGN KEY (payment_request_id) REFERENCES organization_payment_requests(id) ON DELETE RESTRICT;
 
 alter table public.platform_faturalari add constraint platform_faturalari_subscriber_payment_id_fkey FOREIGN KEY (subscriber_payment_id) REFERENCES subscriber_payments(id) ON DELETE RESTRICT;
 
 alter table public.platform_faturalari add constraint platform_faturalari_yukleyen_fkey FOREIGN KEY (yukleyen) REFERENCES auth.users(id);
+
+alter table public.platform_hazir_yanitlar add constraint platform_hazir_yanitlar_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.platform_kurucu_alanlari add constraint platform_kurucu_alanlari_guncelleyen_fkey FOREIGN KEY (guncelleyen) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.platform_kurucu_alanlari add constraint platform_kurucu_alanlari_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.platform_musteri_notlari add constraint platform_musteri_notlari_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table public.platform_musteri_notlari add constraint platform_musteri_notlari_yazan_fkey FOREIGN KEY (yazan) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.platform_paket_limitleri add constraint platform_paket_limitleri_guncelleyen_fkey FOREIGN KEY (guncelleyen) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table public.platform_proformalari add constraint platform_proformalari_olusturan_fkey FOREIGN KEY (olusturan) REFERENCES auth.users(id);
 
@@ -17149,6 +18428,8 @@ alter table public.platform_subscription_requests add constraint platform_subscr
 alter table public.platform_subscription_requests add constraint platform_subscription_requests_source_organization_id_fkey FOREIGN KEY (source_organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
 alter table public.platform_subscription_requests add constraint platform_subscription_requests_target_organization_id_fkey FOREIGN KEY (target_organization_id) REFERENCES organizations(id) ON DELETE SET NULL;
+
+alter table public.platform_urun_para_ayarlari add constraint platform_urun_para_ayarlari_guncelleyen_fkey FOREIGN KEY (guncelleyen) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table public.product_plans add constraint product_plans_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id);
 
@@ -17179,6 +18460,8 @@ alter table public.role_capability_permissions add constraint role_capability_pe
 alter table public.role_module_permissions add constraint role_module_permissions_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
 alter table public.role_module_permissions add constraint role_module_permissions_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table public.sozlesme_onaylari add constraint sozlesme_onaylari_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table public.subscriber_payments add constraint subscriber_payments_subscriber_id_fkey FOREIGN KEY (subscriber_id) REFERENCES product_subscribers(id) ON DELETE CASCADE;
 
@@ -17388,6 +18671,15 @@ create or replace view public.ops_proposals with (security_barrier=true) as
     created_at
    FROM crm_proposals p
   WHERE private.arvo_can_access_opportunity(opportunity_id);
+
+create or replace view public.platform_bakim_ozeti with (security_invoker=true) as
+ SELECT duyuru_id,
+    kanal,
+    count(*) FILTER (WHERE durum = 'tamam'::text)::integer AS tamam,
+    count(*) FILTER (WHERE durum = 'hata'::text)::integer AS hata,
+    count(*) FILTER (WHERE durum = 'gonderiliyor'::text)::integer AS suruyor
+   FROM platform_bakim_gonderimleri g
+  GROUP BY duyuru_id, kanal;
 
 create or replace view public.platform_cron_durumu with (security_invoker=true) as
  SELECT DISTINCT ON (is_adi) is_adi,
@@ -17641,9 +18933,15 @@ alter table public.hr_employee_documents enable row level security;
 
 alter table public.hr_employees enable row level security;
 
+alter table public.hr_hakedisler enable row level security;
+
 alter table public.hr_leave_requests enable row level security;
 
+alter table public.hr_maaslar enable row level security;
+
 alter table public.hr_operation_commissions enable row level security;
+
+alter table public.hr_personel_hedefleri enable row level security;
 
 alter table public.hr_sales_commissions enable row level security;
 
@@ -17733,11 +19031,23 @@ alter table public.payment_plans enable row level security;
 
 alter table public.payment_provider_events enable row level security;
 
+alter table public.paytr_kart_islemleri enable row level security;
+
+alter table public.paytr_kayitli_kartlar enable row level security;
+
+alter table public.paytr_otomatik_yenileme enable row level security;
+
 alter table public.plans enable row level security;
+
+alter table public.platform_bakim_duyurulari enable row level security;
+
+alter table public.platform_bakim_gonderimleri enable row level security;
 
 alter table public.platform_bank_accounts enable row level security;
 
 alter table public.platform_cron_kayitlari enable row level security;
+
+alter table public.platform_duyurulari enable row level security;
 
 alter table public.platform_faturalari enable row level security;
 
@@ -17745,9 +19055,19 @@ alter table public.platform_fiyat_gecmisi enable row level security;
 
 alter table public.platform_fiyat_listesi enable row level security;
 
+alter table public.platform_hazir_yanitlar enable row level security;
+
+alter table public.platform_kurucu_alanlari enable row level security;
+
+alter table public.platform_musteri_notlari enable row level security;
+
+alter table public.platform_paket_limitleri enable row level security;
+
 alter table public.platform_proformalari enable row level security;
 
 alter table public.platform_subscription_requests enable row level security;
+
+alter table public.platform_urun_para_ayarlari enable row level security;
 
 alter table public.product_plans enable row level security;
 
@@ -17766,6 +19086,8 @@ alter table public.role_capability_permissions enable row level security;
 alter table public.role_module_permissions enable row level security;
 
 alter table public.site_lead_attempts enable row level security;
+
+alter table public.sozlesme_onaylari enable row level security;
 
 alter table public.subscriber_payments enable row level security;
 
@@ -18463,6 +19785,21 @@ create policy "admins update hr employees" on public.hr_employees as PERMISSIVE 
 create policy "members read hr employees" on public.hr_employees as PERMISSIVE for SELECT to authenticated
   using (arvo_is_member(organization_id));
 
+create policy "Bekleyen hakedişi yönetim siler" on public.hr_hakedisler as PERMISSIVE for DELETE to authenticated
+  using ((private.arvo_is_org_admin(organization_id) AND (durum <> 'odendi'::text)));
+
+create policy "Hakedişi yönetim günceller" on public.hr_hakedisler as PERMISSIVE for UPDATE to authenticated
+  using (private.arvo_is_org_admin(organization_id))
+  with check (private.arvo_is_org_admin(organization_id));
+
+create policy "Hakedişi yönetim ve kişinin kendisi okur" on public.hr_hakedisler as PERMISSIVE for SELECT to authenticated
+  using ((private.arvo_is_org_admin(organization_id) OR (EXISTS ( SELECT 1
+   FROM hr_employees e
+  WHERE ((e.id = hr_hakedisler.employee_id) AND (e.organization_id = hr_hakedisler.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)))))));
+
+create policy "Hakedişi yönetim yazar" on public.hr_hakedisler as PERMISSIVE for INSERT to authenticated
+  with check (private.arvo_is_org_admin(organization_id));
+
 create policy "managers update hr leave requests" on public.hr_leave_requests as PERMISSIVE for UPDATE to authenticated
   using (private.arvo_is_privileged_member(organization_id))
   with check (private.arvo_is_privileged_member(organization_id));
@@ -18473,6 +19810,21 @@ create policy "members create hr leave requests" on public.hr_leave_requests as 
 create policy "members read hr leave requests" on public.hr_leave_requests as PERMISSIVE for SELECT to authenticated
   using (arvo_is_member(organization_id));
 
+create policy "Maaşı yönetim günceller" on public.hr_maaslar as PERMISSIVE for UPDATE to authenticated
+  using (private.arvo_is_org_admin(organization_id))
+  with check (private.arvo_is_org_admin(organization_id));
+
+create policy "Maaşı yönetim siler" on public.hr_maaslar as PERMISSIVE for DELETE to authenticated
+  using (private.arvo_is_org_admin(organization_id));
+
+create policy "Maaşı yönetim ve kişinin kendisi okur" on public.hr_maaslar as PERMISSIVE for SELECT to authenticated
+  using ((private.arvo_is_org_admin(organization_id) OR (EXISTS ( SELECT 1
+   FROM hr_employees e
+  WHERE ((e.id = hr_maaslar.employee_id) AND (e.organization_id = hr_maaslar.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)))))));
+
+create policy "Maaşı yönetim yazar" on public.hr_maaslar as PERMISSIVE for INSERT to authenticated
+  with check (private.arvo_is_org_admin(organization_id));
+
 create policy "operation commissions manageable by managers" on public.hr_operation_commissions as PERMISSIVE for ALL to authenticated
   using (private.arvo_is_privileged_member(organization_id))
   with check (private.arvo_is_privileged_member(organization_id));
@@ -18481,6 +19833,21 @@ create policy "operation commissions readable" on public.hr_operation_commission
   using (((private.arvo_is_privileged_member(organization_id) OR (EXISTS ( SELECT 1
    FROM hr_employees e
   WHERE ((e.id = hr_operation_commissions.employee_id) AND (e.organization_id = hr_operation_commissions.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)))))) AND (private.arvo_modul_acik(organization_id, 'hr'::text) OR private.arvo_modul_acik(organization_id, 'operations'::text))));
+
+create policy "Hedefleri yönetim günceller" on public.hr_personel_hedefleri as PERMISSIVE for UPDATE to authenticated
+  using (private.arvo_is_org_admin(organization_id))
+  with check (private.arvo_is_org_admin(organization_id));
+
+create policy "Hedefleri yönetim siler" on public.hr_personel_hedefleri as PERMISSIVE for DELETE to authenticated
+  using (private.arvo_is_org_admin(organization_id));
+
+create policy "Hedefleri yönetim ve kişinin kendisi okur" on public.hr_personel_hedefleri as PERMISSIVE for SELECT to authenticated
+  using ((private.arvo_is_privileged_member(organization_id) OR (EXISTS ( SELECT 1
+   FROM hr_employees e
+  WHERE ((e.id = hr_personel_hedefleri.employee_id) AND (e.organization_id = hr_personel_hedefleri.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)))))));
+
+create policy "Hedefleri yönetim yazar" on public.hr_personel_hedefleri as PERMISSIVE for INSERT to authenticated
+  with check (private.arvo_is_org_admin(organization_id));
 
 create policy "sales commissions manageable by managers" on public.hr_sales_commissions as PERMISSIVE for ALL to authenticated
   using (private.arvo_is_privileged_member(organization_id))
@@ -18803,6 +20170,14 @@ create policy owners_create_payment_requests on public.organization_payment_requ
    FROM organization_memberships membership
   WHERE ((membership.organization_id = organization_payment_requests.organization_id) AND (membership.user_id = ( SELECT auth.uid() AS uid)) AND (membership.is_active = true) AND (membership.role = ANY (ARRAY['owner'::membership_role, 'admin'::membership_role])))))));
 
+create policy owners_update_own_open_payment_request on public.organization_payment_requests as PERMISSIVE for UPDATE to authenticated
+  using (((status = 'awaiting_receipt'::text) AND (EXISTS ( SELECT 1
+   FROM organization_memberships m
+  WHERE ((m.organization_id = organization_payment_requests.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.is_active = true) AND (m.role = ANY (ARRAY['owner'::membership_role, 'admin'::membership_role])))))))
+  with check ((EXISTS ( SELECT 1
+   FROM organization_memberships m
+  WHERE ((m.organization_id = organization_payment_requests.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.is_active = true) AND (m.role = ANY (ARRAY['owner'::membership_role, 'admin'::membership_role]))))));
+
 create policy founder_manage_product_licenses on public.organization_product_licenses as PERMISSIVE for ALL to authenticated
   using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
   with check (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
@@ -18901,6 +20276,15 @@ create policy "members read payment plans" on public.payment_plans as PERMISSIVE
 create policy authenticated_can_read_active_plans on public.plans as PERMISSIVE for SELECT to authenticated
   using ((is_active = true));
 
+create policy "Bakım duyurusunu kurucu okur" on public.platform_bakim_duyurulari as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Bakım duyurusunu kurucu yazar" on public.platform_bakim_duyurulari as PERMISSIVE for INSERT to authenticated
+  with check ((( SELECT private.is_arvoos_founder() AS is_arvoos_founder) AND (olusturan = ( SELECT auth.uid() AS uid))));
+
+create policy "Bakım gönderimlerini kurucu okur" on public.platform_bakim_gonderimleri as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
 create policy authenticated_read_active_bank_accounts on public.platform_bank_accounts as PERMISSIVE for SELECT to authenticated
   using (((is_active = true) OR ( SELECT private.is_arvoos_founder() AS is_arvoos_founder)));
 
@@ -18910,6 +20294,12 @@ create policy founder_manage_bank_accounts on public.platform_bank_accounts as P
 
 create policy kurucu_cron_kayitlarini_okur on public.platform_cron_kayitlari as PERMISSIVE for SELECT to authenticated
   using (private.is_arvoos_founder());
+
+create policy "Duyuruları kurucu okur" on public.platform_duyurulari as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Duyuruyu kurucu yazar" on public.platform_duyurulari as PERMISSIVE for INSERT to authenticated
+  with check ((( SELECT private.is_arvoos_founder() AS is_arvoos_founder) AND (gonderen = ( SELECT auth.uid() AS uid))));
 
 create policy platform_faturalari_kurucu_okur on public.platform_faturalari as PERMISSIVE for SELECT to authenticated
   using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
@@ -18930,8 +20320,61 @@ create policy kurucu_fiyati_okur on public.platform_fiyat_listesi as PERMISSIVE 
 create policy kurucu_fiyati_yazar on public.platform_fiyat_listesi as PERMISSIVE for INSERT to authenticated
   with check (private.is_arvoos_founder());
 
+create policy "Hazır yanıtları kurucu okur" on public.platform_hazir_yanitlar as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Hazır yanıtı kurucu günceller" on public.platform_hazir_yanitlar as PERMISSIVE for UPDATE to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
+  with check (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Hazır yanıtı kurucu siler" on public.platform_hazir_yanitlar as PERMISSIVE for DELETE to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Hazır yanıtı kurucu yazar" on public.platform_hazir_yanitlar as PERMISSIVE for INSERT to authenticated
+  with check ((( SELECT private.is_arvoos_founder() AS is_arvoos_founder) AND (olusturan = ( SELECT auth.uid() AS uid))));
+
+create policy "Kurucu alanlarını kurucu okur" on public.platform_kurucu_alanlari as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Kurucu alanını tam yetkili günceller" on public.platform_kurucu_alanlari as PERMISSIVE for UPDATE to authenticated
+  using ((( SELECT private.kurucu_tam_yetkili() AS kurucu_tam_yetkili) AND (user_id <> ( SELECT auth.uid() AS uid))))
+  with check ((( SELECT private.kurucu_tam_yetkili() AS kurucu_tam_yetkili) AND (user_id <> ( SELECT auth.uid() AS uid)) AND (guncelleyen = ( SELECT auth.uid() AS uid))));
+
+create policy "Kurucu alanını tam yetkili kaldırır" on public.platform_kurucu_alanlari as PERMISSIVE for DELETE to authenticated
+  using ((( SELECT private.kurucu_tam_yetkili() AS kurucu_tam_yetkili) AND (user_id <> ( SELECT auth.uid() AS uid))));
+
+create policy "Kurucu alanını tam yetkili yazar" on public.platform_kurucu_alanlari as PERMISSIVE for INSERT to authenticated
+  with check ((( SELECT private.kurucu_tam_yetkili() AS kurucu_tam_yetkili) AND (user_id <> ( SELECT auth.uid() AS uid)) AND (guncelleyen = ( SELECT auth.uid() AS uid))));
+
+create policy "Notları kurucu okur" on public.platform_musteri_notlari as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Notu kurucu günceller" on public.platform_musteri_notlari as PERMISSIVE for UPDATE to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
+  with check (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Notu kurucu siler" on public.platform_musteri_notlari as PERMISSIVE for DELETE to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy "Notu kurucu yazar" on public.platform_musteri_notlari as PERMISSIVE for INSERT to authenticated
+  with check ((( SELECT private.is_arvoos_founder() AS is_arvoos_founder) AND (yazan = ( SELECT auth.uid() AS uid))));
+
+create policy "Paket limitini kurucu günceller" on public.platform_paket_limitleri as PERMISSIVE for UPDATE to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
+  with check ((( SELECT private.is_arvoos_founder() AS is_arvoos_founder) AND (guncelleyen = ( SELECT auth.uid() AS uid))));
+
+create policy "Paket limitlerini kurucu okur" on public.platform_paket_limitleri as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
 create policy platform_proformalari_kurucu_okur on public.platform_proformalari as PERMISSIVE for SELECT to authenticated
   using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy kurucu_urun_para_ayarini_okur on public.platform_urun_para_ayarlari as PERMISSIVE for SELECT to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
+
+create policy kurucu_urun_para_ayarini_yazar on public.platform_urun_para_ayarlari as PERMISSIVE for ALL to authenticated
+  using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
+  with check (( SELECT private.is_arvoos_founder() AS is_arvoos_founder));
 
 create policy founder_manage_product_plans on public.product_plans as PERMISSIVE for ALL to authenticated
   using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
@@ -18972,6 +20415,9 @@ create policy "owner and admin manage permissions" on public.role_module_permiss
   with check ((EXISTS ( SELECT 1
    FROM organization_memberships m
   WHERE ((m.organization_id = role_module_permissions.organization_id) AND (m.user_id = auth.uid()) AND (m.is_active = true) AND (m.role = ANY (ARRAY['owner'::membership_role, 'admin'::membership_role]))))));
+
+create policy "Kendi sözleşme onaylarını görür" on public.sozlesme_onaylari as PERMISSIVE for SELECT to authenticated
+  using ((user_id = ( SELECT auth.uid() AS uid)));
 
 create policy founder_read_subscriber_payments on public.subscriber_payments as PERMISSIVE for ALL to authenticated
   using (( SELECT private.is_arvoos_founder() AS is_arvoos_founder))
@@ -19042,11 +20488,696 @@ create policy "privileged members read org whatsapp messages" on public.whatsapp
 create policy "privileged members read org whatsapp quick replies" on public.whatsapp_quick_replies as PERMISSIVE for SELECT to authenticated
   using (private.arvo_is_privileged_member(organization_id));
 
+revoke all on table public.account_entries from public, anon, authenticated, service_role;
+grant all on table public.account_entries to anon;
+grant all on table public.account_entries to authenticated;
+grant all on table public.account_entries to service_role;
+
+revoke all on table public.account_parties from public, anon, authenticated, service_role;
+grant all on table public.account_parties to anon;
+grant all on table public.account_parties to authenticated;
+grant all on table public.account_parties to service_role;
+
+revoke all on table public.activity_logs from public, anon, authenticated, service_role;
+grant all on table public.activity_logs to authenticated;
+grant all on table public.activity_logs to service_role;
+
+revoke all on table public.ai_credit_orders from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.ai_credit_orders to authenticated;
+grant all on table public.ai_credit_orders to service_role;
+
+revoke all on table public.analitik_olaylar from public, anon, authenticated, service_role;
+grant all on table public.analitik_olaylar to service_role;
+
+revoke all on table public.analitik_siteler from public, anon, authenticated, service_role;
+grant all on table public.analitik_siteler to authenticated;
+grant all on table public.analitik_siteler to service_role;
+
+revoke all on table public.arc_collection_products from public, anon, authenticated, service_role;
+grant delete, insert, select, update on table public.arc_collection_products to authenticated;
+grant all on table public.arc_collection_products to service_role;
+
+revoke all on table public.arc_collections from public, anon, authenticated, service_role;
+grant delete, insert, select, update on table public.arc_collections to authenticated;
+grant all on table public.arc_collections to service_role;
+
+revoke all on table public.arc_customer_addresses from public, anon, authenticated, service_role;
+grant all on table public.arc_customer_addresses to anon;
+grant all on table public.arc_customer_addresses to authenticated;
+grant all on table public.arc_customer_addresses to service_role;
+
+revoke all on table public.arc_customer_favourites from public, anon, authenticated, service_role;
+grant delete, insert, select on table public.arc_customer_favourites to authenticated;
+grant all on table public.arc_customer_favourites to service_role;
+
+revoke all on table public.arc_discounts from public, anon, authenticated, service_role;
+grant delete, insert, select, update on table public.arc_discounts to authenticated;
+grant all on table public.arc_discounts to service_role;
+
+revoke all on table public.arc_import_batches from public, anon, authenticated, service_role;
+grant all on table public.arc_import_batches to anon;
+grant all on table public.arc_import_batches to authenticated;
+grant all on table public.arc_import_batches to service_role;
+
+revoke all on table public.arc_import_errors from public, anon, authenticated, service_role;
+grant all on table public.arc_import_errors to anon;
+grant all on table public.arc_import_errors to authenticated;
+grant all on table public.arc_import_errors to service_role;
+
+revoke all on table public.arc_inventory_movements from public, anon, authenticated, service_role;
+grant all on table public.arc_inventory_movements to anon;
+grant all on table public.arc_inventory_movements to authenticated;
+grant all on table public.arc_inventory_movements to service_role;
+
+revoke all on table public.arc_order_events from public, anon, authenticated, service_role;
+grant all on table public.arc_order_events to anon;
+grant all on table public.arc_order_events to authenticated;
+grant all on table public.arc_order_events to service_role;
+
+revoke all on table public.arc_order_items from public, anon, authenticated, service_role;
+grant all on table public.arc_order_items to anon;
+grant all on table public.arc_order_items to authenticated;
+grant all on table public.arc_order_items to service_role;
+
+revoke all on table public.arc_orders from public, anon, authenticated, service_role;
+grant all on table public.arc_orders to anon;
+grant all on table public.arc_orders to authenticated;
+grant all on table public.arc_orders to service_role;
+
+revoke all on table public.arc_payment_orders from public, anon, authenticated, service_role;
+grant all on table public.arc_payment_orders to service_role;
+
+revoke all on table public.arc_product_variants from public, anon, authenticated, service_role;
+grant all on table public.arc_product_variants to anon;
+grant all on table public.arc_product_variants to authenticated;
+grant all on table public.arc_product_variants to service_role;
+
+revoke all on table public.arc_products from public, anon, authenticated, service_role;
+grant all on table public.arc_products to anon;
+grant all on table public.arc_products to authenticated;
+grant all on table public.arc_products to service_role;
+
+revoke all on table public.arc_return_requests from public, anon, authenticated, service_role;
+grant all on table public.arc_return_requests to anon;
+grant all on table public.arc_return_requests to authenticated;
+grant all on table public.arc_return_requests to service_role;
+
+revoke all on table public.arc_store_settings from public, anon, authenticated, service_role;
+grant all on table public.arc_store_settings to anon;
+grant all on table public.arc_store_settings to authenticated;
+grant all on table public.arc_store_settings to service_role;
+
+revoke all on table public.arc_store_themes from public, anon, authenticated, service_role;
+grant select on table public.arc_store_themes to anon;
+grant delete, insert, select, update on table public.arc_store_themes to authenticated;
+grant all on table public.arc_store_themes to service_role;
+
+revoke all on table public.arc_suppliers from public, anon, authenticated, service_role;
+grant all on table public.arc_suppliers to anon;
+grant all on table public.arc_suppliers to authenticated;
+grant all on table public.arc_suppliers to service_role;
+
+revoke all on table public.arvo_modules from public, anon, authenticated, service_role;
+grant all on table public.arvo_modules to anon;
+grant all on table public.arvo_modules to authenticated;
+grant all on table public.arvo_modules to service_role;
+
+revoke all on table public.bank_transactions from public, anon, authenticated, service_role;
+grant all on table public.bank_transactions to anon;
+grant all on table public.bank_transactions to authenticated;
+grant all on table public.bank_transactions to service_role;
+
+revoke all on table public.billing_customers from public, anon, authenticated, service_role;
+grant all on table public.billing_customers to anon;
+grant all on table public.billing_customers to authenticated;
+grant all on table public.billing_customers to service_role;
+
+revoke all on table public.billing_events from public, anon, authenticated, service_role;
+grant all on table public.billing_events to anon;
+grant all on table public.billing_events to authenticated;
+grant all on table public.billing_events to service_role;
+
+revoke all on table public.billing_invoices from public, anon, authenticated, service_role;
+grant all on table public.billing_invoices to anon;
+grant all on table public.billing_invoices to authenticated;
+grant all on table public.billing_invoices to service_role;
+
+revoke all on table public.billing_subscriptions from public, anon, authenticated, service_role;
+grant all on table public.billing_subscriptions to anon;
+grant all on table public.billing_subscriptions to authenticated;
+grant all on table public.billing_subscriptions to service_role;
+
+revoke all on table public.cari_liste from public, anon, authenticated, service_role;
+grant all on table public.cari_liste to authenticated;
+grant all on table public.cari_liste to service_role;
+
+revoke all on table public.contract_cost_items from public, anon, authenticated, service_role;
+grant all on table public.contract_cost_items to anon;
+grant all on table public.contract_cost_items to authenticated;
+grant all on table public.contract_cost_items to service_role;
+
+revoke all on table public.crm_appointments from public, anon, authenticated, service_role;
+grant all on table public.crm_appointments to anon;
+grant all on table public.crm_appointments to authenticated;
+grant all on table public.crm_appointments to service_role;
+
+revoke all on table public.crm_automation_runs from public, anon, authenticated, service_role;
+grant all on table public.crm_automation_runs to anon;
+grant all on table public.crm_automation_runs to authenticated;
+grant all on table public.crm_automation_runs to service_role;
+
+revoke all on table public.crm_contract_addenda from public, anon, authenticated, service_role;
+grant select on table public.crm_contract_addenda to authenticated;
+grant all on table public.crm_contract_addenda to service_role;
+
+revoke all on table public.crm_contract_portal_visits from public, anon, authenticated, service_role;
+grant select on table public.crm_contract_portal_visits to authenticated;
+grant all on table public.crm_contract_portal_visits to service_role;
+
+revoke all on table public.crm_contracts from public, anon, authenticated, service_role;
+grant all on table public.crm_contracts to anon;
+grant all on table public.crm_contracts to authenticated;
+grant all on table public.crm_contracts to service_role;
+
+revoke all on table public.crm_internal_comments from public, anon, authenticated, service_role;
+grant all on table public.crm_internal_comments to authenticated;
+grant all on table public.crm_internal_comments to service_role;
+
+revoke all on table public.crm_opportunities from public, anon, authenticated, service_role;
+grant all on table public.crm_opportunities to anon;
+grant all on table public.crm_opportunities to authenticated;
+grant all on table public.crm_opportunities to service_role;
+
+revoke all on table public.crm_proposals from public, anon, authenticated, service_role;
+grant all on table public.crm_proposals to anon;
+grant all on table public.crm_proposals to authenticated;
+grant all on table public.crm_proposals to service_role;
+
+revoke all on table public.crm_requests from public, anon, authenticated, service_role;
+grant all on table public.crm_requests to anon;
+grant all on table public.crm_requests to authenticated;
+grant all on table public.crm_requests to service_role;
+
+revoke all on table public.crm_sozlesme_liste from public, anon, authenticated, service_role;
+grant all on table public.crm_sozlesme_liste to authenticated;
+grant all on table public.crm_sozlesme_liste to service_role;
+
+revoke all on table public.crm_talep_liste from public, anon, authenticated, service_role;
+grant all on table public.crm_talep_liste to authenticated;
+grant all on table public.crm_talep_liste to service_role;
+
+revoke all on table public.crm_teklif_liste from public, anon, authenticated, service_role;
+grant all on table public.crm_teklif_liste to authenticated;
+grant all on table public.crm_teklif_liste to service_role;
+
+revoke all on table public.customer_file_messages from public, anon, authenticated, service_role;
+grant delete, insert, references, select, trigger, truncate on table public.customer_file_messages to authenticated;
+grant all on table public.customer_file_messages to service_role;
+
+revoke all on table public.document_access_logs from public, anon, authenticated, service_role;
+grant all on table public.document_access_logs to anon;
+grant all on table public.document_access_logs to authenticated;
+grant all on table public.document_access_logs to service_role;
+
+revoke all on table public.document_number_sequences from public, anon, authenticated, service_role;
+grant all on table public.document_number_sequences to anon;
+grant all on table public.document_number_sequences to authenticated;
+grant all on table public.document_number_sequences to service_role;
+
+revoke all on table public.finance_transactions from public, anon, authenticated, service_role;
+grant all on table public.finance_transactions to anon;
+grant all on table public.finance_transactions to authenticated;
+grant all on table public.finance_transactions to service_role;
+
+revoke all on table public.garanti_payment_attempts from public, anon, authenticated, service_role;
+grant all on table public.garanti_payment_attempts to anon;
+grant all on table public.garanti_payment_attempts to authenticated;
+grant all on table public.garanti_payment_attempts to service_role;
+
+revoke all on table public.hr_commission_payment_allocations from public, anon, authenticated, service_role;
+grant select on table public.hr_commission_payment_allocations to authenticated;
+grant all on table public.hr_commission_payment_allocations to service_role;
+
+revoke all on table public.hr_commission_payments from public, anon, authenticated, service_role;
+grant all on table public.hr_commission_payments to anon;
+grant all on table public.hr_commission_payments to authenticated;
+grant all on table public.hr_commission_payments to service_role;
+
+revoke all on table public.hr_confidentiality_agreements from public, anon, authenticated, service_role;
+grant all on table public.hr_confidentiality_agreements to authenticated;
+grant all on table public.hr_confidentiality_agreements to service_role;
+
+revoke all on table public.hr_departments from public, anon, authenticated, service_role;
+grant all on table public.hr_departments to anon;
+grant all on table public.hr_departments to authenticated;
+grant all on table public.hr_departments to service_role;
+
+revoke all on table public.hr_employee_commission_rates from public, anon, authenticated, service_role;
+grant all on table public.hr_employee_commission_rates to authenticated;
+grant all on table public.hr_employee_commission_rates to service_role;
+
+revoke all on table public.hr_employee_documents from public, anon, authenticated, service_role;
+grant all on table public.hr_employee_documents to anon;
+grant all on table public.hr_employee_documents to authenticated;
+grant all on table public.hr_employee_documents to service_role;
+
+revoke all on table public.hr_employees from public, anon, authenticated, service_role;
+grant all on table public.hr_employees to anon;
+grant all on table public.hr_employees to authenticated;
+grant all on table public.hr_employees to service_role;
+
+revoke all on table public.hr_hakedisler from public, anon, authenticated, service_role;
+grant all on table public.hr_hakedisler to authenticated;
+grant all on table public.hr_hakedisler to service_role;
+
+revoke all on table public.hr_leave_requests from public, anon, authenticated, service_role;
+grant all on table public.hr_leave_requests to anon;
+grant all on table public.hr_leave_requests to authenticated;
+grant all on table public.hr_leave_requests to service_role;
+
+revoke all on table public.hr_maaslar from public, anon, authenticated, service_role;
+grant all on table public.hr_maaslar to authenticated;
+grant all on table public.hr_maaslar to service_role;
+
+revoke all on table public.hr_operation_commissions from public, anon, authenticated, service_role;
+grant all on table public.hr_operation_commissions to anon;
+grant all on table public.hr_operation_commissions to authenticated;
+grant all on table public.hr_operation_commissions to service_role;
+
+revoke all on table public.hr_personel_hedefleri from public, anon, authenticated, service_role;
+grant all on table public.hr_personel_hedefleri to authenticated;
+grant all on table public.hr_personel_hedefleri to service_role;
+
+revoke all on table public.hr_sales_commissions from public, anon, authenticated, service_role;
+grant all on table public.hr_sales_commissions to anon;
+grant all on table public.hr_sales_commissions to authenticated;
+grant all on table public.hr_sales_commissions to service_role;
+
+revoke all on table public.internal_messages from public, anon, authenticated, service_role;
+grant insert, references, select, trigger, truncate on table public.internal_messages to authenticated;
+grant all on table public.internal_messages to service_role;
+
+revoke all on table public.mail_accounts from public, anon, authenticated, service_role;
+grant all on table public.mail_accounts to service_role;
+
+revoke all on table public.mail_drafts from public, anon, authenticated, service_role;
+grant all on table public.mail_drafts to anon;
+grant all on table public.mail_drafts to authenticated;
+grant all on table public.mail_drafts to service_role;
+
+revoke all on table public.mail_labels from public, anon, authenticated, service_role;
+grant all on table public.mail_labels to anon;
+grant all on table public.mail_labels to authenticated;
+grant all on table public.mail_labels to service_role;
+
+revoke all on table public.mail_messages from public, anon, authenticated, service_role;
+grant all on table public.mail_messages to anon;
+grant all on table public.mail_messages to authenticated;
+grant all on table public.mail_messages to service_role;
+
+revoke all on table public.mail_templates from public, anon, authenticated, service_role;
+grant all on table public.mail_templates to anon;
+grant all on table public.mail_templates to authenticated;
+grant all on table public.mail_templates to service_role;
+
+revoke all on table public.mail_threads from public, anon, authenticated, service_role;
+grant insert, references, select, trigger, truncate, update on table public.mail_threads to anon;
+grant insert, references, select, trigger, truncate, update on table public.mail_threads to authenticated;
+grant all on table public.mail_threads to service_role;
+
+revoke all on table public.member_capability_permissions from public, anon, authenticated, service_role;
+grant all on table public.member_capability_permissions to anon;
+grant all on table public.member_capability_permissions to authenticated;
+grant all on table public.member_capability_permissions to service_role;
+
+revoke all on table public.member_module_permissions from public, anon, authenticated, service_role;
+grant all on table public.member_module_permissions to anon;
+grant all on table public.member_module_permissions to authenticated;
+grant all on table public.member_module_permissions to service_role;
+
+revoke all on table public.message_channel_members from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.message_channel_members to authenticated;
+grant all on table public.message_channel_members to service_role;
+
+revoke all on table public.message_channels from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.message_channels to authenticated;
+grant all on table public.message_channels to service_role;
+
+revoke all on table public.message_read_states from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.message_read_states to authenticated;
+grant all on table public.message_read_states to service_role;
+
+revoke all on table public.notification_user_dismissals from public, anon, authenticated, service_role;
+grant all on table public.notification_user_dismissals to authenticated;
+grant all on table public.notification_user_dismissals to service_role;
+
+revoke all on table public.notification_user_reads from public, anon, authenticated, service_role;
+grant all on table public.notification_user_reads to authenticated;
+grant all on table public.notification_user_reads to service_role;
+
+revoke all on table public.notifications from public, anon, authenticated, service_role;
+grant all on table public.notifications to anon;
+grant delete, insert, references, select, trigger, truncate on table public.notifications to authenticated;
+grant all on table public.notifications to service_role;
+
+revoke all on table public.operasyon_is_liste from public, anon, authenticated, service_role;
+grant all on table public.operasyon_is_liste to authenticated;
+grant all on table public.operasyon_is_liste to service_role;
+
+revoke all on table public.operation_customer_file_downloads from public, anon, authenticated, service_role;
+grant select on table public.operation_customer_file_downloads to authenticated;
+grant all on table public.operation_customer_file_downloads to service_role;
+
+revoke all on table public.operation_customer_files from public, anon, authenticated, service_role;
+grant insert, select on table public.operation_customer_files to authenticated;
+grant all on table public.operation_customer_files to service_role;
+
+revoke all on table public.operation_steps from public, anon, authenticated, service_role;
+grant all on table public.operation_steps to anon;
+grant all on table public.operation_steps to authenticated;
+grant all on table public.operation_steps to service_role;
+
+revoke all on table public.operation_team_files from public, anon, authenticated, service_role;
+grant insert, select on table public.operation_team_files to authenticated;
+grant all on table public.operation_team_files to service_role;
+
+revoke all on table public.operation_workflow_assignees from public, anon, authenticated, service_role;
+grant all on table public.operation_workflow_assignees to authenticated;
+grant all on table public.operation_workflow_assignees to service_role;
+
+revoke all on table public.operation_workflow_comments from public, anon, authenticated, service_role;
+grant all on table public.operation_workflow_comments to anon;
+grant all on table public.operation_workflow_comments to authenticated;
+grant all on table public.operation_workflow_comments to service_role;
+
+revoke all on table public.operation_workflows from public, anon, authenticated, service_role;
+grant all on table public.operation_workflows to anon;
+grant all on table public.operation_workflows to authenticated;
+grant all on table public.operation_workflows to service_role;
+
+revoke all on table public.ops_contracts from public, anon, authenticated, service_role;
+grant select on table public.ops_contracts to authenticated;
+grant select on table public.ops_contracts to service_role;
+
+revoke all on table public.ops_opportunities from public, anon, authenticated, service_role;
+grant select on table public.ops_opportunities to authenticated;
+grant select on table public.ops_opportunities to service_role;
+
+revoke all on table public.ops_proposals from public, anon, authenticated, service_role;
+grant select on table public.ops_proposals to authenticated;
+grant select on table public.ops_proposals to service_role;
+
+revoke all on table public.organization_bank_accounts from public, anon, authenticated, service_role;
+grant all on table public.organization_bank_accounts to anon;
+grant all on table public.organization_bank_accounts to authenticated;
+grant all on table public.organization_bank_accounts to service_role;
+
+revoke all on table public.organization_crm_stages from public, anon, authenticated, service_role;
+grant all on table public.organization_crm_stages to anon;
+grant all on table public.organization_crm_stages to authenticated;
+grant all on table public.organization_crm_stages to service_role;
+
+revoke all on table public.organization_document_texts from public, anon, authenticated, service_role;
+grant all on table public.organization_document_texts to authenticated;
+grant all on table public.organization_document_texts to service_role;
+
+revoke all on table public.organization_form_templates from public, anon, authenticated, service_role;
+grant all on table public.organization_form_templates to anon;
+grant all on table public.organization_form_templates to authenticated;
+grant all on table public.organization_form_templates to service_role;
+
+revoke all on table public.organization_invitations from public, anon, authenticated, service_role;
+grant all on table public.organization_invitations to anon;
+grant all on table public.organization_invitations to authenticated;
+grant all on table public.organization_invitations to service_role;
+
+revoke all on table public.organization_licenses from public, anon, authenticated, service_role;
+grant all on table public.organization_licenses to anon;
+grant all on table public.organization_licenses to authenticated;
+grant all on table public.organization_licenses to service_role;
+
+revoke all on table public.organization_memberships from public, anon, authenticated, service_role;
+grant all on table public.organization_memberships to anon;
+grant all on table public.organization_memberships to authenticated;
+grant all on table public.organization_memberships to service_role;
+
+revoke all on table public.organization_modules from public, anon, authenticated, service_role;
+grant all on table public.organization_modules to anon;
+grant all on table public.organization_modules to authenticated;
+grant all on table public.organization_modules to service_role;
+
+revoke all on table public.organization_onboarding from public, anon, authenticated, service_role;
+grant all on table public.organization_onboarding to anon;
+grant all on table public.organization_onboarding to authenticated;
+grant all on table public.organization_onboarding to service_role;
+
+revoke all on table public.organization_payment_providers from public, anon, authenticated, service_role;
+grant all on table public.organization_payment_providers to service_role;
+
+revoke all on table public.organization_payment_requests from public, anon, authenticated, service_role;
+grant all on table public.organization_payment_requests to anon;
+grant all on table public.organization_payment_requests to authenticated;
+grant all on table public.organization_payment_requests to service_role;
+
+revoke all on table public.organization_product_licenses from public, anon, authenticated, service_role;
+grant all on table public.organization_product_licenses to anon;
+grant all on table public.organization_product_licenses to authenticated;
+grant all on table public.organization_product_licenses to service_role;
+
+revoke all on table public.organization_service_types from public, anon, authenticated, service_role;
+grant all on table public.organization_service_types to authenticated;
+grant all on table public.organization_service_types to service_role;
+
+revoke all on table public.organization_step_template_sets from public, anon, authenticated, service_role;
+grant all on table public.organization_step_template_sets to authenticated;
+grant all on table public.organization_step_template_sets to service_role;
+
+revoke all on table public.organization_step_templates from public, anon, authenticated, service_role;
+grant all on table public.organization_step_templates to anon;
+grant all on table public.organization_step_templates to authenticated;
+grant all on table public.organization_step_templates to service_role;
+
+revoke all on table public.organization_vertical_profiles from public, anon, authenticated, service_role;
+grant all on table public.organization_vertical_profiles to anon;
+grant all on table public.organization_vertical_profiles to authenticated;
+grant all on table public.organization_vertical_profiles to service_role;
+
+revoke all on table public.organizations from public, anon, authenticated, service_role;
+grant all on table public.organizations to anon;
+grant all on table public.organizations to authenticated;
+grant all on table public.organizations to service_role;
+
+revoke all on table public.payment_installments from public, anon, authenticated, service_role;
+grant all on table public.payment_installments to anon;
+grant all on table public.payment_installments to authenticated;
+grant all on table public.payment_installments to service_role;
+
+revoke all on table public.payment_links from public, anon, authenticated, service_role;
+grant all on table public.payment_links to service_role;
+
+revoke all on table public.payment_plans from public, anon, authenticated, service_role;
+grant all on table public.payment_plans to anon;
+grant all on table public.payment_plans to authenticated;
+grant all on table public.payment_plans to service_role;
+
+revoke all on table public.payment_provider_events from public, anon, authenticated, service_role;
+grant all on table public.payment_provider_events to service_role;
+
+revoke all on table public.paytr_kart_islemleri from public, anon, authenticated, service_role;
+grant all on table public.paytr_kart_islemleri to service_role;
+
+revoke all on table public.paytr_kayitli_kartlar from public, anon, authenticated, service_role;
+grant all on table public.paytr_kayitli_kartlar to service_role;
+
+revoke all on table public.paytr_otomatik_yenileme from public, anon, authenticated, service_role;
+grant all on table public.paytr_otomatik_yenileme to service_role;
+
+revoke all on table public.plans from public, anon, authenticated, service_role;
+grant all on table public.plans to anon;
+grant all on table public.plans to authenticated;
+grant all on table public.plans to service_role;
+
+revoke all on table public.platform_bakim_duyurulari from public, anon, authenticated, service_role;
+grant insert, select on table public.platform_bakim_duyurulari to authenticated;
+grant all on table public.platform_bakim_duyurulari to service_role;
+
+revoke all on table public.platform_bakim_gonderimleri from public, anon, authenticated, service_role;
+grant select on table public.platform_bakim_gonderimleri to authenticated;
+grant all on table public.platform_bakim_gonderimleri to service_role;
+
+revoke all on table public.platform_bakim_ozeti from public, anon, authenticated, service_role;
+grant select on table public.platform_bakim_ozeti to authenticated;
+grant all on table public.platform_bakim_ozeti to service_role;
+
+revoke all on table public.platform_bank_accounts from public, anon, authenticated, service_role;
+grant all on table public.platform_bank_accounts to anon;
+grant all on table public.platform_bank_accounts to authenticated;
+grant all on table public.platform_bank_accounts to service_role;
+
+revoke all on table public.platform_cron_durumu from public, anon, authenticated, service_role;
+grant all on table public.platform_cron_durumu to authenticated;
+grant all on table public.platform_cron_durumu to service_role;
+
+revoke all on table public.platform_cron_kayitlari from public, anon, authenticated, service_role;
+grant select on table public.platform_cron_kayitlari to authenticated;
+grant all on table public.platform_cron_kayitlari to service_role;
+
+revoke all on table public.platform_duyurulari from public, anon, authenticated, service_role;
+grant all on table public.platform_duyurulari to authenticated;
+grant all on table public.platform_duyurulari to service_role;
+
+revoke all on table public.platform_faturalari from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.platform_faturalari to authenticated;
+grant all on table public.platform_faturalari to service_role;
+
+revoke all on table public.platform_fiyat_gecmisi from public, anon, authenticated, service_role;
+grant select on table public.platform_fiyat_gecmisi to authenticated;
+grant all on table public.platform_fiyat_gecmisi to service_role;
+
+revoke all on table public.platform_fiyat_listesi from public, anon, authenticated, service_role;
+grant select on table public.platform_fiyat_listesi to anon;
+grant insert, select, update on table public.platform_fiyat_listesi to authenticated;
+grant all on table public.platform_fiyat_listesi to service_role;
+
+revoke all on table public.platform_hazir_yanitlar from public, anon, authenticated, service_role;
+grant all on table public.platform_hazir_yanitlar to authenticated;
+grant all on table public.platform_hazir_yanitlar to service_role;
+
+revoke all on table public.platform_kiraci_liste from public, anon, authenticated, service_role;
+grant all on table public.platform_kiraci_liste to authenticated;
+grant all on table public.platform_kiraci_liste to service_role;
+
+revoke all on table public.platform_kurucu_alanlari from public, anon, authenticated, service_role;
+grant delete, insert, select, update on table public.platform_kurucu_alanlari to authenticated;
+grant all on table public.platform_kurucu_alanlari to service_role;
+
+revoke all on table public.platform_musteri_notlari from public, anon, authenticated, service_role;
+grant all on table public.platform_musteri_notlari to authenticated;
+grant all on table public.platform_musteri_notlari to service_role;
+
+revoke all on table public.platform_paket_limitleri from public, anon, authenticated, service_role;
+grant select, update on table public.platform_paket_limitleri to authenticated;
+grant all on table public.platform_paket_limitleri to service_role;
+
+revoke all on table public.platform_proformalari from public, anon, authenticated, service_role;
+grant references, select, trigger, truncate on table public.platform_proformalari to authenticated;
+grant all on table public.platform_proformalari to service_role;
+
+revoke all on table public.platform_subscription_requests from public, anon, authenticated, service_role;
+grant all on table public.platform_subscription_requests to service_role;
+
+revoke all on table public.platform_urun_para_ayarlari from public, anon, authenticated, service_role;
+grant all on table public.platform_urun_para_ayarlari to authenticated;
+grant all on table public.platform_urun_para_ayarlari to service_role;
+
+revoke all on table public.product_plans from public, anon, authenticated, service_role;
+grant all on table public.product_plans to anon;
+grant all on table public.product_plans to authenticated;
+grant all on table public.product_plans to service_role;
+
+revoke all on table public.product_subscribers from public, anon, authenticated, service_role;
+grant all on table public.product_subscribers to anon;
+grant all on table public.product_subscribers to authenticated;
+grant all on table public.product_subscribers to service_role;
+
+revoke all on table public.profiles from public, anon, authenticated, service_role;
+grant all on table public.profiles to anon;
+grant all on table public.profiles to authenticated;
+grant all on table public.profiles to service_role;
+
+revoke all on table public.provisioning_audit_logs from public, anon, authenticated, service_role;
+grant all on table public.provisioning_audit_logs to anon;
+grant all on table public.provisioning_audit_logs to authenticated;
+grant all on table public.provisioning_audit_logs to service_role;
+
+revoke all on table public.push_subscriptions from public, anon, authenticated, service_role;
+grant all on table public.push_subscriptions to service_role;
+
+revoke all on table public.push_tercihleri from public, anon, authenticated, service_role;
+grant all on table public.push_tercihleri to service_role;
+
+revoke all on table public.role_capability_permissions from public, anon, authenticated, service_role;
+grant all on table public.role_capability_permissions to anon;
+grant all on table public.role_capability_permissions to authenticated;
+grant all on table public.role_capability_permissions to service_role;
+
+revoke all on table public.role_module_permissions from public, anon, authenticated, service_role;
+grant all on table public.role_module_permissions to anon;
+grant all on table public.role_module_permissions to authenticated;
+grant all on table public.role_module_permissions to service_role;
+
+revoke all on table public.site_lead_attempts from public, anon, authenticated, service_role;
+grant all on table public.site_lead_attempts to service_role;
+
+revoke all on table public.sozlesme_onaylari from public, anon, authenticated, service_role;
+grant select on table public.sozlesme_onaylari to authenticated;
+grant insert, select on table public.sozlesme_onaylari to service_role;
+
+revoke all on table public.subscriber_payments from public, anon, authenticated, service_role;
+grant all on table public.subscriber_payments to anon;
+grant all on table public.subscriber_payments to authenticated;
+grant all on table public.subscriber_payments to service_role;
+
+revoke all on table public.support_messages from public, anon, authenticated, service_role;
+grant all on table public.support_messages to anon;
+grant all on table public.support_messages to authenticated;
+grant all on table public.support_messages to service_role;
+
+revoke all on table public.support_tickets from public, anon, authenticated, service_role;
+grant all on table public.support_tickets to anon;
+grant all on table public.support_tickets to authenticated;
+grant all on table public.support_tickets to service_role;
+
+revoke all on table public.tracking_lookup_attempts from public, anon, authenticated, service_role;
+grant all on table public.tracking_lookup_attempts to service_role;
+
+revoke all on table public.user_presence from public, anon, authenticated, service_role;
+grant delete, insert, references, trigger, truncate, update on table public.user_presence to authenticated;
+grant all on table public.user_presence to service_role;
+
+revoke all on table public.user_session_logs from public, anon, authenticated, service_role;
+grant all on table public.user_session_logs to authenticated;
+grant all on table public.user_session_logs to service_role;
+
+revoke all on table public.whatsapp_accounts from public, anon, authenticated, service_role;
+grant all on table public.whatsapp_accounts to service_role;
+
+revoke all on table public.whatsapp_conversation_state from public, anon, authenticated, service_role;
+grant all on table public.whatsapp_conversation_state to anon;
+grant all on table public.whatsapp_conversation_state to authenticated;
+grant all on table public.whatsapp_conversation_state to service_role;
+
+revoke all on table public.whatsapp_messages from public, anon, authenticated, service_role;
+grant all on table public.whatsapp_messages to anon;
+grant all on table public.whatsapp_messages to authenticated;
+grant all on table public.whatsapp_messages to service_role;
+
+revoke all on table public.whatsapp_quick_replies from public, anon, authenticated, service_role;
+grant all on table public.whatsapp_quick_replies to anon;
+grant all on table public.whatsapp_quick_replies to authenticated;
+grant all on table public.whatsapp_quick_replies to service_role;
+
+grant update (read_at) on table public.customer_file_messages to authenticated;
+
+grant update (status, signer_name, signature_path, signer_ip, signer_user_agent, signed_at, updated_at) on table public.hr_confidentiality_agreements to authenticated;
+
+grant update (body, edited_at, attachment_path, attachment_name, attachment_mime, attachment_size, deleted_at) on table public.internal_messages to authenticated;
+
+grant update (read_at) on table public.notifications to authenticated;
+
+grant update (note, access_rule, deleted_at) on table public.operation_customer_files to authenticated;
+
+grant update (note, deleted_at) on table public.operation_team_files to authenticated;
+
+grant select (extra_user_fee, extra_user_cap) on table public.organization_licenses to authenticated;
+
+grant select (organization_id, user_id, session_id, last_seen_at, updated_at, gizli) on table public.user_presence to authenticated;
+
 revoke all on function private.activate_organization_owner_invitation() from public;
 
 revoke all on function private.analitik_erisimi(p_org uuid) from public;
-grant execute on function private.analitik_erisimi(p_org uuid) to service_role;
 grant execute on function private.analitik_erisimi(p_org uuid) to authenticated;
+grant execute on function private.analitik_erisimi(p_org uuid) to service_role;
 
 revoke all on function private.analitik_site_koru() from public;
 grant execute on function private.analitik_site_koru() to public;
@@ -19054,6 +21185,8 @@ grant execute on function private.analitik_site_koru() to public;
 revoke all on function private.arc_guard_payment_settings() from public;
 
 revoke all on function private.arc_guard_store_domains() from public;
+
+revoke all on function private.arvo_abone_odemesi_birimi() from public;
 
 revoke all on function private.arvo_account_entry_reconcile() from public;
 grant execute on function private.arvo_account_entry_reconcile() to public;
@@ -19067,8 +21200,10 @@ revoke all on function private.arvo_account_entry_unreconcile() from public;
 grant execute on function private.arvo_account_entry_unreconcile() to public;
 
 revoke all on function private.arvo_activate_license_period(p_organization_id uuid, p_plan_code plan_code, p_amount bigint, p_currency text, p_provider text, p_actor uuid) from public;
+grant execute on function private.arvo_activate_license_period(p_organization_id uuid, p_plan_code plan_code, p_amount bigint, p_currency text, p_provider text, p_actor uuid) to service_role;
 
 revoke all on function private.arvo_activate_product_period(p_organization_id uuid, p_product text, p_plan_code plan_code, p_amount bigint, p_currency text, p_provider text, p_actor uuid) from public;
+grant execute on function private.arvo_activate_product_period(p_organization_id uuid, p_product text, p_plan_code plan_code, p_amount bigint, p_currency text, p_provider text, p_actor uuid) to service_role;
 
 revoke all on function private.arvo_activate_subscriber_period(p_subscriber_id uuid, p_amount bigint, p_currency text, p_provider text, p_merchant_oid text) from public;
 
@@ -19086,8 +21221,8 @@ grant execute on function private.arvo_bump_message_channel() to public;
 revoke all on function private.arvo_caller_is_owner(p_organization_id uuid) from public;
 
 revoke all on function private.arvo_can_access_opportunity(target_opportunity uuid) from public;
-grant execute on function private.arvo_can_access_opportunity(target_opportunity uuid) to authenticated;
 grant execute on function private.arvo_can_access_opportunity(target_opportunity uuid) to service_role;
+grant execute on function private.arvo_can_access_opportunity(target_opportunity uuid) to authenticated;
 
 revoke all on function private.arvo_can_access_workflow(target_workflow uuid) from public;
 grant execute on function private.arvo_can_access_workflow(target_workflow uuid) to service_role;
@@ -19115,10 +21250,8 @@ revoke all on function private.arvo_crm_customer_units(p_organization_id uuid) f
 revoke all on function private.arvo_crm_lookup_role(p_organization_id uuid) from public;
 
 revoke all on function private.arvo_department_management_guard() from public;
-grant execute on function private.arvo_department_management_guard() to public;
 
 revoke all on function private.arvo_department_management_sync() from public;
-grant execute on function private.arvo_department_management_sync() to public;
 
 revoke all on function private.arvo_ek_hizmet_plan_koru() from public;
 
@@ -19131,12 +21264,12 @@ grant execute on function private.arvo_employee_management_sync() to public;
 revoke all on function private.arvo_firsat_degeri_korunsun() from public;
 
 revoke all on function private.arvo_firsat_kurumu(p_firsat uuid) from public;
-grant execute on function private.arvo_firsat_kurumu(p_firsat uuid) to authenticated;
 grant execute on function private.arvo_firsat_kurumu(p_firsat uuid) to service_role;
+grant execute on function private.arvo_firsat_kurumu(p_firsat uuid) to authenticated;
 
 revoke all on function private.arvo_firsat_tutar_gorebilir(target_opportunity uuid) from public;
-grant execute on function private.arvo_firsat_tutar_gorebilir(target_opportunity uuid) to authenticated;
 grant execute on function private.arvo_firsat_tutar_gorebilir(target_opportunity uuid) to service_role;
+grant execute on function private.arvo_firsat_tutar_gorebilir(target_opportunity uuid) to authenticated;
 
 revoke all on function private.arvo_fiyat_gecmisi_yaz() from public;
 
@@ -19153,8 +21286,8 @@ grant execute on function private.arvo_freeze_signed_work_plan() to public;
 revoke all on function private.arvo_generate_tracking_code() from public;
 
 revoke all on function private.arvo_gorunur_harita_mi(deger jsonb) from public;
-grant execute on function private.arvo_gorunur_harita_mi(deger jsonb) to service_role;
 grant execute on function private.arvo_gorunur_harita_mi(deger jsonb) to authenticated;
+grant execute on function private.arvo_gorunur_harita_mi(deger jsonb) to service_role;
 
 revoke all on function private.arvo_guard_account_entry() from public;
 grant execute on function private.arvo_guard_account_entry() to public;
@@ -19168,6 +21301,8 @@ revoke all on function private.arvo_guard_contract_signature() from public;
 
 revoke all on function private.arvo_guard_message_update() from public;
 grant execute on function private.arvo_guard_message_update() to public;
+
+revoke all on function private.arvo_guard_odeme_beklentisi() from public;
 
 revoke all on function private.arvo_guard_opportunity_assignment() from public;
 
@@ -19189,16 +21324,16 @@ grant execute on function private.arvo_is_operations_name(p_name text) to authen
 grant execute on function private.arvo_is_operations_name(p_name text) to service_role;
 
 revoke all on function private.arvo_is_org_admin(target_org uuid) from public;
-grant execute on function private.arvo_is_org_admin(target_org uuid) to service_role;
 grant execute on function private.arvo_is_org_admin(target_org uuid) to authenticated;
+grant execute on function private.arvo_is_org_admin(target_org uuid) to service_role;
 
 revoke all on function private.arvo_is_org_owner(target_org uuid) from public;
 grant execute on function private.arvo_is_org_owner(target_org uuid) to service_role;
 grant execute on function private.arvo_is_org_owner(target_org uuid) to authenticated;
 
 revoke all on function private.arvo_is_privileged_member(target_org uuid) from public;
-grant execute on function private.arvo_is_privileged_member(target_org uuid) to service_role;
 grant execute on function private.arvo_is_privileged_member(target_org uuid) to authenticated;
+grant execute on function private.arvo_is_privileged_member(target_org uuid) to service_role;
 
 revoke all on function private.arvo_kurulum_sahip_katildi() from public;
 
@@ -19219,8 +21354,8 @@ revoke all on function private.arvo_message_preview(p_body text, p_attachment_na
 grant execute on function private.arvo_message_preview(p_body text, p_attachment_name text) to public;
 
 revoke all on function private.arvo_modul_acik(p_organization_id uuid, p_module_key text) from public;
-grant execute on function private.arvo_modul_acik(p_organization_id uuid, p_module_key text) to authenticated;
 grant execute on function private.arvo_modul_acik(p_organization_id uuid, p_module_key text) to service_role;
+grant execute on function private.arvo_modul_acik(p_organization_id uuid, p_module_key text) to authenticated;
 
 revoke all on function private.arvo_musteri_adi_ise_yansit() from public;
 grant execute on function private.arvo_musteri_adi_ise_yansit() to authenticated;
@@ -19230,8 +21365,8 @@ revoke all on function private.arvo_musteri_bilgisi_yansit() from public;
 grant execute on function private.arvo_musteri_bilgisi_yansit() to service_role;
 
 revoke all on function private.arvo_musteri_verisi_acik(p_org uuid, p_module text) from public;
-grant execute on function private.arvo_musteri_verisi_acik(p_org uuid, p_module text) to service_role;
 grant execute on function private.arvo_musteri_verisi_acik(p_org uuid, p_module text) to authenticated;
+grant execute on function private.arvo_musteri_verisi_acik(p_org uuid, p_module text) to service_role;
 
 revoke all on function private.arvo_name_key(value text) from public;
 
@@ -19241,18 +21376,20 @@ grant execute on function private.arvo_normalize_contract_work_plan() to public;
 revoke all on function private.arvo_normalize_work_plan(p_plan jsonb) from public;
 
 revoke all on function private.arvo_operasyon_departmaninda(p_org uuid) from public;
-grant execute on function private.arvo_operasyon_departmaninda(p_org uuid) to service_role;
 grant execute on function private.arvo_operasyon_departmaninda(p_org uuid) to authenticated;
+grant execute on function private.arvo_operasyon_departmaninda(p_org uuid) to service_role;
 
 revoke all on function private.arvo_operation_step_status_sync() from public;
 grant execute on function private.arvo_operation_step_status_sync() to service_role;
 grant execute on function private.arvo_operation_step_status_sync() to authenticated;
 
+revoke all on function private.arvo_ozel_madde_koruma() from public;
+
 revoke all on function private.arvo_phone_key(value text) from public;
 
 revoke all on function private.arvo_posta_firsat_kurumu() from public;
-grant execute on function private.arvo_posta_firsat_kurumu() to authenticated;
 grant execute on function private.arvo_posta_firsat_kurumu() to service_role;
+grant execute on function private.arvo_posta_firsat_kurumu() to authenticated;
 
 revoke all on function private.arvo_posta_konusma_korumasi() from public;
 grant execute on function private.arvo_posta_konusma_korumasi() to public;
@@ -19263,8 +21400,8 @@ grant execute on function private.arvo_promote_draft_on_customer_view() to publi
 revoke all on function private.arvo_proposal_customer_decided(p_responded_at timestamp with time zone, p_response_ip text, p_customer_responded_at timestamp with time zone) from public;
 
 revoke all on function private.arvo_proposal_effective_status(p_status text, p_reason text) from public;
-grant execute on function private.arvo_proposal_effective_status(p_status text, p_reason text) to service_role;
 grant execute on function private.arvo_proposal_effective_status(p_status text, p_reason text) to authenticated;
+grant execute on function private.arvo_proposal_effective_status(p_status text, p_reason text) to service_role;
 
 revoke all on function private.arvo_proposal_status_with_contract(p_status text, p_reason text, p_contract_status text) from public;
 
@@ -19282,14 +21419,16 @@ revoke all on function private.arvo_revizyon_penceresi() from public;
 revoke all on function private.arvo_sablon_kur(p_org uuid, p_kod text, p_ad text, p_hizmet text[], p_sira integer, p_adimlar jsonb) from public;
 
 revoke all on function private.arvo_search_digits(value text) from public;
-grant execute on function private.arvo_search_digits(value text) to authenticated;
 grant execute on function private.arvo_search_digits(value text) to service_role;
+grant execute on function private.arvo_search_digits(value text) to authenticated;
 
 revoke all on function private.arvo_sifreli_harita_mi(deger jsonb) from public;
-grant execute on function private.arvo_sifreli_harita_mi(deger jsonb) to authenticated;
 grant execute on function private.arvo_sifreli_harita_mi(deger jsonb) to service_role;
+grant execute on function private.arvo_sifreli_harita_mi(deger jsonb) to authenticated;
 
 revoke all on function private.arvo_sozlesme_imza_bildirimi() from public;
+
+revoke all on function private.arvo_sozlesme_metni_birlestir(p_kurum jsonb, p_ozel jsonb) from public;
 
 revoke all on function private.arvo_sozlesme_tutari_korunsun() from public;
 
@@ -19334,8 +21473,23 @@ revoke all on function private.create_default_organization_license() from public
 
 revoke all on function private.default_license_limits(p_plan plan_code) from public;
 
+revoke all on function private.fiyat_kapsam_cozumle(p_kapsam text) from public;
+grant execute on function private.fiyat_kapsam_cozumle(p_kapsam text) to authenticated;
+grant execute on function private.fiyat_kapsam_cozumle(p_kapsam text) to service_role;
+
+revoke all on function private.fiyat_kapsam_yayimla(p_kapsam text, p_an timestamp with time zone) from public;
+grant execute on function private.fiyat_kapsam_yayimla(p_kapsam text, p_an timestamp with time zone) to authenticated;
+grant execute on function private.fiyat_kapsam_yayimla(p_kapsam text, p_an timestamp with time zone) to service_role;
+
 revoke all on function private.is_arvoos_founder() from public;
 grant execute on function private.is_arvoos_founder() to authenticated;
+
+revoke all on function private.kurucu_tam_yetkili() from public;
+grant execute on function private.kurucu_tam_yetkili() to authenticated;
+
+revoke all on function private.lisans_kapanis_tarihi() from public;
+
+revoke all on function private.musteri_notu_degismez() from public;
 
 revoke all on function private.notify_crm_assignment() from public;
 
@@ -19348,6 +21502,12 @@ revoke all on function private.notify_operation_assistant() from public;
 revoke all on function private.notify_payment_request_created() from public;
 
 revoke all on function private.notify_payment_request_reviewed() from public;
+
+revoke all on function private.para_birimi_coz(p_deger text) from public;
+grant execute on function private.para_birimi_coz(p_deger text) to authenticated;
+grant execute on function private.para_birimi_coz(p_deger text) to service_role;
+
+revoke all on function private.platform_proforma_silme_korumasi() from public;
 
 revoke all on function private.process_won_crm_opportunity() from public;
 
@@ -19364,13 +21524,13 @@ grant execute on function public.analitik_canli(p_site uuid) to service_role;
 grant execute on function public.analitik_canli(p_site uuid) to authenticated;
 
 revoke all on function public.analitik_olay_yaz(p_anahtar text, p_kaynak_konak text, p_tur text, p_yol text, p_kaynak text, p_kaynak_ham text, p_kampanya text, p_ortam text, p_ulke text, p_sehir text, p_enlem double precision, p_boylam double precision, p_cihaz text, p_tarayici text, p_ip text, p_ua text) from public;
+grant execute on function public.analitik_olay_yaz(p_anahtar text, p_kaynak_konak text, p_tur text, p_yol text, p_kaynak text, p_kaynak_ham text, p_kampanya text, p_ortam text, p_ulke text, p_sehir text, p_enlem double precision, p_boylam double precision, p_cihaz text, p_tarayici text, p_ip text, p_ua text) to service_role;
 grant execute on function public.analitik_olay_yaz(p_anahtar text, p_kaynak_konak text, p_tur text, p_yol text, p_kaynak text, p_kaynak_ham text, p_kampanya text, p_ortam text, p_ulke text, p_sehir text, p_enlem double precision, p_boylam double precision, p_cihaz text, p_tarayici text, p_ip text, p_ua text) to authenticated;
 grant execute on function public.analitik_olay_yaz(p_anahtar text, p_kaynak_konak text, p_tur text, p_yol text, p_kaynak text, p_kaynak_ham text, p_kampanya text, p_ortam text, p_ulke text, p_sehir text, p_enlem double precision, p_boylam double precision, p_cihaz text, p_tarayici text, p_ip text, p_ua text) to anon;
-grant execute on function public.analitik_olay_yaz(p_anahtar text, p_kaynak_konak text, p_tur text, p_yol text, p_kaynak text, p_kaynak_ham text, p_kampanya text, p_ortam text, p_ulke text, p_sehir text, p_enlem double precision, p_boylam double precision, p_cihaz text, p_tarayici text, p_ip text, p_ua text) to service_role;
 
 revoke all on function public.analitik_ozet(p_site uuid, p_bas date, p_bit date) from public;
-grant execute on function public.analitik_ozet(p_site uuid, p_bas date, p_bit date) to service_role;
 grant execute on function public.analitik_ozet(p_site uuid, p_bas date, p_bit date) to authenticated;
+grant execute on function public.analitik_ozet(p_site uuid, p_bas date, p_bit date) to service_role;
 
 revoke all on function public.arc_address_before_write() from public;
 grant execute on function public.arc_address_before_write() to anon;
@@ -19379,12 +21539,12 @@ grant execute on function public.arc_address_before_write() to public;
 grant execute on function public.arc_address_before_write() to authenticated;
 
 revoke all on function public.arc_address_line(p_addr jsonb) from public;
-grant execute on function public.arc_address_line(p_addr jsonb) to authenticated;
 grant execute on function public.arc_address_line(p_addr jsonb) to service_role;
+grant execute on function public.arc_address_line(p_addr jsonb) to authenticated;
 
 revoke all on function public.arc_adjust_inventory(p_variant_id uuid, p_quantity integer, p_kind text, p_reference_type text, p_reference_id text, p_note text) from public;
-grant execute on function public.arc_adjust_inventory(p_variant_id uuid, p_quantity integer, p_kind text, p_reference_type text, p_reference_id text, p_note text) to service_role;
 grant execute on function public.arc_adjust_inventory(p_variant_id uuid, p_quantity integer, p_kind text, p_reference_type text, p_reference_id text, p_note text) to authenticated;
+grant execute on function public.arc_adjust_inventory(p_variant_id uuid, p_quantity integer, p_kind text, p_reference_type text, p_reference_id text, p_note text) to service_role;
 
 revoke all on function public.arc_aktarim_hesaplar() from public;
 grant execute on function public.arc_aktarim_hesaplar() to service_role;
@@ -19400,53 +21560,53 @@ revoke all on function public.arc_categorize_supplier_products(p_supplier text, 
 grant execute on function public.arc_categorize_supplier_products(p_supplier text, p_organization_id uuid) to service_role;
 
 revoke all on function public.arc_check_coupon(p_organization_id uuid, p_code text, p_subtotal bigint, p_email text) from public;
-grant execute on function public.arc_check_coupon(p_organization_id uuid, p_code text, p_subtotal bigint, p_email text) to authenticated;
 grant execute on function public.arc_check_coupon(p_organization_id uuid, p_code text, p_subtotal bigint, p_email text) to service_role;
+grant execute on function public.arc_check_coupon(p_organization_id uuid, p_code text, p_subtotal bigint, p_email text) to authenticated;
 
 revoke all on function public.arc_check_supplier_stock() from public;
-grant execute on function public.arc_check_supplier_stock() to public;
-grant execute on function public.arc_check_supplier_stock() to anon;
 grant execute on function public.arc_check_supplier_stock() to authenticated;
 grant execute on function public.arc_check_supplier_stock() to service_role;
+grant execute on function public.arc_check_supplier_stock() to anon;
+grant execute on function public.arc_check_supplier_stock() to public;
 
 revoke all on function public.arc_clean(p_value text) from public;
-grant execute on function public.arc_clean(p_value text) to authenticated;
 grant execute on function public.arc_clean(p_value text) to service_role;
+grant execute on function public.arc_clean(p_value text) to authenticated;
 
 revoke all on function public.arc_count_coupon_use() from public;
 grant execute on function public.arc_count_coupon_use() to service_role;
 
 revoke all on function public.arc_create_order(p_customer_name text, p_customer_email text, p_items jsonb, p_source text) from public;
-grant execute on function public.arc_create_order(p_customer_name text, p_customer_email text, p_items jsonb, p_source text) to service_role;
 grant execute on function public.arc_create_order(p_customer_name text, p_customer_email text, p_items jsonb, p_source text) to authenticated;
+grant execute on function public.arc_create_order(p_customer_name text, p_customer_email text, p_items jsonb, p_source text) to service_role;
 
 revoke all on function public.arc_create_storefront_order(p_organization_id uuid, p_email text, p_name text, p_phone text, p_address jsonb, p_items jsonb, p_coupon_code text) from public;
 grant execute on function public.arc_create_storefront_order(p_organization_id uuid, p_email text, p_name text, p_phone text, p_address jsonb, p_items jsonb, p_coupon_code text) to service_role;
 
 revoke all on function public.arc_decode_entities(t text) from public;
-grant execute on function public.arc_decode_entities(t text) to public;
-grant execute on function public.arc_decode_entities(t text) to anon;
-grant execute on function public.arc_decode_entities(t text) to authenticated;
 grant execute on function public.arc_decode_entities(t text) to service_role;
+grant execute on function public.arc_decode_entities(t text) to anon;
+grant execute on function public.arc_decode_entities(t text) to public;
+grant execute on function public.arc_decode_entities(t text) to authenticated;
 
 revoke all on function public.arc_extract_vat(p_gross bigint, p_rate numeric) from public;
+grant execute on function public.arc_extract_vat(p_gross bigint, p_rate numeric) to service_role;
 grant execute on function public.arc_extract_vat(p_gross bigint, p_rate numeric) to anon;
 grant execute on function public.arc_extract_vat(p_gross bigint, p_rate numeric) to authenticated;
-grant execute on function public.arc_extract_vat(p_gross bigint, p_rate numeric) to service_role;
 
 revoke all on function public.arc_fill_order_tax() from public;
 grant execute on function public.arc_fill_order_tax() to authenticated;
+grant execute on function public.arc_fill_order_tax() to anon;
 grant execute on function public.arc_fill_order_tax() to service_role;
 grant execute on function public.arc_fill_order_tax() to public;
-grant execute on function public.arc_fill_order_tax() to anon;
 
 revoke all on function public.arc_find_address(p_meta jsonb) from public;
-grant execute on function public.arc_find_address(p_meta jsonb) to service_role;
 grant execute on function public.arc_find_address(p_meta jsonb) to authenticated;
+grant execute on function public.arc_find_address(p_meta jsonb) to service_role;
 
 revoke all on function public.arc_first_text(p_source jsonb, VARIADIC p_keys text[]) from public;
-grant execute on function public.arc_first_text(p_source jsonb, VARIADIC p_keys text[]) to service_role;
 grant execute on function public.arc_first_text(p_source jsonb, VARIADIC p_keys text[]) to authenticated;
+grant execute on function public.arc_first_text(p_source jsonb, VARIADIC p_keys text[]) to service_role;
 
 revoke all on function public.arc_log_order_event() from public;
 grant execute on function public.arc_log_order_event() to service_role;
@@ -19459,16 +21619,16 @@ revoke all on function public.arc_reprice_supplier(p_supplier text) from public;
 grant execute on function public.arc_reprice_supplier(p_supplier text) to service_role;
 
 revoke all on function public.arc_resolve_commerce_tenant() from public;
-grant execute on function public.arc_resolve_commerce_tenant() to service_role;
 grant execute on function public.arc_resolve_commerce_tenant() to authenticated;
+grant execute on function public.arc_resolve_commerce_tenant() to service_role;
 
 revoke all on function public.arc_sale_price(p_cost bigint, p_margin integer, p_shipping bigint, p_round integer) from public;
 grant execute on function public.arc_sale_price(p_cost bigint, p_margin integer, p_shipping bigint, p_round integer) to authenticated;
 grant execute on function public.arc_sale_price(p_cost bigint, p_margin integer, p_shipping bigint, p_round integer) to service_role;
 
 revoke all on function public.arc_sale_price(p_cost bigint, p_margin numeric, p_shipping bigint, p_round integer, p_service bigint) from public;
-grant execute on function public.arc_sale_price(p_cost bigint, p_margin numeric, p_shipping bigint, p_round integer, p_service bigint) to authenticated;
 grant execute on function public.arc_sale_price(p_cost bigint, p_margin numeric, p_shipping bigint, p_round integer, p_service bigint) to service_role;
+grant execute on function public.arc_sale_price(p_cost bigint, p_margin numeric, p_shipping bigint, p_round integer, p_service bigint) to authenticated;
 
 revoke all on function public.arc_settle_storefront_order(p_order_id uuid, p_paid boolean, p_payment_reference text, p_failure_reason text) from public;
 grant execute on function public.arc_settle_storefront_order(p_order_id uuid, p_paid boolean, p_payment_reference text, p_failure_reason text) to service_role;
@@ -19478,43 +21638,43 @@ grant execute on function public.arc_slugify(p_text text) to authenticated;
 grant execute on function public.arc_slugify(p_text text) to service_role;
 
 revoke all on function public.arc_store_stage(p_organization_id uuid) from public;
-grant execute on function public.arc_store_stage(p_organization_id uuid) to service_role;
-grant execute on function public.arc_store_stage(p_organization_id uuid) to authenticated;
 grant execute on function public.arc_store_stage(p_organization_id uuid) to anon;
+grant execute on function public.arc_store_stage(p_organization_id uuid) to authenticated;
+grant execute on function public.arc_store_stage(p_organization_id uuid) to service_role;
 
 revoke all on function public.arc_total_stock_units() from public;
-grant execute on function public.arc_total_stock_units() to service_role;
 grant execute on function public.arc_total_stock_units() to authenticated;
+grant execute on function public.arc_total_stock_units() to service_role;
 
 revoke all on function public.arc_update_order_status(p_order_id uuid, p_status text, p_payment_status text) from public;
-grant execute on function public.arc_update_order_status(p_order_id uuid, p_status text, p_payment_status text) to service_role;
 grant execute on function public.arc_update_order_status(p_order_id uuid, p_status text, p_payment_status text) to authenticated;
+grant execute on function public.arc_update_order_status(p_order_id uuid, p_status text, p_payment_status text) to service_role;
 
 revoke all on function public.arc_variant_available(p_stock integer, p_allow_backorder boolean, p_supplier text) from public;
-grant execute on function public.arc_variant_available(p_stock integer, p_allow_backorder boolean, p_supplier text) to anon;
 grant execute on function public.arc_variant_available(p_stock integer, p_allow_backorder boolean, p_supplier text) to authenticated;
 grant execute on function public.arc_variant_available(p_stock integer, p_allow_backorder boolean, p_supplier text) to service_role;
+grant execute on function public.arc_variant_available(p_stock integer, p_allow_backorder boolean, p_supplier text) to anon;
 
 revoke all on function public.archive_inactive_crm_proposal() from public;
-grant execute on function public.archive_inactive_crm_proposal() to service_role;
 grant execute on function public.archive_inactive_crm_proposal() to authenticated;
-grant execute on function public.archive_inactive_crm_proposal() to anon;
+grant execute on function public.archive_inactive_crm_proposal() to service_role;
 grant execute on function public.archive_inactive_crm_proposal() to public;
+grant execute on function public.archive_inactive_crm_proposal() to anon;
 
 revoke all on function public.arvo_auth_kullanici_id(p_email text) from public;
 grant execute on function public.arvo_auth_kullanici_id(p_email text) to service_role;
 
 revoke all on function public.arvo_bildirim_ozeti(p_org uuid, p_kurucu boolean, p_bugun timestamp with time zone) from public;
-grant execute on function public.arvo_bildirim_ozeti(p_org uuid, p_kurucu boolean, p_bugun timestamp with time zone) to service_role;
 grant execute on function public.arvo_bildirim_ozeti(p_org uuid, p_kurucu boolean, p_bugun timestamp with time zone) to authenticated;
+grant execute on function public.arvo_bildirim_ozeti(p_org uuid, p_kurucu boolean, p_bugun timestamp with time zone) to service_role;
 
 revoke all on function public.arvo_bildirimler(p_org uuid, p_kurucu boolean, p_kategoriler text[], p_diger boolean, p_okunmamis boolean) from public;
 grant execute on function public.arvo_bildirimler(p_org uuid, p_kurucu boolean, p_kategoriler text[], p_diger boolean, p_okunmamis boolean) to service_role;
 grant execute on function public.arvo_bildirimler(p_org uuid, p_kurucu boolean, p_kategoriler text[], p_diger boolean, p_okunmamis boolean) to authenticated;
 
 revoke all on function public.arvo_can_access_message_channel(p_channel_id uuid) from public;
-grant execute on function public.arvo_can_access_message_channel(p_channel_id uuid) to authenticated;
 grant execute on function public.arvo_can_access_message_channel(p_channel_id uuid) to service_role;
+grant execute on function public.arvo_can_access_message_channel(p_channel_id uuid) to authenticated;
 
 revoke all on function public.arvo_can_access_opportunity(target_opportunity uuid) from public;
 grant execute on function public.arvo_can_access_opportunity(target_opportunity uuid) to authenticated;
@@ -19525,13 +21685,13 @@ grant execute on function public.arvo_cancel_contract_addendum(p_addendum_id uui
 grant execute on function public.arvo_cancel_contract_addendum(p_addendum_id uuid) to authenticated;
 
 revoke all on function public.arvo_confirm_proposal_decision(public_token text, p_decision text, p_ip text, p_user_agent text) from public;
-grant execute on function public.arvo_confirm_proposal_decision(public_token text, p_decision text, p_ip text, p_user_agent text) to service_role;
 grant execute on function public.arvo_confirm_proposal_decision(public_token text, p_decision text, p_ip text, p_user_agent text) to authenticated;
+grant execute on function public.arvo_confirm_proposal_decision(public_token text, p_decision text, p_ip text, p_user_agent text) to service_role;
 grant execute on function public.arvo_confirm_proposal_decision(public_token text, p_decision text, p_ip text, p_user_agent text) to anon;
 
 revoke all on function public.arvo_create_contract_addendum(p_contract_id uuid, p_work_plan jsonb, p_payment_dates jsonb, p_note text) from public;
-grant execute on function public.arvo_create_contract_addendum(p_contract_id uuid, p_work_plan jsonb, p_payment_dates jsonb, p_note text) to authenticated;
 grant execute on function public.arvo_create_contract_addendum(p_contract_id uuid, p_work_plan jsonb, p_payment_dates jsonb, p_note text) to service_role;
+grant execute on function public.arvo_create_contract_addendum(p_contract_id uuid, p_work_plan jsonb, p_payment_dates jsonb, p_note text) to authenticated;
 
 revoke all on function public.arvo_custom_domain_available(p_domain text, p_organization_id uuid) from public;
 grant execute on function public.arvo_custom_domain_available(p_domain text, p_organization_id uuid) to authenticated;
@@ -19542,10 +21702,10 @@ grant execute on function public.arvo_ek_hizmet_taksitlere(p_entry_id uuid, p_pl
 grant execute on function public.arvo_ek_hizmet_taksitlere(p_entry_id uuid, p_plan_id uuid, p_taksitler jsonb, p_ekle boolean) to authenticated;
 
 revoke all on function public.arvo_is_member(target_org uuid) from public;
-grant execute on function public.arvo_is_member(target_org uuid) to public;
-grant execute on function public.arvo_is_member(target_org uuid) to service_role;
 grant execute on function public.arvo_is_member(target_org uuid) to authenticated;
 grant execute on function public.arvo_is_member(target_org uuid) to anon;
+grant execute on function public.arvo_is_member(target_org uuid) to public;
+grant execute on function public.arvo_is_member(target_org uuid) to service_role;
 
 revoke all on function public.arvo_is_message_channel_member(p_channel_id uuid) from public;
 grant execute on function public.arvo_is_message_channel_member(p_channel_id uuid) to service_role;
@@ -19563,16 +21723,16 @@ grant execute on function public.arvo_message_unread_counts(p_organization_id uu
 grant execute on function public.arvo_message_unread_counts(p_organization_id uuid) to service_role;
 
 revoke all on function public.arvo_ops_musteri_kunyesi_yaz(p_opportunity uuid, p_kunye jsonb, p_iletisim jsonb) from public;
-grant execute on function public.arvo_ops_musteri_kunyesi_yaz(p_opportunity uuid, p_kunye jsonb, p_iletisim jsonb) to service_role;
 grant execute on function public.arvo_ops_musteri_kunyesi_yaz(p_opportunity uuid, p_kunye jsonb, p_iletisim jsonb) to authenticated;
+grant execute on function public.arvo_ops_musteri_kunyesi_yaz(p_opportunity uuid, p_kunye jsonb, p_iletisim jsonb) to service_role;
 
 revoke all on function public.arvo_panel_baglami(p_org uuid) from public;
-grant execute on function public.arvo_panel_baglami(p_org uuid) to authenticated;
 grant execute on function public.arvo_panel_baglami(p_org uuid) to service_role;
+grant execute on function public.arvo_panel_baglami(p_org uuid) to authenticated;
 
 revoke all on function public.arvo_panel_kabugu(p_org uuid, p_kurucu boolean, p_posta boolean, p_mesaj boolean, p_esik timestamp with time zone) from public;
-grant execute on function public.arvo_panel_kabugu(p_org uuid, p_kurucu boolean, p_posta boolean, p_mesaj boolean, p_esik timestamp with time zone) to service_role;
 grant execute on function public.arvo_panel_kabugu(p_org uuid, p_kurucu boolean, p_posta boolean, p_mesaj boolean, p_esik timestamp with time zone) to authenticated;
+grant execute on function public.arvo_panel_kabugu(p_org uuid, p_kurucu boolean, p_posta boolean, p_mesaj boolean, p_esik timestamp with time zone) to service_role;
 
 revoke all on function public.arvo_prim_odemesi_dagit(p_payment_id uuid, p_kalemler jsonb) from public;
 grant execute on function public.arvo_prim_odemesi_dagit(p_payment_id uuid, p_kalemler jsonb) to service_role;
@@ -19580,17 +21740,22 @@ grant execute on function public.arvo_prim_odemesi_dagit(p_payment_id uuid, p_ka
 
 revoke all on function public.arvo_public_contract_audit(public_token text) from public;
 grant execute on function public.arvo_public_contract_audit(public_token text) to service_role;
-grant execute on function public.arvo_public_contract_audit(public_token text) to authenticated;
 grant execute on function public.arvo_public_contract_audit(public_token text) to anon;
+grant execute on function public.arvo_public_contract_audit(public_token text) to authenticated;
+
+revoke all on function public.arvo_public_contract_deadline(public_token text) from public;
+grant execute on function public.arvo_public_contract_deadline(public_token text) to authenticated;
+grant execute on function public.arvo_public_contract_deadline(public_token text) to anon;
+grant execute on function public.arvo_public_contract_deadline(public_token text) to service_role;
 
 revoke all on function public.arvo_public_contract_links(public_token text) from public;
-grant execute on function public.arvo_public_contract_links(public_token text) to anon;
-grant execute on function public.arvo_public_contract_links(public_token text) to authenticated;
 grant execute on function public.arvo_public_contract_links(public_token text) to service_role;
+grant execute on function public.arvo_public_contract_links(public_token text) to authenticated;
+grant execute on function public.arvo_public_contract_links(public_token text) to anon;
 
 revoke all on function public.arvo_public_contract_plan(public_token text) from public;
-grant execute on function public.arvo_public_contract_plan(public_token text) to service_role;
 grant execute on function public.arvo_public_contract_plan(public_token text) to authenticated;
+grant execute on function public.arvo_public_contract_plan(public_token text) to service_role;
 grant execute on function public.arvo_public_contract_plan(public_token text) to anon;
 
 revoke all on function public.arvo_public_document_text(public_token text, document_type text) from public;
@@ -19599,31 +21764,31 @@ grant execute on function public.arvo_public_document_text(public_token text, do
 grant execute on function public.arvo_public_document_text(public_token text, document_type text) to authenticated;
 
 revoke all on function public.arvo_public_organization_legal(public_token text, document_type text) from public;
-grant execute on function public.arvo_public_organization_legal(public_token text, document_type text) to anon;
-grant execute on function public.arvo_public_organization_legal(public_token text, document_type text) to authenticated;
 grant execute on function public.arvo_public_organization_legal(public_token text, document_type text) to service_role;
+grant execute on function public.arvo_public_organization_legal(public_token text, document_type text) to authenticated;
+grant execute on function public.arvo_public_organization_legal(public_token text, document_type text) to anon;
 
 revoke all on function public.arvo_public_proposal_decision(public_token text) from public;
-grant execute on function public.arvo_public_proposal_decision(public_token text) to anon;
 grant execute on function public.arvo_public_proposal_decision(public_token text) to authenticated;
 grant execute on function public.arvo_public_proposal_decision(public_token text) to service_role;
+grant execute on function public.arvo_public_proposal_decision(public_token text) to anon;
 
 revoke all on function public.arvo_record_contract_consents(public_token text, p_legal_version text, p_consents jsonb) from public;
+grant execute on function public.arvo_record_contract_consents(public_token text, p_legal_version text, p_consents jsonb) to anon;
 grant execute on function public.arvo_record_contract_consents(public_token text, p_legal_version text, p_consents jsonb) to service_role;
 grant execute on function public.arvo_record_contract_consents(public_token text, p_legal_version text, p_consents jsonb) to authenticated;
-grant execute on function public.arvo_record_contract_consents(public_token text, p_legal_version text, p_consents jsonb) to anon;
 
 revoke all on function public.arvo_record_paytr_payment(p_payment_link_id uuid, p_merchant_oid text, p_total_amount bigint, p_payment_amount bigint, p_currency text, p_test_mode boolean, p_payload jsonb) from public;
 grant execute on function public.arvo_record_paytr_payment(p_payment_link_id uuid, p_merchant_oid text, p_total_amount bigint, p_payment_amount bigint, p_currency text, p_test_mode boolean, p_payload jsonb) to service_role;
 
 revoke all on function public.arvo_record_proposal_response_agent(public_token text, p_user_agent text) from public;
+grant execute on function public.arvo_record_proposal_response_agent(public_token text, p_user_agent text) to anon;
 grant execute on function public.arvo_record_proposal_response_agent(public_token text, p_user_agent text) to service_role;
 grant execute on function public.arvo_record_proposal_response_agent(public_token text, p_user_agent text) to authenticated;
-grant execute on function public.arvo_record_proposal_response_agent(public_token text, p_user_agent text) to anon;
 
 revoke all on function public.arvo_respond_contract_addendum(public_token text, p_addendum_id uuid, p_decision text, p_name text, p_note text, p_ip text, p_user_agent text) from public;
-grant execute on function public.arvo_respond_contract_addendum(public_token text, p_addendum_id uuid, p_decision text, p_name text, p_note text, p_ip text, p_user_agent text) to authenticated;
 grant execute on function public.arvo_respond_contract_addendum(public_token text, p_addendum_id uuid, p_decision text, p_name text, p_note text, p_ip text, p_user_agent text) to anon;
+grant execute on function public.arvo_respond_contract_addendum(public_token text, p_addendum_id uuid, p_decision text, p_name text, p_note text, p_ip text, p_user_agent text) to authenticated;
 grant execute on function public.arvo_respond_contract_addendum(public_token text, p_addendum_id uuid, p_decision text, p_name text, p_note text, p_ip text, p_user_agent text) to service_role;
 
 revoke all on function public.arvo_son_temaslar(p_org uuid, p_firsatlar uuid[]) from public;
@@ -19634,12 +21799,12 @@ revoke all on function public.arvo_storage_usage() from public;
 grant execute on function public.arvo_storage_usage() to service_role;
 
 revoke all on function public.arvo_taksitleri_kaydet(p_plan_id uuid, p_taksitler jsonb) from public;
-grant execute on function public.arvo_taksitleri_kaydet(p_plan_id uuid, p_taksitler jsonb) to authenticated;
 grant execute on function public.arvo_taksitleri_kaydet(p_plan_id uuid, p_taksitler jsonb) to service_role;
+grant execute on function public.arvo_taksitleri_kaydet(p_plan_id uuid, p_taksitler jsonb) to authenticated;
 
 revoke all on function public.arvo_tracking_asamalar(p_tracking_code text) from public;
-grant execute on function public.arvo_tracking_asamalar(p_tracking_code text) to authenticated;
 grant execute on function public.arvo_tracking_asamalar(p_tracking_code text) to anon;
+grant execute on function public.arvo_tracking_asamalar(p_tracking_code text) to authenticated;
 grant execute on function public.arvo_tracking_asamalar(p_tracking_code text) to service_role;
 
 revoke all on function public.arvo_tracking_attempts_prune() from public;
@@ -19661,25 +21826,28 @@ revoke all on function public.arvo_tracking_work_plan(p_tracking_code text) from
 grant execute on function public.arvo_tracking_work_plan(p_tracking_code text) to service_role;
 
 revoke all on function public.arvo_unread_notification_count(p_organization_id uuid) from public;
-grant execute on function public.arvo_unread_notification_count(p_organization_id uuid) to authenticated;
 grant execute on function public.arvo_unread_notification_count(p_organization_id uuid) to service_role;
+grant execute on function public.arvo_unread_notification_count(p_organization_id uuid) to authenticated;
 
 revoke all on function public.arvo_varlik_kaydet(p_org uuid, p_oturum uuid, p_yol text, p_ip text, p_ua text) from public;
 grant execute on function public.arvo_varlik_kaydet(p_org uuid, p_oturum uuid, p_yol text, p_ip text, p_ua text) to authenticated;
 grant execute on function public.arvo_varlik_kaydet(p_org uuid, p_oturum uuid, p_yol text, p_ip text, p_ua text) to service_role;
 
 revoke all on function public.attach_arvoculture_order_owner() from public;
-grant execute on function public.attach_arvoculture_order_owner() to service_role;
-grant execute on function public.attach_arvoculture_order_owner() to public;
 grant execute on function public.attach_arvoculture_order_owner() to anon;
+grant execute on function public.attach_arvoculture_order_owner() to service_role;
 grant execute on function public.attach_arvoculture_order_owner() to authenticated;
+grant execute on function public.attach_arvoculture_order_owner() to public;
 
 revoke all on function public.authorize_customer_portal_file_download(p_tracking_code text, p_file_id uuid, p_client_ip text, p_user_agent text) from public;
 grant execute on function public.authorize_customer_portal_file_download(p_tracking_code text, p_file_id uuid, p_client_ip text, p_user_agent text) to service_role;
 
+revoke all on function public.bakim_gonderim_talebi(p_duyuru uuid, p_kanal text, p_bayat interval) from public;
+grant execute on function public.bakim_gonderim_talebi(p_duyuru uuid, p_kanal text, p_bayat interval) to service_role;
+
 revoke all on function public.cari_tahsilat_ozeti(p_organization_id uuid) from public;
-grant execute on function public.cari_tahsilat_ozeti(p_organization_id uuid) to service_role;
 grant execute on function public.cari_tahsilat_ozeti(p_organization_id uuid) to authenticated;
+grant execute on function public.cari_tahsilat_ozeti(p_organization_id uuid) to service_role;
 
 revoke all on function public.check_arvoculture_coupon(p_code text, p_subtotal bigint, p_email text) from public;
 grant execute on function public.check_arvoculture_coupon(p_code text, p_subtotal bigint, p_email text) to service_role;
@@ -19690,13 +21858,13 @@ grant execute on function public.claim_arvoculture_orders() to service_role;
 
 revoke all on function public.collect_payment_installment(target_installment_id uuid) from public;
 grant execute on function public.collect_payment_installment(target_installment_id uuid) to public;
-grant execute on function public.collect_payment_installment(target_installment_id uuid) to anon;
 grant execute on function public.collect_payment_installment(target_installment_id uuid) to authenticated;
+grant execute on function public.collect_payment_installment(target_installment_id uuid) to anon;
 grant execute on function public.collect_payment_installment(target_installment_id uuid) to service_role;
 
 revoke all on function public.complete_organization_onboarding(p_organization_id uuid, p_legal_name text, p_phone text, p_website text, p_logo_url text, p_primary_color text) from public;
-grant execute on function public.complete_organization_onboarding(p_organization_id uuid, p_legal_name text, p_phone text, p_website text, p_logo_url text, p_primary_color text) to authenticated;
 grant execute on function public.complete_organization_onboarding(p_organization_id uuid, p_legal_name text, p_phone text, p_website text, p_logo_url text, p_primary_color text) to service_role;
+grant execute on function public.complete_organization_onboarding(p_organization_id uuid, p_legal_name text, p_phone text, p_website text, p_logo_url text, p_primary_color text) to authenticated;
 
 revoke all on function public.create_arvoculture_return_request(p_order_number text, p_items jsonb, p_reason text, p_note text) from public;
 grant execute on function public.create_arvoculture_return_request(p_order_number text, p_items jsonb, p_reason text, p_note text) to authenticated;
@@ -19706,16 +21874,13 @@ revoke all on function public.create_arvoculture_storefront_order(p_email text, 
 grant execute on function public.create_arvoculture_storefront_order(p_email text, p_name text, p_phone text, p_address jsonb, p_items jsonb, p_coupon_code text) to service_role;
 
 revoke all on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) from public;
-grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to public;
-grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to service_role;
-grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to authenticated;
 grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to anon;
+grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to authenticated;
+grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to service_role;
+grant execute on function public.create_crm_proposal(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to public;
 
 revoke all on function public.create_crm_proposal_revision(target_proposal_id uuid, revision_reason text) from public;
-grant execute on function public.create_crm_proposal_revision(target_proposal_id uuid, revision_reason text) to anon;
-grant execute on function public.create_crm_proposal_revision(target_proposal_id uuid, revision_reason text) to authenticated;
 grant execute on function public.create_crm_proposal_revision(target_proposal_id uuid, revision_reason text) to service_role;
-grant execute on function public.create_crm_proposal_revision(target_proposal_id uuid, revision_reason text) to public;
 
 revoke all on function public.create_crm_proposal_v2(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_tax_status text, proposal_payment_plan_type text, proposal_payment_plan text, proposal_payment_schedule jsonb, proposal_valid_until date, proposal_estimated_delivery_date date) from public;
 grant execute on function public.create_crm_proposal_v2(target_opportunity_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_tax_status text, proposal_payment_plan_type text, proposal_payment_plan text, proposal_payment_schedule jsonb, proposal_valid_until date, proposal_estimated_delivery_date date) to service_role;
@@ -19727,52 +21892,52 @@ grant execute on function public.create_customer_organization(p_name text, p_slu
 grant execute on function public.create_customer_organization(p_name text, p_slug text, p_sector text, p_plan_code text, p_custom_domain text) to authenticated;
 
 revoke all on function public.create_direct_message_channel(target_user_id uuid, target_organization_id uuid) from public;
-grant execute on function public.create_direct_message_channel(target_user_id uuid, target_organization_id uuid) to service_role;
 grant execute on function public.create_direct_message_channel(target_user_id uuid, target_organization_id uuid) to authenticated;
+grant execute on function public.create_direct_message_channel(target_user_id uuid, target_organization_id uuid) to service_role;
 
 revoke all on function public.create_group_message_channel(p_organization_id uuid, p_name text, p_member_ids uuid[]) from public;
-grant execute on function public.create_group_message_channel(p_organization_id uuid, p_name text, p_member_ids uuid[]) to authenticated;
 grant execute on function public.create_group_message_channel(p_organization_id uuid, p_name text, p_member_ids uuid[]) to service_role;
+grant execute on function public.create_group_message_channel(p_organization_id uuid, p_name text, p_member_ids uuid[]) to authenticated;
 
 revoke all on function public.crm_customer_history(p_organization_id uuid, p_customer_key text, p_phone text, p_name text, p_exclude_opportunity_id uuid, p_limit integer) from public;
-grant execute on function public.crm_customer_history(p_organization_id uuid, p_customer_key text, p_phone text, p_name text, p_exclude_opportunity_id uuid, p_limit integer) to authenticated;
 grant execute on function public.crm_customer_history(p_organization_id uuid, p_customer_key text, p_phone text, p_name text, p_exclude_opportunity_id uuid, p_limit integer) to service_role;
+grant execute on function public.crm_customer_history(p_organization_id uuid, p_customer_key text, p_phone text, p_name text, p_exclude_opportunity_id uuid, p_limit integer) to authenticated;
 
 revoke all on function public.crm_customer_search(p_organization_id uuid, p_query text, p_limit integer) from public;
 grant execute on function public.crm_customer_search(p_organization_id uuid, p_query text, p_limit integer) to authenticated;
 grant execute on function public.crm_customer_search(p_organization_id uuid, p_query text, p_limit integer) to service_role;
 
 revoke all on function public.crm_genel_bakis_ozeti(p_organization_id uuid, p_yeni_asamalar text[], p_imzali text[], p_gun integer) from public;
-grant execute on function public.crm_genel_bakis_ozeti(p_organization_id uuid, p_yeni_asamalar text[], p_imzali text[], p_gun integer) to authenticated;
 grant execute on function public.crm_genel_bakis_ozeti(p_organization_id uuid, p_yeni_asamalar text[], p_imzali text[], p_gun integer) to service_role;
+grant execute on function public.crm_genel_bakis_ozeti(p_organization_id uuid, p_yeni_asamalar text[], p_imzali text[], p_gun integer) to authenticated;
 
 revoke all on function public.crm_sozlesme_istatistikleri(p_organization_id uuid) from public;
-grant execute on function public.crm_sozlesme_istatistikleri(p_organization_id uuid) to service_role;
 grant execute on function public.crm_sozlesme_istatistikleri(p_organization_id uuid) to authenticated;
+grant execute on function public.crm_sozlesme_istatistikleri(p_organization_id uuid) to service_role;
 
 revoke all on function public.crm_talebi_birak(p_talep uuid, p_sebep text) from public;
-grant execute on function public.crm_talebi_birak(p_talep uuid, p_sebep text) to service_role;
 grant execute on function public.crm_talebi_birak(p_talep uuid, p_sebep text) to authenticated;
+grant execute on function public.crm_talebi_birak(p_talep uuid, p_sebep text) to service_role;
 
 revoke all on function public.crm_talep_birakmayi_geri_al(p_talep uuid) from public;
-grant execute on function public.crm_talep_birakmayi_geri_al(p_talep uuid) to authenticated;
 grant execute on function public.crm_talep_birakmayi_geri_al(p_talep uuid) to service_role;
+grant execute on function public.crm_talep_birakmayi_geri_al(p_talep uuid) to authenticated;
 
 revoke all on function public.crm_talep_istatistikleri(p_organization_id uuid, p_aktif text[], p_ilerleyen text[]) from public;
-grant execute on function public.crm_talep_istatistikleri(p_organization_id uuid, p_aktif text[], p_ilerleyen text[]) to authenticated;
 grant execute on function public.crm_talep_istatistikleri(p_organization_id uuid, p_aktif text[], p_ilerleyen text[]) to service_role;
+grant execute on function public.crm_talep_istatistikleri(p_organization_id uuid, p_aktif text[], p_ilerleyen text[]) to authenticated;
 
 revoke all on function public.crm_talep_serit(p_org uuid, p_desen text, p_telefon text, p_temsilci text) from public;
-grant execute on function public.crm_talep_serit(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to service_role;
 grant execute on function public.crm_talep_serit(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to authenticated;
+grant execute on function public.crm_talep_serit(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to service_role;
 
 revoke all on function public.crm_talep_suz(p_org uuid, p_desen text, p_telefon text, p_temsilci text) from public;
-grant execute on function public.crm_talep_suz(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to authenticated;
 grant execute on function public.crm_talep_suz(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to service_role;
+grant execute on function public.crm_talep_suz(p_org uuid, p_desen text, p_telefon text, p_temsilci text) to authenticated;
 
 revoke all on function public.crm_teklif_istatistikleri(p_organization_id uuid) from public;
-grant execute on function public.crm_teklif_istatistikleri(p_organization_id uuid) to service_role;
 grant execute on function public.crm_teklif_istatistikleri(p_organization_id uuid) to authenticated;
+grant execute on function public.crm_teklif_istatistikleri(p_organization_id uuid) to service_role;
 
 revoke all on function public.delete_group_message_channel(p_channel_id uuid) from public;
 grant execute on function public.delete_group_message_channel(p_channel_id uuid) to authenticated;
@@ -19782,33 +21947,33 @@ revoke all on function public.expire_due_crm_proposals() from public;
 grant execute on function public.expire_due_crm_proposals() to service_role;
 
 revoke all on function public.generate_contract_tracking_code() from public;
-grant execute on function public.generate_contract_tracking_code() to authenticated;
-grant execute on function public.generate_contract_tracking_code() to service_role;
 grant execute on function public.generate_contract_tracking_code() to anon;
+grant execute on function public.generate_contract_tracking_code() to service_role;
 grant execute on function public.generate_contract_tracking_code() to public;
+grant execute on function public.generate_contract_tracking_code() to authenticated;
 
 revoke all on function public.get_arvoculture_my_orders() from public;
 grant execute on function public.get_arvoculture_my_orders() to service_role;
 grant execute on function public.get_arvoculture_my_orders() to authenticated;
 
 revoke all on function public.get_arvoculture_my_returns() from public;
-grant execute on function public.get_arvoculture_my_returns() to authenticated;
 grant execute on function public.get_arvoculture_my_returns() to service_role;
+grant execute on function public.get_arvoculture_my_returns() to authenticated;
 
 revoke all on function public.get_arvoculture_storefront_collection_products(p_collection_slug text, p_menu_groups text[], p_limit integer) from public;
 grant execute on function public.get_arvoculture_storefront_collection_products(p_collection_slug text, p_menu_groups text[], p_limit integer) to service_role;
-grant execute on function public.get_arvoculture_storefront_collection_products(p_collection_slug text, p_menu_groups text[], p_limit integer) to anon;
 grant execute on function public.get_arvoculture_storefront_collection_products(p_collection_slug text, p_menu_groups text[], p_limit integer) to authenticated;
+grant execute on function public.get_arvoculture_storefront_collection_products(p_collection_slug text, p_menu_groups text[], p_limit integer) to anon;
 
 revoke all on function public.get_arvoculture_storefront_collections() from public;
-grant execute on function public.get_arvoculture_storefront_collections() to authenticated;
 grant execute on function public.get_arvoculture_storefront_collections() to anon;
+grant execute on function public.get_arvoculture_storefront_collections() to authenticated;
 grant execute on function public.get_arvoculture_storefront_collections() to service_role;
 
 revoke all on function public.get_arvoculture_storefront_deals(p_limit integer) from public;
-grant execute on function public.get_arvoculture_storefront_deals(p_limit integer) to authenticated;
-grant execute on function public.get_arvoculture_storefront_deals(p_limit integer) to anon;
 grant execute on function public.get_arvoculture_storefront_deals(p_limit integer) to service_role;
+grant execute on function public.get_arvoculture_storefront_deals(p_limit integer) to anon;
+grant execute on function public.get_arvoculture_storefront_deals(p_limit integer) to authenticated;
 
 revoke all on function public.get_arvoculture_storefront_discounts() from public;
 grant execute on function public.get_arvoculture_storefront_discounts() to authenticated;
@@ -19816,20 +21981,20 @@ grant execute on function public.get_arvoculture_storefront_discounts() to anon;
 grant execute on function public.get_arvoculture_storefront_discounts() to service_role;
 
 revoke all on function public.get_arvoculture_storefront_facets() from public;
-grant execute on function public.get_arvoculture_storefront_facets() to anon;
-grant execute on function public.get_arvoculture_storefront_facets() to authenticated;
-grant execute on function public.get_arvoculture_storefront_facets() to service_role;
 grant execute on function public.get_arvoculture_storefront_facets() to public;
+grant execute on function public.get_arvoculture_storefront_facets() to service_role;
+grant execute on function public.get_arvoculture_storefront_facets() to authenticated;
+grant execute on function public.get_arvoculture_storefront_facets() to anon;
 
 revoke all on function public.get_arvoculture_storefront_product(p_slug text) from public;
-grant execute on function public.get_arvoculture_storefront_product(p_slug text) to authenticated;
 grant execute on function public.get_arvoculture_storefront_product(p_slug text) to service_role;
 grant execute on function public.get_arvoculture_storefront_product(p_slug text) to anon;
+grant execute on function public.get_arvoculture_storefront_product(p_slug text) to authenticated;
 
 revoke all on function public.get_arvoculture_storefront_product_badges() from public;
-grant execute on function public.get_arvoculture_storefront_product_badges() to anon;
-grant execute on function public.get_arvoculture_storefront_product_badges() to service_role;
 grant execute on function public.get_arvoculture_storefront_product_badges() to authenticated;
+grant execute on function public.get_arvoculture_storefront_product_badges() to service_role;
+grant execute on function public.get_arvoculture_storefront_product_badges() to anon;
 
 revoke all on function public.get_arvoculture_storefront_product_count() from public;
 grant execute on function public.get_arvoculture_storefront_product_count() to anon;
@@ -19837,10 +22002,10 @@ grant execute on function public.get_arvoculture_storefront_product_count() to s
 grant execute on function public.get_arvoculture_storefront_product_count() to authenticated;
 
 revoke all on function public.get_arvoculture_storefront_product_slugs(p_limit integer) from public;
-grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to public;
+grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to anon;
 grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to service_role;
 grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to authenticated;
-grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to anon;
+grant execute on function public.get_arvoculture_storefront_product_slugs(p_limit integer) to public;
 
 revoke all on function public.get_arvoculture_storefront_products(p_limit integer, p_offset integer) from public;
 grant execute on function public.get_arvoculture_storefront_products(p_limit integer, p_offset integer) to anon;
@@ -19848,42 +22013,42 @@ grant execute on function public.get_arvoculture_storefront_products(p_limit int
 grant execute on function public.get_arvoculture_storefront_products(p_limit integer, p_offset integer) to service_role;
 
 revoke all on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) from public;
-grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to service_role;
-grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to authenticated;
-grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to anon;
 grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to public;
+grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to service_role;
+grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to anon;
+grant execute on function public.get_arvoculture_storefront_products_page(p_limit integer, p_offset integer, p_brand text, p_size text, p_max_price bigint, p_only_discounted boolean, p_only_available boolean, p_sort text) to authenticated;
 
 revoke all on function public.get_arvoculture_storefront_search_index(p_limit integer) from public;
-grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to authenticated;
-grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to anon;
-grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to service_role;
 grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to public;
+grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to anon;
+grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to authenticated;
+grant execute on function public.get_arvoculture_storefront_search_index(p_limit integer) to service_role;
 
 revoke all on function public.get_arvoculture_storefront_settings() from public;
 grant execute on function public.get_arvoculture_storefront_settings() to authenticated;
-grant execute on function public.get_arvoculture_storefront_settings() to anon;
 grant execute on function public.get_arvoculture_storefront_settings() to service_role;
+grant execute on function public.get_arvoculture_storefront_settings() to anon;
 
 revoke all on function public.get_arvoculture_storefront_variants(p_slug text) from public;
 grant execute on function public.get_arvoculture_storefront_variants(p_slug text) to authenticated;
-grant execute on function public.get_arvoculture_storefront_variants(p_slug text) to anon;
 grant execute on function public.get_arvoculture_storefront_variants(p_slug text) to service_role;
+grant execute on function public.get_arvoculture_storefront_variants(p_slug text) to anon;
 
 revoke all on function public.get_my_workspaces() from public;
 grant execute on function public.get_my_workspaces() to anon;
-grant execute on function public.get_my_workspaces() to authenticated;
 grant execute on function public.get_my_workspaces() to service_role;
+grant execute on function public.get_my_workspaces() to authenticated;
 
 revoke all on function public.get_public_crm_contract(public_token text) from public;
+grant execute on function public.get_public_crm_contract(public_token text) to service_role;
 grant execute on function public.get_public_crm_contract(public_token text) to authenticated;
 grant execute on function public.get_public_crm_contract(public_token text) to anon;
-grant execute on function public.get_public_crm_contract(public_token text) to service_role;
 
 revoke all on function public.get_public_crm_proposal(public_token text) from public;
-grant execute on function public.get_public_crm_proposal(public_token text) to public;
 grant execute on function public.get_public_crm_proposal(public_token text) to service_role;
-grant execute on function public.get_public_crm_proposal(public_token text) to anon;
 grant execute on function public.get_public_crm_proposal(public_token text) to authenticated;
+grant execute on function public.get_public_crm_proposal(public_token text) to anon;
+grant execute on function public.get_public_crm_proposal(public_token text) to public;
 
 revoke all on function public.get_public_organization_branding(p_slug text) from public;
 grant execute on function public.get_public_organization_branding(p_slug text) to service_role;
@@ -19892,13 +22057,13 @@ grant execute on function public.get_public_organization_branding(p_slug text) t
 
 revoke all on function public.get_public_organization_branding_by_id(p_org_id uuid) from public;
 grant execute on function public.get_public_organization_branding_by_id(p_org_id uuid) to service_role;
-grant execute on function public.get_public_organization_branding_by_id(p_org_id uuid) to authenticated;
 grant execute on function public.get_public_organization_branding_by_id(p_org_id uuid) to anon;
+grant execute on function public.get_public_organization_branding_by_id(p_org_id uuid) to authenticated;
 
 revoke all on function public.get_storefront_seller(p_tenant text) from public;
 grant execute on function public.get_storefront_seller(p_tenant text) to anon;
-grant execute on function public.get_storefront_seller(p_tenant text) to service_role;
 grant execute on function public.get_storefront_seller(p_tenant text) to authenticated;
+grant execute on function public.get_storefront_seller(p_tenant text) to service_role;
 
 revoke all on function public.guard_operation_customer_file() from public;
 grant execute on function public.guard_operation_customer_file() to service_role;
@@ -19909,21 +22074,28 @@ grant execute on function public.guard_operation_team_file() to service_role;
 revoke all on function public.guard_operation_workflow_archive() from public;
 grant execute on function public.guard_operation_workflow_archive() to service_role;
 
+revoke all on function public.hr_hedef_kurum_tutarli() from public;
+grant execute on function public.hr_hedef_kurum_tutarli() to authenticated;
+grant execute on function public.hr_hedef_kurum_tutarli() to service_role;
+
+revoke all on function public.hr_kisi_kaydi_kurum_tutarli() from public;
+grant execute on function public.hr_kisi_kaydi_kurum_tutarli() to service_role;
+
 revoke all on function public.issue_crm_contract_link(target_contract_id uuid) from public;
 grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to public;
-grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to anon;
-grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to authenticated;
 grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to service_role;
+grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to authenticated;
+grant execute on function public.issue_crm_contract_link(target_contract_id uuid) to anon;
 
 revoke all on function public.issue_crm_proposal_link(target_proposal_id uuid) from public;
-grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to public;
-grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to service_role;
 grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to authenticated;
+grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to service_role;
 grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to anon;
+grant execute on function public.issue_crm_proposal_link(target_proposal_id uuid) to public;
 
 revoke all on function public.leave_message_channel(p_channel_id uuid) from public;
-grant execute on function public.leave_message_channel(p_channel_id uuid) to authenticated;
 grant execute on function public.leave_message_channel(p_channel_id uuid) to service_role;
+grant execute on function public.leave_message_channel(p_channel_id uuid) to authenticated;
 
 revoke all on function public.list_customer_file_messages(p_tracking_code text) from public;
 grant execute on function public.list_customer_file_messages(p_tracking_code text) to service_role;
@@ -19932,14 +22104,14 @@ revoke all on function public.list_customer_portal_files(p_tracking_code text) f
 grant execute on function public.list_customer_portal_files(p_tracking_code text) to service_role;
 
 revoke all on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) from public;
-grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to anon;
 grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to public;
-grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to authenticated;
+grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to anon;
 grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to service_role;
+grant execute on function public.log_document_access(target_document_type text, target_document_id uuid, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to authenticated;
 
 revoke all on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) from public;
-grant execute on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to service_role;
 grant execute on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to authenticated;
+grant execute on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to service_role;
 grant execute on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to anon;
 grant execute on function public.log_public_document_access(public_token text, target_document_type text, target_access_type text, target_ip text, target_user_agent text, target_referrer text, target_metadata jsonb) to public;
 
@@ -19960,27 +22132,27 @@ grant execute on function public.lookup_contracts_by_phone_suffix(p_org_slug tex
 
 revoke all on function public.mark_crm_contract_viewed(public_token text) from public;
 grant execute on function public.mark_crm_contract_viewed(public_token text) to authenticated;
-grant execute on function public.mark_crm_contract_viewed(public_token text) to anon;
 grant execute on function public.mark_crm_contract_viewed(public_token text) to service_role;
+grant execute on function public.mark_crm_contract_viewed(public_token text) to anon;
 grant execute on function public.mark_crm_contract_viewed(public_token text) to public;
 
 revoke all on function public.mark_crm_proposal_viewed(public_token text) from public;
-grant execute on function public.mark_crm_proposal_viewed(public_token text) to public;
-grant execute on function public.mark_crm_proposal_viewed(public_token text) to service_role;
-grant execute on function public.mark_crm_proposal_viewed(public_token text) to authenticated;
 grant execute on function public.mark_crm_proposal_viewed(public_token text) to anon;
+grant execute on function public.mark_crm_proposal_viewed(public_token text) to public;
+grant execute on function public.mark_crm_proposal_viewed(public_token text) to authenticated;
+grant execute on function public.mark_crm_proposal_viewed(public_token text) to service_role;
 
 revoke all on function public.mark_message_channel_read(p_channel_id uuid) from public;
-grant execute on function public.mark_message_channel_read(p_channel_id uuid) to service_role;
 grant execute on function public.mark_message_channel_read(p_channel_id uuid) to authenticated;
+grant execute on function public.mark_message_channel_read(p_channel_id uuid) to service_role;
 
 revoke all on function public.next_document_number(target_organization_id uuid, target_document_type text, default_prefix text, target_date date) from public;
 grant execute on function public.next_document_number(target_organization_id uuid, target_document_type text, default_prefix text, target_date date) to service_role;
 grant execute on function public.next_document_number(target_organization_id uuid, target_document_type text, default_prefix text, target_date date) to authenticated;
 
 revoke all on function public.operasyon_ekip_yuku(p_organization_id uuid, p_aktif text[], p_suren text[]) from public;
-grant execute on function public.operasyon_ekip_yuku(p_organization_id uuid, p_aktif text[], p_suren text[]) to authenticated;
 grant execute on function public.operasyon_ekip_yuku(p_organization_id uuid, p_aktif text[], p_suren text[]) to service_role;
+grant execute on function public.operasyon_ekip_yuku(p_organization_id uuid, p_aktif text[], p_suren text[]) to authenticated;
 
 revoke all on function public.operasyon_genel_bakis_ozeti(p_organization_id uuid, p_aktif text[], p_suren text[], p_gun integer) from public;
 grant execute on function public.operasyon_genel_bakis_ozeti(p_organization_id uuid, p_aktif text[], p_suren text[], p_gun integer) to authenticated;
@@ -19991,29 +22163,47 @@ grant execute on function public.operasyon_is_istatistikleri(p_organization_id u
 grant execute on function public.operasyon_is_istatistikleri(p_organization_id uuid) to authenticated;
 
 revoke all on function public.operasyon_is_serit(p_org uuid, p_desen text, p_sorumlu text, p_bugun date) from public;
-grant execute on function public.operasyon_is_serit(p_org uuid, p_desen text, p_sorumlu text, p_bugun date) to service_role;
 grant execute on function public.operasyon_is_serit(p_org uuid, p_desen text, p_sorumlu text, p_bugun date) to authenticated;
+grant execute on function public.operasyon_is_serit(p_org uuid, p_desen text, p_sorumlu text, p_bugun date) to service_role;
 
 revoke all on function public.operasyon_is_suz(p_org uuid, p_desen text, p_sorumlu text) from public;
-grant execute on function public.operasyon_is_suz(p_org uuid, p_desen text, p_sorumlu text) to authenticated;
 grant execute on function public.operasyon_is_suz(p_org uuid, p_desen text, p_sorumlu text) to service_role;
+grant execute on function public.operasyon_is_suz(p_org uuid, p_desen text, p_sorumlu text) to authenticated;
 
 revoke all on function public.platform_cron_kaydet(p_is_adi text, p_basladi timestamp with time zone, p_sonuc text, p_ayrinti jsonb) from public;
 grant execute on function public.platform_cron_kaydet(p_is_adi text, p_basladi timestamp with time zone, p_sonuc text, p_ayrinti jsonb) to service_role;
+
+revoke all on function public.platform_fiyat_kapsam_imzasi() from public;
+grant execute on function public.platform_fiyat_kapsam_imzasi() to service_role;
+grant execute on function public.platform_fiyat_kapsam_imzasi() to authenticated;
 
 revoke all on function public.platform_fiyatlari_yayimla() from public;
 grant execute on function public.platform_fiyatlari_yayimla() to service_role;
 grant execute on function public.platform_fiyatlari_yayimla() to authenticated;
 
+revoke all on function public.platform_fiyatlari_yayimla(p_kapsam text) from public;
+grant execute on function public.platform_fiyatlari_yayimla(p_kapsam text) to service_role;
+grant execute on function public.platform_fiyatlari_yayimla(p_kapsam text) to authenticated;
+
 revoke all on function public.platform_gecikenleri_isaretle() from public;
 grant execute on function public.platform_gecikenleri_isaretle() to service_role;
+
+revoke all on function public.platform_konsol_ana_ozeti(p_ay_basi timestamp with time zone, p_seri_basi timestamp with time zone, p_bugun date, p_destek_durumlari text[]) from public;
+grant execute on function public.platform_konsol_ana_ozeti(p_ay_basi timestamp with time zone, p_seri_basi timestamp with time zone, p_bugun date, p_destek_durumlari text[]) to service_role;
+grant execute on function public.platform_konsol_ana_ozeti(p_ay_basi timestamp with time zone, p_seri_basi timestamp with time zone, p_bugun date, p_destek_durumlari text[]) to authenticated;
 
 revoke all on function public.platform_proforma_numarasi() from public;
 grant execute on function public.platform_proforma_numarasi() to service_role;
 
+revoke all on function public.platform_sema_eksikleri(p_izler jsonb) from public;
+grant execute on function public.platform_sema_eksikleri(p_izler jsonb) to service_role;
+
+revoke all on function public.platform_tahsilat_aylik(p_ay integer) from public;
+grant execute on function public.platform_tahsilat_aylik(p_ay integer) to service_role;
+
 revoke all on function public.platform_tahsilat_ozeti() from public;
-grant execute on function public.platform_tahsilat_ozeti() to service_role;
 grant execute on function public.platform_tahsilat_ozeti() to authenticated;
+grant execute on function public.platform_tahsilat_ozeti() to service_role;
 
 revoke all on function public.portal_payment_settled(p_workflow_id uuid) from public;
 grant execute on function public.portal_payment_settled(p_workflow_id uuid) to service_role;
@@ -20031,14 +22221,14 @@ grant execute on function public.rebuild_payment_plan_installments(p_plan_id uui
 grant execute on function public.rebuild_payment_plan_installments(p_plan_id uuid, p_installment_count integer, p_first_due_date date, p_interval_months integer) to authenticated;
 
 revoke all on function public.resolve_organization_by_domain(p_domain text) from public;
-grant execute on function public.resolve_organization_by_domain(p_domain text) to authenticated;
 grant execute on function public.resolve_organization_by_domain(p_domain text) to anon;
+grant execute on function public.resolve_organization_by_domain(p_domain text) to authenticated;
 grant execute on function public.resolve_organization_by_domain(p_domain text) to service_role;
 
 revoke all on function public.respond_to_crm_proposal(public_token text, decision text, p_ip text) from public;
-grant execute on function public.respond_to_crm_proposal(public_token text, decision text, p_ip text) to service_role;
 grant execute on function public.respond_to_crm_proposal(public_token text, decision text, p_ip text) to authenticated;
 grant execute on function public.respond_to_crm_proposal(public_token text, decision text, p_ip text) to anon;
+grant execute on function public.respond_to_crm_proposal(public_token text, decision text, p_ip text) to service_role;
 
 revoke all on function public.review_bank_transfer_payment(p_payment_id uuid, p_decision text, p_review_note text) from public;
 grant execute on function public.review_bank_transfer_payment(p_payment_id uuid, p_decision text, p_review_note text) to authenticated;
@@ -20051,15 +22241,15 @@ grant execute on function public.seed_organization_demo_data(p_organization_id u
 revoke all on function public.seed_standard_operation_steps_trigger() from public;
 grant execute on function public.seed_standard_operation_steps_trigger() to authenticated;
 grant execute on function public.seed_standard_operation_steps_trigger() to service_role;
-grant execute on function public.seed_standard_operation_steps_trigger() to anon;
 grant execute on function public.seed_standard_operation_steps_trigger() to public;
+grant execute on function public.seed_standard_operation_steps_trigger() to anon;
 
 revoke all on function public.send_customer_file_message(p_tracking_code text, p_body text) from public;
 grant execute on function public.send_customer_file_message(p_tracking_code text, p_body text) to service_role;
 
 revoke all on function public.send_management_announcement(p_organization_id uuid, p_title text, p_message text, p_target_user_id uuid) from public;
-grant execute on function public.send_management_announcement(p_organization_id uuid, p_title text, p_message text, p_target_user_id uuid) to authenticated;
 grant execute on function public.send_management_announcement(p_organization_id uuid, p_title text, p_message text, p_target_user_id uuid) to service_role;
+grant execute on function public.send_management_announcement(p_organization_id uuid, p_title text, p_message text, p_target_user_id uuid) to authenticated;
 
 revoke all on function public.settle_arvoculture_storefront_order(p_order_id uuid, p_paid boolean, p_payment_reference text, p_failure_reason text) from public;
 grant execute on function public.settle_arvoculture_storefront_order(p_order_id uuid, p_paid boolean, p_payment_reference text, p_failure_reason text) to service_role;
@@ -20069,56 +22259,59 @@ grant execute on function public.sign_crm_contract(public_token text, signer_nam
 
 revoke all on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) from public;
 grant execute on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) to anon;
+grant execute on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) to public;
 grant execute on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) to service_role;
 grant execute on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) to authenticated;
-grant execute on function public.sign_crm_contract_v2(public_token text, signer_name text, signature_data text, signer_ip text, signer_user_agent text) to public;
 
 revoke all on function public.sozlesme_maliyet_toplamlari(p_organization_id uuid, p_durumlar text[]) from public;
-grant execute on function public.sozlesme_maliyet_toplamlari(p_organization_id uuid, p_durumlar text[]) to authenticated;
 grant execute on function public.sozlesme_maliyet_toplamlari(p_organization_id uuid, p_durumlar text[]) to service_role;
+grant execute on function public.sozlesme_maliyet_toplamlari(p_organization_id uuid, p_durumlar text[]) to authenticated;
+
+revoke all on function public.sozlesme_onayi_degismez() from public;
+grant execute on function public.sozlesme_onayi_degismez() to service_role;
 
 revoke all on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) from public;
-grant execute on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) to authenticated;
-grant execute on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) to anon;
 grant execute on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) to service_role;
+grant execute on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) to anon;
+grant execute on function public.submit_public_lead(org_slug text, p_customer_name text, p_email text, p_phone text, p_service text, p_message text) to authenticated;
 
 revoke all on function public.submit_site_lead(p_name text, p_email text, p_phone text, p_company text, p_interest text, p_message text, p_locale text, p_page text, p_ip_hash text, p_consent boolean) from public;
-grant execute on function public.submit_site_lead(p_name text, p_email text, p_phone text, p_company text, p_interest text, p_message text, p_locale text, p_page text, p_ip_hash text, p_consent boolean) to service_role;
 grant execute on function public.submit_site_lead(p_name text, p_email text, p_phone text, p_company text, p_interest text, p_message text, p_locale text, p_page text, p_ip_hash text, p_consent boolean) to anon;
 grant execute on function public.submit_site_lead(p_name text, p_email text, p_phone text, p_company text, p_interest text, p_message text, p_locale text, p_page text, p_ip_hash text, p_consent boolean) to authenticated;
+grant execute on function public.submit_site_lead(p_name text, p_email text, p_phone text, p_company text, p_interest text, p_message text, p_locale text, p_page text, p_ip_hash text, p_consent boolean) to service_role;
 
 revoke all on function public.sync_contract_status_from_workflow() from public;
-grant execute on function public.sync_contract_status_from_workflow() to authenticated;
-grant execute on function public.sync_contract_status_from_workflow() to service_role;
 grant execute on function public.sync_contract_status_from_workflow() to public;
+grant execute on function public.sync_contract_status_from_workflow() to service_role;
 grant execute on function public.sync_contract_status_from_workflow() to anon;
+grant execute on function public.sync_contract_status_from_workflow() to authenticated;
 
 revoke all on function public.sync_contract_workflow_link() from public;
 grant execute on function public.sync_contract_workflow_link() to authenticated;
-grant execute on function public.sync_contract_workflow_link() to public;
 grant execute on function public.sync_contract_workflow_link() to service_role;
+grant execute on function public.sync_contract_workflow_link() to public;
 grant execute on function public.sync_contract_workflow_link() to anon;
 
 revoke all on function public.sync_workflow_completion_from_steps() from public;
 grant execute on function public.sync_workflow_completion_from_steps() to service_role;
-grant execute on function public.sync_workflow_completion_from_steps() to authenticated;
 grant execute on function public.sync_workflow_completion_from_steps() to anon;
 grant execute on function public.sync_workflow_completion_from_steps() to public;
+grant execute on function public.sync_workflow_completion_from_steps() to authenticated;
 
 revoke all on function public.update_arvoculture_profile(p_full_name text, p_phone text) from public;
-grant execute on function public.update_arvoculture_profile(p_full_name text, p_phone text) to service_role;
 grant execute on function public.update_arvoculture_profile(p_full_name text, p_phone text) to authenticated;
+grant execute on function public.update_arvoculture_profile(p_full_name text, p_phone text) to service_role;
 
 revoke all on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) from public;
-grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to authenticated;
-grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to public;
 grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to anon;
+grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to authenticated;
 grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to service_role;
+grant execute on function public.update_crm_contract(target_contract_id uuid, contract_title text, contract_scope text, contract_amount bigint, contract_payment_plan text, contract_start_date date, contract_due_date date) to public;
 
 revoke all on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) from public;
 grant execute on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to public;
-grant execute on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to anon;
 grant execute on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to authenticated;
+grant execute on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to anon;
 grant execute on function public.update_crm_proposal(target_proposal_id uuid, proposal_title text, proposal_scope text, proposal_amount bigint, proposal_payment_plan text, proposal_valid_until date) to service_role;
 
 revoke all on function public.update_group_message_channel(p_channel_id uuid, p_name text, p_member_ids uuid[]) from public;
@@ -20127,8 +22320,8 @@ grant execute on function public.update_group_message_channel(p_channel_id uuid,
 
 revoke all on function public.update_member_display_name(p_organization_id uuid, p_user_id uuid, p_full_name text) from public;
 grant execute on function public.update_member_display_name(p_organization_id uuid, p_user_id uuid, p_full_name text) to service_role;
-grant execute on function public.update_member_display_name(p_organization_id uuid, p_user_id uuid, p_full_name text) to authenticated;
 grant execute on function public.update_member_display_name(p_organization_id uuid, p_user_id uuid, p_full_name text) to anon;
+grant execute on function public.update_member_display_name(p_organization_id uuid, p_user_id uuid, p_full_name text) to authenticated;
 
 revoke all on function public.whatsapp_sohbetler(p_organization_id uuid, p_limit integer) from public;
 grant execute on function public.whatsapp_sohbetler(p_organization_id uuid, p_limit integer) to service_role;
@@ -20185,6 +22378,8 @@ CREATE TRIGGER arvo_link_contract_messages_to_workflow AFTER UPDATE OF workflow_
 
 CREATE TRIGGER arvo_normalize_contract_work_plan BEFORE INSERT OR UPDATE OF work_plan ON public.crm_contracts FOR EACH ROW EXECUTE FUNCTION private.arvo_normalize_contract_work_plan();
 
+CREATE TRIGGER arvo_ozel_madde_koruma BEFORE UPDATE ON public.crm_contracts FOR EACH ROW EXECUTE FUNCTION private.arvo_ozel_madde_koruma();
+
 CREATE TRIGGER arvo_promote_draft_on_customer_view BEFORE UPDATE ON public.crm_contracts FOR EACH ROW EXECUTE FUNCTION private.arvo_promote_draft_on_customer_view();
 
 CREATE TRIGGER arvo_sozlesme_imza_bildirimi AFTER UPDATE OF status ON public.crm_contracts FOR EACH ROW EXECUTE FUNCTION private.arvo_sozlesme_imza_bildirimi();
@@ -20223,7 +22418,7 @@ CREATE TRIGGER arvo_teklif_tutari_korunsun BEFORE UPDATE ON public.crm_proposals
 
 CREATE TRIGGER arvo_guard_confidentiality_signature BEFORE UPDATE ON public.hr_confidentiality_agreements FOR EACH ROW EXECUTE FUNCTION private.arvo_guard_confidentiality_signature();
 
-CREATE TRIGGER arvo_department_management_guard BEFORE INSERT OR DELETE OR UPDATE OF name ON public.hr_departments FOR EACH ROW EXECUTE FUNCTION private.arvo_department_management_guard();
+CREATE TRIGGER arvo_department_management_guard BEFORE DELETE OR UPDATE OF name ON public.hr_departments FOR EACH ROW EXECUTE FUNCTION private.arvo_department_management_guard();
 
 CREATE TRIGGER arvo_department_management_sync AFTER UPDATE OF name ON public.hr_departments FOR EACH ROW EXECUTE FUNCTION private.arvo_department_management_sync();
 
@@ -20232,6 +22427,12 @@ CREATE TRIGGER arvo_employee_management_guard BEFORE INSERT OR UPDATE OF departm
 CREATE TRIGGER arvo_employee_management_sync AFTER INSERT OR DELETE OR UPDATE OF department_id, user_id, employment_status, organization_id ON public.hr_employees FOR EACH ROW EXECUTE FUNCTION private.arvo_employee_management_sync();
 
 CREATE TRIGGER arvo_record_commission_rate AFTER INSERT OR UPDATE OF commission_rate, operation_commission_rate ON public.hr_employees FOR EACH ROW EXECUTE FUNCTION private.arvo_record_commission_rate();
+
+CREATE TRIGGER hr_hakedisler_kurum BEFORE INSERT OR UPDATE ON public.hr_hakedisler FOR EACH ROW EXECUTE FUNCTION hr_kisi_kaydi_kurum_tutarli();
+
+CREATE TRIGGER hr_maaslar_kurum BEFORE INSERT OR UPDATE ON public.hr_maaslar FOR EACH ROW EXECUTE FUNCTION hr_kisi_kaydi_kurum_tutarli();
+
+CREATE TRIGGER hr_personel_hedefleri_kurum BEFORE INSERT OR UPDATE ON public.hr_personel_hedefleri FOR EACH ROW EXECUTE FUNCTION hr_hedef_kurum_tutarli();
 
 CREATE TRIGGER arvo_bump_message_channel AFTER INSERT OR UPDATE ON public.internal_messages FOR EACH ROW EXECUTE FUNCTION private.arvo_bump_message_channel();
 
@@ -20285,6 +22486,8 @@ CREATE TRIGGER sync_contract_status_from_workflow AFTER UPDATE OF status ON publ
 
 CREATE TRIGGER sync_contract_workflow_link AFTER INSERT OR UPDATE OF contract_id ON public.operation_workflows FOR EACH ROW EXECUTE FUNCTION sync_contract_workflow_link();
 
+CREATE TRIGGER lisans_kapanis_tarihi BEFORE INSERT OR UPDATE ON public.organization_licenses FOR EACH ROW EXECUTE FUNCTION private.lisans_kapanis_tarihi();
+
 CREATE TRIGGER arvo_kurulum_sahip_katildi AFTER INSERT OR UPDATE OF role, is_active ON public.organization_memberships FOR EACH ROW EXECUTE FUNCTION private.arvo_kurulum_sahip_katildi();
 
 CREATE TRIGGER arvo_membership_management_sync AFTER INSERT ON public.organization_memberships FOR EACH ROW EXECUTE FUNCTION private.arvo_membership_management_sync();
@@ -20293,9 +22496,13 @@ CREATE TRIGGER arvo_membership_manual_role_change BEFORE UPDATE OF role ON publi
 
 CREATE TRIGGER arvo_membership_owner_guard BEFORE INSERT OR DELETE OR UPDATE OF role, is_active ON public.organization_memberships FOR EACH ROW EXECUTE FUNCTION private.arvo_membership_owner_guard();
 
+CREATE TRIGGER arvo_guard_odeme_beklentisi BEFORE UPDATE ON public.organization_payment_requests FOR EACH ROW EXECUTE FUNCTION private.arvo_guard_odeme_beklentisi();
+
 CREATE TRIGGER notify_payment_request_created AFTER INSERT ON public.organization_payment_requests FOR EACH ROW EXECUTE FUNCTION private.notify_payment_request_created();
 
 CREATE TRIGGER notify_payment_request_reviewed AFTER UPDATE OF status ON public.organization_payment_requests FOR EACH ROW EXECUTE FUNCTION private.notify_payment_request_reviewed();
+
+CREATE TRIGGER lisans_kapanis_tarihi BEFORE INSERT OR UPDATE ON public.organization_product_licenses FOR EACH ROW EXECUTE FUNCTION private.lisans_kapanis_tarihi();
 
 CREATE TRIGGER arvo_step_template_set_ensure BEFORE INSERT ON public.organization_step_templates FOR EACH ROW EXECUTE FUNCTION private.arvo_step_template_set_ensure();
 
@@ -20303,6 +22510,14 @@ CREATE TRIGGER create_default_organization_license AFTER INSERT ON public.organi
 
 CREATE TRIGGER arvo_fiyat_gecmisi_yaz AFTER INSERT OR UPDATE ON public.platform_fiyat_listesi FOR EACH ROW EXECUTE FUNCTION private.arvo_fiyat_gecmisi_yaz();
 
+CREATE TRIGGER musteri_notu_degismez BEFORE UPDATE ON public.platform_musteri_notlari FOR EACH ROW EXECUTE FUNCTION private.musteri_notu_degismez();
+
 CREATE TRIGGER platform_proforma_numarasi BEFORE INSERT ON public.platform_proformalari FOR EACH ROW EXECUTE FUNCTION platform_proforma_numarasi();
+
+CREATE TRIGGER platform_proforma_silme_korumasi BEFORE DELETE ON public.platform_proformalari FOR EACH ROW EXECUTE FUNCTION private.platform_proforma_silme_korumasi();
+
+CREATE TRIGGER sozlesme_onayi_degismez BEFORE DELETE OR UPDATE ON public.sozlesme_onaylari FOR EACH ROW EXECUTE FUNCTION sozlesme_onayi_degismez();
+
+CREATE TRIGGER arvo_abone_odemesi_birimi BEFORE INSERT OR UPDATE OF currency ON public.subscriber_payments FOR EACH ROW EXECUTE FUNCTION private.arvo_abone_odemesi_birimi();
 
 CREATE TRIGGER touch_support_ticket AFTER INSERT ON public.support_messages FOR EACH ROW EXECUTE FUNCTION private.touch_support_ticket();
