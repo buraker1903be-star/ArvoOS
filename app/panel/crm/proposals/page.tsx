@@ -21,7 +21,8 @@ import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { redirect } from "next/navigation";
 import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
-import { OtomatikSecim } from "../otomatik-secim";
+import { DugmeBaglanti, DugmePasif, Girdi, Secim } from "../../components/ui";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { IstatistikKarti, degisimYazisi, kisaPara, tamPara } from "../istatistik-karti";
 import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { simdi } from "../../os/genel-bakis";
@@ -233,18 +234,18 @@ export default async function ProposalsPage({ searchParams }: Props) {
           <small title={shareUrl}>{shareUrl.replace(/^https:\/\//, "")}</small>
         </div>
         <div className="talep-iletisim">
-          <ShareSendLink kind="proposal" token={share} className="panel-primary" href={`mailto:${encodeURIComponent(alici.eposta ?? "")}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>
+          <ShareSendLink kind="proposal" token={share} className={dugmeSinifi({ boyut: "sik" })} href={`mailto:${encodeURIComponent(alici.eposta ?? "")}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>
             E-posta ile gönder
           </ShareSendLink>
           {gonderimYolu === "panel" ? (
-            <WhatsappGonderDugmesi kind="proposal" token={share} musteriAdi={customerName} />
+            <WhatsappGonderDugmesi kind="proposal" token={share} musteriAdi={customerName} className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} />
           ) : (
-            <ShareSendLink kind="proposal" token={share} className="panel-secondary" newTab href={waMeAdresi(alici.telefon, messages.whatsapp)}>
+            <ShareSendLink kind="proposal" token={share} className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} newTab href={waMeAdresi(alici.telefon, messages.whatsapp)}>
               WhatsApp ile gönder
             </ShareSendLink>
           )}
-          <a className="panel-secondary" target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
-          <Link className="panel-secondary" href="/panel/crm/proposals" aria-label="Kapat">✕</Link>
+          <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
+          <DugmeBaglanti tur="sessiz" boyut="sik" href="/panel/crm/proposals" aria-label="Kapat">✕</DugmeBaglanti>
         </div>
       </section>
     );
@@ -320,7 +321,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
         </div>
         <div className="talep-bas-eylem">
           {/* Teklif bir talepten hazırlanıyor; buradan oluşturulmuyor. */}
-          <Link className="panel-secondary" href="/panel/crm">Taleplere git</Link>
+          <DugmeBaglanti tur="ikincil" href="/panel/crm">Taleplere git</DugmeBaglanti>
         </div>
       </header>
 
@@ -349,14 +350,14 @@ export default async function ProposalsPage({ searchParams }: Props) {
                 yerini istatistikler aldı, süzgeç buraya geldi. */}
             <form action="/panel/crm/proposals" className="talep-ara talep-ara--secimli" role="search">
               {status ? <input type="hidden" name="status" value={status} /> : null}
-              <OtomatikSecim name="temsilci" defaultValue={temsilci} className="talep-temsilci-sec" label="Satış temsilcisi">
+              <Secim etiket="Satış temsilcisi" etiketGizli otomatikGonder name="temsilci" defaultValue={temsilci} className="talep-temsilci-sec">
                 <option value="">Tüm temsilciler</option>
                 <option value="atanmamis">Atanmamış</option>
                 {temsilciSecenekleri.map((e) => (
                   <option key={e.id} value={e.id}>{formatPersonName(e.full_name)}</option>
                 ))}
-              </OtomatikSecim>
-              <input name="search" defaultValue={search} placeholder="Teklif no, müşteri, konu ara" aria-label="Teklif / müşteri ara" />
+              </Secim>
+              <Girdi etiket="Teklif / müşteri ara" etiketGizli name="search" defaultValue={search} placeholder="Teklif no, müşteri, konu ara" />
             </form>
           </div>
 
@@ -424,12 +425,12 @@ export default async function ProposalsPage({ searchParams }: Props) {
               {sonSayfa > 1 ? (
                 <nav className="liste-sayfalar" aria-label="Sayfalar">
                   {sayfaNo > 1
-                    ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</Link>
-                    : <span className="panel-secondary is-disabled" aria-disabled="true">← Önceki</span>}
+                    ? <DugmeBaglanti tur="ikincil" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</DugmeBaglanti>
+                    : <DugmePasif>← Önceki</DugmePasif>}
                   <small>{sayfaNo} / {sonSayfa}{typeof suzgecSayisi === "number" ? ` · ${suzgecSayisi} teklif` : ""}</small>
                   {sayfaNo < sonSayfa
-                    ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo + 1 })}>Sonraki →</Link>
-                    : <span className="panel-secondary is-disabled" aria-disabled="true">Sonraki →</span>}
+                    ? <DugmeBaglanti tur="ikincil" href={adres({ sayfa: sayfaNo + 1 })}>Sonraki →</DugmeBaglanti>
+                    : <DugmePasif>Sonraki →</DugmePasif>}
                 </nav>
               ) : null}
             </div>
@@ -444,8 +445,8 @@ export default async function ProposalsPage({ searchParams }: Props) {
                     : "Gönderilmeyi ya da karar bekleyen teklif yok. Kabul edilen, reddedilen ve süresi dolanlar “Kapanan”da."}
               </p>
               <div className="crm-empty-actions">
-                {filtered ? <Link className="panel-secondary" href="/panel/crm/proposals">Süzgeci temizle</Link> : null}
-                {tumSayi === 0 ? <Link className="panel-primary" href="/panel/crm">Taleplere git</Link> : null}
+                {filtered ? <DugmeBaglanti tur="ikincil" href="/panel/crm/proposals">Süzgeci temizle</DugmeBaglanti> : null}
+                {tumSayi === 0 ? <DugmeBaglanti href="/panel/crm">Taleplere git</DugmeBaglanti> : null}
               </div>
             </div>
           )}

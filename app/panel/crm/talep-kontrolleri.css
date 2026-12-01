@@ -671,28 +671,18 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
   Eskiden iki düğme ayrı kurallardaydı: koyu temada "Talebi kaydet"
   #2563eb + beyaz, "Yeni talep" #6f8fc6 + koyu yazı; aynı ekranda iki
   ayrı mavi. Kurum rengi tanımlıysa o kullanılıyor (--tenant-accent*).
-  Değişkenler yalnızca Talepler sayfasında (:has(main.talepler));
-  Talep Girişi çekmecesi panelin köküne çizildiği için onları miras
-  alıyor. Panelin öteki birincil düğmeleri değişmedi.
+  Değerler panel-tokens.css'teki --os5-dugme-* (müşteri panelinin ortak
+  düğme değişkenleri, app/panel/components/ui/ ile aynı kaynak); eskiden
+  burada sayfaya özel --talep-birincil* tanımlıydı. Bu iki düğme hâlâ
+  .panel-primary sınıfını taşıyor (çekmecenin tetikleyicisi ve formun
+  gönder düğmesi), yalnızca renkleri ortak değerlere bağlı.
 */
-.panel-root.os-yanli:has(main.talepler) {
-  --talep-birincil: var(--tenant-accent, #1f3d6e);
-  --talep-birincil-hover: var(--tenant-accent-strong, #183257);
-  --talep-birincil-yazi: var(--tenant-accent-on, #ffffff);
-  --talep-birincil-odak: var(--tenant-accent, #1f3d6e);
-}
-html[data-theme="dark"] .panel-root.os-yanli:has(main.talepler) {
-  --talep-birincil: var(--tenant-accent, #6f8fc6);
-  --talep-birincil-hover: var(--tenant-accent-strong, #87a3d3);
-  --talep-birincil-yazi: var(--tenant-accent-on, #0c1424);
-  --talep-birincil-odak: #8199bf;
-}
 .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger,
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary {
   border: 1px solid transparent;
   border-radius: 4px;
-  background: var(--talep-birincil);
-  color: var(--talep-birincil-yazi);
+  background: var(--os5-dugme-birincil);
+  color: var(--os5-dugme-birincil-yazi);
   font-size: 14px;
   font-weight: 600;
   box-shadow: none;
@@ -702,7 +692,7 @@ html[data-theme="dark"] .panel-root.os-yanli:has(main.talepler) {
 }
 .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:hover:not(:disabled, [aria-disabled="true"]),
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--talep-birincil-hover);
+  background: var(--os5-dugme-birincil-hover);
   box-shadow: none;
   filter: none;
   transform: none;
@@ -710,7 +700,7 @@ html[data-theme="dark"] .panel-root.os-yanli:has(main.talepler) {
 .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:focus-visible,
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--talep-birincil-odak);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
 }
 .panel-root.os-yanli main.talepler .talep-bas-eylem .crm-new-request-trigger:is(:disabled, [aria-disabled="true"]),
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:is(:disabled, [aria-disabled="true"]) {

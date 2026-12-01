@@ -83,6 +83,27 @@ ArvoLab `.os5-dugme--birincil` (`os5-bilesenler.css` + `os5-tokens.css`): açık
 14/600. Şu an Talepler pilotunda ("Yeni talep", "Talebi kaydet";
 `app/panel/crm/talep-kontrolleri.css`).
 
+## Ortak bileşenler: düğme ve form alanı
+
+`app/panel/components/ui/` (index: `Dugme`, `DugmeBaglanti`, `DugmePasif`, `Alan`,
+`Girdi`, `Secim`, `MetinAlani`). Kaynak ArvoLab `app/_components/ui/` ve
+`app/styles/os5-bilesenler.css`; sınıf adları aynı (`os5-dugme`, `os5-girdi` …),
+saf kararlar `lib/arayuz/os5-bilesen.ts` (ArvoLab `lib/os5/bilesen.ts`; testi
+`tests/unit/os5-bilesen.test.ts`). Değerler `panel-tokens.css`'te `--os5-*`
+(müşteri paneli, açık/koyu). Stil `os5-bilesenler.css`, bileşenler kendisi import
+eder; sınıf metnini yalnızca `dugmeSinifi()` ile kullanan sayfa CSS'i ayrıca
+import etmeli (AGENTS.md: sayfa kullandığı sınıfın CSS'ini import eder).
+
+- Türler: birincil, ikincil, sessiz, tehlike; boylar normal (40 px) ve sık
+  (32 px); telefonda/dokunmatikte 44 px. `yukleniyor` ikinci tıklamayı yutar.
+- `DugmeBaglanti` `TembelBaglanti` üzerinden: liste sayfalarında önyükleme
+  fare/odak/dokunuşla başlar.
+- ArvoOS ekleri: `etiketGizli` (görünür etiketi olmayan süzgeç alanı; etiket
+  ekran okuyucuda), `otomatikGonder` (seçim değişince GET formunu gönderir —
+  eski `OtomatikSecim`).
+- Talepler pilotunun "Yeni talep" / "Talebi kaydet" düğmeleri hâlâ
+  `.panel-primary` sınıfında ama renkleri aynı `--os5-dugme-*` değerlerinden.
+
 ## Bileşen eşlemesi (ArvoLab → ArvoOS)
 
 ArvoLab'ın ortak bileşenleri `app/_components/ui/index.ts` (Dugme, Alan, Girdi,
@@ -96,8 +117,8 @@ ArvoOS kiracı panelinde karşılığı olan bir React bileşen kütüphanesi yo
 | Uyarlanır gezinme | `os-gezinme.tsx`, `os-shell.css` | `os-navigasyon.tsx`, `os-yanmenu.css`, `os-musteri-kabugu.css` | **Yapıldı** (karar 1) |
 | Hesap menüsü | `kullanici-menusu.tsx` | `os-user-menu.tsx` | Ortak bileşen yeterli; tema seçimi var |
 | Ctrl+K | `os-komut-paleti.tsx` | `os-command-palette.tsx` | Görsel olarak aynı; yeterli |
-| Düğmeler | `.os5-dugme*` | `.panel-primary/-secondary` (beş dosyaya dağınık) | Pilotta birincil yapıldı; ortak `Dugme` (tehlike, sessiz, sık, yükleniyor) yazılacak |
-| Form kontrolleri | `.os5-alan/-girdi/-secim/-metin` | `kayit-formu.css`, `.panel-form` | Ortak `Alan/Girdi/Secim/MetinAlani` (hata + `aria-describedby`) yazılacak |
+| Düğmeler | `.os5-dugme*`, `ui/dugme.tsx` | **`app/panel/components/ui/dugme.tsx`** (`Dugme`, `DugmeBaglanti`, `DugmePasif`) | **Yazıldı** (aşağıda); eski `.panel-primary/-secondary` geçirilmemiş ekranlarda |
+| Form kontrolleri | `.os5-alan/-girdi/-secim/-metin`, `ui/alan.tsx` … | **`app/panel/components/ui/`** (`Alan`, `Girdi`, `Secim`, `MetinAlani`) | **Yazıldı**; eski `kayit-formu.css` geçirilmemiş formlarda |
 | Liste / tablo | `.calismalarim-liste`, `components.css` | `crm-data-table`, `mobil-satir.css` | Önce CSS ortak; pilot Talepler |
 | Çekmeceler | `panel-drawer.tsx`, `overlays.css` | `panel-drawer.tsx`, `panel-bottom-sheet.tsx`, `panel-modal.tsx` | İşlev denk; yeterli |
 | Bildirimler | `toaster.tsx`, `ui/bildirim.tsx` | `flash-toast.tsx`, `global-action-feedback.tsx` | Toast yeterli; satır içi `Bildirim` yazılacak |
@@ -112,7 +133,8 @@ sayfa:
 | Sıra | Modül | Gezinme | Koyu tema | Bileşenler |
 |---|---|---|---|---|
 | 1 | CRM → Talepler (pilot) | ✓ | ✓ | birincil düğme ✓, form ✓, liste ✓ |
-| 2 | CRM: Genel Bakış, Teklifler, Sözleşmeler, Takvim | ✓ | değişkenlerle | sırada |
+| 2 | CRM: Genel Bakış, Teklifler, Sözleşmeler | ✓ | ✓ | ortak düğme + alan ✓ |
+| 2b | CRM: Takvim | ✓ | değişkenlerle | farklar listelendi (aşağıda), sırada |
 | 3 | Operasyon | ✓ | değişkenlerle | sırada |
 | 4 | Finans | ✓ | değişkenlerle | sırada |
 | 5 | İnsan Kaynakları | ✓ | değişkenlerle | sırada |
@@ -121,3 +143,13 @@ sayfa:
 
 Ürün özellikleri (yazım stüdyosu, DOI, literatür, AI) bu arayüz işinden ayrıdır:
 `docs/musteri-paneli-arvolab-ozellikleri.md`.
+
+## Takvim: ortak standarttan farklar (ölçüldü 01.12.2026, uygulanmadı)
+
+| Öğe | Bugün | Ortak standart |
+|---|---|---|
+| "Yeni randevu" | `.panel-primary`, hap (999 px köşe) | `Dugme` birincil, 4 px |
+| Ay gezinme ‹ › | `.tk-ok`, 32 px, 8 px köşe | `Dugme` ikincil sık, 4 px |
+| "Bugün" | `.tk-bugun`, hap | `Dugme` sessiz/ikincil sık |
+| Ekip seçimi | `OtomatikSecim`, 34 px, 8 px köşe | `Secim` (`otomatikGonder`, `etiketGizli`), 40 px, 4 px |
+| Yeni randevu formu | ortada 760 px pencere, "YENİ KAYIT" etiketi + açıklama, alanlar 42 px / 12 px köşe, yalnızca "Randevuyu kaydet" | Talep Girişi gibi sağ çekmece, başlık sade, `Girdi/Secim/MetinAlani`, altta Vazgeç · Kaydet |

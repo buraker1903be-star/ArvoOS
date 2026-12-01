@@ -7,7 +7,14 @@ import { GENEL_BAKIS_SATIR, GenelBakis, ListeKarti, ListeSatiri, SeriKarti, simd
 import { GorunumSecici } from "../../os/gorunum-secici";
 import { daysSince, relativeTime, waitingLabel } from "../last-contact";
 import "../crm.css";
+/* Kartların alt bağlantısı müşteri panelinin ortak "sessiz" düğmesi
+   (app/panel/components/ui; ArvoLab .os5-dugme--sessiz). Sınıf metni
+   bileşenden değil saf modülden geldiği için stil burada import ediliyor. */
+import "../../components/ui/os5-bilesenler.css";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { modulGerek } from "@/lib/modul-kapisi";
+
+const KART_BAGLANTISI = dugmeSinifi({ tur: "sessiz", boyut: "sik" });
 
 /*
   CRM genel bakış: satışçının günlük ekranı. Ana ekranla aynı şablon
@@ -161,7 +168,7 @@ export default async function CrmOverviewPage() {
         paneller={[
           { anahtar: "talepler", etiket: "Talepler", yer: "ust", icerik: <SeriKarti baslik="Yeni talepler" alt="Son 14 gün" seri={seri} adet="talep" bos="Son 14 günde yeni talep yok. Talep girildiğinde günlük dağılım burada çizilir." /> },
           { anahtar: "yeni", etiket: "Yeni talepler", yer: "liste", icerik: (
-        <ListeKarti baslik="Yeni talepler" alt={unassignedCount ? `${unassignedCount} talep temsilci bekliyor` : "Teklif öncesi aşamadaki talepler"} bos="Yeni talep yok. Girilen talepler burada belirir." href="/panel/crm" hrefEtiket="Tüm talepler" sayi={sayi(ozet.yeni_talep)}>
+        <ListeKarti baslik="Yeni talepler" alt={unassignedCount ? `${unassignedCount} talep temsilci bekliyor` : "Teklif öncesi aşamadaki talepler"} bos="Yeni talep yok. Girilen talepler burada belirir." href="/panel/crm" baglantiSinifi={KART_BAGLANTISI} hrefEtiket="Tüm talepler" sayi={sayi(ozet.yeni_talep)}>
           {newRequests.slice(0, GENEL_BAKIS_SATIR).map((row) => {
             const assignee = row.assigned_employee_id ? employeeName.get(row.assigned_employee_id) ?? "Pasif personel" : null;
             return (
@@ -178,7 +185,7 @@ export default async function CrmOverviewPage() {
         </ListeKarti>
           ) },
           { anahtar: "teklif", etiket: "Teklifler", yer: "liste", icerik: (
-        <ListeKarti baslik="Yanıt bekleyen teklifler" alt={expiringCount ? `${expiringCount} teklifin süresi 3 gün içinde doluyor` : sayi(ozet.bekleyen_teklif) ? `${money(pendingProposalValue)} teklif değeri` : "Müşteriye gönderilmiş, karar bekleyen"} bos="Yanıt bekleyen teklif yok." href="/panel/crm/proposals?status=sent" hrefEtiket="Tüm teklifler" sayi={sayi(ozet.bekleyen_teklif)}>
+        <ListeKarti baslik="Yanıt bekleyen teklifler" alt={expiringCount ? `${expiringCount} teklifin süresi 3 gün içinde doluyor` : sayi(ozet.bekleyen_teklif) ? `${money(pendingProposalValue)} teklif değeri` : "Müşteriye gönderilmiş, karar bekleyen"} bos="Yanıt bekleyen teklif yok." href="/panel/crm/proposals?status=sent" baglantiSinifi={KART_BAGLANTISI} hrefEtiket="Tüm teklifler" sayi={sayi(ozet.bekleyen_teklif)}>
           {pendingProposals.slice(0, GENEL_BAKIS_SATIR).map((row) => {
             const left = row.valid_until ? daysUntil(row.valid_until, bugun) : null;
             const badge = left !== null && left < 0 ? { tone: "danger", label: "Süresi doldu" }
@@ -198,7 +205,7 @@ export default async function CrmOverviewPage() {
         </ListeKarti>
           ) },
           { anahtar: "imza", etiket: "İmza bekleyen", yer: "liste", icerik: (
-        <ListeKarti baslik="İmza bekleyen sözleşmeler" alt={lateContracts ? `${lateContracts} sözleşme 7 günden uzun süredir bekliyor` : "Müşteriye gönderilmiş, imzalanmamış"} bos="İmza bekleyen sözleşme yok." href="/panel/crm/contracts?status=sent" hrefEtiket="Tüm sözleşmeler" sayi={sayi(ozet.bekleyen_sozlesme)}>
+        <ListeKarti baslik="İmza bekleyen sözleşmeler" alt={lateContracts ? `${lateContracts} sözleşme 7 günden uzun süredir bekliyor` : "Müşteriye gönderilmiş, imzalanmamış"} bos="İmza bekleyen sözleşme yok." href="/panel/crm/contracts?status=sent" baglantiSinifi={KART_BAGLANTISI} hrefEtiket="Tüm sözleşmeler" sayi={sayi(ozet.bekleyen_sozlesme)}>
           {pendingContracts.slice(0, GENEL_BAKIS_SATIR).map((row) => {
             const late = (daysSince(row.sent_at) ?? 0) >= 7;
             const badge = late ? { tone: "danger", label: "Gecikti" } : !row.view_count ? { tone: "info", label: "Açılmadı" } : { tone: "success", label: "Görüldü" };
@@ -215,7 +222,7 @@ export default async function CrmOverviewPage() {
         </ListeKarti>
           ) },
           { anahtar: "imzali", etiket: "İmzalananlar", yer: "liste", icerik: (
-        <ListeKarti baslik="Son imzalanan sözleşmeler" alt={signedThisMonth ? `Bu ay ${signedThisMonth} imza · ${money(signedThisMonthValue)}` : "Bu ay henüz imza yok"} bos="İmzalanmış sözleşme yok." href="/panel/crm/contracts" hrefEtiket="Sözleşmelere git" sayi={sayi(ozet.imzali_toplam)}>
+        <ListeKarti baslik="Son imzalanan sözleşmeler" alt={signedThisMonth ? `Bu ay ${signedThisMonth} imza · ${money(signedThisMonthValue)}` : "Bu ay henüz imza yok"} bos="İmzalanmış sözleşme yok." href="/panel/crm/contracts" baglantiSinifi={KART_BAGLANTISI} hrefEtiket="Sözleşmelere git" sayi={sayi(ozet.imzali_toplam)}>
           {recentSigned.slice(0, GENEL_BAKIS_SATIR).map((row) => (
             <ListeSatiri
               key={row.id}

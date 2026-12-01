@@ -1,0 +1,6 @@
+/* Müşteri paneli ortak bileşenleri (ArvoLab app/_components/ui karşılıkları; docs/musteri-paneli-tasarim.md). */
+export { Dugme, DugmeBaglanti, DugmePasif } from "./dugme";
+export { Alan } from "./alan";
+export { Girdi } from "./girdi";
+export { Secim } from "./secim";
+export { MetinAlani } from "./metin-alani";

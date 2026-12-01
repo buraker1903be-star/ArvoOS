@@ -285,6 +285,43 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   durum renkleri      ArvoLab ile zaten aynıydı (success/warning/danger/info)
   gölgeler            --shadow-sm yok, -md/-lg gece lacivertine yumuşak
 */
+/*
+  MÜŞTERİ PANELİ BİLEŞEN DEĞERLERİ (--os5-*, 01.12.2026). Kaynak ArvoLab
+  app/styles/os5-tokens.css + tokens.css (origin/main b3fab7a4); bileşenler
+  app/panel/components/ui/ (os5-bilesenler.css). Açık tema burada, koyu
+  tema aşağıdaki koyu blokta. Birincil düğme kurum rengini önceler.
+    birincil   #1f3d6e (vurgu-500) / üzerinde #183257 (vurgu-600) / beyaz
+    sessiz     yazı brand-700 #0a2a52 (ArvoLab --primary-ink, açık)
+    odak       2 px yüzey + 2 px birincil
+*/
+.panel-root.os-yanli{
+  --os5-kontrol-h:40px;
+  --os5-kontrol-h-sik:32px;
+  --os5-kontrol-h-dokunma:44px;
+  --os5-kontrol-r:4px;
+  --os5-kontrol-dolgu:12px;
+  --os5-kontrol-kenarlik:var(--line);
+  --os5-kontrol-kenarlik-hover:var(--muted);
+  --os5-kontrol-zemin:var(--surface);
+  --os5-kontrol-zemin-pasif:var(--surface-2);
+  --os5-kontrol-yazi:var(--ink);
+  --os5-kontrol-ipucu:var(--muted);
+  --os5-dugme-birincil:       var(--tenant-accent,        #1f3d6e);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #183257);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #ffffff);
+  --os5-dugme-ikincil-hover:var(--surface-2);
+  --os5-dugme-agirlik:600;
+  --os5-sessiz-yazi:var(--tenant-accent, #0a2a52);
+  --os5-kontrol-odak:var(--os5-dugme-birincil);
+  --os5-odak-halka:0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
+  --os5-hata:var(--danger);
+  --os5-hata-zemin:var(--danger-soft);
+  --os5-fs-govde:14px;
+  --os5-fs-meta:12px;
+  --os5-sure-hizli:120ms;
+  --os5-secim-ok:var(--select-chevron);
+}
+
 html[data-theme="dark"] .panel-root.os-yanli{
   --bg:#0f1626;
   --surface:#162033;
@@ -311,6 +348,16 @@ html[data-theme="dark"] .panel-root.os-yanli{
   /* Sol menü koyu temada ArvoLab'ın kenar çubuğu gibi yüzey renginde
      (os5-tokens.css: --os5-kenar-zemin = --surface). */
   --os-lacivert:#162033;
+  /* Bileşenler (os5-tokens.css koyu): kontrol zemini --surface-2, odak
+     brand-300, ikincil üzerinde --surface-raised; birincil koyu vurgu. */
+  --os5-kontrol-zemin:var(--surface-2);
+  --os5-kontrol-zemin-pasif:var(--surface-sunken);
+  --os5-dugme-birincil:       var(--tenant-accent,        #6f8fc6);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #87a3d3);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #0c1424);
+  --os5-dugme-ikincil-hover:var(--surface-raised);
+  --os5-sessiz-yazi:#b1c2dc;
+  --os5-kontrol-odak:#8199bf;
 }
 
 /*
