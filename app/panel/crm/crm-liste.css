@@ -1,0 +1,260 @@
+/*
+  CRM LİSTE STİLLERİ (01.12.2026). Önce sekmeler: Aktif / Kapanan / Tümü.
+
+  Altı çizili sekme (ArvoLab .os5-sekme kalıbı: zemin yok, seçili sekmenin
+  altında 2 px çizgi, renk dışında kalınlıkla da ayrılıyor), sayılar
+  korunuyor. Talepler, Teklifler ve Sözleşmeler aynı süzgeç satırını
+  (.ekip-suzgec.talep-suzgec) kullanıyor ve üçü de bu dosyayı KENDİSİ
+  import ediyor.
+
+  Eskiden kurallar talep-kontrolleri.css'teydi ve o dosyayı yalnızca
+  Talepler yüklüyordu: Teklifler ve Sözleşmeler doğrudan açılınca sekmeler
+  hap biçiminde (kayit-detay.css .ekip-suzgec a) kalıyor, Talepler'den
+  geçilince altı çizili görünüyordu — aynı sayfa, iki görünüm (AGENTS.md:
+  sayfa kullandığı sınıfın CSS'ini kendisi import eder).
+
+  Davranış değişmedi: sekmeler adres taşıyan bağlantılar (süzgeç ve arama
+  korunuyor), klavyede Tab ile dolaşılıyor, Enter ile açılıyor.
+*/
+.panel-root.os-yanli main.talepler .talep-suzgec > a {
+  min-height: 36px;
+  padding: 0 var(--sp-1);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+}
+.panel-root.os-yanli main.talepler .talep-suzgec > a + a { margin-left: var(--sp-3); }
+.panel-root.os-yanli main.talepler .talep-suzgec > a:hover { background: transparent; color: var(--ink); border-bottom-color: var(--line); }
+.panel-root.os-yanli main.talepler .talep-suzgec > a.is-active {
+  border-bottom-color: var(--primary);
+  background: transparent;
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-active { border-bottom-color: var(--ink); }
+.panel-root.os-yanli main.talepler .talep-suzgec > a > small { color: inherit; font-weight: var(--fw-medium); opacity: .8; }
+.panel-root.os-yanli main.talepler .talep-suzgec > a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+
+/*
+  ============================================================
+  ORTAK CRM LİSTE STİLLERİ (01.12.2026): Talepler, Teklifler, Sözleşmeler
+  ============================================================
+  Üç liste aynı iskeleti kullanıyor (main.talepler: başlık, aşama şeridi,
+  süzgeç satırı, talep-tablo) ve üçü de bu dosyayı KENDİSİ import ediyor.
+  Eskiden bu kurallar talep-kontrolleri.css'teydi ve o dosyayı yalnızca
+  Talepler yüklüyordu: Teklifler ve Sözleşmeler doğrudan açılınca ya da
+  yenilenince aşama şeridi iki satırlık sütunlardı, Talepler'den
+  geçilince sıkı çipler (ölçüldü, üç giriş yolu). Talep Girişi'ne ve
+  form açıkken listenin daralmasına ait kurallar talep-kontrolleri.css'te
+  kaldı ve yalnızca Talepler rotasının sınıfına (main.talepler-sayfa) bağlı.
+*/
+
+/* ---- Talepler sayfası: başlık düğmeleri, süzgeç ve sayfalama ---- */
+.os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .liste-sayfalar, .crm-empty-actions) :is(.panel-primary, .panel-secondary) {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) main.talepler .talep-ara :is(input, select) {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) main.talepler :is(.talep-bas-eylem, .talep-suzgec, .talep-ara) :is(a, button, input, select):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---- Dokunma hedefi: başlık eylemi ve süzgeç alanları ---- */
+@media (max-width: 760px), (pointer: coarse) {
+  .os-root:not(.os-konsol) main.talepler .talep-bas-eylem :is(.panel-primary, .panel-secondary),
+  .os-root:not(.os-konsol) main.talepler .talep-ara :is(input, select) {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
+/*
+  ---- Aşama şeridi: kompakt çipler (30.11.2026 görsel turu) ----
+  Eskiden her aşama iki satırlık bir sütundu (küçük etiket, büyük sayı)
+  ve telefonda iki sütunlu bir ızgaraya dönüyordu: akademik kurumda
+  sekiz öğe dört satır, ~260 px tutuyor ve listeyi ekranın altına
+  itiyordu. Şimdi her aşama tek satırlık bir çip ("2 Yeni talep");
+  telefonda çipler yana kayan TEK bir satırda. Sayı hâlâ bağlantı ve
+  çipin tamamı tıklanıyor (kayit-detay.css'teki ::after örtüsü).
+  Arşiv ve teklife geçmiş grup ince bir çizgiyle ayrı (Aktif'e girmez).
+*/
+.os-root:not(.os-konsol) main.talepler .talep-serit {
+  padding: var(--sp-2);
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dl {
+  gap: var(--sp-2);
+  align-items: center;
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dl > div {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--surface);
+  display: inline-flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit dt { font-size: 13px; color: var(--ink-soft); }
+.os-root:not(.os-konsol) main.talepler .talep-serit dd { font-size: 14px; }
+.os-root:not(.os-konsol) main.talepler .talep-serit dl > div.is-active {
+  border-color: var(--accent);
+  background: var(--primary-soft);
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit .talep-serit-kapali {
+  position: relative;
+  margin-left: var(--sp-3);
+}
+.os-root:not(.os-konsol) main.talepler .talep-serit .talep-serit-kapali::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: calc(var(--sp-3) / -2 - 5px);
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  /* Tek satır, yana kayan; sayfanın kendisi yatay kaymaz. */
+  .os-root:not(.os-konsol) main.talepler .talep-serit { padding: var(--sp-2) 0; overflow: hidden; }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-template-columns: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 0 var(--sp-2);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl::-webkit-scrollbar { display: none; }
+  /*
+    Kaydırılabildiği anlaşılsın: taşan kenarda solma. Hangi kenarın
+    taştığını serit-kaydirma.tsx yazıyor (data-sol / data-sag); sona
+    gelince sağdaki solma kalkıyor. Odaklanan çip solmanın altında
+    kalmasın diye scroll-padding.
+  */
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl { scroll-padding-inline: 40px; }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sol="evet"] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl[data-sol="evet"][data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl > div {
+    flex: none;
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-serit dl > div:last-child:nth-child(odd) { grid-column: auto; }
+
+  /*
+    Arama kesilmeden okunsun: telefonda temsilci seçimiyle aynı satırı
+    paylaşıyordu ve yer tutucu "Müşteri, telefon, k" diye kesiliyordu.
+    Arama kendi satırında ve önce (asıl iş arama), temsilci altında.
+  */
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli input[name="arama"] { order: -1; width: 100%; }
+  .os-root:not(.os-konsol) main.talepler .talep-ara--secimli .talep-temsilci-sec { width: 100%; max-width: none; }
+}
+
+/*
+  TALEP KONUSU SÜTUNU (30.11.2026, onaylı AkademikMerkez CRM mockup'ı).
+  Konu satırın en okunur bilgisi; sütun en geniş payı alıyor.
+*/
+.panel-root main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 200px; }
+/* Konu metninin iki satır kırpması crm.css'te: hücre bileşeni (table-cells.tsx) onu import ediyor. */
+
+/*
+  Form kapalıyken de tablo kartına sığsın (1440'ta 834 px). Konu sütunu
+  eklenince tablo 986 px'e çıkıp yana kaydı: durum rozeti tek satıra
+  zorlanıyordu (189 px), "Teslim" çoğu satırda "—". 1600 px'in altında
+  teslim tarihi listeden çıkıyor (kayıt detayında ve telefondaki satırda
+  duruyor), rozet kelime aralarından kırılıyor, hücre iç boşluğu 12 px.
+*/
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-date, td[data-label="Teslim"]) { display: none; }
+  /* Temsilcinin adı yeterli; baş harf rozeti 30 px yer tutuyordu. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody .crm-rep > i { display: none; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 150px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td:first-child { padding-right: 8px; }
+  /* Telefon alt satırı sütunu 150 px'e itiyordu; tamamı kayıt detayında, burada üç noktayla kısalıyor. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] { min-width: 112px; max-width: 124px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td.crm-col-rep { min-width: 96px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.crm-table-actions { padding-inline: 0 12px; }
+}
+/* 1440'ın altında "Son temas" da çıkıyor: "Notsuz aktif talep" sayısı
+   istatistik kartında, son temasın kendisi kayıt detayında. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-contact, td[data-label="Son temas"]) { display: none; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 120px; }
+}
+@media (min-width: 1200px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 12px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Durum"] .status-pill { white-space: normal; }
+}
+
+/* ---- Sıkı satırlar (tablo görünümü, ≥761 px) ----
+   Satır 69 → ~50 px: hücre dikey boşluğu 8 px, konu TEK satır (eskiden
+   iki satır kırpma), alt satırlar (hizmet türü, telefon) tek satır ve
+   üç noktayla. KISALAN BİLGİ KAYBOLMUYOR:
+   - fareyle: kısalan her metnin tamamı title'da (table-cells.tsx);
+   - klavyeyle: satırdaki bir bağlantı (talep no, müşteri) odaklanınca
+     satır açılıyor, kısalan metinler tam görünüyor (:focus-within);
+   - telefonda: kart satırında alt bilgi kırpılmadan alt satıra iniyor
+     (aşağıda); kaydın tamamı dokununca açılan detayda. */
+@media (min-width: 761px) {
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td:not(.mobil-satir) { padding-block: 8px; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td.crm-col-konu .crm-konu-baslik { -webkit-line-clamp: 1; line-clamp: 1; }
+  /* Tek satır kırpma line-clamp ile (nowrap DEĞİL): otomatik tablo
+     düzeninde nowrap sütunu metnin tamamı kadar genişletip kartı
+     taşırıyor; line-clamp sütunu en uzun kelimeye göre bırakıyor.
+     Müşteri adı da tek satır: iki satıra kırılan ad satırı yine 67 px'e
+     çıkarıyordu (ölçüldü, 1440). Temsilci adı BİLEREK kırpılmıyor: dar
+     sütunda "Merve…" kalıyordu, sütunu genişletmek de 1440'ta tabloyu
+     taşırdı; uzun ad ikinci satıra iniyor. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td .crm-table-sub,
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td[data-label="Müşteri"] .crm-table-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody tr:focus-within td .crm-konu-baslik { -webkit-line-clamp: unset; line-clamp: none; display: block; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody tr:focus-within td :is(.crm-table-title, .crm-table-sub, .crm-rep > span) { display: block; -webkit-line-clamp: unset; line-clamp: none; max-width: none; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody tr:focus-within { background: var(--surface-2); }
+  /* Durum: aşama adı her zaman tam okunuyor; uzun ad ("Akademik
+     Değerlendirme") kelime arasından ikinci satıra iniyor, kesilmiyor. */
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Durum"] .status-pill { max-width: none; overflow: visible; white-space: normal; text-overflow: clip; }
+}
+@media (max-width: 760px) {
+  .os-root.os-yanli .panel-content main.talepler .talep-tablo .crm-data-table tbody td.mobil-satir .ms-alt { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+}
+
+/* Koyu temada süzgeç alanları ArvoLab'ın kontrol zemininde (os5-tokens.css koyu: --surface-2). */
+html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input, select) { background-color: var(--surface-2); }

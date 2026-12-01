@@ -28,8 +28,8 @@ import "./request-page.css";
 import "./kayit-detay/kayit-detay.css";
 /* Talepler pilotu (30.11.2026): kompakt kontroller, yalnızca müşteri panelinde. */
 import "./talep-kontrolleri.css";
-/* Aktif / Kapanan / Tümü altı çizili sekmeleri (Talepler, Teklifler, Sözleşmeler ortak). */
-import "./liste-sekmeleri.css";
+/* Ortak CRM liste stilleri: sekmeler, aşama şeridi, süzgeç, sıkı satırlar (Talepler, Teklifler, Sözleşmeler; üçü de kendisi yüklüyor). */
+import "./crm-liste.css";
 import { SatirTiklama } from "./satir-tiklama";
 import { SeritKaydirma } from "./serit-kaydirma";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -332,8 +332,11 @@ export default async function RequestsPage({
   const kurumAsamaAdi = new Map((stages ?? []).map((s) => [s.code as string, (s as { name?: string }).name ?? ""]));
   const asamaAdi = (kod: string) => kurumAsamaAdi.get(kod) || TALEP_SERIT_ADI[kod] || requestStageNames[kod] || kod;
 
+  /* talepler-sayfa: Talepler rotasına özel kurallar (talep-kontrolleri.css:
+     Talep Girişi, form açıkken listenin daralması); ortak liste stilleri
+     main.talepler üzerinden (crm-liste.css). */
   return (
-    <main className="talep cari ekip talepler liste-sayfa">
+    <main className="talep cari ekip talepler talepler-sayfa liste-sayfa">
       <header className="talep-bas">
         <div className="talep-bas-metin">
           <small className="panel-kicker">CRM</small>

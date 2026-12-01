@@ -28,8 +28,8 @@ import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { simdi } from "../../os/genel-bakis";
 import "../crm.css";
 import "../kayit-detay/kayit-detay.css";
-/* Aktif / Kapanan / Tümü altı çizili sekmeleri (Talepler, Teklifler, Sözleşmeler ortak). */
-import "../liste-sekmeleri.css";
+/* Ortak CRM liste stilleri: sekmeler, aşama şeridi, süzgeç, sıkı satırlar (Talepler, Teklifler, Sözleşmeler; üçü de kendisi yüklüyor). */
+import "../crm-liste.css";
 import { SatirTiklama } from "../satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
 

@@ -160,14 +160,14 @@ sayfa:
 
 ## Liste sekmeleri
 
-Aktif / Kapanan / Tümü (Talepler, Teklifler, Sözleşmeler) `app/panel/crm/liste-sekmeleri.css`;
+Aktif / Kapanan / Tümü (Talepler, Teklifler, Sözleşmeler) `app/panel/crm/crm-liste.css`;
 üç sayfa da kendisi import ediyor. Eskiden kurallar yalnızca Talepler'in
 yüklediği `talep-kontrolleri.css`'teydi: Teklifler/Sözleşmeler doğrudan açılınca
 hap, Talepler'den geçilince altı çizili görünüyordu.
 
-**Açık konu:** `talep-kontrolleri.css`'in geri kalanı (`main.talepler` kuralları:
-sıkı satırlar, form açıkken liste) Teklifler ve Sözleşmeler'de de `main.talepler`
-sınıfıyla eşleşiyor; dosya yalnızca Talepler'den sonra (istemci gezinmesiyle)
-yüklü olduğu için o iki sayfanın görünümü gelinen yola bağlı. Kapsamı
-`main.talepler:not(.teklifler)` ile daraltmak ya da ortak kuralları ayrı dosyaya
-almak gerekiyor.
+**Giriş yolundan bağımsız (01.12.2026):** ortak liste stilleri (sekmeler, aşama
+şeridi, süzgeç, sıkı satırlar, sütun kırılımları) `crm-liste.css`'te ve üç sayfa
+da onu kendisi yüklüyor; Talep Girişi ve form açıkken listenin daralması
+`talep-kontrolleri.css`'te, yalnızca Talepler'in `main.talepler-sayfa` sınıfına
+bağlı. Eskiden Teklifler/Sözleşmeler doğrudan açılınca ve yenilenince farklı,
+Talepler'den geçilince farklı görünüyordu (aşama şeridi).

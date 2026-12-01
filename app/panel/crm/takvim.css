@@ -77,6 +77,19 @@
 .tk-eylem .confirm-delete-inline small{font-size:var(--fs-micro);line-height:1.4}
 .tk-eylem .confirm-delete-inline>span{display:flex;gap:var(--sp-1)}
 .tk-eylem .panel-danger{border-color:color-mix(in srgb,var(--danger) 45%,var(--line));color:var(--danger)}
+/* Sil ve onayındaki Vazgeç / Evet, Sil satırın öteki düğmeleriyle AYNI
+   ölçüde (01.12.2026): ortak silme düğmesi panel-danger/panel-secondary
+   sınıfıyla 40 px, 14 px yazı ve 10 px köşe alıyordu; Tamamlandı ve İptal
+   26 px / 12 px / 8 px (ölçüldü, 1440). Tehlike rengi, onay adımı ve
+   silme işlemi (deleteAppointment) değişmedi. Telefonda üçü de 44 px
+   dokunma hedefi (panelin genel kuralı). */
+.panel-root .tk-eylem :is(.panel-danger,.panel-secondary){height:26px;min-height:26px;padding:0 var(--sp-2);border-radius:var(--r-sm);box-shadow:none;font-size:var(--fs-micro);font-weight:var(--fw-medium);transform:none}
+.panel-root .tk-eylem .panel-secondary{border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.panel-root .tk-eylem .panel-danger{background:var(--surface)}
+.panel-root .tk-eylem .panel-danger:hover{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+@media (max-width:760px),(pointer:coarse){
+  .panel-root .tk-eylem :is(.panel-danger,.panel-secondary){min-height:44px}
+}
 .tk-satir .status-pill{flex:none;position:relative;z-index:1}
 
 @media (max-width:1100px){
