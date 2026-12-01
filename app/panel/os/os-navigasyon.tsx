@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MarkaLogosu, type DigerUygulama } from "../panel-navigation";
 import { aramaAnahtari, etkinUygulama, mobilAltCubuk, type OsUygulama } from "./os-apps";
@@ -44,7 +44,7 @@ import "./os-yanmenu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, yanProfil }: {
   uygulamalar: OsUygulama[];
   digerUygulamalar: DigerUygulama[];
   /**
@@ -56,7 +56,12 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   yanMenu?: boolean;
   /** Sol menüdeki birincil sıra (anahtarlar); verilmezse liste sırası. */
   yanMenuSirasi?: string[];
-
+  /**
+   * Sol menünün altındaki profil bloğu (os-yan-profil.tsx).
+   * SUNUCUDA çizilmiş bir ağaç olarak geliyor: ad, rol, yetkiye bağlı
+   * bağlantılar ve çıkış işlemi oturumdan okunuyor, burada hesaplanmıyor.
+   */
+  yanProfil?: ReactNode;
 }) {
   const yol = usePathname();
   const sorgu = useSearchParams();
@@ -164,6 +169,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           panelRozeti={panelRozeti}
           ac={ac}
           rozetMetni={rozetMetni}
+          profil={yanProfil}
         />
       ) : null}
       <nav className="os-dock" aria-label="Ana menü">
@@ -344,7 +350,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   ad `title` ve `aria-label` olarak kalır. Erişilebilir ad hiçbir
   biçimde kaybolmaz; rozetler görünür durur.
 */
-function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni }: {
+function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
   /** Rotadan çözülen etkin uygulama; alt menü de ondan geliyor. */
@@ -357,6 +363,8 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
   ac: (modul?: string) => void;
 
   rozetMetni: (n: number) => string;
+  /** Sunucuda çizilen profil bloğu; menünün altında, daralt düğmesinin üstünde. */
+  profil?: ReactNode;
 }) {
   const dar = useSyncExternalStore(yanMenuAbone, yanMenuDarMi, sunucuDar);
   const masaustu = useSyncExternalStore(masaustuAbone, masaustuMu, sunucuMasaustu);
@@ -550,6 +558,15 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
 
         {/* Daralt/genişlet yalnızca masaüstünde: tablette ray zaten dar,
             orada düğme tercihi değiştirir ama ekranda hiçbir şey olmaz. */}
+        {/*
+          PROFİL BLOĞU EN ALTTA (30.11.2026, referans paket): kimin
+          oturumda olduğu sol menünün dibinde sürekli yazıyor. Daralt
+          düğmesinin ALTINDA değil ÜSTÜNDE: daralt menünün biçimini
+          değiştiriyor, profil hesabı — ikisi aynı grupta olsaydı
+          "Menüyü daralt" hesap menüsünün bir satırı gibi okunurdu.
+        */}
+        {profil}
+
         {masaustu ? (
           <button
             type="button"

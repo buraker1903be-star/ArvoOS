@@ -59,6 +59,9 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -98,11 +101,21 @@ export async function sifirla() {
     /* Duyuru GEÇMİŞİ ayrı tabloda: ekran buradan okuyor,
        notifications ise kurumların panel bildirimi. */
     delete from public.platform_duyurulari;
+    /* Planlı bakım da öyle (30.11.2026): sıfırlamadan sonra geçmiş
+       dolu kalıyordu ve ürün süzgecinin sayıları koşudan koşuya
+       değişiyordu — "aynı veriyle ölç" sözü tutulmuyordu. Gönderimler
+       kaskatla gidiyor, yine de açıkça siliniyor (sıra okunabilir
+       olsun). */
+    delete from public.platform_bakim_gonderimleri;
+    delete from public.platform_bakim_duyurulari;
   `);
   await db.exec(TOHUM);
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -215,6 +228,117 @@ update public.organization_product_licenses set monthly_fee = 9876543, para_biri
   görülebilmeli — bu yüzden ayrı anahtar (uzun tutar tohumuyla aynı
   kalıp).
 */
+/*
+  KISITLI KURUCU TOHUMU (30.11.2026) — `ARVOOS_ONIZLEME_KISITLI=1`.
+
+  Konsolu yalnızca bazı alanlara açık bir kurucu da açıyor
+  (lib/konsol-alanlari · platform_kurucu_alanlari). "Teknik rol finans
+  göremez" kuralı ancak böyle bir oturumla ÖLÇÜLEBİLİR: ekranı taklit
+  etmek yerine gerçek yetki yolunun (panel-context → kapsamOku) ne
+  döndürdüğüne bakılıyor.
+
+  Alanlar finans HARİÇ hepsi: müşteri kartı ve çekmece açılabilmeli,
+  yalnızca para ve belge kapanmalı. Kapatmak yerine açık alanları
+  saymak bilerek — kural "yalnızca bunlar" diye yazılı.
+
+  AÇIK ALANLAR SEÇİLEBİLİR (30.11.2026): `=1` finansı kapatıyor,
+  virgüllü bir liste (`=musteriler,destek,urunler`) ise tam o alanları
+  açıyor. Planlı bakım kabulü SİSTEM alanı kapalı bir kurucu istiyor;
+  ikinci bir tohum anahtarı eklemek iki listenin sapmasına davetiye
+  olurdu.
+*/
+const kisitliAlanlar = () => {
+  const deger = process.env.ARVOOS_ONIZLEME_KISITLI ?? "";
+  if (deger === "1") return ["musteriler", "destek", "urunler", "sistem"];
+  return deger.split(",").map((x) => x.trim()).filter(Boolean);
+};
+const kisitliTohum = () => `
+insert into public.platform_kurucu_alanlari (user_id, alanlar)
+values ('${KURUCU}', array[${kisitliAlanlar().map((a) => `'${a}'`).join(", ") || "null"}]::text[])
+on conflict (user_id) do update set alanlar = excluded.alanlar;
+`;
+
+/*
+  BİREYSEL BELGE TOHUMU (30.11.2026) — `ARVOOS_ONIZLEME_BIREYSEL_BELGE=1`.
+
+  "Bireysel belgeye yalnızca abonenin kendisi erişir" kuralı
+  ölçülemiyordu: varsayılan tohumda hiç bireysel ödeme yok, köprü ucu
+  HER kimlik için boş dönüyor ve ölçüm "yalıtıldı" ile "herkese boş"
+  arasını ayırt edemiyordu — yani kabul DOĞRULANAMADI kalıyordu.
+
+  Ayrı anahtar bilerek: varsayılan tohuma ödeme eklemek Bireysel
+  aboneler ve finans ekranlarının ölçülmüş sayılarını değiştirirdi
+  (uzun tutar ve FDA tohumlarıyla aynı kalıp).
+
+  İKİ abonenin de ödemesi var: tek taraflı bir tohumda "boş döndü"
+  cevabı yalıtımı değil veri yokluğunu gösterirdi.
+*/
+const BIREYSEL_BELGE_TOHUMU = `
+insert into public.subscriber_payments
+  (id, subscriber_id, provider, merchant_oid, amount, currency, period_start, period_end, paid_at, created_at)
+values
+  ('ffff0000-0000-4000-8000-000000000001', 'eeee0000-0000-4000-8000-000000000001', 'paytr', 'BIREYSEL-AYSE-1',
+   49900, 'TRY', now() - interval '5 days', now() + interval '25 days', now() - interval '5 days', now() - interval '5 days'),
+  ('ffff0000-0000-4000-8000-000000000002', 'eeee0000-0000-4000-8000-000000000002', 'paytr', 'BIREYSEL-MEHMET-1',
+   2900, 'USD', now() - interval '3 days', now() + interval '27 days', now() - interval '3 days', now() - interval '3 days')
+on conflict (id) do nothing;
+`;
+
+/*
+  TEST OTURUMLARI (30.11.2026) — `ARVOOS_ONIZLEME_TEST_OTURUMLARI=1`.
+
+  Finans yetkilisi ile teknik personeli YAN YANA denemek için ikinci
+  bir kurucu: aynı önizlemede, sunucuyu yeniden başlatmadan
+  `/onizleme-oturum` ile geçiliyor. `ARVOOS_ONIZLEME_KISITLI` tek
+  kullanıcının alanlarını değiştiriyor ve iki rolü karşılaştırmak için
+  iki ayrı sunucu gerekiyordu.
+
+  Kurucunun kendi satırı YAZILMIYOR: `platform_kurucu_alanlari`'nda
+  satırı olmayan kurucu bütün alanlara açık (lib/konsol-alanlari →
+  kapsamOku(null)). Teknik personelde finans YOK; ötekiler açık, yoksa
+  "ücreti göremiyor ama paketi görebiliyor" kuralı sınanamazdı.
+*/
+const TEKNIK = "cccc1111-0000-4000-8000-000000000001";
+const TEST_OTURUMLARI_TOHUMU = `
+insert into auth.users (id, email) values ('${TEKNIK}', 'teknik@ornek.test')
+on conflict do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${ARVO}', '${TEKNIK}', 'owner', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+
+insert into public.platform_kurucu_alanlari (user_id, alanlar)
+values ('${TEKNIK}', array['musteriler','destek','urunler','sistem'])
+on conflict (user_id) do update set alanlar = excluded.alanlar;
+
+/*
+  KULLANIM SÖZLEŞMESİ ONAYI DA TOHUMDA. Onaysız kullanıcıya panel
+  kabuğu HİÇ çizilmiyor, tam ekran onay penceresi açılıyor (layout →
+  sozlesmeOnayGerekli) — doğru davranış, ama test oturumu her açılışta
+  o pencereye düşerse rolü karşılaştıran kimse ekrana varamaz.
+  Kurucunun onayı da varsayılan tohumda böyle veriliyor.
+*/
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('${TEKNIK}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
+        repeat('a', 64), true, now())
+on conflict do nothing;
+
+/*
+  PERSONEL KAYDI DA VAR, çünkü profil bloğu adı oradan okuyor ve kayıt
+  yoksa ROLE düşüyor (layout → konsolAdim). İki test oturumu da
+  "Kurucu / Owner" yazınca hangi oturumda olunduğu ekrandan
+  anlaşılmıyordu — rolü karşılaştıran biri için bu bilginin kendisi.
+*/
+insert into public.hr_employees
+  (id, organization_id, user_id, full_name, job_title, email, employment_type, employment_status,
+   can_receive_sales_requests, created_by, created_at, updated_at, commission_rate, operation_commission_rate)
+values ('cccc1111-0000-4000-8000-0000000000e1', '${ARVO}', '${TEKNIK}', 'Teknik Personel', 'Teknik personel',
+        'teknik@ornek.test', 'full_time', 'active', false, '${KURUCU}', now(), now(), 0, 0)
+on conflict (id) do nothing;
+`;
+
 const FDA_TOHUMU = `
 insert into auth.users (id, email) values
   ('bbbb0000-0000-4000-8000-000000000001', 'ikinci.kurucu@ornek.test')

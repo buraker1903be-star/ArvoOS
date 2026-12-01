@@ -598,5 +598,35 @@
         "sutun": "para_birimi"
       }
     ]
+  },
+  {
+    "migration": "20261130130628_planli_bakim_duyurulari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_duyurulari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_gonderimleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.platform_bakim_ozeti"
+      }
+    ]
+  },
+  {
+    "migration": "20261130135545_bakim_yeniden_deneme_talebi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.bakim_gonderim_talebi"
+      }
+    ]
+  },
+  {
+    "migration": "20261130223346_bakim_tablolarinda_authenticated_yetkisi",
+    "izler": []
   }
 ]

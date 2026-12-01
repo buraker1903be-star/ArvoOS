@@ -1,0 +1,80 @@
+{
+  "kusurlar": [],
+  "kayit": {
+    "senaryo1": {
+      "duyuru": "2630466f-77c9-4211-8f19-51cd88714690",
+      "panel": [
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "postalar": [
+        "ayse@ornek.test",
+        "uye@akademi.test"
+      ]
+    },
+    "senaryo2": {
+      "duyuru": "929ccea5-8ee9-4007-a46f-355600982754",
+      "adresler": [
+        "ayse@ornek.test",
+        "uye@akademi.test",
+        "yetkisiz@ornek.test"
+      ]
+    },
+    "senaryo3": {
+      "once": 2,
+      "sonra": 2,
+      "bildirim": "İşlem tamamlanamadıBitiş, başlangıçtan sonra olmalı."
+    },
+    "senaryo4": {
+      "duyuru": "a0a6b586-f1c7-4987-835c-ad271ad974a5",
+      "ozet": [
+        {
+          "kanal": "eposta",
+          "tamam": 1,
+          "hata": 1,
+          "suruyor": 0
+        },
+        {
+          "kanal": "panel",
+          "tamam": 1,
+          "hata": 0,
+          "suruyor": 0
+        }
+      ]
+    },
+    "senaryo5": {
+      "ozet": [
+        {
+          "kanal": "eposta",
+          "tamam": 2,
+          "hata": 0,
+          "suruyor": 0
+        },
+        {
+          "kanal": "panel",
+          "tamam": 1,
+          "hata": 0,
+          "suruyor": 0
+        }
+      ],
+      "onceSayim": {
+        "ayse@ornek.test": 1
+      },
+      "sonraSayim": {
+        "ayse@ornek.test": 1,
+        "uye@akademi.test": 1
+      }
+    },
+    "senaryo6": {
+      "duyurular": 1,
+      "araPosta": 2,
+      "sonPosta": 2
+    },
+    "senaryo7": {
+      "islemKimlikleri": [
+        "00c19c20d038f72c016eb9e9f748211dfc58df39ef",
+        "401451493d5d075565fc4fea6c75a935f97a09ef31"
+      ],
+      "yazan": "401451493d5d075565fc4fea6c75a935f97a09ef31"
+    }
+  }
+}

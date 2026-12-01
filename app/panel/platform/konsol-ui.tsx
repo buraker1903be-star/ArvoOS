@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MobilSatir, type MobilIsaret } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import { initials } from "@/lib/table-format";
+import { basHarfleri } from "./bicim";
 // Panelin liste ve kart düzeni: sayfa kullandığı sınıfın CSS'ini kendi import eder (AGENTS.md).
 import "../crm/crm.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -207,4 +208,46 @@ export function KOge({ href, simge, baslik, alt, etiketler, durum, deger, degerA
       {href && !sonu ? <Link className="k-ios-ic" href={href}>{ic}</Link> : <div className="k-ios-ic">{ic}</div>}
     </li>
   );
+}
+
+/*
+  LİSTE SATIRININ "KİM" HÜCRESİ — avatar + ad + alt satır (30.11.2026).
+
+  Aynı yardımcı DÖRT konsol sayfasının içinde elle yazılıydı
+  (Abonelikler, Kurulumlar, Sistem sağlığı, Tahsilatlar) ve kopyalar
+  SAPMIŞTI: ikisi `href`i zorunlu alıyor (bağlantısı olmayan satırda
+  boş bir bağlantı çiziliyordu), biri alt satıra `title` koyuyor, biri
+  avatara `data-tur` veriyor. Beşinci ve altıncı kopyayı yazmak yerine
+  birleşik hâli burada; imza dördünün ÜST KÜMESİ.
+
+  Bağlantısı olmayan satır <span>: tıklanmayan bir <a> erişilebilirlik
+  ağacında "bağlantı" diye okunuyor ve klavye kullanıcısı boşa duruyor.
+
+  DÖRT ESKİ KOPYA HENÜZ BURAYA GEÇMEDİ: onların çağrı yerleri çok ve
+  dördü de PR #342'de kabul edilmiş ekranlarda. Yeni kod bu bileşeni
+  kullanıyor; eskiler o ekranlara bir daha dokunulduğunda geçecek. Not
+  burada duruyor ki beşinci kopya yazılmasın.
+*/
+export function KKisi({ ad, alt, href, tur }: {
+  ad: string;
+  alt: ReactNode;
+  /** null: satır bir yere gitmiyor; <a> yerine <span> çiziliyor. */
+  href?: string | null;
+  /** Avatarın türü (ör. kurumsal/bireysel); CSS `data-tur` ile renklendiriyor. */
+  tur?: string;
+}) {
+  const ic = (
+    <>
+      {/* basHarfleri, initials DEĞİL: dört kopya da onu kullanıyordu ve
+          ikisi aynı şey değil — basHarfleri İLK İKİ kelimenin,
+          initials ilk ve SON kelimenin harfini alıyor. "Alfa Beta
+          Gama" bu yüzden AB ile AG arasında değişirdi. */}
+      <span className="ek-avatar" data-tur={tur} aria-hidden="true">{basHarfleri(ad)}</span>
+      <span className="ek-kisi-metin">
+        <span className="crm-table-title" title={ad}>{ad}</span>
+        <span className="crm-table-sub">{alt}</span>
+      </span>
+    </>
+  );
+  return href ? <Link className="crm-row-link ek-kisi" href={href}>{ic}</Link> : <span className="ek-kisi">{ic}</span>;
 }

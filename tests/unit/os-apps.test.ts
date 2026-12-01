@@ -63,6 +63,10 @@ test("Ctrl+K sayfaları yalnızca açık uygulamalardan", () => {
 test("baş harfler Türkçe büyük harfle", () => {
   assert.equal(basHarfler("burak erdoğan"), "BE");
   assert.equal(basHarfler("ilknur"), "İ");
+  /* Ayıraç baş harf değil: personel kaydı olmayan kurucunun adı role
+     düşüyor ("Kurucu / Owner") ve avatarda "K/" yazıyordu (30.11.2026). */
+  assert.equal(basHarfler("Kurucu / Owner"), "KO");
+  assert.equal(basHarfler("/ -"), "?");
   assert.equal(basHarfler("  "), "?");
 });
 

@@ -111,6 +111,9 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261128153345_odeme_istegi_kiraci_guncelleme.sql",
   "20261128164703_tahsilat_aylik_birim_kirilimi.sql",
   "20261128170819_bireysel_plan_para_birimi.sql",
+  "20261130130628_planli_bakim_duyurulari.sql",
+  "20261130135545_bakim_yeniden_deneme_talebi.sql",
+  "20261130223346_bakim_tablolarinda_authenticated_yetkisi.sql",
 ];
 
 /*

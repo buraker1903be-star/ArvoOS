@@ -1,0 +1,30 @@
+/*
+  Planlı bakım ekranı (30.11.2026). Düzen parçaları panelin kendi
+  iskeletinden (panel-card, kayit-formu, kl-sekme); burada yalnızca
+  bu ekrana özel üç blok var: ürün onay kutuları, geçmiş kaydı ve
+  kanal rozetleri.
+*/
+.bakim-sayfa .bakim-urunler { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; border: 0; }
+.bakim-sayfa .bakim-urunler legend { padding: 0 0 var(--sp-2); color: var(--muted); font-size: var(--fs-sm); }
+.bakim-sayfa .bakim-urun { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; }
+.bakim-sayfa .bakim-urun input { width: 16px; height: 16px; }
+
+.bakim-sayfa .bakim-liste { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.bakim-sayfa .bakim-kayit { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface); }
+.bakim-sayfa .bakim-kayit-bas { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.bakim-sayfa .bakim-kayit-bas b { display: block; color: var(--ink); font-size: var(--fs-base); }
+.bakim-sayfa .bakim-kayit-bas small { display: block; color: var(--muted); font-size: var(--fs-sm); }
+.bakim-sayfa .bakim-mesaj { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; white-space: pre-line; }
+.bakim-sayfa .bakim-urun-rozetleri { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; }
+
+/* İki kanal YAN YANA ve ayrı rozetli: biri düşerse öteki "tamam"
+   kalıyor ve hangisinin yeniden deneneceği tek bakışta belli. */
+.bakim-sayfa .bakim-kanallar { display: flex; flex-wrap: wrap; gap: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+.bakim-sayfa .bakim-kanal { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.bakim-sayfa .bakim-kanal-ad { color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.bakim-sayfa .bakim-kanal small { color: var(--muted); font-size: var(--fs-micro); }
+.bakim-sayfa .bakim-kanal form { margin: 0; }
+
+@media (max-width: 640px) {
+  .bakim-sayfa .bakim-kanallar { flex-direction: column; gap: var(--sp-2); }
+}

@@ -58,13 +58,33 @@ describe("tema kalıcılığı", () => {
     assert.match(betik, /setAttribute\("data-theme"/);
   });
 
-  test("düğme ve yerleşim aynı anahtarı kullanıyor", () => {
-    /* Anahtar iki dosyada ayrı yazılı; biri değişip öteki kalırsa seçim
-       yazılır ama hiç geri okunmaz — hatanın ilk hâli tam buydu. */
+  test("anahtar TEK yerde: düğme kendi kopyasını yazmıyor", () => {
+    /*
+      Anahtar 30.11.2026'ya kadar İKİ dosyada ayrı yazılıydı (düğmenin
+      kendi `THEME_KEY` sabiti ve lib/konsol-giris/tema.ts); test ikisinin
+      aynı kaldığını karşılaştırıyordu. Kopya artık yok: düğme de,
+      profil menüsündeki görünüm seçimi de ortak uygulayıcıyı çağırıyor
+      (app/_components/tema-istemci.ts) ve anahtar yalnızca kararın
+      durduğu dosyada.
+
+      Kural bu yüzden karşılaştırmadan YASAĞA döndü: düğme kendi anahtar
+      sabitini yeniden tanımlarsa, ya da depolamaya doğrudan yazarsa
+      sapma ihtimali geri gelir. Üçüncü tercihin (system) niteliği
+      `data-theme-tercih` de yalnızca ortak uygulayıcıda yazılıyor;
+      düğme onu atlayınca aynı sayfadaki iki kontrol farklı tercih
+      gösteriyordu.
+    */
     const dugme = oku("app/panel/theme-toggle.tsx");
     const betik = oku("lib/konsol-giris/tema.ts");
-    const anahtar = dugme.match(/const THEME_KEY = "([^"]+)"/)?.[1];
-    assert.equal(anahtar, "arvoos.theme");
-    assert.ok(betik.includes(`TEMA_ANAHTARI = "${anahtar}"`));
+    assert.match(betik, /TEMA_ANAHTARI = "arvoos\.theme"/);
+    assert.doesNotMatch(dugme, /THEME_KEY|"arvoos\.theme"/, "düğme tema anahtarının kendi kopyasını taşıyor");
+    /* Çağrıya bakılıyor, YORUMA değil: dosyanın gerekçesi eski hatayı
+       anlatmak için depolamanın adını yazıyor. */
+    assert.doesNotMatch(dugme, /localStorage\.(set|get)Item/, "düğme depolamaya doğrudan yazıyor; ortak uygulayıcıyı atlıyor");
+    assert.match(dugme, /temaTercihiniUygula/);
+    /* Ortak uygulayıcı iki niteliği de yazmalı: tema ve TERCİH. */
+    const uygulayici = oku("app/_components/tema-istemci.ts");
+    assert.match(uygulayici, /setAttribute\("data-theme"/);
+    assert.match(uygulayici, /setAttribute\("data-theme-tercih"/);
   });
 });

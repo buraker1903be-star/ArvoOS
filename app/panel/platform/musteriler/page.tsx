@@ -1,6 +1,11 @@
 import { kurumAlicisiKur, type KurumResmiBilgisi } from "@/lib/proforma";
 import { paraBirimiCoz, topla, toplamYaz, tutar as paraTutari, type ParaBirimi, type Tutar } from "@/lib/para";
 import { konsolAlaniniAc } from "../konsol-alani";
+import { alanAcik } from "@/lib/konsol-alanlari";
+import { cekmeceSekmeleri, cekmeceSekmesi } from "@/lib/konsol/musteri-cekmecesi";
+import { MusteriCekmecesi } from "./cekmece";
+import { KonsolPanelEsc } from "../konsol-panel-esc";
+import { KonsolSecimOdagi } from "../konsol-secim-odagi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 // Paket adı tek kaynaktan, sitedeki adla aynı (plans.name eski adı taşıyabilir).
@@ -254,13 +259,21 @@ const ETKINLIKLER = [
 ] as const;
 
 export default async function MusterilerPage({ searchParams }: {
-  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; filtre?: string; ozet?: string }>;
+  searchParams: Promise<{ tur?: string; ara?: string; urun?: string; sira?: string; etkinlik?: string; resmi?: string; secili?: string; pencere?: string; filtre?: string; ozet?: string }>;
 }) {
   const { supabase, isPlatformOwner, konsolKapsami } = await getPanelContext();
   if (!isPlatformOwner) notFound();
   konsolAlaniniAc(konsolKapsami, "musteriler");
 
-  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, filtre, ozet } = await searchParams;
+  const { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi, secili, pencere, filtre, ozet } = await searchParams;
+  /*
+    ÇEKMECE SEKMESİ DE ADRESTE (30.11.2026, referans paket). Sekmeler
+    27.11.2026'ya kadar TAM KARTA atlıyordu; arama, süzgeç ve kaydırma
+    konumu kayboluyordu. Artık `?secili=…&pencere=…`: liste olduğu gibi
+    duruyor, geri/ileri ve yenileme aynı ekranı veriyor, doğrudan
+    bağlantı da çalışıyor.
+  */
+  const finansAcik = alanAcik(konsolKapsami, "finans");
   /* "Filtreler" kutusunun açıklığı da adreste: istemci durumu yok,
      yenileme ve geri/ileri aynı ekranı getiriyor. */
   const filtreAcik = filtre === "1";
@@ -283,7 +296,14 @@ export default async function MusterilerPage({ searchParams }: {
   const resmiEksikSuzgeci = resmi === "eksik";
   const secilenEtkinlik = ETKINLIKLER.some((x) => x.kod === etkinlikParam) ? etkinlikParam! : null;
   const secilenUrun = PRODUCTS.some((p) => p.code === urun) ? urun! : null;
-  const secilenSira = SIRALAR.some((x) => x.kod === sira) ? sira! : "ad";
+  /*
+    "Gelire göre" sıralama FİNANS. Tutarı yazmasa da müşterileri
+    ücretlerine göre diziyor: finans yetkisi olmayan kurucu listenin
+    sırasından kimin daha çok ödediğini okuyabilirdi. Seçenek
+    gizleniyor ve adresten gelen değer ada düşüyor (bayat yer imi
+    çökme değil).
+  */
+  const secilenSira = SIRALAR.some((x) => x.kod === sira) && (sira !== "gelir" || finansAcik) ? sira! : "ad";
   const secilenTur = tur === "kurumsal" || tur === "bireysel" || tur === "grup" || tur === "arvo" ? tur : null;
   const aranan = (ara ?? "").trim().slice(0, 80);
 
@@ -622,7 +642,7 @@ export default async function MusterilerPage({ searchParams }: {
   // Müşteri geliri yalnızca gerçek müşterilerden; grup markası ayrı (grupDegeri).
   const kurumsalGelir = topla(musteriKurumlari.flatMap((satir) => satir.kalemler));
 
-  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; filtre?: string | null; ozet?: string | null }) => {
+  const adres = (yeni: { tur?: string | null; ara?: string | null; urun?: string | null; sira?: string | null; etkinlik?: string | null; resmi?: string | null; secili?: string | null; pencere?: string | null; filtre?: string | null; ozet?: string | null }) => {
     const p = new URLSearchParams();
     const t = yeni.tur === undefined ? secilenTur : yeni.tur;
     const a = yeni.ara === undefined ? aranan : yeni.ara;
@@ -644,6 +664,10 @@ export default async function MusterilerPage({ searchParams }: {
        KORUYOR, "Listeye dön" ise onu düşürüyor (secili: null). */
     const sc = yeni.secili === undefined ? seciliAnahtar : yeni.secili;
     if (sc) p.set("secili", sc);
+    /* Sekme SEÇİMLE BİRLİKTE düşüyor: seçim yokken "pencere" adreste
+       kalırsa listeye dönen bağlantı çekmecenin sekmesini taşırdı. */
+    const pn = yeni.pencere === undefined ? (pencere ?? null) : yeni.pencere;
+    if (pn && sc) p.set("pencere", pn);
     /* Kayıt seçilince özet kapanıyor: iki panel aynı sütunu paylaşıyor. */
     const oz = yeni.ozet === undefined ? (ozetAcik ? "1" : null) : yeni.ozet;
     if (oz && !sc) p.set("ozet", oz);
@@ -662,6 +686,9 @@ export default async function MusterilerPage({ searchParams }: {
   */
   const seciliSatir = seciliAnahtar ? tumSatirlar.find((x) => x.secim === seciliAnahtar) ?? null : null;
   const seciliListedeMi = Boolean(seciliSatir && liste.some((x) => x.secim === seciliSatir.secim));
+  /* Çekmecenin açık sekmesi: karar saf modülde (lib/konsol/musteri-cekmecesi),
+     yetkisi olmayan sekme ayrı bir durum olarak geri geliyor. */
+  const { sekme: cekmeceSekme, yetkisiz: cekmeceYetkisiz } = cekmeceSekmesi(pencere, seciliSatir?.tur ?? "kurumsal", finansAcik);
 
   /* Telefonda satırın altına düşen kısa yazılar: dikkat isteyen durum
      önde, sonra ürünler. */
@@ -874,7 +901,10 @@ export default async function MusterilerPage({ searchParams }: {
                     { deger: "eksik", etiket: `Eksik olanlar (${sayi(tumSatirlar.filter((satir) => satir.resmiEksikler?.length).length)})`, ton: "warning" },
                   ] }]} />
                 <KSecici name="sira" deger={secilenSira} otomatikGonder etiket="Sıralama" onEk="Sırala"
-                  gruplar={[{ secenekler: SIRALAR.map((x) => ({ deger: x.kod, etiket: x.ad })) }]} />
+                  /* "Gelire göre" finans yetkisi olmayan kurucuda yok:
+                     sıralama tutarı yazmasa da müşterileri ücretlerine
+                     göre diziyor. */
+                  gruplar={[{ secenekler: SIRALAR.filter((x) => x.kod !== "gelir" || finansAcik).map((x) => ({ deger: x.kod, etiket: x.ad })) }]} />
               </KonsolFiltreler>
             </form>
           }
@@ -909,12 +939,18 @@ export default async function MusterilerPage({ searchParams }: {
           urunler: satir.urunler.map((u) => u.etiket).join(", "), paket: satir.paket ?? null, kullanici: satir.kullanici ?? null,
           /* CSV'de tutar KENDİ biriminde ve birim yazılı: tek sayı iki
              birimi taşıyamıyordu. */
-          durum: satir.durum, aylik: satir.kalemler.length ? toplamYaz(satir.kalemler) : null,
+          /* Finans kapalıysa sütun DOSYADAN DA çıkıyor (aşağıdaki
+             `finansAcik`): boş bir "Aylık" sütunu "ücreti yok" diye
+             okunur ve dışa aktarım yetkinin dışına çıkmanın en sessiz
+             yoludur. */
+          durum: satir.durum, aylik: finansAcik && satir.kalemler.length ? toplamYaz(satir.kalemler) : null,
           yenileme: satir.yenileme, olusma: satir.olusma,
-        }))} /> : null}
+        }))} finansAcik={finansAcik} /> : null}
 
         {/* Kaydırma konumu: kayıt açıp kapatınca liste başa sarmıyor. */}
         <KonsolListeKaydirma anahtar={kaydirmaAnahtari("/panel/platform/musteriler", { tur, ara, urun, sira, etkinlik: etkinlikParam, resmi })} adres={adres({})} />
+        {/* Çekmece kapanınca odak seçili satıra dönüyor (klavye). */}
+        <KonsolSecimOdagi secili={seciliAnahtar ?? null} />
         <div className="kl-liste-govde">
         {liste.length ? (
           <div className="talep-tablo">
@@ -955,6 +991,9 @@ export default async function MusterilerPage({ searchParams }: {
                           "resmi bilgi eksik" uyarısı kaybolmadı —
                           ikisi de seçili kaydın panelinde. */}
                       <Link className="crm-row-link" href={adres({ secili: satir.secim })}
+                        /* Çekmece kapanınca odak buraya dönüyor
+                           (KonsolSecimOdagi); anahtar seçimin kendisi. */
+                        data-satir={satir.secim}
                         aria-label={`${satir.ad} kaydını seç`}
                         aria-current={satir.secim === seciliAnahtar ? "true" : undefined}>
                         <span className="crm-table-title" title={satir.ad}>{satir.ad}</span>
@@ -1024,9 +1063,17 @@ export default async function MusterilerPage({ searchParams }: {
         {seciliSatir ? (
           <>
             <Link className="kl-geri" href={adres({ secili: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
+            <KonsolPanelEsc kapatAdresi={adres({ secili: null, pencere: null })} />
+            {/*
+              BAŞLIKTA AD VE TÜR (30.11.2026, mockup). Eskiden adın
+              altında DURUM vardı; mockup orada müşteri türünü
+              istiyor ve ikisini alt alta koymak başlığı üç satıra
+              çıkarıyordu. Durum kaybolmadı: listede satırın kendi
+              sütununda ve aşağıda "Genel Bilgiler"in ilk alanında.
+            */}
             <KonsolPanelBas
               baslik={seciliSatir.ad}
-              durum={{ etiket: seciliSatir.durum, ton: seciliSatir.ton }}
+              altBilgi={<p className="kl-panel-tur">{TUR_ADI[seciliSatir.tur]}</p>}
               kapatAdresi={adres({ secili: null })}
             />
             {/* Sekmeler TAM KARTA gidiyor: paneldeki önizleme liste
@@ -1043,21 +1090,52 @@ export default async function MusterilerPage({ searchParams }: {
                 <Link href={`/panel/platform/musteriler?secili=${encodeURIComponent(seciliSatir.secim)}`}>Süzgeci temizle →</Link>
               </KNot>
             ) : null}
+            {/*
+              SEKMELER ÇEKMECENİN İÇİNDE (30.11.2026, referans paket).
+              Üçü tam karta atlıyordu ve o an arama, süzgeç ve kaydırma
+              konumu kayboluyordu; kullanıcı listeye dönmek için geri
+              tuşuna basmak zorundaydı. Şimdi her sekme aynı adreste
+              bir parametre, panel sunucuda yeniden çiziliyor.
+              "Müşteri kartını aç" tam sayfayı açmaya devam ediyor.
+            */}
             <KonsolPanelSekmeleri
-              etkin="bilgiler"
-              sekmeler={[
-                { anahtar: "bilgiler", etiket: "Genel Bilgiler", adres: adres({ secili: seciliSatir.secim }) },
-                { anahtar: "kullanicilar", etiket: "Kullanıcılar", adres: `${seciliSatir.href}?pencere=kullanicilar` },
-                { anahtar: "urunler", etiket: "Lisanslar", adres: `${seciliSatir.href}?pencere=urunler` },
-                { anahtar: "hareketler", etiket: "Geçmiş", adres: `${seciliSatir.href}?pencere=hareketler` },
-              ]}
+              etkin={cekmeceSekme}
+              sekmeler={cekmeceSekmeleri(seciliSatir.tur, finansAcik).map((x) => ({
+                anahtar: x.kod,
+                etiket: x.ad,
+                adres: adres({ secili: seciliSatir.secim, pencere: x.kod === "bilgiler" ? null : x.kod }),
+              }))}
             />
+            {/* YETKİSİ OLMAYAN SEKME SESSİZCE DÜŞMÜYOR: finans alanı
+                kapalı bir kurucu ?pencere=odemeler ile geldiğinde neden
+                başka bir şey gördüğünü bilmeli. */}
+            {cekmeceYetkisiz ? <KNot ton="uyari">Ödemeler bölümü Finans yetkisi gerektiriyor; Bilgiler sekmesi açıldı.</KNot> : null}
+            {cekmeceSekme !== "bilgiler" ? (
+              <MusteriCekmecesi
+                supabase={supabase}
+                sekme={cekmeceSekme}
+                finansAcik={finansAcik}
+                kayit={{
+                  tur: seciliSatir.tur,
+                  kurumId: seciliSatir.secim.startsWith("kurum:") ? seciliSatir.secim.slice(6) : null,
+                  aboneId: seciliSatir.secim.startsWith("abone:") ? seciliSatir.secim.slice(6) : null,
+                  href: seciliSatir.href,
+                }}
+              />
+            ) : (
             <KonsolPanelAlanlar alanlar={[
+              /* Durum başlıktan buraya geldi: başlıkta artık tür var
+                 (mockup). Nokta + yazı, listedeki sütunla aynı dil. */
+              { ad: "Durum", deger: <span className="mu-durum" data-tone={seciliSatir.ton}>{seciliSatir.durum}</span> },
               { ad: "Tür", deger: TUR_ADI[seciliSatir.tur] },
               { ad: "Ürünler", deger: seciliSatir.urunler.length ? seciliSatir.urunler.map((u) => u.etiket).join(", ") : <span className="crm-table-sub">Ürün yok</span> },
               ...(seciliSatir.paket ? [{ ad: "Paket", deger: seciliSatir.paket }] : []),
               ...(seciliSatir.kullanici ? [{ ad: "Kullanıcı", deger: seciliSatir.kullanici }] : []),
-              { ad: "Aylık", deger: seciliSatir.kalemler.length ? `${toplamYaz(seciliSatir.kalemler)}${seciliSatir.birimsizKalem ? " · birimi tanınmayan kayıt toplama girmedi" : ""}` : seciliSatir.birimsizKalem ? <span className="k-ios-eksik">Birim tanımsız</span> : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> },
+              /* LİSANS ÜCRETİ FİNANS (30.11.2026, kurum sahibinin
+                 kararı). Paket adı, lisans durumu ve kalan AI kredisi
+                 teknik rolde kalıyor; ücret ve ondan türetilen her
+                 toplam kapanıyor. */
+              ...(finansAcik ? [{ ad: "Aylık", deger: seciliSatir.kalemler.length ? `${toplamYaz(seciliSatir.kalemler)}${seciliSatir.birimsizKalem ? " · birimi tanınmayan kayıt toplama girmedi" : ""}` : seciliSatir.birimsizKalem ? <span className="k-ios-eksik">Birim tanımsız</span> : seciliSatir.ucretGirilmedi ? <span className="k-ios-eksik">Ücret girilmemiş</span> : <span className="crm-table-sub">—</span> }] : []),
               { ad: "Yenileme", deger: seciliSatir.yenileme ? tarih(seciliSatir.yenileme) : <span className="crm-table-sub">—</span> },
               ...(seciliSatir.olusma ? [{ ad: "Kayıt tarihi", deger: tarih(seciliSatir.olusma) }] : []),
               ...(seciliSatir.etkinlik ? [{ ad: "Panel kullanımı", deger: seciliSatir.etkinlik.yazi }] : []),
@@ -1073,11 +1151,19 @@ export default async function MusterilerPage({ searchParams }: {
                 ? [{ ad: "Sağlık", deger: <span className="k-ios-eksik">{SAGLIK_ADI[seciliSatir.saglik.seviye]} · {seciliSatir.saglik.nedenler.join(" · ")}</span> }]
                 : []),
             ]} />
+            )}
             {/* Panelin TEK baskın eylemi: tam kart. Öteki işlemler
                 (lisans, kullanıcı, not) orada ve yetkisi orada
                 denetleniyor. */}
             <div className="kl-panel-eylem">
-              <Link className="panel-primary" href={seciliSatir.href}>Müşteri kartını aç</Link>
+              {/* Kart AÇIK SEKMEYLE aynı bölümden açılıyor: çekmecede
+                  Hareketler'e bakan kullanıcı tam kartta da orada
+                  başlamalı. Bireysel abonenin kartı yok; href abone
+                  listesine gidiyor ve orada "pencere" diye bir şey de
+                  yok, o yüzden yalnızca kurumsalda ekleniyor. */}
+              <Link className="panel-primary" href={seciliSatir.secim.startsWith("kurum:") && cekmeceSekme !== "bilgiler" ? `${seciliSatir.href}?pencere=${cekmeceSekme}` : seciliSatir.href}>
+                {seciliSatir.secim.startsWith("kurum:") ? "Müşteri kartını aç" : "Abone listesinde aç"}
+              </Link>
             </div>
           </>
         ) : seciliAnahtar ? (
@@ -1100,7 +1186,7 @@ export default async function MusterilerPage({ searchParams }: {
             zaten gizli, panel listenin yanında duruyor. */}
         <Link className="kl-geri" href={adres({ ozet: null })}><span aria-hidden="true">‹</span> Listeye dön</Link>
         <TalepAkis kimlik="musteri-sag" sinif="ek-sag" etiket="Müşteri istatistikleri"
-          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur ? ["Grup içi"] : [])]}>
+          sekmeler={["İstatistikler", dikkatliler.length + riskliler.length ? `Dikkat · ${dikkatliler.length + riskliler.length}` : "Dikkat", ...(grupIci.gorunur && finansAcik ? ["Grup içi"] : [])]}>
           <IstatistikKarti
             kapsam="bütün kayıtlar"
             /*
@@ -1126,7 +1212,9 @@ export default async function MusterilerPage({ searchParams }: {
                 Tutar birim birim (para-satirlari): tek satıra
                 yazılınca iki para birimi tek tutar gibi okunuyordu.
               */
-              { ad: "Beklenen aylık", deger: birimSatirlari(kurumsalGelir), alt: "ödeyen kurumlar" },
+              /* "Beklenen aylık" lisans ücretlerinin toplamı: finans
+                 yetkisi olmayan kurucuda kutu hiç çizilmiyor. */
+              ...(finansAcik ? [{ ad: "Beklenen aylık", deger: birimSatirlari(kurumsalGelir), alt: "ödeyen kurumlar" }] : []),
               { ad: "Dikkat gerektiren", deger: sayi(dikkatliler.length + riskliler.length), alt: "kurulum/erişim sorunu ya da yenileme riski", ton: dikkatliler.length + riskliler.length ? "uyari" : undefined },
               { ad: "Kullanımda", deger: sayi(kurumsalKullanimda), alt: `${sayi(musteriKurumlari.length)} kurumdan` },
               { ad: "Bireysel ödüyor", deger: sayi(bireyselOdeyen), alt: `${sayi(bireyselDeneme)} denemede` },
@@ -1166,7 +1254,10 @@ export default async function MusterilerPage({ searchParams }: {
             </> : null}
             {!dikkatliler.length && !riskliler.length ? <p className="ek-bos-kucuk">Dikkat gerektiren kayıt yok.</p> : null}
           </section>
-          {grupIci.gorunur ? (
+          {/* "Grup içi değer" de liste fiyatından türeyen bir tutar
+              listesi: finans kapalıyken sekmesiyle birlikte düşüyor
+              (sekme listesi aşağıda aynı koşula bakıyor). */}
+          {grupIci.gorunur && finansAcik ? (
             <section className="ek-panel" aria-label="Grup içi değer">
               <p className="ek-not">ArvoOS&apos;un grup markalarına ve kendi kaydına sağladığı değer, liste fiyatıyla. Müşteri gelirine girmez.</p>
               <ul className="pu-liste">

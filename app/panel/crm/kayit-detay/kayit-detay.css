@@ -1220,6 +1220,18 @@
 .istat-satirlar dt small.talep-uyari{color:var(--warning)}
 .istat-satirlar dd{flex:none;margin:0;color:var(--ink);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .istat-satirlar dd.talep-uyari{color:var(--warning)}
+/*
+  ÇOK PARA BİRİMLİ TOPLAM KARTTA DA ALT ALTA (30.11.2026). `serit-birim`
+  yalnızca `.kayit-serit` içinde biçimlendirilmişti; PR #342 bu sayıları
+  özet şeridinden İSTATİSTİK KARTINA taşıyınca iki span satır içinde
+  yan yana düştü ve ayırıcı olmadan bitişti: "₺4.500,00119,00 USD".
+  Bileşenin (para-satirlari.tsx) var oluş sebebi tam olarak bu —
+  iki ayrı tutarın tek tutar gibi okunması. İkinci birim küçük ve
+  soluk: kartta BİRİNCİ birim ana rakam.
+*/
+.istat-satirlar dd:has(.serit-birim){display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.istat-satirlar .serit-birim{display:block;white-space:nowrap}
+.istat-satirlar .serit-birim~.serit-birim{font-size:var(--fs-sm);color:var(--ink-soft)}
 .talep-istatistik .istat-kartlar{margin-top:var(--sp-2)}
 .os-root .talep-istatistik .istat-kart{background:var(--surface-2);border-color:transparent}
 .os-root .talep-istatistik .istat-kart:hover{background:var(--surface);border-color:color-mix(in srgb,var(--primary) 45%,var(--line))}

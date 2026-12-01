@@ -1,0 +1,5195 @@
+TAP version 13
+# Subtest: abone hesap kapatma
+    # Subtest: satırı silmek ÖDEME KAYDINI da siler — bu yüzden silinmiyor
+    ok 1 - satırı silmek ÖDEME KAYDINI da siler — bu yüzden silinmiyor
+      ---
+      duration_ms: 20.212551
+      type: 'test'
+      ...
+    # Subtest: kapatma: durum canceled, closed_at damgalı, kişisel alanlar anonim
+    ok 2 - kapatma: durum canceled, closed_at damgalı, kişisel alanlar anonim
+      ---
+      duration_ms: 7.629729
+      type: 'test'
+      ...
+    # Subtest: kapatıldıktan sonra ödeme kaydı yerinde duruyor
+    ok 3 - kapatıldıktan sonra ödeme kaydı yerinde duruyor
+      ---
+      duration_ms: 4.588183
+      type: 'test'
+      ...
+    # Subtest: closed_at 'aboneliği bitti' ile 'hesabını sildi'yi ayırıyor
+    ok 4 - closed_at 'aboneliği bitti' ile 'hesabını sildi'yi ayırıyor
+      ---
+      duration_ms: 5.987942
+      type: 'test'
+      ...
+    1..4
+ok 1 - abone hesap kapatma
+  ---
+  duration_ms: 5182.971182
+  type: 'suite'
+  ...
+# Subtest: OS-05: ödeme onayında dönem uzaması
+    # Subtest: deneme: ödeme denemeyi bitirir, 1 aylık dönem ödeme anından başlar
+    ok 1 - deneme: ödeme denemeyi bitirir, 1 aylık dönem ödeme anından başlar
+      ---
+      duration_ms: 21.533712
+      type: 'test'
+      ...
+    # Subtest: dönem bitmediyse yeni ay dönem sonundan başlar
+    ok 2 - dönem bitmediyse yeni ay dönem sonundan başlar
+      ---
+      duration_ms: 12.616013
+      type: 'test'
+      ...
+    # Subtest: dönem bittiyse yeni ay ödeme anından başlar
+    ok 3 - dönem bittiyse yeni ay ödeme anından başlar
+      ---
+      duration_ms: 9.384837
+      type: 'test'
+      ...
+    # Subtest: ek ürün: aynı kural, satır yoksa açılır
+    ok 4 - ek ürün: aynı kural, satır yoksa açılır
+      ---
+      duration_ms: 9.634785
+      type: 'test'
+      ...
+    1..4
+ok 2 - OS-05: ödeme onayında dönem uzaması
+  ---
+  duration_ms: 5159.399217
+  type: 'suite'
+  ...
+# Subtest: sözleşmeden abonelik isteği
+    # Subtest: Arvo'nun kendi sözleşmesi kuyruğa düşer
+    ok 1 - Arvo'nun kendi sözleşmesi kuyruğa düşer
+      ---
+      duration_ms: 86.503606
+      type: 'test'
+      ...
+    # Subtest: KİRACININ kendi sözleşmesi kuyruğa DÜŞMEZ
+    ok 2 - KİRACININ kendi sözleşmesi kuyruğa DÜŞMEZ
+      ---
+      duration_ms: 18.770699
+      type: 'test'
+      ...
+    # Subtest: kiracının sözleşmesi normal şekilde imzalanmaya devam eder
+    ok 3 - kiracının sözleşmesi normal şekilde imzalanmaya devam eder
+      ---
+      duration_ms: 17.381397
+      type: 'test'
+      ...
+    # Subtest: imza hiçbir lisans açmaz
+    ok 4 - imza hiçbir lisans açmaz
+      ---
+      duration_ms: 19.545715
+      type: 'test'
+      ...
+    # Subtest: aynı sözleşme iki kez kuyruğa girmez
+    ok 5 - aynı sözleşme iki kez kuyruğa girmez
+      ---
+      duration_ms: 26.675766
+      type: 'test'
+      ...
+    # Subtest: taslak sözleşme kuyruğa düşmez
+    ok 6 - taslak sözleşme kuyruğa düşmez
+      ---
+      duration_ms: 11.078427
+      type: 'test'
+      ...
+    # Subtest: kuyruk tarayıcıdan okunamaz
+    ok 7 - kuyruk tarayıcıdan okunamaz
+      ---
+      duration_ms: 18.393292
+      type: 'test'
+      ...
+    1..7
+ok 3 - sözleşmeden abonelik isteği
+  ---
+  duration_ms: 5487.826237
+  type: 'suite'
+  ...
+# Subtest: yazma
+    # Subtest: kayıtlı alan adından ve alt alan adından yazılır; başka siteden yazılmaz
+    ok 1 - kayıtlı alan adından ve alt alan adından yazılır; başka siteden yazılmaz
+      ---
+      duration_ms: 33.688728
+      type: 'test'
+      ...
+    # Subtest: kurumda kapalı modül yazmaz
+    ok 2 - kurumda kapalı modül yazmaz
+      ---
+      duration_ms: 5.341857
+      type: 'test'
+      ...
+    # Subtest: dakikada 60'tan fazla olay yazılmaz
+    ok 3 - dakikada 60'tan fazla olay yazılmaz
+      ---
+      duration_ms: 223.631374
+      type: 'test'
+      ...
+    # Subtest: anon tabloyu doğrudan okuyamaz ve yazamaz
+    ok 4 - anon tabloyu doğrudan okuyamaz ve yazamaz
+      ---
+      duration_ms: 8.341624
+      type: 'test'
+      ...
+    1..4
+ok 4 - yazma
+  ---
+  duration_ms: 4794.539514
+  type: 'suite'
+  ...
+# Subtest: özet
+    # Subtest: tekil ziyaretçi, kaynak ve formun giriş kaynağı
+    ok 1 - tekil ziyaretçi, kaynak ve formun giriş kaynağı
+      ---
+      duration_ms: 20.439669
+      type: 'test'
+      ...
+    # Subtest: canlı: şu an ve akış
+    ok 2 - canlı: şu an ve akış
+      ---
+      duration_ms: 21.36393
+      type: 'test'
+      ...
+    # Subtest: başka kurumun üyesi özeti, canlıyı ve siteyi göremez
+    ok 3 - başka kurumun üyesi özeti, canlıyı ve siteyi göremez
+      ---
+      duration_ms: 24.283788
+      type: 'test'
+      ...
+    # Subtest: kurumda kapatılan modülün verisi okunmaz
+    ok 4 - kurumda kapatılan modülün verisi okunmaz
+      ---
+      duration_ms: 6.253428
+      type: 'test'
+      ...
+    1..4
+ok 5 - özet
+  ---
+  duration_ms: 72.888474
+  type: 'suite'
+  ...
+# Subtest: site kaydı
+    # Subtest: anahtar ve kurum panelden değiştirilemez
+    ok 1 - anahtar ve kurum panelden değiştirilemez
+      ---
+      duration_ms: 18.812078
+      type: 'test'
+      ...
+    # Subtest: geçersiz alan adı reddedilir
+    ok 2 - geçersiz alan adı reddedilir
+      ---
+      duration_ms: 5.553949
+      type: 'test'
+      ...
+    1..2
+ok 6 - site kaydı
+  ---
+  duration_ms: 24.721798
+  type: 'suite'
+  ...
+# Subtest: meşru yol
+    # Subtest: kişiye özel bildirim + kayıtlı cihaz + sırlar: sunucuya tek haber
+    ok 1 - kişiye özel bildirim + kayıtlı cihaz + sırlar: sunucuya tek haber
+      ---
+      duration_ms: 10.299066
+      type: 'test'
+      ...
+    1..1
+ok 7 - meşru yol
+  ---
+  duration_ms: 4914.101568
+  type: 'suite'
+  ...
+# Subtest: haber gitmeyen durumlar
+    # Subtest: kuruma yayın, cihazı olan etkin üye varsa haber verir
+    ok 1 - kuruma yayın, cihazı olan etkin üye varsa haber verir
+      ---
+      duration_ms: 5.377515
+      type: 'test'
+      ...
+    # Subtest: kuruma yayın, cihazlı üye kurumdan ayrıldıysa haber vermez
+    ok 2 - kuruma yayın, cihazlı üye kurumdan ayrıldıysa haber vermez
+      ---
+      duration_ms: 5.770278
+      type: 'test'
+      ...
+    # Subtest: cihazı olmayan kişi için istek atılmaz
+    ok 3 - cihazı olmayan kişi için istek atılmaz
+      ---
+      duration_ms: 4.658166
+      type: 'test'
+      ...
+    # Subtest: Vault'ta sır yoksa hiçbir şey yapılmaz
+    ok 4 - Vault'ta sır yoksa hiçbir şey yapılmaz
+      ---
+      duration_ms: 3.44934
+      type: 'test'
+      ...
+    # Subtest: pg_net hata verse de bildirim yazılır
+    ok 5 - pg_net hata verse de bildirim yazılır
+      ---
+      duration_ms: 5.302053
+      type: 'test'
+      ...
+    1..5
+ok 8 - haber gitmeyen durumlar
+  ---
+  duration_ms: 25.124792
+  type: 'suite'
+  ...
+# Subtest: kişi tercihi bütün cihazlarda
+    # Subtest: bildirimleri kapatan kişiye kişiye özel bildirim gitmez
+    ok 1 - bildirimleri kapatan kişiye kişiye özel bildirim gitmez
+      ---
+      duration_ms: 4.14022
+      type: 'test'
+      ...
+    # Subtest: bildirimleri kapatan kişi postayı açık bıraksa da gelen posta gitmez
+    ok 2 - bildirimleri kapatan kişi postayı açık bıraksa da gelen posta gitmez
+      ---
+      duration_ms: 9.590141
+      type: 'test'
+      ...
+    # Subtest: tercihler istemciye kapalı
+    ok 3 - tercihler istemciye kapalı
+      ---
+      duration_ms: 16.129206
+      type: 'test'
+      ...
+    1..3
+ok 9 - kişi tercihi bütün cihazlarda
+  ---
+  duration_ms: 30.27961
+  type: 'suite'
+  ...
+# Subtest: gelen posta (kişi kendisi açarsa)
+    # Subtest: anahtar kapalıyken gelen posta haber vermez
+    ok 1 - anahtar kapalıyken gelen posta haber vermez
+      ---
+      duration_ms: 4.637121
+      type: 'test'
+      ...
+    # Subtest: bir cihazda anahtar açıksa gelen posta tek haber verir
+    ok 2 - bir cihazda anahtar açıksa gelen posta tek haber verir
+      ---
+      duration_ms: 3.866767
+      type: 'test'
+      ...
+    # Subtest: posta dışındaki yayın (eşitleme durumu) posta anahtarından bağımsız, genel kuralla gider
+    ok 3 - posta dışındaki yayın (eşitleme durumu) posta anahtarından bağımsız, genel kuralla gider
+      ---
+      duration_ms: 3.607377
+      type: 'test'
+      ...
+    1..3
+ok 10 - gelen posta (kişi kendisi açarsa)
+  ---
+  duration_ms: 12.296751
+  type: 'suite'
+  ...
+# Subtest: cihaz kayıtları istemciye kapalı
+    # Subtest: authenticated kendi kaydını bile okuyamaz; anon hiç
+    ok 1 - authenticated kendi kaydını bile okuyamaz; anon hiç
+      ---
+      duration_ms: 2.740268
+      type: 'test'
+      ...
+    # Subtest: anon okuyamaz
+    ok 2 - anon okuyamaz
+      ---
+      duration_ms: 2.795504
+      type: 'test'
+      ...
+    1..2
+ok 11 - cihaz kayıtları istemciye kapalı
+  ---
+  duration_ms: 5.705624
+  type: 'suite'
+  ...
+# Subtest: adres harf ve boşluktan bağımsız bulunuyor
+ok 12 - adres harf ve boşluktan bağımsız bulunuyor
+  ---
+  duration_ms: 4662.413884
+  type: 'test'
+  ...
+# Subtest: silinmiş hesap dönmüyor
+ok 13 - silinmiş hesap dönmüyor
+  ---
+  duration_ms: 3.26135
+  type: 'test'
+  ...
+# Subtest: aynı adresin iki kaydı varsa en eskisi
+ok 14 - aynı adresin iki kaydı varsa en eskisi
+  ---
+  duration_ms: 2.558324
+  type: 'test'
+  ...
+# Subtest: işlev tarayıcıdan çağrılamıyor
+ok 15 - işlev tarayıcıdan çağrılamıyor
+  ---
+  duration_ms: 7.908907
+  type: 'test'
+  ...
+# Subtest: bekleyen taraf
+    # Subtest: yeni iş bizde başlar ve damgası konur
+    ok 1 - yeni iş bizde başlar ve damgası konur
+      ---
+      duration_ms: 28.325409
+      type: 'test'
+      ...
+    # Subtest: taraf değişince damga yenileniyor
+    ok 2 - taraf değişince damga yenileniyor
+      ---
+      duration_ms: 22.174149
+      type: 'test'
+      ...
+    # Subtest: taraf değişirken eski not taşınmıyor
+    ok 3 - taraf değişirken eski not taşınmıyor
+      ---
+      duration_ms: 18.717059
+      type: 'test'
+      ...
+    # Subtest: bizde bekleyen işin notu olmaz
+    ok 4 - bizde bekleyen işin notu olmaz
+      ---
+      duration_ms: 9.30396
+      type: 'test'
+      ...
+    # Subtest: tanınmayan taraf yazılamaz
+    ok 5 - tanınmayan taraf yazılamaz
+      ---
+      duration_ms: 29.112586
+      type: 'test'
+      ...
+    # Subtest: işin durumu ile bekleyen taraf birbirine karışmıyor
+    ok 6 - işin durumu ile bekleyen taraf birbirine karışmıyor
+      ---
+      duration_ms: 10.610536
+      type: 'test'
+      ...
+    1..6
+ok 16 - bekleyen taraf
+  ---
+  duration_ms: 4948.044753
+  type: 'suite'
+  ...
+# Subtest: imza anında kopya
+    # Subtest: sözleşme imzalanınca kurumun metni kopyalanıyor ve sonradan değişmiyor
+    ok 1 - sözleşme imzalanınca kurumun metni kopyalanıyor ve sonradan değişmiyor
+      ---
+      duration_ms: 17.34278
+      type: 'test'
+      ...
+    # Subtest: kurumun metni yoksa '{}' yazılıyor (sonradan eklenen metin imzalıya sızmasın)
+    ok 2 - kurumun metni yoksa '{}' yazılıyor (sonradan eklenen metin imzalıya sızmasın)
+      ---
+      duration_ms: 7.157854
+      type: 'test'
+      ...
+    # Subtest: imzasız sözleşmede kopya alınmıyor
+    ok 3 - imzasız sözleşmede kopya alınmıyor
+      ---
+      duration_ms: 3.852322
+      type: 'test'
+      ...
+    # Subtest: personelin teklifi kapatması (meşru yol) kopyayı alıyor, reddedilmiyor
+    ok 4 - personelin teklifi kapatması (meşru yol) kopyayı alıyor, reddedilmiyor
+      ---
+      duration_ms: 25.425354
+      type: 'test'
+      ...
+    1..4
+ok 17 - imza anında kopya
+  ---
+  duration_ms: 4650.142916
+  type: 'suite'
+  ...
+# Subtest: kopya elle yazılamaz
+    # Subtest: personel sözleşmenin kopyasını güncelleyemiyor
+    ok 1 - personel sözleşmenin kopyasını güncelleyemiyor
+      ---
+      duration_ms: 13.226141
+      type: 'test'
+      ...
+    # Subtest: personel teklifi kopyayla oluşturamıyor
+    ok 2 - personel teklifi kopyayla oluşturamıyor
+      ---
+      duration_ms: 7.780513
+      type: 'test'
+      ...
+    1..2
+ok 18 - kopya elle yazılamaz
+  ---
+  duration_ms: 21.353584
+  type: 'suite'
+  ...
+# Subtest: kurum metninin yetkisi
+    # Subtest: Kurum Sahibi yazıyor, üye okuyor ama yazamıyor
+    ok 1 - Kurum Sahibi yazıyor, üye okuyor ama yazamıyor
+      ---
+      duration_ms: 27.27786
+      type: 'test'
+      ...
+    # Subtest: başka kurumun yöneticisi ve anon göremiyor
+    ok 2 - başka kurumun yöneticisi ve anon göremiyor
+      ---
+      duration_ms: 15.695934
+      type: 'test'
+      ...
+    1..2
+ok 19 - kurum metninin yetkisi
+  ---
+  duration_ms: 43.502562
+  type: 'suite'
+  ...
+# Subtest: herkese açık okuma
+    # Subtest: bağlantıyla: kopya yoksa güncel metin, varsa kopya; yanlış belirteçte boş
+    ok 1 - bağlantıyla: kopya yoksa güncel metin, varsa kopya; yanlış belirteçte boş
+      ---
+      duration_ms: 45.729144
+      type: 'test'
+      ...
+    1..1
+ok 20 - herkese açık okuma
+  ---
+  duration_ms: 45.878362
+  type: 'suite'
+  ...
+# Subtest: belge zinciri
+    # Subtest: proforma ödemeden ÖNCE oluşur ve cari toplamı değiştirmez
+    ok 1 - proforma ödemeden ÖNCE oluşur ve cari toplamı değiştirmez
+      ---
+      duration_ms: 35.465404
+      type: 'test'
+      ...
+    # Subtest: doğrulanmış ödeme TEK tahsilat üretir; aynı dekont iki kez onaylanamaz
+    ok 2 - doğrulanmış ödeme TEK tahsilat üretir; aynı dekont iki kez onaylanamaz
+      ---
+      duration_ms: 43.944343
+      type: 'test'
+      ...
+    # Subtest: nihai fatura ONAYLANMIŞ tahsilata bağlanır; ödemesiz fatura olmaz
+    ok 3 - nihai fatura ONAYLANMIŞ tahsilata bağlanır; ödemesiz fatura olmaz
+      ---
+      duration_ms: 40.369982
+      type: 'test'
+      ...
+    # Subtest: kurumsal belgeyi başka kurumun yöneticisi okuyamaz
+    ok 4 - kurumsal belgeyi başka kurumun yöneticisi okuyamaz
+      ---
+      duration_ms: 46.949669
+      type: 'test'
+      ...
+    1..4
+ok 21 - belge zinciri
+  ---
+  duration_ms: 4931.122001
+  type: 'suite'
+  ...
+# Subtest: bildirim listesi
+    # Subtest: kişi kendi ve toplu bildirimini görür; toplu bildirimin okunması kişiye göre
+    ok 1 - kişi kendi ve toplu bildirimini görür; toplu bildirimin okunması kişiye göre
+      ---
+      duration_ms: 12.239478
+      type: 'test'
+      ...
+    # Subtest: başkasına özel, başka kurumun ve kaldırılmış bildirim listede yok
+    ok 2 - başkasına özel, başka kurumun ve kaldırılmış bildirim listede yok
+      ---
+      duration_ms: 8.116266
+      type: 'test'
+      ...
+    # Subtest: başlık, Diğer ve okunmamış süzgeci
+    ok 3 - başlık, Diğer ve okunmamış süzgeci
+      ---
+      duration_ms: 11.887703
+      type: 'test'
+      ...
+    # Subtest: özetin okunmamış toplamı rozetin işleviyle aynı
+    ok 4 - özetin okunmamış toplamı rozetin işleviyle aynı
+      ---
+      duration_ms: 8.131851
+      type: 'test'
+      ...
+    # Subtest: okunanları toplu kaldırma: kişi kendi okuduklarını gizleyebilir, okunmamışlar kalır
+    ok 5 - okunanları toplu kaldırma: kişi kendi okuduklarını gizleyebilir, okunmamışlar kalır
+      ---
+      duration_ms: 15.283694
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 6 - anon çağıramaz
+      ---
+      duration_ms: 9.658238
+      type: 'test'
+      ...
+    1..6
+ok 22 - bildirim listesi
+  ---
+  duration_ms: 4473.202808
+  type: 'suite'
+  ...
+# Subtest: metin katmanı
+    # Subtest: müşteri mesajı: başlık müşterinin adı, metin mesajın kendisi
+    ok 1 - müşteri mesajı: başlık müşterinin adı, metin mesajın kendisi
+      ---
+      duration_ms: 24.299475
+      type: 'test'
+      ...
+    # Subtest: talep ataması gerçek tetikleyiciyle: Yeni Talep Ataması
+    ok 2 - talep ataması gerçek tetikleyiciyle: Yeni Talep Ataması
+      ---
+      duration_ms: 6.563119
+      type: 'test'
+      ...
+    # Subtest: teklif kararı müşterinin adıyla
+    ok 3 - teklif kararı müşterinin adıyla
+      ---
+      duration_ms: 3.955466
+      type: 'test'
+      ...
+    # Subtest: metin kurulamazsa bildirim eski metniyle yazılır
+    ok 4 - metin kurulamazsa bildirim eski metniyle yazılır
+      ---
+      duration_ms: 3.330235
+      type: 'test'
+      ...
+    1..4
+ok 23 - metin katmanı
+  ---
+  duration_ms: 4556.203595
+  type: 'suite'
+  ...
+# Subtest: sözleşme imzalandı
+    # Subtest: imzaya geçişte yöneticiye ve satış temsilcisine tek bildirim
+    ok 1 - imzaya geçişte yöneticiye ve satış temsilcisine tek bildirim
+      ---
+      duration_ms: 11.339408
+      type: 'test'
+      ...
+    1..1
+ok 24 - sözleşme imzalandı
+  ---
+  duration_ms: 11.544424
+  type: 'suite'
+  ...
+# Subtest: ekip mesajı
+    # Subtest: alıcının cihazı varsa sunucuya mesaj kimliği gider
+    ok 1 - alıcının cihazı varsa sunucuya mesaj kimliği gider
+      ---
+      duration_ms: 8.154827
+      type: 'test'
+      ...
+    # Subtest: alıcı bildirimleri kapattıysa haber gitmez
+    ok 2 - alıcı bildirimleri kapattıysa haber gitmez
+      ---
+      duration_ms: 5.619265
+      type: 'test'
+      ...
+    1..2
+ok 25 - ekip mesajı
+  ---
+  duration_ms: 14.082235
+  type: 'suite'
+  ...
+# Subtest: kuruma yayın
+    # Subtest: satış operasyona aktarıldı: cihazı olan üye varsa haber gider
+    ok 1 - satış operasyona aktarıldı: cihazı olan üye varsa haber gider
+      ---
+      duration_ms: 3.694154
+      type: 'test'
+      ...
+    # Subtest: herkes bildirimleri kapattıysa yayın gitmez
+    ok 2 - herkes bildirimleri kapattıysa yayın gitmez
+      ---
+      duration_ms: 4.289127
+      type: 'test'
+      ...
+    1..2
+ok 26 - kuruma yayın
+  ---
+  duration_ms: 8.311147
+  type: 'suite'
+  ...
+# Subtest: bireysel AI kredisi satışı
+    # Subtest: ödenince abonenin ödeme geçmişine dönemsiz yazılır, bağlantı kapanır
+    ok 1 - ödenince abonenin ödeme geçmişine dönemsiz yazılır, bağlantı kapanır
+      ---
+      duration_ms: 51.971154
+      type: 'test'
+      ...
+    # Subtest: eksik ödeme kredi siparişini kapatmaz; tekrar bildirim bir kez yazılır
+    ok 2 - eksik ödeme kredi siparişini kapatmaz; tekrar bildirim bir kez yazılır
+      ---
+      duration_ms: 18.882696
+      type: 'test'
+      ...
+    # Subtest: sipariş ve bağlantı kurum ile aboneyi birlikte ya da hiçbirini taşıyamaz
+    ok 3 - sipariş ve bağlantı kurum ile aboneyi birlikte ya da hiçbirini taşıyamaz
+      ---
+      duration_ms: 22.100149
+      type: 'test'
+      ...
+    # Subtest: kurum kredisi eskisi gibi: kurum tahsilatına yazılır
+    ok 4 - kurum kredisi eskisi gibi: kurum tahsilatına yazılır
+      ---
+      duration_ms: 23.152308
+      type: 'test'
+      ...
+    1..4
+ok 27 - bireysel AI kredisi satışı
+  ---
+  duration_ms: 4622.634057
+  type: 'suite'
+  ...
+# Subtest: tez korunur
+    # Subtest: tez listesi aynen kalır, eşlemesi yazılır
+    ok 1 - tez listesi aynen kalır, eşlemesi yazılır
+      ---
+      duration_ms: 4.110597
+      type: 'test'
+      ...
+    1..1
+ok 28 - tez korunur
+  ---
+  duration_ms: 4769.14428
+  type: 'suite'
+  ...
+# Subtest: yeni türler
+    # Subtest: makale adımlarıyla ve eşlemesiyle kurulur; iki kez uygulanınca çoğalmaz
+    ok 1 - makale adımlarıyla ve eşlemesiyle kurulur; iki kez uygulanınca çoğalmaz
+      ---
+      duration_ms: 1.715703
+      type: 'test'
+      ...
+    # Subtest: kurumun aynı adlı türü korunur: ikinci tür açılmaz, adımlarına ekleme yapılmaz
+    ok 2 - kurumun aynı adlı türü korunur: ikinci tür açılmaz, adımlarına ekleme yapılmaz
+      ---
+      duration_ms: 2.302723
+      type: 'test'
+      ...
+    1..2
+ok 29 - yeni türler
+  ---
+  duration_ms: 4.18982
+  type: 'suite'
+  ...
+# Subtest: uçtan uca
+    # Subtest: makale türüyle açılan işe makale adımları düşer
+    ok 1 - makale türüyle açılan işe makale adımları düşer
+      ---
+      duration_ms: 24.099796
+      type: 'test'
+      ...
+    1..1
+ok 30 - uçtan uca
+  ---
+  duration_ms: 24.235146
+  type: 'suite'
+  ...
+# Subtest: fırsattaki çalışma türü işe taşınıyor
+    # Subtest: fırsat kazanılınca iş, fırsatın türüyle açılıyor
+    ok 1 - fırsat kazanılınca iş, fırsatın türüyle açılıyor
+      ---
+      duration_ms: 47.721187
+      type: 'test'
+      ...
+    # Subtest: sözleşmeden açılan iş türü fırsattan devralıyor
+    ok 2 - sözleşmeden açılan iş türü fırsattan devralıyor
+      ---
+      duration_ms: 28.074954
+      type: 'test'
+      ...
+    # Subtest: işte tür zaten seçilmişse fırsatınki ezmiyor
+    ok 3 - işte tür zaten seçilmişse fırsatınki ezmiyor
+      ---
+      duration_ms: 19.221312
+      type: 'test'
+      ...
+    # Subtest: kurumun olmayan türü fırsata yazılamaz
+    ok 4 - kurumun olmayan türü fırsata yazılamaz
+      ---
+      duration_ms: 17.395274
+      type: 'test'
+      ...
+    1..4
+ok 31 - fırsattaki çalışma türü işe taşınıyor
+  ---
+  duration_ms: 4400.732153
+  type: 'suite'
+  ...
+# Subtest: cari hareket düzeltme ve silme
+    # Subtest: MEŞRU: elle tahsilat düzeltilince taksit yeniden açılır, silinince hepsi açılır
+    ok 1 - MEŞRU: elle tahsilat düzeltilince taksit yeniden açılır, silinince hepsi açılır
+      ---
+      duration_ms: 265.873593
+      type: 'test'
+      ...
+    # Subtest: sözleşme borcu ve PayTR tahsilatı API'den değiştirilemez; tür değişmez
+    ok 2 - sözleşme borcu ve PayTR tahsilatı API'den değiştirilemez; tür değişmez
+      ---
+      duration_ms: 214.766192
+      type: 'test'
+      ...
+    # Subtest: MEŞRU: hareketi olan cari silinince hareketler de gider (CASCADE korumaya takılmaz)
+    ok 3 - MEŞRU: hareketi olan cari silinince hareketler de gider (CASCADE korumaya takılmaz)
+      ---
+      duration_ms: 45.584684
+      type: 'test'
+      ...
+    1..3
+ok 32 - cari hareket düzeltme ve silme
+  ---
+  duration_ms: 4831.035515
+  type: 'suite'
+  ...
+# Subtest: ortak örnek tablosu: görünümün toplamları
+ok 33 - ortak örnek tablosu: görünümün toplamları
+  ---
+  duration_ms: 4805.553103
+  type: 'test'
+  ...
+# Subtest: tahsilat özeti pencereleri
+ok 34 - tahsilat özeti pencereleri
+  ---
+  duration_ms: 9.853219
+  type: 'test'
+  ...
+# Subtest: sözleşme maliyeti sözleşme başına tek satır
+ok 35 - sözleşme maliyeti sözleşme başına tek satır
+  ---
+  duration_ms: 23.781386
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı cari görmüyor, anon erişemiyor
+ok 36 - başka kurumun kullanıcısı cari görmüyor, anon erişemiyor
+  ---
+  duration_ms: 15.427517
+  type: 'test'
+  ...
+# Subtest: cari ödeme bağlantısı
+    # Subtest: ödenince tutar cariye tahsilat olarak yazılır, bağlantı kapanır
+    ok 1 - ödenince tutar cariye tahsilat olarak yazılır, bağlantı kapanır
+      ---
+      duration_ms: 37.756112
+      type: 'test'
+      ...
+    # Subtest: aynı bildirim iki kez gelirse cariye bir kez yazılır
+    ok 2 - aynı bildirim iki kez gelirse cariye bir kez yazılır
+      ---
+      duration_ms: 16.001199
+      type: 'test'
+      ...
+    # Subtest: test ödemesi cariye dokunmaz
+    ok 3 - test ödemesi cariye dokunmaz
+      ---
+      duration_ms: 11.327929
+      type: 'test'
+      ...
+    # Subtest: açıklama boşsa genel bir açıklama yazılır
+    ok 4 - açıklama boşsa genel bir açıklama yazılır
+      ---
+      duration_ms: 27.09572
+      type: 'test'
+      ...
+    # Subtest: cari olmadan ya da başka kurumun carisine bağlantı açılamaz
+    ok 5 - cari olmadan ya da başka kurumun carisine bağlantı açılamaz
+      ---
+      duration_ms: 12.585518
+      type: 'test'
+      ...
+    # Subtest: panel kullanıcısı fonksiyonu doğrudan çağıramaz
+    ok 6 - panel kullanıcısı fonksiyonu doğrudan çağıramaz
+      ---
+      duration_ms: 14.74416
+      type: 'test'
+      ...
+    1..6
+ok 37 - cari ödeme bağlantısı
+  ---
+  duration_ms: 4474.433945
+  type: 'suite'
+  ...
+# Subtest: çevrimiçi görünürlüğü
+    # Subtest: varsayılan görünür
+    ok 1 - varsayılan görünür
+      ---
+      duration_ms: 2.734328
+      type: 'test'
+      ...
+    # Subtest: kişi KENDİ görünürlüğünü değiştirebiliyor
+    ok 2 - kişi KENDİ görünürlüğünü değiştirebiliyor
+      ---
+      duration_ms: 10.258725
+      type: 'test'
+      ...
+    # Subtest: BAŞKASININ görünürlüğünü değiştiremiyor
+    ok 3 - BAŞKASININ görünürlüğünü değiştiremiyor
+      ---
+      duration_ms: 7.719371
+      type: 'test'
+      ...
+    # Subtest: oturum kimliği olmadan satır eklenemiyor
+    ok 4 - oturum kimliği olmadan satır eklenemiyor
+      ---
+      duration_ms: 3.776902
+      type: 'test'
+      ...
+    # Subtest: gizlenen kişinin son görülmesi silinmiyor
+    ok 5 - gizlenen kişinin son görülmesi silinmiyor
+      ---
+      duration_ms: 5.508712
+      type: 'test'
+      ...
+    1..5
+ok 38 - çevrimiçi görünürlüğü
+  ---
+  duration_ms: 4463.855354
+  type: 'suite'
+  ...
+# Subtest: talep sayıları: yalnızca teklif öncesi aşamalar, atanmamışlar ayrı
+ok 39 - talep sayıları: yalnızca teklif öncesi aşamalar, atanmamışlar ayrı
+  ---
+  duration_ms: 4835.484153
+  type: 'test'
+  ...
+# Subtest: bekleyen teklif: devredilmiş düşer, değer yalnızca TRY
+ok 40 - bekleyen teklif: devredilmiş düşer, değer yalnızca TRY
+  ---
+  duration_ms: 10.671976
+  type: 'test'
+  ...
+# Subtest: sözleşme sayıları: 7 günden uzun bekleyen gecikmiş
+ok 41 - sözleşme sayıları: 7 günden uzun bekleyen gecikmiş
+  ---
+  duration_ms: 16.526711
+  type: 'test'
+  ...
+# Subtest: imzalar: bu ay olanlar ayrı, tutar yalnızca bu aydan
+ok 42 - imzalar: bu ay olanlar ayrı, tutar yalnızca bu aydan
+  ---
+  duration_ms: 11.263347
+  type: 'test'
+  ...
+# Subtest: grafik dilimi Türkiye gününe göre
+ok 43 - grafik dilimi Türkiye gününe göre
+  ---
+  duration_ms: 17.003382
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir sayı görmüyor
+ok 44 - başka kurumun kullanıcısı hiçbir sayı görmüyor
+  ---
+  duration_ms: 17.753102
+  type: 'test'
+  ...
+# Subtest: anon işleve erişemiyor
+ok 45 - anon işleve erişemiyor
+  ---
+  duration_ms: 5.393275
+  type: 'test'
+  ...
+# Subtest: C · geri dönüş ÖNCESİ: eski sürümün iki yolu da kırık
+ok 46 - C · geri dönüş ÖNCESİ: eski sürümün iki yolu da kırık
+  ---
+  duration_ms: 5155.690481
+  type: 'test'
+  ...
+# Subtest: C · iki betik birlikte: eski sürümün FİYAT KAYDETMESİ geri geliyor
+ok 47 - C · iki betik birlikte: eski sürümün FİYAT KAYDETMESİ geri geliyor
+  ---
+  duration_ms: 14.891705
+  type: 'test'
+  ...
+# Subtest: C · iki betik birlikte: eski sürümün AYLIK TAHSİLAT RAPORU geri geliyor
+ok 48 - C · iki betik birlikte: eski sürümün AYLIK TAHSİLAT RAPORU geri geliyor
+  ---
+  duration_ms: 10.201662
+  type: 'test'
+  ...
+# Subtest: C · geri dönüş İKİ KEZ çalıştırılabilir (kriz anında tekrar denenir)
+ok 49 - C · geri dönüş İKİ KEZ çalıştırılabilir (kriz anında tekrar denenir)
+  ---
+  duration_ms: 12.349465
+  type: 'test'
+  ...
+# Subtest: C2 · USD satırı varken anahtar geri alınamaz ama AYLIK İŞLEV alınabilir
+ok 50 - C2 · USD satırı varken anahtar geri alınamaz ama AYLIK İŞLEV alınabilir
+  ---
+  duration_ms: 21.966884
+  type: 'test'
+  ...
+# Subtest: C3 · USD TAHSİLAT varsa aylık işlev geri alınamaz, ama anahtar alınabilir
+ok 51 - C3 · USD TAHSİLAT varsa aylık işlev geri alınamaz, ama anahtar alınabilir
+  ---
+  duration_ms: 29.957713
+  type: 'test'
+  ...
+# Subtest: C3 · USD tahsilat BEKLEYEN de kapıyı kapatıyor (rapor onu da gösteriyor)
+ok 52 - C3 · USD tahsilat BEKLEYEN de kapıyı kapatıyor (rapor onu da gösteriyor)
+  ---
+  duration_ms: 15.715529
+  type: 'test'
+  ...
+# Subtest: departmanın yönetim adı
+    # Subtest: yönetici Satış'ı Yönetim yapamaz; çalışan Kurum Sahibi olmaz
+    ok 1 - yönetici Satış'ı Yönetim yapamaz; çalışan Kurum Sahibi olmaz
+      ---
+      duration_ms: 40.075781
+      type: 'test'
+      ...
+    # Subtest: yönetici yönetim departmanını başka ada çeviremez ve silemez
+    ok 2 - yönetici yönetim departmanını başka ada çeviremez ve silemez
+      ---
+      duration_ms: 20.5793
+      type: 'test'
+      ...
+    # Subtest: meşru akış: yöneticinin olağan adlandırması ve silmesi geçer
+    ok 3 - meşru akış: yöneticinin olağan adlandırması ve silmesi geçer
+      ---
+      duration_ms: 24.076309
+      type: 'test'
+      ...
+    # Subtest: Kurum Sahibi çevirince üye hemen Kurum Sahibi olur, geri çevirince eski rolüne döner
+    ok 4 - Kurum Sahibi çevirince üye hemen Kurum Sahibi olur, geri çevirince eski rolüne döner
+      ---
+      duration_ms: 45.868426
+      type: 'test'
+      ...
+    1..4
+ok 53 - departmanın yönetim adı
+  ---
+  duration_ms: 5382.653592
+  type: 'suite'
+  ...
+# Subtest: ek hizmeti sözleşme taksitlerine dağıtma
+    # Subtest: MEŞRU: kurum sahibi dağıtır, plan büyür; bağlıyken tutar değişmez ve silinmez; çıkarınca eski hâline döner
+    ok 1 - MEŞRU: kurum sahibi dağıtır, plan büyür; bağlıyken tutar değişmez ve silinmez; çıkarınca eski hâline döner
+      ---
+      duration_ms: 256.377731
+      type: 'test'
+      ...
+    # Subtest: toplam ek hizmetle tutmazsa her şey geri alınır
+    ok 2 - toplam ek hizmetle tutmazsa her şey geri alınır
+      ---
+      duration_ms: 79.9319
+      type: 'test'
+      ...
+    # Subtest: üye dağıtamaz; tahsilat ve başka carinin hareketi ek hizmet sayılmaz; bağ elle yazılamaz
+    ok 3 - üye dağıtamaz; tahsilat ve başka carinin hareketi ek hizmet sayılmaz; bağ elle yazılamaz
+      ---
+      duration_ms: 115.190422
+      type: 'test'
+      ...
+    1..3
+ok 54 - ek hizmeti sözleşme taksitlerine dağıtma
+  ---
+  duration_ms: 4828.273967
+  type: 'suite'
+  ...
+# Subtest: AŞAMA 1 · eski okuma yolları değişmeden çalışıyor
+ok 55 - AŞAMA 1 · eski okuma yolları değişmeden çalışıyor
+  ---
+  duration_ms: 4410.509728
+  type: 'test'
+  ...
+# Subtest: AŞAMA 1 · ESKİ YAZMA YOLU KIRILIYOR: on conflict (kod)
+ok 56 - AŞAMA 1 · ESKİ YAZMA YOLU KIRILIYOR: on conflict (kod)
+  ---
+  duration_ms: 15.585526
+  type: 'test'
+  ...
+# Subtest: AŞAMA 1 · eski geri alma ve yayından kaldırma hâlâ doğru satıra vuruyor
+ok 57 - AŞAMA 1 · eski geri alma ve yayından kaldırma hâlâ doğru satıra vuruyor
+  ---
+  duration_ms: 17.333397
+  type: 'test'
+  ...
+# Subtest: AŞAMA 1 · eski imzasız yayım çağrısı çalışıyor
+ok 58 - AŞAMA 1 · eski imzasız yayım çağrısı çalışıyor
+  ---
+  duration_ms: 7.789474
+  type: 'test'
+  ...
+# Subtest: AŞAMA 2 · eski tekil okuma İKİ satır görüyor (maybeSingle hata verir)
+ok 59 - AŞAMA 2 · eski tekil okuma İKİ satır görüyor (maybeSingle hata verir)
+  ---
+  duration_ms: 3.44332
+  type: 'test'
+  ...
+# Subtest: AŞAMA 2 · eski site okuması USD tutarını TL sanıyor
+ok 60 - AŞAMA 2 · eski site okuması USD tutarını TL sanıyor
+  ---
+  duration_ms: 4.632521
+  type: 'test'
+  ...
+# Subtest: AŞAMA 2 · eski güncelleme İKİ birimi birden bozuyor
+ok 61 - AŞAMA 2 · eski güncelleme İKİ birimi birden bozuyor
+  ---
+  duration_ms: 7.773641
+  type: 'test'
+  ...
+# Subtest: AŞAMA 2 · yayından kaldırmak SİTE OKUMASINI düzeltiyor, geri dönüşü SAĞLAMIYOR
+ok 62 - AŞAMA 2 · yayından kaldırmak SİTE OKUMASINI düzeltiyor, geri dönüşü SAĞLAMIYOR
+  ---
+  duration_ms: 8.537577
+  type: 'test'
+  ...
+# Subtest: AŞAMA 2 · yeni kod USD satırı varken de doğru çalışıyor
+ok 63 - AŞAMA 2 · yeni kod USD satırı varken de doğru çalışıyor
+  ---
+  duration_ms: 5.7748
+  type: 'test'
+  ...
+# Subtest: kurucu taslak kaydeder ve bütün taslakları tek anda yayımlar
+ok 64 - kurucu taslak kaydeder ve bütün taslakları tek anda yayımlar
+  ---
+  duration_ms: 3869.155149
+  type: 'test'
+  ...
+# Subtest: yayındaki satırın yeni taslağı ve zammı: önceki yayın tutarı geçmişte
+ok 65 - yayındaki satırın yeni taslağı ve zammı: önceki yayın tutarı geçmişte
+  ---
+  duration_ms: 19.304961
+  type: 'test'
+  ...
+# Subtest: koda dönüş geçmişe yazılır, eski taslak ikinci yayımda geri gelmez
+ok 66 - koda dönüş geçmişe yazılır, eski taslak ikinci yayımda geri gelmez
+  ---
+  duration_ms: 18.948009
+  type: 'test'
+  ...
+# Subtest: kurucu olmayan yayımlayamaz ve geçmişi okuyamaz; anon çağıramaz; geçmiş elle yazılamaz
+ok 67 - kurucu olmayan yayımlayamaz ve geçmişi okuyamaz; anon çağıramaz; geçmiş elle yazılamaz
+  ---
+  duration_ms: 23.785587
+  type: 'test'
+  ...
+# Subtest: eski yayım ve taslak yeni KDV dahil listeye iner, Ekip koda döner
+ok 68 - eski yayım ve taslak yeni KDV dahil listeye iner, Ekip koda döner
+  ---
+  duration_ms: 4553.750811
+  type: 'test'
+  ...
+# Subtest: sütun varsayılanla geliyor: eski satırlar TRY kalıyor
+ok 69 - sütun varsayılanla geliyor: eski satırlar TRY kalıyor
+  ---
+  duration_ms: 4651.655095
+  type: 'test'
+  ...
+# Subtest: bileşik anahtar: aynı kod iki birimde yaşayabiliyor, aynı birimde ikinci satır olamaz
+ok 70 - bileşik anahtar: aynı kod iki birimde yaşayabiliyor, aynı birimde ikinci satır olamaz
+  ---
+  duration_ms: 10.031945
+  type: 'test'
+  ...
+# Subtest: ISO kısıtı: tanınmayan para birimi reddediliyor
+ok 71 - ISO kısıtı: tanınmayan para birimi reddediliyor
+  ---
+  duration_ms: 4.795744
+  type: 'test'
+  ...
+# Subtest: ESKİ YOL: yalnızca kod ile UPDATE İKİ satırı birden değiştiriyor
+ok 72 - ESKİ YOL: yalnızca kod ile UPDATE İKİ satırı birden değiştiriyor
+  ---
+  duration_ms: 7.407034
+  type: 'test'
+  ...
+# Subtest: YENİ YOL: kod + para birimi yalnızca kendi satırını değiştiriyor
+ok 73 - YENİ YOL: kod + para birimi yalnızca kendi satırını değiştiriyor
+  ---
+  duration_ms: 6.827562
+  type: 'test'
+  ...
+# Subtest: upsert on conflict (kod, para_birimi) öteki birimi bozmuyor
+ok 74 - upsert on conflict (kod, para_birimi) öteki birimi bozmuyor
+  ---
+  duration_ms: 14.415435
+  type: 'test'
+  ...
+# Subtest: eski upsert biçimi (on conflict kod) artık kabul edilmiyor
+ok 75 - eski upsert biçimi (on conflict kod) artık kabul edilmiyor
+  ---
+  duration_ms: 4.253981
+  type: 'test'
+  ...
+# Subtest: TRY akışı USD satırı varken de doğru satırı okuyor
+ok 76 - TRY akışı USD satırı varken de doğru satırı okuyor
+  ---
+  duration_ms: 6.495995
+  type: 'test'
+  ...
+# Subtest: fiyat geçmişi para birimini yazıyor
+ok 77 - fiyat geçmişi para birimini yazıyor
+  ---
+  duration_ms: 18.050635
+  type: 'test'
+  ...
+# Subtest: kapsam imzası kod:para:tutar biçiminde
+ok 78 - kapsam imzası kod:para:tutar biçiminde
+  ---
+  duration_ms: 10.045535
+  type: 'test'
+  ...
+# Subtest: kapsamlı yayım yalnızca onaylanan BİRİMİ yayımlıyor
+ok 79 - kapsamlı yayım yalnızca onaylanan BİRİMİ yayımlıyor
+  ---
+  duration_ms: 12.570308
+  type: 'test'
+  ...
+# Subtest: ESKİ İSTEMCİ: imzasız yayım iki birimi de yayımlamaya devam ediyor
+ok 80 - ESKİ İSTEMCİ: imzasız yayım iki birimi de yayımlamaya devam ediyor
+  ---
+  duration_ms: 10.886616
+  type: 'test'
+  ...
+# Subtest: ESKİ BİÇİMDEKİ onay (kod:tutar) reddediliyor
+ok 81 - ESKİ BİÇİMDEKİ onay (kod:tutar) reddediliyor
+  ---
+  duration_ms: 13.198653
+  type: 'test'
+  ...
+# Subtest: yetki: kurucu olmayan çok para birimli yayımı da yapamıyor
+ok 82 - yetki: kurucu olmayan çok para birimli yayımı da yapamıyor
+  ---
+  duration_ms: 6.787175
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · anahtar hâlâ tek sütun, sütun var ve TRY
+ok 83 - EKLEMELİ ŞEMA · anahtar hâlâ tek sütun, sütun var ve TRY
+  ---
+  duration_ms: 8242.559281
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · YENİ SÜRÜM: okuma, taslak, geri alma, yayından kaldırma çalışıyor
+ok 84 - EKLEMELİ ŞEMA · YENİ SÜRÜM: okuma, taslak, geri alma, yayından kaldırma çalışıyor
+  ---
+  duration_ms: 9.798814
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · YENİ SÜRÜM: yayım ÇALIŞIYOR (imza veritabanından)
+ok 85 - EKLEMELİ ŞEMA · YENİ SÜRÜM: yayım ÇALIŞIYOR (imza veritabanından)
+  ---
+  duration_ms: 21.671544
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · imzayı UYGULAMA hesaplasaydı yayım düşerdi (eski davranışın kanıtı)
+ok 86 - EKLEMELİ ŞEMA · imzayı UYGULAMA hesaplasaydı yayım düşerdi (eski davranışın kanıtı)
+  ---
+  duration_ms: 14.552004
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · USD SATIRI AÇILAMIYOR: ikinci birim ikinci migration'ı bekliyor
+ok 87 - EKLEMELİ ŞEMA · USD SATIRI AÇILAMIYOR: ikinci birim ikinci migration'ı bekliyor
+  ---
+  duration_ms: 12.202278
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · ESKİ SÜRÜM: upsert on conflict (kod) hâlâ çalışıyor
+ok 88 - EKLEMELİ ŞEMA · ESKİ SÜRÜM: upsert on conflict (kod) hâlâ çalışıyor
+  ---
+  duration_ms: 6.186198
+  type: 'test'
+  ...
+# Subtest: EKLEMELİ ŞEMA · ESKİ SÜRÜM: imzasız yayım çalışıyor
+ok 89 - EKLEMELİ ŞEMA · ESKİ SÜRÜM: imzasız yayım çalışıyor
+  ---
+  duration_ms: 12.283565
+  type: 'test'
+  ...
+# Subtest: BİLEŞİK ŞEMA · YENİ SÜRÜM: aynı taslak yolu iki birimde çalışıyor
+ok 90 - BİLEŞİK ŞEMA · YENİ SÜRÜM: aynı taslak yolu iki birimde çalışıyor
+  ---
+  duration_ms: 7.629432
+  type: 'test'
+  ...
+# Subtest: BİLEŞİK ŞEMA · YENİ SÜRÜM: yayım ÇALIŞIYOR (imza yine veritabanından)
+ok 91 - BİLEŞİK ŞEMA · YENİ SÜRÜM: yayım ÇALIŞIYOR (imza yine veritabanından)
+  ---
+  duration_ms: 14.338246
+  type: 'test'
+  ...
+# Subtest: BİLEŞİK ŞEMA · ESKİ SÜRÜM: yazma yolu DÜŞÜYOR — geri dönüş bir seçenek değil
+ok 92 - BİLEŞİK ŞEMA · ESKİ SÜRÜM: yazma yolu DÜŞÜYOR — geri dönüş bir seçenek değil
+  ---
+  duration_ms: 6.363513
+  type: 'test'
+  ...
+# Subtest: BİLEŞİK ŞEMA · ESKİ SÜRÜM: tek satır varken bile upsert düşüyor (USD yok)
+ok 93 - BİLEŞİK ŞEMA · ESKİ SÜRÜM: tek satır varken bile upsert düşüyor (USD yok)
+  ---
+  duration_ms: 5.293408
+  type: 'test'
+  ...
+# Subtest: kurucu yayımlayınca İKİ ÜRÜNÜN taslağı da canlıya çıkıyor
+ok 94 - kurucu yayımlayınca İKİ ÜRÜNÜN taslağı da canlıya çıkıyor
+  ---
+  duration_ms: 3862.310128
+  type: 'test'
+  ...
+# Subtest: kurucu olmayan oturumda yayım reddediliyor, tutarlar değişmiyor
+ok 95 - kurucu olmayan oturumda yayım reddediliyor, tutarlar değişmiyor
+  ---
+  duration_ms: 10.324348
+  type: 'test'
+  ...
+# Subtest: anon fonksiyonu hiç çağıramıyor
+ok 96 - anon fonksiyonu hiç çağıramıyor
+  ---
+  duration_ms: 5.597282
+  type: 'test'
+  ...
+# Subtest: iptal: kurucu taslağı geri alıyor, yabancı alamıyor
+ok 97 - iptal: kurucu taslağı geri alıyor, yabancı alamıyor
+  ---
+  duration_ms: 14.312449
+  type: 'test'
+  ...
+# Subtest: iptalden sonra yayım yalnızca kalan taslağı canlıya çıkarıyor
+ok 98 - iptalden sonra yayım yalnızca kalan taslağı canlıya çıkarıyor
+  ---
+  duration_ms: 13.671658
+  type: 'test'
+  ...
+# Subtest: kapsam imzası arayüzdekiyle aynı biçimde: kod:para:tutar, artan, | ile
+ok 99 - kapsam imzası arayüzdekiyle aynı biçimde: kod:para:tutar, artan, | ile
+  ---
+  duration_ms: 7.80616
+  type: 'test'
+  ...
+# Subtest: imza tutuyorsa yayımlanıyor
+ok 100 - imza tutuyorsa yayımlanıyor
+  ---
+  duration_ms: 20.751409
+  type: 'test'
+  ...
+# Subtest: araya yeni bir taslak girerse ESKİ onayla yayımlanmıyor
+ok 101 - araya yeni bir taslak girerse ESKİ onayla yayımlanmıyor
+  ---
+  duration_ms: 28.634414
+  type: 'test'
+  ...
+# Subtest: tutarı değişen bir taslak da eski onayı düşürüyor
+ok 102 - tutarı değişen bir taslak da eski onayı düşürüyor
+  ---
+  duration_ms: 24.415149
+  type: 'test'
+  ...
+# Subtest: kapsamlı yayım da KURUCUYA özel
+ok 103 - kapsamlı yayım da KURUCUYA özel
+  ---
+  duration_ms: 6.160577
+  type: 'test'
+  ...
+# Subtest: kapsam çözümlemesi imzayı (kod, para birimi, tutar) üçlülerine ayırıyor
+ok 104 - kapsam çözümlemesi imzayı (kod, para birimi, tutar) üçlülerine ayırıyor
+  ---
+  duration_ms: 4.81235
+  type: 'test'
+  ...
+# Subtest: yazma onaylanmayan satıra DOKUNMUYOR
+ok 105 - yazma onaylanmayan satıra DOKUNMUYOR
+  ---
+  duration_ms: 17.462297
+  type: 'test'
+  ...
+# Subtest: tutarı onaylanandan farklı olan satır yayımlanmıyor
+ok 106 - tutarı onaylanandan farklı olan satır yayımlanmıyor
+  ---
+  duration_ms: 11.451234
+  type: 'test'
+  ...
+# Subtest: teklif satırı (tutarsız taslak) da onaylanabiliyor
+ok 107 - teklif satırı (tutarsız taslak) da onaylanabiliyor
+  ---
+  duration_ms: 8.871784
+  type: 'test'
+  ...
+# Subtest: imzalı yayım onaylanan satır sayısını döndürüyor ve hepsini yazıyor
+ok 108 - imzalı yayım onaylanan satır sayısını döndürüyor ve hepsini yazıyor
+  ---
+  duration_ms: 20.287637
+  type: 'test'
+  ...
+# Subtest: private işlevler anon'a kapalı
+ok 109 - private işlevler anon'a kapalı
+  ---
+  duration_ms: 14.222586
+  type: 'test'
+  ...
+# Subtest: USD taslağı değişince TRY onayı da reddediliyor
+ok 110 - USD taslağı değişince TRY onayı da reddediliyor
+  ---
+  duration_ms: 21.566176
+  type: 'test'
+  ...
+# Subtest: yalnızca USD onaylanırsa TRY satırı yayımlanmıyor
+ok 111 - yalnızca USD onaylanırsa TRY satırı yayımlanmıyor
+  ---
+  duration_ms: 12.023505
+  type: 'test'
+  ...
+# Subtest: gelir kaydı taksitle bağlı
+    # Subtest: imzada her taksit için ayrı planlı gelir açılıyor
+    ok 1 - imzada her taksit için ayrı planlı gelir açılıyor
+      ---
+      duration_ms: 87.623279
+      type: 'test'
+      ...
+    # Subtest: taksit tahsil edilince YALNIZCA o taksidin geliri kapanıyor
+    ok 2 - taksit tahsil edilince YALNIZCA o taksidin geliri kapanıyor
+      ---
+      duration_ms: 43.766595
+      type: 'test'
+      ...
+    # Subtest: takvimsiz sözleşmede tek taksit ve tek gelir satırı
+    ok 3 - takvimsiz sözleşmede tek taksit ve tek gelir satırı
+      ---
+      duration_ms: 31.043673
+      type: 'test'
+      ...
+    # Subtest: bir taksidin ikinci gelir satırı açılamıyor
+    ok 4 - bir taksidin ikinci gelir satırı açılamıyor
+      ---
+      duration_ms: 32.199631
+      type: 'test'
+      ...
+    1..4
+ok 112 - gelir kaydı taksitle bağlı
+  ---
+  duration_ms: 4377.481509
+  type: 'suite'
+  ...
+# Subtest: sözleşme imzası
+    # Subtest: iptal edilmiş sözleşme eski bağlantıdan imzalanamaz
+    ok 1 - iptal edilmiş sözleşme eski bağlantıdan imzalanamaz
+      ---
+      duration_ms: 65.084816
+      type: 'test'
+      ...
+    # Subtest: reddedilmiş ve tamamlanmış sözleşme de imzalanamaz
+    ok 2 - reddedilmiş ve tamamlanmış sözleşme de imzalanamaz
+      ---
+      duration_ms: 32.720605
+      type: 'test'
+      ...
+    # Subtest: meşru: gönderilmiş sözleşme imzalanır, iş akışı açılır
+    ok 3 - meşru: gönderilmiş sözleşme imzalanır, iş akışı açılır
+      ---
+      duration_ms: 57.475113
+      type: 'test'
+      ...
+    # Subtest: imzalı sözleşmenin imza görseli ikinci çağrıda değiştirilemez
+    ok 4 - imzalı sözleşmenin imza görseli ikinci çağrıda değiştirilemez
+      ---
+      duration_ms: 40.658896
+      type: 'test'
+      ...
+    1..4
+ok 113 - sözleşme imzası
+  ---
+  duration_ms: 4645.001392
+  type: 'suite'
+  ...
+# Subtest: belge numarası
+    # Subtest: başka kurumun sayacı ilerletilemez; kendi kurumunda çalışır
+    ok 1 - başka kurumun sayacı ilerletilemez; kendi kurumunda çalışır
+      ---
+      duration_ms: 17.086924
+      type: 'test'
+      ...
+    # Subtest: sunucu (servis rolü) eskisi gibi serbest
+    ok 2 - sunucu (servis rolü) eskisi gibi serbest
+      ---
+      duration_ms: 11.947289
+      type: 'test'
+      ...
+    1..2
+ok 114 - belge numarası
+  ---
+  duration_ms: 29.408718
+  type: 'suite'
+  ...
+# Subtest: belge erişim günlüğü
+    # Subtest: oturumsuz çağrı yazamaz; kurum üyesi yazar, yabancı yazamaz
+    ok 1 - oturumsuz çağrı yazamaz; kurum üyesi yazar, yabancı yazamaz
+      ---
+      duration_ms: 27.859528
+      type: 'test'
+      ...
+    1..1
+ok 115 - belge erişim günlüğü
+  ---
+  duration_ms: 28.17337
+  type: 'suite'
+  ...
+# Subtest: tahsilat
+    # Subtest: satış personeli tahsilat yapamaz ve planı yeniden kuramaz; yönetici yapar
+    ok 1 - satış personeli tahsilat yapamaz ve planı yeniden kuramaz; yönetici yapar
+      ---
+      duration_ms: 36.463976
+      type: 'test'
+      ...
+    1..1
+ok 116 - tahsilat
+  ---
+  duration_ms: 36.711587
+  type: 'suite'
+  ...
+# Subtest: hazır yanıtlar ve seçili duyuru
+    # Subtest: kurucu hazır yanıt yazar, okur, siler
+    ok 1 - kurucu hazır yanıt yazar, okur, siler
+      ---
+      duration_ms: 25.309201
+      type: 'test'
+      ...
+    # Subtest: kiracının sahibi hazır yanıtları göremez, yazamaz
+    ok 2 - kiracının sahibi hazır yanıtları göremez, yazamaz
+      ---
+      duration_ms: 15.725294
+      type: 'test'
+      ...
+    # Subtest: seçili kurumlara duyuru kaydı yazılır; tanınmayan hedef reddedilir
+    ok 3 - seçili kurumlara duyuru kaydı yazılır; tanınmayan hedef reddedilir
+      ---
+      duration_ms: 12.221
+      type: 'test'
+      ...
+    1..3
+ok 117 - hazır yanıtlar ve seçili duyuru
+  ---
+  duration_ms: 4586.8025
+  type: 'suite'
+  ...
+# Subtest: yetki
+    # Subtest: Kurum Sahibi ilk kaydı açıp güncelliyor, üye okuyor ama yazamıyor
+    ok 1 - Kurum Sahibi ilk kaydı açıp güncelliyor, üye okuyor ama yazamıyor
+      ---
+      duration_ms: 47.883828
+      type: 'test'
+      ...
+    # Subtest: başka kurum göremiyor, anon erişemiyor
+    ok 2 - başka kurum göremiyor, anon erişemiyor
+      ---
+      duration_ms: 8.414473
+      type: 'test'
+      ...
+    1..2
+ok 118 - yetki
+  ---
+  duration_ms: 4753.440728
+  type: 'suite'
+  ...
+# Subtest: denetimler
+    # Subtest: altmıştan fazla öğe ve boş öğe yazılamıyor
+    ok 1 - altmıştan fazla öğe ve boş öğe yazılamıyor
+      ---
+      duration_ms: 9.655234
+      type: 'test'
+      ...
+    1..1
+ok 119 - denetimler
+  ---
+  duration_ms: 9.797702
+  type: 'suite'
+  ...
+# Subtest: OS-01: iç not müşteri çıktılarında yok
+    # Subtest: teklifin müşteri sayfası ve belge metni yalnızca teklif kapsamını taşır
+    ok 1 - teklifin müşteri sayfası ve belge metni yalnızca teklif kapsamını taşır
+      ---
+      duration_ms: 92.649262
+      type: 'test'
+      ...
+    # Subtest: onaylanan tekliften doğan sözleşme de iç notu taşımaz; talebin notu yerinde kalır
+    ok 2 - onaylanan tekliften doğan sözleşme de iç notu taşımaz; talebin notu yerinde kalır
+      ---
+      duration_ms: 48.227505
+      type: 'test'
+      ...
+    1..2
+ok 120 - OS-01: iç not müşteri çıktılarında yok
+  ---
+  duration_ms: 4547.708243
+  type: 'suite'
+  ...
+# Subtest: iş adımları nereden üretiliyor
+    # Subtest: şablon yoksa adımlar sözleşmenin work_plan'ından TARİHLİ gelir
+    ok 1 - şablon yoksa adımlar sözleşmenin work_plan'ından TARİHLİ gelir
+      ---
+      duration_ms: 56.802016
+      type: 'test'
+      ...
+    # Subtest: work_plan VE şablon varsa YALNIZCA türün görevleri gelir
+    ok 2 - work_plan VE şablon varsa YALNIZCA türün görevleri gelir
+      ---
+      duration_ms: 27.455811
+      type: 'test'
+      ...
+    # Subtest: geriye dönük düzeltme: takvimle açılmış açık iş türün görevlerine geçer, elle eklenen kalır
+    ok 3 - geriye dönük düzeltme: takvimle açılmış açık iş türün görevlerine geçer, elle eklenen kalır
+      ---
+      duration_ms: 34.780788
+      type: 'test'
+      ...
+    # Subtest: work_plan boşsa kurumun şablonu kullanılır; gün ofseti tarihe çevrilir
+    ok 4 - work_plan boşsa kurumun şablonu kullanılır; gün ofseti tarihe çevrilir
+      ---
+      duration_ms: 21.128885
+      type: 'test'
+      ...
+    # Subtest: ne work_plan ne şablon varsa bugünkü 8 varsayılan adım gelir
+    ok 5 - ne work_plan ne şablon varsa bugünkü 8 varsayılan adım gelir
+      ---
+      duration_ms: 15.18717
+      type: 'test'
+      ...
+    1..5
+ok 121 - iş adımları nereden üretiliyor
+  ---
+  duration_ms: 4634.847242
+  type: 'suite'
+  ...
+# Subtest: durum ile onay kutusu birbirini takip ediyor
+    # Subtest: status = done onay kutusunu ve zaman damgasını yazar
+    ok 1 - status = done onay kutusunu ve zaman damgasını yazar
+      ---
+      duration_ms: 25.700084
+      type: 'test'
+      ...
+    # Subtest: yalnızca is_completed yazan ESKİ kod da çalışıyor
+    ok 2 - yalnızca is_completed yazan ESKİ kod da çalışıyor
+      ---
+      duration_ms: 21.398644
+      type: 'test'
+      ...
+    # Subtest: ara durum korunuyor: 'kontrolde' iken onay kutusu kalkınca 'planlandı'ya düşmüyor
+    ok 3 - ara durum korunuyor: 'kontrolde' iken onay kutusu kalkınca 'planlandı'ya düşmüyor
+      ---
+      duration_ms: 18.343111
+      type: 'test'
+      ...
+    # Subtest: adım tamamlanınca iş de tamamlanıyor (mevcut kural bozulmadı)
+    ok 4 - adım tamamlanınca iş de tamamlanıyor (mevcut kural bozulmadı)
+      ---
+      duration_ms: 21.111324
+      type: 'test'
+      ...
+    # Subtest: tarih değişince hatırlatma işareti sıfırlanıyor
+    ok 5 - tarih değişince hatırlatma işareti sıfırlanıyor
+      ---
+      duration_ms: 18.610321
+      type: 'test'
+      ...
+    1..5
+ok 122 - durum ile onay kutusu birbirini takip ediyor
+  ---
+  duration_ms: 109.525204
+  type: 'suite'
+  ...
+# Subtest: şablon kapısı
+    # Subtest: şablonu yalnızca kurumun yöneticisi yazabiliyor, üyesi okuyabiliyor
+    ok 1 - şablonu yalnızca kurumun yöneticisi yazabiliyor, üyesi okuyabiliyor
+      ---
+      duration_ms: 18.657211
+      type: 'test'
+      ...
+    1..1
+ok 123 - şablon kapısı
+  ---
+  duration_ms: 18.862359
+  type: 'suite'
+  ...
+# Subtest: panodan toplu aşama taşıma
+    # Subtest: kurumun yöneticisi birden çok adımı tek ifadeyle kapatabiliyor
+    ok 1 - kurumun yöneticisi birden çok adımı tek ifadeyle kapatabiliyor
+      ---
+      duration_ms: 49.172719
+      type: 'test'
+      ...
+    # Subtest: geri taşıma zaman damgasını temizliyor
+    ok 2 - geri taşıma zaman damgasını temizliyor
+      ---
+      duration_ms: 38.954973
+      type: 'test'
+      ...
+    # Subtest: başka kurumun kullanıcısı hiçbir satırı taşıyamıyor
+    ok 3 - başka kurumun kullanıcısı hiçbir satırı taşıyamıyor
+      ---
+      duration_ms: 25.709333
+      type: 'test'
+      ...
+    1..3
+ok 124 - panodan toplu aşama taşıma
+  ---
+  duration_ms: 114.054934
+  type: 'suite'
+  ...
+# Subtest: fırsat kazanılınca açılan işin adımları
+    # Subtest: kurumun şablonu neyse o gelir; genel adımlar eklenmez
+    ok 1 - kurumun şablonu neyse o gelir; genel adımlar eklenmez
+      ---
+      duration_ms: 21.725589
+      type: 'test'
+      ...
+    # Subtest: şablon yoksa varsayılan sekiz adım gelir (dört genel adım değil)
+    ok 2 - şablon yoksa varsayılan sekiz adım gelir (dört genel adım değil)
+      ---
+      duration_ms: 18.096347
+      type: 'test'
+      ...
+    # Subtest: fatura, otomasyon kaydı ve bildirim aynen üretiliyor
+    ok 3 - fatura, otomasyon kaydı ve bildirim aynen üretiliyor
+      ---
+      duration_ms: 15.433078
+      type: 'test'
+      ...
+    1..3
+ok 125 - fırsat kazanılınca açılan işin adımları
+  ---
+  duration_ms: 55.477692
+  type: 'suite'
+  ...
+# Subtest: aşama başlığı şablondan işe taşınıyor
+    # Subtest: her görev kendi aşamasını taşır; aşamasız satır boş kalır
+    ok 1 - her görev kendi aşamasını taşır; aşamasız satır boş kalır
+      ---
+      duration_ms: 21.743857
+      type: 'test'
+      ...
+    # Subtest: aşama başlığı 80 karakteri geçemez
+    ok 2 - aşama başlığı 80 karakteri geçemez
+      ---
+      duration_ms: 13.669583
+      type: 'test'
+      ...
+    1..2
+ok 126 - aşama başlığı şablondan işe taşınıyor
+  ---
+  duration_ms: 35.569571
+  type: 'suite'
+  ...
+# Subtest: şablon setleri
+    # Subtest: iş kendi türünün listesini alır
+    ok 1 - iş kendi türünün listesini alır
+      ---
+      duration_ms: 21.637398
+      type: 'test'
+      ...
+    # Subtest: türü seçilmeyen iş kurumun öntanımlı setini kullanır
+    ok 2 - türü seçilmeyen iş kurumun öntanımlı setini kullanır
+      ---
+      duration_ms: 15.987905
+      type: 'test'
+      ...
+    # Subtest: kurumun olmayan seti işe yazılamaz
+    ok 3 - kurumun olmayan seti işe yazılamaz
+      ---
+      duration_ms: 14.171029
+      type: 'test'
+      ...
+    # Subtest: öntanımlı set kurum başına tektir
+    ok 4 - öntanımlı set kurum başına tektir
+      ---
+      duration_ms: 11.071593
+      type: 'test'
+      ...
+    # Subtest: set silinince satırları da gider, işler kalır
+    ok 5 - set silinince satırları da gider, işler kalır
+      ---
+      duration_ms: 21.242107
+      type: 'test'
+      ...
+    # Subtest: eski satırlar 'varsayilan' setine taşındı ve o set öntanımlı
+    ok 6 - eski satırlar 'varsayilan' setine taşındı ve o set öntanımlı
+      ---
+      duration_ms: 11.423332
+      type: 'test'
+      ...
+    1..6
+ok 127 - şablon setleri
+  ---
+  duration_ms: 95.873319
+  type: 'suite'
+  ...
+# Subtest: meşru yol
+    # Subtest: yönetici ek sorumlu ekliyor; ek sorumlu işi görüyor, durumunu değiştiriyor, dosya ekliyor
+    ok 1 - yönetici ek sorumlu ekliyor; ek sorumlu işi görüyor, durumunu değiştiriyor, dosya ekliyor
+      ---
+      duration_ms: 55.318449
+      type: 'test'
+      ...
+    # Subtest: asıl sorumlunun yolu bozulmadı; yönetici sorumluyu değiştirebiliyor
+    ok 2 - asıl sorumlunun yolu bozulmadı; yönetici sorumluyu değiştirebiliyor
+      ---
+      duration_ms: 47.630872
+      type: 'test'
+      ...
+    # Subtest: eklenen kişi bildirim alıyor (kendini ekleyen almıyor)
+    ok 3 - eklenen kişi bildirim alıyor (kendini ekleyen almıyor)
+      ---
+      duration_ms: 11.000493
+      type: 'test'
+      ...
+    1..3
+ok 128 - meşru yol
+  ---
+  duration_ms: 4528.617055
+  type: 'suite'
+  ...
+# Subtest: sınırlar
+    # Subtest: ek sorumlu asıl sorumluyu değiştiremiyor, ek sorumlu listesine dokunamıyor
+    ok 1 - ek sorumlu asıl sorumluyu değiştiremiyor, ek sorumlu listesine dokunamıyor
+      ---
+      duration_ms: 21.639038
+      type: 'test'
+      ...
+    # Subtest: asıl sorumlu da (yönetici değilse) ek sorumlu ekleyemiyor
+    ok 2 - asıl sorumlu da (yönetici değilse) ek sorumlu ekleyemiyor
+      ---
+      duration_ms: 9.431226
+      type: 'test'
+      ...
+    # Subtest: ilgisiz personel görmüyor; anon tabloya erişemiyor
+    ok 3 - ilgisiz personel görmüyor; anon tabloya erişemiyor
+      ---
+      duration_ms: 16.503223
+      type: 'test'
+      ...
+    1..3
+ok 129 - sınırlar
+  ---
+  duration_ms: 48.040067
+  type: 'suite'
+  ...
+# Subtest: liste süzgeci
+    # Subtest: ?sorumlu=<ek sorumlu> işi getiriyor; atanmamis yalnızca kimsesi olmayanı
+    ok 1 - ?sorumlu=<ek sorumlu> işi getiriyor; atanmamis yalnızca kimsesi olmayanı
+      ---
+      duration_ms: 69.095446
+      type: 'test'
+      ...
+    1..1
+ok 130 - liste süzgeci
+  ---
+  duration_ms: 69.393357
+  type: 'suite'
+  ...
+# Subtest: müşteri mesajı
+    # Subtest: ek sorumlu da bildirim alıyor
+    ok 1 - ek sorumlu da bildirim alıyor
+      ---
+      duration_ms: 18.017372
+      type: 'test'
+      ...
+    1..1
+ok 131 - müşteri mesajı
+  ---
+  duration_ms: 18.294796
+  type: 'suite'
+  ...
+# Subtest: meşru yol
+    # Subtest: işin sorumlusu kovaya yükleyip kaydı ekliyor; yükleyen damgalanıyor; yönetici görüyor
+    ok 1 - işin sorumlusu kovaya yükleyip kaydı ekliyor; yükleyen damgalanıyor; yönetici görüyor
+      ---
+      duration_ms: 56.464561
+      type: 'test'
+      ...
+    1..1
+ok 132 - meşru yol
+  ---
+  duration_ms: 4479.206517
+  type: 'suite'
+  ...
+# Subtest: yetki
+    # Subtest: işi göremeyen personel kaydı görmüyor, kovaya o işe yazamıyor, kayıt açamıyor
+    ok 1 - işi göremeyen personel kaydı görmüyor, kovaya o işe yazamıyor, kayıt açamıyor
+      ---
+      duration_ms: 75.644601
+      type: 'test'
+      ...
+    # Subtest: başka kurum görmüyor; anon tabloya erişemiyor
+    ok 2 - başka kurum görmüyor; anon tabloya erişemiyor
+      ---
+      duration_ms: 20.370639
+      type: 'test'
+      ...
+    1..2
+ok 133 - yetki
+  ---
+  duration_ms: 102.175127
+  type: 'suite'
+  ...
+# Subtest: kayıt koruması
+    # Subtest: dosya değiştirilemez, not değişir; kaldırılan dosya geri açılamaz
+    ok 1 - dosya değiştirilemez, not değişir; kaldırılan dosya geri açılamaz
+      ---
+      duration_ms: 33.728201
+      type: 'test'
+      ...
+    # Subtest: yol kapsamı: kayıt başka işin klasörünü gösteremez
+    ok 2 - yol kapsamı: kayıt başka işin klasörünü gösteremez
+      ---
+      duration_ms: 8.211956
+      type: 'test'
+      ...
+    1..2
+ok 134 - kayıt koruması
+  ---
+  duration_ms: 42.40437
+  type: 'suite'
+  ...
+# Subtest: meşru yol
+    # Subtest: işin sorumlusu tezi makaleye çevirir; tamamlanan görev ve tikleyeni korunur, iş kapanmaz
+    ok 1 - işin sorumlusu tezi makaleye çevirir; tamamlanan görev ve tikleyeni korunur, iş kapanmaz
+      ---
+      duration_ms: 20.354124
+      type: 'test'
+      ...
+    1..1
+ok 135 - meşru yol
+  ---
+  duration_ms: 4485.932721
+  type: 'suite'
+  ...
+# Subtest: yetki ve korumalar
+    # Subtest: işi göremeyen personel çeviremez
+    ok 1 - işi göremeyen personel çeviremez
+      ---
+      duration_ms: 7.467723
+      type: 'test'
+      ...
+    # Subtest: anon işlevi çağıramaz
+    ok 2 - anon işlevi çağıramaz
+      ---
+      duration_ms: 7.683587
+      type: 'test'
+      ...
+    # Subtest: görev listesi boş türe çevirmek reddedilir, görevler aynen kalır
+    ok 3 - görev listesi boş türe çevirmek reddedilir, görevler aynen kalır
+      ---
+      duration_ms: 12.34518
+      type: 'test'
+      ...
+    # Subtest: arşivdeki iş çevrilemez
+    ok 4 - arşivdeki iş çevrilemez
+      ---
+      duration_ms: 28.765566
+      type: 'test'
+      ...
+    1..4
+ok 136 - yetki ve korumalar
+  ---
+  duration_ms: 56.818123
+  type: 'suite'
+  ...
+# Subtest: doğrulanmamış iddia reddediliyor, kendi kurumuna düşülüyor
+ok 137 - doğrulanmamış iddia reddediliyor, kendi kurumuna düşülüyor
+  ---
+  duration_ms: 4306.141497
+  type: 'test'
+  ...
+# Subtest: üyelikle doğrulanan iddia kabul ediliyor
+ok 138 - üyelikle doğrulanan iddia kabul ediliyor
+  ---
+  duration_ms: 3.325521
+  type: 'test'
+  ...
+# Subtest: bekleyen davet de iddiayı doğruluyor (üyelik yoktur henüz)
+ok 139 - bekleyen davet de iddiayı doğruluyor (üyelik yoktur henüz)
+  ---
+  duration_ms: 9.740543
+  type: 'test'
+  ...
+# Subtest: davet BAŞKA kurumdansa iddia yine reddediliyor
+ok 140 - davet BAŞKA kurumdansa iddia yine reddediliyor
+  ---
+  duration_ms: 3.187832
+  type: 'test'
+  ...
+# Subtest: iddia yoksa kendi kurumu; hiç kurumu yoksa null
+ok 141 - iddia yoksa kendi kurumu; hiç kurumu yoksa null
+  ---
+  duration_ms: 27.589357
+  type: 'test'
+  ...
+# Subtest: işlev tarayıcıdan çağrılamıyor
+ok 142 - işlev tarayıcıdan çağrılamıyor
+  ---
+  duration_ms: 9.713555
+  type: 'test'
+  ...
+# Subtest: kişi bazlı yetki istisnaları
+    # Subtest: yönetici personele istisna yazabilir, personel yazamaz
+    ok 1 - yönetici personele istisna yazabilir, personel yazamaz
+      ---
+      duration_ms: 8.935356
+      type: 'test'
+      ...
+    # Subtest: personel kendi satırını okur, başkasının satırını okumaz
+    ok 2 - personel kendi satırını okur, başkasının satırını okumaz
+      ---
+      duration_ms: 10.35956
+      type: 'test'
+      ...
+    # Subtest: kurum sahibi rolüne kural yazılamaz
+    ok 3 - kurum sahibi rolüne kural yazılamaz
+      ---
+      duration_ms: 2.992754
+      type: 'test'
+      ...
+    # Subtest: istisna başka kurumun kullanıcısına yazılamaz
+    ok 4 - istisna başka kurumun kullanıcısına yazılamaz
+      ---
+      duration_ms: 5.037926
+      type: 'test'
+      ...
+    # Subtest: rol kuralları kurumun her aktif üyesine açık
+    ok 5 - rol kuralları kurumun her aktif üyesine açık
+      ---
+      duration_ms: 4.765413
+      type: 'test'
+      ...
+    1..5
+ok 143 - kişi bazlı yetki istisnaları
+  ---
+  duration_ms: 4877.673483
+  type: 'suite'
+  ...
+# Subtest: müşteri sorgulama kapısı kişi istisnasını okuyor
+    # Subtest: hiç kural yoksa açık
+    ok 1 - hiç kural yoksa açık
+      ---
+      duration_ms: 18.309361
+      type: 'test'
+      ...
+    # Subtest: rolde kapatılınca kapanıyor
+    ok 2 - rolde kapatılınca kapanıyor
+      ---
+      duration_ms: 6.79069
+      type: 'test'
+      ...
+    # Subtest: rolde kapalı ama kişide açıkken geri açılıyor
+    ok 3 - rolde kapalı ama kişide açıkken geri açılıyor
+      ---
+      duration_ms: 12.518832
+      type: 'test'
+      ...
+    # Subtest: rolde açık ama kişide kapalıyken kapanıyor
+    ok 4 - rolde açık ama kişide kapalıyken kapanıyor
+      ---
+      duration_ms: 17.148855
+      type: 'test'
+      ...
+    # Subtest: kurum sahibi hiçbir kuralla kapanmıyor
+    ok 5 - kurum sahibi hiçbir kuralla kapanmıyor
+      ---
+      duration_ms: 24.862158
+      type: 'test'
+      ...
+    1..5
+ok 144 - müşteri sorgulama kapısı kişi istisnasını okuyor
+  ---
+  duration_ms: 4731.298278
+  type: 'suite'
+  ...
+# Subtest: konsol ana sayfası özeti
+    # Subtest: tam yetkili kurucu bütün parçaları alır
+    ok 1 - tam yetkili kurucu bütün parçaları alır
+      ---
+      duration_ms: 31.578163
+      type: 'test'
+      ...
+    # Subtest: kiracının sahibi reddedilir
+    ok 2 - kiracının sahibi reddedilir
+      ---
+      duration_ms: 12.046701
+      type: 'test'
+      ...
+    # Subtest: kısıtlı kurucu reddedilir
+    ok 3 - kısıtlı kurucu reddedilir
+      ---
+      duration_ms: 12.606491
+      type: 'test'
+      ...
+    1..3
+ok 145 - konsol ana sayfası özeti
+  ---
+  duration_ms: 4670.009104
+  type: 'suite'
+  ...
+# Subtest: ödeme ONAYI: bildirim onaylanıyor ve lisans dönemi açılıyor
+ok 146 - ödeme ONAYI: bildirim onaylanıyor ve lisans dönemi açılıyor
+  ---
+  duration_ms: 4504.778734
+  type: 'test'
+  ...
+# Subtest: ödeme REDDİ: lisansa dokunulmuyor, not kayda geçiyor
+ok 147 - ödeme REDDİ: lisansa dokunulmuyor, not kayda geçiyor
+  ---
+  duration_ms: 18.882709
+  type: 'test'
+  ...
+# Subtest: karar KURUCUYA özel: başka kurumun sahibi reddediliyor
+ok 148 - karar KURUCUYA özel: başka kurumun sahibi reddediliyor
+  ---
+  duration_ms: 11.702896
+  type: 'test'
+  ...
+# Subtest: aynı bildirime ikinci kez karar verilemiyor
+ok 149 - aynı bildirime ikinci kez karar verilemiyor
+  ---
+  duration_ms: 13.351518
+  type: 'test'
+  ...
+# Subtest: geçersiz karar sözcüğü kabul edilmiyor
+ok 150 - geçersiz karar sözcüğü kabul edilmiyor
+  ---
+  duration_ms: 12.360372
+  type: 'test'
+  ...
+# Subtest: destek yanıtı: ekip mesajı talebi 'müşteri bekleniyor'a çeviriyor
+ok 151 - destek yanıtı: ekip mesajı talebi 'müşteri bekleniyor'a çeviriyor
+  ---
+  duration_ms: 25.370834
+  type: 'test'
+  ...
+# Subtest: başka kurumun talebine yanıt yazılamıyor
+ok 152 - başka kurumun talebine yanıt yazılamıyor
+  ---
+  duration_ms: 13.696809
+  type: 'test'
+  ...
+# Subtest: paket limitleri
+    # Subtest: kurucu limiti değiştirir; yeni kurum yeni limitle doğar
+    ok 1 - kurucu limiti değiştirir; yeni kurum yeni limitle doğar
+      ---
+      duration_ms: 52.663221
+      type: 'test'
+      ...
+    # Subtest: satır yoksa eski sabit değer geçerli
+    ok 2 - satır yoksa eski sabit değer geçerli
+      ---
+      duration_ms: 8.298503
+      type: 'test'
+      ...
+    # Subtest: kiracının sahibi limiti değiştiremez
+    ok 3 - kiracının sahibi limiti değiştiremez
+      ---
+      duration_ms: 14.162776
+      type: 'test'
+      ...
+    1..3
+ok 153 - paket limitleri
+  ---
+  duration_ms: 4563.766538
+  type: 'suite'
+  ...
+# Subtest: kademeli kurucu yetkisi
+    # Subtest: tam yetkili kurucu başka kurucuyu sınırlar, değiştirir, kaldırır
+    ok 1 - tam yetkili kurucu başka kurucuyu sınırlar, değiştirir, kaldırır
+      ---
+      duration_ms: 32.27365
+      type: 'test'
+      ...
+    # Subtest: kısıtlı kurucu kendi kısıtını kaldıramaz, başkasını kısıtlayamaz
+    ok 2 - kısıtlı kurucu kendi kısıtını kaldıramaz, başkasını kısıtlayamaz
+      ---
+      duration_ms: 18.746317
+      type: 'test'
+      ...
+    # Subtest: tam yetkili kurucu kendini kısıtlayamaz; kiracı göremez; tanınmayan alan reddedilir
+    ok 3 - tam yetkili kurucu kendini kısıtlayamaz; kiracı göremez; tanınmayan alan reddedilir
+      ---
+      duration_ms: 28.819397
+      type: 'test'
+      ...
+    1..3
+ok 154 - kademeli kurucu yetkisi
+  ---
+  duration_ms: 80.227337
+  type: 'suite'
+  ...
+# Subtest: kurucu sayımı kısmi dizinle ve doğru
+ok 155 - kurucu sayımı kısmi dizinle ve doğru
+  ---
+  duration_ms: 4912.382324
+  type: 'test'
+  ...
+# Subtest: kurumsuz ve kişisiz kurucu bildirimi yazılabiliyor
+ok 156 - kurumsuz ve kişisiz kurucu bildirimi yazılabiliyor
+  ---
+  duration_ms: 4865.228168
+  type: 'test'
+  ...
+# Subtest: kurucu okuyor, kiracının yöneticisi kurucu satırını görmüyor
+ok 157 - kurucu okuyor, kiracının yöneticisi kurucu satırını görmüyor
+  ---
+  duration_ms: 31.934558
+  type: 'test'
+  ...
+# Subtest: anon hiçbir bildirimi okumuyor
+ok 158 - anon hiçbir bildirimi okumuyor
+  ---
+  duration_ms: 7.315487
+  type: 'test'
+  ...
+# Subtest: gün anahtarı süzgeci satırı buluyor; başka günün anahtarı bulmuyor
+ok 159 - gün anahtarı süzgeci satırı buluyor; başka günün anahtarı bulmuyor
+  ---
+  duration_ms: 20.979986
+  type: 'test'
+  ...
+# Subtest: ayrı kategorilerin tekrar engeli birbirini bastırmıyor
+ok 160 - ayrı kategorilerin tekrar engeli birbirini bastırmıyor
+  ---
+  duration_ms: 27.428237
+  type: 'test'
+  ...
+# Subtest: tanınmayan audience reddediliyor
+ok 161 - tanınmayan audience reddediliyor
+  ---
+  duration_ms: 10.260322
+  type: 'test'
+  ...
+# Subtest: sahibi önceden katılmış kurum migration'la düzeliyor, gelmeyen beklemede kalıyor
+ok 162 - sahibi önceden katılmış kurum migration'la düzeliyor, gelmeyen beklemede kalıyor
+  ---
+  duration_ms: 4864.975116
+  type: 'test'
+  ...
+# Subtest: çalışan katılınca kurulum değişmiyor, sahip katılınca tamamlanıyor
+ok 163 - çalışan katılınca kurulum değişmiyor, sahip katılınca tamamlanıyor
+  ---
+  duration_ms: 10.237845
+  type: 'test'
+  ...
+# Subtest: askıya alınmış kurum sahibin katılmasıyla açılmıyor
+ok 164 - askıya alınmış kurum sahibin katılmasıyla açılmıyor
+  ---
+  duration_ms: 5.557981
+  type: 'test'
+  ...
+# Subtest: lisans kapanış tarihi
+    # Subtest: çekirdek lisans: kapanınca yazılır, düzenleme ellemez, yeniden açılınca boşalır
+    ok 1 - çekirdek lisans: kapanınca yazılır, düzenleme ellemez, yeniden açılınca boşalır
+      ---
+      duration_ms: 26.320675
+      type: 'test'
+      ...
+    # Subtest: ürün lisansı: kapalı açılan ürünün kapanışı yok, açık → iptal yazılır
+    ok 2 - ürün lisansı: kapalı açılan ürünün kapanışı yok, açık → iptal yazılır
+      ---
+      duration_ms: 14.691532
+      type: 'test'
+      ...
+    1..2
+ok 165 - lisans kapanış tarihi
+  ---
+  duration_ms: 4502.139114
+  type: 'suite'
+  ...
+# Subtest: lisans kayıp nedeni
+    # Subtest: kapanınca neden yazılır, yeniden açılınca silinir (çekirdek)
+    ok 1 - kapanınca neden yazılır, yeniden açılınca silinir (çekirdek)
+      ---
+      duration_ms: 27.686015
+      type: 'test'
+      ...
+    # Subtest: ürün lisansında da aynı kural
+    ok 2 - ürün lisansında da aynı kural
+      ---
+      duration_ms: 10.335257
+      type: 'test'
+      ...
+    # Subtest: listede olmayan neden ve uzun not reddedilir
+    ok 3 - listede olmayan neden ve uzun not reddedilir
+      ---
+      duration_ms: 10.965945
+      type: 'test'
+      ...
+    1..3
+ok 166 - lisans kayıp nedeni
+  ---
+  duration_ms: 4634.315283
+  type: 'suite'
+  ...
+# Subtest: havale onayı ürüne göre lisans uzatır
+    # Subtest: randevu dekontu randevu lisansını açar, ArvoOS lisansına dokunmaz
+    ok 1 - randevu dekontu randevu lisansını açar, ArvoOS lisansına dokunmaz
+      ---
+      duration_ms: 68.084455
+      type: 'test'
+      ...
+    # Subtest: arc dekontu artık arc lisansını uzatır (önceden ArvoOS'u uzatıyordu)
+    ok 2 - arc dekontu artık arc lisansını uzatır (önceden ArvoOS'u uzatıyordu)
+      ---
+      duration_ms: 17.742102
+      type: 'test'
+      ...
+    # Subtest: ArvoOS dekontu eskisi gibi ArvoOS lisansını uzatır
+    ok 3 - ArvoOS dekontu eskisi gibi ArvoOS lisansını uzatır
+      ---
+      duration_ms: 35.639591
+      type: 'test'
+      ...
+    # Subtest: kurucu olmayan onaylayamaz
+    ok 4 - kurucu olmayan onaylayamaz
+      ---
+      duration_ms: 13.917247
+      type: 'test'
+      ...
+    1..4
+ok 167 - havale onayı ürüne göre lisans uzatır
+  ---
+  duration_ms: 4700.173238
+  type: 'suite'
+  ...
+# Subtest: randevu ürünü tablolara girebilir
+    # Subtest: randevu lisansı ve abonelik ödeme bağlantısı kabul edilir; bilinmeyen ürün edilmez
+    ok 1 - randevu lisansı ve abonelik ödeme bağlantısı kabul edilir; bilinmeyen ürün edilmez
+      ---
+      duration_ms: 11.897469
+      type: 'test'
+      ...
+    1..1
+ok 168 - randevu ürünü tablolara girebilir
+  ---
+  duration_ms: 12.120694
+  type: 'suite'
+  ...
+# Subtest: kartla (PayTR) ödeme ürün lisansını otomatik uzatır
+    # Subtest: ödeme 1 ay açar; ikinci ödeme dönem sonuna 1 ay daha ekler; aynı bildirim iki kez sayılmaz
+    ok 1 - ödeme 1 ay açar; ikinci ödeme dönem sonuna 1 ay daha ekler; aynı bildirim iki kez sayılmaz
+      ---
+      duration_ms: 29.08375
+      type: 'test'
+      ...
+    # Subtest: eksik tutar lisans açmaz
+    ok 2 - eksik tutar lisans açmaz
+      ---
+      duration_ms: 10.944955
+      type: 'test'
+      ...
+    1..2
+ok 169 - kartla (PayTR) ödeme ürün lisansını otomatik uzatır
+  ---
+  duration_ms: 40.396424
+  type: 'suite'
+  ...
+# Subtest: AI kredisi satın alma
+    # Subtest: ödeme kaydedilir, gelir tahsilat listesine düşer, lisans dönemi uzamaz
+    ok 1 - ödeme kaydedilir, gelir tahsilat listesine düşer, lisans dönemi uzamaz
+      ---
+      duration_ms: 15.44913
+      type: 'test'
+      ...
+    # Subtest: sipariş satırı yoksa para kaydedilmez: 'no_order'
+    ok 2 - sipariş satırı yoksa para kaydedilmez: 'no_order'
+      ---
+      duration_ms: 12.689135
+      type: 'test'
+      ...
+    # Subtest: eksik tutar kredi yüklemez
+    ok 3 - eksik tutar kredi yüklemez
+      ---
+      duration_ms: 9.567519
+      type: 'test'
+      ...
+    # Subtest: kiracı başkasının kredi siparişini göremez
+    ok 4 - kiracı başkasının kredi siparişini göremez
+      ---
+      duration_ms: 18.480509
+      type: 'test'
+      ...
+    1..4
+ok 170 - AI kredisi satın alma
+  ---
+  duration_ms: 56.489079
+  type: 'suite'
+  ...
+# Subtest: talepler: liste ve şerit aynı süzgeçten
+    # Subtest: şerit sayıları listenin saydığıyla aynı (süzgeçsiz, aramalı, temsilcili)
+    ok 1 - şerit sayıları listenin saydığıyla aynı (süzgeçsiz, aramalı, temsilcili)
+      ---
+      duration_ms: 67.1462
+      type: 'test'
+      ...
+    # Subtest: arama anlamı: müşteri, temsilci adı, hizmet türü ve telefon rakamları
+    ok 2 - arama anlamı: müşteri, temsilci adı, hizmet türü ve telefon rakamları
+      ---
+      duration_ms: 22.892789
+      type: 'test'
+      ...
+    # Subtest: temsilci süzgeci: atanmamış ve kişi
+    ok 3 - temsilci süzgeci: atanmamış ve kişi
+      ---
+      duration_ms: 13.534878
+      type: 'test'
+      ...
+    # Subtest: başka kurum hiçbir şey görmez (RLS)
+    ok 4 - başka kurum hiçbir şey görmez (RLS)
+      ---
+      duration_ms: 10.499033
+      type: 'test'
+      ...
+    1..4
+ok 171 - talepler: liste ve şerit aynı süzgeçten
+  ---
+  duration_ms: 4837.353202
+  type: 'suite'
+  ...
+# Subtest: işler: liste ve şerit aynı süzgeçten
+    # Subtest: toplam, geciken, durumlar listenin saydığıyla aynı; iptal hariç
+    ok 1 - toplam, geciken, durumlar listenin saydığıyla aynı; iptal hariç
+      ---
+      duration_ms: 41.946564
+      type: 'test'
+      ...
+    # Subtest: sorumlu ve arama süzgeci
+    ok 2 - sorumlu ve arama süzgeci
+      ---
+      duration_ms: 33.22908
+      type: 'test'
+      ...
+    1..2
+ok 172 - işler: liste ve şerit aynı süzgeçten
+  ---
+  duration_ms: 77.969335
+  type: 'suite'
+  ...
+# Subtest: maaş
+    # Subtest: yönetim yazar, günceller, öder; sahip ve yönetici okur
+    ok 1 - yönetim yazar, günceller, öder; sahip ve yönetici okur
+      ---
+      duration_ms: 50.002372
+      type: 'test'
+      ...
+    # Subtest: personel yalnızca kendi satırını okur, yazamaz; şef hiç göremez
+    ok 2 - personel yalnızca kendi satırını okur, yazamaz; şef hiç göremez
+      ---
+      duration_ms: 32.762154
+      type: 'test'
+      ...
+    # Subtest: başka kurumun personeline yazılamaz; aynı ay iki satır ve ay ortası reddedilir; ödeme alanları birlikte
+    ok 3 - başka kurumun personeline yazılamaz; aynı ay iki satır ve ay ortası reddedilir; ödeme alanları birlikte
+      ---
+      duration_ms: 27.271837
+      type: 'test'
+      ...
+    1..3
+ok 173 - maaş
+  ---
+  duration_ms: 4544.067192
+  type: 'suite'
+  ...
+# Subtest: hakediş
+    # Subtest: yönetim yazar ve öder; ödenmiş silinemez, bekleyen silinir
+    ok 1 - yönetim yazar ve öder; ödenmiş silinemez, bekleyen silinir
+      ---
+      duration_ms: 19.309141
+      type: 'test'
+      ...
+    # Subtest: stopaj tutarı aşamaz; başka kurumun kişisine yazılamaz; çalışan başkasının hakedişini görmez
+    ok 2 - stopaj tutarı aşamaz; başka kurumun kişisine yazılamaz; çalışan başkasının hakedişini görmez
+      ---
+      duration_ms: 14.453023
+      type: 'test'
+      ...
+    1..2
+ok 174 - hakediş
+  ---
+  duration_ms: 34.096235
+  type: 'suite'
+  ...
+# Subtest: anon hiçbir şey okuyamaz
+ok 175 - anon hiçbir şey okuyamaz
+  ---
+  duration_ms: 3.855061
+  type: 'test'
+  ...
+# Subtest: modül kapısı veritabanında
+    # Subtest: MEŞRU AKIŞ: hiçbir kural yokken personel her şeyi görüyor
+    ok 1 - MEŞRU AKIŞ: hiçbir kural yokken personel her şeyi görüyor
+      ---
+      duration_ms: 18.221808
+      type: 'test'
+      ...
+    # Subtest: finans kapatılınca cari ve banka kapanıyor
+    ok 2 - finans kapatılınca cari ve banka kapanıyor
+      ---
+      duration_ms: 13.763288
+      type: 'test'
+      ...
+    # Subtest: finans hareketleri İK açıkken görünmeye devam ediyor
+    ok 3 - finans hareketleri İK açıkken görünmeye devam ediyor
+      ---
+      duration_ms: 14.104956
+      type: 'test'
+      ...
+    # Subtest: CRM kapatılınca aşama listesi kapanıyor
+    ok 4 - CRM kapatılınca aşama listesi kapanıyor
+      ---
+      duration_ms: 17.000897
+      type: 'test'
+      ...
+    # Subtest: kişi istisnası rolde kapalı modülü geri açıyor
+    ok 5 - kişi istisnası rolde kapalı modülü geri açıyor
+      ---
+      duration_ms: 14.139188
+      type: 'test'
+      ...
+    1..5
+ok 176 - modül kapısı veritabanında
+  ---
+  duration_ms: 4607.60505
+  type: 'suite'
+  ...
+# Subtest: müşteri künyesi operasyonda
+    # Subtest: işin uzmanı künyeyi görüyor, tutar yine kapalı
+    ok 1 - işin uzmanı künyeyi görüyor, tutar yine kapalı
+      ---
+      duration_ms: 141.542058
+      type: 'test'
+      ...
+    # Subtest: serbest metin alanı künyeye sızmıyor
+    ok 2 - serbest metin alanı künyeye sızmıyor
+      ---
+      duration_ms: 57.023711
+      type: 'test'
+      ...
+    # Subtest: işin uzmanı künyeyi düzenleyebiliyor
+    ok 3 - işin uzmanı künyeyi düzenleyebiliyor
+      ---
+      duration_ms: 72.248015
+      type: 'test'
+      ...
+    # Subtest: yazma yalnızca künyeye dokunuyor
+    ok 4 - yazma yalnızca künyeye dokunuyor
+      ---
+      duration_ms: 80.650367
+      type: 'test'
+      ...
+    # Subtest: boş alan künyeden siliniyor
+    ok 5 - boş alan künyeden siliniyor
+      ---
+      duration_ms: 74.863997
+      type: 'test'
+      ...
+    # Subtest: ilgisiz üye ne okuyabiliyor ne yazabiliyor
+    ok 6 - ilgisiz üye ne okuyabiliyor ne yazabiliyor
+      ---
+      duration_ms: 96.285027
+      type: 'test'
+      ...
+    # Subtest: çalışma türü operasyondan değiştirilemiyor
+    ok 7 - çalışma türü operasyondan değiştirilemiyor
+      ---
+      duration_ms: 50.298267
+      type: 'test'
+      ...
+    # Subtest: ad, telefon ve e-posta güncelleniyor — sözleşme de aynı kayıttan okuyor
+    ok 8 - ad, telefon ve e-posta güncelleniyor — sözleşme de aynı kayıttan okuyor
+      ---
+      duration_ms: 38.600577
+      type: 'test'
+      ...
+    # Subtest: imza kanıtına dokunulmuyor
+    ok 9 - imza kanıtına dokunulmuyor
+      ---
+      duration_ms: 46.889965
+      type: 'test'
+      ...
+    # Subtest: ad boşaltılamıyor
+    ok 10 - ad boşaltılamıyor
+      ---
+      duration_ms: 52.450074
+      type: 'test'
+      ...
+    # Subtest: geçersiz e-posta reddediliyor
+    ok 11 - geçersiz e-posta reddediliyor
+      ---
+      duration_ms: 21.674541
+      type: 'test'
+      ...
+    # Subtest: e-posta ve telefon boşaltılabiliyor
+    ok 12 - e-posta ve telefon boşaltılabiliyor
+      ---
+      duration_ms: 26.44295
+      type: 'test'
+      ...
+    # Subtest: ad düzeltilince iş kaydındaki kopya da güncelleniyor
+    ok 13 - ad düzeltilince iş kaydındaki kopya da güncelleniyor
+      ---
+      duration_ms: 43.834337
+      type: 'test'
+      ...
+    # Subtest: fırsatı olmayan işin kendi adı korunuyor
+    ok 14 - fırsatı olmayan işin kendi adı korunuyor
+      ---
+      duration_ms: 65.140968
+      type: 'test'
+      ...
+    # Subtest: CRM'den yapılan ad değişikliği de işe yansıyor
+    ok 15 - CRM'den yapılan ad değişikliği de işe yansıyor
+      ---
+      duration_ms: 38.488866
+      type: 'test'
+      ...
+    # Subtest: cari de güncelleniyor: ad, e-posta, telefon
+    ok 16 - cari de güncelleniyor: ad, e-posta, telefon
+      ---
+      duration_ms: 125.500709
+      type: 'test'
+      ...
+    # Subtest: başka müşterinin carisine dokunulmuyor
+    ok 17 - başka müşterinin carisine dokunulmuyor
+      ---
+      duration_ms: 43.258943
+      type: 'test'
+      ...
+    1..17
+ok 177 - müşteri künyesi operasyonda
+  ---
+  duration_ms: 5829.99243
+  type: 'suite'
+  ...
+# Subtest: müşteri mesajı bildirimi
+    # Subtest: mesaj yazılıyor ve sorumlu ile yöneticiler bildirim alıyor
+    ok 1 - mesaj yazılıyor ve sorumlu ile yöneticiler bildirim alıyor
+      ---
+      duration_ms: 103.58487
+      type: 'test'
+      ...
+    # Subtest: panelin zil sayacı bu bildirimi görüyor
+    ok 2 - panelin zil sayacı bu bildirimi görüyor
+      ---
+      duration_ms: 58.206451
+      type: 'test'
+      ...
+    # Subtest: satışçı iş operasyona geçtikten sonra da haber alıyor
+    ok 3 - satışçı iş operasyona geçtikten sonra da haber alıyor
+      ---
+      duration_ms: 36.845495
+      type: 'test'
+      ...
+    # Subtest: kurumdan ayrılan satışçıya bildirim gitmiyor; aynı kişiyse tek satır yazılıyor
+    ok 4 - kurumdan ayrılan satışçıya bildirim gitmiyor; aynı kişiyse tek satır yazılıyor
+      ---
+      duration_ms: 47.692722
+      type: 'test'
+      ...
+    # Subtest: iş açılmamışsa bağlantı sözleşmenin mesaj bölümüne gidiyor
+    ok 5 - iş açılmamışsa bağlantı sözleşmenin mesaj bölümüne gidiyor
+      ---
+      duration_ms: 22.86382
+      type: 'test'
+      ...
+    # Subtest: kapı yalnızca sunucuya açık; müşterinin tarayıcısı çağıramıyor
+    ok 6 - kapı yalnızca sunucuya açık; müşterinin tarayıcısı çağıramıyor
+      ---
+      duration_ms: 34.955396
+      type: 'test'
+      ...
+    # Subtest: yirmi saniye kuralı ve uzunluk denetimi bozulmadı
+    ok 7 - yirmi saniye kuralı ve uzunluk denetimi bozulmadı
+      ---
+      duration_ms: 26.566778
+      type: 'test'
+      ...
+    1..7
+ok 178 - müşteri mesajı bildirimi
+  ---
+  duration_ms: 4325.137316
+  type: 'suite'
+  ...
+# Subtest: ziyaret kaydı
+    # Subtest: giriş sayılıyor; yenileme yalnızca son görülmeyi güncelliyor
+    ok 1 - giriş sayılıyor; yenileme yalnızca son görülmeyi güncelliyor
+      ---
+      duration_ms: 16.967404
+      type: 'test'
+      ...
+    # Subtest: yalnızca yenileme (giriş olmadan) gelirse kayıt açılır, giriş sayısı sıfır
+    ok 2 - yalnızca yenileme (giriş olmadan) gelirse kayıt açılır, giriş sayısı sıfır
+      ---
+      duration_ms: 5.050547
+      type: 'test'
+      ...
+    1..2
+ok 179 - ziyaret kaydı
+  ---
+  duration_ms: 4438.812122
+  type: 'suite'
+  ...
+# Subtest: kapının asıl işi
+    # Subtest: geçersiz kod ziyaret yazmıyor; 30 sonuçsuz denemede sınır
+    ok 1 - geçersiz kod ziyaret yazmıyor; 30 sonuçsuz denemede sınır
+      ---
+      duration_ms: 36.433356
+      type: 'test'
+      ...
+    1..1
+ok 180 - kapının asıl işi
+  ---
+  duration_ms: 36.573934
+  type: 'suite'
+  ...
+# Subtest: yetki
+    # Subtest: kurum üyesi okuyor; başka kurum göremiyor; anon erişemiyor
+    ok 1 - kurum üyesi okuyor; başka kurum göremiyor; anon erişemiyor
+      ---
+      duration_ms: 12.930429
+      type: 'test'
+      ...
+    # Subtest: personel kaydı elle yazamıyor, kapıyı çağıramıyor
+    ok 2 - personel kaydı elle yazamıyor, kapıyı çağıramıyor
+      ---
+      duration_ms: 11.985934
+      type: 'test'
+      ...
+    1..2
+ok 181 - yetki
+  ---
+  duration_ms: 31.523057
+  type: 'suite'
+  ...
+# Subtest: müşteri bilgisi CRM ⇄ Finans
+    # Subtest: imzada cari talepten doğar; talep düzeltilince cari ve iş de düzelir (cari ayrışmış olsa bile)
+    ok 1 - imzada cari talepten doğar; talep düzeltilince cari ve iş de düzelir (cari ayrışmış olsa bile)
+      ---
+      duration_ms: 135.639408
+      type: 'test'
+      ...
+    # Subtest: caride değişen telefon ve ad müşterinin taleplerine ve işine yansır
+    ok 2 - caride değişen telefon ve ad müşterinin taleplerine ve işine yansır
+      ---
+      duration_ms: 122.0121
+      type: 'test'
+      ...
+    # Subtest: aynı müşterinin ikinci sözleşmesi telefonla aynı cariye bağlanır; ikinci cari açılmaz
+    ok 3 - aynı müşterinin ikinci sözleşmesi telefonla aynı cariye bağlanır; ikinci cari açılmaz
+      ---
+      duration_ms: 194.757175
+      type: 'test'
+      ...
+    # Subtest: telefon yoksa ad Türkçe harf ve büyük/küçük harf farkı gözetmeden eşleşir
+    ok 4 - telefon yoksa ad Türkçe harf ve büyük/küçük harf farkı gözetmeden eşleşir
+      ---
+      duration_ms: 134.426097
+      type: 'test'
+      ...
+    1..4
+ok 182 - müşteri bilgisi CRM ⇄ Finans
+  ---
+  duration_ms: 5230.025687
+  type: 'suite'
+  ...
+# Subtest: taksit vadesi (Finans → cari penceresi)
+    # Subtest: kurum sahibi taksit vadesini değiştirebiliyor; üye değiştiremiyor
+    ok 1 - kurum sahibi taksit vadesini değiştirebiliyor; üye değiştiremiyor
+      ---
+      duration_ms: 71.34614
+      type: 'test'
+      ...
+    1..1
+ok 183 - taksit vadesi (Finans → cari penceresi)
+  ---
+  duration_ms: 71.645363
+  type: 'suite'
+  ...
+# Subtest: dekont gelmeden istek açılabiliyor: banka hesabı ve dekont henüz yok
+ok 184 - dekont gelmeden istek açılabiliyor: banka hesabı ve dekont henüz yok
+  ---
+  duration_ms: 4297.862043
+  type: 'test'
+  ...
+# Subtest: BEKLENTİ KİLİTLİ: tutar da birim de değiştirilemiyor
+ok 185 - BEKLENTİ KİLİTLİ: tutar da birim de değiştirilemiyor
+  ---
+  duration_ms: 20.214216
+  type: 'test'
+  ...
+# Subtest: KURUCU DA DEĞİŞTİREMİYOR: koruma role bakmıyor
+ok 186 - KURUCU DA DEĞİŞTİREMİYOR: koruma role bakmıyor
+  ---
+  duration_ms: 11.680809
+  type: 'test'
+  ...
+# Subtest: dekont beklentiyi değiştirmeden isteğe bağlanıyor
+ok 187 - dekont beklentiyi değiştirmeden isteğe bağlanıyor
+  ---
+  duration_ms: 13.807079
+  type: 'test'
+  ...
+# Subtest: beklenti YARIM yazılamıyor: tutar varsa birim de olmalı
+ok 188 - beklenti YARIM yazılamıyor: tutar varsa birim de olmalı
+  ---
+  duration_ms: 7.121531
+  type: 'test'
+  ...
+# Subtest: beklentisi olmayan ESKİ satıra sonradan beklenti yazılabiliyor (bir kez)
+ok 189 - beklentisi olmayan ESKİ satıra sonradan beklenti yazılabiliyor (bir kez)
+  ---
+  duration_ms: 9.922634
+  type: 'test'
+  ...
+# Subtest: dekont gelmiş satırda banka hesabı ve dekont ZORUNLU kalıyor
+ok 190 - dekont gelmiş satırda banka hesabı ve dekont ZORUNLU kalıyor
+  ---
+  duration_ms: 7.601288
+  type: 'test'
+  ...
+# Subtest: kurum sahibi kendi açık isteğini dekonta BAĞLAYABİLİYOR
+ok 191 - kurum sahibi kendi açık isteğini dekonta BAĞLAYABİLİYOR
+  ---
+  duration_ms: 17.001558
+  type: 'test'
+  ...
+# Subtest: kurum sahibi kendi isteğini ONAYLAYAMIYOR
+ok 192 - kurum sahibi kendi isteğini ONAYLAYAMIYOR
+  ---
+  duration_ms: 15.691267
+  type: 'test'
+  ...
+# Subtest: kurum sahibi BAŞKA kurumun isteğine dokunamıyor
+ok 193 - kurum sahibi BAŞKA kurumun isteğine dokunamıyor
+  ---
+  duration_ms: 19.579067
+  type: 'test'
+  ...
+# Subtest: kurum sahibi KAPANMIŞ bir isteği güncelleyemiyor
+ok 194 - kurum sahibi KAPANMIŞ bir isteği güncelleyemiyor
+  ---
+  duration_ms: 16.185038
+  type: 'test'
+  ...
+# Subtest: kurum ve ürün değiştirilemiyor
+ok 195 - kurum ve ürün değiştirilemiyor
+  ---
+  duration_ms: 6.523692
+  type: 'test'
+  ...
+# Subtest: TRY abonelik + TRY bildirim: onay lisansı açıyor (bugünkü davranış korunuyor)
+ok 196 - TRY abonelik + TRY bildirim: onay lisansı açıyor (bugünkü davranış korunuyor)
+  ---
+  duration_ms: 4172.238786
+  type: 'test'
+  ...
+# Subtest: TRY abonelik + USD bildirim: ONAY REDDEDİLİYOR, lisans açılmıyor
+ok 197 - TRY abonelik + USD bildirim: ONAY REDDEDİLİYOR, lisans açılmıyor
+  ---
+  duration_ms: 11.291219
+  type: 'test'
+  ...
+# Subtest: uyuşmayan bildirim REDDEDİLEBİLİYOR
+ok 198 - uyuşmayan bildirim REDDEDİLEBİLİYOR
+  ---
+  duration_ms: 15.892589
+  type: 'test'
+  ...
+# Subtest: USD abonelik + USD bildirim: onay USD olarak işliyor
+ok 199 - USD abonelik + USD bildirim: onay USD olarak işliyor
+  ---
+  duration_ms: 19.608613
+  type: 'test'
+  ...
+# Subtest: sağlayıcının 'TL' yazımı ISO'ya çevriliyor (çözümleyici), ama kütüğe GİREMİYOR
+ok 200 - sağlayıcının 'TL' yazımı ISO'ya çevriliyor (çözümleyici), ama kütüğe GİREMİYOR
+  ---
+  duration_ms: 32.506708
+  type: 'test'
+  ...
+# Subtest: tanınmayan para birimi lisansı açmıyor
+ok 201 - tanınmayan para birimi lisansı açmıyor
+  ---
+  duration_ms: 6.170386
+  type: 'test'
+  ...
+# Subtest: sırlar düz metin yazılamıyor
+    # Subtest: şifreli biçimdeki değer kabul ediliyor
+    ok 1 - şifreli biçimdeki değer kabul ediliyor
+      ---
+      duration_ms: 20.715953
+      type: 'test'
+      ...
+    # Subtest: düz metin parola REDDEDİLİYOR
+    ok 2 - düz metin parola REDDEDİLİYOR
+      ---
+      duration_ms: 6.566467
+      type: 'test'
+      ...
+    # Subtest: bozuk şifreli biçim ve metin olmayan değer de reddediliyor
+    ok 3 - bozuk şifreli biçim ve metin olmayan değer de reddediliyor
+      ---
+      duration_ms: 6.814523
+      type: 'test'
+      ...
+    # Subtest: boş harita serbest: sağlayıcı satırı bilgiler girilmeden açılabiliyor
+    ok 4 - boş harita serbest: sağlayıcı satırı bilgiler girilmeden açılabiliyor
+      ---
+      duration_ms: 4.650487
+      type: 'test'
+      ...
+    1..4
+ok 202 - sırlar düz metin yazılamıyor
+  ---
+  duration_ms: 4403.69202
+  type: 'suite'
+  ...
+# Subtest: Garanti bir sağlayıcı olarak tanınıyor
+    # Subtest: yedi kısıt da 'garanti' değerini kabul ediyor
+    ok 1 - yedi kısıt da 'garanti' değerini kabul ediyor
+      ---
+      duration_ms: 14.701882
+      type: 'test'
+      ...
+    # Subtest: tanınmayan sağlayıcı yine reddediliyor
+    ok 2 - tanınmayan sağlayıcı yine reddediliyor
+      ---
+      duration_ms: 9.722925
+      type: 'test'
+      ...
+    # Subtest: kip yalnızca test ya da production
+    ok 3 - kip yalnızca test ya da production
+      ---
+      duration_ms: 9.299678
+      type: 'test'
+      ...
+    # Subtest: aynı kurumda iki sağlayıcı yan yana durabiliyor
+    ok 4 - aynı kurumda iki sağlayıcı yan yana durabiliyor
+      ---
+      duration_ms: 12.064232
+      type: 'test'
+      ...
+    1..4
+ok 203 - Garanti bir sağlayıcı olarak tanınıyor
+  ---
+  duration_ms: 46.679252
+  type: 'suite'
+  ...
+# Subtest: PayTR satırları taşındı
+    # Subtest: eski sütunlardaki değerler haritaya kopyalandı
+    ok 1 - eski sütunlardaki değerler haritaya kopyalandı
+      ---
+      duration_ms: 6.389649
+      type: 'test'
+      ...
+    # Subtest: Garanti satırı eski PayTR sütunları olmadan yazılabiliyor
+    ok 2 - Garanti satırı eski PayTR sütunları olmadan yazılabiliyor
+      ---
+      duration_ms: 4.036149
+      type: 'test'
+      ...
+    1..2
+ok 204 - PayTR satırları taşındı
+  ---
+  duration_ms: 10.61829
+  type: 'suite'
+  ...
+# Subtest: sır olmayan kimlikler
+    # Subtest: terminal numarası düz yazılabiliyor ve GERİ OKUNABİLİYOR
+    ok 1 - terminal numarası düz yazılabiliyor ve GERİ OKUNABİLİYOR
+      ---
+      duration_ms: 4.386661
+      type: 'test'
+      ...
+    # Subtest: aynı üye işyeri, ÜÇ AYRI TERMİNAL
+    ok 2 - aynı üye işyeri, ÜÇ AYRI TERMİNAL
+      ---
+      duration_ms: 13.562322
+      type: 'test'
+      ...
+    # Subtest: boş harita geçerli: henüz girilmemiş demek
+    ok 3 - boş harita geçerli: henüz girilmemiş demek
+      ---
+      duration_ms: 4.261366
+      type: 'test'
+      ...
+    # Subtest: sır yapıştırılmış gibi UZUN değer reddediliyor
+    ok 4 - sır yapıştırılmış gibi UZUN değer reddediliyor
+      ---
+      duration_ms: 4.443629
+      type: 'test'
+      ...
+    # Subtest: boşluklu değer, metin olmayan değer ve dokuz alan reddediliyor
+    ok 5 - boşluklu değer, metin olmayan değer ve dokuz alan reddediliyor
+      ---
+      duration_ms: 7.457338
+      type: 'test'
+      ...
+    # Subtest: denetim fonksiyonu PUBLIC'e açık değil
+    ok 6 - denetim fonksiyonu PUBLIC'e açık değil
+      ---
+      duration_ms: 2.090692
+      type: 'test'
+      ...
+    # Subtest: migration ikinci kez çalıştırılabiliyor
+    ok 7 - migration ikinci kez çalıştırılabiliyor
+      ---
+      duration_ms: 6.368779
+      type: 'test'
+      ...
+    1..7
+ok 205 - sır olmayan kimlikler
+  ---
+  duration_ms: 42.890902
+  type: 'suite'
+  ...
+# Subtest: ödeme tutarı gizliliği
+    # Subtest: yönetici kalan tutarı görüyor (ekranda yazan sayı)
+    ok 1 - yönetici kalan tutarı görüyor (ekranda yazan sayı)
+      ---
+      duration_ms: 184.07227
+      type: 'test'
+      ...
+    # Subtest: işi yürüten uzman tutarları GÖRMÜYOR, ödeme durumunu görüyor
+    ok 2 - işi yürüten uzman tutarları GÖRMÜYOR, ödeme durumunu görüyor
+      ---
+      duration_ms: 69.092211
+      type: 'test'
+      ...
+    # Subtest: işe atanmamış üye hiç satır alamıyor
+    ok 3 - işe atanmamış üye hiç satır alamıyor
+      ---
+      duration_ms: 34.235148
+      type: 'test'
+      ...
+    # Subtest: ödeme kapanınca uzman 'tamamlandı' görüyor; tutar yine gizli
+    ok 4 - ödeme kapanınca uzman 'tamamlandı' görüyor; tutar yine gizli
+      ---
+      duration_ms: 37.037879
+      type: 'test'
+      ...
+    1..4
+ok 206 - ödeme tutarı gizliliği
+  ---
+  duration_ms: 4379.421335
+  type: 'suite'
+  ...
+# Subtest: kişi başına yük: açık iş, geciken termin, bu hafta
+ok 207 - kişi başına yük: açık iş, geciken termin, bu hafta
+  ---
+  duration_ms: 4609.317515
+  type: 'test'
+  ...
+# Subtest: adımın sorumlusu yoksa işin sorumlusuna yazılıyor
+ok 208 - adımın sorumlusu yoksa işin sorumlusuna yazılıyor
+  ---
+  duration_ms: 25.812412
+  type: 'test'
+  ...
+# Subtest: boşta olan aktif personel listede, pasif olan yok
+ok 209 - boşta olan aktif personel listede, pasif olan yok
+  ---
+  duration_ms: 16.796222
+  type: 'test'
+  ...
+# Subtest: atanmamış işler ayrı satırda
+ok 210 - atanmamış işler ayrı satırda
+  ---
+  duration_ms: 14.117367
+  type: 'test'
+  ...
+# Subtest: operasyon personeli yalnızca KENDİ sayılarını görüyor
+ok 211 - operasyon personeli yalnızca KENDİ sayılarını görüyor
+  ---
+  duration_ms: 29.947625
+  type: 'test'
+  ...
+# Subtest: anon işlevi çağıramıyor
+ok 212 - anon işlevi çağıramıyor
+  ---
+  duration_ms: 6.464692
+  type: 'test'
+  ...
+# Subtest: durum sayıları; süren kümesi çağırandan
+ok 213 - durum sayıları; süren kümesi çağırandan
+  ---
+  duration_ms: 4507.561565
+  type: 'test'
+  ...
+# Subtest: termin penceresi: gecikmiş ayrı, yedi gün ayrı, sekizinci dışarıda
+ok 214 - termin penceresi: gecikmiş ayrı, yedi gün ayrı, sekizinci dışarıda
+  ---
+  duration_ms: 17.197433
+  type: 'test'
+  ...
+# Subtest: aşama sayıları: yalnızca aktif işin açık adımları
+ok 215 - aşama sayıları: yalnızca aktif işin açık adımları
+  ---
+  duration_ms: 14.997642
+  type: 'test'
+  ...
+# Subtest: grafik dilimi Türkiye gününe göre
+ok 216 - grafik dilimi Türkiye gününe göre
+  ---
+  duration_ms: 21.351172
+  type: 'test'
+  ...
+# Subtest: görünümde updated_at var (süren işler sıralaması)
+ok 217 - görünümde updated_at var (süren işler sıralaması)
+  ---
+  duration_ms: 9.366506
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir sayı görmüyor
+ok 218 - başka kurumun kullanıcısı hiçbir sayı görmüyor
+  ---
+  duration_ms: 8.923976
+  type: 'test'
+  ...
+# Subtest: anon ne işleve ne görünüme erişebiliyor
+ok 219 - anon ne işleve ne görünüme erişebiliyor
+  ---
+  duration_ms: 6.396042
+  type: 'test'
+  ...
+# Subtest: adımlar ve okunmamış mesajlar satırda sayılı geliyor
+ok 220 - adımlar ve okunmamış mesajlar satırda sayılı geliyor
+  ---
+  duration_ms: 3894.486464
+  type: 'test'
+  ...
+# Subtest: okunan mesaj sayıdan düşüyor
+ok 221 - okunan mesaj sayıdan düşüyor
+  ---
+  duration_ms: 30.588478
+  type: 'test'
+  ...
+# Subtest: özet arşivi sayıyor ama aktif kümeden ayırıyor
+ok 222 - özet arşivi sayıyor ama aktif kümeden ayırıyor
+  ---
+  duration_ms: 58.85526
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir iş görmüyor
+ok 223 - başka kurumun kullanıcısı hiçbir iş görmüyor
+  ---
+  duration_ms: 25.966496
+  type: 'test'
+  ...
+# Subtest: anon ne görünüme ne işleve erişebiliyor
+ok 224 - anon ne görünüme ne işleve erişebiliyor
+  ---
+  duration_ms: 29.734205
+  type: 'test'
+  ...
+# Subtest: operasyon kayıt geçmişi
+    # Subtest: işe erişen yönetici geçmişi görüyor
+    ok 1 - işe erişen yönetici geçmişi görüyor
+      ---
+      duration_ms: 66.066046
+      type: 'test'
+      ...
+    # Subtest: işin sorumlusu da görüyor
+    ok 2 - işin sorumlusu da görüyor
+      ---
+      duration_ms: 39.731477
+      type: 'test'
+      ...
+    # Subtest: başka kurumun kullanıcısı göremiyor
+    ok 3 - başka kurumun kullanıcısı göremiyor
+      ---
+      duration_ms: 39.686795
+      type: 'test'
+      ...
+    # Subtest: kendi kurumunun işi için yazılmış olayı görür, komşunun işini görmez
+    ok 4 - kendi kurumunun işi için yazılmış olayı görür, komşunun işini görmez
+      ---
+      duration_ms: 39.894367
+      type: 'test'
+      ...
+    # Subtest: var olmayan işe işaret eden kayıt görünmüyor
+    ok 5 - var olmayan işe işaret eden kayıt görünmüyor
+      ---
+      duration_ms: 37.6228
+      type: 'test'
+      ...
+    # Subtest: uuid olmayan entity_id hata fırlatmıyor
+    ok 6 - uuid olmayan entity_id hata fırlatmıyor
+      ---
+      duration_ms: 41.08394
+      type: 'test'
+      ...
+    # Subtest: UYGULAMANIN YAZDIĞI yol açık: authenticated olarak eklenip okunabiliyor
+    ok 7 - UYGULAMANIN YAZDIĞI yol açık: authenticated olarak eklenip okunabiliyor
+      ---
+      duration_ms: 41.128293
+      type: 'test'
+      ...
+    # Subtest: başkasının adına kayıt yazılamıyor
+    ok 8 - başkasının adına kayıt yazılamıyor
+      ---
+      duration_ms: 26.546768
+      type: 'test'
+      ...
+    # Subtest: başka kurumun işine kayıt yazılamıyor
+    ok 9 - başka kurumun işine kayıt yazılamıyor
+      ---
+      duration_ms: 27.707725
+      type: 'test'
+      ...
+    # Subtest: CRM kaydı bu politikayla açılmıyor
+    ok 10 - CRM kaydı bu politikayla açılmıyor
+      ---
+      duration_ms: 46.234806
+      type: 'test'
+      ...
+    1..10
+ok 225 - operasyon kayıt geçmişi
+  ---
+  duration_ms: 4632.044144
+  type: 'suite'
+  ...
+# Subtest: operasyon personeli tutar görmesin
+    # Subtest: işe atanmış uzman tutarlara ulaşamıyor
+    ok 1 - işe atanmış uzman tutarlara ulaşamıyor
+      ---
+      duration_ms: 176.176747
+      type: 'test'
+      ...
+    # Subtest: uzman kendi işinin künyesini, yorumlarını ve kayıt geçmişini GÖRÜYOR
+    ok 2 - uzman kendi işinin künyesini, yorumlarını ve kayıt geçmişini GÖRÜYOR
+      ---
+      duration_ms: 112.401954
+      type: 'test'
+      ...
+    # Subtest: uzman kurum içi yorum YAZABİLİYOR (uygulama kontrolü dahil)
+    ok 3 - uzman kurum içi yorum YAZABİLİYOR (uygulama kontrolü dahil)
+      ---
+      duration_ms: 92.065248
+      type: 'test'
+      ...
+    # Subtest: yönetici ve fırsatın satışçısı tutarı görmeye devam ediyor
+    ok 4 - yönetici ve fırsatın satışçısı tutarı görmeye devam ediyor
+      ---
+      duration_ms: 248.494752
+      type: 'test'
+      ...
+    # Subtest: işle ilgisi olmayan üye hiçbir şey göremiyor
+    ok 5 - işle ilgisi olmayan üye hiçbir şey göremiyor
+      ---
+      duration_ms: 93.667068
+      type: 'test'
+      ...
+    # Subtest: görünümler SALT OKUNUR: üzerinden yazılamıyor
+    ok 6 - görünümler SALT OKUNUR: üzerinden yazılamıyor
+      ---
+      duration_ms: 34.616634
+      type: 'test'
+      ...
+    # Subtest: uzman göremediği tutarı YAZAMIYOR da
+    ok 7 - uzman göremediği tutarı YAZAMIYOR da
+      ---
+      duration_ms: 49.180034
+      type: 'test'
+      ...
+    # Subtest: tutara dokunmayan güncelleme ve yöneticinin tutar yazması serbest
+    ok 8 - tutara dokunmayan güncelleme ve yöneticinin tutar yazması serbest
+      ---
+      duration_ms: 39.169666
+      type: 'test'
+      ...
+    # Subtest: görünümler anon'a kapalı
+    ok 9 - görünümler anon'a kapalı
+      ---
+      duration_ms: 29.537863
+      type: 'test'
+      ...
+    1..9
+ok 226 - operasyon personeli tutar görmesin
+  ---
+  duration_ms: 5083.027429
+  type: 'suite'
+  ...
+# Subtest: aynı dönem için ikinci otomatik proforma reddediliyor
+ok 227 - aynı dönem için ikinci otomatik proforma reddediliyor
+  ---
+  duration_ms: 4058.562306
+  type: 'test'
+  ...
+# Subtest: iptal edilen otomatik proforma dönemi tutmaya devam ediyor
+ok 228 - iptal edilen otomatik proforma dönemi tutmaya devam ediyor
+  ---
+  duration_ms: 5.819061
+  type: 'test'
+  ...
+# Subtest: elle kesilen, sonraki dönem, başka ürün ve bireysel abone çakışmıyor; gönderim sütunları yazılıyor
+ok 229 - elle kesilen, sonraki dönem, başka ürün ve bireysel abone çakışmıyor; gönderim sütunları yazılıyor
+  ---
+  duration_ms: 11.150451
+  type: 'test'
+  ...
+# Subtest: ArvoARC proforması kabul ediliyor, bilinmeyen ürün reddediliyor
+ok 230 - ArvoARC proforması kabul ediliyor, bilinmeyen ürün reddediliyor
+  ---
+  duration_ms: 6.59251
+  type: 'test'
+  ...
+# Subtest: her paketin limiti panelde ve veritabanında aynı
+ok 231 - her paketin limiti panelde ve veritabanında aynı
+  ---
+  duration_ms: 3658.598065
+  type: 'test'
+  ...
+# Subtest: panel bağlamı
+    # Subtest: üye çalışma alanını, modülleri ve kurallarını tek çağrıda alır
+    ok 1 - üye çalışma alanını, modülleri ve kurallarını tek çağrıda alır
+      ---
+      duration_ms: 15.885017
+      type: 'test'
+      ...
+    # Subtest: üyesi olmadığı kurumun kuralları dönmez
+    ok 2 - üyesi olmadığı kurumun kuralları dönmez
+      ---
+      duration_ms: 8.804617
+      type: 'test'
+      ...
+    # Subtest: lisans durumu bağlamda; başka kurumun lisansı dönmez
+    ok 3 - lisans durumu bağlamda; başka kurumun lisansı dönmez
+      ---
+      duration_ms: 18.362939
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 4 - anon çağıramaz
+      ---
+      duration_ms: 5.291174
+      type: 'test'
+      ...
+    1..4
+ok 232 - panel bağlamı
+  ---
+  duration_ms: 4134.207144
+  type: 'suite'
+  ...
+# Subtest: panel kabuğu
+    # Subtest: kurum üyesi kendi kurumunun kabuk verisini tek çağrıda alır
+    ok 1 - kurum üyesi kendi kurumunun kabuk verisini tek çağrıda alır
+      ---
+      duration_ms: 23.537076
+      type: 'test'
+      ...
+    # Subtest: başka kurumun verisi hiçbir parçada görünmez
+    ok 2 - başka kurumun verisi hiçbir parçada görünmez
+      ---
+      duration_ms: 17.350236
+      type: 'test'
+      ...
+    # Subtest: ekibe gizli görünen kişi çevrimiçi listede yok; kendi tercihim kendi_gizli'de
+    ok 3 - ekibe gizli görünen kişi çevrimiçi listede yok; kendi tercihim kendi_gizli'de
+      ---
+      duration_ms: 31.666709
+      type: 'test'
+      ...
+    # Subtest: posta ve mesaj istenmezse o parçalar boş/yok
+    ok 4 - posta ve mesaj istenmezse o parçalar boş/yok
+      ---
+      duration_ms: 16.519504
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 5 - anon çağıramaz
+      ---
+      duration_ms: 4.727887
+      type: 'test'
+      ...
+    1..5
+ok 233 - panel kabuğu
+  ---
+  duration_ms: 4268.494863
+  type: 'suite'
+  ...
+# Subtest: 1 · bileşik anahtar migration'ı sütun migration'ı olmadan UYGULANAMIYOR
+ok 234 - 1 · bileşik anahtar migration'ı sütun migration'ı olmadan UYGULANAMIYOR
+  ---
+  duration_ms: 3406.321495
+  type: 'test'
+  ...
+# Subtest: 2 · ödeme denetimi lisans migration'ı olmadan UYGULANAMIYOR (ön koşul bloğu)
+ok 235 - 2 · ödeme denetimi lisans migration'ı olmadan UYGULANAMIYOR (ön koşul bloğu)
+  ---
+  duration_ms: 3192.694979
+  type: 'test'
+  ...
+# Subtest: 3 · fiyat tarafı hiç uygulanmamışken ödeme denetimi çalışıyor (çiftler bağımsız)
+ok 236 - 3 · fiyat tarafı hiç uygulanmamışken ödeme denetimi çalışıyor (çiftler bağımsız)
+  ---
+  duration_ms: 3043.390457
+  type: 'test'
+  ...
+# Subtest: 4 · fiyat çifti kendi içinde sırayla uygulanınca çalışıyor (ödeme çifti olmadan)
+ok 237 - 4 · fiyat çifti kendi içinde sırayla uygulanınca çalışıyor (ödeme çifti olmadan)
+  ---
+  duration_ms: 2891.58911
+  type: 'test'
+  ...
+# Subtest: 5 · TAM SIRA: 114027 → 120350 → 122145 → 122230 hepsi çalışıyor
+ok 238 - 5 · TAM SIRA: 114027 → 120350 → 122145 → 122230 hepsi çalışıyor
+  ---
+  duration_ms: 2906.426116
+  type: 'test'
+  ...
+# Subtest: betik çalışınca ESKİ sürümün yazma yolu geri geliyor
+ok 239 - betik çalışınca ESKİ sürümün yazma yolu geri geliyor
+  ---
+  duration_ms: 4149.914309
+  type: 'test'
+  ...
+# Subtest: aynı kodun iki birimi varsa betik HİÇBİR ŞEY YAPMADAN düşüyor
+ok 240 - aynı kodun iki birimi varsa betik HİÇBİR ŞEY YAPMADAN düşüyor
+  ---
+  duration_ms: 3061.54704
+  type: 'test'
+  ...
+# Subtest: USD satırları varken: ARŞİVLE → GERİ AL, geçmiş korunuyor, ileri yönde geri yüklenebiliyor
+ok 241 - USD satırları varken: ARŞİVLE → GERİ AL, geçmiş korunuyor, ileri yönde geri yüklenebiliyor
+  ---
+  duration_ms: 2979.238335
+  type: 'test'
+  ...
+# Subtest: ARŞİV KİRACIYA KAPALI, anon hiç göremiyor
+ok 242 - ARŞİV KİRACIYA KAPALI, anon hiç göremiyor
+  ---
+  duration_ms: 2622.298996
+  type: 'test'
+  ...
+# Subtest: PayTR kart saklama
+    # Subtest: MEŞRU: kartla ödemenin bildirimi ArvoOS lisansını uzatır, ikinci bildirim yok sayılır
+    ok 1 - MEŞRU: kartla ödemenin bildirimi ArvoOS lisansını uzatır, ikinci bildirim yok sayılır
+      ---
+      duration_ms: 36.434147
+      type: 'test'
+      ...
+    # Subtest: MEŞRU: onaylı otomatik yenileme ve kayıtlı kart yazılabilir (servis rolü)
+    ok 2 - MEŞRU: onaylı otomatik yenileme ve kayıtlı kart yazılabilir (servis rolü)
+      ---
+      duration_ms: 14.794761
+      type: 'test'
+      ...
+    # Subtest: MEŞRU: bireysel abonenin kartla ödemesi abonelik dönemini uzatır; kartı ve onaylayansız yenilemesi yazılır
+    ok 3 - MEŞRU: bireysel abonenin kartla ödemesi abonelik dönemini uzatır; kartı ve onaylayansız yenilemesi yazılır
+      ---
+      duration_ms: 19.820089
+      type: 'test'
+      ...
+    # Subtest: otomatik yenileme onayı kaydı olmadan verilemez; son 4 hane dört rakam
+    ok 4 - otomatik yenileme onayı kaydı olmadan verilemez; son 4 hane dört rakam
+      ---
+      duration_ms: 12.090224
+      type: 'test'
+      ...
+    # Subtest: üç tablo da istemciye kapalı: kurumun kendi sahibi bile okuyamaz
+    ok 5 - üç tablo da istemciye kapalı: kurumun kendi sahibi bile okuyamaz
+      ---
+      duration_ms: 19.268502
+      type: 'test'
+      ...
+    1..5
+ok 243 - PayTR kart saklama
+  ---
+  duration_ms: 4409.079659
+  type: 'suite'
+  ...
+# Subtest: personel satış hedefleri
+    # Subtest: yönetici hedef koyar, günceller ve kaldırır
+    ok 1 - yönetici hedef koyar, günceller ve kaldırır
+      ---
+      duration_ms: 42.931234
+      type: 'test'
+      ...
+    # Subtest: şef ve çalışan hedef yazamaz
+    ok 2 - şef ve çalışan hedef yazamaz
+      ---
+      duration_ms: 28.457637
+      type: 'test'
+      ...
+    # Subtest: çalışan kendi hedefini görür, başkasınınkini görmez
+    ok 3 - çalışan kendi hedefini görür, başkasınınkini görmez
+      ---
+      duration_ms: 21.718654
+      type: 'test'
+      ...
+    # Subtest: başka kurumun personeline hedef yazılamaz
+    ok 4 - başka kurumun personeline hedef yazılamaz
+      ---
+      duration_ms: 12.431831
+      type: 'test'
+      ...
+    # Subtest: aynı kişiye aynı ay iki hedef yazılamaz
+    ok 5 - aynı kişiye aynı ay iki hedef yazılamaz
+      ---
+      duration_ms: 11.715824
+      type: 'test'
+      ...
+    # Subtest: ayın ortasına hedef konamaz, eksi tutar yazılamaz
+    ok 6 - ayın ortasına hedef konamaz, eksi tutar yazılamaz
+      ---
+      duration_ms: 13.428238
+      type: 'test'
+      ...
+    1..6
+ok 244 - personel satış hedefleri
+  ---
+  duration_ms: 3587.155613
+  type: 'suite'
+  ...
+# Subtest: platform banka hesapları
+    # Subtest: kurucu ekler, düzenler, pasifi görür
+    ok 1 - kurucu ekler, düzenler, pasifi görür
+      ---
+      duration_ms: 29.473615
+      type: 'test'
+      ...
+    # Subtest: başka kurumun sahibi ekleyemez, değiştiremez, pasifi göremez
+    ok 2 - başka kurumun sahibi ekleyemez, değiştiremez, pasifi göremez
+      ---
+      duration_ms: 14.434756
+      type: 'test'
+      ...
+    1..2
+ok 245 - platform banka hesapları
+  ---
+  duration_ms: 3882.874189
+  type: 'suite'
+  ...
+# Subtest: işlev satır yazıyor ve süreyi kendisi hesaplıyor
+ok 246 - işlev satır yazıyor ve süreyi kendisi hesaplıyor
+  ---
+  duration_ms: 4541.918321
+  type: 'test'
+  ...
+# Subtest: sonuç üç değerli; dördüncüsü reddediliyor
+ok 247 - sonuç üç değerli; dördüncüsü reddediliyor
+  ---
+  duration_ms: 7.86058
+  type: 'test'
+  ...
+# Subtest: 14 günden eski kayıt budanıyor, öteki işin kaydına dokunulmuyor
+ok 248 - 14 günden eski kayıt budanıyor, öteki işin kaydına dokunulmuyor
+  ---
+  duration_ms: 4.528784
+  type: 'test'
+  ...
+# Subtest: görünüm iş başına son kaydı ve son BAŞARILI koşmayı veriyor
+ok 249 - görünüm iş başına son kaydı ve son BAŞARILI koşmayı veriyor
+  ---
+  duration_ms: 7.135947
+  type: 'test'
+  ...
+# Subtest: hiç başarılı koşmamış işte son_basarili boş
+ok 250 - hiç başarılı koşmamış işte son_basarili boş
+  ---
+  duration_ms: 16.956872
+  type: 'test'
+  ...
+# Subtest: anon okuyamıyor, kayıt da yazamıyor
+ok 251 - anon okuyamıyor, kayıt da yazamıyor
+  ---
+  duration_ms: 24.685811
+  type: 'test'
+  ...
+# Subtest: kiracının yöneticisi okuyamıyor, kurucu okuyor
+ok 252 - kiracının yöneticisi okuyamıyor, kurucu okuyor
+  ---
+  duration_ms: 25.11007
+  type: 'test'
+  ...
+# Subtest: kiracının yöneticisi kayıt yazamıyor
+ok 253 - kiracının yöneticisi kayıt yazamıyor
+  ---
+  duration_ms: 3.435141
+  type: 'test'
+  ...
+# Subtest: konsol duyuruları
+    # Subtest: kurucu yazar ve okur
+    ok 1 - kurucu yazar ve okur
+      ---
+      duration_ms: 33.019159
+      type: 'test'
+      ...
+    # Subtest: kiracının sahibi göremez ve yazamaz
+    ok 2 - kiracının sahibi göremez ve yazamaz
+      ---
+      duration_ms: 17.53498
+      type: 'test'
+      ...
+    # Subtest: kurucu başkası adına yazamaz; bağlantı panel içi olmalı
+    ok 3 - kurucu başkası adına yazamaz; bağlantı panel içi olmalı
+      ---
+      duration_ms: 17.619553
+      type: 'test'
+      ...
+    # Subtest: anon erişemez
+    ok 4 - anon erişemez
+      ---
+      duration_ms: 14.713331
+      type: 'test'
+      ...
+    1..4
+ok 254 - konsol duyuruları
+  ---
+  duration_ms: 4355.837122
+  type: 'suite'
+  ...
+# Subtest: platform faturaları
+    # Subtest: sunucu bir ödemeye bir fatura bağlar; ikincisi reddedilir
+    ok 1 - sunucu bir ödemeye bir fatura bağlar; ikincisi reddedilir
+      ---
+      duration_ms: 20.67556
+      type: 'test'
+      ...
+    # Subtest: fatura ödemesiz ya da iki ödemeye birden bağlanamaz
+    ok 2 - fatura ödemesiz ya da iki ödemeye birden bağlanamaz
+      ---
+      duration_ms: 6.221782
+      type: 'test'
+      ...
+    # Subtest: panel kullanıcısı ve anonim fatura yazamaz ve okuyamaz
+    ok 3 - panel kullanıcısı ve anonim fatura yazamaz ve okuyamaz
+      ---
+      duration_ms: 17.594643
+      type: 'test'
+      ...
+    # Subtest: faturası olan ödeme silinemez (fatura sessizce gitmesin)
+    ok 4 - faturası olan ödeme silinemez (fatura sessizce gitmesin)
+      ---
+      duration_ms: 16.56337
+      type: 'test'
+      ...
+    1..4
+ok 255 - platform faturaları
+  ---
+  duration_ms: 4722.400046
+  type: 'suite'
+  ...
+# Subtest: kiracı başına tek satır: aktif üye ve en son davet
+ok 256 - kiracı başına tek satır: aktif üye ve en son davet
+  ---
+  duration_ms: 4686.883263
+  type: 'test'
+  ...
+# Subtest: yeni kurumun lisansı kendiliğinden geliyor; üyesi ve daveti yok
+ok 257 - yeni kurumun lisansı kendiliğinden geliyor; üyesi ve daveti yok
+  ---
+  duration_ms: 8.37062
+  type: 'test'
+  ...
+# Subtest: kiracının yöneticisi yalnızca kendi satırını görüyor
+ok 258 - kiracının yöneticisi yalnızca kendi satırını görüyor
+  ---
+  duration_ms: 7.61812
+  type: 'test'
+  ...
+# Subtest: anon görünüme erişemiyor
+ok 259 - anon görünüme erişemiyor
+  ---
+  duration_ms: 4.452389
+  type: 'test'
+  ...
+# Subtest: görünümün paketi LİSANSTAN geliyor, kurum kaydından değil
+ok 260 - görünümün paketi LİSANSTAN geliyor, kurum kaydından değil
+  ---
+  duration_ms: 9.395422
+  type: 'test'
+  ...
+# Subtest: lisansı olmayan kurumda kurumun paketi okunuyor
+ok 261 - lisansı olmayan kurumda kurumun paketi okunuyor
+  ---
+  duration_ms: 6.290264
+  type: 'test'
+  ...
+# Subtest: konsolun müşteri notları
+    # Subtest: kurucu yazar, takibi tamamlar ve siler
+    ok 1 - kurucu yazar, takibi tamamlar ve siler
+      ---
+      duration_ms: 40.202562
+      type: 'test'
+      ...
+    # Subtest: notun metni değiştirilemez
+    ok 2 - notun metni değiştirilemez
+      ---
+      duration_ms: 19.708313
+      type: 'test'
+      ...
+    # Subtest: kiracının sahibi kendi kurumu hakkındaki notu bile göremez, yazamaz
+    ok 3 - kiracının sahibi kendi kurumu hakkındaki notu bile göremez, yazamaz
+      ---
+      duration_ms: 21.799567
+      type: 'test'
+      ...
+    # Subtest: anon erişemez
+    ok 4 - anon erişemez
+      ---
+      duration_ms: 13.30795
+      type: 'test'
+      ...
+    1..4
+ok 262 - konsolun müşteri notları
+  ---
+  duration_ms: 4414.799856
+  type: 'suite'
+  ...
+# Subtest: platform proformaları
+    # Subtest: numara sunucuda verilir, istemcinin yazdığı yok sayılır
+    ok 1 - numara sunucuda verilir, istemcinin yazdığı yok sayılır
+      ---
+      duration_ms: 44.827485
+      type: 'test'
+      ...
+    # Subtest: toplam ara toplam + KDV'den sapamaz
+    ok 2 - toplam ara toplam + KDV'den sapamaz
+      ---
+      duration_ms: 17.844679
+      type: 'test'
+      ...
+    # Subtest: MEŞRU: ArvoOS ürününde kurum proforması alıcı bilgisiyle yazılır (20261028155350)
+    ok 3 - MEŞRU: ArvoOS ürününde kurum proforması alıcı bilgisiyle yazılır (20261028155350)
+      ---
+      duration_ms: 18.508583
+      type: 'test'
+      ...
+    # Subtest: tanınmayan ürün ve nesne olmayan alıcı reddedilir
+    ok 4 - tanınmayan ürün ve nesne olmayan alıcı reddedilir
+      ---
+      duration_ms: 37.395212
+      type: 'test'
+      ...
+    # Subtest: müşteri tam olarak bir tane: kurum ya da abone
+    ok 5 - müşteri tam olarak bir tane: kurum ya da abone
+      ---
+      duration_ms: 36.525429
+      type: 'test'
+      ...
+    # Subtest: ödendi durumu ancak eşlenen ödemeyle; bir ödeme bir proformayı kapatır
+    ok 6 - ödendi durumu ancak eşlenen ödemeyle; bir ödeme bir proformayı kapatır
+      ---
+      duration_ms: 59.20657
+      type: 'test'
+      ...
+    # Subtest: kurumun proforması abonenin ödemesiyle eşlenemez
+    ok 7 - kurumun proforması abonenin ödemesiyle eşlenemez
+      ---
+      duration_ms: 35.329646
+      type: 'test'
+      ...
+    # Subtest: kurucu okur; kurum sahibi okuyamaz, kimse istemciden yazamaz
+    ok 8 - kurucu okur; kurum sahibi okuyamaz, kimse istemciden yazamaz
+      ---
+      duration_ms: 64.11902
+      type: 'test'
+      ...
+    1..8
+ok 263 - platform proformaları
+  ---
+  duration_ms: 4956.630628
+  type: 'suite'
+  ...
+# Subtest: platform_sema_eksikleri
+    # Subtest: bütün bekleyen migration'lar uygulanmışken eksik yok
+    ok 1 - bütün bekleyen migration'lar uygulanmışken eksik yok
+      ---
+      duration_ms: 31.748354
+      type: 'test'
+      ...
+    # Subtest: olmayan nesneler eksik olarak döner
+    ok 2 - olmayan nesneler eksik olarak döner
+      ---
+      duration_ms: 20.506071
+      type: 'test'
+      ...
+    # Subtest: yalnızca servis rolü çağırabilir
+    ok 3 - yalnızca servis rolü çağırabilir
+      ---
+      duration_ms: 12.041073
+      type: 'test'
+      ...
+    1..3
+ok 264 - platform_sema_eksikleri
+  ---
+  duration_ms: 4453.644155
+  type: 'suite'
+  ...
+# Subtest: ay sınırı Türkiye saatiyle; tahsilat kuralı özet işleviyle aynı
+ok 265 - ay sınırı Türkiye saatiyle; tahsilat kuralı özet işleviyle aynı
+  ---
+  duration_ms: 4388.548896
+  type: 'test'
+  ...
+# Subtest: bekleyen havale ve geçerli proforma kendi serisinde
+ok 266 - bekleyen havale ve geçerli proforma kendi serisinde
+  ---
+  duration_ms: 5.656498
+  type: 'test'
+  ...
+# Subtest: seri istenen ay kadar, boş aylar sıfırla, eskiden yeniye
+ok 267 - seri istenen ay kadar, boş aylar sıfırla, eskiden yeniye
+  ---
+  duration_ms: 5.098861
+  type: 'test'
+  ...
+# Subtest: istemci rolleri işlevi çağıramıyor
+ok 268 - istemci rolleri işlevi çağıramıyor
+  ---
+  duration_ms: 5.854992
+  type: 'test'
+  ...
+# Subtest: BİRİM KIRILIMI: TRY ve USD ayrı satır, hiçbir yerde toplanmıyor
+ok 269 - BİRİM KIRILIMI: TRY ve USD ayrı satır, hiçbir yerde toplanmıyor
+  ---
+  duration_ms: 12.224921
+  type: 'test'
+  ...
+# Subtest: hiç veri yokken de TRY satırları dönüyor (boş grafik çizilebilsin)
+ok 270 - hiç veri yokken de TRY satırları dönüyor (boş grafik çizilebilsin)
+  ---
+  duration_ms: 15.214928
+  type: 'test'
+  ...
+# Subtest: kurum ödemesi bir kez sayılıyor; bekleyen havale ve kendi markamız sayılmıyor
+ok 271 - kurum ödemesi bir kez sayılıyor; bekleyen havale ve kendi markamız sayılmıyor
+  ---
+  duration_ms: 4536.544357
+  type: 'test'
+  ...
+# Subtest: gerçek havale onayı özete tam bir kez giriyor
+ok 272 - gerçek havale onayı özete tam bir kez giriyor
+  ---
+  duration_ms: 61.727281
+  type: 'test'
+  ...
+# Subtest: bu ay sınırı Türkiye saatiyle
+ok 273 - bu ay sınırı Türkiye saatiyle
+  ---
+  duration_ms: 26.943665
+  type: 'test'
+  ...
+# Subtest: para birimleri dizi olarak dönüyor
+ok 274 - para birimleri dizi olarak dönüyor
+  ---
+  duration_ms: 19.253677
+  type: 'test'
+  ...
+# Subtest: anon işlevi çağıramıyor
+ok 275 - anon işlevi çağıramıyor
+  ---
+  duration_ms: 3.919739
+  type: 'test'
+  ...
+# Subtest: grup markasının ödemesi müşteri tahsilatına girmiyor
+ok 276 - grup markasının ödemesi müşteri tahsilatına girmiyor
+  ---
+  duration_ms: 46.155747
+  type: 'test'
+  ...
+# Subtest: birim kırılımı: TRY ve USD ayrı satır, hiçbir yerde toplanmıyor
+ok 277 - birim kırılımı: TRY ve USD ayrı satır, hiçbir yerde toplanmıyor
+  ---
+  duration_ms: 33.758601
+  type: 'test'
+  ...
+# Subtest: birim kırılımı 'bu ay' süzgecini birim birim uyguluyor
+ok 278 - birim kırılımı 'bu ay' süzgecini birim birim uyguluyor
+  ---
+  duration_ms: 19.07118
+  type: 'test'
+  ...
+# Subtest: ortak posta kutusu erişimi
+    # Subtest: kurumun personeli konuşmaları görüyor
+    ok 1 - kurumun personeli konuşmaları görüyor
+      ---
+      duration_ms: 7.04712
+      type: 'test'
+      ...
+    # Subtest: başka kurumun üyesi hiçbir şey görmüyor
+    ok 2 - başka kurumun üyesi hiçbir şey görmüyor
+      ---
+      duration_ms: 5.199336
+      type: 'test'
+      ...
+    # Subtest: posta modülü rolde kapatılınca konuşmalar da kapanıyor
+    ok 3 - posta modülü rolde kapatılınca konuşmalar da kapanıyor
+      ---
+      duration_ms: 11.615567
+      type: 'test'
+      ...
+    # Subtest: kişi istisnası rolde kapalı modülü geri açıyor
+    ok 4 - kişi istisnası rolde kapalı modülü geri açıyor
+      ---
+      duration_ms: 6.651559
+      type: 'test'
+      ...
+    # Subtest: MEŞRU AKIŞ: personel ortak durumu güncelleyebiliyor
+    ok 5 - MEŞRU AKIŞ: personel ortak durumu güncelleyebiliyor
+      ---
+      duration_ms: 11.026398
+      type: 'test'
+      ...
+    # Subtest: posta alanları panelden değiştirilemiyor
+    ok 6 - posta alanları panelden değiştirilemiyor
+      ---
+      duration_ms: 20.919083
+      type: 'test'
+      ...
+    # Subtest: MEŞRU AKIŞ: personel konuşmayı müşteri kaydına bağlayabiliyor
+    ok 7 - MEŞRU AKIŞ: personel konuşmayı müşteri kaydına bağlayabiliyor
+      ---
+      duration_ms: 8.163344
+      type: 'test'
+      ...
+    # Subtest: konuşma başka kurumun kaydına bağlanamıyor
+    ok 8 - konuşma başka kurumun kaydına bağlanamıyor
+      ---
+      duration_ms: 13.387318
+      type: 'test'
+      ...
+    # Subtest: personel yazışmayı REST ucundan doğrudan silemiyor
+    ok 9 - personel yazışmayı REST ucundan doğrudan silemiyor
+      ---
+      duration_ms: 8.667411
+      type: 'test'
+      ...
+    # Subtest: çöp işareti panelden yazılamıyor
+    ok 10 - çöp işareti panelden yazılamıyor
+      ---
+      duration_ms: 7.629571
+      type: 'test'
+      ...
+    # Subtest: MEŞRU AKIŞ: sunucu çöpe atıyor, taslağı siliyor, ortak durum yazılabiliyor
+    ok 11 - MEŞRU AKIŞ: sunucu çöpe atıyor, taslağı siliyor, ortak durum yazılabiliyor
+      ---
+      duration_ms: 13.632856
+      type: 'test'
+      ...
+    # Subtest: etiket kataloğu okunuyor, panelden yazılamıyor
+    ok 12 - etiket kataloğu okunuyor, panelden yazılamıyor
+      ---
+      duration_ms: 16.182848
+      type: 'test'
+      ...
+    # Subtest: başka kurumun etiketi görünmüyor
+    ok 13 - başka kurumun etiketi görünmüyor
+      ---
+      duration_ms: 9.350972
+      type: 'test'
+      ...
+    # Subtest: konuşmanın etiketi panelden yazılamıyor, sunucudan yazılıyor
+    ok 14 - konuşmanın etiketi panelden yazılamıyor, sunucudan yazılıyor
+      ---
+      duration_ms: 11.543646
+      type: 'test'
+      ...
+    # Subtest: MEŞRU AKIŞ: personel Cc'li yanıt taslağı kaydedip güncelleyebiliyor
+    ok 15 - MEŞRU AKIŞ: personel Cc'li yanıt taslağı kaydedip güncelleyebiliyor
+      ---
+      duration_ms: 11.718192
+      type: 'test'
+      ...
+    # Subtest: kutular mevcut satırlar için dolduruldu
+    ok 16 - kutular mevcut satırlar için dolduruldu
+      ---
+      duration_ms: 2.067857
+      type: 'test'
+      ...
+    # Subtest: sunucu eşitlemesi posta alanlarını yazabiliyor
+    ok 17 - sunucu eşitlemesi posta alanlarını yazabiliyor
+      ---
+      duration_ms: 3.070825
+      type: 'test'
+      ...
+    1..17
+ok 279 - ortak posta kutusu erişimi
+  ---
+  duration_ms: 4687.463539
+  type: 'suite'
+  ...
+# Subtest: hazır cevaplar
+    # Subtest: modülü açık personel okuyor, başka kurumunkini görmüyor
+    ok 1 - modülü açık personel okuyor, başka kurumunkini görmüyor
+      ---
+      duration_ms: 12.982053
+      type: 'test'
+      ...
+    # Subtest: posta modülü kapalıyken okunmuyor
+    ok 2 - posta modülü kapalıyken okunmuyor
+      ---
+      duration_ms: 15.722251
+      type: 'test'
+      ...
+    # Subtest: aynı ad iki kez eklenemiyor (büyük/küçük harf duyarsız)
+    ok 3 - aynı ad iki kez eklenemiyor (büyük/küçük harf duyarsız)
+      ---
+      duration_ms: 7.178248
+      type: 'test'
+      ...
+    # Subtest: boş ad ve boş metin kısıtla engelleniyor
+    ok 4 - boş ad ve boş metin kısıtla engelleniyor
+      ---
+      duration_ms: 4.439462
+      type: 'test'
+      ...
+    1..4
+ok 280 - hazır cevaplar
+  ---
+  duration_ms: 4788.962611
+  type: 'suite'
+  ...
+# Subtest: posta hesabı sunucuya kapalı kalıyor
+    # Subtest: yeni sütunlar duruyor
+    ok 1 - yeni sütunlar duruyor
+      ---
+      duration_ms: 18.857715
+      type: 'test'
+      ...
+    # Subtest: oturum posta hesabını OKUYAMIYOR
+    ok 2 - oturum posta hesabını OKUYAMIYOR
+      ---
+      duration_ms: 8.75924
+      type: 'test'
+      ...
+    1..2
+ok 281 - posta hesabı sunucuya kapalı kalıyor
+  ---
+  duration_ms: 4308.930234
+  type: 'suite'
+  ...
+# Subtest: posta okundu bilgisi
+    # Subtest: oturum okunmamis sütununu DEĞİŞTİREMİYOR
+    ok 1 - oturum okunmamis sütununu DEĞİŞTİREMİYOR
+      ---
+      duration_ms: 51.522986
+      type: 'test'
+      ...
+    # Subtest: sunucu (service_role) okundu yapabiliyor
+    ok 2 - sunucu (service_role) okundu yapabiliyor
+      ---
+      duration_ms: 19.553681
+      type: 'test'
+      ...
+    # Subtest: oturum durum ve ilgilenen kişiyi yine değiştirebiliyor
+    ok 3 - oturum durum ve ilgilenen kişiyi yine değiştirebiliyor
+      ---
+      duration_ms: 35.912594
+      type: 'test'
+      ...
+    1..3
+ok 282 - posta okundu bilgisi
+  ---
+  duration_ms: 107.345891
+  type: 'suite'
+  ...
+# Subtest: meşru yol
+    # Subtest: Kurum Sahibi dağıtıyor, değiştiriyor, kaldırıyor
+    ok 1 - Kurum Sahibi dağıtıyor, değiştiriyor, kaldırıyor
+      ---
+      duration_ms: 23.983595
+      type: 'test'
+      ...
+    1..1
+ok 283 - meşru yol
+  ---
+  duration_ms: 4389.345979
+  type: 'suite'
+  ...
+# Subtest: denetimler
+    # Subtest: dağıtılan ödemeyi aşamıyor; başka kurumun sözleşmesine dağıtılamıyor
+    ok 1 - dağıtılan ödemeyi aşamıyor; başka kurumun sözleşmesine dağıtılamıyor
+      ---
+      duration_ms: 12.322181
+      type: 'test'
+      ...
+    1..1
+ok 284 - denetimler
+  ---
+  duration_ms: 12.463816
+  type: 'suite'
+  ...
+# Subtest: yetki
+    # Subtest: satış personeli yazamıyor ama kendi ödemesinin dağıtımını okuyor
+    ok 1 - satış personeli yazamıyor ama kendi ödemesinin dağıtımını okuyor
+      ---
+      duration_ms: 16.220744
+      type: 'test'
+      ...
+    # Subtest: başka kurum göremiyor, yazamıyor; anon erişemiyor
+    ok 2 - başka kurum göremiyor, yazamıyor; anon erişemiyor
+      ---
+      duration_ms: 17.524556
+      type: 'test'
+      ...
+    1..2
+ok 285 - yetki
+  ---
+  duration_ms: 34.015037
+  type: 'suite'
+  ...
+# Subtest: sözleşme silinince
+    # Subtest: dağıtım satırı kalıyor, sözleşme bağı boşalıyor
+    ok 1 - dağıtım satırı kalıyor, sözleşme bağı boşalıyor
+      ---
+      duration_ms: 9.44449
+      type: 'test'
+      ...
+    1..1
+ok 286 - sözleşme silinince
+  ---
+  duration_ms: 10.15191
+  type: 'suite'
+  ...
+# Subtest: proforma silme
+    # Subtest: bekleyen ve iptal edilmiş elle kesilmiş proforma silinir
+    ok 1 - bekleyen ve iptal edilmiş elle kesilmiş proforma silinir
+      ---
+      duration_ms: 21.999616
+      type: 'test'
+      ...
+    # Subtest: ödenmiş proforma silinemez
+    ok 2 - ödenmiş proforma silinemez
+      ---
+      duration_ms: 8.446046
+      type: 'test'
+      ...
+    # Subtest: otomatik proforma silinemez
+    ok 3 - otomatik proforma silinemez
+      ---
+      duration_ms: 10.716519
+      type: 'test'
+      ...
+    1..3
+ok 287 - proforma silme
+  ---
+  duration_ms: 4412.72965
+  type: 'suite'
+  ...
+# Subtest: revizyon penceresi
+    # Subtest: iş tamamlanmadan pencere açılmıyor
+    ok 1 - iş tamamlanmadan pencere açılmıyor
+      ---
+      duration_ms: 63.682968
+      type: 'test'
+      ...
+    # Subtest: tamamlanınca kurumun varsayılan süresiyle açılıyor
+    ok 2 - tamamlanınca kurumun varsayılan süresiyle açılıyor
+      ---
+      duration_ms: 56.252099
+      type: 'test'
+      ...
+    # Subtest: işin kendi süresi kurumun varsayılanını eziyor
+    ok 3 - işin kendi süresi kurumun varsayılanını eziyor
+      ---
+      duration_ms: 47.156147
+      type: 'test'
+      ...
+    # Subtest: revizyon için yeniden açılan iş pencereyi UZATMIYOR
+    ok 4 - revizyon için yeniden açılan iş pencereyi UZATMIYOR
+      ---
+      duration_ms: 47.86655
+      type: 'test'
+      ...
+    # Subtest: süre tanımlı değilse pencere üretilmiyor
+    ok 5 - süre tanımlı değilse pencere üretilmiyor
+      ---
+      duration_ms: 22.121025
+      type: 'test'
+      ...
+    # Subtest: süre sonradan verilince pencere geriye dönük hesaplanıyor
+    ok 6 - süre sonradan verilince pencere geriye dönük hesaplanıyor
+      ---
+      duration_ms: 47.462113
+      type: 'test'
+      ...
+    1..6
+ok 288 - revizyon penceresi
+  ---
+  duration_ms: 4023.207924
+  type: 'suite'
+  ...
+# Subtest: site formu konuları ve dilleri
+    # Subtest: MEŞRU: ArvoCal demosu kendi başlığıyla, Almanca talep 'Dil: Almanca' ile açılır
+    ok 1 - MEŞRU: ArvoCal demosu kendi başlığıyla, Almanca talep 'Dil: Almanca' ile açılır
+      ---
+      duration_ms: 48.633111
+      type: 'test'
+      ...
+    # Subtest: eski 'arc' konusu reddedilmez, e-ticaret sitesi talebi olur; bilinmeyen konu ve dil
+    ok 2 - eski 'arc' konusu reddedilmez, e-ticaret sitesi talebi olur; bilinmeyen konu ve dil
+      ---
+      duration_ms: 19.132651
+      type: 'test'
+      ...
+    1..2
+ok 289 - site formu konuları ve dilleri
+  ---
+  duration_ms: 4306.925782
+  type: 'suite'
+  ...
+# Subtest: son temas, RLS'le denk
+    # Subtest: kurum sahibi: bütün yorumlar, en sonuncusu ve yazarı
+    ok 1 - kurum sahibi: bütün yorumlar, en sonuncusu ve yazarı
+      ---
+      duration_ms: 37.420297
+      type: 'test'
+      ...
+    # Subtest: işin sorumlusu (talebe tam erişimi yok): yalnızca RLS'in açtığı iş yorumu
+    ok 2 - işin sorumlusu (talebe tam erişimi yok): yalnızca RLS'in açtığı iş yorumu
+      ---
+      duration_ms: 31.097927
+      type: 'test'
+      ...
+    # Subtest: ilgisiz personel ve başka kurum hiçbir şey görmez
+    ok 3 - ilgisiz personel ve başka kurum hiçbir şey görmez
+      ---
+      duration_ms: 67.463051
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 4 - anon çağıramaz
+      ---
+      duration_ms: 8.639676
+      type: 'test'
+      ...
+    1..4
+ok 290 - son temas, RLS'le denk
+  ---
+  duration_ms: 4422.174546
+  type: 'suite'
+  ...
+# Subtest: imza son tarihi
+    # Subtest: personel tarihi yazar, müşteri okur ve süresi geçmeden imzalar
+    ok 1 - personel tarihi yazar, müşteri okur ve süresi geçmeden imzalar
+      ---
+      duration_ms: 307.71856
+      type: 'test'
+      ...
+    # Subtest: süresi geçmiş sözleşme imzalanamaz, iş açılmaz
+    ok 2 - süresi geçmiş sözleşme imzalanamaz, iş açılmaz
+      ---
+      duration_ms: 166.087182
+      type: 'test'
+      ...
+    # Subtest: son tarih yoksa eskisi gibi imzalanır
+    ok 3 - son tarih yoksa eskisi gibi imzalanır
+      ---
+      duration_ms: 297.477502
+      type: 'test'
+      ...
+    1..3
+ok 291 - imza son tarihi
+  ---
+  duration_ms: 4612.676204
+  type: 'suite'
+  ...
+# Subtest: ortak örnek tablosu: görünümün grup sütunu
+ok 292 - ortak örnek tablosu: görünümün grup sütunu
+  ---
+  duration_ms: 4576.110464
+  type: 'test'
+  ...
+# Subtest: müşteri bilgisi ve telefon anahtarı geliyor
+ok 293 - müşteri bilgisi ve telefon anahtarı geliyor
+  ---
+  duration_ms: 4.991057
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir satır görmüyor
+ok 294 - başka kurumun kullanıcısı hiçbir satır görmüyor
+  ---
+  duration_ms: 3.764579
+  type: 'test'
+  ...
+# Subtest: anon görünüme erişemiyor
+ok 295 - anon görünüme erişemiyor
+  ---
+  duration_ms: 4.100309
+  type: 'test'
+  ...
+# Subtest: özet işlevi grupları doğru sayıyor
+ok 296 - özet işlevi grupları doğru sayıyor
+  ---
+  duration_ms: 14.232761
+  type: 'test'
+  ...
+# Subtest: özet işlevi başka kurumda sıfır, anon'a kapalı
+ok 297 - özet işlevi başka kurumda sıfır, anon'a kapalı
+  ---
+  duration_ms: 16.122016
+  type: 'test'
+  ...
+# Subtest: sözleşme ödemesi kendi sözleşmesinden sayılır
+    # Subtest: 040'a yapılan ödeme 041'i kapatmıyor
+    ok 1 - 040'a yapılan ödeme 041'i kapatmıyor
+      ---
+      duration_ms: 67.920514
+      type: 'test'
+      ...
+    # Subtest: artan para sırayla bir sonraki sözleşmeye geçer
+    ok 2 - artan para sırayla bir sonraki sözleşmeye geçer
+      ---
+      duration_ms: 21.93882
+      type: 'test'
+      ...
+    # Subtest: toplam dağıtım tahsilatı aşmıyor
+    ok 3 - toplam dağıtım tahsilatı aşmıyor
+      ---
+      duration_ms: 41.587619
+      type: 'test'
+      ...
+    # Subtest: kendi ödeme planında kapanan taksit o sözleşmeye yazılır
+    ok 4 - kendi ödeme planında kapanan taksit o sözleşmeye yazılır
+      ---
+      duration_ms: 29.695821
+      type: 'test'
+      ...
+    # Subtest: tek sözleşmeli caride davranış değişmiyor
+    ok 5 - tek sözleşmeli caride davranış değişmiyor
+      ---
+      duration_ms: 28.812507
+      type: 'test'
+      ...
+    # Subtest: iade dağıtılan parayı geri alır
+    ok 6 - iade dağıtılan parayı geri alır
+      ---
+      duration_ms: 31.275001
+      type: 'test'
+      ...
+    # Subtest: ödeme kilidi de düzeliyor: ödenmemiş işin dosyası kilitli kalır
+    ok 7 - ödeme kilidi de düzeliyor: ödenmemiş işin dosyası kilitli kalır
+      ---
+      duration_ms: 43.906299
+      type: 'test'
+      ...
+    # Subtest: iptal edilen sözleşme para yutmuyor
+    ok 8 - iptal edilen sözleşme para yutmuyor
+      ---
+      duration_ms: 17.977199
+      type: 'test'
+      ...
+    1..8
+ok 298 - sözleşme ödemesi kendi sözleşmesinden sayılır
+  ---
+  duration_ms: 5010.753195
+  type: 'suite'
+  ...
+# Subtest: sunucu yazar, kullanıcı yalnızca kendi onayını okur
+ok 299 - sunucu yazar, kullanıcı yalnızca kendi onayını okur
+  ---
+  duration_ms: 4285.790779
+  type: 'test'
+  ...
+# Subtest: kullanıcı tabloya yazamaz
+ok 300 - kullanıcı tabloya yazamaz
+  ---
+  duration_ms: 4.311214
+  type: 'test'
+  ...
+# Subtest: kayıt değiştirilemez ve silinemez; sahip de değiştiremez
+ok 301 - kayıt değiştirilemez ve silinemez; sahip de değiştiremez
+  ---
+  duration_ms: 12.14917
+  type: 'test'
+  ...
+# Subtest: hesap silinince kayıt kalır, user_id boşalır
+ok 302 - hesap silinince kayıt kalır, user_id boşalır
+  ---
+  duration_ms: 67.866806
+  type: 'test'
+  ...
+# Subtest: anon okuyamaz
+ok 303 - anon okuyamaz
+  ---
+  duration_ms: 9.311233
+  type: 'test'
+  ...
+# Subtest: sözleşme silinince bağlı kayıtlar
+    # Subtest: iş kaydı kalıyor ama sözleşmesini kaybediyor (SET NULL)
+    ok 1 - iş kaydı kalıyor ama sözleşmesini kaybediyor (SET NULL)
+      ---
+      duration_ms: 21.654207
+      type: 'test'
+      ...
+    # Subtest: maliyet kalemleri ve ek sözleşme de siliniyor (CASCADE)
+    ok 2 - maliyet kalemleri ve ek sözleşme de siliniyor (CASCADE)
+      ---
+      duration_ms: 5.961798
+      type: 'test'
+      ...
+    # Subtest: yazışma varken sözleşme silinemiyor (RESTRICT)
+    ok 3 - yazışma varken sözleşme silinemiyor (RESTRICT)
+      ---
+      duration_ms: 8.78889
+      type: 'test'
+      ...
+    # Subtest: ödeme planı varken sözleşme silinemiyor (RESTRICT)
+    ok 4 - ödeme planı varken sözleşme silinemiyor (RESTRICT)
+      ---
+      duration_ms: 10.348359
+      type: 'test'
+      ...
+    1..4
+ok 304 - sözleşme silinince bağlı kayıtlar
+  ---
+  duration_ms: 4640.523117
+  type: 'suite'
+  ...
+# Subtest: sözleşmeye özel maddeler
+    # Subtest: kurum sahibi maddeyi değiştirir, müşteri görür, imzada donar
+    ok 1 - kurum sahibi maddeyi değiştirir, müşteri görür, imzada donar
+      ---
+      duration_ms: 256.260496
+      type: 'test'
+      ...
+    # Subtest: özel madde yoksa kurum metni olduğu gibi
+    ok 2 - özel madde yoksa kurum metni olduğu gibi
+      ---
+      duration_ms: 102.89438
+      type: 'test'
+      ...
+    1..2
+ok 305 - sözleşmeye özel maddeler
+  ---
+  duration_ms: 4949.066277
+  type: 'suite'
+  ...
+# Subtest: dönemi bitmiş aktif lisans gecikmiş olur; ötekilere dokunulmaz
+ok 306 - dönemi bitmiş aktif lisans gecikmiş olur; ötekilere dokunulmaz
+  ---
+  duration_ms: 4473.086945
+  type: 'test'
+  ...
+# Subtest: kiracı ve anon çağıramaz
+ok 307 - kiracı ve anon çağıramaz
+  ---
+  duration_ms: 7.498349
+  type: 'test'
+  ...
+# Subtest: grup markasının süresi geçmiş lisansı gecikmiş olmuyor
+ok 308 - grup markasının süresi geçmiş lisansı gecikmiş olmuyor
+  ---
+  duration_ms: 16.037902
+  type: 'test'
+  ...
+# Subtest: takip sayfası aşamaları
+    # Subtest: kurum açtıysa aşamalar ve güncel aşama dönüyor
+    ok 1 - kurum açtıysa aşamalar ve güncel aşama dönüyor
+      ---
+      duration_ms: 52.968459
+      type: 'test'
+      ...
+    # Subtest: görev tanımları aşamasıyla ve durumuyla dönüyor
+    ok 2 - görev tanımları aşamasıyla ve durumuyla dönüyor
+      ---
+      duration_ms: 29.378748
+      type: 'test'
+      ...
+    # Subtest: şu anki görevi veritabanı seçer: in_progress öne geçer
+    ok 3 - şu anki görevi veritabanı seçer: in_progress öne geçer
+      ---
+      duration_ms: 33.80397
+      type: 'test'
+      ...
+    # Subtest: bayrak kapalıyken görev adları da çıkmıyor
+    ok 4 - bayrak kapalıyken görev adları da çıkmıyor
+      ---
+      duration_ms: 31.197016
+      type: 'test'
+      ...
+    # Subtest: bütün görevler bitince şu anki görev kalmıyor
+    ok 5 - bütün görevler bitince şu anki görev kalmıyor
+      ---
+      duration_ms: 43.475388
+      type: 'test'
+      ...
+    # Subtest: varsayılan kapalı: kurum açmadıysa hiçbir şey dönmüyor
+    ok 6 - varsayılan kapalı: kurum açmadıysa hiçbir şey dönmüyor
+      ---
+      duration_ms: 27.414389
+      type: 'test'
+      ...
+    # Subtest: kısa kod ve bilinmeyen kod sorgulanmıyor
+    ok 7 - kısa kod ve bilinmeyen kod sorgulanmıyor
+      ---
+      duration_ms: 20.36776
+      type: 'test'
+      ...
+    # Subtest: takibe kapalı sözleşmede aşama dönmüyor
+    ok 8 - takibe kapalı sözleşmede aşama dönmüyor
+      ---
+      duration_ms: 20.557092
+      type: 'test'
+      ...
+    # Subtest: aşaması olmayan işte eski genel görünüm korunuyor
+    ok 9 - aşaması olmayan işte eski genel görünüm korunuyor
+      ---
+      duration_ms: 27.170279
+      type: 'test'
+      ...
+    1..9
+ok 309 - takip sayfası aşamaları
+  ---
+  duration_ms: 4986.073285
+  type: 'suite'
+  ...
+# Subtest: taksit planını kaydetme
+    # Subtest: MEŞRU: kurum sahibi tutarı değiştirir, fark sonraki taksite gider; kimlikler korunur, yeni taksit eklenir
+    ok 1 - MEŞRU: kurum sahibi tutarı değiştirir, fark sonraki taksite gider; kimlikler korunur, yeni taksit eklenir
+      ---
+      duration_ms: 175.33131
+      type: 'test'
+      ...
+    # Subtest: toplam sözleşme tutarını tutmazsa reddedilir
+    ok 2 - toplam sözleşme tutarını tutmazsa reddedilir
+      ---
+      duration_ms: 108.657778
+      type: 'test'
+      ...
+    # Subtest: üye planı kaydedemez; oturumsuz çağrı eski yeniden kurmaya da erişemez
+    ok 3 - üye planı kaydedemez; oturumsuz çağrı eski yeniden kurmaya da erişemez
+      ---
+      duration_ms: 127.53999
+      type: 'test'
+      ...
+    # Subtest: etkin ödeme bağlantısı olan taksit plandan silinemez
+    ok 4 - etkin ödeme bağlantısı olan taksit plandan silinemez
+      ---
+      duration_ms: 218.651248
+      type: 'test'
+      ...
+    1..4
+ok 310 - taksit planını kaydetme
+  ---
+  duration_ms: 4875.269076
+  type: 'suite'
+  ...
+# Subtest: talep arşivleme yetkisi
+    # Subtest: satışçı KENDİ talebini arşivleyebiliyor
+    ok 1 - satışçı KENDİ talebini arşivleyebiliyor
+      ---
+      duration_ms: 79.022069
+      type: 'test'
+      ...
+    # Subtest: satışçı BAŞKASININ talebini arşivleyemiyor
+    ok 2 - satışçı BAŞKASININ talebini arşivleyemiyor
+      ---
+      duration_ms: 23.115073
+      type: 'test'
+      ...
+    # Subtest: yönetici her talebi arşivleyebiliyor
+    ok 3 - yönetici her talebi arşivleyebiliyor
+      ---
+      duration_ms: 37.485607
+      type: 'test'
+      ...
+    # Subtest: sebep kayda yazılıyor ve okunabiliyor
+    ok 4 - sebep kayda yazılıyor ve okunabiliyor
+      ---
+      duration_ms: 31.841533
+      type: 'test'
+      ...
+    # Subtest: arşivleme SİLME değil: kayıt ve geçmişi duruyor
+    ok 5 - arşivleme SİLME değil: kayıt ve geçmişi duruyor
+      ---
+      duration_ms: 20.084586
+      type: 'test'
+      ...
+    1..5
+ok 311 - talep arşivleme yetkisi
+  ---
+  duration_ms: 4214.078185
+  type: 'suite'
+  ...
+# Subtest: talebi listeden kaldırma
+    # Subtest: satışçı sebepsiz kaldıramaz
+    ok 1 - satışçı sebepsiz kaldıramaz
+      ---
+      duration_ms: 9.468762
+      type: 'test'
+      ...
+    # Subtest: kendisine atanmamış talebi kaldıramaz
+    ok 2 - kendisine atanmamış talebi kaldıramaz
+      ---
+      duration_ms: 6.084444
+      type: 'test'
+      ...
+    # Subtest: kaldırınca satışçının listesinden düşer, yönetici adıyla ve sebebiyle görür
+    ok 3 - kaldırınca satışçının listesinden düşer, yönetici adıyla ve sebebiyle görür
+      ---
+      duration_ms: 33.370597
+      type: 'test'
+      ...
+    # Subtest: kaldırınca yöneticilere bildirim gider, satışçılara gitmez
+    ok 4 - kaldırınca yöneticilere bildirim gider, satışçılara gitmez
+      ---
+      duration_ms: 31.785382
+      type: 'test'
+      ...
+    # Subtest: sütunlar panelden doğrudan yazılamaz
+    ok 5 - sütunlar panelden doğrudan yazılamaz
+      ---
+      duration_ms: 32.345918
+      type: 'test'
+      ...
+    # Subtest: başkasına atanınca uyarı temizlenir
+    ok 6 - başkasına atanınca uyarı temizlenir
+      ---
+      duration_ms: 28.664916
+      type: 'test'
+      ...
+    # Subtest: arşivlenince uyarı temizlenir
+    ok 7 - arşivlenince uyarı temizlenir
+      ---
+      duration_ms: 23.587992
+      type: 'test'
+      ...
+    # Subtest: yönetici uyarıyı kaldırıp aynı kişiye geri verir; satışçı veremez
+    ok 8 - yönetici uyarıyı kaldırıp aynı kişiye geri verir; satışçı veremez
+      ---
+      duration_ms: 23.101731
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 9 - anon çağıramaz
+      ---
+      duration_ms: 4.668917
+      type: 'test'
+      ...
+    1..9
+ok 312 - talebi listeden kaldırma
+  ---
+  duration_ms: 4421.394118
+  type: 'suite'
+  ...
+# Subtest: görünüm aramanın alanlarını veriyor
+ok 313 - görünüm aramanın alanlarını veriyor
+  ---
+  duration_ms: 4609.511433
+  type: 'test'
+  ...
+# Subtest: özet aşama kümelerini çağırandan alıyor
+ok 314 - özet aşama kümelerini çağırandan alıyor
+  ---
+  duration_ms: 15.807299
+  type: 'test'
+  ...
+# Subtest: küme değişince sayı da değişiyor (kural çağıranda)
+ok 315 - küme değişince sayı da değişiyor (kural çağıranda)
+  ---
+  duration_ms: 13.250215
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir talep görmüyor
+ok 316 - başka kurumun kullanıcısı hiçbir talep görmüyor
+  ---
+  duration_ms: 8.658245
+  type: 'test'
+  ...
+# Subtest: anon ne görünüme ne işleve erişebiliyor
+ok 317 - anon ne görünüme ne işleve erişebiliyor
+  ---
+  duration_ms: 7.617337
+  type: 'test'
+  ...
+# Subtest: yorum yan sorgusu kurum sütununu da bağlıyor
+ok 318 - yorum yan sorgusu kurum sütununu da bağlıyor
+  ---
+  duration_ms: 2.906253
+  type: 'test'
+  ...
+# Subtest: teklif arşivi panelde görünür
+    # Subtest: kabul edilen teklif arşivde görünür
+    ok 1 - kabul edilen teklif arşivde görünür
+      ---
+      duration_ms: 41.585551
+      type: 'test'
+      ...
+    # Subtest: reddedilen ve süresi dolan teklif de görünür
+    ok 2 - reddedilen ve süresi dolan teklif de görünür
+      ---
+      duration_ms: 33.696695
+      type: 'test'
+      ...
+    # Subtest: meşru: taslak ve gönderilmiş teklif görünür, süresi geçmiş 'sent' gizli kalır
+    ok 3 - meşru: taslak ve gönderilmiş teklif görünür, süresi geçmiş 'sent' gizli kalır
+      ---
+      duration_ms: 43.532786
+      type: 'test'
+      ...
+    # Subtest: başka kurumun teklifi görünmez
+    ok 4 - başka kurumun teklifi görünmez
+      ---
+      duration_ms: 42.302672
+      type: 'test'
+      ...
+    1..4
+ok 319 - teklif arşivi panelde görünür
+  ---
+  duration_ms: 5019.916868
+  type: 'suite'
+  ...
+# Subtest: ortak örnek tablosu: veritabanı sütunu
+ok 320 - ortak örnek tablosu: veritabanı sütunu
+  ---
+  duration_ms: 4871.311044
+  type: 'test'
+  ...
+# Subtest: sütun kendiliğinden güncelleniyor
+ok 321 - sütun kendiliğinden güncelleniyor
+  ---
+  duration_ms: 5.379943
+  type: 'test'
+  ...
+# Subtest: sütuna elle yazılamıyor
+ok 322 - sütuna elle yazılamıyor
+  ---
+  duration_ms: 2.889848
+  type: 'test'
+  ...
+# Subtest: sayılar ve tutarlar
+ok 323 - sayılar ve tutarlar
+  ---
+  duration_ms: 4455.149484
+  type: 'test'
+  ...
+# Subtest: eski revizyon hiçbir sayıya girmiyor
+ok 324 - eski revizyon hiçbir sayıya girmiyor
+  ---
+  duration_ms: 10.07413
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı sıfır görüyor
+ok 325 - başka kurumun kullanıcısı sıfır görüyor
+  ---
+  duration_ms: 5.243342
+  type: 'test'
+  ...
+# Subtest: anon işlevi çağıramıyor
+ok 326 - anon işlevi çağıramıyor
+  ---
+  duration_ms: 4.574002
+  type: 'test'
+  ...
+# Subtest: görünüm teklifi fırsatın bilgileriyle birlikte veriyor
+ok 327 - görünüm teklifi fırsatın bilgileriyle birlikte veriyor
+  ---
+  duration_ms: 4694.749469
+  type: 'test'
+  ...
+# Subtest: başka kurumun kullanıcısı hiçbir satır görmüyor
+ok 328 - başka kurumun kullanıcısı hiçbir satır görmüyor
+  ---
+  duration_ms: 14.723184
+  type: 'test'
+  ...
+# Subtest: anon görünüme erişemiyor
+ok 329 - anon görünüme erişemiyor
+  ---
+  duration_ms: 4.871199
+  type: 'test'
+  ...
+# Subtest: teklif revizyonu işlevi
+    # Subtest: anon ve oturumlu kullanıcı çağıramaz
+    ok 1 - anon ve oturumlu kullanıcı çağıramaz
+      ---
+      duration_ms: 14.555467
+      type: 'test'
+      ...
+    # Subtest: service_role için işlev yerinde (yetki hatası değil, kayıt hatası)
+    ok 2 - service_role için işlev yerinde (yetki hatası değil, kayıt hatası)
+      ---
+      duration_ms: 8.660198
+      type: 'test'
+      ...
+    1..2
+ok 330 - teklif revizyonu işlevi
+  ---
+  duration_ms: 4353.563345
+  type: 'suite'
+  ...
+# Subtest: meşru akış
+    # Subtest: müşteri, personelin sözleşmeye dönüştürdüğü teklifi onaylar
+    ok 1 - müşteri, personelin sözleşmeye dönüştürdüğü teklifi onaylar
+      ---
+      duration_ms: 151.54748
+      type: 'test'
+      ...
+    # Subtest: müşteri sözleşmeyi imzalar; iş, ödeme planı ve cari oluşur
+    ok 2 - müşteri sözleşmeyi imzalar; iş, ödeme planı ve cari oluşur
+      ---
+      duration_ms: 147.584607
+      type: 'test'
+      ...
+    # Subtest: müşteri imzadan önce reddederse sözleşme iptal olur, fırsat kaybedilir
+    ok 3 - müşteri imzadan önce reddederse sözleşme iptal olur, fırsat kaybedilir
+      ---
+      duration_ms: 76.051475
+      type: 'test'
+      ...
+    # Subtest: imzalı sözleşmenin teklifi sonradan reddedilemez
+    ok 4 - imzalı sözleşmenin teklifi sonradan reddedilemez
+      ---
+      duration_ms: 99.554454
+      type: 'test'
+      ...
+    # Subtest: personel iş adımlarını bitirince iş ve sözleşme tamamlanır
+    ok 5 - personel iş adımlarını bitirince iş ve sözleşme tamamlanır
+      ---
+      duration_ms: 295.40249
+      type: 'test'
+      ...
+    # Subtest: tahsilat taksiti ve ödeme planını kapatır
+    ok 6 - tahsilat taksiti ve ödeme planını kapatır
+      ---
+      duration_ms: 167.372698
+      type: 'test'
+      ...
+    # Subtest: cariye elle girilen tahsilat bekleyen taksiti kapatır
+    ok 7 - cariye elle girilen tahsilat bekleyen taksiti kapatır
+      ---
+      duration_ms: 112.63028
+      type: 'test'
+      ...
+    1..7
+ok 331 - meşru akış
+  ---
+  duration_ms: 4967.153711
+  type: 'suite'
+  ...
+# Subtest: istemciden yasak değişiklikler
+    # Subtest: personel sözleşmeyi imzalı yapamaz, imza bilgisi yazamaz
+    ok 1 - personel sözleşmeyi imzalı yapamaz, imza bilgisi yazamaz
+      ---
+      duration_ms: 93.151556
+      type: 'test'
+      ...
+    # Subtest: imzalı sözleşmenin durumu ve tutarı değiştirilemez
+    ok 2 - imzalı sözleşmenin durumu ve tutarı değiştirilemez
+      ---
+      duration_ms: 107.038742
+      type: 'test'
+      ...
+    # Subtest: iş, sözleşmeye istemciden bağlanamaz
+    ok 3 - iş, sözleşmeye istemciden bağlanamaz
+      ---
+      duration_ms: 71.297454
+      type: 'test'
+      ...
+    # Subtest: teklif personel tarafından kabul edilmiş yapılamaz
+    ok 4 - teklif personel tarafından kabul edilmiş yapılamaz
+      ---
+      duration_ms: 99.930838
+      type: 'test'
+      ...
+    # Subtest: kabul edilmiş teklifin tutarı değişmez
+    ok 5 - kabul edilmiş teklifin tutarı değişmez
+      ---
+      duration_ms: 75.248004
+      type: 'test'
+      ...
+    # Subtest: satış temsilcisi kendi fırsatının atamasını değiştiremez
+    ok 6 - satış temsilcisi kendi fırsatının atamasını değiştiremez
+      ---
+      duration_ms: 21.934059
+      type: 'test'
+      ...
+    1..6
+ok 332 - istemciden yasak değişiklikler
+  ---
+  duration_ms: 469.156086
+  type: 'suite'
+  ...
+# Subtest: kurucu anahtarı açıp kapatabiliyor
+ok 333 - kurucu anahtarı açıp kapatabiliyor
+  ---
+  duration_ms: 4085.115586
+  type: 'test'
+  ...
+# Subtest: kiracı kullanıcısı anahtarı GÖREMİYOR ve YAZAMIYOR
+ok 334 - kiracı kullanıcısı anahtarı GÖREMİYOR ve YAZAMIYOR
+  ---
+  duration_ms: 15.6794
+  type: 'test'
+  ...
+# Subtest: anon tabloyu hiç göremiyor
+ok 335 - anon tabloyu hiç göremiyor
+  ---
+  duration_ms: 4.115193
+  type: 'test'
+  ...
+# Subtest: 1 · birimi eksik ya da tanınmayan bildirim YAZILAMIYOR
+ok 336 - 1 · birimi eksik ya da tanınmayan bildirim YAZILAMIYOR
+  ---
+  duration_ms: 4221.505279
+  type: 'test'
+  ...
+# Subtest: 2 · USD abonelik (dönemi açık) + TRY hesaba yapılmış bildirim: onay REDDEDİLİYOR
+ok 337 - 2 · USD abonelik (dönemi açık) + TRY hesaba yapılmış bildirim: onay REDDEDİLİYOR
+  ---
+  duration_ms: 18.986021
+  type: 'test'
+  ...
+# Subtest: 3 · DOĞRU USD hesabıyla ilk satın alma: lisans, abonelik ve fatura USD
+ok 338 - 3 · DOĞRU USD hesabıyla ilk satın alma: lisans, abonelik ve fatura USD
+  ---
+  duration_ms: 20.007099
+  type: 'test'
+  ...
+# Subtest: 4 · YENİLEME ABONELİĞİN BİRİMİNİ İZLİYOR: TRY ödeme USD dönemi uzatmıyor
+ok 339 - 4 · YENİLEME ABONELİĞİN BİRİMİNİ İZLİYOR: TRY ödeme USD dönemi uzatmıyor
+  ---
+  duration_ms: 35.895381
+  type: 'test'
+  ...
+# Subtest: 5 · USD yenileme USD olarak geçiyor ve dönemi UZATIYOR
+ok 340 - 5 · USD yenileme USD olarak geçiyor ve dönemi UZATIYOR
+  ---
+  duration_ms: 35.164023
+  type: 'test'
+  ...
+# Subtest: 6 · banka hesabının birimi de ISO: 'TL' bir hesap açılamıyor
+ok 341 - 6 · banka hesabının birimi de ISO: 'TL' bir hesap açılamıyor
+  ---
+  duration_ms: 6.116216
+  type: 'test'
+  ...
+# Subtest: 7 · İLK SATIN ALMA SERBEST: dönemi hiç açılmamış lisansta ödemenin birimi aboneliği belirliyor
+ok 342 - 7 · İLK SATIN ALMA SERBEST: dönemi hiç açılmamış lisansta ödemenin birimi aboneliği belirliyor
+  ---
+  duration_ms: 16.483936
+  type: 'test'
+  ...
+# Subtest: 8 · AYNI İSTEK İKİ KEZ İŞLENEMİYOR: ikinci onay ne tahsilat ne dönem uzatması yaratıyor
+ok 343 - 8 · AYNI İSTEK İKİ KEZ İŞLENEMİYOR: ikinci onay ne tahsilat ne dönem uzatması yaratıyor
+  ---
+  duration_ms: 19.320316
+  type: 'test'
+  ...
+# Subtest: 9 · İLK ÖDEME AYLIK ÜCRETİ DE YAZIYOR, ama elle girileni EZMİYOR
+ok 344 - 9 · İLK ÖDEME AYLIK ÜCRETİ DE YAZIYOR, ama elle girileni EZMİYOR
+  ---
+  duration_ms: 25.099645
+  type: 'test'
+  ...
+# Subtest: yönetici bütün üyelikleri okuyor, personel yalnızca kendisini
+ok 345 - yönetici bütün üyelikleri okuyor, personel yalnızca kendisini
+  ---
+  duration_ms: 3754.468055
+  type: 'test'
+  ...
+# Subtest: Kurum Sahibi rol değiştirip erişimi kapatabiliyor
+ok 346 - Kurum Sahibi rol değiştirip erişimi kapatabiliyor
+  ---
+  duration_ms: 13.391402
+  type: 'test'
+  ...
+# Subtest: Yönetici müdür atayabiliyor
+ok 347 - Yönetici müdür atayabiliyor
+  ---
+  duration_ms: 7.96777
+  type: 'test'
+  ...
+# Subtest: Yönetici Kurum Sahibi satırına dokunamıyor
+ok 348 - Yönetici Kurum Sahibi satırına dokunamıyor
+  ---
+  duration_ms: 5.732325
+  type: 'test'
+  ...
+# Subtest: Yönetici kimseyi Kurum Sahibi yapamıyor — kendisi dahil
+ok 349 - Yönetici kimseyi Kurum Sahibi yapamıyor — kendisi dahil
+  ---
+  duration_ms: 25.62245
+  type: 'test'
+  ...
+# Subtest: sıradan personel ve başka kurumun yöneticisi hiç dokunamıyor
+ok 350 - sıradan personel ve başka kurumun yöneticisi hiç dokunamıyor
+  ---
+  duration_ms: 9.09849
+  type: 'test'
+  ...
+# Subtest: çevrimiçi sinyali
+    # Subtest: ilk sinyal oturum açar; sonraki aynı oturumu sürdürür
+    ok 1 - ilk sinyal oturum açar; sonraki aynı oturumu sürdürür
+      ---
+      duration_ms: 29.619495
+      type: 'test'
+      ...
+    # Subtest: kurum değişince eski oturum kapanır, yenisi açılır
+    ok 2 - kurum değişince eski oturum kapanır, yenisi açılır
+      ---
+      duration_ms: 56.633809
+      type: 'test'
+      ...
+    # Subtest: bozuk IP başlığı oturumu düşürmez
+    ok 3 - bozuk IP başlığı oturumu düşürmez
+      ---
+      duration_ms: 22.90541
+      type: 'test'
+      ...
+    # Subtest: üyesi olmadığı kuruma sinyal yazamaz
+    ok 4 - üyesi olmadığı kuruma sinyal yazamaz
+      ---
+      duration_ms: 5.666662
+      type: 'test'
+      ...
+    # Subtest: anon çağıramaz
+    ok 5 - anon çağıramaz
+      ---
+      duration_ms: 6.917915
+      type: 'test'
+      ...
+    1..5
+ok 351 - çevrimiçi sinyali
+  ---
+  duration_ms: 4195.534631
+  type: 'suite'
+  ...
+# Subtest: web talebi bildirimi
+    # Subtest: talep hâlâ kaydediliyor (fonksiyon çalışıyor)
+    ok 1 - talep hâlâ kaydediliyor (fonksiyon çalışıyor)
+      ---
+      duration_ms: 40.989736
+      type: 'test'
+      ...
+    # Subtest: owner, admin ve manager bildirim alıyor; sıradan üye almıyor
+    ok 2 - owner, admin ve manager bildirim alıyor; sıradan üye almıyor
+      ---
+      duration_ms: 17.130683
+      type: 'test'
+      ...
+    # Subtest: kayıt geçmişine “oluşturuldu” satırı düşüyor
+    ok 3 - kayıt geçmişine “oluşturuldu” satırı düşüyor
+      ---
+      duration_ms: 9.933862
+      type: 'test'
+      ...
+    # Subtest: iki dakika kuralı ve doğrulamalar bozulmadı
+    ok 4 - iki dakika kuralı ve doğrulamalar bozulmadı
+      ---
+      duration_ms: 19.491928
+      type: 'test'
+      ...
+    # Subtest: anon fonksiyonu çağırabiliyor ama tabloları okuyamıyor
+    ok 5 - anon fonksiyonu çağırabiliyor ama tabloları okuyamıyor
+      ---
+      duration_ms: 10.804919
+      type: 'test'
+      ...
+    1..5
+ok 352 - web talebi bildirimi
+  ---
+  duration_ms: 4465.523009
+  type: 'suite'
+  ...
+# Subtest: WhatsApp kurum numarası
+    # Subtest: erişim anahtarı tablosu kimseye açılmaz
+    ok 1 - erişim anahtarı tablosu kimseye açılmaz
+      ---
+      duration_ms: 36.204745
+      type: 'test'
+      ...
+    # Subtest: yetkili üye kendi kurumunun mesajlarını görür, başkasınınkini görmez
+    ok 2 - yetkili üye kendi kurumunun mesajlarını görür, başkasınınkini görmez
+      ---
+      duration_ms: 18.260033
+      type: 'test'
+      ...
+    # Subtest: mesaj kaydını kullanıcı yazamaz: 'gönderildi' damgası kapıdan gelir
+    ok 3 - mesaj kaydını kullanıcı yazamaz: 'gönderildi' damgası kapıdan gelir
+      ---
+      duration_ms: 19.582056
+      type: 'test'
+      ...
+    # Subtest: ürün ve gönderen alanları serbest metin değil
+    ok 4 - ürün ve gönderen alanları serbest metin değil
+      ---
+      duration_ms: 20.748669
+      type: 'test'
+      ...
+    # Subtest: kurum silinince numarası ve mesajları da gider
+    ok 5 - kurum silinince numarası ve mesajları da gider
+      ---
+      duration_ms: 93.529489
+      type: 'test'
+      ...
+    1..5
+ok 353 - WhatsApp kurum numarası
+  ---
+  duration_ms: 4210.379002
+  type: 'suite'
+  ...
+# Subtest: whatsapp sohbet sayımı
+    # Subtest: 400 mesaj gerisinde kalan sohbet listeden düşmüyor
+    ok 1 - 400 mesaj gerisinde kalan sohbet listeden düşmüyor
+      ---
+      duration_ms: 123.922129
+      type: 'test'
+      ...
+    # Subtest: mesaj sayısı sohbetin gerçek sayısı
+    ok 2 - mesaj sayısı sohbetin gerçek sayısı
+      ---
+      duration_ms: 71.84829
+      type: 'test'
+      ...
+    # Subtest: okundu damgasından sonraki gelenler okunmamış sayılıyor
+    ok 3 - okundu damgasından sonraki gelenler okunmamış sayılıyor
+      ---
+      duration_ms: 50.232193
+      type: 'test'
+      ...
+    # Subtest: son mesajın gövdesi ve yönü doğru
+    ok 4 - son mesajın gövdesi ve yönü doğru
+      ---
+      duration_ms: 48.358526
+      type: 'test'
+      ...
+    # Subtest: sohbetler en yeni mesaja göre sıralı
+    ok 5 - sohbetler en yeni mesaja göre sıralı
+      ---
+      duration_ms: 55.106447
+      type: 'test'
+      ...
+    # Subtest: başka kurumun sohbeti karışmıyor
+    ok 6 - başka kurumun sohbeti karışmıyor
+      ---
+      duration_ms: 40.162016
+      type: 'test'
+      ...
+    # Subtest: sınır sohbet sayısına uygulanıyor
+    ok 7 - sınır sohbet sayısına uygulanıyor
+      ---
+      duration_ms: 46.627119
+      type: 'test'
+      ...
+    # Subtest: oturumlu kullanıcıya ve anonime kapalı
+    ok 8 - oturumlu kullanıcıya ve anonime kapalı
+      ---
+      duration_ms: 80.531565
+      type: 'test'
+      ...
+    1..8
+ok 354 - whatsapp sohbet sayımı
+  ---
+  duration_ms: 4897.106663
+  type: 'suite'
+  ...
+# | Adım | eski yazma | yeni yazma | USD satırı | yeni yayım | beklenti | birim kapısı |
+# | --- | --- | --- | --- | --- | --- | --- |
+# | S0 · geçiş öncesi | evet | evet | hayır | evet | hayır | hayır |
+# | S1 · 20261128114027 fiyat listesi para birimi | evet | evet | hayır | evet | hayır | hayır |
+# | S2 · 20261128120350 lisans birimi + USD anahtarı | evet | evet | hayır | evet | hayır | hayır |
+# | S3 · 20261128122145 bileşik anahtar | hayır | evet | evet | evet | hayır | hayır |
+# | S4 · 20261128122230 ödeme birimi denetimi | hayır | evet | evet | evet | hayır | evet |
+# | S5 · 20261128133418 ISO kısıtları | hayır | evet | evet | evet | hayır | evet |
+# | S6 · 20261128140008 tahsilat kırılımı | hayır | evet | evet | evet | hayır | evet |
+# | S7 · 20261128150343 beklenen tutar | hayır | evet | evet | evet | evet | evet |
+# | S8 · 20261128151822 ilk satın alma serbest | hayır | evet | evet | evet | evet | evet |
+# | S9 · 20261128153345 kiracı güncelleme | hayır | evet | evet | evet | evet | evet |
+# | S10 · 20261128164703 aylık tahsilat kırılımı | hayır | evet | evet | evet | evet | evet |
+# Subtest: YENİ SÜRÜM HER ADIMDA YAZABİLİYOR: dağıtım penceresinde kör nokta yok
+ok 355 - YENİ SÜRÜM HER ADIMDA YAZABİLİYOR: dağıtım penceresinde kör nokta yok
+  ---
+  duration_ms: 27610.029879
+  type: 'test'
+  ...
+# Subtest: YENİ SÜRÜMÜN YAYIMI HER ADIMDA ÇALIŞIYOR (imza veritabanından)
+ok 356 - YENİ SÜRÜMÜN YAYIMI HER ADIMDA ÇALIŞIYOR (imza veritabanından)
+  ---
+  duration_ms: 0.275376
+  type: 'test'
+  ...
+# Subtest: ESKİ SÜRÜM S3'E KADAR ÇALIŞIYOR, S3'TEN SONRA YAZAMIYOR
+ok 357 - ESKİ SÜRÜM S3'E KADAR ÇALIŞIYOR, S3'TEN SONRA YAZAMIYOR
+  ---
+  duration_ms: 0.196835
+  type: 'test'
+  ...
+# Subtest: USD FİYATI ANCAK S3'TEN SONRA GİRİLEBİLİYOR
+ok 358 - USD FİYATI ANCAK S3'TEN SONRA GİRİLEBİLİYOR
+  ---
+  duration_ms: 0.097719
+  type: 'test'
+  ...
+# Subtest: ÖDEME BEKLENTİSİ ANCAK S7'DEN SONRA YAZILABİLİYOR
+ok 359 - ÖDEME BEKLENTİSİ ANCAK S7'DEN SONRA YAZILABİLİYOR
+  ---
+  duration_ms: 0.138096
+  type: 'test'
+  ...
+# Subtest: ÖDEME BİRİMİ KAPISI S4'TE AÇILIYOR
+ok 360 - ÖDEME BİRİMİ KAPISI S4'TE AÇILIYOR
+  ---
+  duration_ms: 0.106267
+  type: 'test'
+  ...
+# Subtest: migration 'trial'da kalmış kurumu açıyor, askıdakine dokunmuyor
+ok 361 - migration 'trial'da kalmış kurumu açıyor, askıdakine dokunmuyor
+  ---
+  duration_ms: 4057.014422
+  type: 'test'
+  ...
+# Subtest: yeni kurulan kurum erişime açık doğuyor ve sahibinin çalışma alanında görünüyor
+ok 362 - yeni kurulan kurum erişime açık doğuyor ve sahibinin çalışma alanında görünüyor
+  ---
+  duration_ms: 14.221216
+  type: 'test'
+  ...
+# Subtest: işi gören yorum yazabilir
+    # Subtest: işin sorumlusu kendi işinin notuna yazabiliyor
+    ok 1 - işin sorumlusu kendi işinin notuna yazabiliyor
+      ---
+      duration_ms: 79.798184
+      type: 'test'
+      ...
+    # Subtest: yazdığı notu okuyabiliyor
+    ok 2 - yazdığı notu okuyabiliyor
+      ---
+      duration_ms: 45.409351
+      type: 'test'
+      ...
+    # Subtest: BAŞKA müşterinin zincirine kendi işiyle not düşemiyor
+    ok 3 - BAŞKA müşterinin zincirine kendi işiyle not düşemiyor
+      ---
+      duration_ms: 50.119484
+      type: 'test'
+      ...
+    # Subtest: göremediği işin notuna yazamıyor
+    ok 4 - göremediği işin notuna yazamıyor
+      ---
+      duration_ms: 45.16272
+      type: 'test'
+      ...
+    # Subtest: ÜRETİMDEKİ DURUM: sözleşme→iş bağı kopukken de yazabiliyor
+    ok 5 - ÜRETİMDEKİ DURUM: sözleşme→iş bağı kopukken de yazabiliyor
+      ---
+      duration_ms: 46.706289
+      type: 'test'
+      ...
+    # Subtest: iş dışı bağlamda eski kural sürüyor
+    ok 6 - iş dışı bağlamda eski kural sürüyor
+      ---
+      duration_ms: 31.655224
+      type: 'test'
+      ...
+    # Subtest: yönetici her zincirde yazabiliyor
+    ok 7 - yönetici her zincirde yazabiliyor
+      ---
+      duration_ms: 41.750153
+      type: 'test'
+      ...
+    1..7
+ok 363 - işi gören yorum yazabilir
+  ---
+  duration_ms: 3695.171498
+  type: 'suite'
+  ...
+1..363
+# tests 715
+# suites 126
+# pass 715
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 219291.242612

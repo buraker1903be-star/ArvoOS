@@ -21,6 +21,19 @@ export const epostaAyarli = () => Boolean(process.env.RESEND_API_KEY);
 
 const GONDEREN = "ArvoOS <noreply@arvo-os.com>";
 
+/*
+  SAĞLAYICI ADRESİ YAPILANDIRILABİLİR (30.11.2026).
+
+  Varsayılan Resend'in kendisi; `RESEND_API_URL` yalnızca SINAMA için
+  var. Planlı bakım duyurusunun iki kanalı ayrı izleniyor ve "bir kanal
+  düşerse öteki yeniden gönderilmesin" kuralı ancak gerçekten DÜŞEN bir
+  gönderimle ölçülebiliyor; gerçek müşteriye posta atmadan bunu
+  yapmanın yolu sahte bir sağlayıcı (scripts/sahte-posta-sunucusu.mjs).
+
+  Üretimde bu değişken tanımlı değil ve adres sabit kalıyor.
+*/
+const TABAN = () => (process.env.RESEND_API_URL ?? "https://api.resend.com").replace(/\/$/, "");
+
 export type EpostaSonucu = { ok: true; kimlik: string | null } | { ok: false; hata: string };
 
 export async function epostaGonder(girdi: {
@@ -34,7 +47,7 @@ export async function epostaGonder(girdi: {
   if (!anahtar) return { ok: false, hata: "E-posta gönderimi ayarlı değil (RESEND_API_KEY tanımlı değil)." };
   if (!girdi.kime.length) return { ok: false, hata: "Alıcı yok: yetkilinin e-posta adresi bulunamadı." };
   try {
-    const yanit = await fetch("https://api.resend.com/emails", {
+    const yanit = await fetch(`${TABAN()}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${anahtar}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -74,7 +87,7 @@ export async function epostaTopluGonder(mektuplar: { kime: string[]; konu: strin
   for (let i = 0; i < gecerli.length; i += TOPLU_DILIM) {
     const dilim = gecerli.slice(i, i + TOPLU_DILIM);
     try {
-      const yanit = await fetch("https://api.resend.com/emails/batch", {
+      const yanit = await fetch(`${TABAN()}/emails/batch`, {
         method: "POST",
         headers: { Authorization: `Bearer ${anahtar}`, "Content-Type": "application/json" },
         body: JSON.stringify(dilim.map((m) => ({ from: GONDEREN, to: m.kime, subject: m.konu, text: m.metin, html: m.html }))),
