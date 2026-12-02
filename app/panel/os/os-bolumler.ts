@@ -53,8 +53,9 @@ export function crmBolumleri(): Bolum[] {
       üstünde (detaydaki "Hatırlatıcı ekle", listelerdeki "Takip",
       Genel Bakış'taki "Bugün ve geciken takipler"). Randevular
       silinmedi — Genel Bakış'ta kayda bağlı olmayan takip olarak
-      görünüyorlar; /panel/crm/takvim adresi eski bağlantılar için
-      açık.
+      görünüyorlar. Ctrl+K da bölümlerden beslendiği için oradan da
+      çıktı (os-apps.ts osSayfalari); /panel/crm/takvim adresi eski
+      bağlantılar için Genel Bakış'a yönlendiriyor.
     */
   ];
 }

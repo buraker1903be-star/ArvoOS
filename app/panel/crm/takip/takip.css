@@ -35,22 +35,8 @@
 /* Geniş ekranda son temas görünüyor; "—" yalnızca dar masaüstünde (aşağıda). */
 .crm-col-takip .crm-takip-bos { display: none; color: var(--muted); }
 
-/* Genel Bakış: sayfa kaymıyor (dash-sabit); bölüm kendi içinde kayar. */
-.takip-bolumu { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; min-height: 0; }
-.takip-bolumu-bas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.takip-bolumu-bas h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--ink); }
-.takip-bolumu-bas small { color: var(--muted); font-size: var(--fs-sm); }
-.takip-bolumu-bas small[data-tone="danger"] { color: var(--danger); }
-.takip-bolumu-liste { max-height: min(30dvh, 260px); overflow-y: auto; overscroll-behavior: contain; }
-/* Ertele menüsü açıkken liste kaymıyor: kayan kutu mutlak konumlu menüyü kesiyordu (tek satırlık listede menünün yalnızca ilk seçeneği görünürdü). */
-.takip-bolumu-liste:has(.takip-ertele[open]) { overflow: visible; max-height: none; }
-.takip-bolumu-liste .takip-satir { padding: 8px 0; }
-
 @media (max-width: 760px) {
   .takip-satir { flex-wrap: wrap; row-gap: 6px; }
-  .takip-bolumu .takip-satir-metin { flex-basis: calc(100% - 120px); }
-  .takip-bolumu .takip-eylem { margin-left: auto; }
-  .takip-bolumu-liste { max-height: 34dvh; }
 }
 
 /*

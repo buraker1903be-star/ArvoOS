@@ -182,7 +182,6 @@ const BILINEN_BORC = new Set([
   "abk", // kanca (talep cari liste-sayfa) — app/panel/billing/page.tsx
   "abk-belgeler", // kanca (pu-liste) — app/panel/billing/page.tsx
   "an-dagilim", // kanca (dash-card dash-col) — app/panel/analitik/page.tsx
-  "appointment-form", // kanca (panel-form kayit-formu) — app/panel/crm/takvim/appointment-form.tsx
   "bm-cikar", // kanca (panel-secondary) — app/panel/settings/belge-metinleri.tsx
   "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/page.tsx
   "dp", // kanca (talep cari liste-sayfa) — app/panel/hr/departmanlar/page.tsx
