@@ -35,7 +35,9 @@ test("kapsam findCustomerHistory'nin içinde; dört yüzey de o işlevi çağır
   const { readFileSync } = await import("node:fs");
   const kaynak = readFileSync("app/panel/crm/customer-history-query.ts", "utf8");
   const govde = kaynak.slice(kaynak.indexOf("export async function findCustomerHistory"), kaynak.indexOf("export async function loadCustomerHistoryByKey"));
-  assert.match(govde, /const kisitli = !context\.izin\("crm\.musteri\.sorgula"\)/);
+  // 02.12.2026: kapsam yetenekten bağımsız, HER ZAMAN (yetenek rlsBagli; yeteneği olan kısıtlı kullanıcı da yalnızca kendi kayıtlarını görür).
+  assert.doesNotMatch(govde, /context\.izin\("crm\.musteri\.sorgula"\)/);
+  assert.doesNotMatch(govde, /summarize\(outcome\.items/);
   assert.match(govde, /erisilebilirKayitlar\(outcome\.items, kapsam\)/);
   assert.doesNotMatch(govde, /erisilebilir\?: boolean/, "kapsam yeniden isteğe bağlı bir seçeneğe dönmüş");
   const cagiranlar = [

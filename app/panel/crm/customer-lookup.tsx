@@ -51,6 +51,7 @@ const MATCH_BADGE: Record<LookupMatch, { label: string; tone: "success" | "info"
   phone_partial: { label: "Numara içeriyor", tone: "info" },
   name: { label: "Ad soyad eşleşti", tone: "success" },
   name_partial: { label: "Ad içeriyor", tone: "info" },
+  email: { label: "E-posta eşleşti", tone: "success" },
   similar: { label: "Benzer", tone: "warning" },
 };
 

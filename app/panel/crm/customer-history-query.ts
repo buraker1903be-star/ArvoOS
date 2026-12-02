@@ -481,12 +481,18 @@ export async function findCustomerHistory(
     talebine KALICI olarak yazıyordu. Yetenek yoksa kapsam artık her
     zaman uygulanıyor; yeni bir çağıran onu unutamaz.
   */
-  const kisitli = !context.izin("crm.musteri.sorgula");
-  if (outcome.ok && kisitli) {
+  /*
+    02.12.2026: kapsam yetenekten bağımsız, HER ZAMAN. Eskiden yalnızca
+    crm.musteri.sorgula'sı olmayanlara uygulanıyordu; yetenek `rlsBagli`
+    (RLS'in izin verdiğinden fazlasını açamaz) ama yeteneği olan kısıtlı
+    kullanıcı geçmişte başkasının kayıtlarını görüyordu. Yönetici için
+    sonuç aynı.
+  */
+  if (outcome.ok) {
     const kapsam = await erisilebilirFirsatlar(context, outcome.items);
-    return summarize(erisilebilirKayitlar(outcome.items, kapsam), { scopedToAssigned: true, maxItems });
+    const gorunen = erisilebilirKayitlar(outcome.items, kapsam);
+    return summarize(gorunen, { scopedToAssigned: gorunen.length < outcome.items.length, maxItems });
   }
-  if (outcome.ok) return summarize(outcome.items, { scopedToAssigned: false, maxItems });
   return findCustomerHistoryViaRls(context, { phone, name, excludeOpportunityId: input.excludeOpportunityId ?? null }, maxItems);
 }
 
@@ -504,8 +510,19 @@ export async function loadCustomerHistoryByKey(
      sorgudan iyidir. */
   const outcome = await historyViaRpc(context, { customerKey });
   if (outcome.ok) {
-    const kunye = await musteriKunyesi(context, outcome.opportunityIds);
-    return summarize(outcome.items, { scopedToAssigned: false, maxItems, kunye });
+    /*
+      KAYIT SINIRI HER ZAMAN (02.12.2026, Ctrl+K müşteri sorgulama).
+      crm_customer_history kurumun tamamını döndürüyor (SECURITY DEFINER);
+      geçmiş, künye ve sayılar kullanıcının OKUYABİLDİĞİ fırsatlarla
+      süzülüyor (erisilebilirFirsatlar: kullanıcının oturumu, RLS).
+      Eskiden burada süzgeç yoktu: yeteneği olan ama kayıt erişimi kısıtlı
+      kullanıcı başkasının talebini, teklif tutarını ve temsilci adını
+      görüyordu. Yönetici için sonuç aynı (bütün kurumu okuyabiliyor).
+    */
+    const kapsam = await erisilebilirFirsatlar(context, outcome.items);
+    const gorunen = erisilebilirKayitlar(outcome.items, kapsam);
+    const kunye = await musteriKunyesi(context, outcome.opportunityIds.filter((id) => kapsam.has(id)));
+    return summarize(gorunen, { scopedToAssigned: gorunen.length < outcome.items.length, maxItems, kunye });
   }
   return customerKey.startsWith("p:")
     ? findCustomerHistoryViaRls(context, { phone: value, name: "", excludeOpportunityId: null }, maxItems)

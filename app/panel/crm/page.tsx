@@ -146,6 +146,7 @@ export default async function RequestsPage({
   const selectedRepresentative = clean(temsilci);
   const { supabase, membership, modules, izin, userId } = await getPanelContext();
   const canAssign = izin("crm.kayit.ata");
+  const sorgulayabilir = izin("crm.musteri.sorgula");
   modulGerek(modules, "crm");
   /*
     LİSTE SUNUCUDA SÜZÜLÜYOR (11.10.2026). Dört büyük listenin
@@ -344,14 +345,14 @@ export default async function RequestsPage({
         <div className="talep-bas-eylem">
           {/*
             Müşteri sorgula (02.12.2026): Talep çekmecesini sorgulama
-            görünümünde açar (talep-cekmecesi.tsx). Talepler listesini gören
-            HERKESE: sorgu kullanıcının kendi oturumuyla, RLS içinde
-            (musteri-sorgu-actions.ts) — kısıtlı satışçı listede göremediği
-            bir kaydı burada da görmez, sayılar da aynı sınırdan. Eskiden
-            düğme crm.musteri.sorgula yeteneğine bağlıydı ve kurumun tamamında
-            arayan pencereyi açıyordu; o pencere Ctrl+K'da, aynı yetenekle.
+            görünümünde açar (talep-cekmecesi.tsx). Yetki iki katmanlı:
+            KİM — crm.musteri.sorgula (düğme burada, sunucu işlemi
+            musteri-sorgu-actions.ts'te ayrıca); NE — sorgu kullanıcının
+            kendi oturumuyla, RLS içinde: yeteneği olan ama kayıt erişimi
+            kısıtlı satışçı listede göremediği bir kaydı burada da görmez,
+            sayılar da aynı sınırdan. Ctrl+K'daki sorgu da aynı kurallarla.
           */}
-          <MusteriSorgulaDugmesi />
+          {sorgulayabilir ? <MusteriSorgulaDugmesi /> : null}
           {/* Postadaki "Talep aç" buraya adresle geliyor; aşağıdaki
               pencereyi ön doldurup açıyor. */}
           <PostadanTalep />
@@ -366,6 +367,7 @@ export default async function RequestsPage({
             acmaOlayi={TALEP_CEKMECESI_OLAYI}
           >
             <TalepCekmecesi
+              sorgulayabilir={sorgulayabilir}
               academicMode={academicMode}
               salesRepresentatives={representatives}
               canAssign={canAssign}

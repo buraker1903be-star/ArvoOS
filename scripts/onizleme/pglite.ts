@@ -867,6 +867,25 @@ values ('abab3000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-40
         'included', 20.00, 6481417, 1296283, 7777700, 'cash', '[]'::jsonb, 1)
 on conflict (id) do nothing;
 
+/*
+  MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
+  crm.musteri.sorgula İSTİSNASI yazılı ama yetenek `rlsBagli`: kişi
+  satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K
+  ve sunucu işlemi kapalı kalmalı. H. Öztürk'ün aynı telefonla Emre'ye
+  atanmış talebi kayıt sınırını sınamak için: yönetici 3 talep + 1
+  teklif görür; atanmışlarla sınırlı bir kullanıcı yalnızca bunu.
+*/
+insert into public.member_capability_permissions (organization_id, user_id, capability_key, allowed, updated_at, updated_by)
+values ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'crm.musteri.sorgula', true, now(), '${AKADEMIK_YONETICI}')
+on conflict do nothing;
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-000000000008', '${AKADEMIK}', 'Emre''nin makale düzeltme talebi', 'H. Öztürk', '0532 111 22 33',
+        'pre_review', 0, 20, 'Telefon', 'abab1000-0000-4000-8000-000000000013', '${AKADEMIK_YONETICI}',
+        now() - interval '10 days', now() - interval '9 days', '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),

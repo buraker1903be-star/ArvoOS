@@ -2,9 +2,11 @@
 
 import { getPanelContext } from "@/lib/panel-context";
 import { assertYetki } from "@/lib/yetkiler";
-import { isCustomerKey, parseLookupQuery } from "./customer-history-keys";
-import { assertCrmAccess, loadCustomerHistoryByKey, type CustomerHistoryResult } from "./customer-history-query";
-import { searchCustomers, type CustomerLookupSummary } from "./customer-lookup-query";
+import { isCustomerKey, nameKey, parseLookupQuery, phoneKey } from "./customer-history-keys";
+import { assertCrmAccess, formatHistoryDate, loadCustomerHistoryByKey, type CustomerHistoryResult } from "./customer-history-query";
+import type { CustomerLookupSummary, LookupMatch } from "./customer-lookup-query";
+import { musteriAra } from "./musteri-sorgu-sunucu";
+import { sorguTuru } from "./musteri-sorgu";
 
 /**
  * "Müşteri sorgula" penceresinin sunucu işlemleri. Arama metni POST
@@ -18,6 +20,14 @@ import { searchCustomers, type CustomerLookupSummary } from "./customer-lookup-q
  * işlem aynı yeteneğe bağlı; kim alacağı Ayarlar → Yetkilendirme'de.
  * Yalnızca sayfada gizlemek işlemi açıkta bırakırdı (AGENTS.md: yetki
  * üç yerde). Veritabanı işlevleri kendi kuralını ayrıca uygular.
+ *
+ * KAYIT SINIRI (02.12.2026): arama artık kurumun tamamında arayan
+ * crm_customer_search (SECURITY DEFINER) değil, Talepler çekmecesiyle
+ * AYNI arama (musteri-sorgu-sunucu.ts: kullanıcının oturumu, RLS). Geçmiş
+ * de kullanıcının okuyabildiği kayıtlarla süzülüyor
+ * (loadCustomerHistoryByKey). Eskiden yeteneği olan ama kayıt erişimi
+ * kısıtlı biri burada başkalarının müşterilerini, sayılarını ve teklif
+ * tutarlarını görüyordu; yetenek `rlsBagli` olduğu hâlde.
  */
 
 export type CustomerLookupSearchResponse =
@@ -42,8 +52,8 @@ export async function searchCustomerLookup(input: string): Promise<CustomerLooku
     const context = await getPanelContext();
     assertCrmAccess(context);
     assertYetki(context.yetkiler, "crm.musteri.sorgula");
-    const { customers, fullHistory } = await searchCustomers(context, query, raw);
-    return { ok: true, customers, fullHistory };
+    const { musteriler } = await musteriAra(context, raw);
+    return { ok: true, customers: musteriler.map((m) => lookupOzeti(m, raw)).filter((m): m is CustomerLookupSummary => m !== null), fullHistory: true };
   } catch (error) {
     if (isControlFlowSignal(error)) throw error; // oturum düştüyse girişe yönlendirme
     console.error("[customer-lookup.search]", error);
@@ -63,4 +73,32 @@ export async function loadCustomerLookupHistory(customerKey: string): Promise<Cu
     console.error("[customer-lookup.history]", error);
     return { ok: false, message: errorMessage(error).replace("Arama", "Geçmiş") };
   }
+}
+
+/*
+  Çekmece aramasının müşterisi → eski pencerenin özeti. Geçmiş "p:telefon"
+  ya da "n:ad" anahtarıyla yükleniyor: yalnızca e-postayla tanınan müşteri
+  ("e:…") adıyla geçmişe bağlanıyor. Teklif/sözleşme tutarı ve iş sayısı bu
+  aramada yok (alanlar boş; pencere boşları zaten yazmıyor), sayılar ve
+  son temas kullanıcının kendi kayıtlarından.
+*/
+function lookupOzeti(m: Awaited<ReturnType<typeof musteriAra>>["musteriler"][number], raw: string): CustomerLookupSummary | null {
+  const key = m.anahtar.startsWith("e:") ? (nameKey(m.ad) ? `n:${nameKey(m.ad)}` : null) : m.anahtar;
+  if (!key || !isCustomerKey(key)) return null;
+  const sorgu = sorguTuru(raw);
+  const match: LookupMatch = sorgu?.tur === "telefon" ? (phoneKey(m.telefon).endsWith(sorgu.rakam) && sorgu.rakam.length >= 10 ? "phone" : "phone_partial")
+    : sorgu?.tur === "eposta" ? "email"
+    : nameKey(m.ad) === nameKey(raw) ? "name" : "name_partial";
+  return {
+    key,
+    name: m.ad,
+    phone: m.telefonGorunen,
+    email: m.eposta,
+    match,
+    counts: { requests: m.sayilar.talep, proposals: m.sayilar.teklif, contracts: m.sayilar.sozlesme, jobs: null, archivedJobs: null },
+    proposedLabel: null,
+    contractedLabel: null,
+    lastContactLabel: formatHistoryDate(m.sonTarih) || null,
+    reps: [],
+  };
 }

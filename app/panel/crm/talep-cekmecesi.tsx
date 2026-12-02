@@ -48,7 +48,13 @@ export function MusteriSorgulaDugmesi() {
   );
 }
 
-export function TalepCekmecesi(formProps: FormProps) {
+/*
+  `sorgulayabilir` = crm.musteri.sorgula (sayfa izin() ile veriyor). Yoksa
+  sorgu görünümü hiç çizilmiyor, "Müşteri sorgula" bağlantısı da yok;
+  çekmece hangi yoldan açılırsa açılsın talep girişinde. Sunucu işlemi de
+  aynı yeteneği ayrıca istiyor (musteri-sorgu-actions.ts).
+*/
+export function TalepCekmecesi({ sorgulayabilir, ...formProps }: FormProps & { sorgulayabilir: boolean }) {
   const cekmece = usePanelCekmece();
   const [gorunum, setGorunum] = useState<Gorunum>("giris");
   const [secili, setSecili] = useState<Musteri | null>(null);
@@ -62,7 +68,7 @@ export function TalepCekmecesi(formProps: FormProps) {
   const [sonAcilis, setSonAcilis] = useState(0);
   if (acilisSira !== sonAcilis) {
     setSonAcilis(acilisSira);
-    setGorunum(acilisDetay?.gorunum === "sorgu" ? "sorgu" : "giris");
+    setGorunum(sorgulayabilir && acilisDetay?.gorunum === "sorgu" ? "sorgu" : "giris");
   }
 
   // Başlık görünüme göre (PanelDrawer bağlamı).
@@ -113,14 +119,16 @@ export function TalepCekmecesi(formProps: FormProps) {
 
   return (
     <div className="talep-cekmecesi">
-      <MusteriSorgu
-        gorunur={gorunum === "sorgu"}
-        aramaRef={aramaRef}
-        seciliAnahtar={secili?.anahtar ?? null}
-        onSec={musteriyiSec}
-        onYeniKayit={yeniKayit}
-        onKapat={() => cekmece?.kapat()}
-      />
+      {sorgulayabilir ? (
+        <MusteriSorgu
+          gorunur={gorunum === "sorgu"}
+          aramaRef={aramaRef}
+          seciliAnahtar={secili?.anahtar ?? null}
+          onSec={musteriyiSec}
+          onYeniKayit={yeniKayit}
+          onKapat={() => cekmece?.kapat()}
+        />
+      ) : null}
       <div ref={formKapRef} hidden={gorunum !== "giris"} className="talep-giris-gorunum">
         {secili ? (
           <section className="secili-musteri" aria-label="Seçilen müşteri">
@@ -131,12 +139,12 @@ export function TalepCekmecesi(formProps: FormProps) {
             </div>
             <Dugme tur="ikincil" boyut="sik" onClick={() => setGorunum("sorgu")}>Değiştir</Dugme>
           </section>
-        ) : (
+        ) : sorgulayabilir ? (
           <p className="talep-giris-sorgu-bag">
             Kayıtlı bir müşteri mi?{" "}
             <Dugme tur="sessiz" boyut="sik" onClick={() => setGorunum("sorgu")}>Müşteri sorgula</Dugme>
           </p>
-        )}
+        ) : null}
         <RequestEntryForm {...formProps} />
       </div>
     </div>

@@ -24,25 +24,47 @@ test("iki sunucu işlemi de yeteneği istiyor", () => {
 });
 
 /*
-  02.12.2026: Talepler'deki "Müşteri sorgula" düğmesi artık kurumun
-  tamamında arayan pencereyi DEĞİL, Talepler çekmecesinin sorgulama
-  görünümünü açıyor (talep-cekmecesi.tsx). O sorgu kullanıcının kendi
-  oturumuyla, RLS içinde çalışıyor (musteri-sorgu-actions.ts): listede
-  göremediği bir kaydı orada da görmüyor, sayılar da aynı sınırdan. Bu
-  yüzden düğme Talepler'i gören herkese açık; kurumun tamamında arayan
-  pencere (Ctrl+K) yeteneğe bağlı kalıyor. Aşağıdaki iki test bu sınırı
-  sabitliyor: yeni işlem servis anahtarı ya da RLS'i atlayan işlev
-  kullanmıyor, eski pencere hâlâ yetenek istiyor.
+  02.12.2026: Talepler'deki "Müşteri sorgula" düğmesi Talepler
+  çekmecesinin sorgulama görünümünü açıyor (talep-cekmecesi.tsx). Yetki
+  iki katmanlı: düğme, çekmecedeki bağlantı ve sunucu işlemi
+  crm.musteri.sorgula istiyor; arama kullanıcının kendi oturumuyla, RLS
+  içinde (musteri-sorgu-sunucu.ts) — servis anahtarı ya da RLS'i atlayan
+  işlev yok. Ctrl+K'daki eski sorgu da aynı aramayı kullanıyor, geçmişi
+  kullanıcının okuyabildiği kayıtlarla süzülüyor.
 */
-test("Talepler düğmesi RLS içindeki çekmeceyi açıyor; işlem kullanıcının oturumuyla", () => {
+const kodu = (yol: string) => oku(yol).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+test("Talepler düğmesi ve çekmecedeki bağlantı yeteneğe bağlı; işlem de istiyor", () => {
   const sayfa = oku("app/panel/crm/page.tsx");
-  assert.match(sayfa, /<MusteriSorgulaDugmesi \/>/);
+  assert.match(sayfa, /const sorgulayabilir = izin\("crm\.musteri\.sorgula"\)/);
+  assert.match(sayfa, /\{sorgulayabilir \? <MusteriSorgulaDugmesi \/> : null\}/);
+  assert.match(sayfa, /sorgulayabilir=\{sorgulayabilir\}/);
   assert.doesNotMatch(sayfa, /<CustomerLookupButton/);
-  // Yorumlar ayıklanıyor: dosyanın açıklaması eski pencereyi (crm_customer_search) anlatıyor.
-  const islem = oku("app/panel/crm/musteri-sorgu-actions.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  assert.match(islem, /assertCrmAccess\(context\)/);
-  assert.doesNotMatch(islem, /createAdminClient|\.rpc\(|crm_customer_search|service_role/);
-  for (const gorunum of ["crm_talep_liste", "crm_teklif_liste", "crm_sozlesme_liste"]) assert.match(islem, new RegExp(gorunum));
+  const cekmece = kodu("app/panel/crm/talep-cekmecesi.tsx");
+  assert.match(cekmece, /\{sorgulayabilir \? \(\s*<MusteriSorgu/);
+  assert.match(cekmece, /sorgulayabilir && acilisDetay\?\.gorunum === "sorgu"/);
+  const islem = kodu("app/panel/crm/musteri-sorgu-actions.ts");
+  assert.match(islem, /assertCrmAccess\(context\);\s*assertYetki\(context\.yetkiler, "crm\.musteri\.sorgula"\);\s*return \{ ok: true, \.\.\.\(await musteriAra\(/);
+});
+
+test("arama kullanıcının oturumuyla, RLS içinde", () => {
+  const sunucu = kodu("app/panel/crm/musteri-sorgu-sunucu.ts");
+  assert.doesNotMatch(sunucu, /^"use server"/m);
+  assert.doesNotMatch(sunucu, /createAdminClient|\.rpc\(|crm_customer_search|service_role/);
+  for (const gorunum of ["crm_talep_liste", "crm_teklif_liste", "crm_sozlesme_liste"]) assert.match(sunucu, new RegExp(gorunum));
+});
+
+test("Ctrl+K araması aynı aramayı kullanıyor, geçmiş kayıt sınırıyla süzülüyor", () => {
+  const eylem = kodu("app/panel/crm/customer-lookup-actions.ts");
+  assert.match(eylem, /await musteriAra\(context, raw\)/);
+  assert.doesNotMatch(eylem, /searchCustomers\(/);
+  const gecmis = kodu("app/panel/crm/customer-history-query.ts");
+  const govde = gecmis.slice(gecmis.indexOf("export async function loadCustomerHistoryByKey")).split("\nexport ")[0];
+  assert.match(govde, /erisilebilirFirsatlar\(context, outcome\.items\)/);
+  assert.match(govde, /summarize\(gorunen,/);
+  assert.doesNotMatch(govde, /summarize\(outcome\.items/);
+  const bul = gecmis.slice(gecmis.indexOf("export async function findCustomerHistory")).split("\nexport ")[0];
+  assert.doesNotMatch(bul, /summarize\(outcome\.items/);
 });
 
 test("kurumun tamamında arayan pencere ve palet satırı yeteneğe bağlı", () => {
