@@ -29,7 +29,22 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
   const alan = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    const odakla = () => window.setTimeout(() => { alan.current?.focus(); alan.current?.scrollIntoView({ block: "center" }); }, 60);
+    /*
+      Odak birkaç kez denenir: listeden gelişte Next gezinmesi bitince odağı
+      sayfa gövdesine alıyor, detayın menüsünde ise sekme paneli bir sonraki
+      çizimde görünür oluyor. Tek bir erken focus() iki durumda da boşa
+      düşüyordu (kabulde ölçüldü: odak body'de kalıyordu).
+    */
+    const odakla = () => {
+      for (const gecikme of [60, 300, 800]) {
+        window.setTimeout(() => {
+          const oge = alan.current;
+          if (!oge || document.activeElement === oge || oge.offsetParent === null && gecikme < 800) return;
+          oge.focus({ preventScroll: true });
+          oge.scrollIntoView({ block: "center" });
+        }, gecikme);
+      }
+    };
     const adres = new URL(window.location.href);
     if (adres.searchParams.get("yorum") === "1") {
       odakla();
