@@ -173,7 +173,7 @@ function jsonlastir(deger: unknown): unknown {
 export function pgSorgu(db: Pg, tablo: string) {
   let secim = "*";
   let gomuluSecim: { ad: string; alanlar: string[] }[] = [];
-  const kosullar: { sql: string; deger?: unknown }[] = [];
+  const kosullar: { sql: string; deger?: unknown; degerler?: unknown[] }[] = [];
   const siralama: string[] = [];
   let sinir: number | null = null;
   let baslangic = 0;
@@ -221,6 +221,11 @@ export function pgSorgu(db: Pg, tablo: string) {
   async function calistir() {
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
+      /* Çok değerli koşul (or): her "?" sırayla kendi parametresi. */
+      if (k.degerler) {
+        const liste = [...k.degerler];
+        return k.sql.replace(/\?/g, () => { parametreler.push(liste.shift()); return `$${parametreler.length}`; });
+      }
       if (k.deger === undefined) return k.sql;
       parametreler.push(k.deger);
       return k.sql.replace("?", `$${parametreler.length}`);
@@ -330,6 +335,27 @@ export function pgSorgu(db: Pg, tablo: string) {
        önizlemede SESSİZCE her kaydı gösteriyordu (uyarı yazıyordu
        ama sonuç yanlıştı). */
     contains: (c: string, v: unknown) => kosul(`${alinti(c)} @> ?`, v),
+    /*
+      ilike ve or (02.12.2026, müşteri sorgula ve liste aramaları). İkisi de
+      yoktu: Teklifler/Sözleşmeler araması ve Talepler çekmecesindeki
+      müşteri sorgusu önizlemede SÜZGEÇSİZ koşuyor, her aramada bütün
+      müşterileri gösteriyordu (günlüğe "atlandı" yazıyordu). `or` yalnızca
+      uygulamanın kullandığı biçimi çözüyor: "sutun.ilike.*metin*" ve
+      "sutun.eq.deger" parçaları, virgülle (desen aramaDeseni'nden geçtiği
+      için virgül ve parantez içermiyor). Değerler parametre olarak gidiyor.
+    */
+    ilike: (c: string, v: unknown) => kosul(`${alinti(c)} ilike ?`, String(v)),
+    or: (ifade: string) => {
+      const degerler: unknown[] = [];
+      const parcalar = String(ifade).split(",").map((parca) => {
+        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|eq)\.([\s\S]*)$/);
+        if (!m) throw new Error(`[onizleme] or(${parca}) taklit edilmiyor`);
+        degerler.push(m[2] === "ilike" ? m[3].replace(/\*/g, "%") : m[3]);
+        return `${alinti(m[1])} ${m[2] === "ilike" ? "ilike" : "="} ?`;
+      });
+      kosullar.push({ sql: `(${parcalar.join(" or ")})`, degerler });
+      return kurucu;
+    },
     overlaps: (c: string, v: unknown) => kosul(`${alinti(c)} && ?`, v),
     is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
     /*

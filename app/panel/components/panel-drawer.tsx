@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOdakTuzagi } from "./odak-tuzagi";
 import "./panel-drawer.css";
@@ -23,8 +23,32 @@ type PanelDrawerProps = {
     (≤760 px) ikisi de alttan açılan sayfa; bu seçenek telefonu etkilemez.
   */
   yerlesim?: "orta" | "sag";
+  /*
+    DIŞARIDAN AÇILIŞ (02.12.2026, Talepler: "Müşteri sorgula"). Bu adla bir
+    window olayı gelince pencere açılır; olayın `detail`'i içeriğe
+    `usePanelCekmece().acilis.detay` olarak geçer (tetikleyiciyle
+    açılışta null). Aynı çekmecenin iki girişi oluyor ve odak, kaydırma,
+    Esc davranışı ortak kalıyor; ikinci bir pencere yazılmıyor.
+  */
+  acmaOlayi?: string;
   children: ReactNode;
 };
+
+/*
+  İÇERİKLE KONUŞMA: başlık ve açıklamayı içerik değiştirebilir (aynı
+  çekmece "Müşteri sorgula" ↔ "Talep Girişi" görünümleri), kapatabilir ve
+  hangi yoldan açıldığını öğrenir. Bağlamı kullanmayan pencerelerde hiçbir
+  şey değişmez.
+*/
+type PanelCekmeceBaglami = {
+  acilis: { sira: number; detay: unknown };
+  baslikAyarla: (baslik: { title: string; description?: string } | null) => void;
+  kapat: () => void;
+};
+const CekmeceBaglami = createContext<PanelCekmeceBaglami | null>(null);
+export function usePanelCekmece() {
+  return useContext(CekmeceBaglami);
+}
 
 const subscribeNothing = () => () => undefined;
 
@@ -40,8 +64,15 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, children }: PanelDrawerProps) {
   const [open, setOpen] = useState(false);
+  const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
+  const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
+  const ac = (detay: unknown) => {
+    if (yerlesim === "sag") acilisKaydirmasi.current = kaydirmaOku();
+    setAcilis((onceki) => ({ sira: onceki.sira + 1, detay }));
+    setOpen(true);
+  };
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
   const acilisKaydirmasi = useRef<ReturnType<typeof kaydirmaOku> | null>(null);
@@ -101,6 +132,16 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     };
   }, [open, yerlesim]);
 
+  /* Dışarıdan açılış: olay adı verilmişse dinlenir (yukarıdaki not). */
+  useEffect(() => {
+    if (!acmaOlayi) return;
+    const dinle = (olay: Event) => ac((olay as CustomEvent).detail ?? null);
+    window.addEventListener(acmaOlayi, dinle);
+    return () => window.removeEventListener(acmaOlayi, dinle);
+    // ac her çizimde yeni; olay adı değişmedikçe dinleyici aynı kalır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acmaOlayi]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,16 +163,18 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
           kendi ilk alanına geçer. */}
       <aside ref={pencereRef} tabIndex={-1} className={genis ? "panel-drawer is-genis" : "panel-drawer"} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
         <header className="panel-drawer-header">
-          <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{title}</h2>{description ? <p>{description}</p> : null}</div>
+          <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}>×</button>
         </header>
-        <div className="panel-drawer-body">{children}</div>
+        <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false) }}>
+          <div className="panel-drawer-body">{children}</div>
+        </CekmeceBaglami.Provider>
       </aside>
     </div>
   );
 
   return <>
-    <button className={triggerClassName} type="button" onClick={() => { if (yerlesim === "sag") acilisKaydirmasi.current = kaydirmaOku(); setOpen(true); }}>{triggerLabel}</button>
+    <button className={triggerClassName} type="button" onClick={() => ac(null)}>{triggerLabel}</button>
     {portalTarget ? createPortal(drawer, portalTarget) : null}
   </>;
 }

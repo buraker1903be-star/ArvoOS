@@ -50,6 +50,8 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
      söyleniyor, yoksa "neden burada bir yazışma yazıyor" sorusu doğar. */
   const [postaThreadId, setPostaThreadId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  /* Ön doldurmanın künyeye yazdığı değerler (müşteri değişince geri alınır). */
+  const otomatikKunye = useRef<Record<string, string>>({});
   /*
     Gönderim denendi mi: boş zorunlu alanların kırmızı kenarı ancak bir
     gönderim denemesinden sonra görünür (talep-kontrolleri.css). Eskiden
@@ -72,13 +74,32 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
         const input = form.elements.namedItem(field);
         if (input instanceof HTMLInputElement) input.value = value ?? "";
       };
-      fill("customer_name", detail.name);
-      fill("contact_phone", detail.phone);
-      fill("contact_email", detail.email);
+      /* Yalnızca verilen alanlar (customer-history-keys.ts: NewRequestPrefill). */
+      if (detail.name !== undefined) { fill("customer_name", detail.name); setCustomerName(detail.name); }
+      if (detail.phone !== undefined) { fill("contact_phone", detail.phone); setPhone(detail.phone ?? ""); }
+      if (detail.email !== undefined) fill("contact_email", detail.email);
       if (detail.title) fill("title", detail.title);
-      setPostaThreadId(detail.postaThreadId ?? null);
-      setCustomerName(detail.name);
-      setPhone(detail.phone ?? "");
+      /*
+        Künye: önce ÖNCEKİ ön doldurmanın yazdığı ve kullanıcının
+        değiştirmediği alanlar boşalır, sonra yeni müşterinin değerleri
+        yalnızca boş alanlara yazılır. Eskiden müşteri değişince önceki
+        müşterinin üniversitesi formda kalıyordu (ölçüldü: H. Öztürk →
+        K. Kılıç). `kunye` verilmeyen ön doldurma (postadan, eski
+        sorgulama) künyeye dokunmuyor.
+      */
+      if (detail.kunye) {
+        for (const [alan, onceki] of Object.entries(otomatikKunye.current)) {
+          const input = form.elements.namedItem(alan);
+          if (input instanceof HTMLInputElement && input.value === onceki) input.value = "";
+        }
+        const yazilan: Record<string, string> = {};
+        for (const [alan, deger] of Object.entries(detail.kunye)) {
+          const input = form.elements.namedItem(alan);
+          if (input instanceof HTMLInputElement && !input.value.trim() && deger) { input.value = deger; yazilan[alan] = deger; }
+        }
+        otomatikKunye.current = yazilan;
+      }
+      if ("postaThreadId" in detail) setPostaThreadId(detail.postaThreadId ?? null);
       setPrefilled(true);
       /* Pencere açılış animasyonundan sonra ilk BOŞ zorunlu alana geç.
          Postadan gelen talepte konu zaten dolu; oraya odaklanmak

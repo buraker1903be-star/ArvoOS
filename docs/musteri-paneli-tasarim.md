@@ -171,3 +171,34 @@ da onu kendisi yüklüyor; Talep Girişi ve form açıkken listenin daralması
 `talep-kontrolleri.css`'te, yalnızca Talepler'in `main.talepler-sayfa` sınıfına
 bağlı. Eskiden Teklifler/Sözleşmeler doğrudan açılınca ve yenilenince farklı,
 Talepler'den geçilince farklı görünüyordu (aşama şeridi).
+## Talepler çekmecesi: Müşteri sorgula ↔ Talep Girişi (02.12.2026)
+
+Tek sağ çekmece (telefonda alttan sayfa), iki görünüm (`app/panel/crm/talep-cekmecesi.tsx`):
+
+- **Müşteri sorgula** (başlıktaki düğme): tek arama alanında ad, telefon ya da
+  e-posta. Eşleşen müşterinin özeti ve kullanıcının erişebildiği Talep, Teklif,
+  Sözleşme sayıları; kartlar ilgili listeyi aynı aramayla açar. Birden fazla
+  eşleşmede seçim kullanıcıda; tek eşleşme seçili gelir. Durumlar: boş, kısa,
+  yükleniyor (iskelet), hata (Tekrar dene), sonuç yok.
+- **Talep Girişi** ("Müşteriyi seç" ya da "Yeni talep"): seçilen müşteri üstte
+  kompakt özet; form ad, telefon, e-posta ve künyeyle (yalnızca boş alanlara)
+  dolu. **Değiştir** sorgulamaya döner, yazılmış talep bilgileri korunur (form
+  hep bağlı; ön doldurma yalnızca müşteri alanlarını yazar, önceki müşteriden
+  otomatik gelen künye geri alınır). Bölümler ve alanlar mevcut formun; altta
+  Vazgeç · Talebi kaydet.
+- **Hatırlatıcı** arayüzü eklenmedi: hatırlatıcı işlevi henüz yok.
+
+**Yetki sınırı kullanıcının kendisi.** Sorgu `musteri-sorgu-actions.ts`'te
+kullanıcının oturumuyla üç liste görünümünü (security_invoker) okur; okuma
+kuralları aynı işlevde (`arvo_firsat_tutar_gorebilir`). Sonuçlar ve sayılar
+aynı satırlardan çıkar: yönetici kurumun tamamını, kısıtlı satışçı yalnızca
+kendine atanmış kayıtları görür ve sayar (ölçüldü: H. Öztürk yöneticide
+2 talep + 1 teklif, Merve'de 1 talep). Bu yüzden düğme Talepler'i gören herkese
+açık. Kurumun tamamında arayan eski pencere (`customer-lookup.tsx`,
+`crm_customer_search` SECURITY DEFINER) Ctrl+K'da ve `crm.musteri.sorgula`
+yeteneğiyle kaldı; o yetenek katalogda `rlsBagli` olduğu hâlde işlev RLS'i
+atlıyor — ayrıca ele alınmalı.
+
+Aynı müşterinin sayısı aramanın türüne göre değişmesin diye iki adım var:
+arama, sonra eşleşen müşterilerin telefonu/e-postası üzerinden bütün kayıtları
+(`musteri-sorgu.ts`: `genisletmeKosullari`, `eslesenGruplar`).

@@ -15,10 +15,9 @@ import { redirect } from "next/navigation";
 import { formatPersonName } from "@/lib/format-name";
 import { getPanelContext } from "@/lib/panel-context";
 import { PanelDrawer } from "../components/panel-drawer";
-import { RequestEntryForm } from "./request-entry-form";
+import { MusteriSorgulaDugmesi, TALEP_CEKMECESI_OLAYI, TalepCekmecesi } from "./talep-cekmecesi";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { formSecenekleri } from "@/lib/hizmet-turleri";
-import { CustomerLookupButton } from "./customer-lookup";
 import { requestStageNames } from "./request-status";
 import { TALEP_ACIK_ASAMALARI, TALEP_SERIT_ADI, talepSeridi } from "@/lib/talep-asamalari";
 import { EmptyNewRequestButton } from "./empty-new-request";
@@ -343,8 +342,16 @@ export default async function RequestsPage({
           <h1>Talepler</h1>
         </div>
         <div className="talep-bas-eylem">
-          {/* Yalnızca crm.musteri.sorgula yeteneği olana (Ayarlar → Yetkilendirme). Sunucu işlemi de aynı yeteneği istiyor. */}
-          {izin("crm.musteri.sorgula") ? <CustomerLookupButton /> : null}
+          {/*
+            Müşteri sorgula (02.12.2026): Talep çekmecesini sorgulama
+            görünümünde açar (talep-cekmecesi.tsx). Talepler listesini gören
+            HERKESE: sorgu kullanıcının kendi oturumuyla, RLS içinde
+            (musteri-sorgu-actions.ts) — kısıtlı satışçı listede göremediği
+            bir kaydı burada da görmez, sayılar da aynı sınırdan. Eskiden
+            düğme crm.musteri.sorgula yeteneğine bağlıydı ve kurumun tamamında
+            arayan pencereyi açıyordu; o pencere Ctrl+K'da, aynı yetenekle.
+          */}
+          <MusteriSorgulaDugmesi />
           {/* Postadaki "Talep aç" buraya adresle geliyor; aşağıdaki
               pencereyi ön doldurup açıyor. */}
           <PostadanTalep />
@@ -355,9 +362,10 @@ export default async function RequestsPage({
             title={academicMode ? "Talep Girişi" : "Yeni talep"}
             // Masaüstünde sağdan açılır, liste okunur kalır; telefonda alttan açılan sayfa (30.11.2026).
             yerlesim="sag"
-            // Başlık yalnızca "Talep Girişi" (01.12.2026, onaylı mockup): "YENİ KAYIT" etiketi ve açıklama satırı kalktı.
+            // Başlık görünüme göre içerikten (talep-cekmecesi.tsx): "Müşteri sorgula" / "Talep Girişi".
+            acmaOlayi={TALEP_CEKMECESI_OLAYI}
           >
-            <RequestEntryForm
+            <TalepCekmecesi
               academicMode={academicMode}
               salesRepresentatives={representatives}
               canAssign={canAssign}
