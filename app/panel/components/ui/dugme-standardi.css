@@ -121,6 +121,27 @@
 .panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
 .panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):disabled { cursor: progress; opacity: .55; }
 
+/* Sayfa başlığının sağındaki düğmeler: os-shell.css (03.11.2026) onları
+   hap biçimine (999 px), 13 px / 500 yazıya ve 20 px boşluğa çekiyordu
+   ve özgüllüğü (0,3,0) yukarıdaki ortak kuralı yeniyordu. Bildirimlerin
+   "Tümünü okundu işaretle"si ve işler panosunun "⋯" menüsü bu yüzden
+   aynı başlık satırındaki ortak düğmeden farklı görünüyordu. "⋯" 40 px
+   kare ikincil: başlık satırının yüksekliği 40. */
+.panel-root.os-yanli .talep-bas-eylem > :is(.panel-primary, .panel-secondary, .panel-danger),
+.panel-root.os-yanli .talep-bas-eylem > form > :is(.panel-primary, .panel-secondary, .panel-danger) {
+  min-height: var(--os5-kontrol-h);
+  padding: 0 16px;
+  border-radius: var(--os5-kontrol-r);
+  font-size: var(--os5-fs-govde);
+  font-weight: var(--os5-dugme-agirlik);
+}
+.panel-root.os-yanli .talep-bas-eylem > .talep-menu > summary {
+  width: var(--os5-kontrol-h);
+  min-width: var(--os5-kontrol-h);
+  padding: 0;
+  border-radius: var(--os5-kontrol-r);
+}
+
 /* ---------- CRM dışındaki kendi düğme aileleri (02.12.2026) ----------
    Ölçüm (dugme-standardi-olc.mjs) CRM dışındaki ekranlarda standarda hiç
    bağlanmamış aileler buldu: bildirimlerin hap biçimli "ntf-btn"i
