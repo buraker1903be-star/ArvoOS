@@ -6,7 +6,10 @@ import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { TabloBasligi } from "./tablo/tablo-basligi";
 import { TabloSutunlari } from "./tablo/tablo-sutunlari";
 import { tabloTercihiOku } from "./tablo/tablo-tercih-sunucu";
-import { kullaniciKatalogu } from "@/lib/tablo-tercihleri";
+import { TABLO_SUTUNLARI, gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { Fragment } from "react";
+import { AnHucresi, EkHucre, SonTemasHucresi } from "./tablo/ek-hucreler";
+import { personelAdlari, yorumOzetleri } from "./tablo/liste-ek-veri";
 import { statusTone } from "@/lib/status-tone";
 import { fetchLastContacts } from "./last-contact";
 import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, TalepKonusuCell, kisaTarih } from "./table-cells";
@@ -64,6 +67,9 @@ type SearchParams = Promise<{
   durum?: string;
   temsilci?: string;
   sayfa?: string;
+  /* Başlıktan sıralama (02.12.2026): sütun anahtarı ve yön; kolon adı katalogdan. */
+  sirala?: string;
+  yon?: string;
 }>;
 type Details = {
   service_type?: string;
@@ -146,7 +152,7 @@ export default async function RequestsPage({
   searchParams: SearchParams;
 }) {
   const parametreler = await searchParams;
-  const { arama, durum, temsilci, sayfa } = parametreler;
+  const { arama, durum, temsilci, sayfa, sirala, yon } = parametreler;
   /*
     Talep konusu sütunu yalnızca MÜŞTERİ panelinde (30.11.2026, onaylı
     AkademikMerkez CRM mockup'ı). Bu sayfa kurucu konsolunda da (Arvo'nun
@@ -158,6 +164,14 @@ export default async function RequestsPage({
   const selected = clean(durum);
   const selectedRepresentative = clean(temsilci);
   const { supabase, membership, modules, izin, userId } = await getPanelContext();
+  /*
+    SÜTUNLAR VE SIRALAMA (02.12.2026). Katalog kullanıcının görebildiği
+    sütunlar: müşteri panelinde konu sütunu var, ayrı hizmet sütunu yok
+    (hizmet konunun alt satırında); konsolda tersi. Sıralama sayfalamadan
+    ÖNCE, süzgece uyan bütün taleplere uygulanıyor (aşağıdaki sorgu).
+  */
+  const sutunKatalogu = kullaniciKatalogu("crm_talepler", TABLO_SUTUNLARI.crm_talepler.map((x) => x.anahtar).filter((a) => a !== (konuSutunu ? "hizmet" : "konu")), izin);
+  const siralama = siralamaCoz(sutunKatalogu, sirala, yon);
   const canAssign = izin("crm.kayit.ata");
   const sorgulayabilir = izin("crm.musteri.sorgula");
   modulGerek(modules, "crm");
@@ -212,8 +226,9 @@ export default async function RequestsPage({
     { data: ozetVerisi, error: ozetHatasi },
     { data: seritVerisi, error: seritHatasi },
   ] = await Promise.all([
-    asamaSuzgeci(suzulmus())
-      .order("updated_at", { ascending: false })
+    (siralama
+      ? asamaSuzgeci(suzulmus()).order(siralama.kolon, { ascending: siralama.artan, nullsFirst: false }).order("updated_at", { ascending: false })
+      : asamaSuzgeci(suzulmus()).order("updated_at", { ascending: false }))
       .range(sayfaAraligi(sayfaNo)[0], sayfaAraligi(sayfaNo)[1]),
     supabase
       .from("organization_crm_stages")
@@ -291,8 +306,14 @@ export default async function RequestsPage({
   const takipler = await sonrakiTakipler(supabase, membership.organization_id, "talep", rows.map((item) => item.id));
   const takipAni = new Date(simdiAn());
   /* Sütun tercihi (02.12.2026): çalışan + kurum + tablo; yalnızca bu kullanıcının görebildiği sütunlar (lib/tablo-tercihleri.ts). */
-  const sutunKatalogu = kullaniciKatalogu("crm_talepler", konuSutunu ? ["no", "konu", "musteri", "temsilci", "durum", "teslim", "takip"] : ["no", "musteri", "hizmet", "temsilci", "durum", "teslim", "takip"], izin);
   const sutunTercihi = await tabloTercihiOku({ supabase, membership, userId }, "crm_talepler", sutunKatalogu);
+  const gorunen = gorunurSutunlar(sutunKatalogu, sutunTercihi);
+  const gorunur = (anahtar: string) => gorunen.some((x) => x.anahtar === anahtar);
+  /* Eklenebilir sütunların verisi yalnızca sütun açıksa ve yalnızca bu sayfanın talepleri için. */
+  const [yorumlar, takipSorumlulari] = await Promise.all([
+    gorunur("yorum") || gorunur("sonYazan") ? yorumOzetleri(supabase, membership.organization_id, rows.map((item) => item.id)) : Promise.resolve(new Map()),
+    gorunur("takipSorumlu") ? personelAdlari(supabase, membership.organization_id, [...takipler.values()].map((x) => x.employee_id)) : Promise.resolve(new Map<string, string>()),
+  ]);
   /*
     DİŞLİ MENÜSÜ (02.12.2026): her satırın işlemleri durumuna ve
     yetkiye göre (lib/crm-kayit-eylemleri.ts); çekmeceler liste başına
@@ -321,13 +342,16 @@ export default async function RequestsPage({
     kaybetmesin (eski sayaç bağlantılarının kuralı). Süzgeç değişince
     sayfa başa dönüyor.
   */
-  const adres = (ek: { durum?: string; temsilci?: string; sayfa?: number }) => {
+  const adres = (ek: { durum?: string; temsilci?: string; sayfa?: number; sirala?: string; yon?: string }) => {
     const q = new URLSearchParams();
     const d = ek.durum ?? selected;
     const t = ek.temsilci ?? selectedRepresentative;
     if (arama) q.set("arama", arama);
     if (d) q.set("durum", d);
     if (t) q.set("temsilci", t);
+    /* Sıralama süzgeçlerle birlikte taşınır; sıralama değişince sayfa başa döner. */
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { q.set("sirala", sr); q.set("yon", ek.sirala ? (ek.yon ?? "artan") : siralama?.artan ? "artan" : "azalan"); }
     if (ek.sayfa && ek.sayfa > 1) q.set("sayfa", String(ek.sayfa));
     const s = q.toString();
     return s ? `/panel/crm?${s}` : "/panel/crm";
@@ -468,6 +492,8 @@ export default async function RequestsPage({
                 o kartın yerini "Takip bekleyenler" aldı, süzgeç buraya geldi. */}
             <form action="/panel/crm" className="talep-ara talep-ara--secimli" role="search">
               {selected ? <input type="hidden" name="durum" value={selected} /> : null}
+              {/* Arama yapınca seçili sıralama korunur. */}
+              {siralama ? <><input type="hidden" name="sirala" value={siralama.anahtar} /><input type="hidden" name="yon" value={siralama.artan ? "artan" : "azalan"} /></> : null}
               <OtomatikSecim name="temsilci" defaultValue={selectedRepresentative} className="talep-temsilci-sec" label="Satış temsilcisi">
                 <option value="">Tüm temsilciler</option>
                 <option value="atanmamis">Atanmamış</option>
@@ -485,25 +511,24 @@ export default async function RequestsPage({
                bağlantıyla tıklanır (panel-premium.css). */
             <div className="talep-tablo">
               <table className="crm-data-table" data-tablo="crm_talepler" data-cols="requests">
-                <TabloBasligi katalog={sutunKatalogu} />
+                <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={(anahtar) => adres(sonrakiSiralama(siralama, anahtar))} />
                 <tbody>
                   {rows.map((item) => {
                     const d = item.request_details ?? {};
                     const ownerName = item.assigned_employee_id
                       ? (representativeMap.get(item.assigned_employee_id) ?? "Pasif personel")
                       : null;
-                    return (
-                      <tr key={item.id}>
-                        <td className="crm-table-mono" data-label="No">
+                    const hucreler: Record<string, React.ReactNode> = {
+                        no: (<td className="crm-table-mono" data-label="No">
                           <Link className="crm-row-link" href={`/panel/crm/requests/${item.id}`} aria-label={`${formatPersonName(item.customer_name)} talebini aç`}>
                             TLP-{item.id.slice(0, 8).toUpperCase()}
                           </Link>
-                        </td>
-                        {konuSutunu ? <TalepKonusuCell title={item.title} service={d.service_type} /> : null}
-                        <CustomerCell name={item.customer_name} phone={item.contact_phone} email={item.contact_email} href={`/panel/crm/requests/${item.id}`} baglanti="kayit" />
-                        {konuSutunu ? null : <ServiceCell service={d.service_type} />}
-                        <RepresentativeCell name={ownerName} />
-                        <td data-label="Durum">
+                        </td>),
+                        konu: <TalepKonusuCell title={item.title} service={d.service_type} />,
+                        musteri: <CustomerCell name={item.customer_name} phone={item.contact_phone} email={item.contact_email} href={`/panel/crm/requests/${item.id}`} baglanti="kayit" />,
+                        hizmet: <ServiceCell service={d.service_type} />,
+                        temsilci: <RepresentativeCell name={ownerName} />,
+                        durum: (<td data-label="Durum">
                           <span className="status-pill" data-tone={statusTone(item.stage)}>{asamaAdi(item.stage)}</span>
                           {/* Arşiv sebebi listede de görünüyor: hepsi aynı
                               rozeti taşıyor, neden kapandığını görmek için tek
@@ -518,9 +543,21 @@ export default async function RequestsPage({
                               {item.birakma_sebebi ? <small className="crm-liste-sebep crm-birakma-sebebi" title={item.birakma_sebebi}>{item.birakma_sebebi}</small> : null}
                             </>
                           ) : null}
-                        </td>
-                        <DateCell label="Teslim" value={item.expected_close_date} />
-                        <TakipHucresi takip={takipler.get(item.id)} temas={lastContacts.get(item.id)} simdi={takipAni} />
+                        </td>),
+                        teslim: <DateCell label="Teslim" value={item.expected_close_date} />,
+                        /* Son temas kendi sütunu açıksa takip hücresinde tekrar yazılmaz. */
+                        takip: <TakipHucresi takip={takipler.get(item.id)} temas={gorunur("sonTemas") ? null : lastContacts.get(item.id)} simdi={takipAni} />,
+                        yorum: <EkHucre etiket="Yorum sayısı">{yorumlar.get(item.id)?.sayi ?? 0}</EkHucre>,
+                        sonYazan: <EkHucre etiket="Son yorumu yazan" bos={!yorumlar.get(item.id)}>{yorumlar.get(item.id)?.sonYazan ?? "—"}</EkHucre>,
+                        kayit: <AnHucresi etiket="Sisteme geliş" an={item.created_at} />,
+                        takipSorumlu: <EkHucre etiket="Takip sorumlusu" bos={!takipler.get(item.id)}>{takipSorumlulari.get(takipler.get(item.id)?.employee_id ?? "") ?? "—"}</EkHucre>,
+                        kaynak: <EkHucre etiket="Talep kaynağı" bos={!item.source}>{item.source || "—"}</EkHucre>,
+                        sonTemas: <SonTemasHucresi temas={lastContacts.get(item.id)} />,
+                    };
+                    return (
+                      <tr key={item.id}>
+                        {/* Hücreler kullanıcının sütun sırasıyla (tablo/tablo-basligi.tsx ile aynı liste). */}
+                        {gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar]}</Fragment>)}
                         <td className="crm-table-actions">
                           {/* Dişli yalnızca bu kaydın işlem menüsünü açar; satırın geri kalanı kaydı açar (satir-tiklama). */}
                           <KayitMenusu {...menuler.get(item.id)!} />

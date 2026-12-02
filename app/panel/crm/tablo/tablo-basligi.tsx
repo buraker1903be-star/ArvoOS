@@ -1,14 +1,21 @@
-import type { Sutun } from "@/lib/tablo-tercihleri";
+import type { Siralama, Sutun } from "@/lib/tablo-tercihleri";
 
 /*
-  Tablonun başlık satırı KATALOGDAN çiziliyor (02.12.2026): sütun
-  sırası ile görünüm kuralının nth-child sırası aynı kaynaktan gelsin
-  (tablo-sutunlari.tsx). Başlık odaklanabilir — menü klavyeden de
-  açılıyor; tutamaç fareyle/dokunmayla genişlik için, klavyede aynı iş
-  Alt+ok tuşlarıyla başlığın üstünde.
+  Tablonun başlık satırı GÖRÜNEN sütunlardan, kullanıcının sırasıyla
+  çiziliyor (02.12.2026); gövde hücreleri aynı listeden. Sütun
+  tercihleri başlıkta: sağ tık, uzun basma, menü tuşu / Shift+F10
+  (tablo-sutunlari.tsx). Genişlik tutamacı fareyle/dokunmayla, klavyede
+  Alt+←/→.
+
+  SIRALANABİLİR başlık bir bağlantı: sol tık artan ↔ azalan arasında
+  geçer, yön başlıkta (ok + aria-sort). Sıra sayfalamadan önce süzgece
+  uyan bütün kayıtlara uygulanıyor; bağlantı arama, temsilci ve durum
+  süzgecini koruyup sayfayı başa alıyor (adresi sayfa kuruyor).
+  Sıralanamayan başlık (sayfa başına hesaplanan sütunlar) odaklanabilir
+  bir hücre: Enter menüyü açar.
 
   Hücrelerin sınıfları (crm-col-rep, crm-col-takip…) mevcut duyarlı
-  kurallar için korunuyor: dar ekranda gizlenen sütun yine gizleniyor.
+  kurallar için korunuyor.
 */
 const SINIF: Record<string, string> = {
   konu: "crm-col-konu",
@@ -19,23 +26,41 @@ const SINIF: Record<string, string> = {
   takip: "crm-col-contact crm-col-takip",
 };
 
-export function TabloBasligi({ katalog }: { katalog: readonly Sutun[] }) {
+export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
+  sutunlar: readonly Sutun[];
+  siralama?: Siralama | null;
+  siralamaAdresi?: (anahtar: string) => string;
+}) {
   return (
     <thead>
       <tr>
-        {katalog.map((s) => (
-          <th
-            key={s.anahtar}
-            className={["sutun-basligi", SINIF[s.anahtar]].filter(Boolean).join(" ")}
-            data-sutun={s.anahtar}
-            tabIndex={0}
-            aria-haspopup="menu"
-            title="Sütun seçenekleri: sağ tık, uzun basma ya da Enter. Genişlik: kenarı sürükleyin veya Alt+←/→."
-          >
-            <span className="sutun-basligi-ad">{s.ad}</span>
-            <span className="sutun-tutamac" aria-hidden="true" />
-          </th>
-        ))}
+        {sutunlar.map((s) => {
+          const aktif = siralama?.anahtar === s.anahtar;
+          const yon = aktif ? (siralama!.artan ? "ascending" : "descending") : undefined;
+          const siralanir = Boolean(s.sira && siralamaAdresi);
+          return (
+            <th
+              key={s.anahtar}
+              className={["sutun-basligi", SINIF[s.anahtar]].filter(Boolean).join(" ")}
+              data-sutun={s.anahtar}
+              tabIndex={siralanir ? undefined : 0}
+              aria-haspopup="menu"
+              aria-sort={yon}
+              title={siralanir
+                ? "Sıralamak için tıklayın. Sütun seçenekleri: sağ tık, uzun basma ya da Shift+F10."
+                : "Sütun seçenekleri: sağ tık, uzun basma ya da Enter. Genişlik: kenarı sürükleyin veya Alt+←/→."}
+            >
+              {siralanir ? (
+                <a className="sutun-sirala" href={siralamaAdresi!(s.anahtar)} data-yon={aktif ? (siralama!.artan ? "artan" : "azalan") : undefined}>
+                  <span className="sutun-basligi-ad">{s.ad}</span>
+                  <span className="sutun-sirala-ok" aria-hidden="true">{aktif ? (siralama!.artan ? "↑" : "↓") : "↕"}</span>
+                  {aktif ? <span className="sutun-gizli">{siralama!.artan ? " (artan sıralı)" : " (azalan sıralı)"}</span> : null}
+                </a>
+              ) : <span className="sutun-basligi-ad">{s.ad}</span>}
+              <span className="sutun-tutamac" aria-hidden="true" />
+            </th>
+          );
+        })}
         <th aria-label="İşlemler" />
       </tr>
     </thead>

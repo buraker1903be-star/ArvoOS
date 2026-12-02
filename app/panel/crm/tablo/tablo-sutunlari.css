@@ -124,3 +124,15 @@
 @media (max-width: 760px) {
   .os-root .panel-content .talep-tablo .crm-data-table[data-tablo] tbody td.mobil-satir .ms-baslik-metin { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
 }
+
+/* Sıralanabilir başlık (02.12.2026): bağlantı başlığın tamamı, yön oku sağında. */
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: inherit; font: inherit; text-decoration: none; }
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala:hover .sutun-basligi-ad { color: var(--ink); text-decoration: underline; }
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.sutun-sirala-ok { flex: none; color: var(--muted); font-size: 11px; opacity: .55; }
+.sutun-sirala[data-yon] .sutun-sirala-ok { color: var(--accent); opacity: 1; }
+.talep-tablo .crm-data-table th[aria-sort] { color: var(--ink); }
+.sutun-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Eklenebilir sütunların hücresi: dar ekranda varsayılan sütunlar gibi gizlenmez; telefonda kart görünümü (mobil-satir) zaten tek hücre. */
+.talep-tablo .crm-data-table td.crm-col-ek { white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }

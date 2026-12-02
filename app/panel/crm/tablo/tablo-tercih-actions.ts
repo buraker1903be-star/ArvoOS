@@ -23,7 +23,7 @@ export async function tabloTercihiKaydet(tablo: string, ham: unknown): Promise<{
   const tercih = tercihTemizle(ham, TABLO_SUTUNLARI[tablo]);
   if (tercihBosMu(tercih)) return tabloTercihiSifirla(tablo);
   const { error } = await supabase.from("panel_tablo_tercihleri").upsert(
-    { organization_id: membership.organization_id, user_id: userId, tablo, gizli: tercih.gizli, genislik: tercih.genislik, updated_at: new Date().toISOString() },
+    { organization_id: membership.organization_id, user_id: userId, tablo, gizli: tercih.gizli, acik: tercih.acik, sira: tercih.sira, genislik: tercih.genislik, updated_at: new Date().toISOString() },
     { onConflict: "organization_id,user_id,tablo" },
   );
   if (error) {

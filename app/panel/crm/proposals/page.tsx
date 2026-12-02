@@ -1,7 +1,10 @@
 import { TabloBasligi } from "../tablo/tablo-basligi";
 import { TabloSutunlari } from "../tablo/tablo-sutunlari";
 import { tabloTercihiOku } from "../tablo/tablo-tercih-sunucu";
-import { kullaniciKatalogu } from "@/lib/tablo-tercihleri";
+import { gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { Fragment } from "react";
+import { AnHucresi, EkHucre } from "../tablo/ek-hucreler";
+import { personelAdlari, yorumOzetleri } from "../tablo/liste-ek-veri";
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
 import { TakipHucresi, takipIsareti } from "../takip/takip-bilesenleri";
 import { sonrakiTakipler } from "../takip/takip-sunucu";
@@ -69,6 +72,9 @@ type Props = {
     status?: string;
     temsilci?: string;
     sayfa?: string;
+    /* Başlıktan sıralama (02.12.2026). */
+    sirala?: string;
+    yon?: string;
     share?: string;
     doc_no?: string;
     customer_name?: string;
@@ -120,6 +126,9 @@ export default async function ProposalsPage({ searchParams }: Props) {
   const docNo = p.doc_no ?? "";
   const customerName = p.customer_name ?? "";
   const { supabase, membership, organization, modules, izin, userId } = await getPanelContext();
+  /* Sütunlar ve sıralama (02.12.2026): sıra sayfalamadan önce, süzgece uyan bütün tekliflere. */
+  const sutunKatalogu = kullaniciKatalogu("crm_teklifler", null, izin);
+  const siralama = siralamaCoz(sutunKatalogu, p.sirala, p.yon);
   modulGerek(modules, "crm");
 
   /*
@@ -186,6 +195,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
     ...seritSayilari
   ] = await Promise.all([
     grupSuzgeci(suzulmus())
+      .order(siralama?.kolon ?? "created_at", { ascending: siralama?.artan ?? false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .range(...sayfaAraligi(sayfaNo)),
     supabase
@@ -223,8 +233,13 @@ export default async function ProposalsPage({ searchParams }: Props) {
   const takipler = await sonrakiTakipler(supabase, membership.organization_id, "teklif", rows.map(({ row }) => row.id));
   const takipAni = new Date(simdiAn());
   /* Sütun tercihi (02.12.2026): çalışan + kurum + tablo; yalnızca bu kullanıcının görebildiği sütunlar (lib/tablo-tercihleri.ts). */
-  const sutunKatalogu = kullaniciKatalogu("crm_teklifler", ["no", "musteri", "hizmet", "temsilci", "tutar", "durum", "gecerlilik", "takip"], izin);
   const sutunTercihi = await tabloTercihiOku({ supabase, membership, userId }, "crm_teklifler", sutunKatalogu);
+  const gorunen = gorunurSutunlar(sutunKatalogu, sutunTercihi);
+  const gorunur = (anahtar: string) => gorunen.some((x) => x.anahtar === anahtar);
+  const [yorumlar, takipSorumlulari] = await Promise.all([
+    gorunur("yorum") || gorunur("sonYazan") ? yorumOzetleri(supabase, membership.organization_id, rows.map(({ row }) => row.opportunity_id)) : Promise.resolve(new Map()),
+    gorunur("takipSorumlu") ? personelAdlari(supabase, membership.organization_id, [...takipler.values()].map((x) => x.employee_id)) : Promise.resolve(new Map<string, string>()),
+  ]);
   /*
     DİŞLİ MENÜSÜ (02.12.2026): detaydaki kurallar için iki bilgi daha
     gerekiyor — teklif müşteriye gönderilmiş mi (bağlantısı var mı) ve
@@ -304,13 +319,16 @@ export default async function ProposalsPage({ searchParams }: Props) {
      edildi"ye basan kullanıcı, iki kabul teklifi olan bir kurumda boş
      bir sayfaya düşüyordu. Sayfa numarası yalnızca sayfalayıcıdan
      taşınıyor. */
-  const adres = (ek: { status?: string; temsilci?: string; sayfa?: number }) => {
+  const adres = (ek: { status?: string; temsilci?: string; sayfa?: number; sirala?: string; yon?: string }) => {
     const q = new URLSearchParams();
     const d = ek.status ?? status;
     const t = ek.temsilci ?? temsilci;
     if (search) q.set("search", search);
     if (d) q.set("status", d);
     if (t) q.set("temsilci", t);
+    /* Sıralama süzgeçlerle taşınır; değişince sayfa başa döner. */
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { q.set("sirala", sr); q.set("yon", ek.sirala ? (ek.yon ?? "artan") : siralama?.artan ? "artan" : "azalan"); }
     if (ek.sayfa && ek.sayfa > 1) q.set("sayfa", String(ek.sayfa));
     const s = q.toString();
     return s ? `/panel/crm/proposals?${s}` : "/panel/crm/proposals";
@@ -399,6 +417,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
                 yerini istatistikler aldı, süzgeç buraya geldi. */}
             <form action="/panel/crm/proposals" className="talep-ara talep-ara--secimli" role="search">
               {status ? <input type="hidden" name="status" value={status} /> : null}
+              {siralama ? <><input type="hidden" name="sirala" value={siralama.anahtar} /><input type="hidden" name="yon" value={siralama.artan ? "artan" : "azalan"} /></> : null}
               <Secim etiket="Satış temsilcisi" etiketGizli otomatikGonder name="temsilci" defaultValue={temsilci} className="talep-temsilci-sec">
                 <option value="">Tüm temsilciler</option>
                 <option value="atanmamis">Atanmamış</option>
@@ -415,29 +434,40 @@ export default async function ProposalsPage({ searchParams }: Props) {
                bağlantıyla tıklanır (panel-premium.css). */
             <div className="talep-tablo">
               <table className="crm-data-table" data-tablo="crm_teklifler" data-cols="proposals">
-                <TabloBasligi katalog={sutunKatalogu} />
+                <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={(anahtar) => adres(sonrakiSiralama(siralama, anahtar))} />
                 <tbody>
                   {rows.map(({ row, grup }) => {
                     const repId = row.assigned_employee_id;
                     const representativeName = repId ? (representativeMap.get(repId) ?? "Pasif personel") : null;
-                    return (
-                      <tr key={row.id}>
-                        <td className="crm-table-mono" data-label="Teklif No">
+                    /* Müşteri yanıtı teklifin grubundan: kabul, ret, süre dolumu ya da bekleme. */
+                    const yanit = grup === "accepted" ? "Kabul etti" : grup === "rejected" ? "Reddetti" : grup === "expired" ? "Süresi doldu" : grup === "sent" ? "Yanıt bekleniyor" : null;
+                    const hucreler: Record<string, React.ReactNode> = {
+                      no: (<td className="crm-table-mono" data-label="Teklif No">
                           <Link className="crm-row-link" href={`/panel/crm/proposals/${row.id}`}>{row.proposal_no}</Link>
                           {row.revision_no > 0 ? <span className="status-pill talep-revizyon" data-tone="gold">R{row.revision_no}</span> : null}
-                        </td>
-                        <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/proposals/${row.id}`} baglanti="kayit" />
-                        <ServiceCell service={String(row.request_details?.service_type ?? "")} />
-                        <RepresentativeCell name={representativeName} />
-                        <td data-label="Tutar" className="crm-col-amount">{money(Number(row.amount), row.currency || "TRY")}</td>
-                        <td data-label="Durum">
+                        </td>),
+                      musteri: <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/proposals/${row.id}`} baglanti="kayit" />,
+                      hizmet: <ServiceCell service={String(row.request_details?.service_type ?? "")} />,
+                      temsilci: <RepresentativeCell name={representativeName} />,
+                      tutar: <td data-label="Tutar" className="crm-col-amount">{money(Number(row.amount), row.currency || "TRY")}</td>,
+                      durum: (<td data-label="Durum">
                           <span className="status-pill" data-tone={GRUP_TONU[grup] ?? statusTone(row.status)}>{TEKLIF_GRUP_ADLARI[grup]}</span>
                           {grup === "sent" && row.sent_at ? (
                             <small className={(daysSince(row.sent_at) ?? 0) >= 7 ? "crm-waiting is-late" : "crm-waiting"}>{waitingLabel(row.sent_at)}</small>
                           ) : null}
-                        </td>
-                        <DateCell label="Geçerlilik" value={row.valid_until} />
-                        <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />
+                        </td>),
+                      gecerlilik: <DateCell label="Geçerlilik" value={row.valid_until} />,
+                      takip: <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />,
+                      yorum: <EkHucre etiket="Yorum sayısı">{yorumlar.get(row.opportunity_id)?.sayi ?? 0}</EkHucre>,
+                      sonYazan: <EkHucre etiket="Son yorumu yazan" bos={!yorumlar.get(row.opportunity_id)}>{yorumlar.get(row.opportunity_id)?.sonYazan ?? "—"}</EkHucre>,
+                      kayit: <AnHucresi etiket="Kayıt tarihi" an={row.created_at} />,
+                      takipSorumlu: <EkHucre etiket="Takip sorumlusu" bos={!takipler.get(row.id)}>{takipSorumlulari.get(takipler.get(row.id)?.employee_id ?? "") ?? "—"}</EkHucre>,
+                      gonderim: <AnHucresi etiket="Gönderim tarihi" an={row.sent_at} />,
+                      yanit: <EkHucre etiket="Müşteri yanıtı" bos={!yanit}>{yanit ?? "—"}</EkHucre>,
+                    };
+                    return (
+                      <tr key={row.id}>
+                        {gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar]}</Fragment>)}
                         <td className="crm-table-actions"><KayitMenusu {...menuler.get(row.id)!} /></td>
                         <MobilSatir
                           href={`/panel/crm/proposals/${row.id}`}

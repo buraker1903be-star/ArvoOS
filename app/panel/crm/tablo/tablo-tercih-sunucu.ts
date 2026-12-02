@@ -15,7 +15,7 @@ type Baglam = Pick<Awaited<ReturnType<typeof getPanelContext>>, "supabase" | "me
 export async function tabloTercihiOku(baglam: Baglam, tablo: TabloAnahtari, katalog: readonly Sutun[]): Promise<Tercih> {
   const { data, error } = await baglam.supabase
     .from("panel_tablo_tercihleri")
-    .select("gizli,genislik")
+    .select("gizli,acik,sira,genislik")
     .eq("organization_id", baglam.membership.organization_id)
     .eq("user_id", baglam.userId)
     .eq("tablo", tablo)
