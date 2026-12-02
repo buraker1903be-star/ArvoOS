@@ -799,6 +799,8 @@ async function assignOpportunity__impl(formData: FormData) {
 
 /** Yorum sayfalarının tamamını tazeler; yorum zinciri dört yerde birden görünüyor. */
 function revalidateCommentChain(opportunityId: string, contextType: string, contextId: string) {
+  /* Talepler listesi de: yorum sayısı ve son yazan sütunları (02.12.2026) oradan okunuyor. */
+  revalidatePath("/panel/crm");
   revalidatePath(`/panel/crm/requests/${opportunityId}`);
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm/contracts");
@@ -981,4 +983,14 @@ export async function talepBolumunuKaydet(formData: FormData) {
   const bolum = String(formData.get("bolum") ?? "");
   const baslik = talepBolumuMu(bolum) ? TALEP_BOLUMLERI[bolum].baslik : "Bölüm";
   return runPanelAction(() => talepBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}
+
+/*
+  YORUMLAR SEKMESİNİN GÖNDERİMİ (02.12.2026). Aynı işlem (addInternalComment:
+  yorum kapısı, RLS, etkinlik), ama SONUCU dönüyor: yazma alanı başarısız
+  gönderimde taslağı korumalı, başarılıda boşalmalı. runPanelAction hata
+  durumunda undefined döndürüyor ve iki durum ayırt edilemiyordu.
+*/
+export async function yorumGonder(formData: FormData): Promise<boolean> {
+  return (await runPanelAction(async () => { await addInternalComment__impl(formData); return true; }, "Yorum gönderildi")) === true;
 }

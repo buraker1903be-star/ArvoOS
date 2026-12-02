@@ -10,6 +10,10 @@
   fark görünmüyordu; kurum yetkileri ayırınca düğme görünüp işlem
   reddedilirdi. Artık menü de sunucunun baktığı anahtara bakıyor.
 
+  "Yorum yap" (02.12.2026) üç türde de var: kurum içi yorum bugün CRM
+  modülüne erişen herkese açık (actions.ts → yorum kapısı); hangi kaydın
+  zincirine yazılabileceğini RLS söylüyor.
+
   Sıra: aç ve gezinme → kayıt üzerinde işlem → oluşturma → (ayırıcı) →
   kapatan/silen işlemler en altta, kırmızı. Görünürlük yetkiye bağlı
   ama son söz sunucuda ve RLS'te: menü yalnızca "tıklanınca reddedilecek
@@ -44,7 +48,7 @@ const TEKLIF_SONRASI = new Set(["contract", "won", "completed"]);
 
 export function talepEylemleri(talep: TalepMenuGirdisi, izin: Izin): KayitEylemi[] {
   const arsivde = talep.stage === "lost";
-  const liste: KayitEylemi[] = [e("ac", "Talebi aç"), e("duzenle", "Düzenle"), e("hatirlatici", "Hatırlatıcı ekle")];
+  const liste: KayitEylemi[] = [e("ac", "Talebi aç"), e("duzenle", "Düzenle"), e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle")];
   /* Atama: arşivdeki talep dışında hepsi — kaynağı (web sitesi, Instagram, WhatsApp…) fark etmez. */
   if (izin("crm.kayit.ata") && !arsivde) liste.push(e("ata", talep.atanmisMi ? "Temsilciyi değiştir" : "Temsilci ata"));
   if (!arsivde && talep.stage !== "proposal") {
@@ -85,7 +89,7 @@ export function teklifEylemleri(teklif: TeklifMenuGirdisi, izin: Izin): KayitEyl
   const yonetir = izin("crm.teklif.yonet");
   const liste: KayitEylemi[] = [e("ac", "Teklifi aç")];
   if (!kilitli) liste.push(e("duzenle", "Düzenle"));
-  liste.push(e("hatirlatici", "Hatırlatıcı ekle"));
+  liste.push(e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle"));
   /* Detay sayfasıyla aynı: gönderilmemiş teklifte "Müşteriye gönder", her iki hâlde de (müşteri sözlü onay verdiyse) "Sözleşmeye dönüştür". */
   const acik = !kilitli && !teklif.degisti && !teklif.sozlesmeVar && yonetir;
   if (acik && !teklif.gonderildi) liste.push(e("gonder", "Müşteriye gönder"));
@@ -119,7 +123,7 @@ export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): Ka
   const yonetir = izin("crm.sozlesme.yonet");
   const liste: KayitEylemi[] = [e("ac", "Sözleşmeyi aç")];
   if (!kilitli) liste.push(e("duzenle", "Düzenle"));
-  liste.push(e("hatirlatici", "Hatırlatıcı ekle"));
+  liste.push(e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle"));
   if (!kilitli && !sozlesme.gonderildi && !sozlesme.isVar && yonetir) liste.push(e("gonder", "İmzaya gönder"));
   if (sozlesme.isVar) liste.push(e("is", "İşe git"));
   liste.push(e("talep", "Talebe git"));

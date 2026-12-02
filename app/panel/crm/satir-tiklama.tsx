@@ -65,8 +65,27 @@ export function SatirTiklama() {
       else window.open(adres, "_blank", kip === "yeni-pencere" ? "noopener,popup" : "noopener");
     };
 
+    /*
+      SATIRA SAĞ TIK = DİŞLİ (02.12.2026, CRM listeleri). Satırın dişlisi
+      varsa (kayit-menusu.tsx) aynı kaydın aynı menüsü imlecin yanında
+      açılır; dişlisi olmayan listelerde tarayıcının menüsü kalır. Başlık
+      satırı (thead) dokunulmuyor: orada sağ tık sütun tercihleri.
+      Ctrl/Shift ile sağ tık tarayıcının kendi menüsünü açar (bağlantıyı
+      yeni sekmede açmak, metni kopyalamak için).
+    */
+    const sagTik = (olay: MouseEvent) => {
+      if (olay.ctrlKey || olay.shiftKey || olay.metaKey) return;
+      const hedef = olay.target as HTMLElement | null;
+      if (!hedef || hedef.closest("input,textarea,select,[contenteditable]")) return;
+      const disli = hedef.closest("tbody tr")?.querySelector<HTMLButtonElement>("button.kayit-disli");
+      if (!disli) return;
+      olay.preventDefault();
+      disli.dispatchEvent(new CustomEvent("kayit-menusu-ac", { detail: { x: olay.clientX, y: olay.clientY } }));
+    };
+
     kap.addEventListener("click", tiklandi);
-    return () => kap.removeEventListener("click", tiklandi);
+    kap.addEventListener("contextmenu", sagTik);
+    return () => { kap.removeEventListener("click", tiklandi); kap.removeEventListener("contextmenu", sagTik); };
   }, [router]);
 
   return <span ref={isaret} hidden />;

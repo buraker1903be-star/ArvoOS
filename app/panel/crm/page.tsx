@@ -500,7 +500,7 @@ export default async function RequestsPage({
                           </Link>
                         </td>
                         {konuSutunu ? <TalepKonusuCell title={item.title} service={d.service_type} /> : null}
-                        <CustomerCell name={item.customer_name} phone={item.contact_phone} email={item.contact_email} href={`/panel/crm/musteri/${item.id}`} />
+                        <CustomerCell name={item.customer_name} phone={item.contact_phone} email={item.contact_email} href={`/panel/crm/requests/${item.id}`} baglanti="kayit" />
                         {konuSutunu ? null : <ServiceCell service={d.service_type} />}
                         <RepresentativeCell name={ownerName} />
                         <td data-label="Durum">

@@ -10,12 +10,15 @@ import "./detay.css";
       (dişlinin işlemleri listedekiyle aynı kaynaktan:
       lib/crm-kayit-eylemleri.ts);
     • altında aşama çizgisi;
-    • ortada Özet · Etkinlik · Bağlı kayıtlar sekmeleri (seçili sekme
-      adreste, ?sekme=; bölüm kaydından sonra açık kalıyor);
+    • ortada Özet · Yorumlar · Etkinlik · Bağlı kayıtlar sekmeleri (seçili
+      sekme adreste, ?sekme=; bölüm kaydından sonra açık kalıyor). Kurum
+      içi yorumlar sağdaki dar sütunda değil, ana alanın genişliğinde
+      (02.12.2026); dişli → "Yorum yap" bu sekmeyi açıp odağı yazma
+      alanına veriyor;
     • sağda müşterinin tam adı, sorumlu, iletişim ve sonraki takip.
   Telefonda tek sütun: başlık, aşama, sekmeler, sonra sağ panel.
 */
-export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asamalar, ozet, etkinlik, bagli, yan, sekme }: {
+export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asamalar, ozet, yorumlar, yorumSayisi, etkinlik, bagli, yan, sekme }: {
   tur: "talep" | "teklif" | "sozlesme";
   baslik: string;
   no: ReactNode;
@@ -25,6 +28,9 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
   uyari?: ReactNode;
   asamalar?: ReactNode;
   ozet: ReactNode;
+  /** Kurum içi yorumlar (InternalComments gorunum="sekme"). */
+  yorumlar?: ReactNode;
+  yorumSayisi?: number;
   etkinlik: ReactNode;
   bagli: ReactNode;
   yan: ReactNode;
@@ -52,9 +58,11 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
             className="detay-sekmeler"
             etiket="Kayıt bölümleri"
             adresAnahtari="sekme"
+            acmaOlayi="crm:sekme-ac"
             baslangic={sekme}
             sekmeler={[
               { kimlik: "ozet", etiket: "Özet", icerik: ozet },
+              ...(yorumlar ? [{ kimlik: "yorumlar", etiket: <>Yorumlar{yorumSayisi ? <span className="detay-sekme-sayi">{yorumSayisi}</span> : null}</>, icerik: yorumlar }] : []),
               { kimlik: "etkinlik", etiket: "Etkinlik", icerik: etkinlik },
               { kimlik: "bagli", etiket: "Bağlı kayıtlar", icerik: bagli },
             ]}

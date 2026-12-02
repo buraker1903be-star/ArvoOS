@@ -27,11 +27,13 @@ function sekmeTusu(tus: string, sira: number, adet: number): number | null {
   return null;
 }
 
-export function Sekmeler({ sekmeler, etiket, baslangic, adresAnahtari, className }: {
+export function Sekmeler({ sekmeler, etiket, baslangic, adresAnahtari, acmaOlayi, className }: {
   sekmeler: Sekme[];
   etiket: string;
   baslangic?: string;
   adresAnahtari?: string;
+  /** Bu adla bir window olayı (detail = sekme kimliği) sekmeyi dışarıdan seçer (ör. dişli → "Yorum yap"). */
+  acmaOlayi?: string;
   className?: string;
 }) {
   const kok = useId();
@@ -47,6 +49,16 @@ export function Sekmeler({ sekmeler, etiket, baslangic, adresAnahtari, className
     else adres.searchParams.set(adresAnahtari, secili);
     if (adres.href !== window.location.href) window.history.replaceState(window.history.state, "", adres.pathname + adres.search + adres.hash);
   }, [adresAnahtari, secili, sekmeler]);
+
+  useEffect(() => {
+    if (!acmaOlayi) return;
+    const ac = (olay: Event) => {
+      const kimlik = (olay as CustomEvent<string>).detail;
+      if (sekmeler.some((s) => s.kimlik === kimlik)) setSecili(kimlik);
+    };
+    window.addEventListener(acmaOlayi, ac);
+    return () => window.removeEventListener(acmaOlayi, ac);
+  }, [acmaOlayi, sekmeler]);
 
   const sec = (i: number) => setSecili(sekmeler[i].kimlik);
   const tus = (olay: KeyboardEvent<HTMLDivElement>) => {

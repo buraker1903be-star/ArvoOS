@@ -95,3 +95,6 @@
   .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu { display: flex; flex-direction: column; min-height: 100%; }
   .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu > .bolum-formu-eylem { margin-top: auto; }
 }
+
+/* Yorumlar sekmesi (02.12.2026): ana alanın genişliğinde, kart çerçevesi detay kartıyla aynı. */
+.detay-sekme-sayi { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-soft); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }

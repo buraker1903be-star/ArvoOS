@@ -1,0 +1,9 @@
+/*
+  YORUMLAR SEKMESİ (02.12.2026, CRM detay): ana alanın genişliğinde,
+  çerçeve detay kartıyla aynı; üstte "Yorum yaz". Bileşen kendi CSS'ini
+  getiriyor (AGENTS.md): yorum kutusu operasyon iş detayında da çiziliyor.
+*/
+.crm-internal-comments.ic-sekme { margin: 0; padding: 18px 20px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--surface); box-shadow: none; }
+.yorum-yaz .yorum-yaz-etiket { display: block; margin-bottom: 6px; color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.yorum-yaz textarea { min-height: 96px; }
+@media (max-width: 760px) { .crm-internal-comments.ic-sekme { padding: 14px; } }

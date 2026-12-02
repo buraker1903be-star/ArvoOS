@@ -13,8 +13,6 @@ import { PanelDrawer } from "../../../components/panel-drawer";
 import { ProposalBuilderForm } from "../../proposal-builder-form";
 import { teklifKapsamiVarsayilani } from "@/lib/teklif-kapsami";
 import { InternalComments } from "../../internal-comments";
-import { PostaAkisi, WhatsappAkisi, musteriPostalari, musteriWhatsapp } from "../../musteri-yazismalari";
-import "../../../posta/posta.css";
 import { RecordHistory } from "../../record-history";
 import {
   birakmayiGeriAl,
@@ -28,7 +26,6 @@ import { teklifGrubu, TEKLIF_GRUP_ADLARI } from "@/lib/teklif-grubu";
 import { workflowStatusNames } from "../../../operations/ops-shared";
 
 const money = (value: number, currency: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(value / 100);
-import { getWhatsappStatus } from "@/lib/whatsapp-status";
 import "../../crm.css";
 import "../../request-page.css";
 import "../../kayit-detay/kayit-detay.css";
@@ -37,7 +34,6 @@ import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { HizmetTuruOnerileri } from "../../hizmet-turu-onerileri";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { statusTone } from "@/lib/status-tone";
-import { Sekmeler } from "../../../components/ui";
 import { DetayKabugu } from "../../kayit-detay/detay/detay-kabugu";
 import { Bolum, Satirlar } from "../../kayit-detay/detay/bolum";
 import { BolumCekmecesi } from "../../kayit-detay/detay/bolum-cekmecesi";
@@ -170,7 +166,6 @@ export default async function RequestDetailPage({
   if (employeeError) throw new Error("Satış temsilcileri okunamadı.");
   const item = data as Opportunity;
   const d = item.request_details ?? {};
-  const postaGorur = izin("posta.gor");
   const calismaTurleri = (turData ?? []) as { code: string; name: string; is_default: boolean }[];
   // Atanmış temsilci pasif veya satışa kapalıysa listede yok; adını ayrıca
   // okuyup seçenek olarak ekliyoruz, yoksa form kaydı atamayı sessizce siliyordu.
@@ -250,19 +245,22 @@ export default async function RequestDetailPage({
     kuralı (RLS; satış personeli yalnızca görebildiğini görür). Okunamazsa
     sayfa düşmez, bölüm görünmez.
   */
-  const [gecmis, { numara: whatsappNumarasi, mesajlar: whatsappMesajlari }, postalar, unlistedAssignee, birakanAdi, whatsappEntegre] = await Promise.all([
+  /*
+    Postalar ve WhatsApp bu detaydan çıktı (02.12.2026): müşteriyle
+    yazışmalar müşteri sayfasında ve Posta / WhatsApp uygulamalarında
+    duruyor; detayda kurum içi yorumlar "Yorumlar" sekmesinde. İletişim
+    bilgisi (e-posta, telefon) sağ panelde.
+  */
+  const [gecmis, unlistedAssignee, birakanAdi, { count: yorumSayisi }] = await Promise.all([
     findCustomerHistory(context, { phone: item.contact_phone, name: item.customer_name, excludeOpportunityId: item.id }, { maxItems: 4 })
       .catch((hata): CustomerHistoryResult | null => {
         console.error("[talep] müşteri geçmişi okunamadı", hata);
         return null;
       }),
-    // Müşteriyle yazışmalar (WhatsApp ve posta sekmeleri); müşteri sayfasıyla aynı kural.
-    musteriWhatsapp(membership.organization_id, item.contact_phone),
-    postaGorur ? musteriPostalari(supabase, membership.organization_id, { talepIdleri: [item.id], eposta: item.contact_email }) : Promise.resolve([]),
     pasifTemsilciSozu,
     birakanAdiSozu,
-    /* WhatsApp düğmesi yalnızca kurumun kendi hesabı bağlıysa (iş detayıyla aynı kural). */
-    getWhatsappStatus(membership.organization_id).then((durum) => durum.connected && durum.status !== "disabled"),
+    // hata-tamam: yalnızca sekme etiketindeki sayı; okunamazsa sayı yazılmaz, yorumların kendisi sekmede ayrıca okunuyor.
+    supabase.from("crm_internal_comments").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("opportunity_id", item.id),
   ]);
   /*
     "Listemden kaldır" yalnızca talebin KENDİSİNE atandığı satışçıya, açık
@@ -491,19 +489,6 @@ export default async function RequestDetailPage({
     </div>
   );
 
-  const yazismaSekmeleri = [
-    { kimlik: "yorumlar", etiket: "Yorumlar", icerik: <InternalComments opportunityId={item.id} contextType="request" contextId={item.id} gorunum="akis" /> },
-    ...(postaGorur ? [{ kimlik: "postalar", etiket: "Postalar", icerik: (
-      <PostaAkisi
-        postalar={postalar}
-        epostaVar={Boolean(item.contact_email)}
-        eylem={izin("posta.yanitla") && item.contact_email ? (
-          <Link className="panel-primary" href={`/panel/posta/yeni?alici=${encodeURIComponent(item.contact_email)}&firsat=${encodeURIComponent(item.id)}${item.title ? `&konu=${encodeURIComponent(item.title)}` : ""}`}>Posta gönder</Link>
-        ) : null}
-      />
-    ) }] : []),
-    ...(whatsappEntegre ? [{ kimlik: "whatsapp", etiket: "WhatsApp", icerik: <WhatsappAkisi mesajlar={whatsappMesajlari} numara={whatsappNumarasi} musteri={musteri} /> }] : []),
-  ];
 
   return (
     <>
@@ -546,14 +531,13 @@ export default async function RequestDetailPage({
           </ol>
         )}
         ozet={ozet}
+        yorumlar={<InternalComments opportunityId={item.id} contextType="request" contextId={item.id} gorunum="sekme" />}
+        yorumSayisi={yorumSayisi ?? undefined}
         etkinlik={etkinlik}
         bagli={bagli}
         yan={<>
           <YanMusteri ad={item.customer_name} alt={d.university || null} sorumlu={representative} eposta={item.contact_email} telefon={item.contact_phone} musteriSayfasi={`/panel/crm/musteri/${item.id}`} />
           <YanTakip takipler={acikTakipler} simdi={takipAni} tur="talep" kayitId={item.id} baslik={musteri} />
-          <section className="detay-yan-kart" aria-label="Yazışmalar">
-            <Sekmeler className="detay-sekmeler" etiket="Yazışmalar" sekmeler={yazismaSekmeleri} />
-          </section>
         </>}
       />
       {/* Dişli menüsünün çekmeceleri (listedekilerin aynısı) ve tam düzenleme (dişli → Düzenle; listeden ?islem=duzenle). */}

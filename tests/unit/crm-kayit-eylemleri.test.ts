@@ -22,7 +22,7 @@ test("talep: atama crm.kayit.ata ile, atanmışsa 'Temsilciyi değiştir'", () =
 });
 
 test("talep: arşivdeki talepte atama ve oluşturma yok; teklif aşamasında oluşturma yok", () => {
-  assert.deepEqual(anahtarlar(talepEylemleri({ stage: "lost", atanmisMi: true, birakabilir: false }, YONETICI)), ["ac", "duzenle", "hatirlatici"]);
+  assert.deepEqual(anahtarlar(talepEylemleri({ stage: "lost", atanmisMi: true, birakabilir: false }, YONETICI)), ["ac", "duzenle", "yorum", "hatirlatici"]);
   const teklifte = anahtarlar(talepEylemleri({ stage: "proposal", atanmisMi: true, birakabilir: false }, YONETICI));
   assert.ok(!teklifte.includes("teklif") && !teklifte.includes("sozlesme"));
   assert.equal(talepEylemleri({ stage: "won", atanmisMi: true, birakabilir: false }, YONETICI).find((x) => x.anahtar === "teklif")?.etiket, "Yeni teklif oluştur");
@@ -46,13 +46,19 @@ test("teklif: silme kapanmamış ve sözleşmesiz teklifte, crm.teklif.sil ile; 
   const sozlesmeli = teklifEylemleri({ status: "sent", degisti: false, sozlesmeVar: true, gonderildi: true, revizyonVar: false }, YONETICI);
   assert.ok(!anahtarlar(sozlesmeli).includes("sil"));
   const yetkisiz = teklifEylemleri({ status: "draft", degisti: false, sozlesmeVar: false, gonderildi: false, revizyonVar: false }, SATISCI);
-  assert.deepEqual(anahtarlar(yetkisiz), ["ac", "duzenle", "hatirlatici", "talep"]);
+  assert.deepEqual(anahtarlar(yetkisiz), ["ac", "duzenle", "yorum", "hatirlatici", "talep"]);
 });
 
 test("sözleşme: silme crm.sozlesme.sil ile (imzalıda da, detaydaki gibi); imzaya gönder yalnızca gönderilmemiş, işsiz taslakta", () => {
   const taslak = sozlesmeEylemleri({ status: "draft", isVar: false, gonderildi: false }, YONETICI);
-  assert.deepEqual(anahtarlar(taslak), ["ac", "duzenle", "hatirlatici", "gonder", "talep", "kapat", "sil"]);
+  assert.deepEqual(anahtarlar(taslak), ["ac", "duzenle", "yorum", "hatirlatici", "gonder", "talep", "kapat", "sil"]);
   const imzali = sozlesmeEylemleri({ status: "signed", isVar: true, gonderildi: true }, YONETICI);
-  assert.deepEqual(anahtarlar(imzali), ["ac", "hatirlatici", "is", "talep", "sil"]);
-  assert.deepEqual(anahtarlar(sozlesmeEylemleri({ status: "draft", isVar: false, gonderildi: false }, SATISCI)), ["ac", "duzenle", "hatirlatici", "talep"]);
+  assert.deepEqual(anahtarlar(imzali), ["ac", "yorum", "hatirlatici", "is", "talep", "sil"]);
+  assert.deepEqual(anahtarlar(sozlesmeEylemleri({ status: "draft", isVar: false, gonderildi: false }, SATISCI)), ["ac", "duzenle", "yorum", "hatirlatici", "talep"]);
+});
+
+test("Yorum yap üç menüde de, yetkisiz satışçıda da (yorum CRM modülüne açık)", () => {
+  assert.ok(anahtarlar(talepEylemleri({ stage: "lost", atanmisMi: true, birakabilir: false }, SATISCI)).includes("yorum"));
+  assert.ok(anahtarlar(teklifEylemleri({ status: "accepted", degisti: false, sozlesmeVar: true, gonderildi: true, revizyonVar: false }, SATISCI)).includes("yorum"));
+  assert.ok(anahtarlar(sozlesmeEylemleri({ status: "signed", isVar: true, gonderildi: true }, SATISCI)).includes("yorum"));
 });

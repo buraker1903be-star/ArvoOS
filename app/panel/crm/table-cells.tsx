@@ -25,18 +25,26 @@ export function CustomerCell({
   phone,
   email,
   href,
+  baglanti = "musteri",
 }: {
   name?: string | null;
   phone?: string | null;
   email?: string | null;
-  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası). */
+  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası ya da kaydın detayı). */
   href?: string | null;
+  /*
+    "kayit" (02.12.2026, CRM listeleri): müşterinin adına tıklamak satırın
+    kaydını açar — satıra tıklamakla aynı yer. Müşteri sayfasına detaydaki
+    müşteri bağlantısından gidiliyor; eskiden ad müşteri sayfasına, satırın
+    geri kalanı kayda gidiyordu ve aynı satırda iki farklı hedef vardı.
+  */
+  baglanti?: "musteri" | "kayit";
 }) {
   const display = formatPersonName(name) || "—";
   return (
     <td data-label="Müşteri">
       {href ? (
-        <Link className="crm-table-title crm-musteri-link" href={href} title={`${display}: müşteri sayfası`}>{display}</Link>
+        <Link className="crm-table-title crm-musteri-link" href={href} title={baglanti === "kayit" ? `${display}: kaydı aç` : `${display}: müşteri sayfası`}>{display}</Link>
       ) : (
         <span className="crm-table-title" title={display}>{display}</span>
       )}

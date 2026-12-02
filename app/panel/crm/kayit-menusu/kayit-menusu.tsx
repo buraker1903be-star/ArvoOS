@@ -35,6 +35,8 @@ const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
   talep: (k) => `/panel/crm/requests/${k.talepId}`,
   revizyonlar: (k) => `${k.detay}/revisions`,
   is: (k) => (k.isId ? `/panel/operations/${k.isId}` : null),
+  /* Yorum yap: kaydın Yorumlar sekmesi açık gelir, odak yazma alanında (yorum-yaz-alani.tsx). */
+  yorum: (k) => `${k.detay}?sekme=yorumlar&yorum=1`,
 };
 
 /* "… numaralı teklifi silinecek": iyelik eki, cümle edilgen. */
@@ -58,7 +60,28 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
   const liste = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const router = useRouter();
-  useAcilirKonum(acik, dugme, liste);
+  /*
+    Satıra sağ tık (satir-tiklama.tsx) menüyü İMLECİN yanında açar: konum
+    hesabı düğme yerine o noktaya bakar. Dişliyle açılınca nokta yok.
+  */
+  /* Çapa sabit bir nesne; noktayı ÇAĞRI anında okur (render sırasında ref'e yazılmaz). */
+  const nokta = useRef<{ x: number; y: number } | null>(null);
+  const capa = useRef({
+    getBoundingClientRect: () => (nokta.current ? new DOMRect(nokta.current.x, nokta.current.y, 0, 0) : dugme.current?.getBoundingClientRect() ?? new DOMRect()),
+  });
+  const setNokta = (deger: { x: number; y: number } | null) => { nokta.current = deger; };
+  useAcilirKonum(acik, capa as unknown as React.RefObject<HTMLElement | null>, liste);
+  useEffect(() => {
+    const oge = dugme.current;
+    if (!oge) return;
+    const ac = (olay: Event) => {
+      const d = (olay as CustomEvent<{ x: number; y: number }>).detail;
+      setNokta(d ?? null);
+      setAcik(true);
+    };
+    oge.addEventListener("kayit-menusu-ac", ac);
+    return () => oge.removeEventListener("kayit-menusu-ac", ac);
+  }, []);
   /*
     Menü ve onay penceresi panelin köküne çiziliyor (PanelDrawer gibi):
     hücrenin içinde kaldıklarında telefon listesinin "eylem hücresindeki
@@ -104,6 +127,13 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
   };
 
   const sec = (eylem: KayitEylemi) => {
+    /* Detayda "Düzenle" ve "Yorum yap" sayfadaki çekmece/sekmeyi olayla açıyor; adres değiştirmek kurulmuş bileşeni yeniden açmıyordu. */
+    if (detayda && eylem.anahtar === "yorum") {
+      kapat(false);
+      window.dispatchEvent(new CustomEvent("crm:sekme-ac", { detail: "yorumlar" }));
+      window.dispatchEvent(new CustomEvent("crm:yorum-odak"));
+      return;
+    }
     const adres = detayda && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
     if (adres) { kapat(false); router.push(adres); return; }
     if (eylem.anahtar === "gonder") {
@@ -159,7 +189,7 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
         aria-expanded={acik}
         aria-controls={menuId}
         disabled={calisiyor}
-        onClick={() => setAcik((x) => !x)}
+        onClick={() => { setNokta(null); setAcik((x) => !x); }}
       >
         <DisliSimgesi />
       </button>
