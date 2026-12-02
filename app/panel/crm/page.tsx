@@ -23,6 +23,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { getPanelContext } from "@/lib/panel-context";
 import { PanelDrawer } from "../components/panel-drawer";
 import { MusteriSorgulaDugmesi, TALEP_CEKMECESI_OLAYI, TalepCekmecesi } from "./talep-cekmecesi";
+import { TalepCekmecesiKonsol } from "./talep-cekmecesi-konsol";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { formSecenekleri } from "@/lib/hizmet-turleri";
 import { requestStageNames } from "./request-status";
@@ -405,14 +406,26 @@ export default async function RequestsPage({
             // Başlık görünüme göre içerikten (talep-cekmecesi.tsx): "Müşteri sorgula" / "Talep Girişi".
             acmaOlayi={TALEP_CEKMECESI_OLAYI}
           >
-            <TalepCekmecesi
-              sorgulayabilir={sorgulayabilir}
-              academicMode={academicMode}
-              salesRepresentatives={representatives}
-              canAssign={canAssign}
-              calismaTurleri={calismaTurleri}
-              hizmetTurleri={hizmetTurleri}
-            />
+            {/* Onaylı yeni Talep Girişi yalnızca müşteri panelinde; kurucu konsolu önceki görünümü koruyor (talep-cekmecesi-konsol.tsx). */}
+            {konuSutunu ? (
+              <TalepCekmecesi
+                sorgulayabilir={sorgulayabilir}
+                academicMode={academicMode}
+                salesRepresentatives={representatives}
+                canAssign={canAssign}
+                calismaTurleri={calismaTurleri}
+                hizmetTurleri={hizmetTurleri}
+              />
+            ) : (
+              <TalepCekmecesiKonsol
+                sorgulayabilir={sorgulayabilir}
+                academicMode={academicMode}
+                salesRepresentatives={representatives}
+                canAssign={canAssign}
+                calismaTurleri={calismaTurleri}
+                hizmetTurleri={hizmetTurleri}
+              />
+            )}
           </PanelDrawer>
         </div>
       </header>

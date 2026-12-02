@@ -1,0 +1,50 @@
+/*
+  KURUCU KONSOLUNUN TALEP GİRİŞİ (02.12.2026): yeni tasarımdan önceki
+  kurallar (f1c37fde, talep-kontrolleri.css + musteri-sorgu.css), yalnızca
+  konsolda (.panel-root.os-konsol). Müşteri panelinde form tek sütuna geçti
+  ve bu kurallar oradan kalktı; konsol kapsam dışı olduğu için eski düzen
+  burada korunuyor (talep-cekmecesi-konsol.tsx).
+
+  Konsol öneki :where() içinde, yani AĞIRLIKSIZ: kurallar eski dosyadaki
+  özgüllükten bir sınıf hafif. Ağırlıklı yazılınca (.panel-root.os-konsol)
+  talep-kontrolleri.css'te sonra gelen sıkılaştırma kurallarını (kart iç
+  boşluğu 14/16 px) eziyor ve kartlar 6 px şişiyordu — eski ve yeni adayın
+  konsol görüntüsü piksel piksel karşılaştırılarak bulundu.
+*/
+:where(.panel-root.os-konsol) .talep-giris-sorgu-bag { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-3); color: var(--muted); font-size: var(--fs-sm); }
+
+@media (min-width: 1200px) {
+  /* Bölüm kartları, 2×2 düzen (30.11.2026). */
+  :where(.panel-root.os-konsol) .request-entry-form:has(> .talep-bolum) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--sp-4);
+  }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum {
+    margin: 0 0 var(--sp-1);
+    padding: 0;
+    border-top: 0;
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* İki bağımsız sütun. */
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) { grid-template-rows: auto auto auto; align-items: start; }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="talep"] { grid-column: 1; grid-row: 1; }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="musteri"] { grid-column: 2; grid-row: 1 / span 2; }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kunye"] { grid-column: 1; grid-row: 2 / span 2; }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kapsam"] { grid-column: 2; grid-row: 3; }
+  :where(.panel-root.os-konsol) .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > :not(.talep-bolum) { grid-column: 1 / -1; }
+}

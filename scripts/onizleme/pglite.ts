@@ -70,6 +70,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -128,6 +129,7 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
@@ -311,6 +313,19 @@ on conflict (id) do nothing;
   kapsamOku(null)). Teknik personelde finans YOK; ötekiler açık, yoksa
   "ücreti göremiyor ama paketi görebiliyor" kuralı sınanamazdı.
 */
+/*
+  KONSOLDA CRM (02.12.2026) — `ARVOOS_ONIZLEME_KONSOL_CRM=1`. Kurucunun
+  kurumunda (Arvo) CRM modülü önizlemede kapalı; konsolun Talepler sayfası
+  (Arvo'nun kendi CRM'i) bu yüzden açılmıyordu. Müşteri paneline özel
+  tasarım değişikliklerinin konsolu ETKİLEMEDİĞİNİ ölçmek için açılıyor
+  (önceki aday ile yeni aday aynı tohumla karşılaştırılır).
+*/
+const KONSOL_CRM_TOHUMU = `
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+values ('${ARVO}', 'crm', true, '{}'::jsonb, now())
+on conflict (organization_id, module_code) do update set is_enabled = true;
+`;
+
 const TEKNIK = "cccc1111-0000-4000-8000-000000000001";
 const TEST_OTURUMLARI_TOHUMU = `
 insert into auth.users (id, email) values ('${TEKNIK}', 'teknik@ornek.test')
