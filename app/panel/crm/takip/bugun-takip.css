@@ -1,0 +1,92 @@
+/*
+  GENEL BAKIŞ · BUGÜN VE GECİKEN TAKİPLER (02.12.2026, onaylı Genel Bakış
+  tasarımı). Renkler panel token'larından: gecikmiş = danger, bugün =
+  nötr rozet (mockup'ta "Bugün" sakin, yalnızca gecikmiş kırmızı). Tür
+  rozetleri Talep = info, Teklif = mor (info + danger), Sözleşme = success, eski
+  bağsız randevu = nötr.
+*/
+.bugun-takip { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-width: 0; }
+.bugun-takip-bas { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.bugun-takip-bas h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
+
+/* Sekmeler: ArvoLab bölümlü kontrolü (seçili = koyu dolgu). */
+.bugun-takip-sekmeler { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; background: var(--surface); }
+.bugun-takip-sekmeler a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 8px; color: var(--ink-soft); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; white-space: nowrap; }
+.bugun-takip-sekmeler a small { font-size: var(--fs-micro); color: var(--muted); font-variant-numeric: tabular-nums; }
+.bugun-takip-sekmeler a[data-ton="danger"] small { color: var(--danger); }
+.bugun-takip-sekmeler a:hover { background: var(--surface-2); }
+.bugun-takip-sekmeler a[aria-current="page"] { background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
+.bugun-takip-sekmeler a[aria-current="page"] small { color: inherit; opacity: .8; }
+.bugun-takip-sekmeler a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.bugun-takip-kap { max-height: min(42dvh, 420px); overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+/* Ertele menüsü açıkken kap kaymıyor: kayan kutu mutlak konumlu menüyü kesiyordu (takip.css'teki eski listeyle aynı ders). */
+.bugun-takip-kap:has(.takip-ertele[open]) { overflow: visible; max-height: none; }
+
+.bugun-takip-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+/* panel-premium.css 900px altında her panel tablosuna min-width:680px veriyor (yana kayan listeler için). Bu tablo telefonda karta dönüyor; o kural satırı 680px'e açıp sorumluyu ve Ertele/Tamamla'yı kartın dışına itiyordu (390'da ölçüldü). */
+.panel-content .bugun-takip-tablo { min-width: 0; }
+.bugun-takip-tablo thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--muted); font-weight: var(--fw-medium); text-align: left; padding: 10px 12px; white-space: nowrap; }
+.bugun-takip-tablo tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; color: var(--ink); }
+.bugun-takip-tablo tbody tr:last-child td { border-bottom: 0; }
+.bugun-takip-tablo tbody tr[data-baglantili] { cursor: pointer; }
+.bugun-takip-tablo tbody tr[data-baglantili]:hover td { background: var(--surface-2); }
+
+.bugun-takip-kayit-ic { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+/* Ad TAM yazılır; dar alanda satır kırar (kesilmiş ad, aynı soyadlı iki müşteriyi ayırt ettirmiyor). */
+.bugun-takip-ad { font-weight: 600; letter-spacing: normal; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.bugun-takip-ad:hover { text-decoration: underline; }
+.bugun-takip-tur { flex: 0 0 auto; padding: 2px 8px; border-radius: 6px; font-size: var(--fs-micro); font-weight: var(--fw-medium); color: var(--info); background: color-mix(in srgb, var(--info) 14%, transparent); }
+/* Teklif mor: --accent bu paletin nötr vurgusu (gri görünüyordu); info ile danger karışımı, iki temada da token'dan. */
+.bugun-takip-tur[data-tur="teklif"] { --tur-renk: color-mix(in srgb, var(--info) 55%, var(--danger)); color: var(--tur-renk); background: color-mix(in srgb, var(--tur-renk) 14%, transparent); }
+.bugun-takip-tur[data-tur="sozlesme"] { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.bugun-takip-tur[data-tur="randevu"] { color: var(--muted); background: var(--surface-2); }
+.bugun-takip-adim { color: var(--ink-soft); }
+
+.bugun-takip-sorumlu { white-space: nowrap; }
+.bugun-takip-sorumlu > span:last-child { vertical-align: middle; }
+.bugun-takip-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line-soft); color: var(--ink-soft); font-size: var(--fs-micro); font-weight: 600; vertical-align: middle; }
+.bugun-takip-yok { color: var(--muted); }
+
+.bugun-takip-zaman { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bugun-takip-zaman time { margin-right: 8px; }
+.bugun-takip-zaman time[data-durum="gecikti"] { color: var(--danger); }
+.bugun-takip-durum { padding: 2px 8px; border-radius: 6px; font-size: var(--fs-micro); font-weight: var(--fw-medium); color: var(--ink-soft); background: var(--surface-2); }
+.bugun-takip-durum[data-durum="gecikti"] { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+.bugun-takip-eylem { text-align: right; }
+.bugun-takip-eylem .takip-eylem { justify-content: flex-end; }
+.bugun-takip-bos { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.bugun-takip-bos[data-tone="danger"] { color: var(--danger); }
+.bugun-takip-not { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-micro); }
+
+/* Orta genişlik: Sorumlu'da yalnızca baş harfler, ad ipucuya kalmasın diye tablo sarar. */
+@media (max-width: 1199px) and (min-width: 761px) {
+  .bugun-takip-sorumlu > span:last-child { display: none; }
+  .bugun-takip-tablo thead th, .bugun-takip-tablo tbody td { padding-inline: 8px; }
+}
+
+/*
+  TELEFON: satır karta döner. Başlık satırı gizli; ad + rozet üstte, adım
+  altında, zaman ve sorumlu bir satırda, Ertele / Tamamla en altta sağda.
+*/
+@media (max-width: 760px) {
+  .bugun-takip { padding: 14px 16px; }
+  .bugun-takip-sekmeler { align-self: stretch; }
+  .bugun-takip-sekmeler a { flex: 1 1 0; justify-content: center; padding-inline: 8px; }
+  .bugun-takip-kap { max-height: none; overflow: visible; }
+  .bugun-takip-tablo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bugun-takip-tablo, .bugun-takip-tablo tbody { display: block; }
+  .bugun-takip-tablo tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+  .bugun-takip-tablo tbody tr:last-child { border-bottom: 0; }
+  .bugun-takip-tablo tbody td { display: block; padding: 0; border: 0; }
+  .bugun-takip-tablo tbody tr[data-baglantili]:hover td { background: none; }
+  .bugun-takip-kayit { grid-column: 1 / -1; }
+  .bugun-takip-adim { grid-column: 1 / -1; }
+  /* Satır numarası açık: sorumlu DOM'da zamandan önce, otomatik yerleşim onu ayrı bir satıra düşürüyordu. */
+  .bugun-takip-zaman { grid-column: 1; grid-row: 3; align-self: center; }
+  .bugun-takip-sorumlu { grid-column: 2; grid-row: 3; justify-self: end; align-self: center; }
+  .bugun-takip-sorumlu > span:last-child { display: none; }
+  .bugun-takip-avatar { margin-right: 0; }
+  .bugun-takip-eylem { grid-column: 1 / -1; }
+}

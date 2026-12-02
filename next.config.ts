@@ -74,7 +74,20 @@ const nextConfig: NextConfig = {
   // Eski ArvoOS kurumsal sayfaları → yeni ürün sayfaları (kalıcı).
   // Eski sayfaların İngilizcesi yoktu; yalnızca TR yolları yönlendirilir.
   async redirects() {
-    return LEGACY_REDIRECTS.map(({ from, to }) => ({ source: from, destination: to, permanent: true }));
+    return [
+      ...LEGACY_REDIRECTS.map(({ from, to }) => ({ source: from, destination: to, permanent: true })),
+      /*
+        Eski CRM takvimi (02.12.2026): Takvim CRM'den çıktı, takipler
+        Genel Bakış'ta. Yönlendirme BURADA, sayfada değil: panel bir
+        Suspense sınırının (app/panel/loading.tsx) içinde ve sayfadaki
+        redirect() akış başladıktan sonra çalışıyor — HTTP 200 dönüp
+        tarayıcıda geç yönlendiriyordu, önizlemede bir de "Rendered more
+        hooks" hatası bırakıyordu. Kalıcı DEĞİL (307): tarayıcı önbelleğe
+        yazmasın, karar değişirse adres geri açılabilsin. Sayfadaki
+        redirect yedek olarak duruyor.
+      */
+      { source: "/panel/crm/takvim", destination: "/panel/crm/genel-bakis", permanent: false },
+    ];
   },
   async headers() {
     return [

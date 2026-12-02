@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { PanelDrawer } from "@/app/panel/components/panel-drawer";
 import { Dugme } from "@/app/panel/components/ui";
-import { ERTELEME_SECENEKLERI, gunEkle, kayitAdresi, takipDurumu, takipEtiketi, type KayitTuru } from "@/lib/crm-takip";
+import { ERTELEME_SECENEKLERI, gunEkle, takipDurumu, takipEtiketi, type KayitTuru } from "@/lib/crm-takip";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { formatPersonName } from "@/lib/format-name";
 import type { LastContact } from "../last-contact";
 import { relativeTime } from "../last-contact";
 import { HatirlaticiFormu } from "./hatirlatici-formu";
 import { hatirlaticiErtele, hatirlaticiTamamla } from "./takip-actions";
-import type { GenelBakisTakibi, Takip } from "./takip-sunucu";
+import type { Takip } from "./takip-sunucu";
 // Ortak düğme/alan stili doğrudan: sınıf metni de burada yazılı (os5-dugme özeti), denetim bunu arıyor.
 import "../../components/ui/os5-bilesenler.css";
 import "./takip.css";
@@ -19,7 +17,7 @@ import "./takip.css";
     • detay: "Hatırlatıcı ekle" (talep, teklif, sözleşme) — çekmecede
       kaydın açık hatırlatıcıları ve yeni hatırlatıcı formu;
     • listeler: "Takip" sütunu — sonraki takip ve son temas;
-    • Genel Bakış: "Bugün ve geciken takipler".
+    • Genel Bakış: "Bugün ve geciken takipler" (bugun-takip-tablosu.tsx).
   "Şimdi" çağırandan geliyor (sayfa): bileşen gövdesinde saat okunmaz
   (react-hooks/purity) ve bir ekrandaki bütün etiketler aynı ana göre.
 */
@@ -31,7 +29,8 @@ import "./takip.css";
   kodlamasıyla eziyor ("Cannot specify a name prop…") ve sunucu
   "Erteleme süresi seçilmedi" diyordu — önizlemede ölçüldü.
 */
-export function TakipEylemleri({ id }: { id: string }) {
+/* birincilTamamla: Genel Bakış tablosunda Tamamla birincil (onaylı tasarım) — orada satırın asıl işi o. */
+export function TakipEylemleri({ id, birincilTamamla = false }: { id: string; birincilTamamla?: boolean }) {
   return (
     <div className="takip-eylem">
       <details className="takip-ertele">
@@ -48,7 +47,7 @@ export function TakipEylemleri({ id }: { id: string }) {
       </details>
       <form action={hatirlaticiTamamla}>
         <input type="hidden" name="hatirlatici_id" value={id} />
-        <Dugme tur="ikincil" boyut="sik" type="submit">Tamamla</Dugme>
+        <Dugme tur={birincilTamamla ? "birincil" : "ikincil"} boyut="sik" type="submit">Tamamla</Dugme>
       </form>
     </div>
   );
@@ -110,39 +109,4 @@ export function takipIsareti(takip: Takip | null | undefined, simdi: Date) {
   const an = new Date(takip.starts_at);
   const durum = takipDurumu(an, simdi);
   return { metin: `Takip ${takipEtiketi(an, simdi)}`, ton: durum === "gecikti" ? ("tehlike" as const) : durum === "bugun" ? ("uyari" as const) : ("bilgi" as const) };
-}
-
-const TUR_ADI: Record<KayitTuru, string> = { talep: "Talep", teklif: "Teklif", sozlesme: "Sözleşme" };
-
-/*
-  GENEL BAKIŞ'IN ÜSTÜ: BUGÜN VE GECİKEN TAKİPLER. Sayfa kaymıyor
-  (dash-sabit): bölüm kendi içinde kayıyor ve boşken tek satıra iniyor —
-  boş bir kart, altındaki listelerden yer çalmasın.
-*/
-export function BugunTakipBolumu({ takipler, toplam, gecikmis, simdi, hata = false }: { takipler: GenelBakisTakibi[]; toplam: number; gecikmis: number; simdi: Date; hata?: boolean }) {
-  const ozet = hata ? "Takipler okunamadı; sayfayı yenileyin." : toplam ? `${toplam} takip${gecikmis ? ` · ${gecikmis} gecikmiş` : ""}` : "Bugün için açık takip yok.";
-  return (
-    <section className="panel-card takip-bolumu" aria-labelledby="takip-bolumu-baslik" data-bos={!takipler.length || undefined}>
-      <header className="takip-bolumu-bas">
-        <h2 id="takip-bolumu-baslik">Bugün ve geciken takipler</h2>
-        <small data-tone={hata ? "danger" : gecikmis ? "danger" : undefined}>{ozet}</small>
-      </header>
-      {takipler.length ? (
-        <ul className="takip-liste takip-bolumu-liste">
-          {takipler.map((t) => (
-            <li key={t.id} className="takip-satir">
-              <span className="takip-satir-metin">
-                {t.kayit_turu && t.kayit_id ? (
-                  <Link className="takip-satir-baglanti" href={kayitAdresi(t.kayit_turu, t.kayit_id)}><b>{formatPersonName(t.musteri) || t.title}</b></Link>
-                ) : <b>{formatPersonName(t.musteri) || t.title}</b>}
-                <small>{[t.kayit_turu ? TUR_ADI[t.kayit_turu] : "Randevu", t.title].join(" · ")}</small>
-              </span>
-              <Zaman an={t.starts_at} simdi={simdi} />
-              <TakipEylemleri id={t.id} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
 }

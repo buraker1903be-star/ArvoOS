@@ -74,3 +74,20 @@ export function bugununSonu(simdi: Date = new Date()) {
 export function kayitAdresi(tur: KayitTuru, kayitId: string) {
   return tur === "talep" ? `/panel/crm/requests/${kayitId}` : tur === "teklif" ? `/panel/crm/proposals/${kayitId}` : `/panel/crm/contracts/${kayitId}`;
 }
+
+/*
+  GENEL BAKIŞ TAKİP SÜZGECİ (02.12.2026, onaylı Genel Bakış tasarımı):
+  Tümü · Geciken · Bugün. Değer adresten (?takip=) geliyor; tanınmayan
+  değer "tumu" — elle yazılmış bozuk bir adres boş bir tablo değil,
+  bütün takipleri göstersin. "Bugün" gecikmemiş bugünkü takipler:
+  bugün saati geçmiş bir takip "Geciken"de (takipDurumu ile aynı kural),
+  böylece iki sekmenin sayısı toplamı verir.
+*/
+export type TakipSuzgeci = "tumu" | "geciken" | "bugun";
+export const takipSuzgeci = (deger: unknown): TakipSuzgeci => (deger === "geciken" || deger === "bugun" ? deger : "tumu");
+
+/** Tablodaki mutlak zaman: "20 Oca 10:00" (durum ayrı rozette: Geciken / Bugün). */
+export function takipTarihSaati(an: Date) {
+  const [, ay, g] = todayInIstanbul(an).split("-").map(Number);
+  return `${g} ${AYLAR[ay - 1]} ${istanbulTime(an)}`;
+}

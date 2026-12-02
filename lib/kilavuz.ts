@@ -178,7 +178,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
       {
         id: "takvim",
         baslik: "Takip ve hatırlatıcılar",
-        metin: ["Talep, teklif ya da sözleşme detayında \"Hatırlatıcı ekle\" ile başlık, tarih ve saat girilir (Türkiye saati). Listelerdeki \"Takip\" sütunu kaydın sonraki takibini, CRM → Genel Bakış'ın üstündeki \"Bugün ve geciken takipler\" bölümü günün işini gösterir; oradan ertelenir (yarın, 3 gün, 1 hafta) ya da tamamlanır. Yetkisi olan bütün ekibin takiplerini görür; diğerleri kendilerininkini. Eski randevular da bu bölümde."],
+        metin: ["Talep, teklif ya da sözleşme detayında \"Hatırlatıcı ekle\" ile başlık, tarih ve saat girilir (Türkiye saati). Listelerdeki \"Sonraki takip\" sütunu kaydın sonraki takibini, CRM → Genel Bakış'ın üstündeki \"Bugün ve geciken takipler\" tablosu günün işini gösterir (Tümü · Geciken · Bugün); satır kaydı açar, takip oradan ertelenir (yarın, 3 gün, 1 hafta) ya da tamamlanır. Yetkisi olan bütün ekibin takiplerini görür; diğerleri kendilerininkini. Eski randevular da bu bölümde."],
         baglanti: { href: "/panel/crm/genel-bakis", etiket: "Bugün ve geciken takipler" },
       },
       {

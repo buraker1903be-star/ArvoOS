@@ -27,7 +27,6 @@ const ADLAR: Record<string, string> = {
   "/panel/crm/contracts": "Sözleşmeler",
   "/panel/crm/contracts/:id": "Sözleşme",
   "/panel/crm/contract-templates": "Sözleşme şablonları",
-  "/panel/crm/takvim": "CRM · Takvim",
   "/panel/crm/whatsapp": "WhatsApp",
   "/panel/operations": "Operasyon · Genel bakış",
   "/panel/operations/:id": "İş kaydı",

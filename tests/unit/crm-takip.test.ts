@@ -58,3 +58,24 @@ test("CRM bölümlerinde Takvim yok, operasyonda var", async () => {
   assert.ok(!crmBolumleri().some((b) => b.key === "takvim" || b.href.includes("takvim")));
   assert.ok(operasyonBolumleri({ modules: [], yetkiler: new Set() }).some((b) => b.key === "takvim"));
 });
+
+/* 02.12.2026: Ctrl+K sayfaları bölümlerden besleniyor; CRM takvimi orada da yok, operasyonun takvimi var. */
+test("Ctrl+K'da CRM Takvim yok", async () => {
+  const { osSayfalari, osUygulamalari } = await import("../../app/panel/os/os-apps");
+  const apps = osUygulamalari({ modules: [{ code: "crm", name: "CRM" }, { code: "operations", name: "Operasyon" }], role: "admin" });
+  const sayfalar = osSayfalari(apps);
+  assert.ok(!sayfalar.some((s) => s.href.startsWith("/panel/crm/takvim")));
+  assert.ok(!sayfalar.some((s) => s.uygulama === "crm" && /takvim/i.test(s.label)));
+  assert.ok(sayfalar.some((s) => s.href === "/panel/crm/genel-bakis"));
+});
+
+test("Genel Bakış takip süzgeci: tanınmayan değer Tümü", async () => {
+  const { takipSuzgeci, takipTarihSaati } = await import("../../lib/crm-takip");
+  assert.equal(takipSuzgeci("geciken"), "geciken");
+  assert.equal(takipSuzgeci("bugun"), "bugun");
+  assert.equal(takipSuzgeci("x"), "tumu");
+  assert.equal(takipSuzgeci(undefined), "tumu");
+  // Mutlak zaman Türkiye saatiyle: 02.12 21:30 UTC = 03.12 00:30 TR
+  assert.equal(takipTarihSaati(new Date("2026-12-02T21:30:00Z")), "3 Ara 00:30");
+  assert.equal(takipTarihSaati(new Date("2027-01-20T07:00:00Z")), "20 Oca 10:00");
+});
