@@ -63,7 +63,7 @@ import { modulGerek } from "@/lib/modul-kapisi";
   kartta, işlemler en altta, kayıt geçmişi onun da altındaydı.
 */
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ islem?: string }> };
 
 const money = (value: number, currency: string) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(value / 100);
@@ -78,8 +78,10 @@ const kalanGun = (valid: string, bugun: string) => Math.round((Date.parse(valid)
 const uzunTarih = (value: string) => istanbulDateTime(value, { day: "numeric", month: "long", year: "numeric", weekday: "long" });
 const KDV_ADI: Record<string, string> = { excluded: "KDV hariç", included: "KDV dahil", exempt: "KDV istisna" };
 
-export default async function ProposalDetailPage({ params }: Props) {
+export default async function ProposalDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
+  /* Listenin dişli menüsündeki "Düzenle": hizmet ve ücret penceresi açık gelir. */
+  const { islem } = await searchParams;
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
@@ -629,6 +631,8 @@ export default async function ProposalDetailPage({ params }: Props) {
             <PanelModal
               triggerClassName="kd-kutu"
               triggerLabel="Hizmet ve ücret"
+              baslangicAcik={islem === "duzenle" && !locked}
+              kapaninca={islem === "duzenle" ? `/panel/crm/proposals/${data.id}` : undefined}
               tetik={<>
                 <span className="kd-kutu-ust"><span className="kd-kutu-etiket">Hizmet ve ücret</span>{taxStatus ? <span className="kd-kutu-cip">{KDV_ADI[taxStatus]}</span> : null}</span>
                 <span className="kd-kutu-deger">{money(Number(data.amount), data.currency || "TRY")}{taxStatus === "excluded" && data.gross_amount ? <small>KDV dahil {money(Number(data.gross_amount), data.currency || "TRY")}</small> : null}</span>

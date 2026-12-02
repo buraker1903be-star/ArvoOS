@@ -499,6 +499,10 @@ async function deleteProposal__impl(formData: FormData) {
 
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm");
+  /* Listenin dişli menüsünden silindiyse (02.12.2026) liste yerinde
+     yenilenir: arama ve süzgeç adreste kalsın. Eskiden tek giriş detay
+     sayfasıydı ve oradan hep listeye dönülüyordu. */
+  if (text(formData, "kaynak", 10) === "liste") return;
   // Detay sayfasında kalırsak silinen kayıt yeniden okunur ve 404 döner.
   redirect("/panel/crm/proposals");
 }
@@ -590,9 +594,9 @@ export async function fastTrackProposalToContract(...args: Parameters<typeof fas
   return runPanelAction(() => fastTrackProposalToContract__impl(...args), "Sözleşme oluşturuldu");
 }
 export async function deleteProposal(...args: Parameters<typeof deleteProposal__impl>) {
-  return runPanelAction(() => deleteProposal__impl(...args));
+  return runPanelAction(() => deleteProposal__impl(...args), "Teklif silindi");
 }
 export async function resolveProposal(...args: Parameters<typeof resolveProposal__impl>) {
-  return runPanelAction(() => resolveProposal__impl(...args));
+  return runPanelAction(() => resolveProposal__impl(...args), "Teklif kapatıldı");
 }
 

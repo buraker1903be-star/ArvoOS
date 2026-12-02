@@ -97,10 +97,14 @@ const tarih = (deger: string | null) =>
 
 export default async function RequestDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  /* Listenin dişli menüsündeki "Düzenle" buraya ?islem=duzenle ile geliyor. */
+  searchParams: Promise<{ islem?: string }>;
 }) {
   const { id } = await params;
+  const { islem } = await searchParams;
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur (lib/kimlik). Bu sayfa eskiden
      HER okuma hatasını notFound'a çeviriyordu, yani bozuk kimlik
      tesadüfen doğru davranıyordu; hata yutmayı kaldırırken (231ac64)
@@ -158,7 +162,6 @@ export default async function RequestDetailPage({
   if (employeeError) throw new Error("Satış temsilcileri okunamadı.");
   const item = data as Opportunity;
   const d = item.request_details ?? {};
-  const canManage = izin("crm.talep.yonet");
   // Arşivleme ayrı yetenek: kayıt silinmediği için satış personeli de
   // kendi talebini kapatabiliyor (hangisini kapatabileceğini RLS söyler).
   const canArchive = izin("crm.talep.arsivle");
@@ -317,7 +320,8 @@ export default async function RequestDetailPage({
       <label>Planlanan teslim tarihi<TarihSecici name="expected_close_date" defaultValue={item.expected_close_date ?? ""} /></label>
       <label>Talep kaynağı<input name="source" list="talep-duzenle-kaynak" defaultValue={item.source ?? ""} placeholder="Seçin ya da yazın" /></label>
       <datalist id="talep-duzenle-kaynak"><option value="WhatsApp" /><option value="Telefon" /><option value="Instagram" /><option value="Web sitesi" /><option value="E-posta" /><option value="Referans" /></datalist>
-      {canManage ? (
+      {/* Sunucu temsilci alanını yalnızca crm.kayit.ata ile işliyor; alan da ona bağlı (yoksa seçim sessizce yok sayılıyordu). */}
+      {izin("crm.kayit.ata") ? (
         <label className="wide">Satış temsilcisi
           <select name="assigned_employee_id" defaultValue={item.assigned_employee_id ?? ""}>
             <option value="">Atanmamış</option>
@@ -381,12 +385,13 @@ export default async function RequestDetailPage({
               <PanelModal triggerClassName="os-menu-item" triggerLabel="Kayıt geçmişi" title="Kayıt geçmişi" description="Alan değişiklikleri ve aşama geçişleri." kicker="TALEP" boy="buyuk">
                 <RecordHistory opportunityId={item.id} />
               </PanelModal>
-              <PanelDrawer triggerLabel="Düzenle" kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`} title="Talebi düzenle" description="Talep, müşteri ve kapsam bilgileri. Değişiklik kayıt geçmişine yazılır." triggerClassName="os-menu-item">
+              <PanelDrawer triggerLabel="Düzenle" kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`} title="Talebi düzenle" description="Talep, müşteri ve kapsam bilgileri. Değişiklik kayıt geçmişine yazılır." triggerClassName="os-menu-item" baslangicAcik={islem === "duzenle"}>
                 {edit}
               </PanelDrawer>
-              {canManage ? (
+              {/* Sunucu (assignOpportunity) crm.kayit.ata istiyor; düğme eskiden crm.talep.yonet'e bakıyordu (lib/crm-kayit-eylemleri.ts). */}
+              {izin("crm.kayit.ata") && !arsivde ? (
                 <PanelDrawer
-                  triggerLabel="Temsilci ata"
+                  triggerLabel={item.assigned_employee_id ? "Temsilciyi değiştir" : "Temsilci ata"}
                   kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`}
                   title="Satış temsilcisi ata"
                   description="Talebi yürütecek temsilciyi seçin; seçilen kişi bilgilendirilir."
@@ -418,7 +423,8 @@ export default async function RequestDetailPage({
               {/* Sözleşme ve iş aşamasında yeni teklif yine verilebilir (eski
                   sayfadaki kural: teklif aşaması dışında her zaman). */}
               {ileri && item.stage !== "proposal" ? teklifCekmecesi("Yeni teklif oluştur", "os-menu-item") : null}
-              {item.stage !== "proposal" && !arsivde ? (
+              {/* createContractDirectly crm.sozlesme.yonet istiyor; yetkisizde düğme gösterilip reddedilmesin. */}
+              {item.stage !== "proposal" && !arsivde && izin("crm.sozlesme.yonet") ? (
                 <PanelDrawer
                   triggerLabel="Direkt sözleşme oluştur"
                   kicker="DİREKT SÖZLEŞME"

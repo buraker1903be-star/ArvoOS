@@ -1,0 +1,133 @@
+/*
+  DİŞLİ MENÜSÜ VE LİSTE ÇEKMECELERİ (02.12.2026, onaylı CRM mockup'ı).
+  Renkler panel token'larından; koyu tema token'larla geliyor.
+*/
+
+/* Satır sonundaki dişli: 32px kare, dokunmatikte 44px dokunma alanı (::after). */
+.kayit-disli {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.kayit-disli::after { content: ""; position: absolute; inset: -6px; }
+.kayit-disli:hover,
+.kayit-disli[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line-soft); color: var(--ink); }
+.kayit-disli:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.kayit-disli:disabled { opacity: .5; cursor: progress; }
+.kayit-disli-simge,
+.kayit-menu-simge { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/*
+  Menü tarayıcının üst katmanında (popover) ve ekrana göre konumlu
+  (components/acilir-konum.ts). [popover] varsayılanları (inset:0,
+  margin:auto, kenarlık) sıfırlanıyor.
+*/
+.kayit-menu {
+  position: fixed;
+  inset: auto;
+  top: var(--acilir-y, 0);
+  left: var(--acilir-x, 0);
+  z-index: 80;
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 32px));
+  max-height: min(420px, 70vh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.kayit-menu[hidden] { display: none; }
+.kayit-menu-oge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+.kayit-menu-oge .kayit-menu-simge { color: var(--muted); }
+.kayit-menu-oge:hover,
+.kayit-menu-oge:focus-visible { background: var(--surface-2); outline: none; }
+.kayit-menu-oge:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.kayit-menu-oge[data-ton="tehlike"],
+.kayit-menu-oge[data-ton="tehlike"] .kayit-menu-simge { color: var(--danger); }
+.kayit-menu-oge[data-ton="tehlike"]:hover,
+.kayit-menu-oge[data-ton="tehlike"]:focus-visible { background: var(--danger-soft); }
+.kayit-menu-ayirici { margin: 6px 4px; border: 0; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .kayit-menu-oge { min-height: 44px; } }
+
+/* Çekmecenin üstündeki kayıt kartı: müşteri ve kaynak kayıt. */
+.kayit-kart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.kayit-kart-avatar,
+.temsilci-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.kayit-kart-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kayit-kart-metin strong { color: var(--ink); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.kayit-kart-no { color: var(--muted); font-weight: var(--fw-medium); }
+.kayit-kart-metin small { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.kayit-kart-metin small b { color: var(--ink); font-weight: var(--fw-medium); }
+
+/* Temsilci seçimi: aranabilir radyo listesi. */
+.temsilci-liste { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.temsilci-liste legend { margin-bottom: 6px; padding: 0; }
+.temsilci-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.temsilci-satir:hover { border-color: var(--line); }
+.temsilci-satir[data-secili] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.temsilci-satir input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.temsilci-satir:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.temsilci-ad { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.temsilci-ad b { font-weight: var(--fw-medium); color: var(--ink); overflow-wrap: anywhere; }
+.temsilci-ad small { color: var(--muted); font-size: var(--fs-sm); }
+.temsilci-mevcut { flex: none; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
+.temsilci-bos { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.temsilci-formu .os5-alan input[type="search"] { width: 100%; }

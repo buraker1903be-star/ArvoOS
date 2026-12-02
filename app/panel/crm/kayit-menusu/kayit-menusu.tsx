@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
+import { useAcilirKonum } from "@/app/panel/components/acilir-konum";
+import { OnayPenceresi, type OnayIstegi } from "@/app/panel/components/onay-penceresi";
+import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
+import { deleteProposal, fastTrackProposalToContract, issueProposalLink } from "../proposal-actions";
+import { deleteContract, issueContractLink } from "../contract-actions";
+import { EylemSimgesi, DisliSimgesi } from "./simgeler";
+import { kayitIslemOlayi, type KayitOzeti } from "./tipler";
+import "./kayit-menusu.css";
+
+/*
+  SATIRIN DİŞLİ MENÜSÜ (02.12.2026, onaylı CRM mockup'ı).
+
+  Satıra tıklamak kaydı açıyor (satir-tiklama.tsx); satır sonundaki dişli
+  YALNIZCA o kaydın işlem menüsünü açıyor. Dişli bir düğme olduğu için
+  satır tıklaması onu kendi işi sayıp karışmıyor.
+
+  Menü tarayıcının üst katmanında (popover) açılıyor: liste kartı kendi
+  içinde kaydığı için kartın içine çizilen bir menü alt satırlarda
+  kesiliyordu (Genel Bakış'taki Ertele menüsünde yaşandı, takip.css).
+
+  İşlemler üç türlü: gezinme (aç, talebe git), listedeki ORTAK çekmeceyi
+  açan işlemler (temsilci, teklif, hatırlatıcı, arşiv… — kayit-islemleri.tsx)
+  ve doğrudan sunucu işlemi (müşteriye gönder, sil). Hangisinin
+  görüneceğine sayfa karar veriyor (lib/crm-kayit-eylemleri.ts); burada
+  yalnızca ne yapılacağı var.
+*/
+const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
+  ac: (k) => k.detay,
+  duzenle: (k) => `${k.detay}?islem=duzenle`,
+  talep: (k) => `/panel/crm/requests/${k.talepId}`,
+  revizyonlar: (k) => `${k.detay}/revisions`,
+  is: (k) => (k.isId ? `/panel/operations/${k.isId}` : null),
+};
+
+const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmeyi" } as const;
+
+const hicbirSey = () => () => undefined;
+
+export function KayitMenusu({ kayit, eylemler }: { kayit: KayitOzeti; eylemler: KayitEylemi[] }) {
+  const [acik, setAcik] = useState(false);
+  const [onay, setOnay] = useState<OnayIstegi | null>(null);
+  const [calisiyor, baslat] = useTransition();
+  const dugme = useRef<HTMLButtonElement>(null);
+  const liste = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const router = useRouter();
+  useAcilirKonum(acik, dugme, liste);
+  /*
+    Menü ve onay penceresi panelin köküne çiziliyor (PanelDrawer gibi):
+    hücrenin içinde kaldıklarında telefon listesinin "eylem hücresindeki
+    her öğe inline-flex" kuralı (mobil-satir.css) kapalı menüyü de
+    görünür yapıyordu. Tema değişkenleri .panel-root'ta.
+  */
+  const istemcide = useSyncExternalStore(hicbirSey, () => true, () => false);
+  const kok = istemcide ? (document.querySelector(".panel-root") ?? document.body) : null;
+
+  /* Açılınca ilk öğeye odak; dışarı tıklama ve kaydırma dışı Esc kapatır. */
+  useEffect(() => {
+    if (!acik) return;
+    liste.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
+    const disari = (olay: PointerEvent) => {
+      const hedef = olay.target as Node;
+      if (!liste.current?.contains(hedef) && !dugme.current?.contains(hedef)) setAcik(false);
+    };
+    document.addEventListener("pointerdown", disari);
+    return () => document.removeEventListener("pointerdown", disari);
+  }, [acik]);
+
+  const kapat = (odakla = true) => {
+    setAcik(false);
+    if (odakla) dugme.current?.focus();
+  };
+
+  const tusla = (olay: React.KeyboardEvent<HTMLDivElement>) => {
+    const ogeler = [...(liste.current?.querySelectorAll<HTMLButtonElement>("[role='menuitem']") ?? [])];
+    const simdiki = ogeler.indexOf(document.activeElement as HTMLButtonElement);
+    const git = (sira: number) => ogeler[(sira + ogeler.length) % ogeler.length]?.focus();
+    if (olay.key === "ArrowDown") { olay.preventDefault(); git(simdiki + 1); }
+    else if (olay.key === "ArrowUp") { olay.preventDefault(); git(simdiki - 1); }
+    else if (olay.key === "Home") { olay.preventDefault(); git(0); }
+    else if (olay.key === "End") { olay.preventDefault(); git(ogeler.length - 1); }
+    else if (olay.key === "Escape") { olay.preventDefault(); olay.stopPropagation(); kapat(); }
+    else if (olay.key === "Tab") kapat(false);
+  };
+
+  const sunucuya = (islem: (veri: FormData) => Promise<unknown>, alanlar: Record<string, string>) => {
+    const veri = new FormData();
+    for (const [ad, deger] of Object.entries(alanlar)) veri.set(ad, deger);
+    baslat(async () => { await islem(veri); router.refresh(); });
+  };
+
+  const sec = (eylem: KayitEylemi) => {
+    const adres = GEZINME[eylem.anahtar]?.(kayit);
+    if (adres) { kapat(false); router.push(adres); return; }
+    if (eylem.anahtar === "gonder") {
+      kapat();
+      if (kayit.tur === "teklif") sunucuya(issueProposalLink, { proposal_id: kayit.id });
+      else if (kayit.tur === "sozlesme") sunucuya(issueContractLink, { contract_id: kayit.id });
+      return;
+    }
+    if (eylem.anahtar === "donustur") { kapat(); sunucuya(fastTrackProposalToContract, { proposal_id: kayit.id }); return; }
+    if (eylem.anahtar === "sil") {
+      kapat();
+      /* Onayda müşterinin adı ve kayıt numarası: yanlış satırın dişlisine basıldıysa burada görülsün. */
+      setOnay({
+        ust: `${kayit.musteri} · ${kayit.no}`,
+        baslik: eylem.etiket,
+        metin: `${kayit.musteri} müşterisinin ${kayit.no} numaralı ${TUR_ADI[kayit.tur]} kalıcı olarak silinecek. Bu işlem geri alınamaz ve kayıt raporlardan da düşer.`,
+        onayEtiketi: eylem.etiket,
+        tehlike: true,
+      });
+      return;
+    }
+    /* Ortak çekmece: önce menü kapanıp odak dişliye dönüyor, çekmece kapanınca odak oraya geri gelsin. */
+    kapat();
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(kayitIslemOlayi(eylem.anahtar), { detail: kayit })));
+  };
+
+  const silmeyiOnayla = () => {
+    const islem = kayit.tur === "teklif" ? deleteProposal : deleteContract;
+    const alan = kayit.tur === "teklif" ? "proposal_id" : "contract_id";
+    const veri = new FormData();
+    veri.set(alan, kayit.id);
+    veri.set("kaynak", "liste");
+    baslat(async () => { await islem(veri); setOnay(null); router.refresh(); });
+  };
+
+  const normal = eylemler.filter((x) => x.ton !== "tehlike");
+  const tehlikeli = eylemler.filter((x) => x.ton === "tehlike");
+  const oge = (x: KayitEylemi) => (
+    <button key={x.anahtar} type="button" role="menuitem" className="kayit-menu-oge" data-ton={x.ton === "tehlike" ? "tehlike" : undefined} data-eylem={x.anahtar} onClick={() => sec(x)}>
+      <EylemSimgesi anahtar={x.anahtar} />
+      <span>{x.etiket}</span>
+    </button>
+  );
+
+  return (
+    <>
+      <button
+        ref={dugme}
+        type="button"
+        className="kayit-disli"
+        aria-label={`${kayit.musteri} · ${kayit.no} işlemleri`}
+        aria-haspopup="menu"
+        aria-expanded={acik}
+        aria-controls={menuId}
+        disabled={calisiyor}
+        onClick={() => setAcik((x) => !x)}
+      >
+        <DisliSimgesi />
+      </button>
+      {kok ? createPortal(<>
+      <div ref={liste} id={menuId} popover="manual" role="menu" aria-label={`${kayit.no} işlemleri`} className="kayit-menu" hidden={!acik} onKeyDown={tusla}>
+        {normal.map(oge)}
+        {tehlikeli.length ? <hr className="kayit-menu-ayirici" /> : null}
+        {tehlikeli.map(oge)}
+      </div>
+      {onay ? <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { setOnay(null); dugme.current?.focus(); }} onOnay={silmeyiOnayla} /> : null}
+      </>, kok) : null}
+    </>
+  );
+}

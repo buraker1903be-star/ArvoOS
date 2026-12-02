@@ -1,0 +1,35 @@
+import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
+
+/*
+  Satırın menüsüne giden ÖZET: menü ve çekmeceler yalnızca bunu görür.
+  Liste sayfası kaydın bütün satırını istemciye taşımıyor; çekmecenin
+  başlığında ve formunda gerekenler (müşterinin tam adı, kayıt no, konu,
+  mevcut temsilci, teklif varsayılanı) burada.
+*/
+export type KayitTuru = "talep" | "teklif" | "sozlesme";
+
+export type KayitOzeti = {
+  tur: KayitTuru;
+  id: string;
+  /** Ekrandaki kayıt numarası: TLP-…, TKL-…, SZL-… */
+  no: string;
+  /** Müşterinin tam adı (formatPersonName). */
+  musteri: string;
+  /** Talep konusu ya da teklif/sözleşme başlığı. */
+  konu: string;
+  detay: string;
+  /** Kaynak talep (fırsat) kimliği. */
+  talepId: string;
+  temsilciId?: string | null;
+  temsilciAdi?: string | null;
+  isId?: string | null;
+  /** Talep: teklif çekmecesinin varsayılan kapsamı (lib/teklif-kapsami). */
+  kapsam?: string;
+  /** Talep: satışçı listesinden kaldırırken yazdığı sebep (arşivde hazır gelir). */
+  birakmaSebebi?: string | null;
+};
+
+export type SatirMenusu = { kayit: KayitOzeti; eylemler: KayitEylemi[] };
+
+/** Satır menüsünün liste çekmecesini açtığı olay; detay = KayitOzeti. */
+export const kayitIslemOlayi = (eylem: string) => `crm-kayit-islemi:${eylem}`;

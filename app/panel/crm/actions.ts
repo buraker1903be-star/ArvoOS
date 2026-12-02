@@ -480,6 +480,8 @@ async function archiveOpportunity__impl(formData: FormData) {
   revalidatePath("/panel");
   // "Sil" talep detayından çağrılıyor; arşivlenen talepte kalmak yerine
   // listeye dönülür.
+  /* Listenin dişli menüsünden arşivlendiyse liste yerinde yenilenir: arama, süzgeç ve kaydırma kalsın (02.12.2026). */
+  if (text(formData, "kaynak", 10) === "liste") return;
   redirect("/panel/crm");
 }
 export async function moveOpportunity(formData: FormData) {
@@ -882,7 +884,7 @@ export async function birakmayiGeriAl(...args: Parameters<typeof birakmayiGeriAl
 }
 
 export async function archiveOpportunity(...args: Parameters<typeof archiveOpportunity__impl>) {
-  return runPanelAction(() => archiveOpportunity__impl(...args));
+  return runPanelAction(() => archiveOpportunity__impl(...args), "Talep arşivlendi");
 }
 export async function addInternalComment(...args: Parameters<typeof addInternalComment__impl>) {
   return runPanelAction(() => addInternalComment__impl(...args), "Yorum kaydedildi");

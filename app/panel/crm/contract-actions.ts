@@ -663,6 +663,8 @@ async function deleteContract__impl(formData: FormData) {
   });
   revalidatePath("/panel/crm/contracts");
   revalidatePath("/panel/crm");
+  /* Listenin dişli menüsünden silindiyse liste yerinde yenilenir (teklif silmeyle aynı gerekçe). */
+  if (text(formData, "kaynak", 10) === "liste") return;
   // Detay sayfasında kalırsak silinen kayıt yeniden okunur ve 404 döner.
   redirect("/panel/crm/contracts");
 }
@@ -793,8 +795,8 @@ export async function issueContractLink(...args: Parameters<typeof issueContract
   return runPanelAction(() => issueContractLink__impl(...args));
 }
 export async function markContractStatus(...args: Parameters<typeof markContractStatus__impl>) {
-  return runPanelAction(() => markContractStatus__impl(...args));
+  return runPanelAction(() => markContractStatus__impl(...args), "Sözleşme durumu güncellendi");
 }
 export async function deleteContract(...args: Parameters<typeof deleteContract__impl>) {
-  return runPanelAction(() => deleteContract__impl(...args));
+  return runPanelAction(() => deleteContract__impl(...args), "Sözleşme silindi");
 }

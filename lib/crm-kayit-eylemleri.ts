@@ -1,0 +1,136 @@
+/*
+  CRM LİSTELERİNİN DİŞLİ MENÜSÜ: HANGİ İŞLEM KİME, HANGİ DURUMDA (02.12.2026).
+
+  Satır sonundaki dişli yalnızca o kaydın menüsünü açıyor; menüdeki her
+  işlem detay sayfasında zaten var olan bir işlem ve AYNI koşulla
+  görünüyor. Koşul burada, saf işlevde yazılı — liste sayfası ile detay
+  sayfası ayrı ayrı yazınca biri ötekinden sapıyordu: detaydaki "Temsilci
+  ata" `crm.talep.yonet`'e bakıyordu, sunucu işlemi (assignOpportunity)
+  ise `crm.kayit.ata` istiyor. Yöneticide ikisi birlikte açık olduğu için
+  fark görünmüyordu; kurum yetkileri ayırınca düğme görünüp işlem
+  reddedilirdi. Artık menü de sunucunun baktığı anahtara bakıyor.
+
+  Sıra: aç ve gezinme → kayıt üzerinde işlem → oluşturma → (ayırıcı) →
+  kapatan/silen işlemler en altta, kırmızı. Görünürlük yetkiye bağlı
+  ama son söz sunucuda ve RLS'te: menü yalnızca "tıklanınca reddedilecek
+  düğmeyi göstermemek" için var (AGENTS.md: yetki üç yerde).
+*/
+
+export type EylemTonu = "normal" | "tehlike";
+export type KayitEylemi = {
+  anahtar: string;
+  etiket: string;
+  ton: EylemTonu;
+};
+
+/** Sayfanın `izin()` işlevinin daraltılmış hâli: testte düz bir küme yetiyor. */
+export type Izin = (anahtar: string) => boolean;
+
+const e = (anahtar: string, etiket: string, ton: EylemTonu = "normal"): KayitEylemi => ({ anahtar, etiket, ton });
+
+/* ── Talep ─────────────────────────────────────────────────────────── */
+
+export type TalepMenuGirdisi = {
+  stage: string;
+  atanmisMi: boolean;
+  /** Satışçı listesinden kaldırabilir mi (sayfanın birakabilir kuralı: kendine atanmış, açık, kaldırılmamış). */
+  birakabilir: boolean;
+};
+
+/* Teklif ve sözleşme aşamasındaki talepte yeni teklif yine verilebiliyor
+   (detay sayfasının kuralı); yalnızca "Teklif" aşamasında açık bir
+   teklif beklendiği için oluşturma menüde yok. */
+const TEKLIF_SONRASI = new Set(["contract", "won", "completed"]);
+
+export function talepEylemleri(talep: TalepMenuGirdisi, izin: Izin): KayitEylemi[] {
+  const arsivde = talep.stage === "lost";
+  const liste: KayitEylemi[] = [e("ac", "Talebi aç"), e("duzenle", "Düzenle"), e("hatirlatici", "Hatırlatıcı ekle")];
+  /* Atama: arşivdeki talep dışında hepsi — kaynağı (web sitesi, Instagram, WhatsApp…) fark etmez. */
+  if (izin("crm.kayit.ata") && !arsivde) liste.push(e("ata", talep.atanmisMi ? "Temsilciyi değiştir" : "Temsilci ata"));
+  if (!arsivde && talep.stage !== "proposal") {
+    /* createProposal bir yetenek istemiyor (satışçı kendi talebine teklif hazırlayabiliyor; RLS kaydı söylüyor). */
+    liste.push(e("teklif", TEKLIF_SONRASI.has(talep.stage) ? "Yeni teklif oluştur" : "Teklif oluştur"));
+    /* createContractDirectly crm.sozlesme.yonet istiyor. */
+    if (izin("crm.sozlesme.yonet")) liste.push(e("sozlesme", "Direkt sözleşme oluştur"));
+  }
+  if (talep.birakabilir) liste.push(e("birak", "Listemden kaldır", "tehlike"));
+  /*
+    TALEP SİLİNMEZ, ARŞİVLENİR. Talepte kalıcı silme hiç olmadı: kayıt
+    "Arşivlendi" aşamasına düşüyor, sebebi ve geçmişiyle duruyor (düğme
+    eskiden "Sil" yazıyordu ve kayıt silinmiyordu — actions.ts
+    archiveOpportunity). Menünün en altındaki kırmızı işlem bu yüzden
+    "Talebi arşivle"; silme kuralı değiştirilmedi.
+  */
+  if (izin("crm.talep.arsivle") && !arsivde) liste.push(e("arsivle", "Talebi arşivle", "tehlike"));
+  return liste;
+}
+
+/* ── Teklif ────────────────────────────────────────────────────────── */
+
+export type TeklifMenuGirdisi = {
+  status: string;
+  /** Yeni revizyonla değişmiş teklif (superseded_by dolu). */
+  degisti: boolean;
+  /** Bu tekliften açılmış sözleşme var. */
+  sozlesmeVar: boolean;
+  /** Müşteriye gönderilmiş (bağlantısı üretilmiş). */
+  gonderildi: boolean;
+  revizyonVar: boolean;
+};
+
+export const TEKLIF_KILITLI = new Set(["accepted", "rejected", "archived"]);
+
+export function teklifEylemleri(teklif: TeklifMenuGirdisi, izin: Izin): KayitEylemi[] {
+  const kilitli = TEKLIF_KILITLI.has(teklif.status);
+  const yonetir = izin("crm.teklif.yonet");
+  const liste: KayitEylemi[] = [e("ac", "Teklifi aç")];
+  if (!kilitli) liste.push(e("duzenle", "Düzenle"));
+  liste.push(e("hatirlatici", "Hatırlatıcı ekle"));
+  /* Detay sayfasıyla aynı: gönderilmemiş teklifte "Müşteriye gönder", her iki hâlde de (müşteri sözlü onay verdiyse) "Sözleşmeye dönüştür". */
+  const acik = !kilitli && !teklif.degisti && !teklif.sozlesmeVar && yonetir;
+  if (acik && !teklif.gonderildi) liste.push(e("gonder", "Müşteriye gönder"));
+  if (!kilitli && !teklif.sozlesmeVar && yonetir) liste.push(e("donustur", "Sözleşmeye dönüştür"));
+  liste.push(e("talep", "Talebe git"));
+  if (teklif.revizyonVar) liste.push(e("revizyonlar", "Revizyon geçmişi"));
+  if (!kilitli && yonetir) liste.push(e("kapat", "Teklifi kapat", "tehlike"));
+  /*
+    Silme, detaydaki kuralla: yalnızca kapanmamış teklifte ve
+    crm.teklif.sil ile (RLS de owner/admin'e açık). Sözleşmesi olan
+    teklifi sunucu zaten reddediyor (deleteProposal); menü o düğmeyi hiç
+    göstermiyor ki kullanıcı reddi tıkladıktan sonra öğrenmesin.
+  */
+  if (!kilitli && !teklif.sozlesmeVar && izin("crm.teklif.sil")) liste.push(e("sil", "Teklifi sil", "tehlike"));
+  return liste;
+}
+
+/* ── Sözleşme ──────────────────────────────────────────────────────── */
+
+export type SozlesmeMenuGirdisi = {
+  status: string;
+  isVar: boolean;
+  /** İmza bağlantısı üretilmiş (gönderildi). */
+  gonderildi: boolean;
+};
+
+export const SOZLESME_KILITLI = new Set(["signed", "completed", "rejected", "cancelled"]);
+
+export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): KayitEylemi[] {
+  const kilitli = SOZLESME_KILITLI.has(sozlesme.status);
+  const yonetir = izin("crm.sozlesme.yonet");
+  const liste: KayitEylemi[] = [e("ac", "Sözleşmeyi aç")];
+  if (!kilitli) liste.push(e("duzenle", "Düzenle"));
+  liste.push(e("hatirlatici", "Hatırlatıcı ekle"));
+  if (!kilitli && !sozlesme.gonderildi && !sozlesme.isVar && yonetir) liste.push(e("gonder", "İmzaya gönder"));
+  if (sozlesme.isVar) liste.push(e("is", "İşe git"));
+  liste.push(e("talep", "Talebe git"));
+  if (!kilitli && yonetir) liste.push(e("kapat", "Sözleşmeyi kapat", "tehlike"));
+  /*
+    Silme detaydaki kuralla: crm.sozlesme.sil (RLS owner/admin). İmzalı
+    sözleşmede de görünüyor çünkü detayda da görünüyordu; asıl engeller
+    sunucuda (iş, ödeme planı, maliyet, ek, müşteri yazışması —
+    deleteContract) ve imza kanıtı tetikleyicide. Menü bunları
+    gevşetmiyor, yalnızca aynı yere bağlanıyor.
+  */
+  if (izin("crm.sozlesme.sil")) liste.push(e("sil", "Sözleşmeyi sil", "tehlike"));
+  return liste;
+}

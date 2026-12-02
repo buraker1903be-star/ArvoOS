@@ -31,5 +31,14 @@
         "sutun": "kayit_id"
       }
     ]
+  },
+  {
+    "migration": "20261202144931_panel_tablo_tercihleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.panel_tablo_tercihleri"
+      }
+    ]
   }
 ]

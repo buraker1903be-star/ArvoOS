@@ -35,6 +35,8 @@ export const AKADEMIK_YONETICI = "abab0000-0000-4000-8000-000000000011";
 export const AKADEMIK_SATIS = "abab0000-0000-4000-8000-000000000012";
 /* İkinci kısıtlı satışçı: talep devri sınaması (#349). */
 export const AKADEMIK_SATIS2 = "abab0000-0000-4000-8000-000000000013";
+/* Satış şefi (manager): atama yetkili ama kurum sahibi olmayan çalışan (02.12.2026, dişli menüsünden temsilci atama). */
+export const AKADEMIK_SEF = "abab0000-0000-4000-8000-000000000014";
 
 type Pg = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
@@ -772,7 +774,8 @@ on conflict do nothing;
 insert into auth.users (id, email) values
   ('${AKADEMIK_YONETICI}', 'deniz.yilmaz@akademikmerkez.test'),
   ('${AKADEMIK_SATIS}', 'merve.arslan@akademikmerkez.test'),
-  ('${AKADEMIK_SATIS2}', 'emre.kaya@akademikmerkez.test')
+  ('${AKADEMIK_SATIS2}', 'emre.kaya@akademikmerkez.test'),
+  ('${AKADEMIK_SEF}', 'selin.aydin@akademikmerkez.test')
 on conflict do nothing;
 
 insert into public.organizations
@@ -786,7 +789,8 @@ insert into public.organization_memberships
   (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
 values ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'owner', '{}'::jsonb, true, now(), false),
        ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'member', '{}'::jsonb, true, now(), false),
-       ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'member', '{}'::jsonb, true, now(), false)
+       ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'member', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SEF}', 'manager', '{}'::jsonb, true, now(), false)
 on conflict do nothing;
 
 update public.organization_licenses
@@ -815,35 +819,37 @@ values ('abab1000-0000-4000-8000-000000000011', '${AKADEMIK}', '${AKADEMIK_YONET
        ('abab1000-0000-4000-8000-000000000012', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'Merve Arslan', 'Satış Uzmanı',
         'merve.arslan@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
        ('abab1000-0000-4000-8000-000000000013', '${AKADEMIK}', '${AKADEMIK_SATIS2}', 'Emre Kaya', 'Satış Uzmanı',
-        'emre.kaya@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+        'emre.kaya@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000014', '${AKADEMIK}', '${AKADEMIK_SEF}', 'Selin Aydın', 'Satış Şefi',
+        'selin.aydin@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
 on conflict do nothing;
 
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)
 values
-  ('abab2000-0000-4000-8000-000000000001', '${AKADEMIK}', 'Yüksek lisans tezi analiz desteği', 'H. Öztürk', '0532 111 22 33', 'h.ozturk@ornek.test',
+  ('abab2000-0000-4000-8000-000000000001', '${AKADEMIK}', 'Yüksek lisans tezi analiz desteği', 'Hakan Öztürk', '0532 111 22 33', 'h.ozturk@ornek.test',
    'academic_review', 0, 30, 'WhatsApp', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '2 days', now(),
    '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans","university":"İstanbul Üniversitesi","department":"İşletme","language":"Türkçe","scope":"SPSS ile regresyon ve bulgular bölümü"}'::jsonb),
-  ('abab2000-0000-4000-8000-000000000002', '${AKADEMIK}', 'Doktora tezi literatür taraması', 'E. Güneş', '0533 222 33 44', null,
+  ('abab2000-0000-4000-8000-000000000002', '${AKADEMIK}', 'Doktora tezi literatür taraması', 'Ece Güneş', '0533 222 33 44', null,
    'lead', 0, 10, 'Web sitesi', null, '${AKADEMIK_YONETICI}', now() - interval '1 day', now(),
    '{"service_type":"Literatür taraması","academic_level":"Doktora","university":"Ankara Üniversitesi","department":"Eğitim Bilimleri"}'::jsonb),
-  ('abab2000-0000-4000-8000-000000000003', '${AKADEMIK}', 'Makale için veri seti düzenleme', 'K. Kılıç', null, 'k.kilic@ornek.test',
+  ('abab2000-0000-4000-8000-000000000003', '${AKADEMIK}', 'Makale için veri seti düzenleme', 'Kemal Kılıç', null, 'k.kilic@ornek.test',
    'pre_review', 0, 20, 'E-posta', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', now() - interval '5 days', now(),
    '{"service_type":"Veri düzenleme","academic_level":"Doktora"}'::jsonb),
-  ('abab2000-0000-4000-8000-000000000004', '${AKADEMIK}', 'Tez önerisi değerlendirme raporu', 'A. Çelik', '0535 444 55 66', null,
+  ('abab2000-0000-4000-8000-000000000004', '${AKADEMIK}', 'Tez önerisi değerlendirme raporu', 'Ayşe Çelik', '0535 444 55 66', null,
    'proposal_ready', 0, 50, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '8 days', now(),
    '{"service_type":"Danışmanlık","academic_level":"Yüksek Lisans"}'::jsonb),
-  ('abab2000-0000-4000-8000-000000000005', '${AKADEMIK}', 'Nitel veri analizi (kodlama ve tema)', 'D. Kaya', '0536 555 66 77', null,
+  ('abab2000-0000-4000-8000-000000000005', '${AKADEMIK}', 'Nitel veri analizi (kodlama ve tema)', 'Deniz Kaya', '0536 555 66 77', null,
    'lead', 0, 10, 'Instagram', null, '${AKADEMIK_SATIS}', now() - interval '3 hours', now(),
    '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans"}'::jsonb),
-  ('abab2000-0000-4000-8000-000000000006', '${AKADEMIK}', 'Bildiri özeti İngilizce düzenleme', 'P. Erdem', null, null,
+  ('abab2000-0000-4000-8000-000000000006', '${AKADEMIK}', 'Bildiri özeti İngilizce düzenleme', 'Pınar Erdem', null, null,
    'lost', 0, 0, 'Telefon', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '20 days', now(),
    '{"service_type":"Dil düzenleme"}'::jsonb)
 on conflict (id) do nothing;
 
 /*
-  ERİŞİM SINIRI İÇİN: H. Öztürk'ün (Merve'ye atanmış talep) aynı telefonla
+  ERİŞİM SINIRI İÇİN: Hakan Öztürk'ün (Merve'ye atanmış talep) aynı telefonla
   ESKİ bir kaydı, Deniz'e atanmış ve teklifli. Kısıtlı satışçı (Merve)
   bunun başlığını, tutarını ve temsilci adını geçmiş kartında, müşteri
   sayfasında ve otomatik notta GÖRMEMELİ. Başlık ve tutar ayırt edilsin
@@ -852,7 +858,7 @@ on conflict (id) do nothing;
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)
-values ('abab2000-0000-4000-8000-000000000007', '${AKADEMIK}', 'Gizli eski makale işi', 'H. Öztürk', '0532 111 22 33',
+values ('abab2000-0000-4000-8000-000000000007', '${AKADEMIK}', 'Gizli eski makale işi', 'Hakan Öztürk', '0532 111 22 33',
         'proposal', 0, 60, 'Referans', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}',
         now() - interval '90 days', now() - interval '80 days', '{"service_type":"Dil düzenleme"}'::jsonb)
 on conflict (id) do nothing;
@@ -871,7 +877,7 @@ on conflict (id) do nothing;
   MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
   crm.musteri.sorgula İSTİSNASI yazılı ama yetenek rlsBagli: kişi
   satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K
-  ve sunucu işlemi kapalı kalmalı. H. Öztürk'ün aynı telefonla Emre'ye
+  ve sunucu işlemi kapalı kalmalı. Hakan Öztürk'ün aynı telefonla Emre'ye
   atanmış talebi kayıt sınırını sınamak için: yönetici 3 talep + 1
   teklif görür; atanmışlarla sınırlı bir kullanıcı yalnızca bunu.
 */
@@ -881,7 +887,7 @@ on conflict do nothing;
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)
-values ('abab2000-0000-4000-8000-000000000008', '${AKADEMIK}', 'Emre''nin makale düzeltme talebi', 'H. Öztürk', '0532 111 22 33',
+values ('abab2000-0000-4000-8000-000000000008', '${AKADEMIK}', 'Emre''nin makale düzeltme talebi', 'Hakan Öztürk', '0532 111 22 33',
         'pre_review', 0, 20, 'Telefon', 'abab1000-0000-4000-8000-000000000013', '${AKADEMIK_YONETICI}',
         now() - interval '10 days', now() - interval '9 days', '{"service_type":"Dil düzenleme"}'::jsonb)
 on conflict (id) do nothing;
@@ -906,15 +912,15 @@ insert into public.crm_appointments
    created_at, updated_at, opportunity_id, kayit_turu, kayit_id)
 values
   ('abab5000-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
-   'Analiz kapsamını teyit et', 'H. Öztürk', '0532 111 22 33', 'SPSS sürümünü sor.', now() - interval '1 day', 'planned',
+   'Analiz kapsamını teyit et', 'Hakan Öztürk', '0532 111 22 33', 'SPSS sürümünü sor.', now() - interval '1 day', 'planned',
    '${AKADEMIK_SATIS}', now() - interval '3 days', now() - interval '3 days',
    'abab2000-0000-4000-8000-000000000001', 'talep', 'abab2000-0000-4000-8000-000000000001'),
   ('abab5000-0000-4000-8000-000000000002', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
-   'Teklif öncesi görüşme', 'A. Çelik', '0535 444 55 66', null, now() + interval '3 days', 'planned',
+   'Teklif öncesi görüşme', 'Ayşe Çelik', '0535 444 55 66', null, now() + interval '3 days', 'planned',
    '${AKADEMIK_SATIS}', now() - interval '1 day', now() - interval '1 day',
    'abab2000-0000-4000-8000-000000000004', 'talep', 'abab2000-0000-4000-8000-000000000004'),
   ('abab5000-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000011',
-   'Teklif dönüşünü sor', 'H. Öztürk', '0532 111 22 33', null,
+   'Teklif dönüşünü sor', 'Hakan Öztürk', '0532 111 22 33', null,
    (date_trunc('day', now() at time zone 'Europe/Istanbul') + interval '23 hours 30 minutes') at time zone 'Europe/Istanbul', 'planned',
    '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days',
    'abab2000-0000-4000-8000-000000000007', 'teklif', 'abab3000-0000-4000-8000-000000000007'),
@@ -927,6 +933,7 @@ insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
        ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
-       ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+       ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SEF}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
 `;

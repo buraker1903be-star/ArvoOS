@@ -114,6 +114,7 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261030062700_proforma_arc_urunu.sql",
   // 02.12.2026, CRM 2. etap: kayda bağlı hatırlatıcı (crm_appointments bağı, tetikleyici, restrictive RLS). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261202113602_crm_kayda_bagli_hatirlatici.sql",
+  "20261202144931_panel_tablo_tercihleri.sql",
 ];
 
 /*

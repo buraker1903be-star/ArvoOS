@@ -31,6 +31,20 @@ type PanelDrawerProps = {
     Esc davranışı ortak kalıyor; ikinci bir pencere yazılmıyor.
   */
   acmaOlayi?: string;
+  /*
+    TETİKLEYİCİSİZ (02.12.2026, CRM listelerinin dişli menüsü). Liste
+    başına TEK çekmece kuruluyor ve satırın menüsü onu `acmaOlayi` ile
+    açıyor; yüz satırlık listede yüz form çizilmesin. Kendi düğmesi
+    yok, odak kapanınca menüyü açan düğmeye dönüyor (odak-tuzagi).
+  */
+  tetikleyicisiz?: boolean;
+  /*
+    ADRESLE AÇILIŞ: listedeki "Düzenle" detay sayfasına `?islem=duzenle`
+    ile gidiyor ve düzenleme çekmecesi açık geliyor. Açılınca değişken
+    adresten siliniyor: sayfayı yenileyen ya da kaydettikten sonra geri
+    dönen kullanıcı çekmeceyle yeniden karşılaşmasın.
+  */
+  baslangicAcik?: boolean;
   children: ReactNode;
 };
 
@@ -64,8 +78,8 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, children }: PanelDrawerProps) {
-  const [open, setOpen] = useState(false);
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, children }: PanelDrawerProps) {
+  const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
   const ac = (detay: unknown) => {
@@ -132,6 +146,15 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     };
   }, [open, yerlesim]);
 
+  /* Adresle açıldıysa `islem` değişkeni bir kez silinir (yukarıdaki not). */
+  useEffect(() => {
+    if (!baslangicAcik) return;
+    const adres = new URL(window.location.href);
+    if (!adres.searchParams.has("islem")) return;
+    adres.searchParams.delete("islem");
+    window.history.replaceState(window.history.state, "", adres.pathname + adres.search + adres.hash);
+  }, [baslangicAcik]);
+
   /* Dışarıdan açılış: olay adı verilmişse dinlenir (yukarıdaki not). */
   useEffect(() => {
     if (!acmaOlayi) return;
@@ -174,7 +197,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   );
 
   return <>
-    <button className={triggerClassName} type="button" onClick={() => ac(null)}>{triggerLabel}</button>
+    {tetikleyicisiz ? null : <button className={triggerClassName} type="button" onClick={() => ac(null)}>{triggerLabel}</button>}
     {portalTarget ? createPortal(drawer, portalTarget) : null}
   </>;
 }

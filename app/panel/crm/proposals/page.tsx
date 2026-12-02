@@ -1,3 +1,7 @@
+import { TabloBasligi } from "../tablo/tablo-basligi";
+import { TabloSutunlari } from "../tablo/tablo-sutunlari";
+import { tabloTercihiOku } from "../tablo/tablo-tercih-sunucu";
+import { kullaniciKatalogu } from "@/lib/tablo-tercihleri";
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
 import { TakipHucresi, takipIsareti } from "../takip/takip-bilesenleri";
 import { sonrakiTakipler } from "../takip/takip-sunucu";
@@ -35,6 +39,12 @@ import "../kayit-detay/kayit-detay.css";
 import "../crm-liste.css";
 import { SatirTiklama } from "../satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { KayitMenusu } from "../kayit-menusu/kayit-menusu";
+import { KayitIslemleri } from "../kayit-menusu/kayit-islemleri";
+import type { SatirMenusu } from "../kayit-menusu/tipler";
+import { teklifEylemleri } from "@/lib/crm-kayit-eylemleri";
+import { gunEkle } from "@/lib/crm-takip";
+import { todayInIstanbul } from "@/lib/istanbul-date";
 
 /*
   TEKLİFLER LİSTESİ (2026-10): talepler listesiyle aynı kalıp. Üstte
@@ -109,7 +119,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
   const share = p.share ?? "";
   const docNo = p.doc_no ?? "";
   const customerName = p.customer_name ?? "";
-  const { supabase, membership, organization, modules } = await getPanelContext();
+  const { supabase, membership, organization, modules, izin, userId } = await getPanelContext();
   modulGerek(modules, "crm");
 
   /*
@@ -212,6 +222,36 @@ export default async function ProposalsPage({ searchParams }: Props) {
      hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
   const takipler = await sonrakiTakipler(supabase, membership.organization_id, "teklif", rows.map(({ row }) => row.id));
   const takipAni = new Date(simdiAn());
+  /* Sütun tercihi (02.12.2026): çalışan + kurum + tablo; yalnızca bu kullanıcının görebildiği sütunlar (lib/tablo-tercihleri.ts). */
+  const sutunKatalogu = kullaniciKatalogu("crm_teklifler", ["no", "musteri", "hizmet", "temsilci", "tutar", "durum", "gecerlilik", "takip"], izin);
+  const sutunTercihi = await tabloTercihiOku({ supabase, membership, userId }, "crm_teklifler", sutunKatalogu);
+  /*
+    DİŞLİ MENÜSÜ (02.12.2026): detaydaki kurallar için iki bilgi daha
+    gerekiyor — teklif müşteriye gönderilmiş mi (bağlantısı var mı) ve
+    tekliften sözleşme açılmış mı. Yalnızca bu sayfadaki teklifler için,
+    iki küçük okuma; bağlantının kendisi istemciye gitmiyor, yalnızca
+    var/yok. Okunamazsa menü işlemi yanlış göstermesin diye sayfa düşer.
+  */
+  const sayfaIdleri = rows.map(({ row }) => row.id);
+  const [{ data: baglantiVerisi, error: baglantiHatasi }, { data: sozlesmeVerisi, error: sozlesmeHatasi }] = sayfaIdleri.length
+    ? await Promise.all([
+        supabase.from("crm_proposals").select("id,share_token").eq("organization_id", membership.organization_id).in("id", sayfaIdleri),
+        supabase.from("crm_contracts").select("proposal_id").eq("organization_id", membership.organization_id).in("proposal_id", sayfaIdleri),
+      ])
+    : [{ data: [], error: null }, { data: [], error: null }];
+  if (baglantiHatasi) throw new Error("Teklif bağlantıları okunamadı: " + baglantiHatasi.message);
+  if (sozlesmeHatasi) throw new Error("Tekliflerin sözleşmeleri okunamadı: " + sozlesmeHatasi.message);
+  const gonderilmis = new Set(((baglantiVerisi ?? []) as { id: string; share_token: string | null }[]).filter((x) => x.share_token).map((x) => x.id));
+  const sozlesmeli = new Set(((sozlesmeVerisi ?? []) as { proposal_id: string | null }[]).map((x) => x.proposal_id));
+  const menuler = new Map<string, SatirMenusu>(rows.map(({ row }) => [row.id, {
+    kayit: {
+      tur: "teklif", id: row.id, no: row.revision_no > 0 ? `${row.proposal_no} · R${row.revision_no}` : row.proposal_no,
+      musteri: formatPersonName(row.customer_name) || row.customer_name || "Müşteri", konu: row.title,
+      detay: `/panel/crm/proposals/${row.id}`, talepId: row.opportunity_id,
+    },
+    eylemler: teklifEylemleri({ status: row.status, degisti: Boolean(row.superseded_by), sozlesmeVar: sozlesmeli.has(row.id), gonderildi: gonderilmis.has(row.id), revizyonVar: row.revision_no > 0 }, izin),
+  }]));
+  const menudekiEylemler = [...new Set([...menuler.values()].flatMap((m) => m.eylemler.map((x) => x.anahtar)))];
 
   /* Paylaşım kartı: teklif bağlantısı oluşturulunca buraya ?share= ile
      dönülüyor (proposal-actions.ts). Kendi numarasını bağlamamış kurumda
@@ -374,20 +414,8 @@ export default async function ProposalsPage({ searchParams }: Props) {
             /* Önceki sürümün sütunları; satırın tamamı ilk hücredeki
                bağlantıyla tıklanır (panel-premium.css). */
             <div className="talep-tablo">
-              <table className="crm-data-table" data-cols="proposals">
-                <thead>
-                  <tr>
-                    <th>No</th>
-                    <th>Müşteri</th>
-                    <th>Hizmet türü</th>
-                    <th className="crm-col-rep">Temsilci</th>
-                    <th className="crm-col-amount">Tutar</th>
-                    <th>Durum</th>
-                    <th className="crm-col-date">Geçerlilik</th>
-                    <th className="crm-col-contact crm-col-takip">Takip</th>
-                    <th></th>
-                  </tr>
-                </thead>
+              <table className="crm-data-table" data-tablo="crm_teklifler" data-cols="proposals">
+                <TabloBasligi katalog={sutunKatalogu} />
                 <tbody>
                   {rows.map(({ row, grup }) => {
                     const repId = row.assigned_employee_id;
@@ -410,7 +438,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
                         </td>
                         <DateCell label="Geçerlilik" value={row.valid_until} />
                         <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />
-                        <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
+                        <td className="crm-table-actions"><KayitMenusu {...menuler.get(row.id)!} /></td>
                         <MobilSatir
                           href={`/panel/crm/proposals/${row.id}`}
                           baslik={formatPersonName(row.customer_name) || "—"}
@@ -430,6 +458,8 @@ export default async function ProposalsPage({ searchParams }: Props) {
                 </tbody>
               </table>
               <SatirTiklama />
+              <TabloSutunlari tablo="crm_teklifler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
+              <KayitIslemleri tur="teklif" varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={menudekiEylemler} />
               {/* Sayfalayıcı posta listesiyle aynı kalıp: adres taşınıyor,
                   geri tuşu çalışıyor. Tek sayfalık listede hiç çizilmiyor. */}
               {sonSayfa > 1 ? (

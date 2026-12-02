@@ -3,6 +3,10 @@ import { TakipHucresi, takipIsareti } from "./takip/takip-bilesenleri";
 import { sonrakiTakipler } from "./takip/takip-sunucu";
 import { simdi as simdiAn } from "./../os/genel-bakis";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
+import { TabloBasligi } from "./tablo/tablo-basligi";
+import { TabloSutunlari } from "./tablo/tablo-sutunlari";
+import { tabloTercihiOku } from "./tablo/tablo-tercih-sunucu";
+import { kullaniciKatalogu } from "@/lib/tablo-tercihleri";
 import { statusTone } from "@/lib/status-tone";
 import { fetchLastContacts } from "./last-contact";
 import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, TalepKonusuCell, kisaTarih } from "./table-cells";
@@ -35,8 +39,13 @@ import "./crm-liste.css";
 import { SatirTiklama } from "./satir-tiklama";
 import { SeritKaydirma } from "./serit-kaydirma";
 import { modulGerek } from "@/lib/modul-kapisi";
-import { PanelModal } from "../components/panel-modal";
-import { talebiBirak } from "./actions";
+import { KayitMenusu } from "./kayit-menusu/kayit-menusu";
+import { KayitIslemleri } from "./kayit-menusu/kayit-islemleri";
+import type { SatirMenusu } from "./kayit-menusu/tipler";
+import { talepEylemleri } from "@/lib/crm-kayit-eylemleri";
+import { teklifKapsamiVarsayilani } from "@/lib/teklif-kapsami";
+import { gunEkle } from "@/lib/crm-takip";
+import { todayInIstanbul } from "@/lib/istanbul-date";
 
 /*
   TALEPLER LİSTESİ (2026-10): ekip listesiyle aynı kalıp. Üstte başlık,
@@ -280,6 +289,29 @@ export default async function RequestsPage({
      hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
   const takipler = await sonrakiTakipler(supabase, membership.organization_id, "talep", rows.map((item) => item.id));
   const takipAni = new Date(simdiAn());
+  /* Sütun tercihi (02.12.2026): çalışan + kurum + tablo; yalnızca bu kullanıcının görebildiği sütunlar (lib/tablo-tercihleri.ts). */
+  const sutunKatalogu = kullaniciKatalogu("crm_talepler", konuSutunu ? ["no", "konu", "musteri", "temsilci", "durum", "teslim", "takip"] : ["no", "musteri", "hizmet", "temsilci", "durum", "teslim", "takip"], izin);
+  const sutunTercihi = await tabloTercihiOku({ supabase, membership, userId }, "crm_talepler", sutunKatalogu);
+  /*
+    DİŞLİ MENÜSÜ (02.12.2026): her satırın işlemleri durumuna ve
+    yetkiye göre (lib/crm-kayit-eylemleri.ts); çekmeceler liste başına
+    bir kez kuruluyor (kayit-menusu/kayit-islemleri.tsx). "Listemden
+    kaldır" eskiden satırda ayrı bir düğmeydi, artık menüde.
+  */
+  const menuler = new Map<string, SatirMenusu>(rows.map((item) => {
+    const temsilciAdi = item.assigned_employee_id ? (representativeMap.get(item.assigned_employee_id) ?? item.temsilci_adi ?? "Pasif personel") : null;
+    return [item.id, {
+      kayit: {
+        tur: "talep", id: item.id, no: `TLP-${item.id.slice(0, 8).toUpperCase()}`,
+        musteri: formatPersonName(item.customer_name) || item.customer_name, konu: item.title,
+        detay: `/panel/crm/requests/${item.id}`, talepId: item.id,
+        temsilciId: item.assigned_employee_id, temsilciAdi,
+        kapsam: teklifKapsamiVarsayilani(item.request_details), birakmaSebebi: item.birakma_sebebi,
+      },
+      eylemler: talepEylemleri({ stage: item.stage, atanmisMi: Boolean(item.assigned_employee_id), birakabilir: birakabilir(item) }, izin),
+    }];
+  }));
+  const menudekiEylemler = [...new Set([...menuler.values()].flatMap((m) => m.eylemler.map((x) => x.anahtar)))];
   // Boş liste: hiç kayıt yok mu, yoksa arama/filtre mi eşleşmedi?
   const filtered = Boolean(search || selectedRepresentative || (selected && selected !== "tumu"));
   /*
@@ -439,22 +471,8 @@ export default async function RequestsPage({
                sütun sütun taranabiliyor. Satırın tamamı ilk hücredeki
                bağlantıyla tıklanır (panel-premium.css). */
             <div className="talep-tablo">
-              <table className="crm-data-table" data-cols="requests">
-                <thead>
-                  <tr>
-                    {/* Konu öne çıktı (30.11.2026, onaylı AkademikMerkez CRM
-                        mockup'ı); hizmet türü konunun alt satırında. */}
-                    <th>No</th>
-                    {konuSutunu ? <th className="crm-col-konu">Talep konusu</th> : null}
-                    <th>Müşteri</th>
-                    {konuSutunu ? null : <th>Hizmet türü</th>}
-                    <th className="crm-col-rep">Temsilci</th>
-                    <th>Durum</th>
-                    <th className="crm-col-date">Teslim</th>
-                    <th className="crm-col-contact crm-col-takip">Takip</th>
-                    <th></th>
-                  </tr>
-                </thead>
+              <table className="crm-data-table" data-tablo="crm_talepler" data-cols="requests">
+                <TabloBasligi katalog={sutunKatalogu} />
                 <tbody>
                   {rows.map((item) => {
                     const d = item.request_details ?? {};
@@ -491,28 +509,8 @@ export default async function RequestsPage({
                         <DateCell label="Teslim" value={item.expected_close_date} />
                         <TakipHucresi takip={takipler.get(item.id)} temas={lastContacts.get(item.id)} simdi={takipAni} />
                         <td className="crm-table-actions">
-                          {birakabilir(item) ? (
-                            <PanelModal
-                              triggerLabel="Kaldır"
-                              triggerClassName="crm-satir-kaldir"
-                              kicker={`TLP-${item.id.slice(0, 8).toUpperCase()}`}
-                              title={`${formatPersonName(item.customer_name) || "Talep"} · listenden kaldır`}
-                              description="Talep silinmez; yöneticinin listesinde yazdığın sebeple görünür. Yönetici arşivler ya da başka birine atar."
-                              boy="dar"
-                              basaridaKapan
-                            >
-                              <form className="panel-form kayit-formu" action={talebiBirak}>
-                                <input type="hidden" name="opportunity_id" value={item.id} />
-                                <label className="wide">Neden kaldırıyorsun? *
-                                  <textarea name="birakma_sebebi" required minLength={5} maxLength={500} rows={3} placeholder="Örn. Fiyatı yüksek buldu, başka bir yerle anlaştı." />
-                                </label>
-                                <div className="wide panel-form-actions kayit-formu-eylem">
-                                  <p>Sebep yazmadan kaldırılamaz.</p>
-                                  <button className="panel-danger">Listemden kaldır</button>
-                                </div>
-                              </form>
-                            </PanelModal>
-                          ) : <span className="crm-row-chevron" aria-hidden="true">›</span>}
+                          {/* Dişli yalnızca bu kaydın işlem menüsünü açar; satırın geri kalanı kaydı açar (satir-tiklama). */}
+                          <KayitMenusu {...menuler.get(item.id)!} />
                         </td>
                         <MobilSatir
                           href={`/panel/crm/requests/${item.id}`}
@@ -533,6 +531,13 @@ export default async function RequestsPage({
                 </tbody>
               </table>
               <SatirTiklama />
+              <TabloSutunlari tablo="crm_talepler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
+              <KayitIslemleri
+                tur="talep"
+                temsilciler={representatives}
+                varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)}
+                eylemler={menudekiEylemler}
+              />
               {/* Sayfalayıcı: diğer üç listeyle aynı kalıp. */}
               {sonSayfa > 1 ? (
                 <nav className="liste-sayfalar" aria-label="Sayfalar">

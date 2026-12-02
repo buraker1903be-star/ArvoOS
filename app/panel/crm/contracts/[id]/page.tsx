@@ -72,7 +72,7 @@ import { liraYazisi } from "@/lib/turkish-amount";
   geçmişi sayfanın en altındaydı.
 */
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ islem?: string }> };
 const money = (value: number, currency: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(value / 100);
 // dilim-tamam: due_date bir GÜN (date sütunu), an değil — dilim eklense de aynı günü yazar.
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("tr-TR") : "—";
@@ -89,8 +89,10 @@ const ADDENDUM_TONES: Record<string, string> = { sent: "pending", accepted: "acc
 // Taksit durumu cari dökümünden türetiliyor (lib/taksit-dagitimi.ts).
 const TAKSIT_ADLARI: Record<TaksitDurumu, string> = { odendi: "Ödendi", kismi: "Kısmen ödendi", bekliyor: "Bekliyor", gecikti: "Gecikti", iptal: "İptal" };
 
-export default async function ContractDetailPage({ params }: Props) {
+export default async function ContractDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
+  /* Listenin dişli menüsündeki "Düzenle": hizmet kapsamı ve ücret penceresi açık gelir. */
+  const { islem } = await searchParams;
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
@@ -738,6 +740,8 @@ export default async function ContractDetailPage({ params }: Props) {
             <PanelModal
               triggerClassName="kd-kutu"
               triggerLabel="Hizmet kapsamı ve ücret"
+              baslangicAcik={islem === "duzenle" && !locked}
+              kapaninca={islem === "duzenle" ? `/panel/crm/contracts/${data.id}` : undefined}
               tetik={<>
                 <span className="kd-kutu-ust"><span className="kd-kutu-etiket">Hizmet ve ücret</span><span className="kd-kutu-cip">{data.currency || "TRY"}</span></span>
                 <span className="kd-kutu-deger">{money(Number(data.amount), data.currency || "TRY")}</span>
