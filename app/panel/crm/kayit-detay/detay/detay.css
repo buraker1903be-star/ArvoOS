@@ -98,3 +98,13 @@
 
 /* Yorumlar sekmesi (02.12.2026): ana alanın genişliğinde, kart çerçevesi detay kartıyla aynı. */
 .detay-sekme-sayi { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-soft); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }
+
+/*
+  Detay tabloları telefonda kartın içinde kalır: panel-premium.css 900 px
+  altında her panel tablosuna min-width:680px veriyor (yana kayan listeler
+  için) ve teklifin ücret/ödeme tablosu 332 px'lik kartta 680 px'e açılıp
+  tutar sütununu dışarı itiyordu (390'da ölçüldü, 02.12.2026). İkincil
+  sütunlar (birim, adet) telefonda düşer.
+*/
+.panel-content .detay-tablo { min-width: 0; }
+@media (max-width: 760px) { .detay-tablo .ikincil { display: none; } }

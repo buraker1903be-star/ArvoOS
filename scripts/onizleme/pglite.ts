@@ -905,6 +905,29 @@ values ('abab3000-0000-4000-8000-000000000004', '${AKADEMIK}', 'abab2000-0000-40
 on conflict (id) do nothing;
 
 /*
+  TEKLİF DETAYI KABULÜ (02.12.2026, onaylı Teklif Detayı): Kemal Kılıç'ın
+  talebine (…003) iki taksitli, KDV istisna, gönderilmemiş taslak teklif.
+  Bölüm kalemleri (kapsam, hizmet ve ücret, ödeme planı, geçerlilik) bunun
+  üzerinde sınanıyor; vadeler now()'a göre, önizleme hangi gün açılırsa açılsın gelecekte.
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, scope, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, payment_plan, valid_until, revision_no)
+values ('abab3000-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000003',
+        'TKL-1048', 'Veri düzenleme teklifi',
+        'Veri seti temizleme, standartlaştırma ve teslim formatına uygun çıktıların hazırlanması.',
+        2400000, 'TRY', 'draft', repeat('c', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days', 0,
+        'exempt', 0, 2400000, 0, 2400000, 'custom',
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'label', '1. taksit', 'amount', 1200000, 'percentage', 50, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 6, 'YYYY-MM-DD')),
+          jsonb_build_object('sequence', 2, 'label', '2. taksit', 'amount', 1200000, 'percentage', 50, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'))),
+        'Banka havalesi', ((now() at time zone 'Europe/Istanbul')::date + 27), 0)
+on conflict (id) do nothing;
+
+/*
   MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
   crm.musteri.sorgula İSTİSNASI yazılı ama yetenek rlsBagli: kişi
   satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K

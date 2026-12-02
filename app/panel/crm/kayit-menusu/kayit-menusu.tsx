@@ -138,8 +138,9 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
     if (adres) { kapat(false); router.push(adres); return; }
     if (eylem.anahtar === "gonder") {
       kapat();
-      if (kayit.tur === "teklif") sunucuya(issueProposalLink, { proposal_id: kayit.id });
-      else if (kayit.tur === "sozlesme") sunucuya(issueContractLink, { contract_id: kayit.id });
+      /* Detayda gönderim detaya döner (sunucu redirect_to yalnızca o kaydın yolunu kabul ediyor); listede liste paylaşım kartını gösterir. */
+      if (kayit.tur === "teklif") sunucuya(issueProposalLink, { proposal_id: kayit.id, ...(detayda ? { redirect_to: kayit.detay } : {}) });
+      else if (kayit.tur === "sozlesme") sunucuya(issueContractLink, { contract_id: kayit.id, ...(detayda ? { redirect_to: kayit.detay } : {}) });
       return;
     }
     if (eylem.anahtar === "donustur") { kapat(); sunucuya(fastTrackProposalToContract, { proposal_id: kayit.id }); return; }
@@ -165,7 +166,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
     const alan = kayit.tur === "teklif" ? "proposal_id" : "contract_id";
     const veri = new FormData();
     veri.set(alan, kayit.id);
-    veri.set("kaynak", "liste");
+    /* Listede silinen satır yerinde kaybolur (kaynak=liste); detayda silinen kayıt yeniden okunamaz, sunucu listeye yönlendirir. */
+    if (!detayda) veri.set("kaynak", "liste");
     baslat(async () => { await islem(veri); setOnay(null); router.refresh(); });
   };
 
