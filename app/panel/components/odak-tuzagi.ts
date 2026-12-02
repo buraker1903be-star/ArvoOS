@@ -81,24 +81,8 @@ export function useOdakTuzagi(
     return () => {
       window.cancelAnimationFrame(kare);
       for (const el of disaridakiler) el.removeAttribute("inert");
-      const geriVer = () => {
-        if (geriOdak && geriOdak.isConnected && geriOdak.offsetParent !== null) geriOdak.focus({ preventScroll: true });
-      };
-      geriVer();
-      /*
-        WEBKIT: inert kaldırıldığı anda odak verilemiyor (02.12.2026).
-        Kabuğun inert'i aynı döngüde kalkıyor ama WebKit öğeyi o anda hâlâ
-        odaklanamaz sayıyor; focus() sessizce bir şey yapmıyor ve odak
-        gövdede kalıyordu. Satır menüsünden açılan çekmece Esc ile
-        kapanınca odak dişliye dönmüyordu (WebKit kabulü 1a); bir kare
-        sonra aynı çağrı çalışıyor. Yalnızca odak hâlâ gövdedeyse yeniden
-        denenir: arada kullanıcı başka bir yere geçtiyse ona dokunulmaz.
-        Chromium ilk çağrıda veriyor, ikinci deneme orada hiç koşmuyor.
-      */
-      if (geriOdak && document.activeElement !== geriOdak) {
-        window.requestAnimationFrame(() => {
-          if (!document.activeElement || document.activeElement === document.body) geriVer();
-        });
+      if (geriOdak && geriOdak.isConnected && geriOdak.offsetParent !== null) {
+        geriOdak.focus({ preventScroll: true });
       }
     };
   }, [acik, odakRef, kokSinifi, yonetilenler]);
