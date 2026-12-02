@@ -1007,6 +1007,54 @@ values
    '${AKADEMIK_YONETICI}', now() - interval '6 days', now() - interval '6 days', null, null, null)
 on conflict (id) do nothing;
 
+/*
+  SÖZLEŞME DETAYI KABULÜ (02.12.2026, bölüm düzenleme). SZL-1048 taslak:
+  Hakan Öztürk'ün Merve'ye atanmış talebinde (…001) — iki taksitli ödeme
+  planı, iki adımlı iş planı ve imza son tarihi (onaylı mockup'taki gibi);
+  Merve kendi sözleşmesinin kapsamını düzenleyebilir, imza son tarihini
+  (crm.sozlesme.yonet) düzenleyemez. SZL-1049 imzalı: kalemler görünmemeli,
+  değişiklik yalnızca ek protokolle.
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001',
+        'TKL-1048', 'Veri düzenleme teklifi', 2400000, 'TRY', 'accepted', repeat('7', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '4 days', now() - interval '3 days', 1,
+        'included', 20.00, 2000000, 400000, 2400000, 'half', '[]'::jsonb, 0),
+       ('abab3000-0000-4000-8000-000000001049', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'TKL-1049', 'Makale dil düzenleme teklifi', 900000, 'TRY', 'accepted', repeat('8', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '30 days', now() - interval '29 days', 1,
+        'included', 20.00, 750000, 150000, 900000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at)
+values ('abab4000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001',
+        'abab3000-0000-4000-8000-000000001048', 'SZL-1048', 'Veri düzenleme sözleşmesi',
+        'Veri temizleme, standardizasyon ve aktarım süreçlerinin yürütülmesi.', 2400000, 'TRY',
+        'draft', repeat('9', 64), '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '3 days', 0,
+        'half', 'Ön ödeme + son ödeme',
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'label', '1. taksit', 'percentage', 50, 'amount', 1200000, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 6, 'YYYY-MM-DD'), 'trigger', null),
+          jsonb_build_object('sequence', 2, 'label', '2. taksit', 'percentage', 50, 'amount', 1200000, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'), 'trigger', null)),
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'title', 'Analiz ve veri düzenleme', 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 13, 'YYYY-MM-DD')),
+          jsonb_build_object('sequence', 2, 'title', 'Teslim ve kapanış', 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'))),
+        (now() at time zone 'Europe/Istanbul')::date + 20, (now() at time zone 'Europe/Istanbul')::date + 6,
+        null, null, null),
+       ('abab4000-0000-4000-8000-000000001049', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'abab3000-0000-4000-8000-000000001049', 'SZL-1049', 'Makale dil düzenleme sözleşmesi',
+        'Makalenin İngilizce dil düzenlemesi.', 900000, 'TRY',
+        'signed', repeat('a', 64), '${AKADEMIK_YONETICI}', now() - interval '29 days', now() - interval '28 days', 2,
+        'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 10, null,
+        'Hakan Öztürk', now() - interval '28 days', now() - interval '29 days')
+on conflict (id) do nothing;
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
