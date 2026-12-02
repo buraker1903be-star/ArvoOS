@@ -874,6 +874,22 @@ values ('abab3000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-40
 on conflict (id) do nothing;
 
 /*
+  DİŞLİ MENÜSÜ KABULÜ (02.12.2026): kapanmamış, sözleşmesiz bir taslak
+  teklif — "Teklifi sil" yalnızca böyle bir teklifte görünüyor; silme
+  onayından vazgeçme ve listeden silme bunun üzerinde sınanıyor.
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000000004', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'TKL-1001', 'Tez önerisi değerlendirme raporu', 1800000, 'TRY', 'draft', repeat('d', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day', 0,
+        'included', 20.00, 1500000, 300000, 1800000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+
+/*
   MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
   crm.musteri.sorgula İSTİSNASI yazılı ama yetenek rlsBagli: kişi
   satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K
