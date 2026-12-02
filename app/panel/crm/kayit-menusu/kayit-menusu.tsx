@@ -105,6 +105,14 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
   }, [acik]);
 
   const kapat = (odakla = true) => {
+    /* Üst katmandan (popover) çekilme burada, odaktan ÖNCE ve eşzamanlı:
+       WebKit, popover'ı useAcilirKonum'un etkisinde (yani bir sonraki
+       çizimden sonra) kapanırken dişlideki odağı da düşürüyordu. Çekmece o
+       anda açıldığı için "geri dönülecek yer" gövde kaydediliyor, kapanınca
+       odak dişliye dönmüyordu (02.12.2026, WebKit kabulü 1a). Etki artık
+       kapalı bir popover görüyor ve dokunmuyor. */
+    const el = liste.current;
+    if (el && typeof el.hidePopover === "function" && el.matches(":popover-open")) el.hidePopover();
     setAcik(false);
     if (odakla) dugme.current?.focus();
   };
