@@ -127,7 +127,9 @@
 .temsilci-satir:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .temsilci-ad { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .temsilci-ad b { font-weight: var(--fw-medium); color: var(--ink); overflow-wrap: anywhere; }
-.temsilci-ad small { color: var(--muted); font-size: var(--fs-sm); }
+.temsilci-ad small { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+/* Form etiketinin kalınlığı (kayit-formu.css label) satırın içine taşmasın. */
+.temsilci-satir { font-weight: 400; }
 .temsilci-mevcut { flex: none; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
 .temsilci-bos { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .temsilci-formu .os5-alan input[type="search"] { width: 100%; }

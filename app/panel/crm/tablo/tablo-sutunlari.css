@@ -8,10 +8,12 @@
 .talep-tablo .crm-data-table th.sutun-basligi { position: relative; user-select: none; }
 .talep-tablo .crm-data-table th.sutun-basligi:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-xs); }
 .sutun-basligi-ad { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* Tutamaç KENDİ başlığının içinde (right:0). Kenara taşırılınca (right:-4px)
+   sonraki başlık onu örtüyor ve basış komşu sütuna gidiyordu — ölçüldü. */
 .sutun-tutamac {
   position: absolute;
   top: 0;
-  right: -4px;
+  right: 0;
   bottom: 0;
   z-index: 2;
   width: 9px;
@@ -23,7 +25,7 @@
   position: absolute;
   top: 25%;
   bottom: 25%;
-  left: 4px;
+  right: 0;
   width: 1px;
   background: transparent;
   transition: background var(--dur-fast) var(--ease);

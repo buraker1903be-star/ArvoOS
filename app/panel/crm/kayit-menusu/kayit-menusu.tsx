@@ -37,7 +37,8 @@ const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
   is: (k) => (k.isId ? `/panel/operations/${k.isId}` : null),
 };
 
-const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmeyi" } as const;
+/* "… numaralı teklifi silinecek": iyelik eki, cümle edilgen. */
+const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi" } as const;
 
 const hicbirSey = () => () => undefined;
 
@@ -160,7 +161,7 @@ export function KayitMenusu({ kayit, eylemler }: { kayit: KayitOzeti; eylemler: 
         {tehlikeli.length ? <hr className="kayit-menu-ayirici" /> : null}
         {tehlikeli.map(oge)}
       </div>
-      {onay ? <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { setOnay(null); dugme.current?.focus(); }} onOnay={silmeyiOnayla} /> : null}
+      {onay ? <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { setOnay(null); /* Pencere kapanınca tarayıcı odağı açılıştaki (artık olmayan) menü öğesine döndürmeye çalışıp gövdeye düşürüyordu; dişliye bir kare sonra. */ requestAnimationFrame(() => dugme.current?.focus()); }} onOnay={silmeyiOnayla} /> : null}
       </>, kok) : null}
     </>
   );
