@@ -35,10 +35,12 @@ create table if not exists public.panel_tablo_tercihleri (
 alter table public.panel_tablo_tercihleri enable row level security;
 
 -- Herkes YALNIZCA kendi satırını ve yalnızca etkin üyesi olduğu kurumda görür/yazar.
+drop policy if exists panel_tablo_tercihleri_oku on public.panel_tablo_tercihleri;
 create policy panel_tablo_tercihleri_oku on public.panel_tablo_tercihleri
   as permissive for select to authenticated
   using (user_id = (select auth.uid()));
 
+drop policy if exists panel_tablo_tercihleri_ekle on public.panel_tablo_tercihleri;
 create policy panel_tablo_tercihleri_ekle on public.panel_tablo_tercihleri
   as permissive for insert to authenticated
   with check (
@@ -51,6 +53,7 @@ create policy panel_tablo_tercihleri_ekle on public.panel_tablo_tercihleri
     )
   );
 
+drop policy if exists panel_tablo_tercihleri_guncelle on public.panel_tablo_tercihleri;
 create policy panel_tablo_tercihleri_guncelle on public.panel_tablo_tercihleri
   as permissive for update to authenticated
   using (user_id = (select auth.uid()))
@@ -64,6 +67,7 @@ create policy panel_tablo_tercihleri_guncelle on public.panel_tablo_tercihleri
     )
   );
 
+drop policy if exists panel_tablo_tercihleri_sil on public.panel_tablo_tercihleri;
 create policy panel_tablo_tercihleri_sil on public.panel_tablo_tercihleri
   as permissive for delete to authenticated
   using (user_id = (select auth.uid()));

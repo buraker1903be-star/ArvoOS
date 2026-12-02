@@ -231,3 +231,38 @@ isteğe bağlı kayıt bağı ekliyor (opportunity_id, kayit_turu, kayit_id), ba
 tetikleyiciyle denetliyor ve kayda bağlı satırı yalnızca o talebi okuyabilene
 yazdırıyor (restrictive RLS). **Canlıya uygulanmadı** — ayrı onay.
 
+
+## CRM tabloları: dişli menüsü ve sütun tercihleri (02.12.2026)
+
+Onaylı CRM mockup'ı. `/panel/crm/takvim` artık Genel Bakış'a yönleniyor
+(next.config, 307); randevu verisi duruyor.
+
+- **Satır ve dişli:** satıra tıklamak kaydı açar (`satir-tiklama.tsx`);
+  satır sonundaki dişli YALNIZCA o kaydın işlem menüsünü açar
+  (`kayit-menusu/`). Menü üst katmanda (popover) ve panelin köküne çiziliyor;
+  klavyede oklar, Home/End, Esc. İşlemler detay sayfasındakilerle aynı ve
+  aynı koşulla — kural tek yerde: `lib/crm-kayit-eylemleri.ts` (testli).
+  Kapatan/silen işlemler en altta, kırmızı, ayırıcıyla; silme onayında
+  müşterinin adı ve kayıt no. Talep kalıcı silinmiyor: en alttaki işlem
+  "Talebi arşivle" (mevcut kural).
+- **Temsilci ata / değiştir:** aranabilir aktif temsilci listesi (talep
+  alabilen, aktif personel — `validateSalesEmployee` ile aynı küme), üstte
+  müşteri, konu ve mevcut temsilci. Mevcut `assignOpportunity`
+  (`crm.kayit.ata`); bildirim tetikleyicisi yalnızca yeni temsilciye yazar,
+  açık hatırlatıcının sorumlusu değişmez. Not: eski temsilci, artık
+  göremediği talebe bağlı hatırlatıcısını kapatamaz (restrictive RLS);
+  yönetici kapatır.
+- **Liste çekmeceleri:** liste başına her işlem için tek çekmece
+  (`PanelDrawer tetikleyicisiz` + `acmaOlayi`). Teklif oluştur / Direkt
+  sözleşme oluştur Yeni talep düzeninde: üstte müşteri ve kaynak talep,
+  altta sabit Vazgeç + oluştur. Listeden yapılan arşiv/silme listede kalır
+  (`kaynak=liste`), adres değişmediği için arama ve süzgeç korunur.
+- **Sütunlar:** ayrı düğme yok. Başlığa sağ tık, başlık odaktayken
+  Enter/menü tuşu/Shift+F10, dokunmatikte uzun basma: göster/gizle,
+  Varsayılana dön. Genişlik başlık kenarından (Alt+←/→ klavyede; çift tık
+  sıfırlar). Kayıt sessiz: `panel_tablo_tercihleri` (çalışan + kurum +
+  tablo, RLS kendi satırı; migration `20261202144931`, **canlıya
+  uygulanmadı**). Kullanıcı yalnızca kataloğundaki (görmeye yetkili
+  olduğu) sütunları seçer; No ve Müşteri gizlenemez.
+- **Müşteri adı tam:** liste ve telefon kartında kesilmiyor, kelime
+  aralarından satır kırıyor.
