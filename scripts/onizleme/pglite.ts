@@ -71,6 +71,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -130,6 +131,7 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
@@ -324,6 +326,28 @@ const KONSOL_CRM_TOHUMU = `
 insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
 values ('${ARVO}', 'crm', true, '{}'::jsonb, now())
 on conflict (organization_id, module_code) do update set is_enabled = true;
+`;
+
+/*
+  KALABALIK LİSTE (02.12.2026) — `ARVOOS_ONIZLEME_KALABALIK=1` (akademik
+  tohumla birlikte). AkademikMerkez'e 60 ek talep: liste 50'lik sayfayı
+  aşsın ve başlıktan sıralamanın SAYFALAMADAN ÖNCE, bütün kayıtlara
+  uygulandığı ölçülebilsin. Adlar ve tarihler bilerek dağınık sırada.
+*/
+const KALABALIK_TOHUMU = `
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, stage, estimated_value, probability, source, assigned_employee_id, created_by, created_at, updated_at, expected_close_date, request_details)
+select ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}',
+       'Toplu örnek talep ' || i,
+       (array['Zeynep','Ahmet','Burcu','Cem','Derya','Elif','Furkan','Gizem','Hasan','İrem'])[1 + (i * 7) % 10] || ' ' ||
+       (array['Aydın','Yıldız','Şahin','Demir','Çelik','Koç','Kurt','Öz','Ünal','Polat'])[1 + (i * 3) % 10] || ' ' || i,
+       'lead', 0, 10, (array['Web sitesi','Instagram','Telefon','E-posta'])[1 + i % 4],
+       case when i % 3 = 0 then 'abab1000-0000-4000-8000-000000000011' else null end,
+       '${AKADEMIK_YONETICI}', now() - ((i * 37) % 60) * interval '1 day', now() - ((i * 13) % 60) * interval '1 hour',
+       (current_date + ((i * 11) % 45))::date,
+       '{"service_type":"Dil düzenleme"}'::jsonb
+from generate_series(1, 60) as i
+on conflict (id) do nothing;
 `;
 
 const TEKNIK = "cccc1111-0000-4000-8000-000000000001";
