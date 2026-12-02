@@ -119,3 +119,8 @@
   .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions:has(.kayit-disli) { align-self: flex-end; justify-content: flex-end; width: auto; margin: -30px 0 0; }
   .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions button.kayit-disli { width: 36px; min-height: 36px; padding: 0; }
 }
+
+/* Telefon kartında da müşterinin adı kesilmiyor (ortak kart kuralı tek satırda üç noktayla kırpıyordu); yalnızca CRM tabloları. */
+@media (max-width: 760px) {
+  .os-root .panel-content .talep-tablo .crm-data-table[data-tablo] tbody td.mobil-satir .ms-baslik-metin { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+}
