@@ -55,6 +55,8 @@ import "./konsol-bilesen.css";
 import "./panel-ui.css";
 // Telefonda uygulama gibi: yalnızca ≤760px kuralları (masaüstüne dokunmaz).
 import "./mobil-uygulama.css";
+/* Müşteri panelinin düğme standardı: eski düğme sınıfları ortak bileşenin değerlerine bağlı (gerekçe dosyada). */
+import "./components/ui/dugme-standardi.css";
 import { postaBaglantiDurumu } from "@/lib/posta-hesabi";
 import { OsPostaDugmesi } from "./os/os-posta-dugmesi";
 import { OsPostaUyarisi } from "./os/os-posta-uyarisi";

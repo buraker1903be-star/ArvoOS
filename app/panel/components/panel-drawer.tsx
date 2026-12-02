@@ -206,7 +206,8 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
       <aside ref={pencereRef} tabIndex={-1} className={genis ? "panel-drawer is-genis" : "panel-drawer"} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
         <header className="panel-drawer-header">
           <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
-          <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}>×</button>
+          {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
+          <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>
         <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false) }}>
           <div className="panel-drawer-body">{children}</div>

@@ -133,3 +133,9 @@
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-close { top: calc(14px + env(safe-area-inset-top)) !important; }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
 }
+
+/* Kapat simgesi (02.12.2026: "×" karakteri yerine çizgi simge). Boyu her
+   yerde tanımlı olmalı: tanımsız bir svg 300 × 150 çizilir. Müşteri
+   panelinde kare düğmenin kendisi dugme-standardi.css'te; burası kurucu
+   konsolu dahil herkes için yalnızca simge. */
+.panel-drawer-close svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }

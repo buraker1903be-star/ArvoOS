@@ -1,0 +1,132 @@
+/*
+  MÜŞTERİ PANELİ DÜĞME STANDARDI (02.12.2026).
+
+  Ortak düğme bileşeni (ui/dugme.tsx, ArvoLab os5-dugme) CRM'de
+  kullanılıyordu; öteki modüller (Operasyon, Finans, İK, Ayarlar, ana
+  ekran…) ve CRM'in eski parçaları hâlâ .panel-primary / .panel-secondary
+  / .panel-danger / .panel-ghost yazıyordu. Bunların görünümü üç dört
+  dosyadan geliyordu (panel.css, panel-premium.css, panel-page-system.css,
+  sayfa CSS'leri): yükseklik 36–48 px, köşe 4–12 px, gölge ve
+  "kalkma" (translateY) hareketi, koyu temada degrade zemin, odak halkası
+  sayfadan sayfaya farklı. Aynı ekranda iki ayrı düğme ailesi görünüyordu.
+
+  Burada eski sınıflar ORTAK BİLEŞENİN değerlerine bağlanıyor; ekranlar
+  tek tek yeniden yazılmadan aynı tasarım sistemine geçiyor. Kaynak
+  değerler os5-bilesenler.css'teki .os5-dugme ile aynı token'lar
+  (panel-tokens.css --os5-*): Inter, 40 px (sık 32, dokunmatikte 44),
+  4 px köşe, 16 px yatay boşluk, 8 px simge aralığı, 16 px simge,
+  14/600 yazı, gölgesiz; odak 2+2 px halka; pasif .55; yükleniyor
+  (aria-busy) "progress" imleci.
+
+    birincil  .panel-primary                       = os5-dugme--birincil
+    ikincil   .panel-secondary                     = os5-dugme--ikincil
+    metin     .panel-ghost, .panel-text-link       = os5-dugme--sessiz
+    tehlike   .panel-danger                        = os5-dugme--tehlike
+    ikon      .os5-ikon-dugme, .os5-kalem,         = 32 × 32 kare (aşağıda)
+              .kayit-disli, .panel-drawer-close
+
+  Kapsam .panel-root.os-yanli: kurucu konsolu (.os-konsol, kb-*) bu
+  kurallardan etkilenmez. Yerleşim (genişlik, ızgara, sıra, kenar payı)
+  sayfaların kendi kurallarında kalıyor; burada yalnızca düğmenin
+  KENDİSİ var.
+
+  Özgüllük: .panel-root.os-yanli (0,2,0) + sınıf = (0,3,0). Eski genel
+  kurallar (0,1,0–0,2,0) yeniliyor. Sayfaya özel daha özgül bir kural
+  (ör. tablo içi "•••" düğmesi) bilerek kendi boyunu yazıyorsa o kalır;
+  denetim ölçümü kanıtta (dugme-standardi-olc.mjs).
+*/
+
+/* ---------- Ortak geometri ve yazı ---------- */
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--os5-kontrol-h);
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--os5-kontrol-r);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+  font-family: var(--font-body);
+  font-size: var(--os5-fs-govde);
+  font-weight: var(--os5-dugme-agirlik);
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--os5-sure-hizli) ease, border-color var(--os5-sure-hizli) ease, color var(--os5-sure-hizli) ease;
+}
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link, .os5-dugme) > svg { flex: none; width: 16px; height: 16px; }
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link):is(:hover, :active) { transform: none; filter: none; box-shadow: none; text-decoration: none; }
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link):focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link):is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: .55; }
+.panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link)[aria-busy="true"] { cursor: progress; opacity: .72; }
+
+/* Ortak bileşen geometrisini os5-bilesenler.css'ten alıyor (sık boy dahil); burada yalnızca yazı ailesi açıkça Inter. */
+.panel-root.os-yanli .os5-dugme { font-family: var(--font-body); }
+
+/* ---------- Türler ---------- */
+.panel-root.os-yanli .panel-primary { background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
+.panel-root.os-yanli .panel-primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-dugme-birincil-hover); color: var(--os5-dugme-birincil-yazi); }
+
+.panel-root.os-yanli .panel-secondary { border-color: var(--os5-kontrol-kenarlik); background: transparent; color: var(--os5-kontrol-yazi); }
+.panel-root.os-yanli .panel-secondary:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); color: var(--os5-kontrol-yazi); }
+
+.panel-root.os-yanli :is(.panel-ghost, .panel-text-link) { background: transparent; color: var(--os5-sessiz-yazi); }
+.panel-root.os-yanli :is(.panel-ghost, .panel-text-link):hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-dugme-ikincil-hover); color: var(--os5-sessiz-yazi); }
+
+.panel-root.os-yanli .panel-danger { border-color: color-mix(in srgb, var(--os5-hata) 45%, transparent); background: transparent; color: var(--os5-hata); }
+.panel-root.os-yanli .panel-danger:hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-hata-zemin); color: var(--os5-hata); }
+
+/* ---------- Kare ikon düğmesi: kalem, dişli, kapat ----------
+   32 × 32 (sık düğmeyle aynı boy), 4 px köşe (öteki düğmelerle aynı),
+   1 px kontrol kenarlığı, 16 px çizgisel simge; dokunma alanı 44 px
+   (::after). Eskiden kalem 32 px / 6 px köşe, dişli 30 px kenarlıksız,
+   çekmecenin kapatması 38 px / 10 px köşe (telefonda yuvarlak gri)
+   idi: üç kare, üç ayrı biçim. */
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli),
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--os5-kontrol-h-sik);
+  min-width: var(--os5-kontrol-h-sik);
+  height: var(--os5-kontrol-h-sik);
+  min-height: var(--os5-kontrol-h-sik);
+  padding: 0;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background: var(--os5-kontrol-zemin);
+  box-shadow: none;
+  color: var(--os5-kontrol-yazi);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transform: none;
+  transition: border-color var(--os5-sure-hizli) ease, background-color var(--os5-sure-hizli) ease;
+}
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli)::after,
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close::after { content: ""; position: absolute; inset: -6px; }
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli) svg,
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):is(:hover, [aria-expanded="true"]):not(:disabled),
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:hover { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); color: var(--os5-kontrol-yazi); }
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):focus-visible,
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):disabled { cursor: progress; opacity: .55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link, .os5-ikon-dugme, .os5-kalem, .kayit-disli, .panel-drawer-close) { transition: none; }
+}
+
+/* Telefonda ve dokunmatikte dokunma hedefi 44 px (ortak bileşenle aynı). */
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root.os-yanli .panel-content :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link),
+  .panel-root.os-yanli .panel-drawer-root :is(.panel-primary, .panel-secondary, .panel-danger, .panel-ghost, .panel-text-link, .os5-dugme) { min-height: var(--os5-kontrol-h-dokunma); }
+}
