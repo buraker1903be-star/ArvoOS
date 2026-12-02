@@ -7,3 +7,4 @@
 .yorum-yaz .yorum-yaz-etiket { display: block; margin-bottom: 6px; color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .yorum-yaz textarea { min-height: 96px; }
 @media (max-width: 760px) { .crm-internal-comments.ic-sekme { padding: 14px; } }
+.yorum-yaz .yorum-yaz-hata { margin: 6px 0 0; color: var(--danger); font-size: var(--fs-sm); }

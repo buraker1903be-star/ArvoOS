@@ -324,3 +324,38 @@ kendiliğinden değişmez.
 **Kurucu konsolu kapsam dışı:** yeni Talep Girişi yalnızca müşteri
 panelinde; konsol önceki görünümü dondurulmuş kopyayla koruyor
 (`talep-cekmecesi-konsol.tsx`, `talep-girisi-konsol.css`).
+
+## CRM listeleri: satır, menü, sütunlar ve yorumlar (02.12.2026, ek)
+
+- **Satır:** satıra ya da müşterinin adına sol tık kaydın detayını açar;
+  müşteri sayfasına detaydaki müşteri bağlantısından gidilir. Satır içi
+  düğmeler kendi işini yapar.
+- **Menü:** satıra sağ tık ve satır sonundaki dişli AYNI kaydın AYNI
+  menüsünü açar (sağ tıkta imlecin yanında; Ctrl/Shift ile tarayıcının
+  menüsü). Dişli klavyeyle (Tab, Enter, oklar, Esc) ve dokunmatikte
+  erişilebilir. Başlıkta sağ tık sütun tercihleridir. Üç menüde
+  **Yorum yap**: kaydın Yorumlar sekmesi açılır, odak yazma alanında.
+  Liste ve detay menüsü aynı kurallardan (`lib/crm-kayit-eylemleri.ts`).
+- **Sütunlar:** varsayılan sütunlar ve sıraları değişmedi. Başlık
+  menüsünde yetkili olunan bütün sütunlar (eklenebilirler dahil), Sola /
+  Sağa taşı, Varsayılana dön; genişlik başlık kenarından. Tercih çalışan +
+  kurum + tablo (`panel_tablo_tercihleri`: gizli, acik, sira, genislik).
+  Eklenebilir sütunlar: yorum sayısı, son yorumu yazan, kayıt (Talepler'de
+  sisteme geliş) tarihi, takip sorumlusu; Talepler'de kaynak ve son temas;
+  Teklifler'de gönderim tarihi ve müşteri yanıtı; Sözleşmeler'de imza
+  durumu, imza son tarihi, imza tarihi. Aynı bilgiyi taşıyan sütun
+  eklenmez (Teklif/Sözleşme'de hizmet ve geçerlilik zaten varsayılan;
+  Talepler'de hizmet konunun altında). Okunmamış yorum bilgisi sunucuda
+  tutulmadığı için o sütun yok.
+- **Sıralama:** veritabanında sütunu olan başlık bir bağlantı; sol tık
+  artan ↔ azalan, yön başlıkta (ok + aria-sort). Sıra sayfalamadan önce,
+  süzgece uyan bütün kayıtlara uygulanır; arama, temsilci ve durum
+  korunur, sayfa başa döner. Kolon adı katalogdan, adresten değil.
+  Sayfa başına hesaplanan sütunlar (yorum sayısı, son yazan, sonraki
+  takip, takip sorumlusu, son temas) sıralanmaz.
+- **Detayda Yorumlar:** sekmeler Özet · Yorumlar · Etkinlik · Bağlı
+  kayıtlar; kurum içi yorumlar ana alanın genişliğinde. Üstte "Yorum yaz",
+  "Yalnızca ekibiniz görür", "Yorumu gönder"; yorumlarda yazarın tam adı,
+  tarih ve saat. Başarısız gönderimde taslak korunur. Postalar ve WhatsApp
+  üç detaydan çıktı; iletişim bilgisi sağ panelde, yazışmalar müşteri
+  sayfası ve Posta / WhatsApp uygulamalarında.

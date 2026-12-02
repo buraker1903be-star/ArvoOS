@@ -24,6 +24,7 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
   basHarf: string;
 }) {
   const [metin, setMetin] = useState("");
+  const [hata, setHata] = useState<string | null>(null);
   const [gonderiliyor, baslat] = useTransition();
   const alan = useRef<HTMLTextAreaElement>(null);
 
@@ -45,7 +46,15 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
       onSubmit={(olay) => {
         olay.preventDefault();
         const veri = new FormData(olay.currentTarget);
-        baslat(async () => { if (await yorumGonder(veri)) setMetin(""); });
+        setHata(null);
+        /* Sunucu reddederse bildirim zaten çıkıyor (runPanelAction); bağlantı koparsa istisna burada yakalanıp taslak korunuyor. */
+        baslat(async () => {
+          try {
+            if (await yorumGonder(veri)) setMetin("");
+          } catch {
+            setHata("Yorum gönderilemedi; yazdığınız korundu. Bağlantıyı kontrol edip yeniden deneyin.");
+          }
+        });
       }}
     >
       <input type="hidden" name="opportunity_id" value={opportunityId} />
@@ -65,6 +74,7 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
           aria-describedby={`yorum-yaz-ipucu-${contextId}`}
           placeholder={`${yazar}: müşteriyle ne konuşuldu, bir sonraki adım ne?`}
         />
+        {hata ? <p className="yorum-yaz-hata" role="alert">{hata}</p> : null}
         <div>
           <small id={`yorum-yaz-ipucu-${contextId}`}>Yalnızca ekibiniz görür</small>
           <Dugme type="submit" yukleniyor={gonderiliyor} disabled={gonderiliyor || !metin.trim()}>{gonderiliyor ? "Gönderiliyor…" : "Yorumu gönder"}</Dugme>
