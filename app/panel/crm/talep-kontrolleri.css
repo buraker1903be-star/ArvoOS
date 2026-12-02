@@ -424,11 +424,11 @@
   ayrı mavi. Kurum rengi tanımlıysa o kullanılıyor (--tenant-accent*).
   Değerler panel-tokens.css'teki --os5-dugme-* (müşteri panelinin ortak
   düğme değişkenleri, app/panel/components/ui/ ile aynı kaynak); eskiden
-  burada sayfaya özel --talep-birincil* tanımlıydı. Bu iki düğme hâlâ
-  .panel-primary sınıfını taşıyor (çekmecenin tetikleyicisi ve formun
-  gönder düğmesi), yalnızca renkleri ortak değerlere bağlı.
+  burada sayfaya özel --talep-birincil* tanımlıydı. Formun gönder düğmesi
+  hâlâ .panel-primary taşıyor, yalnızca renkleri ortak değerlere bağlı.
+  Başlıktaki "Yeni talep" 02.12.2026'dan beri doğrudan ortak os5-dugme
+  (page.tsx): bu kurallar artık onu hedeflemiyor.
 */
-.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger,
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary {
   border: 1px solid transparent;
   border-radius: 4px;
@@ -441,25 +441,21 @@
   transform: none;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:hover:not(:disabled, [aria-disabled="true"]),
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--os5-dugme-birincil-hover);
   box-shadow: none;
   filter: none;
   transform: none;
 }
-.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:focus-visible,
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
 }
-.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:is(:disabled, [aria-disabled="true"]),
 .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
   opacity: .55;
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger,
   .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary { transition: none; }
 }
 

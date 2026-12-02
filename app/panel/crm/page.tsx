@@ -25,6 +25,8 @@ import { redirect } from "next/navigation";
 import { formatPersonName } from "@/lib/format-name";
 import { getPanelContext } from "@/lib/panel-context";
 import { PanelDrawer } from "../components/panel-drawer";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import "../components/ui/os5-bilesenler.css";
 import { MusteriSorgulaDugmesi, TALEP_CEKMECESI_OLAYI, TalepCekmecesi } from "./talep-cekmecesi";
 import { TalepCekmecesiKonsol } from "./talep-cekmecesi-konsol";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
@@ -423,7 +425,13 @@ export default async function RequestsPage({
           <PanelDrawer
             triggerLabel="Yeni talep"
             // Müşteri sorgulamadaki "+ Bu müşteri için yeni talep" bu düğmeyi bulur
-            triggerClassName="panel-primary crm-new-request-trigger"
+            /*
+              Müşteri panelinde ArvoLab'ın ortak birincil düğmesi (os5-dugme), "Müşteri sorgula" ile aynı aile.
+              Eskiden eski .panel-primary yığınıydı: panel.css (40 px), panel-compact.css (34 px, 12 px yazı),
+              panel-motion.css ve sayfaya özel üst yazmalar birbirini eziyor, sonuç yüklenme sırasına kalıyordu.
+              Konsol kapsam dışı: os5 sınıfları yalnızca müşteri panelinde tanımlı, orada eski sınıf kalıyor.
+            */
+            triggerClassName={konuSutunu ? dugmeSinifi({ ek: "crm-new-request-trigger" }) : "panel-primary crm-new-request-trigger"}
             title={academicMode ? "Talep Girişi" : "Yeni talep"}
             // Masaüstünde sağdan açılır, liste okunur kalır; telefonda alttan açılan sayfa (30.11.2026).
             yerlesim="sag"

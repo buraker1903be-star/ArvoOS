@@ -232,7 +232,8 @@
   .panel-root.os-yanli .os-workspace > .os-bolumler { display: none; }
   /* Konum satırı modülün adını zaten söylüyor; sayfa başlığının üstündeki
      "CRM" etiketi aynı ekranda ikinci kez yazmasın (mockup'ta yok). */
-  .panel-root.os-yanli .talep-bas .panel-kicker { display: none; }
+  /* Genel bakış başlığı (dash-hero) da: orada "CRM" etiketi masaüstünde hâlâ görünüyordu (02.12.2026). */
+  .panel-root.os-yanli :is(.talep-bas, .dash-hero) .panel-kicker { display: none; }
 
   /* Açılış/kapanış: yalnızca genişlik ve kenar boşluğu. */
   .panel-root.os-root.os-yanli .os-yan { transition: width var(--dur) var(--ease); }
