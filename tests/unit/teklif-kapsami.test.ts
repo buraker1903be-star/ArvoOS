@@ -58,7 +58,11 @@ describe("talep sayfası iç notu kapsam yerine koymuyor", () => {
     const kapsamlar = [...kaynak.matchAll(/\bscope=\{([^}]*)\}/g)].map((eslesme) => eslesme[1]);
     /* 02.12.2026: direkt sözleşme dişli menüsünün çekmecesine taşındı (kayit-menusu/kayit-islemleri.tsx);
        varsayılanı sayfanın kaydı özetinde aynı işlevden geçiyor — aşağıda ayrıca aranıyor. */
-    assert.ok(kapsamlar.length >= 1, "teklif formu çağrısı bulunmalı");
+    /* 02.12.2026: detaydaki "Teklif oluştur" da ayrı çekmecesini bıraktı, satır
+       menüsüyle aynı çekmeceyi açıyor (KayitIslemDugmesi). Sayfada artık `scope=`
+       çağrısı kalmayabilir; varsayılan iki giriş için de kaydın özetindeki
+       `kapsam`tan geliyor. Kalan her `scope=` yine ortak işlevden geçmeli. */
+    assert.match(kaynak, /KayitIslemDugmesi eylem="teklif"/, "detaydaki Teklif oluştur ortak çekmeceyi açmalı");
     assert.match(kaynak, /kapsam: teklifKapsamiVarsayilani\(item\.request_details\)/, "dişli çekmecelerinin kapsamı da ortak işlevden olmalı");
     for (const ifade of kapsamlar) {
       assert.ok(!/notes|title/.test(ifade), `kapsam varsayılanında iç not ya da konu var: ${ifade}`);
