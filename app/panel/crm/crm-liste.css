@@ -260,3 +260,99 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
 
 /* Koyu temada süzgeç alanları ArvoLab'ın kontrol zemininde (os5-tokens.css koyu: --surface-2). */
 html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input, select) { background-color: var(--surface-2); }
+
+/*
+  ============================================================
+  İSTATİSTİK ŞERİDİ VE TEK SÜTUNLU LİSTE (02.12.2026, müşteri paneli)
+  ============================================================
+  Dört ana metrik başlığın altında tek şeritte (istatistik-seridi.tsx);
+  sağdaki İstatistikler kartı kalktı, tablo içerik alanının tamamını
+  alıyor. Şerit kendi genişliğine bakıyor (kap sorgusu), ekrana değil:
+  telefonda da, Yeni talep çekmecesi açıkken daralan orta alanda da
+  2 × 2'ye iniyor — dört sütun 140 px'in altına sıkışıp etiketleri üç
+  satıra kırmıyor.
+*/
+.panel-root.os-yanli main.talepler .istat-serit {
+  container-type: inline-size;
+  border: 1px solid var(--os5-yuzey-cizgi, var(--line-soft));
+  border-radius: 6px;
+  background: var(--surface);
+}
+.panel-root.os-yanli main.talepler .istat-serit dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+.panel-root.os-yanli main.talepler .istat-serit dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+.panel-root.os-yanli main.talepler .istat-serit dl > div + div { border-left: 1px solid var(--os5-yuzey-cizgi, var(--line-soft)); }
+.panel-root.os-yanli main.talepler .istat-serit dt {
+  order: -1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-root.os-yanli main.talepler .istat-serit dd { margin: 0; min-width: 0; }
+.panel-root.os-yanli main.talepler .istat-serit .istat-serit-deger {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.panel-root.os-yanli main.talepler .istat-serit .istat-serit-deger[data-ton="uyari"] { color: var(--warning); }
+.panel-root.os-yanli main.talepler .istat-serit .istat-serit-alt {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-root.os-yanli main.talepler .istat-serit .istat-serit-alt[data-ton="arti"] { color: var(--success); }
+.panel-root.os-yanli main.talepler .istat-serit .istat-serit-alt[data-ton="uyari"] { color: var(--warning); }
+@container (max-width: 639px) {
+  .panel-root.os-yanli main.talepler .istat-serit dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-root.os-yanli main.talepler .istat-serit dl > div:nth-child(odd) { border-left: 0; }
+  .panel-root.os-yanli main.talepler .istat-serit dl > div:nth-child(n + 3) { border-top: 1px solid var(--os5-yuzey-cizgi, var(--line-soft)); }
+  .panel-root.os-yanli main.talepler .istat-serit dl > div { padding: var(--sp-2) var(--sp-3); }
+  .panel-root.os-yanli main.talepler .istat-serit .istat-serit-deger { font-size: 20px; }
+}
+
+/* Liste kartı tek sütun: sağ kart yok (konsolda .liste-tek yok, kart orada kalıyor). */
+.panel-root.os-yanli main.talepler .talep-izgara.liste-tek { grid-template-columns: minmax(0, 1fr); }
+
+/*
+  ORTAK SÜZGEÇ SATIRI (liste-suzgeci.tsx). Referans Teklifler/Sözleşmeler:
+  sekmeler solda, temsilci seçicisi ve arama sağda aynı hizada, ikisi de
+  40 px. Telefonda arama kendi satırında ve önce (asıl iş arama), temsilci
+  altında, tam genişlik.
+*/
+.panel-root.os-yanli main.talepler .liste-suzgec { align-items: center; row-gap: var(--sp-2); }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 1 520px;
+  min-width: 0;
+  margin-left: auto;
+}
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { flex: 0 1 200px; min-width: 150px; }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac > .os5-alan { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 760px) {
+  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac > .os5-alan { order: -1; }
+  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { width: 100%; min-width: 0; }
+}

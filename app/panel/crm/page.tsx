@@ -17,7 +17,9 @@ import { headers } from "next/headers";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { talepKonusu } from "@/lib/talep-konusu";
 import { OtomatikSecim } from "./otomatik-secim";
-import { IstatistikKarti, degisimYazisi } from "./istatistik-karti";
+import { IstatistikKarti, degisimYazisi, type IstatistikKutusu } from "./istatistik-karti";
+import { IstatistikSeridi } from "./istatistik-seridi";
+import { ListeSuzgeci, temsilciSecenekleri } from "./liste-suzgeci";
 import { oran } from "@/lib/liste-istatistik";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
@@ -398,6 +400,14 @@ export default async function RequestsPage({
   const kurumAsamaAdi = new Map((stages ?? []).map((s) => [s.code as string, (s as { name?: string }).name ?? ""]));
   const asamaAdi = (kod: string) => kurumAsamaAdi.get(kod) || TALEP_SERIT_ADI[kod] || requestStageNames[kod] || kod;
 
+  /* Dört ana metrik: müşteri panelinde başlığın altındaki şeritte, konsolda sağdaki kartta (aynı değerler). */
+  const istatKutulari: IstatistikKutusu[] = [
+    { ad: "Son 30 gün", deger: String(son30), alt: degisimYazisi(degisim) ?? "yeni talep", ton: degisim !== null && degisim < 0 ? "uyari" : degisim !== null ? "arti" : undefined },
+    { ad: "Teklife dönüşüm", deger: donusum === null ? "—" : `%${donusum}`, alt: `${ilerleyen} ilerledi · ${kaybedilen} arşiv` },
+    { ad: "Aktif taleplerin yaşı", deger: `${ortalamaYas} gün`, alt: `ortalama · ${aktifSayisi} aktif` },
+    { ad: "Notsuz aktif talep", deger: String(notsuz), alt: "hiç not girilmemiş", ton: notsuz ? "uyari" : undefined },
+  ];
+
   /* talepler-sayfa: Talepler rotasına özel kurallar (talep-kontrolleri.css:
      Talep Girişi, form açıkken listenin daralması); ortak liste stilleri
      main.talepler üzerinden (crm-liste.css). */
@@ -462,6 +472,9 @@ export default async function RequestsPage({
         </div>
       </header>
 
+      {/* Müşteri paneli: dört metrik başlığın altında, sağdaki kartın yerine (istatistik-seridi.tsx). */}
+      {konuSutunu ? <IstatistikSeridi kapsam="tüm kayıtlar" kutular={istatKutulari} /> : null}
+
       {/*
         AŞAMA ŞERİDİ. Sayılar listeye götürüyor: varsayılan görünüm
         yalnızca aktif aşamaları gösteriyor ve arşive ulaşmanın tek yolu
@@ -488,10 +501,27 @@ export default async function RequestsPage({
         </SeritKaydirma>
       </nav>
 
-      <div className="talep-izgara personel-iki ekip-izgara">
+      <div className={konuSutunu ? "talep-izgara ekip-izgara liste-tek" : "talep-izgara personel-iki ekip-izgara"}>
         <section className="panel-card talep-bilgi" aria-label="Talep listesi">
-          {/* Süzgeç tek satır: arama kutusu Enter ile gönderilir, durum
-              ve temsilci seçimi gizli alanlarla korunur. */}
+          {/* Müşteri paneli: üç listenin ortak süzgeç satırı (liste-suzgeci.tsx). Konsol aşağıdaki önceki satırı koruyor. */}
+          {konuSutunu ? (
+            <ListeSuzgeci
+              eylem="/panel/crm"
+              sekmeler={[
+                { etiket: "Aktif", sayi: aktifSayisi, href: adres({ durum: "" }), aktif: !selected },
+                { etiket: "Tümü", sayi: sayiAl(ozet.toplam), href: adres({ durum: "tumu" }), aktif: selected === "tumu" },
+              ]}
+              durumEtiketi={selected && selected !== "tumu" ? gorunumAdi : null}
+              gizli={[
+                ...(selected ? [["durum", selected] as [string, string]] : []),
+                ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+              ]}
+              temsilci={{ deger: selectedRepresentative, secenekler: temsilciSecenekleri(representatives.map((rep) => ({ id: rep.id, ad: formatPersonName(rep.full_name) }))) }}
+              arama={{ ad: "arama", deger: arama ?? "", ipucu: "Müşteri, telefon, talep konusu ara", etiket: "Talep / müşteri ara" }}
+            />
+          ) : (
+          /* Süzgeç tek satır: arama kutusu Enter ile gönderilir, durum
+              ve temsilci seçimi gizli alanlarla korunur. */
           <div className="ekip-suzgec talep-suzgec">
             <Link href={adres({ durum: "" })} className={!selected ? "is-active" : undefined}>Aktif <small>{aktifSayisi}</small></Link>
             <Link href={adres({ durum: "tumu" })} className={selected === "tumu" ? "is-active" : undefined}>Tümü <small>{sayiAl(ozet.toplam)}</small></Link>
@@ -512,6 +542,7 @@ export default async function RequestsPage({
               <input name="arama" defaultValue={arama ?? ""} placeholder="Müşteri, telefon, konu ara" aria-label="Müşteri / talep ara" />
             </form>
           </div>
+          )}
 
           {rows.length ? (
             /* Tablo, önceki sürümdeki gibi başlıklı sütunlar: satırlar
@@ -639,19 +670,14 @@ export default async function RequestsPage({
           )}
         </section>
 
-        <IstatistikKarti
+        {konuSutunu ? null : <IstatistikKarti
           kapsam="tüm kayıtlar"
-          kutular={[
-            { ad: "Son 30 gün", deger: String(son30), alt: degisimYazisi(degisim) ?? "yeni talep", ton: degisim !== null && degisim < 0 ? "uyari" : degisim !== null ? "arti" : undefined },
-            { ad: "Teklife dönüşüm", deger: donusum === null ? "—" : `%${donusum}`, alt: `${ilerleyen} ilerledi · ${kaybedilen} arşiv` },
-            { ad: "Aktif taleplerin yaşı", deger: `${ortalamaYas} gün`, alt: `ortalama · ${aktifSayisi} aktif` },
-            { ad: "Notsuz aktif talep", deger: String(notsuz), alt: "hiç not girilmemiş", ton: notsuz ? "uyari" : undefined },
-          ]}
+          kutular={istatKutulari}
           gruplar={[
             { baslik: "Hizmet türüne göre", satirlar: hizmetDagilimi },
             /* "Kaynağa göre" 03.11.2026'da kalktı (kurum sahibinin isteği): kayıtların çoğunda kaynak "Belirtilmedi", dağılım bir şey söylemiyordu. */
           ]}
-        />
+        />}
       </div>
     </main>
   );

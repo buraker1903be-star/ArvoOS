@@ -175,3 +175,97 @@
 .os5-kalem:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
 .os5-kalem svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .os5-kalem { transition: none; } }
+
+/*
+  SÜZGEÇ SEÇİCİSİ (secici.tsx; ArvoLab .secici.os5-secici, 02.12.2026).
+  Kapalıyken: seçili ad tam kontrast, ok ince değil, kutu girdiyle aynı
+  aile (40 px, 4 px köşe, kontrol zemini). Açıkken: üzerine gelinen
+  (klavyede etkin) satır ayrı zeminde; seçili satır vurgu zemini, kalın
+  yazı ve sağda onay işaretiyle — renk tek başına taşımıyor. Liste
+  tarayıcının üst katmanında (popover) ama DOM'da panel kökünün içinde,
+  yani tema değişkenleri buraya da iniyor.
+*/
+.panel-root.os-yanli .os5-secici { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.panel-root.os-yanli .os5-secici-dugme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--os5-kontrol-h);
+  margin: 0;
+  padding: 0 10px 0 var(--os5-kontrol-dolgu);
+  box-sizing: border-box;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background: var(--os5-kontrol-zemin);
+  box-shadow: none;
+  color: var(--os5-kontrol-yazi);
+  font: inherit;
+  font-size: var(--os5-fs-govde);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--os5-sure-hizli) ease, box-shadow var(--os5-sure-hizli) ease, background-color var(--os5-sure-hizli) ease;
+}
+.panel-root.os-yanli .os5-secici-dugme:hover { border-color: var(--os5-kontrol-kenarlik-hover); }
+.panel-root.os-yanli .os5-secici-dugme:focus-visible,
+.panel-root.os-yanli .os5-secici[data-acik] .os5-secici-dugme { outline: none; border-color: var(--os5-kontrol-odak); box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli .os5-secici-deger { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.panel-root.os-yanli .os5-secici-ok { flex: none; color: var(--ink-soft); transition: transform .16s ease; }
+.panel-root.os-yanli .os5-secici[data-acik] .os5-secici-ok { transform: rotate(180deg); color: var(--os5-kontrol-odak); }
+
+.panel-root.os-yanli .os5-secici-liste {
+  position: fixed;
+  inset: auto;
+  top: var(--acilir-y, 0);
+  left: var(--acilir-x, 0);
+  z-index: 1200;
+  box-sizing: border-box;
+  min-width: max(var(--acilir-w, 0px), 220px);
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(360px, 60vh);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  color: var(--os5-kontrol-yazi);
+  font-size: var(--os5-fs-govde);
+}
+.panel-root.os-yanli .os5-secici-liste:popover-open { display: block; }
+.panel-root.os-yanli .os5-secici-liste[hidden]:not(:popover-open) { display: none; }
+.panel-root.os-yanli .os5-secici-secenek {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: 4px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+}
+/* Ardışık seçenekler ince çizgiyle ayrışıyor (uzun ad listesi tek blok gibi okunuyordu). */
+.panel-root.os-yanli .os5-secici-secenek + .os5-secici-secenek { box-shadow: inset 0 1px 0 var(--os5-yuzey-cizgi); }
+.panel-root.os-yanli .os5-secici-secenek[data-etkin] { background: var(--os5-dugme-ikincil-hover); color: var(--ink); box-shadow: none; }
+.panel-root.os-yanli .os5-secici-secenek[data-etkin] + .os5-secici-secenek { box-shadow: none; }
+.panel-root.os-yanli .os5-secici-secenek[aria-selected="true"] { background: var(--primary-soft); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--os5-dugme-birincil); }
+.panel-root.os-yanli .os5-secici-secenek[aria-selected="true"] + .os5-secici-secenek { box-shadow: none; }
+.panel-root.os-yanli .os5-secici-secenek-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-root.os-yanli .os5-secici-isaret { flex: none; width: 16px; height: 16px; color: var(--os5-dugme-birincil); }
+html[data-theme="dark"] .panel-root.os-yanli .os5-secici-liste { background: var(--surface-raised); }
+html[data-theme="dark"] .panel-root.os-yanli .os5-secici-secenek[data-etkin] { background: var(--surface-2); }
+html[data-theme="dark"] .panel-root.os-yanli .os5-secici-isaret { color: var(--os5-sessiz-yazi); }
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root.os-yanli .os5-secici-dugme { min-height: var(--os5-kontrol-h-dokunma); }
+  .panel-root.os-yanli .os5-secici-secenek { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli :is(.os5-secici-dugme, .os5-secici-ok) { transition: none; }
+}

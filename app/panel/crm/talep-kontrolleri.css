@@ -194,7 +194,6 @@
   }
   .panel-root.os-yanli:has(main.talepler-sayfa) .os-workspace { transition: padding-right 240ms cubic-bezier(.22, 1, .36, 1); }
   .panel-root.os-yanli:has(main.talepler-sayfa):has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace { padding-right: var(--sag-cekmece-g); }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-istatistik { display: none; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-izgara { grid-template-columns: minmax(0, 1fr); }
   /* Orta alanda gizlenen ikincil sütunlar: temsilci, teslim, son temas.
      Kalan: no · talep konusu · müşteri · durum. "No" kalıyor: satırı açan
@@ -223,8 +222,8 @@
   /* Süzgeç satırı tek satır: arama formu "margin-left: auto" ile alt satıra
      düşüyor ve girintili kalıyordu. Temsilci seçimi daralıyor, arama kalanı alıyor. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: nowrap; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 0; min-width: 0; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-temsilci-sec { max-width: 148px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-arac { flex: 1 1 0; min-width: 0; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-temsilci { flex-basis: 160px; min-width: 0; }
   /* Aşama şeridi orta alanda üç satıra dağılıyordu: telefondaki gibi tek
      satır, yana kayan; kaydırma ipucu serit-kaydirma.tsx'ten. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit { overflow: hidden; }
@@ -258,7 +257,7 @@
   /* 350 px'lik orta alanda süzgeç tek satıra sığmıyor: arama kutusu 25 px'e
      eziliyordu. Temsilci seçimi ve arama ikinci satırda, tam genişlik. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: wrap; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 100%; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-arac { flex: 1 1 100%; }
 }
 
 /*
@@ -478,7 +477,7 @@
   .panel-root.os-root.os-yanli:has(main.talepler-sayfa) { --sag-cekmece-g: clamp(520px, calc(100vw - var(--os-ana-g, 240px) - 560px), 600px); }
   .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
   .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: wrap; }
-  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 100%; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-arac { flex: 1 1 100%; }
   .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace:has(main.talepler-sayfa) .panel-content { padding-inline: var(--sp-4); }
   /* Durum sütunu en uzun aşama adının en uzun kelimesi kadar: 124 px'te
      "Değerlendirme" 2 px taşıyordu (ölçüldü, 1200). */

@@ -1,0 +1,66 @@
+import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
+import { Girdi, Secici, type SeciciSecenek } from "../components/ui";
+import "../components/ui/os5-bilesenler.css";
+import "./crm-liste.css";
+
+/*
+  LİSTE SÜZGEÇ SATIRI (müşteri paneli, 02.12.2026): Talepler, Teklifler ve
+  Sözleşmeler AYNI bileşeni kullanıyor. Solda sekmeler (Aktif / Kapanan /
+  Tümü), sağda aynı hizada temsilci seçicisi ve arama.
+
+  Eskiden üç sayfa satırı kendi içinde yazıyordu ve ayrışmıştı: Talepler'de
+  işletim sisteminin seçimi (OtomatikSecim) ve düz bir arama kutusu,
+  Teklifler ile Sözleşmeler'de os5 Secim + Girdi vardı — kontrol
+  yükseklikleri, boşluklar ve koyu temadaki zemin sayfadan sayfaya
+  değişiyordu. Referans Teklifler ile Sözleşmeler'in yerleşimi.
+
+  Davranış aynı: sekmeler adres taşıyan bağlantılar (arama ve temsilci
+  korunuyor), temsilci seçilince form kendiliğinden gönderiliyor, arama
+  Enter ile. Durum ve sıralama gizli alanlarla korunuyor. Adres
+  parametrelerinin adları sayfadan geliyor (Talepler "arama"/"durum",
+  ötekiler "search"/"status"): kayıtlı yer imleri bozulmasın.
+
+  Kurucu konsolu bunu KULLANMIYOR: orada önceki satır olduğu gibi kalıyor
+  (os5 sınıfları yalnızca müşteri panelinde tanımlı).
+*/
+export type ListeSekmesi = { etiket: string; sayi: number; href: string; aktif: boolean };
+
+export function ListeSuzgeci({
+  eylem,
+  sekmeler,
+  durumEtiketi,
+  gizli,
+  temsilci,
+  arama,
+}: {
+  /** Formun gönderildiği liste adresi. */
+  eylem: string;
+  sekmeler: ListeSekmesi[];
+  /** Aşama şeridinden seçilmiş bir süzgeç varsa adı (sekmelerin yanında). */
+  durumEtiketi?: string | null;
+  /** Form gönderilirken korunan süzgeçler (durum, sıralama). */
+  gizli: [string, string][];
+  temsilci: { deger: string; secenekler: SeciciSecenek[] };
+  arama: { ad: string; deger: string; ipucu: string; etiket: string };
+}) {
+  return (
+    <div className="ekip-suzgec talep-suzgec liste-suzgec">
+      {sekmeler.map((s) => (
+        <Link key={s.etiket} href={s.href} className={s.aktif ? "is-active" : undefined} aria-current={s.aktif ? "page" : undefined}>
+          {s.etiket} <small>{s.sayi}</small>
+        </Link>
+      ))}
+      {durumEtiketi ? <span className="talep-suzgec-etiket">{durumEtiketi}</span> : null}
+      <form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
+        {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
+        <Secici name="temsilci" deger={temsilci.deger} secenekler={temsilci.secenekler} etiket="Satış temsilcisi" otomatikGonder className="liste-suzgec-temsilci" />
+        <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" />
+      </form>
+    </div>
+  );
+}
+
+/** Temsilci seçenekleri: üç listede aynı sıra (Tümü, Atanmamış, adlar). */
+export function temsilciSecenekleri(temsilciler: { id: string; ad: string }[]): SeciciSecenek[] {
+  return [{ deger: "", etiket: "Tüm temsilciler" }, { deger: "atanmamis", etiket: "Atanmamış" }, ...temsilciler.map((t) => ({ deger: t.id, etiket: t.ad }))];
+}

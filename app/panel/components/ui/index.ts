@@ -5,3 +5,4 @@ export { Girdi } from "./girdi";
 export { Secim } from "./secim";
 export { MetinAlani } from "./metin-alani";
 export { Sekmeler, type Sekme } from "./sekmeler";
+export { Secici, type SeciciSecenek } from "./secici";

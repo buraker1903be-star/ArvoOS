@@ -29,7 +29,7 @@ import { AKTIF_SOZLESME_GRUPLARI, SOZLESME_GRUP_ADLARI, type SozlesmeGrubu } fro
 import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
 import { DugmeBaglanti, DugmePasif, Girdi, Secim } from "../../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
-import { IstatistikKarti, degisimYazisi, kisaPara } from "../istatistik-karti";
+import { IstatistikKarti, type IstatistikKutusu, degisimYazisi, kisaPara } from "../istatistik-karti";
 import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
@@ -39,6 +39,10 @@ import "../crm.css";
 import "../kayit-detay/kayit-detay.css";
 /* Ortak CRM liste stilleri: sekmeler, aşama şeridi, süzgeç, sıkı satırlar (Talepler, Teklifler, Sözleşmeler; üçü de kendisi yüklüyor). */
 import "../crm-liste.css";
+import { headers } from "next/headers";
+import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
+import { IstatistikSeridi } from "../istatistik-seridi";
+import { ListeSuzgeci, temsilciSecenekleri as suzgecSecenekleri } from "../liste-suzgeci";
 import { SatirTiklama } from "../satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { KayitMenusu } from "../kayit-menusu/kayit-menusu";
@@ -352,6 +356,16 @@ export default async function ContractsPage({ searchParams }: Props) {
   const filtered = Boolean(search || temsilci || status);
   const seciliEtiket = status === "signed" ? "İmzalı" : GRUPLAR.includes(status as SozlesmeGrubu) ? SOZLESME_GRUP_ADLARI[status as SozlesmeGrubu] : null;
 
+  /* Kurucu konsolu kapsam dışında: istatistik kartı ve önceki süzgeç satırı orada kalıyor (Talepler'deki konuSutunu ile aynı kural). */
+  const musteriPaneli = !isManagementHost(hostFromHeaders(await headers()));
+  /* Dört ana metrik: müşteri panelinde başlığın altındaki şeritte, konsolda sağdaki kartta (aynı değerler, aynı kapsam). */
+  const istatKutulari: IstatistikKutusu[] = [
+      { ad: "Son 30 gün", deger: String(son30), alt: degisimYazisi(degisim) ?? "yeni sözleşme", ton: degisim !== null && degisim < 0 ? "uyari" : degisim !== null ? "arti" : undefined },
+      { ad: "İmzalanma oranı", deger: imzaOrani === null ? "—" : `%${imzaOrani}`, alt: `${imzalananSayisi} imzalı · ${kapananSayi} red/iptal` },
+      { ad: "Ortalama imza süresi", deger: ortalamaImza === null ? "—" : ortalamaImza < 1 ? "Aynı gün" : `${Math.round(ortalamaImza)} gün`, alt: `gönderimden imzaya · ${imzaSuresiAdet} sözleşme` },
+      { ad: "İmza bekleyen", deger: String(imzaBekleyenSayisi), alt: imzaBekleyenGec ? `${imzaBekleyenGec} tanesi 7+ gündür` : "hepsi 7 günden yeni", ton: imzaBekleyenGec ? "uyari" : undefined },
+    ];
+
   return (
     <main className="talep cari ekip talepler teklifler liste-sayfa">
       <header className="talep-bas">
@@ -364,6 +378,8 @@ export default async function ContractsPage({ searchParams }: Props) {
           <DugmeBaglanti tur="ikincil" href="/panel/crm/proposals">Tekliflere git</DugmeBaglanti>
         </div>
       </header>
+
+      {musteriPaneli ? <IstatistikSeridi kapsam="tüm sözleşmeler" kutular={istatKutulari} /> : null}
 
       {paylasim}
 
@@ -384,8 +400,26 @@ export default async function ContractsPage({ searchParams }: Props) {
         </dl>
       </nav>
 
-      <div className="talep-izgara personel-iki ekip-izgara">
+      <div className={musteriPaneli ? "talep-izgara ekip-izgara liste-tek" : "talep-izgara personel-iki ekip-izgara"}>
         <section className="panel-card talep-bilgi" aria-label="Sözleşme listesi">
+          {/* Müşteri paneli: üç listenin ortak süzgeç satırı (liste-suzgeci.tsx); konsol önceki satırı koruyor. */}
+          {musteriPaneli ? (
+            <ListeSuzgeci
+              eylem="/panel/crm/contracts"
+              sekmeler={[
+                { etiket: "Aktif", sayi: aktifSayisi, href: adres({ status: "" }), aktif: !status },
+                { etiket: "Kapanan", sayi: tumSayi - aktifSayisi, href: adres({ status: "arsiv" }), aktif: status === "arsiv" },
+                { etiket: "Tümü", sayi: tumSayi, href: adres({ status: "tumu" }), aktif: status === "tumu" },
+              ]}
+              durumEtiketi={seciliEtiket || null}
+              gizli={[
+                ...(status ? [["status", status] as [string, string]] : []),
+                ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+              ]}
+              temsilci={{ deger: temsilci, secenekler: suzgecSecenekleri(temsilciSecenekleri.map((e) => ({ id: e.id, ad: formatPersonName(e.full_name) }))) }}
+              arama={{ ad: "search", deger: search, ipucu: "Sözleşme no, müşteri, konu ara", etiket: "Sözleşme / müşteri ara" }}
+            />
+          ) : (
           <div className="ekip-suzgec talep-suzgec">
             <Link href={adres({ status: "" })} className={!status ? "is-active" : undefined}>Aktif <small>{aktifSayisi}</small></Link>
             <Link href={adres({ status: "arsiv" })} className={status === "arsiv" ? "is-active" : undefined}>Kapanan <small>{tumSayi - aktifSayisi}</small></Link>
@@ -406,6 +440,7 @@ export default async function ContractsPage({ searchParams }: Props) {
               <Girdi etiket="Sözleşme / müşteri ara" etiketGizli name="search" defaultValue={search} placeholder="Sözleşme no, müşteri, konu ara" />
             </form>
           </div>
+          )}
 
           {rows.length ? (
             /* Önceki sürümün sütunları; satırın tamamı ilk hücredeki
@@ -502,19 +537,14 @@ export default async function ContractsPage({ searchParams }: Props) {
           )}
         </section>
 
-        <IstatistikKarti
+        {musteriPaneli ? null : <IstatistikKarti
           kapsam="tüm sözleşmeler"
-          kutular={[
-            { ad: "Son 30 gün", deger: String(son30), alt: degisimYazisi(degisim) ?? "yeni sözleşme", ton: degisim !== null && degisim < 0 ? "uyari" : degisim !== null ? "arti" : undefined },
-            { ad: "İmzalanma oranı", deger: imzaOrani === null ? "—" : `%${imzaOrani}`, alt: `${imzalananSayisi} imzalı · ${kapananSayi} red/iptal` },
-            { ad: "Ortalama imza süresi", deger: ortalamaImza === null ? "—" : ortalamaImza < 1 ? "Aynı gün" : `${Math.round(ortalamaImza)} gün`, alt: `gönderimden imzaya · ${imzaSuresiAdet} sözleşme` },
-            { ad: "İmza bekleyen", deger: String(imzaBekleyenSayisi), alt: imzaBekleyenGec ? `${imzaBekleyenGec} tanesi 7+ gündür` : "hepsi 7 günden yeni", ton: imzaBekleyenGec ? "uyari" : undefined },
-          ]}
+          kutular={istatKutulari}
           gruplar={[
             { baslik: "Son 6 ay · imzalanan değer", satirlar: aylikImza.map((ay) => ({ ad: `${ay.ad} · ${ay.adet} sözleşme`, adet: ay.toplam, etiket: kisaPara(ay.toplam) })) },
             /* "Hizmet türüne göre" 03.11.2026'da kalktı (kurum sahibinin isteği): hizmet dağılımı Talepler'de; burada tek kart, aylık değer. */
           ]}
-        />
+        />}
       </div>
     </main>
   );
