@@ -119,7 +119,13 @@
 .panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:hover { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); color: var(--os5-kontrol-yazi); }
 .panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):focus-visible,
 .panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
-.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):disabled { cursor: progress; opacity: .55; }
+/* Pasif ve yükleniyor öteki türlerle aynı: pasif .55 + not-allowed, yükleniyor
+   .72 + progress. Eskiden pasif ikon düğmesi "progress" imleci gösteriyordu
+   (durum tablosunda ölçüldü, 02.12.2026). */
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli):disabled,
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close:disabled { cursor: not-allowed; opacity: .55; }
+.panel-root.os-yanli :is(.os5-ikon-dugme, .os5-kalem, .kayit-disli)[aria-busy="true"],
+.panel-root.os-yanli .panel-drawer-root .panel-drawer .panel-drawer-close[aria-busy="true"] { cursor: progress; opacity: .72; }
 
 /* Sayfa başlığının sağındaki düğmeler: os-shell.css (03.11.2026) onları
    hap biçimine (999 px), 13 px / 500 yazıya ve 20 px boşluğa çekiyordu
@@ -233,6 +239,7 @@
 .panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok):is(:hover, :active):not(:disabled) { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); color: var(--os5-kontrol-yazi); transform: none; }
 .panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok, .msg-send, .ntf-btn, .tk-bugun, .ops-archive-btn, .ops-unarchive-btn, .aninda-kaydet, .posta-toplu-birak):focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
 .panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok, .msg-send, .ntf-btn, .tk-bugun, .ops-archive-btn, .ops-unarchive-btn, .aninda-kaydet, .posta-toplu-birak):disabled { cursor: not-allowed; opacity: .55; }
+.panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok, .msg-send, .ntf-btn, .tk-bugun, .ops-archive-btn, .ops-unarchive-btn, .aninda-kaydet, .posta-toplu-birak)[aria-busy="true"] { cursor: progress; opacity: .72; }
 /* Mesaj gönder birincil kare: eskiden degrade yuvarlak. */
 .panel-root.os-yanli .msg-send { border-color: transparent; background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
 .panel-root.os-yanli .msg-send:is(:hover, :active):not(:disabled) { background: var(--os5-dugme-birincil-hover); transform: none; }
