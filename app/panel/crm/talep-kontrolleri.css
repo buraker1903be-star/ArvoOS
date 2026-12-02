@@ -223,7 +223,7 @@
      düşüyor ve girintili kalıyordu. Temsilci seçimi daralıyor, arama kalanı alıyor. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: nowrap; }
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-arac { flex: 1 1 0; min-width: 0; }
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-temsilci { flex-basis: 160px; min-width: 0; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .liste-suzgec-temsilci { flex: 0 0 172px; }
   /* Aşama şeridi orta alanda üç satıra dağılıyordu: telefondaki gibi tek
      satır, yana kayan; kaydırma ipucu serit-kaydirma.tsx'ten. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit { overflow: hidden; }

@@ -191,8 +191,10 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
   zorlanıyordu (189 px), "Teslim" çoğu satırda "—". 1600 px'in altında
   teslim tarihi listeden çıkıyor (kayıt detayında ve telefondaki satırda
   duruyor), rozet kelime aralarından kırılıyor, hücre iç boşluğu 12 px.
+  02.12.2026: sağdaki istatistik kartı kalkınca kart 1440'ta 1152 px; sıkı
+  düzen artık yalnızca 1440'ın altında (1200'de kart 912 px).
 */
-@media (min-width: 1200px) and (max-width: 1599px) {
+@media (min-width: 1200px) and (max-width: 1439px) {
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-date, td[data-label="Teslim"]) { display: none; }
   /* Temsilcinin adı yeterli; baş harf rozeti 30 px yer tutuyordu. */
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody .crm-rep > i { display: none; }
@@ -344,8 +346,10 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
   min-width: 0;
   margin-left: auto;
 }
-.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { flex: 0 1 200px; min-width: 150px; }
-.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac > .os5-alan { flex: 1 1 auto; min-width: 0; }
+/* Arama kalan yeri alıyor (esas boy 0): seçici seçili adı tam gösterecek genişlikte kalsın, "Tüm temsilci…" diye kesilmesin.
+   Etiketi gizli alan (os5-alan--satir) display: contents; esneyen kutu doğrudan girdi. */
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { flex: 0 0 200px; min-width: 0; }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac .os5-girdi { flex: 1 1 0; width: auto; min-width: 0; }
 @media (max-width: 760px) {
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac {
     display: grid;
@@ -353,6 +357,6 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
     flex: 1 1 100%;
     margin-left: 0;
   }
-  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac > .os5-alan { order: -1; }
+  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac .os5-girdi { order: -1; width: 100%; }
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { width: 100%; min-width: 0; }
 }
