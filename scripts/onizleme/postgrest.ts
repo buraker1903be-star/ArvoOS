@@ -41,6 +41,12 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
   /* Otomatik yenileme işi kartı gömülü okuyor; ilişki tanımlı olmayınca
      `kart` null geliyordu ve iş her kaydı sessizce ATLIYORDU — yani
      düzenek işi hiç ölçmüyordu. */
+  /* Teklif detayı müşteriyi talep kaydından gömülü okuyor; ilişki tanımsızken
+     önizlemede müşteri adı, iletişim ve sorumlu boş ("Müşteri") çiziliyordu
+     (02.12.2026). */
+  crm_proposals: {
+    crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
+  },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
   },
@@ -278,7 +284,7 @@ export function pgSorgu(db: Pg, tablo: string) {
     /* Okuma */
     const { sutunlar, gomululer } = secim === "*" ? { sutunlar: ["*"], gomululer: [] } : secimiCozumle(secim);
     gomuluSecim = gomululer;
-    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => ILISKILER[tablo]?.[g.ad]?.yerel ?? "")])]
+    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => ILISKILER[tablo]?.[g.ad.split("!")[0]]?.yerel ?? "")])]
       .filter(Boolean).map(alinti).join(", ");
     if (yalnizSayim) {
       const { rows } = await db.query(`select count(*)::int as n from public.${alinti(tablo)}${where}`, parametreler);
@@ -290,10 +296,13 @@ export function pgSorgu(db: Pg, tablo: string) {
     if (baslangic) sql += ` offset ${baslangic}`;
     const { rows } = await db.query(sql, parametreler);
 
-    for (const g of gomuluSecim) {
+    for (const gHam of gomuluSecim) {
+      /* "tablo!inner" / "tablo!fk_adi": gerçek PostgREST sonucu ünlemden ÖNCEKİ adla döndürüyor;
+         eskiden önizleme ilişkiyi tam metinle arayıp bulamıyor ve null veriyordu. */
+      const g = { ...gHam, ad: gHam.ad.split("!")[0] };
       const iliski = ILISKILER[tablo]?.[g.ad];
       if (!iliski) {
-        console.warn(`[onizleme] tanımsız gömülü ilişki: ${tablo}.${g.ad} — null döndü`);
+        console.warn(`[onizleme] tanımsız gömülü ilişki: ${tablo}.${gHam.ad} — null döndü`);
         for (const satir of rows) satir[g.ad] = null;
         continue;
       }
