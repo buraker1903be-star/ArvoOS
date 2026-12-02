@@ -209,8 +209,8 @@ arama, sonra eşleşen müşterilerin telefonu/e-postası üzerinden bütün kay
 
 ## Takip: hatırlatıcılar (02.12.2026, CRM 2. etap)
 
-Takvim CRM navigasyonundan çıktı (`os-bolumler.ts`); `/panel/crm/takvim`
-eski bağlantılar için açık, randevular silinmedi. Takip işi kaydın üstünde
+Takvim CRM navigasyonundan ve Ctrl+K'dan çıktı (`os-bolumler.ts`);
+`/panel/crm/takvim` Genel Bakış'a yönleniyor, randevular silinmedi. Takip işi kaydın üstünde
 (`app/panel/crm/takip/`):
 
 - **Detay:** talep, teklif ve sözleşmenin başlığında "Hatırlatıcı ekle"
