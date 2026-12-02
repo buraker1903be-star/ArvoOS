@@ -154,7 +154,7 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
     if (kayit.tur === "sozlesme" && eylem.anahtar === "gonder") {
       if (detayda) {
         kapat();
-        requestAnimationFrame(() => { dugme.current?.focus(); window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI)); });
+        requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI)));
       } else {
         kapat(false);
         router.push(`${kayit.detay}?islem=gonder`);
@@ -180,17 +180,9 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
       });
       return;
     }
-    /* Ortak çekmece: önce menü kapanıp odak dişliye dönüyor, çekmece kapanınca odak oraya geri gelsin.
-       Odak olaydan hemen önce, aynı karede bir kez daha dişliye alınıyor: WebKit'te
-       tıklanan menü öğesi DOM'dan kalkınca odak arada gövdeye düşüyordu; çekmece
-       açılırken "geri dönülecek yer" olarak gövdeyi kaydediyor, kapanınca odak
-       dişliye değil sayfanın başına gidiyordu (02.12.2026, WebKit kabulü 1a).
-       Chromium'da sorun yoktu. */
+    /* Ortak çekmece: önce menü kapanıp odak dişliye dönüyor, çekmece kapanınca odak oraya geri gelsin. */
     kapat();
-    requestAnimationFrame(() => {
-      dugme.current?.focus();
-      window.dispatchEvent(new CustomEvent(kayitIslemOlayi(eylem.anahtar), { detail: kayit }));
-    });
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(kayitIslemOlayi(eylem.anahtar), { detail: kayit })));
   };
 
   const silmeyiOnayla = () => {
