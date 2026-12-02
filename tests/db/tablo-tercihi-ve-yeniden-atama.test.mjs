@@ -76,6 +76,10 @@ describe("tablo sütun tercihi", () => {
       await rol(db, "authenticated", SATISCI);
       const kendi = await tek(`select gizli, genislik from public.panel_tablo_tercihleri where tablo = 'crm_talepler'`);
       assert.deepEqual([kendi.gizli, kendi.genislik], [["temsilci"], { musteri: 240 }]);
+      /* Eklenebilir sütun ve sıra (acik, sira) da kendi satırında yazılıyor. */
+      await db.query(`update public.panel_tablo_tercihleri set acik = '{yorum}', sira = '{musteri,no}' where tablo = 'crm_talepler'`);
+      const ek = await tek(`select acik, sira from public.panel_tablo_tercihleri where tablo = 'crm_talepler'`);
+      assert.deepEqual([ek.acik, ek.sira], [["yorum"], ["musteri", "no"]]);
     }));
 
   test("başkası adına ya da üyesi olmadığı kuruma yazılamaz; anon erişemez", () =>
