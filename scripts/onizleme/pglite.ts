@@ -869,7 +869,7 @@ on conflict (id) do nothing;
 
 /*
   MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
-  crm.musteri.sorgula İSTİSNASI yazılı ama yetenek `rlsBagli`: kişi
+  crm.musteri.sorgula İSTİSNASI yazılı ama yetenek rlsBagli: kişi
   satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K
   ve sunucu işlemi kapalı kalmalı. H. Öztürk'ün aynı telefonla Emre'ye
   atanmış talebi kayıt sınırını sınamak için: yönetici 3 talep + 1
