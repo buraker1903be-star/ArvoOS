@@ -1,0 +1,48 @@
+/*
+  SÖZLEŞME GÖNDERİM KONTROLLERİ (02.12.2026, gonderim-kontrolleri.tsx).
+  Sağ çekmecenin içi: üstte üç adımlı şerit, ortada soru ve sözleşmenin
+  güncel satırları, eksik alanlar kutusu, altta yapışık eylem satırı
+  (panel-drawer.css'in .panel-form-actions kuralı). Renkler tema
+  değişkenlerinden: açık ve koyu temada ayrıca tanım gerekmiyor.
+*/
+.panel-root .gk { display: grid; gap: 18px; padding-top: 4px; }
+
+.panel-root .gk-adimlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.panel-root .gk-adimlar li { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 10px; border-top: 3px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.panel-root .gk-adimlar li span { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; font-size: 11px; font-variant-numeric: tabular-nums; }
+.panel-root .gk-adimlar li[data-durum="tamam"] { border-top-color: color-mix(in srgb, var(--primary) 55%, var(--line)); color: var(--ink-soft); }
+.panel-root .gk-adimlar li[data-durum="simdi"] { border-top-color: var(--primary); color: var(--ink); }
+.panel-root .gk-adimlar li[data-durum="simdi"] span { border-color: var(--primary); background: var(--primary); color: var(--primary-on, #fff); }
+
+.panel-root .gk-adim { display: grid; gap: 14px; }
+.panel-root .gk-soru { margin: 0; color: var(--ink); font-size: 17px; font-weight: 650; line-height: 1.35; }
+.panel-root .gk-alt { margin: 4px 0 -6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.panel-root .gk .detay-satirlar > div { grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); }
+.panel-root .gk-baglanti { overflow-wrap: anywhere; font-size: 13px; }
+
+.panel-root .gk-eksik { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--danger, #b42318) 40%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--danger, #b42318) 8%, var(--surface)); color: var(--ink); font-size: 13px; line-height: 1.45; }
+.panel-root .gk-eksik b { display: block; margin-bottom: 4px; color: var(--danger, #b42318); font-weight: 650; }
+.panel-root .gk-eksik ul { margin: 0; padding-left: 18px; }
+
+.panel-root .gk-secim { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font-size: 13px; line-height: 1.45; }
+.panel-root .gk-secim p { margin: 0; color: var(--ink); }
+.panel-root .gk-secim > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.panel-root .gk-kanal { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.panel-root .gk-kanal legend { margin-bottom: 6px; padding: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.panel-root .gk-kanal label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font-size: 14px; cursor: pointer; }
+.panel-root .gk-kanal label:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.panel-root .gk-kanal label small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.panel-root .gk-kanal input { accent-color: var(--primary); }
+
+.panel-root .gk-not { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.panel-root .gk-mesaj { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--surface-2); color: var(--ink); font-size: 13px; }
+.panel-root .gk-mesaj[data-ton="hata"] { background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--surface)); color: var(--danger, #b42318); }
+
+.panel-root .gk-eylem { display: flex; justify-content: flex-end; gap: 8px; }
+.panel-root .gk-eylem > :first-child:is(.os5-dugme--sessiz) { margin-right: auto; }
+
+@media (max-width: 760px) {
+  .panel-root .gk-adimlar li { font-size: 11px; }
+  .panel-root .gk .detay-satirlar > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

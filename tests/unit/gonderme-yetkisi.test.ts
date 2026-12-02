@@ -43,10 +43,18 @@ describe("müşteriye gönderme yetkisi", () => {
     assert.match(g, /throw new Error/, "anahtar yoksa işlem durmalı");
   });
 
-  test("sözleşme imza bağlantısı crm.sozlesme.yonet istiyor", () => {
-    const g = govde(sozlesmeIslemleri, "issueContractLink__impl");
-    assert.match(g, /yetkiler\.has\("crm\.sozlesme\.yonet"\)/);
-    assert.match(g, /throw new Error/, "anahtar yoksa işlem durmalı");
+  /*
+    02.12.2026: sözleşmenin bağlantısı ve gönderimi ayrıldı
+    (sozlesme-gonderim-actions.ts). Eski tek işlem (issueContractLink)
+    kaldırıldı; iki yeni işlem de aynı anahtarı istiyor.
+  */
+  test("sözleşme linki ve gönderimi crm.sozlesme.yonet istiyor", () => {
+    const gonderim = oku("app/panel/crm/sozlesme-gonderim-actions.ts");
+    const link = govde(gonderim, "sozlesmeLinkiOlustur__impl");
+    assert.match(link, /yetkiler\.has\("crm\.sozlesme\.yonet"\)\) throw new Error/, "anahtar yoksa bağlantı üretilmemeli");
+    const son = govde(gonderim, "sozlesmeGonderimiTamamla");
+    assert.match(son, /yetkiler\.has\("crm\.sozlesme\.yonet"\)\) return \{ sonuc: "hata"/, "anahtar yoksa gönderim durmalı");
+    assert.doesNotMatch(sozlesmeIslemleri, /async function issueContractLink__impl/, "kontrolsüz eski gönderim yolu geri gelmemeli");
   });
 
   /*
@@ -75,6 +83,6 @@ describe("müşteriye gönderme yetkisi", () => {
 
     const sozlesmeSayfasi = oku("app/panel/crm/contracts/[id]/page.tsx");
     assert.match(sozlesmeSayfasi, /const imzayaGonderir = izin\("crm\.sozlesme\.yonet"\)/);
-    assert.match(sozlesmeSayfasi, /imzayaGonderir \? imzayaGonder/, "imza düğmesi yetkisize çizilmemeli");
+    assert.match(sozlesmeSayfasi, /const taslakGonderilebilir = data\.status === "draft" && !data\.workflow_id && imzayaGonderir;/, "link ve gönderim düğmeleri yetkisize çizilmemeli");
   });
 });

@@ -14,6 +14,7 @@ import {
   amount,
   ensureRepresentative,
   getPanelContext,
+  taslakBaglantisiniKapat,
   proposalErrorMessage,
   text,
   type CreateProposalState,
@@ -266,7 +267,7 @@ async function updateProposal__impl(formData: FormData) {
 
 
 
-/* Gerekçe sözleşmenin ikizinde (contract-actions · issueContractLink). */
+/* Gerekçe sözleşmenin ikizinde (sozlesme-gonderim-actions.ts; eski contract-actions · issueContractLink). */
 async function issueProposalLink__impl(formData: FormData) {
   const { supabase, membership, userId, yetkiler } = await getPanelContext();
   if (!yetkiler.has("crm.teklif.yonet"))
@@ -353,43 +354,46 @@ async function fastTrackProposalToContract__impl(formData: FormData) {
   if (error) throw new Error("Sözleşmeye dönüştürülemedi: " + error.message);
   const row = Array.isArray(data) ? data[0] : data;
 
+  /*
+    YENİ Mİ, YENİDEN DENEME Mİ (02.12.2026)? Kabul edilmiş teklifte işlev
+    yeni sözleşme açmıyor, var olanın kimliğini anahtarsız döndürüyor.
+    Çift tıklama ya da yeniden deneme bu yüzden ikinci taslak üretmiyor;
+    o durumda kayıt da ikinci kez yazılmıyor ve taslağın (personelin belki
+    oluşturduğu) bağlantısına dokunulmuyor.
+  */
+  const yeniTaslak = Boolean(row?.contract_id && row?.contract_token);
   const { data: converted } = await supabase
     .from("crm_proposals")
     .select("proposal_no,opportunity_id")
     .eq("id", proposalId)
     .eq("organization_id", membership.organization_id)
     .maybeSingle();
-  await logActivity(supabase, {
-    organizationId: membership.organization_id,
-    actorUserId: userId,
-    action: "convert",
-    entityType: "crm_proposal",
-    entityId: proposalId,
-    opportunityId: String(converted?.opportunity_id ?? ""),
-    note: converted
-      ? `${converted.proposal_no} sözleşmeye dönüştürüldü`
-      : "Teklif sözleşmeye dönüştürüldü",
-  });
   if (row?.result_status !== "accepted")
     throw new Error("Teklif kabul edilemedi, durumunu kontrol edin.");
+  if (yeniTaslak) {
+    await logActivity(supabase, {
+      organizationId: membership.organization_id,
+      actorUserId: userId,
+      action: "convert",
+      entityType: "crm_proposal",
+      entityId: proposalId,
+      opportunityId: String(converted?.opportunity_id ?? ""),
+      note: converted
+        ? `${converted.proposal_no} sözleşmeye dönüştürüldü`
+        : "Teklif sözleşmeye dönüştürüldü",
+    });
+    /* Taslak bağlantısız açılır; gerekçe sales-shared · taslakBaglantisiniKapat. */
+    await taslakBaglantisiniKapat(supabase, membership.organization_id, String(row.contract_id));
+  }
 
   revalidatePath("/panel/crm/proposals");
   revalidatePath(`/panel/crm/proposals/${proposalId}`);
   revalidatePath("/panel/crm/contracts");
   if (row?.contract_id) revalidatePath(`/panel/crm/contracts/${row.contract_id}`);
   revalidatePath("/panel/crm");
-  if (row?.contract_id && row?.contract_token) {
-    await supabase
-      .from("crm_contracts")
-      .update({ share_token: row.contract_token })
-      .eq("id", row.contract_id)
-      .eq("organization_id", membership.organization_id)
-      .is("share_token", null);
-  }
 
-  redirect(
-    `/panel/crm/contracts${row?.contract_token ? `?share=${encodeURIComponent(row.contract_token)}` : ""}`,
-  );
+  /* Eskiden listeye "?share=" ile dönülüyordu (imza bağlantısı hazır şeridi); artık taslağın detayı açılır. */
+  redirect(row?.contract_id ? `/panel/crm/contracts/${row.contract_id}` : "/panel/crm/contracts");
 }
 
 
@@ -594,7 +598,7 @@ export async function issueProposalLink(...args: Parameters<typeof issueProposal
 }
 
 export async function fastTrackProposalToContract(...args: Parameters<typeof fastTrackProposalToContract__impl>) {
-  return runPanelAction(() => fastTrackProposalToContract__impl(...args), "Sözleşme oluşturuldu");
+  return runPanelAction(() => fastTrackProposalToContract__impl(...args), "Taslak sözleşme oluşturuldu");
 }
 export async function deleteProposal(...args: Parameters<typeof deleteProposal__impl>) {
   return runPanelAction(() => deleteProposal__impl(...args), "Teklif silindi");

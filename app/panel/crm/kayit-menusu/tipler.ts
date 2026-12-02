@@ -33,3 +33,6 @@ export type SatirMenusu = { kayit: KayitOzeti; eylemler: KayitEylemi[] };
 
 /** Satır menüsünün liste çekmecesini açtığı olay; detay = KayitOzeti. */
 export const kayitIslemOlayi = (eylem: string) => `crm-kayit-islemi:${eylem}`;
+
+/** Sözleşme detayındaki gönderim kontrollerini açan olay (gonderim-kontrolleri.tsx). */
+export const SOZLESME_GONDER_OLAYI = "crm-sozlesme-gonder";

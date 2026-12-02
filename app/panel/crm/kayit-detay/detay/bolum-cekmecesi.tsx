@@ -31,6 +31,14 @@ import "./detay.css";
   sunucu "kaydedilemedi" deyince kullanıcının yazdığı da silinirdi.
 */
 
+/*
+  Bölüm çekmecesi kaleme basmadan da açılabilir (02.12.2026): sözleşmenin
+  gönderim kontrollerindeki "Düzenle" yalnızca seçilen bölümün
+  çekmecesini bu olayla açıyor. Kalem yerinde; odak kapanışta, açılışta
+  odakta olan öğeye döner.
+*/
+export const bolumAcmaOlayi = (bolumId: string) => `crm-bolum-ac:${bolumId}`;
+
 export function BolumCekmecesi({ bolumId, baslik, kicker, aciklama, action, kayitId, bolum, surum, children }: {
   /** Sayfadaki bölüm kartının kimliği (data-bolum-kart): kayıttan sonra vurgu ve odak için. */
   bolumId: string;
@@ -74,6 +82,7 @@ export function BolumCekmecesi({ bolumId, baslik, kicker, aciklama, action, kayi
       triggerLabel={`${baslik}: düzenle`}
       triggerClassName="os5-kalem"
       tetik={<DetaySimgesi ad="kalem" className="" />}
+      acmaOlayi={bolumAcmaOlayi(bolumId)}
       yerlesim="sag"
       kicker={kicker}
       title={baslik}

@@ -10,7 +10,6 @@ import { findCustomerHistory, type CustomerHistoryResult } from "../../customer-
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { PanelDrawer } from "../../../components/panel-drawer";
-import { ProposalBuilderForm } from "../../proposal-builder-form";
 import { teklifKapsamiVarsayilani } from "@/lib/teklif-kapsami";
 import { InternalComments } from "../../internal-comments";
 import { RecordHistory } from "../../record-history";
@@ -40,6 +39,8 @@ import { BolumCekmecesi } from "../../kayit-detay/detay/bolum-cekmecesi";
 import { YanMusteri, YanTakip } from "../../kayit-detay/detay/yan-panel";
 import { KayitMenusu } from "../../kayit-menusu/kayit-menusu";
 import { KayitIslemleri } from "../../kayit-menusu/kayit-islemleri";
+import { KayitIslemDugmesi } from "../../kayit-menusu/kayit-islem-dugmesi";
+import { DugmeBaglanti } from "../../../components/ui";
 import { kayitIslemOlayi, type KayitOzeti } from "../../kayit-menusu/tipler";
 import { talepEylemleri } from "@/lib/crm-kayit-eylemleri";
 import { TALEP_BOLUMLERI, talepBolumuDuzenlenebilir, type TalepBolumu } from "@/lib/crm-bolumler/talep";
@@ -211,7 +212,6 @@ export default async function RequestDetailPage({
   /* Kaydın açık hatırlatıcıları (RLS: kendi hatırlatıcıları; yönetici kurumunkileri). */
   const takipAni = new Date(simdiAn());
   const acikTakipler = await kayitTakipleri(supabase, membership.organization_id, "talep", item.id);
-  const temsilciler = (employees ?? []).map((e) => ({ id: e.id, full_name: e.full_name }));
   /* Dişli → Temsilci ata: aktif, talep alabilen personel (validateSalesEmployee ile aynı küme). */
   const temsilciSecenekleri = (employees ?? []).map((e) => ({ id: e.id, full_name: e.full_name, job_title: (e as { job_title?: string | null }).job_title ?? null }));
   /* Teklif aşamasından sonra asıl işlem talebin bulunduğu yere gitmek. */
@@ -221,21 +221,13 @@ export default async function RequestDetailPage({
     : adim === 4 ? (is ? { href: `/panel/operations/${is.id}`, label: "İşe git" } : gecerliSozlesme ? { href: `/panel/crm/contracts/${gecerliSozlesme.id}`, label: "Sözleşmeye git" } : { href: "/panel/operations/isler", label: "İşlere git" })
     : null;
   /*
-    Kapsam varsayılanı yalnızca talepteki müşteri kapsamı (OS-01,
-    lib/teklif-kapsami.ts). Eskiden `scope || notes || title` idi ve
-    kapsamı boş talepte iç not müşteriye gidecek kutuda hazır geliyordu.
+    "TEKLİF OLUŞTUR" SATIR MENÜSÜYLE AYNI ÇEKMECEDE (02.12.2026). Eskiden
+    burada ayrı bir PanelDrawer kuruluyordu (ortada açılan pencere, "YENİ
+    TEKLİF" başlığı); satır menüsündeki aynı işlem ise Yeni talep ile aynı
+    sağ çekmecedeydi. Düğme artık sayfadaki KayitIslemleri çekmecesini
+    açıyor (kayit-islem-dugmesi.tsx). Form, talep bağlantısı ve kapsam
+    varsayılanı (OS-01, lib/teklif-kapsami.ts; kayitOzeti.kapsam) aynı.
   */
-  const teklifCekmecesi = (etiket: string, sinif: string) => (
-    <PanelDrawer triggerLabel={etiket} kicker="YENİ TEKLİF" title={`${musteri} için teklif`} description="Tutarı, ödeme planını ve tahmini teslim tarihini belirleyin." triggerClassName={sinif}>
-      <ProposalBuilderForm
-        opportunityId={item.id}
-        title={item.title}
-        scope={teklifKapsamiVarsayilani(item.request_details)}
-        representatives={temsilciler}
-        needsRepresentative={!item.assigned_employee_id}
-      />
-    </PanelDrawer>
-  );
   /* Notta kapsamın tekrarı varsa çıkar (web sitesi formu ikisini de yazıyor). */
   const not = tekrarsizNot(item.notes, d.scope);
 
@@ -498,7 +490,7 @@ export default async function RequestDetailPage({
         baslik={item.title}
         no={<>Talep No: {no}</>}
         durum={{ etiket: durumAdi, ton: statusTone(item.stage) }}
-        anaIslem={arsivde ? null : ileri ? <Link className="panel-primary" href={ileri.href}>{ileri.label}</Link> : teklifCekmecesi("Teklif oluştur", "panel-primary")}
+        anaIslem={arsivde ? null : ileri ? <DugmeBaglanti href={ileri.href}>{ileri.label}</DugmeBaglanti> : <KayitIslemDugmesi eylem="teklif" kayit={kayitOzeti}>Teklif oluştur</KayitIslemDugmesi>}
         menu={<KayitMenusu kayit={kayitOzeti} eylemler={eylemler} detayda />}
         uyari={item.birakildi_at ? (
           /* SATIŞÇI KALDIRDI (20261022135951): yönetici arşivler, başkasına atar ya da aynı kişiye geri verir. */
@@ -541,7 +533,7 @@ export default async function RequestDetailPage({
         </>}
       />
       {/* Dişli menüsünün çekmeceleri (listedekilerin aynısı) ve tam düzenleme (dişli → Düzenle; listeden ?islem=duzenle). */}
-      <KayitIslemleri tur="talep" temsilciler={temsilciSecenekleri} varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={eylemler.map((x) => x.anahtar)} />
+      <KayitIslemleri tur="talep" temsilciler={temsilciSecenekleri} varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={[...new Set([...eylemler.map((x) => x.anahtar), ...(!arsivde && !ileri ? ["teklif"] : [])])]} />
       <PanelDrawer tetikleyicisiz triggerLabel="Düzenle" acmaOlayi={kayitIslemOlayi("duzenle")} baslangicAcik={islem === "duzenle"} yerlesim="sag" kicker={`TALEP · ${no}`} title="Talebi düzenle" description="Talep, müşteri ve kapsam bilgileri. Değişiklik kayıt geçmişine yazılır.">
         {edit}
       </PanelDrawer>

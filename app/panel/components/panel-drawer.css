@@ -107,3 +107,29 @@
 @media (min-width: 761px) and (prefers-reduced-motion: reduce) {
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer { transform: none; }
 }
+
+/* ============================================================
+   SAĞ ÇEKMECE TELEFONDA TAM EKRAN (02.12.2026; Yeni talep, Teklif oluştur,
+   bölüm çekmeceleri, sözleşme gönderim kontrolleri).
+
+   Eskiden telefonda sağ çekmece de ortadaki pencere gibi alttan açılan
+   sayfaydı: üstte 10 px boşluk, yuvarlak köşe ve tutma çizgisi; teklif
+   formu gibi uzun formlarda arkadaki liste şeridi görünüyor, kaydırma
+   sayfayla çekmece arasında bölünüyordu. Sağ çekmece artık telefonda
+   ekranın tamamı: üst güvenli alan payı başlıkta, kaydet çubuğu altta
+   yapışık. Ortada açılan pencereler (yerleşim verilmeyenler) alttan
+   sayfa olarak kalıyor.
+   ============================================================ */
+@media (max-width: 760px) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] { padding: 0; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-header { padding-top: calc(18px + env(safe-area-inset-top)) !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-header::before { content: none; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-close { top: calc(14px + env(safe-area-inset-top)) !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+}

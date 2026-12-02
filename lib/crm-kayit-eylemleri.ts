@@ -112,8 +112,8 @@ export function teklifEylemleri(teklif: TeklifMenuGirdisi, izin: Izin): KayitEyl
 export type SozlesmeMenuGirdisi = {
   status: string;
   isVar: boolean;
-  /** İmza bağlantısı üretilmiş (gönderildi). */
-  gonderildi: boolean;
+  /** İmza bağlantısı üretilmiş (müşteriye gitmiş olması gerekmez). */
+  baglantiVar: boolean;
 };
 
 export const SOZLESME_KILITLI = new Set(["signed", "completed", "rejected", "cancelled"]);
@@ -124,7 +124,16 @@ export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): Ka
   const liste: KayitEylemi[] = [e("ac", "Sözleşmeyi aç")];
   if (!kilitli) liste.push(e("duzenle", "Düzenle"));
   liste.push(e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle"));
-  if (!kilitli && !sozlesme.gonderildi && !sozlesme.isVar && yonetir) liste.push(e("gonder", "İmzaya gönder"));
+  /*
+    TASLAK → BAĞLANTI → GÖNDERİM (02.12.2026, lib/sozlesme-gonderim.ts).
+    Eskiden tek "İmzaya gönder" vardı ve bağlantıyı üretirken durumu da
+    "Gönderildi"ye alıyordu. Taslakta önce "Sözleşme linki oluştur",
+    bağlantı hazırsa "Müşteriye gönder" (detaydaki gönderim kontrolleri).
+    Gönderilmiş sözleşmede ikisi de yok.
+  */
+  if (sozlesme.status === "draft" && !sozlesme.isVar && yonetir) {
+    liste.push(sozlesme.baglantiVar ? e("gonder", "Müşteriye gönder") : e("baglanti", "Sözleşme linki oluştur"));
+  }
   if (sozlesme.isVar) liste.push(e("is", "İşe git"));
   liste.push(e("talep", "Talebe git"));
   if (!kilitli && yonetir) liste.push(e("kapat", "Sözleşmeyi kapat", "tehlike"));

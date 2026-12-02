@@ -97,3 +97,63 @@ export function proposalErrorMessage(message: string) {
   return "Teklif oluşturulamadı. Bilgileri kontrol edip tekrar deneyin.";
 }
 
+
+/*
+  TASLAK SÖZLEŞME BAĞLANTISIZ AÇILIR (02.12.2026).
+
+  Taslağı açan veritabanı işlevi (respond_to_crm_proposal) sözleşmeye bir
+  paylaşım anahtarı da yazıyor ve imza sayfası taslağı da imzalatıyor
+  (app/sozlesme/[token]: "draft" ve "sent" imzalanabilir). Eskiden bu
+  anahtar saklanıp liste "İmza bağlantısı hazır" şeridiyle açılıyordu:
+  "Sözleşme oluştur" aslında bağlantı da üretiyordu.
+
+  Artık anahtar silinip özeti, kimsenin bilmediği rastgele bir değerin
+  özetiyle değiştiriliyor (sütun boş bırakılamıyor ve tekil). Taslak hiçbir
+  bağlantıyla açılamaz; bağlantıyı personel taslağı inceledikten sonra
+  "Sözleşme linki oluştur" ile üretir (sozlesme-gonderim-actions.ts).
+  Yalnızca TASLAK etkilenir: gönderilmiş bir sözleşmenin bağlantısına
+  dokunulmaz.
+*/
+export async function taslakBaglantisiniKapat(
+  supabase: Awaited<ReturnType<typeof getPanelContext>>["supabase"],
+  organizationId: string,
+  contractId: string,
+) {
+  const { createHash, randomBytes } = await import("node:crypto");
+  const { error } = await supabase
+    .from("crm_contracts")
+    .update({ share_token: null, access_token_hash: createHash("sha256").update(randomBytes(32)).digest("hex") })
+    .eq("id", contractId)
+    .eq("organization_id", organizationId)
+    .eq("status", "draft");
+  if (error) throw new Error("Taslak sözleşmenin bağlantısı kapatılamadı: " + error.message);
+}
+
+/*
+  ÇİFT GÖNDERİM TASLAK ÜRETMESİN (02.12.2026). "Direkt sözleşme"
+  formunun düğmesi gönderilirken kapanıyor, ama ağ yavaşken yeniden deneme
+  ya da iki sekme aynı talepten ikinci bir teklif + sözleşme açıyordu.
+  Aynı talepte aynı kişinin son iki dakikada açtığı, aynı başlık ve
+  tutardaki TASLAK varsa yenisi açılmaz, o açılır.
+*/
+export async function yeniTaslakSozlesme(
+  supabase: Awaited<ReturnType<typeof getPanelContext>>["supabase"],
+  organizationId: string,
+  girdi: { opportunityId: string; title: string; amount: number; userId: string },
+): Promise<string | null> {
+  const ikiDakikaOnce = new Date(Date.now() - 2 * 60_000).toISOString();
+  const { data, error } = await supabase
+    .from("crm_contracts")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("opportunity_id", girdi.opportunityId)
+    .eq("status", "draft")
+    .eq("title", girdi.title)
+    .eq("amount", girdi.amount)
+    .eq("created_by", girdi.userId)
+    .gte("created_at", ikiDakikaOnce)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) throw new Error("Taslak sözleşmeler okunamadı: " + error.message);
+  return (data?.[0]?.id as string | undefined) ?? null;
+}

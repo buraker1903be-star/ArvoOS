@@ -122,6 +122,19 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     return () => pencere.removeEventListener("panel-drawer-kapat", kapat);
   }, [open]);
 
+  /*
+    KAPANIŞ HABERİ (02.12.2026, sözleşmenin gönderim kontrolleri). Bir
+    adımın "Düzenle"si kontrol çekmecesini kapatıp bölümün çekmecesini
+    açıyor; o çekmece kapanınca (kayıt, Vazgeç, X, Esc) kontrol aynı
+    adımda geri açılmalı. Pencere kapanışta `panel-drawer-kapandi` yayar,
+    `detail.olay` açma olayının adı. Dinleyen yoksa hiçbir şey olmaz.
+  */
+  const oncekiAcik = useRef(open);
+  useEffect(() => {
+    if (oncekiAcik.current && !open) window.dispatchEvent(new CustomEvent("panel-drawer-kapandi", { detail: { olay: acmaOlayi ?? null } }));
+    oncekiAcik.current = open;
+  }, [open, acmaOlayi]);
+
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   useOdakTuzagi(open, pencereRef, "panel-drawer-root");
 

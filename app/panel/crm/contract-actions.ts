@@ -13,6 +13,8 @@ import {
 import {
   amount,
   ensureRepresentative,
+  taslakBaglantisiniKapat,
+  yeniTaslakSozlesme,
   getPanelContext,
   proposalErrorMessage,
   text,
@@ -79,6 +81,13 @@ export async function createContractDirectly(
   const representativeError = await ensureRepresentative(supabase, membership.organization_id, opportunityId, text(formData, "assigned_employee_id", 80));
   if (representativeError) return { error: representativeError };
 
+  /* Çift gönderim ya da yeniden deneme: az önce açılan aynı taslak açılır, ikincisi üretilmez (sales-shared). */
+  const oncekiTaslak = await yeniTaslakSozlesme(supabase, membership.organization_id, { opportunityId, title, amount: proposalAmount, userId });
+  if (oncekiTaslak) {
+    await flashSuccess("Taslak sözleşme zaten oluşturulmuştu");
+    redirect(`/panel/crm/contracts/${oncekiTaslak}`);
+  }
+
   // createProposal ile aynı gerekçe: plan toplamı brüt tutara uydurulur.
   const directTotals = splitTax(proposalAmount, taxStatus);
 
@@ -131,31 +140,31 @@ export async function createContractDirectly(
     actorUserId: userId,
     action: "create",
     entityType: "crm_contract",
-    entityId: String(row?.contract_id ?? row?.id ?? ""),
+    entityId: String(acceptRow?.contract_id ?? row?.id ?? ""),
     opportunityId,
     note: "Talepten doğrudan sözleşme oluşturuldu",
   });
+
+  /*
+    TASLAK, BAĞLANTISIZ, DETAYDA (02.12.2026). Eskiden dönüşümün ürettiği
+    anahtar saklanıp listeye "?share=" ile dönülüyordu: taslak imza
+    bağlantısıyla açılıyor ve liste hemen "E-posta / WhatsApp ile gönder"
+    gösteriyordu. Artık anahtar kapatılıyor (taslakBaglantisiniKapat) ve
+    sözleşmenin detayı açılıyor; bağlantı "Sözleşme linki oluştur"la,
+    gönderim kontrollerle. Bildirim üretilmiyor: dönüşüm işlevi taslakta
+    bildirim yazmıyor, durum tetikleyicileri (imza bildirimi, abonelik
+    isteği) yalnızca durum DEĞİŞİMİNDE çalışıyor.
+  */
+  const sozlesmeId = String(acceptRow?.contract_id ?? "");
+  if (sozlesmeId) await taslakBaglantisiniKapat(supabase, membership.organization_id, sozlesmeId);
 
   revalidatePath("/panel/crm");
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm/contracts");
   revalidatePath(`/panel/crm/requests/${opportunityId}`);
-  // Teklifte olduğu gibi: dönüşümde üretilen sözleşme token'ı da
-  // kalıcı saklanmalı, yoksa "İmzaya Gönder" yeni token üretip
-  // müşteriye gönderilmiş linki geçersiz kılıyor.
-  if (acceptRow?.contract_id && acceptRow?.contract_token) {
-    await supabase
-      .from("crm_contracts")
-      .update({ share_token: acceptRow.contract_token })
-      .eq("id", acceptRow.contract_id)
-      .eq("organization_id", membership.organization_id)
-      .is("share_token", null);
-  }
 
-  await flashSuccess("Sözleşme oluşturuldu");
-  redirect(
-    `/panel/crm/contracts${acceptRow?.contract_token ? `?share=${encodeURIComponent(acceptRow.contract_token)}` : ""}`,
-  );
+  await flashSuccess("Taslak sözleşme oluşturuldu");
+  redirect(sozlesmeId ? `/panel/crm/contracts/${sozlesmeId}` : "/panel/crm/contracts");
 }
 
 
@@ -414,87 +423,12 @@ export async function updateContractPaymentPlan(
 
 
 /*
-  GÖNDERME DE YETENEK ANAHTARINA BAĞLI (15.10.2026).
-
-  Kapı yalnızca RLS'teydi: sahip/yönetici/müdür her kaydı, fırsata
-  atanmış satış personeli kendi kaydını gönderebiliyordu. Yetenek
-  anahtarı hiçbir katmanda sorulmuyordu — ne sunucuda ne de düğmede.
-  Sonuç tutarsızdı: aynı kullanıcı sözleşmeyi İMZAYA GÖNDEREBİLİYOR
-  ama durumunu değiştiremiyordu (markContractStatus anahtarı istiyor).
-
-  Ayarlar → Yetkilendirme ekranı da aksini söylüyordu: anahtarların
-  açıklaması "Teklif oluşturur, revize eder, GÖNDERİR" ve "Sözleşme
-  hazırlar, İMZAYA GÖNDERİR, ek düzenler". Kurum anahtarı bir rolden
-  alınca gönderme durmuyordu, yani ayar sessizce etkisizdi.
-
-  Anahtar rlsBagli DEĞİL: panelden kısıtlamak serbest.
+  "İMZAYA GÖNDER" KALDIRILDI (02.12.2026). issueContractLink tek tıkla
+  bağlantıyı üretiyor ve durumu "Gönderildi"ye alıyordu; müşteriye
+  henüz bir şey gitmemişti. Yerine sozlesme-gonderim-actions.ts:
+  "Sözleşme linki oluştur" (yalnızca bağlantı) ve kontrollü "Müşteriye
+  gönder". Yetki gerekçesi (15.10.2026, crm.sozlesme.yonet) oraya taşındı.
 */
-async function issueContractLink__impl(formData: FormData) {
-  const { supabase, membership, userId, yetkiler } = await getPanelContext();
-  if (!yetkiler.has("crm.sozlesme.yonet"))
-    throw new Error("Sözleşmeyi imzaya gönderme yetkiniz yok. Ayarlar → Yetkilendirme'den \"Sözleşme yönetimi\" açılmalı.");
-  const contractId = text(formData, "contract_id", 80);
-  const { data, error } = await supabase.rpc("issue_crm_contract_link", {
-    target_contract_id: contractId,
-  });
-  if (error)
-    throw new Error("Sözleşme bağlantısı oluşturulamadı: " + error.message);
-  /*
-    İMZA SON TARİHİ VARSAYILANI (03.11.2026, 20261103142231): tarih yoksa
-    bağlantıyla birlikte 30 gün sonrası yazılır; personel başlıktan
-    değiştirir ya da kaldırır. Yazılamazsa (migration henüz yok) bağlantı
-    yine çalışır, sözleşme süresiz kalır — yalnızca log'a düşer.
-  */
-  const otuzGunSonra = new Date(`${todayInIstanbul()}T00:00:00Z`);
-  otuzGunSonra.setUTCDate(otuzGunSonra.getUTCDate() + 30);
-  const { error: sonTarihHatasi } = await supabase
-    .from("crm_contracts")
-    .update({ imza_son_tarihi: otuzGunSonra.toISOString().slice(0, 10) })
-    .eq("id", contractId)
-    .eq("organization_id", membership.organization_id)
-    .is("imza_son_tarihi", null);
-  if (sonTarihHatasi) console.error("[sözleşme] imza son tarihi yazılamadı", contractId, sonTarihHatasi.message);
-  revalidatePath("/panel/crm/contracts");
-  revalidatePath(`/panel/crm/contracts/${contractId}`);
-  revalidatePath("/panel/crm");
-  const { data: info } = await supabase
-    .from("crm_contracts")
-    .select(
-      "contract_no,title,amount,currency,opportunity_id,crm_opportunities(customer_name,contact_email)",
-    )
-    .eq("id", contractId)
-    .eq("organization_id", membership.organization_id)
-    .maybeSingle();
-  const docNo = info?.contract_no ?? "";
-  const customer = info?.crm_opportunities as {
-    customer_name?: string;
-    contact_email?: string;
-  } | null;
-  const params = new URLSearchParams({
-    share: String(data ?? ""),
-    doc_no: docNo,
-    customer_name: customer?.customer_name ?? "",
-    customer_email: customer?.contact_email ?? "",
-    title: info?.title ?? "",
-    amount: String(info?.amount ?? ""),
-    currency: info?.currency ?? "TRY",
-  });
-  await logActivity(supabase, {
-    organizationId: membership.organization_id,
-    actorUserId: userId,
-    action: "send",
-    entityType: "crm_contract",
-    entityId: contractId,
-    opportunityId: String(info?.opportunity_id ?? ""),
-    note: "Sözleşme imzaya gönderildi",
-  });
-
-  const backTo = text(formData, "redirect_to", 200);
-  if (backTo.startsWith("/panel/crm/contracts/")) {
-    redirect(`${backTo}?${params.toString()}`);
-  }
-  redirect(`/panel/crm/contracts?${params.toString()}`);
-}
 
 
 // Sözleşmeler tablosundan hızlıca "Reddedildi" veya "İptal" olarak
@@ -794,9 +728,6 @@ export async function setContractSignDeadline(...args: Parameters<typeof setCont
 }
 export async function updateContract(...args: Parameters<typeof updateContract__impl>) {
   return runPanelAction(() => updateContract__impl(...args), "Sözleşme güncellendi");
-}
-export async function issueContractLink(...args: Parameters<typeof issueContractLink__impl>) {
-  return runPanelAction(() => issueContractLink__impl(...args));
 }
 export async function markContractStatus(...args: Parameters<typeof markContractStatus__impl>) {
   return runPanelAction(() => markContractStatus__impl(...args), "Sözleşme durumu güncellendi");

@@ -15,6 +15,8 @@ const YOLLAR: Record<string, string[]> = {
   sozlesme: ["M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z", "M14 3v6h6"],
   donustur: ["M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z", "M14 3v6h6", "M9 15h6", "M13 12l3 3-3 3"],
   gonder: ["M18 8a3 3 0 1 0 0-.01", "M6 15a3 3 0 1 0 0-.01", "M18 22a3 3 0 1 0 0-.01", "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4"],
+  /* Sözleşme linki oluştur: zincir halkası (Lucide "link"). */
+  baglanti: ["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"],
   talep: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
   is: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
   revizyonlar: ["M3 12a9 9 0 1 0 3-6.7L3 8", "M3 3v5h5", "M12 7v5l3 2"],

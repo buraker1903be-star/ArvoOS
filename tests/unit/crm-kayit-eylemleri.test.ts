@@ -49,16 +49,22 @@ test("teklif: silme kapanmamış ve sözleşmesiz teklifte, crm.teklif.sil ile; 
   assert.deepEqual(anahtarlar(yetkisiz), ["ac", "duzenle", "yorum", "hatirlatici", "talep"]);
 });
 
-test("sözleşme: silme crm.sozlesme.sil ile (imzalıda da, detaydaki gibi); imzaya gönder yalnızca gönderilmemiş, işsiz taslakta", () => {
-  const taslak = sozlesmeEylemleri({ status: "draft", isVar: false, gonderildi: false }, YONETICI);
-  assert.deepEqual(anahtarlar(taslak), ["ac", "duzenle", "yorum", "hatirlatici", "gonder", "talep", "kapat", "sil"]);
-  const imzali = sozlesmeEylemleri({ status: "signed", isVar: true, gonderildi: true }, YONETICI);
+test("sözleşme: silme crm.sozlesme.sil ile (imzalıda da, detaydaki gibi); taslakta önce link, sonra gönderim", () => {
+  const taslak = sozlesmeEylemleri({ status: "draft", isVar: false, baglantiVar: false }, YONETICI);
+  assert.deepEqual(anahtarlar(taslak), ["ac", "duzenle", "yorum", "hatirlatici", "baglanti", "talep", "kapat", "sil"]);
+  const baglantili = sozlesmeEylemleri({ status: "draft", isVar: false, baglantiVar: true }, YONETICI);
+  assert.deepEqual(anahtarlar(baglantili), ["ac", "duzenle", "yorum", "hatirlatici", "gonder", "talep", "kapat", "sil"]);
+  assert.equal(baglantili.find((x) => x.anahtar === "gonder")?.etiket, "Müşteriye gönder");
+  /* Gönderilmiş (İmza bekliyor) sözleşmede ne link ne gönderim: ikinci gönderim menüden üretilemez. */
+  const gonderilmis = anahtarlar(sozlesmeEylemleri({ status: "sent", isVar: false, baglantiVar: true }, YONETICI));
+  assert.ok(!gonderilmis.includes("gonder") && !gonderilmis.includes("baglanti"));
+  const imzali = sozlesmeEylemleri({ status: "signed", isVar: true, baglantiVar: true }, YONETICI);
   assert.deepEqual(anahtarlar(imzali), ["ac", "yorum", "hatirlatici", "is", "talep", "sil"]);
-  assert.deepEqual(anahtarlar(sozlesmeEylemleri({ status: "draft", isVar: false, gonderildi: false }, SATISCI)), ["ac", "duzenle", "yorum", "hatirlatici", "talep"]);
+  assert.deepEqual(anahtarlar(sozlesmeEylemleri({ status: "draft", isVar: false, baglantiVar: false }, SATISCI)), ["ac", "duzenle", "yorum", "hatirlatici", "talep"]);
 });
 
 test("Yorum yap üç menüde de, yetkisiz satışçıda da (yorum CRM modülüne açık)", () => {
   assert.ok(anahtarlar(talepEylemleri({ stage: "lost", atanmisMi: true, birakabilir: false }, SATISCI)).includes("yorum"));
   assert.ok(anahtarlar(teklifEylemleri({ status: "accepted", degisti: false, sozlesmeVar: true, gonderildi: true, revizyonVar: false }, SATISCI)).includes("yorum"));
-  assert.ok(anahtarlar(sozlesmeEylemleri({ status: "signed", isVar: true, gonderildi: true }, SATISCI)).includes("yorum"));
+  assert.ok(anahtarlar(sozlesmeEylemleri({ status: "signed", isVar: true, baglantiVar: true }, SATISCI)).includes("yorum"));
 });

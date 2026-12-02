@@ -18,6 +18,15 @@ export async function markDocumentShared(kind: "proposal" | "contract", token: s
     .eq("share_token", String(token ?? "").slice(0, 200))
     .maybeSingle();
   if (!row || row.status !== "draft") return;
+  /*
+    SÖZLEŞME TASLAĞI BURADAN ÇIKMAZ (02.12.2026). Sözleşme "İmza bekliyor"a
+    yalnızca gönderim kontrollerinin son onayından ve başarılı gönderimden
+    sonra geçiyor (sozlesme-gonderim-actions.ts). Eskiden bağlantıya
+    tıklamak (e-posta, WhatsApp, wa.me) kontrol sormadan taslağı
+    "Gönderildi"ye alıyordu; bu işlev istemciden çağrılabildiği için
+    kontrolleri atlayan bir kapıydı.
+  */
+  if (!isProposal) return;
   const { error } = isProposal
     ? await supabase.rpc("issue_crm_proposal_link", { target_proposal_id: row.id })
     : await supabase.rpc("issue_crm_contract_link", { target_contract_id: row.id });

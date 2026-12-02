@@ -7,9 +7,10 @@ import { useAcilirKonum } from "@/app/panel/components/acilir-konum";
 import { OnayPenceresi, type OnayIstegi } from "@/app/panel/components/onay-penceresi";
 import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
 import { deleteProposal, fastTrackProposalToContract, issueProposalLink } from "../proposal-actions";
-import { deleteContract, issueContractLink } from "../contract-actions";
+import { deleteContract } from "../contract-actions";
+import { sozlesmeLinkiOlustur } from "../sozlesme-gonderim-actions";
 import { EylemSimgesi, DisliSimgesi } from "./simgeler";
-import { kayitIslemOlayi, type KayitOzeti } from "./tipler";
+import { kayitIslemOlayi, SOZLESME_GONDER_OLAYI, type KayitOzeti } from "./tipler";
 import "./kayit-menusu.css";
 
 /*
@@ -136,11 +137,34 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
     }
     const adres = detayda && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
     if (adres) { kapat(false); router.push(adres); return; }
+    /*
+      SÖZLEŞME: LİNK VE GÖNDERİM AYRI (02.12.2026, lib/sozlesme-gonderim.ts).
+      "Sözleşme linki oluştur" yalnızca bağlantıyı üretir, satır yerinde
+      kalır. "Müşteriye gönder" detaydaki gönderim kontrollerini açar:
+      detayda olayla, listede detaya `?islem=gonder` ile. Kontroller tek
+      yerde (contracts/[id]/gonderim-kontrolleri.tsx); listenin ayrı bir
+      gönderim yolu yok, yani liste, detay ve satır menüsü aynı sorulara
+      bağlı.
+    */
+    if (kayit.tur === "sozlesme" && eylem.anahtar === "baglanti") {
+      kapat();
+      sunucuya(sozlesmeLinkiOlustur, { contract_id: kayit.id });
+      return;
+    }
+    if (kayit.tur === "sozlesme" && eylem.anahtar === "gonder") {
+      if (detayda) {
+        kapat();
+        requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI)));
+      } else {
+        kapat(false);
+        router.push(`${kayit.detay}?islem=gonder`);
+      }
+      return;
+    }
     if (eylem.anahtar === "gonder") {
       kapat();
       /* Detayda gönderim detaya döner (sunucu redirect_to yalnızca o kaydın yolunu kabul ediyor); listede liste paylaşım kartını gösterir. */
       if (kayit.tur === "teklif") sunucuya(issueProposalLink, { proposal_id: kayit.id, ...(detayda ? { redirect_to: kayit.detay } : {}) });
-      else if (kayit.tur === "sozlesme") sunucuya(issueContractLink, { contract_id: kayit.id, ...(detayda ? { redirect_to: kayit.detay } : {}) });
       return;
     }
     if (eylem.anahtar === "donustur") { kapat(); sunucuya(fastTrackProposalToContract, { proposal_id: kayit.id }); return; }

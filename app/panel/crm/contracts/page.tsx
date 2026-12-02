@@ -230,9 +230,10 @@ export default async function ContractsPage({ searchParams }: Props) {
     gorunur("takipSorumlu") ? personelAdlari(supabase, membership.organization_id, [...takipler.values()].map((x) => x.employee_id)) : Promise.resolve(new Map<string, string>()),
   ]);
   /*
-    DİŞLİ MENÜSÜ (02.12.2026): "İmzaya gönder" detaydaki gibi yalnızca
-    imza bağlantısı üretilmemiş sözleşmede; bağlantının varlığı bu
-    sayfadaki sözleşmeler için okunuyor (değeri istemciye gitmiyor).
+    DİŞLİ MENÜSÜ (02.12.2026): taslakta bağlantı yoksa "Sözleşme linki
+    oluştur", varsa "Müşteriye gönder" (detaydaki kontroller); bağlantının
+    varlığı bu sayfadaki sözleşmeler için okunuyor (değeri istemciye
+    gitmiyor).
   */
   const sayfaIdleri = rows.map(({ row }) => row.id);
   const { data: baglantiVerisi, error: baglantiHatasi } = sayfaIdleri.length
@@ -249,7 +250,7 @@ export default async function ContractsPage({ searchParams }: Props) {
       musteri: formatPersonName(row.customer_name) || row.customer_name || "Müşteri", konu: row.title,
       detay: `/panel/crm/contracts/${row.id}`, talepId: row.opportunity_id, isId: row.workflow_id,
     },
-    eylemler: sozlesmeEylemleri({ status: row.status, isVar: Boolean(row.workflow_id), gonderildi: gonderilmis.has(row.id) }, izin),
+    eylemler: sozlesmeEylemleri({ status: row.status, isVar: Boolean(row.workflow_id), baglantiVar: gonderilmis.has(row.id) }, izin),
   }]));
   const menudekiEylemler = [...new Set([...menuler.values()].flatMap((m) => m.eylemler.map((x) => x.anahtar)))];
 
@@ -267,6 +268,16 @@ export default async function ContractsPage({ searchParams }: Props) {
     const alici = await belgeAlicisi(supabase, membership.organization_id, "contract", share);
     const publicHost = await resolvePublicHost(supabase, membership.organization_id);
     const shareUrl = `https://${publicHost}/sozlesme/${share}`;
+    /*
+      TASLAKTA BURADAN GÖNDERİM YOK (02.12.2026). Şerit eskiden bağlantı
+      üretilince açılıyordu ve "E-posta / WhatsApp ile gönder" kontrol
+      sormadan sözleşmeyi "Gönderildi"ye alıyordu. Artık hiçbir işlem
+      buraya dönmüyor; eski bir adresle gelinirse taslakta tek düğme
+      "Müşteriye gönder" (detaydaki kontroller).
+    */
+    const { data: serittekiSozlesme, error: seritHatasi } = await supabase.from("crm_contracts").select("id,status").eq("organization_id", membership.organization_id).eq("share_token", share.slice(0, 200)).maybeSingle();
+    if (seritHatasi) throw new Error("Sözleşme okunamadı: " + seritHatasi.message);
+    const seritTaslak = serittekiSozlesme?.status === "draft" ? String(serittekiSozlesme.id) : null;
     const messages = contractMessages({
       organizationName: organizationBrandName({ slug: organization.slug, displayName: organization.display_name, legalName: organization.name }),
       customerName,
@@ -279,10 +290,13 @@ export default async function ContractsPage({ searchParams }: Props) {
       <section className="teklif-paylasim" aria-label="İmza bağlantısı hazır">
         <span className="teklif-paylasim-ikon" aria-hidden="true">✓</span>
         <div className="teklif-paylasim-metin">
-          <b>İmza bağlantısı hazır{docNo ? ` · ${docNo}` : ""}</b>
+          <b>İmza bağlantısı hazır{docNo ? ` · ${docNo}` : ""}{seritTaslak ? " · müşteriye gönderilmedi" : ""}</b>
           <small title={shareUrl}>{shareUrl.replace(/^https:\/\//, "")}</small>
         </div>
         <div className="talep-iletisim">
+          {seritTaslak ? (
+            <DugmeBaglanti boyut="sik" href={`/panel/crm/contracts/${seritTaslak}?islem=gonder`}>Müşteriye gönder</DugmeBaglanti>
+          ) : (<>
           <ShareSendLink kind="contract" token={share} className={dugmeSinifi({ boyut: "sik" })} href={`mailto:${encodeURIComponent(alici.eposta ?? "")}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>
             E-posta ile gönder
           </ShareSendLink>
@@ -293,6 +307,7 @@ export default async function ContractsPage({ searchParams }: Props) {
               WhatsApp ile gönder
             </ShareSendLink>
           )}
+          </>)}
           <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
           <DugmeBaglanti tur="sessiz" boyut="sik" href="/panel/crm/contracts" aria-label="Kapat">✕</DugmeBaglanti>
         </div>

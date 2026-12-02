@@ -28,7 +28,12 @@ import { resolvePublicHost } from "@/lib/public-host";
 import { formatPersonName } from "@/lib/format-name";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
-import { issueContractLink, sozlesmeBolumunuKaydet, updateContract } from "../../contract-actions";
+import { sozlesmeBolumunuKaydet, updateContract } from "../../contract-actions";
+import { sozlesmeLinkiOlustur } from "../../sozlesme-gonderim-actions";
+import { gonderimKanallari, gonderimKontrolu } from "@/lib/sozlesme-gonderim";
+import { GonderimKontrolleri } from "./gonderim-kontrolleri";
+import { OlayDugmesi } from "../../kayit-menusu/kayit-islem-dugmesi";
+import { Dugme } from "../../../components/ui";
 import { PanelDrawer } from "../../../components/panel-drawer";
 import { ContractPaymentPlanForm } from "../../contract-payment-plan-form";
 import { ContractWorkPlanForm } from "../../contract-work-plan-form";
@@ -58,7 +63,7 @@ import { BolumCekmecesi } from "../../kayit-detay/detay/bolum-cekmecesi";
 import { YanKart, YanMusteri, YanTakip } from "../../kayit-detay/detay/yan-panel";
 import { KayitMenusu } from "../../kayit-menusu/kayit-menusu";
 import { KayitIslemleri } from "../../kayit-menusu/kayit-islemleri";
-import { kayitIslemOlayi, type KayitOzeti } from "../../kayit-menusu/tipler";
+import { kayitIslemOlayi, SOZLESME_GONDER_OLAYI, type KayitOzeti } from "../../kayit-menusu/tipler";
 import { sozlesmeEylemleri } from "@/lib/crm-kayit-eylemleri";
 import { SOZLESME_BOLUMLERI, sozlesmeBolumuDuzenlenebilir, type SozlesmeBolumu } from "@/lib/crm-bolumler/sozlesme";
 import { gunEkle } from "@/lib/crm-takip";
@@ -232,20 +237,28 @@ export default async function ContractDetailPage({ params, searchParams }: Props
       })
     : null;
   /* Üçüncü katman: imzaya gönderme artık sunucuda da anahtara bağlı
-     (contract-actions · issueContractLink). Yetkisi olmayana düğme
+     (sozlesme-gonderim-actions.ts). Yetkisi olmayana düğme
      gösterip sunucuda reddetmek, hatayı tıklamadan önce söylememek
      demek. */
   const imzayaGonderir = izin("crm.sozlesme.yonet");
   const { adim, kapanis } = sozlesmeAdimi({ status: data.status, view_count: data.view_count, workflow_id: data.workflow_id });
   const trackingUrl = `https://${publicHost}/takip`;
   const takipMetni = `Merhaba ${customer?.customer_name ?? ""},\n\n${brandName} üzerinden yürütülen dosyanızın güncel durumunu aşağıdaki bağlantıdan takip edebilirsiniz:\n\n${trackingUrl}\n\nTakip Kodunuz: ${data.tracking_code}\n\nBağlantıyı açtıktan sonra 6 haneli takip kodunuzu girerek dosyanızın mevcut durumunu görüntüleyebilirsiniz.\n\n${brandName}`;
-  const imzayaGonder = (
-    <form action={issueContractLink}>
+  /*
+    TASLAK → LİNK → GÖNDERİM (02.12.2026, lib/sozlesme-gonderim.ts).
+    Eskiden başlıkta tek "İmzaya gönder" vardı: bağlantıyı üretip durumu
+    aynı anda "Gönderildi"ye alıyordu. Artık taslakta önce "Sözleşme
+    linki oluştur" (yalnızca bağlantı), bağlantı hazırsa "Müşteriye gönder"
+    (kontroller ve son onay; gonderim-kontrolleri.tsx).
+  */
+  const taslakGonderilebilir = data.status === "draft" && !data.workflow_id && imzayaGonderir;
+  const linkOlustur = (
+    <form action={sozlesmeLinkiOlustur}>
       <input type="hidden" name="contract_id" value={data.id} />
-      <input type="hidden" name="redirect_to" value={`/panel/crm/contracts/${data.id}`} />
-      <button className="panel-primary">İmzaya gönder</button>
+      <Dugme type="submit">Sözleşme linki oluştur</Dugme>
     </form>
   );
+
 
   /* İş termin tarihine kalan gün; iki gün anahtarı da UTC gece yarısına sabitli (saat dilimi kaymaz). */
   const imzaKalan = !locked && data.imza_son_tarihi ? Math.round((Date.parse(`${data.imza_son_tarihi}T00:00:00Z`) - Date.parse(`${bugunAnahtari}T00:00:00Z`)) / 86400000) : null;
@@ -312,7 +325,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     tur: "sozlesme", id: data.id, no, musteri, konu: data.title, detay: `/panel/crm/contracts/${data.id}`,
     talepId: data.opportunity_id, isId: data.workflow_id,
   };
-  const eylemler = sozlesmeEylemleri({ status: data.status, isVar: Boolean(data.workflow_id), gonderildi: Boolean(data.share_token) }, izinFn);
+  const eylemler = sozlesmeEylemleri({ status: data.status, isVar: Boolean(data.workflow_id), baglantiVar: Boolean(data.share_token) }, izinFn);
   const cekmece = (bolum: SozlesmeBolumu, aciklama: string, alanlar: React.ReactNode) =>
     sozlesmeBolumuDuzenlenebilir(bolum, data, izinFn) ? (
       <BolumCekmecesi bolumId={bolum} baslik={SOZLESME_BOLUMLERI[bolum].baslik} kicker={`SÖZLEŞME · ${no}`} aciklama={aciklama} action={sozlesmeBolumunuKaydet} kayitId={data.id} bolum={bolum} surum={surum}>
@@ -547,19 +560,31 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           <p className="teklif-baglanti" title={shareUrl}>{shareUrl.replace(/^https:\/\//, "")}</p>
           {/* Belge müşteriye bu karttan gidiyor; eksik resmi bilgi belgede yer tutucuya düşüyor (gerekçe bileşende). */}
           <Suspense fallback={null}><ResmiBilgiUyarisi organizationId={membership.organization_id} belge="sözleşme" /></Suspense>
+          {/*
+            TASLAKTA DOĞRUDAN GÖNDERİM YOK (02.12.2026). Eskiden bağlantı
+            hazır olunca burada "E-posta / WhatsApp ile gönder" vardı ve
+            tıklamak kontrol sormadan sözleşmeyi "Gönderildi"ye alıyordu.
+            Taslakta tek yol "Müşteriye gönder" (kontroller). Gönderilmiş
+            sözleşmede düğmeler hatırlatma için kalıyor; durum değişmez.
+          */}
           <div className="talep-iletisim">
-            {customer?.contact_email && messages ? (
-              <ShareSendLink kind="contract" token={data.share_token} className="panel-secondary" href={`mailto:${encodeURIComponent(customer.contact_email)}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>E-posta ile gönder</ShareSendLink>
-            ) : null}
-            {gonderimYolu === "panel" ? (
-              <WhatsappGonderDugmesi kind="contract" token={data.share_token} musteriAdi={musteri} />
-            ) : messages ? (
-              <ShareSendLink kind="contract" token={data.share_token} className="panel-secondary" newTab href={waMeAdresi(customer?.contact_phone, messages.whatsapp)}>WhatsApp ile gönder</ShareSendLink>
-            ) : null}
+            {data.status === "draft" ? (
+              taslakGonderilebilir ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI} tur="ikincil">Müşteriye gönder</OlayDugmesi> : null
+            ) : (<>
+              {customer?.contact_email && messages ? (
+                <ShareSendLink kind="contract" token={data.share_token} className="panel-secondary" href={`mailto:${encodeURIComponent(customer.contact_email)}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>E-posta ile gönder</ShareSendLink>
+              ) : null}
+              {gonderimYolu === "panel" ? (
+                <WhatsappGonderDugmesi kind="contract" token={data.share_token} musteriAdi={musteri} />
+              ) : messages ? (
+                <ShareSendLink kind="contract" token={data.share_token} className="panel-secondary" newTab href={waMeAdresi(customer?.contact_phone, messages.whatsapp)}>WhatsApp ile gönder</ShareSendLink>
+              ) : null}
+            </>)}
             <a className="panel-secondary" target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
           </div>
+          {data.status === "draft" ? <p className="detay-bos">Bağlantı hazır, müşteriye henüz gönderilmedi. Durum gönderimden sonra İmza bekliyor olur.</p> : null}
         </div>
-      ) : <p className="detay-bos">{locked ? "Bu sözleşme için bağlantı oluşturulmamış." : "İmza bağlantısı oluşturulmadı. “İmzaya gönder” bağlantıyı oluşturur."}</p>}
+      ) : <p className="detay-bos">{locked ? "Bu sözleşme için bağlantı oluşturulmamış." : "İmza bağlantısı henüz yok. Taslağı inceleyip “Sözleşme linki oluştur”a basın; bağlantı müşteriye “Müşteriye gönder” ile gider."}</p>}
       {data.tracking_code ? (
         <div className="sozlesme-yan-takip">
           <p className="talep-gecmis-ozet kd-takip-satir"><span className="sozlesme-takip-kod">{data.tracking_code}</span>{trackingOpen ? "Müşteri takip ekranına girebilir." : "Takip ekranı imzadan sonra açılır."}</p>
@@ -607,6 +632,66 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     </YanKart>
   );
 
+  /*
+    GÖNDERİM KONTROLLERİ (gonderim-kontrolleri.tsx). Satırlar ve eksikler
+    bu çizimden: bir bölüm kaydedilince sayfa yeniden çiziliyor ve kontrol
+    güncel veriyle dönüyor. Kural ekranla sunucuda ortak
+    (lib/sozlesme-gonderim.ts; sunucu gönderimde yeniden kuruyor).
+  */
+  const gonderimMusterisi = { ad: customer?.customer_name ?? null, telefon: customer?.contact_phone ?? null, eposta: customer?.contact_email ?? null };
+  const kontrol = gonderimKontrolu({
+    musteri: gonderimMusterisi,
+    taksitler: storedSchedule.map((t) => ({ tutar: t.amount, vade: t.due_date || null, kosul: t.trigger || null })),
+    teslimTarihi: data.due_date,
+    asamalar: (planFeature ? contractWorkPlan : []).map((a) => ({ baslik: a.title, tarih: a.due_date })),
+  });
+  const kanalListesi = gonderimKanallari(gonderimMusterisi);
+  const gonderimKontrolleri = taslakGonderilebilir && shareUrl ? (
+    <GonderimKontrolleri
+      sozlesmeId={data.id}
+      no={no}
+      baslangicAcik={islem === "gonder"}
+      alici={{ ad: musteri, eposta: customer?.contact_email ?? null, telefon: formatPhone(customer?.contact_phone) || null }}
+      baglanti={shareUrl}
+      musteri={{
+        satirlar: [
+          ["Müşteri / kurum", customer?.customer_name || null],
+          ["Telefon", formatPhone(customer?.contact_phone) || null],
+          ["E-posta", customer?.contact_email || null],
+          ["Adres", data.customer_address || null],
+          ["Vergi no", data.customer_tax_number ? `${data.customer_tax_number}${data.customer_tax_office ? ` · ${data.customer_tax_office}` : ""}` : null],
+        ],
+        eksik: kontrol.musteri,
+        duzenlenebilir: !locked,
+      }}
+      odeme={{
+        satirlar: storedSchedule.length
+          ? storedSchedule.map((t) => [installmentLabel(t.label, t.sequence), `${money(t.amount, data.currency)} · ${t.due_date ? date(t.due_date) : t.trigger || "vade yok"}`] as [string, string])
+          : [["Taksit", null]],
+        eksik: kontrol.odeme,
+        duzenlenebilir: sozlesmeBolumuDuzenlenebilir("odeme", data, izinFn),
+      }}
+      plan={{
+        satirlar: [
+          ["Teslim tarihi", data.due_date ? date(data.due_date) : null],
+          ...(planFeature && contractWorkPlan.length
+            ? contractWorkPlan.map((a) => [a.title, date(a.due_date)] as [string, string])
+            : [["Ara teslim", "Yok (isteğe bağlı)"] as [string, string]]),
+        ],
+        eksik: kontrol.plan,
+        duzenlenebilir: sozlesmeBolumuDuzenlenebilir("plan", data, izinFn),
+      }}
+      kanallar={{
+        ...(kanalListesi.includes("eposta") && messages && customer?.contact_email
+          ? { eposta: `mailto:${encodeURIComponent(customer.contact_email)}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}` }
+          : {}),
+        ...(kanalListesi.includes("whatsapp") && messages
+          ? { whatsapp: gonderimYolu === "panel" ? { yol: "panel" as const } : { yol: "web" as const, href: waMeAdresi(customer?.contact_phone, messages.whatsapp) } }
+          : {}),
+      }}
+    />
+  ) : null;
+
   // hata-tamam: yalnızca sekme etiketindeki sayı; okunamazsa sayı yazılmaz, yorumlar sekmede ayrıca okunuyor.
   const { count: yorumSayisi } = await supabase.from("crm_internal_comments").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("opportunity_id", data.opportunity_id);
   return (
@@ -619,7 +704,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
           {data.workflow_id ? <Link className="panel-primary" href={`/panel/operations/${data.workflow_id}`}>İşe git</Link>
-            : !locked && !shareUrl && imzayaGonderir ? imzayaGonder : null}
+            : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}
           <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
         </>}
         menu={<KayitMenusu kayit={kayitOzeti} eylemler={eylemler} detayda />}
@@ -653,6 +738,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           {imzaKarti}
         </>}
       />
+      {gonderimKontrolleri}
       {/* Dişli menüsünün çekmeceleri (listedekilerin aynısı). */}
       <KayitIslemleri tur="sozlesme" varsayilanTarih={gunEkle(bugunAnahtari, 1)} eylemler={eylemler.map((x) => x.anahtar)} />
       {/* Dişli → Düzenle (listeden ?islem=duzenle): müşteri ve fatura bilgileri; bölümlerde olmayan alanlar burada. */}
