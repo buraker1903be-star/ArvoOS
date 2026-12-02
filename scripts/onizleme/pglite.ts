@@ -342,7 +342,7 @@ select ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK
        (array['Zeynep','Ahmet','Burcu','Cem','Derya','Elif','Furkan','Gizem','Hasan','İrem'])[1 + (i * 7) % 10] || ' ' ||
        (array['Aydın','Yıldız','Şahin','Demir','Çelik','Koç','Kurt','Öz','Ünal','Polat'])[1 + (i * 3) % 10] || ' ' || i,
        'lead', 0, 10, (array['Web sitesi','Instagram','Telefon','E-posta'])[1 + i % 4],
-       case when i % 3 = 0 then 'abab1000-0000-4000-8000-000000000011' else null end,
+       case when i % 3 = 0 then 'abab1000-0000-4000-8000-000000000011'::uuid else null end,
        '${AKADEMIK_YONETICI}', now() - ((i * 37) % 60) * interval '1 day', now() - ((i * 13) % 60) * interval '1 hour',
        (current_date + ((i * 11) % 45))::date,
        '{"service_type":"Dil düzenleme"}'::jsonb
