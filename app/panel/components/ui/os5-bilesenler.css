@@ -253,14 +253,13 @@
 }
 /* Ardışık seçenekler ince çizgiyle ayrışıyor (uzun ad listesi tek blok gibi okunuyordu). */
 .panel-root.os-yanli .os5-secici-secenek + .os5-secici-secenek { box-shadow: inset 0 1px 0 var(--os5-yuzey-cizgi); }
-.panel-root.os-yanli .os5-secici-secenek[data-etkin] { background: var(--os5-dugme-ikincil-hover); color: var(--ink); box-shadow: none; }
+.panel-root.os-yanli .os5-secici-secenek[data-etkin] { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); box-shadow: none; }
 .panel-root.os-yanli .os5-secici-secenek[data-etkin] + .os5-secici-secenek { box-shadow: none; }
 .panel-root.os-yanli .os5-secici-secenek[aria-selected="true"] { background: var(--primary-soft); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--os5-dugme-birincil); }
 .panel-root.os-yanli .os5-secici-secenek[aria-selected="true"] + .os5-secici-secenek { box-shadow: none; }
 .panel-root.os-yanli .os5-secici-secenek-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-root.os-yanli .os5-secici-isaret { flex: none; width: 16px; height: 16px; color: var(--os5-dugme-birincil); }
 html[data-theme="dark"] .panel-root.os-yanli .os5-secici-liste { background: var(--surface-raised); }
-html[data-theme="dark"] .panel-root.os-yanli .os5-secici-secenek[data-etkin] { background: var(--surface-2); }
 html[data-theme="dark"] .panel-root.os-yanli .os5-secici-isaret { color: var(--os5-sessiz-yazi); }
 @media (max-width: 760px), (pointer: coarse) {
   .panel-root.os-yanli .os5-secici-dugme { min-height: var(--os5-kontrol-h-dokunma); }
