@@ -1,0 +1,76 @@
+import { istanbulTime, istanbulTimestamp, todayInIstanbul } from "./istanbul-date";
+
+/*
+  CRM TAKİP (HATIRLATICI) KARARLARI (02.12.2026, CRM 2. etap).
+
+  Hatırlatıcı crm_appointments satırı (20261202113602): talep, teklif ya
+  da sözleşmeye bağlı olabilir; Takvim'den kalan randevular bağsız. Bu
+  modül saf: listelerdeki "Sonraki takip", Genel Bakış'taki "Bugün ve
+  geciken takipler" ve erteleme aynı gün sınırını kullansın diye karar
+  tek yerde (tests/unit/crm-takip.test.ts).
+
+  GÜN TÜRKİYE SAATİYLE. Sunucu UTC'de; "bugün" ve "gecikti" kararı
+  todayInIstanbul'dan. Eskiden Takvim'de randevu saati sunucunun yerel
+  saatiyle yazılıyordu ve 3 saat kayıyordu (istanbul-date.ts).
+*/
+
+export type KayitTuru = "talep" | "teklif" | "sozlesme";
+export const KAYIT_TURLERI: readonly KayitTuru[] = ["talep", "teklif", "sozlesme"];
+export const kayitTuruMu = (deger: unknown): deger is KayitTuru => typeof deger === "string" && (KAYIT_TURLERI as readonly string[]).includes(deger);
+
+export type TakipDurumu = "gecikti" | "bugun" | "ileride";
+
+/*
+  ERTELEME: aynı saatte, bugünden itibaren N gün sonra. Eski tarihten
+  saymak geciken bir hatırlatıcıyı ("3 gün önce") yine geçmişe atabilirdi;
+  saat korunuyor ki satışçının seçtiği görüşme saati kaybolmasın.
+*/
+export const ERTELEME_SECENEKLERI = [
+  { anahtar: "yarin", etiket: "Yarın", gun: 1 },
+  { anahtar: "3gun", etiket: "3 gün sonra", gun: 3 },
+  { anahtar: "hafta", etiket: "1 hafta sonra", gun: 7 },
+] as const;
+export type ErtelemeAnahtari = (typeof ERTELEME_SECENEKLERI)[number]["anahtar"];
+
+/** Gün anahtarına ("2026-12-02") n gün ekler; takvim günü, saat dilimi dışı. */
+export function gunEkle(gunAnahtari: string, gun: number) {
+  const t = new Date(`${gunAnahtari}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + gun);
+  return t.toISOString().slice(0, 10);
+}
+
+export function ertelemeAni(anahtar: string, eskiAn: Date, simdi: Date = new Date()): Date | null {
+  const secenek = ERTELEME_SECENEKLERI.find((s) => s.anahtar === anahtar);
+  if (!secenek) return null;
+  return istanbulTimestamp(gunEkle(todayInIstanbul(simdi), secenek.gun), istanbulTime(eskiAn));
+}
+
+export function takipDurumu(an: Date, simdi: Date = new Date()): TakipDurumu {
+  if (an.getTime() < simdi.getTime()) return "gecikti";
+  return todayInIstanbul(an) === todayInIstanbul(simdi) ? "bugun" : "ileride";
+}
+
+const AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
+/** "Bugün 14:00", "Yarın 09:00", "5 Ara 09:00"; gecikmişse "2 gün gecikti" / "Bugün 09:00 · gecikti". */
+export function takipEtiketi(an: Date, simdi: Date = new Date()) {
+  const gun = todayInIstanbul(an);
+  const bugun = todayInIstanbul(simdi);
+  const saat = istanbulTime(an);
+  const [, ay, g] = gun.split("-").map(Number);
+  const tarih = gun === bugun ? `Bugün ${saat}` : gun === gunEkle(bugun, 1) ? `Yarın ${saat}` : `${g} ${AYLAR[ay - 1]} ${saat}`;
+  if (an.getTime() >= simdi.getTime()) return tarih;
+  if (gun === bugun) return `${tarih} · gecikti`;
+  const fark = Math.round((Date.parse(`${bugun}T12:00:00Z`) - Date.parse(`${gun}T12:00:00Z`)) / 86400000);
+  return `${fark} gün gecikti`;
+}
+
+/** Genel Bakış bölümünün üst sınırı: bugünün sonu (Türkiye) — bugün ve geciken her açık takip. */
+export function bugununSonu(simdi: Date = new Date()) {
+  return istanbulTimestamp(gunEkle(todayInIstanbul(simdi), 1), "00:00")!;
+}
+
+/** Hatırlatıcının açıldığı kayda bağlantı. */
+export function kayitAdresi(tur: KayitTuru, kayitId: string) {
+  return tur === "talep" ? `/panel/crm/requests/${kayitId}` : tur === "teklif" ? `/panel/crm/proposals/${kayitId}` : `/panel/crm/contracts/${kayitId}`;
+}

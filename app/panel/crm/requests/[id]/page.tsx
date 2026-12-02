@@ -1,4 +1,7 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { HatirlaticiEylemi } from "../../takip/takip-bilesenleri";
+import { kayitTakipleri } from "../../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../../os/genel-bakis";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { formatPhone } from "@/lib/format-phone";
@@ -202,6 +205,9 @@ export default async function RequestDetailPage({
   });
   const arsivde = item.stage === "lost";
   const musteri = formatPersonName(item.customer_name) || item.customer_name;
+  /* Kaydın açık hatırlatıcıları (RLS: kendi hatırlatıcıları; yönetici kurumunkileri). */
+  const takipAni = new Date(simdiAn());
+  const acikTakipler = await kayitTakipleri(supabase, membership.organization_id, "talep", item.id);
   const temsilciler = (employees ?? []).map((e) => ({ id: e.id, full_name: e.full_name }));
   /* Teklif aşamasından sonra asıl işlem talebin bulunduğu yere gitmek. */
   // Kaydın kendisi biliniyorsa doğrudan ona; eskiden hep listeye gidiyordu.
@@ -366,6 +372,8 @@ export default async function RequestDetailPage({
             Diğer işlemler menüde. Çekmeceler sayfanın köküne çiziliyor
             (panel-drawer.tsx): menü kapansa da açık kalıyorlar.
           */}
+          {/* Hatırlatıcı (02.12.2026): Takvim navigasyondan çıktı, takip kaydın üstünde (takip/). */}
+          <HatirlaticiEylemi tur="talep" kayitId={item.id} baslik={musteri} takipler={acikTakipler} simdi={takipAni} />
           <details className="os-menu talep-menu">
             <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
             <div className="os-menu-list" role="menu">

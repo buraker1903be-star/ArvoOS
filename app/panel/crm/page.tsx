@@ -1,8 +1,11 @@
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import { TakipHucresi, takipIsareti } from "./takip/takip-bilesenleri";
+import { sonrakiTakipler } from "./takip/takip-sunucu";
+import { simdi as simdiAn } from "./../os/genel-bakis";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { statusTone } from "@/lib/status-tone";
 import { fetchLastContacts } from "./last-contact";
-import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, TalepKonusuCell, kisaTarih } from "./table-cells";
+import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, TalepKonusuCell, kisaTarih } from "./table-cells";
 import { headers } from "next/headers";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { talepKonusu } from "@/lib/talep-konusu";
@@ -273,6 +276,10 @@ export default async function RequestsPage({
     membership.organization_id,
     rows.map((item) => item.id),
   );
+  /* Sonraki takip (02.12.2026): bu sayfadaki kayıtların en yakın açık
+     hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
+  const takipler = await sonrakiTakipler(supabase, membership.organization_id, "talep", rows.map((item) => item.id));
+  const takipAni = new Date(simdiAn());
   // Boş liste: hiç kayıt yok mu, yoksa arama/filtre mi eşleşmedi?
   const filtered = Boolean(search || selectedRepresentative || (selected && selected !== "tumu"));
   /*
@@ -444,7 +451,7 @@ export default async function RequestsPage({
                     <th className="crm-col-rep">Temsilci</th>
                     <th>Durum</th>
                     <th className="crm-col-date">Teslim</th>
-                    <th className="crm-col-contact">Son temas</th>
+                    <th className="crm-col-contact crm-col-takip">Takip</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -482,7 +489,7 @@ export default async function RequestsPage({
                           ) : null}
                         </td>
                         <DateCell label="Teslim" value={item.expected_close_date} />
-                        <LastContactCell contact={lastContacts.get(item.id)} />
+                        <TakipHucresi takip={takipler.get(item.id)} temas={lastContacts.get(item.id)} simdi={takipAni} />
                         <td className="crm-table-actions">
                           {birakabilir(item) ? (
                             <PanelModal
@@ -514,6 +521,7 @@ export default async function RequestsPage({
                           alt={[konuSutunu ? talepKonusu(item.title, d.service_type).konu : (d.service_type?.trim() || "Hizmet belirtilmedi"), ownerName ? formatPersonName(ownerName) : "Atanmamış"]}
                           isaretler={[
                             { metin: `TLP-${item.id.slice(0, 8).toUpperCase()}`, ton: "sessiz" },
+                            takipIsareti(takipler.get(item.id), takipAni),
                             item.expected_close_date ? { metin: `Teslim ${kisaTarih(item.expected_close_date)}`, ton: "bilgi" } : null,
                             item.stage === "lost" && item.lost_reason ? { metin: item.lost_reason, ton: "sessiz" } : null,
                             item.birakildi_at ? { metin: `${formatPersonName(item.birakan_adi) || "Satışçı"} kaldırdı: ${item.birakma_sebebi ?? ""}`, ton: "tehlike" } : null,

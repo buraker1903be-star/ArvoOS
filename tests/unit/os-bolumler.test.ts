@@ -39,7 +39,8 @@ test("İK: Maaşlar ve Hakedişler yalnızca maaş yetkisiyle", () => {
 test("bölümü olmayan uygulama boş", () => {
   assert.deepEqual(uygulamaBolumleri("settings", bos), []);
   // WhatsApp bölüm değil, ayrı uygulama (os-apps.ts).
-  assert.equal(uygulamaBolumleri("crm", bos).length, 5);
+  // Takvim 02.12.2026'da çıktı (takip kayıtların üstünde): Genel Bakış, Talepler, Teklifler, Sözleşmeler.
+  assert.deepEqual(uygulamaBolumleri("crm", bos).map((b) => b.key), ["genel-bakis", "talepler", "teklifler", "sozlesmeler"]);
 });
 
 test("açık bölüm: tam yol, alt sayfa ve sorgu dizesi", () => {

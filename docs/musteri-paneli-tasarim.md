@@ -186,19 +186,48 @@ Tek sağ çekmece (telefonda alttan sayfa), iki görünüm (`app/panel/crm/talep
   hep bağlı; ön doldurma yalnızca müşteri alanlarını yazar, önceki müşteriden
   otomatik gelen künye geri alınır). Bölümler ve alanlar mevcut formun; altta
   Vazgeç · Talebi kaydet.
-- **Hatırlatıcı** arayüzü eklenmedi: hatırlatıcı işlevi henüz yok.
+- **Hatırlatıcı** çekmecede değil, kaydın detayında (aşağıda "Takip").
 
-**Yetki sınırı kullanıcının kendisi.** Sorgu `musteri-sorgu-actions.ts`'te
-kullanıcının oturumuyla üç liste görünümünü (security_invoker) okur; okuma
-kuralları aynı işlevde (`arvo_firsat_tutar_gorebilir`). Sonuçlar ve sayılar
-aynı satırlardan çıkar: yönetici kurumun tamamını, kısıtlı satışçı yalnızca
-kendine atanmış kayıtları görür ve sayar (ölçüldü: H. Öztürk yöneticide
-2 talep + 1 teklif, Merve'de 1 talep). Bu yüzden düğme Talepler'i gören herkese
-açık. Kurumun tamamında arayan eski pencere (`customer-lookup.tsx`,
-`crm_customer_search` SECURITY DEFINER) Ctrl+K'da ve `crm.musteri.sorgula`
-yeteneğiyle kaldı; o yetenek katalogda `rlsBagli` olduğu hâlde işlev RLS'i
-atlıyor — ayrıca ele alınmalı.
+**Yetki iki katmanlı (02.12.2026, düzeltildi).** KİM sorgulayabilir:
+`crm.musteri.sorgula` — Talepler'deki düğme, çekmecedeki "Müşteri sorgula"
+bağlantısı ve sunucu işlemi aynı yeteneği istiyor. NE görür: arama
+`musteri-sorgu-sunucu.ts`'te kullanıcının oturumuyla üç liste görünümünü
+(security_invoker) okur; sonuçlar ve sayılar aynı satırlardan çıkar. Ctrl+K'daki
+eski pencere de aynı aramayı kullanıyor ve geçmişi kullanıcının okuyabildiği
+fırsatlarla süzülüyor (`loadCustomerHistoryByKey`, `findCustomerHistory`;
+eskiden yeteneği olan herkese kurumun tamamı açılıyordu). Yetenek `rlsBagli`:
+varsayılanı admin/manager ve kişi düzeyinde member'a açılamıyor; bugünkü RLS'te
+bu roller bütün kayıtları okuduğu için "yetkili ama kısıtlı" birleşimi üretimde
+oluşmuyor — kayıt sınırı önizlemede manager'ı RLS'te daraltan tek seferlik bir
+deneyle ölçüldü (H. Öztürk: yönetici 3 talep + 1 teklif, kısıtlı 1 talep).
+WhatsApp'ın müşteri eşleştirmesi (`whatsapp/musteri-bagi.ts`) hâlâ
+`crm_customer_search` kullanıyor.
 
 Aynı müşterinin sayısı aramanın türüne göre değişmesin diye iki adım var:
 arama, sonra eşleşen müşterilerin telefonu/e-postası üzerinden bütün kayıtları
 (`musteri-sorgu.ts`: `genisletmeKosullari`, `eslesenGruplar`).
+
+## Takip: hatırlatıcılar (02.12.2026, CRM 2. etap)
+
+Takvim CRM navigasyonundan çıktı (`os-bolumler.ts`); `/panel/crm/takvim`
+eski bağlantılar için açık, randevular silinmedi. Takip işi kaydın üstünde
+(`app/panel/crm/takip/`):
+
+- **Detay:** talep, teklif ve sözleşmenin başlığında "Hatırlatıcı ekle"
+  (açık hatırlatıcı varsa sayısıyla). Sağ çekmece: açık hatırlatıcılar
+  (Ertele · Tamamla) ve yeni hatırlatıcı formu (başlık, tarih, saat, not;
+  varsayılan yarın 09:00).
+- **Listeler:** "Son temas" sütunu "Takip" oldu: üstte sonraki takip
+  (gecikmiş kırmızı, bugün sarı), altta son temas. 1600 px altında yalnızca
+  sonraki takip; sütun kapanmıyor. Telefonda satırın işareti.
+- **Genel Bakış:** en üstte "Bugün ve geciken takipler" — bugünün sonuna
+  kadar açık her takip, en eskisi üstte; Takvim'den kalan randevular
+  "Randevu" olarak. Kapsam Takvim'le aynı (`crm.takvim.tum`).
+- **Erteleme:** yarın / 3 gün / 1 hafta, bugünden sayılır, saat korunur
+  (`lib/crm-takip.ts`, Türkiye günü).
+
+Veri: hatırlatıcı `crm_appointments` satırı; migration `20261202113602`
+isteğe bağlı kayıt bağı ekliyor (opportunity_id, kayit_turu, kayit_id), bağı
+tetikleyiciyle denetliyor ve kayda bağlı satırı yalnızca o talebi okuyabilene
+yazdırıyor (restrictive RLS). **Canlıya uygulanmadı** — ayrı onay.
+

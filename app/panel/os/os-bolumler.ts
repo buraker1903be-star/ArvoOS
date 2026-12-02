@@ -48,7 +48,14 @@ export function crmBolumleri(): Bolum[] {
     // WhatsApp burada bir bölümdü; artık "Tüm uygulamalar"da ayrı uygulama (os-apps.ts).
     { key: "teklifler", href: "/panel/crm/proposals", label: "Teklifler" },
     { key: "sozlesmeler", href: "/panel/crm/contracts", label: "Sözleşmeler" },
-    { key: "takvim", href: "/panel/crm/takvim", label: "Takvim" },
+    /*
+      Takvim 02.12.2026'da CRM navigasyonundan çıktı: takip kaydın
+      üstünde (detaydaki "Hatırlatıcı ekle", listelerdeki "Takip",
+      Genel Bakış'taki "Bugün ve geciken takipler"). Randevular
+      silinmedi — Genel Bakış'ta kayda bağlı olmayan takip olarak
+      görünüyorlar; /panel/crm/takvim adresi eski bağlantılar için
+      açık.
+    */
   ];
 }
 

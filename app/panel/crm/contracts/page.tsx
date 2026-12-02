@@ -1,4 +1,7 @@
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import { TakipHucresi, takipIsareti } from "../takip/takip-bilesenleri";
+import { sonrakiTakipler } from "../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../os/genel-bakis";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { belgeGonderimYolu } from "@/lib/belge-gonderim-yolu";
 import { arvoKurumuMu } from "@/lib/arvo-kurumu";
@@ -16,7 +19,7 @@ import {
   organizationBrandName,
 } from "@/lib/customer-message-templates";
 import { AKTIF_SOZLESME_GRUPLARI, SOZLESME_GRUP_ADLARI, type SozlesmeGrubu } from "@/lib/sozlesme-grubu";
-import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
+import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
 import { DugmeBaglanti, DugmePasif, Girdi, Secim } from "../../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { IstatistikKarti, degisimYazisi, kisaPara } from "../istatistik-karti";
@@ -190,6 +193,10 @@ export default async function ContractsPage({ searchParams }: Props) {
     membership.organization_id,
     [...new Set(rows.map(({ row }) => row.opportunity_id).filter(Boolean))],
   );
+  /* Sonraki takip (02.12.2026): bu sayfadaki kayıtların en yakın açık
+     hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
+  const takipler = await sonrakiTakipler(supabase, membership.organization_id, "sozlesme", rows.map(({ row }) => row.id));
+  const takipAni = new Date(simdiAn());
 
   /* İmza bağlantısı hazır şeridi: bağlantı oluşturulunca buraya ?share= ile
      dönülüyor (contract-actions.ts). Kendi numarasını bağlamamış kurumda
@@ -359,7 +366,7 @@ export default async function ContractsPage({ searchParams }: Props) {
                     <th className="crm-col-amount">Tutar</th>
                     <th>Durum</th>
                     <th className="crm-col-date">Teslim</th>
-                    <th className="crm-col-contact">Son temas</th>
+                    <th className="crm-col-contact crm-col-takip">Takip</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -386,7 +393,7 @@ export default async function ContractsPage({ searchParams }: Props) {
                           {alt ? <small className={gecikti || grup === "imzali" ? "crm-waiting is-late" : "crm-waiting"}>{alt}</small> : null}
                         </td>
                         <DateCell label="Teslim" value={row.due_date} />
-                        <LastContactCell contact={lastContacts.get(row.opportunity_id)} />
+                        <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />
                         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                         <MobilSatir
                           href={`/panel/crm/contracts/${row.id}`}
@@ -395,6 +402,7 @@ export default async function ContractsPage({ searchParams }: Props) {
                           alt={[String(row.request_details?.service_type ?? "").trim() || "Hizmet belirtilmedi", representativeName ? formatPersonName(representativeName) : "Atanmamış"]}
                           isaretler={[
                             { metin: money(Number(row.amount), row.currency || "TRY"), ton: "guclu" },
+                            takipIsareti(takipler.get(row.id), takipAni),
                             { metin: row.contract_no, ton: "sessiz" },
                             alt ? { metin: alt, ton: gecikti || grup === "imzali" ? "uyari" : "bilgi" } : null,
                             row.due_date ? { metin: `Teslim ${kisaTarih(row.due_date)}`, ton: "sessiz" } : null,

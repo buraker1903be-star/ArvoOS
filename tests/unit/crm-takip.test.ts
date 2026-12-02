@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bugununSonu, ertelemeAni, gunEkle, kayitAdresi, takipDurumu, takipEtiketi } from "../../lib/crm-takip";
+
+/*
+  Takip kararları Türkiye gününe göre. Sabit "şimdi": 02.12.2026 22:30
+  Türkiye = 19:30 UTC. UTC'de 21:00'den sonra iki takvim ayrışıyor; bu
+  yüzden bir senaryo da gece yarısından sonrasını (00:30 TR = 21:30 UTC
+  önceki gün) sınıyor.
+*/
+const SIMDI = new Date("2026-12-02T19:30:00Z");
+
+test("gün ekleme ay ve yıl sınırını geçiyor", () => {
+  assert.equal(gunEkle("2026-12-31", 1), "2027-01-01");
+  assert.equal(gunEkle("2026-11-30", 3), "2026-12-03");
+});
+
+test("erteleme bugünden sayıyor ve saati koruyor", () => {
+  const eski = new Date("2026-11-28T06:00:00Z"); // 09:00 TR, dört gün önce
+  assert.equal(ertelemeAni("yarin", eski, SIMDI)?.toISOString(), "2026-12-03T06:00:00.000Z");
+  assert.equal(ertelemeAni("3gun", eski, SIMDI)?.toISOString(), "2026-12-05T06:00:00.000Z");
+  assert.equal(ertelemeAni("hafta", eski, SIMDI)?.toISOString(), "2026-12-09T06:00:00.000Z");
+  assert.equal(ertelemeAni("yanlis", eski, SIMDI), null);
+});
+
+test("gece yarısından sonra 'bugün' Türkiye günü", () => {
+  const gece = new Date("2026-12-02T21:30:00Z"); // 03.12 00:30 TR
+  const sabah = new Date("2026-12-03T06:00:00Z"); // 03.12 09:00 TR
+  assert.equal(takipDurumu(sabah, gece), "bugun");
+  assert.equal(takipEtiketi(sabah, gece), "Bugün 09:00");
+  assert.equal(ertelemeAni("yarin", sabah, gece)?.toISOString(), "2026-12-04T06:00:00.000Z");
+});
+
+test("durum ve etiket", () => {
+  assert.equal(takipDurumu(new Date("2026-12-02T20:00:00Z"), SIMDI), "bugun");
+  assert.equal(takipDurumu(new Date("2026-12-02T10:00:00Z"), SIMDI), "gecikti");
+  assert.equal(takipDurumu(new Date("2026-12-04T06:00:00Z"), SIMDI), "ileride");
+  assert.equal(takipEtiketi(new Date("2026-12-02T20:00:00Z"), SIMDI), "Bugün 23:00");
+  assert.equal(takipEtiketi(new Date("2026-12-02T10:00:00Z"), SIMDI), "Bugün 13:00 · gecikti");
+  assert.equal(takipEtiketi(new Date("2026-11-30T06:00:00Z"), SIMDI), "2 gün gecikti");
+  assert.equal(takipEtiketi(new Date("2026-12-03T06:00:00Z"), SIMDI), "Yarın 09:00");
+  assert.equal(takipEtiketi(new Date("2026-12-05T06:00:00Z"), SIMDI), "5 Ara 09:00");
+});
+
+test("bugünün sonu Türkiye gece yarısı", () => {
+  assert.equal(bugununSonu(SIMDI).toISOString(), "2026-12-02T21:00:00.000Z");
+});
+
+test("kayıt adresi", () => {
+  assert.equal(kayitAdresi("teklif", "x"), "/panel/crm/proposals/x");
+  assert.equal(kayitAdresi("sozlesme", "x"), "/panel/crm/contracts/x");
+  assert.equal(kayitAdresi("talep", "x"), "/panel/crm/requests/x");
+});
+
+/* 02.12.2026: Takvim CRM navigasyonundan çıktı (takip kaydın üstünde); operasyonun takvimi duruyor. */
+test("CRM bölümlerinde Takvim yok, operasyonda var", async () => {
+  const { crmBolumleri, operasyonBolumleri } = await import("../../app/panel/os/os-bolumler");
+  assert.ok(!crmBolumleri().some((b) => b.key === "takvim" || b.href.includes("takvim")));
+  assert.ok(operasyonBolumleri({ modules: [], yetkiler: new Set() }).some((b) => b.key === "takvim"));
+});

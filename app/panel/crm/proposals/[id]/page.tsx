@@ -1,4 +1,7 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { HatirlaticiEylemi } from "../../takip/takip-bilesenleri";
+import { kayitTakipleri } from "../../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../../os/genel-bakis";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { Suspense } from "react";
@@ -195,6 +198,9 @@ export default async function ProposalDetailPage({ params }: Props) {
     sozlesmeVar: Boolean(sozlesme),
   });
   const musteri: string = formatPersonName(customer?.customer_name) || customer?.customer_name || "Müşteri";
+  /* Kaydın açık hatırlatıcıları (RLS: kendi hatırlatıcıları; yönetici kurumunkileri). */
+  const takipAni = new Date(simdiAn());
+  const acikTakipler = await kayitTakipleri(supabase, membership.organization_id, "teklif", data.id);
 
   /* Müşteriyle yazışmalar (WhatsApp ve Postalar sekmeleri): talep,
      sözleşme ve iş detayıyla aynı kural (../../musteri-yazismalari.tsx). */
@@ -309,6 +315,8 @@ export default async function ProposalDetailPage({ params }: Props) {
           ) : (
             gonderBicimi("panel-primary", "Müşteriye gönder")
           )}
+          {/* Hatırlatıcı (02.12.2026): Takvim navigasyondan çıktı, takip kaydın üstünde (takip/). */}
+          <HatirlaticiEylemi tur="teklif" kayitId={data.id} baslik={`${musteri} · ${data.proposal_no}`} takipler={acikTakipler} simdi={takipAni} />
           <details className="os-menu talep-menu">
             <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
             <div className="os-menu-list" role="menu">

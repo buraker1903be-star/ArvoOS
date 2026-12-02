@@ -1,4 +1,7 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { HatirlaticiEylemi } from "../../takip/takip-bilesenleri";
+import { kayitTakipleri } from "../../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../../os/genel-bakis";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { Suspense } from "react";
@@ -198,6 +201,9 @@ export default async function ContractDetailPage({ params }: Props) {
     legalName: organization.name,
   });
   const musteri: string = formatPersonName(customer?.customer_name) || customer?.customer_name || "Müşteri";
+  /* Kaydın açık hatırlatıcıları (RLS: kendi hatırlatıcıları; yönetici kurumunkileri). */
+  const takipAni = new Date(simdiAn());
+  const acikTakipler = await kayitTakipleri(supabase, membership.organization_id, "sozlesme", data.id);
 
   /* Müşteriyle yazışmalar (WhatsApp ve Postalar sekmeleri): talep detayı ve
      müşteri sayfasıyla aynı kural (../../musteri-yazismalari.tsx). Posta
@@ -337,6 +343,8 @@ export default async function ContractDetailPage({ params }: Props) {
           {data.workflow_id ? (
             <Link className="panel-primary" href={`/panel/operations/${data.workflow_id}`}>İşe git</Link>
           ) : !locked && !shareUrl && imzayaGonderir ? imzayaGonder : null}
+          {/* Hatırlatıcı (02.12.2026): Takvim navigasyondan çıktı, takip kaydın üstünde (takip/). */}
+          <HatirlaticiEylemi tur="sozlesme" kayitId={data.id} baslik={`${musteri} · ${data.contract_no}`} takipler={acikTakipler} simdi={takipAni} />
           <details className="os-menu talep-menu">
             <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
             <div className="os-menu-list" role="menu">

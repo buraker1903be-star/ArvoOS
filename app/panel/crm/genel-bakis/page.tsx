@@ -13,6 +13,8 @@ import "../crm.css";
 import "../../components/ui/os5-bilesenler.css";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { BugunTakipBolumu } from "../takip/takip-bilesenleri";
+import { bugunVeGecikenTakipler, type GenelBakisTakibi } from "../takip/takip-sunucu";
 
 const KART_BAGLANTISI = dugmeSinifi({ tur: "sessiz", boyut: "sik" });
 
@@ -72,7 +74,8 @@ const bugununAnahtari = () => dayKey(Date.now());
 const daysUntil = (dateKey: string, today: string) => Math.round((Date.parse(dateKey) - Date.parse(today)) / 86400000);
 
 export default async function CrmOverviewPage() {
-  const { supabase, membership, modules } = await getPanelContext();
+  const context = await getPanelContext();
+  const { supabase, membership, modules } = context;
   modulGerek(modules, "crm");
   const organizationId = membership.organization_id;
   const bugun = bugununAnahtari();
@@ -155,6 +158,21 @@ export default async function CrmOverviewPage() {
   // günlük sayım veritabanında, Türkiye gününe göre.
   const seri = gunlukSeriDilimler(ozet.seri ?? [], simdi());
 
+  /*
+    BUGÜN VE GECİKEN TAKİPLER (02.12.2026, CRM 2. etap): Takvim
+    navigasyondan çıktı, satışçının günü buradan başlıyor. Okunamazsa
+    sayfa düşmüyor; bölüm "okunamadı" yazıyor (boş "takip yok" DEMİYOR).
+  */
+  const takipAni = new Date(simdi());
+  let takip: { takipler: GenelBakisTakibi[]; toplam: number; gecikmis: number } = { takipler: [], toplam: 0, gecikmis: 0 };
+  let takipHatasi = false;
+  try {
+    takip = await bugunVeGecikenTakipler(context, takipAni);
+  } catch (hata) {
+    console.error("[crm-genel-bakis] takipler", hata);
+    takipHatasi = true;
+  }
+
   return (
     <GenelBakis
       gizliBaslik="CRM genel bakış"
@@ -163,6 +181,7 @@ export default async function CrmOverviewPage() {
       {/* Sayfa kaymaz, kartlar kendi içinde kayar; telefonda görünüm seçici
           (os/gorunum-secici.tsx). NAV-01: müşteri adı iki satıra kadar,
           rozet gerekirse alt satıra iner (dashboard.css · esnek satır). */}
+      <BugunTakipBolumu takipler={takip.takipler} toplam={takip.toplam} gecikmis={takip.gecikmis} simdi={takipAni} hata={takipHatasi} />
       <GorunumSecici
         etiket="CRM görünümü"
         paneller={[

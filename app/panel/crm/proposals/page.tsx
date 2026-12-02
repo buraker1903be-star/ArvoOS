@@ -1,4 +1,7 @@
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import { TakipHucresi, takipIsareti } from "../takip/takip-bilesenleri";
+import { sonrakiTakipler } from "../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../os/genel-bakis";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { statusTone } from "@/lib/status-tone";
 import { belgeGonderimYolu } from "@/lib/belge-gonderim-yolu";
@@ -20,7 +23,7 @@ import { TEKLIF_GRUP_ADLARI, type TeklifGrubu } from "@/lib/teklif-grubu";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { redirect } from "next/navigation";
-import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
+import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
 import { DugmeBaglanti, DugmePasif, Girdi, Secim } from "../../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { IstatistikKarti, degisimYazisi, kisaPara, tamPara } from "../istatistik-karti";
@@ -205,6 +208,10 @@ export default async function ProposalsPage({ searchParams }: Props) {
     membership.organization_id,
     [...new Set(rows.map(({ row }) => row.opportunity_id).filter(Boolean))],
   );
+  /* Sonraki takip (02.12.2026): bu sayfadaki kayıtların en yakın açık
+     hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
+  const takipler = await sonrakiTakipler(supabase, membership.organization_id, "teklif", rows.map(({ row }) => row.id));
+  const takipAni = new Date(simdiAn());
 
   /* Paylaşım kartı: teklif bağlantısı oluşturulunca buraya ?share= ile
      dönülüyor (proposal-actions.ts). Kendi numarasını bağlamamış kurumda
@@ -377,7 +384,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
                     <th className="crm-col-amount">Tutar</th>
                     <th>Durum</th>
                     <th className="crm-col-date">Geçerlilik</th>
-                    <th className="crm-col-contact">Son temas</th>
+                    <th className="crm-col-contact crm-col-takip">Takip</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -402,7 +409,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
                           ) : null}
                         </td>
                         <DateCell label="Geçerlilik" value={row.valid_until} />
-                        <LastContactCell contact={lastContacts.get(row.opportunity_id)} />
+                        <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />
                         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                         <MobilSatir
                           href={`/panel/crm/proposals/${row.id}`}
@@ -411,6 +418,7 @@ export default async function ProposalsPage({ searchParams }: Props) {
                           alt={[String(row.request_details?.service_type ?? "").trim() || "Hizmet belirtilmedi", representativeName ? formatPersonName(representativeName) : "Atanmamış"]}
                           isaretler={[
                             { metin: money(Number(row.amount), row.currency || "TRY"), ton: "guclu" },
+                            takipIsareti(takipler.get(row.id), takipAni),
                             { metin: row.revision_no > 0 ? `${row.proposal_no} · R${row.revision_no}` : row.proposal_no, ton: "sessiz" },
                             grup === "sent" && row.sent_at ? { metin: waitingLabel(row.sent_at) ?? "", ton: (daysSince(row.sent_at) ?? 0) >= 7 ? "uyari" : "bilgi" } : null,
                             row.valid_until && grup === "sent" ? { metin: `Geçerli ${kisaTarih(row.valid_until)}`, ton: "sessiz" } : null,

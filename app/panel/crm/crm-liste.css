@@ -204,10 +204,12 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-suzgec > a.is-
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.crm-table-actions { padding-inline: 0 12px; }
 }
-/* 1440'ın altında "Son temas" da çıkıyor: "Notsuz aktif talep" sayısı
-   istatistik kartında, son temasın kendisi kayıt detayında. */
+/* 1440'ın altında "Takip" sütununda yalnızca SONRAKİ TAKİP kalıyor;
+   son temas (eskiden sütunun tamamıydı ve burada gizleniyordu) kayıt
+   detayında. 02.12.2026'dan beri sütun kapanmıyor: geciken takip bu
+   genişlikte de listede görünmeli. */
 @media (min-width: 1200px) and (max-width: 1439px) {
-  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table :is(.crm-col-contact, td[data-label="Son temas"]) { display: none; }
+  .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table td.crm-col-takip :is(.crm-last-contact, .crm-last-contact-none) { display: none; }
   .panel-root.os-yanli main.talepler .talep-tablo .crm-data-table .crm-col-konu { min-width: 120px; }
 }
 @media (min-width: 1200px) {

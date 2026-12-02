@@ -886,6 +886,43 @@ values ('abab2000-0000-4000-8000-000000000008', '${AKADEMIK}', 'Emre''nin makale
         now() - interval '10 days', now() - interval '9 days', '{"service_type":"Dil düzenleme"}'::jsonb)
 on conflict (id) do nothing;
 
+/*
+  TAKİP / HATIRLATICI ÖRNEKLERİ (02.12.2026, CRM 2. etap; 20261202113602).
+  Zamanlar now()'a göre: önizleme hangi gün açılırsa açılsın "geciken",
+  "bugün" ve "ileride" dolu. Deniz'in teklife bağlı takibi bugünün son
+  yarım saatinde (Türkiye); Takvim'den kalma bağsız bir randevu da var
+  (Genel Bakış'ta "Randevu" olarak görünmeli). SZL-7777 sözleşme
+  detayındaki "Hatırlatıcı ekle" için.
+*/
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count)
+values ('abab4000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'abab3000-0000-4000-8000-000000000007', 'SZL-7777', 'Gizli eski makale sözleşmesi', 7777700, 'TRY',
+        'sent', repeat('f', 64), '${AKADEMIK_YONETICI}', now() - interval '79 days', now() - interval '79 days', 0)
+on conflict (id) do nothing;
+insert into public.crm_appointments
+  (id, organization_id, employee_id, title, contact_name, contact_phone, note, starts_at, status, created_by,
+   created_at, updated_at, opportunity_id, kayit_turu, kayit_id)
+values
+  ('abab5000-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
+   'Analiz kapsamını teyit et', 'H. Öztürk', '0532 111 22 33', 'SPSS sürümünü sor.', now() - interval '1 day', 'planned',
+   '${AKADEMIK_SATIS}', now() - interval '3 days', now() - interval '3 days',
+   'abab2000-0000-4000-8000-000000000001', 'talep', 'abab2000-0000-4000-8000-000000000001'),
+  ('abab5000-0000-4000-8000-000000000002', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
+   'Teklif öncesi görüşme', 'A. Çelik', '0535 444 55 66', null, now() + interval '3 days', 'planned',
+   '${AKADEMIK_SATIS}', now() - interval '1 day', now() - interval '1 day',
+   'abab2000-0000-4000-8000-000000000004', 'talep', 'abab2000-0000-4000-8000-000000000004'),
+  ('abab5000-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000011',
+   'Teklif dönüşünü sor', 'H. Öztürk', '0532 111 22 33', null,
+   (date_trunc('day', now() at time zone 'Europe/Istanbul') + interval '23 hours 30 minutes') at time zone 'Europe/Istanbul', 'planned',
+   '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days',
+   'abab2000-0000-4000-8000-000000000007', 'teklif', 'abab3000-0000-4000-8000-000000000007'),
+  ('abab5000-0000-4000-8000-000000000004', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000011',
+   'Tanıtım görüşmesi', 'Ankara Üniversitesi', null, 'Takvim''den kalan randevu.', now() - interval '2 hours', 'planned',
+   '${AKADEMIK_YONETICI}', now() - interval '6 days', now() - interval '6 days', null, null, null)
+on conflict (id) do nothing;
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),

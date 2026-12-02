@@ -202,7 +202,7 @@
      mockup'ta da form açıkken görünen bilgi; temsilci kayıt detayında ve
      form kapalıyken listede. */
   .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table :is(.crm-col-rep, .crm-col-date, .crm-col-contact),
-  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table tbody td:is([data-label="Temsilci"], [data-label="Teslim"], [data-label="Son temas"]) { display: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table tbody td:is([data-label="Temsilci"], [data-label="Teslim"], [data-label="Takip"]) { display: none; }
   /* Form açıkken liste etkileşime kapalı (pencere modal), yani satır
      eylemi (ok / "Kaldır") yalnızca yer tutuyordu: o sütun da çıkıyor.
      1440'ın altında "No" da çıkıyor; konu sütunu 50 px'e düşüyordu. */
