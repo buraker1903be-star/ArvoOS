@@ -40,6 +40,8 @@ type Kanal = "eposta" | "whatsapp-web" | "whatsapp-panel";
 
 export type GonderimKontrolleriProps = {
   sozlesmeId: string;
+  /** Kontrolde gösterilen verinin sürümü (sayfa kurar): değişince sunucu çizimi gelmiş demektir. */
+  surum: string;
   no: string;
   baslangicAcik: boolean;
   alici: { ad: string; eposta: string | null; telefon: string | null };
@@ -80,7 +82,7 @@ function Eksikler({ liste, kimlik }: { liste: string[]; kimlik: string }) {
   );
 }
 
-function Icerik({ sozlesmeId, alici, baglanti, musteri, odeme, plan, kanallar }: GonderimKontrolleriProps) {
+function Icerik({ sozlesmeId, surum, alici, baglanti, musteri, odeme, plan, kanallar }: GonderimKontrolleriProps) {
   const cekmece = usePanelCekmece();
   const router = useRouter();
   const [adim, setAdim] = useState(0);
@@ -90,7 +92,7 @@ function Icerik({ sozlesmeId, alici, baglanti, musteri, odeme, plan, kanallar }:
   const [mesaj, setMesaj] = useState<{ ton: "hata" | "bilgi"; metin: string } | null>(null);
   const [gonderiliyor, baslat] = useTransition();
   /* Düzenlemeden dönülecek adım ve beklenen çekmecenin açma olayı. */
-  const donus = useRef<{ adim: number; olay: string } | null>(null);
+  const donus = useRef<{ adim: number; olay: string; surum: string } | null>(null);
   const [donusAdimi, setDonusAdimi] = useState<number | null>(null);
 
   /*
@@ -113,21 +115,49 @@ function Icerik({ sozlesmeId, alici, baglanti, musteri, odeme, plan, kanallar }:
   const varsayilanKanal: Kanal | null = kanallar.eposta ? "eposta" : kanallar.whatsapp ? (kanallar.whatsapp.yol === "panel" ? "whatsapp-panel" : "whatsapp-web") : null;
   const seciliKanal = kanal ?? varsayilanKanal;
 
+  /*
+    DÜZENLEMEDEN DÖNÜŞ GÜNCEL VERİYLE (02.12.2026, kabulde ölçüldü).
+    Başarı bildirimi ("arvo:action-success") çerezden okunuyor ve
+    sunucunun yeni çizimi bazen ondan SONRA geliyor: kontrol hemen geri
+    açılınca bir an eski satırları (ör. "E-posta: Belirtilmedi")
+    gösteriyordu. Kayıt olduysa kontrol, sayfanın verdiği `surum`
+    değişene kadar bekliyor (en çok 6 sn); vazgeçildiyse hemen açılıyor.
+  */
+  const surumRef = useRef(surum);
+  useEffect(() => { surumRef.current = surum; }, [surum]);
+  const kayitBekleniyor = useRef<{ surum: string; zamanlayici: number } | null>(null);
+  const kaydedildi = useRef(false);
+  const yenidenAc = () => window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI));
+
   useEffect(() => {
+    const basari = () => { if (donus.current) kaydedildi.current = true; };
     const kapandi = (olay: Event) => {
       const beklenen = donus.current;
       if (!beklenen || (olay as CustomEvent<{ olay: string | null }>).detail?.olay !== beklenen.olay) return;
       donus.current = null;
       setDonusAdimi(beklenen.adim);
-      /* Kayıttan sonra sunucu çizimi gelsin; kontrol güncel satırlarla açılsın. */
-      window.setTimeout(() => window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI)), 60);
+      if (!kaydedildi.current) { window.setTimeout(yenidenAc, 60); return; }
+      kaydedildi.current = false;
+      const zamanlayici = window.setTimeout(() => { kayitBekleniyor.current = null; yenidenAc(); }, 6000);
+      kayitBekleniyor.current = { surum: beklenen.surum, zamanlayici };
+      /* Çizim bu arada gelmişse beklemeye gerek yok. */
+      if (surumRef.current !== beklenen.surum) { window.clearTimeout(zamanlayici); kayitBekleniyor.current = null; window.setTimeout(yenidenAc, 60); }
     };
+    window.addEventListener("arvo:action-success", basari);
     window.addEventListener("panel-drawer-kapandi", kapandi);
-    return () => window.removeEventListener("panel-drawer-kapandi", kapandi);
+    return () => { window.removeEventListener("arvo:action-success", basari); window.removeEventListener("panel-drawer-kapandi", kapandi); };
   }, []);
 
+  useEffect(() => {
+    const bekleyen = kayitBekleniyor.current;
+    if (!bekleyen || bekleyen.surum === surum) return;
+    window.clearTimeout(bekleyen.zamanlayici);
+    kayitBekleniyor.current = null;
+    yenidenAc();
+  }, [surum]);
+
   const duzenle = (donulecekAdim: number, olay: string) => {
-    donus.current = { adim: donulecekAdim, olay };
+    donus.current = { adim: donulecekAdim, olay, surum };
     cekmece?.kapat();
     requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(olay)));
   };

@@ -649,6 +649,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
   const gonderimKontrolleri = taslakGonderilebilir && shareUrl ? (
     <GonderimKontrolleri
       sozlesmeId={data.id}
+      surum={JSON.stringify([gonderimMusterisi, data.customer_address, data.customer_tax_number, data.customer_tax_office, storedSchedule, data.due_date, contractWorkPlan])}
       no={no}
       baslangicAcik={islem === "gonder"}
       alici={{ ad: musteri, eposta: customer?.contact_email ?? null, telefon: formatPhone(customer?.contact_phone) || null }}
