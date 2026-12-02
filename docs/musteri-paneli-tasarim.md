@@ -104,6 +104,27 @@ import etmeli (AGENTS.md: sayfa kullandığı sınıfın CSS'ini import eder).
 - Talepler pilotunun "Yeni talep" / "Talebi kaydet" düğmeleri hâlâ
   `.panel-primary` sınıfında ama renkleri aynı `--os5-dugme-*` değerlerinden.
 
+### Panel geneli düğme standardı (02.12.2026)
+
+Eski sınıflar ekran ekran `Dugme`'ye çevrilmedi; değerleri tek dosyada
+ortak bileşene bağlandı: **`app/panel/components/ui/dugme-standardi.css`**
+(kapsam `.panel-root.os-yanli`, kurucu konsolu dışında). Yeni kodda yine
+`Dugme` / `DugmeBaglanti` yazılır; bu dosya eskilerin aynı görünmesi için.
+
+| Tür | Sınıflar | Değer |
+|---|---|---|
+| birincil | `.panel-primary`, `os5-dugme--birincil` | Inter 14/600, 40 px (sık 32, dokunmatik 44), 4 px köşe, 0 16 px, gölgesiz |
+| ikincil | `.panel-secondary`, `.ntf-btn`, `.tk-bugun`, `.ops-archive-btn`, `.ops-unarchive-btn`, `.aninda-kaydet` | aynı geometri; 1 px kontrol kenarlığı |
+| metin | `.panel-ghost`, `.panel-text-link`, `.posta-toplu-birak` | zeminsiz, sessiz yazı rengi |
+| tehlike | `.panel-danger`, `.ntf-btn.is-danger` | hata rengi kenarlık ve yazı |
+| kare ikon | `.os5-kalem`, `.kayit-disli`, `.os5-ikon-dugme`, çekmece/pencere/onay/sorgu/geçmiş/toast/kabuk kapatmaları, `.ntd-icon-btn`, `.msg-icon-btn`, `.tk-ok`, `.msg-send` (birincil renkte) | 32 × 32, 4 px köşe, 16 px simge, dokunma alanı 44 px (`::after`) |
+
+Durumlar: odak `--os5-odak-halka`, pasif `opacity .55` ve `not-allowed`,
+yükleniyor `aria-busy="true"` → `progress` imleci ve `.72`. Sayfa başlığının
+sağındaki düğmeler (os-shell.css'teki hap kuralı) de standarda bağlı; "⋯"
+menüsü 40 px kare. Denetim: `dugme-standardi-olc.mjs` (rota başına tür ve
+sapma), açık/koyu × Chromium/WebKit.
+
 ## Bileşen eşlemesi (ArvoLab → ArvoOS)
 
 ArvoLab'ın ortak bileşenleri `app/_components/ui/index.ts` (Dugme, Alan, Girdi,
