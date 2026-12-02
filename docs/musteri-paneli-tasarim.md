@@ -266,3 +266,61 @@ Onaylı CRM mockup'ı. `/panel/crm/takvim` artık Genel Bakış'a yönleniyor
   olduğu) sütunları seçer; No ve Müşteri gizlenemez.
 - **Müşteri adı tam:** liste ve telefon kartında kesilmiyor, kelime
   aralarından satır kırıyor.
+
+## CRM detay sayfaları ve bölüm düzenleme (02.12.2026)
+
+Onaylı Talep / Teklif / Sözleşme Detayı. Üç sayfa aynı iskeleti kullanır
+(`app/panel/crm/kayit-detay/detay/`):
+
+- **Başlık:** kayıt adı; altında numara · durum rozeti; sağda ana işlem ve
+  dişli. Dişlinin işlemleri ve yetki kuralları listedekiyle AYNI kaynaktan
+  (`lib/crm-kayit-eylemleri.ts`, `KayitMenusu detayda`): detayda yalnızca
+  "…ı aç" düşer, "Düzenle" sayfadaki çekmeceyi açar.
+- **Aşama çizgisi**, altında **Özet · Etkinlik · Bağlı kayıtlar** sekmeleri
+  (ArvoLab `Sekmeler`, `components/ui/sekmeler.tsx`). Seçili sekme adreste
+  (`?sekme=`, `replaceState`) — kayıt ve yenilemeden sonra açık kalır.
+- **Sağ panel:** müşterinin tam adı, sorumlu, iletişim, sonraki takip
+  (Ertele · Tamamla; kaydın görülebilen en yakın açık hatırlatıcısı), sayfaya
+  göre yazışmalar ya da imza bağlantısı. Telefonda tek sütun.
+- Konum izi: `CRM › Talepler › Talep Detayı` (`detayEtiketi`, os-bolumler.ts).
+
+**Tek standart düzenleme düğmesi** (`.os5-kalem`, os5-bilesenler.css):
+bölüm başlığının sağında 32 × 32 px kare, 6 px köşe, 1 px kontrol
+kenarlığı, 16 px çizgisel kalem (1.75 çizgi); dokunma alanı 44 px. Metinli
+"Düzenle" düğmesi, ⋯ menüsünde bölüm düzenleme ya da satır içi düzenleme
+yazılmaz.
+
+**Bölüm çekmecesi** (`BolumCekmecesi`): Talep Girişi ile aynı sağ çekmece
+(telefonda alttan sayfa). Başlık bölümün adı; yalnızca o bölümün mevcut ve
+düzenlenebilir alanları, değerler dolu; altta sabit **Vazgeç ·
+Değişiklikleri kaydet**.
+- Vazgeç YAZMAZ: formu ilk değerine döndürür ve kapatır.
+- Gönderim `onSubmit` + geçişle (form `action`'ı değil): React form
+  eylemi bitince formu sıfırlıyor, hata durumunda yazılan silinirdi.
+- Başarılı kayıtta çekmece kapanır, adres değişmez (sekme ve kaydırma
+  korunur), odak kaleme döner, yalnız kaydedilen bölüm kısa vurgulanır.
+- Düzenlenemeyen bölümde kalem çizilmez.
+
+**Sunucu** (bölüm başına): izinli alanlar `lib/crm-bolumler/<tür>.ts`'te;
+listede olmayan bir alan gelirse istek REDDEDİLİR (`bolumGirdisi`,
+sessiz atlama yok). Kullanıcı yetkisi ve kaydın GÜNCEL durumu (kilitli
+teklif/sözleşme, tutar görünürlüğü) sunucuda yeniden okunur; bölüm dışı
+alanlar formdan değil veritabanından gelir, sonra mevcut güncelleme yolu
+çağrılır (tetikleyiciler, para kuralları, kayıt geçmişi aynı kalır).
+Sayfa kalemi gösterirken ve sunucu isteği kabul ederken aynı
+`…BolumuDuzenlenebilir` işlevine bakar.
+
+| Sayfa | Bölümler |
+|---|---|
+| Talep | Kapsam ve beklenen teslimler · Talep bilgileri · Akademik künye |
+| Teklif | Teklif kapsamı · Hizmet ve ücret · Ödeme planı · Geçerlilik |
+| Sözleşme | İmza son tarihi (yalnızca tarih) · Sözleşme kapsamı · Ödeme planı · İş planı ve termin |
+
+Talepte iletişim, iç not ve temsilci bölümlerde yok: iletişim ve not
+dişli → Düzenle, temsilci dişli → Temsilci ata (`crm.kayit.ata`).
+Talep silinmez, arşivlenir; temsilci değişince hatırlatıcının sorumlusu
+kendiliğinden değişmez.
+
+**Kurucu konsolu kapsam dışı:** yeni Talep Girişi yalnızca müşteri
+panelinde; konsol önceki görünümü dondurulmuş kopyayla koruyor
+(`talep-cekmecesi-konsol.tsx`, `talep-girisi-konsol.css`).
