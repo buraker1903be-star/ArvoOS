@@ -12,6 +12,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Çok kiracılı kurumsal panel + Arvo pazarlama sitesi. Next.js 16 · React 19 ·
 Supabase. Genel tanıtım ve komutlar için `README.md`.
 
+## Müşteri paneli tasarımı
+
+Kiracı panelinin (`.os-yanli`) gezinme, tema ve bileşen kararları
+**`docs/musteri-paneli-tasarim.md`**'de: tek sütunda modül odaklı gezinme,
+ArvoLab tema ve bileşen değerlerinin kaynak alınması, Inter, kurucu
+konsolunun kapsam dışı olması. Müşteri paneline arayüz değişikliği yapmadan
+önce oku; ArvoLab ürün özellikleri (DOI, literatür, yazım, AI) ayrı:
+`docs/musteri-paneli-arvolab-ozellikleri.md`.
+
 ## Dil
 
 Arayüz metinleri, hata mesajları ve kod yorumları **Türkçe**. Yorumlar "ne

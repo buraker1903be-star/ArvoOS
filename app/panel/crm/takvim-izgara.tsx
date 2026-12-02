@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DugmeBaglanti } from "../components/ui";
 
 /*
   TAKVİM IZGARASI (2026-10). Satış takvimi (randevular) ve iş takvimi
@@ -73,7 +74,23 @@ export function TakvimIzgarasi({ ay, maddeler, seciliGun, bugun, gunHref }: {
 }
 
 /** Ay gezinme: ‹ Ekim 2026 › · Bugün. */
-export function AyGezinme({ ay, oncekiHref, sonrakiHref, bugunHref }: { ay: Date; oncekiHref: string; sonrakiHref: string; bugunHref: string }) {
+/*
+  `ortak` (01.12.2026, CRM takvimi): oklar ve "Bugün" müşteri panelinin
+  ortak düğmesiyle (app/panel/components/ui; ikincil/sessiz, sık boy).
+  Verilmezse eski görünüm — iş takvimi (operations/takvim) henüz
+  geçirilmedi. Bağlantıların adresi ve erişilebilir adı aynı.
+*/
+export function AyGezinme({ ay, oncekiHref, sonrakiHref, bugunHref, ortak = false }: { ay: Date; oncekiHref: string; sonrakiHref: string; bugunHref: string; ortak?: boolean }) {
+  if (ortak) {
+    return (
+      <div className="tk-gezinme tk-gezinme--ortak">
+        <DugmeBaglanti tur="ikincil" boyut="sik" className="tk-ok-ortak" href={oncekiHref} aria-label="Önceki ay">‹</DugmeBaglanti>
+        <b>{ay.toLocaleDateString("tr-TR", { month: "long", year: "numeric" })}</b>
+        <DugmeBaglanti tur="ikincil" boyut="sik" className="tk-ok-ortak" href={sonrakiHref} aria-label="Sonraki ay">›</DugmeBaglanti>
+        <DugmeBaglanti tur="sessiz" boyut="sik" href={bugunHref}>Bugün</DugmeBaglanti>
+      </div>
+    );
+  }
   return (
     <div className="tk-gezinme">
       <Link className="tk-ok" href={oncekiHref} aria-label="Önceki ay">‹</Link>

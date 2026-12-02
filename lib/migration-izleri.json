@@ -2,5 +2,43 @@
   {
     "migration": "20261030062700_proforma_arc_urunu",
     "izler": []
+  },
+  {
+    "migration": "20261202113602_crm_kayda_bagli_hatirlatici",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.crm_randevu_kayit_bagi_denetle"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "crm_appointments_kayit_bagi",
+        "tablo": "public.crm_appointments"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "opportunity_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "kayit_turu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "kayit_id"
+      }
+    ]
+  },
+  {
+    "migration": "20261202144931_panel_tablo_tercihleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.panel_tablo_tercihleri"
+      }
+    ]
   }
 ]

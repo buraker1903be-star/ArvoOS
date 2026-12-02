@@ -1,9 +1,9 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { kayitTakipleri } from "../../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../../os/genel-bakis";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
-import { formatPhone } from "@/lib/format-phone";
 import { formatPersonName } from "@/lib/format-name";
-import { waMeAdresi } from "@/lib/wa-me";
 import { TALEP_ADIMLARI, talepAdimiZincirle } from "@/lib/talep-asamalari";
 import { tekrarsizNot } from "@/lib/talep-notu";
 import { findCustomerHistory, type CustomerHistoryResult } from "../../customer-history-query";
@@ -13,14 +13,10 @@ import { PanelDrawer } from "../../../components/panel-drawer";
 import { ProposalBuilderForm } from "../../proposal-builder-form";
 import { teklifKapsamiVarsayilani } from "@/lib/teklif-kapsami";
 import { InternalComments } from "../../internal-comments";
-import { PostaAkisi, WhatsappAkisi, musteriPostalari, musteriWhatsapp } from "../../musteri-yazismalari";
-import "../../../posta/posta.css";
 import { RecordHistory } from "../../record-history";
 import {
-  archiveOpportunity,
-  assignOpportunity,
   birakmayiGeriAl,
-  talebiBirak,
+  talepBolumunuKaydet,
   updateOpportunity,
 } from "../../actions";
 import { istanbulDateTime } from "@/lib/istanbul-date";
@@ -30,10 +26,6 @@ import { teklifGrubu, TEKLIF_GRUP_ADLARI } from "@/lib/teklif-grubu";
 import { workflowStatusNames } from "../../../operations/ops-shared";
 
 const money = (value: number, currency: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(value / 100);
-import { PanelModal } from "../../../components/panel-modal";
-import { ozetZamani, yorumOzetiOku } from "../../kayit-detay/akis-kanallari";
-import { KanalDugmesi } from "../../kayit-detay/kanal-dugmesi";
-import { getWhatsappStatus } from "@/lib/whatsapp-status";
 import "../../crm.css";
 import "../../request-page.css";
 import "../../kayit-detay/kayit-detay.css";
@@ -41,6 +33,18 @@ import "../../../components/kayit-formu.css";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { HizmetTuruOnerileri } from "../../hizmet-turu-onerileri";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { statusTone } from "@/lib/status-tone";
+import { DetayKabugu } from "../../kayit-detay/detay/detay-kabugu";
+import { Bolum, Satirlar } from "../../kayit-detay/detay/bolum";
+import { BolumCekmecesi } from "../../kayit-detay/detay/bolum-cekmecesi";
+import { YanMusteri, YanTakip } from "../../kayit-detay/detay/yan-panel";
+import { KayitMenusu } from "../../kayit-menusu/kayit-menusu";
+import { KayitIslemleri } from "../../kayit-menusu/kayit-islemleri";
+import { kayitIslemOlayi, type KayitOzeti } from "../../kayit-menusu/tipler";
+import { talepEylemleri } from "@/lib/crm-kayit-eylemleri";
+import { TALEP_BOLUMLERI, talepBolumuDuzenlenebilir, type TalepBolumu } from "@/lib/crm-bolumler/talep";
+import { gunEkle } from "@/lib/crm-takip";
+import { todayInIstanbul } from "@/lib/istanbul-date";
 
 /*
   TALEP DETAYI (2026-10): üç sütun.
@@ -87,6 +91,7 @@ type Opportunity = {
   birakildi_at: string | null;
   birakan_user_id: string | null;
   birakma_sebebi: string | null;
+  updated_at: string | null;
 };
 
 const tarih = (deger: string | null) =>
@@ -94,10 +99,14 @@ const tarih = (deger: string | null) =>
 
 export default async function RequestDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  /* Listenin dişli menüsündeki "Düzenle" buraya ?islem=duzenle ile geliyor. */
+  searchParams: Promise<{ islem?: string; sekme?: string }>;
 }) {
   const { id } = await params;
+  const { islem, sekme } = await searchParams;
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur (lib/kimlik). Bu sayfa eskiden
      HER okuma hatasını notFound'a çeviriyordu, yani bozuk kimlik
      tesadüfen doğru davranıyordu; hata yutmayı kaldırırken (231ac64)
@@ -114,19 +123,19 @@ export default async function RequestDetailPage({
     hizmet türleri) ilk turda; talebin İÇERİĞİNE bağlı olanlar (temsilci
     adı, telefonla geçmiş, yazışmalar) ikinci turda, birlikte.
   */
-  const [{ data, error }, { data: employees, error: employeeError }, { data: turData }, { data: teklifData }, { data: sozlesmeData }, hizmetTurleri] =
+  const [{ data, error }, { data: employees, error: employeeError }, { data: turData }, { data: teklifData }, { data: sozlesmeData }, hizmetTurleri, { data: kurumAsamalari }] =
     await Promise.all([
       supabase
         .from("crm_opportunities")
         .select(
-          "id,title,customer_name,contact_email,contact_phone,stage,expected_close_date,source,notes,request_details,assigned_employee_id,step_template_set,lost_reason,birakildi_at,birakan_user_id,birakma_sebebi",
+          "id,title,customer_name,contact_email,contact_phone,stage,expected_close_date,source,notes,request_details,assigned_employee_id,step_template_set,lost_reason,birakildi_at,birakan_user_id,birakma_sebebi,updated_at",
         )
         .eq("id", id)
         .eq("organization_id", membership.organization_id)
         .maybeSingle(),
       supabase
         .from("hr_employees")
-        .select("id,full_name,user_id")
+        .select("id,full_name,user_id,job_title")
         .eq("organization_id", membership.organization_id)
         .eq("employment_status", "active")
         .eq("can_receive_sales_requests", true)
@@ -146,6 +155,8 @@ export default async function RequestDetailPage({
       supabase.from("crm_contracts").select("id,contract_no,status,amount,currency,workflow_id,is:operation_workflows!crm_contracts_workflow_id_fkey(id,status,operation_steps(is_completed))").eq("organization_id", membership.organization_id).eq("opportunity_id", id).order("created_at", { ascending: false }),
       // Düzenleme formundaki hizmet türü önerileri (Ayarlar → Hizmet türleri).
       kurumHizmetTurleri(supabase, membership.organization_id),
+      // hata-tamam: kurumun aşama ADLARI ve "Akademik künye"nin boşken görünmesi; okunamazsa yedek ad (request-status) ve künye verisi olan talepte künye yine görünür.
+      supabase.from("organization_crm_stages").select("code,name").eq("organization_id", membership.organization_id).eq("is_active", true),
     ]);
   /* Hata 404'e çevriliyordu: okuma düşünce ekran "kayıt bulunamadı"
      diyor, kullanıcı da kaydın silindiğini sanıyordu. Hatanın
@@ -155,11 +166,6 @@ export default async function RequestDetailPage({
   if (employeeError) throw new Error("Satış temsilcileri okunamadı.");
   const item = data as Opportunity;
   const d = item.request_details ?? {};
-  const canManage = izin("crm.talep.yonet");
-  // Arşivleme ayrı yetenek: kayıt silinmediği için satış personeli de
-  // kendi talebini kapatabiliyor (hangisini kapatabileceğini RLS söyler).
-  const canArchive = izin("crm.talep.arsivle");
-  const postaGorur = izin("posta.gor");
   const calismaTurleri = (turData ?? []) as { code: string; name: string; is_default: boolean }[];
   // Atanmış temsilci pasif veya satışa kapalıysa listede yok; adını ayrıca
   // okuyup seçenek olarak ekliyoruz, yoksa form kaydı atamayı sessizce siliyordu.
@@ -202,7 +208,12 @@ export default async function RequestDetailPage({
   });
   const arsivde = item.stage === "lost";
   const musteri = formatPersonName(item.customer_name) || item.customer_name;
+  /* Kaydın açık hatırlatıcıları (RLS: kendi hatırlatıcıları; yönetici kurumunkileri). */
+  const takipAni = new Date(simdiAn());
+  const acikTakipler = await kayitTakipleri(supabase, membership.organization_id, "talep", item.id);
   const temsilciler = (employees ?? []).map((e) => ({ id: e.id, full_name: e.full_name }));
+  /* Dişli → Temsilci ata: aktif, talep alabilen personel (validateSalesEmployee ile aynı küme). */
+  const temsilciSecenekleri = (employees ?? []).map((e) => ({ id: e.id, full_name: e.full_name, job_title: (e as { job_title?: string | null }).job_title ?? null }));
   /* Teklif aşamasından sonra asıl işlem talebin bulunduğu yere gitmek. */
   // Kaydın kendisi biliniyorsa doğrudan ona; eskiden hep listeye gidiyordu.
   const ileri = adim === 2 ? (gecerliTeklif ? { href: `/panel/crm/proposals/${gecerliTeklif.id}`, label: "Teklife git" } : { href: "/panel/crm/proposals", label: "Tekliflere git" })
@@ -234,22 +245,23 @@ export default async function RequestDetailPage({
     kuralı (RLS; satış personeli yalnızca görebildiğini görür). Okunamazsa
     sayfa düşmez, bölüm görünmez.
   */
-  const [gecmis, { numara: whatsappNumarasi, mesajlar: whatsappMesajlari }, postalar, unlistedAssignee, birakanAdi, yorumOzeti, whatsappEntegre] = await Promise.all([
+  /*
+    Postalar ve WhatsApp bu detaydan çıktı (02.12.2026): müşteriyle
+    yazışmalar müşteri sayfasında ve Posta / WhatsApp uygulamalarında
+    duruyor; detayda kurum içi yorumlar "Yorumlar" sekmesinde. İletişim
+    bilgisi (e-posta, telefon) sağ panelde.
+  */
+  const [gecmis, unlistedAssignee, birakanAdi, { count: yorumSayisi }] = await Promise.all([
     findCustomerHistory(context, { phone: item.contact_phone, name: item.customer_name, excludeOpportunityId: item.id }, { maxItems: 4 })
       .catch((hata): CustomerHistoryResult | null => {
         console.error("[talep] müşteri geçmişi okunamadı", hata);
         return null;
       }),
-    // Müşteriyle yazışmalar (WhatsApp ve posta sekmeleri); müşteri sayfasıyla aynı kural.
-    musteriWhatsapp(membership.organization_id, item.contact_phone),
-    postaGorur ? musteriPostalari(supabase, membership.organization_id, { talepIdleri: [item.id], eposta: item.contact_email }) : Promise.resolve([]),
     pasifTemsilciSozu,
     birakanAdiSozu,
-    yorumOzetiOku(supabase, membership.organization_id, item.id, context.userId),
-    /* WhatsApp düğmesi yalnızca kurumun kendi hesabı bağlıysa (iş detayıyla aynı kural). */
-    getWhatsappStatus(membership.organization_id).then((durum) => durum.connected && durum.status !== "disabled"),
+    // hata-tamam: yalnızca sekme etiketindeki sayı; okunamazsa sayı yazılmaz, yorumların kendisi sekmede ayrıca okunuyor.
+    supabase.from("crm_internal_comments").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("opportunity_id", item.id),
   ]);
-  const sonPostaZamani = postalar.map((posta) => posta.son_mesaj_at ?? "").sort().at(-1) || null;
   /*
     "Listemden kaldır" yalnızca talebin KENDİSİNE atandığı satışçıya, açık
     talepte (crm_talebi_birak aynı kuralı uyguluyor).
@@ -311,7 +323,8 @@ export default async function RequestDetailPage({
       <label>Planlanan teslim tarihi<TarihSecici name="expected_close_date" defaultValue={item.expected_close_date ?? ""} /></label>
       <label>Talep kaynağı<input name="source" list="talep-duzenle-kaynak" defaultValue={item.source ?? ""} placeholder="Seçin ya da yazın" /></label>
       <datalist id="talep-duzenle-kaynak"><option value="WhatsApp" /><option value="Telefon" /><option value="Instagram" /><option value="Web sitesi" /><option value="E-posta" /><option value="Referans" /></datalist>
-      {canManage ? (
+      {/* Sunucu temsilci alanını yalnızca crm.kayit.ata ile işliyor; alan da ona bağlı (yoksa seçim sessizce yok sayılıyordu). */}
+      {izin("crm.kayit.ata") ? (
         <label className="wide">Satış temsilcisi
           <select name="assigned_employee_id" defaultValue={item.assigned_employee_id ?? ""}>
             <option value="">Atanmamış</option>
@@ -332,387 +345,206 @@ export default async function RequestDetailPage({
     </form>
   );
 
-  /* Bilgi satırı: boş alanlar "Belirtilmedi" yazmaz, satır hiç çizilmez
-     (yalnızca hizmet ve teslim boşken bile görünür: satışçının doldurması
-     gereken alanlar). */
-  const bilgiler: [string, string | null, boolean?][] = [
-    ["Hizmet", d.service_type || null, true],
-    ["Çalışma türü", calismaTuru],
-    ["Teslim", tarih(item.expected_close_date), true],
-    ["Üniversite", d.university || null],
-    ["Fakülte", d.faculty || null],
-    ["Bölüm", d.department || null],
-    ["Program", d.program || null],
-    ["Danışman", d.advisor || null],
-  ];
+
+
+  /*
+    DETAY DÜZENİ (02.12.2026, onaylı Talep Detayı): ortak iskelet
+    (kayit-detay/detay/). Dişli listedekiyle aynı kaynaktan
+    (lib/crm-kayit-eylemleri.ts); bölümler kendi çekmecesiyle düzenleniyor
+    (lib/crm-bolumler/talep.ts, actions.ts → talepBolumunuKaydet). Eskiden
+    ⋯ menüsü ve kartları sayfaya özel yazılmıştı; Kayıt geçmişi artık
+    Etkinlik sekmesinde, bağlantılar Bağlı kayıtlar'da.
+  */
+  const no = `TLP-${item.id.slice(0, 8).toUpperCase()}`;
+  const surum = item.updated_at ?? "";
+  const kayitOzeti: KayitOzeti = {
+    tur: "talep", id: item.id, no, musteri, konu: item.title, detay: `/panel/crm/requests/${item.id}`, talepId: item.id,
+    temsilciId: item.assigned_employee_id, temsilciAdi: representative, kapsam: teklifKapsamiVarsayilani(item.request_details), birakmaSebebi: item.birakma_sebebi,
+  };
+  const eylemler = talepEylemleri({ stage: item.stage, atanmisMi: Boolean(item.assigned_employee_id), birakabilir }, izin);
+  /* Aşama adı: önce kurumun kendi adı (liste sayfasıyla aynı sıra), yoksa yedek harita. Eskiden ham kod ("academic_review") yazabiliyordu. */
+  const durumAdi = (kurumAsamalari ?? []).find((a) => a.code === item.stage)?.name || requestStageNames[item.stage] || item.stage;
+  const kunyeGoster = akademik || (kurumAsamalari ?? []).some((a) => a.code === "academic_review");
+  const cekmece = (bolum: TalepBolumu, aciklama: string, alanlar: React.ReactNode) =>
+    talepBolumuDuzenlenebilir(bolum, item) ? (
+      <BolumCekmecesi bolumId={bolum} baslik={TALEP_BOLUMLERI[bolum].baslik} kicker={`TALEP · ${no}`} aciklama={aciklama} action={talepBolumunuKaydet} kayitId={item.id} bolum={bolum} surum={surum}>
+        {alanlar}
+      </BolumCekmecesi>
+    ) : null;
+
+  const ozet = (
+    <div className="detay-kart">
+      <Bolum id="kapsam" baslik={TALEP_BOLUMLERI.kapsam.baslik} simge="belge" duzenle={cekmece("kapsam", "Müşteriye gider: teklif oluştururken “Hizmet kapsamı”na bu metin aktarılır.", (
+        <label className="wide">Beklenen kapsam ve teslimler<textarea name="scope" rows={8} defaultValue={d.scope || ""} placeholder="Hangi bölümler, hangi teslimler, özel istekler…" /></label>
+      ))}>
+        {d.scope ? <p>{d.scope}</p> : <p className="detay-bos">Kapsam yazılmamış.</p>}
+      </Bolum>
+      <Bolum id="bilgiler" baslik={TALEP_BOLUMLERI.bilgiler.baslik} simge="bilgi" duzenle={cekmece("bilgiler", "Talep konusu, hizmet, kaynak ve hedef teslim. Değişiklik kayıt geçmişine yazılır.", (<>
+        <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} defaultValue={item.title} /></label>
+        <label className="wide">Hizmet türü<input name="service_type" list="talep-bolum-hizmet" defaultValue={d.service_type || ""} /><HizmetTuruOnerileri liste={hizmetTurleri.liste} id="talep-bolum-hizmet" /></label>
+        {calismaTurleri.length ? (
+          <label className="wide">Çalışma türü
+            <select name="step_template_set" defaultValue={item.step_template_set ?? ""}>
+              <option value="">Öntanımlı</option>
+              {calismaTurleri.map((tur) => <option value={tur.code} key={tur.code}>{tur.name}</option>)}
+            </select>
+          </label>
+        ) : null}
+        <label className="wide">İletişim kanalı (talep kaynağı)<input name="source" list="talep-bolum-kaynak" defaultValue={item.source ?? ""} placeholder="Seçin ya da yazın" /></label>
+        <datalist id="talep-bolum-kaynak"><option value="WhatsApp" /><option value="Telefon" /><option value="Instagram" /><option value="Web sitesi" /><option value="E-posta" /><option value="Referans" /></datalist>
+        <label className="wide">Hedef teslim<TarihSecici name="expected_close_date" defaultValue={item.expected_close_date ?? ""} /></label>
+      </>))}>
+        <Satirlar satirlar={[
+          ["Hizmet", d.service_type || null],
+          ...(calismaTuru ? [["Çalışma türü", calismaTuru] as [string, string]] : []),
+          ["İletişim kanalı", item.source || null],
+          ["Hedef teslim", tarih(item.expected_close_date)],
+        ]} />
+      </Bolum>
+      {kunyeGoster ? (
+        <Bolum id="kunye" baslik={TALEP_BOLUMLERI.kunye.baslik} simge="kunye" duzenle={cekmece("kunye", "Fakülte, program ve danışman operasyonun künye penceresinden gelir; burada değişmez.", (<>
+          <label className="wide">Üniversite<input name="university" defaultValue={d.university || ""} placeholder="Örn. İstanbul Üniversitesi" /></label>
+          <label className="wide">Bölüm / alan<input name="department" defaultValue={d.department || ""} placeholder="Örn. İşletme" /></label>
+          <label className="wide">Akademik düzey<input name="academic_level" list="talep-bolum-duzey" defaultValue={d.academic_level || ""} placeholder="Seçin ya da yazın" /></label>
+          <label className="wide">Çalışma dili<input name="language" list="talep-bolum-dil" defaultValue={d.language || ""} /></label>
+          <datalist id="talep-bolum-duzey"><option value="Lisans" /><option value="Yüksek Lisans" /><option value="Doktora" /><option value="Tıpta Uzmanlık" /><option value="Doçentlik" /></datalist>
+          <datalist id="talep-bolum-dil"><option value="Türkçe" /><option value="İngilizce" /><option value="Arapça" /><option value="Almanca" /></datalist>
+        </>))}>
+          <Satirlar satirlar={[
+            ["Üniversite", d.university || null],
+            ...(d.faculty ? [["Fakülte", d.faculty] as [string, string]] : []),
+            ["Bölüm", d.department || null],
+            ...(d.program ? [["Program", d.program] as [string, string]] : []),
+            ...(d.advisor ? [["Danışman", d.advisor] as [string, string]] : []),
+            ["Akademik düzey", d.academic_level || null],
+            ...(d.language ? [["Çalışma dili", d.language] as [string, string]] : []),
+          ]} />
+        </Bolum>
+      ) : null}
+      {not ? (
+        /* İç not bölüm kalemiyle düzenlenmiyor: dişli → Düzenle (müşteri iletişimiyle birlikte). */
+        <Bolum id="not" baslik="İç not" simge="belge"><p>{not}</p></Bolum>
+      ) : null}
+    </div>
+  );
+
+  const etkinlik = (
+    <div className="detay-kart">
+      <Bolum id="gecmis" baslik="Kayıt geçmişi" simge="plan"><RecordHistory opportunityId={item.id} /></Bolum>
+    </div>
+  );
+
+  const bagli = (
+    <div className="detay-kart">
+      <Bolum id="baglantilar" baslik="Bu talebin kayıtları" simge="baglanti">
+        <div className="talep-gecmis">
+          {gecerliTeklif || gecerliSozlesme || is ? (
+            <ul>
+              {gecerliTeklif ? (
+                <li><Link href={`/panel/crm/proposals/${gecerliTeklif.id}`}>
+                  <span className="talep-gecmis-metin"><b>Teklif {gecerliTeklif.proposal_no}{gecerliTeklif.revision_no ? ` · R${gecerliTeklif.revision_no}` : ""}</b><small>{money(Number(gecerliTeklif.amount), gecerliTeklif.currency || "TRY")}{teklifler.length > 1 ? ` · ${teklifler.length} teklif` : ""}</small></span>
+                  <span className="status-pill">{TEKLIF_GRUP_ADLARI[teklifGrubu(gecerliTeklif)]}</span>
+                </Link></li>
+              ) : null}
+              {gecerliSozlesme ? (
+                <li><Link href={`/panel/crm/contracts/${gecerliSozlesme.id}`}>
+                  <span className="talep-gecmis-metin"><b>Sözleşme {gecerliSozlesme.contract_no}</b><small>{money(Number(gecerliSozlesme.amount), gecerliSozlesme.currency || "TRY")}</small></span>
+                  <span className="status-pill">{contractStatusLabel(gecerliSozlesme.status)}</span>
+                </Link></li>
+              ) : null}
+              {is ? (
+                <li><Link href={`/panel/operations/${is.id}`}>
+                  <span className="talep-gecmis-metin"><b>İş</b><small>{isIlerleme !== null ? `%${isIlerleme} tamamlandı` : "Adım yok"}</small></span>
+                  <span className="status-pill">{workflowStatusNames[is.status] ?? is.status}</span>
+                </Link></li>
+              ) : null}
+            </ul>
+          ) : <p className="detay-bos">Henüz teklif yok.</p>}
+        </div>
+      </Bolum>
+      <Bolum id="musteri-gecmisi" baslik="Müşterinin diğer kayıtları" simge="kisi">
+        <div className="talep-gecmis">
+          {gecmis && gecmis.total ? (
+            <>
+              <p className="talep-gecmis-ozet">
+                {gecmisSayilari.map(([ad, n]) => `${n} ${ad}`).join(" · ")}
+                {gecmis.contractedLabel ? <span> · sözleşme {gecmis.contractedLabel}</span> : null}
+              </p>
+              <ul>
+                {gecmis.items.map((kayit) => {
+                  const icerik = (<>
+                    <span className="talep-gecmis-metin"><b>{kayit.title}</b><small>{kayit.kindLabel}{kayit.amountLabel ? ` · ${kayit.amountLabel}` : ""} · {kayit.dateLabel}</small></span>
+                    <span className="status-pill" data-tone={kayit.tone}>{kayit.statusLabel}</span>
+                  </>);
+                  return <li key={kayit.key}>{kayit.canOpen ? <Link href={kayit.href}>{icerik}</Link> : <div>{icerik}</div>}</li>;
+                })}
+              </ul>
+            </>
+          ) : (
+            /* Kısıtlı kullanıcıda geçmiş yalnızca ERİŞEBİLDİĞİ kayıtlardan (findCustomerHistory). */
+            <p className="detay-bos">{izin("crm.musteri.sorgula") ? "Bu müşterinin başka kaydı yok; ilk talebi." : "Erişebildiğiniz başka kayıt yok."}</p>
+          )}
+        </div>
+      </Bolum>
+    </div>
+  );
+
 
   return (
-    <main className="crm-page-stack crm-request-detail-page talep">
-      <header className="talep-bas">
-        <div className="talep-bas-metin">
-          <small className="panel-kicker">TLP-{item.id.slice(0, 8).toUpperCase()}</small>
-          <h1>{item.title}</h1>
-        </div>
-        <div className="talep-bas-eylem">
-          {/*
-            Asıl işlem aşamaya göre: teklif öncesinde "Teklif oluştur",
-            sonra talebin bulunduğu yere git. Eskiden sözleşme ya da iş
-            aşamasındaki talepte de "Teklif oluştur" yazıyordu.
-          */}
-          {arsivde ? null : ileri ? (
-            <Link className="panel-primary" href={ileri.href}>{ileri.label}</Link>
-          ) : teklifCekmecesi("Teklif oluştur", "panel-primary")}
-          {/*
-            Diğer işlemler menüde. Çekmeceler sayfanın köküne çiziliyor
-            (panel-drawer.tsx): menü kapansa da açık kalıyorlar.
-          */}
-          <details className="os-menu talep-menu">
-            <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
-            <div className="os-menu-list" role="menu">
-              {/* Kayıt geçmişi (03.11.2026): eskiden yazışma çekmecesinin son sekmesiydi. */}
-              <PanelModal triggerClassName="os-menu-item" triggerLabel="Kayıt geçmişi" title="Kayıt geçmişi" description="Alan değişiklikleri ve aşama geçişleri." kicker="TALEP" boy="buyuk">
-                <RecordHistory opportunityId={item.id} />
-              </PanelModal>
-              <PanelDrawer triggerLabel="Düzenle" kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`} title="Talebi düzenle" description="Talep, müşteri ve kapsam bilgileri. Değişiklik kayıt geçmişine yazılır." triggerClassName="os-menu-item">
-                {edit}
-              </PanelDrawer>
-              {canManage ? (
-                <PanelDrawer
-                  triggerLabel="Temsilci ata"
-                  kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`}
-                  title="Satış temsilcisi ata"
-                  description="Talebi yürütecek temsilciyi seçin; seçilen kişi bilgilendirilir."
-                  triggerClassName="os-menu-item"
-                >
-                  <form className="panel-form kayit-formu" action={assignOpportunity}>
-                    <input type="hidden" name="opportunity_id" value={item.id} />
-                    <label className="wide"><span>Satış temsilcisi<b className="req" aria-hidden="true">*</b></span>
-                      <select
-                        name="assigned_employee_id"
-                        defaultValue={item.assigned_employee_id ?? ""}
-                        required
-                      >
-                        <option value="">Temsilci seçin</option>
-                        {(employees ?? []).map((e) => (
-                          <option value={e.id} key={e.id}>
-                            {e.full_name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="wide panel-form-actions kayit-formu-eylem">
-                      <p>Talep bu kişinin listesine düşer.</p>
-                      <button className="panel-primary">Temsilciyi kaydet</button>
-                    </div>
-                  </form>
-                </PanelDrawer>
-              ) : null}
-              {/* Sözleşme ve iş aşamasında yeni teklif yine verilebilir (eski
-                  sayfadaki kural: teklif aşaması dışında her zaman). */}
-              {ileri && item.stage !== "proposal" ? teklifCekmecesi("Yeni teklif oluştur", "os-menu-item") : null}
-              {item.stage !== "proposal" && !arsivde ? (
-                <PanelDrawer
-                  triggerLabel="Direkt sözleşme oluştur"
-                  kicker="DİREKT SÖZLEŞME"
-                  title={`${musteri} için sözleşme`}
-                  description="Tutarı ve ödeme planını belirleyin; müşteri onayı beklenmeden sözleşme hemen oluşturulur."
-                  triggerClassName="os-menu-item"
-                >
-                  <ProposalBuilderForm
-                    opportunityId={item.id}
-                    title={item.title}
-                    scope={teklifKapsamiVarsayilani(item.request_details)}
-                    representatives={temsilciler}
-                    needsRepresentative={!item.assigned_employee_id}
-                    mode="contract"
-                  />
-                </PanelDrawer>
-              ) : null}
-              {birakabilir ? (
-                <PanelDrawer
-                  triggerLabel="Listemden kaldır"
-                  triggerClassName="os-menu-item is-danger"
-                  kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`}
-                  title="Talebi listenden kaldır"
-                  description="Talep silinmez; yöneticinin listesinde yazdığın sebeple görünür. Yönetici arşivler ya da başka birine atar."
-                >
-                  <form className="panel-form kayit-formu" action={talebiBirak}>
-                    <input type="hidden" name="opportunity_id" value={item.id} />
-                    <label className="wide"><span>Neden kaldırıyorsun?<b className="req" aria-hidden="true">*</b></span>
-                      <textarea name="birakma_sebebi" required minLength={5} maxLength={500} rows={3} placeholder="Örn. Fiyatı yüksek buldu, başka bir yerle anlaştı." />
-                    </label>
-                    <div className="wide panel-form-actions kayit-formu-eylem">
-                      <p>Sebep yazmadan kaldırılamaz.</p>
-                      <button className="panel-danger">Listemden kaldır</button>
-                    </div>
-                  </form>
-                </PanelDrawer>
-              ) : null}
-              {canArchive && !arsivde ? (
-                /*
-                  Kayıt SİLİNMİYOR: aşaması "lost" yapılıp arşive düşüyor
-                  (request-status.ts'te adı "Arşivlendi") ve kayıt
-                  geçmişiyle birlikte duruyor. Düğme eskiden "Sil" yazıyordu.
-                  Sebebi arşivleyen kişi yazıyor; eskiden sabit bir metindi.
-                */
-                <PanelDrawer
-                  triggerLabel="Arşivle"
-                  triggerClassName="os-menu-item is-danger"
-                  kicker={`TALEP · TLP-${item.id.slice(0, 8).toUpperCase()}`}
-                  title="Talebi arşivle"
-                  description="Kayıt silinmez: aşaması “Arşivlendi” olur, sebebi talebin üstünde ve kayıt geçmişinde kalır."
-                >
-                  <form className="panel-form kayit-formu" action={archiveOpportunity}>
-                    <input type="hidden" name="opportunity_id" value={item.id} />
-                    <label className="wide"><span>Arşiv sebebi<b className="req" aria-hidden="true">*</b></span>
-                      <textarea
-                        name="archive_reason"
-                        required
-                        minLength={3}
-                        maxLength={500}
-                        rows={3}
-                        placeholder="Örn. Müşteri bütçe nedeniyle vazgeçti."
-                        /* Satışçı kaldırırken yazdıysa yönetici yeniden yazmasın. */
-                        defaultValue={item.birakma_sebebi ?? undefined}
-                      />
-                    </label>
-                    <div className="wide panel-form-actions kayit-formu-eylem">
-                      <p><b className="req" aria-hidden="true">*</b> işaretli alan zorunlu.</p>
-                      <button className="panel-danger">Talebi arşivle</button>
-                    </div>
-                  </form>
-                </PanelDrawer>
-              ) : null}
-            </div>
-          </details>
-        </div>
-      </header>
-
-      {/*
-        SATIŞÇI KALDIRDI (20261022135951): yönetici kimin, ne zaman, neden
-        bıraktığını görür ve karar verir — arşivler (sebep hazır gelir),
-        başkasına atar (uyarı kendiliğinden kalkar) ya da aynı kişiye geri verir.
-      */}
-      {item.birakildi_at ? (
-        <div className="talep-birakma" role="status">
-          <p>
-            <strong>{formatPersonName(birakanAdi) || "Satışçı"} talebi listesinden kaldırdı</strong>
-            <small>{istanbulDateTime(item.birakildi_at, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</small>
-            {item.birakma_sebebi ? <span><b>Sebep:</b> {item.birakma_sebebi}</span> : null}
-          </p>
-          {izin("crm.talep.yonet") ? (
-            <form action={birakmayiGeriAl}>
-              <input type="hidden" name="opportunity_id" value={item.id} />
-              <button className="panel-secondary">Satışçıya geri ver</button>
-            </form>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Aşama çizgisi. Arşivlenen talepte çizgi yerine sebep. */}
-      {arsivde ? (
-        <p className="talep-arsiv">
-          <span className="status-pill" data-tone="neutral">{requestStageNames.lost}</span>
-          {/*
-            Arşiv sebebi yazılıyordu ama hiçbir ekranda görünmüyordu: yazan
-            kişi dışında kimse neden kapandığını bilmiyordu.
-          */}
-          {item.lost_reason ? <span><strong>Sebep:</strong> {item.lost_reason}</span> : null}
-        </p>
-      ) : (
-        <ol className="talep-asama" aria-label={`Aşama: ${requestStageNames[item.stage] ?? item.stage}`}>
-          {TALEP_ADIMLARI.map((ad, sira) => (
-            <li key={ad} className={adim === null ? undefined : sira < adim ? "is-done" : sira === adim ? "is-current" : undefined} aria-current={sira === adim ? "step" : undefined}>
-              <i aria-hidden="true" />
-              <span>{ad}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {/*
-        DETAY DÜZENİ (03.11.2026, iş detayıyla aynı): solda üstte müşteri ve
-        iletişim kartları, altlarında müşterinin diğer kayıtları ve bu
-        talebin bağlantıları; sağda talebin kendisi. Yazışmalar sağdan
-        açılan çekmece yerine ortada açılan pencerede (rozet okununca söner).
-        Kayıt geçmişi ⋯ menüsünde.
-      */}
-      <div className="kd-duzen-v4">
-        <section className="panel-card opd-kart opd-musteri kd-musteri" aria-label="Müşteri">
-          <div className="talep-musteri-kimlik">
-            <span className="talep-avatar" aria-hidden="true">{musteri.split(/\s+/).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr")).join("")}</span>
-            <div>
-              <h2>{musteri}</h2>
-              {/* Müşterinin bütün kayıtları tek sayfada (/panel/crm/musteri). */}
-              <small><Link className="personel-tumu" href={`/panel/crm/musteri/${item.id}`}>Müşteri sayfası</Link></small>
-            </div>
-          </div>
-          {item.contact_phone || item.contact_email ? (
-            <div className="opd-iletisim-dugmeleri">
-            {item.contact_phone ? <a className="panel-secondary" href={`tel:${item.contact_phone}`}>Ara</a> : null}
-            {item.contact_phone ? (
-              <a className="panel-secondary" href={waMeAdresi(item.contact_phone, `Merhaba ${musteri},`)} target="_blank" rel="noreferrer">WhatsApp</a>
+    <>
+      <DetayKabugu
+        tur="talep"
+        sekme={sekme}
+        baslik={item.title}
+        no={<>Talep No: {no}</>}
+        durum={{ etiket: durumAdi, ton: statusTone(item.stage) }}
+        anaIslem={arsivde ? null : ileri ? <Link className="panel-primary" href={ileri.href}>{ileri.label}</Link> : teklifCekmecesi("Teklif oluştur", "panel-primary")}
+        menu={<KayitMenusu kayit={kayitOzeti} eylemler={eylemler} detayda />}
+        uyari={item.birakildi_at ? (
+          /* SATIŞÇI KALDIRDI (20261022135951): yönetici arşivler, başkasına atar ya da aynı kişiye geri verir. */
+          <div className="talep-birakma" role="status">
+            <p>
+              <strong>{formatPersonName(birakanAdi) || "Satışçı"} talebi listesinden kaldırdı</strong>
+              <small>{istanbulDateTime(item.birakildi_at, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</small>
+              {item.birakma_sebebi ? <span><b>Sebep:</b> {item.birakma_sebebi}</span> : null}
+            </p>
+            {izin("crm.talep.yonet") ? (
+              <form action={birakmayiGeriAl}>
+                <input type="hidden" name="opportunity_id" value={item.id} />
+                <button className="panel-secondary">Satışçıya geri ver</button>
+              </form>
             ) : null}
-            {item.contact_email ? <a className="panel-secondary" href={`mailto:${item.contact_email}`}>E-posta</a> : null}
-            </div>
-          ) : null}
-          <dl className="talep-liste opd-musteri-liste">
-            <div><dt>Telefon</dt><dd>{formatPhone(item.contact_phone) || <em>Yok</em>}</dd></div>
-            <div><dt>E-posta</dt><dd>{item.contact_email || <em>Yok</em>}</dd></div>
-            <div><dt>Satış temsilcisi</dt><dd>{representative ? formatPersonName(representative) : <em>Atanmamış</em>}</dd></div>
-            <div><dt>Kaynak</dt><dd>{item.source || <em>Belirtilmedi</em>}</dd></div>
-          </dl>
-        </section>
-
-        <section className="panel-card opd-kart kd-iletisim" aria-label="İletişim">
-          <h2 className="opd-kart-baslik">İletişim</h2>
-          <h3 className="opd-kanal-grup">Kurum içi</h3>
-          <p className="opd-kanal-ozet">
-            {!yorumOzeti ? "Yorumlar okunamadı"
-              : yorumOzeti.sayi && yorumOzeti.son ? <>{yorumOzeti.sayi} yorum · son <time dateTime={yorumOzeti.son}>{ozetZamani(yorumOzeti.son)}</time></>
-              : "Henüz yorum yok"}
-          </p>
-          <KanalDugmesi
-            anahtar={`kanal:talep:${item.id}:yorum`}
-            etiket="Yorumlar"
-            olaylar={yorumOzeti?.baskalari ?? []}
-            varsayilanGorulme={yorumOzeti?.benimSon ?? ""}
-            title="Ekip içi yorumlar"
-            description="Yalnızca ekip görür; müşteriye gitmez."
-            kicker="TALEP"
-          >
-            <InternalComments opportunityId={item.id} contextType="request" contextId={item.id} gorunum="akis" />
-          </KanalDugmesi>
-          {whatsappEntegre || postaGorur ? (
-            <>
-              <h3 className="opd-kanal-grup">Müşteri</h3>
-              {sonPostaZamani ? <p className="opd-kanal-ozet">Son posta <time dateTime={sonPostaZamani}>{ozetZamani(sonPostaZamani)}</time></p> : null}
-              {whatsappEntegre ? (
-                <KanalDugmesi
-                  anahtar={`kanal:talep:${item.id}:whatsapp`}
-                  etiket="WhatsApp"
-                  olaylar={whatsappMesajlari[0]?.direction === "inbound" ? [whatsappMesajlari[0].createdAt] : []}
-                  title={musteri}
-                  kicker="WHATSAPP"
-                >
-                  <WhatsappAkisi mesajlar={whatsappMesajlari} numara={whatsappNumarasi} musteri={musteri} />
-                </KanalDugmesi>
-              ) : null}
-              {postaGorur ? (
-                <KanalDugmesi
-                  anahtar={`kanal:talep:${item.id}:posta`}
-                  etiket="Postalar"
-                  olaylar={postalar.filter((posta) => posta.okunmamis).map((posta) => posta.son_mesaj_at ?? "").filter(Boolean)}
-                  title={musteri}
-                  kicker="POSTALAR"
-                >
-                  <PostaAkisi
-                    postalar={postalar}
-                    epostaVar={Boolean(item.contact_email)}
-                eylem={izin("posta.yanitla") && item.contact_email ? (
-                  <Link className="panel-primary" href={`/panel/posta/yeni?alici=${encodeURIComponent(item.contact_email)}&firsat=${encodeURIComponent(item.id)}${item.title ? `&konu=${encodeURIComponent(item.title)}` : ""}`}>Posta gönder</Link>
-                ) : null}
-                  />
-                </KanalDugmesi>
-              ) : null}
-            </>
-          ) : null}
-        </section>
-
-        {/* Müşterinin diğer kayıtları: bu bilgi yalnızca "Müşteri sorgula" penceresindeydi, sonra Ayrıntılar'daydı; kartta görünsün. */}
-        <section className="panel-card opd-kart kd-alt-sol talep-gecmis" aria-label="Müşterinin diğer kayıtları">
-          <h3 className="opd-kanal-grup">Müşterinin diğer kayıtları</h3>
-                {gecmis && gecmis.total ? (
-                  <>
-                    <p className="talep-gecmis-ozet">
-                      {gecmisSayilari.map(([ad, n]) => `${n} ${ad}`).join(" · ")}
-                      {gecmis.contractedLabel ? <span> · sözleşme {gecmis.contractedLabel}</span> : null}
-                    </p>
-                    <ul>
-                      {gecmis.items.map((kayit) => {
-                        const icerik = (
-                          <>
-                            <span className="talep-gecmis-metin">
-                              <b>{kayit.title}</b>
-                              <small>{kayit.kindLabel}{kayit.amountLabel ? ` · ${kayit.amountLabel}` : ""} · {kayit.dateLabel}</small>
-                            </span>
-                            <span className="status-pill" data-tone={kayit.tone}>{kayit.statusLabel}</span>
-                          </>
-                        );
-                        return (
-                          <li key={kayit.key}>
-                            {kayit.canOpen ? <Link href={kayit.href}>{icerik}</Link> : <div>{icerik}</div>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="talep-bos">Bu müşterinin başka kaydı yok; ilk talebi.</p>
-                )}
-        </section>
-
-        {/* BAĞLANTILAR: bu talebin teklifi, sözleşmesi ve işi. */}
-        <section className="panel-card opd-kart kd-alt-sag talep-gecmis" aria-label="Bağlantılar">
-          <h3 className="opd-kanal-grup">Bağlantılar</h3>
-          {gecerliTeklif || gecerliSozlesme || is ? (
-                  <ul>
-                    {gecerliTeklif ? (
-                      <li>
-                        <Link href={`/panel/crm/proposals/${gecerliTeklif.id}`}>
-                          <span className="talep-gecmis-metin">
-                            <b>Teklif {gecerliTeklif.proposal_no}{gecerliTeklif.revision_no ? ` · R${gecerliTeklif.revision_no}` : ""}</b>
-                            <small>{money(Number(gecerliTeklif.amount), gecerliTeklif.currency || "TRY")}{teklifler.length > 1 ? ` · ${teklifler.length} teklif` : ""}</small>
-                          </span>
-                          <span className="status-pill">{TEKLIF_GRUP_ADLARI[teklifGrubu(gecerliTeklif)]}</span>
-                        </Link>
-                      </li>
-                    ) : null}
-                    {gecerliSozlesme ? (
-                      <li>
-                        <Link href={`/panel/crm/contracts/${gecerliSozlesme.id}`}>
-                          <span className="talep-gecmis-metin">
-                            <b>Sözleşme {gecerliSozlesme.contract_no}</b>
-                            <small>{money(Number(gecerliSozlesme.amount), gecerliSozlesme.currency || "TRY")}</small>
-                          </span>
-                          <span className="status-pill">{contractStatusLabel(gecerliSozlesme.status)}</span>
-                        </Link>
-                      </li>
-                    ) : null}
-                    {is ? (
-                      <li>
-                        <Link href={`/panel/operations/${is.id}`}>
-                          <span className="talep-gecmis-metin">
-                            <b>İş</b>
-                            <small>{isIlerleme !== null ? `%${isIlerleme} tamamlandı` : "Adım yok"}</small>
-                          </span>
-                          <span className="status-pill">{workflowStatusNames[is.status] ?? is.status}</span>
-                        </Link>
-                      </li>
-                    ) : null}
-                  </ul>
-          ) : <p className="talep-bos">Henüz teklif yok.</p>}
-        </section>
-
-        <section className="panel-card talep-bilgi kd-ana" aria-label="Talep bilgileri">
-          <h2>Talep bilgileri</h2>
-          <dl className="talep-liste talep-liste--iki">
-            {bilgiler.filter(([, deger, hep]) => deger || hep).map(([ad, deger]) => (
-              <div key={ad}><dt>{ad}</dt><dd>{deger || <em>Belirtilmedi</em>}</dd></div>
-            ))}
-          </dl>
-          <div className="talep-not">
-            <h3>Kapsam</h3>
-            {d.scope ? <p>{d.scope}</p> : <p className="talep-bos">Kapsam yazılmamış. “⋯ → Düzenle” ile eklenir.</p>}
           </div>
-          {not ? (
-            <div className="talep-not">
-              <h3>İç not</h3>
-              <p>{not}</p>
-            </div>
-          ) : null}
-        </section>
-      </div>
-    </main>
+        ) : null}
+        asamalar={arsivde ? (
+          <p className="talep-arsiv">
+            <span className="status-pill" data-tone="neutral">{requestStageNames.lost}</span>
+            {item.lost_reason ? <span><strong>Sebep:</strong> {item.lost_reason}</span> : null}
+          </p>
+        ) : (
+          <ol className="talep-asama" aria-label={`Aşama: ${durumAdi}`}>
+            {TALEP_ADIMLARI.map((ad, sira) => (
+              <li key={ad} className={adim === null ? undefined : sira < adim ? "is-done" : sira === adim ? "is-current" : undefined} aria-current={sira === adim ? "step" : undefined}>
+                <i aria-hidden="true" /><span>{ad}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        ozet={ozet}
+        yorumlar={<InternalComments opportunityId={item.id} contextType="request" contextId={item.id} gorunum="sekme" />}
+        yorumSayisi={yorumSayisi ?? undefined}
+        etkinlik={etkinlik}
+        bagli={bagli}
+        yan={<>
+          <YanMusteri ad={item.customer_name} alt={d.university || null} sorumlu={representative} eposta={item.contact_email} telefon={item.contact_phone} musteriSayfasi={`/panel/crm/musteri/${item.id}`} />
+          <YanTakip takipler={acikTakipler} simdi={takipAni} tur="talep" kayitId={item.id} baslik={musteri} />
+        </>}
+      />
+      {/* Dişli menüsünün çekmeceleri (listedekilerin aynısı) ve tam düzenleme (dişli → Düzenle; listeden ?islem=duzenle). */}
+      <KayitIslemleri tur="talep" temsilciler={temsilciSecenekleri} varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={eylemler.map((x) => x.anahtar)} />
+      <PanelDrawer tetikleyicisiz triggerLabel="Düzenle" acmaOlayi={kayitIslemOlayi("duzenle")} baslangicAcik={islem === "duzenle"} yerlesim="sag" kicker={`TALEP · ${no}`} title="Talebi düzenle" description="Talep, müşteri ve kapsam bilgileri. Değişiklik kayıt geçmişine yazılır.">
+        {edit}
+      </PanelDrawer>
+    </>
   );
 }

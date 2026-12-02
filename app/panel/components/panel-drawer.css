@@ -59,3 +59,51 @@
 }
 /* Geniş pencere (PanelDrawer genis): içinde liste olan formlar. Telefonda zaten tam genişlik. */
 .panel-drawer-root .panel-drawer.is-genis{width:min(960px,100%)}
+
+/* ============================================================
+   SAĞDAN AÇILAN ÇEKMECE (data-yerlesim="sag"), YALNIZCA MASAÜSTÜ
+   (30.11.2026, Talep Girişi; kurum sahibinin kararı, mockup'taki düzen).
+
+   Ortada açılan pencere listenin tam üstüne oturuyor ve arkayı 10 px
+   bulanıklaştırıyordu: talebi girerken "listede hangi müşteri vardı"
+   bilgisi kayboluyordu. Çekmece sağda, tam yükseklikte; arka yalnızca
+   hafif kararıyor (bulanıklık 1 px), sol taraftaki liste okunur kalıyor.
+   Kaydet çubuğu çekmecenin altına yapışık: uzun formda kaydetmek için en
+   alta inmek gerekmiyor.
+
+   Telefon (≤760 px) bu bloğun dışında: orada alttan açılan sayfa
+   (yukarıdaki blok) olduğu gibi kalıyor. Seçenek verilmeyen her pencere
+   ortada açılmaya devam ediyor.
+   ============================================================ */
+@media (min-width: 761px) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] { justify-content: flex-end; align-items: stretch; padding: 0; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-backdrop {
+    background: rgba(6, 13, 25, .18);
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+  }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
+    /* Genişlik sayfa verebilir (--sag-cekmece-g): Talep Girişi 2×2 için daha geniş. */
+    width: min(var(--sag-cekmece-g, 520px), 100%);
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: -24px 0 60px rgba(6, 13, 25, .18);
+    transform: translateX(24px);
+  }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"].open .panel-drawer { transform: none; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body .panel-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer { transform: none; }
+}

@@ -45,3 +45,43 @@
   .onizleme-serit > span { display: none; }
   .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
 }
+
+/*
+  TELEFONDA ROZETE YER AYRILIYOR (01.12.2026). Rozet alt sekme
+  çubuğunun hemen üstünde sabit duruyor; içerik ise yalnızca sekme
+  çubuğu kadar alt pay bırakıyordu. Listenin sonuna inildiğinde son satır
+  rozetin ALTINDA kalıyordu (Talepler, 390 px: son kaydın teslim tarihi
+  okunmuyordu). Alt pay rozetin yüksekliği kadar büyütülüyor; sabit
+  yükseklikli liste sayfaları da yüksekliklerini --os-dock-space'ten
+  türettiği için aynı payı kendiliğinden alıyor. Rozetin kendi konumu
+  payı büyütülmüş değişkene değil sekme çubuğuna bağlı, yoksa rozet de
+  pay kadar yukarı kayar ve yine satırın üstüne biner.
+
+  Yüzen hap da bırakıldı: alt pay yalnızca listenin SONUNU kurtarıyordu,
+  sayfa başındayken hap görünen son satırın ortasında duruyor ve
+  kenarlarından satır metni görünüyordu. Rozet telefonda sekme
+  çubuğunun hemen üstüne oturan tam genişlikte, opak bir şerit: içerik
+  onun arkasından, sekme çubuğunun arkasından geçtiği gibi geçiyor.
+  Yalnızca önizlemede: rozet yoksa (:has) hiçbir şey değişmiyor.
+*/
+@media (max-width: 760px) {
+  .panel-root.os-root:has(> .onizleme-serit) {
+    --onizleme-serit-h: 24px;
+    --os-dock-space: calc(var(--os-tab-h, 58px) + 5px + env(safe-area-inset-bottom) + var(--sp-3) + var(--onizleme-serit-h));
+  }
+  .onizleme-serit {
+    left: 0;
+    right: 0;
+    /* Sekme çubuğunun yüksekliği: düğme (--os-tab-h) + 4px üst dolgu +
+       1px üst kenarlık (os-navigasyon.css). */
+    bottom: calc(var(--os-tab-h, 58px) + 5px + env(safe-area-inset-bottom));
+    height: var(--onizleme-serit-h, 24px);
+    padding: 0 var(--sp-3);
+    align-items: center;
+    justify-content: center;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 11px;
+  }
+}

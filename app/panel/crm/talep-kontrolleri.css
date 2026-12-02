@@ -1,0 +1,563 @@
+/*
+  TALEPLER PİLOTU: ArvoLAB'ın KOMPAKT KONTROL AİLESİ (30.11.2026).
+
+  Kaynak: ArvoLab commit b3fab7a4, app/styles/os5-tokens.css ve
+  os5-bilesenler.css — kontrol 40 px, köşe 4 px, odak halkası
+  "2 px zemin + 2 px vurgu" (kutunun dışında, yazıyı örtmüyor). Müşteri
+  girişi aynı ölçülere 30.11.2026'da geçti (app/login/login-konsol.css);
+  kullanıcı girişten panele geçerken kontrol dili değişmesin diye pilot
+  CRM → Talepler ve Talep Girişi'nde başlıyor.
+
+  Eskiden bu ekranda kutular 42 px ve 12 px köşeli, düğmeler 10 px
+  köşeli ve hap biçimliydi; odak 3 px'lik yarı saydam bir hale ile
+  gösteriliyordu ve açık temada zemine karışıyordu.
+
+  KAPSAM BİLEREK DAR:
+   - YALNIZCA müşteri paneli: `.os-root:not(.os-konsol)`. Kurucu konsolu
+     aynı kayıt formu sınıflarını (kayit-formu) kullanıyor; o ekranlar
+     değişmez.
+   - YALNIZCA Talepler rotası (`main.talepler-sayfa`) ve Talep Girişi formu
+     (`.request-entry-form`): form ve form açıkken listenin daralması.
+     Talepler, Teklifler ve Sözleşmeler'in ORTAK liste stilleri (sekmeler,
+     aşama şeridi, süzgeç, sıkı satırlar, sütun kırılımları) crm-liste.css'te;
+     üç sayfa onu kendisi yüklüyor. Eskiden hepsi burada ve `main.talepler`
+     seçicisiyleydi: bu dosya yalnızca Talepler'de yüklendiği için öteki
+     iki listenin görünümü gelinen yola bağlıydı (01.12.2026).
+   - Alan adları, doğrulama, düzen (dört bölüm) ve davranış aynı; bu
+     dosya yalnızca ölçü, köşe ve odak yazar.
+
+  Telefonda ve dokunmatik ekranda kontroller 44 px'e çıkar (dokunma
+  hedefi). Renkler panelin kendi token'larından (--accent, --surface).
+*/
+
+/* ---- Talep Girişi: kutular ---- */
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
+  border-radius: 4px;
+  transition: border-color 120ms cubic-bezier(.22, 1, .36, 1), box-shadow 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) {
+  height: 40px;
+  min-height: 40px;
+}
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):hover:not(:focus, :disabled) {
+  border-color: var(--muted);
+}
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+/* Fareyle odaklanınca da kenar vurgulu kalsın (yazılan alanı göstermek için); halka yalnızca klavyede. */
+.os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea):focus:not(:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+/* Tarayıcının doğrulaması (gönderimden sonra boş kalan zorunlu alan): kırmızı kenar. Girilen değerler zaten korunuyor. */
+.os-root:not(.os-konsol) .request-entry-form.talep-denendi .talep-bolum > label > :is(input, select, textarea):invalid {
+  border-color: var(--danger);
+}
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-not { border-radius: 4px; }
+
+/* ---- Talep Girişi: tarih seçici (Planlanan teslim tarihi) ----
+   Kendi bileşeni (components/tarih-secici.css); kutusu formun öteki
+   alanlarıyla aynı ölçüye gelir. Takvim penceresi değişmez. Görünmez
+   yerel kutu (.tsc-yerel) yalnızca dokunmatik yedek, ölçüsü kabuğundan. */
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 4px;
+}
+/* Görünmez yerel kutu genel form kuralından 42 px'lik bir alt sınır alıyor
+   ve kabuğun 2 px dışına taşıyordu; zorunlu alan balonu ona bağlanıyor. */
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-yerel { min-height: 0; }
+.os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---- Talep Girişi: kaydet düğmesi ---- */
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary {
+  min-height: 40px;
+  border-radius: 4px;
+}
+.os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+
+/* ---- Dokunma hedefi ---- */
+@media (max-width: 760px), (pointer: coarse) {
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select),
+  .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu,
+  .os-root:not(.os-konsol) .request-entry-form .kayit-formu-eylem .panel-primary {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input, select, textarea) { transition: none; }
+}
+
+
+/*
+  ---- Telefonda Talep Girişi: klavye açıkken odaklanan alan ----
+  Kaydet çubuğu çekmecenin altına yapışık (panel-drawer.css). Klavye
+  açılıp görünen alan küçülünce tarayıcı odaklanan kutuyu görünür alana
+  kaydırıyor ama yapışık çubuğu hesaba katmıyor: kutu çubuğun ALTINDA
+  kalıyordu. scroll-margin-bottom, kaydırmayı çubuğun yüksekliği kadar
+  yukarıda bitiriyor.
+*/
+@media (max-width: 760px) {
+  .os-root:not(.os-konsol) .request-entry-form .talep-bolum > label > :is(input, select, textarea),
+  .os-root:not(.os-konsol) .request-entry-form .tsc .tsc-kutu {
+    scroll-margin-top: 16px;
+    scroll-margin-bottom: 96px;
+  }
+}
+
+/*
+  ============================================================
+  TALEP GİRİŞİ BÖLÜMLERİ VE 2×2 DÜZEN (30.11.2026, onaylı AkademikMerkez mockup'ı)
+  ============================================================
+  Bölümler artık fieldset (request-entry-form.tsx). Alanlar formun
+  DOĞRUDAN çocuğu olmadığı için ortak kayıt formunun ".kayit-formu >
+  label" kuralları onlara ulaşmıyor; aynı temel kurallar burada, yalnızca
+  talep formu için yazılı (ortak dosyaya dokunulmadı: panelde başka
+  fieldset'li formlar var, konsolda da). Ölçü, köşe ve odak yukarıdaki
+  pilot kurallarından geliyor.
+*/
+.panel-root .request-entry-form .talep-bolum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.panel-root .request-entry-form .talep-bolum > .wide,
+.panel-root .request-entry-form .talep-bolum > legend { grid-column: 1 / -1; }
+.panel-root .request-entry-form > .talep-bolum { grid-column: 1 / -1; }
+.panel-root .request-entry-form .talep-bolum > legend.kayit-formu-bolum {
+  float: left; /* legend'i fieldset'in kenarından alıp ızgaraya sokar */
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-4) 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+.panel-root .request-entry-form > .talep-bolum:first-of-type > legend.kayit-formu-bolum { padding-top: 0; border-top: 0; }
+.panel-root .request-entry-form .talep-bolum > label { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.panel-root .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) {
+  width: 100%; margin: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 500; box-shadow: none;
+}
+.panel-root .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) { padding: 0 12px; }
+.panel-root .request-entry-form .talep-bolum > label > textarea { min-height: 96px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.panel-root .request-entry-form .talep-bolum > label > :is(input, textarea)::placeholder { color: var(--muted); font-weight: 400; }
+.panel-root .request-entry-form .talep-bolum > label > select:not([multiple]):not([size]) {
+  appearance: none; -webkit-appearance: none; padding: 0 36px 0 12px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.panel-root .request-entry-form .talep-bolum > label .kayit-formu-ipucu { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+
+/* Telefonda bölümün içi tek sütun (çekmece telefonda alttan açılan sayfa). */
+@media (max-width: 760px) {
+  .panel-root .request-entry-form .talep-bolum { grid-template-columns: minmax(0, 1fr); }
+}
+
+/*
+  GENİŞ MASAÜSTÜ (≥1200 px): Talep Girişi sağda GENİŞ çekmecede, dört
+  bölüm 2×2 — Talep | Müşteri / Akademik künye | Kapsam ve plan. Bölümün
+  içi tek sütun: her bölüm kendi sütununda yukarıdan aşağı okunuyor.
+  Akademik künyesi olmayan kurumda üç bölüm: Kapsam ve plan sola iner.
+
+  Form açıkken liste OKUNUR kalıyor: içerik çekmecenin genişliği kadar
+  daralıyor (liste çekmecenin altına girmiyor) ve arka plan karartılmıyor,
+  bulanıklaştırılmıyor. Liste bu sırada etkileşime kapalı (pencere modal:
+  odak çekmecede, öteki alanlar inert); arkaya tıklamak çekmeceyi kapatır.
+  Dar orta alanda listenin ikincil sütunları (temsilci, teslim, son
+  temas) ve istatistik kartı gizleniyor; satırın kendisi (no, talep
+  konusu, müşteri, durum) okunuyor. Eskiden (ilk denemede) tablo 657 px'ti, 530 px'lik orta
+  alana sığmayıp yatay kayıyordu; durum rozeti de kelime ortasından
+  bölünüyordu ("Değerlendir-me").
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-yanli:has(main.talepler-sayfa) { --sag-cekmece-g: clamp(560px, calc(50vw - 100px), 780px); }
+  .panel-root.os-yanli:has(main.talepler-sayfa) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-backdrop {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .panel-root.os-yanli:has(main.talepler-sayfa) .os-workspace { transition: padding-right 240ms cubic-bezier(.22, 1, .36, 1); }
+  .panel-root.os-yanli:has(main.talepler-sayfa):has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace { padding-right: var(--sag-cekmece-g); }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-istatistik { display: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-izgara { grid-template-columns: minmax(0, 1fr); }
+  /* Orta alanda gizlenen ikincil sütunlar: temsilci, teslim, son temas.
+     Kalan: no · talep konusu · müşteri · durum. "No" kalıyor: satırı açan
+     bağlantı o hücrede (satir-tiklama.tsx). Konu (hizmet türü altında)
+     mockup'ta da form açıkken görünen bilgi; temsilci kayıt detayında ve
+     form kapalıyken listede. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table :is(.crm-col-rep, .crm-col-date, .crm-col-contact),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table tbody td:is([data-label="Temsilci"], [data-label="Teslim"], [data-label="Takip"]) { display: none; }
+  /* Form açıkken liste etkileşime kapalı (pencere modal), yani satır
+     eylemi (ok / "Kaldır") yalnızca yer tutuyordu: o sütun da çıkıyor.
+     1440'ın altında "No" da çıkıyor; konu sütunu 50 px'e düşüyordu. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table :is(thead th:last-child, td.crm-table-actions) { display: none; }
+  /* Kalan sütunlar orta alana sığsın: tablo sabit düzende, metin satır kırar
+     (durum rozeti ve kişi adı tek satıra zorlanınca tablo kabını 130 px aşıyordu). */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table { table-layout: fixed; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:first-child { width: 124px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(3) { width: 112px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(5) { width: 124px; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table :is(th, td):not(:first-child) { padding-inline: 8px; }
+  /* Kırılma yalnızca kelime aralarında ("Akademik / Değerlendirme"), kelimenin ortasında değil; talep numarası tek satır. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table tbody td:not(:first-child),
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table tbody td :is(.status-pill, .crm-table-title, .crm-table-sub) { white-space: normal; overflow-wrap: normal; word-break: normal; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table tbody td:first-child { white-space: nowrap; }
+  /* Alt satırlar (telefon, hizmet türü) tek satır: üç satıra bölünen numara okunmuyordu ve satırı iki katına çıkarıyordu. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table tbody td .crm-table-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Süzgeç satırı tek satır: arama formu "margin-left: auto" ile alt satıra
+     düşüyor ve girintili kalıyordu. Temsilci seçimi daralıyor, arama kalanı alıyor. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: nowrap; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 0; min-width: 0; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-temsilci-sec { max-width: 148px; }
+  /* Aşama şeridi orta alanda üç satıra dağılıyordu: telefondaki gibi tek
+     satır, yana kayan; kaydırma ipucu serit-kaydirma.tsx'ten. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit { overflow: hidden; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit dl {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 40px;
+  }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit dl > div { flex: none; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-serit dl[data-sag="evet"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+
+  /*
+    BÖLÜM KARTLARI VE 2×2 DÜZEN (30.11.2026) KALKTI (02.12.2026, onaylı
+    Talep Girişi mockup'ı): form tek sütun, öncelik sırasıyla; seyrek
+    bölümler açılır. Kurallar aşağıda "TALEP GİRİŞİ: TEK SÜTUN"da.
+  */
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli:has(main.talepler-sayfa) .os-workspace { transition: none; }
+}
+
+@media (min-width: 1200px) {
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table .crm-col-konu { min-width: 0; }
+}
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+  /* 350 px'lik orta alanda süzgeç tek satıra sığmıyor: arama kutusu 25 px'e
+     eziliyordu. Temsilci seçimi ve arama ikinci satırda, tam genişlik. */
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: wrap; }
+  .panel-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 100%; }
+}
+
+/*
+  TALEP GİRİŞİ: DİKEY SIKILAŞTIRMA (30.11.2026, #346 incelemesi).
+  Yerleşim kabul edildi; 1440×900'de alt iki bölümün (Akademik künye,
+  Kapsam ve plan) yalnızca başı görünüyordu. Üç kaynak vardı:
+
+  1. Çekmece başlığı 128 px: büyük harfli etiket, başlık ve açıklama
+     ortak çekmecenin cömert boşluklarıyla. Burada daha sıkı.
+  2. Kart içi aralıklar: alanlar arası 12 px, etiket ile kutu arası 6 px,
+     kart iç boşluğu 16/20 px. 10 / 4 / 14 px'e indi; kutu yüksekliği
+     (40 px) ve yazı boyu değişmedi.
+  3. (02.12.2026'da tek sütuna geçilince kalktı.) Kısa Talep kartı: aynı satırdaki kartlar eş boy (stretch) olduğu için
+     iki alanlı Talep kartı dört alanlı Müşteri kartı kadar uzuyor, altında
+     ~150 px boşluk kalıyordu. Artık iki BAĞIMSIZ sütun: Akademik künye
+     doğrudan Talep'in altından, Kapsam ve plan Müşteri'nin altından
+     başlıyor. Izgarada üç satır var ve kartlar satırlara yayılıyor
+     (Talep 1, Müşteri 1–2, Akademik künye 2–3, Kapsam 3); satır
+     yükseklikleri kartların kendi boyundan çıkıyor, sabit bir sayı yok.
+     DOM sırası (Talep → Müşteri → Akademik künye → Kapsam) ve sekme
+     sırası değişmedi. Akademik künyesi olmayan kurumda üç bölüm: düzen
+     önceki gibi.
+
+  Yalnızca geniş masaüstü (≥1200 px) sağ çekmece; telefonda tek sütun ve
+  alttan açılan sayfa aynı.
+*/
+@media (min-width: 1200px) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer { --drawer-gutter: 24px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header { min-height: 0; padding: 16px 64px 12px var(--drawer-gutter) !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header .panel-kicker { margin-bottom: 4px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header p { margin-top: 2px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-close { top: 14px !important; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body:has(> .request-entry-form) { padding-top: var(--sp-4) !important; }
+
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> .talep-bolum) { gap: var(--sp-3); }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum { gap: 10px; padding: 14px 14px 16px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum { margin-bottom: 2px; line-height: 1.3; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label { gap: 4px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) { padding-inline: 10px; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > select:not([multiple]):not([size]) { padding-right: 26px; background-position: right 8px center; }
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > textarea { min-height: 76px; padding: 8px 10px; }
+
+  /* Sığmayan metin kesik değil "…" ile bitiyor: kullanıcı devamı olduğunu görür. */
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input, select) { text-overflow: ellipsis; }
+}
+
+/*
+  İKİ ÇEKMECE AÇIKKEN LİSTE (01.12.2026, onaylı AkademikMerkez CRM
+  mockup'ı). Masaüstünde artık solda iki sütun var: lacivert ana menü
+  (240) ve bağlam çekmecesi (168; os-musteri-kabugu.css). Talep Girişi
+  açılınca liste ikisinin ve formun arasında kalıyor. Mockup'ta 1440'ta
+  okunan sütunlar: talep konusu · müşteri · temsilci · durum.
+
+  - Form 520–600 px (iki sütunlu düzenin alt sınırı 520); eskiden
+    50vw − 100 (1440'ta 620) idi ve çekmeceyle birlikte konu sütunu
+    SIFIR genişliğe düşüyordu (ölçüldü: tablo 360 px, konu 0).
+  - "No" form açıkken gizli: liste o sırada etkileşime kapalı (pencere
+    modal), satırı açan bağlantının yeri olarak durması gerekmiyor.
+  - Temsilci yalnızca baş harfleriyle (mockup: "DY"); tam ad hücrenin
+    title'ında ve ekran okuyucuda.
+  - Form üst çubuğun ALTINDAN başlıyor (mockup): Ctrl K ve bildirimler
+    görünür kalıyor. Arka plan tıklaması yine formu kapatıyor.
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-root.os-yanli:has(main.talepler-sayfa) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
+    height: calc(100dvh - var(--os-bar-h));
+    max-height: calc(100dvh - var(--os-bar-h));
+    margin-top: var(--os-bar-h);
+    box-shadow: -16px 0 40px rgba(6, 13, 25, .10);
+  }
+}
+
+/*
+  ============================================================
+  ONAYLI MOCKUP, 2. TUR (01.12.2026; 01-crm-onayli-mockup.png)
+  ============================================================
+  Yalnızca müşteri paneli (.os-yanli) Talepler pilotu; kurucu konsolu
+  dışarıda. İşlev değişmedi: Müşteri sorgula, aşama şeridi, temsilci ve
+  arama süzgeci, Aktif/Tümü sayıları yerinde.
+*/
+
+/* ---- Aktif / Tümü sekmeleri: crm-liste.css (Teklifler ve
+   Sözleşmeler de kullanıyor; bu dosyayı yalnızca Talepler yüklüyor). ---- */
+
+
+/* ---- Talep Girişi: sade işlem çekmecesi ----
+   Başlıkta yalnızca "Talep Girişi" (page.tsx: etiket ve açıklama
+   kalktı), altında ince çizgi. Bölümler kutu DEĞİL: başlık ve sağına
+   uzanan ince ayırıcı (mockup "Talep ———"). Alanlar, sırası,
+   doğrulamaları ve varsayılanları değişmedi. */
+.panel-root:not(.os-konsol) .request-entry-form .talep-zorunlu-not { grid-column: 1 / -1; margin: 0; }
+.panel-root.os-yanli .request-entry-form .talep-bolum > legend.kayit-formu-bolum {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.panel-root.os-yanli .request-entry-form .talep-bolum > legend.kayit-formu-bolum::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line);
+}
+.panel-root.os-yanli .request-entry-form > .talep-bolum:first-of-type > legend.kayit-formu-bolum { padding-top: 0; }
+@media (min-width: 761px) {
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header { border-bottom: 1px solid var(--line-soft); }
+}
+@media (min-width: 1200px) {
+  /* Eski bölüm kartlarının çerçevesi, zemini ve iç boşluğu kalkıyor. */
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> .talep-bolum) { column-gap: var(--sp-5); row-gap: var(--sp-5); }
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum { margin-bottom: 2px; padding-top: 0; }
+}
+
+/* Alt çubuk: Vazgeç · Talebi kaydet, sağa yaslı (masaüstü). Telefonda
+   iki eşit düğme (panel-drawer.css: alt çubuk çocukları flex 1). */
+.panel-root.os-yanli .request-entry-form .talep-eylem { justify-content: flex-end; gap: var(--sp-2); }
+@media (min-width: 761px) {
+  .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-secondary { min-width: 112px; min-height: 40px; border-radius: 4px; }
+  /* panel-page-system.css çekmecedeki birincil düğmeyi tam genişlik yapıyor
+     (width:100%): Vazgeç tek başına üst satırda kalıyordu. */
+  .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary { width: auto; min-width: 160px; }
+  .panel-root.os-yanli .request-entry-form .talep-eylem { flex-wrap: nowrap; }
+}
+
+/* Zorunlu alan notu sade metin (kayit-formu-not'un zemin kutusu formun
+   başında bir uyarı bandı gibi duruyordu). Geniş masaüstünde ızgara
+   bölümleri satırlara yerleştirdiği için not formun SONUNDA, alt
+   çubuğun hemen üstünde kalıyor. */
+.panel-root.os-yanli .request-entry-form .talep-zorunlu-not { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; }
+/* Tablette başlık da sıkı: ortak çekmecenin 112 px'lik başlığı yalnızca
+   "Talep Girişi" kalınca altında boşluk bırakıyordu. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-header { min-height: 0; padding-block: 20px 16px !important; }
+  .panel-root.os-yanli .panel-drawer-root[data-yerlesim="sag"]:has(.request-entry-form) .panel-drawer .panel-drawer-close { top: 16px !important; }
+}
+
+/*
+  BİRİNCİL DÜĞMELER: ArvoLab'ın .os5-dugme--birincil DEĞERLERİ
+  (01.12.2026). "Yeni talep" ve "Talebi kaydet" aynı birincil düğme:
+  ArvoLab os5-bilesenler.css + os5-tokens.css + tokens.css.
+
+                 açık                koyu
+    zemin        #1f3d6e (vurgu-500) #6f8fc6 (vurgu-koyu-300)
+    üzerinde     #183257 (vurgu-600) #87a3d3 (vurgu-koyu-200)
+    yazı         #ffffff             #0c1424 (vurgu-koyu-yazi)
+    odak halkası 2 px yüzey + 2 px #1f3d6e / #8199bf (brand-300)
+    devre dışı   opacity .55, imleç not-allowed (iki temada aynı)
+
+  Eskiden iki düğme ayrı kurallardaydı: koyu temada "Talebi kaydet"
+  #2563eb + beyaz, "Yeni talep" #6f8fc6 + koyu yazı; aynı ekranda iki
+  ayrı mavi. Kurum rengi tanımlıysa o kullanılıyor (--tenant-accent*).
+  Değerler panel-tokens.css'teki --os5-dugme-* (müşteri panelinin ortak
+  düğme değişkenleri, app/panel/components/ui/ ile aynı kaynak); eskiden
+  burada sayfaya özel --talep-birincil* tanımlıydı. Bu iki düğme hâlâ
+  .panel-primary sınıfını taşıyor (çekmecenin tetikleyicisi ve formun
+  gönder düğmesi), yalnızca renkleri ortak değerlere bağlı.
+*/
+.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger,
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--os5-dugme-birincil);
+  color: var(--os5-dugme-birincil-yazi);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:hover:not(:disabled, [aria-disabled="true"]),
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--os5-dugme-birincil-hover);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:focus-visible,
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
+}
+.panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger:is(:disabled, [aria-disabled="true"]),
+.panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: .55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli main.talepler-sayfa .talep-bas-eylem .crm-new-request-trigger,
+  .panel-root.os-yanli .request-entry-form .talep-eylem > .panel-primary { transition: none; }
+}
+
+/*
+  FORM AÇIKKEN LİSTE, TEK SÜTUNLU MENÜYLE (01.12.2026). Bağlam çekmecesi
+  kaldırılınca (da424971) ona bağlı yazılmış liste kuralları da silindi:
+  form eski genel kurala döndü (50vw − 100 → 1440'ta 620, 1200'de 560 px)
+  ve liste 2 px taştı, durum rozeti kesildi (ölçüldü). Kurallar artık
+  çekmeceye değil yalnızca ana menünün genişliğine (--os-ana-g) bağlı.
+
+  - Form 520–600 px: listeye en az 560 px bırakacak kadar. 1440'ta 600,
+    1200'de 520.
+  - "No" form açıkken gizli: liste o sırada etkileşime kapalı (pencere
+    modal), satırı açan bağlantının yeri olarak durması gerekmiyor.
+  - 1440 ve üstünde mockup'taki dört sütun (konu · müşteri · temsilci ·
+    durum); temsilci baş harfleriyle, tam ad title'da ve ekran okuyucuda.
+    1440'ın altında temsilci gizli (genel kural).
+*/
+@media (min-width: 1200px) {
+  .panel-root.os-root.os-yanli:has(main.talepler-sayfa) { --sag-cekmece-g: clamp(520px, calc(100vw - var(--os-ana-g, 240px) - 560px), 600px); }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table :is(thead th:first-child, tbody td:first-child) { display: none; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-suzgec { flex-wrap: wrap; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-ara--secimli { flex: 1 1 100%; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) .os-workspace:has(main.talepler-sayfa) .panel-content { padding-inline: var(--sp-4); }
+  /* Durum sütunu en uzun aşama adının en uzun kelimesi kadar: 124 px'te
+     "Değerlendirme" 2 px taşıyordu (ölçüldü, 1200). */
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(5) { width: 136px; }
+}
+@media (min-width: 1440px) {
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table :is(th.crm-col-rep, td.crm-col-rep) { display: table-cell; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(3) { width: 104px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(4) { width: 76px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .talep-tablo .crm-data-table thead th:nth-child(5) { width: 136px; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table tbody td.crm-col-rep .crm-rep > i { display: grid; }
+  .panel-root.os-root.os-yanli:has(.panel-drawer-root[data-yerlesim="sag"].open) main.talepler-sayfa .crm-data-table tbody td.crm-col-rep .crm-rep > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Koyu temada form alanları ArvoLab'ın kontrol zemininde
+   (os5-tokens.css koyu: --os5-kontrol-zemin = --surface-2): kart
+   yüzeyiyle aynı renkte kutu, kenarlığı olmasa zeminden ayrılmıyordu. */
+html[data-theme="dark"] .panel-root.os-yanli .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) { background-color: var(--surface-2); }
+
+/*
+  ============================================================
+  TALEP GİRİŞİ: TEK SÜTUN (02.12.2026, onaylı Talep Girişi mockup'ı)
+  ============================================================
+  Üstte Yeni müşteri / Kayıtlı müşteri seçimi (musteri-sorgu.css),
+  ardından müşteri, Hizmet türü · Talep konusu, "Kapsam ve plan"
+  (başlığın yanında ince çizgi) ve en altta üç açılır bölüm (Akademik
+  künye, İç not, Takip hatırlatıcısı). Her genişlikte aynı sıra;
+  telefonda bölümlerin içi tek sütun (yukarıdaki 760 kuralı).
+  YALNIZCA müşteri panelinde: konsol eski düzeni koruyor
+  (talep-girisi-konsol.css, talep-cekmecesi-konsol.tsx).
+*/
+.panel-root:not(.os-konsol) .request-entry-form > .talep-bolum,
+.panel-root:not(.os-konsol) .request-entry-form > .talep-acilir { grid-column: 1 / -1; }
+.panel-root:not(.os-konsol) .request-entry-form > .talep-bolum[hidden] { display: none; }
+/* Ekranda başlığı olmayan bölümlerin adı ekran okuyucuda kalır (os5-gizli
+   yalnızca müşteri panelinde tanımlı; bu form konsolda da çiziliyor). */
+.panel-root:not(.os-konsol) .request-entry-form .talep-gizli-baslik {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Kapsam ve plan: teslim · kaynak · temsilci aynı satırda (mockup), sığmazsa alta iner. */
+@media (min-width: 761px) {
+  .panel-root:not(.os-konsol) .request-entry-form > [data-bolum="kapsam"] { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  /* Hizmet türü tek başınaysa tam satır (mockup); kurumun çalışma türleri varsa ikisi yan yana. */
+  .panel-root:not(.os-konsol) .request-entry-form > [data-bolum="talep"] { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+/* Bölüm başlığı (ad + sağında ince çizgi) yukarıdaki "sade işlem çekmecesi" kurallarında. */
+
+/* Açılır bölüm: çerçeveli satır, solda simge ve ad, sağda ok. */
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir {
+  min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+}
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir > summary {
+  display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: 0 var(--sp-4);
+  color: var(--ink); font-size: var(--fs-base); font-weight: var(--fw-semibold);
+  list-style: none; cursor: pointer; border-radius: var(--r-md);
+}
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir > summary::-webkit-details-marker { display: none; }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir > summary:hover { background: var(--surface-2); }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir-simge { flex: none; width: 18px; height: 18px; color: var(--ink-soft); }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir-ok { margin-left: auto; color: var(--muted); transition: transform 160ms ease; }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir[open] > summary .talep-acilir-ok { transform: rotate(180deg); }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir[open] > summary { border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md) var(--r-md) 0 0; }
+.panel-root:not(.os-konsol) .request-entry-form .talep-acilir > .talep-bolum { padding: var(--sp-4); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-root:not(.os-konsol) .request-entry-form .talep-acilir-ok { transition: none; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root:not(.os-konsol) .request-entry-form .talep-acilir > summary { min-height: 52px; }
+}

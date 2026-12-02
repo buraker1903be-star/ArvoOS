@@ -1,0 +1,177 @@
+/*
+  MÜŞTERİ PANELİ ORTAK BİLEŞENLERİ: DÜĞME VE FORM ALANI (01.12.2026).
+
+  Kaynak ArvoLab app/styles/os5-bilesenler.css (origin/main b3fab7a4):
+  aynı sınıf adları, aynı geometri (40/32/44 px, 4 px radius, 1 px
+  kenarlık, gölgesiz). Değerler panel-tokens.css'teki --os5-* (müşteri
+  paneli, açık ve koyu); ham renk yok.
+
+  Kapsam .os-yanli: kurucu konsolunda bu sınıflar hiçbir şey yapmaz (onun
+  ailesi kb-*). Özgüllük .panel-root.os-yanli ile: panelin genel düğme ve
+  bağlantı kuralları (panel.css, panel-premium.css) aynı öğeye
+  yazmasın.
+*/
+
+/* ---------- Düğme ---------- */
+.panel-root.os-yanli .os5-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--os5-kontrol-h);
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--os5-kontrol-r);
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--os5-fs-govde);
+  font-weight: var(--os5-dugme-agirlik);
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  filter: none;
+  transform: none;
+  transition: background-color var(--os5-sure-hizli) ease, border-color var(--os5-sure-hizli) ease, color var(--os5-sure-hizli) ease;
+}
+.panel-root.os-yanli .os5-dugme:hover { transform: none; filter: none; box-shadow: none; text-decoration: none; }
+.panel-root.os-yanli .os5-dugme:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli .os5-dugme:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: .55; }
+.panel-root.os-yanli .os5-dugme[aria-busy="true"] { cursor: progress; }
+.panel-root.os-yanli .os5-dugme--sik { min-height: var(--os5-kontrol-h-sik); padding: 0 12px; }
+.panel-root.os-yanli .os5-dugme--tam { width: 100%; }
+
+.panel-root.os-yanli .os5-dugme--birincil { background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
+.panel-root.os-yanli .os5-dugme--birincil:hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-dugme-birincil-hover); color: var(--os5-dugme-birincil-yazi); }
+
+.panel-root.os-yanli .os5-dugme--ikincil { border-color: var(--os5-kontrol-kenarlik); background: transparent; color: var(--os5-kontrol-yazi); }
+.panel-root.os-yanli .os5-dugme--ikincil:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); color: var(--os5-kontrol-yazi); }
+
+.panel-root.os-yanli .os5-dugme--sessiz { background: transparent; color: var(--os5-sessiz-yazi); }
+.panel-root.os-yanli .os5-dugme--sessiz:hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-dugme-ikincil-hover); color: var(--os5-sessiz-yazi); }
+
+.panel-root.os-yanli .os5-dugme--tehlike { border-color: color-mix(in srgb, var(--os5-hata) 45%, transparent); background: transparent; color: var(--os5-hata); }
+.panel-root.os-yanli .os5-dugme--tehlike:hover:not(:disabled, [aria-disabled="true"]) { background: var(--os5-hata-zemin); color: var(--os5-hata); }
+
+/* Yükleniyor: yazı yerinde kalır (düğme zıplamasın), önünde dönen halka. */
+.panel-root.os-yanli .os5-dugme-donen {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: os5-don .7s linear infinite;
+}
+@keyframes os5-don { to { transform: rotate(360deg); } }
+
+/* Paylaşım şeridi gibi sıkı satırlar kendi düğme boyunu yazıyor
+   (kayit-detay.css: .talep-iletisim > a, 34–36 px); ortak bileşenin boyu
+   orada da geçerli olsun. */
+.panel-root.os-yanli .talep-iletisim > .os5-dugme { min-height: var(--os5-kontrol-h); padding: 0 16px; }
+.panel-root.os-yanli .talep-iletisim > .os5-dugme--sik { min-height: var(--os5-kontrol-h-sik); padding: 0 12px; }
+
+/* Telefonda ve dokunmatik ekranda dokunma hedefi 44 px (ArvoLab
+   --os5-kontrol-h-dokunma). .panel-content ile: sıkı satır kuralları
+   telefonda bunu ezmesin (ölçüldü: paylaşım şeridinde 34 px kalıyordu). */
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root.os-yanli .panel-content :is(.os5-dugme, .os5-girdi, .os5-secim),
+  .panel-root.os-yanli .panel-content .talep-iletisim > .os5-dugme { min-height: var(--os5-kontrol-h-dokunma); }
+}
+
+/* ---------- Alan: etiket + kontrol + açıklama/hata ---------- */
+.panel-root.os-yanli .os5-alan { display: grid; gap: 6px; min-width: 0; }
+.panel-root.os-yanli .os5-alan--satir { display: contents; }
+.panel-root.os-yanli .os5-etiket { color: var(--os5-kontrol-yazi); font-size: var(--os5-fs-meta); font-weight: 600; }
+.panel-root.os-yanli .os5-zorunlu { margin-left: 2px; color: var(--os5-hata); }
+.panel-root.os-yanli .os5-aciklama { color: var(--os5-kontrol-ipucu); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.panel-root.os-yanli .os5-hata-metni { color: var(--os5-hata); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.panel-root.os-yanli .os5-gizli {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin) {
+  width: 100%;
+  min-height: var(--os5-kontrol-h);
+  margin: 0;
+  padding: 0 var(--os5-kontrol-dolgu);
+  box-sizing: border-box;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background-color: var(--os5-kontrol-zemin);
+  box-shadow: none;
+  color: var(--os5-kontrol-yazi);
+  font: inherit;
+  font-size: var(--os5-fs-govde);
+  transition: border-color var(--os5-sure-hizli) ease, box-shadow var(--os5-sure-hizli) ease;
+}
+.panel-root.os-yanli :is(.os5-girdi, .os5-metin)::placeholder { color: var(--os5-kontrol-ipucu); }
+.panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin):hover:not(:disabled, :focus) { border-color: var(--os5-kontrol-kenarlik-hover); }
+.panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin):focus-visible { outline: none; border-color: var(--os5-kontrol-odak); box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin):disabled { background-color: var(--os5-kontrol-zemin-pasif); color: var(--os5-kontrol-ipucu); cursor: not-allowed; }
+.panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin)[aria-invalid="true"] { border-color: var(--os5-hata); }
+
+.panel-root.os-yanli .os5-metin { min-height: calc(var(--os5-kontrol-h) * 2.5); padding: 10px var(--os5-kontrol-dolgu); line-height: 1.5; resize: vertical; }
+.panel-root.os-yanli .os5-sayac { justify-self: end; color: var(--os5-kontrol-ipucu); font-size: var(--os5-fs-meta); font-variant-numeric: tabular-nums; }
+.panel-root.os-yanli .os5-sayac[data-yakin="true"] { color: var(--os5-hata); }
+
+/* Seçim: yerel select, ok işareti arka planda (sarmalayıcı yok; satır düzenine doğrudan girer). */
+.panel-root.os-yanli .os5-secim {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: var(--os5-secim-ok);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-root.os-yanli :is(.os5-dugme, .os5-girdi, .os5-secim, .os5-metin) { transition: none; }
+  .panel-root.os-yanli .os5-dugme-donen { animation-duration: 2s; }
+}
+
+/* ---------- Sekmeler (ArvoLab os5-bilesenler.css, d9ffc05c) ---------- */
+.os5-sekme-listesi { display: flex; gap: 4px; border-bottom: 1px solid var(--os5-yuzey-cizgi); overflow-x: auto; scrollbar-width: none; }
+.os5-sekme-listesi::-webkit-scrollbar { display: none; }
+.os5-sekme {
+  position: relative; flex: none;
+  min-height: var(--os5-kontrol-h-dokunma); padding: 0 12px;
+  border: 0; background: transparent;
+  font: inherit; font-size: var(--os5-fs-govde); font-weight: 500;
+  color: var(--os5-kontrol-ipucu); cursor: pointer;
+  transition: color var(--os5-sure-hizli) var(--os5-egri);
+}
+.os5-sekme:hover { color: var(--os5-kontrol-yazi); }
+.os5-sekme[aria-selected="true"] { color: var(--os5-kontrol-yazi); font-weight: 600; }
+.os5-sekme[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--os5-dugme-birincil); }
+.os5-sekme:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--os5-kontrol-odak); border-radius: var(--os5-kontrol-r); }
+.os5-sekme-paneli { padding-top: var(--os5-alan-aralik); }
+.os5-sekme-paneli:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); border-radius: var(--os5-kontrol-r); }
+@media (prefers-reduced-motion: reduce) { .os5-sekme { transition: none; } }
+
+/*
+  ---------- Bölüm düzenleme düğmesi (02.12.2026, CRM detay standardı) ----------
+  Bölüm başlığının sağında TEK düzenleme düğmesi: 32 × 32 kare, 6 px köşe,
+  ince kenarlık, 16 px çizgisel kalem. Dokunmatikte görünür boy aynı,
+  dokunma alanı 44 px (::after). Ayrıntı: docs/musteri-paneli-tasarim.md.
+*/
+.os5-kalem {
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--os5-kontrol-kenarlik); border-radius: 6px;
+  background: var(--os5-kontrol-zemin); color: var(--os5-kontrol-yazi); cursor: pointer;
+  transition: border-color var(--os5-sure-hizli) var(--os5-egri), background var(--os5-sure-hizli) var(--os5-egri);
+}
+.os5-kalem::after { content: ""; position: absolute; inset: -6px; }
+.os5-kalem:hover { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); }
+.os5-kalem:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.os5-kalem svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .os5-kalem { transition: none; } }

@@ -2,6 +2,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { addInternalComment } from "./actions";
 import { InternalCommentItem } from "./internal-comment-item";
+import { YorumYazAlani } from "./yorum-yaz-alani";
 
 type ContextType = "request" | "proposal" | "contract" | "operation";
 type Comment = {
@@ -42,7 +43,12 @@ export async function InternalComments({
     Görüşme ve yorum geçmişi" + açıklama) ve kesik çizgili büyük boş
     kutusu tekrar ediyordu; burada yok, yazma alanı üstte.
   */
-  gorunum?: "kart" | "sohbet" | "akis";
+  /*
+    SEKME GÖRÜNÜMÜ (02.12.2026, CRM detayının "Yorumlar" sekmesi): ana
+    alanın genişliğinde; üstte "Yorum yaz" (yorum-yaz-alani.tsx: taslak
+    başarısız gönderimde korunur), altta yazarın tam adı, tarih ve saat.
+  */
+  gorunum?: "kart" | "sohbet" | "akis" | "sekme";
 }) {
   const { supabase, membership, userId, izin } = await getPanelContext();
   const { data, error } = await supabase
@@ -73,8 +79,8 @@ export async function InternalComments({
   const isManager = izin("crm.yorum.yonet");
 
   return (
-    <section className={`panel-card crm-internal-comments${gorunum === "sohbet" ? " ic-sohbet" : gorunum === "akis" ? " ic-akis" : ""}`}>
-      {gorunum === "akis" ? null : <div className="crm-internal-comments-head">
+    <section className={`panel-card crm-internal-comments${gorunum === "sohbet" ? " ic-sohbet" : gorunum === "akis" || gorunum === "sekme" ? " ic-akis" : ""}${gorunum === "sekme" ? " ic-sekme" : ""}`}>
+      {gorunum === "akis" || gorunum === "sekme" ? null : <div className="crm-internal-comments-head">
         <div>
           <small className="panel-kicker">KURUM İÇİ · GİZLİ</small>
           <h2>Görüşme ve Yorum Geçmişi</h2>
@@ -83,7 +89,9 @@ export async function InternalComments({
         <span className="crm-internal-comment-count">{comments.length} yorum</span>
       </div>}
 
-      <form action={addInternalComment} className="crm-internal-comment-form">
+      {gorunum === "sekme" ? (
+        <YorumYazAlani opportunityId={opportunityId} contextType={contextType} contextId={contextId} yazar={currentAuthorName} basHarf={initials(currentAuthorName)} />
+      ) : <form action={addInternalComment} className="crm-internal-comment-form">
         <input type="hidden" name="opportunity_id" value={opportunityId} />
         <input type="hidden" name="context_type" value={contextType} />
         <input type="hidden" name="context_id" value={contextId} />
@@ -102,7 +110,7 @@ export async function InternalComments({
             <button className="panel-primary" type="submit">{gorunum === "akis" ? "Kaydet" : "Yorumu Kaydet"}</button>
           </div>
         </div>
-      </form>
+      </form>}
 
       <div className="crm-internal-comment-list">
         {comments.map((comment) => {
@@ -134,7 +142,7 @@ export async function InternalComments({
           </article>;
         })}
         {!comments.length
-          ? gorunum === "akis"
+          ? gorunum === "akis" || gorunum === "sekme"
             ? <p className="ic-akis-bos">Henüz yorum yok. Müşteriyle konuşulanları buraya yazın; yalnızca kurum içinde görünür.</p>
             : <p className="panel-empty">Henüz kurum içi yorum bulunmuyor. İlk görüşme notunu ekleyin.</p>
           : null}

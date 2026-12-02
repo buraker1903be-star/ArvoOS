@@ -177,9 +177,9 @@ export const KILAVUZ: KilavuzBolumu[] = [
       },
       {
         id: "takvim",
-        baslik: "Satış takvimi",
-        metin: ["CRM → Takvim'de \"Yeni randevu\" ile konu, kiminle, telefon, tarih ve saat girilir (Türkiye saati). Randevu \"Tamamlandı\" ya da \"İptal\" olarak işaretlenir. Yetkisi olan bütün ekibin takvimini görür; diğerleri kendi randevularını."],
-        baglanti: { href: "/panel/crm/takvim", etiket: "Satış takvimi" },
+        baslik: "Takip ve hatırlatıcılar",
+        metin: ["Talep, teklif ya da sözleşme detayında \"Hatırlatıcı ekle\" ile başlık, tarih ve saat girilir (Türkiye saati). Listelerdeki \"Sonraki takip\" sütunu kaydın sonraki takibini, CRM → Genel Bakış'ın üstündeki \"Bugün ve geciken takipler\" tablosu günün işini gösterir (Tümü · Geciken · Bugün); satır kaydı açar, takip oradan ertelenir (yarın, 3 gün, 1 hafta) ya da tamamlanır. Yetkisi olan bütün ekibin takiplerini görür; diğerleri kendilerininkini. Eski randevular da bu bölümde."],
+        baglanti: { href: "/panel/crm/genel-bakis", etiket: "Bugün ve geciken takipler" },
       },
       {
         id: "whatsapp",

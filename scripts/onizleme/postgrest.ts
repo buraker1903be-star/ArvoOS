@@ -41,6 +41,17 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
   /* Otomatik yenileme işi kartı gömülü okuyor; ilişki tanımlı olmayınca
      `kart` null geliyordu ve iş her kaydı sessizce ATLIYORDU — yani
      düzenek işi hiç ölçmüyordu. */
+  /* Teklif detayı müşteriyi talep kaydından gömülü okuyor; ilişki tanımsızken
+     önizlemede müşteri adı, iletişim ve sorumlu boş ("Müşteri") çiziliyordu
+     (02.12.2026). */
+  crm_proposals: {
+    crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
+  },
+  /* Sözleşme detayı müşteriyi ve kaynak teklifi gömülü okuyor (02.12.2026). */
+  crm_contracts: {
+    crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
+    crm_proposals: { tablo: "crm_proposals", yerel: "proposal_id", uzak: "id" },
+  },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
   },
@@ -71,7 +82,10 @@ function secimiCozumle(secim: string) {
         if (derinlik > 0) ic += secim[i];
         i += 1;
       }
-      gomululer.push({ ad, alanlar: ic.split(",").map((x) => x.trim()).filter(Boolean) });
+      /* "crm_opportunities!inner" → "crm_opportunities": PostgREST de sonucu
+         ipucusuz adla döndürüyor. Eskiden ipucu adın parçası sayılıyordu ve
+         sözleşme detayı önizlemede müşterisiz ("Müşteri") açılıyordu. */
+      gomululer.push({ ad: ad.split("!")[0], alanlar: ic.split(",").map((x) => x.trim()).filter(Boolean) });
       if (secim[i] === ",") i += 1;
       continue;
     }
@@ -173,7 +187,7 @@ function jsonlastir(deger: unknown): unknown {
 export function pgSorgu(db: Pg, tablo: string) {
   let secim = "*";
   let gomuluSecim: { ad: string; alanlar: string[] }[] = [];
-  const kosullar: { sql: string; deger?: unknown }[] = [];
+  const kosullar: { sql: string; deger?: unknown; degerler?: unknown[] }[] = [];
   const siralama: string[] = [];
   let sinir: number | null = null;
   let baslangic = 0;
@@ -182,6 +196,8 @@ export function pgSorgu(db: Pg, tablo: string) {
   let yalnizSayim = false;
   /** insert/update/upsert/delete: null ise okuma. */
   let yazma: { tur: "insert" | "update" | "upsert" | "delete"; veri?: Satir[]; cakisma?: string } | null = null;
+  /** Yazmadan sonra .select() çağrıldı mı (yalnızca insert/upsert'te RETURNING'i belirler). */
+  let donus = false;
 
   const ham: Record<string, unknown> = {};
   const kurucu: Record<string, unknown> = new Proxy(ham, {
@@ -219,6 +235,11 @@ export function pgSorgu(db: Pg, tablo: string) {
   async function calistir() {
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
+      /* Çok değerli koşul (or): her "?" sırayla kendi parametresi. */
+      if (k.degerler) {
+        const liste = [...k.degerler];
+        return k.sql.replace(/\?/g, () => { parametreler.push(liste.shift()); return `$${parametreler.length}`; });
+      }
       if (k.deger === undefined) return k.sql;
       parametreler.push(k.deger);
       return k.sql.replace("?", `$${parametreler.length}`);
@@ -249,15 +270,29 @@ export function pgSorgu(db: Pg, tablo: string) {
         const guncel = sutunlar.filter((c) => !(yazma!.cakisma ?? "id").split(",").map((x) => x.trim()).includes(c));
         sql += ` on conflict (${anahtar}) do update set ${guncel.map((c) => `${alinti(c)} = excluded.${alinti(c)}`).join(", ")}`;
       }
-      sql += " returning *";
+      /*
+        RETURNING YALNIZCA .select() İSTENDİYSE (30.11.2026). Gerçek
+        PostgREST select'siz insert'te satırı geri istemiyor
+        (return=minimal); RETURNING olunca PostgreSQL yeni satırın SELECT
+        politikasından da geçmesini şart koşuyor. Taklit her insert'e
+        "returning *" ekliyordu ve satışçının görme kuralı dar olan
+        tablolarda (crm_opportunities) meşru bir kayıt "new row violates
+        row-level security policy" ile düşüyordu — canlıda olmayan bir
+        hata. crm/actions.ts kaydı bu yüzden zaten ayrı bir sorguyla okuyor.
+      */
+      if (donus) sql += " returning *";
       const { rows } = await db.query(sql, degerler);
-      return yazmaSonucu(await satirlariCevir(db, tablo, rows));
+      /* RETURNING yoksa (select'siz insert) dönen veri de yok; varsa
+         single() uygulanarak (yazmaSonucu). İki kural iki ayrı turdan. */
+      return donus
+        ? yazmaSonucu(await satirlariCevir(db, tablo, rows))
+        : { data: null, error: null, count: null };
     }
 
     /* Okuma */
     const { sutunlar, gomululer } = secim === "*" ? { sutunlar: ["*"], gomululer: [] } : secimiCozumle(secim);
     gomuluSecim = gomululer;
-    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => ILISKILER[tablo]?.[g.ad]?.yerel ?? "")])]
+    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => ILISKILER[tablo]?.[g.ad.split("!")[0]]?.yerel ?? "")])]
       .filter(Boolean).map(alinti).join(", ");
     if (yalnizSayim) {
       const { rows } = await db.query(`select count(*)::int as n from public.${alinti(tablo)}${where}`, parametreler);
@@ -269,10 +304,13 @@ export function pgSorgu(db: Pg, tablo: string) {
     if (baslangic) sql += ` offset ${baslangic}`;
     const { rows } = await db.query(sql, parametreler);
 
-    for (const g of gomuluSecim) {
+    for (const gHam of gomuluSecim) {
+      /* "tablo!inner" / "tablo!fk_adi": gerçek PostgREST sonucu ünlemden ÖNCEKİ adla döndürüyor;
+         eskiden önizleme ilişkiyi tam metinle arayıp bulamıyor ve null veriyordu. */
+      const g = { ...gHam, ad: gHam.ad.split("!")[0] };
       const iliski = ILISKILER[tablo]?.[g.ad];
       if (!iliski) {
-        console.warn(`[onizleme] tanımsız gömülü ilişki: ${tablo}.${g.ad} — null döndü`);
+        console.warn(`[onizleme] tanımsız gömülü ilişki: ${tablo}.${gHam.ad} — null döndü`);
         for (const satir of rows) satir[g.ad] = null;
         continue;
       }
@@ -296,7 +334,7 @@ export function pgSorgu(db: Pg, tablo: string) {
 
   Object.assign(ham, {
     select: (s?: string, o?: { count?: string; head?: boolean }) => {
-      if (yazma) return kurucu; /* insert(...).select() → zaten returning * */
+      if (yazma) { donus = true; return kurucu; } /* insert(...).select() → returning * */
       if (s) secim = s;
       if (o?.count) sayim = true;
       if (o?.head) yalnizSayim = true;
@@ -314,8 +352,46 @@ export function pgSorgu(db: Pg, tablo: string) {
        önizlemede SESSİZCE her kaydı gösteriyordu (uyarı yazıyordu
        ama sonuç yanlıştı). */
     contains: (c: string, v: unknown) => kosul(`${alinti(c)} @> ?`, v),
+    /*
+      ilike ve or (02.12.2026, müşteri sorgula ve liste aramaları). İkisi de
+      yoktu: Teklifler/Sözleşmeler araması ve Talepler çekmecesindeki
+      müşteri sorgusu önizlemede SÜZGEÇSİZ koşuyor, her aramada bütün
+      müşterileri gösteriyordu (günlüğe "atlandı" yazıyordu). `or` yalnızca
+      uygulamanın kullandığı biçimi çözüyor: "sutun.ilike.*metin*" ve
+      "sutun.eq.deger" parçaları, virgülle (desen aramaDeseni'nden geçtiği
+      için virgül ve parantez içermiyor). Değerler parametre olarak gidiyor.
+    */
+    ilike: (c: string, v: unknown) => kosul(`${alinti(c)} ilike ?`, String(v)),
+    or: (ifade: string) => {
+      const degerler: unknown[] = [];
+      const parcalar = String(ifade).split(",").map((parca) => {
+        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|eq)\.([\s\S]*)$/);
+        if (!m) throw new Error(`[onizleme] or(${parca}) taklit edilmiyor`);
+        degerler.push(m[2] === "ilike" ? m[3].replace(/\*/g, "%") : m[3]);
+        return `${alinti(m[1])} ${m[2] === "ilike" ? "ilike" : "="} ?`;
+      });
+      kosullar.push({ sql: `(${parcalar.join(" or ")})`, degerler });
+      return kurucu;
+    },
     overlaps: (c: string, v: unknown) => kosul(`${alinti(c)} && ?`, v),
     is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
+    /*
+      not(sütun, işleç, değer): is, eq ve in (30.11.2026). Taklitte
+      HİÇ yoktu; bilinmeyen yöntem sessizce yutulup sorgu süzgeçsiz
+      koşuyordu. CRM Genel Bakış'taki "atanmış yeni talepler"
+      (.not("assigned_employee_id", "is", null)) bu yüzden atanmamışları
+      da döndürüyor, liste aynı kaydı iki kez çiziyordu.
+    */
+    not: (c: string, islec: string, v: unknown) => {
+      if (islec === "is") return kosul(v === null ? `${alinti(c)} is not null` : `${alinti(c)} is not ${v ? "true" : "false"}`);
+      if (islec === "eq") return kosul(`${alinti(c)} is distinct from ?`, v);
+      /* PostgREST biçimi: "(a,b,\"c d\")". SQL'deki NOT IN gibi NULL satırı da dışarıda bırakır. */
+      if (islec === "in") {
+        const liste = String(v).replace(/^\(|\)$/g, "").split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean);
+        return kosul(`${alinti(c)} <> all(?)`, liste);
+      }
+      throw new Error(`[onizleme] not(${c}, ${islec}) taklit edilmiyor`);
+    },
     order: (c: string, o?: { ascending?: boolean }) => {
       siralama.push(`${alinti(c)} ${o?.ascending === false ? "desc" : "asc"} nulls last`);
       return kurucu;
@@ -344,71 +420,88 @@ export function pgSorgu(db: Pg, tablo: string) {
 }
 
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
-export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>) {
+/*
+  RPC. Set döndüren işlevlerde PostgREST, sonucun üstüne tablo gibi
+  süzgeç, sıralama, aralık ve sayım uygular. Talep listesi tam olarak
+  bunu yapıyor: rpc("crm_talep_suz", …, { count: "exact" })
+  .in("stage", …).order(…).range(…). Taklit eskiden select/eq/order'ı
+  zincirde kabul edip YOK sayıyordu, `in` ve `range` hiç yoktu ve liste
+  "zincir[c.ad] is not a function" ile düşüyordu (30.11.2026). Şimdi
+  süzgeç, sıralama ve aralık SQL'e yazılıyor; sayım aralıktan önceki
+  kümeden.
+*/
+export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) {
   let tek = false;
   /*
-    RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026).
+    RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026, iki dalda ayrı ayrı).
 
     Zincir DÜZ BİR NESNEYDİ ve `select/eq/order` hiçbir şey yapmayan
-    boş işlemlerdi. İki sonucu vardı:
+    boş işlemlerdi: nesnede olmayan bir yöntem (`range`) TypeError
+    fırlatıp sayfayı "Bir sorun oluştu"ya düşürüyor, `order` ve `eq`
+    sessizce atlanıp önizleme üretimden başka bir sıra ya da fazla
+    satır gösteriyordu.
 
-     - Nesnede olmayan bir yöntem (`range`) TypeError fırlatıyor,
-       sayfa "Bir sorun oluştu" ekranına düşüyordu: /panel/notifications
-       önizlemede hiç açılmıyordu ve bu, ÜRÜNÜN hatası sanılabilirdi
-       (30.11.2026 taramasında tam olarak öyle sanıldı).
-     - `order` ve `eq` sessizce atlanıyordu: önizleme üretimden başka
-       bir SIRA ya da fazla satır gösterip doğru görünüyordu. Dosyanın
-       başındaki kural "desteklenmeyen süzgeç sessizce atlanmaz"
-       diyor; `from(...)` zinciri buna uyuyordu, rpc zinciri uymuyordu.
-
-    PostgREST bunları SQL'e çeviriyor; burada dönen satırlara
-    uygulanıyor. Set döndüren bir fonksiyonda görünen sonuç aynı, tek
-    fark bütün satırların okunması — önizlemede veri zaten küçük.
+    Süzgeç, sıra ve aralık PostgREST'teki gibi SQL'e çevriliyor
+    (liste süzgeç işlevleri `count: "exact"` ve `in` ile sayfalanıyor;
+    sayıyı dönen satırlardan saymak sayfanın boyunu verirdi).
+    Tanınmayan bir çağrı sayfayı çökertmiyor ama sessiz de kalmıyor.
   */
-  const islemler: ((s: Satir[]) => Satir[])[] = [];
+  const kosullar: { sutun: string; islec: "eq" | "in"; deger: unknown }[] = [];
+  const siralar: string[] = [];
+  let aralik: [number, number] | null = null;
+  let sinirSayi: number | null = null;
   const calistir = async () => {
     const girdiler = Object.entries(args ?? {});
-    const sql = `select * from public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
+    const params: unknown[] = girdiler.map(([, v]) => v);
+    const cagri = `public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
+    const parcalar = kosullar.map((k) => {
+      params.push(k.deger);
+      return k.islec === "in" ? `r.${alinti(k.sutun)} = any($${params.length})` : `r.${alinti(k.sutun)} = $${params.length}`;
+    });
+    const nerede = parcalar.length ? ` where ${parcalar.join(" and ")}` : "";
+    /* Boşlar sonda: `from(...)` zinciri de öyle; iki zincir aynı sırayı
+       vermezse önizlemedeki liste üretimdekinden farklı dizilir. */
+    const sira = siralar.length ? ` order by ${siralar.join(", ")}` : "";
+    const sinir = aralik
+      ? ` limit ${aralik[1] - aralik[0] + 1} offset ${aralik[0]}`
+      : sinirSayi != null ? ` limit ${sinirSayi}` : "";
     try {
-      const { rows } = await db.query(sql, girdiler.map(([, v]) => v));
-      /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur;
-         satır işlemleri ona uygulanmıyor. */
+      /* Takma ad YALNIZCA süzgeç/sıralama/sınır varken: skaler dönüşlü
+         işlevde "as r" sütunun adını da "r" yapıyor ve tek değer
+         algılanmıyordu. */
+      const kaynak = parcalar.length || siralar.length || sinir ? `${cagri} as r` : cagri;
+      const { rows } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
+      let count: number | null = null;
+      if (secenek?.count === "exact") {
+        const say = await db.query(`select count(*)::int as n from ${kaynak}${nerede}`, params);
+        count = Number(say.rows[0]?.n ?? 0);
+      }
+      /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur. */
       const tekSutun = rows.length && Object.keys(rows[0]).length === 1 && Object.keys(rows[0])[0] === ad;
-      let cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
-      if (!tekSutun) for (const islem of islemler) cevrili = islem(cevrili);
+      const cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
       const veri = tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
-      return { data: veri, error: null };
+      return { data: veri, error: null, count };
     } catch (hata) {
       const mesaj = hata instanceof Error ? hata.message : String(hata);
       console.warn(`[onizleme] rpc hatası (${ad}): ${mesaj}`);
-      return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" } };
+      return { data: null, error: { message: mesaj, code: "P0001", details: "", hint: "" }, count: null };
     }
-  };
-  /* `from(...)` zinciri de boşları sona atıyor; iki zincir aynı sırayı
-     vermezse önizlemedeki liste üretimdekinden farklı dizilir. */
-  const karsilastir = (a: unknown, b: unknown) => {
-    if (a == null && b == null) return 0;
-    if (a == null) return 1;
-    if (b == null) return -1;
-    if (typeof a === "number" && typeof b === "number") return a - b;
-    return String(a).localeCompare(String(b), "tr");
   };
   const yontemler: Record<string, unknown> = {
     single: () => { tek = true; return kurucu; },
     maybeSingle: () => { tek = true; return kurucu; },
     /* select RPC'de sütun seçmiyor: fonksiyon ne döndürüyorsa o. */
     select: () => kurucu,
-    eq: (c: string, v: unknown) => { islemler.push((s) => s.filter((r) => r[c] === v)); return kurucu; },
-    order: (c: string, o?: { ascending?: boolean }) => {
-      const yon = o?.ascending === false ? -1 : 1;
-      islemler.push((s) => [...s].sort((x, y) => yon * karsilastir(x[c], y[c])));
+    eq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "eq", deger }); return kurucu; },
+    in: (sutun: string, liste: unknown[]) => { kosullar.push({ sutun, islec: "in", deger: liste }); return kurucu; },
+    order: (sutun: string, ayar?: { ascending?: boolean }) => {
+      siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"} nulls last`);
       return kurucu;
     },
-    limit: (n: number) => { islemler.push((s) => s.slice(0, n)); return kurucu; },
-    range: (a: number, b: number) => { islemler.push((s) => s.slice(a, b + 1)); return kurucu; },
+    limit: (n: number) => { sinirSayi = Math.max(0, Math.floor(Number(n))); return kurucu; },
+    range: (bas: number, son: number) => { aralik = [bas, son]; return kurucu; },
     then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => calistir().then(coz).catch(red),
   };
-  /* Tanınmayan çağrı sayfayı ÇÖKERTMİYOR ama sessiz de kalmıyor. */
   const kurucu: Record<string, unknown> = new Proxy(yontemler, {
     get: (h, a) => {
       if (a in h) return h[a as string];

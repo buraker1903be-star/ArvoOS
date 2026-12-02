@@ -29,6 +29,14 @@ export const YETKISIZ = "88888888-8888-4888-8888-888888888888";
 export const ARVO = "00000000-0000-4000-8000-000000000001";
 export const MUSTERI = "11111111-1111-4111-8111-111111111111";
 export const MUSTERI2 = "22222222-2222-4222-8222-222222222222";
+/* Akademik müşteri pilotu (ARVOOS_ONIZLEME_AKADEMIK=1): kurum, yönetici ve kısıtlı satışçı. */
+export const AKADEMIK = "abab0000-0000-4000-8000-000000000001";
+export const AKADEMIK_YONETICI = "abab0000-0000-4000-8000-000000000011";
+export const AKADEMIK_SATIS = "abab0000-0000-4000-8000-000000000012";
+/* İkinci kısıtlı satışçı: talep devri sınaması (#349). */
+export const AKADEMIK_SATIS2 = "abab0000-0000-4000-8000-000000000013";
+/* Satış şefi (manager): atama yetkili ama kurum sahibi olmayan çalışan (02.12.2026, dişli menüsünden temsilci atama). */
+export const AKADEMIK_SEF = "abab0000-0000-4000-8000-000000000014";
 
 type Pg = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
@@ -59,8 +67,11 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -79,7 +90,10 @@ export function veritabani(): Promise<Pg> {
  * yayımlıyor; ikinci koşuda o kayıtlar artık "bekleyen" değil ve
  * betik hiçbir şey bulamıyordu. Sıfırlama YALNIZCA önizlemede var.
  */
-export async function sifirla() {
+export function sifirla() {
+  return kilitli(sifirlaKilitsiz);
+}
+async function sifirlaKilitsiz() {
   const db = await veritabani();
   await oturumAc(db, null);
   await db.exec(`
@@ -113,8 +127,11 @@ export async function sifirla() {
   if (process.env.ARVOOS_ONIZLEME_HATIRLATMA === "1") await db.exec(HATIRLATMA_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_UZUN_TUTAR === "1") await db.exec(UZUN_TUTAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_FDA === "1") await db.exec(FDA_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(AKADEMIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_BIREYSEL_BELGE === "1") await db.exec(BIREYSEL_BELGE_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_TEST_OTURUMLARI === "1") await db.exec(TEST_OTURUMLARI_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
@@ -298,6 +315,41 @@ on conflict (id) do nothing;
   kapsamOku(null)). Teknik personelde finans YOK; ötekiler açık, yoksa
   "ücreti göremiyor ama paketi görebiliyor" kuralı sınanamazdı.
 */
+/*
+  KONSOLDA CRM (02.12.2026) — `ARVOOS_ONIZLEME_KONSOL_CRM=1`. Kurucunun
+  kurumunda (Arvo) CRM modülü önizlemede kapalı; konsolun Talepler sayfası
+  (Arvo'nun kendi CRM'i) bu yüzden açılmıyordu. Müşteri paneline özel
+  tasarım değişikliklerinin konsolu ETKİLEMEDİĞİNİ ölçmek için açılıyor
+  (önceki aday ile yeni aday aynı tohumla karşılaştırılır).
+*/
+const KONSOL_CRM_TOHUMU = `
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+values ('${ARVO}', 'crm', true, '{}'::jsonb, now())
+on conflict (organization_id, module_code) do update set is_enabled = true;
+`;
+
+/*
+  KALABALIK LİSTE (02.12.2026) — `ARVOOS_ONIZLEME_KALABALIK=1` (akademik
+  tohumla birlikte). AkademikMerkez'e 60 ek talep: liste 50'lik sayfayı
+  aşsın ve başlıktan sıralamanın SAYFALAMADAN ÖNCE, bütün kayıtlara
+  uygulandığı ölçülebilsin. Adlar ve tarihler bilerek dağınık sırada.
+*/
+const KALABALIK_TOHUMU = `
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, stage, estimated_value, probability, source, assigned_employee_id, created_by, created_at, updated_at, expected_close_date, request_details)
+select ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}',
+       'Toplu örnek talep ' || i,
+       (array['Zeynep','Ahmet','Burcu','Cem','Derya','Elif','Furkan','Gizem','Hasan','İrem'])[1 + (i * 7) % 10] || ' ' ||
+       (array['Aydın','Yıldız','Şahin','Demir','Çelik','Koç','Kurt','Öz','Ünal','Polat'])[1 + (i * 3) % 10] || ' ' || i,
+       'lead', 0, 10, (array['Web sitesi','Instagram','Telefon','E-posta'])[1 + i % 4],
+       case when i % 3 = 0 then 'abab1000-0000-4000-8000-000000000011'::uuid else null end,
+       '${AKADEMIK_YONETICI}', now() - ((i * 37) % 60) * interval '1 day', now() - ((i * 13) % 60) * interval '1 hour',
+       (current_date + ((i * 11) % 45))::date,
+       '{"service_type":"Dil düzenleme"}'::jsonb
+from generate_series(1, 60) as i
+on conflict (id) do nothing;
+`;
+
 const TEKNIK = "cccc1111-0000-4000-8000-000000000001";
 const TEST_OTURUMLARI_TOHUMU = `
 insert into auth.users (id, email) values ('${TEKNIK}', 'teknik@ornek.test')
@@ -456,6 +508,32 @@ on conflict do nothing;
  * (tohum ve doğrulama için); `authenticated` gerçek kullanıcı, RLS
  * onun üzerinden işliyor.
  */
+/*
+  OTURUM + SORGU TEK KİLİT ALTINDA (30.11.2026).
+
+  PGlite TEK BAĞLANTILI (AGENTS.md). Oturum bir bağlantı durumu: rol ve
+  JWT iddiası `oturumAc` ile yazılıyor ve bir sonraki yazana kadar
+  geçerli. Eskiden oturum istemci başına BİR KEZ kuruluyordu (önbellekli)
+  ve sorgu daha sonra koşuyordu: aynı anda çalışan başka bir sorgu
+  (RLS'siz yönetici istemcisi, başka bir kullanıcının isteği) araya girip
+  rolü sıfırlıyor, sorgu RLS'SİZ koşuyordu. Talep detayında ölçüldü:
+  kısıtlı satışçının "okuyabildiği fırsatlar" sorgusu başkasının
+  fırsatını da döndürdü, oysa canlıda (her istek kendi bağlantısında)
+  döndürmez. Önizlemede yetki kanıtı bu yüzden güvenilmezdi.
+
+  Artık her zincir "oturumu kur → sorguyu çalıştır" adımlarını sırayla,
+  başka bir zincir araya giremeden koşuyor. Zincirin içi (pgSorgu /
+  pgRpc) yalnızca db'ye doğrudan gidiyor, istemciye geri dönmüyor; kilit
+  yeniden girilmiyor.
+*/
+let kuyruk: Promise<unknown> = Promise.resolve();
+export function kilitli<T>(is: () => Promise<T>): Promise<T> {
+  const sonuc = kuyruk.then(is, is);
+  kuyruk = sonuc.catch(() => undefined);
+  return sonuc;
+}
+
+/* sifirla ve önizleme sorgu ucu da aynı bağlantıda oturum açıyor; aynı kilidi kullanıyorlar. */
 export async function oturumAc(db: Pg, kullaniciId: string | null) {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claims', $1, false)", [
@@ -702,5 +780,289 @@ values ('${KURUCU}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
           sayfanın üstünü kapatıyor ve hiçbir alana tıklanamıyor. */
        ('${YETKISIZ}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr',
         repeat('a', 64), true, now())
+on conflict do nothing;
+`;
+
+/*
+  AKADEMİK MÜŞTERİ PİLOTU (30.11.2026) — `ARVOOS_ONIZLEME_AKADEMIK=1`.
+
+  Müşteri panelinin CRM → Talepler ve Talep Girişi ekranları
+  varsayılan tohumda AÇILMIYORDU: örnek kurumlarda modül kaydı yok
+  (arvo_modules dökümde veri taşımıyor), akademik aşamalar da yok —
+  Talep Girişi'nin "Akademik künye" ve "Kapsam ve plan" bölümleri ancak
+  kurumda `academic_review` aşaması varken çiziliyor (crm/page.tsx).
+
+  Kurum AkademikMerkez örneği: kurumsal rengi #0B2A5B. İki hesap:
+  yönetici (owner) ve KISITLI satışçı (member) — kısıtlı rolün
+  temsilci atayamadığı ("Bu talep otomatik olarak size atanacak") ve
+  müşteri sorgulamayı göremediği hâl de aynı turda ölçülebilsin.
+  Ekrana `app.localhost` ile girilir: önizlemede localhost yönetim
+  konağı sayılıyor (scripts/onizleme/host-rules.ts), *.localhost değil.
+*/
+const AKADEMIK_TOHUMU = `
+insert into public.arvo_modules (code, name, description, sort_order, is_active) values
+  ('crm', 'Müşteri ve Satış', 'Talep, teklif, sözleşme', 10, true),
+  ('operations', 'Operasyon', 'İşler ve adımlar', 20, true),
+  ('finance', 'Finans', 'Cari ve tahsilat', 30, true),
+  /* İK: personel detayındaki "açık talepler" sayacı ekranda doğrulanabilsin.
+     Kapalıyken sayfa modül kapısına yönleniyor ve geliştirme sunucusunda
+     istemci Router'ı "Rendered more hooks" ile çöküyor (ayrı iş). */
+  ('hr', 'İnsan Kaynakları', 'Personel', 40, true)
+on conflict do nothing;
+
+insert into auth.users (id, email) values
+  ('${AKADEMIK_YONETICI}', 'deniz.yilmaz@akademikmerkez.test'),
+  ('${AKADEMIK_SATIS}', 'merve.arslan@akademikmerkez.test'),
+  ('${AKADEMIK_SATIS2}', 'emre.kaya@akademikmerkez.test'),
+  ('${AKADEMIK_SEF}', 'selin.aydin@akademikmerkez.test')
+on conflict do nothing;
+
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi)
+values ('${AKADEMIK}', 'AkademikMerkez', 'akademikmerkez', 'akademik', 'active', 'enterprise',
+        now() - interval '120 days', now(), 'active', '#0B2A5B', 'customer', true, false)
+on conflict (id) do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'owner', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'member', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'member', '{}'::jsonb, true, now(), false),
+       ('${AKADEMIK}', '${AKADEMIK_SEF}', 'manager', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+
+update public.organization_licenses
+   set license_status = 'active', plan_code = 'enterprise', monthly_fee = 450000, para_birimi = 'TRY',
+       current_period_start = now() - interval '10 days', current_period_end = now() + interval '20 days'
+ where organization_id = '${AKADEMIK}';
+
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr')
+on conflict do nothing;
+
+insert into public.organization_crm_stages (organization_id, code, name, probability, sort_order, is_terminal, is_active) values
+  ('${AKADEMIK}', 'lead', 'Yeni Talep', 10, 10, false, true),
+  ('${AKADEMIK}', 'pre_review', 'Ön İnceleme', 20, 20, false, true),
+  ('${AKADEMIK}', 'academic_review', 'Akademik Değerlendirme', 30, 30, false, true),
+  ('${AKADEMIK}', 'proposal_ready', 'Teklif Hazır', 50, 40, false, true),
+  ('${AKADEMIK}', 'won', 'Kazanıldı', 100, 90, true, true),
+  ('${AKADEMIK}', 'lost', 'Arşivlendi', 0, 99, true, true)
+on conflict do nothing;
+
+insert into public.hr_employees
+  (id, organization_id, user_id, full_name, job_title, email, employment_type, employment_status,
+   can_receive_sales_requests, created_at, updated_at, commission_rate, operation_commission_rate)
+values ('abab1000-0000-4000-8000-000000000011', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', 'Kurum Yöneticisi',
+        'deniz.yilmaz@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000012', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'Merve Arslan', 'Satış Uzmanı',
+        'merve.arslan@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000013', '${AKADEMIK}', '${AKADEMIK_SATIS2}', 'Emre Kaya', 'Satış Uzmanı',
+        'emre.kaya@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+       ('abab1000-0000-4000-8000-000000000014', '${AKADEMIK}', '${AKADEMIK_SEF}', 'Selin Aydın', 'Satış Şefi',
+        'selin.aydin@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+on conflict do nothing;
+
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values
+  ('abab2000-0000-4000-8000-000000000001', '${AKADEMIK}', 'Yüksek lisans tezi analiz desteği', 'Hakan Öztürk', '0532 111 22 33', 'h.ozturk@ornek.test',
+   'academic_review', 0, 30, 'WhatsApp', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '2 days', now(),
+   '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans","university":"İstanbul Üniversitesi","department":"İşletme","language":"Türkçe","scope":"SPSS ile regresyon ve bulgular bölümü"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000002', '${AKADEMIK}', 'Doktora tezi literatür taraması', 'Ece Güneş', '0533 222 33 44', null,
+   'lead', 0, 10, 'Web sitesi', null, '${AKADEMIK_YONETICI}', now() - interval '1 day', now(),
+   '{"service_type":"Literatür taraması","academic_level":"Doktora","university":"Ankara Üniversitesi","department":"Eğitim Bilimleri"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000003', '${AKADEMIK}', 'Makale için veri seti düzenleme', 'Kemal Kılıç', null, 'k.kilic@ornek.test',
+   'pre_review', 0, 20, 'E-posta', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', now() - interval '5 days', now(),
+   '{"service_type":"Veri düzenleme","academic_level":"Doktora"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000004', '${AKADEMIK}', 'Tez önerisi değerlendirme raporu', 'Ayşe Çelik', '0535 444 55 66', null,
+   'proposal_ready', 0, 50, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '8 days', now(),
+   '{"service_type":"Danışmanlık","academic_level":"Yüksek Lisans"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000005', '${AKADEMIK}', 'Nitel veri analizi (kodlama ve tema)', 'Deniz Kaya', '0536 555 66 77', null,
+   'lead', 0, 10, 'Instagram', null, '${AKADEMIK_SATIS}', now() - interval '3 hours', now(),
+   '{"service_type":"İstatistik analiz","academic_level":"Yüksek Lisans"}'::jsonb),
+  ('abab2000-0000-4000-8000-000000000006', '${AKADEMIK}', 'Bildiri özeti İngilizce düzenleme', 'Pınar Erdem', null, null,
+   'lost', 0, 0, 'Telefon', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_YONETICI}', now() - interval '20 days', now(),
+   '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+
+/*
+  ERİŞİM SINIRI İÇİN: Hakan Öztürk'ün (Merve'ye atanmış talep) aynı telefonla
+  ESKİ bir kaydı, Deniz'e atanmış ve teklifli. Kısıtlı satışçı (Merve)
+  bunun başlığını, tutarını ve temsilci adını geçmiş kartında, müşteri
+  sayfasında ve otomatik notta GÖRMEMELİ. Başlık ve tutar ayırt edilsin
+  diye belirgin: metinde aranıyor.
+*/
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-000000000007', '${AKADEMIK}', 'Gizli eski makale işi', 'Hakan Öztürk', '0532 111 22 33',
+        'proposal', 0, 60, 'Referans', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}',
+        now() - interval '90 days', now() - interval '80 days', '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'TKL-7777', 'Gizli eski makale teklifi', 7777700, 'TRY', 'accepted', repeat('e', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '85 days', now() - interval '80 days', 1,
+        'included', 20.00, 6481417, 1296283, 7777700, 'cash', '[]'::jsonb, 1)
+on conflict (id) do nothing;
+
+/*
+  DİŞLİ MENÜSÜ KABULÜ (02.12.2026): kapanmamış, sözleşmesiz bir taslak
+  teklif — "Teklifi sil" yalnızca böyle bir teklifte görünüyor; silme
+  onayından vazgeçme ve listeden silme bunun üzerinde sınanıyor.
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000000004', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'TKL-1001', 'Tez önerisi değerlendirme raporu', 1800000, 'TRY', 'draft', repeat('d', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day', 0,
+        'included', 20.00, 1500000, 300000, 1800000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+
+/*
+  TEKLİF DETAYI KABULÜ (02.12.2026, onaylı Teklif Detayı): Kemal Kılıç'ın
+  talebine (…003) iki taksitli, KDV istisna, gönderilmemiş taslak teklif.
+  Bölüm kalemleri (kapsam, hizmet ve ücret, ödeme planı, geçerlilik) bunun
+  üzerinde sınanıyor; vadeler now()'a göre, önizleme hangi gün açılırsa açılsın gelecekte.
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, scope, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, payment_plan, valid_until, revision_no)
+values ('abab3000-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000003',
+        'TKL-1048', 'Veri düzenleme teklifi',
+        'Veri seti temizleme, standartlaştırma ve teslim formatına uygun çıktıların hazırlanması.',
+        2400000, 'TRY', 'draft', repeat('c', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days', 0,
+        'exempt', 0, 2400000, 0, 2400000, 'custom',
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'label', '1. taksit', 'amount', 1200000, 'percentage', 50, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 6, 'YYYY-MM-DD')),
+          jsonb_build_object('sequence', 2, 'label', '2. taksit', 'amount', 1200000, 'percentage', 50, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'))),
+        'Banka havalesi', ((now() at time zone 'Europe/Istanbul')::date + 27), 0)
+on conflict (id) do nothing;
+
+/*
+  MÜŞTERİ SORGULA KABULÜ (02.12.2026). Emre'ye (member) kişi düzeyinde
+  crm.musteri.sorgula İSTİSNASI yazılı ama yetenek rlsBagli: kişi
+  satırı açma yönünde işlemez (lib/yetkiler.ts), Emre'de düğme, Ctrl+K
+  ve sunucu işlemi kapalı kalmalı. Hakan Öztürk'ün aynı telefonla Emre'ye
+  atanmış talebi kayıt sınırını sınamak için: yönetici 3 talep + 1
+  teklif görür; atanmışlarla sınırlı bir kullanıcı yalnızca bunu.
+*/
+insert into public.member_capability_permissions (organization_id, user_id, capability_key, allowed, updated_at, updated_by)
+values ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'crm.musteri.sorgula', true, now(), '${AKADEMIK_YONETICI}')
+on conflict do nothing;
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-000000000008', '${AKADEMIK}', 'Emre''nin makale düzeltme talebi', 'Hakan Öztürk', '0532 111 22 33',
+        'pre_review', 0, 20, 'Telefon', 'abab1000-0000-4000-8000-000000000013', '${AKADEMIK_YONETICI}',
+        now() - interval '10 days', now() - interval '9 days', '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+
+/*
+  TAKİP / HATIRLATICI ÖRNEKLERİ (02.12.2026, CRM 2. etap; 20261202113602).
+  Zamanlar now()'a göre: önizleme hangi gün açılırsa açılsın "geciken",
+  "bugün" ve "ileride" dolu. Deniz'in teklife bağlı takibi bugünün son
+  yarım saatinde (Türkiye); Takvim'den kalma bağsız bir randevu da var
+  (Genel Bakış'ta "Randevu" olarak görünmeli). SZL-7777 sözleşme
+  detayındaki "Hatırlatıcı ekle" için.
+*/
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count)
+values ('abab4000-0000-4000-8000-000000000007', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'abab3000-0000-4000-8000-000000000007', 'SZL-7777', 'Gizli eski makale sözleşmesi', 7777700, 'TRY',
+        'sent', repeat('f', 64), '${AKADEMIK_YONETICI}', now() - interval '79 days', now() - interval '79 days', 0)
+on conflict (id) do nothing;
+insert into public.crm_appointments
+  (id, organization_id, employee_id, title, contact_name, contact_phone, note, starts_at, status, created_by,
+   created_at, updated_at, opportunity_id, kayit_turu, kayit_id)
+values
+  ('abab5000-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
+   'Analiz kapsamını teyit et', 'Hakan Öztürk', '0532 111 22 33', 'SPSS sürümünü sor.', now() - interval '1 day', 'planned',
+   '${AKADEMIK_SATIS}', now() - interval '3 days', now() - interval '3 days',
+   'abab2000-0000-4000-8000-000000000001', 'talep', 'abab2000-0000-4000-8000-000000000001'),
+  ('abab5000-0000-4000-8000-000000000002', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000012',
+   'Teklif öncesi görüşme', 'Ayşe Çelik', '0535 444 55 66', null, now() + interval '3 days', 'planned',
+   '${AKADEMIK_SATIS}', now() - interval '1 day', now() - interval '1 day',
+   'abab2000-0000-4000-8000-000000000004', 'talep', 'abab2000-0000-4000-8000-000000000004'),
+  ('abab5000-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000011',
+   'Teklif dönüşünü sor', 'Hakan Öztürk', '0532 111 22 33', null,
+   (date_trunc('day', now() at time zone 'Europe/Istanbul') + interval '23 hours 30 minutes') at time zone 'Europe/Istanbul', 'planned',
+   '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days',
+   'abab2000-0000-4000-8000-000000000007', 'teklif', 'abab3000-0000-4000-8000-000000000007'),
+  ('abab5000-0000-4000-8000-000000000004', '${AKADEMIK}', 'abab1000-0000-4000-8000-000000000011',
+   'Tanıtım görüşmesi', 'Ankara Üniversitesi', null, 'Takvim''den kalan randevu.', now() - interval '2 hours', 'planned',
+   '${AKADEMIK_YONETICI}', now() - interval '6 days', now() - interval '6 days', null, null, null)
+on conflict (id) do nothing;
+
+/*
+  SÖZLEŞME DETAYI KABULÜ (02.12.2026, bölüm düzenleme). SZL-1048 taslak:
+  Hakan Öztürk'ün Merve'ye atanmış talebinde (…001) — iki taksitli ödeme
+  planı, iki adımlı iş planı ve imza son tarihi (onaylı mockup'taki gibi);
+  Merve kendi sözleşmesinin kapsamını düzenleyebilir, imza son tarihini
+  (crm.sozlesme.yonet) düzenleyemez. SZL-1049 imzalı: kalemler görünmemeli,
+  değişiklik yalnızca ek protokolle.
+  Kaynak teklifler TKL-1050/1051: teklif detayı kabulünün TKL-1048'iyle
+  numara çakışmasın (iki blok birleşince tohum benzersizlik kısıtında
+  düşüyordu — önizlemenin sağlık kontrolü yakaladı).
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001',
+        'TKL-1050', 'Veri düzenleme teklifi', 2400000, 'TRY', 'accepted', repeat('7', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '4 days', now() - interval '3 days', 1,
+        'included', 20.00, 2000000, 400000, 2400000, 'half', '[]'::jsonb, 0),
+       ('abab3000-0000-4000-8000-000000001049', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'TKL-1051', 'Makale dil düzenleme teklifi', 900000, 'TRY', 'accepted', repeat('8', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '30 days', now() - interval '29 days', 1,
+        'included', 20.00, 750000, 150000, 900000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at)
+values ('abab4000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001',
+        'abab3000-0000-4000-8000-000000001048', 'SZL-1048', 'Veri düzenleme sözleşmesi',
+        'Veri temizleme, standardizasyon ve aktarım süreçlerinin yürütülmesi.', 2400000, 'TRY',
+        'draft', repeat('9', 64), '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '3 days', 0,
+        'half', 'Ön ödeme + son ödeme',
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'label', '1. taksit', 'percentage', 50, 'amount', 1200000, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 6, 'YYYY-MM-DD'), 'trigger', null),
+          jsonb_build_object('sequence', 2, 'label', '2. taksit', 'percentage', 50, 'amount', 1200000, 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'), 'trigger', null)),
+        jsonb_build_array(
+          jsonb_build_object('sequence', 1, 'title', 'Analiz ve veri düzenleme', 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 13, 'YYYY-MM-DD')),
+          jsonb_build_object('sequence', 2, 'title', 'Teslim ve kapanış', 'due_date', to_char((now() at time zone 'Europe/Istanbul')::date + 20, 'YYYY-MM-DD'))),
+        (now() at time zone 'Europe/Istanbul')::date + 20, (now() at time zone 'Europe/Istanbul')::date + 6,
+        null, null, null),
+       ('abab4000-0000-4000-8000-000000001049', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
+        'abab3000-0000-4000-8000-000000001049', 'SZL-1049', 'Makale dil düzenleme sözleşmesi',
+        'Makalenin İngilizce dil düzenlemesi.', 900000, 'TRY',
+        'signed', repeat('a', 64), '${AKADEMIK_YONETICI}', now() - interval '29 days', now() - interval '28 days', 2,
+        'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 10, null,
+        'Hakan Öztürk', now() - interval '28 days', now() - interval '29 days')
+on conflict (id) do nothing;
+
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${AKADEMIK_SEF}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
 `;

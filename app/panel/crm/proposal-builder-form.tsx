@@ -1,7 +1,7 @@
 "use client";
 
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { createContractDirectly } from "./contract-actions";
 import { createProposal } from "./proposal-actions";
@@ -21,6 +21,8 @@ import {
 import { ScheduleDateRows } from "./schedule-date-rows";
 // Ortak çekmece formu düzeni; bileşen stilini kendisi alıyor (AGENTS.md).
 import "../components/kayit-formu.css";
+// Teklif formunun kendi sınıfları (proposal-*, custom-plan-*, schedule-*): form artık teklif ve sözleşme LİSTELERİNDEN de açılıyor (dişli menüsü), CSS bileşenle gelsin.
+import "./request-page.css";
 
 type Props = {
   opportunityId: string;
@@ -30,6 +32,15 @@ type Props = {
   /** Talebe atanabilecek satış temsilcileri (talepte temsilci yoksa seçim zorunlu) */
   representatives?: { id: string; full_name: string }[];
   needsRepresentative?: boolean;
+  /*
+    LİSTEDEN AÇILIŞ (02.12.2026): talep listesinin dişli menüsündeki
+    "Teklif oluştur" / "Direkt sözleşme oluştur" Yeni talep ile aynı sağ
+    çekmecede açılıyor. Üstte müşteri ve kaynak talep (`ust`), altta
+    sabit Vazgeç + oluştur. Detay sayfasında ikisi de verilmiyor ve form
+    eskisi gibi.
+  */
+  ust?: ReactNode;
+  vazgec?: boolean;
 };
 type Tax = "excluded" | "included" | "exempt";
 
@@ -71,6 +82,8 @@ export function ProposalBuilderForm({
   mode = "proposal",
   representatives = [],
   needsRepresentative = false,
+  ust,
+  vazgec = false,
 }: Props) {
   const [state, formAction] = useActionState(
     mode === "contract" ? createContractDirectly : createProposal,
@@ -151,6 +164,7 @@ export function ProposalBuilderForm({
         <input type="hidden" name="payment_schedule" value={JSON.stringify(schedule)} />
         <input type="hidden" name="payment_plan_type" value={plan} />
         <input type="hidden" name="payment_plan" value={planText} />
+        {ust ? <div className="wide">{ust}</div> : null}
 
         {state.error ? (
           <div className="wide panel-form-error kayit-formu-hata" role="alert" aria-live="assertive">
@@ -231,7 +245,9 @@ export function ProposalBuilderForm({
         </section>
 
         <div className="wide panel-form-actions kayit-formu-eylem">
-          <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
+          {vazgec ? (
+            <button className="panel-secondary" type="button" onClick={(olay) => olay.currentTarget.dispatchEvent(new CustomEvent("panel-drawer-kapat", { bubbles: true }))}>Vazgeç</button>
+          ) : <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>}
           <SubmitButton customPlanValid={customPlanValid} mode={mode} blocked={needsRepresentative && !representatives.length} />
         </div>
       </form>

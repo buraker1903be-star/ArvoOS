@@ -1,4 +1,14 @@
+import { TabloBasligi } from "../tablo/tablo-basligi";
+import { TabloSutunlari } from "../tablo/tablo-sutunlari";
+import { tabloTercihiOku } from "../tablo/tablo-tercih-sunucu";
+import { gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { Fragment } from "react";
+import { AnHucresi, EkHucre, GunHucresi } from "../tablo/ek-hucreler";
+import { personelAdlari, yorumOzetleri } from "../tablo/liste-ek-veri";
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import { TakipHucresi, takipIsareti } from "../takip/takip-bilesenleri";
+import { sonrakiTakipler } from "../takip/takip-sunucu";
+import { simdi as simdiAn } from "../../os/genel-bakis";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { belgeGonderimYolu } from "@/lib/belge-gonderim-yolu";
 import { arvoKurumuMu } from "@/lib/arvo-kurumu";
@@ -16,8 +26,9 @@ import {
   organizationBrandName,
 } from "@/lib/customer-message-templates";
 import { AKTIF_SOZLESME_GRUPLARI, SOZLESME_GRUP_ADLARI, type SozlesmeGrubu } from "@/lib/sozlesme-grubu";
-import { CustomerCell, DateCell, LastContactCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
-import { OtomatikSecim } from "../otomatik-secim";
+import { CustomerCell, DateCell, MobilSatir, RepresentativeCell, ServiceCell, kisaTarih } from "../table-cells";
+import { DugmeBaglanti, DugmePasif, Girdi, Secim } from "../../components/ui";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { IstatistikKarti, degisimYazisi, kisaPara } from "../istatistik-karti";
 import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
@@ -26,8 +37,16 @@ import { redirect } from "next/navigation";
 import { simdi } from "../../os/genel-bakis";
 import "../crm.css";
 import "../kayit-detay/kayit-detay.css";
+/* Ortak CRM liste stilleri: sekmeler, aşama şeridi, süzgeç, sıkı satırlar (Talepler, Teklifler, Sözleşmeler; üçü de kendisi yüklüyor). */
+import "../crm-liste.css";
 import { SatirTiklama } from "../satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { KayitMenusu } from "../kayit-menusu/kayit-menusu";
+import { KayitIslemleri } from "../kayit-menusu/kayit-islemleri";
+import type { SatirMenusu } from "../kayit-menusu/tipler";
+import { sozlesmeEylemleri } from "@/lib/crm-kayit-eylemleri";
+import { gunEkle } from "@/lib/crm-takip";
+import { todayInIstanbul } from "@/lib/istanbul-date";
 
 /*
   SÖZLEŞMELER LİSTESİ (2026-10): teklifler listesiyle aynı kalıp. Üstte
@@ -50,6 +69,9 @@ type Props = {
     status?: string;
     temsilci?: string;
     sayfa?: string;
+    /* Başlıktan sıralama (02.12.2026). */
+    sirala?: string;
+    yon?: string;
     share?: string;
     doc_no?: string;
     customer_name?: string;
@@ -94,9 +116,12 @@ export default async function ContractsPage({ searchParams }: Props) {
   const status = p.status === "signed" || p.status === "arsiv" || p.status === "tumu" || GRUPLAR.includes(p.status as SozlesmeGrubu) ? p.status ?? "" : "";
   const temsilci = (p.temsilci ?? "").trim().slice(0, 80);
   const share = p.share ?? "";
+  /* Sütunlar ve sıralama (02.12.2026): sıra sayfalamadan önce, süzgece uyan bütün sözleşmelere. Katalog yetkiye göre aşağıda (izin bağlamdan). */
   const docNo = p.doc_no ?? "";
   const customerName = p.customer_name ?? "";
-  const { supabase, membership, organization, modules } = await getPanelContext();
+  const { supabase, membership, organization, modules, izin, userId } = await getPanelContext();
+  const sutunKatalogu = kullaniciKatalogu("crm_sozlesmeler", null, izin);
+  const siralama = siralamaCoz(sutunKatalogu, p.sirala, p.yon);
   modulGerek(modules, "crm");
 
   /*
@@ -154,6 +179,7 @@ export default async function ContractsPage({ searchParams }: Props) {
     ...seritSayilari
   ] = await Promise.all([
     grupSuzgeci(suzulmus())
+      .order(siralama?.kolon ?? "created_at", { ascending: siralama?.artan ?? false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .range(...sayfaAraligi(sayfaNo)),
     supabase
@@ -187,6 +213,41 @@ export default async function ContractsPage({ searchParams }: Props) {
     membership.organization_id,
     [...new Set(rows.map(({ row }) => row.opportunity_id).filter(Boolean))],
   );
+  /* Sonraki takip (02.12.2026): bu sayfadaki kayıtların en yakın açık
+     hatırlatıcısı, kullanıcının oturumuyla (takip/takip-sunucu.ts). */
+  const takipler = await sonrakiTakipler(supabase, membership.organization_id, "sozlesme", rows.map(({ row }) => row.id));
+  const takipAni = new Date(simdiAn());
+  /* Sütun tercihi (02.12.2026): çalışan + kurum + tablo; yalnızca bu kullanıcının görebildiği sütunlar (lib/tablo-tercihleri.ts). */
+  const sutunTercihi = await tabloTercihiOku({ supabase, membership, userId }, "crm_sozlesmeler", sutunKatalogu);
+  const gorunen = gorunurSutunlar(sutunKatalogu, sutunTercihi);
+  const gorunur = (anahtar: string) => gorunen.some((x) => x.anahtar === anahtar);
+  const [yorumlar, takipSorumlulari] = await Promise.all([
+    gorunur("yorum") || gorunur("sonYazan") ? yorumOzetleri(supabase, membership.organization_id, rows.map(({ row }) => row.opportunity_id)) : Promise.resolve(new Map()),
+    gorunur("takipSorumlu") ? personelAdlari(supabase, membership.organization_id, [...takipler.values()].map((x) => x.employee_id)) : Promise.resolve(new Map<string, string>()),
+  ]);
+  /*
+    DİŞLİ MENÜSÜ (02.12.2026): "İmzaya gönder" detaydaki gibi yalnızca
+    imza bağlantısı üretilmemiş sözleşmede; bağlantının varlığı bu
+    sayfadaki sözleşmeler için okunuyor (değeri istemciye gitmiyor).
+  */
+  const sayfaIdleri = rows.map(({ row }) => row.id);
+  const { data: baglantiVerisi, error: baglantiHatasi } = sayfaIdleri.length
+    ? await supabase.from("crm_contracts").select("id,share_token,imza_son_tarihi").eq("organization_id", membership.organization_id).in("id", sayfaIdleri)
+    : { data: [], error: null };
+  if (baglantiHatasi) throw new Error("Sözleşme bağlantıları okunamadı: " + baglantiHatasi.message);
+  const baglantilar = (baglantiVerisi ?? []) as { id: string; share_token: string | null; imza_son_tarihi: string | null }[];
+  const gonderilmis = new Set(baglantilar.filter((x) => x.share_token).map((x) => x.id));
+  /* İmza son tarihi liste görünümünde yok; bu sayfanın sözleşmeleri için aynı küçük okumadan. */
+  const imzaSonTarihleri = new Map(baglantilar.map((x) => [x.id, x.imza_son_tarihi]));
+  const menuler = new Map<string, SatirMenusu>(rows.map(({ row }) => [row.id, {
+    kayit: {
+      tur: "sozlesme", id: row.id, no: row.contract_no,
+      musteri: formatPersonName(row.customer_name) || row.customer_name || "Müşteri", konu: row.title,
+      detay: `/panel/crm/contracts/${row.id}`, talepId: row.opportunity_id, isId: row.workflow_id,
+    },
+    eylemler: sozlesmeEylemleri({ status: row.status, isVar: Boolean(row.workflow_id), gonderildi: gonderilmis.has(row.id) }, izin),
+  }]));
+  const menudekiEylemler = [...new Set([...menuler.values()].flatMap((m) => m.eylemler.map((x) => x.anahtar)))];
 
   /* İmza bağlantısı hazır şeridi: bağlantı oluşturulunca buraya ?share= ile
      dönülüyor (contract-actions.ts). Kendi numarasını bağlamamış kurumda
@@ -218,18 +279,18 @@ export default async function ContractsPage({ searchParams }: Props) {
           <small title={shareUrl}>{shareUrl.replace(/^https:\/\//, "")}</small>
         </div>
         <div className="talep-iletisim">
-          <ShareSendLink kind="contract" token={share} className="panel-primary" href={`mailto:${encodeURIComponent(alici.eposta ?? "")}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>
+          <ShareSendLink kind="contract" token={share} className={dugmeSinifi({ boyut: "sik" })} href={`mailto:${encodeURIComponent(alici.eposta ?? "")}?subject=${encodeURIComponent(messages.subject)}&body=${encodeURIComponent(messages.email)}`}>
             E-posta ile gönder
           </ShareSendLink>
           {gonderimYolu === "panel" ? (
-            <WhatsappGonderDugmesi kind="contract" token={share} musteriAdi={customerName} />
+            <WhatsappGonderDugmesi kind="contract" token={share} musteriAdi={customerName} className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} />
           ) : (
-            <ShareSendLink kind="contract" token={share} className="panel-secondary" newTab href={waMeAdresi(alici.telefon, messages.whatsapp)}>
+            <ShareSendLink kind="contract" token={share} className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} newTab href={waMeAdresi(alici.telefon, messages.whatsapp)}>
               WhatsApp ile gönder
             </ShareSendLink>
           )}
-          <a className="panel-secondary" target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
-          <Link className="panel-secondary" href="/panel/crm/contracts" aria-label="Kapat">✕</Link>
+          <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer" href={shareUrl}>Önizle</a>
+          <DugmeBaglanti tur="sessiz" boyut="sik" href="/panel/crm/contracts" aria-label="Kapat">✕</DugmeBaglanti>
         </div>
       </section>
     );
@@ -237,13 +298,16 @@ export default async function ContractsPage({ searchParams }: Props) {
 
   /* Süzgeç değişince sayfa başa dönüyor: üçüncü sayfadayken "İmzalı"ya
      basan kullanıcı boş sayfaya düşüyordu. */
-  const adres = (ek: { status?: string; temsilci?: string; sayfa?: number }) => {
+  const adres = (ek: { status?: string; temsilci?: string; sayfa?: number; sirala?: string; yon?: string }) => {
     const q = new URLSearchParams();
     const d = ek.status ?? status;
     const t = ek.temsilci ?? temsilci;
     if (search) q.set("search", search);
     if (d) q.set("status", d);
     if (t) q.set("temsilci", t);
+    /* Sıralama süzgeçlerle taşınır; değişince sayfa başa döner. */
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { q.set("sirala", sr); q.set("yon", ek.sirala ? (ek.yon ?? "artan") : siralama?.artan ? "artan" : "azalan"); }
     if (ek.sayfa && ek.sayfa > 1) q.set("sayfa", String(ek.sayfa));
     const s = q.toString();
     return s ? `/panel/crm/contracts?${s}` : "/panel/crm/contracts";
@@ -297,7 +361,7 @@ export default async function ContractsPage({ searchParams }: Props) {
         </div>
         <div className="talep-bas-eylem">
           {/* Sözleşme tekliften ya da talepten hazırlanıyor; buradan oluşturulmuyor. */}
-          <Link className="panel-secondary" href="/panel/crm/proposals">Tekliflere git</Link>
+          <DugmeBaglanti tur="ikincil" href="/panel/crm/proposals">Tekliflere git</DugmeBaglanti>
         </div>
       </header>
 
@@ -331,14 +395,15 @@ export default async function ContractsPage({ searchParams }: Props) {
                 yerini istatistikler aldı, süzgeç buraya geldi. */}
             <form action="/panel/crm/contracts" className="talep-ara talep-ara--secimli" role="search">
               {status ? <input type="hidden" name="status" value={status} /> : null}
-              <OtomatikSecim name="temsilci" defaultValue={temsilci} className="talep-temsilci-sec" label="Satış temsilcisi">
+              {siralama ? <><input type="hidden" name="sirala" value={siralama.anahtar} /><input type="hidden" name="yon" value={siralama.artan ? "artan" : "azalan"} /></> : null}
+              <Secim etiket="Satış temsilcisi" etiketGizli otomatikGonder name="temsilci" defaultValue={temsilci} className="talep-temsilci-sec">
                 <option value="">Tüm temsilciler</option>
                 <option value="atanmamis">Atanmamış</option>
                 {temsilciSecenekleri.map((e) => (
                   <option key={e.id} value={e.id}>{formatPersonName(e.full_name)}</option>
                 ))}
-              </OtomatikSecim>
-              <input name="search" defaultValue={search} placeholder="Sözleşme no, müşteri, konu ara" aria-label="Sözleşme / müşteri ara" />
+              </Secim>
+              <Girdi etiket="Sözleşme / müşteri ara" etiketGizli name="search" defaultValue={search} placeholder="Sözleşme no, müşteri, konu ara" />
             </form>
           </div>
 
@@ -346,20 +411,8 @@ export default async function ContractsPage({ searchParams }: Props) {
             /* Önceki sürümün sütunları; satırın tamamı ilk hücredeki
                bağlantıyla tıklanır (panel-premium.css). */
             <div className="talep-tablo">
-              <table className="crm-data-table" data-cols="contracts">
-                <thead>
-                  <tr>
-                    <th>No</th>
-                    <th>Müşteri</th>
-                    <th>Hizmet türü</th>
-                    <th className="crm-col-rep">Temsilci</th>
-                    <th className="crm-col-amount">Tutar</th>
-                    <th>Durum</th>
-                    <th className="crm-col-date">Teslim</th>
-                    <th className="crm-col-contact">Son temas</th>
-                    <th></th>
-                  </tr>
-                </thead>
+              <table className="crm-data-table" data-tablo="crm_sozlesmeler" data-cols="contracts">
+                <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={(anahtar) => adres(sonrakiSiralama(siralama, anahtar))} />
                 <tbody>
                   {rows.map(({ row, grup }) => {
                     const repId = row.assigned_employee_id;
@@ -369,22 +422,34 @@ export default async function ContractsPage({ searchParams }: Props) {
                       grup === "sent" ? (row.view_count ? `${waitingLabel(row.sent_at) ?? ""} · ${row.view_count} kez görüldü` : `${waitingLabel(row.sent_at) ?? ""} · açılmadı`)
                       : grup === "imzali" ? "İş akışı açılmadı"
                       : null;
-                    return (
-                      <tr key={row.id}>
-                        <td className="crm-table-mono" data-label="Sözleşme No">
+                    /* İmza durumu sözleşmenin durumundan ve görüntülenmesinden (detaydaki aşama çizgisiyle aynı adımlar). */
+                    const imzaDurumu = ["signed", "completed"].includes(row.status) ? "İmzalandı" : row.status === "rejected" ? "Reddedildi" : row.status === "cancelled" ? "İptal edildi" : row.status === "sent" ? (row.view_count ? "Görüldü" : "İmzaya gönderildi") : "Gönderilmedi";
+                    const hucreler: Record<string, React.ReactNode> = {
+                      no: (<td className="crm-table-mono" data-label="Sözleşme No">
                           <Link className="crm-row-link" href={`/panel/crm/contracts/${row.id}`} aria-label={`${row.contract_no} sözleşmesini aç`}>{row.contract_no}</Link>
-                        </td>
-                        <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/musteri/${row.opportunity_id}`} />
-                        <ServiceCell service={String(row.request_details?.service_type ?? "")} />
-                        <RepresentativeCell name={representativeName} />
-                        <td data-label="Tutar" className="crm-col-amount">{money(Number(row.amount), row.currency || "TRY")}</td>
-                        <td data-label="Durum">
+                        </td>),
+                      musteri: <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/contracts/${row.id}`} baglanti="kayit" />,
+                      hizmet: <ServiceCell service={String(row.request_details?.service_type ?? "")} />,
+                      temsilci: <RepresentativeCell name={representativeName} />,
+                      tutar: <td data-label="Tutar" className="crm-col-amount">{money(Number(row.amount), row.currency || "TRY")}</td>,
+                      durum: (<td data-label="Durum">
                           <span className="status-pill" data-tone={GRUP_TONU[grup]}>{SOZLESME_GRUP_ADLARI[grup]}</span>
                           {alt ? <small className={gecikti || grup === "imzali" ? "crm-waiting is-late" : "crm-waiting"}>{alt}</small> : null}
-                        </td>
-                        <DateCell label="Teslim" value={row.due_date} />
-                        <LastContactCell contact={lastContacts.get(row.opportunity_id)} />
-                        <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
+                        </td>),
+                      teslim: <DateCell label="Teslim" value={row.due_date} />,
+                      takip: <TakipHucresi takip={takipler.get(row.id)} temas={lastContacts.get(row.opportunity_id)} simdi={takipAni} />,
+                      yorum: <EkHucre etiket="Yorum sayısı">{yorumlar.get(row.opportunity_id)?.sayi ?? 0}</EkHucre>,
+                      sonYazan: <EkHucre etiket="Son yorumu yazan" bos={!yorumlar.get(row.opportunity_id)}>{yorumlar.get(row.opportunity_id)?.sonYazan ?? "—"}</EkHucre>,
+                      kayit: <AnHucresi etiket="Kayıt tarihi" an={row.created_at} />,
+                      takipSorumlu: <EkHucre etiket="Takip sorumlusu" bos={!takipler.get(row.id)}>{takipSorumlulari.get(takipler.get(row.id)?.employee_id ?? "") ?? "—"}</EkHucre>,
+                      imzaDurumu: <EkHucre etiket="İmza durumu">{imzaDurumu}</EkHucre>,
+                      imzaSon: <GunHucresi etiket="İmza son tarihi" gun={imzaSonTarihleri.get(row.id)} />,
+                      imzaTarihi: <AnHucresi etiket="İmza tarihi" an={row.signed_at} />,
+                    };
+                    return (
+                      <tr key={row.id}>
+                        {gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar]}</Fragment>)}
+                        <td className="crm-table-actions"><KayitMenusu {...menuler.get(row.id)!} /></td>
                         <MobilSatir
                           href={`/panel/crm/contracts/${row.id}`}
                           baslik={formatPersonName(row.customer_name) || "—"}
@@ -392,6 +457,7 @@ export default async function ContractsPage({ searchParams }: Props) {
                           alt={[String(row.request_details?.service_type ?? "").trim() || "Hizmet belirtilmedi", representativeName ? formatPersonName(representativeName) : "Atanmamış"]}
                           isaretler={[
                             { metin: money(Number(row.amount), row.currency || "TRY"), ton: "guclu" },
+                            takipIsareti(takipler.get(row.id), takipAni),
                             { metin: row.contract_no, ton: "sessiz" },
                             alt ? { metin: alt, ton: gecikti || grup === "imzali" ? "uyari" : "bilgi" } : null,
                             row.due_date ? { metin: `Teslim ${kisaTarih(row.due_date)}`, ton: "sessiz" } : null,
@@ -403,16 +469,18 @@ export default async function ContractsPage({ searchParams }: Props) {
                 </tbody>
               </table>
               <SatirTiklama />
+              <TabloSutunlari tablo="crm_sozlesmeler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
+              <KayitIslemleri tur="sozlesme" varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={menudekiEylemler} />
               {/* Sayfalayıcı: teklif ve posta listeleriyle aynı kalıp. */}
               {sonSayfa > 1 ? (
                 <nav className="liste-sayfalar" aria-label="Sayfalar">
                   {sayfaNo > 1
-                    ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</Link>
-                    : <span className="panel-secondary is-disabled" aria-disabled="true">← Önceki</span>}
+                    ? <DugmeBaglanti tur="ikincil" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</DugmeBaglanti>
+                    : <DugmePasif>← Önceki</DugmePasif>}
                   <small>{sayfaNo} / {sonSayfa}{typeof suzgecSayisi === "number" ? ` · ${suzgecSayisi} sözleşme` : ""}</small>
                   {sayfaNo < sonSayfa
-                    ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo + 1 })}>Sonraki →</Link>
-                    : <span className="panel-secondary is-disabled" aria-disabled="true">Sonraki →</span>}
+                    ? <DugmeBaglanti tur="ikincil" href={adres({ sayfa: sayfaNo + 1 })}>Sonraki →</DugmeBaglanti>
+                    : <DugmePasif>Sonraki →</DugmePasif>}
                 </nav>
               ) : null}
             </div>
@@ -427,8 +495,8 @@ export default async function ContractsPage({ searchParams }: Props) {
                     : "İmza bekleyen ya da işi açılmamış sözleşme yok. Operasyona devredilen, tamamlanan, reddedilen ve iptal edilenler “Kapanan”da."}
               </p>
               <div className="crm-empty-actions">
-                {filtered ? <Link className="panel-secondary" href="/panel/crm/contracts">Süzgeci temizle</Link> : null}
-                {tumSayi === 0 ? <Link className="panel-primary" href="/panel/crm/proposals">Tekliflere git</Link> : null}
+                {filtered ? <DugmeBaglanti tur="ikincil" href="/panel/crm/contracts">Süzgeci temizle</DugmeBaglanti> : null}
+                {tumSayi === 0 ? <DugmeBaglanti href="/panel/crm/proposals">Tekliflere git</DugmeBaglanti> : null}
               </div>
             </div>
           )}

@@ -1,0 +1,145 @@
+/*
+  TALEPLER ÇEKMECESİ: MÜŞTERİ SORGULA + SEÇİLİ MÜŞTERİ ÖZETİ (02.12.2026;
+  talep-cekmecesi.tsx, onaylı görsel). Renkler panel değişkenlerinden
+  (açık tema / Soft Midnight), kontrol ölçüleri ortak --os5-* değerlerinden;
+  ham renk yok. Sorgulama görünümünün alt çubuğu Talep Girişi'ninkiyle aynı
+  sınıf (panel-form-actions): çekmecenin altına yapışık.
+*/
+/* Sorgulama görünümü çekmecenin boyunu dolduruyor: içerik kısayken de
+   alt çubuk (Yeni kayıt aç · Müşteriyi seç) dipte durur (onaylı görsel). */
+.panel-root .talep-cekmecesi { display: flex; flex-direction: column; min-height: 100%; }
+.panel-root .musteri-sorgu { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--sp-4); }
+.panel-root .musteri-sorgu > .musteri-sorgu-eylem { margin-top: auto; }
+.panel-root .musteri-sorgu[hidden], .panel-root .talep-giris-gorunum[hidden] { display: none; }
+.panel-root .musteri-sorgu-govde { display: grid; gap: var(--sp-3); min-width: 0; }
+
+/* ---- Arama alanı ---- */
+.panel-root .musteri-sorgu-alan { position: relative; }
+/* Tarayıcının arama kutusuna eklediği temizle düğmesi gizli: kendi
+   "Aramayı temizle" düğmemiz var, ikisi yan yana görünüyordu. */
+.panel-root .musteri-sorgu-alan input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.panel-root.os-yanli .musteri-sorgu-alan .os5-girdi { padding-left: 40px; padding-right: 72px; }
+.panel-root .musteri-sorgu-alan-simge { position: absolute; top: 50%; left: 12px; display: grid; width: 18px; height: 18px; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.panel-root .musteri-sorgu-alan-simge svg { width: 18px; height: 18px; }
+.panel-root .musteri-sorgu-temizle {
+  position: absolute; top: 50%; right: 6px; display: grid; place-items: center;
+  width: 32px; height: 32px; border: 0; border-radius: var(--os5-kontrol-r, 4px);
+  background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; transform: translateY(-50%);
+}
+.panel-root .musteri-sorgu-temizle:hover { background: var(--surface-2); color: var(--ink); }
+.panel-root .musteri-sorgu-temizle:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.panel-root .musteri-sorgu-cark {
+  position: absolute; top: 50%; right: 44px; width: 14px; height: 14px; margin-top: -7px;
+  border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%;
+  animation: musteri-sorgu-don .7s linear infinite;
+}
+@keyframes musteri-sorgu-don { to { transform: rotate(360deg); } }
+
+/* ---- Durumlar: boş, kısa, sonuç yok, hata ---- */
+.panel-root .musteri-sorgu-durum { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-4); border: 1px dashed var(--line); border-radius: var(--r-md); text-align: center; }
+.panel-root .musteri-sorgu-durum b { color: var(--ink); font-size: var(--fs-base); }
+.panel-root .musteri-sorgu-durum p { max-width: 380px; margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.panel-root .musteri-sorgu-durum.is-hata { border-style: solid; border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: var(--danger-soft); }
+.panel-root .musteri-sorgu-durum.is-hata b { color: var(--danger); }
+.panel-root .musteri-sorgu-durum-simge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); color: var(--muted); }
+.panel-root .musteri-sorgu-durum-simge svg { width: 20px; height: 20px; }
+.panel-root .musteri-sorgu-not { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+
+/* ---- Eşleşen müşteri kartları ---- */
+.panel-root .musteri-sorgu-sonuc { display: grid; gap: var(--sp-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.panel-root .musteri-sorgu-sonuc[aria-busy="true"] { opacity: .65; }
+.panel-root .musteri-sorgu-sonuc > legend { float: left; width: 100%; margin: 0 0 var(--sp-2); padding: 0; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.panel-root .musteri-kart {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); cursor: pointer;
+  transition: border-color var(--dur-fast, .12s) ease, background-color var(--dur-fast, .12s) ease;
+}
+.panel-root .musteri-kart:hover { border-color: var(--muted); }
+.panel-root .musteri-kart.is-secili { border-color: var(--os5-dugme-birincil, var(--primary)); background: var(--primary-soft); }
+.panel-root .musteri-kart:has(input:focus-visible) { box-shadow: var(--os5-odak-halka); }
+.panel-root .musteri-kart input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--os5-dugme-birincil, var(--primary)); cursor: pointer; }
+.panel-root .musteri-kart-govde { display: grid; gap: 4px; min-width: 0; }
+.panel-root .musteri-kart-govde > b { overflow: hidden; color: var(--ink); font-size: var(--fs-md); text-overflow: ellipsis; white-space: nowrap; }
+.panel-root .musteri-kart-govde > small { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); color: var(--muted); font-size: var(--fs-sm); }
+.panel-root .musteri-kart-govde > small > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.panel-root .musteri-kart-govde svg { flex: none; width: 14px; height: 14px; }
+.panel-root .musteri-avatar {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+}
+.panel-root .musteri-kart.is-iskelet { cursor: default; }
+.panel-root .iskelet-cizgi { display: block; height: 12px; width: 60%; border-radius: 4px; background: linear-gradient(90deg, var(--surface-2), var(--line-soft), var(--surface-2)); background-size: 200% 100%; animation: musteri-sorgu-parilti 1.2s ease infinite; }
+.panel-root .iskelet-cizgi.is-kisa { width: 40%; }
+.panel-root .musteri-sorgu-iskelet { display: grid; gap: var(--sp-2); }
+@keyframes musteri-sorgu-parilti { to { background-position: -200% 0; } }
+
+/* ---- İlgili kayıtlar (Talep / Teklif / Sözleşme) ---- */
+.panel-root .ilgili-kayitlar h3 { margin: var(--sp-2) 0 var(--sp-2); color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.panel-root .ilgili-kayitlar h3 span { color: var(--ink-soft); font-weight: var(--fw-medium); }
+.panel-root .ilgili-kayitlar ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.panel-root .ilgili-kart {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2);
+  min-height: 56px; padding: var(--sp-2) var(--sp-3); box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-decoration: none;
+}
+.panel-root a.ilgili-kart:hover { border-color: var(--os5-dugme-birincil, var(--primary)); }
+.panel-root a.ilgili-kart:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.panel-root .ilgili-kart.is-bos { color: var(--muted); }
+.panel-root .ilgili-simge svg { display: block; width: 20px; height: 20px; color: var(--muted); }
+.panel-root .ilgili-metin { display: grid; min-width: 0; }
+.panel-root .ilgili-metin b { font-size: var(--fs-base); }
+.panel-root .ilgili-metin small { color: var(--muted); font-size: var(--fs-sm); }
+.panel-root .ilgili-ok { color: var(--muted); font-size: var(--fs-lg); }
+
+/* ---- Alt çubuk ---- */
+.panel-root .musteri-sorgu-eylem { justify-content: flex-end; flex-wrap: nowrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+@media (min-width: 761px) {
+  .panel-root.os-yanli .musteri-sorgu-eylem > .os5-dugme--birincil { min-width: 160px; }
+}
+
+/* ---- Talep Girişi: seçili müşteri özeti ---- */
+.panel-root .secili-musteri {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3);
+  margin-bottom: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2);
+}
+.panel-root .secili-musteri .musteri-avatar { width: 40px; height: 40px; background: var(--surface); }
+.panel-root .secili-musteri-bilgi { display: grid; gap: 2px; min-width: 0; }
+.panel-root .secili-musteri-bilgi b { color: var(--ink); font-size: var(--fs-md); }
+.panel-root .secili-musteri-bilgi small { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+
+/*
+  Yeni müşteri / Kayıtlı müşteri (02.12.2026, onaylı mockup): çekmecenin
+  en üstünde iki parçalı seçim; seçili parça birincil düğme renginde.
+  Konsolda os5 değişkenleri yok: yedek değerler panelin kendi token'ları.
+*/
+.panel-root .musteri-kipi {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  margin-bottom: var(--sp-4); padding: 4px; border: 1px solid var(--os5-kontrol-kenarlik, var(--line)); border-radius: var(--r-md); background: var(--surface);
+}
+.panel-root .musteri-kipi-secenek {
+  min-height: 36px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent;
+  color: var(--ink-soft); font: inherit; font-size: var(--fs-base); font-weight: var(--fw-medium); cursor: pointer;
+}
+.panel-root .musteri-kipi-secenek:hover:not([aria-checked="true"]) { background: var(--surface-2); color: var(--ink); }
+.panel-root .musteri-kipi-secenek[aria-checked="true"] {
+  background: var(--os5-dugme-birincil, var(--primary)); color: var(--os5-dugme-birincil-yazi, var(--primary-on)); font-weight: var(--fw-semibold);
+}
+.panel-root .musteri-kipi-secenek:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root .musteri-kipi-secenek { min-height: 40px; }
+}
+
+@media (max-width: 760px) {
+  .panel-root .ilgili-kayitlar ul { grid-template-columns: minmax(0, 1fr); }
+  .panel-root .musteri-kart { padding: var(--sp-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-root :is(.musteri-sorgu-cark, .iskelet-cizgi) { animation: none; }
+}
+
+/* Telefonda alt çubuk sayfanın dibine yapışık: ortak çekmece alt dolguyu
+   yalnızca "gövde > form > alt çubuk" yapısında kaldırıyor
+   (panel-drawer.css); bu çekmecede alt çubuk bir kat daha içeride ve
+   dipte 24 px boşluk kalıyordu (ölçüldü, 390). */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body:has(> .talep-cekmecesi) { padding-bottom: 0; }

@@ -6,6 +6,7 @@ import "../components/mobil-satir.css";
    yüklenmiyordu (npm run check:css yakaladı). */
 import "./crm.css";
 import { formatPhone } from "@/lib/format-phone";
+import { talepKonusu } from "@/lib/talep-konusu";
 import { formatPersonName } from "@/lib/format-name";
 import { initials } from "@/lib/table-format";
 import { relativeTime, type LastContact } from "./last-contact";
@@ -24,22 +25,46 @@ export function CustomerCell({
   phone,
   email,
   href,
+  baglanti = "musteri",
 }: {
   name?: string | null;
   phone?: string | null;
   email?: string | null;
-  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası). */
+  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası ya da kaydın detayı). */
   href?: string | null;
+  /*
+    "kayit" (02.12.2026, CRM listeleri): müşterinin adına tıklamak satırın
+    kaydını açar — satıra tıklamakla aynı yer. Müşteri sayfasına detaydaki
+    müşteri bağlantısından gidiliyor; eskiden ad müşteri sayfasına, satırın
+    geri kalanı kayda gidiyordu ve aynı satırda iki farklı hedef vardı.
+  */
+  baglanti?: "musteri" | "kayit";
 }) {
   const display = formatPersonName(name) || "—";
   return (
     <td data-label="Müşteri">
       {href ? (
-        <Link className="crm-table-title crm-musteri-link" href={href} title={`${display}: müşteri sayfası`}>{display}</Link>
+        <Link className="crm-table-title crm-musteri-link" href={href} title={baglanti === "kayit" ? `${display}: kaydı aç` : `${display}: müşteri sayfası`}>{display}</Link>
       ) : (
         <span className="crm-table-title" title={display}>{display}</span>
       )}
-      <span className="crm-table-sub">{formatPhone(phone) || email || "İletişim yok"}</span>
+      {/* title: dar sütunda üç noktayla kısalan numara/e-posta fareyle de okunur (klavye için satır odaklanınca açılıyor, talep-kontrolleri.css). */}
+      <span className="crm-table-sub" title={formatPhone(phone) || email || undefined}>{formatPhone(phone) || email || "İletişim yok"}</span>
+    </td>
+  );
+}
+
+/**
+ * Talepler listesinin konu sütunu: konu öne çıkıyor, hizmet türü altında
+ * (kural ve tekrar ayıklaması lib/talep-konusu.ts). Uzun konu iki satırda
+ * kırpılıyor, tamamı title'da.
+ */
+export function TalepKonusuCell({ title, service }: { title?: string | null; service?: string | null }) {
+  const { konu, alt, bos } = talepKonusu(title, service);
+  return (
+    <td data-label="Talep konusu" className="crm-col-konu">
+      <span className={bos ? "crm-table-sub" : "crm-table-title crm-konu-baslik"} title={konu}>{konu}</span>
+      {alt ? <span className="crm-table-sub" title={alt}>{alt}</span> : null}
     </td>
   );
 }

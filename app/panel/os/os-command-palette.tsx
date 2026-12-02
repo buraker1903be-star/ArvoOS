@@ -26,9 +26,16 @@ type Oge = { id: string; grup: string; label: string; ipucu?: string; ikon: OsIk
   yetki kararı burada verilmiyor, gizlenen bir şeyi göstermemek için
   aynı listeden besleniyor.
 */
-export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
+export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu = false }: {
   uygulamalar: OsUygulama[];
   cikis: () => Promise<void>;
+  /*
+    "… için müşteri ve talep geçmişini ara" satırı: YALNIZCA
+    crm.musteri.sorgula yeteneği olana (30.11.2026). Eskiden CRM'i gören
+    herkese çiziliyordu; pencere açılıyor, sunucu kısıtlı bir geçmiş
+    döndürüyordu. Karar layout'ta izin()'den gelir, burada rol yok.
+  */
+  musteriSorgu?: boolean;
   /*
     Yazılan metni bir KAYIT listesinde aratan kısayol. Panelde bu müşteri
     sorgulama penceresi (CRM yetkisine bağlı); kurucu konsolunda kiracı
@@ -106,9 +113,9 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
   const eslesen = anahtar
     ? ogeler.filter((oge) => aramaAnahtari(`${oge.label} ${oge.ipucu ?? ""}`).includes(anahtar))
     : ogeler;
-  /* Müşteri araması CRM'i görene, en az 2 harf yazılınca. Sonuçlar
+  /* Müşteri araması CRM'i görüp müşteri sorgulama yeteneği olana, en az 2 harf yazılınca. Sonuçlar
      "Müşteri sorgula" penceresinde: yetki ve geçmiş orada. */
-  const crmVar = uygulamalar.some((u) => u.key === "crm");
+  const crmVar = musteriSorgu && uygulamalar.some((u) => u.key === "crm");
   const yazilan = sorgu.trim();
   const sonuc: Oge[] = yazilan.length < 2
     ? eslesen

@@ -19,6 +19,9 @@ import {
   type CreateProposalState,
 } from "./sales-shared";
 import { TAX_STATUSES, rescaleSchedule, splitTax } from "@/lib/sales-amounts";
+import { bolumGirdisi, bolumHatasi } from "@/lib/crm-bolumler/ortak";
+import { TEKLIF_BOLUMLERI, teklifBolumuDuzenlenebilir, teklifBolumuMu } from "@/lib/crm-bolumler/teklif";
+import { liraYazisi } from "@/lib/turkish-amount";
 
 
 export async function createProposal(
@@ -499,6 +502,10 @@ async function deleteProposal__impl(formData: FormData) {
 
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm");
+  /* Listenin dişli menüsünden silindiyse (02.12.2026) liste yerinde
+     yenilenir: arama ve süzgeç adreste kalsın. Eskiden tek giriş detay
+     sayfasıydı ve oradan hep listeye dönülüyordu. */
+  if (text(formData, "kaynak", 10) === "liste") return;
   // Detay sayfasında kalırsak silinen kayıt yeniden okunur ve 404 döner.
   redirect("/panel/crm/proposals");
 }
@@ -590,9 +597,97 @@ export async function fastTrackProposalToContract(...args: Parameters<typeof fas
   return runPanelAction(() => fastTrackProposalToContract__impl(...args), "Sözleşme oluşturuldu");
 }
 export async function deleteProposal(...args: Parameters<typeof deleteProposal__impl>) {
-  return runPanelAction(() => deleteProposal__impl(...args));
+  return runPanelAction(() => deleteProposal__impl(...args), "Teklif silindi");
 }
 export async function resolveProposal(...args: Parameters<typeof resolveProposal__impl>) {
-  return runPanelAction(() => resolveProposal__impl(...args));
+  return runPanelAction(() => resolveProposal__impl(...args), "Teklif kapatıldı");
 }
 
+
+/*
+  TEKLİF DETAYI: TEK BÖLÜM KAYDI (02.12.2026). Detaydaki her bölümün kalemi
+  yalnızca o bölümün alanlarını gönderiyor (lib/crm-bolumler/teklif.ts).
+
+  Sunucu üç şeyi kendisi doğruluyor:
+   1. Bölümün izinli alanları DIŞINDA bir alan geldiyse istek reddedilir
+      (ör. "Teklif kapsamı" çekmecesinden elle eklenmiş bir `amount`).
+   2. Teklif GÜNCEL hâliyle, kullanıcının oturumuyla okunur: kapanmış
+      (kabul/ret/arşiv — yeni sürüme geçen teklif arşivdir), sözleşmesi
+      açılmış ya da tutarı maskeli kullanıcının tutar bölümü reddedilir.
+   3. Bölüm DIŞINDAKİ alanlar veritabanındaki değerle doldurulur, formdan
+      alınmaz. Eski pencereler bütün alanları gizli alanlarla taşıyordu;
+      elle değiştirilen bir form başka bölümün değerini de yazabilirdi.
+  Kalanı mevcut güncelleme yolu (updateProposal__impl): KDV ayrıştırması,
+  ödeme takviminin yeni tutara ölçeklenmesi, update_crm_proposal'ın kilidi
+  ve kayıt geçmişi aynı. `opportunity_id` bilerek GÖNDERİLMİYOR: o yol
+  müşteri ve künye alanlarını da yazıyor, bölüm kaydı onlara dokunmamalı.
+*/
+async function teklifBolumunuKaydet__impl(formData: FormData) {
+  const bolum = text(formData, "bolum", 40);
+  if (!teklifBolumuMu(bolum)) throw new Error("Bilinmeyen bölüm.");
+  const tanim = TEKLIF_BOLUMLERI[bolum];
+  const { alanlar, reddedilen } = bolumGirdisi(tanim, formData.entries());
+  if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
+  const proposalId = text(formData, "kayit_id", 80);
+  const { supabase, membership } = await getPanelContext();
+  const [{ data: teklif, error }, { data: sozlesmeler, error: sozlesmeHatasi }] = await Promise.all([
+    supabase
+      .from("crm_proposals")
+      .select("id,title,scope,amount,net_amount,tax_status,payment_plan,valid_until,status,superseded_by")
+      .eq("id", proposalId)
+      .eq("organization_id", membership.organization_id)
+      .maybeSingle(),
+    supabase
+      .from("crm_contracts")
+      .select("id")
+      .eq("organization_id", membership.organization_id)
+      .eq("proposal_id", proposalId)
+      .not("status", "in", "(rejected,cancelled)")
+      .limit(1),
+  ]);
+  if (error) throw new Error("Teklif okunamadı: " + error.message);
+  if (!teklif) throw new Error("Teklif bulunamadı veya bu teklifi düzenleme yetkiniz yok.");
+  // Engelin okunamaması "engel yok" demek değil (AGENTS.md).
+  if (sozlesmeHatasi) throw new Error("Teklife bağlı sözleşme olup olmadığı okunamadı: " + sozlesmeHatasi.message);
+  const durum = {
+    status: String(teklif.status),
+    degisti: Boolean(teklif.superseded_by),
+    sozlesmeVar: Boolean(sozlesmeler?.length),
+    tutarGorunur: teklif.amount !== null && teklif.amount !== undefined,
+  };
+  if (!teklifBolumuDuzenlenebilir(bolum, durum)) {
+    throw new Error(durum.tutarGorunur || (bolum !== "ucret" && bolum !== "odeme")
+      ? "Bu teklif kapandı ya da sözleşmeye dönüştü; içeriği artık değiştirilemez. Değişiklik gerekiyorsa yeni bir sürüm oluşturun."
+      : "Bu teklifin tutarını görme yetkiniz yok; tutar bölümü düzenlenemez.");
+  }
+
+  /* Veritabanındaki değerler: formun tutar alanı, düzenleme penceresinin
+     gösterdiği anlamda (KDV hariç/istisnada net, dahilde brüt). */
+  const vergi = TAX_STATUSES.has(String(teklif.tax_status)) ? String(teklif.tax_status) : "";
+  const duzenlenenTutar = vergi && vergi !== "included" ? Number(teklif.net_amount ?? teklif.amount) : Number(teklif.amount);
+  const deger = (ad: string, mevcut: string) => (alanlar.has(ad) ? alanlar.get(ad) ?? "" : mevcut);
+
+  const baslik = deger("title", String(teklif.title ?? ""));
+  const kapsam = deger("scope", String(teklif.scope ?? ""));
+  if (baslik.trim().length < 2) throw new Error("Teklif başlığı en az 2 karakter olmalı.");
+  const kapsamUyarisi = kapsamHatasi(kapsam);
+  if (alanlar.has("scope") && kapsamUyarisi) throw new Error(kapsamUyarisi);
+  const gecerlilik = deger("valid_until", String(teklif.valid_until ?? ""));
+  if (gecerlilik && !/^\d{4}-\d{2}-\d{2}$/.test(gecerlilik)) throw new Error("Geçerlilik tarihi okunamadı.");
+
+  const veri = new FormData();
+  veri.set("proposal_id", proposalId);
+  veri.set("title", baslik);
+  veri.set("scope", kapsam);
+  veri.set("amount", deger("amount", liraYazisi(duzenlenenTutar)));
+  veri.set("tax_status", deger("tax_status", vergi));
+  veri.set("payment_plan", deger("payment_plan", String(teklif.payment_plan ?? "")));
+  veri.set("valid_until", gecerlilik);
+  await updateProposal__impl(veri);
+}
+
+export async function teklifBolumunuKaydet(formData: FormData) {
+  const bolum = String(formData.get("bolum") ?? "");
+  const baslik = teklifBolumuMu(bolum) ? TEKLIF_BOLUMLERI[bolum].baslik : "Bölüm";
+  return runPanelAction(() => teklifBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}

@@ -45,6 +45,15 @@
   --surface-2:#f9fafb;
   --surface-raised:#ffffff;
   --sidebar-from:#0e2139; --sidebar-to:#050c1a; --sidebar-glow:#2c4368;
+  /* Müşteri kabuğunun LACİVERT ana menüsü (01.12.2026, onaylı AkademikMerkez
+     CRM mockup'ı; os/os-musteri-kabugu.css). Değer ArvoLab'ın tokens.css
+     brand-900'ü (#001733): iki ürünün kabuğu aynı laciverti konuşsun.
+     ArvoOS'un kendi brand-900'ü (#08142a) neredeyse siyah ve mavisi
+     yok; mockup'taki menü doygun bir lacivert. Kurum rengine
+     (--primary) bağlanmadı: beyaz etiketli bir kurumun açık ya da
+     canlı rengi menüyü okunmaz yapardı; kurum rengi vurgu ve
+     düğmelerde kalıyor. */
+  --os-lacivert:#001733;
   --ink:#101828; --muted:#667085; --dim:#98a2b3; --ink-soft:#344054;
   --line:#e4e7ec; --line-soft:#f2f4f7;
 
@@ -196,6 +205,8 @@ html[data-theme="dark"] .panel-root{
   --surface-2:#0f1217;
   --surface-raised:#191d25;
   --sidebar-from:#08142a; --sidebar-to:#03070f; --sidebar-glow:#1b3050;
+  /* Koyu temada menü sayfa zemininden de koyu kalsın: ArvoLab brand-950. */
+  --os-lacivert:#000d1f;
   --ink:#f2f4f7; --muted:#98a2b3; --dim:#667085;
   /* --ink-soft koyu temada tanımsızdı: açık temanın koyu grisi koyu zeminde
      okunmuyordu (ikincil metinler, ana sayfa, İK, finans). */
@@ -240,6 +251,118 @@ html[data-theme="dark"] .panel-root{
 }
 
 html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
+
+/*
+  MÜŞTERİ PANELİ KOYU TEMASI = ArvoLab "SOFT MIDNIGHT" (01.12.2026).
+  Kaynak: ArvoLab app/styles/tokens.css, html[data-theme="dark"] bloğu ve
+  palet (--gece-*, --vurgu-koyu-*, --brand-*), origin/main b3fab7a4;
+  kontrol değerleri app/styles/os5-tokens.css. Değerler ekran
+  görüntüsünden değil, dosyadan birebir; eşleme tablosu
+  docs/musteri-paneli-tasarim.md'de.
+
+  Yalnızca müşteri paneli (.os-yanli). Kurucu konsolu (.os-konsol) ve
+  yukarıdaki genel koyu palet değişmedi. Eskiden müşteri paneli de
+  nötr gri koyu temadaydı (#0c0e12 zemin, #13161c kart): ArvoLab'ın gece
+  lacivertiyle yan yana iki ayrı ürün gibi duruyordu.
+
+  ArvoOS adı          ArvoLab kaynağı
+  --bg                --bg = --gece-900
+  --surface, --paper  --surface = --gece-800
+  --surface-2         --surface-2 = --gece-850
+  --surface-raised    --surface-raised = --gece-750
+  --surface-sunken    --surface-sunken = --gece-950
+  --ink / -soft       --gece-yazi-100 / -300
+  --muted / --dim     --gece-yazi-400 / -500
+  --line / -soft      --gece-600 / --gece-700
+  --primary           --primary = --vurgu-koyu-300 (kurum rengi önce)
+  --primary-strong    --primary-hover = --vurgu-koyu-200 (ArvoOS'ta
+                      "güçlü/üzerinde" anlamında; ArvoLab'ın --primary-
+                      strong'u koyu temada brand-700, başka bir rol)
+  --primary-soft      brand-300 %16
+  --primary-on        --on-primary = --vurgu-koyu-yazi
+  --primary-ink       --primary-ink = brand-200 (bağlantı, seçili yazı)
+  --focus             brand-300 %65
+  durum renkleri      ArvoLab ile zaten aynıydı (success/warning/danger/info)
+  gölgeler            --shadow-sm yok, -md/-lg gece lacivertine yumuşak
+*/
+/*
+  MÜŞTERİ PANELİ BİLEŞEN DEĞERLERİ (--os5-*, 01.12.2026). Kaynak ArvoLab
+  app/styles/os5-tokens.css + tokens.css (origin/main b3fab7a4); bileşenler
+  app/panel/components/ui/ (os5-bilesenler.css). Açık tema burada, koyu
+  tema aşağıdaki koyu blokta. Birincil düğme kurum rengini önceler.
+    birincil   #1f3d6e (vurgu-500) / üzerinde #183257 (vurgu-600) / beyaz
+    sessiz     yazı brand-700 #0a2a52 (ArvoLab --primary-ink, açık)
+    odak       2 px yüzey + 2 px birincil
+*/
+.panel-root.os-yanli{
+  --os5-kontrol-h:40px;
+  --os5-kontrol-h-sik:32px;
+  --os5-kontrol-h-dokunma:44px;
+  --os5-kontrol-r:4px;
+  --os5-kontrol-dolgu:12px;
+  --os5-kontrol-kenarlik:var(--line);
+  --os5-kontrol-kenarlik-hover:var(--muted);
+  --os5-kontrol-zemin:var(--surface);
+  --os5-kontrol-zemin-pasif:var(--surface-2);
+  --os5-kontrol-yazi:var(--ink);
+  --os5-kontrol-ipucu:var(--muted);
+  --os5-dugme-birincil:       var(--tenant-accent,        #1f3d6e);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #183257);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #ffffff);
+  --os5-dugme-ikincil-hover:var(--surface-2);
+  --os5-dugme-agirlik:600;
+  --os5-sessiz-yazi:var(--tenant-accent, #0a2a52);
+  --os5-kontrol-odak:var(--os5-dugme-birincil);
+  --os5-odak-halka:0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
+  --os5-hata:var(--danger);
+  --os5-hata-zemin:var(--danger-soft);
+  --os5-fs-govde:14px;
+  --os5-fs-meta:12px;
+  --os5-sure-hizli:120ms;
+  --os5-secim-ok:var(--select-chevron);
+  /* Sekmeler ve detay bölümleri (02.12.2026; ArvoLab os5-tokens.css karşılıkları). */
+  --os5-yuzey-cizgi:var(--line-soft);
+  --os5-alan-aralik:20px;
+  --os5-egri:var(--ease);
+}
+
+html[data-theme="dark"] .panel-root.os-yanli{
+  --bg:#0f1626;
+  --surface:#162033;
+  --paper:#162033;
+  --surface-2:#131c2e;
+  --surface-raised:#1c273d;
+  --surface-sunken:#0c1321;
+  --ink:#ece9e2;
+  --ink-soft:#c6c7cb;
+  --muted:#9ca3b2;
+  --dim:#7d8595;
+  --line:#2a3650;
+  --line-soft:#212c42;
+  --primary:        var(--tenant-accent,        #6f8fc6);
+  --primary-strong: var(--tenant-accent-strong, #87a3d3);
+  --primary-soft:   color-mix(in srgb,#8199bf 16%,transparent);
+  --primary-on:     var(--tenant-accent-on,     #0c1424);
+  --primary-ink:#b1c2dc;
+  --focus:color-mix(in srgb,#8199bf 65%,transparent);
+  --shadow-xs:0 0 #0000;
+  --shadow-sm:0 0 #0000;
+  --shadow-md:0 16px 40px #00000040;
+  --shadow-lg:0 28px 70px #00000066;
+  /* Sol menü koyu temada ArvoLab'ın kenar çubuğu gibi yüzey renginde
+     (os5-tokens.css: --os5-kenar-zemin = --surface). */
+  --os-lacivert:#162033;
+  /* Bileşenler (os5-tokens.css koyu): kontrol zemini --surface-2, odak
+     brand-300, ikincil üzerinde --surface-raised; birincil koyu vurgu. */
+  --os5-kontrol-zemin:var(--surface-2);
+  --os5-kontrol-zemin-pasif:var(--surface-sunken);
+  --os5-dugme-birincil:       var(--tenant-accent,        #6f8fc6);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #87a3d3);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #0c1424);
+  --os5-dugme-ikincil-hover:var(--surface-raised);
+  --os5-sessiz-yazi:#b1c2dc;
+  --os5-kontrol-odak:#8199bf;
+}
 
 /*
   YÖNETİM MERKEZİ VURGUSU — ONAYLI TASARIM PANOSUNUN MAVİSİ

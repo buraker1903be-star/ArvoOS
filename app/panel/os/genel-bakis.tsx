@@ -176,12 +176,19 @@ export function SeriKarti({ baslik, alt, seri, birim = (n) => String(n), adet, h
 /** Liste kartı: başlık, alt başlık, liste (ya da gruplar) ya da boş/hata durumu, alt bağlantı. */
 export type ListeGrubu = { anahtar: string; baslik: string; ton?: "danger" | "neutral"; satirlar: ReactNode[] };
 
-export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, sayi, hata = false, gruplar, not, children }: {
+export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, baglantiSinifi, sayi, hata = false, gruplar, not, children }: {
   baslik: string;
   alt: string;
   bos: string;
   href?: string;
   hrefEtiket?: string;
+  /*
+    Alt bağlantıya EK sınıf (01.12.2026): müşteri panelinde ortak düğme
+    bileşenine geçen ekran (CRM Genel Bakış) dugmeSinifi(...) verir; kart
+    konumu (dash-card-link) aynı kalır. Verilmezse görünüm değişmez —
+    kurucu konsolu ve henüz geçirilmemiş genel bakışlar etkilenmesin.
+  */
+  baglantiSinifi?: string;
   sayi: number;
   /*
     Okuma hatası (10.11.2026): eskiden sorgu düşünce kart boş cümlesini
@@ -222,7 +229,7 @@ export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, sayi, hata = fa
       )}
       {not && sayi && !hata ? <p className="dash-col-not">{not}</p> : null}
       </div>
-      {href ? <Link className="dash-card-link" href={href}>{hrefEtiket} <Chevron /></Link> : null}
+      {href ? <Link className={baglantiSinifi ? `dash-card-link ${baglantiSinifi}` : "dash-card-link"} href={href}>{hrefEtiket} <Chevron /></Link> : null}
     </article>
   );
 }

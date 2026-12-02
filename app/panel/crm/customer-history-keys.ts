@@ -83,10 +83,19 @@ export function parseLookupQuery(raw: string): LookupQuery {
 
 /** Müşteri sorgulamadan "Bu müşteri için yeni talep": talep formunu doldurur. */
 export const NEW_REQUEST_PREFILL_EVENT = "arvo:new-request-prefill";
+/*
+  Ön doldurma: yalnızca VERİLEN alanlar yazılır (02.12.2026). Talepler
+  çekmecesinde "Yeni kayıt aç" yalnızca aranan bilgiyi (ör. e-posta)
+  aktarıyor; öteki alanlar boşalmasın. `kunye` (seçilen müşterinin son
+  talebindeki üniversite, bölüm, düzey, dil) yalnızca BOŞ alanlara yazılır:
+  kullanıcının yazdığı ezilmez. Eski çağıranlar üç alanı da veriyor,
+  davranışları aynı.
+*/
 export type NewRequestPrefill = {
-  name: string;
-  phone: string | null;
-  email: string | null;
+  name?: string;
+  phone?: string | null;
+  email?: string | null;
+  kunye?: Partial<Record<"university" | "department" | "academic_level" | "language", string>>;
   /* Postadan açılan talep: konu yazışmanın konusundan geliyor ve
      kaydedilince yazışma talebe bağlanıyor (posta_thread_id). Müşteri
      sorgulamadan gelen ön doldurmada ikisi de boş. */

@@ -1,0 +1,361 @@
+# Müşteri paneli tasarımı (ArvoLab uyarlaması)
+
+Kapsam: kiracı paneli, yani `app/panel/` altında `.panel-root.os-root.os-yanli`
+kabuğuyla çizilen her ekran. **Kurucu konsolu (`.os-konsol`, `app/panel/platform/*`,
+`konsol-*`) bu belgenin kapsamı dışında**; konsolun kararları
+`docs/yonetim-merkezi-*.md` belgelerinde.
+
+Kaynak: ArvoLab deposu, `origin/main` `b3fab7a4` (25.11.2026). Değerler dosyadan
+okunur, ekran görüntüsünden tahmin edilmez. ArvoLab'da bir değer değişirse bu
+belge ve `app/panel/panel-tokens.css`'teki eşleme birlikte güncellenir.
+
+## Kararlar (01.12.2026, kurum sahibi)
+
+1. **Tek sütun, modül odaklı gezinme.** Masaüstünde (≥1200 px) tek bir sol menü
+   var. Bölümü olan bir modüle girince aynı menüde ana liste yerini şunlara
+   bırakır: "Ana menüye dön", modülün başlığı ve kullanıcının erişebildiği
+   bölümler. Ana ekran, Operasyon, Finans, İK ve Ayarlar bu görünümde gizlidir.
+   Marka menünün tepesinde, hesap bloğu dibinde kalır. Uygulamalar her iki
+   görünümde de durur.
+   - Görünüm adresten çözülür: doğrudan bağlantıyla ya da yenilemeyle gelinince
+     de modül görünümü açılır.
+   - "Ana menüye dön" bir düğmedir, bağlantı değil: adres, süzgeçler ve geçmiş
+     korunur. Ana listeyi geri getirir ve odağı modülün satırına verir.
+   - Etkin bölüm zemin, kalın yazı ve solda 3 px çizgiyle işaretlenir.
+   - Bileşen konsolla ortak: `OsNavigasyon` → `altMenu="kat"`
+     (`app/panel/os/os-navigasyon.tsx`), geometri `os-yanmenu.css`, müşteri
+     paneli renkleri `os-musteri-kabugu.css`.
+   - Denenip bırakılanlar: ayrı bağlam çekmecesi (ikinci sütun, `dcbc4525`) ve
+     etkin modülün altında girintili liste (`da424971`).
+   - Tablet (761–1199 px) ikon rayı, telefon (≤760 px) alt çubuk: değişmedi.
+     Orada bölümler içeriğin üstündeki sekmelerde/seçicide.
+2. **ArvoLab tema ve bileşen değerleri kaynak.** Renk, ölçü ve durumlar ArvoLab
+   dosyalarından alınır (aşağıdaki tablolar). Kurum rengi (`--tenant-accent*`)
+   tanımlıysa birincil vurguda o kullanılır.
+3. **Yazı tipi Inter.** Değişmez.
+4. **Açık temada sol menü lacivert** (onaylı mockup; ArvoLab'ın 19.11.2026
+   öncesi lacivert kenar çubuğu değerleri: zemin `#001733`, yazı beyaz %72,
+   etkin %11, çizgi brand-300). **Koyu temada menü ArvoLab'ın bugünkü kenar
+   çubuğu** (yüzey rengi).
+5. **Yeni talep formu sağ kenardan açılan işlem çekmecesi.** Form açıkken liste
+   okunur kalır ve yatay taşmaz (1200 ve 1440 px'te ölçülür).
+
+## Koyu tema eşlemesi (ArvoLab "Soft Midnight")
+
+Kaynak: ArvoLab `app/styles/tokens.css` → `html[data-theme="dark"]` bloğu ve palet
+(`--gece-*`, `--vurgu-koyu-*`, `--brand-*`); kontroller `app/styles/os5-tokens.css`.
+Uygulandığı yer: `app/panel/panel-tokens.css` →
+`html[data-theme="dark"] .panel-root.os-yanli` (palet tek kaynakta kuralı,
+`npm run check:css`).
+
+| ArvoOS değişkeni | Değer | ArvoLab kaynağı |
+|---|---|---|
+| `--bg` | `#0f1626` | `--bg` = `--gece-900` |
+| `--surface`, `--paper` | `#162033` | `--surface` = `--gece-800` |
+| `--surface-2` | `#131c2e` | `--surface-2` = `--gece-850` |
+| `--surface-raised` | `#1c273d` | `--surface-raised` = `--gece-750` |
+| `--surface-sunken` | `#0c1321` | `--surface-sunken` = `--gece-950` |
+| `--ink` / `--ink-soft` | `#ece9e2` / `#c6c7cb` | `--gece-yazi-100` / `-300` |
+| `--muted` / `--dim` | `#9ca3b2` / `#7d8595` | `--gece-yazi-400` / `-500` |
+| `--line` / `--line-soft` | `#2a3650` / `#212c42` | `--gece-600` / `--gece-700` |
+| `--primary` | `#6f8fc6` | `--primary` = `--vurgu-koyu-300` |
+| `--primary-strong` | `#87a3d3` | `--primary-hover` = `--vurgu-koyu-200` (ArvoOS'ta "güçlü/üzerinde" rolü) |
+| `--primary-soft` | brand-300 `#8199bf` %16 | `--primary-soft` |
+| `--primary-on` | `#0c1424` | `--on-primary` = `--vurgu-koyu-yazi` |
+| `--primary-ink` | `#b1c2dc` | `--primary-ink` = brand-200 |
+| `--focus` | brand-300 %65 | `--focus` |
+| durum renkleri | değişmedi | ArvoLab ile zaten aynıydı |
+| gölgeler | sm yok, md `0 16px 40px #00000040`, lg `0 28px 70px #00000066` | `--shadow-*` |
+| form alanı zemini | `--surface-2` | `--os5-kontrol-zemin` (koyu) |
+| sol menü | zemin `--surface`, yazı `--ink-soft`, etkin `--primary-soft` + `--primary-ink` + 3 px `--primary` | `--os5-kenar-*` |
+
+Tema tercihi açık / koyu / sistem: `lib/konsol-giris/tema.ts` (ArvoLab
+`lib/tema.ts` modeli), seçim profil menüsünde (`os-tema-secimi.tsx`), kayıt
+`localStorage["arvoos.theme"]`. Not: tarayıcı çubuğu rengi (`TEMA_RENGI`) genel
+koyu `--bg`'ye bağlı ve konsolla ortak; müşteri panelinin koyu zemini ondan bir
+ton farklı.
+
+## Birincil düğme
+
+ArvoLab `.os5-dugme--birincil` (`os5-bilesenler.css` + `os5-tokens.css`): açıkta
+`#1f3d6e` / üzerinde `#183257` / beyaz yazı, koyuda `#6f8fc6` / `#87a3d3` /
+`#0c1424`; odak 2 px yüzey + 2 px vurgu; devre dışı opacity .55; 4 px köşe,
+14/600. Şu an Talepler pilotunda ("Yeni talep", "Talebi kaydet";
+`app/panel/crm/talep-kontrolleri.css`).
+
+## Ortak bileşenler: düğme ve form alanı
+
+`app/panel/components/ui/` (index: `Dugme`, `DugmeBaglanti`, `DugmePasif`, `Alan`,
+`Girdi`, `Secim`, `MetinAlani`). Kaynak ArvoLab `app/_components/ui/` ve
+`app/styles/os5-bilesenler.css`; sınıf adları aynı (`os5-dugme`, `os5-girdi` …),
+saf kararlar `lib/arayuz/os5-bilesen.ts` (ArvoLab `lib/os5/bilesen.ts`; testi
+`tests/unit/os5-bilesen.test.ts`). Değerler `panel-tokens.css`'te `--os5-*`
+(müşteri paneli, açık/koyu). Stil `os5-bilesenler.css`, bileşenler kendisi import
+eder; sınıf metnini yalnızca `dugmeSinifi()` ile kullanan sayfa CSS'i ayrıca
+import etmeli (AGENTS.md: sayfa kullandığı sınıfın CSS'ini import eder).
+
+- Türler: birincil, ikincil, sessiz, tehlike; boylar normal (40 px) ve sık
+  (32 px); telefonda/dokunmatikte 44 px. `yukleniyor` ikinci tıklamayı yutar.
+- `DugmeBaglanti` `TembelBaglanti` üzerinden: liste sayfalarında önyükleme
+  fare/odak/dokunuşla başlar.
+- ArvoOS ekleri: `etiketGizli` (görünür etiketi olmayan süzgeç alanı; etiket
+  ekran okuyucuda), `otomatikGonder` (seçim değişince GET formunu gönderir —
+  eski `OtomatikSecim`).
+- Talepler pilotunun "Yeni talep" / "Talebi kaydet" düğmeleri hâlâ
+  `.panel-primary` sınıfında ama renkleri aynı `--os5-dugme-*` değerlerinden.
+
+## Bileşen eşlemesi (ArvoLab → ArvoOS)
+
+ArvoLab'ın ortak bileşenleri `app/_components/ui/index.ts` (Dugme, Alan, Girdi,
+Secim, MetinAlani, OnayKutusu, Sekmeler, Durum, Bildirim; CSS `os5-bilesenler.css`).
+ArvoOS kiracı panelinde karşılığı olan bir React bileşen kütüphanesi yok; konsolun
+`kb-*` ailesi (`konsol-bilesen.css`) yalnızca `.os-konsol`'da.
+
+| Alan | ArvoLab | ArvoOS | Durum / yapılacak |
+|---|---|---|---|
+| Giriş ekranı | `app/page.tsx`, `os5-kimlik.css` | `app/login/` (`login.css` kiracı, `login-konsol.css` = os5-kimlik kopyası, yalnızca yönetim girişi) | Kiracı girişi eski paletli kartta; `.kg-*` yerleşimi kiracıya açılacak, kurum rengi `--login-accent` |
+| Uyarlanır gezinme | `os-gezinme.tsx`, `os-shell.css` | `os-navigasyon.tsx`, `os-yanmenu.css`, `os-musteri-kabugu.css` | **Yapıldı** (karar 1) |
+| Hesap menüsü | `kullanici-menusu.tsx` | `os-user-menu.tsx` | Ortak bileşen yeterli; tema seçimi var |
+| Ctrl+K | `os-komut-paleti.tsx` | `os-command-palette.tsx` | Görsel olarak aynı; yeterli |
+| Düğmeler | `.os5-dugme*`, `ui/dugme.tsx` | **`app/panel/components/ui/dugme.tsx`** (`Dugme`, `DugmeBaglanti`, `DugmePasif`) | **Yazıldı** (aşağıda); eski `.panel-primary/-secondary` geçirilmemiş ekranlarda |
+| Form kontrolleri | `.os5-alan/-girdi/-secim/-metin`, `ui/alan.tsx` … | **`app/panel/components/ui/`** (`Alan`, `Girdi`, `Secim`, `MetinAlani`) | **Yazıldı**; eski `kayit-formu.css` geçirilmemiş formlarda |
+| Liste / tablo | `.calismalarim-liste`, `components.css` | `crm-data-table`, `mobil-satir.css` | Önce CSS ortak; pilot Talepler |
+| Çekmeceler | `panel-drawer.tsx`, `overlays.css` | `panel-drawer.tsx`, `panel-bottom-sheet.tsx`, `panel-modal.tsx` | İşlev denk; yeterli |
+| Bildirimler | `toaster.tsx`, `ui/bildirim.tsx` | `flash-toast.tsx`, `global-action-feedback.tsx` | Toast yeterli; satır içi `Bildirim` yazılacak |
+| Yükleniyor / boş / hata | `loading.tsx`, `bos-durum.tsx`, `ui/durum.tsx` | `panel/loading.tsx`, `panel/error.tsx`, dağınık boş durumlar | Ortak `Durum` yazılacak |
+
+## Yayılma sırası
+
+Önce CRM (pilot: Talepler) doğrulanır, sonra modül modül. Tema değişkenleri ve
+gezinme bütün müşteri paneline zaten uygulanıyor; bileşen düzeyindeki iş sayfa
+sayfa:
+
+| Sıra | Modül | Gezinme | Koyu tema | Bileşenler |
+|---|---|---|---|---|
+| 1 | CRM → Talepler (pilot) | ✓ | ✓ | birincil düğme ✓, form ✓, liste ✓ |
+| 2 | CRM: Genel Bakış, Teklifler, Sözleşmeler | ✓ | ✓ | ortak düğme + alan ✓ |
+| 2b | CRM: Takvim | ✓ | ✓ | ortak düğme + alan ✓, Yeni randevu sağ çekmece ✓ |
+| 3 | Operasyon | ✓ | değişkenlerle | sırada |
+| 4 | Finans | ✓ | değişkenlerle | sırada |
+| 5 | İnsan Kaynakları | ✓ | değişkenlerle | sırada |
+| 6 | Ana ekran, Ayarlar | ✓ (ana liste) | değişkenlerle | sırada |
+| 7 | Kiracı girişi | — | — | sırada |
+
+Ürün özellikleri (yazım stüdyosu, DOI, literatür, AI) bu arayüz işinden ayrıdır:
+`docs/musteri-paneli-arvolab-ozellikleri.md`.
+
+## CRM Takvim (01.12.2026)
+
+- "Yeni randevu" birincil düğme; ay gezinmesi ikincil sık (‹ ›) ve sessiz sık
+  ("Bugün") — `AyGezinme ortak` (iş takvimi henüz eski görünümde); ekip seçimi
+  `Secim` (`otomatikGonder`, `etiketGizli`).
+- Yeni randevu formu Talep Girişi düzeninde: masaüstünde sağ çekmece (üst
+  çubuğun altından), telefonda alttan sayfa; başlık sade; Görüşme / Zaman
+  bölümleri ince ayırıcılı; altta Vazgeç · Randevuyu kaydet. Alan adları,
+  zorunluluk, sınırlar ve varsayılanlar aynı; kaydedince `return_to` ile seçili
+  ay, gün ve ekip süzgecine dönülür. Vazgeç/X/Esc/arka plan: adres değişmez,
+  odak "Yeni randevu"ya döner, taslak korunur.
+- Takvim formu açıkken ARKA KARARIR (Talep Girişi'nde liste daralıyor): ızgara
+  ve gün paneli 520 px'lik formla birlikte okunur kalmıyor.
+
+## Liste sekmeleri
+
+Aktif / Kapanan / Tümü (Talepler, Teklifler, Sözleşmeler) `app/panel/crm/crm-liste.css`;
+üç sayfa da kendisi import ediyor. Eskiden kurallar yalnızca Talepler'in
+yüklediği `talep-kontrolleri.css`'teydi: Teklifler/Sözleşmeler doğrudan açılınca
+hap, Talepler'den geçilince altı çizili görünüyordu.
+
+**Giriş yolundan bağımsız (01.12.2026):** ortak liste stilleri (sekmeler, aşama
+şeridi, süzgeç, sıkı satırlar, sütun kırılımları) `crm-liste.css`'te ve üç sayfa
+da onu kendisi yüklüyor; Talep Girişi ve form açıkken listenin daralması
+`talep-kontrolleri.css`'te, yalnızca Talepler'in `main.talepler-sayfa` sınıfına
+bağlı. Eskiden Teklifler/Sözleşmeler doğrudan açılınca ve yenilenince farklı,
+Talepler'den geçilince farklı görünüyordu (aşama şeridi).
+## Talepler çekmecesi: Müşteri sorgula ↔ Talep Girişi (02.12.2026)
+
+Tek sağ çekmece (telefonda alttan sayfa), iki görünüm (`app/panel/crm/talep-cekmecesi.tsx`):
+
+- **Müşteri sorgula** (başlıktaki düğme): tek arama alanında ad, telefon ya da
+  e-posta. Eşleşen müşterinin özeti ve kullanıcının erişebildiği Talep, Teklif,
+  Sözleşme sayıları; kartlar ilgili listeyi aynı aramayla açar. Birden fazla
+  eşleşmede seçim kullanıcıda; tek eşleşme seçili gelir. Durumlar: boş, kısa,
+  yükleniyor (iskelet), hata (Tekrar dene), sonuç yok.
+- **Talep Girişi** ("Müşteriyi seç" ya da "Yeni talep"): seçilen müşteri üstte
+  kompakt özet; form ad, telefon, e-posta ve künyeyle (yalnızca boş alanlara)
+  dolu. **Değiştir** sorgulamaya döner, yazılmış talep bilgileri korunur (form
+  hep bağlı; ön doldurma yalnızca müşteri alanlarını yazar, önceki müşteriden
+  otomatik gelen künye geri alınır). Bölümler ve alanlar mevcut formun; altta
+  Vazgeç · Talebi kaydet.
+- **Hatırlatıcı** çekmecede değil, kaydın detayında (aşağıda "Takip").
+
+**Yetki iki katmanlı (02.12.2026, düzeltildi).** KİM sorgulayabilir:
+`crm.musteri.sorgula` — Talepler'deki düğme, çekmecedeki "Müşteri sorgula"
+bağlantısı ve sunucu işlemi aynı yeteneği istiyor. NE görür: arama
+`musteri-sorgu-sunucu.ts`'te kullanıcının oturumuyla üç liste görünümünü
+(security_invoker) okur; sonuçlar ve sayılar aynı satırlardan çıkar. Ctrl+K'daki
+eski pencere de aynı aramayı kullanıyor ve geçmişi kullanıcının okuyabildiği
+fırsatlarla süzülüyor (`loadCustomerHistoryByKey`, `findCustomerHistory`;
+eskiden yeteneği olan herkese kurumun tamamı açılıyordu). Yetenek `rlsBagli`:
+varsayılanı admin/manager ve kişi düzeyinde member'a açılamıyor; bugünkü RLS'te
+bu roller bütün kayıtları okuduğu için "yetkili ama kısıtlı" birleşimi üretimde
+oluşmuyor — kayıt sınırı önizlemede manager'ı RLS'te daraltan tek seferlik bir
+deneyle ölçüldü (H. Öztürk: yönetici 3 talep + 1 teklif, kısıtlı 1 talep).
+WhatsApp'ın müşteri eşleştirmesi (`whatsapp/musteri-bagi.ts`) hâlâ
+`crm_customer_search` kullanıyor.
+
+Aynı müşterinin sayısı aramanın türüne göre değişmesin diye iki adım var:
+arama, sonra eşleşen müşterilerin telefonu/e-postası üzerinden bütün kayıtları
+(`musteri-sorgu.ts`: `genisletmeKosullari`, `eslesenGruplar`).
+
+## Takip: hatırlatıcılar (02.12.2026, CRM 2. etap)
+
+Takvim CRM navigasyonundan ve Ctrl+K'dan çıktı (`os-bolumler.ts`);
+`/panel/crm/takvim` Genel Bakış'a yönleniyor, randevular silinmedi. Takip işi kaydın üstünde
+(`app/panel/crm/takip/`):
+
+- **Detay:** talep, teklif ve sözleşmenin başlığında "Hatırlatıcı ekle"
+  (açık hatırlatıcı varsa sayısıyla). Sağ çekmece: açık hatırlatıcılar
+  (Ertele · Tamamla) ve yeni hatırlatıcı formu (başlık, tarih, saat, not;
+  varsayılan yarın 09:00).
+- **Listeler:** "Son temas" sütunu "Takip" oldu: üstte sonraki takip
+  (gecikmiş kırmızı, bugün sarı), altta son temas. 1600 px altında yalnızca
+  sonraki takip; sütun kapanmıyor. Telefonda satırın işareti.
+- **Genel Bakış:** en üstte "Bugün ve geciken takipler" — bugünün sonuna
+  kadar açık her takip, en eskisi üstte; Takvim'den kalan randevular
+  "Randevu" olarak. Kapsam Takvim'le aynı (`crm.takvim.tum`).
+- **Erteleme:** yarın / 3 gün / 1 hafta, bugünden sayılır, saat korunur
+  (`lib/crm-takip.ts`, Türkiye günü).
+
+Veri: hatırlatıcı `crm_appointments` satırı; migration `20261202113602`
+isteğe bağlı kayıt bağı ekliyor (opportunity_id, kayit_turu, kayit_id), bağı
+tetikleyiciyle denetliyor ve kayda bağlı satırı yalnızca o talebi okuyabilene
+yazdırıyor (restrictive RLS). **Canlıya uygulanmadı** — ayrı onay.
+
+
+## CRM tabloları: dişli menüsü ve sütun tercihleri (02.12.2026)
+
+Onaylı CRM mockup'ı. `/panel/crm/takvim` artık Genel Bakış'a yönleniyor
+(next.config, 307); randevu verisi duruyor.
+
+- **Satır ve dişli:** satıra tıklamak kaydı açar (`satir-tiklama.tsx`);
+  satır sonundaki dişli YALNIZCA o kaydın işlem menüsünü açar
+  (`kayit-menusu/`). Menü üst katmanda (popover) ve panelin köküne çiziliyor;
+  klavyede oklar, Home/End, Esc. İşlemler detay sayfasındakilerle aynı ve
+  aynı koşulla — kural tek yerde: `lib/crm-kayit-eylemleri.ts` (testli).
+  Kapatan/silen işlemler en altta, kırmızı, ayırıcıyla; silme onayında
+  müşterinin adı ve kayıt no. Talep kalıcı silinmiyor: en alttaki işlem
+  "Talebi arşivle" (mevcut kural).
+- **Temsilci ata / değiştir:** aranabilir aktif temsilci listesi (talep
+  alabilen, aktif personel — `validateSalesEmployee` ile aynı küme), üstte
+  müşteri, konu ve mevcut temsilci. Mevcut `assignOpportunity`
+  (`crm.kayit.ata`); bildirim tetikleyicisi yalnızca yeni temsilciye yazar,
+  açık hatırlatıcının sorumlusu değişmez. Not: eski temsilci, artık
+  göremediği talebe bağlı hatırlatıcısını kapatamaz (restrictive RLS);
+  yönetici kapatır.
+- **Liste çekmeceleri:** liste başına her işlem için tek çekmece
+  (`PanelDrawer tetikleyicisiz` + `acmaOlayi`). Teklif oluştur / Direkt
+  sözleşme oluştur Yeni talep düzeninde: üstte müşteri ve kaynak talep,
+  altta sabit Vazgeç + oluştur. Listeden yapılan arşiv/silme listede kalır
+  (`kaynak=liste`), adres değişmediği için arama ve süzgeç korunur.
+- **Sütunlar:** ayrı düğme yok. Başlığa sağ tık, başlık odaktayken
+  Enter/menü tuşu/Shift+F10, dokunmatikte uzun basma: göster/gizle,
+  Varsayılana dön. Genişlik başlık kenarından (Alt+←/→ klavyede; çift tık
+  sıfırlar). Kayıt sessiz: `panel_tablo_tercihleri` (çalışan + kurum +
+  tablo, RLS kendi satırı; migration `20261202144931`, **canlıya
+  uygulanmadı**). Kullanıcı yalnızca kataloğundaki (görmeye yetkili
+  olduğu) sütunları seçer; No ve Müşteri gizlenemez.
+- **Müşteri adı tam:** liste ve telefon kartında kesilmiyor, kelime
+  aralarından satır kırıyor.
+
+## CRM detay sayfaları ve bölüm düzenleme (02.12.2026)
+
+Onaylı Talep / Teklif / Sözleşme Detayı. Üç sayfa aynı iskeleti kullanır
+(`app/panel/crm/kayit-detay/detay/`):
+
+- **Başlık:** kayıt adı; altında numara · durum rozeti; sağda ana işlem ve
+  dişli. Dişlinin işlemleri ve yetki kuralları listedekiyle AYNI kaynaktan
+  (`lib/crm-kayit-eylemleri.ts`, `KayitMenusu detayda`): detayda yalnızca
+  "…ı aç" düşer, "Düzenle" sayfadaki çekmeceyi açar.
+- **Aşama çizgisi**, altında **Özet · Etkinlik · Bağlı kayıtlar** sekmeleri
+  (ArvoLab `Sekmeler`, `components/ui/sekmeler.tsx`). Seçili sekme adreste
+  (`?sekme=`, `replaceState`) — kayıt ve yenilemeden sonra açık kalır.
+- **Sağ panel:** müşterinin tam adı, sorumlu, iletişim, sonraki takip
+  (Ertele · Tamamla; kaydın görülebilen en yakın açık hatırlatıcısı), sayfaya
+  göre yazışmalar ya da imza bağlantısı. Telefonda tek sütun.
+- Konum izi: `CRM › Talepler › Talep Detayı` (`detayEtiketi`, os-bolumler.ts).
+
+**Tek standart düzenleme düğmesi** (`.os5-kalem`, os5-bilesenler.css):
+bölüm başlığının sağında 32 × 32 px kare, 6 px köşe, 1 px kontrol
+kenarlığı, 16 px çizgisel kalem (1.75 çizgi); dokunma alanı 44 px. Metinli
+"Düzenle" düğmesi, ⋯ menüsünde bölüm düzenleme ya da satır içi düzenleme
+yazılmaz.
+
+**Bölüm çekmecesi** (`BolumCekmecesi`): Talep Girişi ile aynı sağ çekmece
+(telefonda alttan sayfa). Başlık bölümün adı; yalnızca o bölümün mevcut ve
+düzenlenebilir alanları, değerler dolu; altta sabit **Vazgeç ·
+Değişiklikleri kaydet**.
+- Vazgeç YAZMAZ: formu ilk değerine döndürür ve kapatır.
+- Gönderim `onSubmit` + geçişle (form `action`'ı değil): React form
+  eylemi bitince formu sıfırlıyor, hata durumunda yazılan silinirdi.
+- Başarılı kayıtta çekmece kapanır, adres değişmez (sekme ve kaydırma
+  korunur), odak kaleme döner, yalnız kaydedilen bölüm kısa vurgulanır.
+- Düzenlenemeyen bölümde kalem çizilmez.
+
+**Sunucu** (bölüm başına): izinli alanlar `lib/crm-bolumler/<tür>.ts`'te;
+listede olmayan bir alan gelirse istek REDDEDİLİR (`bolumGirdisi`,
+sessiz atlama yok). Kullanıcı yetkisi ve kaydın GÜNCEL durumu (kilitli
+teklif/sözleşme, tutar görünürlüğü) sunucuda yeniden okunur; bölüm dışı
+alanlar formdan değil veritabanından gelir, sonra mevcut güncelleme yolu
+çağrılır (tetikleyiciler, para kuralları, kayıt geçmişi aynı kalır).
+Sayfa kalemi gösterirken ve sunucu isteği kabul ederken aynı
+`…BolumuDuzenlenebilir` işlevine bakar.
+
+| Sayfa | Bölümler |
+|---|---|
+| Talep | Kapsam ve beklenen teslimler · Talep bilgileri · Akademik künye |
+| Teklif | Teklif kapsamı · Hizmet ve ücret · Ödeme planı · Geçerlilik |
+| Sözleşme | İmza son tarihi (yalnızca tarih) · Sözleşme kapsamı · Ödeme planı · İş planı ve termin |
+
+Talepte iletişim, iç not ve temsilci bölümlerde yok: iletişim ve not
+dişli → Düzenle, temsilci dişli → Temsilci ata (`crm.kayit.ata`).
+Talep silinmez, arşivlenir; temsilci değişince hatırlatıcının sorumlusu
+kendiliğinden değişmez.
+
+**Kurucu konsolu kapsam dışı:** yeni Talep Girişi yalnızca müşteri
+panelinde; konsol önceki görünümü dondurulmuş kopyayla koruyor
+(`talep-cekmecesi-konsol.tsx`, `talep-girisi-konsol.css`).
+
+## CRM listeleri: satır, menü, sütunlar ve yorumlar (02.12.2026, ek)
+
+- **Satır:** satıra ya da müşterinin adına sol tık kaydın detayını açar;
+  müşteri sayfasına detaydaki müşteri bağlantısından gidilir. Satır içi
+  düğmeler kendi işini yapar.
+- **Menü:** satıra sağ tık ve satır sonundaki dişli AYNI kaydın AYNI
+  menüsünü açar (sağ tıkta imlecin yanında; Ctrl/Shift ile tarayıcının
+  menüsü). Dişli klavyeyle (Tab, Enter, oklar, Esc) ve dokunmatikte
+  erişilebilir. Başlıkta sağ tık sütun tercihleridir. Üç menüde
+  **Yorum yap**: kaydın Yorumlar sekmesi açılır, odak yazma alanında.
+  Liste ve detay menüsü aynı kurallardan (`lib/crm-kayit-eylemleri.ts`).
+- **Sütunlar:** varsayılan sütunlar ve sıraları değişmedi. Başlık
+  menüsünde yetkili olunan bütün sütunlar (eklenebilirler dahil), Sola /
+  Sağa taşı, Varsayılana dön; genişlik başlık kenarından. Tercih çalışan +
+  kurum + tablo (`panel_tablo_tercihleri`: gizli, acik, sira, genislik).
+  Eklenebilir sütunlar: yorum sayısı, son yorumu yazan, kayıt (Talepler'de
+  sisteme geliş) tarihi, takip sorumlusu; Talepler'de kaynak ve son temas;
+  Teklifler'de gönderim tarihi ve müşteri yanıtı; Sözleşmeler'de imza
+  durumu, imza son tarihi, imza tarihi. Aynı bilgiyi taşıyan sütun
+  eklenmez (Teklif/Sözleşme'de hizmet ve geçerlilik zaten varsayılan;
+  Talepler'de hizmet konunun altında). Okunmamış yorum bilgisi sunucuda
+  tutulmadığı için o sütun yok.
+- **Sıralama:** veritabanında sütunu olan başlık bir bağlantı; sol tık
+  artan ↔ azalan, yön başlıkta (ok + aria-sort). Sıra sayfalamadan önce,
+  süzgece uyan bütün kayıtlara uygulanır; arama, temsilci ve durum
+  korunur, sayfa başa döner. Kolon adı katalogdan, adresten değil.
+  Sayfa başına hesaplanan sütunlar (yorum sayısı, son yazan, sonraki
+  takip, takip sorumlusu, son temas) sıralanmaz.
+- **Detayda Yorumlar:** sekmeler Özet · Yorumlar · Etkinlik · Bağlı
+  kayıtlar; kurum içi yorumlar ana alanın genişliğinde. Üstte "Yorum yaz",
+  "Yalnızca ekibiniz görür", "Yorumu gönder"; yorumlarda yazarın tam adı,
+  tarih ve saat. Başarısız gönderimde taslak korunur. Postalar ve WhatsApp
+  üç detaydan çıktı; iletişim bilgisi sağ panelde, yazışmalar müşteri
+  sayfası ve Posta / WhatsApp uygulamalarında.

@@ -1,6 +1,7 @@
 "use server";
 
-import { runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { hatirlaticiDenetle, hatirlaticiYaz } from "./takip/hatirlatici-yaz";
 import { calismaTuruBul } from "@/lib/is-adimlari";
 
 import { revalidatePath } from "next/cache";
@@ -12,6 +13,8 @@ import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { noteReturningCustomer } from "./customer-history-query";
 import { DIGER } from "@/lib/hizmet-turleri";
+import { bolumGirdisi, bolumHatasi } from "@/lib/crm-bolumler/ortak";
+import { TALEP_BOLUMLERI, talepBolumuDuzenlenebilir, talepBolumuMu } from "@/lib/crm-bolumler/talep";
 
 const defaultProbability: Record<string, number> = {
   lead: 10,
@@ -146,6 +149,24 @@ async function createOpportunity__impl(formData: FormData) {
     throw new Error("Müşteri veya kurum adı en az 2 karakter olmalıdır.");
   if (selectedServiceType === DIGER && customServiceType.length < 2)
     throw new Error("Diğer hizmet türünü yazmalısınız.");
+  /*
+    TAKİP HATIRLATICISI (02.12.2026, Talep Girişi'nin açılır bölümü).
+    İsteğe bağlı: tarih seçilmediyse hiç yazılmıyor (saat kutusu hep
+    09:00 dolu geliyor, tek başına "istendi" sayılmaz). Başlık ve zaman
+    talep yazılmadan ÖNCE denetleniyor: bozuk bir tarih yüzünden talebi
+    yazıp hatırlatıcıyı düşürmek yerine form açık kalsın, kullanıcı
+    düzeltsin.
+  */
+  const takipTarihi = text(formData, "takip_tarih", 20);
+  const takip = takipTarihi
+    ? {
+        title: text(formData, "takip_baslik", 160) || `Takip: ${customerName}`.slice(0, 160),
+        tarih: takipTarihi,
+        saat: text(formData, "takip_saat", 5) || "09:00",
+        note: text(formData, "takip_not", 2000),
+      }
+    : null;
+  if (takip) hatirlaticiDenetle(takip);
   const canAssign = yetkiler.has("crm.kayit.ata");
   let assignment;
   if (canAssign) {
@@ -254,8 +275,29 @@ async function createOpportunity__impl(formData: FormData) {
     await postaYazismasiniBagla(context, created.id, text(formData, "posta_thread_id", 200));
   }
 
+  /*
+    Hatırlatıcı talepten SONRA ve talebi geri almadan: talep asıl kayıt,
+    hatırlatıcı onun eki. Yazılamazsa (personel kaydı yok, kayıt
+    okunamadı) talep kalır ve mesaj bunu açıkça söyler — kullanıcı
+    "kaydedilmedi" sanıp talebi ikinci kez girmesin. Kural detaydaki
+    "Hatırlatıcı ekle" ile aynı çekirdekte (takip/hatirlatici-yaz.ts).
+  */
+  let mesaj = "Talep sisteme girildi";
+  if (takip) {
+    try {
+      if (!created?.id) throw new Error("Yeni talep okunamadı.");
+      await hatirlaticiYaz(context, { tur: "talep", kayitId: created.id, ...takip });
+      mesaj = "Talep sisteme girildi; takip hatırlatıcısı eklendi";
+    } catch (hata) {
+      console.error("[crm] talep girişinde hatırlatıcı yazılamadı:", hata);
+      const neden = hata instanceof Error ? hata.message : "";
+      mesaj = `Talep sisteme girildi, ancak takip hatırlatıcısı oluşturulamadı${neden ? `: ${neden}` : "."} Talebin detayından yeniden ekleyebilirsiniz.`;
+    }
+  }
+
   revalidatePath("/panel/crm");
   revalidatePath("/panel");
+  return mesaj;
 }
 
 /*
@@ -480,6 +522,8 @@ async function archiveOpportunity__impl(formData: FormData) {
   revalidatePath("/panel");
   // "Sil" talep detayından çağrılıyor; arşivlenen talepte kalmak yerine
   // listeye dönülür.
+  /* Listenin dişli menüsünden arşivlendiyse liste yerinde yenilenir: arama, süzgeç ve kaydırma kalsın (02.12.2026). */
+  if (text(formData, "kaynak", 10) === "liste") return;
   redirect("/panel/crm");
 }
 export async function moveOpportunity(formData: FormData) {
@@ -755,6 +799,8 @@ async function assignOpportunity__impl(formData: FormData) {
 
 /** Yorum sayfalarının tamamını tazeler; yorum zinciri dört yerde birden görünüyor. */
 function revalidateCommentChain(opportunityId: string, contextType: string, contextId: string) {
+  /* Talepler listesi de: yorum sayısı ve son yazan sütunları (02.12.2026) oradan okunuyor. */
+  revalidatePath("/panel/crm");
   revalidatePath(`/panel/crm/requests/${opportunityId}`);
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm/contracts");
@@ -821,7 +867,8 @@ async function deleteInternalComment__impl(formData: FormData) {
 
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
 export async function createOpportunity(...args: Parameters<typeof createOpportunity__impl>) {
-  return runPanelAction(() => createOpportunity__impl(...args), "Talep sisteme girildi");
+  /* Başarı metni işlemin sonucundan (hatırlatıcı eklendi mi): sabit metin verilmiyor, runPanelAction onu ezmesin. */
+  return runPanelAction(async () => { await flashSuccess(await createOpportunity__impl(...args)); });
 }
 export async function updateOpportunity(...args: Parameters<typeof updateOpportunity__impl>) {
   return runPanelAction(() => updateOpportunity__impl(...args), "Talep güncellendi");
@@ -882,7 +929,7 @@ export async function birakmayiGeriAl(...args: Parameters<typeof birakmayiGeriAl
 }
 
 export async function archiveOpportunity(...args: Parameters<typeof archiveOpportunity__impl>) {
-  return runPanelAction(() => archiveOpportunity__impl(...args));
+  return runPanelAction(() => archiveOpportunity__impl(...args), "Talep arşivlendi");
 }
 export async function addInternalComment(...args: Parameters<typeof addInternalComment__impl>) {
   return runPanelAction(() => addInternalComment__impl(...args), "Yorum kaydedildi");
@@ -892,4 +939,58 @@ export async function assignOpportunity(...args: Parameters<typeof assignOpportu
 }
 export async function deleteInternalComment(...args: Parameters<typeof deleteInternalComment__impl>) {
   return runPanelAction(() => deleteInternalComment__impl(...args));
+}
+
+/*
+  TALEP DETAYI: TEK BÖLÜM KAYDI (02.12.2026). Detaydaki her bölümün kalemi
+  yalnızca o bölümün alanlarını gönderiyor (lib/crm-bolumler/talep.ts).
+  Sunucu bölümün izinli alanları DIŞINDA bir alan görürse isteği reddeder;
+  kalanı mevcut düzenleme işlemine (updateOpportunity) verir — RLS, kayıt
+  geçmişi ve hizmet türü → çalışma türü eşlemesi orada.
+
+  `current_details` FORMDAN DEĞİL veritabanından: düzenleme formu talep
+  ayrıntılarını gizli alanla taşıyordu ve elle değiştirilen bir form
+  request_details'in tamamını yazabilirdi. Bölüm kaydında ayrıntılar
+  kullanıcının oturumuyla okunup yalnızca bölümün alanları üstüne yazılır.
+*/
+async function talepBolumunuKaydet__impl(formData: FormData) {
+  const bolum = text(formData, "bolum", 40);
+  if (!talepBolumuMu(bolum)) throw new Error("Bilinmeyen bölüm.");
+  const tanim = TALEP_BOLUMLERI[bolum];
+  const { alanlar, reddedilen } = bolumGirdisi(tanim, formData.entries());
+  if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
+  const opportunityId = text(formData, "kayit_id", 80);
+  const { supabase, membership } = await crmContext();
+  const { data: kayit, error } = await supabase
+    .from("crm_opportunities")
+    .select("id,stage,request_details")
+    .eq("id", opportunityId)
+    .eq("organization_id", membership.organization_id)
+    .maybeSingle();
+  if (error) throw new Error("Talep okunamadı: " + error.message);
+  if (!kayit) throw new Error("Talep bulunamadı veya bu talebi düzenleme yetkiniz yok.");
+  if (!talepBolumuDuzenlenebilir(bolum, kayit)) throw new Error("Bu talebin bu bölümü şu anda düzenlenemez.");
+  if (alanlar.has("title") && (alanlar.get("title") ?? "").trim().length < 2) throw new Error("Talep konusu en az 2 karakter olmalı.");
+
+  const veri = new FormData();
+  veri.set("opportunity_id", opportunityId);
+  veri.set("current_details", JSON.stringify(kayit.request_details ?? {}));
+  for (const [ad, deger] of alanlar) veri.set(ad, deger);
+  await updateOpportunity__impl(veri);
+}
+
+export async function talepBolumunuKaydet(formData: FormData) {
+  const bolum = String(formData.get("bolum") ?? "");
+  const baslik = talepBolumuMu(bolum) ? TALEP_BOLUMLERI[bolum].baslik : "Bölüm";
+  return runPanelAction(() => talepBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}
+
+/*
+  YORUMLAR SEKMESİNİN GÖNDERİMİ (02.12.2026). Aynı işlem (addInternalComment:
+  yorum kapısı, RLS, etkinlik), ama SONUCU dönüyor: yazma alanı başarısız
+  gönderimde taslağı korumalı, başarılıda boşalmalı. runPanelAction hata
+  durumunda undefined döndürüyor ve iki durum ayırt edilemiyordu.
+*/
+export async function yorumGonder(formData: FormData): Promise<boolean> {
+  return (await runPanelAction(async () => { await addInternalComment__impl(formData); return true; }, "Yorum gönderildi")) === true;
 }

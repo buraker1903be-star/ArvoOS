@@ -21,6 +21,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
 import { ArvoOsIsareti, ArvoOsLogosu } from "./os/arvoos-markasi";
 import { OsNavigasyon } from "./os/os-navigasyon";
+import { OsUstKonum } from "./os/os-baglam-cekmecesi";
 import { konsolUygulamalari } from "./os/konsol-apps";
 import { YANIT_BEKLEYEN_DURUMLAR } from "@/lib/destek-kuyrugu";
 import { OsGeri } from "./os/os-geri";
@@ -442,7 +443,8 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
     sure.bitir();
-    return <div className="panel-root os-root" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
+    /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
+    return <div className="panel-root os-root os-yanli" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
       <PresenceHeartbeat />
       <NavProgress />
       <GlobalActionFeedback />
@@ -464,6 +466,8 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
             : <i aria-hidden="true">{basHarf(brandName)}</i>}
           <span><b>{brandName}</b><OsUygulamaAdi uygulamalar={uygulamalar} /></span>
         </Link>
+        {/* Masaüstünde marka sol menüde; çubuğun solunda "CRM › Talepler" (os-baglam-cekmecesi.tsx). */}
+        <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
         <div className="os-bar-right">
           <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} />
@@ -487,13 +491,39 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         <div className="panel-content">{agreementBanner}{children}</div>
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
-      {sozlesmeGerekli ? null : <OsNavigasyon uygulamalar={uygulamalar} digerUygulamalar={digerUygulamalar} />}
+      {/*
+        TEK SÜTUN, MODÜL ODAKLI GEZİNME (01.12.2026; karar ve gerekçe
+        docs/musteri-paneli-tasarim.md). Masaüstünde bir modüle girince
+        AYNI sol menüde ana liste yerini "Ana menüye dön", modül başlığı ve
+        bölümlere bırakıyor ("kat"; konsolla aynı bileşen). Tablette ikon
+        rayı, telefonda alt çubuk değişmedi.
+      */}
+      {sozlesmeGerekli ? null : <OsNavigasyon
+        uygulamalar={uygulamalar}
+        digerUygulamalar={digerUygulamalar}
+        yanMenu
+        altMenu="kat"
+        yanMenuAdi="Ana menü"
+        yanMenuUstu={
+          <Link className="os-yan-marka" href="/panel" aria-label={`${brandName} ana ekran`}>
+            <b className="os-yan-marka-urun">ArvoOS</b>
+            <span className="os-yan-marka-kurum">
+              {!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
+                ? <img src={kurumSimgesi} alt="" />
+                : <i aria-hidden="true">{basHarf(brandName)}</i>}
+              <span>{brandName}</span>
+            </span>
+          </Link>
+        }
+        yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
+        yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}
+      />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}
       <OsUygulamaKabugu />
-      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} />}
+      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} />}
       <OsCanliSayfa organizationId={membership.organization_id} />
-      {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görene. */}
-      {uygulamalar.some((u) => u.key === "crm") ? <CustomerLookupHost /> : null}
+      {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görüp müşteri sorgulama yeteneği olana (crm.musteri.sorgula). */}
+      {uygulamalar.some((u) => u.key === "crm") && izin("crm.musteri.sorgula") ? <CustomerLookupHost /> : null}
     </main></div>;
   }
 

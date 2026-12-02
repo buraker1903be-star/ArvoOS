@@ -9,12 +9,29 @@
      tablet   761–1199px   64 px ikon rayı
      masaüstü ≥ 1200px     240 px menü; kullanıcı 64 px'e daraltabilir
 
-   Yalnızca KURUCU KONSOLU (.os-konsol): kiracı paneli dock'ta kalıyor.
+   Kurucu konsolu (.os-konsol) ve 30.11.2026'dan beri kiracı paneli
+   (.os-yanli). Üst çubuktaki marka ve arama kuralları (aşağıda, sol
+   menü bölümünden önce) yalnızca konsolun. :is() en ağır argümanın
+   özgüllüğünü aldığı için konsolun çizimi değişmedi.
    Kırılım sayıları lib/konsol/gezinme.ts ile aynı (CSS değişkeni medya
    sorgusunda kullanılamadığı için elle yazılı).
 
    Renk ve ölçü panel-tokens.css'ten; ham renk yok.
    ============================================================ */
+
+/*
+  KİRACI PANELİNDE SOL MENÜNÜN KONTROL DEĞİŞKENLERİ (30.11.2026). Menü
+  konsolun kontrol ailesinden üçünü kullanıyor (köşe, dolgu, odak
+  halkası); onlar konsol-bilesen.css'te yalnızca .os-konsol kökünde
+  tanımlı. Tanımsız kalsalar kiracı panelinde menünün klavye odak
+  halkası hiç görünmezdi. Değerler konsolunkiyle aynı (ArvoLab: 4 px,
+  12 px, 2 px zemin + 2 px vurgu); vurgu kurumun rengi (--primary).
+*/
+.panel-root.os-root.os-yanli {
+  --kb-r: 4px;
+  --kb-dolgu: 12px;
+  --kb-odak-halka: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+}
 
 /* Telefonda sol menü yok: alt çubuk görevde. */
 .os-yan { display: none; }
@@ -90,7 +107,7 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
 }
 
 @media (min-width: 761px) {
-  .os-konsol .os-yan {
+  :is(.os-konsol, .os-yanli) .os-yan {
     /*
       ÜST ÇUBUK EKRAN BOYUNCA (26.11.2026, onaylı mockup): marka
       çubuğun solunda ve çubuk kesintisiz. Sol menü bu yüzden çubuğun
@@ -131,17 +148,17 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     Dock masaüstü ve tablette çizilmiyor: aynı girdiler soldaki menüde.
     İkisi birden dururdu ve aynı sayfa iki yerde "etkin" görünürdü.
   */
-  .os-konsol .os-dock { display: none; }
+  :is(.os-konsol, .os-yanli) .os-dock { display: none; }
   /* İÇERİK menünün sağında başlar; ÜST ÇUBUK başlamaz. */
-  .os-konsol .os-workspace { padding-left: var(--os-yan-g, 64px); }
+  :is(.os-konsol, .os-yanli) .os-workspace { padding-left: var(--os-yan-g, 64px); }
   /* Alt pay artık dock'a değil, sayfanın kendi boşluğuna göre. */
-  .panel-root.os-root.os-konsol { --os-dock-space: var(--sp-6); }
+  .panel-root.os-root:is(.os-konsol, .os-yanli) { --os-dock-space: var(--sp-6); }
 
-  .os-konsol .os-yan-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .os-konsol .os-yan-alt { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+  :is(.os-konsol, .os-yanli) .os-yan-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  :is(.os-konsol, .os-yanli) .os-yan-alt { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
 
-  .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-daralt {
+  :is(.os-konsol, .os-yanli) .os-yan-oge,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt {
     position: relative;
     display: flex;
     align-items: center;
@@ -172,16 +189,16 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   }
-  .os-konsol .os-yan-oge:hover,
-  .os-konsol .os-yan-daralt:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  :is(.os-konsol, .os-yanli) .os-yan-oge:hover,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt:hover { background: var(--os-yan-vurgu); color: var(--ink); }
   /* Odak HALKA, zemin değil: fareyle gezinmeden ayrışsın ve etkin
      girdiye odaklanıldığında ikisi birden okunabilsin. Halka ArvoLab'ın
      iki katmanlısı (--os5-odak-halka → --kb-odak-halka): zemin rengiyle
      bir ara boşluk, sonra renk — koyu temada da görünüyor. İçe çizilen
      tek çizgi (outline-offset: -2px) girdinin kendi zemininde
      kayboluyordu. */
-  .os-konsol .os-yan-oge:focus-visible,
-  .os-konsol .os-yan-daralt:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
+  :is(.os-konsol, .os-yanli) .os-yan-oge:focus-visible,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt:focus-visible { outline: none; box-shadow: var(--kb-odak-halka); }
   /* Seçili: zemin + sol çubuk + kalın yazı. Renk tek başına durumu
      taşımasın (renk körlüğü ve düşük kontrastlı ekran). */
   /*
@@ -216,19 +233,19 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     Zemin 12%'den 16%'ya çıktı: --ink yazının altında 12% wash, nötr
     hover washinden (5%) yeterince ayrışmıyordu.
   */
-  .os-konsol .os-yan-oge.is-active {
+  :is(.os-konsol, .os-yanli) .os-yan-oge.is-active {
     background: var(--os-yan-etkin);
     color: var(--ink);
     font-weight: var(--fw-semibold);
     box-shadow: inset 3px 0 0 var(--primary);
   }
-  .os-konsol .os-yan-oge.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--primary), var(--kb-odak-halka); }
+  :is(.os-konsol, .os-yanli) .os-yan-oge.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--primary), var(--kb-odak-halka); }
   /* Üzerine gelinen etkin girdi daha da belirginleşir; "seçili" hissi
      fareyle kaybolmasın. */
-  .os-konsol .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 24%, transparent); color: var(--ink); }
-  .os-konsol .os-yan-simge { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
-  .os-konsol .os-yan-etiket { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .os-konsol .os-yan-rozet {
+  :is(.os-konsol, .os-yanli) .os-yan-oge.is-active:hover { background: color-mix(in srgb, var(--primary) 24%, transparent); color: var(--ink); }
+  :is(.os-konsol, .os-yanli) .os-yan-simge { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
+  :is(.os-konsol, .os-yanli) .os-yan-etiket { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  :is(.os-konsol, .os-yanli) .os-yan-rozet {
     flex: none;
     min-width: 18px;
     height: 18px;
@@ -242,7 +259,7 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     line-height: 18px;
     text-align: center;
   }
-  .os-konsol .os-yan-daralt { color: var(--muted); }
+  :is(.os-konsol, .os-yanli) .os-yan-daralt { color: var(--muted); }
   /*
     "Uygulamalar" bir sayfa değil pencere açıyor: açıkken vurgulanıyor
     ama görünümü ETKİN SAYFA vurgusundan ayrı — nötr zemin, sol çubuk
@@ -250,7 +267,7 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     sayfa vurgusu ile bu düğmenin pencere durumu karışmıyor
     (26.11.2026, inceleme bulgusu).
   */
-  .os-konsol .os-yan-alt .os-yan-oge[aria-expanded="true"] {
+  :is(.os-konsol, .os-yanli) .os-yan-alt .os-yan-oge[aria-expanded="true"] {
     background: var(--os-yan-vurgu);
     color: var(--ink);
     font-weight: var(--fw-medium);
@@ -263,18 +280,18 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     erişilebilir adı kaybolmuyor. Rozet ikonun köşesine geçiyor:
     bekleyen iş sayısı dar menüde de görünmeli.
   */
-  .os-konsol .os-yan-etiket { display: none; }
+  :is(.os-konsol, .os-yanli) .os-yan-etiket { display: none; }
   /*
     RAY SATIRI 44 × 44, ORTALANMIŞ (30.11.2026, ArvoLab kaynağı).
     Ölçüldü: ArvoLab rayda 64 px'lik çubuğun içinde 44×44'lük kare bir
     hedef çiziyor ve çubuğun yatay dolgusu 0; konsolda satır 42 yüksek
     ve 47 genişti, yani hedef ne kare ne de dokunma ölçüsündeydi.
   */
-  .os-konsol .os-yan { padding-inline: 0; }
-  .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-geri,
-  .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
-  .os-konsol .os-yan-rozet {
+  :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 0; }
+  :is(.os-konsol, .os-yanli) .os-yan-oge,
+  :is(.os-konsol, .os-yanli) .os-yan-geri,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
+  :is(.os-konsol, .os-yanli) .os-yan-rozet {
     position: absolute;
     top: 2px;
     right: 6px;
@@ -288,9 +305,9 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
 
 /* ---------- Masaüstü: 240 px, daraltılabilir ---------- */
 @media (min-width: 1200px) {
-  .os-konsol .os-yan { --os-yan-g: 240px; }
-  .os-konsol .os-workspace { padding-left: 240px; }
-  .os-konsol .os-yan-etiket { display: block; }
+  :is(.os-konsol, .os-yanli) .os-yan { --os-yan-g: 240px; }
+  :is(.os-konsol, .os-yanli) .os-workspace { padding-left: 240px; }
+  :is(.os-konsol, .os-yanli) .os-yan-etiket { display: block; }
   /* İç dolgu 12 px: ArvoLab'ın --os5-gezinme-ic değeri. Buradaki
      --sp-2 (8 px) temel kuralın `0 var(--kb-dolgu)` niyetini de
      eziyordu — yorum 12 diyor, ekran 8 ölçüyordu (30.11.2026).
@@ -298,10 +315,10 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
      bloğunda, yani bu blok da onu miras alıyor. Genişlik ve kenar
      boşluğu sıfırlanmazsa 240 px'lik menüde satır 44 px kalıyor ve
      etiketler tek harfe kırpılıyordu (ölçüldü, 30.11.2026). */
-  .os-konsol .os-yan { padding-inline: 12px; }
-  .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-geri,
-  .os-konsol .os-yan-daralt {
+  :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 12px; }
+  :is(.os-konsol, .os-yanli) .os-yan-oge,
+  :is(.os-konsol, .os-yanli) .os-yan-geri,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt {
     justify-content: flex-start;
     gap: var(--sp-3);
     padding-inline: 12px;
@@ -309,18 +326,18 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     min-height: 42px;
     margin-inline: 0;
   }
-  .os-konsol .os-yan-rozet { position: static; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin-left: auto; }
+  :is(.os-konsol, .os-yanli) .os-yan-rozet { position: static; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; margin-left: auto; }
 
   /* Kullanıcının tercihi: dar. Ray görünümüne dönülür. */
-  html[data-konsol-menu="dar"] .os-konsol .os-yan { --os-yan-g: 64px; }
-  html[data-konsol-menu="dar"] .os-konsol .os-workspace { padding-left: 64px; }
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-etiket { display: none; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan { --os-yan-g: 64px; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-workspace { padding-left: 64px; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-etiket { display: none; }
   /* Daraltılmış masaüstü de RAY: tabletle aynı 44×44 hedef. */
-  html[data-konsol-menu="dar"] .os-konsol .os-yan { padding-inline: 0; }
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-oge,
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-geri,
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
-  html[data-konsol-menu="dar"] .os-konsol .os-yan-rozet {
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan { padding-inline: 0; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-oge,
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-geri,
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-daralt { justify-content: center; gap: 0; padding-inline: 0; width: 44px; min-height: 44px; margin-inline: auto; }
+  html[data-konsol-menu="dar"] :is(.os-konsol, .os-yanli) .os-yan-rozet {
     position: absolute;
     top: 2px;
     right: 6px;
@@ -346,9 +363,9 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
   sabit yükseklikli sayfalar boşluğu geri kazanıyor.
 */
 @media (min-width: 1200px) {
-  .os-konsol .os-yan-kat { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+  :is(.os-konsol, .os-yanli) .os-yan-kat { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 
-  .os-konsol .os-yan-geri {
+  :is(.os-konsol, .os-yanli) .os-yan-geri {
     display: flex;
     align-items: center;
     gap: var(--sp-2);
@@ -369,12 +386,12 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     text-align: left;
     cursor: pointer;
   }
-  .os-konsol .os-yan-geri:hover { background: var(--os-yan-vurgu); color: var(--ink); }
-  .os-konsol .os-yan-geri:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  :is(.os-konsol, .os-yanli) .os-yan-geri:hover { background: var(--os-yan-vurgu); color: var(--ink); }
+  :is(.os-konsol, .os-yanli) .os-yan-geri:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
   /* Modül adı bir BAŞLIK, tıklanabilir değil: bulunduğumuz yeri
      söylüyor ve altındaki listenin erişilebilir adı oluyor. */
-  .os-konsol .os-yan-modul {
+  :is(.os-konsol, .os-yanli) .os-yan-modul {
     display: flex;
     align-items: center;
     gap: var(--sp-3);
@@ -396,12 +413,12 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
     değil, kenar çubuğunun kendi hizasıyla konuşuyor. İki üründe aynı
     menü iki ayrı girintiyle duruyordu; kaynak olan ArvoLab.
   */
-  .os-konsol .os-yan-kat .os-yan-oge { padding-left: 24px; }
+  :is(.os-konsol, .os-yanli) .os-yan-kat .os-yan-oge { padding-left: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .os-konsol .os-yan-oge,
-  .os-konsol .os-yan-daralt { transition: none; }
+  :is(.os-konsol, .os-yanli) .os-yan-oge,
+  :is(.os-konsol, .os-yanli) .os-yan-daralt { transition: none; }
 }
 
 /* ---------- Uygulamalar penceresinin ikinci katı ---------- */
@@ -440,6 +457,42 @@ html[data-theme="dark"] .os-konsol .os-brand .marka-koyu { display: block; }
 /* Çekmece bölüm listesindeyken içeriği kadar: üç satır için 88dvh'lik
    bir kutu açmak kaplamayı boş gösteriyordu. */
 dialog.os-uygulamalar:has(.os-uygulamalar-bolum-listesi) { max-height: min(60dvh, 420px); }
+
+/* ---------- Müşteri paneli: kişi altta ---------- */
+/*
+  30.11.2026, onaylı AkademikMerkez CRM mockup'ı. Geniş menüde en altta
+  kullanıcının adı ve rolü (hesap menüsü); aynı genişlikte üst çubuktaki
+  hesap düğmesi gizli — ikisi birden dururdu. Rayda ve telefonda tersi.
+  Bölümler 01.12.2026'dan beri menüde değil, bağlam çekmecesinde
+  (os-musteri-kabugu.css); eskiden etkin modülün altında girintiliydi.
+*/
+.os-yan-kisi { display: none; }
+
+@media (min-width: 1200px) {
+  html:not([data-konsol-menu="dar"]) .os-yanli .os-yan-kisi { display: block; margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+  html:not([data-konsol-menu="dar"]) .os-yanli .os-bar .os-user:not(.os-user--yan) { display: none; }
+}
+
+/* Kişi bloğu: baş harfler · ad ve rol · ok; menü YUKARI açılıyor. */
+.os-user.os-user--yan > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 6px var(--sp-2);
+  box-sizing: border-box;
+  border-radius: var(--r-md);
+  color: var(--muted);
+}
+.os-user.os-user--yan > summary:hover { background: var(--os-yan-vurgu); }
+.os-user.os-user--yan > summary:focus-visible { box-shadow: none; outline: 2px solid var(--primary); outline-offset: -2px; }
+.os-user--yan .os-user-ozet { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.os-user--yan .os-user-ozet b { overflow: hidden; color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.os-user--yan .os-user-ozet small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.os-user--yan[open] > summary > svg { rotate: 180deg; }
+.os-user.os-user--yan .os-user-menu { top: auto; right: auto; bottom: calc(100% + 8px); left: 0; width: 280px; }
 
 /* ---------- Sol menünün altındaki profil bloğu ---------- */
 /*

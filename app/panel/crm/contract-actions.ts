@@ -23,6 +23,10 @@ import { niyetiFormdanOku } from "@/lib/abonelik-niyeti";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { BASLIK_SINIRI, METIN_SINIRI, etkinSira, kurumMetniCoz, metniDenetle, type MaddeMetni } from "@/lib/belge-metni";
 import { belgeVarsayilanlari } from "../settings/belge-metni-varsayilan";
+import { bolumGirdisi, bolumHatasi } from "@/lib/crm-bolumler/ortak";
+import { SOZLESME_BOLUMLERI, SOZLESME_KILITLI_DURUMLAR, sozlesmeBolumuDuzenlenebilir, sozlesmeBolumuMu } from "@/lib/crm-bolumler/sozlesme";
+import { liraYazisi } from "@/lib/turkish-amount";
+import { updateContractWorkPlan } from "./contract-plan-actions";
 
 // Talep sayfasından "Direkt Sözleşme Oluştur" ile çağrılır: fiyat/ödeme
 // planı yine teklif kaydı olarak tutulur (iç kayıt, raporlama için), ama
@@ -663,6 +667,8 @@ async function deleteContract__impl(formData: FormData) {
   });
   revalidatePath("/panel/crm/contracts");
   revalidatePath("/panel/crm");
+  /* Listenin dişli menüsünden silindiyse liste yerinde yenilenir (teklif silmeyle aynı gerekçe). */
+  if (text(formData, "kaynak", 10) === "liste") return;
   // Detay sayfasında kalırsak silinen kayıt yeniden okunur ve 404 döner.
   redirect("/panel/crm/contracts");
 }
@@ -793,8 +799,123 @@ export async function issueContractLink(...args: Parameters<typeof issueContract
   return runPanelAction(() => issueContractLink__impl(...args));
 }
 export async function markContractStatus(...args: Parameters<typeof markContractStatus__impl>) {
-  return runPanelAction(() => markContractStatus__impl(...args));
+  return runPanelAction(() => markContractStatus__impl(...args), "Sözleşme durumu güncellendi");
 }
 export async function deleteContract(...args: Parameters<typeof deleteContract__impl>) {
-  return runPanelAction(() => deleteContract__impl(...args));
+  return runPanelAction(() => deleteContract__impl(...args), "Sözleşme silindi");
+}
+
+/*
+  SÖZLEŞME DETAYI: TEK BÖLÜM KAYDI (02.12.2026; lib/crm-bolumler/sozlesme.ts).
+
+  Detaydaki her bölümün kalemi yalnızca o bölümün alanlarını gönderiyor.
+  Sunucu:
+    1. bölümün izinli alanları DIŞINDA bir alan görürse isteği reddeder
+       (imza son tarihi çekmecesinden tutar yazılamaz);
+    2. sözleşmeyi kullanıcının oturumuyla YENİDEN okur ve bölümün bugünkü
+       kurallarla düzenlenebilir olup olmadığına bakar (kapanmış/imzalı
+       sözleşme, imza son tarihinde crm.sozlesme.yonet);
+    3. işi MEVCUT yollara verir — setContractSignDeadline, updateContract,
+       updateContractPaymentPlan, updateContractWorkPlan — tetikleyiciler,
+       tutar okuma (kurusOku), taksit ölçekleme ve kayıt geçmişi aynı kalsın.
+  updateContract bütün alanları formdan okuyor: bölümde olmayan alanlar
+  (ödeme planı açıklaması, tarihler, fatura bilgileri) FORMDAN DEĞİL
+  veritabanındaki satırdan doldurulur ve fırsat kaydına hiç dokunulmaz
+  (opportunity_id gönderilmez) — eski pencerelerde gizli alanla taşınan
+  değerler elle değiştirilmiş bir formla üzerine yazılabiliyordu.
+*/
+const ABONELIK_ALANI = /^(niyet_var|modul_|paket_|ucret_|bagimsiz_)/;
+
+async function sozlesmeBolumunuKaydet__impl(formData: FormData) {
+  const bolum = text(formData, "bolum", 40);
+  if (!sozlesmeBolumuMu(bolum)) throw new Error("Bilinmeyen bölüm.");
+  const tanim = SOZLESME_BOLUMLERI[bolum];
+  const { supabase, membership, yetkiler } = await getPanelContext();
+  const izin = (anahtar: string) => yetkiler.has(anahtar);
+  const contractId = text(formData, "kayit_id", 80);
+  const { data: kayit, error } = await supabase
+    .from("crm_contracts")
+    .select("id,status,title,scope,amount,payment_plan,start_date,due_date,customer_address,customer_tax_number,customer_tax_office")
+    .eq("id", contractId)
+    .eq("organization_id", membership.organization_id)
+    .maybeSingle();
+  if (error) throw new Error("Sözleşme okunamadı: " + error.message);
+  if (!kayit) throw new Error("Sözleşme bulunamadı veya bu sözleşmeye erişiminiz yok.");
+
+  /* Abonelik niyeti alanları yalnızca Arvo'nun kendi kurumunda ve yalnızca kapsam bölümünde. */
+  let abonelik: [string, string][] = [];
+  let girdiler = [...formData.entries()];
+  if (bolum === "kapsam") {
+    const { data: kurum } = await supabase.from("organizations").select("kind").eq("id", membership.organization_id).maybeSingle();
+    if (kurum?.kind === "internal") {
+      abonelik = girdiler.filter(([ad, deger]) => ABONELIK_ALANI.test(ad) && typeof deger === "string") as [string, string][];
+      girdiler = girdiler.filter(([ad]) => !ABONELIK_ALANI.test(ad));
+    }
+  }
+  const { alanlar, reddedilen } = bolumGirdisi(tanim, girdiler);
+  if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
+  if (!sozlesmeBolumuDuzenlenebilir(bolum, kayit, izin)) {
+    throw new Error(bolum === "imza" && !SOZLESME_KILITLI_DURUMLAR.has(kayit.status)
+      ? "İmza son tarihini değiştirme yetkiniz yok. Ayarlar → Yetkilendirme'den \"Sözleşme yönetimi\" açılmalı."
+      : "İmzalanmış ya da kapanmış sözleşme düzenlenemez; imzalı sözleşmede değişiklik Ek Protokol ile yapılır.");
+  }
+
+  const veri = new FormData();
+  veri.set("contract_id", contractId);
+  const sozlesmeyiGuncelle = async (degisen: { title?: string; scope?: string; amount?: string; due_date?: string }) => {
+    veri.set("title", degisen.title ?? kayit.title ?? "");
+    veri.set("scope", degisen.scope ?? kayit.scope ?? "");
+    veri.set("amount", degisen.amount ?? liraYazisi(Number(kayit.amount ?? 0)));
+    veri.set("payment_plan", kayit.payment_plan ?? "");
+    veri.set("start_date", kayit.start_date ?? "");
+    veri.set("due_date", degisen.due_date ?? kayit.due_date ?? "");
+    veri.set("customer_address", kayit.customer_address ?? "");
+    veri.set("customer_tax_number", kayit.customer_tax_number ?? "");
+    veri.set("customer_tax_office", kayit.customer_tax_office ?? "");
+    for (const [ad, deger] of abonelik) veri.set(ad, deger);
+    await updateContract__impl(veri);
+  };
+
+  if (bolum === "imza") {
+    veri.set("imza_son_tarihi", alanlar.get("imza_son_tarihi") ?? "");
+    await setContractSignDeadline__impl(veri);
+    return;
+  }
+  if (bolum === "kapsam") {
+    const baslik = (alanlar.get("title") ?? kayit.title ?? "").trim();
+    if (baslik.length < 2) throw new Error("Sözleşme başlığı en az 2 karakter olmalı.");
+    const kapsamMetni = alanlar.get("scope") ?? kayit.scope ?? "";
+    const kapsamSorunu = kapsamHatasi(kapsamMetni);
+    if (kapsamSorunu) throw new Error(kapsamSorunu);
+    /* Tutarı göremeyen kullanıcı (okuma maskeli) tutar yazamaz; çekmece alanı zaten göstermiyor. */
+    if (alanlar.has("amount") && kayit.amount === null) throw new Error("Bu sözleşmenin tutarını değiştirme yetkiniz yok.");
+    await sozlesmeyiGuncelle({ title: baslik, scope: kapsamMetni, amount: alanlar.get("amount") });
+    return;
+  }
+  if (bolum === "odeme") {
+    veri.set("payment_plan_type", alanlar.get("payment_plan_type") ?? "");
+    veri.set("payment_plan_text", alanlar.get("payment_plan_text") ?? "");
+    veri.set("payment_schedule", alanlar.get("payment_schedule") ?? "[]");
+    const sonuc = await updateContractPaymentPlan({ error: null, success: false }, veri);
+    if (sonuc.error) throw new Error(sonuc.error);
+    return;
+  }
+  /* plan: ara teslimler + teslim tarihi (yalnızca değiştiyse; başka alan yazılmaz). */
+  if (alanlar.has("work_plan")) {
+    veri.set("work_plan", alanlar.get("work_plan") ?? "[]");
+    const sonuc = await updateContractWorkPlan({ error: null, success: null }, veri);
+    if (sonuc.error) throw new Error(sonuc.error);
+  }
+  const yeniTermin = alanlar.get("due_date");
+  if (yeniTermin !== undefined && yeniTermin !== (kayit.due_date ?? "")) {
+    if (yeniTermin && !/^\d{4}-\d{2}-\d{2}$/.test(yeniTermin)) throw new Error("Geçerli bir teslim tarihi seçin.");
+    await sozlesmeyiGuncelle({ due_date: yeniTermin });
+  }
+  revalidatePath(`/panel/crm/contracts/${contractId}`);
+}
+
+export async function sozlesmeBolumunuKaydet(formData: FormData) {
+  const bolum = String(formData.get("bolum") ?? "");
+  const baslik = sozlesmeBolumuMu(bolum) ? SOZLESME_BOLUMLERI[bolum].baslik : "Bölüm";
+  return runPanelAction(() => sozlesmeBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
 }

@@ -1,0 +1,110 @@
+/*
+  CRM DETAY DÜZENİ (02.12.2026, onaylı Talep / Teklif / Sözleşme Detayı).
+  Değerler panel ve os5 token'larından (ArvoLab Soft Midnight karşılıkları);
+  koyu tema token'larla geliyor. Standart: docs/musteri-paneli-tasarim.md
+  → "CRM detay sayfaları ve bölüm düzenleme".
+*/
+.detay-sayfa { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Başlık: ad, numara · durum; sağda ana işlem ve dişli. */
+.detay-bas { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.detay-bas-metin { min-width: 0; flex: 1 1 320px; }
+.detay-bas h1 { margin: 0; color: var(--ink); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.detay-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; color: var(--ink-soft); font-size: var(--fs-base); }
+.detay-no { font-variant-numeric: tabular-nums; }
+.detay-ayrac { width: 1px; height: 16px; background: var(--line); }
+.detay-bas-eylem { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Izgara: ana sütun + sağ panel (≥1200). */
+.detay-izgara { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1200px) { .detay-izgara { grid-template-columns: minmax(0, 1fr) 360px; } }
+.detay-ana { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Aşama çizgisinin kendi kartı var (kayit-detay.css .talep-asama); burada yalnızca yatay kaydırma. */
+.detay-asama-kart { overflow-x: auto; }
+.detay-asama-kart .talep-asama, .detay-asama-kart .talep-arsiv { margin: 0; }
+.detay-sekmeler .os5-sekme-paneli { display: flex; flex-direction: column; gap: 16px; }
+
+/* Özet kartı: bölümler arası ince çizgi. */
+.detay-kart { border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--surface); }
+.detay-bolum { padding: 18px 20px; border-top: 1px solid var(--line-soft); transition: background-color 600ms var(--ease); }
+.detay-bolum:first-child { border-top: 0; }
+.detay-bolum[data-kaydedildi] { background-color: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.detay-bolum-bas { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-bottom: 10px; }
+.detay-bolum-bas h2 { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.detay-bolum-eylem { flex: none; margin-left: auto; }
+.detay-simge { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--ink-soft); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.detay-bolum-govde { color: var(--ink); font-size: var(--fs-base); line-height: var(--lh-base); }
+.detay-bolum-govde p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.detay-bolum-govde .detay-bos { color: var(--muted); }
+.detay-satirlar { display: grid; gap: 8px; margin: 0; }
+.detay-satirlar > div { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 12px; }
+.detay-satirlar dt { color: var(--ink-soft); }
+.detay-satirlar dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.detay-satirlar em, .detay-iletisim em { color: var(--muted); font-style: normal; }
+.detay-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.detay-tablo th { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); font-weight: var(--fw-medium); text-align: left; }
+.detay-tablo td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--ink); font-variant-numeric: tabular-nums; }
+.detay-tablo tfoot td { border-bottom: 0; font-weight: var(--fw-semibold); }
+.detay-tablo .sayi { text-align: right; }
+.detay-tablo-kap { overflow-x: auto; }
+
+/* Sağ panel. */
+.detay-yan { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--surface); min-width: 0; }
+.detay-yan-kart { padding: 16px 18px; border-top: 1px solid var(--line-soft); }
+.detay-yan-kart:first-child { border-top: 0; }
+.detay-yan-kart > h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.detay-musteri-kimlik { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.detay-musteri-kimlik h2 { margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.detay-musteri-kimlik h2 a { color: inherit; text-decoration: none; }
+.detay-musteri-kimlik h2 a:hover { text-decoration: underline; }
+.detay-musteri-kimlik small { color: var(--muted); font-size: var(--fs-sm); }
+.detay-avatar { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink-soft); font-weight: var(--fw-semibold); }
+.detay-iletisim { display: grid; gap: 8px; margin: 0; }
+.detay-iletisim > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; align-items: center; }
+.detay-iletisim dt { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: var(--fs-sm); }
+.detay-iletisim dt .detay-simge { width: 16px; height: 16px; }
+.detay-iletisim dd { margin: 0; color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.detay-iletisim a { color: inherit; }
+.detay-takip-ad { margin: 0; color: var(--ink); font-weight: var(--fw-semibold); }
+.detay-takip-zaman { margin: 2px 0 10px; color: var(--ink-soft); font-size: var(--fs-sm); }
+.detay-takip-zaman[data-durum="gecikti"] { color: var(--danger); }
+.detay-takip-zaman[data-durum="bugun"] { color: var(--warning); }
+.detay-takip-bos { margin: 0 0 10px; color: var(--muted); font-size: var(--fs-sm); }
+.detay-takip .takip-eylem { margin-bottom: 10px; }
+.detay-takip .hatirlatici-tetik { width: 100%; justify-content: center; }
+.detay-yan .detay-sekmeler .os5-sekme-paneli { padding-top: 12px; }
+
+/* Bölüm çekmecesi: alanlar tek sütun, altta Vazgeç · Değişiklikleri kaydet. */
+.bolum-formu-eylem { justify-content: space-between; }
+@media (min-width: 761px) { .panel-drawer-body .bolum-formu .bolum-formu-eylem > .os5-dugme { flex: 0 0 auto; } }
+
+@media (max-width: 760px) {
+  .detay-bas h1 { font-size: var(--fs-xl); }
+  .detay-bolum { padding: 16px; }
+  .detay-satirlar > div, .detay-iletisim > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .detay-bolum { transition: none; } }
+
+/* Başlıktaki dişli: ikincil düğme boyunda, kenarlıklı kare (mockup). Listedeki satır dişlisi sade kalır. */
+.detay-bas-eylem .kayit-disli { width: 40px; height: 40px; border-color: var(--os5-kontrol-kenarlik); background: var(--os5-kontrol-zemin); color: var(--ink-soft); }
+.detay-bas-eylem .kayit-disli:hover, .detay-bas-eylem .kayit-disli[aria-expanded="true"] { border-color: var(--os5-kontrol-kenarlik-hover); background: var(--os5-dugme-ikincil-hover); }
+.detay-bas-eylem .kayit-disli .kayit-disli-simge { width: 20px; height: 20px; }
+
+/* Çekmecede Vazgeç · Değişiklikleri kaydet altta SABİT (Talep Girişi gibi): form gövdeyi doldurur, eylem satırı en alta iner, uzun formda yapışık kalır (panel-drawer.css). */
+@media (min-width: 761px) {
+  .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu { display: flex; flex-direction: column; min-height: 100%; }
+  .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu > .bolum-formu-eylem { margin-top: auto; }
+}
+
+/* Yorumlar sekmesi (02.12.2026): ana alanın genişliğinde, kart çerçevesi detay kartıyla aynı. */
+.detay-sekme-sayi { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-soft); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }
+
+/*
+  Detay tabloları telefonda kartın içinde kalır: panel-premium.css 900 px
+  altında her panel tablosuna min-width:680px veriyor (yana kayan listeler
+  için) ve teklifin ücret/ödeme tablosu 332 px'lik kartta 680 px'e açılıp
+  tutar sütununu dışarı itiyordu (390'da ölçüldü, 02.12.2026). İkincil
+  sütunlar (birim, adet) telefonda düşer.
+*/
+.panel-content .detay-tablo { min-width: 0; }
+@media (max-width: 760px) { .detay-tablo .ikincil { display: none; } }

@@ -39,6 +39,18 @@ if (ONIZLEME && process.env.NODE_ENV === "production" && !URETIM_DENEMESI) {
 const nextConfig: NextConfig = {
   ...(ONIZLEME
     ? {
+        /*
+          TELEFONDAN ÖNİZLEME (01.12.2026). Geliştirme sunucusu
+          localhost dışındaki bir adresten gelen _next isteklerini
+          engelliyor: sayfa sunucudan geliyor ama istemci paketi
+          bağlanmıyor, "Yeni talep" formu hiç açılmıyor
+          (scripts/onizleme/host-rules.ts'teki ölçüm). Erişim korumalı
+          HTTPS önizleme adresi (Caddy → 127.0.0.1) yalnızca açıkça
+          verildiğinde izinli; değişken yoksa davranış değişmiyor.
+        */
+        ...(process.env.ARVOOS_ONIZLEME_DIS_ADRES
+          ? { allowedDevOrigins: [process.env.ARVOOS_ONIZLEME_DIS_ADRES] }
+          : {}),
         turbopack: {
           resolveAlias: {
             "@/lib/supabase/server": "./scripts/onizleme/server.ts",
@@ -62,7 +74,20 @@ const nextConfig: NextConfig = {
   // Eski ArvoOS kurumsal sayfaları → yeni ürün sayfaları (kalıcı).
   // Eski sayfaların İngilizcesi yoktu; yalnızca TR yolları yönlendirilir.
   async redirects() {
-    return LEGACY_REDIRECTS.map(({ from, to }) => ({ source: from, destination: to, permanent: true }));
+    return [
+      ...LEGACY_REDIRECTS.map(({ from, to }) => ({ source: from, destination: to, permanent: true })),
+      /*
+        Eski CRM takvimi (02.12.2026): Takvim CRM'den çıktı, takipler
+        Genel Bakış'ta. Yönlendirme BURADA, sayfada değil: panel bir
+        Suspense sınırının (app/panel/loading.tsx) içinde ve sayfadaki
+        redirect() akış başladıktan sonra çalışıyor — HTTP 200 dönüp
+        tarayıcıda geç yönlendiriyordu, önizlemede bir de "Rendered more
+        hooks" hatası bırakıyordu. Kalıcı DEĞİL (307): tarayıcı önbelleğe
+        yazmasın, karar değişirse adres geri açılabilsin. Sayfadaki
+        redirect yedek olarak duruyor.
+      */
+      { source: "/panel/crm/takvim", destination: "/panel/crm/genel-bakis", permanent: false },
+    ];
   },
   async headers() {
     return [

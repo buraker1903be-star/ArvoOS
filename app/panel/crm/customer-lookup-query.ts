@@ -17,7 +17,7 @@ import { formatHistoryDate, formatTotals, isMissingRpc } from "./customer-histor
 
 type PanelContext = Awaited<ReturnType<typeof getPanelContext>>;
 
-export type LookupMatch = "phone" | "phone_partial" | "name" | "name_partial" | "similar";
+export type LookupMatch = "phone" | "phone_partial" | "name" | "name_partial" | "email" | "similar";
 
 export type CustomerLookupSummary = {
   /** "p:5324628098" ya da "n:isik caglar" — geçmişi yüklemek için */

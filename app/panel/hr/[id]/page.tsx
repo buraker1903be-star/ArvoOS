@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TALEP_ACIK_ASAMALARI, TALEP_SERIT_ADI } from "@/lib/talep-asamalari";
 import { kimlikMi } from "@/lib/kimlik";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -96,12 +97,19 @@ function kidem(baslangic: string, bugun: string) {
    yerde yazmıyordu. E-posta eşleşmesi JS tarafında: ilike, adresteki
    "_" karakterini joker sayardı. */
 /*
-  Açık talep: talepler listesinin "Aktif" kümesi (yeni + inceleniyor).
-  Eskiden kazanılan ve kaybedilen dışındaki her aşama sayılıyordu
-  (teklif ve sözleşme aşamaları dahil): başlıkta 58 yazıp "tümünü gör"
-  talepler listesinde 4 kayıt açıyordu.
+  Açık talep: talepler listesinin "Aktif" kümesi. Eskiden kazanılan ve
+  kaybedilen dışındaki her aşama sayılıyordu (teklif ve sözleşme
+  aşamaları dahil): başlıkta 58 yazıp "tümünü gör" talepler listesinde
+  4 kayıt açıyordu.
+
+  30.11.2026: küme ortak kuraldan (lib/talep-asamalari.ts). Burada
+  sabit ["lead","qualified"] vardı; Talepler listesi akademik açık
+  aşamaları da saymaya başlayınca bu sayaç yeniden ayrışacaktı.
 */
-const AKTIF_ASAMALAR = ["lead", "qualified"];
+const AKTIF_ASAMALAR = [...TALEP_ACIK_ASAMALARI];
+/* Aşama adı: akademik açık aşamalar yedek haritada (requestStageNames)
+   yoktu ve ham kodla yazılıyordu ("academic_review"); sayaç onları
+   saymaya başlayınca görünür oldu. Önce ortak ad, sonra yedek. */
 /*
   Üstündeki iş: işler listesinde görünen küme (arşivlenmemiş, iptal
   edilmemiş; tamamlanıp arşive gönderilmeyi bekleyen dahil). Eskiden
@@ -639,7 +647,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
                   <span className="kd-kutu-ust"><span className="kd-kutu-etiket">Talepler</span><span className="kd-kutu-cip">{kabulOrani === null ? "kabul —" : `kabul %${kabulOrani}`}</span></span>
                   <span className={acikTalep ? "kd-kutu-deger" : "kd-kutu-deger is-sessiz"}>{acikTalep}<small>açık talep</small></span>
                   <span className="kd-kutu-satirlar">
-                    {talepler.slice(0, 2).map((t) => <span key={t.id}><b>{t.customer_name || t.title || "Talep"}</b><small>{requestStageNames[t.stage ?? ""] ?? t.stage}</small></span>)}
+                    {talepler.slice(0, 2).map((t) => <span key={t.id}><b>{t.customer_name || t.title || "Talep"}</b><small>{TALEP_SERIT_ADI[t.stage ?? ""] ?? requestStageNames[t.stage ?? ""] ?? t.stage}</small></span>)}
                   </span>
                   {talepler.length ? null : <span className="kd-kutu-ozet">Üstünde açık talep yok.</span>}
                 </>}
@@ -658,7 +666,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
                               <b>{talep.customer_name || talep.title || "Talep"}</b>
                               <small>{[talep.customer_name ? talep.title : null, `Açılış ${shortDate(talep.created_at)}`].filter(Boolean).join(" · ")}</small>
                             </span>
-                            <span className="status-pill" data-tone={statusTone(talep.stage ?? "")}>{requestStageNames[talep.stage ?? ""] ?? talep.stage}</span>
+                            <span className="status-pill" data-tone={statusTone(talep.stage ?? "")}>{TALEP_SERIT_ADI[talep.stage ?? ""] ?? requestStageNames[talep.stage ?? ""] ?? talep.stage}</span>
                           </Link>
                         </li>
                       ))}
