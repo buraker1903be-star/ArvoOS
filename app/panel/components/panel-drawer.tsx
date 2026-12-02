@@ -90,12 +90,16 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
   const ac = (detay: unknown) => {
     if (yerlesim === "sag") acilisKaydirmasi.current = kaydirmaOku();
+    /* Açan öğe ÇİZİMDEN ÖNCE kaydediliyor (odak-tuzagi `acan`). */
+    const aktif = document.activeElement;
+    acanRef.current = aktif instanceof HTMLElement && aktif !== document.body && !aktif.closest(".panel-drawer-root") ? aktif : null;
     setAcilis((onceki) => ({ sira: onceki.sira + 1, detay }));
     setOpen(true);
   };
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
   const acilisKaydirmasi = useRef<ReturnType<typeof kaydirmaOku> | null>(null);
+  const acanRef = useRef<HTMLElement | null>(null);
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const portalTarget = isClient ? (document.querySelector(".panel-root") ?? document.body) : null;
 
@@ -136,7 +140,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   }, [open, acmaOlayi]);
 
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
-  useOdakTuzagi(open, pencereRef, "panel-drawer-root");
+  useOdakTuzagi(open, pencereRef, "panel-drawer-root", [], acanRef);
 
   /*
     ARKADAKİ LİSTENİN KAYDIRMASI KORUNUR (01.12.2026). Sağ çekmece
