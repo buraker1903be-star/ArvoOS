@@ -41,6 +41,11 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
   /* Otomatik yenileme işi kartı gömülü okuyor; ilişki tanımlı olmayınca
      `kart` null geliyordu ve iş her kaydı sessizce ATLIYORDU — yani
      düzenek işi hiç ölçmüyordu. */
+  /* Sözleşme detayı müşteriyi ve kaynak teklifi gömülü okuyor (02.12.2026). */
+  crm_contracts: {
+    crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
+    crm_proposals: { tablo: "crm_proposals", yerel: "proposal_id", uzak: "id" },
+  },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
   },
@@ -71,7 +76,10 @@ function secimiCozumle(secim: string) {
         if (derinlik > 0) ic += secim[i];
         i += 1;
       }
-      gomululer.push({ ad, alanlar: ic.split(",").map((x) => x.trim()).filter(Boolean) });
+      /* "crm_opportunities!inner" → "crm_opportunities": PostgREST de sonucu
+         ipucusuz adla döndürüyor. Eskiden ipucu adın parçası sayılıyordu ve
+         sözleşme detayı önizlemede müşterisiz ("Müşteri") açılıyordu. */
+      gomululer.push({ ad: ad.split("!")[0], alanlar: ic.split(",").map((x) => x.trim()).filter(Boolean) });
       if (secim[i] === ",") i += 1;
       continue;
     }

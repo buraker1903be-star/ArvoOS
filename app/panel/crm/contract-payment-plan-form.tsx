@@ -44,11 +44,20 @@ export function ContractPaymentPlanForm({
   amountCents,
   currentPlanType,
   currentSchedule,
+  bolumIcinde = false,
 }: {
   contractId: string;
   amountCents: number;
   currentPlanType: string | null;
   currentSchedule?: unknown;
+  /*
+    DETAY BÖLÜM ÇEKMECESİNDE (02.12.2026): yalnızca alanlar çizilir; form,
+    sözleşme kimliği ve Vazgeç · Değişiklikleri kaydet BolumCekmecesi'nde,
+    kayıt sozlesmeBolumunuKaydet → updateContractPaymentPlan. Hesaplama
+    ve doğrulama ipuçları aynı; sunucu toplamı yine sözleşme tutarına
+    ölçekliyor.
+  */
+  bolumIcinde?: boolean;
 }) {
   const [state, formAction] = useActionState(updateContractPaymentPlan, initialState);
   const initialPlan: PaymentPlanType = (["cash", "half", "third", "custom"] as const).includes(currentPlanType as PaymentPlanType)
@@ -89,9 +98,8 @@ export function ContractPaymentPlanForm({
   const percentValid = plan !== "custom" || customPercentTotal === 100;
   const valid = percentValid && !dateIssue;
 
-  return (
-    <form className="panel-form kayit-formu" action={formAction}>
-      <input type="hidden" name="contract_id" value={contractId} />
+  const alanlar = (
+    <>
       <input type="hidden" name="payment_plan_type" value={plan} />
       <input type="hidden" name="payment_plan_text" value={planText} />
       <input type="hidden" name="payment_schedule" value={JSON.stringify(schedule)} />
@@ -122,6 +130,21 @@ export function ContractPaymentPlanForm({
       ) : null}
 
       <ScheduleDateRows schedule={schedule} dates={dueDates} onChange={(sequence, value) => setDueDates((current) => ({ ...current, [sequence]: value }))} />
+    </>
+  );
+  if (bolumIcinde) {
+    return (
+      <>
+        {alanlar}
+        {!percentValid ? <p className="wide custom-plan-hint">Kaydetmeden önce taksit yüzdelerini %100&apos;e tamamlayın.</p> : dateIssue ? <p className="wide custom-plan-hint">{dateIssue}</p> : null}
+      </>
+    );
+  }
+
+  return (
+    <form className="panel-form kayit-formu" action={formAction}>
+      <input type="hidden" name="contract_id" value={contractId} />
+      {alanlar}
 
       {state.error ? <div className="wide panel-form-error kayit-formu-hata" role="alert"><strong>Kaydedilemedi</strong><p>{state.error}</p></div> : null}
       {state.success ? <div className="wide panel-form-success kayit-formu-basari" role="status">Ödeme planı güncellendi.</div> : null}

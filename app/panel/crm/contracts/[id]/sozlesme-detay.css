@@ -1,0 +1,20 @@
+/*
+  SÖZLEŞME DETAYI'NA ÖZEL (02.12.2026, onaylı tasarım). Ortak düzen
+  kayit-detay/detay/detay.css'te; burada yalnızca imza özeti satırı ve
+  bölüm içi düğme satırı.
+*/
+.sozlesme-imza-ozet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.sozlesme-imza-ozet > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sozlesme-imza-ozet > div + div { padding-left: 16px; border-left: 1px solid var(--line-soft); }
+.sozlesme-imza-ozet small { color: var(--ink-soft); font-size: var(--fs-sm); }
+.sozlesme-imza-ozet b { color: var(--ink); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.sozlesme-imza-ozet span { color: var(--muted); font-size: var(--fs-sm); }
+.sozlesme-imza-ozet .status-pill { align-self: flex-start; margin-top: 4px; }
+.sozlesme-bolum-eylem { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.detay-bolum-govde .detay-tablo-kap + .detay-satirlar { margin-top: 12px; }
+.sozlesme-yan-takip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.sozlesme-yan-baglanti .talep-iletisim, .sozlesme-yan-takip .talep-iletisim { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  .sozlesme-imza-ozet { grid-template-columns: minmax(0, 1fr); }
+  .sozlesme-imza-ozet > div + div { padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1px solid var(--line-soft); }
+}
