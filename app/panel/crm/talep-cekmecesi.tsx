@@ -107,14 +107,23 @@ export function TalepCekmecesi({ sorgulayabilir, ...formProps }: FormProps & { s
     doldur({ name: m.ad, phone: m.telefonGorunen ?? m.telefon, email: m.eposta, kunye: m.kunye });
   };
 
-  const yeniKayit = (metin: string) => {
+  /* Kayıtlı müşteriden yeni müşteriye geçiş: seçilen müşterinin bilgileri
+     boşalır (künye: yalnızca otomatik gelenler), talep bilgileri kalır. */
+  const musteriyiBirak = (yazilan: NewRequestPrefill | Record<string, never> = {}) => {
     setSecili(null);
-    setGorunum("giris");
-    /* Önceki seçilen müşterinin bilgileri boşalır (künye: yalnızca
-       otomatik gelenler), aranan bilgi kendi alanına yazılır. */
-    const s = sorguTuru(metin);
-    const yazilan = !s || s.tur === "kisa" ? {} : s.tur === "eposta" ? { email: metin.trim() } : s.tur === "telefon" ? { phone: metin.trim() } : { name: metin.trim() };
     doldur({ name: "", phone: null, email: null, kunye: {}, ...yazilan });
+  };
+
+  const yeniKayit = (metin: string) => {
+    setGorunum("giris");
+    /* Aranan bilgi kendi alanına yazılır. Yeni müşteri taslağından
+       "Kayıtlı müşteri"ye bakıp hiçbir şey yazmadan dönen kullanıcının
+       yazdığı müşteri bilgileri SİLİNMEZ: eskiden "Yeni kayıt aç" her
+       zaman müşteri alanlarını boşaltıyordu. */
+    const s = sorguTuru(metin);
+    const yazilan = !s || s.tur === "kisa" ? null : s.tur === "eposta" ? { email: metin.trim() } : s.tur === "telefon" ? { phone: metin.trim() } : { name: metin.trim() };
+    if (secili) musteriyiBirak(yazilan ?? {});
+    else if (yazilan) doldur(yazilan);
   };
 
   return (
@@ -130,6 +139,21 @@ export function TalepCekmecesi({ sorgulayabilir, ...formProps }: FormProps & { s
         />
       ) : null}
       <div ref={formKapRef} hidden={gorunum !== "giris"} className="talep-giris-gorunum">
+        {/*
+          YENİ MÜŞTERİ / KAYITLI MÜŞTERİ (02.12.2026, onaylı Talep Girişi
+          mockup'ı). Seçim çekmecenin en üstünde: kayıtlıda seçilen
+          müşterinin tam adı ve "Değiştir", yenide müşteri alanları formun
+          başında. "Kayıtlı müşteri" sorguyu AYNI çekmecede açıyor; form
+          gizlenip çizili kaldığı için yazılan talep bilgileri yerinde.
+          Seçim yalnızca crm.musteri.sorgula'sı olana: yoksa çekmece tek
+          kipte (yeni müşteri), sorgu hiç çizilmiyor.
+        */}
+        {sorgulayabilir ? (
+          <div className="musteri-kipi" role="radiogroup" aria-label="Müşteri">
+            <button type="button" role="radio" aria-checked={!secili} className="musteri-kipi-secenek" onClick={() => { if (secili) musteriyiBirak(); }}>Yeni müşteri</button>
+            <button type="button" role="radio" aria-checked={Boolean(secili)} className="musteri-kipi-secenek" onClick={() => setGorunum("sorgu")}>Kayıtlı müşteri</button>
+          </div>
+        ) : null}
         {secili ? (
           <section className="secili-musteri" aria-label="Seçilen müşteri">
             <span className="musteri-avatar" aria-hidden="true">{basHarfler(secili.ad)}</span>
@@ -137,15 +161,10 @@ export function TalepCekmecesi({ sorgulayabilir, ...formProps }: FormProps & { s
               <b>{secili.ad}</b>
               <small>{[secili.telefonGorunen, secili.eposta].filter(Boolean).join(" · ") || "İletişim bilgisi yok"}</small>
             </div>
-            <Dugme tur="ikincil" boyut="sik" onClick={() => setGorunum("sorgu")}>Değiştir</Dugme>
+            <Dugme tur="sessiz" boyut="sik" onClick={() => setGorunum("sorgu")} aria-label={`Müşteriyi değiştir (şu an ${secili.ad})`}>Değiştir</Dugme>
           </section>
-        ) : sorgulayabilir ? (
-          <p className="talep-giris-sorgu-bag">
-            Kayıtlı bir müşteri mi?{" "}
-            <Dugme tur="sessiz" boyut="sik" onClick={() => setGorunum("sorgu")}>Müşteri sorgula</Dugme>
-          </p>
         ) : null}
-        <RequestEntryForm {...formProps} />
+        <RequestEntryForm {...formProps} musteriGizli={Boolean(secili)} />
       </div>
     </div>
   );

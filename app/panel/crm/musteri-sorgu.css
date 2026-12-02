@@ -107,7 +107,28 @@
 .panel-root .secili-musteri-bilgi { display: grid; gap: 2px; min-width: 0; }
 .panel-root .secili-musteri-bilgi b { color: var(--ink); font-size: var(--fs-md); }
 .panel-root .secili-musteri-bilgi small { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.panel-root .talep-giris-sorgu-bag { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-3); color: var(--muted); font-size: var(--fs-sm); }
+
+/*
+  Yeni müşteri / Kayıtlı müşteri (02.12.2026, onaylı mockup): çekmecenin
+  en üstünde iki parçalı seçim; seçili parça birincil düğme renginde.
+  Konsolda os5 değişkenleri yok: yedek değerler panelin kendi token'ları.
+*/
+.panel-root .musteri-kipi {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  margin-bottom: var(--sp-4); padding: 4px; border: 1px solid var(--os5-kontrol-kenarlik, var(--line)); border-radius: var(--r-md); background: var(--surface);
+}
+.panel-root .musteri-kipi-secenek {
+  min-height: 36px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent;
+  color: var(--ink-soft); font: inherit; font-size: var(--fs-base); font-weight: var(--fw-medium); cursor: pointer;
+}
+.panel-root .musteri-kipi-secenek:hover:not([aria-checked="true"]) { background: var(--surface-2); color: var(--ink); }
+.panel-root .musteri-kipi-secenek[aria-checked="true"] {
+  background: var(--os5-dugme-birincil, var(--primary)); color: var(--os5-dugme-birincil-yazi, var(--primary-on)); font-weight: var(--fw-semibold);
+}
+.panel-root .musteri-kipi-secenek:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root .musteri-kipi-secenek { min-height: 40px; }
+}
 
 @media (max-width: 760px) {
   .panel-root .ilgili-kayitlar ul { grid-template-columns: minmax(0, 1fr); }

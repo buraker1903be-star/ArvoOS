@@ -1,6 +1,7 @@
 "use server";
 
-import { runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { hatirlaticiDenetle, hatirlaticiYaz } from "./takip/hatirlatici-yaz";
 import { calismaTuruBul } from "@/lib/is-adimlari";
 
 import { revalidatePath } from "next/cache";
@@ -146,6 +147,24 @@ async function createOpportunity__impl(formData: FormData) {
     throw new Error("Müşteri veya kurum adı en az 2 karakter olmalıdır.");
   if (selectedServiceType === DIGER && customServiceType.length < 2)
     throw new Error("Diğer hizmet türünü yazmalısınız.");
+  /*
+    TAKİP HATIRLATICISI (02.12.2026, Talep Girişi'nin açılır bölümü).
+    İsteğe bağlı: tarih seçilmediyse hiç yazılmıyor (saat kutusu hep
+    09:00 dolu geliyor, tek başına "istendi" sayılmaz). Başlık ve zaman
+    talep yazılmadan ÖNCE denetleniyor: bozuk bir tarih yüzünden talebi
+    yazıp hatırlatıcıyı düşürmek yerine form açık kalsın, kullanıcı
+    düzeltsin.
+  */
+  const takipTarihi = text(formData, "takip_tarih", 20);
+  const takip = takipTarihi
+    ? {
+        title: text(formData, "takip_baslik", 160) || `Takip: ${customerName}`.slice(0, 160),
+        tarih: takipTarihi,
+        saat: text(formData, "takip_saat", 5) || "09:00",
+        note: text(formData, "takip_not", 2000),
+      }
+    : null;
+  if (takip) hatirlaticiDenetle(takip);
   const canAssign = yetkiler.has("crm.kayit.ata");
   let assignment;
   if (canAssign) {
@@ -254,8 +273,29 @@ async function createOpportunity__impl(formData: FormData) {
     await postaYazismasiniBagla(context, created.id, text(formData, "posta_thread_id", 200));
   }
 
+  /*
+    Hatırlatıcı talepten SONRA ve talebi geri almadan: talep asıl kayıt,
+    hatırlatıcı onun eki. Yazılamazsa (personel kaydı yok, kayıt
+    okunamadı) talep kalır ve mesaj bunu açıkça söyler — kullanıcı
+    "kaydedilmedi" sanıp talebi ikinci kez girmesin. Kural detaydaki
+    "Hatırlatıcı ekle" ile aynı çekirdekte (takip/hatirlatici-yaz.ts).
+  */
+  let mesaj = "Talep sisteme girildi";
+  if (takip) {
+    try {
+      if (!created?.id) throw new Error("Yeni talep okunamadı.");
+      await hatirlaticiYaz(context, { tur: "talep", kayitId: created.id, ...takip });
+      mesaj = "Talep sisteme girildi; takip hatırlatıcısı eklendi";
+    } catch (hata) {
+      console.error("[crm] talep girişinde hatırlatıcı yazılamadı:", hata);
+      const neden = hata instanceof Error ? hata.message : "";
+      mesaj = `Talep sisteme girildi, ancak takip hatırlatıcısı oluşturulamadı${neden ? `: ${neden}` : "."} Talebin detayından yeniden ekleyebilirsiniz.`;
+    }
+  }
+
   revalidatePath("/panel/crm");
   revalidatePath("/panel");
+  return mesaj;
 }
 
 /*
@@ -821,7 +861,8 @@ async function deleteInternalComment__impl(formData: FormData) {
 
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
 export async function createOpportunity(...args: Parameters<typeof createOpportunity__impl>) {
-  return runPanelAction(() => createOpportunity__impl(...args), "Talep sisteme girildi");
+  /* Başarı metni işlemin sonucundan (hatırlatıcı eklendi mi): sabit metin verilmiyor, runPanelAction onu ezmesin. */
+  return runPanelAction(async () => { await flashSuccess(await createOpportunity__impl(...args)); });
 }
 export async function updateOpportunity(...args: Parameters<typeof updateOpportunity__impl>) {
   return runPanelAction(() => updateOpportunity__impl(...args), "Talep güncellendi");

@@ -241,39 +241,10 @@
   }
 
   /*
-    BÖLÜM KARTLARI (30.11.2026, onaylı AkademikMerkez CRM mockup'ı). Dört
-    bölüm ince çerçeveli kartlarda, aynı iç boşlukla; aynı satırdaki iki
-    kart aynı boyda (stretch). Eskiden bölümler çerçevesizdi ve aralarında
-    yalnızca 24 px'lik sütun aralığı vardı: satırın kısa bölümünün
-    (Talep) altında 150 px'lik boşluk kalıyor, hangi alanın hangi bölüme
-    ait olduğu boşluktan okunamıyordu. Başlık artık büyük harfli küçük
-    etiket değil, kartın başlığı.
+    BÖLÜM KARTLARI VE 2×2 DÜZEN (30.11.2026) KALKTI (02.12.2026, onaylı
+    Talep Girişi mockup'ı): form tek sütun, öncelik sırasıyla; seyrek
+    bölümler açılır. Kurallar aşağıda "TALEP GİRİŞİ: TEK SÜTUN"da.
   */
-  .panel-root .request-entry-form:has(> .talep-bolum) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: var(--sp-4);
-  }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum {
-    grid-column: auto;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: var(--sp-3);
-    padding: var(--sp-4) var(--sp-5) var(--sp-5);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-  }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form > .talep-bolum > legend.kayit-formu-bolum {
-    margin: 0 0 var(--sp-1);
-    padding: 0;
-    border-top: 0;
-    color: var(--ink);
-    font-size: var(--fs-md);
-    font-weight: var(--fw-semibold);
-    letter-spacing: 0;
-    text-transform: none;
-  }
 }
 @media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
   .panel-root.os-yanli:has(main.talepler-sayfa) .os-workspace { transition: none; }
@@ -300,7 +271,7 @@
   2. Kart içi aralıklar: alanlar arası 12 px, etiket ile kutu arası 6 px,
      kart iç boşluğu 16/20 px. 10 / 4 / 14 px'e indi; kutu yüksekliği
      (40 px) ve yazı boyu değişmedi.
-  3. Kısa Talep kartı: aynı satırdaki kartlar eş boy (stretch) olduğu için
+  3. (02.12.2026'da tek sütuna geçilince kalktı.) Kısa Talep kartı: aynı satırdaki kartlar eş boy (stretch) olduğu için
      iki alanlı Talep kartı dört alanlı Müşteri kartı kadar uzuyor, altında
      ~150 px boşluk kalıyordu. Artık iki BAĞIMSIZ sütun: Akademik künye
      doğrudan Talep'in altından, Kapsam ve plan Müşteri'nin altından
@@ -329,15 +300,6 @@
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select) { padding-inline: 10px; }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > select:not([multiple]):not([size]) { padding-right: 26px; background-position: right 8px center; }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > textarea { min-height: 76px; padding: 8px 10px; }
-
-  /* İki bağımsız sütun (yukarıdaki 3. madde). */
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) { grid-template-rows: auto auto auto; align-items: start; }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="talep"] { grid-column: 1; grid-row: 1; }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="musteri"] { grid-column: 2; grid-row: 1 / span 2; }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kunye"] { grid-column: 1; grid-row: 2 / span 2; }
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > [data-bolum="kapsam"] { grid-column: 2; grid-row: 3; }
-  /* Kaydetme çubuğu ve gizli alanlar ızgaranın sonunda, iki sütun boyunca. */
-  .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form:has(> [data-bolum="kunye"]) > :not(.talep-bolum) { grid-column: 1 / -1; }
 
   /* Sığmayan metin kesik değil "…" ile bitiyor: kullanıcı devamı olduğunu görür. */
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .request-entry-form .talep-bolum > label > :is(input, select) { text-overflow: ellipsis; }
@@ -546,3 +508,54 @@
    (os5-tokens.css koyu: --os5-kontrol-zemin = --surface-2): kart
    yüzeyiyle aynı renkte kutu, kenarlığı olmasa zeminden ayrılmıyordu. */
 html[data-theme="dark"] .panel-root.os-yanli .request-entry-form .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select, textarea) { background-color: var(--surface-2); }
+
+/*
+  ============================================================
+  TALEP GİRİŞİ: TEK SÜTUN (02.12.2026, onaylı Talep Girişi mockup'ı)
+  ============================================================
+  Üstte Yeni müşteri / Kayıtlı müşteri seçimi (musteri-sorgu.css),
+  ardından müşteri, Hizmet türü · Talep konusu, "Kapsam ve plan"
+  (başlığın yanında ince çizgi) ve en altta üç açılır bölüm (Akademik
+  künye, İç not, Takip hatırlatıcısı). Her genişlikte aynı sıra;
+  telefonda bölümlerin içi tek sütun (yukarıdaki 760 kuralı).
+*/
+.panel-root .request-entry-form > .talep-bolum,
+.panel-root .request-entry-form > .talep-acilir { grid-column: 1 / -1; }
+.panel-root .request-entry-form > .talep-bolum[hidden] { display: none; }
+/* Ekranda başlığı olmayan bölümlerin adı ekran okuyucuda kalır (os5-gizli
+   yalnızca müşteri panelinde tanımlı; bu form konsolda da çiziliyor). */
+.panel-root .request-entry-form .talep-gizli-baslik {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Kapsam ve plan: teslim · kaynak · temsilci aynı satırda (mockup), sığmazsa alta iner. */
+@media (min-width: 761px) {
+  .panel-root .request-entry-form > [data-bolum="kapsam"] { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  /* Hizmet türü tek başınaysa tam satır (mockup); kurumun çalışma türleri varsa ikisi yan yana. */
+  .panel-root .request-entry-form > [data-bolum="talep"] { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+/* Bölüm başlığı (ad + sağında ince çizgi) yukarıdaki "sade işlem çekmecesi" kurallarında. */
+
+/* Açılır bölüm: çerçeveli satır, solda simge ve ad, sağda ok. */
+.panel-root .request-entry-form .talep-acilir {
+  min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+}
+.panel-root .request-entry-form .talep-acilir > summary {
+  display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: 0 var(--sp-4);
+  color: var(--ink); font-size: var(--fs-base); font-weight: var(--fw-semibold);
+  list-style: none; cursor: pointer; border-radius: var(--r-md);
+}
+.panel-root .request-entry-form .talep-acilir > summary::-webkit-details-marker { display: none; }
+.panel-root .request-entry-form .talep-acilir > summary:hover { background: var(--surface-2); }
+.panel-root .request-entry-form .talep-acilir > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel-root .request-entry-form .talep-acilir-simge { flex: none; width: 18px; height: 18px; color: var(--ink-soft); }
+.panel-root .request-entry-form .talep-acilir-ok { margin-left: auto; color: var(--muted); transition: transform 160ms ease; }
+.panel-root .request-entry-form .talep-acilir[open] > summary .talep-acilir-ok { transform: rotate(180deg); }
+.panel-root .request-entry-form .talep-acilir[open] > summary { border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md) var(--r-md) 0 0; }
+.panel-root .request-entry-form .talep-acilir > .talep-bolum { padding: var(--sp-4); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-root .request-entry-form .talep-acilir-ok { transition: none; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-root .request-entry-form .talep-acilir > summary { min-height: 52px; }
+}

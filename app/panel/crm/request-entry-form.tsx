@@ -25,7 +25,14 @@ type SalesRepresentative={id:string;full_name:string;job_title:string|null};
 */
 type CalismaTuru={code:string;name:string;is_default:boolean;hizmet_turleri?:string[]};
 
-export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI) }: { academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[] }) {
+/*
+  `musteriGizli`: Talep Girişi "Kayıtlı müşteri" kipinde (talep-cekmecesi.tsx).
+  Müşteri alanları formda KALIYOR (gönderilen ad/telefon/e-posta onlar),
+  yalnızca görünmüyor: seçilen müşteri üstte tam adıyla ve "Değiştir" ile
+  duruyor. Alanları çizmemek ön doldurmanın yazacağı yeri ve
+  createOpportunity'nin okuduğu adları kaldırırdı.
+*/
+export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI), musteriGizli = false }: { academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[]; musteriGizli?: boolean }) {
   const [serviceType, setServiceType] = useState("");
   /* Çalışma türü hizmet türünden kendiliğinden seçiliyor (Şablon sayfasındaki
      eşleme, 20261013104639); satışçı yine değiştirebilir. Eşleme yoksa
@@ -50,6 +57,10 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
      söyleniyor, yoksa "neden burada bir yazışma yazıyor" sorusu doğar. */
   const [postaThreadId, setPostaThreadId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  /* Künye açılır bölümde ve varsayılan kapalı: ön doldurma künyeye bir şey
+     yazdıysa bölüm açılır, yazılan değer kapalı kutunun içinde görünmeden
+     kaydedilmesin. */
+  const kunyeRef = useRef<HTMLDetailsElement>(null);
   /* Ön doldurmanın künyeye yazdığı değerler (müşteri değişince geri alınır). */
   const otomatikKunye = useRef<Record<string, string>>({});
   /*
@@ -98,6 +109,7 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
           if (input instanceof HTMLInputElement && !input.value.trim() && deger) { input.value = deger; yazilan[alan] = deger; }
         }
         otomatikKunye.current = yazilan;
+        if (Object.keys(yazilan).length && kunyeRef.current) kunyeRef.current.open = true;
       }
       if ("postaThreadId" in detail) setPostaThreadId(detail.postaThreadId ?? null);
       setPrefilled(true);
@@ -127,15 +139,17 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     Kapsam ve plan. Eskiden tek parça bir liste olarak sıralanıyordu;
     zorunlu alanlar arada kayboluyor, "Telefon" tek başına bir satırda
     kalıyordu. Alan adları (name) aynı: createOpportunity değişmedi.
-    Görünüm panelin ortak kayıt formu düzeninde (components/kayit-formu.css).
 
-    BÖLÜMLER FIELDSET (30.11.2026, onaylı mockup): geniş masaüstü
-    çekmecesinde dört bölüm 2×2 duruyor (talep-kontrolleri.css), telefonda
-    tek sütun. Eskiden bölüm başlıkları alanlarla AYNI düzeydeki birer
-    paragraftı; bölümü bir kutu olarak yerleştirmenin yolu yoktu. Fieldset +
-    legend ekran okuyucuya da bölümü söylüyor ("Müşteri, grup"). Alanların
-    adı, sırası ve koşulları değişmedi; form.elements fieldset içindekileri
-    de kapsadığı için ön doldurma ve ilk boş alana odak aynı çalışıyor.
+    ONAYLI TASARIM (02.12.2026, AkademikMerkez Talep Girişi mockup'ı):
+    tek sütun ve öncelik sırası. Önce müşteri (yeni müşteride alanlar,
+    kayıtlıda üstteki özet), sonra her talepte doldurulan Hizmet türü ·
+    Talep konusu · Kapsam ve plan; seyrek gerekenler (Akademik künye, İç
+    not, Takip hatırlatıcısı) açılır bölümlerde. Eskiden (30.11) geniş
+    çekmecede dört bölüm 2×2 kartlardaydı: göz Talep → Müşteri → Künye →
+    Kapsam arasında zikzak çiziyor, künye her talepte yarım ekran yer
+    tutuyordu. Alanlar, adları ve zorunlulukları aynı; açılır bölümlerde
+    zorunlu alan yok (kapalı bir bölümdeki zorunlu alan tarayıcının
+    uyarısını görünmez yere düşürürdü).
   */
   const ontanimli = calismaTurleri.find((tur) => tur.is_default);
   return <form ref={formRef} className={denendi ? "panel-form request-entry-form kayit-formu talep-denendi" : "panel-form request-entry-form kayit-formu"} action={createOpportunity} onReset={resetLookup} onInvalidCapture={() => setDenendi(true)}>
@@ -144,13 +158,25 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
       <p className="wide kayit-formu-not">Bu talep bir posta yazışmasından açılıyor; kaydedilince yazışma talebe bağlanacak.</p>
     </> : null}
 
-    {/* Zorunlu alan açıklaması formun başında: alt çubukta artık iki
-        düğme var (Vazgeç · Talebi kaydet) ve telefonda üçüncü bir öğeye
-        yer kalmıyordu. Yıldızın anlamı ilk alandan önce okunuyor. */}
+    {/* Zorunlu alan açıklaması formun başında: alt çubukta iki düğme var
+        (Vazgeç · Talebi kaydet), telefonda üçüncü bir öğeye yer yok. */}
     <p className="wide kayit-formu-not talep-zorunlu-not"><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
 
+    {/* Kayıtlı müşteride gizli ama gönderiliyor (yukarıdaki not). `hidden`
+        fieldset'in içindeki zorunlu ad alanı ön doldurmayla dolu geliyor. */}
+    <fieldset className="talep-bolum" data-bolum="musteri" hidden={musteriGizli}>
+    <legend className="kayit-formu-bolum">Müşteri</legend>
+    <label className={academicMode ? undefined : "wide"}><span>Müşteri / kurum<b className="req" aria-hidden="true">*</b></span><input name="customer_name" required minLength={2} maxLength={180} autoComplete="off" placeholder="Ad soyad ya da kurum adı" onChange={(event) => { setCustomerName(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("name")} onBlur={() => setLookupField(null)} /></label>
+    {academicMode ? <label>Müşteri türü<select name="customer_type" defaultValue="Bireysel"><option>Bireysel</option><option>Kurumsal</option></select></label> : null}
+    <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" autoComplete="off" placeholder="05xx xxx xx xx" onChange={(event) => { setPhone(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("phone")} onBlur={() => setLookupField(null)} /></label>
+    <label>E-posta<input name="contact_email" type="email" placeholder="ornek@eposta.com" /></label>
+    <CustomerHistoryNotice key={formVersion} name={customerName} phone={phone} editing={lookupField !== null} autoOpen={!prefilled && !musteriGizli} />
+    </fieldset>
+
     <fieldset className="talep-bolum" data-bolum="talep">
-    <legend className="kayit-formu-bolum">Talep</legend>
+    {/* Başlık ekranda yok (mockup): hizmet türü ve konu formun asıl
+        alanları. Ekran okuyucu için bölüm adı yerinde. */}
+    <legend className="talep-gizli-baslik">Talep</legend>
     {academicMode ? <>
       <label><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span><select name="service_type" required value={serviceType} onChange={(event) => hizmetSecildi(event.target.value)}><option value="" disabled>Seçin</option>{hizmetTurleri.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
       {serviceType === DIGER ? <label className="wide request-other-service"><span>Diğer hizmet<b className="req" aria-hidden="true">*</b></span><input name="other_service_type" required minLength={2} maxLength={120} placeholder="Hizmet türünü yazın" /></label> : null}
@@ -165,29 +191,8 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
         {otomatikTur ? <small className="kayit-formu-ipucu">Hizmet türüne göre seçildi; adımlar bu türün listesinden gelir.</small> : null}
       </label>
     ) : null}
-    {/* İpucu kısaldı (30.11.2026, #346): eski "Örn. Yüksek lisans tezi analiz desteği" masaüstündeki iki sütunlu kartta 1200 ve 1440 px'te kutuya sığmıyordu. */}
     <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} placeholder={academicMode ? "Örn. Tez analiz desteği" : "Talebin kısa başlığı"} /></label>
     </fieldset>
-
-    <fieldset className="talep-bolum" data-bolum="musteri">
-    <legend className="kayit-formu-bolum">Müşteri</legend>
-    <label className={academicMode ? undefined : "wide"}><span>Müşteri / kurum<b className="req" aria-hidden="true">*</b></span><input name="customer_name" required minLength={2} maxLength={180} autoComplete="off" placeholder="Ad soyad ya da kurum adı" onChange={(event) => { setCustomerName(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("name")} onBlur={() => setLookupField(null)} /></label>
-    {academicMode ? <label>Müşteri türü<select name="customer_type" defaultValue="Bireysel"><option>Bireysel</option><option>Kurumsal</option></select></label> : null}
-    <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" autoComplete="off" placeholder="05xx xxx xx xx" onChange={(event) => { setPhone(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("phone")} onBlur={() => setLookupField(null)} /></label>
-    <label>E-posta<input name="contact_email" type="email" placeholder="ornek@eposta.com" /></label>
-    <CustomerHistoryNotice key={formVersion} name={customerName} phone={phone} editing={lookupField !== null} autoOpen={!prefilled} />
-    </fieldset>
-
-    {academicMode ? <fieldset className="talep-bolum" data-bolum="kunye">
-      <legend className="kayit-formu-bolum">Akademik künye</legend>
-      <label>Üniversite<input name="university" placeholder="Örn. İstanbul Üniversitesi" /></label>
-      <label>Bölüm / alan<input name="department" placeholder="Örn. İşletme" /></label>
-      {/* Öneri listesi: sık değerler hazır, kayıtlı eski değerler gibi serbest metin de girilebilir. */}
-      <label>Akademik düzey<input name="academic_level" list="talep-akademik-duzey" placeholder="Seçin ya da yazın" /></label>
-      <label>Çalışma dili<input name="language" list="talep-calisma-dili" defaultValue="Türkçe" /></label>
-      <datalist id="talep-akademik-duzey"><option value="Lisans" /><option value="Yüksek Lisans" /><option value="Doktora" /><option value="Tıpta Uzmanlık" /><option value="Doçentlik" /></datalist>
-      <datalist id="talep-calisma-dili"><option value="Türkçe" /><option value="İngilizce" /><option value="Arapça" /><option value="Almanca" /></datalist>
-    </fieldset> : null}
 
     <fieldset className="talep-bolum" data-bolum="kapsam">
     <legend className="kayit-formu-bolum">Kapsam ve plan</legend>
@@ -196,11 +201,48 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <label>Talep kaynağı<input name="source" list="talep-kaynagi" placeholder="Seçin ya da yazın" /></label>
     <datalist id="talep-kaynagi"><option value="WhatsApp" /><option value="Telefon" /><option value="Instagram" /><option value="Web sitesi" /><option value="E-posta" /><option value="Referans" /></datalist>
     {canAssign
-      ? <label className="wide">Satış temsilcisi<select name="assigned_employee_id" defaultValue=""><option value="">Atanmamış</option>{salesRepresentatives.map((employee)=><option value={employee.id} key={employee.id}>{employee.full_name}{employee.job_title?` · ${employee.job_title}`:""}</option>)}</select></label>
+      ? <label>Satış temsilcisi<select name="assigned_employee_id" defaultValue=""><option value="">Atanmamış</option>{salesRepresentatives.map((employee)=><option value={employee.id} key={employee.id}>{employee.full_name}{employee.job_title?` · ${employee.job_title}`:""}</option>)}</select></label>
       : <p className="wide kayit-formu-not">Bu talep otomatik olarak size atanacak.</p>}
-    <label className="wide">İç not<textarea name="notes" placeholder="Görüşmeden notlar, hatırlatmalar" /></label>
-    <p className="wide kayit-formu-not">Yalnızca ekip görür; teklife, sözleşmeye ve müşteri sayfasına aktarılmaz.</p>
     </fieldset>
+
+    {academicMode ? (
+      <details className="talep-acilir" ref={kunyeRef}>
+        <summary><KunyeSimgesi />Akademik künye<OkSimgesi /></summary>
+        <fieldset className="talep-bolum" data-bolum="kunye">
+          <legend className="talep-gizli-baslik">Akademik künye</legend>
+          <label>Üniversite<input name="university" placeholder="Örn. İstanbul Üniversitesi" /></label>
+          <label>Bölüm / alan<input name="department" placeholder="Örn. İşletme" /></label>
+          {/* Öneri listesi: sık değerler hazır, kayıtlı eski değerler gibi serbest metin de girilebilir. */}
+          <label>Akademik düzey<input name="academic_level" list="talep-akademik-duzey" placeholder="Seçin ya da yazın" /></label>
+          <label>Çalışma dili<input name="language" list="talep-calisma-dili" defaultValue="Türkçe" /></label>
+          <datalist id="talep-akademik-duzey"><option value="Lisans" /><option value="Yüksek Lisans" /><option value="Doktora" /><option value="Tıpta Uzmanlık" /><option value="Doçentlik" /></datalist>
+          <datalist id="talep-calisma-dili"><option value="Türkçe" /><option value="İngilizce" /><option value="Arapça" /><option value="Almanca" /></datalist>
+        </fieldset>
+      </details>
+    ) : null}
+
+    <details className="talep-acilir">
+      <summary><NotSimgesi />İç not<OkSimgesi /></summary>
+      <fieldset className="talep-bolum" data-bolum="not">
+        <legend className="talep-gizli-baslik">İç not</legend>
+        <label className="wide">İç not<textarea name="notes" placeholder="Görüşmeden notlar, hatırlatmalar" /></label>
+        <p className="wide kayit-formu-not">Yalnızca ekip görür; teklife, sözleşmeye ve müşteri sayfasına aktarılmaz.</p>
+      </fieldset>
+    </details>
+
+    {/* İsteğe bağlı: tarih seçilirse talep kaydedilince ona bağlı bir
+        hatırlatıcı açılır (createOpportunity → takip/hatirlatici-yaz.ts).
+        Başlık boşsa "Takip: <müşteri>". */}
+    <details className="talep-acilir">
+      <summary><ZilSimgesi />Takip hatırlatıcısı ekle<OkSimgesi /></summary>
+      <fieldset className="talep-bolum" data-bolum="takip">
+        <legend className="talep-gizli-baslik">Takip hatırlatıcısı</legend>
+        <label className="wide">Başlık<input name="takip_baslik" maxLength={160} placeholder="Boş bırakılırsa “Takip: müşteri adı”" /></label>
+        <label>Tarih<TarihSecici name="takip_tarih" /></label>
+        <label>Saat<input name="takip_saat" type="time" defaultValue="09:00" /></label>
+        <p className="wide kayit-formu-not">Tarih seçerseniz hatırlatıcı size yazılır; bugün ve gecikenler Genel Bakış&apos;ta görünür.</p>
+      </fieldset>
+    </details>
 
     {/* Vazgeç (01.12.2026, onaylı mockup): X ile aynı kapanış
         (panel-drawer.tsx, `panel-drawer-kapat`). Formu SIFIRLAMIYOR:
@@ -211,3 +253,9 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     </div>
   </form>;
 }
+
+const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true, className: "talep-acilir-simge" };
+function KunyeSimgesi() { return <svg {...svg}><path d="M3 10 12 5l9 5-9 5z" /><path d="M7 12v4c0 1.5 2.2 3 5 3s5-1.5 5-3v-4" /></svg>; }
+function NotSimgesi() { return <svg {...svg}><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>; }
+function ZilSimgesi() { return <svg {...svg}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>; }
+function OkSimgesi() { return <svg {...svg} className="talep-acilir-simge talep-acilir-ok"><path d="m6 9 6 6 6-6" /></svg>; }
