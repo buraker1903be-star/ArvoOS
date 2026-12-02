@@ -319,8 +319,8 @@ export default async function ProposalDetailPage({ params, searchParams }: Props
             /* Kalem modeli yok: teklif tek kalem (başlık × 1). Tablo onaylı tasarımın düzeni, veri bugünkü. */
             <div className="detay-tablo-kap">
               <table className="detay-tablo">
-                <thead><tr><th>Kalem</th><th>Birim</th><th className="sayi">Adet</th><th className="sayi">Birim fiyat</th><th className="sayi">Tutar</th></tr></thead>
-                <tbody><tr><td>{data.title}</td><td>Hizmet</td><td className="sayi">1</td><td className="sayi">{money(editableAmount, para)}</td><td className="sayi">{money(editableAmount, para)}</td></tr></tbody>
+                <thead><tr><th>Kalem</th><th className="ikincil">Birim</th><th className="sayi ikincil">Adet</th><th className="sayi ikincil">Birim fiyat</th><th className="sayi">Tutar</th></tr></thead>
+                <tbody><tr><td>{data.title}</td><td className="ikincil">Hizmet</td><td className="sayi ikincil">1</td><td className="sayi ikincil">{money(editableAmount, para)}</td><td className="sayi">{money(editableAmount, para)}</td></tr></tbody>
                 <tfoot>
                   {taxStatus === "excluded" && data.gross_amount ? <tr><td colSpan={4}>KDV dahil toplam</td><td className="sayi">{money(Number(data.gross_amount), para)}</td></tr> : null}
                   <tr><td colSpan={4}>Toplam{taxStatus ? ` · ${KDV_ADI[taxStatus]}` : ""}</td><td className="sayi">{money(Number(data.amount), para)}</td></tr>

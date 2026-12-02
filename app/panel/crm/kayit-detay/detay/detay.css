@@ -95,3 +95,13 @@
   .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu { display: flex; flex-direction: column; min-height: 100%; }
   .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .bolum-formu > .bolum-formu-eylem { margin-top: auto; }
 }
+
+/*
+  Detay tabloları telefonda kartın içinde kalır: panel-premium.css 900 px
+  altında her panel tablosuna min-width:680px veriyor (yana kayan listeler
+  için) ve teklifin ücret/ödeme tablosu 332 px'lik kartta 680 px'e açılıp
+  tutar sütununu dışarı itiyordu (390'da ölçüldü, 02.12.2026). İkincil
+  sütunlar (birim, adet) telefonda düşer.
+*/
+.panel-content .detay-tablo { min-width: 0; }
+@media (max-width: 760px) { .detay-tablo .ikincil { display: none; } }
