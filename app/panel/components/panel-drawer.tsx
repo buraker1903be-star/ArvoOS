@@ -45,6 +45,12 @@ type PanelDrawerProps = {
     dönen kullanıcı çekmeceyle yeniden karşılaşmasın.
   */
   baslangicAcik?: boolean;
+  /*
+    ÖZEL TETİKLEYİCİ (02.12.2026, detay sayfalarının bölüm kalemi). Metin
+    yerine simge çizen düğme: `tetik` içerik, `triggerLabel` ekran
+    okuyucunun adı (aria-label) olur. Kapanınca odak bu düğmeye döner.
+  */
+  tetik?: ReactNode;
   children: ReactNode;
 };
 
@@ -78,7 +84,7 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, children }: PanelDrawerProps) {
   const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
@@ -197,7 +203,9 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   );
 
   return <>
-    {tetikleyicisiz ? null : <button className={triggerClassName} type="button" onClick={() => ac(null)}>{triggerLabel}</button>}
+    {tetikleyicisiz ? null : tetik
+      ? <button className={triggerClassName} type="button" aria-label={triggerLabel} title={triggerLabel} onClick={() => ac(null)}>{tetik}</button>
+      : <button className={triggerClassName} type="button" onClick={() => ac(null)}>{triggerLabel}</button>}
     {portalTarget ? createPortal(drawer, portalTarget) : null}
   </>;
 }

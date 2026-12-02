@@ -13,6 +13,8 @@ import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { noteReturningCustomer } from "./customer-history-query";
 import { DIGER } from "@/lib/hizmet-turleri";
+import { bolumGirdisi, bolumHatasi } from "@/lib/crm-bolumler/ortak";
+import { TALEP_BOLUMLERI, talepBolumuDuzenlenebilir, talepBolumuMu } from "@/lib/crm-bolumler/talep";
 
 const defaultProbability: Record<string, number> = {
   lead: 10,
@@ -935,4 +937,48 @@ export async function assignOpportunity(...args: Parameters<typeof assignOpportu
 }
 export async function deleteInternalComment(...args: Parameters<typeof deleteInternalComment__impl>) {
   return runPanelAction(() => deleteInternalComment__impl(...args));
+}
+
+/*
+  TALEP DETAYI: TEK BÖLÜM KAYDI (02.12.2026). Detaydaki her bölümün kalemi
+  yalnızca o bölümün alanlarını gönderiyor (lib/crm-bolumler/talep.ts).
+  Sunucu bölümün izinli alanları DIŞINDA bir alan görürse isteği reddeder;
+  kalanı mevcut düzenleme işlemine (updateOpportunity) verir — RLS, kayıt
+  geçmişi ve hizmet türü → çalışma türü eşlemesi orada.
+
+  `current_details` FORMDAN DEĞİL veritabanından: düzenleme formu talep
+  ayrıntılarını gizli alanla taşıyordu ve elle değiştirilen bir form
+  request_details'in tamamını yazabilirdi. Bölüm kaydında ayrıntılar
+  kullanıcının oturumuyla okunup yalnızca bölümün alanları üstüne yazılır.
+*/
+async function talepBolumunuKaydet__impl(formData: FormData) {
+  const bolum = text(formData, "bolum", 40);
+  if (!talepBolumuMu(bolum)) throw new Error("Bilinmeyen bölüm.");
+  const tanim = TALEP_BOLUMLERI[bolum];
+  const { alanlar, reddedilen } = bolumGirdisi(tanim, formData.entries());
+  if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
+  const opportunityId = text(formData, "kayit_id", 80);
+  const { supabase, membership } = await crmContext();
+  const { data: kayit, error } = await supabase
+    .from("crm_opportunities")
+    .select("id,stage,request_details")
+    .eq("id", opportunityId)
+    .eq("organization_id", membership.organization_id)
+    .maybeSingle();
+  if (error) throw new Error("Talep okunamadı: " + error.message);
+  if (!kayit) throw new Error("Talep bulunamadı veya bu talebi düzenleme yetkiniz yok.");
+  if (!talepBolumuDuzenlenebilir(bolum, kayit)) throw new Error("Bu talebin bu bölümü şu anda düzenlenemez.");
+  if (alanlar.has("title") && (alanlar.get("title") ?? "").trim().length < 2) throw new Error("Talep konusu en az 2 karakter olmalı.");
+
+  const veri = new FormData();
+  veri.set("opportunity_id", opportunityId);
+  veri.set("current_details", JSON.stringify(kayit.request_details ?? {}));
+  for (const [ad, deger] of alanlar) veri.set(ad, deger);
+  await updateOpportunity__impl(veri);
+}
+
+export async function talepBolumunuKaydet(formData: FormData) {
+  const bolum = String(formData.get("bolum") ?? "");
+  const baslik = talepBolumuMu(bolum) ? TALEP_BOLUMLERI[bolum].baslik : "Bölüm";
+  return runPanelAction(() => talepBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
 }

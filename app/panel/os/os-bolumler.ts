@@ -44,7 +44,8 @@ export function crmBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/crm/genel-bakis", label: "Genel Bakış" },
     // Talepler tablosu modülün giriş adresinde: panelin birçok yeri oraya bağlanıyor.
-    { key: "talepler", href: "/panel/crm", label: "Talepler" },
+    /* Talep detayı (/panel/crm/requests/…) da Talepler'in altında: menüde Talepler seçili, konum izinde "Talepler › Talep Detayı". */
+    { key: "talepler", href: "/panel/crm", label: "Talepler", altYollar: ["/panel/crm/requests"] },
     // WhatsApp burada bir bölümdü; artık "Tüm uygulamalar"da ayrı uygulama (os-apps.ts).
     { key: "teklifler", href: "/panel/crm/proposals", label: "Teklifler" },
     { key: "sozlesmeler", href: "/panel/crm/contracts", label: "Sözleşmeler" },
@@ -140,6 +141,20 @@ export function uygulamaBolumleri(uygulama: string, e: BolumErisimi): Bolum[] {
     case "analitik": return analitikBolumleri();
     default: return [];
   }
+}
+
+/*
+  DETAY KIRINTISI (02.12.2026, onaylı detay tasarımı: "CRM › Talepler ›
+  Talep Detayı"). Konum izi bölümün altındaki bir kayıt sayfasında üçüncü
+  halkayı buradan alıyor; bölüm halkası o zaman listeye bağlantı olur.
+*/
+const DETAY_ETIKETLERI: [RegExp, string][] = [
+  [/^\/panel\/crm\/requests\/[^/]+\/?$/, "Talep Detayı"],
+  [/^\/panel\/crm\/proposals\/[^/]+\/?$/, "Teklif Detayı"],
+  [/^\/panel\/crm\/contracts\/[^/]+\/?$/, "Sözleşme Detayı"],
+];
+export function detayEtiketi(yol: string): string | null {
+  return DETAY_ETIKETLERI.find(([desen]) => desen.test(yol))?.[1] ?? null;
 }
 
 /**

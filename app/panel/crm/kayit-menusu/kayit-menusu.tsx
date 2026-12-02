@@ -42,7 +42,15 @@ const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi" }
 
 const hicbirSey = () => () => undefined;
 
-export function KayitMenusu({ kayit, eylemler }: { kayit: KayitOzeti; eylemler: KayitEylemi[] }) {
+export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: { kayit: KayitOzeti; eylemler: KayitEylemi[]; detayda?: boolean }) {
+  /*
+    DETAY SAYFASINDA aynı menü (02.12.2026): işlemler ve yetki kuralları
+    listedekiyle aynı kaynaktan (lib/crm-kayit-eylemleri.ts). Yalnızca
+    "…ı aç" düşüyor (zaten kayıttayız) ve "Düzenle" adres değiştirmek
+    yerine sayfadaki düzenleme çekmecesini olayla açıyor — aynı sayfaya
+    ?islem=duzenle ile gitmek, kurulmuş çekmeceyi yeniden açmıyordu.
+  */
+  const eylemler = detayda ? tumEylemler.filter((x) => x.anahtar !== "ac") : tumEylemler;
   const [acik, setAcik] = useState(false);
   const [onay, setOnay] = useState<OnayIstegi | null>(null);
   const [calisiyor, baslat] = useTransition();
@@ -96,7 +104,7 @@ export function KayitMenusu({ kayit, eylemler }: { kayit: KayitOzeti; eylemler: 
   };
 
   const sec = (eylem: KayitEylemi) => {
-    const adres = GEZINME[eylem.anahtar]?.(kayit);
+    const adres = detayda && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
     if (adres) { kapat(false); router.push(adres); return; }
     if (eylem.anahtar === "gonder") {
       kapat();

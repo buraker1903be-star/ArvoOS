@@ -48,8 +48,10 @@ test("açık bölüm: tam yol, alt sayfa ve sorgu dizesi", () => {
   assert.equal(etkinBolum(crm, "/panel/crm")?.key, "talepler");
   assert.equal(etkinBolum(crm, "/panel/crm/genel-bakis")?.key, "genel-bakis");
   assert.equal(etkinBolum(crm, "/panel/crm/proposals/abc")?.key, "teklifler");
-  // Modül kökü yalnızca tam eşleşir: başka bir CRM alt sayfası "Talepler" sayılmaz
-  assert.equal(etkinBolum(crm, "/panel/crm/requests/abc"), null);
+  // Modül kökü yalnızca tam eşleşir: başka bir CRM alt sayfası "Talepler" sayılmaz…
+  assert.equal(etkinBolum(crm, "/panel/crm/musteri/abc"), null);
+  // …talep detayı hariç: 02.12.2026'dan beri Talepler'in alt yolu (konum izi "Talepler › Talep Detayı").
+  assert.equal(etkinBolum(crm, "/panel/crm/requests/abc")?.key, "talepler");
 
   const fin = finansBolumleri({ modules: [], yetkiler: new Set(["finance.maliyet.yonet"]) });
   assert.equal(etkinBolum(fin, "/panel/finance")?.key, "cari");
@@ -65,4 +67,17 @@ test("müşteri detayı Finans menüsünde Müşteriler'i etkin gösterir", () =
   assert.equal(fin.find((b) => b.key === "cari")?.label, "Müşteriler");
   assert.equal(etkinBolum(fin, "/panel/finance/musteri/abc")?.key, "cari");
   assert.equal(etkinBolum(fin, "/panel/finance/genel-bakis")?.key, "genel-bakis");
+});
+
+/* 02.12.2026: detay sayfaları kendi bölümünün altında; konum izinde "… Detayı". */
+test("CRM detay sayfaları bölümüne bağlı ve detay kırıntısı var", async () => {
+  const { crmBolumleri, detayEtiketi } = await import("../../app/panel/os/os-bolumler");
+  const b = crmBolumleri();
+  assert.equal(etkinBolum(b, "/panel/crm/requests/abc")?.key, "talepler");
+  assert.equal(etkinBolum(b, "/panel/crm/proposals/abc")?.key, "teklifler");
+  assert.equal(etkinBolum(b, "/panel/crm/contracts/abc")?.key, "sozlesmeler");
+  assert.equal(etkinBolum(b, "/panel/crm/genel-bakis")?.key, "genel-bakis");
+  assert.equal(detayEtiketi("/panel/crm/requests/abc"), "Talep Detayı");
+  assert.equal(detayEtiketi("/panel/crm/proposals/abc/revisions"), null);
+  assert.equal(detayEtiketi("/panel/crm"), null);
 });

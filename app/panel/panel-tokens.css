@@ -320,6 +320,10 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   --os5-fs-meta:12px;
   --os5-sure-hizli:120ms;
   --os5-secim-ok:var(--select-chevron);
+  /* Sekmeler ve detay bölümleri (02.12.2026; ArvoLab os5-tokens.css karşılıkları). */
+  --os5-yuzey-cizgi:var(--line-soft);
+  --os5-alan-aralik:20px;
+  --os5-egri:var(--ease);
 }
 
 html[data-theme="dark"] .panel-root.os-yanli{
