@@ -13,7 +13,8 @@ export const TALEP_BOLUMLERI = {
 } as const satisfies Record<string, BolumTanimi>;
 
 export type TalepBolumu = keyof typeof TALEP_BOLUMLERI;
-export const talepBolumuMu = (deger: unknown): deger is TalepBolumu => typeof deger === "string" && deger in TALEP_BOLUMLERI;
+/* Object.hasOwn: `in` prototipe de bakıyor ve "toString" bir bölüm sayılıyordu (birim testi yakaladı). */
+export const talepBolumuMu = (deger: unknown): deger is TalepBolumu => typeof deger === "string" && Object.hasOwn(TALEP_BOLUMLERI, deger);
 
 /*
   Kim düzenler: talep düzenlemesi bir yetenek istemiyor (satışçı kendi
