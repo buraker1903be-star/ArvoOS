@@ -1014,6 +1014,9 @@ on conflict (id) do nothing;
   Merve kendi sözleşmesinin kapsamını düzenleyebilir, imza son tarihini
   (crm.sozlesme.yonet) düzenleyemez. SZL-1049 imzalı: kalemler görünmemeli,
   değişiklik yalnızca ek protokolle.
+  Kaynak teklifler TKL-1050/1051: teklif detayı kabulünün TKL-1048'iyle
+  numara çakışmasın (iki blok birleşince tohum benzersizlik kısıtında
+  düşüyordu — önizlemenin sağlık kontrolü yakaladı).
 */
 insert into public.crm_proposals
   (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
@@ -1021,11 +1024,11 @@ insert into public.crm_proposals
    tax_status, tax_rate, net_amount, tax_amount, gross_amount,
    payment_plan_type, payment_schedule, revision_no)
 values ('abab3000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001',
-        'TKL-1048', 'Veri düzenleme teklifi', 2400000, 'TRY', 'accepted', repeat('7', 64),
+        'TKL-1050', 'Veri düzenleme teklifi', 2400000, 'TRY', 'accepted', repeat('7', 64),
         '${AKADEMIK_YONETICI}', now() - interval '4 days', now() - interval '3 days', 1,
         'included', 20.00, 2000000, 400000, 2400000, 'half', '[]'::jsonb, 0),
        ('abab3000-0000-4000-8000-000000001049', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007',
-        'TKL-1049', 'Makale dil düzenleme teklifi', 900000, 'TRY', 'accepted', repeat('8', 64),
+        'TKL-1051', 'Makale dil düzenleme teklifi', 900000, 'TRY', 'accepted', repeat('8', 64),
         '${AKADEMIK_YONETICI}', now() - interval '30 days', now() - interval '29 days', 1,
         'included', 20.00, 750000, 150000, 900000, 'cash', '[]'::jsonb, 0)
 on conflict (id) do nothing;
