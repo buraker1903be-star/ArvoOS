@@ -12,6 +12,8 @@ import { formatSubject } from "@/lib/table-format";
 import { dueBadge, kisaTermin, terminGruplari } from "@/lib/operasyon-termin";
 import { takipEtiketi, takipTarihSaati, kayitAdresi, ONCELIK_SEKMELERI } from "@/lib/crm-takip";
 import { oncelikTakipleri, type OncelikTakibi } from "./crm/takip/takip-sunucu";
+import { sonEtkinlikler, type EtkinlikSatiri } from "./os/ana-etkinlik-veri";
+import { AnaHareketIzgarasi, SonEtkinlikler } from "./os/ana-etkinlikler";
 import { AnaOncelikIzgarasi, Oncelikler, YaklasanTeslimler, type OncelikSatiri, type OncelikVerisi, type TeslimSatiri } from "./os/ana-oncelikler";
 import { postaBaglantiDurumu } from "@/lib/posta-hesabi";
 import { activeStatuses, workflowStatusNames } from "./operations/ops-shared";
@@ -147,6 +149,13 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         return null;
       })
     : Promise.resolve(null);
+  /* Son etkinlikler (os/ana-etkinlik-veri): kayıt geçmişi, RLS + menü kapısıyla; düşerse null → "Yüklenemedi". */
+  const etkinlikSozu: Promise<EtkinlikSatiri[] | null> = canSeeCrm || canSeeOperations
+    ? sure.olc("son_etkinlikler", sonEtkinlikler(supabase, organizationId, { crm: canSeeCrm && modulAcik("crm"), operasyon: canSeeOperations })).catch((hata: unknown) => {
+        console.error("[panel] son etkinlikler okunamadı", { organizationId, hata: hata instanceof Error ? hata.message : String(hata) });
+        return null;
+      })
+    : Promise.resolve(null);
   const teslimlerSozu = canSeeOperations
     ? sure.olc("yaklasan_teslimler", supabase.from("operation_workflows").select("id,title,customer_name,due_date")
         .eq("organization_id", organizationId).in("status", [...activeStatuses]).gte("due_date", today)
@@ -207,7 +216,7 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     canSetup && canSeeCrm ? supabase.from("crm_opportunities").select("id", { count: "exact", head: true }).eq("organization_id", organizationId) : none,
   ]));
   const canSeePosta = postaYetkisi && (await postaDurumSozu)?.durum === "bagli";
-  const [oncelikSonucu, teslimSonucu] = await Promise.all([oncelikSozu, teslimlerSozu]);
+  const [oncelikSonucu, teslimSonucu, etkinlikSatirlari] = await Promise.all([oncelikSozu, teslimlerSozu, etkinlikSozu]);
   if (teslimSonucu?.error) console.error("[panel] yaklaşan teslimler okunamadı", { organizationId, hata: teslimSonucu.error.message });
   const oncelikVerisi: OncelikVerisi | null = oncelikSonucu
     ? Object.fromEntries(ONCELIK_SEKMELERI.map(({ anahtar }) => [anahtar, {
@@ -454,13 +463,28 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     });
   }
   if (!kurulumOnce && kurulumPaneli) paneller.push(kurulumPaneli);
-  /* Boş durumdaki "Yeni talep", telefondaki Bugün panelinin kısayoluyla aynı kural: CRM'i gören ve modülü açık olan. */
-  if (canSeeCrm) {
+  /*
+    TALEP HAREKETİ + SON ETKİNLİKLER (03.12.2026, mockup): eskiden yalnızca
+    "Yeni talepler" grafiği vardı (tek başına bir panel). Grafik aynı
+    (son 14 günde gelen talepler, günlük; kural ve kaynak değişmedi), adı
+    mockup'taki gibi "Talep hareketi"; yanına kayıt geçmişinden son
+    işlemler. Telefonda tek panel, ikisi alt alta. Boş durumdaki "Yeni
+    talep", telefondaki Bugün panelinin kısayoluyla aynı kural: CRM'i
+    gören ve modülü açık olan.
+  */
+  if (canSeeCrm || canSeeOperations) {
     paneller.push({
-      anahtar: "talepler", etiket: "Talepler", yer: "ust",
-      icerik: <SeriKarti baslik="Yeni talepler" alt="Son 14 gün" seri={trend} adet="talep" hata={Boolean(talepError)}
-        bos={hicKayitYok ? "İlk talebinizi girdiğinizde günlük dağılım burada çizilir." : "Son 14 günde yeni talep yok. Talep girildiğinde günlük dağılım burada çizilir."}
-        eylem={modulAcik("crm") ? { href: "/panel/crm?yeni=talep", etiket: "+ Yeni talep" } : undefined} />,
+      anahtar: "hareket", etiket: "Hareket", yer: "ust",
+      icerik: (
+        <AnaHareketIzgarasi>
+          {canSeeCrm ? (
+            <SeriKarti baslik="Talep hareketi" alt="Son 14 günde gelen talepler" seri={trend} adet="talep" hata={Boolean(talepError)}
+              bos={hicKayitYok ? "İlk talebinizi girdiğinizde günlük dağılım burada çizilir." : "Son 14 günde yeni talep yok. Talep girildiğinde günlük dağılım burada çizilir."}
+              eylem={modulAcik("crm") ? { href: "/panel/crm?yeni=talep", etiket: "+ Yeni talep" } : undefined} />
+          ) : null}
+          <SonEtkinlikler satirlar={etkinlikSatirlari} />
+        </AnaHareketIzgarasi>
+      ),
     });
   }
   if (canSeeOperations) {
@@ -538,7 +562,8 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         talep={talepFormu ? { ...talepFormu, canAssign: izin("crm.kayit.ata"), sorgulayabilir: izin("crm.musteri.sorgula") } : null}
       />}
       uyari={[...failedQueries.map(([label]) => label), ...kartHatalari.map((k) => k.baslik),
-        ...(talepGirebilir && !oncelikVerisi ? ["Öncelikler"] : []), ...(canSeeOperations && !teslimSatirlari ? ["Yaklaşan teslimler"] : [])]}
+        ...(talepGirebilir && !oncelikVerisi ? ["Öncelikler"] : []), ...(canSeeOperations && !teslimSatirlari ? ["Yaklaşan teslimler"] : []),
+        ...((canSeeCrm || canSeeOperations) && !etkinlikSatirlari ? ["Son etkinlikler"] : [])]}
     >
       <AnaSayiKartlari kartlar={sayiKartlari} />
       <GorunumSecici etiket="Ana ekran görünümü" paneller={paneller} />

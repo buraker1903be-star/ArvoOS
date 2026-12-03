@@ -77,6 +77,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -227,6 +228,32 @@ values ('abab3000-0000-4000-8000-000000000020', '${AKADEMIK}', 'abab2000-0000-40
         '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days', 0,
         'included', 20.00, 2000000, 400000, 2400000, 'cash', '[]'::jsonb, 0)
 on conflict (id) do nothing;
+`;
+
+/*
+  SON ETKİNLİKLER (03.12.2026) — `ARVOOS_ONIZLEME_ETKINLIK=1`. Tohumda kayıt
+  geçmişi (activity_logs) yoktu: ana ekranın "Son etkinlikler" bölümü
+  yalnızca boş sınanabiliyordu. Zamanlar now()'a göre; beklenen sıra en
+  yeni üstte. Yetki sınaması için iki satır yalnızca kurum sahibine açık:
+  SZL-1049 (Deniz'in gizli talebi …007) ve operasyon işi (TESLIM tohumu
+  varsa; Merve işleri RLS'te görmez). Merve kendi talebinin (…001)
+  zincirini görür: aşama değişikliği ve SZL-1048 oluşturma.
+*/
+const ETKINLIK_TOHUMU = `
+insert into public.activity_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata, created_at) values
+  ('${AKADEMIK}', '${AKADEMIK_SATIS}', 'stage', 'crm_opportunity', 'abab2000-0000-4000-8000-000000000001',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000001","changes":[{"field":"stage","label":"Aşama","from":"Ön inceleme","to":"Akademik değerlendirme"}],"note":null}'::jsonb, now() - interval '25 minutes'),
+  ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'create', 'crm_contract', 'abab4000-0000-4000-8000-000000001048',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000001","changes":[],"note":null}'::jsonb, now() - interval '2 hours'),
+  ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'update', 'crm_contract', 'abab4000-0000-4000-8000-000000001049',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000007","changes":[{"field":"due_date","label":"Teslim tarihi","from":"","to":"10.12.2026"}],"note":null}'::jsonb, now() - interval '1 day'),
+  ('${AKADEMIK}', '${AKADEMIK_YONETICI}', 'create', 'crm_opportunity', 'abab2000-0000-4000-8000-000000000003',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000003","changes":[],"note":null}'::jsonb, now() - interval '3 days');
+insert into public.activity_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata, created_at)
+select '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'stage_move', 'operation_workflow', w.id::text,
+       '{"opportunity_id":null,"changes":[],"note":null}'::jsonb, now() - interval '50 minutes'
+from public.operation_workflows w
+where w.organization_id = '${AKADEMIK}' and w.title = 'Bugün teslim: veri analizi raporu';
 `;
 
 /*

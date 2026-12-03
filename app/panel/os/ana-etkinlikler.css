@@ -1,0 +1,31 @@
+/*
+  Ana ekran: Talep hareketi + Son etkinlikler (ana-etkinlikler.tsx, 03.12.2026, mockup).
+  Masaüstünde yan yana (grafik geniş), 760 px ve altında alt alta, grafik önce.
+  Bölüm kabuğu ve boş/yüklenemedi cümleleri Öncelikler'le ortak (.ana-bolum, ana-oncelikler.css).
+*/
+.ana-hareket-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.ana-hareket-izgara > :only-child { grid-column: 1 / -1; }
+.ana-hareket-izgara > .dash-card { margin: 0; }
+.ana-etkinlik-liste { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ana-etkinlik-liste > li + li { border-top: 1px solid var(--line-soft); }
+.ana-etkinlik-satir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px 8px; border-radius: var(--r-md); color: var(--ink); text-decoration: none; }
+a.ana-etkinlik-satir:hover { background: var(--primary-soft); }
+a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ana-etkinlik-simge { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.ana-etkinlik-simge[data-tur="teklif"] { background: var(--info-soft); color: var(--info); }
+.ana-etkinlik-simge[data-tur="sozlesme"] { background: var(--success-soft); color: var(--success); }
+.ana-etkinlik-simge[data-tur="is"] { background: var(--warning-soft); color: var(--warning); }
+.ana-etkinlik-metin { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.ana-etkinlik-baslik { overflow: hidden; font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ana-etkinlik-ilgili { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ana-etkinlik-kim { color: var(--muted); font-size: var(--fs-micro); }
+.ana-etkinlikler { order: 1; }
+
+@media (max-width: 1100px) {
+  .ana-hareket-izgara { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ana-hareket-izgara { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* Dar ekranda kayıt adı kesilmesin: iki satır (Öncelikler'deki karar). */
+  .ana-etkinlik-baslik, .ana-etkinlik-ilgili { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
