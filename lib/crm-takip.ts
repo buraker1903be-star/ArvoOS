@@ -1,4 +1,5 @@
 import { istanbulTime, istanbulTimestamp, todayInIstanbul } from "./istanbul-date";
+import { buHaftaAraligi } from "./operasyon-termin";
 
 /*
   CRM TAKİP (HATIRLATICI) KARARLARI (02.12.2026, CRM 2. etap).
@@ -90,4 +91,25 @@ export const takipSuzgeci = (deger: unknown): TakipSuzgeci => (deger === "gecike
 export function takipTarihSaati(an: Date) {
   const [, ay, g] = todayInIstanbul(an).split("-").map(Number);
   return `${g} ${AYLAR[ay - 1]} ${istanbulTime(an)}`;
+}
+
+/*
+  ANA EKRAN "ÖNCELİKLER" SEKMELERİ (03.12.2026, AkademikMerkez mockup'ı).
+  Bugün · Geciken · Bu hafta. Geciken ve Bugün yukarıdaki Genel Bakış
+  süzgeciyle aynı kural (gecikmiş = şimdiden önce; bugün = şimdiden gün
+  sonuna). "Bu hafta" şimdiden pazar gecesine kadar, yani bugünün kalanını
+  da içerir: "Bu hafta teslim" kartıyla (buHaftaAraligi) aynı hafta. Pazar
+  günü Bu hafta ile Bugün aynı listeyi gösterir. Gecikmiş takip Bu hafta'da
+  yok: o Geciken'de, iki yerde sayılmasın.
+*/
+export type OncelikSekmesi = "bugun" | "geciken" | "hafta";
+export const ONCELIK_SEKMELERI: readonly { anahtar: OncelikSekmesi; ad: string }[] = [
+  { anahtar: "bugun", ad: "Bugün" },
+  { anahtar: "geciken", ad: "Geciken" },
+  { anahtar: "hafta", ad: "Bu hafta" },
+];
+
+/** Bu haftanın sonu: önümüzdeki pazartesi 00:00 (Türkiye); pazar günü yarın 00:00. */
+export function haftaninSonu(simdi: Date = new Date()) {
+  return istanbulTimestamp(gunEkle(buHaftaAraligi(todayInIstanbul(simdi)).son, 1), "00:00")!;
 }

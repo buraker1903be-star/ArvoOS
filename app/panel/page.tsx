@@ -9,7 +9,10 @@ import { donemKodu } from "@/lib/konsol/donem";
 import { formatPersonName } from "@/lib/format-name";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { formatSubject } from "@/lib/table-format";
-import { dueBadge, terminGruplari } from "@/lib/operasyon-termin";
+import { dueBadge, kisaTermin, terminGruplari } from "@/lib/operasyon-termin";
+import { takipEtiketi, takipTarihSaati, kayitAdresi, ONCELIK_SEKMELERI } from "@/lib/crm-takip";
+import { oncelikTakipleri, type OncelikTakibi } from "./crm/takip/takip-sunucu";
+import { AnaOncelikIzgarasi, Oncelikler, YaklasanTeslimler, type OncelikSatiri, type OncelikVerisi, type TeslimSatiri } from "./os/ana-oncelikler";
 import { postaBaglantiDurumu } from "@/lib/posta-hesabi";
 import { activeStatuses, workflowStatusNames } from "./operations/ops-shared";
 import { relativeTime } from "./crm/last-contact";
@@ -96,7 +99,8 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   /* Okuma başına süre (lib/sure-olcumu): kurum panelinin ana sayfası
      app.akademikmerkez.com'da p75 ~0,7 sn; eşiği aşan açılış günlüğe yazılıyor. */
   const sure = sureOlcer("panel-ana");
-  const { supabase, organization, isPlatformOwner, membership, modules, hiddenModuleKeys, userId, izin } = await sure.olc("baglam", getPanelContext());
+  const context = await sure.olc("baglam", getPanelContext());
+  const { supabase, organization, isPlatformOwner, membership, modules, hiddenModuleKeys, userId, izin } = context;
   const organizationId = organization.id;
   const today = todayInIstanbul();
 
@@ -127,6 +131,27 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
      "Bu hafta teslim" operasyon açık ve görünürse; ana turla aynı anda okunur. */
   const crmSayilariSozu = talepGirebilir ? sure.olc("crm_sayilari", crmBekleyenSayilari(supabase, organizationId)) : Promise.resolve(null);
   const teslimSayisiSozu = canSeeOperations ? sure.olc("teslim_sayisi", buHaftaTeslimSayisi(supabase, organizationId, today)) : Promise.resolve(null);
+  /*
+    ÖNCELİKLER + YAKLAŞAN TESLİMLER (03.12.2026, mockup; os/ana-oncelikler).
+    Öncelikler CRM takipleri: sayı kartlarıyla aynı kapı (CRM görünür ve
+    modül açık); kimin takibinin geleceğini Takvim kapsamı ve RLS söylüyor
+    (takip-sunucu.ts). Yaklaşan teslimler: Operasyon kartıyla aynı kaynak
+    ve kapı (açık işler, RLS), ama yalnızca termini BUGÜN ya da sonra olan
+    — gecikmiş işler Operasyon kartında ve "Geciken" süzgecinde. Okuma
+    düşerse null: bölüm "Yüklenemedi" der, boş liste çizmez.
+  */
+  const oncelikAni = new Date();
+  const oncelikSozu: Promise<Awaited<ReturnType<typeof oncelikTakipleri>> | null> = talepGirebilir
+    ? sure.olc("oncelikler", oncelikTakipleri(context, oncelikAni, { satir: ONCELIK_SATIR })).catch((hata: unknown) => {
+        console.error("[panel] öncelikler okunamadı", { organizationId, hata: hata instanceof Error ? hata.message : String(hata) });
+        return null;
+      })
+    : Promise.resolve(null);
+  const teslimlerSozu = canSeeOperations
+    ? sure.olc("yaklasan_teslimler", supabase.from("operation_workflows").select("id,title,customer_name,due_date")
+        .eq("organization_id", organizationId).in("status", [...activeStatuses]).gte("due_date", today)
+        .order("due_date", { ascending: true }).order("created_at", { ascending: true }).limit(TESLIM_SATIR))
+    : Promise.resolve(null);
 
   const [
     { data: talepTarihleri, error: talepError },
@@ -182,6 +207,19 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     canSetup && canSeeCrm ? supabase.from("crm_opportunities").select("id", { count: "exact", head: true }).eq("organization_id", organizationId) : none,
   ]));
   const canSeePosta = postaYetkisi && (await postaDurumSozu)?.durum === "bagli";
+  const [oncelikSonucu, teslimSonucu] = await Promise.all([oncelikSozu, teslimlerSozu]);
+  if (teslimSonucu?.error) console.error("[panel] yaklaşan teslimler okunamadı", { organizationId, hata: teslimSonucu.error.message });
+  const oncelikVerisi: OncelikVerisi | null = oncelikSonucu
+    ? Object.fromEntries(ONCELIK_SEKMELERI.map(({ anahtar }) => [anahtar, {
+        toplam: oncelikSonucu[anahtar].toplam,
+        satirlar: oncelikSonucu[anahtar].takipler.map((t) => oncelikSatiri(t, oncelikAni)),
+      }])) as OncelikVerisi
+    : null;
+  const teslimSatirlari: TeslimSatiri[] | null = teslimSonucu === null || teslimSonucu.error ? null
+    : ((teslimSonucu.data ?? []) as { id: string; title: string; customer_name: string | null; due_date: string }[]).map((is) => {
+        const rozet = dueBadge(is.due_date, today);
+        return { id: is.id, baslik: formatSubject(is.title), musteri: formatPersonName(is.customer_name) || null, tarih: kisaTermin(is.due_date), tarihIso: is.due_date, kalan: rozet.label, ton: rozet.tone === "warning" ? "warning" : rozet.tone === "danger" ? "danger" : "info" };
+      });
 
   /*
     Supabase istemcisi hata fırlatmaz, yalnızca error alanına yazar; okuma
@@ -390,6 +428,21 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   const paneller: GorunumPaneli[] = [];
   const kurulumPaneli: GorunumPaneli | null = kurulumKarti ? { anahtar: "kurulum", etiket: "Kurulum", yer: "ust", icerik: kurulumKarti } : null;
   if (kurulumOnce && kurulumPaneli) paneller.push(kurulumPaneli);
+  /*
+    Öncelikler + Yaklaşan teslimler tek "üst" panel: masaüstünde sayı
+    kartlarının hemen altında iki bölüm yan yana; telefonda görünüm
+    seçicinin İLK paneli (açılışta seçili), içinde iki bölüm alt alta,
+    Öncelikler önce (ana-oncelikler.css). Ayrı iki panel olsaydı telefonda
+    aynı anda yalnızca biri görünürdü.
+  */
+  if (talepGirebilir || canSeeOperations) {
+    paneller.push({ anahtar: "oncelikler", etiket: "Öncelikler", yer: "ust", icerik: (
+      <AnaOncelikIzgarasi>
+        {talepGirebilir ? <Oncelikler veri={oncelikVerisi} href="/panel/crm/genel-bakis" /> : null}
+        {canSeeOperations ? <YaklasanTeslimler satirlar={teslimSatirlari} href="/panel/operations/isler?sira=termin" /> : null}
+      </AnaOncelikIzgarasi>
+    ) });
+  }
   /* Telefonda "Bugün": hızlı işlemler, yönetici kutuları, adımlarım (masaüstünde gizli, bugun-paneli.css). */
   if (canSeeCrm || canSeeOperations) {
     paneller.push({
@@ -484,10 +537,40 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         kurulumHref={showSetup ? devamAdimi?.href ?? null : null}
         talep={talepFormu ? { ...talepFormu, canAssign: izin("crm.kayit.ata"), sorgulayabilir: izin("crm.musteri.sorgula") } : null}
       />}
-      uyari={[...failedQueries.map(([label]) => label), ...kartHatalari.map((k) => k.baslik)]}
+      uyari={[...failedQueries.map(([label]) => label), ...kartHatalari.map((k) => k.baslik),
+        ...(talepGirebilir && !oncelikVerisi ? ["Öncelikler"] : []), ...(canSeeOperations && !teslimSatirlari ? ["Yaklaşan teslimler"] : [])]}
     >
       <AnaSayiKartlari kartlar={sayiKartlari} />
       <GorunumSecici etiket="Ana ekran görünümü" paneller={paneller} />
     </GenelBakis>
   );
+}
+
+/* Öncelikler: her sekmede en yakın sekiz takip (fazlası "Tümünü gör" ile CRM Genel Bakış'ta). Teslimler: en yakın altı iş. */
+const ONCELIK_SATIR = 8;
+const TESLIM_SATIR = 6;
+
+/*
+  Öncelik satırı sunucuda biçimlenir: saat Türkiye saatiyle (tarayıcının
+  dilimine bırakılsaydı yurt dışındaki personel başka saat görürdü).
+  Zaman "Bugün 11:30" / "Yarın 09:00" / "5 Ara 14:00"; gecikmişse saat de
+  kalır ("2 Ara 10:30 · 1 gün gecikti") — takipEtiketi tek başına
+  saati düşürüyordu. Durum ilgili kaydın durumu (talep aşaması, teklif,
+  sözleşme); kayda bağlı olmayan eski Takvim randevusu "Randevu".
+*/
+function oncelikSatiri(t: OncelikTakibi, an: Date): OncelikSatiri {
+  const zamanAni = new Date(t.starts_at);
+  const gecikti = zamanAni.getTime() < an.getTime();
+  const etiket = takipEtiketi(zamanAni, an);
+  const musteri = formatPersonName(t.musteri) || null;
+  return {
+    id: t.id,
+    islem: t.title,
+    ilgili: [musteri, t.kayitBasligi].filter(Boolean).join(" – ") || null,
+    zaman: gecikti && !etiket.startsWith("Bugün") ? `${takipTarihSaati(zamanAni)} · ${etiket}` : etiket,
+    zamanIso: t.starts_at,
+    gecikti,
+    durum: t.kayit_turu ? t.kayitDurumu : "Randevu",
+    href: t.kayit_turu && t.kayit_id ? kayitAdresi(t.kayit_turu, t.kayit_id) : null,
+  };
 }

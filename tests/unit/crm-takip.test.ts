@@ -79,3 +79,13 @@ test("Genel Bakış takip süzgeci: tanınmayan değer Tümü", async () => {
   assert.equal(takipTarihSaati(new Date("2026-12-02T21:30:00Z")), "3 Ara 00:30");
   assert.equal(takipTarihSaati(new Date("2027-01-20T07:00:00Z")), "20 Oca 10:00");
 });
+
+test("hafta sonu: pazar gecesi Türkiye saatiyle", async () => {
+  const { haftaninSonu } = await import("../../lib/crm-takip");
+  // 03.12.2026 perşembe 10:00 TR → pazartesi 07.12 00:00 TR = 06.12 21:00 UTC
+  assert.equal(haftaninSonu(new Date("2026-12-03T07:00:00Z")).toISOString(), "2026-12-06T21:00:00.000Z");
+  // pazar 06.12 23:30 TR → yine aynı sınır (bugünün sonu)
+  assert.equal(haftaninSonu(new Date("2026-12-06T20:30:00Z")).toISOString(), "2026-12-06T21:00:00.000Z");
+  // pazartesi 07.12 00:30 TR (UTC'de hâlâ pazar) → bir sonraki pazartesi
+  assert.equal(haftaninSonu(new Date("2026-12-06T21:30:00Z")).toISOString(), "2026-12-13T21:00:00.000Z");
+});

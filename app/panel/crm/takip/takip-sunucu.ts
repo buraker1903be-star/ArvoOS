@@ -1,5 +1,7 @@
 import type { getPanelContext } from "@/lib/panel-context";
-import { bugununSonu, kayitTuruMu, type KayitTuru, type TakipSuzgeci } from "@/lib/crm-takip";
+import { bugununSonu, haftaninSonu, kayitTuruMu, type KayitTuru, type OncelikSekmesi, type TakipSuzgeci } from "@/lib/crm-takip";
+import { proposalStatusLabel, contractStatusLabel } from "../status-labels";
+import { TALEP_SERIT_ADI } from "@/lib/talep-asamalari";
 
 /*
   TAKİP OKUMALARI (02.12.2026, CRM 2. etap). Hatırlatıcı crm_appointments
@@ -80,16 +82,27 @@ export type GenelBakisTakibi = Takip & { musteri: string | null; sorumlu: string
   da navigasyondan çıkmıştı); şimdi elli satır, tablo kendi içinde kayar,
   fazlası olursa tablo bunu söylüyor.
 */
-export async function bugunVeGecikenTakipler(context: PanelContext, simdi: Date, { satir = 50, suzgec = "tumu" as TakipSuzgeci } = {}) {
+/*
+  KAPSAM (Takvim'le aynı): crm.takvim.tum yetkisi olan ekibin tamamını
+  (null), diğerleri yalnızca kendi personel kaydının takiplerini görür.
+  Personel kaydı olmayan kullanıcının takibi yok ("yok"). Genel Bakış ve
+  ana ekranın Öncelikler bölümü aynı kuralı buradan alıyor (03.12.2026;
+  eskiden kural bugunVeGecikenTakipler'in içindeydi).
+*/
+async function takipKapsami(context: PanelContext): Promise<string | null | "yok"> {
   const { supabase, membership, userId, izin } = context;
-  let personelId: string | null = null;
-  if (!izin("crm.takvim.tum")) {
-    const { data: personel, error: personelHatasi } = await supabase.from("hr_employees").select("id")
-      .eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle();
-    if (personelHatasi) throw new Error("Personel kaydı okunamadı: " + personelHatasi.message);
-    personelId = personel?.id ?? null;
-    if (!personelId) return { takipler: [] as GenelBakisTakibi[], toplam: 0, gecikmis: 0 };
-  }
+  if (izin("crm.takvim.tum")) return null;
+  const { data: personel, error } = await supabase.from("hr_employees").select("id")
+    .eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("Personel kaydı okunamadı: " + error.message);
+  return personel?.id ?? "yok";
+}
+
+export async function bugunVeGecikenTakipler(context: PanelContext, simdi: Date, { satir = 50, suzgec = "tumu" as TakipSuzgeci } = {}) {
+  const { supabase, membership } = context;
+  const kapsam = await takipKapsami(context);
+  if (kapsam === "yok") return { takipler: [] as GenelBakisTakibi[], toplam: 0, gecikmis: 0 };
+  const personelId = kapsam;
   const sinir = bugununSonu(simdi).toISOString();
   const an = simdi.toISOString();
   /*
@@ -140,5 +153,94 @@ export async function bugunVeGecikenTakipler(context: PanelContext, simdi: Date,
     })),
     toplam: count ?? 0,
     gecikmis: gecikmis ?? 0,
+  };
+}
+
+export type OncelikTakibi = Takip & {
+  /** Müşteri (talebin müşteri adı; bağsız randevuda kişi adı). */
+  musteri: string | null;
+  /** İlgili kaydın başlığı (talep / teklif / sözleşme adı). */
+  kayitBasligi: string | null;
+  /** İlgili kaydın durum etiketi ("İnceleniyor", "Gönderildi", "İmza bekliyor"). */
+  kayitDurumu: string | null;
+};
+export type OncelikListesi = { takipler: OncelikTakibi[]; toplam: number };
+
+/*
+  ANA EKRAN: ÖNCELİKLER (03.12.2026, AkademikMerkez mockup'ı). Üç sekme
+  (lib/crm-takip.ts · OncelikSekmesi) aynı kapsamdan, her biri en yakın
+  `satir` takip + süzgeçten bağımsız gerçek sayı (`head: true`; sınırlı
+  listeden sayı türetmek "bu sayfanın sayısı" olurdu). Sekmeler
+  tarayıcıda değişiyor, bu yüzden üçü de bir turda okunuyor.
+
+  Satır: işlem (takibin başlığı), ilgili kayıt (müşteri – kayıt adı),
+  saat ve ilgili kaydın DURUMU. Kayıt adları ve durumları kullanıcının
+  oturumuyla, RLS içinde okunuyor: görmediği kaydın adı gelmez. Bunlar
+  yalnızca etiket; okunamazsa satır takibin kendi bilgisiyle çizilir.
+  Takiplerin kendisi okunamazsa FIRLATILIR: bölüm "takip yok" demesin.
+*/
+export async function oncelikTakipleri(context: PanelContext, simdi: Date, { satir = 20 } = {}): Promise<Record<OncelikSekmesi, OncelikListesi>> {
+  const { supabase, membership } = context;
+  const orgId = membership.organization_id;
+  const kapsam = await takipKapsami(context);
+  if (kapsam === "yok") return { bugun: { takipler: [], toplam: 0 }, geciken: { takipler: [], toplam: 0 }, hafta: { takipler: [], toplam: 0 } };
+  const an = simdi.toISOString();
+  const gunSonu = bugununSonu(simdi).toISOString();
+  const haftaSonu = haftaninSonu(simdi).toISOString();
+  const temel = (sayim = false) => {
+    let q = sayim
+      ? supabase.from("crm_appointments").select("id", { count: "exact", head: true })
+      : supabase.from("crm_appointments").select(SUTUNLAR);
+    q = q.eq("organization_id", orgId).eq("status", "planned");
+    if (kapsam) q = q.eq("employee_id", kapsam);
+    return q;
+  };
+  /* Geciken en eskisi üstte (en çok bekleyen); Bugün ve Bu hafta en yakını üstte. Hepsi artan zaman. */
+  const [bugun, bugunSayi, geciken, gecikenSayi, hafta, haftaSayi] = await Promise.all([
+    temel().gte("starts_at", an).lt("starts_at", gunSonu).order("starts_at", { ascending: true }).limit(satir),
+    temel(true).gte("starts_at", an).lt("starts_at", gunSonu),
+    temel().lt("starts_at", an).order("starts_at", { ascending: true }).limit(satir),
+    temel(true).lt("starts_at", an),
+    temel().gte("starts_at", an).lt("starts_at", haftaSonu).order("starts_at", { ascending: true }).limit(satir),
+    temel(true).gte("starts_at", an).lt("starts_at", haftaSonu),
+  ]);
+  const hata = bugun.error ?? bugunSayi.error ?? geciken.error ?? gecikenSayi.error ?? hafta.error ?? haftaSayi.error;
+  if (hata) throw new Error("Takipler okunamadı: " + hata.message);
+
+  const hepsi = [...(bugun.data ?? []), ...(geciken.data ?? []), ...(hafta.data ?? [])] as Takip[];
+  const turdeki = (tur: KayitTuru) => [...new Set(hepsi.filter((t) => t.kayit_turu === tur && t.kayit_id).map((t) => t.kayit_id as string))];
+  const firsatIdleri = [...new Set(hepsi.map((t) => t.opportunity_id).filter((id): id is string => Boolean(id)))];
+  const teklifIdleri = turdeki("teklif");
+  const sozlesmeIdleri = turdeki("sozlesme");
+  const bos = Promise.resolve({ data: [], error: null });
+  const [firsatSonucu, teklifSonucu, sozlesmeSonucu] = await Promise.all([
+    firsatIdleri.length ? supabase.from("crm_opportunities").select("id,title,customer_name,stage").eq("organization_id", orgId).in("id", firsatIdleri) : bos,
+    teklifIdleri.length ? supabase.from("crm_proposals").select("id,title,status").eq("organization_id", orgId).in("id", teklifIdleri) : bos,
+    sozlesmeIdleri.length ? supabase.from("crm_contracts").select("id,title,status").eq("organization_id", orgId).in("id", sozlesmeIdleri) : bos,
+  ]);
+  // hata-tamam: müşteri, kayıt adı ve durumu yalnızca etiket; okunamazsa satır takibin başlığı ve kişi adıyla çizilir, sayılar etkilenmez.
+  if (firsatSonucu.error) console.error("[oncelikler] talepler okunamadı", firsatSonucu.error.message);
+  // hata-tamam: teklif adı/durumu yalnızca etiket (yukarıdaki gibi).
+  if (teklifSonucu.error) console.error("[oncelikler] teklifler okunamadı", teklifSonucu.error.message);
+  // hata-tamam: sözleşme adı/durumu yalnızca etiket (yukarıdaki gibi).
+  if (sozlesmeSonucu.error) console.error("[oncelikler] sözleşmeler okunamadı", sozlesmeSonucu.error.message);
+  const firsatlar = new Map(((firsatSonucu.data ?? []) as { id: string; title: string | null; customer_name: string | null; stage: string }[]).map((f) => [f.id, f]));
+  const teklifler = new Map(((teklifSonucu.data ?? []) as { id: string; title: string | null; status: string }[]).map((k) => [k.id, k]));
+  const sozlesmeler = new Map(((sozlesmeSonucu.data ?? []) as { id: string; title: string | null; status: string }[]).map((k) => [k.id, k]));
+
+  const zenginlestir = (t: Takip): OncelikTakibi => {
+    const tur = kayitTuruMu(t.kayit_turu) ? t.kayit_turu : null;
+    const firsat = t.opportunity_id ? firsatlar.get(t.opportunity_id) : undefined;
+    let kayitBasligi: string | null = null;
+    let kayitDurumu: string | null = null;
+    if (tur === "talep" && firsat) { kayitBasligi = firsat.title; kayitDurumu = TALEP_SERIT_ADI[firsat.stage] ?? null; }
+    if (tur === "teklif" && t.kayit_id && teklifler.has(t.kayit_id)) { const k = teklifler.get(t.kayit_id)!; kayitBasligi = k.title; kayitDurumu = proposalStatusLabel(k.status) || null; }
+    if (tur === "sozlesme" && t.kayit_id && sozlesmeler.has(t.kayit_id)) { const k = sozlesmeler.get(t.kayit_id)!; kayitBasligi = k.title; kayitDurumu = contractStatusLabel(k.status) || null; }
+    return { ...t, kayit_turu: tur, musteri: firsat?.customer_name || t.contact_name, kayitBasligi, kayitDurumu };
+  };
+  return {
+    bugun: { takipler: ((bugun.data ?? []) as Takip[]).map(zenginlestir), toplam: bugunSayi.count ?? 0 },
+    geciken: { takipler: ((geciken.data ?? []) as Takip[]).map(zenginlestir), toplam: gecikenSayi.count ?? 0 },
+    hafta: { takipler: ((hafta.data ?? []) as Takip[]).map(zenginlestir), toplam: haftaSayi.count ?? 0 },
   };
 }

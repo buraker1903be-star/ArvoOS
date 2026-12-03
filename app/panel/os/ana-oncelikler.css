@@ -1,0 +1,87 @@
+/*
+  Ana ekran: Öncelikler + Yaklaşan teslimler (ana-oncelikler.tsx, 03.12.2026, mockup).
+  Masaüstünde yan yana (Öncelikler daha geniş), 760 px ve altında alt alta,
+  Öncelikler önce. Bölüm gövdesi masaüstünde kendi içinde kayar (sayfa kaymaz
+  kuralı, dashboard.css · .dash-sabit); telefonda paneli görünüm seçicisi
+  kaydırdığı için iç kaydırma kapalı — kart başına tek kaydırma alanı.
+*/
+.ana-oncelik-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ana-oncelik-izgara > :only-child { grid-column: 1 / -1; }
+.ana-bolum {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink);
+}
+.ana-bolum-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ana-bolum-bas h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
+.ana-bolum-tumu { color: var(--primary); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; }
+.ana-bolum-tumu:hover { text-decoration: underline; }
+.ana-bolum-govde { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: clamp(168px, 30dvh, 300px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ana-bolum-bos { margin: 0; padding: 18px 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+.ana-bolum-yuklenemedi { color: var(--danger); font-weight: var(--fw-medium); }
+.ana-bolum-not { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.ana-bolum-not a { color: var(--primary); }
+
+/* Sekmeler: mockup'taki bölünmüş düğme; seçili sekme koyu zemin. */
+.ana-oncelik-sekmeler { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-sunken); }
+.ana-oncelik-sekmeler button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 14px;
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-soft);
+  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); cursor: pointer;
+}
+.ana-oncelik-sekmeler button small { color: var(--muted); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
+.ana-oncelik-sekmeler button[data-ton="danger"] small { color: var(--danger); font-weight: var(--fw-semibold); }
+.ana-oncelik-sekmeler button[aria-selected="true"] { background: var(--primary); color: var(--primary-on); font-weight: var(--fw-semibold); }
+.ana-oncelik-sekmeler button[aria-selected="true"] small { color: var(--primary-on); }
+.ana-oncelik-sekmeler button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.ana-oncelik-liste, .ana-teslim-liste { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ana-oncelik-liste > li + li, .ana-teslim-liste > li + li { border-top: 1px solid var(--line-soft); }
+.ana-oncelik-satir, .ana-teslim-satir {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 8px; border-radius: var(--r-md);
+  color: var(--ink); text-decoration: none;
+}
+a.ana-oncelik-satir:hover, a.ana-teslim-satir:hover { background: var(--primary-soft); }
+a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ana-oncelik-metin, .ana-teslim-metin { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.ana-oncelik-islem, .ana-teslim-baslik { overflow: hidden; font-size: var(--fs-base); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ana-oncelik-ilgili, .ana-teslim-musteri { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ana-oncelik-zaman { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ana-oncelik-zaman[data-gecikti] { color: var(--danger); font-weight: var(--fw-medium); }
+.ana-oncelik-durum {
+  flex: none; padding: 3px 10px; border-radius: var(--r-pill); background: var(--info-soft); color: var(--info);
+  font-size: var(--fs-micro); font-weight: var(--fw-semibold); white-space: nowrap;
+}
+.ana-satir-ok { flex: none; color: var(--muted); }
+
+/* Teslim satırı: soldaki renkli çizgi terminin yakınlığını söylüyor (bugün/3 gün: uyarı, uzak: bilgi). */
+.ana-teslim-satir { position: relative; padding-left: 14px; }
+.ana-teslim-satir::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--info); }
+.ana-teslim-satir[data-ton="warning"]::before { background: var(--warning); }
+.ana-teslim-satir[data-ton="danger"]::before { background: var(--danger); }
+.ana-teslim-simge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.ana-teslim-tarih {
+  flex: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-pill);
+  color: var(--ink-soft); font-size: var(--fs-micro); font-weight: var(--fw-medium); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.ana-teslim-satir[data-ton="warning"] .ana-teslim-tarih { border-color: transparent; background: var(--warning-soft); color: var(--warning); }
+
+@media (max-width: 1100px) {
+  .ana-oncelik-izgara { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ana-oncelik-izgara { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ana-bolum { padding: 14px; }
+  .ana-bolum-govde { max-height: none; overflow: visible; }
+  .ana-oncelik-sekmeler { align-self: stretch; }
+  .ana-oncelik-sekmeler button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+  .ana-oncelik-satir, .ana-teslim-satir { gap: 10px; }
+  /* Durum rozeti dar ekranda metnin altına iner: işlem adı kesilmesin. */
+  .ana-oncelik-satir { flex-wrap: wrap; }
+  .ana-oncelik-metin { flex-basis: calc(100% - 30px); }
+  .ana-oncelik-durum { order: 3; margin-left: 0; }
+  .ana-oncelik-satir .ana-satir-ok { position: absolute; right: 8px; }
+  .ana-oncelik-satir { position: relative; padding-right: 28px; }
+}
+/* Sıra DOM'dan da geliyor; açıkça yazıldı ki biri bölümleri yer değiştirirse telefonda Öncelikler yine önce kalsın. */
+.ana-oncelikler { order: 0; }
+.ana-teslimler { order: 1; }

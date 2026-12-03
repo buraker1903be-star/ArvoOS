@@ -68,3 +68,10 @@ export function buHaftaAraligi(bugun: string): { bas: string; son: string } {
   gun.setUTCDate(gun.getUTCDate() + pazaraKalan);
   return { bas: bugun, son: gun.toISOString().slice(0, 10) };
 }
+
+const KISA_AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+/** Termin günü anahtarından ("2026-12-05") kısa tarih: "5 Ara 2026" (ana ekranın Yaklaşan teslimler rozeti; gün anahtarı, saat dilimi yok). */
+export function kisaTermin(gun: string) {
+  const [y, a, g] = gun.split("-").map(Number);
+  return y && a && g ? `${g} ${KISA_AYLAR[a - 1]} ${y}` : gun;
+}
