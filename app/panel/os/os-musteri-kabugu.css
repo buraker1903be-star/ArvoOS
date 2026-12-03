@@ -262,3 +262,29 @@
   .panel-root.os-root.os-yanli .os-bar,
   .panel-root.os-root.os-yanli .os-workspace { transition: none; }
 }
+
+/* ---------- Üst çubuk markası: tablet ve telefon (os-yan-marka.tsx → OsUstMarka) ----------
+   03.12.2026. Sol menüyle aynı özel alan adı kuralı; 1200 px ve üstünde
+   gizli (yukarıda). Çubuk 56–60 px: iki satır (marka + küçük satır) en
+   fazla ~40 px tutar. Logolar yalnızca YÜKSEKLİK ya da yalnızca GENİŞLİK
+   ile boyutlanır, öteki `auto`: sol menüde flex esnemesi ArvoOS logosunu
+   %40 basık çizmişti (864b30ad), burada da align-self ile önlenir.
+   `.os-brand>img` kuralı (34 px kare simge, os-shell.css) doğrudan çocuk
+   olan ArvoOS logosunu kareye zorlayacaktı; özgüllükle eziliyor. */
+.panel-root.os-yanli .os-ust-marka { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.panel-root.os-yanli .os-ust-marka > img.os-ust-marka-arvoos { align-self: flex-start; width: 100px; height: auto; max-width: 100%; border-radius: 0; background: none; object-fit: contain; }
+.panel-root.os-yanli .os-ust-marka .marka-koyu { display: none; }
+html[data-theme="dark"] .panel-root.os-yanli .os-ust-marka .marka-acik { display: none; }
+html[data-theme="dark"] .panel-root.os-yanli .os-ust-marka .marka-koyu { display: block; }
+.os-ust-marka-kurum { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.2; }
+.os-ust-marka-kurum > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-ust-marka-kurum > :is(i, img) { flex: none; width: 16px; height: 16px; border-radius: var(--r-xs); object-fit: cover; }
+.os-ust-marka-kurum > i { display: grid; place-items: center; background: var(--primary); color: var(--primary-on); font-size: 11px; font-style: normal; font-weight: var(--fw-bold); }
+.os-ust-marka-logo { display: flex; align-self: flex-start; max-width: 100%; }
+.os-ust-marka-logo > img { display: block; width: auto; height: auto; max-width: min(160px, 100%); max-height: 26px; object-fit: contain; }
+/* Koyu temada kurum logosu açık levhada (sol menüdeki gibi): çoğu logo koyu renkli. */
+html[data-theme="dark"] .os-ust-marka-logo { padding: 2px 6px; border-radius: var(--r-xs); background: var(--n-0); }
+html[data-theme="dark"] .os-ust-marka-logo > img { max-height: 22px; }
+.panel-root.os-yanli .os-ust-marka .os-ust-marka-ad { max-width: 100%; font-size: var(--fs-md); line-height: 1.2; }
+.os-ust-marka-katki { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; }
+.panel-root.os-yanli .os-ust-marka-katki > img { width: auto; height: 10px; }

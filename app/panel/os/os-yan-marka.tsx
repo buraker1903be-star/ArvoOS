@@ -54,3 +54,61 @@ export function OsYanMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
     </Link>
   );
 }
+
+/*
+  ÜST ÇUBUK MARKASI — tablet ve telefon (03.12.2026, kurum sahibinin tarifi).
+
+  Eskiden 1200 px'in altında üst çubukta yalnızca kare kurum simgesi ve
+  kurum adı vardı (telefonda 520 px'in altında ad da gizleniyordu); sol
+  menüdeki özel alan adı kuralı burada uygulanmıyordu, yani kendi alan
+  adıyla çalışan kurumun ekibi masaüstünde kendi logosunu, telefonda ise
+  yalnızca bir baş harf görüyordu. Kural sol menüyle AYNI (OsYanMarka):
+
+   • Doğrulanmış alan adı + logo: kurum logosu, altında küçük ArvoOS + "katkılarıyla".
+   • Doğrulanmış alan adı, logo yok: kurum adı, altında aynı satır.
+   • Alan adı yok ya da doğrulama bekliyor: ArvoOS logosu, altında kurum simgesi ve adı.
+
+  Fark zeminde: sol menü iki temada da koyu, üst çubuk ise temayı izliyor
+  (var(--surface)). Bu yüzden ArvoOS logosunun iki sürümü birden çizilir,
+  tema CSS ile birini gizler (arvoos-markasi.tsx ile aynı yöntem); tek
+  sürüm açık temada ya da koyu temada okunmaz kalıyordu.
+*/
+function ArvoOsTemali({ sinif, sizes }: { sinif: string; sizes: string }) {
+  return (
+    <>
+      <img className={`${sinif} marka-acik`} src="/brand/arvoos-320.png" srcSet={ARVOOS_ACIK_GENISLIK} sizes={sizes} alt="ArvoOS" width={320} height={61} />
+      <img className={`${sinif} marka-koyu`} src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_GENISLIK} sizes={sizes} alt="" aria-hidden="true" width={320} height={61} />
+    </>
+  );
+}
+
+const ARVOOS_ACIK_GENISLIK = "/brand/arvoos-160.png 160w, /brand/arvoos-320.png 320w, /brand/arvoos-480.png 480w";
+
+export function OsUstMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
+  kurumAdi: string;
+  logoUrl: string | null;
+  ozelAlanAdi: boolean;
+  simge: React.ReactNode;
+}) {
+  const logo = ozelAlanAdi && logoAdresiMi(logoUrl) ? logoUrl : null;
+  /* Kutular <div>: os-shell.css 520 px'in altında `.os-brand>span`'ı gizliyor
+     (eski düzende adı saklamak için); yeni düzende ad markanın kendisi. */
+  return (
+    <Link className="os-brand os-ust-marka" href="/panel" aria-label={`${kurumAdi} ana ekran`} data-marka={ozelAlanAdi ? (logo ? "kurum-logo" : "kurum-ad") : "arvoos"}>
+      {ozelAlanAdi ? (
+        <>
+          {logo ? <div className="os-ust-marka-logo"><img src={logo} alt={kurumAdi} /></div> : <b className="os-ust-marka-ad">{kurumAdi}</b>}
+          <div className="os-ust-marka-katki">
+            <ArvoOsTemali sinif="os-ust-marka-katki-logo" sizes="53px" />
+            <span>katkılarıyla</span>
+          </div>
+        </>
+      ) : (
+        <>
+          <ArvoOsTemali sinif="os-ust-marka-arvoos" sizes="100px" />
+          <div className="os-ust-marka-kurum">{simge}<span>{kurumAdi}</span></div>
+        </>
+      )}
+    </Link>
+  );
+}

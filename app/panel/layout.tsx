@@ -28,7 +28,7 @@ import { OsGeri } from "./os/os-geri";
 import { OsBolumMenusu } from "./os/os-bolum-menusu";
 import { OsUygulamaKabugu } from "./os/os-uygulama-kabugu";
 import { basHarf, depodakiSimgeMi } from "@/lib/kurum-simgesi";
-import { OsCanli, OsSaat, OsUygulamaAdi } from "./os/os-status";
+import { OsCanli, OsSaat } from "./os/os-status";
 import { OsAramaDugmesi, OsKomutPaleti } from "./os/os-command-palette";
 import { OsKullaniciMenusu } from "./os/os-user-menu";
 import { OsYanProfil } from "./os/os-yan-profil";
@@ -64,7 +64,7 @@ import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { sozlesmeOnayGerekli } from "@/lib/sozlesme/onay-durumu";
 import { OnizlemeSerit } from "./onizleme-serit";
 import { SozlesmeOnayi } from "./sozlesme-onayi";
-import { OsYanMarka } from "./os/os-yan-marka";
+import { OsUstMarka, OsYanMarka } from "./os/os-yan-marka";
 
 /*
   SEKME BAŞLIĞI VE SİMGESİ KURUMUN (11.10.2026).
@@ -450,6 +450,10 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
     const ozelAlanAdi = await ozelAlanAdiSorgusu;
+    /* Kare kurum simgesi: yalnızca kendi depomuzdaki dosya (depodakiSimgeMi); yoksa kurum renginde baş harf. */
+    const kurumSimgeOgesi = !isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
+      ? <img src={kurumSimgesi} alt="" />
+      : <i aria-hidden="true">{basHarf(brandName)}</i>;
     sure.bitir();
     /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
     return <div className="panel-root os-root os-yanli" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
@@ -460,20 +464,14 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       <header className="os-bar">
         {/* Telefonda alt sayfalarda geri (ana ekrana eklenen uygulamada tarayıcının geri tuşu yok). */}
         <OsGeri uygulamalar={uygulamalar} />
-        <Link className="os-brand" href="/panel" aria-label={`${brandName} ana ekran`}>
-          {/*
-            KARE MARKA SİMGESİ (13.10.2026). Eskiden kiracıda yatay logo
-            basılıyor, kurum adı ve açık uygulama gizleniyordu; ArvoOS'ta kare
-            "A" + ad + uygulama vardı. Kurum sahibinin tarifi: hepsi ArvoOS
-            gibi, "A" yerine kurumun yüklediği kare simge (Ayarlar → Kurumsal
-            kimlik). Yalnızca kendi depomuzdaki dosya gösterilir
-            (depodakiSimgeMi); yoksa kurum renginde baş harf.
-          */}
-          {!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
-            ? <img src={kurumSimgesi} alt="" />
-            : <i aria-hidden="true">{basHarf(brandName)}</i>}
-          <span><b>{brandName}</b><OsUygulamaAdi uygulamalar={uygulamalar} /></span>
-        </Link>
+        {/*
+          Tablet ve telefonda marka üst çubukta, sol menüyle aynı özel alan
+          adı kuralıyla (os-yan-marka.tsx → OsUstMarka). Eskiden burada kare
+          kurum simgesi + kurum adı + açık uygulama vardı (KARE MARKA
+          SİMGESİ, 13.10.2026); kare simge artık ArvoOS düzeninde adın yanında.
+          1200 px ve üstünde gizli: marka sol menünün tepesinde.
+        */}
+        <OsUstMarka kurumAdi={brandName} logoUrl={organization.logo_url} ozelAlanAdi={ozelAlanAdi} simge={kurumSimgeOgesi} />
         {/* Masaüstünde marka sol menüde; çubuğun solunda "CRM › Talepler" (os-baglam-cekmecesi.tsx). */}
         <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
@@ -517,9 +515,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
             kurumAdi={brandName}
             logoUrl={organization.logo_url}
             ozelAlanAdi={ozelAlanAdi}
-            simge={!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
-              ? <img src={kurumSimgesi} alt="" />
-              : <i aria-hidden="true">{basHarf(brandName)}</i>}
+            simge={kurumSimgeOgesi}
           />
         }
         yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
