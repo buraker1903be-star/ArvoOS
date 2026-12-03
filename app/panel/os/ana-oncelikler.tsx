@@ -37,11 +37,13 @@ export type OncelikSatiri = {
 export type OncelikVerisi = Record<OncelikSekmesi, { toplam: number; satirlar: OncelikSatiri[] }>;
 export type TeslimSatiri = { id: string; baslik: string; musteri: string | null; tarih: string; tarihIso: string; kalan: string; ton: "danger" | "warning" | "info" };
 
-const SEKMELER: { anahtar: OncelikSekmesi; ad: string; bos: string }[] = [
-  { anahtar: "bugun", ad: "Bugün", bos: "Bugün için kalan takip yok." },
-  { anahtar: "geciken", ad: "Geciken", bos: "Geciken takip yok." },
-  { anahtar: "hafta", ad: "Bu hafta", bos: "Bu hafta için takip yok." },
+const SEKMELER: { anahtar: OncelikSekmesi; ad: string; bos: string; son: string }[] = [
+  { anahtar: "bugun", ad: "Bugün", bos: "Bugün için kalan takip yok.", son: "Bugün için başka takip yok." },
+  { anahtar: "geciken", ad: "Geciken", bos: "Geciken takip yok.", son: "Başka geciken takip yok." },
+  { anahtar: "hafta", ad: "Bu hafta", bos: "Bu hafta için takip yok.", son: "Bu hafta için başka takip yok." },
 ];
+/* Masaüstünde liste en fazla üç satır (page.tsx LISTE_SATIR ile aynı). */
+const LISTE_SATIR = 3;
 
 /*
   Ana ekranın dört bölümü tek ızgarada (03.12.2026): masaüstünde iki sütun,
@@ -84,6 +86,10 @@ export function Oncelikler({ veri, href }: { veri: OncelikVerisi | null; href: s
             {veri[secili].satirlar.length ? (
               <ul className="ana-oncelik-liste">
                 {veri[secili].satirlar.map((s) => <li key={s.id}><OncelikSatiriOgesi satir={s} /></li>)}
+                {/* Üçten az kayıt ve gösterilmeyen yok: sıradaki yerde kısa not (ana-oncelikler.css "MASAÜSTÜ HİZASI"). */}
+                {veri[secili].satirlar.length < LISTE_SATIR && veri[secili].toplam <= veri[secili].satirlar.length
+                  ? <li className="ana-oncelik-son">{SEKMELER.find((s) => s.anahtar === secili)!.son}</li>
+                  : null}
               </ul>
             ) : (
               <p className="ana-bolum-bos">{SEKMELER.find((s) => s.anahtar === secili)!.bos}</p>

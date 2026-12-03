@@ -77,24 +77,45 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
 /*
   SEKME DEĞİŞİNCE DÜZEN ZIPLAMASIN (03.12.2026): boş sekmenin cümlesi bir
   satırdan alçaktı; "Bugün" boşken Geciken'e geçmek alttaki bölümleri
-  masaüstünde 3 px, telefonda 17 px aşağı itiyordu (ölçüldü, Merve). Boş
-  cümle ve satır aynı asgari yükseklikte.
+  masaüstünde 3 px, telefonda 17 px aşağı itiyordu (ölçüldü, Merve). Satır,
+  boş cümle ve gövde SABİT yükseklikte: sekmedeki satır sayısı 0–3 arasında
+  değişse de bölüm ve altındaki sıra yerinde kalır. Hiçbir şey kırpılmaz:
+  satırlar tek satırlık metin (ellipsis).
+
+  MASAÜSTÜ HİZASI (03.12.2026 akşam): Öncelikler ile Yaklaşan teslimler'in
+  başlıkları, ilk satırları ve alt kenarları aynı hizada. İkisinde de satır
+  --ana-satir yüksekliğinde, gövde üç satırlık; Öncelikler'in sekmeleri geniş
+  ekranda başlık satırında (eskiden başlığın altında ayrı satırdı, Öncelikler
+  ilk satırı teslimlerden ~50 px aşağıda başlıyor, 1440×760'ta üçüncü satır
+  sığmıyordu). Sekmede üçten az kayıt varsa sıradaki yerde "başka takip yok"
+  satırı durur: tek kayıtlı Bugün'de altta iki satırlık boşluk kalmıyordu.
 */
-.ana-oncelik-satir { height: 58px; box-sizing: border-box; }
-.ana-oncelikler .ana-bolum-bos { display: flex; align-items: center; justify-content: center; height: 58px; padding-block: 0; box-sizing: border-box; }
-/* Gövde satır sayısı kadar SABİT (üç satır + aralarındaki iki çizgi): sekmedeki
-   satır sayısı 0–3 arasında değişse de bölüm ve altındaki sıra yerinde kalır.
-   Satırlar tek satırlık metin, sabit yükseklikte; hiçbir şey kırpılmaz. */
-.ana-oncelikler .ana-bolum-govde { height: calc(58px * 3 + 2px); }
-/* Kısa dizüstü: satırlar biraz daha sıkı (üç satır + sekmeler 1440×760'a sığsın). */
+.ana-izgara { --ana-satir: 52px; --ana-bas: 40px; }
+.ana-oncelik-satir, .ana-teslim-satir { height: var(--ana-satir); padding-block: 0; box-sizing: border-box; }
+.ana-oncelikler .ana-bolum-bos { display: flex; align-items: center; justify-content: center; height: var(--ana-satir); padding-block: 0; box-sizing: border-box; }
+.ana-oncelikler .ana-bolum-govde, .ana-teslimler .ana-bolum-govde { height: calc(var(--ana-satir) * 3 + 2px); }
+/* Boş sekme: cümle üç satırlık gövdenin tamamını alıp ortada durur (altında iki satırlık boşluk kalmıyordu). */
+.ana-oncelikler .ana-bolum-govde > .ana-bolum-bos { height: 100%; }
+@media (min-width: 761px) {
+  .ana-teslimler > .ana-bolum-bos { display: flex; align-items: center; justify-content: center; height: calc(var(--ana-satir) * 3 + 2px); padding-block: 0; box-sizing: border-box; }
+}
+.ana-oncelik-son { display: flex; align-items: center; height: var(--ana-satir); padding: 0 8px; box-sizing: border-box; color: var(--muted); font-size: var(--fs-sm); }
+.ana-oncelikler > .ana-bolum-bas, .ana-teslimler > .ana-bolum-bas { min-height: var(--ana-bas); }
+/* Sekmeler başlık satırında: başlık | sekmeler | Tüm takipler. Dar masaüstünde (≤1199) sığmaz, sekmeler başlığın altında kalır. */
+@media (min-width: 1200px) {
+  .ana-oncelikler { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: start; column-gap: 16px; }
+  .ana-oncelikler > .ana-bolum-bas { display: contents; }
+  .ana-oncelikler > .ana-bolum-bas h2 { grid-column: 1; grid-row: 1; align-self: center; }
+  .ana-oncelikler > .ana-bolum-bas .ana-bolum-tumu { grid-column: 3; grid-row: 1; align-self: center; }
+  .ana-oncelikler > .ana-oncelik-sekmeler { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; }
+  .ana-oncelikler > .ana-bolum-govde, .ana-oncelikler > .ana-bolum-bos { grid-column: 1 / -1; grid-row: 2; }
+  .ana-oncelikler > .ana-bolum-bas h2, .ana-oncelikler > .ana-oncelik-sekmeler { min-height: var(--ana-bas); box-sizing: border-box; }
+  .ana-oncelikler > .ana-bolum-bas h2 { display: flex; align-items: center; }
+}
+/* Kısa dizüstü (1440×760): satırlar biraz alçak, üç satır yine sığar. */
 @media (min-width: 761px) and (max-height: 820px) {
-  /* Kısa dizüstünde Öncelikler iki satır: üç satır + sekmeler 1440×760'ta
-     sırayı Yaklaşan teslimler'den ~60 px uzatıp ekranı taşırıyordu (ölçüldü).
-     Kalanı "Tüm takipler"de. */
-  .ana-oncelikler .ana-bolum-govde { height: calc(58px * 2 + 1px); }
-  .ana-oncelik-liste > li:nth-child(n+3) { display: none; }
+  .ana-izgara { --ana-satir: 48px; }
   .ana-bolum { gap: 8px; padding: 12px 16px; }
-  .ana-oncelik-satir, .ana-teslim-satir { padding-block: 6px; }
   .ana-teslim-simge { width: 32px; height: 32px; }
 }
 /*
@@ -107,8 +128,11 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
   .ana-bolum { gap: 6px; padding: 10px 12px; border-radius: var(--r-md); }
   .ana-bolum-bas h2 { font-size: var(--fs-base); }
   .ana-bolum-bos { padding: 6px 0; text-align: start; }
+  .ana-izgara { --ana-bas: 0px; }
   .ana-oncelik-satir { height: 54px; min-height: 0; }
+  .ana-teslim-satir { height: auto; }
   .ana-oncelikler .ana-bolum-govde { height: 54px; }
+  .ana-teslimler .ana-bolum-govde { height: auto; }
   .ana-oncelikler .ana-bolum-bos { justify-content: flex-start; height: 54px; min-height: 0; padding-block: 0; }
   .ana-oncelik-sekmeler { align-self: stretch; }
   .ana-oncelik-sekmeler button { flex: 1 1 0; justify-content: center; min-height: 30px; padding: 0 8px; }

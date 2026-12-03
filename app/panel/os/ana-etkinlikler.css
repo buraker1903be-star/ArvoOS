@@ -19,7 +19,9 @@ a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-of
 .ana-etkinlik-metin { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
 .ana-etkinlik-baslik { overflow: hidden; font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .ana-etkinlik-ilgili { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.ana-etkinlik-kim { flex: none; color: var(--muted); font-size: var(--fs-micro); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ana-etkinlik-kim { flex: none; color: var(--ink-soft); font-size: var(--fs-micro); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Masaüstünde orta sıra alçaldı (03.12.2026 akşam); kazanılan yükseklikle satırlar ferah. */
+@media (min-width: 761px) { .ana-etkinlik-satir { padding-block: 12px; } }
 @media (min-width: 761px) and (max-height: 820px) {
   .ana-etkinlik-satir { padding-block: 6px; }
 }
