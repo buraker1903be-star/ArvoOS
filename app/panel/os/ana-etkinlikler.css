@@ -29,3 +29,15 @@ a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-of
   /* Dar ekranda kayıt adı kesilmesin: iki satır (Öncelikler'deki karar). */
   .ana-etkinlik-baslik, .ana-etkinlik-ilgili { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
+/*
+  Grafik yan sütun (Son etkinlikler) kadar uzuyor; çubuk ızgarası kalan
+  yüksekliği doldurur. Eskiden (tek başına panelken) yüksekliği ekrana göre
+  sabitti (dashboard.css · .dash-sabit .dash-bars, 7dvh): yan yana dizilince
+  1440×760'ta çubuklar 53 px'te kalıyor, gün etiketleri görünmüyor ve kartın
+  altı boş duruyordu (ölçüldü). Alt alan artık kendi içinde kaydığı için
+  (ana-oncelikler.css · .dash-ana) burada ekran yüksekliğine sıkıştırmak gerekmiyor.
+*/
+.ana-hareket-izgara > .dash-chart .dash-bars { flex: 1 1 auto; height: auto; min-height: 132px; }
+@media (max-width: 760px) {
+  .ana-hareket-izgara > .dash-chart .dash-bars { flex: none; height: 132px; min-height: 0; }
+}
