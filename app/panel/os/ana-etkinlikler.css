@@ -38,6 +38,11 @@ a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-of
   (ana-oncelikler.css · .dash-ana) burada ekran yüksekliğine sıkıştırmak gerekmiyor.
 */
 .ana-hareket-izgara > .dash-chart .dash-bars { flex: 1 1 auto; height: auto; min-height: 132px; }
+/* Kısa dizüstü ekranında (≤820 px yükseklik) gün etiketleri gizleniyordu
+   (dashboard.css, sayfa kaymasın diye): 1440×760'ta çubukların hangi güne
+   ait olduğu okunmuyordu. Ana ekranın alt alanı artık kendi içinde kaydığı
+   için burada gizlemeye gerek yok. */
+.ana-hareket-izgara > .dash-chart .dash-bar small { display: inline; }
 @media (max-width: 760px) {
   .ana-hareket-izgara > .dash-chart .dash-bars { flex: none; height: 132px; min-height: 0; }
 }
