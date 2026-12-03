@@ -89,3 +89,23 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
 /* Sıra DOM'dan da geliyor; açıkça yazıldı ki biri bölümleri yer değiştirirse telefonda Öncelikler yine önce kalsın. */
 .ana-oncelikler { order: 0; }
 .ana-teslimler { order: 1; }
+
+/*
+  SABİT ANA EKRANDA KÜÇÜLEBİLİR (03.12.2026, başlık kesilmesi). Panel
+  görünüm seçicinin "üst" paneli ve üst paneller doğal boyunda duruyordu
+  (dashboard.css · .dash-sabit). Bu bölüm eklenince toplam yükseklik
+  pencereyi aştı: 1440×900'de belge 83 px, 1440×760'ta 170 px taştı, yani
+  "sayfa kaymaz" ana ekran kaydı. Sayfa aşağıdayken yenilenince tarayıcı
+  kaydırmayı geri yüklüyor ve selamlama, tarih ve düğmeler ilk açılışta
+  üst çubuğun altında kalıyordu (ölçüldü). Artık yer daralınca önce bu
+  panel küçülür; bölüm başlığı ve sekmeler yerinde kalır, liste kendi
+  gövdesinde kayar (kart başına tek kaydırma alanı). Görünüm seçicinin
+  devreye girdiği dar/kısa ekranda (≤900 px genişlik ya da ≤640 px
+  yükseklik) bu kural yok: orada panel zaten tek başına ve kendi içinde kayar.
+*/
+@media (min-width: 901px) and (min-height: 641px) {
+  .dash-sabit .dash-gorunum-panel:has(> .ana-oncelik-izgara) { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 112px; }
+  .dash-sabit .ana-oncelik-izgara { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, auto); }
+  .dash-sabit .ana-oncelik-izgara > .ana-bolum { min-height: 0; max-height: 100%; overflow: hidden; }
+  .dash-sabit .ana-oncelik-izgara .ana-bolum-govde { flex: 1 1 auto; min-height: 0; }
+}
