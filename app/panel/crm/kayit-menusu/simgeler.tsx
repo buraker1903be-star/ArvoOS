@@ -20,6 +20,9 @@ const YOLLAR: Record<string, string[]> = {
   talep: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
   is: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
   revizyonlar: ["M3 12a9 9 0 1 0 3-6.7L3 8", "M3 3v5h5", "M12 7v5l3 2"],
+  /* İş: sorumlu değiştir (kişi) ve aşamayı güncelle (katmanlar, Lucide "layers"). */
+  sorumlu: ["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", "M12 7a4 4 0 1 0 0 .01"],
+  asama: ["m12 2 9 5-9 5-9-5Z", "m3 12 9 5 9-5", "m3 17 9 5 9-5"],
   birak: ["M5 12h14"],
   arsivle: ["M3 4h18v4H3z", "M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8", "M10 12h4"],
   kapat: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M15 9l-6 6", "M9 9l6 6"],

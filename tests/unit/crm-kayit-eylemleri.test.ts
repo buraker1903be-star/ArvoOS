@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sozlesmeEylemleri, talepEylemleri, teklifEylemleri } from "../../lib/crm-kayit-eylemleri";
+import { isEylemleri, sozlesmeEylemleri, talepEylemleri, teklifEylemleri } from "../../lib/crm-kayit-eylemleri";
 
 /*
   Dişli menüsünün görünürlük kuralı (lib/crm-kayit-eylemleri.ts). Her
@@ -67,4 +67,18 @@ test("Yorum yap üç menüde de, yetkisiz satışçıda da (yorum CRM modülüne
   assert.ok(anahtarlar(talepEylemleri({ stage: "lost", atanmisMi: true, birakabilir: false }, SATISCI)).includes("yorum"));
   assert.ok(anahtarlar(teklifEylemleri({ status: "accepted", degisti: false, sozlesmeVar: true, gonderildi: true, revizyonVar: false }, SATISCI)).includes("yorum"));
   assert.ok(anahtarlar(sozlesmeEylemleri({ status: "signed", isVar: true, baglantiVar: true }, SATISCI)).includes("yorum"));
+});
+
+/* İşler listesi (03.12.2026): işlemler iş detayındaki sunucu işlemlerinin yetkisini izliyor (operations/actions.ts). */
+test("iş: İşi aç herkese; Düzenle ve Aşama yöneten/sorumluya; Sorumlu değiştir operations.gorev.ata ile", () => {
+  const ATAYAN = izinler("operations.gorev.ata");
+  const girdi = { status: "in_progress", yonetirVeyaSorumlu: true, adimVar: true };
+  assert.deepEqual(anahtarlar(isEylemleri(girdi, ATAYAN)), ["ac", "duzenle", "sorumlu", "asama"]);
+  assert.deepEqual(anahtarlar(isEylemleri(girdi, izinler())), ["ac", "duzenle", "asama"]);
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, yonetirVeyaSorumlu: false }, izinler())), ["ac"]);
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, adimVar: false }, ATAYAN)), ["ac", "duzenle", "sorumlu"]);
+});
+
+test("iş: arşivdeki işte yalnızca İşi aç", () => {
+  assert.deepEqual(anahtarlar(isEylemleri({ status: "archived", yonetirVeyaSorumlu: true, adimVar: true }, izinler("operations.gorev.ata"))), ["ac"]);
 });

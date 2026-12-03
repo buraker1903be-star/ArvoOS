@@ -76,3 +76,15 @@ test("boş/bozuk girdi boş tercih; tablo anahtarı sabit listeden", () => {
   assert.deepEqual(tercihTemizle({ gizli: "durum", genislik: [] }, TABLO_SUTUNLARI.crm_talepler), BOS_TERCIH);
   assert.ok(tabloMu("crm_talepler") && !tabloMu("users") && !tabloMu(undefined));
 });
+
+/* İşler (03.12.2026): varsayılan sütunlar mockup'taki sırada; tablo adı tercih tablosunun kısıtına uyuyor. */
+test("operasyon_isler: varsayılan İş, Müşteri, Aşama, Sorumlu, Teslim, Durum; eklenebilirler gizli", () => {
+  const k = kullaniciKatalogu("operasyon_isler", null, () => true);
+  assert.deepEqual(anahtarlar(gorunurSutunlar(k, BOS_TERCIH)), ["is", "musteri", "asama", "sorumlu", "teslim", "durum"]);
+  assert.ok(tabloMu("operasyon_isler"));
+  assert.match("operasyon_isler", /^[a-z_]{2,40}$/);
+  const s = siralamaCoz(k, "teslim", "artan");
+  assert.equal(s?.kolon, "due_date");
+  assert.equal(s?.artan, true);
+  assert.equal(siralamaCoz(k, "asama", "artan"), null);
+});

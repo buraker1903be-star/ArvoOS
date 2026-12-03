@@ -10,6 +10,9 @@ import { markContractStatus } from "../contract-actions";
 import { ProposalBuilderForm } from "../proposal-builder-form";
 import { HatirlaticiFormu } from "../takip/hatirlatici-formu";
 import { kayitIslemOlayi, type KayitOzeti, type KayitTuru } from "./tipler";
+
+/* CRM kayıtları; işin çekmeceleri ayrı (operations/isler/is-islemleri.tsx), hatırlatıcısı yok. */
+type CrmKayitTuru = Exclude<KayitTuru, "is">;
 import "../../components/kayit-formu.css";
 import "./kayit-menusu.css";
 
@@ -31,13 +34,13 @@ import "./kayit-menusu.css";
 
 export type Temsilci = { id: string; full_name: string; job_title?: string | null };
 
-function useKayit(): { kayit: KayitOzeti | null; sira: number } {
+export function useKayit(): { kayit: KayitOzeti | null; sira: number } {
   const baglam = usePanelCekmece();
   return { kayit: (baglam?.acilis.detay as KayitOzeti | null) ?? null, sira: baglam?.acilis.sira ?? 0 };
 }
 
 /** Çekmece başlığını kayda göre yazar (aynı çekmece her satır için açılıyor). */
-function useBaslik(kayit: KayitOzeti | null, baslik: (k: KayitOzeti) => { title: string; description?: string }) {
+export function useBaslik(kayit: KayitOzeti | null, baslik: (k: KayitOzeti) => { title: string; description?: string }) {
   const baglam = usePanelCekmece();
   const ayarla = baglam?.baslikAyarla;
   const metin = kayit ? baslik(kayit) : null;
@@ -64,7 +67,7 @@ export function KayitKarti({ kayit, alt }: { kayit: KayitOzeti; alt?: ReactNode 
   );
 }
 
-function VazgecDugmesi() {
+export function VazgecDugmesi() {
   return <Dugme tur="ikincil" onClick={(olay) => olay.currentTarget.dispatchEvent(new CustomEvent("panel-drawer-kapat", { bubbles: true }))}>Vazgeç</Dugme>;
 }
 
@@ -146,7 +149,7 @@ function BelgeOlustur({ mod, temsilciler }: { mod: "proposal" | "contract"; tems
 
 /* ── Hatırlatıcı ─────────────────────────────────────────────────── */
 
-function Hatirlatici({ tur, varsayilanTarih }: { tur: KayitTuru; varsayilanTarih: string }) {
+function Hatirlatici({ tur, varsayilanTarih }: { tur: CrmKayitTuru; varsayilanTarih: string }) {
   const { kayit, sira } = useKayit();
   useBaslik(kayit, (k) => ({ title: "Hatırlatıcı ekle", description: `${k.musteri} · ${k.no} için bir takip zamanı belirleyin. Bugün ve gecikenler Genel Bakış'ta görünür.` }));
   if (!kayit) return null;
@@ -224,7 +227,7 @@ function SecimliKapat({ tur }: { tur: "teklif" | "sozlesme" }) {
 
 /* ── Liste başına tek kurulum ─────────────────────────────────────── */
 
-function Cekmece({ eylem, children }: { eylem: string; children: ReactNode }) {
+export function Cekmece({ eylem, children }: { eylem: string; children: ReactNode }) {
   return <PanelDrawer tetikleyicisiz triggerLabel="" title="" yerlesim="sag" acmaOlayi={kayitIslemOlayi(eylem)}>{children}</PanelDrawer>;
 }
 
@@ -233,7 +236,7 @@ function Cekmece({ eylem, children }: { eylem: string; children: ReactNode }) {
  * menüde görünebilecek işlemlerin çekmecesi kurulur.
  */
 export function KayitIslemleri({ tur, temsilciler = [], varsayilanTarih, eylemler }: {
-  tur: KayitTuru;
+  tur: CrmKayitTuru;
   temsilciler?: Temsilci[];
   /** Hatırlatıcının varsayılan günü (yarın, Türkiye günü; sayfa hesaplar). */
   varsayilanTarih: string;
@@ -249,7 +252,7 @@ export function KayitIslemleri({ tur, temsilciler = [], varsayilanTarih, eylemle
       {tur === "talep" && var_("sozlesme") ? <Cekmece eylem="sozlesme"><BelgeOlustur mod="contract" temsilciler={temsilciler} /></Cekmece> : null}
       {tur === "talep" && var_("birak") ? <Cekmece eylem="birak"><Birak /></Cekmece> : null}
       {tur === "talep" && var_("arsivle") ? <Cekmece eylem="arsivle"><Arsivle /></Cekmece> : null}
-      {tur !== "talep" && var_("kapat") ? <Cekmece eylem="kapat"><SecimliKapat tur={tur} /></Cekmece> : null}
+      {(tur === "teklif" || tur === "sozlesme") && var_("kapat") ? <Cekmece eylem="kapat"><SecimliKapat tur={tur} /></Cekmece> : null}
     </>
   );
 }

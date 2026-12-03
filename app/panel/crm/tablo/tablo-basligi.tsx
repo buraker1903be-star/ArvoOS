@@ -20,6 +20,9 @@ import type { Siralama, Sutun } from "@/lib/tablo-tercihleri";
 const SINIF: Record<string, string> = {
   konu: "crm-col-konu",
   temsilci: "crm-col-rep",
+  /* İşler (operasyon_isler): sorumlu, CRM tablolarındaki temsilci gibi çizilir. */
+  sorumlu: "crm-col-rep",
+  ilerleme: "crm-col-progress",
   tutar: "crm-col-amount",
   teslim: "crm-col-date",
   gecerlilik: "crm-col-date",

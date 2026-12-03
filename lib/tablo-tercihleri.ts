@@ -21,8 +21,8 @@
       sunucuda).
 */
 
-export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler";
-export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler"];
+export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler";
+export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler"];
 
 export type VeriTuru = "metin" | "tarih" | "sayi";
 
@@ -110,6 +110,25 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "imzaDurumu", ad: "İmza durumu", varsayilanGizli: true },
     { anahtar: "imzaSon", ad: "İmza son tarihi", varsayilanGizli: true },
     { anahtar: "imzaTarihi", ad: "İmza tarihi", varsayilanGizli: true, sira: t("signed_at") },
+  ],
+  /*
+    OPERASYON → İŞLER (03.12.2026, onaylı AkademikMerkez İşler mockup'ı):
+    İş, Müşteri, Aşama, Sorumlu, Teslim, Durum. Sıralama yalnızca
+    operasyon_is_suz'un sütunu olanlarda (başlık, müşteri, termin, durum,
+    oluşturulma); aşama ve sorumlu sayfa başına hesaplanıyor (adımlar, ek
+    sorumlular) — bellekte sıralamak "bu sayfanın sırası" olurdu.
+  */
+  operasyon_isler: [
+    { anahtar: "is", ad: "İş", sabit: true, sira: m("title") },
+    { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("customer_name") },
+    { anahtar: "asama", ad: "Aşama" },
+    { anahtar: "sorumlu", ad: "Sorumlu" },
+    { anahtar: "teslim", ad: "Teslim", sira: t("due_date") },
+    { anahtar: "durum", ad: "Durum", sira: m("status") },
+    { anahtar: "oncelik", ad: "Öncelik", varsayilanGizli: true },
+    { anahtar: "ilerleme", ad: "İlerleme", varsayilanGizli: true },
+    { anahtar: "sonTemas", ad: "Son temas", varsayilanGizli: true },
+    { anahtar: "kayit", ad: "Oluşturulma", varsayilanGizli: true, sira: t("created_at") },
   ],
 };
 

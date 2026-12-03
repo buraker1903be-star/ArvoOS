@@ -402,6 +402,26 @@ export interface TasimaPlani {
  * Kartı hedef aşamaya taşımak için hangi adımların kapanıp açılacağı.
  * `hedefBaslik` null ise hedef "Tamamlandı" kolonudur (tüm adımlar kapanır).
  */
+/**
+ * İşler listesinin Aşama sütunu ve "Aşamayı güncelle" seçenekleri (03.12.2026).
+ * Panoyla AYNI kural: kolonun adı aşama başlığı (yoksa görev başlığı), işin
+ * güncel aşaması tamamlanmayan İLK adımın kolonu; adımların hepsi bittiyse
+ * güncel aşama yok (tamamlandı). Seçenekler adım sırasıyla, tekrarsız —
+ * moveWorkflowToStage bunlardan birini (ya da "__tamamlandi__") kabul ediyor.
+ */
+export function isAsamalari(adimlar: OperasyonAdimi[]): { secenekler: string[]; guncel: string | null } {
+  const sirali = [...adimlar].sort((a, b) => a.sort_order - b.sort_order);
+  const gorulen = new Set<string>();
+  const secenekler: string[] = [];
+  for (const adim of sirali) {
+    const ad = kolonAdi(adim);
+    const anahtar = asamaAnahtari(ad);
+    if (!gorulen.has(anahtar)) { gorulen.add(anahtar); secenekler.push(ad); }
+  }
+  const ilkAcik = sirali.find((a) => !a.is_completed);
+  return { secenekler, guncel: ilkAcik ? kolonAdi(ilkAcik) : null };
+}
+
 export function tasimaPlani(adimlar: OperasyonAdimi[], hedefBaslik: string | null): TasimaPlani | null {
   const sirali = [...adimlar].sort((a, b) => a.sort_order - b.sort_order);
   // Adımı olmayan iş taşınamaz: hangi aşamada olduğu zaten tanımsız.

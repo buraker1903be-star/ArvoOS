@@ -6,7 +6,8 @@ import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
   başlığında ve formunda gerekenler (müşterinin tam adı, kayıt no, konu,
   mevcut temsilci, teklif varsayılanı) burada.
 */
-export type KayitTuru = "talep" | "teklif" | "sozlesme";
+/** "is": Operasyon → İşler (03.12.2026); menü ve çekmeceler aynı kalıpla (operations/isler/is-islemleri.tsx). */
+export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is";
 
 export type KayitOzeti = {
   tur: KayitTuru;
@@ -27,6 +28,12 @@ export type KayitOzeti = {
   kapsam?: string;
   /** Talep: satışçı listesinden kaldırırken yazdığı sebep (arşivde hazır gelir). */
   birakmaSebebi?: string | null;
+  /** İş: düzenleme ve aşama çekmecelerinin varsayılanları. */
+  durum?: string;
+  termin?: string | null;
+  baslangic?: string | null;
+  asamalar?: string[];
+  asama?: string | null;
 };
 
 export type SatirMenusu = { kayit: KayitOzeti; eylemler: KayitEylemi[] };

@@ -78,6 +78,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1") await db.exec(ISLER_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -198,6 +199,47 @@ from g, lateral (values
   ('Bugün tamamlandı: makale dil kontrolü', 'ODTÜ', 'completed', g.bugun, now()),
   ('Bugün iptal: ölçek uyarlama', 'Marmara Üniversitesi', 'cancelled', g.bugun, null)
 ) as x(baslik, musteri, durum, termin, teslim);
+`;
+
+/*
+  İŞLER LİSTESİ (03.12.2026) — `ARVOOS_ONIZLEME_ISLER=1`. Tohumda birkaç
+  iş vardı: İşler'in sayfalaması (50/sayfa), Aşama sütunu, "Onay
+  bekleyen" kartı ve sorumlu süzgeci sınanamıyordu. 60 iş, beş aşamalı
+  görev planıyla (Araştırma → Analiz → İşleme → Yazım → Kontrol):
+    durum: i%10=0 tamamlandı · i%10=9 beklemede · i%3=0 planlandı · kalanı devam;
+    sorumlu: i%4 → Deniz, Merve, Emre, atanmamış (Merve RLS'te yalnızca kendi işlerini görür);
+    termin: bugün + ((i*7) % 40 − 8) → gecikmiş, bu hafta ve ileri tarihler;
+    görev: ilk (i%5) görev tamam, sıradaki devam; i%7=0 ise sıradaki "kontrolde" (onay bekleyen).
+  Tetikleyici her işe kurumun standart görevlerini ekliyor; tohum onları
+  silip kendi planını yazıyor (ölçümün beklenen aşamaları sabit kalsın).
+*/
+const ISLER_TOHUMU = `
+with g as (select (now() at time zone 'Europe/Istanbul')::date as bugun)
+insert into public.operation_workflows (id, organization_id, title, customer_name, status, priority, start_date, due_date,
+  assigned_employee_id, created_by, waiting_party, created_at, updated_at, delivered_at)
+select ('abab9000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}',
+  (array['Tez istatistik analizi','Literatür taraması','Makale dil kontrolü','Anket veri analizi','Ölçek uyarlama','Tez biçim kontrolü'])[1 + i % 6] || ' · İŞ-' || (1000 + i),
+  (array['Ege Üniversitesi','Ankara Üniversitesi','Gazi Üniversitesi','Hacettepe Üniversitesi','ODTÜ','Marmara Üniversitesi','Dokuz Eylül Üniversitesi','İstanbul Üniversitesi'])[1 + i % 8],
+  case when i % 10 = 0 then 'completed' when i % 10 = 9 then 'blocked' when i % 3 = 0 then 'planned' else 'in_progress' end,
+  (array['normal','high','low','urgent','normal'])[1 + i % 5],
+  g.bugun - 20, g.bugun + ((i * 7) % 40 - 8),
+  case i % 4 when 0 then 'abab1000-0000-4000-8000-000000000011'::uuid when 1 then 'abab1000-0000-4000-8000-000000000012'::uuid
+    when 2 then 'abab1000-0000-4000-8000-000000000013'::uuid else null end,
+  '${AKADEMIK_YONETICI}', 'us', now() - make_interval(hours => i * 5), now() - make_interval(hours => i * 2),
+  case when i % 10 = 0 then now() - interval '1 day' else null end
+from g, generate_series(1, 60) as i;
+delete from public.operation_steps where workflow_id::text like 'abab9000-%';
+insert into public.operation_steps (organization_id, workflow_id, title, phase_title, sort_order, is_completed, completed_at, status, created_at)
+select '${AKADEMIK}', ('abab9000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, a.baslik, a.asama, a.sira * 10,
+  (i % 10 = 0 or a.sira <= i % 5),
+  case when i % 10 = 0 or a.sira <= i % 5 then now() - interval '2 days' else null end,
+  case when i % 10 = 0 or a.sira <= i % 5 then 'done'
+       when a.sira = i % 5 + 1 then case when i % 7 = 0 then 'review' else 'in_progress' end
+       else 'planned' end,
+  now() - make_interval(hours => i * 5)
+from generate_series(1, 60) as i,
+  lateral (values (1, 'Kaynak taraması', 'Araştırma'), (2, 'Veri analizi', 'Analiz'), (3, 'Bulguların işlenmesi', 'İşleme'),
+                  (4, 'Rapor yazımı', 'Yazım'), (5, 'Son kontrol', 'Kontrol')) as a(sira, baslik, asama);
 `;
 
 /*

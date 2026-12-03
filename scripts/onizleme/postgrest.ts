@@ -19,7 +19,7 @@
   günlüğe düşer.
 */
 
-type Pg = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };
+type Pg = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; fields?: { name: string; dataTypeID: number }[] }> };
 type Satir = Record<string, unknown>;
 
 /** tablo → gömülü ad → nasıl bağlanacağı. */
@@ -492,7 +492,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
          işlevde "as r" sütunun adını da "r" yapıyor ve tek değer
          algılanmıyordu. */
       const kaynak = parcalar.length || siralar.length || sinir ? `${cagri} as r` : cagri;
-      const { rows } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
+      const { rows, fields } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
       let count: number | null = null;
       if (secenek?.count === "exact") {
         const say = await db.query(`select count(*)::int as n from ${kaynak}${nerede}`, params);
@@ -500,7 +500,11 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       }
       /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur. */
       const tekSutun = rows.length && Object.keys(rows[0]).length === 1 && Object.keys(rows[0])[0] === ad;
-      const cevrili = rows.map((r) => jsonlastir(r) as Record<string, unknown>);
+      /* İşlevin `date` sütunları da güne iner (tablo okumasındaki gunlerIndir gibi; tip kimliği 1082).
+         Eskiden rpc dönüşünde ISO damga kalıyordu: İşler listesi operasyon_is_suz'dan okuduğu için
+         termin rozeti önizlemede "NaN gün kaldı" yazıyordu (03.12.2026). Canlıda PostgREST zaten gün verir. */
+      const gunler = new Set((fields ?? []).filter((f) => f.dataTypeID === 1082).map((f) => f.name));
+      const cevrili = rows.map((r) => gunlerIndir(jsonlastir(r) as Satir, gunler) as Record<string, unknown>);
       const veri = tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
       return { data: veri, error: null, count };
     } catch (hata) {

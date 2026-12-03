@@ -40,7 +40,8 @@ export function ListeSuzgeci({
   durumEtiketi?: string | null;
   /** Form gönderilirken korunan süzgeçler (durum, sıralama). */
   gizli: [string, string][];
-  temsilci: { deger: string; secenekler: SeciciSecenek[] };
+  /** Kişi süzgeci; ad/etiket verilmezse CRM'deki temsilci süzgeci (İşler: name="sorumlu", "Sorumlu"). */
+  temsilci: { deger: string; secenekler: SeciciSecenek[]; ad?: string; etiket?: string };
   arama: { ad: string; deger: string; ipucu: string; etiket: string };
 }) {
   return (
@@ -53,7 +54,7 @@ export function ListeSuzgeci({
       {durumEtiketi ? <span className="talep-suzgec-etiket">{durumEtiketi}</span> : null}
       <form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
-        <Secici name="temsilci" deger={temsilci.deger} secenekler={temsilci.secenekler} etiket="Satış temsilcisi" otomatikGonder className="liste-suzgec-temsilci" />
+        <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" />
         <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" />
       </form>
     </div>

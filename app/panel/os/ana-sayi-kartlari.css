@@ -11,6 +11,9 @@
 .ana-sayi-karti:hover { border-color: var(--os5-kontrol-kenarlik-hover); box-shadow: var(--shadow-sm); }
 .ana-sayi-karti:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ana-sayi-simge { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); }
+/* İşler (03.12.2026): Geciken kartının simgesi tehlike tonunda (mockup); seçili süzgecin kartı vurgulu. */
+.ana-sayi-karti[data-kart="geciken"] .ana-sayi-simge { background: var(--danger-soft); color: var(--danger); }
+.ana-sayi-karti[aria-current="page"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .ana-sayi-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 /* Başlık kısaltılmaz, gerekirse iki satıra sarar: 1440'ta (sol menüyle) kart ~275 px ve
    "İmza bekleyen sözleşmeler" tek satıra sığmayıp "sözleş…" diye kesiliyordu (ölçüldü). */

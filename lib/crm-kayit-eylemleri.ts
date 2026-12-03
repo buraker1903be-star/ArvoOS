@@ -147,3 +147,35 @@ export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): Ka
   if (izin("crm.sozlesme.sil")) liste.push(e("sil", "Sözleşmeyi sil", "tehlike"));
   return liste;
 }
+
+/* ── Operasyon işi ─────────────────────────────────────────────────── */
+
+/*
+  OPERASYON → İŞLER DİŞLİ MENÜSÜ (03.12.2026, onaylı İşler mockup'ı):
+  İşi aç · Düzenle · Sorumlu değiştir · Aşamayı güncelle. Her biri iş
+  detayında zaten var olan bir işleme ve AYNI yetki koşuluna bağlı
+  (app/panel/operations/actions.ts):
+    • Düzenle → termin (setWorkflowDueDate) ve durum (setWorkflowStatus):
+      yöneticiler (operations.is.yonet) ve işin asıl ya da ek sorumlusu
+      (isManagerOrAssignee). Arşivdeki işte durum ve termin değişmiyor.
+    • Sorumlu değiştir → assignWorkflow: operations.gorev.ata.
+    • Aşamayı güncelle → moveWorkflowToStage: yönetici ya da sorumlu, işin
+      adımı varsa (adımsız işin aşaması tanımsız), arşivde değilse.
+  Son söz yine sunucuda ve RLS'te.
+*/
+export type IsMenuGirdisi = {
+  status: string;
+  /** Kullanıcı yönetici ya da işin asıl/ek sorumlusu mu (isManagerOrAssignee). */
+  yonetirVeyaSorumlu: boolean;
+  /** İşin en az bir adımı var mı (aşama seçenekleri adımlardan çıkıyor). */
+  adimVar: boolean;
+};
+
+export function isEylemleri(is: IsMenuGirdisi, izin: Izin): KayitEylemi[] {
+  const arsivde = is.status === "archived";
+  const liste: KayitEylemi[] = [e("ac", "İşi aç")];
+  if (!arsivde && is.yonetirVeyaSorumlu) liste.push(e("duzenle", "Düzenle"));
+  if (!arsivde && izin("operations.gorev.ata")) liste.push(e("sorumlu", "Sorumlu değiştir"));
+  if (!arsivde && is.yonetirVeyaSorumlu && is.adimVar) liste.push(e("asama", "Aşamayı güncelle"));
+  return liste;
+}

@@ -41,7 +41,7 @@ const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
 };
 
 /* "… numaralı teklifi silinecek": iyelik eki, cümle edilgen. */
-const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi" } as const;
+const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi", is: "işi" } as const;
 
 const hicbirSey = () => () => undefined;
 
@@ -135,7 +135,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
       window.dispatchEvent(new CustomEvent("crm:yorum-odak"));
       return;
     }
-    const adres = detayda && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
+    /* İşte "Düzenle" listedeki düzenleme çekmecesini açar (termin + durum, operations/isler/is-islemleri.tsx); iş detayında ayrı bir düzenleme ekranı yok. */
+    const adres = (detayda || kayit.tur === "is") && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
     if (adres) { kapat(false); router.push(adres); return; }
     /*
       SÖZLEŞME: LİNK VE GÖNDERİM AYRI (02.12.2026, lib/sozlesme-gonderim.ts).
