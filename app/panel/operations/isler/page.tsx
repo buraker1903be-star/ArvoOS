@@ -24,6 +24,7 @@ import "../operations.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import { SatirTiklama } from "@/app/panel/crm/satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { buHaftaAraligi } from "@/lib/operasyon-termin";
 
 /*
   İŞLER LİSTESİ (2026-10): talepler, teklifler ve sözleşmelerle aynı
@@ -40,7 +41,9 @@ import { modulGerek } from "@/lib/modul-kapisi";
 const boardStatuses = ["planned", "in_progress", "blocked", "completed"] as const;
 // "devam": devam eden + beklemede (genel bakıştaki kartla aynı küme)
 const statusFilters = [...boardStatuses, "devam"] as const;
-const dueFilters = ["yaklasan", "geciken"] as const;
+/* "bu-hafta" (03.12.2026): ana ekranın "Bu hafta teslim" kartı buraya gelir;
+   bugünden pazara, tamamlanmamış (lib/operasyon-termin · buHaftaAraligi). */
+const dueFilters = ["yaklasan", "geciken", "bu-hafta"] as const;
 type Employee = { id: string; full_name: string; job_title: string | null; user_id: string | null };
 /* Görünümün satırı: iş + adım sayıları + okunmamış mesaj + sözleşme ve
    müşteri bilgisi, hepsi düz. Adımların kendisi listede gerekmiyordu;
@@ -80,6 +83,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
   const sayfaNo = sayfaNumarasi(sayfa);
   const bugun = todayIstanbul();
   const haftaSonu = addDaysKey(bugun, 7);
+  const buHafta = buHaftaAraligi(bugun);
   const desen = aramaDeseni(arama ?? "");
 
   /*
@@ -101,7 +105,9 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
     else if (selectedStatus) s = s.eq("status", selectedStatus);
     if (selectedDue) {
       s = s.neq("status", "completed").not("due_date", "is", null);
-      s = selectedDue === "geciken" ? s.lt("due_date", bugun) : s.lte("due_date", haftaSonu);
+      s = selectedDue === "geciken" ? s.lt("due_date", bugun)
+        : selectedDue === "bu-hafta" ? s.gte("due_date", buHafta.bas).lte("due_date", buHafta.son)
+        : s.lte("due_date", haftaSonu);
     }
     if (onlyUnread) s = s.gt("okunmamis_mesaj", 0);
     return s;
@@ -310,6 +316,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
           <Link href={adres({ durum: "", termin: "", mesaj: "" })} className={!selectedStatus && !selectedDue && !onlyUnread ? "is-active" : undefined}>Tümü <small>{tumSayi}</small></Link>
           <Link href={adres({ durum: "devam", termin: "", mesaj: "" })} className={selectedStatus === "devam" ? "is-active" : undefined}>Devam + bekleyen <small>{durumSayisi("in_progress") + durumSayisi("blocked")}</small></Link>
           <Link href={adres({ durum: "", termin: "yaklasan", mesaj: "" })} className={selectedDue === "yaklasan" ? "is-active" : undefined}>7 gün içinde</Link>
+          <Link href={adres({ durum: "", termin: "bu-hafta", mesaj: "" })} className={selectedDue === "bu-hafta" ? "is-active" : undefined}>Bu hafta teslim</Link>
           {/* Mobilde tablo başlığı yok; termin sıralaması buradan da açılıp kapanır. */}
           <Link href={adres({ sira: terminSirasi ? "" : "termin" })} className={terminSirasi ? "is-active" : undefined} aria-pressed={terminSirasi}>Termine göre ↑</Link>
           {/* Sorumlu süzgeci seçince uygulanır; durum, termin ve mesaj süzgeçleri korunur. */}

@@ -1,0 +1,32 @@
+/* Ana ekran sayı kartları (ana-sayi-kartlari.tsx, 03.12.2026, mockup). */
+.ana-sayi-kartlari { flex: none; display: grid; grid-template-columns: repeat(var(--ana-sayi-adet, 4), minmax(0, 1fr)); gap: 16px; }
+.ana-sayi-kartlari[data-adet="1"] { --ana-sayi-adet: 1; }
+.ana-sayi-kartlari[data-adet="2"] { --ana-sayi-adet: 2; }
+.ana-sayi-kartlari[data-adet="3"] { --ana-sayi-adet: 3; }
+.ana-sayi-karti {
+  display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 20px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.ana-sayi-karti:hover { border-color: var(--os5-kontrol-kenarlik-hover); box-shadow: var(--shadow-sm); }
+.ana-sayi-karti:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ana-sayi-simge { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); }
+.ana-sayi-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ana-sayi-baslik { overflow: hidden; color: var(--ink); font-size: var(--fs-base); font-weight: var(--fw-medium); text-overflow: ellipsis; white-space: nowrap; }
+.ana-sayi-deger { font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.ana-sayi-yuklenemedi { color: var(--danger); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.8; }
+
+@media (max-width: 1280px) {
+  .ana-sayi-karti { gap: 12px; padding: 14px 16px; }
+  .ana-sayi-simge { width: 40px; height: 40px; }
+  .ana-sayi-deger { font-size: var(--fs-xl); }
+}
+/* Telefonda 2 × 2: dört kart tek sütunda ekranın yarısını yiyordu. */
+@media (max-width: 760px) {
+  .ana-sayi-kartlari { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ana-sayi-kartlari[data-adet="1"] { grid-template-columns: minmax(0, 1fr); }
+  .ana-sayi-karti { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .ana-sayi-simge { width: 32px; height: 32px; border-radius: 8px; }
+  .ana-sayi-simge svg { width: 18px; height: 18px; }
+  .ana-sayi-baslik { font-size: var(--fs-sm); white-space: normal; line-height: 1.25; }
+}

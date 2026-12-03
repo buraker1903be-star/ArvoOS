@@ -75,6 +75,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -172,6 +173,29 @@ update public.organizations
 insert into public.organization_onboarding (organization_id, current_step, legal_name, primary_color, completed_at, completed_by, created_at, updated_at)
 values ('${AKADEMIK}', 4, 'AkademikMerkez Danışmanlık', '#0B2A5B', now(), '${AKADEMIK_YONETICI}', now(), now())
 on conflict do nothing;
+`;
+
+/*
+  BU HAFTA TESLİM (03.12.2026) — `ARVOOS_ONIZLEME_TESLIM=1`.
+  Ana ekranın "Bu hafta teslim" kartı ve işler listesinin ?termin=bu-hafta
+  süzgeci için sınır durumları (Türkiye günü; hafta pazar biter):
+    bugün (devam ediyor) ve bu pazar (planlandı) → SAYILIR (pazar günü
+    ikisi aynı gün, yine 2);
+    dün (beklemede, gecikmiş), gelecek pazartesi, bugün tamamlanmış ve
+    bugün iptal edilmiş → SAYILMAZ. Beklenen sayı 2.
+*/
+const TESLIM_TOHUMU = `
+with g as (select (now() at time zone 'Europe/Istanbul')::date as bugun)
+insert into public.operation_workflows (organization_id, title, customer_name, status, priority, due_date, created_by, waiting_party, delivered_at)
+select '${AKADEMIK}', x.baslik, x.musteri, x.durum, 'normal', x.termin, '${AKADEMIK_YONETICI}', 'us', x.teslim
+from g, lateral (values
+  ('Bugün teslim: veri analizi raporu', 'Ege Üniversitesi', 'in_progress', g.bugun, null::timestamptz),
+  ('Pazar teslim: literatür taraması', 'Ankara Üniversitesi', 'planned', g.bugun + (7 - extract(isodow from g.bugun)::int), null),
+  ('Dün teslim (gecikmiş): anket analizi', 'Hacettepe Üniversitesi', 'blocked', g.bugun - 1, null),
+  ('Gelecek hafta: tez biçim kontrolü', 'Gazi Üniversitesi', 'planned', g.bugun + (8 - extract(isodow from g.bugun)::int), null),
+  ('Bugün tamamlandı: makale dil kontrolü', 'ODTÜ', 'completed', g.bugun, now()),
+  ('Bugün iptal: ölçek uyarlama', 'Marmara Üniversitesi', 'cancelled', g.bugun, null)
+) as x(baslik, musteri, durum, termin, teslim);
 `;
 
 /*

@@ -20,6 +20,8 @@ import { gunlukSeri } from "@/lib/gunluk-seri";
 import { BugunPaneli } from "./os/bugun-paneli";
 import { KurulumOzeti } from "./os/kurulum-ozeti";
 import { AnaEkranEylemleri, talepFormuVerisi } from "./ana-ekran-eylemleri";
+import { AnaSayiKartlari, type AnaSayiKarti } from "./os/ana-sayi-kartlari";
+import { BEKLEYEN_LISTELER, buHaftaTeslimSayisi, crmBekleyenSayilari } from "@/lib/bekleyen-sayilar";
 import { GorunumSecici, type GorunumPaneli } from "./os/gorunum-secici";
 import { kurulumIlerlemesi } from "@/lib/kurulum-ilerlemesi";
 import { GENEL_BAKIS_SATIR, GenelBakis, ListeKarti, ListeSatiri, SeriKarti, seriBaslangici, simdi, yeniMi } from "./os/genel-bakis";
@@ -121,6 +123,10 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
      Çekmecenin form verisi yalnızca o zaman ve ana turla AYNI anda okunur. */
   const talepGirebilir = canSeeCrm && modulAcik("crm");
   const talepFormuSozu = talepGirebilir ? sure.olc("talep_formu", talepFormuVerisi(supabase, organizationId)) : Promise.resolve(null);
+  /* Sayı kartları (os/ana-sayi-kartlari.tsx): CRM'in üçü CRM açık ve görünürse,
+     "Bu hafta teslim" operasyon açık ve görünürse; ana turla aynı anda okunur. */
+  const crmSayilariSozu = talepGirebilir ? sure.olc("crm_sayilari", crmBekleyenSayilari(supabase, organizationId)) : Promise.resolve(null);
+  const teslimSayisiSozu = canSeeOperations ? sure.olc("teslim_sayisi", buHaftaTeslimSayisi(supabase, organizationId, today)) : Promise.resolve(null);
 
   const [
     { data: talepTarihleri, error: talepError },
@@ -361,7 +367,17 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
 
   const { greeting, date } = greetingLine();
   const firstName = formatPersonName(me?.full_name).split(" ")[0];
-  const talepFormu = await talepFormuSozu;
+  const [talepFormu, crmSayilari, teslimSayisi] = await Promise.all([talepFormuSozu, crmSayilariSozu, teslimSayisiSozu]);
+  const sayiKartlari: AnaSayiKarti[] = [
+    ...(crmSayilari ? [
+      { anahtar: "talep" as const, baslik: "Yeni talepler", href: BEKLEYEN_LISTELER.talep, sonuc: crmSayilari.talep },
+      { anahtar: "teklif" as const, baslik: "Yanıt bekleyen teklifler", href: BEKLEYEN_LISTELER.teklif, sonuc: crmSayilari.teklif },
+      { anahtar: "sozlesme" as const, baslik: "İmza bekleyen sözleşmeler", href: BEKLEYEN_LISTELER.sozlesme, sonuc: crmSayilari.sozlesme },
+    ] : []),
+    ...(teslimSayisi ? [{ anahtar: "teslim" as const, baslik: "Bu hafta teslim", href: BEKLEYEN_LISTELER.teslim, sonuc: teslimSayisi }] : []),
+  ];
+  const kartHatalari = sayiKartlari.filter((k) => k.sonuc.hata);
+  if (kartHatalari.length) console.error("[panel] ana ekran sayı kartları okunamadı", { organizationId, hatalar: kartHatalari.map((k) => `${k.baslik}: ${k.sonuc.hata}`) });
 
   sure.bitir();
   /*
@@ -468,8 +484,9 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         kurulumHref={showSetup ? devamAdimi?.href ?? null : null}
         talep={talepFormu ? { ...talepFormu, canAssign: izin("crm.kayit.ata"), sorgulayabilir: izin("crm.musteri.sorgula") } : null}
       />}
-      uyari={failedQueries.map(([label]) => label)}
+      uyari={[...failedQueries.map(([label]) => label), ...kartHatalari.map((k) => k.baslik)]}
     >
+      <AnaSayiKartlari kartlar={sayiKartlari} />
       <GorunumSecici etiket="Ana ekran görünümü" paneller={paneller} />
     </GenelBakis>
   );

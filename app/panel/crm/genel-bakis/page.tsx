@@ -3,6 +3,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { TALEP_ACIK_ASAMALARI } from "@/lib/talep-asamalari";
 import { gunlukSeriDilimler } from "@/lib/gunluk-seri";
 import { takipSuzgeci } from "@/lib/crm-takip";
+import { BEKLEYEN_LISTELER, crmBekleyenSayilari } from "@/lib/bekleyen-sayilar";
 import { GenelBakis, SeriKarti, simdi } from "../../os/genel-bakis";
 import "../crm.css";
 import "./genel-bakis.css";
@@ -49,19 +50,9 @@ export default async function CrmOverviewPage({ searchParams }: { searchParams: 
   const organizationId = membership.organization_id;
   const suzgec = takipSuzgeci((await searchParams).takip);
 
-  const [
-    { count: yeniTalep, error: talepError },
-    { count: bekleyenTeklif, error: teklifError },
-    { count: bekleyenSozlesme, error: sozlesmeError },
-    { data: ozetVerisi, error: ozetError },
-  ] = await Promise.all([
-    /* Talepler listesinin varsayılan (Aktif) görünümüyle aynı: süzgeçsiz crm_talep_suz + açık aşamalar. */
-    supabase.rpc("crm_talep_suz", { p_org: organizationId, p_desen: null, p_telefon: null, p_temsilci: null }, { count: "exact" })
-      .select("id").in("stage", [...NEW_STAGES]).range(0, 0),
-    supabase.from("crm_teklif_liste").select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId).eq("teklif_grubu", "sent"),
-    supabase.from("crm_sozlesme_liste").select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId).eq("sozlesme_grubu", "sent"),
+  const [sayilar, { data: ozetVerisi, error: ozetError }] = await Promise.all([
+    /* Üç kartın sayıları: gidilen listelerin kaynağından, aynı süzgeçle (lib/bekleyen-sayilar). */
+    crmBekleyenSayilari(supabase, organizationId),
     supabase.rpc("crm_genel_bakis_ozeti", {
       p_organization_id: organizationId,
       p_yeni_asamalar: [...NEW_STAGES],
@@ -70,9 +61,9 @@ export default async function CrmOverviewPage({ searchParams }: { searchParams: 
   ]);
   /* Okunamayan kart "0" yazmaz: o sayı bir sonuç, "—" ve uyarı satırı (AGENTS.md "Okunamayan sorgu denetimi"). */
   const uyari: string[] = [];
-  if (talepError) { console.error("[crm-genel-bakis] talepler", talepError.message); uyari.push("Yeni talepler"); }
-  if (teklifError) { console.error("[crm-genel-bakis] teklifler", teklifError.message); uyari.push("Yanıt bekleyen teklifler"); }
-  if (sozlesmeError) { console.error("[crm-genel-bakis] sözleşmeler", sozlesmeError.message); uyari.push("İmza bekleyen sözleşmeler"); }
+  if (sayilar.talep.hata) { console.error("[crm-genel-bakis] talepler", sayilar.talep.hata); uyari.push("Yeni talepler"); }
+  if (sayilar.teklif.hata) { console.error("[crm-genel-bakis] teklifler", sayilar.teklif.hata); uyari.push("Yanıt bekleyen teklifler"); }
+  if (sayilar.sozlesme.hata) { console.error("[crm-genel-bakis] sözleşmeler", sayilar.sozlesme.hata); uyari.push("İmza bekleyen sözleşmeler"); }
   if (ozetError) { console.error("[crm-genel-bakis] özet", ozetError.message); uyari.push("Son 14 gün grafiği"); }
 
   const ozet = (ozetVerisi ?? {}) as { seri?: { gun: string; adet: number }[] };
@@ -94,9 +85,9 @@ export default async function CrmOverviewPage({ searchParams }: { searchParams: 
   }
 
   const kartlar: { anahtar: string; baslik: string; sayi: number | null; href: string; simge: "talep" | "teklif" | "sozlesme" }[] = [
-    { anahtar: "talep", baslik: "Yeni talepler", sayi: talepError ? null : yeniTalep ?? 0, href: "/panel/crm", simge: "talep" },
-    { anahtar: "teklif", baslik: "Yanıt bekleyen teklifler", sayi: teklifError ? null : bekleyenTeklif ?? 0, href: "/panel/crm/proposals?status=sent", simge: "teklif" },
-    { anahtar: "sozlesme", baslik: "İmza bekleyen sözleşmeler", sayi: sozlesmeError ? null : bekleyenSozlesme ?? 0, href: "/panel/crm/contracts?status=sent", simge: "sozlesme" },
+    { anahtar: "talep", baslik: "Yeni talepler", sayi: sayilar.talep.sayi, href: BEKLEYEN_LISTELER.talep, simge: "talep" },
+    { anahtar: "teklif", baslik: "Yanıt bekleyen teklifler", sayi: sayilar.teklif.sayi, href: BEKLEYEN_LISTELER.teklif, simge: "teklif" },
+    { anahtar: "sozlesme", baslik: "İmza bekleyen sözleşmeler", sayi: sayilar.sozlesme.sayi, href: BEKLEYEN_LISTELER.sozlesme, simge: "sozlesme" },
   ];
 
   return (

@@ -233,6 +233,7 @@ export function pgSorgu(db: Pg, tablo: string) {
   });
 
   async function calistir() {
+    if (bozukMu(tablo)) throw new Error("önizleme: ARVOOS_ONIZLEME_BOZUK ile bilerek düşürüldü");
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
       /* Çok değerli koşul (or): her "?" sırayla kendi parametresi. */
@@ -419,6 +420,16 @@ export function pgSorgu(db: Pg, tablo: string) {
   return kurucu;
 }
 
+/*
+  BİLEREK DÜŞEN SORGU (03.12.2026) — `ARVOOS_ONIZLEME_BOZUK="crm_teklif_liste,operasyon_is_suz"`.
+  Okunamayan verinin ekrandaki hâli ("Yüklenemedi", uyarı satırı) ancak
+  sorgu gerçekten düşünce görülebiliyor. Adı listede olan tablo/işlev
+  hata döner; üretimde bu dosya hiç yüklenmiyor.
+*/
+function bozukMu(ad: string) {
+  return (process.env.ARVOOS_ONIZLEME_BOZUK ?? "").split(",").map((x) => x.trim()).filter(Boolean).includes(ad);
+}
+
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
 /*
   RPC. Set döndüren işlevlerde PostgREST, sonucun üstüne tablo gibi
@@ -446,17 +457,28 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
     sayıyı dönen satırlardan saymak sayfanın boyunu verirdi).
     Tanınmayan bir çağrı sayfayı çökertmiyor ama sessiz de kalmıyor.
   */
-  const kosullar: { sutun: string; islec: "eq" | "in"; deger: unknown }[] = [];
+  /* neq/lt/lte/gt/gte/not.is (03.12.2026): işler listesinin termin süzgeçleri ve
+     ana ekranın "Bu hafta teslim" sayısı bunlarla. Eskiden atlanıyordu, yani
+     önizlemede "Geciken"/"7 gün içinde" süzülmemiş listeyi gösteriyordu. */
+  const kosullar: { sutun: string; islec: "eq" | "in" | "neq" | "lt" | "lte" | "gt" | "gte" | "null" | "notnull"; deger: unknown }[] = [];
   const siralar: string[] = [];
   let aralik: [number, number] | null = null;
   let sinirSayi: number | null = null;
   const calistir = async () => {
+    if (bozukMu(ad)) {
+      console.warn(`[onizleme] rpc hatası (${ad}): ARVOOS_ONIZLEME_BOZUK ile bilerek düşürüldü`);
+      return { data: null, error: { message: "önizleme: bilerek düşürüldü", code: "P0001", details: "", hint: "" }, count: null };
+    }
     const girdiler = Object.entries(args ?? {});
     const params: unknown[] = girdiler.map(([, v]) => v);
     const cagri = `public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
     const parcalar = kosullar.map((k) => {
+      const c = `r.${alinti(k.sutun)}`;
+      if (k.islec === "null" || k.islec === "notnull") return `${c} is ${k.islec === "null" ? "" : "not "}null`;
       params.push(k.deger);
-      return k.islec === "in" ? `r.${alinti(k.sutun)} = any($${params.length})` : `r.${alinti(k.sutun)} = $${params.length}`;
+      if (k.islec === "in") return `${c} = any($${params.length})`;
+      const islec = { eq: "=", neq: "<>", lt: "<", lte: "<=", gt: ">", gte: ">=" }[k.islec];
+      return `${c} ${islec} $${params.length}`;
     });
     const nerede = parcalar.length ? ` where ${parcalar.join(" and ")}` : "";
     /* Boşlar sonda: `from(...)` zinciri de öyle; iki zincir aynı sırayı
@@ -494,6 +516,19 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
     select: () => kurucu,
     eq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "eq", deger }); return kurucu; },
     in: (sutun: string, liste: unknown[]) => { kosullar.push({ sutun, islec: "in", deger: liste }); return kurucu; },
+    neq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "neq", deger }); return kurucu; },
+    lt: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "lt", deger }); return kurucu; },
+    lte: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "lte", deger }); return kurucu; },
+    gt: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "gt", deger }); return kurucu; },
+    gte: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "gte", deger }); return kurucu; },
+    is: (sutun: string, deger: unknown) => {
+      if (deger !== null) throw new Error(`[onizleme] rpc is(${sutun}, ${String(deger)}) taklit edilmiyor`);
+      kosullar.push({ sutun, islec: "null", deger: null }); return kurucu;
+    },
+    not: (sutun: string, islec: string, deger: unknown) => {
+      if (islec !== "is" || deger !== null) throw new Error(`[onizleme] rpc not(${sutun}, ${islec}) taklit edilmiyor`);
+      kosullar.push({ sutun, islec: "notnull", deger: null }); return kurucu;
+    },
     order: (sutun: string, ayar?: { ascending?: boolean }) => {
       siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"} nulls last`);
       return kurucu;
