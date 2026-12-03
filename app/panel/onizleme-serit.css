@@ -85,3 +85,17 @@
     font-size: 11px;
   }
 }
+
+/*
+  MASAÜSTÜ VE TABLETTE ROZETE YER (03.12.2026, ana ekran). Rozet sağ altta
+  yüzen bir kutu; kendi içinde kayan ana ekranın (os/ana-duzen.css · .dash-ana)
+  son satırı en alta inildiğinde kutunun arkasında kalıyordu. Alan sonuna
+  kutunun yüksekliği kadar pay bırakıyor. Telefonda pay zaten
+  --os-dock-space'te (yukarıda). Yalnızca önizlemede: rozet yoksa pay 0.
+*/
+@media (min-width: 761px) {
+  .panel-root.os-root:has(> .onizleme-serit) { --onizleme-alt-pay: 40px; }
+}
+@media (min-width: 861px) {
+  .panel-root.os-root:has(> .onizleme-serit) { --onizleme-alt-pay: 80px; }
+}

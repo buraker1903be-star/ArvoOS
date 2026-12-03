@@ -3,7 +3,7 @@
   Masaüstünde yan yana (grafik geniş), 760 px ve altında alt alta, grafik önce.
   Bölüm kabuğu ve boş/yüklenemedi cümleleri Öncelikler'le ortak (.ana-bolum, ana-oncelikler.css).
 */
-.ana-hareket-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.ana-hareket-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
 .ana-hareket-izgara > :only-child { grid-column: 1 / -1; }
 .ana-hareket-izgara > .dash-card { margin: 0; }
 .ana-etkinlik-liste { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -30,19 +30,22 @@ a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-of
   .ana-etkinlik-baslik, .ana-etkinlik-ilgili { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
 /*
-  Grafik yan sütun (Son etkinlikler) kadar uzuyor; çubuk ızgarası kalan
-  yüksekliği doldurur. Eskiden (tek başına panelken) yüksekliği ekrana göre
-  sabitti (dashboard.css · .dash-sabit .dash-bars, 7dvh): yan yana dizilince
-  1440×760'ta çubuklar 53 px'te kalıyor, gün etiketleri görünmüyor ve kartın
-  altı boş duruyordu (ölçüldü). Alt alan artık kendi içinde kaydığı için
-  (ana-oncelikler.css · .dash-ana) burada ekran yüksekliğine sıkıştırmak gerekmiyor.
+  Çubuk ızgarası SABİT yükseklikte (03.12.2026, tek kaydırma alanı).
+  Önceki sürümde grafik yan sütun (Son etkinlikler) kadar uzuyordu
+  (flex: 1, en az 132 px). Ana ekran artık kendi içinde kayan tek bir
+  alan, bölümler doğal boyunda: sekiz etkinlik satırının yanında
+  çubuklar ~380 px'e uzayacaktı. Daha eskiden (tek başına panelken)
+  yükseklik ekrana göre 7dvh idi (dashboard.css · .dash-sabit .dash-bars):
+  1440×760'ta 53 px, gün etiketleri görünmüyordu (ölçüldü).
+  Izgara bu yüzden align-items: start; iki kart eşit boyda olmak zorunda değil.
 */
-.ana-hareket-izgara > .dash-chart .dash-bars { flex: 1 1 auto; height: auto; min-height: 132px; }
+.ana-hareket-izgara { align-items: start; }
+.dash-sabit .ana-hareket-izgara > .dash-chart .dash-bars { flex: none; height: clamp(140px, 22dvh, 200px); min-height: 0; }
 /* Kısa dizüstü ekranında (≤820 px yükseklik) gün etiketleri gizleniyordu
    (dashboard.css, sayfa kaymasın diye): 1440×760'ta çubukların hangi güne
-   ait olduğu okunmuyordu. Ana ekranın alt alanı artık kendi içinde kaydığı
-   için burada gizlemeye gerek yok. */
+   ait olduğu okunmuyordu. Ana ekran kendi alanında kaydığı için burada
+   gizlemeye gerek yok. */
 .ana-hareket-izgara > .dash-chart .dash-bar small { display: inline; }
 @media (max-width: 760px) {
-  .ana-hareket-izgara > .dash-chart .dash-bars { flex: none; height: 132px; min-height: 0; }
+  .dash-sabit .ana-hareket-izgara > .dash-chart .dash-bars { height: 132px; }
 }

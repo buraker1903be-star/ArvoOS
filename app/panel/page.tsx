@@ -30,6 +30,8 @@ import { BEKLEYEN_LISTELER, buHaftaTeslimSayisi, crmBekleyenSayilari } from "@/l
 import { GorunumSecici, type GorunumPaneli } from "./os/gorunum-secici";
 import { kurulumIlerlemesi } from "@/lib/kurulum-ilerlemesi";
 import { GENEL_BAKIS_SATIR, GenelBakis, ListeKarti, ListeSatiri, SeriKarti, seriBaslangici, simdi, yeniMi } from "./os/genel-bakis";
+/* Ana ekranın tek kaydırma alanı (.dash-ana); dashboard.css'ten SONRA gelmeli. */
+import "./os/ana-duzen.css";
 
 /*
   ANA EKRAN (2026-10, şirket işletim sistemi).
@@ -428,11 +430,12 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
 
   sure.bitir();
   /*
-    SAYFA KAYMAZ, KART KAYAR (10.11.2026, ürün kuralı; os/gorunum-secici).
-    Masaüstünde liste kartları kalan yüksekliği paylaşır ve her biri kendi
-    içinde kayar (NAV-02: uzun aşama kartı kardeşlerinin altında boşluk
-    bırakıyordu). Telefonda kartlar yığılmaz: görünüm seçici. Kurulum kartı
-    gün bir'de Bugün panelinin ÖNÜNDE (yukarıdaki not).
+    SAYFA KAYMAZ (10.11.2026, ürün kuralı; os/gorunum-secici). Ana ekranda
+    03.12.2026'dan beri TEK kaydırma alanı var (.dash-ana, os/ana-duzen.css):
+    bölümler ve liste kartları doğal boyunda, kendi içlerinde kaymıyor;
+    eskiden liste kartları kalan yüksekliği paylaşıp kendi içinde kayıyordu
+    ve masaüstünde üç kaydırma alanı iç içe geçmişti. Telefonda kartlar
+    yığılmaz: görünüm seçici. Kurulum kartı gün bir'de en önde (yukarıdaki not).
   */
   const paneller: GorunumPaneli[] = [];
   const kurulumPaneli: GorunumPaneli | null = kurulumKarti ? { anahtar: "kurulum", etiket: "Kurulum", yer: "ust", icerik: kurulumKarti } : null;
@@ -452,17 +455,6 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
       </AnaOncelikIzgarasi>
     ) });
   }
-  /* Telefonda "Bugün": hızlı işlemler, yönetici kutuları, adımlarım (masaüstünde gizli, bugun-paneli.css). */
-  if (canSeeCrm || canSeeOperations) {
-    paneller.push({
-      anahtar: "bugun", etiket: "Bugün", yer: "ust", sadeceTelefon: true,
-      icerik: <BugunPaneli supabase={supabase} orgId={organizationId} userId={userId} izin={izin}
-        crmGorur={canSeeCrm && modulAcik("crm")} operasyonGorur={canSeeOperations}
-        finansGorur={canSee("finance") && modulAcik("finance") && izin("finance.gor")}
-        yeniKurum={hicKayitYok} />,
-    });
-  }
-  if (!kurulumOnce && kurulumPaneli) paneller.push(kurulumPaneli);
   /*
     TALEP HAREKETİ + SON ETKİNLİKLER (03.12.2026, mockup): eskiden yalnızca
     "Yeni talepler" grafiği vardı (tek başına bir panel). Grafik aynı
@@ -471,6 +463,11 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     işlemler. Telefonda tek panel, ikisi alt alta. Boş durumdaki "Yeni
     talep", telefondaki Bugün panelinin kısayoluyla aynı kural: CRM'i
     gören ve modülü açık olan.
+    SIRA (03.12.2026, tek kaydırma alanı): Öncelikler'in hemen ardından.
+    Eskiden arada Bugün (telefon) ve kurulum kartı vardı; masaüstünde
+    kurulum eksikken Talep hareketi kurulum kartının altına düşüyordu.
+    Ana ekranın okunma sırası: Öncelikler, Yaklaşan teslimler, Talep
+    hareketi, Son etkinlikler, sonra liste kartları.
   */
   if (canSeeCrm || canSeeOperations) {
     paneller.push({
@@ -487,6 +484,17 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
       ),
     });
   }
+  /* Telefonda "Bugün": hızlı işlemler, yönetici kutuları, adımlarım (masaüstünde gizli, bugun-paneli.css). */
+  if (canSeeCrm || canSeeOperations) {
+    paneller.push({
+      anahtar: "bugun", etiket: "Bugün", yer: "ust", sadeceTelefon: true,
+      icerik: <BugunPaneli supabase={supabase} orgId={organizationId} userId={userId} izin={izin}
+        crmGorur={canSeeCrm && modulAcik("crm")} operasyonGorur={canSeeOperations}
+        finansGorur={canSee("finance") && modulAcik("finance") && izin("finance.gor")}
+        yeniKurum={hicKayitYok} />,
+    });
+  }
+  if (!kurulumOnce && kurulumPaneli) paneller.push(kurulumPaneli);
   if (canSeeOperations) {
     paneller.push({ anahtar: "operasyon", etiket: "Operasyon", yer: "liste", icerik: (
           <ListeKarti baslik="Operasyon" alt={`Termini en yakın ${LISTE} iş`} bos={hicKayitYok ? "Sözleşme imzalanınca iş burada açılır; termini en yakın olan en üstte durur." : "Açık operasyon yok."} href="/panel/operations/isler" hrefEtiket="Tüm işler" sayi={isler.length}

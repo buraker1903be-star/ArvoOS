@@ -23,12 +23,21 @@
   .ana-sayi-simge { width: 40px; height: 40px; }
   .ana-sayi-deger { font-size: var(--fs-xl); }
 }
-/* Telefonda 2 × 2: dört kart tek sütunda ekranın yarısını yiyordu. */
+/*
+  Telefonda 2 × 2, KOMPAKT (03.12.2026): sayı solda, başlık sağında iki
+  satıra kadar; simge yok. Eskiden kart dikey diziliyordu (simge, başlık,
+  sayı alt alta): iki satır kart 390×844'te ~250 px tutuyor, başlık ve
+  iki satırlık bölüm seçiciyle birlikte seçili panele 58 px kalıyordu
+  (ölçüldü). Kartlar artık ana ekranın kaydırma alanında, içerikle birlikte
+  kayıyor (os/ana-duzen.css); yine de ilk görünümde içeriğe yer bıraksınlar.
+*/
 @media (max-width: 760px) {
   .ana-sayi-kartlari { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ana-sayi-kartlari[data-adet="1"] { grid-template-columns: minmax(0, 1fr); }
-  .ana-sayi-karti { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
-  .ana-sayi-simge { width: 32px; height: 32px; border-radius: 8px; }
-  .ana-sayi-simge svg { width: 18px; height: 18px; }
-  .ana-sayi-baslik { font-size: var(--fs-sm); line-height: 1.25; }
+  .ana-sayi-karti { gap: 0; padding: 10px 12px; border-radius: var(--r-md); }
+  .ana-sayi-simge { display: none; }
+  .ana-sayi-metin { flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
+  .ana-sayi-deger { flex: none; font-size: var(--fs-xl); }
+  .ana-sayi-yuklenemedi { flex: none; font-size: var(--fs-micro); line-height: 1.3; }
+  .ana-sayi-baslik { font-size: var(--fs-micro); line-height: 1.3; }
 }

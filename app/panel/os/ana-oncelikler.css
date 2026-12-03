@@ -1,9 +1,12 @@
 /*
   Ana ekran: Öncelikler + Yaklaşan teslimler (ana-oncelikler.tsx, 03.12.2026, mockup).
   Masaüstünde yan yana (Öncelikler daha geniş), 760 px ve altında alt alta,
-  Öncelikler önce. Bölüm gövdesi masaüstünde kendi içinde kayar (sayfa kaymaz
-  kuralı, dashboard.css · .dash-sabit); telefonda paneli görünüm seçicisi
-  kaydırdığı için iç kaydırma kapalı — kart başına tek kaydırma alanı.
+  Öncelikler önce. Bölüm gövdesi KENDİ İÇİNDE KAYMAZ (03.12.2026): satır
+  sayısı sunucuda sınırlı (8 takip, 6 teslim), ana ekranın tek kaydırma
+  alanı .dash-ana (ana-duzen.css). Eskiden masaüstünde gövde
+  clamp(168px, 30dvh, 300px) ile kesilip kendi içinde kayıyordu: iç içe
+  ikinci bir kaydırma alanı, tekerlek bölümün üstündeyken sayfa yerine
+  listeyi kaydırıyordu.
 */
 .ana-oncelik-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ana-oncelik-izgara > :only-child { grid-column: 1 / -1; }
@@ -15,7 +18,7 @@
 .ana-bolum-bas h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
 .ana-bolum-tumu { color: var(--primary); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; }
 .ana-bolum-tumu:hover { text-decoration: underline; }
-.ana-bolum-govde { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: clamp(168px, 30dvh, 300px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ana-bolum-govde { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ana-bolum-bos { margin: 0; padding: 18px 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
 .ana-bolum-yuklenemedi { color: var(--danger); font-weight: var(--fw-medium); }
 .ana-bolum-not { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
@@ -71,7 +74,6 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
 @media (max-width: 760px) {
   .ana-oncelik-izgara { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .ana-bolum { padding: 14px; }
-  .ana-bolum-govde { max-height: none; overflow: visible; }
   .ana-oncelik-sekmeler { align-self: stretch; }
   .ana-oncelik-sekmeler button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
   .ana-oncelik-satir, .ana-teslim-satir { gap: 10px; }
@@ -90,23 +92,4 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
 .ana-oncelikler { order: 0; }
 .ana-teslimler { order: 1; }
 
-/*
-  ANA EKRAN SIĞMADIĞINDA ALT ALAN KAYAR, SAYFA KAYMAZ (03.12.2026, başlık
-  kesilmesi). Bu bölüm eklenince ana ekranın toplam yüksekliği pencereyi
-  aştı: 1440×900'de belge 83 px, 1440×760'ta 170 px taştı ve sabit ana
-  ekran SAYFA olarak kaydı. Sayfa aşağıdayken yenilenince tarayıcı kaydırmayı
-  geri yüklüyor; selamlama, tarih ve iki düğme ilk açılışta üst çubuğun
-  altında kalıyordu (ölçüldü). İlk deneme bu paneli küçültmekti: taşma
-  35/76 px'e indi ama bitmedi (liste kartları başlık + bağlantı kadar
-  yerin altına inemiyor ve dışarı taşıyordu) ve Öncelikler'in listesi 0 px'e
-  ezildi. Artık başlık ve sayı kartları yerinde durur; altındaki görünüm
-  alanı sığmazsa YALNIZCA ana ekranda kendi içinde kayar. Liste ızgarası
-  en az iki satır yüksekliğinde kalır (kartlar sıfıra ezilip taşmasın).
-  İç kaydırma yenilemede geri yüklenmediği için sayfa her açılışta en üstte.
-  Görünüm seçicinin devreye girdiği dar/kısa ekranda (≤900 px genişlik ya da
-  ≤640 px yükseklik) kural yok: orada tek panel ve kendi içinde kayıyor.
-*/
-@media (min-width: 901px) and (min-height: 641px) {
-  .dash-sabit.dash-ana .dash-gorunum { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .dash-sabit.dash-ana .dash-cols--sabit { flex-shrink: 0; min-height: 220px; }
-}
+/* Ana ekranın kaydırma düzeni (tek kaydırma alanı) ana-duzen.css'te. */
