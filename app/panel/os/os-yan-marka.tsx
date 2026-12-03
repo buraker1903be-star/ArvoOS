@@ -73,17 +73,21 @@ export function OsYanMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
   tema CSS ile birini gizler (arvoos-markasi.tsx ile aynı yöntem); tek
   sürüm açık temada ya da koyu temada okunmaz kalıyordu.
 */
-function ArvoOsTemali({ sinif, sizes }: { sinif: string; sizes: string }) {
+function ArvoOsTemali({ sinif }: { sinif: string }) {
+  /* Yoğunluk (1x/2x/3x) tanımlı srcset: genişlik tanımlıda (160w/320w + sizes)
+     Chromium 2x ekranda 100 px için 160'lık kopyayı seçti (1,6x; ölçüldü) ve
+     logo bulanık kaldı. Çizim boyutunu CSS veriyor (genişlik ya da yükseklik,
+     öteki auto), oran seçilen dosyanınki. İki sürümün de alt'ı var: gizli
+     olan display:none ile erişilebilirlik ağacından zaten çıkıyor. */
   return (
     <>
-      <img className={`${sinif} marka-acik`} src="/brand/arvoos-320.png" srcSet={ARVOOS_ACIK_GENISLIK} sizes={sizes} alt="ArvoOS" width={320} height={61} />
-      <img className={`${sinif} marka-koyu`} src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_GENISLIK} sizes={sizes} alt="" aria-hidden="true" width={320} height={61} />
+      <img className={`${sinif} marka-acik`} src="/brand/arvoos-320.png" srcSet={ARVOOS_ACIK_SRCSET} alt="ArvoOS" width={320} height={61} />
+      <img className={`${sinif} marka-koyu`} src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_SRCSET} alt="ArvoOS" width={320} height={61} />
     </>
   );
 }
 
-const ARVOOS_ACIK_GENISLIK = "/brand/arvoos-160.png 160w, /brand/arvoos-320.png 320w, /brand/arvoos-480.png 480w";
-
+const ARVOOS_ACIK_SRCSET = "/brand/arvoos-160.png 1x, /brand/arvoos-320.png 2x, /brand/arvoos-480.png 3x";
 export function OsUstMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
   kurumAdi: string;
   logoUrl: string | null;
@@ -99,13 +103,13 @@ export function OsUstMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
         <>
           {logo ? <div className="os-ust-marka-logo"><img src={logo} alt={kurumAdi} /></div> : <b className="os-ust-marka-ad">{kurumAdi}</b>}
           <div className="os-ust-marka-katki">
-            <ArvoOsTemali sinif="os-ust-marka-katki-logo" sizes="53px" />
+            <ArvoOsTemali sinif="os-ust-marka-katki-logo" />
             <span>katkılarıyla</span>
           </div>
         </>
       ) : (
         <>
-          <ArvoOsTemali sinif="os-ust-marka-arvoos" sizes="100px" />
+          <ArvoOsTemali sinif="os-ust-marka-arvoos" />
           <div className="os-ust-marka-kurum">{simge}<span>{kurumAdi}</span></div>
         </>
       )}
