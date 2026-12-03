@@ -76,6 +76,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -196,6 +197,36 @@ from g, lateral (values
   ('Bugün tamamlandı: makale dil kontrolü', 'ODTÜ', 'completed', g.bugun, now()),
   ('Bugün iptal: ölçek uyarlama', 'Marmara Üniversitesi', 'cancelled', g.bugun, null)
 ) as x(baslik, musteri, durum, termin, teslim);
+`;
+
+/*
+  GÖNDERİLMİŞ TEKLİF (03.12.2026) — `ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF=1`.
+  Tohumda gönderilmiş (yanıt bekleyen) teklif yoktu: ana ekranın ve CRM
+  Genel Bakış'ın "Yanıt bekleyen teklifler" kartı yalnızca 0 ile
+  sınanabiliyordu. Bu kip tek bir gönderilmiş, süresi dolmamış teklif
+  ekler (teklif_grubu = 'sent'): kart 1 göstermeli ve Teklifler →
+  Gönderildi listesinde TKL-2026 görünmeli. Talep kurum sahibinin
+  temsilcisine atanmış; satışçı (Merve) RLS'te görmüyorsa kartı da 0.
+*/
+const GONDERILMIS_TEKLIF_TOHUMU = `
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-000000000020', '${AKADEMIK}', 'Örnek: anket verisi analizi', 'Selin Korkmaz', '0533 222 33 44',
+        'proposal', 0, 60, 'Web sitesi', 'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}',
+        now() - interval '3 days', now() - interval '2 days', '{"service_type":"İstatistik analiz"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, sent_at, valid_until,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000000020', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000020',
+        'TKL-2026', 'Örnek gönderilmiş teklif: anket verisi analizi', 2400000, 'TRY', 'sent', now() - interval '2 days',
+        (now() at time zone 'Europe/Istanbul')::date + 14, repeat('f', 64),
+        '${AKADEMIK_YONETICI}', now() - interval '2 days', now() - interval '2 days', 0,
+        'included', 20.00, 2000000, 400000, 2400000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
 `;
 
 /*
