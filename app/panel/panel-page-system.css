@@ -120,14 +120,6 @@
 .panel-drawer-close:hover{border-color:var(--primary);color:var(--primary)}
 /* Taban boyu `auto`: gerekçe platform.css · .plt-pencere-govde. */
 .panel-drawer-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:26px 30px 38px}
-/*
-  KAPALI ÇEKMECE KAYDIRMAYA KATILMAZ (03.12.2026). Kapalı çekmece görünmez
-  (visibility:hidden) ama gövdesi taşan bir kaydırma alanı olarak sayfada
-  duruyordu: ana ekranda Yeni talep formunun gövdesi kapalıyken de
-  "kaydırılabilir" ölçülüyordu (1440×760'ta 332 px). Kapalıyken taşma
-  gizli; kaydırma konumu korunur, açılınca gövde yine kendi içinde kayar.
-*/
-.panel-drawer-root:not(.open) .panel-drawer-body{overflow:hidden}
 .panel-drawer-body .panel-form{grid-template-columns:1fr}
 .panel-drawer-body .panel-form .wide{grid-column:auto}
 .panel-drawer-body .panel-form-actions{position:sticky;bottom:-38px;margin:14px -30px -38px;padding:18px 30px;border-top:1px solid var(--line);background:var(--surface)}

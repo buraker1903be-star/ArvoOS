@@ -139,3 +139,16 @@
    panelinde kare düğmenin kendisi dugme-standardi.css'te; burası kurucu
    konsolu dahil herkes için yalnızca simge. */
 .panel-drawer-close svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/*
+  KAPALI ÇEKMECE KAYDIRMAYA KATILMAZ (03.12.2026). Kapalı çekmece görünmez
+  (visibility:hidden) ama gövdesi taşan bir kaydırma alanı olarak sayfada
+  duruyordu: ana ekranda Yeni talep formunun gövdesi kapalıyken de
+  kaydırılabilir ölçülüyordu (1440×760'ta 332 px). Kapalıyken taşma gizli;
+  kaydırma konumu korunur, açılınca gövde yine kendi içinde kayar.
+  Seçici, yukarıdaki sağ çekmece kuralından (data-yerlesim="sag" … overflow:
+  auto) özgül olmalı: ilk deneme panel-page-system.css'te düz
+  ".panel-drawer-root:not(.open) .panel-drawer-body" idi ve o kurala yenilip
+  hiçbir şey değiştirmedi (ölçüldü). aria-hidden çekmece kapalıyken "true".
+*/
+.panel-root .panel-drawer-root:not(.open)[aria-hidden="true"] .panel-drawer .panel-drawer-body { overflow: hidden; }
