@@ -524,7 +524,7 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
 
   return (
     <GenelBakis
-      sinif="dash-sabit"
+      sinif="dash-sabit dash-ana"
       /*
         Tarih başlığın ALTINDA, her genişlikte (03.12.2026, mockup). Eskiden
         üst etiketteydi ve masaüstünde gizliydi (dashboard.css, .dash-tarih;
