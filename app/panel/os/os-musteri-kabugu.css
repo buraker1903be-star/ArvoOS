@@ -162,6 +162,15 @@
     font-style: normal;
     font-weight: var(--fw-bold);
   }
+  /* Marka alanının üç hâli (03.12.2026, os/os-yan-marka.tsx). Menü iki temada da koyu: ArvoOS logosu koyu zemin sürümü. */
+  .os-yan-marka-arvoos { display: block; width: auto; height: 22px; }
+  .os-yan-marka-logo { display: inline-flex; align-self: flex-start; max-width: 100%; padding: 4px 8px; border-radius: var(--r-xs); background: var(--n-0); }
+  .os-yan-marka-logo > img { display: block; width: auto; max-width: 168px; height: auto; max-height: 32px; object-fit: contain; }
+  .os-yan-marka-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .os-yan-marka-katki { display: flex; align-items: center; gap: 6px; color: var(--os-yan-soluk, var(--os-yan-yazi)); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; }
+  .os-yan-marka-katki > img { display: block; width: auto; height: 11px; }
+  .os-yan-marka-dar { display: none; }
+
   /* Daralt düğmesi markanın yanında, yalnızca ikon (ArvoLab: logo + daralt aynı satırda). */
   .panel-root.os-yanli .os-yan .os-yan-daralt--ust {
     flex: none;
@@ -178,7 +187,9 @@
   html[data-konsol-menu="dar"] .panel-root.os-yanli .os-yan-ust { flex-direction: column; justify-content: center; margin-inline: 0; padding: var(--sp-3) 0 var(--sp-2); }
   html[data-konsol-menu="dar"] .os-yan-marka { flex: none; align-items: center; padding: 4px; }
   html[data-konsol-menu="dar"] .os-yan-marka-urun,
-  html[data-konsol-menu="dar"] .os-yan-marka-kurum > span { display: none; }
+  html[data-konsol-menu="dar"] .os-yan-marka-kurum > span,
+  html[data-konsol-menu="dar"] :is(.os-yan-marka-arvoos, .os-yan-marka-logo, .os-yan-marka-katki) { display: none; }
+  html[data-konsol-menu="dar"] .os-yan-marka-dar { display: flex; }
   html[data-konsol-menu="dar"] .os-yan-marka-kurum > :is(i, img) { width: 28px; height: 28px; font-size: var(--fs-sm); }
   html[data-konsol-menu="dar"] .panel-root.os-yanli .os-yan .os-yan-daralt--ust { align-self: center; width: 44px; min-height: 36px; margin: 0; }
 

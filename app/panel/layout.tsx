@@ -64,6 +64,7 @@ import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { sozlesmeOnayGerekli } from "@/lib/sozlesme/onay-durumu";
 import { OnizlemeSerit } from "./onizleme-serit";
 import { SozlesmeOnayi } from "./sozlesme-onayi";
+import { OsYanMarka } from "./os/os-yan-marka";
 
 /*
   SEKME BAŞLIĞI VE SİMGESİ KURUMUN (11.10.2026).
@@ -230,6 +231,10 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   // kurumun kendi logosunu ve tabela unvanını gösteriyor.
   const isPlatformOrg = organization.slug === "arvo-os";
   const brandName = organization.display_name || organization.name;
+  /* Sol menü marka alanı için: doğrulanmış özel alan adı var mı (os/os-yan-marka.tsx). Çalışma alanı satırında durum alanı yok. */
+  // hata-tamam: okunamazsa marka alanı ArvoOS düzeninde kalır (yanlış kurum logosu gösterilmez).
+  const ozelAlanAdiSorgusu = konsolHostu ? Promise.resolve(false) : supabase.from("organizations").select("custom_domain,custom_domain_status").eq("id", membership.organization_id).maybeSingle()
+    .then(({ data }) => data?.custom_domain_status === "verified" && Boolean(data.custom_domain), () => false);
   const ownEmployeeQuery = supabase.from("hr_employees").select("id,full_name").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle();
   // Mesaj çekmecesi ve /panel/messages aynı yükleyiciyi kullanır; okunmamış
   // sayısı sunucuda hesaplanır (eskiden son 1000 mesaj tarayıcıya çekiliyordu).
@@ -444,6 +449,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       .map((s) => ({ userId: s.user_id, ad: formatPersonName(s.full_name) || "Ekip üyesi" }));
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
+    const ozelAlanAdi = await ozelAlanAdiSorgusu;
     sure.bitir();
     /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
     return <div className="panel-root os-root os-yanli" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
@@ -507,15 +513,14 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
         altMenu="kat"
         yanMenuAdi="Ana menü"
         yanMenuUstu={
-          <Link className="os-yan-marka" href="/panel" aria-label={`${brandName} ana ekran`}>
-            <b className="os-yan-marka-urun">ArvoOS</b>
-            <span className="os-yan-marka-kurum">
-              {!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
-                ? <img src={kurumSimgesi} alt="" />
-                : <i aria-hidden="true">{basHarf(brandName)}</i>}
-              <span>{brandName}</span>
-            </span>
-          </Link>
+          <OsYanMarka
+            kurumAdi={brandName}
+            logoUrl={organization.logo_url}
+            ozelAlanAdi={ozelAlanAdi}
+            simge={!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
+              ? <img src={kurumSimgesi} alt="" />
+              : <i aria-hidden="true">{basHarf(brandName)}</i>}
+          />
         }
         yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
         yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}

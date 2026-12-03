@@ -73,6 +73,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -134,6 +135,23 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
+}
+
+/*
+  SOL MENÜ MARKA ALANI (03.12.2026) — `ARVOOS_ONIZLEME_MARKA`.
+  Marka alanının üç hâli (app/panel/os/os-yan-marka.tsx) AkademikMerkez
+  üzerinde görülebilsin diye:
+    alan-logo → doğrulanmış özel alan adı + kurum logosu
+    alan      → doğrulanmış özel alan adı, logo yok (kurum adı)
+    bekliyor  → alan adı tanımlı ama doğrulanmamış (ArvoOS düzeni)
+    (ayarsız) → alan adı yok (ArvoOS düzeni)
+  Logo tohumda gömülü örnek SVG (kurgusal kurum); dış adrese gitmez.
+*/
+const ORNEK_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjAiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCAyMjAgNDgiPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgcng9IjgiIGZpbGw9IiMwQjJBNUIiLz48dGV4dCB4PSIyMCIgeT0iMzEiIGZvbnQtZmFtaWx5PSJBcmlhbCxIZWx2ZXRpY2Esc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QU08L3RleHQ+PHRleHQgeD0iNDgiIHk9IjMxIiBmb250LWZhbWlseT0iQXJpYWwsSGVsdmV0aWNhLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTkiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMwQjJBNUIiPkFrYWRlbWlrTWVya2V6PC90ZXh0Pjwvc3ZnPg==";
+function markaTohumu(kip: string): string {
+  const durum = kip === "bekliyor" ? "pending" : "verified";
+  const logo = kip === "alan-logo" ? `'${ORNEK_LOGO}'` : "null";
+  return `update public.organizations set custom_domain = 'panel.akademikmerkez.test', custom_domain_status = '${durum}', logo_url = ${logo} where id = '${AKADEMIK}';`;
 }
 
 /*
