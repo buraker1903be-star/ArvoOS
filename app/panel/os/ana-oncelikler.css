@@ -81,6 +81,10 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
   .ana-oncelik-durum { order: 3; margin-left: 0; }
   .ana-oncelik-satir .ana-satir-ok { position: absolute; right: 8px; }
   .ana-oncelik-satir { position: relative; padding-right: 28px; }
+  /* 390 px'te tek satır iş adını "Bugün teslim: veri an…" diye kesiyordu (ölçüldü): dar ekranda iki satır. */
+  .ana-oncelik-islem, .ana-oncelik-ilgili, .ana-teslim-baslik {
+    display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
 }
 /* Sıra DOM'dan da geliyor; açıkça yazıldı ki biri bölümleri yer değiştirirse telefonda Öncelikler yine önce kalsın. */
 .ana-oncelikler { order: 0; }
