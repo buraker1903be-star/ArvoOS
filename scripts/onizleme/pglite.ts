@@ -74,6 +74,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -153,6 +154,25 @@ function markaTohumu(kip: string): string {
   const logo = kip === "alan-logo" ? `'${ORNEK_LOGO}'` : "null";
   return `update public.organizations set custom_domain = 'panel.akademikmerkez.test', custom_domain_status = '${durum}', logo_url = ${logo} where id = '${AKADEMIK}';`;
 }
+
+/*
+  ANA EKRAN KURULUM DURUMU (03.12.2026) — `ARVOOS_ONIZLEME_KURULUM=tamam`.
+  Tohumdaki AkademikMerkez'in kurulumu varsayılan olarak EKSİK (resmi
+  bilgi, logo, kaşe-imza ve karşılama sihirbazı yok): ana ekranda
+  "Kuruluma devam et" ve ilerleme kartı görünür. Bu kip zorunlu adımların
+  hepsini tamamlar (app/panel/page.tsx'teki ölçütler): ikisi de kalkmalı.
+  Vergi no ve IBAN kurgusal; yalnızca sağlama denetimini geçecek biçimde.
+*/
+const KURULUM_TAMAM_TOHUMU = `
+update public.organizations
+   set legal_name = 'AkademikMerkez Danışmanlık', legal_address = 'Örnek Mah. Deneme Sok. No: 1', legal_city = 'İstanbul',
+       legal_district = 'Kadıköy', tax_office = 'Kadıköy', tax_number = '1000000000', iban = 'TR460001000000000000012345',
+       logo_url = coalesce(logo_url, '${ORNEK_LOGO}'), signature_stamp_url = '${ORNEK_LOGO}'
+ where id = '${AKADEMIK}';
+insert into public.organization_onboarding (organization_id, current_step, legal_name, primary_color, completed_at, completed_by, created_at, updated_at)
+values ('${AKADEMIK}', 4, 'AkademikMerkez Danışmanlık', '#0B2A5B', now(), '${AKADEMIK_YONETICI}', now(), now())
+on conflict do nothing;
+`;
 
 /*
   HATIRLATMA SENARYOSU (28.11.2026) — yalnızca

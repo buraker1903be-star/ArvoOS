@@ -19,6 +19,7 @@ import { BELGEDE_ZORUNLU, eksikResmiAlanlar, legalDetailsFrom, validateLegalDeta
 import { gunlukSeri } from "@/lib/gunluk-seri";
 import { BugunPaneli } from "./os/bugun-paneli";
 import { KurulumOzeti } from "./os/kurulum-ozeti";
+import { AnaEkranEylemleri, talepFormuVerisi } from "./ana-ekran-eylemleri";
 import { GorunumSecici, type GorunumPaneli } from "./os/gorunum-secici";
 import { kurulumIlerlemesi } from "@/lib/kurulum-ilerlemesi";
 import { GENEL_BAKIS_SATIR, GenelBakis, ListeKarti, ListeSatiri, SeriKarti, seriBaslangici, simdi, yeniMi } from "./os/genel-bakis";
@@ -116,6 +117,10 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   // Kurulum kartı yalnızca kurum sahibi/yöneticisine; platform kurucusu görmez.
   const canSetup = !isPlatformOwner && izin("settings.kurulum.yonet");
   const none = Promise.resolve({ data: null, count: 0, error: null });
+  /* Başlıktaki "Yeni talep": createOpportunity'nin kapısıyla aynı kural (CRM görünür ve modül açık).
+     Çekmecenin form verisi yalnızca o zaman ve ana turla AYNI anda okunur. */
+  const talepGirebilir = canSeeCrm && modulAcik("crm");
+  const talepFormuSozu = talepGirebilir ? sure.olc("talep_formu", talepFormuVerisi(supabase, organizationId)) : Promise.resolve(null);
 
   const [
     { data: talepTarihleri, error: talepError },
@@ -250,8 +255,9 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     da kayıyordu ve iş listelerine 65 px kalıyordu.
   */
   const devamAdimi = ilerleme.zorunlu.find((step) => !step.done) ?? null;
-  const kurulumKarti = showSetup ? (
-    <KurulumOzeti tamamlanan={ilerleme.tamamlanan} toplam={ilerleme.toplam} yuzde={ilerleme.yuzde} ozet={ilerleme.ozet} devamHref={devamAdimi?.href ?? null}>
+  const kurulumKarti = showSetup ? (<>
+    {/* "Kuruluma devam et" başlıkta (ana-ekran-eylemleri.tsx); kartta ilerleme ve "Adımları göster" kalıyor. */}
+    <KurulumOzeti tamamlanan={ilerleme.tamamlanan} toplam={ilerleme.toplam} yuzde={ilerleme.yuzde} ozet={ilerleme.ozet} devamHref={null}>
       <p className="dash-kurulum-aciklama">Teklif, sözleşme ve müşteri takip ekranınızın eksiksiz görünmesi için {ilerleme.toplam - ilerleme.tamamlanan} zorunlu adım kaldı.</p>
       <ol className="dash-setup-list">
         {ilerleme.zorunlu.map((step, index) => {
@@ -301,7 +307,7 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         </div>
       ) : null}
     </KurulumOzeti>
-  ) : null;
+  </>) : null;
 
   /*
     GECİKMİŞ / YAKLAŞAN (10.11.2026). Sorgu sırası değişmedi (termin
@@ -355,6 +361,7 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
 
   const { greeting, date } = greetingLine();
   const firstName = formatPersonName(me?.full_name).split(" ")[0];
+  const talepFormu = await talepFormuSozu;
 
   sure.bitir();
   /*
@@ -449,8 +456,18 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   return (
     <GenelBakis
       sinif="dash-sabit"
-      ust={<span className="dash-tarih">{date}</span>}
+      /*
+        Tarih başlığın ALTINDA, her genişlikte (03.12.2026, mockup). Eskiden
+        üst etiketteydi ve masaüstünde gizliydi (dashboard.css, .dash-tarih;
+        müşteri panelinde etiketin kendisi de gizli): masaüstünde tarih hiç
+        görünmüyordu.
+      */
       baslik={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
+      durum={<p className="dash-selam-tarih">{date}</p>}
+      eylem={<AnaEkranEylemleri
+        kurulumHref={showSetup ? devamAdimi?.href ?? null : null}
+        talep={talepFormu ? { ...talepFormu, canAssign: izin("crm.kayit.ata"), sorgulayabilir: izin("crm.musteri.sorgula") } : null}
+      />}
       uyari={failedQueries.map(([label]) => label)}
     >
       <GorunumSecici etiket="Ana ekran görünümü" paneller={paneller} />
