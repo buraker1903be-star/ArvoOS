@@ -166,7 +166,8 @@
   .os-yan-marka-arvoos { display: block; width: auto; height: 22px; }
   .os-yan-marka-logo { display: inline-flex; align-self: flex-start; max-width: 100%; padding: 4px 8px; border-radius: var(--r-xs); background: var(--n-0); }
   .os-yan-marka-logo > img { display: block; width: auto; max-width: 168px; height: auto; max-height: 32px; object-fit: contain; }
-  .os-yan-marka-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Logosu olmayan kurumun adı: uzun ad iki satıra kadar sarar (tek satırda "AkademikM…" kalıyordu). */
+  .os-yan-marka-ad { display: -webkit-box; overflow: hidden; font-size: var(--fs-md); line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .os-yan-marka-katki { display: flex; align-items: center; gap: 6px; color: var(--os-yan-soluk, var(--os-yan-yazi)); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; }
   .os-yan-marka-katki > img { display: block; width: auto; height: 11px; }
   .os-yan-marka-dar { display: none; }
