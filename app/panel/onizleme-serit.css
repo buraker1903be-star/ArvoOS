@@ -99,3 +99,25 @@
 @media (min-width: 861px) {
   .panel-root.os-root:has(> .onizleme-serit) { --onizleme-alt-pay: 80px; }
 }
+
+/*
+  ANA EKRANDA KOMPAKT ROZET (03.12.2026, tek ekran düzeni). Ana ekran
+  artık kaymıyor (os/ana-duzen.css): sağ alttaki iki satırlık kutu (~70 px)
+  Son etkinlikler'in son satırını örtüyordu ve alan sonuna kaydırarak
+  kurtarılamıyordu. Ana ekranda rozet telefondaki gibi tek satır
+  ("ÖNİZLEME · SİMÜLASYON"). Geniş ekranda (≥1200 px) üst çubuğun boş
+  ortasına, sürüm rozetinin altına çıkar: altta yer ayırmak 1440×760'ta
+  ızgaradan ~70 px götürüyordu (ölçüldü: kutu alttan 36 px, 27 px yüksek).
+  Daha dar ekranda altta kalır, alt pay onun kadar.
+  Yalnızca önizlemede: rozet yoksa (:has) hiçbir şey değişmiyor.
+*/
+@media (min-width: 761px) {
+  .panel-root.os-root:has(> .onizleme-serit):has(.dash-ana) { --onizleme-alt-pay: 72px; }
+  .panel-root:has(.dash-ana) > .onizleme-serit { padding: 3px var(--sp-3); font-size: 12px; align-items: center; }
+  .panel-root:has(.dash-ana) > .onizleme-serit > span { display: none; }
+  .panel-root:has(.dash-ana) > .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
+}
+@media (min-width: 1200px) {
+  .panel-root.os-root:has(> .onizleme-serit):has(.dash-ana) { --onizleme-alt-pay: 0px; }
+  .panel-root:has(.dash-ana) > .onizleme-serit { top: 30px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); box-shadow: none; }
+}

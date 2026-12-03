@@ -43,8 +43,14 @@ const SEKMELER: { anahtar: OncelikSekmesi; ad: string; bos: string }[] = [
   { anahtar: "hafta", ad: "Bu hafta", bos: "Bu hafta için takip yok." },
 ];
 
-export function AnaOncelikIzgarasi({ children }: { children: ReactNode }) {
-  return <div className="ana-oncelik-izgara">{children}</div>;
+/*
+  Ana ekranın dört bölümü tek ızgarada (03.12.2026): masaüstünde iki sütun,
+  iki sıra (Öncelikler | Yaklaşan teslimler, Talep hareketi | Son etkinlikler),
+  ikinci sıra kalan yüksekliği alır; telefonda tek sütun, aynı sıra. Eskiden
+  her sıra ayrı bir ızgaraydı ve telefonda görünüm seçicinin ayrı panelleriydi.
+*/
+export function AnaIzgara({ children }: { children: ReactNode }) {
+  return <div className="ana-izgara">{children}</div>;
 }
 
 export function Oncelikler({ veri, href }: { veri: OncelikVerisi | null; href: string }) {
@@ -82,13 +88,10 @@ export function Oncelikler({ veri, href }: { veri: OncelikVerisi | null; href: s
             ) : (
               <p className="ana-bolum-bos">{SEKMELER.find((s) => s.anahtar === secili)!.bos}</p>
             )}
-            {veri[secili].toplam > veri[secili].satirlar.length
-              ? <p className="ana-bolum-not">İlk {veri[secili].satirlar.length} takip gösteriliyor · toplam {veri[secili].toplam}. <Link href={href}>Tümünü gör</Link></p>
-              : null}
           </div>
         </>
       ) : (
-        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Takipler yüklenemedi. Sayfayı yenileyin.</p>
+        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Takipler yüklenemedi.</p>
       )}
     </section>
   );
@@ -100,10 +103,11 @@ function OncelikSatiriOgesi({ satir }: { satir: OncelikSatiri }) {
       <span className="ana-oncelik-metin">
         <span className="ana-oncelik-islem">{satir.islem}</span>
         {satir.ilgili ? <span className="ana-oncelik-ilgili">{satir.ilgili}</span> : null}
-        <span className="ana-oncelik-zaman" data-gecikti={satir.gecikti || undefined}>
-          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-          <time dateTime={satir.zamanIso}>{satir.zaman}</time>
-        </span>
+      </span>
+      {/* Zaman ayrı sütunda (mockup): masaüstünde başlığın sağında, telefonda başlığın altında. */}
+      <span className="ana-oncelik-zaman" data-gecikti={satir.gecikti || undefined}>
+        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        <time dateTime={satir.zamanIso}>{satir.zaman}</time>
       </span>
       {satir.durum ? <span className="ana-oncelik-durum">{satir.durum}</span> : null}
       {satir.href ? <svg className="ana-satir-ok" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg> : null}
@@ -114,15 +118,30 @@ function OncelikSatiriOgesi({ satir }: { satir: OncelikSatiri }) {
     : <div className="ana-oncelik-satir">{icerik}</div>;
 }
 
-export function YaklasanTeslimler({ satirlar, href }: { satirlar: TeslimSatiri[] | null; href: string }) {
+/*
+  Geciken işler bağlantısı (03.12.2026): Yaklaşan teslimler bilerek yalnızca
+  bugün ve sonrasını listeliyor; gecikmiş işler eskiden ana ekrandaki
+  Operasyon kartındaydı. O kart kalkınca gecikenler ana ekranda hiç
+  görünmeyecekti; başlıkta sayısıyla işler listesinin ?termin=geciken
+  süzgecine giden kısa bir bağlantı var. Geciken iş yoksa bağlantı yok;
+  sayı okunamadıysa bağlantı sayısız durur (page.tsx).
+*/
+export function YaklasanTeslimler({ satirlar, href, geciken }: { satirlar: TeslimSatiri[] | null; href: string; geciken?: { sayi: number | null; href: string } | null }) {
   return (
     <section className="ana-bolum ana-teslimler" aria-labelledby="ana-teslimler-baslik">
       <header className="ana-bolum-bas">
         <h2 id="ana-teslimler-baslik">Yaklaşan teslimler</h2>
-        <Link className="ana-bolum-tumu" href={href}>Tüm işler</Link>
+        <span className="ana-bolum-baglantilar">
+          {geciken ? (
+            <Link className="ana-bolum-geciken" href={geciken.href}>
+              Geciken işler{geciken.sayi !== null ? <> <small>{geciken.sayi}</small></> : null}
+            </Link>
+          ) : null}
+          <Link className="ana-bolum-tumu" href={href}>Tüm işler</Link>
+        </span>
       </header>
       {satirlar === null ? (
-        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Teslimler yüklenemedi. Sayfayı yenileyin.</p>
+        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Teslimler yüklenemedi.</p>
       ) : satirlar.length ? (
         <div className="ana-bolum-govde">
           <ul className="ana-teslim-liste">

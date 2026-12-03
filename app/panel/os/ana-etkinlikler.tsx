@@ -1,21 +1,13 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { EtkinlikSatiri, EtkinlikTuru } from "./ana-etkinlik-veri";
 import "./ana-oncelikler.css";
 import "./ana-etkinlikler.css";
 
 /*
-  ANA EKRAN: TALEP HAREKETİ + SON ETKİNLİKLER (03.12.2026, mockup).
-  Öncelikler'in altındaki ikinci sıra: solda son 14 günün talep dağılımı
-  (mevcut SeriKarti, eskiden tek başına "Yeni talepler" paneliydi), sağda
-  kayıt geçmişinden son işlemler (ana-etkinlik-veri.ts). Masaüstünde yan
-  yana; telefonda görünüm seçicinin tek panelinde alt alta, grafik önce
-  (mockup'taki sıra, Öncelikler panelindeki düzenle aynı).
+  ANA EKRAN: SON ETKİNLİKLER (03.12.2026, mockup). Kayıt geçmişinden son
+  üç işlem (ana-etkinlik-veri.ts); ana ekran ızgarasının sağ alt bölümü,
+  solunda Talep hareketi (SeriKarti). Telefonda ilk satır.
 */
-export function AnaHareketIzgarasi({ children }: { children: ReactNode }) {
-  return <div className="ana-hareket-izgara">{children}</div>;
-}
-
 export function SonEtkinlikler({ satirlar }: { satirlar: EtkinlikSatiri[] | null }) {
   return (
     <section className="ana-bolum ana-etkinlikler" aria-labelledby="ana-etkinlikler-baslik">
@@ -23,7 +15,7 @@ export function SonEtkinlikler({ satirlar }: { satirlar: EtkinlikSatiri[] | null
         <h2 id="ana-etkinlikler-baslik">Son etkinlikler</h2>
       </header>
       {satirlar === null ? (
-        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Etkinlikler yüklenemedi. Sayfayı yenileyin.</p>
+        <p className="ana-bolum-bos ana-bolum-yuklenemedi" role="status">Etkinlikler yüklenemedi.</p>
       ) : satirlar.length ? (
         <div className="ana-bolum-govde">
           <ol className="ana-etkinlik-liste">
@@ -34,8 +26,10 @@ export function SonEtkinlikler({ satirlar }: { satirlar: EtkinlikSatiri[] | null
                   <span className="ana-etkinlik-metin">
                     <span className="ana-etkinlik-baslik">{e.baslik}</span>
                     {e.ilgili ? <span className="ana-etkinlik-ilgili">{e.ilgili}</span> : null}
-                    <span className="ana-etkinlik-kim">{e.kim} · <time dateTime={e.zamanIso}>{e.zaman}</time></span>
                   </span>
+                  {/* Zaman satırın sağında, kısaltılmadan (mockup). İşlemi yapan kişi zamanın ipucunda ve
+                      ekran okuyucuda: sağ sütunda adla birlikte durduğunda kayıt adlarını "Hakan Öztürk – Yüksek li…" diye kesiyordu (1440×760, ölçüldü). */}
+                  <span className="ana-etkinlik-kim" title={e.kim}><span className="sr-only">{e.kim} · </span><time dateTime={e.zamanIso}>{e.zaman}</time></span>
                   {e.href ? <svg className="ana-satir-ok" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg> : null}
                 </>
               );

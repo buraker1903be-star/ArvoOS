@@ -1,122 +1,112 @@
 /*
-  ANA EKRAN: TEK KAYDIRMA ALANI (03.12.2026).
+  ANA EKRAN: TEK EKRAN DÜZENİ (03.12.2026, onaylı AkademikMerkez Ana ekran mockup'ı).
+  page.tsx · GenelBakis sinif="dash-sabit dash-ana".
 
-  Kural: Ana ekranın DIŞI kaymaz (html, body, panel kabuğu); içerik
-  sığmadığında yalnızca .dash-ana dikey kayar. Grafik, etkinlik listesi,
-  öncelikler ve liste kartları kendi içinde ikinci bir dikey kaydırma
-  alanı kurmaz; hepsi doğal boyunda bu alanın içinde sırayla durur.
-  Kurallar yalnızca .dash-ana'ya bağlı: diğer genel bakışlar (CRM,
-  operasyon, finans) "kart kayar" düzeninde kalıyor (dashboard.css ·
-  .dash-sabit). Genel bir overflow: hidden YOK.
+  Dört blok, ilk açılışta hepsi görünür: selamlama + eylemler · dört özet
+  kartı · Öncelikler | Yaklaşan teslimler · Talep hareketi | Son etkinlikler.
+  İkinci sıra kalan yüksekliği alır ve grafik o yüksekliği doldurur; liste
+  başına en fazla üç satır (sunucuda), telefonda bir (aşağıda).
 
-  Eskiden (ölçüldü, canlı önizleme e6eae650, Chromium ve WebKit):
-  • 1440×900 / 1440×760: üç kaydırma alanı iç içeydi: görünüm alanı
-    (.dash-gorunum, 591/637 px kayıyordu), Öncelikler gövdesi
-    (.ana-bolum-govde, 119/161 px) ve liste kartlarının gövdeleri
-    (.dash-col-govde). Tekerlek imlecin altındaki kutuyu kaydırıyor,
-    kullanıcı "sayfa" sandığı şeyin bir kısmının kaydığını görüyordu.
-  • 390×844: başlık + 2×2 sayı kartı + iki satırlık bölüm seçici
-    ekranın üstünü kaplıyor, seçili panelin kendi kaydırma alanına
-    yalnızca 58 px kalıyordu. Tekerlek/parmak çoğu zaman kartların ya da
-    başlığın üstünde olduğu için hiçbir şey kaymıyor; Hareket'te ilk
-    etkinliğe, Öncelikler'de teslimlerin sonuna ulaşılamıyordu.
+  KAYDIRMA YOK, GİZLENMİŞ ÇUBUK DA YOK. Hedef boyutlarda (1440×900,
+  1440×760, 390×844) içerik alanı sığdığı için ne sayfa ne içerik alanı ne
+  kartlar kayar. overflow-y:auto yalnızca emniyet: çok kısa bir pencerede
+  (ör. 1280×600) içerik erişilemez kalmasın diye alan o zaman kayar ve
+  çubuğu görünür. Izgara bu yüzden küçülmez (flex-shrink: 0): sığmayan
+  içerik kartların üst üste binmesiyle değil kaydırmayla karşılanır.
 
-  Düzen:
-  • Masaüstü (≥901 px ve >640 px yükseklik): başlık (selamlama, tarih,
-    Kuruluma devam et, Yeni talep) alanın tepesine YAPIŞIK; uyarı ve sayı
-    kartları ilk görünümde, altında Öncelikler + Yaklaşan teslimler,
-    Talep hareketi + Son etkinlikler ve liste kartları sırayla.
-  • Görünüm seçici kipi (≤900 px genişlik ya da ≤640 px yükseklik):
-    başlık ve kartlar içerikle birlikte kayar, bölüm seçici TEK SATIR ve
-    alanın tepesine yapışık; seçili panel doğal boyunda.
-  • Alt pay: alanın sonu dock'un (panel-content'in alt payı) ve
-    önizleme şeridinin üstünde biter; son satır ikisinin altında kalmaz.
-
-  Kaydırma alanı panelin yan boşluklarını KENDİSİ taşıyor (panel-content
-  yan/üst payı sıfır): kaydırma çubuğu içerik kenarında değil pencere
-  kenarında durur ve yapışık başlığın zemini kenara kadar uzanır.
+  Eskiden (03.12.2026 sabahı) ana ekran tek kaydırma alanıydı: bölümler
+  doğal boyunda alt alta, masaüstünde başlık yapışkan, telefonda bölüm
+  seçicinin sekmeleri vardı; daha önce de liste kartları kendi içinde
+  kayıyordu (iç içe üç kaydırma alanı). Kartlar kırpılmaz, yazı aşırı
+  küçültülmez: sığdırma satır sayısıyla ve aralıklarla yapılır.
 */
-.os-root .panel-content:has(> .dash-sabit.dash-ana) {
-  --ana-yan: var(--sp-6);
-  --ana-ust: var(--sp-5);
-  padding-top: 0;
-  padding-inline: 0;
-}
-@media (max-width: 900px) {
-  .os-root .panel-content:has(> .dash-sabit.dash-ana) {
-    --ana-yan: max(var(--sp-3), env(safe-area-inset-left), env(safe-area-inset-right));
-    --ana-ust: var(--sp-3);
-  }
-}
+.os-root .panel-content:has(> .dash-sabit.dash-ana) { padding-top: 0; padding-inline: 0; }
 .dash-sabit.dash-ana {
+  --ana-ara: var(--sp-4);
+  gap: var(--ana-ara);
   overflow-x: hidden;
   overflow-y: auto;
-  /* Alanın sonuna gelince tekerlek/parmak dış kabuğu ya da tarayıcının
-     "çek-yenile"sini sürüklemesin. */
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
-  padding: var(--ana-ust) var(--ana-yan) calc(var(--sp-5) + var(--onizleme-alt-pay, 0px));
+  padding: var(--sp-5) var(--sp-6) calc(var(--sp-4) + var(--onizleme-alt-pay, 0px));
 }
+.dash-sabit.dash-ana > * { flex: none; }
+.dash-ana > .dash-hero { align-items: center; }
+.dash-ana .dash-selam-tarih { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; color: var(--ink-soft); font-size: var(--fs-base); }
+.dash-ana .dash-selam-tarih svg { flex: none; color: var(--muted); }
+
+/* Kalan yüksekliği alır, küçülmez (yukarıdaki not). Seçici .dash-ana > * { flex: none } kuralını yenmeli;
+   ızgara tanımı ayrı ve düşük özgüllükte kalır ki tablet/telefon kuralları onu değiştirebilsin. */
+.dash-sabit.dash-ana > .ana-izgara { flex: 1 0 auto; }
+.ana-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--ana-ara);
+  align-items: stretch;
+}
+/* Modülü kapalı bölüm yoksa komşusu satırı doldurur. */
+.ana-izgara > :only-child { grid-column: 1 / -1; }
+.ana-izgara > .dash-card { margin: 0; }
+/* Grafik kartı kalan yüksekliği doldurur; gün etiketleri her zaman görünür
+   (dashboard.css kısa ekranda gizliyordu: 1440×760'ta çubukların hangi güne
+   ait olduğu okunmuyordu). */
+.ana-izgara > .dash-chart { display: flex; flex-direction: column; min-height: 0; }
+.dash-sabit .ana-izgara > .dash-chart .dash-bars { flex: 1 1 auto; height: auto; min-height: 96px; max-height: 260px; }
+.ana-izgara > .dash-chart .dash-bar small { display: inline; }
+
+/* Kısa dizüstü (≤820 px yükseklik, 1440×760): aralıklar ve kart iç boşlukları sıkı. */
+@media (min-width: 761px) and (max-height: 820px) {
+  .dash-sabit.dash-ana { --ana-ara: var(--sp-3); padding-top: var(--sp-4); padding-bottom: calc(var(--sp-3) + var(--onizleme-alt-pay, 0px)); }
+  .dash-ana .dash-selam-tarih { margin-top: 2px; font-size: var(--fs-sm); }
+  .dash-sabit .ana-izgara > .dash-chart .dash-bars { min-height: 80px; }
+}
+
+/* Tablet: iki sütun eşit. */
+@media (max-width: 1100px) {
+  .ana-izgara { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 /*
-  Klavyeyle (Tab / Shift+Tab) odaklanan içerik öğesi yapışık başlığın ya da
-  seçicinin ALTINDA kalmasın. scroll-padding alanın kendisine değil, yalnızca
-  içerik öğelerine pay: alana scroll-padding-top verildiğinde yapışık başlıktaki
-  Yeni talep'e odaklanmak alanı en üste zıplatıyordu (1440: 240 → 0 px,
-  390: 60 → 29 px; ölçüldü). Yapışık öğelerin kendisi bu payı almaz.
+  TELEFON (≤760 px): yeni bir bölüm sekmesi YOK, aynı dört bölüm tek
+  sütunda, aynı sırada ve daha kısa: liste başına bir satır, grafik alçak,
+  alt başlıklar gizli. 390×844'te üst çubukla önizleme şeridi/dock arasında
+  ~700 px var; dört bölüm, başlık ve kartlar buna sığar (ölçüm OKU.md).
 */
-.dash-sabit.dash-ana > :not(.dash-hero) :is(a, button, [tabindex]):not(.dash-gorunum-sec button) {
-  scroll-margin-top: calc(var(--ana-yapisik-h, 0px) + var(--sp-2));
-}
-/* Bölümler doğal boyunda; flex küçültmesi yok (eski düzende kalan yükseklik paylaşılıyordu). */
-.dash-sabit.dash-ana > *,
-.dash-sabit.dash-ana .dash-gorunum,
-.dash-sabit.dash-ana .dash-cols--sabit { flex: none; }
-.dash-sabit.dash-ana .dash-gorunum { min-height: auto; }
-/* Uyarının kendi alt boşluğu (16 px) alanın aralığına ekleniyordu: kartların üstünde fazladan boşluk. */
-.dash-sabit.dash-ana > .dash-uyari { margin: 0; }
-.dash-sabit.dash-ana .dash-cols--sabit { grid-auto-rows: auto; }
-.dash-sabit.dash-ana .dash-cols--sabit > .dash-gorunum-panel,
-.dash-sabit.dash-ana .dash-gorunum-yigin,
-.dash-sabit.dash-ana .dash-gorunum-yigin > .dash-gorunum-panel { max-height: none; }
-.dash-sabit.dash-ana .dash-cols--sabit .dash-col-govde { overflow: visible; }
-
-/* Masaüstü: başlık yapışık. Zemin sayfa zemini; altındaki içerik başlığın arkasından geçer.
-   top eksi üst pay: yapışma sınırı alanın İÇERİK kutusu (dolgu hariç); top: 0 iken
-   başlığın üstünde --ana-ust kadar bir şerit kalıyor ve kayan satırlar oradan
-   görünüyordu (ölçüldü, 1440×760). */
-@media (min-width: 901px) and (min-height: 641px) {
-  .dash-sabit.dash-ana { --ana-yapisik-h: 96px; }
-  .dash-sabit.dash-ana > .dash-hero {
-    position: sticky; top: calc(var(--ana-ust) * -1); z-index: 5;
-    margin: calc(var(--ana-ust) * -1) calc(var(--ana-yan) * -1) 0;
-    padding: var(--ana-ust) var(--ana-yan) var(--sp-3);
-    background: var(--bg);
-    border-bottom: 1px solid transparent;
-  }
-}
-/* Kısa dizüstü (≤820 px): boşluklar daha sıkı, yazı boyu ve satır yüksekliği aynı. */
-@media (min-width: 901px) and (max-height: 820px) {
-  .os-root .panel-content:has(> .dash-sabit.dash-ana) { --ana-ust: var(--sp-4); }
-  .dash-sabit.dash-ana { gap: var(--sp-3); --ana-yapisik-h: 84px; }
-  .dash-sabit.dash-ana > .dash-hero { padding-bottom: var(--sp-2); }
-  .dash-sabit.dash-ana .ana-sayi-karti { padding-block: 12px; }
-  .dash-sabit.dash-ana .ana-bolum { padding-block: 12px; gap: 10px; }
-}
-
-/* Görünüm seçici kipi: başlık ve kartlar kayar, seçici yapışık ve tek satır. */
-@media (max-width: 900px), (max-height: 640px) {
-  .dash-sabit.dash-ana { --ana-yapisik-h: 52px; }
-  .dash-sabit.dash-ana .dash-gorunum-sec {
-    position: sticky; top: calc(var(--ana-ust) * -1); z-index: 5;
-    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-    margin-inline: calc(var(--ana-yan) * -1);
-    padding: var(--sp-2) var(--ana-yan);
-    background: var(--bg);
-  }
-  .dash-sabit.dash-ana .dash-gorunum-sec::-webkit-scrollbar { display: none; }
-  .dash-sabit.dash-ana .dash-gorunum-sec button { flex: none; }
-  /* Seçili panel doğal boyunda; eski kuralda kendi içinde kayıyordu (overflow-y: auto, max-height: 100%). */
-  .dash-sabit.dash-ana .dash-gorunum-panel.is-ust.is-secili { flex: none; overflow: visible; }
-  .dash-sabit.dash-ana .dash-cols--sabit .dash-gorunum-panel.is-secili { flex: none; max-height: none; }
-  .dash-sabit.dash-ana .dash-gorunum-yigin { flex: none; }
+@media (max-width: 760px) {
+  .os-root .panel-content:has(> .dash-sabit.dash-ana) { --ana-yan: max(var(--sp-3), env(safe-area-inset-left), env(safe-area-inset-right)); }
+  /* Alt dolgu yok: dock payı (--os-dock-space) şeridin üstünde zaten 12 px boşluk bırakıyor. */
+  .dash-sabit.dash-ana { --ana-ara: 6px; padding: var(--sp-2) var(--ana-yan) 0; }
+  /*
+    Başlık 2 × 2: solda selamlama ve altında tarih, sağda Yeni talep ve
+    (kurulum eksikse) altında Kuruluma devam et. Eskiden başlık ve düğmeler
+    alt alta üç satırdı (ana-ekran-eylemleri.css, ~100 px); tek ekranda
+    dört bölüme yer kalmıyordu. Çekmece kökü position:fixed, ızgaraya girmez.
+  */
+  .dash-v2.dash-ana > .dash-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: dense; align-items: center; gap: 6px var(--sp-3); }
+  .dash-ana > .dash-hero > div, .dash-ana > .dash-hero > .dash-hero-eylem { display: contents; }
+  .dash-ana > .dash-hero h1 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); text-align: start; }
+  .dash-ana .dash-selam-tarih { grid-column: 1; grid-row: 2; margin: 0; font-size: var(--fs-micro); gap: 6px; }
+  .dash-ana .dash-hero .dash-yeni-talep { grid-column: 2; grid-row: 1; }
+  .dash-ana .dash-hero .dash-kurulum-devam { grid-column: 2; grid-row: 2; }
+  /* Ortak düğme sınıfının 44 px yüksekliğini yenmesi için seçici başlığa kadar iniyor. */
+  .dash-v2.dash-ana > .dash-hero :is(.dash-yeni-talep, .dash-kurulum-devam) { height: 34px; min-height: 34px; padding-inline: var(--sp-3); justify-content: center; }
+  .ana-izgara { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  /* Sekmeler alçak (dokunma hedefi 30 px; satırın kendisi 44 px'in üstünde). */
+  .ana-izgara .ana-oncelik-sekmeler { padding: 2px; }
+  .ana-izgara .ana-oncelik-sekmeler button { min-height: 30px; }
+  /* Grafik başlığı tek satır: toplam ve değişim başlığın sağında yan yana. */
+  .ana-izgara > .dash-chart .dash-card-head { align-items: center; }
+  .ana-izgara > .dash-chart .dash-stat { display: flex; align-items: baseline; gap: 8px; }
+  /* Liste başına bir satır: kalan kayıtlar bölümün "Tüm …" bağlantısında. */
+  .ana-izgara .ana-oncelik-liste > li:nth-child(n+2),
+  .ana-izgara .ana-teslim-liste > li:nth-child(n+2),
+  .ana-izgara .ana-etkinlik-liste > li:nth-child(n+2) { display: none; }
+  .ana-izgara > .dash-chart { padding: 10px 12px; gap: 6px; }
+  .ana-izgara > .dash-chart .dash-card-head p { display: none; }
+  .ana-izgara > .dash-chart .dash-stat strong { font-size: var(--fs-lg); }
+  .ana-izgara > .dash-chart .dash-stat span { margin-top: 2px; font-size: var(--fs-micro); }
+  .dash-sabit .ana-izgara > .dash-chart .dash-bars { flex: none; height: 64px; min-height: 0; gap: 4px; padding-top: 2px; }
+  .ana-izgara > .dash-chart .dash-bar { gap: 3px; }
+  .ana-izgara > .dash-chart .dash-bar-value { display: none; }
 }

@@ -1,14 +1,15 @@
 /*
-  Ana ekran: Talep hareketi + Son etkinlikler (ana-etkinlikler.tsx, 03.12.2026, mockup).
-  Masaüstünde yan yana (grafik geniş), 760 px ve altında alt alta, grafik önce.
-  Bölüm kabuğu ve boş/yüklenemedi cümleleri Öncelikler'le ortak (.ana-bolum, ana-oncelikler.css).
+  Ana ekran: Son etkinlikler (ana-etkinlikler.tsx, 03.12.2026, mockup).
+  Bölüm kabuğu ve boş/yüklenemedi cümleleri Öncelikler'le ortak (.ana-bolum,
+  ana-oncelikler.css); ızgaradaki yeri ana-duzen.css'te. Zaman satırın
+  sağında ve kısaltılmaz (mockup; "saatler tam görünsün"). Eskiden zaman
+  işlemi yapan kişiyle birlikte üçüncü satırdaydı ve satır ~62 px tutuyordu.
 */
-.ana-hareket-izgara { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
-.ana-hareket-izgara > :only-child { grid-column: 1 / -1; }
-.ana-hareket-izgara > .dash-card { margin: 0; }
+/* Izgarada dar sütunda taşmasın (satırlar ellipsis ile kısalır). */
+.ana-etkinlikler { min-width: 0; }
 .ana-etkinlik-liste { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .ana-etkinlik-liste > li + li { border-top: 1px solid var(--line-soft); }
-.ana-etkinlik-satir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px 8px; border-radius: var(--r-md); color: var(--ink); text-decoration: none; }
+.ana-etkinlik-satir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: var(--r-md); color: var(--ink); text-decoration: none; }
 a.ana-etkinlik-satir:hover { background: var(--primary-soft); }
 a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ana-etkinlik-simge { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
@@ -18,34 +19,11 @@ a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-of
 .ana-etkinlik-metin { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
 .ana-etkinlik-baslik { overflow: hidden; font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .ana-etkinlik-ilgili { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.ana-etkinlik-kim { color: var(--muted); font-size: var(--fs-micro); }
-.ana-etkinlikler { order: 1; }
-
-@media (max-width: 1100px) {
-  .ana-hareket-izgara { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ana-etkinlik-kim { flex: none; color: var(--muted); font-size: var(--fs-micro); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (min-width: 761px) and (max-height: 820px) {
+  .ana-etkinlik-satir { padding-block: 6px; }
 }
 @media (max-width: 760px) {
-  .ana-hareket-izgara { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  /* Dar ekranda kayıt adı kesilmesin: iki satır (Öncelikler'deki karar). */
-  .ana-etkinlik-baslik, .ana-etkinlik-ilgili { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-}
-/*
-  Çubuk ızgarası SABİT yükseklikte (03.12.2026, tek kaydırma alanı).
-  Önceki sürümde grafik yan sütun (Son etkinlikler) kadar uzuyordu
-  (flex: 1, en az 132 px). Ana ekran artık kendi içinde kayan tek bir
-  alan, bölümler doğal boyunda: sekiz etkinlik satırının yanında
-  çubuklar ~380 px'e uzayacaktı. Daha eskiden (tek başına panelken)
-  yükseklik ekrana göre 7dvh idi (dashboard.css · .dash-sabit .dash-bars):
-  1440×760'ta 53 px, gün etiketleri görünmüyordu (ölçüldü).
-  Izgara bu yüzden align-items: start; iki kart eşit boyda olmak zorunda değil.
-*/
-.ana-hareket-izgara { align-items: start; }
-.dash-sabit .ana-hareket-izgara > .dash-chart .dash-bars { flex: none; height: clamp(140px, 22dvh, 200px); min-height: 0; }
-/* Kısa dizüstü ekranında (≤820 px yükseklik) gün etiketleri gizleniyordu
-   (dashboard.css, sayfa kaymasın diye): 1440×760'ta çubukların hangi güne
-   ait olduğu okunmuyordu. Ana ekran kendi alanında kaydığı için burada
-   gizlemeye gerek yok. */
-.ana-hareket-izgara > .dash-chart .dash-bar small { display: inline; }
-@media (max-width: 760px) {
-  .dash-sabit .ana-hareket-izgara > .dash-chart .dash-bars { height: 132px; }
+  .ana-etkinlik-satir { gap: 10px; padding: 6px 4px; }
+  .ana-etkinlik-simge { width: 30px; height: 30px; border-radius: 8px; }
 }
