@@ -7,7 +7,8 @@ import type { BolumTanimi } from "./ortak";
   VERİTABANINDAKİ değerle doldurulur (teklifBolumunuKaydet), formdan gelmez.
 
   Ödeme planı (03.12.2026): taksitler (plan türü, açıklama, tarih, tutar)
-  çekmecede düzenleniyor; sunucu toplamı ve tarihleri doğruluyor
+  çekmecede düzenleniyor; plan metni (payment_plan) sözleşmedeki gibi
+  plandan üretiliyor (serbest açıklama kutusu kalktı); sunucu toplamı ve tarihleri doğruluyor
   (lib/odeme-plani · gelenPlaniDogrula). Eskiden yalnızca müşteri
   belgesindeki açıklama (payment_plan) düzenleniyor, taksitler "yeni
   sürümle değişir" deniyordu; kurum sahibi taksit tarihlerinin teklifte de

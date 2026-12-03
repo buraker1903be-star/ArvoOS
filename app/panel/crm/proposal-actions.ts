@@ -654,10 +654,9 @@ async function teklifBolumunuKaydet__impl(formData: FormData) {
   if (bolum === "odeme") {
     const plan = gelenPlaniDogrula(alanlar.get("payment_plan_type"), alanlar.get("payment_schedule") ?? "", Number(teklif.amount ?? 0));
     if ("hata" in plan) throw new Error(plan.hata);
-    const aciklama = (alanlar.get("payment_plan") ?? String(teklif.payment_plan ?? "")).trim().slice(0, 500);
     const { data: yazilan, error: yazmaHatasi } = await supabase
       .from("crm_proposals")
-      .update({ payment_plan_type: plan.tur, payment_schedule: plan.takvim, payment_plan: aciklama || null, updated_at: new Date().toISOString() })
+      .update({ payment_plan_type: plan.tur, payment_schedule: plan.takvim, payment_plan: plan.metin, updated_at: new Date().toISOString() })
       .eq("id", proposalId)
       .eq("organization_id", membership.organization_id)
       .select("id,opportunity_id")

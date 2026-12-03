@@ -13,7 +13,7 @@ import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
 import { TEKLIF_ADIMLARI, teklifAdimi } from "@/lib/teklif-asamalari";
 import { TEKLIF_GRUP_ADLARI, teklifGrubu } from "@/lib/teklif-grubu";
 import { normalizePaymentSchedule } from "@/lib/payment-schedule";
-import { aciklamaGoster } from "@/lib/odeme-plani";
+import { PLAN_ADLARI, aciklamaGoster, kayitliTur } from "@/lib/odeme-plani";
 import { OdemePlaniAlani } from "../../odeme-plani-duzenleyici";
 import { formatSubject } from "@/lib/table-format";
 import { WhatsappGonderDugmesi } from "../../whatsapp-gonder-dugmesi";
@@ -333,8 +333,7 @@ export default async function ProposalDetailPage({ params, searchParams }: Props
           ) : <p className="detay-bos">Tutarı görme yetkiniz yok.</p>}
         </Bolum>
         <Bolum id="odeme" baslik={TEKLIF_BOLUMLERI.odeme.baslik} simge="odeme" duzenle={cekmece("odeme", "Plan türünü seçin; her taksidin açıklamasını, tarihini ve tutarını düzenleyin. Taksitler toplamı ödenecek toplamı (KDV dahil) tutmalı.", (<>
-          <OdemePlaniAlani tur={data.payment_plan_type} takvim={data.payment_schedule ?? []} toplam={Number(data.amount ?? 0)} adlar={{ tur: "payment_plan_type", metin: null, takvim: "payment_schedule" }} />
-          <label className="wide">Ödeme planı açıklaması<textarea name="payment_plan" rows={3} maxLength={500} defaultValue={data.payment_plan ?? ""} placeholder="Örn. Banka havalesi ile ödenir." /></label>
+          <OdemePlaniAlani tur={data.payment_plan_type} takvim={data.payment_schedule ?? []} toplam={Number(data.amount ?? 0)} adlar={{ tur: "payment_plan_type", metin: "payment_plan", takvim: "payment_schedule" }} />
         </>))}>
           {tutarGorunur && odemeTakvimi.length ? (
             <div className="detay-tablo-kap">
@@ -344,7 +343,8 @@ export default async function ProposalDetailPage({ params, searchParams }: Props
               </table>
             </div>
           ) : !tutarGorunur ? <p className="detay-bos">Tutarı görme yetkiniz yok.</p> : <p className="detay-bos">Taksit girilmemiş.</p>}
-          {data.payment_plan ? <p className="detay-bos">{data.payment_plan}</p> : null}
+          {/* Plan metni (payment_plan) artık plandan üretiliyor (03.12.2026); altta yalnızca plan türü. */}
+          {tutarGorunur && odemeTakvimi.length ? <p className="detay-bos">{PLAN_ADLARI[kayitliTur(data.payment_plan_type, odemeTakvimi.length)]}</p> : null}
         </Bolum>
         <Bolum id="gecerlilik" baslik={TEKLIF_BOLUMLERI.gecerlilik.baslik} simge="takvim" duzenle={cekmece("gecerlilik", "Müşteri teklifi bu güne kadar onaylayabilir.", (
           <label className="wide">Teklif geçerlilik tarihi<TarihSecici name="valid_until" defaultValue={data.valid_until ?? ""} min={bugun} /></label>
