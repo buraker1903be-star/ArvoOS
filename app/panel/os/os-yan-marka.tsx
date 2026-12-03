@@ -21,6 +21,8 @@ import { logoAdresiMi } from "@/lib/kurum-logo-adresi";
 */
 
 const ARVOOS_KOYU = "/brand/arvoos-on-dark-160.png";
+/* Genişlik tanımlı srcset: tarayıcı 144 px × ekran yoğunluğuna uyan kopyayı seçer (arvoos-markasi.tsx ile aynı). */
+const ARVOOS_KOYU_GENISLIK = "/brand/arvoos-on-dark-160.png 160w, /brand/arvoos-on-dark-320.png 320w, /brand/arvoos-on-dark-480.png 480w";
 const ARVOOS_KOYU_SRCSET = "/brand/arvoos-on-dark-160.png 1x, /brand/arvoos-on-dark-320.png 2x, /brand/arvoos-on-dark-480.png 3x";
 
 export function OsYanMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
@@ -45,7 +47,7 @@ export function OsYanMarka({ kurumAdi, logoUrl, ozelAlanAdi, simge }: {
         </>
       ) : (
         <>
-          <img className="os-yan-marka-arvoos" src={ARVOOS_KOYU} srcSet={ARVOOS_KOYU_SRCSET} alt="ArvoOS" width={120} height={23} />
+          <img className="os-yan-marka-arvoos" src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_GENISLIK} sizes="144px" alt="ArvoOS" width={320} height={61} />
           <span className="os-yan-marka-kurum">{simge}<span>{kurumAdi}</span></span>
         </>
       )}

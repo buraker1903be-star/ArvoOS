@@ -163,7 +163,11 @@
     font-weight: var(--fw-bold);
   }
   /* Marka alanının üç hâli (03.12.2026, os/os-yan-marka.tsx). Menü iki temada da koyu: ArvoOS logosu koyu zemin sürümü. */
-  .os-yan-marka-arvoos { display: block; width: auto; height: 22px; }
+  /* ArvoOS kelime logosu (03.12.2026): en fazla 144 px, oran korunur. 7a26a6ad'de yükseklik 22 px sabitti
+     ve sütun düzeni (align-items: stretch) görseli menü enine (163 px) geriyordu: logo onaylı dosyadan
+     %40,7 yatay basıktı. Dosyalar mürekkep kutusuna kırpılı; CSS genişliği = görünen logo genişliği. */
+  .os-yan-marka-arvoos { display: block; align-self: flex-start; width: 144px; max-width: 100%; height: auto; }
+  .os-yan-marka[data-marka="arvoos"] { gap: 8px; }
   .os-yan-marka-logo { display: inline-flex; align-self: flex-start; max-width: 100%; padding: 4px 8px; border-radius: var(--r-xs); background: var(--n-0); }
   .os-yan-marka-logo > img { display: block; width: auto; max-width: 168px; height: auto; max-height: 32px; object-fit: contain; }
   /* Logosu olmayan kurumun adı: uzun ad iki satıra kadar sarar (tek satırda "AkademikM…" kalıyordu). */
