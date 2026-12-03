@@ -56,25 +56,38 @@
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   padding: var(--ana-ust) var(--ana-yan) calc(var(--sp-5) + var(--onizleme-alt-pay, 0px));
-  /* Klavye ile odaklanan öğe yapışık başlığın/seçicinin altında kalmasın. */
-  scroll-padding-top: var(--ana-yapisik-h, 0px);
+}
+/*
+  Klavyeyle (Tab / Shift+Tab) odaklanan içerik öğesi yapışık başlığın ya da
+  seçicinin ALTINDA kalmasın. scroll-padding alanın kendisine değil, yalnızca
+  içerik öğelerine pay: alana scroll-padding-top verildiğinde yapışık başlıktaki
+  Yeni talep'e odaklanmak alanı en üste zıplatıyordu (1440: 240 → 0 px,
+  390: 60 → 29 px; ölçüldü). Yapışık öğelerin kendisi bu payı almaz.
+*/
+.dash-sabit.dash-ana > :not(.dash-hero) :is(a, button, [tabindex]):not(.dash-gorunum-sec button) {
+  scroll-margin-top: calc(var(--ana-yapisik-h, 0px) + var(--sp-2));
 }
 /* Bölümler doğal boyunda; flex küçültmesi yok (eski düzende kalan yükseklik paylaşılıyordu). */
 .dash-sabit.dash-ana > *,
 .dash-sabit.dash-ana .dash-gorunum,
 .dash-sabit.dash-ana .dash-cols--sabit { flex: none; }
 .dash-sabit.dash-ana .dash-gorunum { min-height: auto; }
+/* Uyarının kendi alt boşluğu (16 px) alanın aralığına ekleniyordu: kartların üstünde fazladan boşluk. */
+.dash-sabit.dash-ana > .dash-uyari { margin: 0; }
 .dash-sabit.dash-ana .dash-cols--sabit { grid-auto-rows: auto; }
 .dash-sabit.dash-ana .dash-cols--sabit > .dash-gorunum-panel,
 .dash-sabit.dash-ana .dash-gorunum-yigin,
 .dash-sabit.dash-ana .dash-gorunum-yigin > .dash-gorunum-panel { max-height: none; }
 .dash-sabit.dash-ana .dash-cols--sabit .dash-col-govde { overflow: visible; }
 
-/* Masaüstü: başlık yapışık. Zemin sayfa zemini; altındaki içerik başlığın arkasından geçer. */
+/* Masaüstü: başlık yapışık. Zemin sayfa zemini; altındaki içerik başlığın arkasından geçer.
+   top eksi üst pay: yapışma sınırı alanın İÇERİK kutusu (dolgu hariç); top: 0 iken
+   başlığın üstünde --ana-ust kadar bir şerit kalıyor ve kayan satırlar oradan
+   görünüyordu (ölçüldü, 1440×760). */
 @media (min-width: 901px) and (min-height: 641px) {
   .dash-sabit.dash-ana { --ana-yapisik-h: 96px; }
   .dash-sabit.dash-ana > .dash-hero {
-    position: sticky; top: 0; z-index: 5;
+    position: sticky; top: calc(var(--ana-ust) * -1); z-index: 5;
     margin: calc(var(--ana-ust) * -1) calc(var(--ana-yan) * -1) 0;
     padding: var(--ana-ust) var(--ana-yan) var(--sp-3);
     background: var(--bg);
@@ -94,7 +107,7 @@
 @media (max-width: 900px), (max-height: 640px) {
   .dash-sabit.dash-ana { --ana-yapisik-h: 52px; }
   .dash-sabit.dash-ana .dash-gorunum-sec {
-    position: sticky; top: 0; z-index: 5;
+    position: sticky; top: calc(var(--ana-ust) * -1); z-index: 5;
     flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
     margin-inline: calc(var(--ana-yan) * -1);
     padding: var(--sp-2) var(--ana-yan);
