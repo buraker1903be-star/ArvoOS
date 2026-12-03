@@ -6,15 +6,18 @@ import type { BolumTanimi } from "./ortak";
   yalnızca bir alt kümesini açıyor. Bölümün dışındaki alanlar sunucuda
   VERİTABANINDAKİ değerle doldurulur (teklifBolumunuKaydet), formdan gelmez.
 
-  Ödeme planında taksitlerin kendisi (sayı, tutar, vade) bugün de
-  düzenlenmiyor — teklif sayfası "değiştirmek için yeni sürüm" diyordu ve
-  o kural korunuyor. Bölümün düzenlenebilir tek alanı, müşteri belgesinde
-  taksitlerin altında görünen ödeme planı açıklaması (payment_plan).
+  Ödeme planı (03.12.2026): taksitler (plan türü, açıklama, tarih, tutar)
+  çekmecede düzenleniyor; sunucu toplamı ve tarihleri doğruluyor
+  (lib/odeme-plani · gelenPlaniDogrula). Eskiden yalnızca müşteri
+  belgesindeki açıklama (payment_plan) düzenleniyor, taksitler "yeni
+  sürümle değişir" deniyordu; kurum sahibi taksit tarihlerinin teklifte de
+  düzenlenmesini istedi. Kilitler aynı: kapanmış, yeni sürüme geçmiş,
+  sözleşmesi açılmış ya da tutarı maskeli teklifte bölüm kapalı.
 */
 export const TEKLIF_BOLUMLERI = {
   kapsam: { baslik: "Teklif kapsamı", alanlar: ["title", "scope"] },
   ucret: { baslik: "Hizmet ve ücret", alanlar: ["amount", "tax_status"] },
-  odeme: { baslik: "Ödeme planı", alanlar: ["payment_plan"] },
+  odeme: { baslik: "Ödeme planı", alanlar: ["payment_plan_type", "payment_schedule", "payment_plan"] },
   gecerlilik: { baslik: "Geçerlilik", alanlar: ["valid_until"] },
 } as const satisfies Record<string, BolumTanimi>;
 

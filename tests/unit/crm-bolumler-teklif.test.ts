@@ -9,7 +9,8 @@ const acik = { status: "sent", degisti: false, sozlesmeVar: false, tutarGorunur:
 test("bölüm alanları ayrık: tutar yalnızca ücret bölümünde", () => {
   assert.deepEqual(TEKLIF_BOLUMLERI.kapsam.alanlar, ["title", "scope"]);
   assert.deepEqual(TEKLIF_BOLUMLERI.ucret.alanlar, ["amount", "tax_status"]);
-  assert.deepEqual(TEKLIF_BOLUMLERI.odeme.alanlar, ["payment_plan"]);
+  // 03.12.2026: taksitler de ödeme planı çekmecesinde düzenleniyor (eskiden yalnızca açıklama).
+  assert.deepEqual(TEKLIF_BOLUMLERI.odeme.alanlar, ["payment_plan_type", "payment_schedule", "payment_plan"]);
   assert.deepEqual(TEKLIF_BOLUMLERI.gecerlilik.alanlar, ["valid_until"]);
   const hepsi = Object.values(TEKLIF_BOLUMLERI).flatMap((b) => [...b.alanlar]);
   assert.equal(new Set(hepsi).size, hepsi.length, "bir alan iki bölümde olmamalı");

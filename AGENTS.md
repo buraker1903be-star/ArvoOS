@@ -66,7 +66,11 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   `liraYazisi()` ile Türkçe yazılır ("30.000,00"), kutunun altındaki
   canlı önizleme de `parseTurkishAmount`'tan geçer — yoksa önizleme NaN
   alıp "girilmemiş" der. Denetim bu kutuları da arıyor. Bölüştürmede
-  artan kuruş baştaki taksitlere eklenir; toplam her zaman birebir tutar.
+  artan kuruş SON takside eklenir (₺1.000,00 / 3 = 333,33 + 333,33 +
+  333,34; kurum sahibinin kararı, 03.12.2026 — eskiden baştakilere);
+  toplam her zaman birebir tutar. Ödeme planı kuralları tek yerde:
+  `lib/odeme-plani.ts`; sunucu toplamı tutmayan planı ölçeklemez, reddeder
+  (`gelenPlaniDogrula`).
 - **Tarih Türkiye saatiyle.** Sunucu UTC'de çalışıyor; gün anahtarı için
   `todayInIstanbul`, karşılaştırma için `istanbulMidnight`.
   `new Date().toISOString().slice(0,10)` gece 00:00–03:00 arasında bir önceki

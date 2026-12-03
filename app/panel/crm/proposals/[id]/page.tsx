@@ -12,7 +12,9 @@ import { waMeAdresi } from "@/lib/wa-me";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
 import { TEKLIF_ADIMLARI, teklifAdimi } from "@/lib/teklif-asamalari";
 import { TEKLIF_GRUP_ADLARI, teklifGrubu } from "@/lib/teklif-grubu";
-import { installmentLabel, normalizePaymentSchedule } from "@/lib/payment-schedule";
+import { normalizePaymentSchedule } from "@/lib/payment-schedule";
+import { aciklamaGoster } from "@/lib/odeme-plani";
+import { OdemePlaniAlani } from "../../odeme-plani-duzenleyici";
 import { formatSubject } from "@/lib/table-format";
 import { WhatsappGonderDugmesi } from "../../whatsapp-gonder-dugmesi";
 import { ShareSendLink } from "../../share-send-link";
@@ -92,7 +94,7 @@ export default async function ProposalDetailPage({ params, searchParams }: Props
   const [{ data, error }, { data: sozlesmeData }] = await Promise.all([
     supabase
       .from("crm_proposals")
-      .select("id,proposal_no,title,scope,amount,net_amount,gross_amount,tax_status,currency,payment_plan,payment_schedule,valid_until,status,archive_reason,superseded_by,previous_revision_id,created_at,sent_at,first_viewed_at,last_viewed_at,view_count,revision_no,root_proposal_id,share_token,opportunity_id,updated_at,crm_opportunities!inner(id,customer_name,contact_email,contact_phone,title,assigned_employee_id,request_details)")
+      .select("id,proposal_no,title,scope,amount,net_amount,gross_amount,tax_status,currency,payment_plan,payment_plan_type,payment_schedule,valid_until,status,archive_reason,superseded_by,previous_revision_id,created_at,sent_at,first_viewed_at,last_viewed_at,view_count,revision_no,root_proposal_id,share_token,opportunity_id,updated_at,crm_opportunities!inner(id,customer_name,contact_email,contact_phone,title,assigned_employee_id,request_details)")
       .eq("id", id)
       .eq("organization_id", membership.organization_id)
       .maybeSingle(),
@@ -330,22 +332,15 @@ export default async function ProposalDetailPage({ params, searchParams }: Props
             </div>
           ) : <p className="detay-bos">Tutarı görme yetkiniz yok.</p>}
         </Bolum>
-        <Bolum id="odeme" baslik={TEKLIF_BOLUMLERI.odeme.baslik} simge="odeme" duzenle={cekmece("odeme", "Taksitler teklifte müşteriye sunuldu; sayısı, tutarı ya da vadesi yeni bir teklif sürümüyle değişir. Burada müşteri belgesindeki ödeme planı açıklaması düzenlenir.", (<>
-          {odemeTakvimi.length ? (
-            <div className="wide detay-tablo-kap">
-              <table className="detay-tablo">
-                <thead><tr><th>Taksit</th><th className="sayi">Tutar</th><th>Vade</th></tr></thead>
-                <tbody>{odemeTakvimi.map((t) => <tr key={t.sequence}><td>{installmentLabel(t.label, t.sequence)}</td><td className="sayi">{money(t.amount, para)}</td><td>{t.due_date ? tarih(t.due_date) : t.trigger || "Tarih yok"}</td></tr>)}</tbody>
-              </table>
-            </div>
-          ) : null}
-          <label className="wide">Ödeme planı açıklaması<textarea name="payment_plan" rows={4} maxLength={500} defaultValue={data.payment_plan ?? ""} placeholder="Örn. Banka havalesi; ilk taksit sözleşmede, ikincisi teslimde." /></label>
+        <Bolum id="odeme" baslik={TEKLIF_BOLUMLERI.odeme.baslik} simge="odeme" duzenle={cekmece("odeme", "Plan türünü seçin; her taksidin açıklamasını, tarihini ve tutarını düzenleyin. Taksitler toplamı ödenecek toplamı (KDV dahil) tutmalı.", (<>
+          <OdemePlaniAlani tur={data.payment_plan_type} takvim={data.payment_schedule ?? []} toplam={Number(data.amount ?? 0)} adlar={{ tur: "payment_plan_type", metin: null, takvim: "payment_schedule" }} />
+          <label className="wide">Ödeme planı açıklaması<textarea name="payment_plan" rows={3} maxLength={500} defaultValue={data.payment_plan ?? ""} placeholder="Örn. Banka havalesi ile ödenir." /></label>
         </>))}>
           {tutarGorunur && odemeTakvimi.length ? (
             <div className="detay-tablo-kap">
               <table className="detay-tablo">
-                <thead><tr><th>Taksit</th><th className="sayi">Tutar</th><th>Vade</th></tr></thead>
-                <tbody>{odemeTakvimi.map((t) => <tr key={t.sequence}><td>{installmentLabel(t.label, t.sequence)}</td><td className="sayi">{money(t.amount, para)}</td><td>{t.due_date ? tarih(t.due_date) : t.trigger || "Tarih yok"}</td></tr>)}</tbody>
+                <thead><tr><th className="sayi">Taksit</th><th>Açıklama</th><th>Tarih</th><th className="sayi">Tutar</th></tr></thead>
+                <tbody>{odemeTakvimi.map((t) => <tr key={t.sequence}><td className="sayi">{t.sequence}</td><td>{aciklamaGoster(t.label)}</td><td>{t.due_date ? tarih(t.due_date) : t.trigger || "Tarih yok"}</td><td className="sayi">{money(t.amount, para)}</td></tr>)}</tbody>
               </table>
             </div>
           ) : !tutarGorunur ? <p className="detay-bos">Tutarı görme yetkiniz yok.</p> : <p className="detay-bos">Taksit girilmemiş.</p>}

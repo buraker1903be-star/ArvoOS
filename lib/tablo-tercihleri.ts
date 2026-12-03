@@ -178,15 +178,29 @@ export function sirali(katalog: readonly Sutun[], t: Tercih): Sutun[] {
 /** Tabloda çizilecek sütunlar: kullanıcının sırasıyla, yalnızca görünenler. */
 export const gorunurSutunlar = (katalog: readonly Sutun[], t: Tercih) => sirali(katalog, t).filter((s) => gorunurMu(s, t));
 
-/** Bir sütunu görünür sıra içinde sola/sağa taşır; yeni tam sırayı döndürür. */
+/**
+ * Bir sütunu başka bir sütunun önüne/arkasına yerleştirir; yeni TAM sırayı
+ * (gizli sütunlar dahil) döndürür. Gizli sütunlar tam sıradaki yerlerinde
+ * kalır: yeniden açılan sütun kayıtlı konumunda çizilir. (03.12.2026;
+ * eskiden sutunuTasi görünenleri başa, gizlileri sona diziyordu — gizlenip
+ * yeniden açılan sütun tablonun sonuna düşüyordu.) Sürükle-bırak ve menüdeki
+ * "Sola/Sağa taşı" aynı işlevi kullanır.
+ */
+export function sutunuYerlestir(katalog: readonly Sutun[], t: Tercih, anahtar: string, hedef: string, yer: "once" | "sonra"): string[] {
+  const tam = sirali(katalog, t).map((s) => s.anahtar);
+  if (anahtar === hedef || !tam.includes(anahtar) || !tam.includes(hedef)) return tam;
+  const kalan = tam.filter((a) => a !== anahtar);
+  const j = kalan.indexOf(hedef) + (yer === "sonra" ? 1 : 0);
+  kalan.splice(j, 0, anahtar);
+  return kalan;
+}
+
+/** Bir sütunu GÖRÜNEN komşusunun öbür yanına taşır (menü: Sola/Sağa taşı). */
 export function sutunuTasi(katalog: readonly Sutun[], t: Tercih, anahtar: string, yon: -1 | 1): string[] {
   const gorunen = gorunurSutunlar(katalog, t).map((s) => s.anahtar);
-  const i = gorunen.indexOf(anahtar);
-  const j = i + yon;
-  if (i < 0 || j < 0 || j >= gorunen.length) return sirali(katalog, t).map((s) => s.anahtar);
-  [gorunen[i], gorunen[j]] = [gorunen[j], gorunen[i]];
-  const gizliler = sirali(katalog, t).map((s) => s.anahtar).filter((a) => !gorunen.includes(a));
-  return [...gorunen, ...gizliler];
+  const komsu = gorunen[gorunen.indexOf(anahtar) + yon];
+  if (!gorunen.includes(anahtar) || !komsu) return sirali(katalog, t).map((s) => s.anahtar);
+  return sutunuYerlestir(katalog, t, anahtar, komsu, yon < 0 ? "once" : "sonra");
 }
 
 export type Siralama = { anahtar: string; kolon: string; tur: VeriTuru; artan: boolean };

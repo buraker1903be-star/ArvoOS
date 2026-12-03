@@ -1,3 +1,5 @@
+import { esitBol, varsayilanAciklamalar } from "@/lib/odeme-plani";
+
 export type PaymentPlanType = "cash" | "half" | "third" | "custom";
 
 export type PaymentScheduleItem = {
@@ -9,16 +11,12 @@ export type PaymentScheduleItem = {
   percentage: number;
 };
 
-const TRIGGER_CONTRACT = "Sözleşme Onayıyla Ödenecektir";
-const TRIGGER_BEFORE_DELIVERY = "Teslimden 1 İş Günü Öncesi Ödenecektir";
-
-const splitCents = (totalCents: number, count: number) => {
-  const safeTotal = Math.max(0, Math.round(totalCents));
-  const safeCount = Math.max(1, Math.round(count));
-  const base = Math.floor(safeTotal / safeCount);
-  const remainder = safeTotal - base * safeCount;
-  return Array.from({ length: safeCount }, (_, index) => base + (index < remainder ? 1 : 0));
-};
+/* Bölüşüm ve varsayılan açıklamalar lib/odeme-plani.ts'te (03.12.2026):
+   artan kuruş SON takside, 2'li plan "Ön Ödeme · Teslim Öncesi", yeni
+   satırlara koşul yazılmıyor (her taksidin kendi tarihi var). Eskiden
+   fark baştaki taksitlere ekleniyor, ilk ve son taksite "Sözleşme
+   Onayıyla / Teslimden 1 İş Günü Öncesi" koşulu yazılıyordu. */
+const splitCents = (totalCents: number, count: number) => esitBol(totalCents, count);
 
 const percentOf = (amount: number, total: number) => (total ? Number(((amount / total) * 100).toFixed(2)) : 0);
 
@@ -49,39 +47,19 @@ export function splitByPercentages(totalCents: number, percentages: number[]): n
 }
 
 /**
- * Belirli bir tutar dizisini (her taksitin nakit tutarı) otomatik olarak
- * Ön Ödeme / Ara Ödeme / Son Ödeme şeklinde etiketler ve tetikleyici
- * metnini (ne zaman ödeneceği — tarih değil, olay bazlı) belirler.
- * Tek taksit varsa "Peşin Ödeme" olarak etiketlenir.
+ * Tutar dizisini varsayılan açıklamalarla (lib/odeme-plani) taksitlere
+ * çevirir. Tarih ve koşul boş: tarihi çalışan girer.
  */
 export function buildLabeledSchedule(totalCents: number, amounts: number[]): PaymentScheduleItem[] {
   const safeTotal = Math.max(0, Math.round(totalCents));
-  const middleCount = Math.max(0, amounts.length - 2);
-  return amounts.map((amount, index) => {
-    let label: string;
-    let trigger: string;
-    if (amounts.length === 1) {
-      label = "Peşin Ödeme";
-      trigger = TRIGGER_CONTRACT;
-    } else if (index === 0) {
-      label = "Ön Ödeme";
-      trigger = TRIGGER_CONTRACT;
-    } else if (index === amounts.length - 1) {
-      label = "Son Ödeme";
-      trigger = TRIGGER_BEFORE_DELIVERY;
-    } else {
-      label = middleCount > 1 ? `${index}. Ara Ödeme` : "Ara Ödeme";
-      trigger = "";
-    }
-    return {
-      sequence: index + 1,
-      label,
-      due_date: "",
-      trigger,
-      amount: Math.round(amount),
-      percentage: percentOf(amount, safeTotal),
-    };
-  });
+  const labels = varsayilanAciklamalar(amounts.length);
+  return amounts.map((amount, index) => ({
+    sequence: index + 1,
+    label: labels[index],
+    due_date: "",
+    amount: Math.round(amount),
+    percentage: percentOf(amount, safeTotal),
+  }));
 }
 
 const validDueDate = (value: string) => {
@@ -140,9 +118,9 @@ export function installmentLabel(label: unknown, sequence: number) {
 
 export function getPaymentPlanLabel(type: PaymentPlanType) {
   if (type === "cash") return "Peşin Ödeme";
-  if (type === "half") return "Ön Ödeme (Sözleşme Onayıyla) - Son Ödeme (Teslimden Önce)";
-  if (type === "third") return "Ön Ödeme (Sözleşme Onayıyla) - Ara Ödeme - Son Ödeme (Teslimden Önce)";
-  return "Özel Ödeme Planı";
+  if (type === "half") return "2 Taksit Ödeme";
+  if (type === "third") return "3 Taksit Ödeme";
+  return "Özel Taksit Planı";
 }
 
 /**
@@ -214,11 +192,7 @@ export function normalizePaymentSchedule(
   const amounts = weightTotal > 0
     ? (() => {
         const provisional = weights.map((weight) => Math.floor((expectedTotal * weight) / weightTotal));
-        let remainder = expectedTotal - provisional.reduce((sum, amount) => sum + amount, 0);
-        for (let index = 0; remainder > 0; index = (index + 1) % provisional.length) {
-          provisional[index] += 1;
-          remainder -= 1;
-        }
+        provisional[provisional.length - 1] += expectedTotal - provisional.reduce((sum, amount) => sum + amount, 0);
         return provisional;
       })()
     : splitCents(expectedTotal, rows.length);

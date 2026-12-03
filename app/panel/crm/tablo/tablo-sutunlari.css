@@ -34,6 +34,21 @@
 .crm-data-table[data-boyutlaniyor] .sutun-tutamac::after { background: var(--line); }
 .sutun-tutamac:hover::after { background: var(--accent); }
 .crm-data-table[data-boyutlaniyor] { cursor: col-resize; user-select: none; }
+/* Sütun taşıma (03.12.2026): sürükleme sırasında imleç "tutuyor", bırakma
+   yeri tablo boyunca 2px vurgu çizgisi (gövdeye eklenen sabit öğe). */
+.crm-data-table[data-tasiniyor],
+.crm-data-table[data-tasiniyor] th.sutun-basligi,
+.crm-data-table[data-tasiniyor] .sutun-sirala { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.talep-tablo .crm-data-table th.sutun-basligi { -webkit-user-select: none; }
+.sutun-birakma-cizgisi {
+  position: fixed;
+  z-index: 60;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
 /* Telefonda tablo kart görünümünde; başlık yok, tutamaç da yok. */
 @media (max-width: 760px) { .sutun-tutamac { display: none; } }
 

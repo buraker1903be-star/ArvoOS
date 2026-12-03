@@ -3,13 +3,11 @@
 
 import { kapsamHatasi } from "@/lib/teklif-kapsami";
 import { revalidatePath } from "next/cache";
+import { gelenPlaniDogrula } from "@/lib/odeme-plani";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { diffFields, logActivity } from "@/lib/activity-log";
 import { contractStatusLabel } from "./status-labels";
-import {
-  scheduleDateIssue,
-} from "@/lib/payment-schedule";
 import {
   amount,
   ensureRepresentative,
@@ -43,20 +41,10 @@ export async function createContractDirectly(
   const scope = text(formData, "scope");
   const proposalAmount = amount(formData, "amount");
   const taxStatus = text(formData, "tax_status", 20);
-  const paymentPlanType = text(formData, "payment_plan_type", 20);
-  const paymentPlan = text(formData, "payment_plan", 1000);
   const validUntil = text(formData, "valid_until", 20) || null;
   const estimatedDeliveryDate =
     text(formData, "estimated_delivery_date", 20) || null;
 
-  let paymentSchedule: unknown = [];
-  try {
-    paymentSchedule = JSON.parse(
-      text(formData, "payment_schedule", 10000) || "[]",
-    );
-  } catch {
-    return { error: "Ödeme planı okunamadı. Ödeme planını yeniden oluşturun." };
-  }
 
   /* Kapsam formdan olduğu gibi alınır; boşsa talebin iç notundan ya da
      konusundan doldurulmaz (OS-01, lib/teklif-kapsami.ts). Ayrı mesaj:
@@ -71,8 +59,13 @@ export async function createContractDirectly(
   ) {
     return { error: "Sözleşme bilgileri eksik veya geçersiz." };
   }
-  const scheduleIssue = scheduleDateIssue(paymentSchedule);
-  if (scheduleIssue) return { error: scheduleIssue };
+  // Ödeme planı ödenecek toplamı (brüt) BİREBİR tutmalı, her taksidin tarihi
+  // olmalı — ekranla aynı kurallar (lib/odeme-plani · gelenPlaniDogrula).
+  // 03.12.2026'ya kadar toplamı tutmayan plan rescaleSchedule ile sessizce
+  // ölçekleniyordu (özel plandaki yüzde yuvarlaması yüzünden); artık plan
+  // kuruşla kuruluyor, tutmayan plan reddediliyor.
+  const plan = gelenPlaniDogrula(text(formData, "payment_plan_type", 20), text(formData, "payment_schedule", 20000), splitTax(proposalAmount, taxStatus).gross);
+  if ("hata" in plan) return { error: plan.hata };
 
   const { supabase, membership, userId, yetkiler } = await getPanelContext();
   if (!yetkiler.has("crm.sozlesme.yonet"))
@@ -88,18 +81,15 @@ export async function createContractDirectly(
     redirect(`/panel/crm/contracts/${oncekiTaslak}`);
   }
 
-  // createProposal ile aynı gerekçe: plan toplamı brüt tutara uydurulur.
-  const directTotals = splitTax(proposalAmount, taxStatus);
-
   const { data, error } = await supabase.rpc("create_crm_proposal_v2", {
     target_opportunity_id: opportunityId,
     proposal_title: title,
     proposal_scope: scope,
     proposal_amount: proposalAmount,
     proposal_tax_status: taxStatus,
-    proposal_payment_plan_type: paymentPlanType,
-    proposal_payment_plan: paymentPlan || null,
-    proposal_payment_schedule: rescaleSchedule(paymentSchedule, directTotals.gross, paymentPlanType),
+    proposal_payment_plan_type: plan.tur,
+    proposal_payment_plan: plan.metin,
+    proposal_payment_schedule: plan.takvim,
     proposal_valid_until: validUntil,
     proposal_estimated_delivery_date: estimatedDeliveryDate,
   });
@@ -109,7 +99,7 @@ export async function createContractDirectly(
       code: error.code,
       message: error.message,
       opportunityId,
-      paymentPlanType,
+      paymentPlanType: plan.tur,
       taxStatus,
     });
     return { error: proposalErrorMessage(error.message) };
@@ -353,18 +343,8 @@ export async function updateContractPaymentPlan(
   const { supabase, membership, userId } = await getPanelContext();
   const contractId = text(formData, "contract_id", 80);
   const planType = text(formData, "payment_plan_type", 20);
-  const planText = text(formData, "payment_plan_text", 2000);
   if (!["cash", "half", "third", "custom"].includes(planType))
     return { error: "Geçersiz ödeme planı.", success: false };
-
-  let schedule: unknown;
-  try {
-    schedule = JSON.parse(text(formData, "payment_schedule", 10000) || "[]");
-  } catch {
-    return { error: "Ödeme planı okunamadı.", success: false };
-  }
-  const scheduleIssue = scheduleDateIssue(schedule);
-  if (scheduleIssue) return { error: scheduleIssue, success: false };
 
   const { data: current } = await supabase
     .from("crm_contracts")
@@ -377,19 +357,21 @@ export async function updateContractPaymentPlan(
   if (["signed", "completed"].includes(current.status))
     return { error: "Bu sözleşme imzalandı; ödeme planı değiştirilemez. Vade tarihlerini değiştirmek için Ek Protokol oluşturun.", success: false };
 
-  // Taksit toplamı sözleşme tutarını tutmalı. Formdaki yüzde denetimi yalnızca
-  // ekranı korur; bu işlem doğrudan çağrılabiliyor ve eskiden gelen plan olduğu
-  // gibi yazılıyordu. Toplamı tutmayan plan imzada taksit olarak yazıldığı için
-  // sözleşme hiç "ödendi" sayılmıyor (private.arvo_contract_payment_summary),
-  // müşteri portalındaki kilitli dosyalar da hiç açılmıyordu.
-  const reconciledSchedule = rescaleSchedule(schedule, Number(current.amount ?? 0), planType);
+  // Taksit toplamı sözleşme tutarını BİREBİR tutmalı ve her taksidin tarihi
+  // olmalı (lib/odeme-plani · gelenPlaniDogrula — ekranla aynı kurallar).
+  // Toplamı tutmayan plan imzada taksit olarak yazıldığı için sözleşme hiç
+  // "ödendi" sayılmıyordu (private.arvo_contract_payment_summary). 03.12.2026'ya
+  // kadar böyle bir plan rescaleSchedule ile sessizce ölçekleniyordu: çalışanın
+  // elle girdiği tutarlar habersiz değişiyordu. Artık reddedilir.
+  const plan = gelenPlaniDogrula(planType, text(formData, "payment_schedule", 20000), Number(current.amount ?? 0));
+  if ("hata" in plan) return { error: plan.hata, success: false };
 
   const { error } = await supabase
     .from("crm_contracts")
     .update({
-      payment_plan_type: planType,
-      payment_plan: planText || null,
-      payment_schedule: reconciledSchedule,
+      payment_plan_type: plan.tur,
+      payment_plan: plan.metin,
+      payment_schedule: plan.takvim,
       updated_at: new Date().toISOString(),
     })
     .eq("id", contractId)

@@ -2,12 +2,8 @@
 // işlemlerinden ayrı durduğu için birim testlenebilir
 // (tests/unit/sales-amounts.test.ts).
 
-import {
-  calculatePaymentSchedule,
-  carryDueDates,
-  normalizePaymentSchedule,
-  type PaymentPlanType,
-} from "@/lib/payment-schedule";
+import type { PaymentPlanType } from "@/lib/payment-schedule";
+import { hazirPlan, kayitliTur, odemeTuruMu, takvimdenSatirlar, takvimeCevir, yeniToplamaTasi } from "@/lib/odeme-plani";
 
 export const TAX_STATUSES = new Set(["excluded", "included", "exempt"]);
 
@@ -34,15 +30,15 @@ export function splitTax(enteredCents: number, taxStatus: string) {
 
 // Tutar değiştiğinde ödeme planı da yeni toplama göre yeniden
 // hesaplanmalı; yoksa müşteri belgesinde eski taksit tutarları kalıyor.
-// Özel planlarda etiketler ve yüzdeler korunur, tutarlar ölçeklenir.
+// Açıklama, tarih ve (eski kayıtta) koşul korunur; hazır planda tutarlar
+// eşit, özel planda eski oranlarla dağıtılır, artan kuruş son takside
+// (lib/odeme-plani · yeniToplamaTasi). Eskiden hazır planlar türünden
+// YENİDEN kuruluyordu: çalışanın düzenlediği açıklamalar kayboluyordu.
 export function rescaleSchedule(stored: unknown, totalCents: number, planType: unknown) {
-  const type = PLAN_TYPES.has(planType as PaymentPlanType)
-    ? (planType as PaymentPlanType)
-    : undefined;
-  // Girilmiş vade tarihleri aynı sıra numaralı taksitlere taşınır.
-  if (type && type !== "custom") return carryDueDates(calculatePaymentSchedule(totalCents, type), stored);
-  const rows = normalizePaymentSchedule(stored, totalCents, type);
-  return carryDueDates(rows.length ? rows : calculatePaymentSchedule(totalCents, "cash"), stored);
+  const satirlar = takvimdenSatirlar(stored);
+  const tur = kayitliTur(planType, satirlar.length);
+  const tasinan = satirlar.length ? yeniToplamaTasi(satirlar, tur, totalCents) : hazirPlan(odemeTuruMu(planType) && planType !== "custom" ? planType : "cash", totalCents);
+  return takvimeCevir(tasinan, totalCents);
 }
 
 // Teklif / direkt sözleşme oluşturmadan önce talebin satış temsilcisi

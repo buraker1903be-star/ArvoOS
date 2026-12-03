@@ -47,11 +47,11 @@ export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
               aria-haspopup="menu"
               aria-sort={yon}
               title={siralanir
-                ? "Sıralamak için tıklayın. Sütun seçenekleri: sağ tık, uzun basma ya da Shift+F10."
-                : "Sütun seçenekleri: sağ tık, uzun basma ya da Enter. Genişlik: kenarı sürükleyin veya Alt+←/→."}
+                ? "Sıralamak için tıklayın. Taşımak için başlığı sürükleyin. Sütun seçenekleri: sağ tık, uzun basma ya da Shift+F10."
+                : "Taşımak için başlığı sürükleyin. Sütun seçenekleri: sağ tık, uzun basma ya da Enter. Genişlik: kenarı sürükleyin veya Alt+←/→."}
             >
               {siralanir ? (
-                <a className="sutun-sirala" href={siralamaAdresi!(s.anahtar)} data-yon={aktif ? (siralama!.artan ? "artan" : "azalan") : undefined}>
+                <a className="sutun-sirala" draggable={false} href={siralamaAdresi!(s.anahtar)} data-yon={aktif ? (siralama!.artan ? "artan" : "azalan") : undefined}>
                   <span className="sutun-basligi-ad">{s.ad}</span>
                   <span className="sutun-sirala-ok" aria-hidden="true">{aktif ? (siralama!.artan ? "↑" : "↓") : "↕"}</span>
                   {aktif ? <span className="sutun-gizli">{siralama!.artan ? " (artan sıralı)" : " (azalan sıralı)"}</span> : null}

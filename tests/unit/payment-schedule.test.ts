@@ -20,33 +20,36 @@ test("plan tutarları kuruşuna kadar toplamı verir", () => {
   }
 });
 
-test("bölünemeyen kuruş baştaki taksitlere eklenir", () => {
-  const schedule = calculatePaymentSchedule(100, "third");
-  assert.deepEqual(schedule.map((item) => item.amount), [34, 33, 33]);
+test("bölünemeyen kuruş son takside eklenir", () => {
+  // 03.12.2026, kurum sahibinin kararı: ₺1.000,00 üç taksitte 333,33 + 333,33 + 333,34.
+  // Eskiden fark baştaki taksitlere ekleniyordu (34 + 33 + 33).
+  assert.deepEqual(calculatePaymentSchedule(100, "third").map((item) => item.amount), [33, 33, 34]);
+  assert.deepEqual(calculatePaymentSchedule(100_000, "third").map((item) => item.amount), [33_333, 33_333, 33_334]);
 });
 
-test("etiketler ve tetikleyiciler taksit sayısına göre", () => {
+test("açıklamalar taksit sayısına göre, koşul yok", () => {
   assert.deepEqual(calculatePaymentSchedule(1000, "cash").map((i) => i.label), ["Peşin Ödeme"]);
-  assert.deepEqual(calculatePaymentSchedule(1000, "half").map((i) => i.label), ["Ön Ödeme", "Son Ödeme"]);
+  assert.deepEqual(calculatePaymentSchedule(1000, "half").map((i) => i.label), ["Ön Ödeme", "Teslim Öncesi"]);
   assert.deepEqual(
     calculatePaymentSchedule(1000, "third").map((i) => i.label),
-    ["Ön Ödeme", "Ara Ödeme", "Son Ödeme"],
+    ["Ön Ödeme", "Ara Ödeme", "Teslim Öncesi"],
   );
   // Birden fazla ara ödeme numaralanır.
   assert.deepEqual(
     buildLabeledSchedule(400, [100, 100, 100, 100]).map((i) => i.label),
-    ["Ön Ödeme", "1. Ara Ödeme", "2. Ara Ödeme", "Son Ödeme"],
+    ["Ön Ödeme", "1. Ara Ödeme", "2. Ara Ödeme", "Teslim Öncesi"],
   );
+  assert.ok(calculatePaymentSchedule(1000, "half").every((i) => !i.trigger), "yeni plana koşul yazılmaz");
 });
 
 test("vade tarihi ya da koşulu olmayan taksit reddedilir", () => {
   // Gerileme: 3'lü planın "Ara Ödeme"si ikisi de olmadan kaydediliyor,
   // sözleşmenin ödeme tablosunda boş görünüyordu.
   const schedule = calculatePaymentSchedule(1000, "third");
-  assert.match(String(scheduleDateIssue(schedule)), /Ara Ödeme/);
-
-  const duzeltilmis = schedule.map((item) => (item.trigger ? item : { ...item, due_date: "2026-05-01" }));
-  assert.equal(scheduleDateIssue(duzeltilmis), null);
+  assert.match(String(scheduleDateIssue(schedule)), /Ön Ödeme/);
+  // Eski kayıtların koşulu tarih yerine geçmeye devam eder.
+  const eski = schedule.map((item, i) => (i === 0 ? { ...item, trigger: "Sözleşme Onayıyla Ödenecektir" } : { ...item, due_date: "2026-05-01" }));
+  assert.equal(scheduleDateIssue(eski), null);
 });
 
 test("geçersiz vade tarihi yakalanır", () => {

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BOS_TERCIH, EN_DAR, EN_GENIS, TABLO_SUTUNLARI, gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama, sutunuTasi, tabloMu, tercihTemizle, type Sutun,
+  BOS_TERCIH, EN_DAR, EN_GENIS, TABLO_SUTUNLARI, gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama, sutunuTasi, sutunuYerlestir, tabloMu, tercihTemizle, type Sutun,
 } from "../../lib/tablo-tercihleri";
 
 /* Tablo sütun tercihi ve sıralama (lib/tablo-tercihleri.ts). */
@@ -43,6 +43,21 @@ test("sıra: kullanıcının sırası, sola/sağa taşıma görünenler arasınd
   const yeni = sutunuTasi(katalog, t, "imzaDurumu", -1);
   assert.deepEqual(anahtarlar(gorunurSutunlar(katalog, { ...t, sira: yeni })).slice(-3), ["teslim", "imzaDurumu", "takip"]);
   assert.deepEqual(sutunuTasi(katalog, t, "no", -1).slice(0, 2), ["no", "musteri"], "en baştaki sola gitmez");
+});
+
+test("sürükle-bırak yerleştirme; gizlenip yeniden açılan sütun kayıtlı konumuna döner", () => {
+  const katalog = TABLO_SUTUNLARI.crm_teklifler;
+  const t = { ...BOS_TERCIH };
+  const sira = sutunuYerlestir(katalog, t, "durum", "musteri", "once");
+  assert.deepEqual(anahtarlar(gorunurSutunlar(katalog, { ...t, sira })).slice(0, 4), ["no", "durum", "musteri", "hizmet"]);
+  assert.deepEqual(sutunuYerlestir(katalog, t, "durum", "durum", "sonra"), anahtarlar(katalog), "kendi üstüne bırakmak sırayı değiştirmez");
+  // "durum" ikinci sırada; gizlenince araya giren taşımalar onun tam sıradaki yerini bozmaz.
+  const gizli = { ...t, sira, gizli: ["durum"] };
+  const sira2 = sutunuTasi(katalog, gizli, "tutar", -1);
+  assert.equal(sira2.indexOf("durum"), 1);
+  const acildi = { ...gizli, sira: sira2, gizli: [] };
+  assert.deepEqual(anahtarlar(gorunurSutunlar(katalog, acildi)).slice(0, 3), ["no", "durum", "musteri"]);
+  assert.equal(anahtarlar(gorunurSutunlar(katalog, acildi)).length, anahtarlar(gorunurSutunlar(katalog, t)).length);
 });
 
 test("sıralama: kolon adresten değil katalogdan; sayfa başı hesaplanan sütun sıralanmaz", () => {

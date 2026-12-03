@@ -337,6 +337,30 @@ Sayfa kalemi gösterirken ve sunucu isteği kabul ederken aynı
 | Teklif | Teklif kapsamı · Hizmet ve ücret · Ödeme planı · Geçerlilik |
 | Sözleşme | İmza son tarihi (yalnızca tarih) · Sözleşme kapsamı · Ödeme planı · İş planı ve termin |
 
+**Ödeme planı (03.12.2026):** teklif ve sözleşmede aynı düzenleyici
+(`app/panel/crm/odeme-plani-duzenleyici.tsx`, kurallar `lib/odeme-plani.ts`).
+Sütunlar Taksit → Açıklama → Tarih → Tutar.
+
+| Plan | Varsayılan açıklamalar | Tutar |
+|---|---|---|
+| Peşin Ödeme | Peşin Ödeme | Ödenecek toplam tek satır |
+| 2 Taksit Ödeme | Ön Ödeme · Teslim Öncesi | İkiye eşit |
+| 3 Taksit Ödeme | Ön Ödeme · Ara Ödeme · Teslim Öncesi | Üçe eşit |
+| Özel Taksit Planı | Çalışanın belirlediği satırlar | Taksit sayısına eşit |
+
+Kuruş farkı son takside. Satır ekle/sil öteki satırların elle girilmiş
+tutarını korur; satır sayısı hazır plandan ayrılınca plan Özel olur.
+Kayıt için taksitler toplamı ödenecek toplama (KDV dahil) birebir eşit ve
+her taksidin tarihi dolu olmalı; sunucu aynı kuralları uygular. Eski
+kayıtlarda koşul ("Sözleşme Onayıyla") tarih yerine geçer, açıklaması boş
+taksit "—" görünür.
+
+**Tablo sütunları:** başlığı sürükleyip bırakarak taşıma (bırakma yeri
+ince dikey çizgi; dişli hep en sağda), tıklama sıralar, sağ tık menü,
+kenar genişlik. Menüde Sola/Sağa taşı (klavye, dokunmatik). Sıra
+gizlilerle birlikte tam sıra olarak kaydedilir; Varsayılana dön sırayı da
+sıfırlar.
+
 Talepte iletişim, iç not ve temsilci bölümlerde yok: iletişim ve not
 dişli → Düzenle, temsilci dişli → Temsilci ata (`crm.kayit.ata`).
 Talep silinmez, arşivlenir; temsilci değişince hatırlatıcının sorumlusu

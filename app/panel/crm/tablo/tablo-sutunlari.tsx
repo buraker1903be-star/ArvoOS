@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BOS_TERCIH, EN_DAR, EN_GENIS, gorunurMu, sirali, sutunuTasi, type Sutun, type TabloAnahtari, type Tercih } from "@/lib/tablo-tercihleri";
+import { BOS_TERCIH, EN_DAR, EN_GENIS, gorunurMu, sirali, sutunuTasi, sutunuYerlestir, type Sutun, type TabloAnahtari, type Tercih } from "@/lib/tablo-tercihleri";
 import { tabloTercihiKaydet, tabloTercihiSifirla } from "./tablo-tercih-actions";
 import "./tablo-sutunlari.css";
 
@@ -20,6 +20,19 @@ import "./tablo-sutunlari.css";
   sağ tıklanan sütun için "Sola taşı / Sağa taşı" ve "Varsayılana dön".
   Genişlik başlığın sağ kenarındaki tutamaçtan, klavyede Alt+← / Alt+→;
   tutamaca çift tıklamak o sütunu varsayılana döndürür.
+
+  SÜTUN TAŞIMA (03.12.2026): başlığın gövdesi (tutamaç dışı) fareyle ya da
+  kalemle sürüklenip bırakılır. Eşik 6px: altında kalan hareket TIKLAMADIR
+  (sıralama bağlantısı çalışır); eşiği geçince sürükleme başlar, bırakma
+  yeri tablo boyunca ince dikey çizgiyle gösterilir ve bırakmadan sonra
+  gelen tıklama yutulur — sürükleme sıralamayı tetiklemez. Hareketler
+  ayrık: sol tık = sıralama, sağ tık = menü, kenar = genişlik, gövde
+  sürükleme = taşıma. Dişli (işlemler) sütunu data-sutun taşımıyor, hep
+  en sağda; bırakma yeri en fazla son veri sütununun arkası. Bağlantının
+  yerel sürüklemesi (Safari'de bağlantıyı adres olarak sürükler,
+  pointercancel üretir) dragstart'ta engelleniyor. Dokunmatikte sürükleme
+  yok (uzun basma menüyü açar); klavye ve dokunmatik için menüde
+  Sola/Sağa taşı. Sıra tam sıra olarak kaydedilir (gizliler yerinde).
 
   Görünürlük ve SIRA sunucuda çiziliyor (hücreler sütun listesinden);
   değişiklik kaydedilince sayfa yeniden istenir (router.refresh), adres
@@ -57,6 +70,9 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
   /* Olay dinleyicileri güncel tercihi buradan okuyor (dinleyici bir kez bağlanıyor). */
   const guncel = useRef(tercih);
   useEffect(() => { guncel.current = tercih; }, [tercih]);
+  /* Katalog her yenilemede yeni dizi olarak gelir; dinleyicileri yeniden bağlamamak için ref. */
+  const katalogRef = useRef(katalog);
+  useEffect(() => { katalogRef.current = katalog; }, [katalog]);
   /* Sunucu yeni tercihle çizince (refresh) yerel durum ona eşitlenir — efektte değil çizim sırasında (önceki değer izlenerek). */
   const baslangicMetni = JSON.stringify(baslangic);
   const [oncekiBaslangic, setOncekiBaslangic] = useState(baslangicMetni);
@@ -95,6 +111,39 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
     let uzunBasma: ReturnType<typeof setTimeout> | null = null;
     let uzunBasmaOldu = false;
     let surukleme: { anahtar: string; basX: number; basG: number; id: number } | null = null;
+    let tasima: { th: HTMLElement; anahtar: string; basX: number; basY: number; id: number; aktif: boolean; hedef: { anahtar: string; yer: "once" | "sonra" } | null } | null = null;
+    let tasimaOldu = false;
+    let cizgi: HTMLDivElement | null = null;
+    const veriBasliklari = () => [...bas.querySelectorAll<HTMLElement>("th[data-sutun]")];
+    /** İmlecin x'ine en yakın sütun sınırı: o sütunun önü ya da arkası. */
+    const birakmaYeri = (x: number) => {
+      const ths = veriBasliklari();
+      for (const th of ths) {
+        const k = th.getBoundingClientRect();
+        if (x < k.left + k.width / 2) return { anahtar: th.dataset.sutun!, yer: "once" as const, x: k.left };
+      }
+      const son = ths[ths.length - 1];
+      return son ? { anahtar: son.dataset.sutun!, yer: "sonra" as const, x: son.getBoundingClientRect().right } : null;
+    };
+    const cizgiGoster = (x: number) => {
+      if (!cizgi) {
+        cizgi = document.createElement("div");
+        cizgi.className = "sutun-birakma-cizgisi";
+        cizgi.setAttribute("aria-hidden", "true");
+        document.body.appendChild(cizgi);
+      }
+      const k = tabloOge.getBoundingClientRect();
+      const ust = Math.max(0, k.top);
+      cizgi.style.left = `${Math.round(x - 1)}px`;
+      cizgi.style.top = `${Math.round(ust)}px`;
+      cizgi.style.height = `${Math.round(Math.max(0, Math.min(k.bottom, window.innerHeight) - ust))}px`;
+    };
+    const tasimaBitir = () => {
+      cizgi?.remove();
+      cizgi = null;
+      if (tasima?.aktif) delete tabloOge.dataset.tasiniyor;
+      tasima = null;
+    };
 
     const sagTik = (olay: MouseEvent) => {
       const th = baslik(olay.target);
@@ -131,6 +180,10 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
         tabloOge.dataset.boyutlaniyor = "";
         return;
       }
+      if ((olay.pointerType === "mouse" || olay.pointerType === "pen") && olay.button === 0 && !olay.ctrlKey) {
+        tasima = { th, anahtar: th.dataset.sutun!, basX: olay.clientX, basY: olay.clientY, id: olay.pointerId, aktif: false, hedef: null };
+        return;
+      }
       if (olay.pointerType === "touch") {
         const { clientX: x, clientY: y } = olay;
         uzunBasmaOldu = false;
@@ -144,7 +197,23 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
         const t = guncel.current;
         guncel.current = { ...t, genislik: { ...t.genislik, [surukleme.anahtar]: g } };
         setTercih(guncel.current);
-      } else iptal();
+        return;
+      }
+      if (tasima && olay.pointerId === tasima.id) {
+        if (!tasima.aktif) {
+          if (Math.hypot(olay.clientX - tasima.basX, olay.clientY - tasima.basY) < 6) return;
+          tasima.aktif = true;
+          tabloOge.dataset.tasiniyor = "";
+          try { tasima.th.setPointerCapture(olay.pointerId); } catch { /* işaretçi bırakılmış olabilir */ }
+          window.getSelection()?.removeAllRanges();
+        }
+        olay.preventDefault();
+        const yer = birakmaYeri(olay.clientX);
+        tasima.hedef = yer ? { anahtar: yer.anahtar, yer: yer.yer } : null;
+        if (yer) cizgiGoster(yer.x);
+        return;
+      }
+      iptal();
     };
     const birak = (olay: PointerEvent) => {
       iptal();
@@ -153,9 +222,33 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
         delete tabloOge.dataset.boyutlaniyor;
         kaydet(guncel.current);
       }
+      if (tasima && olay.pointerId === tasima.id) {
+        const { aktif, anahtar, hedef } = tasima;
+        tasimaBitir();
+        if (!aktif) return;
+        /* Bırakmanın ardından gelen tıklama (aynı görevde) sıralamayı açmasın; gelmezse sonraki gerçek tıklamayı yutmasın. */
+        tasimaOldu = true;
+        setTimeout(() => { tasimaOldu = false; }, 0);
+        if (olay.type !== "pointerup" || !hedef) return;
+        const t = guncel.current;
+        const once = sirali(katalogRef.current, t).map((s) => s.anahtar);
+        const yeni = sutunuYerlestir(katalogRef.current, t, anahtar, hedef.anahtar, hedef.yer);
+        if (yeni.join() !== once.join()) kaydet({ ...t, sira: yeni }, true);
+      }
     };
     /* Uzun basmadan sonra parmak kalkınca gelen tıklama sıralama bağlantısını açmasın. */
-    const tikla = (olay: MouseEvent) => { if (uzunBasmaOldu) { olay.preventDefault(); uzunBasmaOldu = false; } };
+    const tikla = (olay: MouseEvent) => {
+      if (uzunBasmaOldu) { olay.preventDefault(); uzunBasmaOldu = false; }
+      if (tasimaOldu) { olay.preventDefault(); olay.stopPropagation(); tasimaOldu = false; }
+    };
+    const yerelSurukleme = (olay: DragEvent) => { if (baslik(olay.target)) olay.preventDefault(); };
+    const kacis = (olay: KeyboardEvent) => {
+      if (olay.key !== "Escape" || !tasima?.aktif) return;
+      olay.preventDefault();
+      tasimaOldu = true;
+      setTimeout(() => { tasimaOldu = false; }, 0);
+      tasimaBitir();
+    };
     const cift = (olay: MouseEvent) => {
       const hedef = olay.target as HTMLElement;
       const th = baslik(hedef);
@@ -172,8 +265,13 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
     bas.addEventListener("pointercancel", birak);
     bas.addEventListener("click", tikla, true);
     bas.addEventListener("dblclick", cift);
+    bas.addEventListener("dragstart", yerelSurukleme);
+    document.addEventListener("keydown", kacis);
     return () => {
       iptal();
+      tasimaBitir();
+      bas.removeEventListener("dragstart", yerelSurukleme);
+      document.removeEventListener("keydown", kacis);
       bas.removeEventListener("contextmenu", sagTik);
       bas.removeEventListener("keydown", tus);
       bas.removeEventListener("pointerdown", basla);

@@ -39,7 +39,8 @@ import { ContractPaymentPlanForm } from "../../contract-payment-plan-form";
 import { ContractWorkPlanForm } from "../../contract-work-plan-form";
 import { ContractAddendumForm, type AddendumInstallment } from "../../contract-addendum-form";
 import { cancelContractAddendum, replyContractMessage, setTrackingBeforeSignature } from "../../contract-plan-actions";
-import { installmentLabel, normalizePaymentSchedule } from "@/lib/payment-schedule";
+import { normalizePaymentSchedule } from "@/lib/payment-schedule";
+import { aciklamaGoster } from "@/lib/odeme-plani";
 import { ADDENDUM_STATUS_LABELS, normalizeAddenda, normalizeWorkPlan } from "@/lib/work-plan";
 import { contractMessages, organizationBrandName } from "@/lib/customer-message-templates";
 import { RecordHistory } from "../../record-history";
@@ -151,7 +152,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
   const pendingAddendum = addenda.find((addendum) => addendum.status === "sent");
   const installments: AddendumInstallment[] = ((installmentResult.data ?? []) as { installment_no: number; due_date: string | null; amount: number; status: string | null }[]).map((row) => {
     const item = storedSchedule.find((scheduleItem) => scheduleItem.sequence === row.installment_no);
-    return { sequence: row.installment_no, label: installmentLabel(item?.label, row.installment_no), amount: Number(row.amount), due_date: row.due_date, trigger: item?.trigger || null, status: row.status };
+    return { sequence: row.installment_no, label: String(item?.label ?? ""), amount: Number(row.amount), due_date: row.due_date, trigger: item?.trigger || null, status: row.status };
   });
   /* ÖDEME ÖZETİ: kaç taksitin ve ne kadarının ödendiği, vadesi geçen.
      Kural ortak yardımcıda (../taksit-durumu.ts): yaşam döngüsü sayfası
@@ -373,13 +374,14 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         {paymentRows.length ? (
           <div className="detay-tablo-kap">
             <table className="detay-tablo">
-              <thead><tr><th>Taksit</th><th className="sayi">Tutar</th><th>Vade</th>{installments.length ? <th>Durum</th> : null}</tr></thead>
+              {/* 03.12.2026: Taksit → Açıklama → Tarih → Tutar (eskiden Taksit adı · Tutar · Vade). Açıklaması boş eski kayıtta "—". */}
+              <thead><tr><th className="sayi">Taksit</th><th>Açıklama</th><th>Tarih</th><th className="sayi">Tutar</th>{installments.length ? <th>Durum</th> : null}</tr></thead>
               <tbody>
                 {paymentRows.map((row) => (
-                  <tr key={row.sequence}><td>{row.label}</td><td className="sayi">{money(row.amount, data.currency)}</td><td>{row.when}</td>{installments.length ? <td>{row.status}</td> : null}</tr>
+                  <tr key={row.sequence}><td className="sayi">{row.sequence}</td><td>{aciklamaGoster(row.label)}</td><td>{row.when}</td><td className="sayi">{money(row.amount, data.currency)}</td>{installments.length ? <td>{row.status}</td> : null}</tr>
                 ))}
               </tbody>
-              {installments.length ? <tfoot><tr><td>Ödenen</td><td className="sayi">{money(odenenTutar, data.currency)}</td><td colSpan={2}>/ {money(taksitToplami, data.currency)}{gecikenTaksit ? ` · ${gecikenTaksit} taksit gecikti` : ""}</td></tr></tfoot> : null}
+              {installments.length ? <tfoot><tr><td colSpan={3}>Ödenen</td><td className="sayi">{money(odenenTutar, data.currency)}</td><td>/ {money(taksitToplami, data.currency)}{gecikenTaksit ? ` · ${gecikenTaksit} taksit gecikti` : ""}</td></tr></tfoot> : null}
             </table>
           </div>
         ) : <p className="detay-bos">Taksit girilmemiş.</p>}
@@ -667,7 +669,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
       }}
       odeme={{
         satirlar: storedSchedule.length
-          ? storedSchedule.map((t) => [installmentLabel(t.label, t.sequence), `${money(t.amount, data.currency)} · ${t.due_date ? date(t.due_date) : t.trigger || "vade yok"}`] as [string, string])
+          ? storedSchedule.map((t) => [`${t.sequence}. taksit · ${aciklamaGoster(t.label)}`, `${money(t.amount, data.currency)} · ${t.due_date ? date(t.due_date) : t.trigger || "vade yok"}`] as [string, string])
           : [["Taksit", null]],
         eksik: kontrol.odeme,
         duzenlenebilir: sozlesmeBolumuDuzenlenebilir("odeme", data, izinFn),

@@ -3,13 +3,11 @@
 
 import { kapsamHatasi } from "@/lib/teklif-kapsami";
 import { revalidatePath } from "next/cache";
+import { gelenPlaniDogrula } from "@/lib/odeme-plani";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { diffFields, logActivity } from "@/lib/activity-log";
 import { proposalStatusLabel } from "./status-labels";
-import {
-  scheduleDateIssue,
-} from "@/lib/payment-schedule";
 import {
   amount,
   ensureRepresentative,
@@ -34,20 +32,10 @@ export async function createProposal(
   const scope = text(formData, "scope");
   const proposalAmount = amount(formData, "amount");
   const taxStatus = text(formData, "tax_status", 20);
-  const paymentPlanType = text(formData, "payment_plan_type", 20);
-  const paymentPlan = text(formData, "payment_plan", 1000);
   const validUntil = text(formData, "valid_until", 20) || null;
   const estimatedDeliveryDate =
     text(formData, "estimated_delivery_date", 20) || null;
 
-  let paymentSchedule: unknown = [];
-  try {
-    paymentSchedule = JSON.parse(
-      text(formData, "payment_schedule", 10000) || "[]",
-    );
-  } catch {
-    return { error: "Ödeme planı okunamadı. Ödeme planını yeniden oluşturun." };
-  }
 
   /* Kapsam formdan olduğu gibi alınır; boşsa talebin iç notundan ya da
      konusundan doldurulmaz (OS-01, lib/teklif-kapsami.ts). Ayrı mesaj:
@@ -62,20 +50,14 @@ export async function createProposal(
   ) {
     return { error: "Teklif bilgileri eksik veya geçersiz." };
   }
-  const scheduleIssue = scheduleDateIssue(paymentSchedule);
-  if (scheduleIssue) return { error: scheduleIssue };
+  // Ödeme planı ödenecek toplamı (brüt) BİREBİR tutmalı, her taksidin tarihi
+  // olmalı — ekranla aynı kurallar (lib/odeme-plani · gelenPlaniDogrula).
+  // 03.12.2026'ya kadar toplamı tutmayan plan rescaleSchedule ile sessizce
+  // ölçekleniyordu (özel plandaki yüzde yuvarlaması yüzünden); artık plan
+  // kuruşla kuruluyor, tutmayan plan reddediliyor.
+  const plan = gelenPlaniDogrula(text(formData, "payment_plan_type", 20), text(formData, "payment_schedule", 20000), splitTax(proposalAmount, taxStatus).gross);
+  if ("hata" in plan) return { error: plan.hata };
 
-  // Plan istemciden geldiği gibi yazılıyordu; toplamı sunucuda hiç
-  // doğrulanmıyordu. Kötü niyet gerekmiyor, normal kullanımda da tutmuyordu:
-  // özel planda taksitler Math.round(brüt × yüzde / 100) ile hesaplanıyor ve
-  // yuvarlama sapıyor. 1000,01 TL, KDV hariç, %50/%50 iki taksit →
-  // brüt 120001 kuruş, taksitler 60001 + 60001 = 120002 kuruş. Sapma imzadan
-  // sonra düzeltilmeden belgeye basılıyor (donmuş plan yeniden ölçeklenmez).
-  //
-  // Güncelleme akışı bunu rescaleSchedule ile zaten yapıyordu; eksik olan
-  // yalnızca oluşturmaydı.
-  const totals = splitTax(proposalAmount, taxStatus);
-  const reconciledSchedule = rescaleSchedule(paymentSchedule, totals.gross, paymentPlanType);
 
   const { supabase, membership, userId } = await getPanelContext();
   const representativeError = await ensureRepresentative(supabase, membership.organization_id, opportunityId, text(formData, "assigned_employee_id", 80));
@@ -86,9 +68,9 @@ export async function createProposal(
     proposal_scope: scope,
     proposal_amount: proposalAmount,
     proposal_tax_status: taxStatus,
-    proposal_payment_plan_type: paymentPlanType,
-    proposal_payment_plan: paymentPlan || null,
-    proposal_payment_schedule: reconciledSchedule,
+    proposal_payment_plan_type: plan.tur,
+    proposal_payment_plan: plan.metin,
+    proposal_payment_schedule: plan.takvim,
     proposal_valid_until: validUntil,
     proposal_estimated_delivery_date: estimatedDeliveryDate,
   });
@@ -100,7 +82,7 @@ export async function createProposal(
       details: error.details,
       hint: error.hint,
       opportunityId,
-      paymentPlanType,
+      paymentPlanType: plan.tur,
       taxStatus,
     });
     return { error: proposalErrorMessage(error.message) };
@@ -633,7 +615,7 @@ async function teklifBolumunuKaydet__impl(formData: FormData) {
   const { alanlar, reddedilen } = bolumGirdisi(tanim, formData.entries());
   if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
   const proposalId = text(formData, "kayit_id", 80);
-  const { supabase, membership } = await getPanelContext();
+  const { supabase, membership, userId } = await getPanelContext();
   const [{ data: teklif, error }, { data: sozlesmeler, error: sozlesmeHatasi }] = await Promise.all([
     supabase
       .from("crm_proposals")
@@ -663,6 +645,38 @@ async function teklifBolumunuKaydet__impl(formData: FormData) {
     throw new Error(durum.tutarGorunur || (bolum !== "ucret" && bolum !== "odeme")
       ? "Bu teklif kapandı ya da sözleşmeye dönüştü; içeriği artık değiştirilemez. Değişiklik gerekiyorsa yeni bir sürüm oluşturun."
       : "Bu teklifin tutarını görme yetkiniz yok; tutar bölümü düzenlenemez.");
+  }
+
+  /* Ödeme planı bölümü update_crm_proposal'dan geçmiyor (o yol taksitleri
+     yalnızca tutara ölçekliyor): plan ekranla aynı kurallarla doğrulanır,
+     teklifin BRÜT tutarına (ödenecek toplam) birebir uymalı. Kilitler
+     yukarıda denetlendi; hangi teklifi yazabileceğini RLS söylüyor. */
+  if (bolum === "odeme") {
+    const plan = gelenPlaniDogrula(alanlar.get("payment_plan_type"), alanlar.get("payment_schedule") ?? "", Number(teklif.amount ?? 0));
+    if ("hata" in plan) throw new Error(plan.hata);
+    const aciklama = (alanlar.get("payment_plan") ?? String(teklif.payment_plan ?? "")).trim().slice(0, 500);
+    const { data: yazilan, error: yazmaHatasi } = await supabase
+      .from("crm_proposals")
+      .update({ payment_plan_type: plan.tur, payment_schedule: plan.takvim, payment_plan: aciklama || null, updated_at: new Date().toISOString() })
+      .eq("id", proposalId)
+      .eq("organization_id", membership.organization_id)
+      .select("id,opportunity_id")
+      .maybeSingle();
+    if (yazmaHatasi) throw new Error("Ödeme planı kaydedilemedi: " + yazmaHatasi.message);
+    if (!yazilan) throw new Error("Teklif bulunamadı veya bu teklifi düzenleme yetkiniz yok.");
+    await logActivity(supabase, {
+      organizationId: membership.organization_id,
+      actorUserId: userId,
+      action: "update",
+      entityType: "crm_proposal",
+      entityId: proposalId,
+      opportunityId: String(yazilan.opportunity_id ?? ""),
+      changes: [{ field: "payment_schedule", label: "Ödeme planı", from: "", to: "Güncellendi" }],
+    });
+    revalidatePath("/panel/crm/proposals");
+    revalidatePath(`/panel/crm/proposals/${proposalId}`);
+    if (yazilan.opportunity_id) revalidatePath(`/panel/crm/requests/${yazilan.opportunity_id}`);
+    return;
   }
 
   /* Veritabanındaki değerler: formun tutar alanı, düzenleme penceresinin

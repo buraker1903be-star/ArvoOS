@@ -227,8 +227,8 @@ function Icerik({ sozlesmeId, surum, alici, baglanti, musteri, odeme, plan, kana
             <div className="gk-secim" role="group" aria-labelledby="gk-secim-baslik">
               <p id="gk-secim-baslik">Hangi bölümü düzenleyeceksiniz?</p>
               <div>
-                {odeme.duzenlenebilir ? <Dugme tur="ikincil" onClick={() => duzenle(1, bolumAcmaOlayi("odeme"))}>Ödeme planı</Dugme> : null}
-                {plan.duzenlenebilir ? <Dugme tur="ikincil" onClick={() => duzenle(1, bolumAcmaOlayi("plan"))}>İş planı</Dugme> : null}
+                {odeme.duzenlenebilir ? <Dugme tur="ikincil" onClick={() => duzenle(1, bolumAcmaOlayi("odeme"))}>Ödeme planını düzenle</Dugme> : null}
+                {plan.duzenlenebilir ? <Dugme tur="ikincil" onClick={() => duzenle(1, bolumAcmaOlayi("plan"))}>İş planını düzenle</Dugme> : null}
                 <Dugme tur="sessiz" onClick={() => setBolumSecimi(false)}>Vazgeç</Dugme>
               </div>
             </div>
