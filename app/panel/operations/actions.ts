@@ -290,7 +290,7 @@ async function moveWorkflowToStage__impl(formData: FormData) {
   }
 
   const { data: adimlar, error: adimHatasi } = await supabase
-    .from("operation_steps").select("id,title,sort_order,due_date,is_completed,assigned_employee_id,status")
+    .from("operation_steps").select("id,title,phase_title,sort_order,due_date,is_completed,assigned_employee_id,status")
     .eq("workflow_id", workflowId).eq("organization_id", membership.organization_id);
   if (adimHatasi) throw new Error("İş adımları okunamadı: " + adimHatasi.message);
 

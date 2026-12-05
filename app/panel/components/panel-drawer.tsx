@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOdakTuzagi } from "./odak-tuzagi";
+import { basaridaKapanir } from "@/lib/cekmece-basari";
 import "./panel-drawer.css";
 
 type PanelDrawerProps = {
@@ -94,8 +95,11 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     const aktif = document.activeElement;
     acanRef.current = aktif instanceof HTMLElement && aktif !== document.body && !aktif.closest(".panel-drawer-root") ? aktif : null;
     setAcilis((onceki) => ({ sira: onceki.sira + 1, detay }));
+    /* Açılmadan önce gönderilmiş ve sonucu henüz gelmemiş bir form var mı (aşağıdaki not). */
+    gonderim.current = { oncekiBekliyor: gonderim.current.son > gonderim.current.sonBasari, buAcilista: false, son: gonderim.current.son, sonBasari: gonderim.current.sonBasari };
     setOpen(true);
   };
+  const gonderim = useRef({ son: 0, sonBasari: 0, oncekiBekliyor: false, buAcilista: false });
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
   const acilisKaydirmasi = useRef<ReturnType<typeof kaydirmaOku> | null>(null);
@@ -103,10 +107,44 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const portalTarget = isClient ? (document.querySelector(".panel-root") ?? document.body) : null;
 
-  // İşlem başarıyla bitince (FlashToast "arvo:action-success" yayar) pencere kapanır
+  /*
+    İşlem başarıyla bitince (FlashToast "arvo:action-success" yayar) pencere kapanır.
+
+    BAŞKA BİR KAYDIN GEÇ GELEN BAŞARISI BU PENCEREYİ KAPATMAZ (05.12.2026).
+    Olay hangi gönderimin sonucu olduğunu taşımıyor ve eskiden açık olan HER
+    pencere kapanıyordu. İşler listesinde A işinin çekmecesinde kaydedip
+    çekmeceyi kapatan ve hemen B işinin çekmecesini açan kullanıcı, A'nın
+    yanıtı gelince B'nin de kapandığını görüyordu; yeniden açınca form
+    baştan geliyor, B için yaptığı seçim kayboluyordu. "Yükleniyor"
+    örtüsü yavaş bağlantıda 6 sn'de kalkıyor ve bildirim çerezi 400 ms'de
+    bir okunuyor: iki pencere de gerçek (ölçüm: A'nın yanıtı 7,5 sn
+    geciktirildi, B 12,24 sn'de açıldı, A'nın başarısı 12,70 sn'de B'yi
+    kapattı). Kural: pencere AÇILMADAN ÖNCE gönderilmiş ve sonucu henüz
+    gelmemiş bir form varken, bu açılışta pencerenin içinden bir şey
+    gönderilmediyse gelen ilk başarı o eski gönderime aittir — pencere
+    açık kalır. Diğer her durumda eskisi gibi kapanır (form gönderimi
+    olmadan çalışan işlemler dahil).
+  */
   useEffect(() => {
-    if (!open) return;
-    const onSuccess = () => setOpen(false);
+    const gonderildi = () => { gonderim.current.son = performance.now(); };
+    document.addEventListener("submit", gonderildi, true);
+    return () => document.removeEventListener("submit", gonderildi, true);
+  }, []);
+  useEffect(() => {
+    const pencere = pencereRef.current;
+    if (!open || !pencere) return;
+    const icerdenGonderildi = () => { gonderim.current.buAcilista = true; };
+    pencere.addEventListener("submit", icerdenGonderildi, true);
+    return () => pencere.removeEventListener("submit", icerdenGonderildi, true);
+  }, [open]);
+  useEffect(() => {
+    const onSuccess = () => {
+      const g = gonderim.current;
+      g.sonBasari = performance.now();
+      if (!open) return;
+      if (!basaridaKapanir(g)) { g.oncekiBekliyor = false; return; }
+      setOpen(false);
+    };
     window.addEventListener("arvo:action-success", onSuccess);
     return () => window.removeEventListener("arvo:action-success", onSuccess);
   }, [open]);
