@@ -13,6 +13,7 @@
   kılavuzdaki kelimeyi ekranda arıyor.
 */
 import { aramaAnahtari } from "@/app/panel/os/os-apps";
+import { ADIM_SABLONLARI } from "./adim-sablonlari-adresi";
 
 export type KilavuzKonusu = {
   id: string;
@@ -281,29 +282,20 @@ export const KILAVUZ: KilavuzBolumu[] = [
         baglanti: { href: "/panel/operations/pano", etiket: "Pano" },
       },
       {
-        id: "takvim-ekip",
-        baslik: "Takvim ve ekip yükü",
-        metin: [
-          "İş takvimi ay görünümünde görevlerin teslim günlerini ve önümüzdeki 14 günü gösterir; sorumluya göre süzülebilir.",
-          "Ekip yükü kişi başına açık işleri, termini geçenleri, bu hafta teslim edilecekleri ve geciken adımları sayar. Kişinin burada görünmesi için İK'da operasyon departmanına bağlı olması gerekir.",
-        ],
-        baglanti: { href: "/panel/operations/takvim", etiket: "İş takvimi" },
-      },
-      {
         id: "arsiv",
         baslik: "Arşiv",
-        metin: ["Yalnızca \"Tamamlandı\" durumundaki iş arşivlenir (iş detayı menüsü → \"Arşivle\"). Arşivdeki iş aktif listelerde görünmez ve değiştirilemez; \"Arşivden çıkar\" ile geri gelir."],
+        metin: ["Yalnızca \"Tamamlandı\" durumundaki iş arşivlenir (iş detayı menüsü → \"Arşivle\"). Arşivdeki iş aktif listelerde görünmez ve değiştirilemez; \"Arşivden çıkar\" ile geri gelir. Arşive İşler ekranının başlığındaki \"Arşiv\" düğmesinden ulaşılır."],
         baglanti: { href: "/panel/operations/arsiv", etiket: "Arşiv" },
       },
       {
         id: "sablon",
-        baslik: "Adım şablonu: işlerin görev listesi",
+        baslik: "Adım şablonları: işlerin görev listesi",
         yetki: "operations.sablon.yonet",
         metin: [
-          "Yeni açılan her iş görev listesini buradan alır. \"Çalışma türleri\" ile farklı hizmetler için farklı listeler tutabilirsiniz (\"Tür ekle\", \"Öntanımlı yap\"). Her satır bir aşama, görev ve başlangıçtan kaç gün sonra teslim edileceğidir.",
+          "Adım şablonları Ayarlar → Operasyon → Adım şablonları altındadır. Yeni açılan her iş görev listesini buradan alır. \"Çalışma türleri\" ile farklı hizmetler için farklı listeler tutabilirsiniz (\"Tür ekle\", \"Öntanımlı yap\"). Her satır bir aşama, görev ve başlangıçtan kaç gün sonra teslim edileceğidir.",
           "Hangi hizmet türünün hangi çalışma türünü otomatik seçeceğini \"Eşlemeyi kaydet\" ile belirlersiniz. Sözleşmesinde ara teslim takvimi olan iş, görevlerini o takvimden alır.",
         ],
-        baglanti: { href: "/panel/operations/sablon", etiket: "Adım şablonu" },
+        baglanti: { href: ADIM_SABLONLARI, etiket: "Adım şablonları" },
       },
     ],
   },

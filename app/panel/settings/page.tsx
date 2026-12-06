@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { sektorAdi } from "@/lib/sektorler";
@@ -10,6 +11,7 @@ import { legalDetailsFrom, validateLegalDetails } from "./legal-details";
 import { StgIcon, StgLinkRow, StgReadOnly, StgSection, StgValueRow, type StgTone } from "./settings-ui";
 import { BelgeMetinleri } from "./belge-metinleri";
 import { HizmetTurleri } from "./hizmet-turleri";
+import { AdimSablonlari } from "./adim-sablonlari";
 import { harfSimgesiAdresi } from "@/lib/kurum-simgesi";
 import { saglayiciDurumlari } from "@/lib/payments/durum";
 import { getWhatsappStatus } from "@/lib/whatsapp-status";
@@ -65,16 +67,25 @@ const BOLUMLER = [
   { id: "hizmet-turleri", icon: "briefcase", label: "Hizmet türleri" },
   { id: "alan-adi", icon: "globe", label: "Alan adı" },
   { id: "entegrasyonlar", icon: "plug", label: "Entegrasyonlar" },
+  /* Operasyon grubu: adım şablonları eskiden Operasyon menüsündeydi
+     (/panel/operations/sablon, şimdi buraya yönleniyor). Günlük iş
+     değil, kurulum işi — o yüzden Ayarlar'da. Operasyon modülü açık
+     değilse sekme hiç görünmüyor. */
+  { id: "adim-sablonlari", icon: "layers", label: "Adım şablonları", grup: "Operasyon", modul: "operations" },
 ] as const;
 type BolumKodu = (typeof BOLUMLER)[number]["id"];
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ bolum?: string; baglanti?: string; belge?: string }> }) {
-  const { bolum: istenenBolum, baglanti: istenenBaglanti, belge: istenenBelge } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ bolum?: string; baglanti?: string; belge?: string; tur?: string }> }) {
+  const { bolum: istenenBolum, baglanti: istenenBaglanti, belge: istenenBelge, tur: istenenTur } = await searchParams;
   const { organization, membership, modules, supabase, izin } = await getPanelContext();
-  const bolum: BolumKodu = BOLUMLER.find((aday) => aday.id === istenenBolum)?.id ?? "genel";
   const enabledCodes = new Set(modules.map((module) => module.code));
+  const gorunenBolumler = BOLUMLER.filter((aday) => !("modul" in aday) || enabledCodes.has(aday.modul));
+  const bolum: BolumKodu = gorunenBolumler.find((aday) => aday.id === istenenBolum)?.id ?? "genel";
   const integrations = modules.filter((module) => integrationCodes.has(module.code));
   const canManage = izin("settings.kurum.yonet");
+  /* Adım şablonlarının kendi yetkisi var (operations.sablon.yonet):
+     o sekmede salt okunur rozeti ona göre. */
+  const duzenleyebilir = bolum === "adim-sablonlari" ? izin("operations.sablon.yonet") : canManage;
   /* Üç bağlantı durumu da ağ üstünden soruluyor (ödeme sağlayıcıları,
      Meta, Google). Yalnızca o sekme açıkken: kurum bilgisine bakan
      birini üç ağ turu kadar bekletmenin anlamı yok. Yetki kuralı aynı
@@ -203,7 +214,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
       <div className="talep-bas-eylem">
         <span className="status-pill" data-tone="gold">{roleNames[membership.role] ?? membership.role}</span>
-        {canManage ? null : <StgReadOnly />}
+        {duzenleyebilir ? null : <StgReadOnly />}
       </div>
     </header>
 
@@ -211,15 +222,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {/* Sekmeler bağlantı: sunucu hangi bölümü çizeceğini adresten
           okuyor, geri tuşu ve paylaşılan adres çalışıyor. */}
       <nav className="stg-nav ayar-ray" aria-label="Ayar bölümleri">
-        {BOLUMLER.map((aday) => (
+        {gorunenBolumler.map((aday, sira) => (
+          <Fragment key={aday.id}>
+          {"grup" in aday && (sira === 0 || !("grup" in gorunenBolumler[sira - 1]) || (gorunenBolumler[sira - 1] as { grup?: string }).grup !== aday.grup)
+            ? <span className="ayar-ray-grup">{aday.grup}</span>
+            : null}
           <Link
-            key={aday.id}
             href={aday.id === "genel" ? "/panel/settings" : `/panel/settings?bolum=${aday.id}`}
             className={aday.id === bolum ? "is-active" : undefined}
             aria-current={aday.id === bolum ? "page" : undefined}
           >
             <StgIcon name={aday.icon} size={16} />{aday.label}
           </Link>
+          </Fragment>
         ))}
       </nav>
 
@@ -373,6 +388,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {bolum === "belge-metinleri" ? <BelgeMetinleri tur={istenenBelge === "teklif" ? "proposal" : "contract"} /> : null}
 
       {bolum === "hizmet-turleri" ? <HizmetTurleri /> : null}
+
+      {bolum === "adim-sablonlari" ? <AdimSablonlari tur={istenenTur} /> : null}
 
       {bolum === "alan-adi" ? <>
       <StgSection

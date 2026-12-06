@@ -38,6 +38,7 @@ async function sablonContext() {
 
 const tazele = () => {
   revalidatePath("/panel/operations", "layout");
+  revalidatePath("/panel/settings");
 };
 
 /** Formdaki set kodunun kuruma ait gerçek bir tür olduğunu doğrular. */

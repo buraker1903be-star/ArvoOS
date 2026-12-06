@@ -52,11 +52,15 @@ test("kayıt adresi", () => {
   assert.equal(kayitAdresi("talep", "x"), "/panel/crm/requests/x");
 });
 
-/* 02.12.2026: Takvim CRM navigasyonundan çıktı (takip kaydın üstünde); operasyonun takvimi duruyor. */
-test("CRM bölümlerinde Takvim yok, operasyonda var", async () => {
+/* 02.12.2026: Takvim CRM navigasyonundan çıktı (takip kaydın üstünde).
+   06.12.2026: Operasyon menüsü üç öğe — Takvim, Ekip Yükü, Arşiv ve Adım Şablonu çıktı
+   (Arşiv İşler'deki düğmeden, şablonlar Ayarlar'dan). Ekip yükü yetkisi olan da görmüyor. */
+test("CRM bölümlerinde Takvim yok; Operasyon yalnızca Genel Bakış → İşler → Pano", async () => {
   const { crmBolumleri, operasyonBolumleri } = await import("../../app/panel/os/os-bolumler");
   assert.ok(!crmBolumleri().some((b) => b.key === "takvim" || b.href.includes("takvim")));
-  assert.ok(operasyonBolumleri({ modules: [], yetkiler: new Set() }).some((b) => b.key === "takvim"));
+  assert.deepEqual(operasyonBolumleri().map((b) => b.label), ["Genel Bakış", "İşler", "Pano"]);
+  const { uygulamaBolumleri } = await import("../../app/panel/os/os-bolumler");
+  assert.deepEqual(uygulamaBolumleri("operations", { modules: [], yetkiler: new Set(["operations.ekip.gor", "operations.sablon.yonet"]) }).map((b) => b.href), ["/panel/operations", "/panel/operations/isler", "/panel/operations/pano"]);
 });
 
 /* 02.12.2026: Ctrl+K sayfaları bölümlerden besleniyor; CRM takvimi orada da yok, operasyonun takvimi var. */
@@ -67,6 +71,9 @@ test("Ctrl+K'da CRM Takvim yok", async () => {
   assert.ok(!sayfalar.some((s) => s.href.startsWith("/panel/crm/takvim")));
   assert.ok(!sayfalar.some((s) => s.uygulama === "crm" && /takvim/i.test(s.label)));
   assert.ok(sayfalar.some((s) => s.href === "/panel/crm/genel-bakis"));
+  for (const eski of ["/panel/operations/takvim", "/panel/operations/ekip", "/panel/operations/arsiv", "/panel/operations/sablon"]) {
+    assert.ok(!sayfalar.some((s) => s.href.startsWith(eski)), eski);
+  }
 });
 
 test("Genel Bakış takip süzgeci: tanınmayan değer Tümü", async () => {

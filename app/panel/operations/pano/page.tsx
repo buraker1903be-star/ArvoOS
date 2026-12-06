@@ -1,3 +1,4 @@
+import { ADIM_SABLONLARI } from "@/lib/adim-sablonlari-adresi";
 import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
 import {
@@ -272,7 +273,7 @@ export default async function OperationsPanoPage({
           <details className="os-menu talep-menu">
             <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
             <div className="os-menu-list" role="menu">
-              <Link className="os-menu-item" href="/panel/operations/sablon">Adım şablonu</Link>
+              <Link className="os-menu-item" href={ADIM_SABLONLARI}>Adım şablonları (Ayarlar)</Link>
               <Link className="os-menu-item" href="/panel/operations/arsiv">Arşiv ({arsivSayisi ?? 0})</Link>
               <Link className="os-menu-item" href="/panel/operations/isler">İşler (tablo)</Link>
             </div>
@@ -329,8 +330,8 @@ export default async function OperationsPanoPage({
       */}
       {tarihsiz || sablonDisi ? (
         <p className="pano-uyari">
-          {tarihsiz ? <span>{tarihsiz} aşamanın tarihi yok: gecikme uyarısı üretmiyor ve Takvim’de görünmüyor. Kartta “Tarih gir” ya da iş detayında “Tarihleri dağıt”.</span> : null}
-          {sablonDisi ? <span>{sablonDisi} iş şablonda olmayan bir aşamada (sözleşmenin ara teslim takviminden); “Şablon dışı” kolonunda. <Link href="/panel/operations/sablon">Adım şablonu</Link></span> : null}
+          {tarihsiz ? <span>{tarihsiz} aşamanın tarihi yok: gecikme uyarısı üretmiyor. Kartta “Tarih gir” ya da iş detayında “Tarihleri dağıt”.</span> : null}
+          {sablonDisi ? <span>{sablonDisi} iş şablonda olmayan bir aşamada (sözleşmenin ara teslim takviminden); “Şablon dışı” kolonunda. <Link href={ADIM_SABLONLARI}>Adım şablonları</Link></span> : null}
         </p>
       ) : null}
 

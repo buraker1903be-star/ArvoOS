@@ -87,6 +87,10 @@ const nextConfig: NextConfig = {
         redirect yedek olarak duruyor.
       */
       { source: "/panel/crm/takvim", destination: "/panel/crm/genel-bakis", permanent: false },
+      /* Adım şablonu (06.12.2026): Operasyon menüsünden Ayarlar → Operasyon →
+         Adım şablonları'na taşındı. Aynı sebeple burada (307); ?tur= sorgusu
+         Next tarafından hedefe ekleniyor. Sayfadaki redirect yedek. */
+      { source: "/panel/operations/sablon", destination: "/panel/settings?bolum=adim-sablonlari", permanent: false },
     ];
   },
   async headers() {

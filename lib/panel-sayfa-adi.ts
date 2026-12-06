@@ -35,7 +35,6 @@ const ADLAR: Record<string, string> = {
   "/panel/operations/takvim": "Operasyon · Takvim",
   "/panel/operations/arsiv": "İş arşivi",
   "/panel/operations/ekip": "Operasyon ekibi",
-  "/panel/operations/sablon": "İş şablonları",
   "/panel/finance": "Cari hesaplar",
   "/panel/finance/genel-bakis": "Finans · Genel bakış",
   "/panel/finance/musteri/:id": "Cari kartı",

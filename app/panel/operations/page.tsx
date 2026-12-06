@@ -241,7 +241,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
           daha uzakken gecikmiş ara teslim asıl kaçırılan şey; gecikmeler en
           üstte (tarih sırası).
         */}
-        <ListeKarti baslik="Yaklaşan aşamalar" alt={gecikenAsama ? `${gecikenAsama} aşamanın teslimi gecikti` : "Önümüzdeki 7 gün içinde teslim edilecek"} bos="Yaklaşan aşama yok. Aşama tarihleri iş detayında “Tarihleri dağıt” ile doldurulabilir." href="/panel/operations/takvim" hrefEtiket="Takvimde gör" sayi={asamaToplami}>
+        <ListeKarti baslik="Yaklaşan aşamalar" alt={gecikenAsama ? `${gecikenAsama} aşamanın teslimi gecikti` : "Önümüzdeki 7 gün içinde teslim edilecek"} bos="Yaklaşan aşama yok. Aşama tarihleri iş detayında “Tarihleri dağıt” ile doldurulabilir." href="/panel/operations/pano" hrefEtiket="Panoda gör" sayi={asamaToplami}>
           {yaklasanAsamalar.slice(0, GENEL_BAKIS_SATIR).map((asama) => {
             const rozet = dueBadge(asama.tarih, today);
             return (

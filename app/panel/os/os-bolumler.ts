@@ -61,17 +61,17 @@ export function crmBolumleri(): Bolum[] {
   ];
 }
 
-export function operasyonBolumleri(e: BolumErisimi): Bolum[] {
+/* Operasyon menüsü üç öğe: Genel Bakış → İşler → Pano (06.12.2026).
+   Takvim ve Ekip Yükü menüden çıktı; Arşiv'e İşler başlığındaki
+   "Arşiv (n)" düğmesinden gidiliyor; adım şablonları Ayarlar →
+   Operasyon → Adım şablonları altında (eski adres oraya yönleniyor).
+   Ctrl+K da buradan beslendiği için oradan da çıktılar. Sayfalar
+   silinmedi — doğrudan adresle açılıyorlar. */
+export function operasyonBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/operations", label: "Genel Bakış" },
     { key: "is-akisi", href: "/panel/operations/isler", label: "İşler" },
     { key: "pano", href: "/panel/operations/pano", label: "Pano" },
-    /* Ekip yükü yalnızca yetkisi olana: operasyon personelinin
-       göreceği şey kendi işi, kurumun kişi kişi dökümü değil. */
-    ...(ekipYukuGorur(e) ? [{ key: "ekip", href: "/panel/operations/ekip", label: "Ekip Yükü" }] : []),
-    { key: "takvim", href: "/panel/operations/takvim", label: "Takvim" },
-    { key: "arsiv", href: "/panel/operations/arsiv", label: "Arşiv" },
-    { key: "sablon", href: "/panel/operations/sablon", label: "Adım Şablonu" },
   ];
 }
 
@@ -134,7 +134,7 @@ export function analitikBolumleri(): Bolum[] {
 export function uygulamaBolumleri(uygulama: string, e: BolumErisimi): Bolum[] {
   switch (uygulama) {
     case "crm": return crmBolumleri();
-    case "operations": return operasyonBolumleri(e);
+    case "operations": return operasyonBolumleri();
     case "finance": return finansBolumleri(e);
     case "hr": return ikBolumleri(e);
     case "documents": return dokumanBolumleri();
