@@ -883,6 +883,8 @@ async function deleteWorkflow__impl(formData: FormData) {
   // depodaki nesnelerin yolunu gösteren hiçbir kayıt kalmıyordu. Nesneler
   // özel kovada sonsuza kadar duruyordu — ne denetlenebiliyor ne
   // temizlenebiliyordu. Silme başarısız olursa depoya dokunulmaz.
+  // Evrak teslimi arayüzü 07.12.2026'da kalktı ama eski kayıtlar ve
+  // dosyalar duruyor: iş silinirken onlar da bu yolla temizlenmeli.
   const { data: portalFiles, error: portalFilesError } = await supabase
     .from("operation_customer_files").select("storage_path")
     .eq("organization_id", membership.organization_id)

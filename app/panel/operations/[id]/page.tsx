@@ -33,10 +33,8 @@ import { KanalDugmesi } from "../../crm/kayit-detay/kanal-dugmesi";
 import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
 import { AnindaForm, AnindaYedek } from "./aninda";
-import { PortalFilesCard, type StaffPortalFile, type StaffPortalPayment } from "./portal-files";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
 import { TEAM_BUCKET } from "../team-files-shared";
-import type { PortalAccessRule } from "../portal-files-shared";
 import "../operations.css";
 import "../../crm/request-page.css";
 import "./detail.css";
@@ -44,7 +42,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
 import { PortalZiyareti } from "../../crm/portal-ziyareti";
 import { GorevListesi, GorevleriGoster, type GorevSatiri } from "./gorev-listesi";
-import { SimgeBalon, SimgeBelge, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKalem, SimgeKatman, SimgeKilit, SimgeTakvim } from "../../components/konsol-simgeler";
+import { SimgeBalon, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKalem, SimgeKatman, SimgeKilit, SimgeTakvim } from "../../components/konsol-simgeler";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../components/ui/os5-bilesenler.css";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -76,7 +74,6 @@ const statusOptions = [
   ["completed", "Tamamlandı"],
   ["cancelled", "İptal"],
 ] as const;
-const moneyFormat = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
 
 const formatDate = (value?: string | null, withTime = false) =>
   value
@@ -115,8 +112,8 @@ export default async function OperationDetailPage({
   */
   /*
     İLK TURDA İŞİN KİMLİĞİNE BAĞLI HER ŞEY (22.10.2026, hız çalışması).
-    Sözleşme, müşteri mesajları, ek sorumlular, portal dosyaları, ödeme
-    durumu, indirmeler ve ekip dosyaları yalnızca işin kimliğine bakıyor;
+    Sözleşme, müşteri mesajları, ek sorumlular ve ekip dosyaları yalnızca
+    işin kimliğine bakıyor (evrak teslimi okumaları 07.12.2026'da kalktı);
     kimlik de adreste. Eskiden iş kaydı okunup bitince ikinci, o bitince
     üçüncü turda soruluyorlardı (canlıda tur başına ~170 ms). Sorumlu
     personel işin kendi sorgusuna gömülü. İş görünmüyorsa (RLS) bunlar boş
@@ -126,7 +123,7 @@ export default async function OperationDetailPage({
     { data: workflowData, error: workflowError }, { data: turSatirlari }, { data: turGorevleri },
     { data: contractData, error: contractError }, { data: customerMessagesData, error: customerMessagesError },
     { data: me }, { data: employeeData }, { data: ekSorumluData, error: ekSorumluError },
-    portalFilesResult, portalPaymentResult, portalDownloadsResult, ekipDosyaSonucu,
+    ekipDosyaSonucu,
   ] = await Promise.all([
     supabase
     .from("operation_workflows")
@@ -152,9 +149,6 @@ export default async function OperationDetailPage({
     supabase.from("hr_employees").select("id,full_name").eq("organization_id", organizationId).eq("employment_status", "active").order("full_name"),
     /* Ek sorumlular (20261022081123): işi asıl sorumluyla birlikte takip edenler. */
     supabase.from("operation_workflow_assignees").select("employee_id").eq("workflow_id", id),
-    supabase.from("operation_customer_files").select("id,file_name,mime_type,size_bytes,note,access_rule,created_at,uploaded_by").eq("workflow_id", id).eq("organization_id", organizationId).is("deleted_at", null).order("created_at", { ascending: false }),
-    supabase.rpc("portal_workflow_payment_status", { p_workflow_id: id }),
-    supabase.from("operation_customer_file_downloads").select("file_id").eq("workflow_id", id).eq("outcome", "granted").limit(5000),
     // Ekip içi dosyalar (20261013065421): sahadan fotoğraf/belge, müşteri görmez.
     supabase.from("operation_team_files").select("id,file_name,mime_type,size_bytes,note,created_at,uploaded_by,storage_path").eq("workflow_id", id).eq("organization_id", organizationId).is("deleted_at", null).order("created_at", { ascending: false }),
   ]);
@@ -225,7 +219,7 @@ export default async function OperationDetailPage({
     Eski ?sekme=musteri bağlantıları çalışmaya devam ediyor.
   */
   const acilacakPencere =
-    istenenPencere === "evrak" || istenenPencere === "mesajlar" || istenenPencere === "kayitlar"
+    istenenPencere === "mesajlar" || istenenPencere === "kayitlar"
       ? istenenPencere
       : istenenSekme === "musteri"
         ? "mesajlar"
@@ -276,15 +270,16 @@ export default async function OperationDetailPage({
   ]);
   if ("error" in commentsResult && commentsResult.error) throw new Error("Kurum içi yorumlar okunamadı: " + commentsResult.error.message);
 
-  // Müşteri portalı dosyaları. Migration (20260912203000) henüz çalışmadıysa
-  // sayfa kırılmaz; kart kurulum uyarısı gösterir.
+  /*
+    EVRAK TESLİMİ KALDIRILDI (07.12.2026, kurum sahibinin kararı). Eskiden
+    burada müşteri portalı dosyaları (operation_customer_files), ödeme
+    durumu (portal_workflow_payment_status) ve indirme sayıları okunuyor,
+    İş bilgileri kartının altında "Evrak teslimi" düğmesi çiziliyordu.
+    Kayıtlar ve depodaki dosyalar silinmedi; yalnızca arayüz ve ona hizmet
+    eden işlemler kalktı. Kalıcı temizlik ayrı onaya bağlı.
+  */
   const isMissingSchema = (error: { code?: string; message?: string } | null) =>
     Boolean(error && (["42P01", "42883", "PGRST202", "PGRST205"].includes(error.code ?? "") || /does not exist|schema cache/i.test(error.message ?? "")));
-  const portalSetupMissing = isMissingSchema(portalFilesResult.error) || isMissingSchema(portalPaymentResult.error);
-  if (!portalSetupMissing && portalFilesResult.error) throw new Error("Müşteri portalı dosyaları okunamadı: " + portalFilesResult.error.message);
-  if (!portalSetupMissing && portalPaymentResult.error) throw new Error("Ödeme durumu okunamadı: " + portalPaymentResult.error.message);
-  type PortalFileRow = { id: string; file_name: string; mime_type: string; size_bytes: number; note: string | null; access_rule: PortalAccessRule; created_at: string; uploaded_by: string | null };
-  const portalFileRows = (portalSetupMissing ? [] : portalFilesResult.data ?? []) as PortalFileRow[];
   /* Ekip içi dosyalar: migration (20261013065421) uygulanmadıysa bölüm
      kurulum notu gösterir, sayfa kırılmaz. Önizleme için kısa ömürlü
      imzalı adres (1 saat; kova özel). */
@@ -303,7 +298,7 @@ export default async function OperationDetailPage({
      (görevi kimin tiklediği satırın altında yazıyor, 13.10.2026).
      Kaynağın neden iki tablo olduğu lib/kisi-adlari.ts'te. */
   const uploaderIds = [
-    ...[...portalFileRows, ...ekipDosyaSatirlari].map((file) => file.uploaded_by),
+    ...ekipDosyaSatirlari.map((file) => file.uploaded_by),
     ...steps.map((step) => (step.is_completed ? step.completed_by : null)),
     isArchived ? workflow.archived_by : null,
     /* Yorum yazarları: Kurum içi yorumlar kartının önizlemesinde ad yazıyor (07.12.2026). */
@@ -323,21 +318,6 @@ export default async function OperationDetailPage({
   const archiverName = isArchived
     ? (workflow.archived_by ? uploaderNames.get(workflow.archived_by) ?? "Ekip üyesi" : "Otomatik (ödeme kapandı)")
     : null;
-  const downloadCounts = new Map<string, number>();
-  for (const row of (portalDownloadsResult.data ?? []) as { file_id: string | null }[]) {
-    if (row.file_id) downloadCounts.set(row.file_id, (downloadCounts.get(row.file_id) ?? 0) + 1);
-  }
-  const portalFiles: StaffPortalFile[] = portalFileRows.map((file) => ({
-    id: file.id,
-    fileName: file.file_name,
-    mimeType: file.mime_type,
-    sizeBytes: Number(file.size_bytes),
-    note: file.note,
-    accessRule: file.access_rule,
-    createdLabel: formatDate(file.created_at, true),
-    uploaderName: (file.uploaded_by && uploaderNames.get(file.uploaded_by)) || "Ekip üyesi",
-    downloads: downloadCounts.get(file.id) ?? 0,
-  }));
   const ekipDosyalari: EkipDosyasi[] = ekipDosyaSatirlari.map((d) => ({
     id: d.id,
     fileName: d.file_name,
@@ -348,16 +328,6 @@ export default async function OperationDetailPage({
     uploaderName: (d.uploaded_by && uploaderNames.get(d.uploaded_by)) || "Ekip üyesi",
     url: imzaliAdres.get(d.storage_path) ?? null,
   }));
-  const paymentRow = (Array.isArray(portalPaymentResult.data) ? portalPaymentResult.data[0] : portalPaymentResult.data) as
-    { has_contract: boolean; settled: boolean; total_amount: number | null; paid_amount: number | null; remaining_amount: number | null } | undefined;
-  const portalPayment: StaffPortalPayment = {
-    hasContract: Boolean(paymentRow?.has_contract ?? contract),
-    settled: Boolean(paymentRow?.settled),
-    // Tutarlar yalnızca yöneticilere döner (SQL de aynı kuralı uygular).
-    remainingLabel: paymentRow?.remaining_amount != null ? moneyFormat.format(Number(paymentRow.remaining_amount) / 100) : null,
-    paidPercent: paymentRow?.total_amount ? Math.min(100, Math.max(0, Math.round((Number(paymentRow.paid_amount ?? 0) / Number(paymentRow.total_amount)) * 100))) : null,
-  };
-  const portalDownloadsConfigured = Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
   const opportunity = opportunityResult.data as Opportunity | null;
   const proposal = proposalResult.data as Proposal | null;
   const teklifDurumu = proposal ? (proposal.status === "archived" && contract ? "Kabul edildi" : proposalStatusLabel(proposal.status)) : "";
@@ -544,7 +514,7 @@ export default async function OperationDetailPage({
                 triggerClassName="os-menu-item"
                 triggerLabel={ekipKurulumEksik ? "Fotoğraflar ve dosyalar" : `Fotoğraflar ve dosyalar · ${ekipDosyalari.length}`}
                 title="Fotoğraflar ve dosyalar"
-                description="Sahadan çekilen fotoğrafı ya da belgeyi işe (yalnızca ekip) ya da müşteriye ekleyin."
+                description="Sahadan çekilen fotoğrafı ya da belgeyi işe ekleyin; yalnızca ekip görür."
                 kicker="OPERASYON"
                 boy="buyuk"
                 baslangicAcik={istenenPencere === "dosya"}
@@ -552,7 +522,7 @@ export default async function OperationDetailPage({
                 {ekipKurulumEksik ? (
                   <p className="opd-pf-banner" data-tone="warning" role="status"><b>Kurulum bekleniyor</b><span>Veritabanı güncellemesi (20261013065421_is_ekip_dosyalari) henüz çalıştırılmadı. Çalıştırıldığında fotoğraf ve dosya ekleme burada açılır.</span></p>
                 ) : (
-                  <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} portalAcik={portalPayment.hasContract && !portalSetupMissing} dosyalar={ekipDosyalari} />
+                  <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} dosyalar={ekipDosyalari} />
                 )}
               </PanelModal>
               <PanelModal
@@ -637,14 +607,14 @@ export default async function OperationDetailPage({
           triggerClassName="opd-telefon-btn"
           triggerLabel="Fotoğraf"
           title="Fotoğraflar ve dosyalar"
-          description="Sahadan çekilen fotoğrafı ya da belgeyi işe (yalnızca ekip) ya da müşteriye ekleyin."
+          description="Sahadan çekilen fotoğrafı ya da belgeyi işe ekleyin; yalnızca ekip görür."
           kicker="OPERASYON"
           boy="genis"
         >
           {ekipKurulumEksik ? (
             <p className="opd-pf-banner" data-tone="warning" role="status"><b>Kurulum bekleniyor</b><span>Veritabanı güncellemesi (20261013065421_is_ekip_dosyalari) henüz çalıştırılmadı.</span></p>
           ) : (
-            <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} portalAcik={portalPayment.hasContract && !portalSetupMissing} dosyalar={ekipDosyalari} />
+            <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} dosyalar={ekipDosyalari} />
           )}
         </PanelModal>
         {opportunity?.contact_phone ? (
@@ -958,37 +928,6 @@ export default async function OperationDetailPage({
             {/* Müşteri takip portalına girdi mi, kaç kez (20261012131639). */}
             {contract?.tracking_code ? <div><dt>Müşteri portalı</dt><dd><PortalZiyareti contractId={contract.id} /></dd></div> : null}
           </dl>
-          {/*
-            MÜŞTERİ NİHAİ EVRAK TESLİMİ. Düğmenin rengi ve cümlesi ödeme
-            durumunu söylüyor: ödeme kapanmamışsa "ödeme tamamlanınca açılır"
-            kuralındaki dosyalar müşteride kilitli görünür.
-          */}
-          <PanelModal
-            triggerClassName={`opd-evrak5 is-${!portalPayment.hasContract ? "notr" : portalPayment.settled ? "tamam" : "bekliyor"}`}
-            triggerLabel="Evrak teslimi"
-            tetik={<>
-              <SimgeBelge boyut={16} />
-              <b>Evrak teslimi</b>
-              <span>
-                {!portalPayment.hasContract
-                  ? "Sözleşmesiz iş"
-                  : portalPayment.settled
-                    ? `Ödeme tamamlandı · ${portalFiles.length} dosya`
-                    : `Ödeme bekleniyor · ${portalFiles.length} dosya`}
-              </span>
-            </>}
-            title="Müşteri nihai evrak teslimi"
-            description="Müşterinin takip ekranındaki “Dosyalarınız” bölümüne giden dosyalar."
-            kicker="OPERASYON"
-            boy="buyuk"
-            baslangicAcik={acilacakPencere === "evrak"}
-          >
-            {portalSetupMissing ? (
-              <p className="opd-pf-banner" data-tone="warning" role="status"><b>Kurulum bekleniyor</b><span>Veritabanı güncellemesi (20260912203000_customer_portal_files) henüz çalıştırılmadı. Çalıştırıldığında dosya gönderimi burada açılır.</span></p>
-            ) : (
-              <PortalFilesCard workflowId={workflow.id} organizationId={organizationId} payment={portalPayment} files={portalFiles} downloadsConfigured={portalDownloadsConfigured} />
-            )}
-          </PanelModal>
         </section>
 
         {/*
