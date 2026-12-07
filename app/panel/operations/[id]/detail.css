@@ -789,7 +789,9 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-kart5-bas h2{margin:0;color:var(--ink);font-size:16px;font-weight:var(--fw-semibold)}
 .opd-kart5-simge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--os5-yuzey-duz);color:var(--ink-soft)}
 .opd-kart5-eylem{display:flex;align-items:center;gap:8px;margin-left:auto}
-.opd-cip5{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:2px 10px;border-radius:var(--os5-r-rozet);background:var(--info-soft);color:var(--info);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
+/* Görünürlük bildirimi salt okunur: ortak etiket boyu ve köşesi (07.12.2026;
+   eskiden hap, yanındaki durum etiketleri köşeliyken). */
+.opd-cip5{display:inline-flex;align-items:center;gap:5px;margin-left:auto;min-height:var(--os5-etiket-h,22px);padding:2px 8px;border-radius:var(--os5-r-etiket,4px);background:var(--info-soft);color:var(--info);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
 .opd-cip5[data-ton="kurum"]{background:var(--os5-yuzey-duz);color:var(--ink-soft)}
 
 /* İlerleme: "2 / 8 tamamlandı" solda, yüzde sağda, çubuk altta (kart ve çekmece). */
