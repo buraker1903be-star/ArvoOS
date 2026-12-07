@@ -427,10 +427,11 @@ export default async function OperationDetailPage({
   const ozetSatirlari = gorevSatirlari.slice(ozetAraligi.bas, ozetAraligi.son);
   const GOREV_CEKMECESI_OLAYI = "opd-gorevler-ac";
   /*
-    MESAJ VE YORUM ÇEKMECELERİ (07.12.2026). Görev kartındaki gibi her
-    kartın sağ üstünde kare genişletme simgesi kendi çekmecesini açıyor;
-    kartın altındaki "Mesajları aç · n" / "Yorumları aç · n" düğmeleri
-    aynı çekmeceyi açıyor (rozet orada kalıyor). Eskiden ikisi de ortada
+    MESAJ VE YORUM ÇEKMECELERİ (07.12.2026). Kartın başlığının sağındaki
+    "Mesajları aç · n" / "Yorumları aç · n" ikincil düğmesi kendi
+    çekmecesini açıyor (okunmamış rozeti düğmede). Bir ara başlıkta kare
+    genişletme simgesi, altta da tam genişlikli hap düğme vardı; ikisi
+    aynı işi yaptığından tek düğmeye inildi. Eskiden ikisi de ortada
     açılan bir pencereydi (KanalDugmesi → PanelModal). Geçmiş çekmecenin
     içinde kayıyor, yazma alanı altta sabit (detail.css .opd-cekmece-*).
   */
@@ -936,8 +937,8 @@ export default async function OperationDetailPage({
               <dd>
                 <AnindaForm action={setWorkflowStatus} className="opd-ff">
                   <input type="hidden" name="workflow_id" value={workflow.id} />
-                  {/* Ortak durum seçici (components/durum-secici): hap düğme + liste. */}
-                  <DurumSecici name="status" etiket="İş durumu" deger={workflow.status} disabled={isArchived}
+                  {/* Ortak durum seçici (components/durum-secici): iş detayında ince kenarlıklı "kontrol" biçimi (07.12.2026; eskiden hap). */}
+                  <DurumSecici name="status" etiket="İş durumu" deger={workflow.status} disabled={isArchived} bicim="kontrol"
                     secenekler={statusOptions.map(([value, label]) => ({ deger: value, etiket: label, ton: statusTone(value) }))} />
                 </AnindaForm>
               </dd>
@@ -947,7 +948,7 @@ export default async function OperationDetailPage({
               <dd>
                 <AnindaForm action={setWaitingParty} className="opd-ff">
                   <input type="hidden" name="workflow_id" value={workflow.id} />
-                  <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived}
+                  <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived} bicim="kontrol"
                     secenekler={BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }))} />
                   <span className="opd-ff-not">{beklemeOzeti(bekleyenTaraf, workflow.waiting_since, bugunIstanbul)}</span>
                 </AnindaForm>
@@ -995,8 +996,10 @@ export default async function OperationDetailPage({
           Okundu işareti çekmece AÇILINCA düşüyor (içerik yalnızca açıkken
           çiziliyor), rozet alttaki düğmede, ?pencere=mesajlar çekmeceyi
           açıyor. Eskiden yazışma ortada açılan bir pencereydi.
-          Kartın altında yalnızca "Mesajları aç" (07.12.2026; WhatsApp ve
-          Postalar düğmeleri kaldırıldı, yukarıdaki not).
+          WhatsApp ve Postalar düğmeleri kaldırıldı (yukarıdaki not).
+          "Mesajları aç · n" başlığın sağında ikincil düğme (07.12.2026);
+          eskiden kartın altında tam genişlikli bir haptı ve başlıkta ayrıca
+          kare genişletme simgesi vardı — iki düğme aynı işi yapıyordu.
         */}
         <section className="panel-card opd-kart5 opd-mesaj5" aria-labelledby="opd-mesaj-baslik">
           <header className="opd-kart5-bas">
@@ -1004,10 +1007,18 @@ export default async function OperationDetailPage({
             <h2 id="opd-mesaj-baslik">Müşteri mesajları</h2>
             <span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>
             <div className="opd-kart5-eylem">
+              <KanalDugmesi
+                anahtar={`kanal:${workflow.id}:mesaj`}
+                etiket={customerMessages.length ? `Mesajları aç · ${customerMessages.length}` : "Mesaj yaz"}
+                olaylar={okunmamisMesajZamanlari}
+                title={musteriAdi ?? "Müşteri mesajları"}
+                acmaOlayi={MESAJ_CEKMECESI_OLAYI}
+                sinif="panel-secondary opd-kart5-ac"
+                simge={<SimgeBalon boyut={15} />}
+              />
               <PanelDrawer
-                triggerLabel="Müşteri mesajlarını genişlet"
-                triggerClassName="os5-kalem"
-                tetik={<SimgeGenislet boyut={16} />}
+                triggerLabel="Müşteri mesajları"
+                tetikleyicisiz
                 yerlesim="sag"
                 acmaOlayi={MESAJ_CEKMECESI_OLAYI}
                 baslangicAcik={acilacakPencere === "mesajlar"}
@@ -1042,16 +1053,6 @@ export default async function OperationDetailPage({
           ) : (
             <p className="opd-empty">Müşteri henüz yazmadı.</p>
           )}
-          <div className="opd-kanallar5">
-            <KanalDugmesi
-              anahtar={`kanal:${workflow.id}:mesaj`}
-              etiket={customerMessages.length ? `Mesajları aç · ${customerMessages.length}` : "Mesaj yaz"}
-              olaylar={okunmamisMesajZamanlari}
-              title={musteriAdi ?? "Müşteri mesajları"}
-              kicker="MÜŞTERİ MESAJLARI"
-              acmaOlayi={MESAJ_CEKMECESI_OLAYI}
-            />
-          </div>
         </section>
 
         {/*
@@ -1067,10 +1068,19 @@ export default async function OperationDetailPage({
             <span className="opd-cip5" data-ton="kurum"><SimgeKilit boyut={13} />Yalnızca ekip görür</span>
             {contract?.opportunity_id ? (
               <div className="opd-kart5-eylem">
+                <KanalDugmesi
+                  anahtar={`kanal:${workflow.id}:yorum`}
+                  etiket={comments.length ? `Yorumları aç · ${comments.length}` : "Yorum ekle"}
+                  olaylar={baskalarininYorumlari}
+                  varsayilanGorulme={sonYorumum}
+                  title="Kurum içi yorumlar"
+                  acmaOlayi={YORUM_CEKMECESI_OLAYI}
+                  sinif="panel-secondary opd-kart5-ac"
+                  simge={<SimgeBalon boyut={15} />}
+                />
                 <PanelDrawer
-                  triggerLabel="Kurum içi yorumları genişlet"
-                  triggerClassName="os5-kalem"
-                  tetik={<SimgeGenislet boyut={16} />}
+                  triggerLabel="Kurum içi yorumlar"
+                  tetikleyicisiz
                   yerlesim="sag"
                   acmaOlayi={YORUM_CEKMECESI_OLAYI}
                   basaridaAcikKal
@@ -1103,16 +1113,6 @@ export default async function OperationDetailPage({
               ) : (
                 <p className="opd-empty">Henüz yorum yok.</p>
               )}
-              <div className="opd-kanallar5">
-                <KanalDugmesi
-                  anahtar={`kanal:${workflow.id}:yorum`}
-                  etiket={comments.length ? `Yorumları aç · ${comments.length}` : "Yorum ekle"}
-                  olaylar={baskalarininYorumlari}
-                  varsayilanGorulme={sonYorumum}
-                  title="Ekip içi yorumlar"
-                  acmaOlayi={YORUM_CEKMECESI_OLAYI}
-                />
-              </div>
             </>
           ) : (
             <p className="opd-empty">Bu iş bir talebe bağlı değil; kurum içi yorumlar talebin kaydında tutulur.</p>

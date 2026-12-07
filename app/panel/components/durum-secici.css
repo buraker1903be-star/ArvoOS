@@ -58,3 +58,22 @@
 .durum-secici-tik{flex:none;width:15px;height:15px;fill:none;stroke:var(--ton);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @keyframes durum-secici-ac{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.durum-secici-liste{animation:none}.durum-secici-ok{transition:none}}
+
+/*
+  KONTROL BİÇİMİ (07.12.2026, data-bicim="kontrol"; ArvoOS iş detayı).
+  İnce kenarlık, hafif köşe (--os5-kontrol-r), düz zemin: solda renk
+  noktası ve değer, sağda ok. Ton yalnızca noktada; çerçeve ve zemin
+  panelin öteki seçicileriyle aynı. Hap biçimi varsayılan olarak duruyor.
+*/
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme{
+  gap:8px;padding:0 8px 0 10px;
+  border-color:var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,6px);
+  background:var(--os5-kontrol-zemin,var(--surface));
+  font-weight:var(--fw-medium,500);box-shadow:none;
+}
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme:hover,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme:hover{border-color:var(--os5-kontrol-kenarlik-hover,var(--muted));background:var(--os5-kontrol-zemin,var(--surface))}
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme:focus-visible,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme:focus-visible{border-color:var(--os5-kontrol-odak,var(--primary));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent))}
+.durum-secici[data-bicim="kontrol"][data-acik] .durum-secici-dugme{border-color:var(--os5-kontrol-odak,var(--primary));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent))}
+.durum-secici[data-bicim="kontrol"] .durum-secici-nokta{width:7px;height:7px;box-shadow:none}
+.durum-secici[data-bicim="kontrol"] .durum-secici-ok{margin-left:2px}
+.durum-secici[data-bicim="kontrol"] .durum-secici-liste{border-radius:var(--os5-kontrol-r,6px)}

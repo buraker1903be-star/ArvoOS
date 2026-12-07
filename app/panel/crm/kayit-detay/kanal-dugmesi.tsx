@@ -37,6 +37,8 @@ export function KanalDugmesi({
   kicker,
   baslangicAcik = false,
   acmaOlayi,
+  sinif,
+  simge,
   children,
 }: {
   /** localStorage anahtarı (iş + kanal). */
@@ -57,6 +59,14 @@ export function KanalDugmesi({
     açılsın "görüldü" yazar (panel-drawer-acildi). Rozet aynı kalır.
   */
   acmaOlayi?: string;
+  /*
+    KART BAŞLIĞINDAKİ DÜĞME (07.12.2026, iş detayı). Eskiden düğme kartın
+    altında tam genişlikli bir haptı (.opd-kanal); şimdi başlığın sağında
+    standart ikincil düğme. `sinif` düğmenin sınıfı, `simge` metnin
+    solundaki ikon. Yalnızca acmaOlayi ile.
+  */
+  sinif?: string;
+  simge?: ReactNode;
   children?: ReactNode;
 }) {
   const abone = useCallback((degisti: () => void) => {
@@ -98,7 +108,8 @@ export function KanalDugmesi({
 
   if (acmaOlayi) {
     return (
-      <button className="opd-kanal" data-tone="neutral" type="button" onClick={() => window.dispatchEvent(new CustomEvent(acmaOlayi))}>
+      <button className={sinif ?? "opd-kanal"} data-tone="neutral" type="button" onClick={() => window.dispatchEvent(new CustomEvent(acmaOlayi))}>
+        {simge}
         <span className="panel-modal-trigger-text">{etiket}</span>
         {sayi ? <em className="panel-modal-trigger-rozet">{sayi}</em> : null}
       </button>

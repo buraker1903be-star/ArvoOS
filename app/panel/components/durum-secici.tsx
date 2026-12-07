@@ -30,6 +30,7 @@ export function DurumSecici({
   etiket,
   disabled = false,
   gonder = true,
+  bicim = "hap",
 }: {
   name: string;
   deger: string;
@@ -39,6 +40,13 @@ export function DurumSecici({
   disabled?: boolean;
   /** false: yalnızca değeri değiştirir, formu göndermez. */
   gonder?: boolean;
+  /*
+    "kontrol" (07.12.2026, ArvoOS iş detayı: Durum ve Top kimde?): ince
+    kenarlıklı, hafif köşeli seçici düğmesi — panelin öteki seçicileriyle
+    (--os5-kontrol-*) aynı aile. Varsayılan "hap" ArvoARC'taki eşiyle aynı
+    kalıyor; ikisi ayrışmasın diye biçim bir seçenek, değiştirme değil.
+  */
+  bicim?: "hap" | "kontrol";
 }) {
   const [secili, setSecili] = useState(deger);
   const [acik, setAcik] = useState(false);
@@ -92,7 +100,7 @@ export function DurumSecici({
   };
 
   return (
-    <div className="durum-secici" ref={kok} data-acik={acik ? "" : undefined}>
+    <div className="durum-secici" ref={kok} data-acik={acik ? "" : undefined} data-bicim={bicim === "kontrol" ? "kontrol" : undefined}>
       <input ref={girdi} type="hidden" name={name} defaultValue={deger} />
       <button
         ref={dugme}

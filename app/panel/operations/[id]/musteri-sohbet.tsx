@@ -181,7 +181,8 @@ export function MusteriSohbeti({
     const alan = alanRef.current;
     if (!alan) return;
     alan.style.height = "auto";
-    alan.style.height = `${Math.min(alan.scrollHeight, 160)}px`;
+    // border-box: scrollHeight kenarlığı saymıyor; eklenmezse son satır 2 px kırpılıyor.
+    alan.style.height = `${Math.min(alan.scrollHeight + alan.offsetHeight - alan.clientHeight, 160)}px`;
   };
 
   const tusla = (olay: KeyboardEvent<HTMLTextAreaElement>) => {

@@ -22,7 +22,9 @@
 .ic-cekmece-duzenle>div,.ic-cekmece-sil-onay>div{display:flex;justify-content:flex-end;gap:6px}
 .ic-cekmece-sil-onay{display:flex;flex-direction:column;gap:8px;padding:6px 8px}
 .ic-cekmece-sil-onay>span{color:var(--ink-soft);font-size:13px;line-height:1.4}
-.ic-cekmece-yaz{flex:none;display:flex;align-items:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--line-soft)}
+/* Mesaj çekmecesiyle aynı çubuk: kenardan kenara ayırıcı, çekmecenin iç
+   boşluğu, altta güvenli alan payı (operations/[id]/detail.css). */
+.ic-cekmece-yaz{flex:none;display:flex;align-items:flex-end;gap:8px;margin:0 calc(var(--drawer-gutter,20px) * -1);padding:12px var(--drawer-gutter,20px) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:var(--surface)}
 .ic-cekmece-yaz textarea{flex:1 1 auto;min-width:0;min-height:42px;max-height:140px;resize:none}
 .ic-cekmece-yaz>.panel-primary{flex:none;min-height:42px;white-space:nowrap}
 /* iOS 16 pikselin altındaki alana dokununca sayfayı büyütüyor. */
