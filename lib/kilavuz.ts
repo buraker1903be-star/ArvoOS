@@ -267,11 +267,11 @@ export const KILAVUZ: KilavuzBolumu[] = [
       },
       {
         id: "musteri-takip",
-        baslik: "Müşteri takip ekranı, mesajlar ve dosyalar",
+        baslik: "Müşteri takip ekranı, mesajlar ve ekip dosyaları",
         metin: [
           "Her işin bir takip kodu vardır. \"Kodu kopyala\" ile müşteriye gönderin; müşteri takip ekranından işin durumunu görür ve size yazar. \"Takip ekranını aç\" ile müşterinin gördüğünü siz de görürsünüz.",
-          "Sağ sütundaki müşteri mesajlarına yazdığınız yanıt müşterinin takip ekranında görünür (Ctrl+Enter ile gönderilir). Sözleşmesi olmayan işte müşteri mesajlaşması kapalıdır.",
-          "\"Fotoğraf / dosya ekle\" ile dosya \"Ekip içi\" ya da \"Müşteriye gönder\" olarak eklenir. Teslim edilecek son evrak \"Nihai evrak teslimi\" bölümünden yüklenir ve müşterinin \"Dosyalarınız\" alanına düşer (en fazla 50 MB).",
+          "\"Müşteri mesajları\" kartındaki \"Mesajları aç\" ile yazışma açılır; yazdığınız yanıt müşterinin takip ekranında görünür (Enter gönderir, Shift + Enter alt satıra geçer). Sözleşmesi olmayan işte müşteri mesajlaşması kapalıdır.",
+          "\"Fotoğraflar ve dosyalar\" ile sahadan fotoğraf ya da belge işe eklenir; yalnızca ekip görür (en fazla 50 MB).",
         ],
       },
       {
