@@ -94,8 +94,9 @@
   .dash-ana .dash-selam-tarih { grid-column: 1; grid-row: 2; margin: 0; font-size: var(--fs-micro); gap: 6px; }
   .dash-ana .dash-hero .dash-yeni-talep { grid-column: 2; grid-row: 1; }
   .dash-ana .dash-hero .dash-kurulum-devam { grid-column: 2; grid-row: 2; }
-  /* Ortak düğme sınıfının 44 px yüksekliğini yenmesi için seçici başlığa kadar iniyor. */
-  .dash-v2.dash-ana > .dash-hero :is(.dash-yeni-talep, .dash-kurulum-devam) { height: 34px; min-height: 34px; padding-inline: var(--sp-3); justify-content: center; }
+  /* Ortak düğme sınıfının 44 px yüksekliğini yenmesi için seçici başlığa kadar iniyor.
+     Boy ortak sık boydan (07.12.2026; eskiden elle yazılmış 34px). */
+  .dash-v2.dash-ana > .dash-hero :is(.dash-yeni-talep, .dash-kurulum-devam) { height: var(--os5-kontrol-h-sik, 32px); min-height: var(--os5-kontrol-h-sik, 32px); padding-inline: var(--sp-3); justify-content: center; }
   .ana-izgara { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   /* Sekmeler alçak (dokunma hedefi 30 px; satırın kendisi 44 px'in üstünde). */
   .ana-izgara .ana-oncelik-sekmeler { padding: 2px; }

@@ -31,10 +31,12 @@
 .ana-bolum-not a { color: var(--primary); }
 
 /* Sekmeler: mockup'taki bölünmüş düğme; seçili sekme koyu zemin. */
-.ana-oncelik-sekmeler { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-sunken); }
+/* Hafif köşeli parçalı seçim (07.12.2026): panelin öteki denetimleriyle aynı
+   köşe değişkeni. Eskiden hap biçimindeydi; aynı ekrandaki düğmeler 4px. */
+.ana-oncelik-sekmeler { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r, var(--r-pill)); background: var(--surface-sunken); }
 .ana-oncelik-sekmeler button {
   display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 14px;
-  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-soft);
+  border: 0; border-radius: calc(var(--os5-kontrol-r, 999px) - 1px); background: transparent; color: var(--ink-soft);
   font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); cursor: pointer;
 }
 .ana-oncelik-sekmeler button small { color: var(--muted); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
