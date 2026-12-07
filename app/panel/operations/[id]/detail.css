@@ -261,14 +261,19 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
    alt boşluğu gövdenin dolgusu veriyordu; klavye açıkken ikisi birden
    düğmeyi yukarı itiyordu. */
 .opd-sohbet-yaz{flex:none;display:flex;align-items:flex-end;gap:8px;margin:0 calc(var(--drawer-gutter,20px) * -1);padding:12px var(--drawer-gutter,20px) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:var(--surface)}
-/* Kutu tek satırken düğmelerle aynı boy (--yaz-h: ortak düğme boyu,
-   masaüstü 40, telefon 44); yazdıkça 160 piksele kadar büyüyor. Eskiden
-   içerik kutusu boyutuyla 43 pikseldi, düğmelerden taşıyordu. */
-.opd-sohbet-yaz{--yaz-h:40px}
-.opd-sohbet-yaz textarea{box-sizing:border-box;flex:1 1 auto;min-width:0;min-height:var(--yaz-h);max-height:160px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:none;overflow-y:auto}
-.opd-sohbet-yaz textarea:focus{outline:none;border-color:var(--primary);box-shadow:var(--shadow-glow)}
-.opd-sohbet-yaz>.panel-primary{flex:none;min-height:var(--yaz-h)}
-.opd-sohbet-yaz .opd-sohbet-hazir-ac{display:inline-flex;align-items:center;gap:6px;min-height:var(--yaz-h);white-space:nowrap}
+/*
+  ÇUBUĞUN ÜÇ ÖĞESİ AYNI DIŞ ÖLÇÜDE (07.12.2026): yükseklik ortak kontrol
+  boyu (--os5-kontrol-h 40, telefonda --os5-kontrol-h-dokunma 44), köşe
+  --os5-kontrol-r. Kutu ortak çok satırlı alan (.os5-metin: kenarlık,
+  zemin, yazı, odak halkası ortak); burada yalnızca tek satırdan
+  başlaması ve 160 piksele kadar büyümesi. Düğmeler boylarını koruyup
+  alta yaslı. Eskiden kutu 10 px köşeli ve kendi kenarlık/odak rengiyle
+  çiziliyordu, düğmeler 4 px.
+*/
+.opd-sohbet-yaz{--yaz-h:var(--os5-kontrol-h,40px)}
+.panel-root.os-yanli .opd-sohbet-yaz .os5-metin{flex:1 1 auto;width:auto;min-width:0;height:var(--yaz-h);min-height:var(--yaz-h);max-height:160px;padding:9px var(--os5-kontrol-dolgu,12px);line-height:20px;resize:none;overflow-y:auto}
+.panel-root.os-yanli .opd-sohbet-yaz>.panel-primary,.panel-root.os-yanli .opd-sohbet-yaz>.acilir-menu>.opd-sohbet-hazir-ac{flex:none;height:var(--yaz-h);min-height:var(--yaz-h)}
+.opd-sohbet-yaz .opd-sohbet-hazir-ac{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .os-root .opd-sohbet-yaz .acilir-menu-kutu{min-width:300px;max-width:min(420px,calc(100vw - 40px))}
 .os-root .opd-sohbet-hazir-oge{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px}
 .opd-sohbet-hazir-oge small{display:-webkit-box;overflow:hidden;color:var(--ink-soft);font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -284,8 +289,10 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
   .opd-sohbet-yaz .opd-sohbet-hazir-ac span{display:none}
   /* panel-mobile.css çekmecedeki her textarea'ya 112px veriyor; tek
      satırlık yazma kutusunu üç satır yapıp listeyi daraltıyordu. */
-  .opd-sohbet-yaz{--yaz-h:44px}
-  .panel-root .panel-drawer .opd-sohbet-yaz textarea{min-height:var(--yaz-h);padding:9px 12px;font-size:16px}
+  /* panel-mobile.css çekmecedeki her textarea'ya 112 px veriyor; burada
+     ezilir. 16 px yazı: iOS daha küçükte dokununca sayfayı büyütüyor. */
+  .opd-sohbet-yaz{--yaz-h:var(--os5-kontrol-h-dokunma,44px)}
+  .panel-root.os-yanli .panel-drawer .opd-sohbet-yaz .os5-metin{min-height:var(--yaz-h);padding:11px var(--os5-kontrol-dolgu,12px);font-size:16px}
 }
 
 /* Bilgiler: gruplanmış liste */

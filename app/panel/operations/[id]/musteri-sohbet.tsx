@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { deleteCustomerFileMessage, editCustomerFileMessage, replyCustomerFileMessage } from "../actions";
 import { SimgeBalon, SimgeUcNokta } from "../../components/konsol-simgeler";
@@ -94,10 +94,22 @@ function MesajMenuIcerigi({ mesajId, kalan, duzenle }: { mesajId: string; kalan:
   );
 }
 
-function GonderDugmesi() {
+/*
+  Gönder düğmesi gönderimin bittiğini de bildiriyor (bitti): Enter
+  düğmeye uğramadan requestSubmit() çağırıyor ve pasif düğme onu
+  durdurmuyor; kilit üst bileşende bir ref. Bildirim effect'te ve ref
+  üzerinden — form sürerken React state'i güncellemek useFormStatus'un
+  pending'ini erken düşürüyor (components/gonder-dugmesi.tsx notu).
+*/
+function GonderDugmesi({ bitti }: { bitti: () => void }) {
   const { pending } = useFormStatus();
+  const onceki = useRef(false);
+  useEffect(() => {
+    if (onceki.current && !pending) bitti();
+    onceki.current = pending;
+  }, [pending, bitti]);
   return (
-    <button className="panel-primary" type="submit" disabled={pending} title="⌘/Ctrl + Enter">
+    <button className="panel-primary" type="submit" disabled={pending} aria-busy={pending || undefined} title="Enter gönderir · Shift + Enter alt satır">
       {pending ? "Gönderiliyor…" : "Gönder"}
     </button>
   );
@@ -185,12 +197,30 @@ export function MusteriSohbeti({
     alan.style.height = `${Math.min(alan.scrollHeight + alan.offsetHeight - alan.clientHeight, 160)}px`;
   };
 
+  /*
+    ENTER GÖNDERİR, SHIFT + ENTER ALT SATIR (07.12.2026). Eskiden yalnızca
+    ⌘/Ctrl + Enter gönderiyordu, Enter alt satıra geçiyordu. Enter ile
+    Gönder aynı yol: formun requestSubmit()'i → onSubmit (boş/çift
+    gönderim kontrolü) → replyCustomerFileMessage. Karakter oluşturma
+    (IME: Japonca, Çince, Korece; telefonda öneri birleştirme) sürerken
+    gelen Enter seçimi onaylar, göndermez: isComposing ve eski
+    tarayıcılarda keyCode 229.
+  */
   const tusla = (olay: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (olay.key === "Enter" && (olay.metaKey || olay.ctrlKey)) {
-      olay.preventDefault();
-      formRef.current?.requestSubmit();
-    }
+    if (olay.key !== "Enter" || olay.shiftKey || olay.altKey) return;
+    if (olay.nativeEvent.isComposing || olay.keyCode === 229) return;
+    olay.preventDefault();
+    // Boş kutuda Enter hiçbir şey yapmaz (tarayıcının "alanı doldurun" balonu da çıkmasın).
+    if (!olay.currentTarget.value.trim()) return;
+    formRef.current?.requestSubmit();
   };
+
+  /* Gönderim sürerken ikinci gönderim yok. Kilit, gönderim bitince
+     (GonderDugmesi → bitti) ya da 20 sn sonra (eylem hiç başlamadıysa
+     kilit takılı kalmasın) açılır. */
+  const kilit = useRef(false);
+  const kilitZamani = useRef(0);
+  const kilidiAc = useCallback(() => { kilit.current = false; }, []);
 
   // Hazır yanıt: cümleyi alana koyar, GÖNDERMEZ (lib/hazir-yanitlar.ts).
   const hazirEkle = (metin: string) => {
@@ -203,8 +233,15 @@ export function MusteriSohbeti({
   };
 
   const gonderildi = (olay: FormEvent<HTMLFormElement>) => {
+    const metin = alanRef.current?.value.trim() ?? "";
+    // Boş ya da yalnız boşluk: sunucu zaten reddediyor (2–2000), burada hiç gitmesin.
+    if (metin.length < 2 || (kilit.current && Date.now() - kilitZamani.current < 20000)) {
+      olay.preventDefault();
+      return;
+    }
+    kilit.current = true;
+    kilitZamani.current = Date.now();
     // React 19 eylemden sonra formu sıfırlıyor; yükseklik elle geri alınır.
-    void olay;
     requestAnimationFrame(() => {
       if (alanRef.current) alanRef.current.style.height = "auto";
       const liste = listeRef.current;
@@ -279,7 +316,8 @@ export function MusteriSohbeti({
           {/*
             TEK SATIR (07.12.2026): hazır yanıtlar menüsü · mesaj kutusu ·
             Gönder. Eskiden altı hazır yanıt düğmesi kutunun üstünde ayrı bir
-            şerit, "⌘/Ctrl + Enter" açıklaması altta ayrı bir satırdı; telefonda
+            şerit, "⌘/Ctrl + Enter" açıklaması altta ayrı bir satırdı (artık
+            Enter gönderiyor, açıklama düğmenin title'ında); telefonda
             klavye açılınca kutu ile Gönder arasında üç satır kalıyordu.
           */}
           <AcilirMenu etiket="Hazır yanıtlar" tetik={<><SimgeBalon boyut={16} /><span>Hazır yanıtlar</span></>} tetikSinif="panel-secondary opd-sohbet-hazir-ac" yukari sol>
@@ -290,11 +328,11 @@ export function MusteriSohbeti({
             ))}
           </AcilirMenu>
           <textarea
-            ref={alanRef} name="body" required minLength={2} maxLength={2000} rows={1}
+            ref={alanRef} className="os5-metin" name="body" required minLength={2} maxLength={2000} rows={1}
             placeholder="Müşteriye yanıt yazın…" aria-label="Müşteriye yanıt (müşterinin takip ekranında görünür)"
             onInput={buyut} onKeyDown={tusla}
           />
-          <GonderDugmesi />
+          <GonderDugmesi bitti={kilidiAc} />
         </form>
       ) : (
         <p className="opd-sohbet-kapali">Bu iş bir sözleşmeye bağlı olmadığı için müşteri mesajlaşması kapalı.</p>
