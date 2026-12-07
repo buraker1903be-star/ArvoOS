@@ -37,7 +37,8 @@
 .sablon-tur-islemleri{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line-soft)}
 .sablon-tur-islemleri form{margin:0}
 .sablon-tur-ekle{display:flex;gap:8px}
-.sablon-tur-ekle input{height:38px;min-width:0;width:220px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+/* Ortak denetim boyu ve köşesi (07.12.2026); eskiden 38px ve 11px köşe. */
+.sablon-tur-ekle input{height:var(--os5-kontrol-h,38px);min-width:0;width:220px;padding:0 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,11px);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
 .sablon-tur-ekle input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
 .sablon-turler{margin-bottom:16px}
 @media (max-width:640px){
