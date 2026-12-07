@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { deleteCustomerFileMessage, editCustomerFileMessage, replyCustomerFileMessage } from "../actions";
-import { SimgeUcNokta } from "../../components/konsol-simgeler";
+import { SimgeBalon, SimgeUcNokta } from "../../components/konsol-simgeler";
+import { AcilirMenu } from "../../components/acilir-menu";
 import { HAZIR_YANITLAR, yanitaEkle } from "@/lib/hazir-yanitlar";
 import { kalanSure } from "@/lib/mesaj-duzenleme";
 
@@ -55,68 +56,49 @@ function KucukGonder({ etiket, bekle, sinif }: { etiket: string; bekle: string; 
 }
 
 /*
-  Kendi mesajının ⋯ menüsü. Menü açıkken kalan süre de görünür; süre
-  dolunca bileşen hiç çizilmez (üst bileşen saniyede bir yeniden çiziyor).
-  Silme iki adımlı: yanlışlıkla dokunulan "Sil" müşterinin ekranındaki
-  mesajı geri dönüşsüz götürmesin.
+  Kendi mesajının ⋯ menüsü (AcilirMenu: panelin ortak ⋯ menüsü). Menü
+  açıkken kalan süre de görünür; süre dolunca hiç çizilmez (üst bileşen
+  saniyede bir yeniden çiziyor). Silme iki adımlı: yanlışlıkla dokunulan
+  "Sil" müşterinin ekranındaki mesajı geri dönüşsüz götürmesin.
 */
 function MesajMenusu({ mesajId, kalan, duzenle }: { mesajId: string; kalan: string; duzenle: () => void }) {
-  const [acik, setAcik] = useState(false);
-  const [silOnayi, setSilOnayi] = useState(false);
-  const kutuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!acik) return;
-    const disari = (olay: PointerEvent) => {
-      if (!kutuRef.current?.contains(olay.target as Node)) { setAcik(false); setSilOnayi(false); }
-    };
-    const kacis = (olay: globalThis.KeyboardEvent) => {
-      if (olay.key !== "Escape") return;
-      // Çekmecenin kendi Esc'i bütün pencereyi kapatmasın: önce menü kapanır.
-      olay.preventDefault();
-      olay.stopPropagation();
-      setAcik(false);
-      setSilOnayi(false);
-    };
-    document.addEventListener("pointerdown", disari);
-    document.addEventListener("keydown", kacis, true);
-    return () => { document.removeEventListener("pointerdown", disari); document.removeEventListener("keydown", kacis, true); };
-  }, [acik]);
-
   return (
-    <div className="opd-sohbet-menu" ref={kutuRef}>
-      <button type="button" className="opd-sohbet-menu-ac" aria-label="Mesaj seçenekleri" aria-haspopup="menu" aria-expanded={acik} onClick={() => { setAcik((a) => !a); setSilOnayi(false); }}>
-        <SimgeUcNokta />
-      </button>
-      {acik ? (
-        <div className="opd-sohbet-menu-kutu" role="menu">
-          <p className="opd-sohbet-menu-sure"><span>Değiştirmek için</span> <b>{kalan}</b> <span>kaldı</span></p>
-          {silOnayi ? (
-            <form action={deleteCustomerFileMessage} className="opd-sohbet-menu-onay">
-              <input type="hidden" name="message_id" value={mesajId} />
-              <span>Mesaj müşterinin ekranından da silinir.</span>
-              <div>
-                <button type="button" className="panel-secondary" onClick={() => setSilOnayi(false)}>Vazgeç</button>
-                <KucukGonder sinif="opd-sohbet-sil" etiket="Sil" bekle="Siliniyor…" />
-              </div>
-            </form>
-          ) : (
-            <>
-              <button type="button" role="menuitem" onClick={() => { setAcik(false); duzenle(); }}>Düzenle</button>
-              <button type="button" role="menuitem" className="is-tehlike" onClick={() => setSilOnayi(true)}>Sil</button>
-            </>
-          )}
-        </div>
-      ) : null}
-    </div>
+    <AcilirMenu etiket="Mesaj seçenekleri" tetik={<SimgeUcNokta />} yukari>
+      {(kapat) => <MesajMenuIcerigi mesajId={mesajId} kalan={kalan} duzenle={() => { kapat(); duzenle(); }} />}
+    </AcilirMenu>
+  );
+}
+
+/* Ayrı bileşen: silme onayı menü her açılışta baştan başlasın (yeniden kurulur). */
+function MesajMenuIcerigi({ mesajId, kalan, duzenle }: { mesajId: string; kalan: string; duzenle: () => void }) {
+  const [silOnayi, setSilOnayi] = useState(false);
+  return (
+    <>
+      <p className="opd-sohbet-menu-sure"><span>Değiştirmek için</span> <b>{kalan}</b> <span>kaldı</span></p>
+      {silOnayi ? (
+        <form action={deleteCustomerFileMessage} className="opd-sohbet-menu-onay">
+          <input type="hidden" name="message_id" value={mesajId} />
+          <span>Mesaj müşterinin ekranından da silinir.</span>
+          <div>
+            <button type="button" className="panel-secondary" onClick={() => setSilOnayi(false)}>Vazgeç</button>
+            <KucukGonder sinif="panel-danger" etiket="Sil" bekle="Siliniyor…" />
+          </div>
+        </form>
+      ) : (
+        <>
+          <button type="button" role="menuitem" className="os-menu-item" onClick={duzenle}>Düzenle</button>
+          <button type="button" role="menuitem" className="os-menu-item is-danger" onClick={() => setSilOnayi(true)}>Sil</button>
+        </>
+      )}
+    </>
   );
 }
 
 function GonderDugmesi() {
   const { pending } = useFormStatus();
   return (
-    <button className="panel-primary" type="submit" disabled={pending}>
-      {pending ? "Gönderiliyor…" : "Yanıtı gönder"}
+    <button className="panel-primary" type="submit" disabled={pending} title="⌘/Ctrl + Enter">
+      {pending ? "Gönderiliyor…" : "Gönder"}
     </button>
   );
 }
@@ -293,20 +275,25 @@ export function MusteriSohbeti({
       {canReply ? (
         <form className="opd-sohbet-yaz" action={replyCustomerFileMessage} onSubmit={gonderildi} ref={formRef}>
           <input type="hidden" name="workflow_id" value={workflowId} />
-          <div className="opd-sohbet-hazir" role="group" aria-label="Hazır yanıtlar">
-            {HAZIR_YANITLAR.map((y) => (
-              <button key={y.etiket} type="button" onClick={() => hazirEkle(y.metin)} title={y.metin}>{y.etiket}</button>
+          {/*
+            TEK SATIR (07.12.2026): hazır yanıtlar menüsü · mesaj kutusu ·
+            Gönder. Eskiden altı hazır yanıt düğmesi kutunun üstünde ayrı bir
+            şerit, "⌘/Ctrl + Enter" açıklaması altta ayrı bir satırdı; telefonda
+            klavye açılınca kutu ile Gönder arasında üç satır kalıyordu.
+          */}
+          <AcilirMenu etiket="Hazır yanıtlar" tetik={<><SimgeBalon boyut={16} /><span>Hazır yanıtlar</span></>} tetikSinif="panel-secondary opd-sohbet-hazir-ac" yukari sol>
+            {(kapat) => HAZIR_YANITLAR.map((y) => (
+              <button key={y.etiket} type="button" role="menuitem" className="os-menu-item opd-sohbet-hazir-oge" onClick={() => { kapat(); hazirEkle(y.metin); }}>
+                <b>{y.etiket}</b><small>{y.metin}</small>
+              </button>
             ))}
-          </div>
+          </AcilirMenu>
           <textarea
             ref={alanRef} name="body" required minLength={2} maxLength={2000} rows={1}
-            placeholder="Müşteriye yanıt yazın…" aria-label="Müşteriye yanıt"
+            placeholder="Müşteriye yanıt yazın…" aria-label="Müşteriye yanıt (müşterinin takip ekranında görünür)"
             onInput={buyut} onKeyDown={tusla}
           />
-          <div>
-            <small>Yanıt müşterinin takip ekranında görünür · ⌘/Ctrl + Enter ile gönder</small>
-            <GonderDugmesi />
-          </div>
+          <GonderDugmesi />
         </form>
       ) : (
         <p className="opd-sohbet-kapali">Bu iş bir sözleşmeye bağlı olmadığı için müşteri mesajlaşması kapalı.</p>

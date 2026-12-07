@@ -152,3 +152,32 @@
   hiçbir şey değiştirmedi (ölçüldü). aria-hidden çekmece kapalıyken "true".
 */
 .panel-root .panel-drawer-root:not(.open)[aria-hidden="true"] .panel-drawer .panel-drawer-body { overflow: hidden; }
+
+/*
+  KOMPAKT BAŞLIK (07.12.2026, PanelDrawer kompakt). Tek satır: başlık +
+  isteğe bağlı rozet, sağda aynı kare kapat. Varsayılan başlık 112 px
+  tutuyordu; sohbet ve listede içeriğe yer kalsın diye ~60 px.
+*/
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header{min-height:0!important;padding:14px 64px 12px var(--drawer-gutter)!important;border-bottom:1px solid var(--line-soft)}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header>div{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;row-gap:4px}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header .panel-kicker{flex-basis:100%;margin:0!important}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header h2{font-size:18px!important;line-height:1.3!important;font-weight:var(--fw-semibold)}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header>div>p{flex-basis:100%;margin:0!important}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-close{top:12px!important}
+.panel-drawer-baslik-eki{display:inline-flex;align-items:center;min-width:0}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header::before{content:none}
+.panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-body{padding-top:14px}
+
+/*
+  TELEFON KLAVYESİ (07.12.2026). PanelDrawer sağ çekmece açıkken görünür
+  alanın yüksekliğini (--cekmece-vv-h) ve kaymasını (--cekmece-vv-ust)
+  köke yazıyor. iOS klavye açılınca düzen yüksekliğini değiştirmiyor;
+  100dvh'lik çekmecenin altı (Gönder) klavyenin arkasında kalıyordu.
+  Değişken yoksa (eski tarayıcı, masaüstü) eski davranış: 100dvh.
+*/
+@media (max-width: 760px) {
+  .panel-root .panel-drawer-root[data-yerlesim="sag"]{top:var(--cekmece-vv-ust,0);bottom:auto;height:var(--cekmece-vv-h,100dvh)}
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer{height:var(--cekmece-vv-h,100dvh);max-height:var(--cekmece-vv-h,100dvh)}
+  .panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header{padding-top:calc(12px + env(safe-area-inset-top))!important}
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer.is-kompakt .panel-drawer-close{top:calc(10px + env(safe-area-inset-top))!important}
+}

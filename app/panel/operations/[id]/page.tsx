@@ -32,8 +32,6 @@ import { MarkCustomerMessagesRead } from "./mark-messages-read";
 import { KanalDugmesi } from "../../crm/kayit-detay/kanal-dugmesi";
 import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
-import { PostaAkisi, WhatsappAkisi, musteriPostalari, musteriWhatsapp } from "../../crm/musteri-yazismalari";
-import { getWhatsappStatus } from "@/lib/whatsapp-status";
 import { AnindaForm, AnindaYedek } from "./aninda";
 import { PortalFilesCard, type StaffPortalFile, type StaffPortalPayment } from "./portal-files";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
@@ -294,29 +292,12 @@ export default async function OperationDetailPage({
   type EkipDosyaSatiri = { id: string; file_name: string; mime_type: string; size_bytes: number; note: string | null; created_at: string; uploaded_by: string | null; storage_path: string };
   const ekipDosyaSatirlari = (ekipKurulumEksik ? [] : ekipDosyaSonucu.data ?? []) as EkipDosyaSatiri[];
   /*
-    WhatsApp ve Postalar (2026-10): müşteri sayfası, talep ve sözleşme
-    detayıyla aynı kural (crm/musteri-yazismalari.tsx). Yalnızca işin bir
-    sözleşmesi varsa: müşterinin numarası ve adresi oradan geliyor.
-    WhatsApp'ı CRM modülü olan görür (WhatsApp ekranının kuralı), posta
-    yazışmalarını ortak kutuyu görebilen (posta.gor). Okuma burada
-    BAŞLATILIYOR, aşağıda bekleniyor: önizleme adresleri ve adlarla aynı anda.
+    WHATSAPP VE POSTALAR BU EKRANDA YOK (07.12.2026, kurum sahibinin
+    isteği: müşteri mesajları kartının altında yalnızca "Mesajları aç").
+    Eskiden kartta iki düğme daha vardı ve yazışmalar sayfa açılırken
+    okunuyordu. İkisi müşteri sayfasında, talep ve sözleşme detayında
+    duruyor (crm/musteri-yazismalari.tsx).
   */
-  const yazismaFirsati = opportunityResult.data as Opportunity | null;
-  const whatsappGorur = Boolean(contract?.opportunity_id) && crmVar;
-  const postaGorur = Boolean(contract?.opportunity_id) && izin("posta.gor");
-  const yazismaSozu = Promise.all([
-    whatsappGorur ? musteriWhatsapp(organizationId, yazismaFirsati?.contact_phone) : Promise.resolve({ numara: null, mesajlar: [] }),
-    /*
-      WHATSAPP DÜĞMESİ YALNIZCA KURUM BAĞLIYSA (03.11.2026, kurum sahibinin
-      isteği). Kendi numarası bağlı olmayan kurumda düğme hep boş bir
-      pencere açıyordu. Kural teklif ve sözleşme detayındakiyle aynı:
-      hesap bağlı ve kapatılmamış.
-    */
-    whatsappGorur ? getWhatsappStatus(organizationId).then((durum) => durum.connected && durum.status !== "disabled") : Promise.resolve(false),
-    postaGorur && contract?.opportunity_id
-      ? musteriPostalari(supabase, organizationId, { talepIdleri: [contract.opportunity_id], eposta: yazismaFirsati?.contact_email })
-      : Promise.resolve([]),
-  ]);
   /* Dosyayı yükleyen ve görevi tamamlayan kişilerin adları tek yerden
      (görevi kimin tiklediği satırın altında yazıyor, 13.10.2026).
      Kaynağın neden iki tablo olduğu lib/kisi-adlari.ts'te. */
@@ -402,7 +383,6 @@ export default async function OperationDetailPage({
     Okunmamış mesaj pencereyi KENDİLİĞİNDEN açmıyor: rozet düğmede,
     okundu işareti pencere açılınca gidiyor. ?pencere=mesajlar pencereyi açar.
   */
-  const [{ numara: whatsappNumarasi, mesajlar: whatsappMesajlari }, whatsappEntegre, postalar] = await yazismaSozu;
   /*
     BİLDİRİM ROZETLERİ. Mesajlar: müşterinin okunmamış mesajı. Postalar:
     okunmamış konuşma. Yorumlar okunma kaydı tutmuyor; rozet, görüntüleyenin
@@ -413,7 +393,6 @@ export default async function OperationDetailPage({
   const sonYorumum = comments.filter((c) => c.created_by === userId).map((c) => c.created_at).sort().at(-1) ?? "";
   const baskalarininYorumlari = comments.filter((c) => c.created_by !== userId).map((c) => c.created_at);
   const okunmamisMesajZamanlari = customerMessages.filter((m) => m.sender_type === "customer" && !m.read_at).map((m) => m.created_at);
-  const okunmamisPostaZamanlari = postalar.filter((posta) => posta.okunmamis).map((posta) => posta.son_mesaj_at ?? "").filter(Boolean);
   const musteriAdi = customerName === "Kurum içi iş" ? null : customerName;
 
   /*
@@ -734,42 +713,50 @@ export default async function OperationDetailPage({
                 yerlesim="sag"
                 acmaOlayi={GOREV_CEKMECESI_OLAYI}
                 basaridaAcikKal
-                kicker={mevcutTur ? `ÇALIŞMA TÜRÜ · ${mevcutTur.name}` : undefined}
+                kompakt
+                baslikEki={mevcutTur ? <span className="opd-gc-tur">{mevcutTur.name}</span> : undefined}
                 title="Görevler"
               >
                 <div className="opd-gc">
-                  <div className="opd-ilerleme">
+                  {/*
+                    TEK SATIR İLERLEME (07.12.2026): sayı · ince çubuk · yüzde.
+                    Eskiden iki satırdı (sayı ve yüzde üstte, çubuk altta).
+                  */}
+                  <div className="opd-gc-ilerleme">
                     <span><b>{completedCount} / {steps.length}</b> tamamlandı</span>
-                    <strong>%{progress}</strong>
                     <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
+                    <strong>%{progress}</strong>
                   </div>
                   {/*
                     TARİHLERİ DAĞIT. Canlıda işlerin hiçbirinde aşama tarihi
                     yoktu; tek tek girmek iş başına sekiz giriş demek ve kimse
                     yapmıyordu. Elle girilmiş tarihler çapa olarak korunuyor.
                     Dağıtılacak ya da atlanan aşama yoksa kutu çizilmez.
+                    07.12.2026: açıklama tek cümleye indi, düğme aynı satırda;
+                    ayrıntı (takvim aralığı, korunan tarihler) düğmenin
+                    title'ında. Eskiden üç satırlık mavi bir kutuydu.
                   */}
                   {canEditDue && !isArchived && steps.length && (dagitim.atamalar.length || dagitim.atlanan) ? (
-                    <div className="opd-dagit">
+                    <div className="opd-gc-dagit">
                       {dagitim.atamalar.length ? (
                         <>
                           <p>
-                            Tarihsiz {dagitim.atamalar.length} aşama, işin{" "}
-                            {workflow.start_date ? `${formatDate(workflow.start_date)} – ` : ""}
-                            {formatDate(workflow.due_date)} takvimine dağıtılacak. Girilmiş tarihler korunuyor.
-                            {dagitim.atlanan ? ` ${dagitim.atlanan} aşama için aralık tanımlı değil, tarihsiz kalacak.` : ""}
+                            <b>{dagitim.atamalar.length} aşama tarihsiz</b>
+                            {dagitim.atlanan ? ` · ${dagitim.atlanan} aşamanın aralığı yok` : ""}
                           </p>
                           <form action={distributeStepDates}>
                             <input type="hidden" name="workflow_id" value={workflow.id} />
-                            <button type="submit">Tarihleri dağıt</button>
+                            <button
+                              type="submit"
+                              className="panel-secondary"
+                              title={`${workflow.start_date ? `${formatDate(workflow.start_date)} – ` : ""}${formatDate(workflow.due_date)} takvimine dağıtılır; girilmiş tarihler korunur.`}
+                            >Tarihleri dağıt</button>
                           </form>
                         </>
                       ) : (
                         <p>
-                          {dagitim.atlanan} aşama tarihsiz.{" "}
-                          {workflow.due_date
-                            ? "Dağıtmak için aşamaların arasında bir aralık gerekiyor; işin başlangıç tarihini girin."
-                            : "Dağıtmak için önce işin teslim tarihini girin."}
+                          <b>{dagitim.atlanan} aşama tarihsiz</b>
+                          {workflow.due_date ? " · dağıtmak için işin başlangıç tarihini girin" : " · dağıtmak için önce teslim tarihini girin"}
                         </p>
                       )}
                     </div>
@@ -1008,7 +995,8 @@ export default async function OperationDetailPage({
           Okundu işareti çekmece AÇILINCA düşüyor (içerik yalnızca açıkken
           çiziliyor), rozet alttaki düğmede, ?pencere=mesajlar çekmeceyi
           açıyor. Eskiden yazışma ortada açılan bir pencereydi.
-          WhatsApp ve Postalar düğmeleri de bu kartta (müşteriyle yazışma).
+          Kartın altında yalnızca "Mesajları aç" (07.12.2026; WhatsApp ve
+          Postalar düğmeleri kaldırıldı, yukarıdaki not).
         */}
         <section className="panel-card opd-kart5 opd-mesaj5" aria-labelledby="opd-mesaj-baslik">
           <header className="opd-kart5-bas">
@@ -1025,7 +1013,8 @@ export default async function OperationDetailPage({
                 baslangicAcik={acilacakPencere === "mesajlar"}
                 basaridaAcikKal
                 icerikAcikkenCiz
-                kicker="MÜŞTERİ MESAJLARI · MÜŞTERİ GÖRÜR"
+                kompakt
+                baslikEki={<span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>}
                 title={musteriAdi ?? "Müşteri mesajları"}
               >
                 <div className="opd-cekmece-sohbet">
@@ -1062,28 +1051,6 @@ export default async function OperationDetailPage({
               kicker="MÜŞTERİ MESAJLARI"
               acmaOlayi={MESAJ_CEKMECESI_OLAYI}
             />
-            {whatsappGorur && whatsappEntegre ? (
-              <KanalDugmesi
-                anahtar={`kanal:${workflow.id}:whatsapp`}
-                etiket="WhatsApp"
-                olaylar={whatsappMesajlari[0]?.direction === "inbound" ? [whatsappMesajlari[0].createdAt] : []}
-                title={musteriAdi ?? "WhatsApp"}
-                kicker="WHATSAPP"
-              >
-                <WhatsappAkisi mesajlar={whatsappMesajlari} numara={whatsappNumarasi} musteri={musteriAdi ?? customerName} />
-              </KanalDugmesi>
-            ) : null}
-            {postaGorur ? (
-              <KanalDugmesi
-                anahtar={`kanal:${workflow.id}:posta`}
-                etiket="Postalar"
-                olaylar={okunmamisPostaZamanlari}
-                title={musteriAdi ?? "Postalar"}
-                kicker="POSTALAR"
-              >
-                <PostaAkisi postalar={postalar} epostaVar={Boolean(opportunity?.contact_email)} />
-              </KanalDugmesi>
-            ) : null}
           </div>
         </section>
 
@@ -1108,11 +1075,12 @@ export default async function OperationDetailPage({
                   acmaOlayi={YORUM_CEKMECESI_OLAYI}
                   basaridaAcikKal
                   icerikAcikkenCiz
-                  kicker="KURUM İÇİ YORUMLAR · YALNIZCA EKİP GÖRÜR"
+                  kompakt
+                  baslikEki={<span className="opd-cip5" data-ton="kurum"><SimgeKilit boyut={13} />Yalnızca ekip görür</span>}
                   title="Kurum içi yorumlar"
                 >
                   <div className="opd-cekmece-yorum">
-                    <InternalComments opportunityId={contract.opportunity_id} contextType="operation" contextId={workflow.id} gorunum="akis" />
+                    <InternalComments opportunityId={contract.opportunity_id} contextType="operation" contextId={workflow.id} gorunum="cekmece" />
                   </div>
                 </PanelDrawer>
               </div>

@@ -70,6 +70,14 @@ type PanelDrawerProps = {
     kurulur, kapanınca kaldırılır. Varsayılan değişmedi.
   */
   icerikAcikkenCiz?: boolean;
+  /*
+    KOMPAKT BAŞLIK (07.12.2026, iş detayının üç çekmecesi). Varsayılan
+    başlık 112 px (üst etiket + 22 px başlık + açıklama); liste ve sohbet
+    çekmecesinde içeriğin üçte birini yiyordu. Kompakt: tek satır başlık,
+    yanında isteğe bağlı rozet (baslikEki), alt çizgi, aynı kare kapat.
+  */
+  kompakt?: boolean;
+  baslikEki?: ReactNode;
   children: ReactNode;
 };
 
@@ -103,7 +111,7 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, children }: PanelDrawerProps) {
   const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
@@ -202,6 +210,35 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     oncekiAcik.current = open;
   }, [open, acmaOlayi]);
 
+  /*
+    TELEFON KLAVYESİ (07.12.2026). Sağ çekmece telefonda tam ekran
+    (100dvh). iOS'ta klavye açılınca düzen yüksekliği DEĞİŞMİYOR, yalnızca
+    görünür alan (visualViewport) küçülüyor: alttaki "Gönder" klavyenin
+    arkasında kalıyordu. Açıkken görünür alanın yüksekliği ve kayması
+    kökün CSS değişkenlerine yazılıyor; çekmece o alana sığdırılıyor
+    (panel-drawer.css, yalnızca ≤760 px). Android'de düzen zaten küçülüyor,
+    değerler aynı çıkıyor.
+  */
+  const kokRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const kok = kokRef.current;
+    const vv = window.visualViewport;
+    if (!open || yerlesim !== "sag" || !kok || !vv) return;
+    const yaz = () => {
+      kok.style.setProperty("--cekmece-vv-h", `${Math.round(vv.height)}px`);
+      kok.style.setProperty("--cekmece-vv-ust", `${Math.round(vv.offsetTop)}px`);
+    };
+    yaz();
+    vv.addEventListener("resize", yaz);
+    vv.addEventListener("scroll", yaz);
+    return () => {
+      vv.removeEventListener("resize", yaz);
+      vv.removeEventListener("scroll", yaz);
+      kok.style.removeProperty("--cekmece-vv-h");
+      kok.style.removeProperty("--cekmece-vv-ust");
+    };
+  }, [open, yerlesim]);
+
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   useOdakTuzagi(open, pencereRef, "panel-drawer-root", [], acanRef);
 
@@ -266,13 +303,13 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   }, [open]);
 
   const drawer = (
-    <div className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
+    <div ref={kokRef} className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
       <button className="panel-drawer-backdrop" type="button" aria-label="Pencereyi kapat" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
       {/* tabIndex -1: açılışta odak buraya alınır, ilk Tab pencerenin
           kendi ilk alanına geçer. */}
-      <aside ref={pencereRef} tabIndex={-1} className={genis ? "panel-drawer is-genis" : "panel-drawer"} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
+      <aside ref={pencereRef} tabIndex={-1} className={`panel-drawer${genis ? " is-genis" : ""}${kompakt ? " is-kompakt" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
         <header className="panel-drawer-header">
-          <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
+          <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{baslikEki ? <span className="panel-drawer-baslik-eki">{baslikEki}</span> : null}{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
           {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>

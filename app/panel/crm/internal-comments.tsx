@@ -1,8 +1,9 @@
 import { getPanelContext } from "@/lib/panel-context";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { addInternalComment } from "./actions";
-import { InternalCommentItem } from "./internal-comment-item";
+import { InternalCommentItem, YorumSatiri } from "./internal-comment-item";
 import { YorumYazAlani } from "./yorum-yaz-alani";
+import "./yorum-cekmecesi.css";
 
 type ContextType = "request" | "proposal" | "contract" | "operation";
 type Comment = {
@@ -48,7 +49,15 @@ export async function InternalComments({
     alanın genişliğinde; üstte "Yorum yaz" (yorum-yaz-alani.tsx: taslak
     başarısız gönderimde korunur), altta yazarın tam adı, tarih ve saat.
   */
-  gorunum?: "kart" | "sohbet" | "akis" | "sekme";
+  /*
+    ÇEKMECE GÖRÜNÜMÜ (07.12.2026, iş detayının yorum çekmecesi): geçmiş
+    başlığın hemen altından başlıyor (en yeni üstte), her yorum tek blok:
+    yazar · zaman, altında metin; Düzenle / Sil satırın ⋯ menüsünde
+    (eskiden her yorumun altında kırmızı "Sil" düğmesi duruyordu). Yetki
+    aynı: düzenleme yazara, silme yazara ya da crm.yorum.yonet'e. Yazma
+    alanı altta sabit, düğmesi "Yorum ekle".
+  */
+  gorunum?: "kart" | "sohbet" | "akis" | "sekme" | "cekmece";
 }) {
   const { supabase, membership, userId, izin } = await getPanelContext();
   const { data, error } = await supabase
@@ -77,6 +86,44 @@ export async function InternalComments({
   const currentAuthorName = authorName(userId);
   // Yönetici başkasının yorumunu silebilir ama düzenleyemez.
   const isManager = izin("crm.yorum.yonet");
+
+  if (gorunum === "cekmece") {
+    return (
+      <section className="ic-cekmece" aria-label="Kurum içi yorumlar">
+        <ol className="ic-cekmece-liste">
+          {comments.map((comment) => {
+            const name = authorName(comment.created_by);
+            return (
+              <li key={comment.id}>
+                <i className="ic-cekmece-avatar" aria-hidden="true">{initials(name)}</i>
+                <YorumSatiri
+                  ad={comment.created_by === userId ? `${name} (siz)` : name}
+                  zaman={istanbulDateTime(comment.created_at, { dateStyle: "medium", timeStyle: "short" })}
+                  zamanDamga={comment.created_at}
+                  commentId={comment.id}
+                  body={comment.body}
+                  opportunityId={opportunityId}
+                  contextType={contextType}
+                  contextId={contextId}
+                  editedAt={comment.edited_at}
+                  canEdit={comment.created_by === userId}
+                  canDelete={comment.created_by === userId || isManager}
+                />
+              </li>
+            );
+          })}
+          {!comments.length ? <li className="ic-cekmece-bos">Henüz yorum yok. Müşteriyle konuşulanları buraya yazın; yalnızca ekip görür.</li> : null}
+        </ol>
+        <form action={addInternalComment} className="ic-cekmece-yaz">
+          <input type="hidden" name="opportunity_id" value={opportunityId} />
+          <input type="hidden" name="context_type" value={contextType} />
+          <input type="hidden" name="context_id" value={contextId} />
+          <textarea name="body" required maxLength={4000} rows={2} aria-label={`${currentAuthorName} adına kurum içi yorum (yalnızca ekip görür)`} placeholder="Yorum yazın… Yalnızca ekip görür." />
+          <button className="panel-primary" type="submit">Yorum ekle</button>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className={`panel-card crm-internal-comments${gorunum === "sohbet" ? " ic-sohbet" : gorunum === "akis" || gorunum === "sekme" ? " ic-akis" : ""}${gorunum === "sekme" ? " ic-sekme" : ""}`}>

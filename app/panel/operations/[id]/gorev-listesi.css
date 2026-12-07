@@ -85,8 +85,11 @@
    yükseklik veriyor; kutu 18 px kare kalmalı. Dokunma alanı ::after ile
    (inset -8px) büyük, yani parmakla vurmak zorlaşmıyor. */
 .panel-root .opd-gt .opd-gt-kutu{width:18px;height:18px;min-width:0;min-height:0}
-/* Dar listede sorumlu SEÇİCİSİ (atama yetkisi) kendi satırında: üç
-   sütuna sıkışınca "Sorumlu y…" diye kırpılıyordu. */
+/* Dar listede sorumlu SEÇİCİSİ (atama yetkisi) üç sütuna sıkışınca
+   "Sorumlu y…" diye kırpılıyordu. Eskiden seçici kendi satırına iniyor,
+   görev üç sıra tutuyordu (çekmecede beş görev ekranı aşıyordu). Şimdi
+   iki sıra: üstte görev ve durum, altta seçici (kalan genişlik) ve
+   termin. 390 pikselde seçiciye ~200 piksel kalıyor; ad sığıyor. */
 @container opd-gt (max-width:560px){
-  .opd-gt-satir:has(.opd-gt-ata){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"gorev gorev" "sorumlu sorumlu" "termin durum"}
+  .opd-gt-satir:has(.opd-gt-ata){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"gorev durum" "sorumlu termin"}
 }

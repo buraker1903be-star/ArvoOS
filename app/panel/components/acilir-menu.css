@@ -1,0 +1,13 @@
+/* Açılır menü (acilir-menu.tsx). Kutunun görünümü panel-ui.css'teki
+   .os-menu-list / .os-menu-item; burada yalnızca konum ve tetik. */
+.acilir-menu{position:relative;flex:none}
+.acilir-menu-ac{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer}
+.acilir-menu-ac:hover,.acilir-menu-ac[aria-expanded="true"]{background:var(--surface-2);color:var(--ink)}
+.acilir-menu-ac:focus-visible{outline:none;box-shadow:var(--shadow-glow)}
+.acilir-menu-ac svg{width:16px;height:16px}
+.os-root .acilir-menu-kutu{top:calc(100% + 4px);right:0;min-width:200px}
+.os-root .acilir-menu-kutu.is-yukari{top:auto;bottom:calc(100% + 4px)}
+.os-root .acilir-menu-kutu.is-sol{right:auto;left:0}
+@media (max-width:760px){
+  .acilir-menu-ac{width:36px;height:36px}
+}

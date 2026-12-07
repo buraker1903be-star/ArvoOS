@@ -212,66 +212,70 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
    günler ayrışmıyor, "nereye kadar okumuştum" belirsiz. Hepsi burada
    çözülüyor; kaydırma, gün ayracı ve okunmamış çizgisi bileşende.
    ============================================================ */
-.opd-sohbet{display:flex;flex-direction:column;gap:14px;min-height:0;height:100%}
-.opd-sohbet-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;background:var(--surface-2)}
+/*
+  07.12.2026 SADELEŞTİRME: koyu degradeli personel balonu ve gri zemin
+  kutusu kalktı. Balonlar düz ve açık: müşterininki yüzey-2, ekibinki
+  markanın açık tonu; yazı ikisinde de koyu, saat ve "Düzenlendi" okunur
+  renkte (--ink-soft, 12 px). Eskiden personel balonunda saat beyazın
+  %72'siydi ve "Düzenlendi" orada zor okunuyordu.
+*/
+.opd-sohbet{display:flex;flex-direction:column;gap:12px;min-height:0;height:100%}
+.opd-sohbet-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:2px 2px 8px}
 
 /* Gün ayracı ve okunmamış çizgisi: ikisi de ortadan geçen ince bir çizgi. */
-.opd-sohbet-gun,.opd-sohbet-yeni{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
-.opd-sohbet-gun::before,.opd-sohbet-gun::after,.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{content:"";flex:1;height:1px;background:var(--line)}
-.opd-sohbet-gun span{color:var(--muted);font-size:12px;font-weight:650}
+.opd-sohbet-gun,.opd-sohbet-yeni{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+.opd-sohbet-gun::before,.opd-sohbet-gun::after,.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.opd-sohbet-gun span{color:var(--ink-soft);font-size:12px;font-weight:var(--fw-medium)}
 .opd-sohbet-yeni::before,.opd-sohbet-yeni::after{background:color-mix(in srgb,var(--danger) 40%,transparent)}
-.opd-sohbet-yeni span{color:var(--danger);font-size:12px;font-weight:700}
+.opd-sohbet-yeni span{color:var(--danger);font-size:12px;font-weight:var(--fw-semibold)}
 
-/* Satır: avatar + baloncuk. Blok başı değilse avatar yeri boş kalır
+/* Satır: avatar + balon. Blok başı değilse avatar yeri boş kalır
    (hiza bozulmasın) ve ad tekrar yazılmaz. */
-.opd-sohbet-satir{display:flex;align-items:flex-end;gap:8px;max-width:84%}
-.opd-sohbet-satir.is-bas{margin-top:10px}
+.opd-sohbet-satir{position:relative;display:flex;align-items:flex-end;gap:8px;max-width:84%}
+.opd-sohbet-satir.is-bas{margin-top:8px}
 .opd-sohbet-satir.is-staff{flex-direction:row-reverse;margin-left:auto}
-.opd-sohbet-avatar{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);color:var(--muted);font-size:11.5px;font-style:normal;font-weight:800;box-shadow:inset 0 0 0 1px var(--line)}
+.opd-sohbet-avatar{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--ink-soft);font-size:11.5px;font-style:normal;font-weight:var(--fw-semibold)}
 .opd-sohbet-satir:not(.is-bas) .opd-sohbet-avatar{visibility:hidden}
 .opd-sohbet-govde{min-width:0}
-.opd-sohbet-govde b{display:block;margin:0 0 3px 2px;color:var(--muted);font-size:12px;font-weight:700}
+.opd-sohbet-govde b{display:block;margin:0 0 3px 2px;color:var(--ink-soft);font-size:12px;font-weight:var(--fw-semibold)}
 .opd-sohbet-satir.is-staff .opd-sohbet-govde b{text-align:right;margin-right:2px}
 /*
   display:flow-root ŞART: saat float ile metnin son satırına oturuyor;
   satır doluysa aşağı düşüyor ve kapsayıcı float'ı içermediği için
-  baloncuğun DIŞINA, gri zemine taşıyordu (ölçümde görüldü).
+  balonun DIŞINA taşıyordu (ölçümde görüldü).
 */
-.opd-sohbet-govde p{display:flow-root;margin:0;padding:8px 12px 8px;border-radius:16px 16px 16px 5px;background:var(--surface);color:var(--ink);font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow-sm)}
-.opd-sohbet-satir.is-staff .opd-sohbet-govde p{border-radius:16px 16px 5px;background:linear-gradient(180deg,var(--brand-500),var(--brand-700));color:var(--n-0)}
-/* Saat metnin içinde akıyor: ayrı satır her baloncuğa 18px ekliyordu. */
-.opd-sohbet-govde time{float:right;margin:6px 0 0 10px;color:var(--muted);font-size:11.5px;line-height:1}
-.opd-sohbet-satir.is-staff .opd-sohbet-govde time{color:color-mix(in srgb,var(--n-0) 72%,transparent)}
+.opd-sohbet-govde p{display:flow-root;margin:0;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface-2);color:var(--ink);font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.opd-sohbet-satir.is-staff .opd-sohbet-govde p{border-radius:14px 14px 4px 14px;background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+/* Saat metnin içinde akıyor: ayrı satır her balona 18px ekliyordu. */
+.opd-sohbet-govde time{float:right;margin:5px 0 0 10px;color:var(--ink-soft);font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
 
 .opd-sohbet-bos{display:flex;flex-direction:column;gap:5px;margin:auto;padding:24px;text-align:center}
 .opd-sohbet-bos b{font-size:15px}
 .opd-sohbet-bos span{color:var(--muted);font-size:13.5px;line-height:1.5}
 
-/* Yazma alanı: listeyle birlikte kaymıyor, altta sabit. */
-.opd-sohbet-yaz{flex:none;display:flex;flex-direction:column;gap:8px}
-.opd-sohbet-yaz textarea{min-height:46px;max-height:160px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:none;overflow-y:auto}
-.opd-sohbet-yaz textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.opd-sohbet-yaz>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.opd-sohbet-yaz small{color:var(--muted);font-size:12.5px}
+/* Yazma alanı TEK SATIR: Hazır yanıtlar · kutu · Gönder. Listeyle
+   birlikte kaymıyor, altta sabit. */
+.opd-sohbet-yaz{flex:none;display:flex;align-items:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.opd-sohbet-yaz textarea{flex:1 1 auto;min-width:0;min-height:42px;max-height:160px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:none;overflow-y:auto}
+.opd-sohbet-yaz textarea:focus{outline:none;border-color:var(--primary);box-shadow:var(--shadow-glow)}
+.opd-sohbet-yaz>.panel-primary{flex:none;min-height:42px}
+.opd-sohbet-yaz .opd-sohbet-hazir-ac{display:inline-flex;align-items:center;gap:6px;min-height:42px;white-space:nowrap}
+.os-root .opd-sohbet-yaz .acilir-menu-kutu{min-width:300px;max-width:min(420px,calc(100vw - 40px))}
+.os-root .opd-sohbet-hazir-oge{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px}
+.opd-sohbet-hazir-oge small{display:-webkit-box;overflow:hidden;color:var(--ink-soft);font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .opd-sohbet-kapali{flex:none;margin:0;color:var(--muted);font-size:13.5px}
-/* Hazır yanıtlar (lib/hazir-yanitlar.ts): tek satır, yana kayar — sohbet
-   listesinin yüksekliğini yemesin. */
-.opd-sohbet-yaz>.opd-sohbet-hazir{display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
-.opd-sohbet-hazir::-webkit-scrollbar{display:none}
-.opd-sohbet-hazir button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:12.5px;font-weight:var(--fw-medium);white-space:nowrap;cursor:pointer}
-.opd-sohbet-hazir button:hover{border-color:var(--primary);color:var(--primary)}
 
 @media (max-width:620px){
   .opd-sohbet-satir{max-width:94%}
-  .opd-sohbet-yaz>div{flex-direction:column;align-items:stretch}
-  .opd-sohbet-yaz>.opd-sohbet-hazir{flex-direction:row;align-items:center}
-  .opd-sohbet-yaz .panel-primary{width:100%;justify-content:center}
 }
-/* Telefonda klavye kısayolu yok; iOS 16 pikselin altındaki alana dokununca sayfayı büyütüyor. */
+/* Telefonda menü düğmesi yalnızca simge (yer kazanmak için); iOS 16
+   pikselin altındaki alana dokununca sayfayı büyütüyor. */
 @media (max-width:760px){
-  .opd-sohbet-yaz small{display:none}
-  .opd-sohbet-yaz textarea{font-size:16px}
-  .opd-sohbet-hazir button{min-height:36px;font-size:13.5px}
+  .opd-sohbet-yaz .opd-sohbet-hazir-ac{width:42px;padding:0;justify-content:center}
+  .opd-sohbet-yaz .opd-sohbet-hazir-ac span{display:none}
+  /* panel-mobile.css çekmecedeki her textarea'ya 112px veriyor; tek
+     satırlık yazma kutusunu üç satır yapıp listeyi daraltıyordu. */
+  .panel-root .panel-drawer .opd-sohbet-yaz textarea{min-height:42px;font-size:16px}
 }
 
 /* Bilgiler: gruplanmış liste */
@@ -767,8 +771,21 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-ilerleme b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .opd-ilerleme strong{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .opd-ilerleme .opd-bar{grid-column:1/-1;margin:0}
-.opd-gc{display:flex;flex-direction:column;gap:var(--sp-4)}
-.opd-gc .opd-dagit{margin:0}
+.opd-gc{display:flex;flex-direction:column;gap:var(--sp-3)}
+/* Çekmece (07.12.2026): ilerleme tek satır, çubuk ince; tarih dağıtma tek satır. */
+.opd-gc-ilerleme{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:var(--os5-fs-meta)}
+.opd-gc-ilerleme span{flex:none;white-space:nowrap}
+.opd-gc-ilerleme b,.opd-gc-ilerleme strong{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-gc-ilerleme .opd-bar{flex:1 1 auto;height:4px;margin:0}
+.opd-gc-ilerleme strong{flex:none;font-size:var(--os5-fs-meta)}
+.opd-gc-dagit{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 4px 4px 12px;border-radius:var(--r-md);background:var(--surface-2)}
+.opd-gc-dagit p{flex:1 1 auto;min-width:0;margin:0;color:var(--ink-soft);font-size:var(--os5-fs-meta);line-height:1.4}
+.opd-gc-dagit p b{color:var(--ink);font-weight:var(--fw-semibold)}
+.opd-gc-dagit form{flex:none;margin:0}
+.opd-gc-dagit .panel-secondary{min-height:32px;white-space:nowrap}
+.opd-gc-tur{color:var(--ink-soft);font-size:var(--os5-fs-meta)}
+/* Aşama başlığı ile satırlar arası (çekmece): 14/6 px'ten 10/4 px'e. */
+.panel-drawer-body .opd-gc .opd-gt-asama{padding:10px 10px 4px}
 
 /* İş bilgileri */
 .opd-bilgi5-musteri{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:var(--sp-3);border-bottom:1px solid var(--os5-yuzey-cizgi)}
@@ -871,43 +888,25 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .panel-drawer-body:has(>.opd-cekmece-sohbet),.panel-drawer-body:has(>.opd-cekmece-yorum){display:flex;flex-direction:column;overflow:hidden!important}
 .opd-cekmece-sohbet,.opd-cekmece-yorum{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .opd-cekmece-sohbet>.opd-sohbet{flex:1 1 auto;height:auto}
-.opd-cekmece-yorum>.ic-akis{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin:0;border:0;box-shadow:none;background:transparent}
-/* Yorumlar en yeni üstte okunuyor (akış görünümü); çekmecede sohbet gibi
-   en yeni yazma alanının hemen üstünde dursun ve açılışta orası görünsün:
-   column-reverse kaydırmayı sondan başlatıyor. */
-/* Seçici .panel-drawer-body ile başlıyor: akış görünümünün kendi kuralı
-   (.os-root .ic-akis .crm-internal-comment-list, kayit-detay.css) aynı
-   özgüllükte ve sonra yüklenince yön sessizce "column"a dönüyordu. */
-.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-list{order:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;flex-direction:column-reverse;justify-content:flex-start}
-.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-list>article{flex:none}
-.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-form{order:2;flex:none;border-top:1px solid var(--line-soft);border-bottom:0}
+/* Yorum çekmecesi (internal-comments.tsx gorunum="cekmece"): kendi
+   CSS'i yorum-cekmecesi.css'te; burada yalnızca çekmeceyi doldurması. */
+.opd-cekmece-yorum>.ic-cekmece{flex:1 1 auto;min-height:0}
 
 /* Sohbet: kendi mesajının ⋯ menüsü (ilk 5 dakika) ve düzenleme kutusu.
    Menü YUKARI açılıyor: değiştirilebilen mesaj son 5 dakikanınki, yani
    listenin dibinde; aşağı açılan kutu kaydırma alanında kırpılırdı. */
-.opd-sohbet-satir{position:relative}
-.opd-sohbet-menu{position:relative;flex:none;align-self:center}
-.opd-sohbet-menu-ac{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
-.opd-sohbet-menu-ac:hover,.opd-sohbet-menu-ac[aria-expanded="true"]{background:var(--surface);color:var(--ink)}
-.opd-sohbet-menu-ac svg{width:16px;height:16px}
-.opd-sohbet-menu-kutu{position:absolute;z-index:5;bottom:calc(100% + 4px);right:0;display:flex;flex-direction:column;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-md)}
-.opd-sohbet-menu-kutu>button{display:block;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.opd-sohbet-menu-kutu>button:hover{background:var(--surface-2)}
-.opd-sohbet-menu-kutu>button.is-tehlike{color:var(--danger)}
-.opd-sohbet-menu-sure{margin:0 0 4px;padding:4px 10px 8px;border-bottom:1px solid var(--line-soft);color:var(--muted);font-size:12.5px}
+.opd-sohbet-satir>.acilir-menu{align-self:center}
+.opd-sohbet-menu-sure{margin:0 0 4px;padding:6px 12px 8px;border-bottom:1px solid var(--line-soft);color:var(--ink-soft);font-size:12.5px}
 .opd-sohbet-menu-sure b{color:var(--ink);font-variant-numeric:tabular-nums}
-.opd-sohbet-menu-onay{display:flex;flex-direction:column;gap:8px;padding:4px 6px}
+.opd-sohbet-menu-onay{display:flex;flex-direction:column;gap:8px;padding:4px 8px 6px}
 .opd-sohbet-menu-onay>span{color:var(--ink-soft);font-size:13px;line-height:1.4}
 .opd-sohbet-menu-onay>div{display:flex;justify-content:flex-end;gap:6px}
-.opd-sohbet-sil{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--danger);color:var(--n-0);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
-.opd-sohbet-satir.is-silindi .opd-sohbet-govde p,.opd-sohbet-satir.is-staff.is-silindi .opd-sohbet-govde p{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
-.opd-sohbet-satir.is-staff.is-silindi .opd-sohbet-govde time{color:var(--muted)}
+.opd-sohbet-satir.is-silindi .opd-sohbet-govde p,.opd-sohbet-satir.is-staff.is-silindi .opd-sohbet-govde p{background:transparent;color:var(--ink-soft);box-shadow:inset 0 0 0 1px var(--line)}
 .opd-sohbet-duzenlendi{font-style:italic}
 .opd-sohbet-duzenle{display:flex;flex-direction:column;gap:6px;min-width:min(420px,70vw)}
-.opd-sohbet-duzenle textarea{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:vertical}
+.opd-sohbet-duzenle textarea{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:vertical}
 .opd-sohbet-duzenle>div{display:flex;align-items:center;justify-content:flex-end;gap:6px}
-.opd-sohbet-duzenle small{margin-right:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.opd-sohbet-duzenle small{margin-right:auto;color:var(--ink-soft);font-size:12.5px;font-variant-numeric:tabular-nums}
 @media (max-width:760px){
   .opd-sohbet-duzenle textarea{font-size:16px}
-  .opd-sohbet-menu-ac{width:36px;height:36px}
 }
