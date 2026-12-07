@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { openTrackingAccess, trackingAccessMessage } from "@/lib/tracking-access";
-import { fetchCustomerPortalFiles, type CustomerPortalFile } from "./portal-files-data";
 import { normalizeWorkPlan } from "@/lib/work-plan";
 import type { TakipAsamalari } from "../durum/[slug]/status-view";
 import { installmentLabel } from "@/lib/payment-schedule";
@@ -12,7 +11,7 @@ import { installmentLabel } from "@/lib/payment-schedule";
 // YAZMAYIN. Next derleyicisi bunu sunucu işlemi sanıp çalışma anında var
 // olmayan X'e başvuruyor; modül yüklenirken çöküyor ve buradaki TÜM işlemler
 // 500 veriyordu (takip kodu hiçbir kodla açılmıyordu). Tipi doğrudan
-// ./portal-files-data'dan içe aktarın. `export type X = {...}` tanımları sorunsuz.
+// tanımlandığı dosyadan içe aktarın. `export type X = {...}` tanımları sorunsuz.
 
 export type CustomerFileMessage = {
   sender_type: "customer" | "staff";
@@ -46,8 +45,6 @@ export type TakipState = {
     organization_primary_color: string | null;
     tracking_code: string;
     messages: CustomerFileMessage[];
-    /** Müşteri portalı dosyaları; null → bölüm gösterilmez (okunamadı). */
-    files: CustomerPortalFile[] | null;
     /** İşin kendi aşamaları; null → genel beş aşama gösterilir. */
     asamalar: TakipAsamalari | null;
     /** Müşterinin erişebileceği belge bağlantıları (teklif + sözleşme). */
@@ -307,29 +304,9 @@ export async function lookupTracking(
     messages = [];
   }
 
-  let files: CustomerPortalFile[] | null = null;
-  try {
-    files = await fetchCustomerPortalFiles(supabase, code);
-  } catch (error) {
-    console.error("[takip] müşteri portalı dosyaları okunamadı", error);
-    files = null;
-  }
-
-  return { error: null, result: { ...row, tracking_code: code, messages, files, documentLinks, workPlan, documents, asamalar } };
-}
-
-/** Sekmeye dönüldüğünde (ör. PAYTR ödemesinden sonra) dosya kilitlerini tazeler. */
-export async function refreshCustomerPortalFiles(code: string): Promise<CustomerPortalFile[] | null> {
-  const normalizedCode = String(code ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (normalizedCode.length < 6) return null;
-  const access = await openTrackingAccess(normalizedCode);
-  if (!access.ok) return null;
-  try {
-    return await fetchCustomerPortalFiles(access.supabase, normalizedCode);
-  } catch (error) {
-    console.error("[takip] dosya kilitleri tazelenemedi", error);
-    return null;
-  }
+  /* 07.12.2026: "Dosyalarınız" (evrak teslimi) kalktı; eskiden burada
+     müşteri portalı dosyaları da okunup sonuca ekleniyordu. */
+  return { error: null, result: { ...row, tracking_code: code, messages, documentLinks, workPlan, documents, asamalar } };
 }
 
 export async function sendCustomerFileMessage(

@@ -2,10 +2,9 @@
 
 import { Fragment, startTransition, useActionState, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal, useFormStatus } from "react-dom";
-import { lookupTracking, refreshCustomerFileMessages, refreshCustomerPortalFiles, respondToProposalFromTracking, sendCustomerFileMessage, type CustomerFileMessage, type CustomerMessageState, type ProposalDecisionState, type TakipState, type TrackingDocuments } from "./actions";
+import { lookupTracking, refreshCustomerFileMessages, respondToProposalFromTracking, sendCustomerFileMessage, type CustomerFileMessage, type CustomerMessageState, type ProposalDecisionState, type TakipState, type TrackingDocuments } from "./actions";
 import { LookupSubmitButton } from "../durum/[slug]/lookup-controls";
 import { TrkOnayKutusu } from "../durum/[slug]/onay-kutusu";
-import { CustomerFiles } from "../durum/[slug]/customer-files";
 import {
   describeStatus, FinanceSummary, formatDateTime, formatDay, formatTime,
   IconArrowUp, IconChat, IconChevron, IconClock, IconDoc, IconLock, IconSearch, IconShield,
@@ -370,7 +369,6 @@ function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: 
               </section>
             )}
 
-            {row.files && !awaitingSignature ? <CustomerFiles code={row.tracking_code} initialFiles={row.files} onRefresh={refreshCustomerPortalFiles} /> : null}
 
             <section className="trk-card trk-chat" aria-labelledby="trk-chat-title">
               <div className="trk-chat-head">
