@@ -38,7 +38,7 @@
 .opd-gt-tarih-duz{color:var(--ink-soft)}
 .opd-gt-tarih-duz svg,.opd-gt-tarih svg{flex:none;color:var(--muted)}
 /* Termin düğmesi: çizimde altı çizili tarih; açıkken çerçeveli. */
-.opd-gt-tarih{position:relative;min-height:28px;margin-left:-6px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:var(--os5-fs-govde);cursor:pointer}
+.opd-gt-tarih{position:relative;min-height:28px;margin-left:-6px;padding:0 6px;border:1px solid transparent;border-radius:var(--os5-kontrol-r,4px);background:none;color:var(--ink);font:inherit;font-size:var(--os5-fs-govde);cursor:pointer}
 .opd-gt-tarih span{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
 .opd-gt-tarih:hover{background:var(--os5-dugme-ikincil-hover)}
 .opd-gt-tarih:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}

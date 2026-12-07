@@ -420,7 +420,9 @@
 .os-root :is(.ekip-liste a,.cari-hareketler li>a){font-weight:400}
 .os-root .talep-satir-yan>span{font-weight:var(--fw-medium)}
 
-.talep-temsilci-sec{flex:none;height:34px;max-width:180px;padding:0 var(--sp-3);border:1px solid var(--n-300);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-sm)}
+/* Ortak seçici geometrisi (07.12.2026); eskiden 34px hap biçimindeydi ve
+   yanındaki arama kutusuyla boyu da köşesi de tutmuyordu. */
+.talep-temsilci-sec{flex:none;height:var(--os5-kontrol-h-sik,32px);max-width:180px;padding:0 var(--sp-3);border:1px solid var(--os5-kontrol-kenarlik,var(--n-300));border-radius:var(--os5-kontrol-r,4px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-sm)}
 .talep-ara--secimli{display:flex;gap:var(--sp-2);flex:0 1 460px}
 .talep-ara--secimli input{flex:1;min-width:0}
 @media (max-width:760px){.talep-ara--secimli{flex-wrap:wrap}.talep-temsilci-sec{max-width:none;flex:1 1 100%}}
