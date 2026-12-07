@@ -61,6 +61,15 @@ type PanelDrawerProps = {
     Varsayılan değişmedi.
   */
   basaridaAcikKal?: boolean;
+  /*
+    İÇERİK YALNIZCA AÇIKKEN (07.12.2026, iş detayının mesaj çekmecesi).
+    Pencere içeriği varsayılan olarak HER ZAMAN çiziliyor (taslak korunsun
+    diye kapanınca da yerinde kalıyor). Müşteri sohbetinin içinde
+    MarkCustomerMessagesRead var: sayfa açılır açılmaz, çekmece hiç
+    açılmadan mesajlar "okundu" sayılırdı. Bu seçenekle içerik açılınca
+    kurulur, kapanınca kaldırılır. Varsayılan değişmedi.
+  */
+  icerikAcikkenCiz?: boolean;
   children: ReactNode;
 };
 
@@ -94,7 +103,7 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, children }: PanelDrawerProps) {
   const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
@@ -180,9 +189,16 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     adımda geri açılmalı. Pencere kapanışta `panel-drawer-kapandi` yayar,
     `detail.olay` açma olayının adı. Dinleyen yoksa hiçbir şey olmaz.
   */
-  const oncekiAcik = useRef(open);
+  const oncekiAcik = useRef(false);
   useEffect(() => {
     if (oncekiAcik.current && !open) window.dispatchEvent(new CustomEvent("panel-drawer-kapandi", { detail: { olay: acmaOlayi ?? null } }));
+    /*
+      AÇILIŞ HABERİ (07.12.2026): aynı çekmeceyi açan başka bir düğme
+      (iş detayındaki "Mesajları aç" rozeti) hangi yoldan açılırsa açılsın
+      — simge, kendisi ya da ?pencere= adresi — "görüldü" yazabilsin.
+      İlk değer false: adresle açık gelen çekmece de haber verir.
+    */
+    if (!oncekiAcik.current && open) window.dispatchEvent(new CustomEvent("panel-drawer-acildi", { detail: { olay: acmaOlayi ?? null } }));
     oncekiAcik.current = open;
   }, [open, acmaOlayi]);
 
@@ -261,7 +277,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>
         <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false) }}>
-          <div className="panel-drawer-body">{children}</div>
+          <div className="panel-drawer-body">{icerikAcikkenCiz && !open ? null : children}</div>
         </CekmeceBaglami.Provider>
       </aside>
     </div>

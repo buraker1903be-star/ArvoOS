@@ -799,6 +799,43 @@ async function replyCustomerFileMessage__impl(formData: FormData) {
   revalidateOperations();
 }
 
+/*
+  MÜŞTERİ MESAJINI DÜZENLEME / SİLME (07.12.2026).
+
+  Kural veritabanında: edit_/delete_customer_file_message yalnızca mesajı
+  GÖNDEREN personele ve ilk gönderimden sonraki 5 dakika içinde izin
+  veriyor; süre veritabanının saatiyle ölçülüyor ve düzenleme süreyi
+  sıfırlamıyor (20261207095555). Buradaki kontrol yalnızca biçim ve modül
+  erişimi; ekrandaki ⋯ menüsünün süresi bir kolaylık, karar değil —
+  menü açık kalmış bir sekmeden gelen geç istek de burada reddedilir.
+  Eskiden panelde mesaj silme yoktu (AGENTS.md "Müşteri yazışması olan
+  sözleşme silinmez" notu buna dayanıyor): silinen mesajın satırı kalıyor,
+  yalnızca gövdesi boşalıyor, yani yazışma kaydı yine sözleşmeyi koruyor.
+*/
+function musteriMesajiKimligi(formData: FormData) {
+  const id = String(formData.get("message_id") ?? "");
+  if (!UUID.test(id)) throw new Error("Mesaj seçilmedi.");
+  return id;
+}
+
+async function editCustomerFileMessage__impl(formData: FormData) {
+  const { supabase } = await operationContext();
+  const id = musteriMesajiKimligi(formData);
+  const body = String(formData.get("body") ?? "").trim();
+  if (body.length < 2 || body.length > 2000) throw new Error("Mesaj 2–2000 karakter olmalı.");
+  const { error } = await supabase.rpc("edit_customer_file_message", { p_message_id: id, p_body: body });
+  if (error) throw new Error(error.message || "Mesaj düzenlenemedi.");
+  revalidateOperations();
+}
+
+async function deleteCustomerFileMessage__impl(formData: FormData) {
+  const { supabase } = await operationContext();
+  const id = musteriMesajiKimligi(formData);
+  const { error } = await supabase.rpc("delete_customer_file_message", { p_message_id: id });
+  if (error) throw new Error(error.message || "Mesaj silinemedi.");
+  revalidateOperations();
+}
+
 // Yanlışlıkla oluşturulmuş bir iş akışını kalıcı olarak siler. Sadece
 // yönetici yetkisiyle kullanılabilir; adımlar ve yorumlar birlikte
 // silinir, bağlı bir sözleşme varsa o sözleşmenin iş akışı bağlantısı
@@ -962,6 +999,12 @@ export async function unarchiveWorkflow(...args: Parameters<typeof unarchiveWork
 }
 export async function replyCustomerFileMessage(...args: Parameters<typeof replyCustomerFileMessage__impl>) {
   return runPanelAction(() => replyCustomerFileMessage__impl(...args), "Yanıt müşteriye gönderildi");
+}
+export async function editCustomerFileMessage(...args: Parameters<typeof editCustomerFileMessage__impl>) {
+  return runPanelAction(() => editCustomerFileMessage__impl(...args), "Mesaj düzenlendi");
+}
+export async function deleteCustomerFileMessage(...args: Parameters<typeof deleteCustomerFileMessage__impl>) {
+  return runPanelAction(() => deleteCustomerFileMessage__impl(...args), "Mesaj silindi");
 }
 export async function setWorkflowDueDate(...args: Parameters<typeof setWorkflowDueDate__impl>) {
   return runPanelAction(() => setWorkflowDueDate__impl(...args), "Termin kaydedildi");

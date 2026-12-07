@@ -385,13 +385,13 @@ function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: 
               <div className="trk-thread" ref={threadRef} role="log" aria-live="polite" aria-label="Dosya mesajları" tabIndex={0}>
                 {thread.length ? thread.map(({ message, day, showDay, isFirst, isLast }, index) => {
                   const mine = message.sender_type === "customer";
-                  const className = ["trk-msg", mine && "is-mine", isFirst && "is-first", isLast && "is-last", message.pending && "is-pending"].filter(Boolean).join(" ");
+                  const className = ["trk-msg", mine && "is-mine", isFirst && "is-first", isLast && "is-last", message.pending && "is-pending", message.deleted && "is-silindi"].filter(Boolean).join(" ");
                   return (
                     <Fragment key={`${message.created_at}-${index}`}>
                       {showDay ? <p className="trk-day">{day}</p> : null}
                       <div className={className}>
                         {!mine && isFirst ? <span className="trk-msg-sender" aria-hidden="true">{message.sender_name}</span> : null}
-                        <p className="trk-bubble"><span className="trk-sr">{mine ? "Siz" : message.sender_name}: </span>{message.body}</p>
+                        <p className="trk-bubble"><span className="trk-sr">{mine ? "Siz" : message.sender_name}: </span>{message.deleted ? <em>Bu mesaj silindi</em> : message.body}{message.edited && !message.deleted ? <small className="trk-duzenlendi"> · Düzenlendi</small> : null}</p>
                         {isLast ? (
                           <time className="trk-msg-time" dateTime={message.created_at}>{message.pending ? "Gönderiliyor…" : formatTime(message.created_at)}</time>
                         ) : null}

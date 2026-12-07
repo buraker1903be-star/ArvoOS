@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { replyCustomerFileMessage } from "../actions";
+import { deleteCustomerFileMessage, editCustomerFileMessage, replyCustomerFileMessage } from "../actions";
+import { SimgeUcNokta } from "../../components/konsol-simgeler";
 import { HAZIR_YANITLAR, yanitaEkle } from "@/lib/hazir-yanitlar";
+import { kalanSure } from "@/lib/mesaj-duzenleme";
 
 export type SohbetMesaji = {
   id: string;
@@ -12,7 +14,17 @@ export type SohbetMesaji = {
   body: string;
   created_at: string;
   read_at: string | null;
+  sender_user_id?: string | null;
+  edited_at?: string | null;
+  deleted_at?: string | null;
 };
+
+/*
+  Düzenleme/silme penceresi lib/mesaj-duzenleme.ts'te (ilk gönderimden 5
+  dakika). Tarayıcının saati birkaç saniye kaymışsa en kötü hâlde menü
+  süre bitiminde birkaç saniye açık kalır ve sunucu isteği gerekçesiyle
+  reddeder — hata metni bildirim olarak görünür.
+*/
 
 const TZ = "Europe/Istanbul";
 const saat = new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -36,6 +48,69 @@ function oncekiGun_(gun: string) {
 
 const basHarfler = (ad: string) =>
   ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
+
+function KucukGonder({ etiket, bekle, sinif }: { etiket: string; bekle: string; sinif: string }) {
+  const { pending } = useFormStatus();
+  return <button className={sinif} type="submit" disabled={pending}>{pending ? bekle : etiket}</button>;
+}
+
+/*
+  Kendi mesajının ⋯ menüsü. Menü açıkken kalan süre de görünür; süre
+  dolunca bileşen hiç çizilmez (üst bileşen saniyede bir yeniden çiziyor).
+  Silme iki adımlı: yanlışlıkla dokunulan "Sil" müşterinin ekranındaki
+  mesajı geri dönüşsüz götürmesin.
+*/
+function MesajMenusu({ mesajId, kalan, duzenle }: { mesajId: string; kalan: string; duzenle: () => void }) {
+  const [acik, setAcik] = useState(false);
+  const [silOnayi, setSilOnayi] = useState(false);
+  const kutuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!acik) return;
+    const disari = (olay: PointerEvent) => {
+      if (!kutuRef.current?.contains(olay.target as Node)) { setAcik(false); setSilOnayi(false); }
+    };
+    const kacis = (olay: globalThis.KeyboardEvent) => {
+      if (olay.key !== "Escape") return;
+      // Çekmecenin kendi Esc'i bütün pencereyi kapatmasın: önce menü kapanır.
+      olay.preventDefault();
+      olay.stopPropagation();
+      setAcik(false);
+      setSilOnayi(false);
+    };
+    document.addEventListener("pointerdown", disari);
+    document.addEventListener("keydown", kacis, true);
+    return () => { document.removeEventListener("pointerdown", disari); document.removeEventListener("keydown", kacis, true); };
+  }, [acik]);
+
+  return (
+    <div className="opd-sohbet-menu" ref={kutuRef}>
+      <button type="button" className="opd-sohbet-menu-ac" aria-label="Mesaj seçenekleri" aria-haspopup="menu" aria-expanded={acik} onClick={() => { setAcik((a) => !a); setSilOnayi(false); }}>
+        <SimgeUcNokta />
+      </button>
+      {acik ? (
+        <div className="opd-sohbet-menu-kutu" role="menu">
+          <p className="opd-sohbet-menu-sure"><span>Değiştirmek için</span> <b>{kalan}</b> <span>kaldı</span></p>
+          {silOnayi ? (
+            <form action={deleteCustomerFileMessage} className="opd-sohbet-menu-onay">
+              <input type="hidden" name="message_id" value={mesajId} />
+              <span>Mesaj müşterinin ekranından da silinir.</span>
+              <div>
+                <button type="button" className="panel-secondary" onClick={() => setSilOnayi(false)}>Vazgeç</button>
+                <KucukGonder sinif="opd-sohbet-sil" etiket="Sil" bekle="Siliniyor…" />
+              </div>
+            </form>
+          ) : (
+            <>
+              <button type="button" role="menuitem" onClick={() => { setAcik(false); duzenle(); }}>Düzenle</button>
+              <button type="button" role="menuitem" className="is-tehlike" onClick={() => setSilOnayi(true)}>Sil</button>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function GonderDugmesi() {
   const { pending } = useFormStatus();
@@ -66,7 +141,7 @@ function GonderDugmesi() {
     * ⌘/Ctrl+Enter ile gönder; metin alanı içerikle büyüyor.
 */
 export function MusteriSohbeti({
-  workflowId, messages, customerName, canReply, bugun,
+  workflowId, messages, customerName, canReply, bugun, currentUserId, simdi: sunucuSimdi,
 }: {
   workflowId: string;
   messages: SohbetMesaji[];
@@ -79,8 +154,34 @@ export function MusteriSohbeti({
     ayraç sunucuda "Dün", tarayıcıda "Bugün" basılır, hidrasyon kayardı.
   */
   bugun: string;
+  /* Oturumdaki kullanıcı: ⋯ menüsü yalnızca onun gönderdiği mesajlarda. */
+  currentUserId?: string | null;
+  /*
+    Sayfanın sunucuda çizildiği an (ms). İlk çizim bununla yapılıyor ki
+    sunucu ve tarayıcı aynı menüleri bassın; ardından saniyede bir
+    tarayıcının saatine geçiliyor (kalan süre geri saysın).
+  */
+  simdi?: number;
 }) {
+  const [simdi, setSimdi] = useState(sunucuSimdi ?? 0);
+  const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
+  const kendiAcikMesajVar = Boolean(currentUserId) && messages.some((m) =>
+    m.sender_type === "staff" && m.sender_user_id === currentUserId && !m.deleted_at && kalanSure(m.created_at, Math.max(simdi, sunucuSimdi ?? 0)) !== null);
+  useEffect(() => {
+    if (!kendiAcikMesajVar) return;
+    const tik = () => setSimdi(Date.now());
+    tik();
+    const zamanlayici = window.setInterval(tik, 1000);
+    return () => window.clearInterval(zamanlayici);
+  }, [kendiAcikMesajVar]);
+
   const listeRef = useRef<HTMLDivElement>(null);
+  /* Düzenleme kutusu baloncuktan uzun; listenin dibindeki mesajda (5
+     dakikalık pencere hep oradadır) kutu görünür alanın altında kalıyordu. */
+  useEffect(() => {
+    if (!duzenlenen) return;
+    listeRef.current?.querySelector(`[data-mesaj="${duzenlenen}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [duzenlenen]);
   const yeniRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const alanRef = useRef<HTMLTextAreaElement>(null);
@@ -149,16 +250,35 @@ export function MusteriSohbeti({
           oncekiGun = gun;
           oncekiGonderen = gonderen;
           const ad = musteri ? customerName : mesaj.sender_name;
+          const silindi = Boolean(mesaj.deleted_at);
+          const kendi = !musteri && Boolean(currentUserId) && mesaj.sender_user_id === currentUserId;
+          const kalan = kendi && !silindi ? kalanSure(mesaj.created_at, simdi) : null;
+          const duzenleniyor = duzenlenen === mesaj.id && kalan !== null;
           return (
             <div key={mesaj.id}>
               {gunDegisti ? <div className="opd-sohbet-gun"><span>{gunEtiketi(tarih, bugun, dun)}</span></div> : null}
               {yeniBurada ? <div className="opd-sohbet-yeni" ref={yeniRef}><span>Yeni mesajlar</span></div> : null}
-              <div className={`opd-sohbet-satir${musteri ? "" : " is-staff"}${blokBasi ? " is-bas" : ""}`}>
+              <div className={`opd-sohbet-satir${musteri ? "" : " is-staff"}${blokBasi ? " is-bas" : ""}${silindi ? " is-silindi" : ""}`} data-mesaj={mesaj.id}>
                 <i className="opd-sohbet-avatar" aria-hidden="true">{blokBasi ? basHarfler(ad) : ""}</i>
                 <div className="opd-sohbet-govde">
                   {blokBasi ? <b>{ad}</b> : null}
-                  <p>{mesaj.body}<time dateTime={mesaj.created_at}>{saat.format(tarih)}</time></p>
+                  {duzenleniyor ? (
+                    <form action={editCustomerFileMessage} className="opd-sohbet-duzenle" onSubmit={() => requestAnimationFrame(() => setDuzenlenen(null))}>
+                      <input type="hidden" name="message_id" value={mesaj.id} />
+                      <textarea name="body" defaultValue={mesaj.body} required minLength={2} maxLength={2000} rows={3} aria-label="Mesajı düzenle" autoFocus />
+                      <div>
+                        <small>{kalan} kaldı</small>
+                        <button type="button" className="panel-secondary" onClick={() => setDuzenlenen(null)}>Vazgeç</button>
+                        <KucukGonder sinif="panel-primary" etiket="Kaydet" bekle="Kaydediliyor…" />
+                      </div>
+                    </form>
+                  ) : silindi ? (
+                    <p><em>Bu mesaj silindi</em><time dateTime={mesaj.created_at}>{saat.format(tarih)}</time></p>
+                  ) : (
+                    <p>{mesaj.body}<time dateTime={mesaj.created_at}>{mesaj.edited_at ? <span className="opd-sohbet-duzenlendi">Düzenlendi · </span> : null}{saat.format(tarih)}</time></p>
+                  )}
                 </div>
+                {kalan !== null && !duzenleniyor ? <MesajMenusu mesajId={mesaj.id} kalan={kalan} duzenle={() => setDuzenlenen(mesaj.id)} /> : null}
               </div>
             </div>
           );

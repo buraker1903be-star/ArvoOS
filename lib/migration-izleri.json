@@ -40,5 +40,36 @@
         "ad": "public.panel_tablo_tercihleri"
       }
     ]
+  },
+  {
+    "migration": "20261207095555_musteri_mesaji_duzenleme_silme",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_degistirilebilir_musteri_mesaji"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.edit_customer_file_message"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.delete_customer_file_message"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.list_customer_file_messages"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.customer_file_messages",
+        "sutun": "edited_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.customer_file_messages",
+        "sutun": "deleted_at"
+      }
+    ]
   }
 ]

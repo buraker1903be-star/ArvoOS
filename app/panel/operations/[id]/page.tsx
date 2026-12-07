@@ -57,7 +57,16 @@ type Contract = { id: string; contract_no: string; proposal_id: string | null; o
 type Opportunity = { customer_name: string; contact_email: string | null; contact_phone: string | null; title: string | null; stage: string | null; kunye: Kunye | null; assigned_employee_id: string | null };
 type Proposal = { id: string; proposal_no: string; status: string };
 type Comment = { id: string; body: string; created_at: string; created_by: string; context_type: "request" | "proposal" | "contract" | "operation" };
-type CustomerMessage = { id: string; sender_type: "customer" | "staff"; sender_name: string; body: string; created_at: string; read_at: string | null };
+type CustomerMessage = { id: string; sender_type: "customer" | "staff"; sender_user_id: string | null; sender_name: string; body: string; created_at: string; read_at: string | null; edited_at: string | null; deleted_at: string | null };
+
+/*
+  Sohbetin ⋯ menüsü ilk çizimde sunucunun saatiyle hesaplanıyor (sunucu ve
+  tarayıcı aynı menüleri bassın). Bileşen gövdesinde Date.now() okunamıyor
+  (react-hooks/purity); istek başına bir kez burada okunuyor.
+*/
+function sunucuAni() {
+  return Date.now();
+}
 type Activity = { id: string; title: string; detail: string; at: string; kind: "created" | "step" | "comment" };
 
 const TZ = "Europe/Istanbul";
@@ -133,7 +142,7 @@ export default async function OperationDetailPage({
     supabase.from("organization_step_template_sets").select("code,name,sort_order").eq("organization_id", organizationId).eq("is_active", true).order("sort_order"),
     supabase.from("organization_step_templates").select("set_code").eq("organization_id", organizationId).eq("is_active", true),
     supabase.from("ops_contracts").select("id,contract_no,proposal_id,opportunity_id,status,tracking_code,share_token").eq("workflow_id", id).eq("organization_id", organizationId).maybeSingle(),
-    supabase.from("customer_file_messages").select("id,sender_type,sender_name,body,created_at,read_at").eq("workflow_id", id).eq("organization_id", organizationId).order("created_at", { ascending: true }),
+    supabase.from("customer_file_messages").select("id,sender_type,sender_user_id,sender_name,body,created_at,read_at,edited_at,deleted_at").eq("workflow_id", id).eq("organization_id", organizationId).order("created_at", { ascending: true }),
     supabase.from("hr_employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).maybeSingle(),
     /*
       Personel listesi artık YÖNETİCİ OLMAYANA da okunuyor: adımın
@@ -243,6 +252,7 @@ export default async function OperationDetailPage({
   const employeeNames = new Map(employees.map((employee) => [employee.id, employee.full_name]));
   // Saat bileşen gövdesinde okunmaz (react-hooks/purity); yardımcı ops-shared'da.
   const bugunIstanbul = todayIstanbul();
+  const simdiMs = sunucuAni();
   /* Revizyon alanı 03.11.2026'da iş detayından kaldırıldı (kurum sahibinin isteği); kurum varsayılanı geçerli, veritabanı revizyon penceresini yine kendisi hesaplıyor. */
   /* PostgREST gömülü ilişkiyi nesne ya da tek elemanlı dizi döndürebiliyor. */
   const sorumluHam = (workflowData as { sorumlu?: unknown }).sorumlu as { id: string; full_name: string; job_title: string | null } | { id: string; full_name: string; job_title: string | null }[] | null | undefined;
@@ -437,6 +447,16 @@ export default async function OperationDetailPage({
   const ozetAraligi = ozetPenceresi(steps.length, siradakiIndeks);
   const ozetSatirlari = gorevSatirlari.slice(ozetAraligi.bas, ozetAraligi.son);
   const GOREV_CEKMECESI_OLAYI = "opd-gorevler-ac";
+  /*
+    MESAJ VE YORUM ÇEKMECELERİ (07.12.2026). Görev kartındaki gibi her
+    kartın sağ üstünde kare genişletme simgesi kendi çekmecesini açıyor;
+    kartın altındaki "Mesajları aç · n" / "Yorumları aç · n" düğmeleri
+    aynı çekmeceyi açıyor (rozet orada kalıyor). Eskiden ikisi de ortada
+    açılan bir pencereydi (KanalDugmesi → PanelModal). Geçmiş çekmecenin
+    içinde kayıyor, yazma alanı altta sabit (detail.css .opd-cekmece-*).
+  */
+  const MESAJ_CEKMECESI_OLAYI = "opd-mesajlar-ac";
+  const YORUM_CEKMECESI_OLAYI = "opd-yorumlar-ac";
   const isDurumu = statusOptions.find(([deger]) => deger === workflow.status)?.[1] ?? workflow.status;
   /* Önizleme: son üç mesaj ve son üç yorum, salt okunur. Okundu işareti
      yine yalnızca yazışma penceresi açılınca düşüyor (eski davranış). */
@@ -630,7 +650,7 @@ export default async function OperationDetailPage({
           yalnizcaTelefonda
         >
           <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} />
-          <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} />
+          <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />
         </PanelModal>
         <PanelModal
           triggerClassName="opd-telefon-btn"
@@ -984,9 +1004,10 @@ export default async function OperationDetailPage({
 
         {/*
           MÜŞTERİ MESAJLARI (07.12.2026). Kartta son üç mesajın önizlemesi;
-          yazışma ve yanıt eskisi gibi pencerede (KanalDugmesi → MusteriSohbeti).
-          Bu turda iletişimin davranışı DEĞİŞMEDİ: okundu işareti pencere
-          açılınca düşüyor, rozet düğmede, ?pencere=mesajlar pencereyi açıyor.
+          yazışma ve yanıt sağdan açılan çekmecede (telefonda tam ekran).
+          Okundu işareti çekmece AÇILINCA düşüyor (içerik yalnızca açıkken
+          çiziliyor), rozet alttaki düğmede, ?pencere=mesajlar çekmeceyi
+          açıyor. Eskiden yazışma ortada açılan bir pencereydi.
           WhatsApp ve Postalar düğmeleri de bu kartta (müşteriyle yazışma).
         */}
         <section className="panel-card opd-kart5 opd-mesaj5" aria-labelledby="opd-mesaj-baslik">
@@ -994,6 +1015,25 @@ export default async function OperationDetailPage({
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeBalon boyut={16} /></span>
             <h2 id="opd-mesaj-baslik">Müşteri mesajları</h2>
             <span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>
+            <div className="opd-kart5-eylem">
+              <PanelDrawer
+                triggerLabel="Müşteri mesajlarını genişlet"
+                triggerClassName="os5-kalem"
+                tetik={<SimgeGenislet boyut={16} />}
+                yerlesim="sag"
+                acmaOlayi={MESAJ_CEKMECESI_OLAYI}
+                baslangicAcik={acilacakPencere === "mesajlar"}
+                basaridaAcikKal
+                icerikAcikkenCiz
+                kicker="MÜŞTERİ MESAJLARI · MÜŞTERİ GÖRÜR"
+                title={musteriAdi ?? "Müşteri mesajları"}
+              >
+                <div className="opd-cekmece-sohbet">
+                  <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} />
+                  <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />
+                </div>
+              </PanelDrawer>
+            </div>
           </header>
           {sonMesajlar.length ? (
             <ol className="opd-akis5">
@@ -1002,7 +1042,10 @@ export default async function OperationDetailPage({
                   <i className="opd-gt-avatar" aria-hidden="true">{initials(mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip"))}</i>
                   <div>
                     <p className="opd-akis5-ust"><b>{mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip")}</b><time dateTime={mesaj.created_at}>{ozetZamani(mesaj.created_at)}</time></p>
-                    <p className="opd-akis5-balon">{mesaj.body}</p>
+                    {/* Silinen mesajın gövdesi boş; önizlemede de yeri belli olsun. */}
+                    {mesaj.deleted_at
+                      ? <p className="opd-akis5-balon is-silindi">Bu mesaj silindi</p>
+                      : <p className="opd-akis5-balon">{mesaj.body}{mesaj.edited_at ? <small className="opd-akis5-duzenlendi"> · Düzenlendi</small> : null}</p>}
                   </div>
                 </li>
               ))}
@@ -1016,13 +1059,9 @@ export default async function OperationDetailPage({
               etiket={customerMessages.length ? `Mesajları aç · ${customerMessages.length}` : "Mesaj yaz"}
               olaylar={okunmamisMesajZamanlari}
               title={musteriAdi ?? "Müşteri mesajları"}
-              description="Müşterinin takip ekranından yazdıkları; yanıtınız orada görünür."
               kicker="MÜŞTERİ MESAJLARI"
-              baslangicAcik={acilacakPencere === "mesajlar"}
-            >
-              <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} />
-              <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} />
-            </KanalDugmesi>
+              acmaOlayi={MESAJ_CEKMECESI_OLAYI}
+            />
             {whatsappGorur && whatsappEntegre ? (
               <KanalDugmesi
                 anahtar={`kanal:${workflow.id}:whatsapp`}
@@ -1059,6 +1098,25 @@ export default async function OperationDetailPage({
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeKilit boyut={16} /></span>
             <h2 id="opd-yorum-baslik">Kurum içi yorumlar</h2>
             <span className="opd-cip5" data-ton="kurum"><SimgeKilit boyut={13} />Yalnızca ekip görür</span>
+            {contract?.opportunity_id ? (
+              <div className="opd-kart5-eylem">
+                <PanelDrawer
+                  triggerLabel="Kurum içi yorumları genişlet"
+                  triggerClassName="os5-kalem"
+                  tetik={<SimgeGenislet boyut={16} />}
+                  yerlesim="sag"
+                  acmaOlayi={YORUM_CEKMECESI_OLAYI}
+                  basaridaAcikKal
+                  icerikAcikkenCiz
+                  kicker="KURUM İÇİ YORUMLAR · YALNIZCA EKİP GÖRÜR"
+                  title="Kurum içi yorumlar"
+                >
+                  <div className="opd-cekmece-yorum">
+                    <InternalComments opportunityId={contract.opportunity_id} contextType="operation" contextId={workflow.id} gorunum="akis" />
+                  </div>
+                </PanelDrawer>
+              </div>
+            ) : null}
           </header>
           {contract?.opportunity_id ? (
             <>
@@ -1084,11 +1142,8 @@ export default async function OperationDetailPage({
                   olaylar={baskalarininYorumlari}
                   varsayilanGorulme={sonYorumum}
                   title="Ekip içi yorumlar"
-                  description="Yalnızca ekip görür; müşteriye gitmez."
-                  kicker={`İŞ · ${formatSubject(workflow.title)}`}
-                >
-                  <InternalComments opportunityId={contract.opportunity_id} contextType="operation" contextId={workflow.id} gorunum="akis" />
-                </KanalDugmesi>
+                  acmaOlayi={YORUM_CEKMECESI_OLAYI}
+                />
               </div>
             </>
           ) : (

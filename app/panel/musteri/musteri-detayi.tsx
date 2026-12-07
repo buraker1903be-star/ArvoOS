@@ -386,7 +386,7 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
                     const icerik = (
                       <span className="cari-hareket-metin">
                         <b>{m.sender_type === "customer" ? musteri : formatPersonName(m.sender_name)}{m.sender_type === "customer" && !m.read_at ? " · yeni" : ""}</b>
-                        <small className="musteri-mesaj-govde">{m.body}</small>
+                        <small className="musteri-mesaj-govde">{m.body || "Bu mesaj silindi"}</small>
                         <small>{formatHistoryDate(m.created_at)}</small>
                       </span>
                     );

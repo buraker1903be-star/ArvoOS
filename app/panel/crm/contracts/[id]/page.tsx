@@ -446,7 +446,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
                   <time>{dateTime(message.created_at)}</time>
                   {fromCustomer && !message.read_at ? <em>Yeni</em> : null}
                 </header>
-                <p>{message.body}</p>
+                {/* Boş gövde yalnızca silinmiş mesajda olabilir (kısıt, 20261207095555). */}
+                <p>{message.body || <em>Bu mesaj silindi</em>}</p>
               </article>
             );
           })}

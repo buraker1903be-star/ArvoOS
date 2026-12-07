@@ -837,3 +837,77 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 @media (min-width:761px){
   .panel-root.os-yanli:has(main.opd-v3) { --sag-cekmece-g: min(760px, calc(100vw - 120px)); }
 }
+
+/*
+  MESAJ VE YORUM ÇEKMECELERİ (07.12.2026). Kartın başlığında rozet
+  (Müşteri görür / Yalnızca ekip görür) ile genişletme simgesi yan yana:
+  ikisinde de margin-left:auto var, simge rozetin hemen sağına otursun.
+*/
+.opd-cip5 + .opd-kart5-eylem{margin-left:0}
+/* Rozet ve simgeyle başlık sığmayınca "Kurum içi yorumlar" iki satıra
+   kırılıyordu (1440 genişlikte kart ~420 px): başlık tek satır, yer
+   açmak için önce boşluklar daralır. */
+.opd-mesaj5 .opd-kart5-bas,.opd-yorum5 .opd-kart5-bas{gap:8px}
+.opd-mesaj5 .opd-kart5-bas h2,.opd-yorum5 .opd-kart5-bas h2{white-space:nowrap}
+/* Kart dar olunca (1280'de yorum kartı ~350 px, telefonda ~370 px) simge
+   kartın dışına taşıyordu: rozet ikinci satıra, başlığın hizasına iner,
+   simge sağ üstte kalır. Ölçü kartın kendi genişliği (kapsayıcı sorgusu):
+   aynı ekran genişliğinde iki kart farklı genişlikte olabiliyor. */
+.opd-mesaj5,.opd-yorum5{container-type:inline-size}
+@container (max-width:405px){
+  .opd-mesaj5 .opd-kart5-bas,.opd-yorum5 .opd-kart5-bas{flex-wrap:wrap;row-gap:4px}
+  .opd-mesaj5 .opd-kart5-bas::after,.opd-yorum5 .opd-kart5-bas::after{content:"";order:2;flex-basis:100%;height:0}
+  .opd-mesaj5 .opd-kart5-bas .opd-cip5,.opd-yorum5 .opd-kart5-bas .opd-cip5{order:3;margin-left:40px}
+  .opd-mesaj5 .opd-cip5 + .opd-kart5-eylem,.opd-yorum5 .opd-cip5 + .opd-kart5-eylem{margin-left:auto}
+}
+.opd-akis5-balon.is-silindi{color:var(--muted);font-style:italic}
+.opd-akis5-duzenlendi{color:var(--muted);font-size:var(--os5-fs-meta)}
+
+/*
+  Çekmecede TEK kaydırıcı: gövde kaymaz, geçmiş kendi içinde kayar,
+  yazma alanı altta sabit. Çekmece gövdesi (panel-drawer.css) varsayılan
+  olarak kendisi kayıyor; içerik bu iki kaptan biriyse kaydırma kaba geçer.
+*/
+.panel-drawer-body:has(>.opd-cekmece-sohbet),.panel-drawer-body:has(>.opd-cekmece-yorum){display:flex;flex-direction:column;overflow:hidden!important}
+.opd-cekmece-sohbet,.opd-cekmece-yorum{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.opd-cekmece-sohbet>.opd-sohbet{flex:1 1 auto;height:auto}
+.opd-cekmece-yorum>.ic-akis{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin:0;border:0;box-shadow:none;background:transparent}
+/* Yorumlar en yeni üstte okunuyor (akış görünümü); çekmecede sohbet gibi
+   en yeni yazma alanının hemen üstünde dursun ve açılışta orası görünsün:
+   column-reverse kaydırmayı sondan başlatıyor. */
+/* Seçici .panel-drawer-body ile başlıyor: akış görünümünün kendi kuralı
+   (.os-root .ic-akis .crm-internal-comment-list, kayit-detay.css) aynı
+   özgüllükte ve sonra yüklenince yön sessizce "column"a dönüyordu. */
+.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-list{order:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;flex-direction:column-reverse;justify-content:flex-start}
+.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-list>article{flex:none}
+.panel-drawer-body .opd-cekmece-yorum .ic-akis .crm-internal-comment-form{order:2;flex:none;border-top:1px solid var(--line-soft);border-bottom:0}
+
+/* Sohbet: kendi mesajının ⋯ menüsü (ilk 5 dakika) ve düzenleme kutusu.
+   Menü YUKARI açılıyor: değiştirilebilen mesaj son 5 dakikanınki, yani
+   listenin dibinde; aşağı açılan kutu kaydırma alanında kırpılırdı. */
+.opd-sohbet-satir{position:relative}
+.opd-sohbet-menu{position:relative;flex:none;align-self:center}
+.opd-sohbet-menu-ac{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.opd-sohbet-menu-ac:hover,.opd-sohbet-menu-ac[aria-expanded="true"]{background:var(--surface);color:var(--ink)}
+.opd-sohbet-menu-ac svg{width:16px;height:16px}
+.opd-sohbet-menu-kutu{position:absolute;z-index:5;bottom:calc(100% + 4px);right:0;display:flex;flex-direction:column;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-md)}
+.opd-sohbet-menu-kutu>button{display:block;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.opd-sohbet-menu-kutu>button:hover{background:var(--surface-2)}
+.opd-sohbet-menu-kutu>button.is-tehlike{color:var(--danger)}
+.opd-sohbet-menu-sure{margin:0 0 4px;padding:4px 10px 8px;border-bottom:1px solid var(--line-soft);color:var(--muted);font-size:12.5px}
+.opd-sohbet-menu-sure b{color:var(--ink);font-variant-numeric:tabular-nums}
+.opd-sohbet-menu-onay{display:flex;flex-direction:column;gap:8px;padding:4px 6px}
+.opd-sohbet-menu-onay>span{color:var(--ink-soft);font-size:13px;line-height:1.4}
+.opd-sohbet-menu-onay>div{display:flex;justify-content:flex-end;gap:6px}
+.opd-sohbet-sil{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--danger);color:var(--n-0);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.opd-sohbet-satir.is-silindi .opd-sohbet-govde p,.opd-sohbet-satir.is-staff.is-silindi .opd-sohbet-govde p{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.opd-sohbet-satir.is-staff.is-silindi .opd-sohbet-govde time{color:var(--muted)}
+.opd-sohbet-duzenlendi{font-style:italic}
+.opd-sohbet-duzenle{display:flex;flex-direction:column;gap:6px;min-width:min(420px,70vw)}
+.opd-sohbet-duzenle textarea{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:vertical}
+.opd-sohbet-duzenle>div{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.opd-sohbet-duzenle small{margin-right:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .opd-sohbet-duzenle textarea{font-size:16px}
+  .opd-sohbet-menu-ac{width:36px;height:36px}
+}

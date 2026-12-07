@@ -480,6 +480,9 @@ html[data-theme="dark"] .trk-pay{background:linear-gradient(180deg,var(--trk-bra
 .trk-msg.is-mine:not(.is-last) .trk-bubble{border-bottom-right-radius:6px}
 .trk-msg-time{margin:3px 10px 2px;color:var(--trk-muted);font-size:11.5px;font-variant-numeric:tabular-nums}
 .trk-msg.is-pending .trk-bubble{opacity:.6}
+/* Personelin sildiği mesaj (07.12.2026): gövdesi yok, yerinde soluk bir not. */
+.trk-msg.is-silindi .trk-bubble{background:transparent;color:var(--trk-muted);box-shadow:inset 0 0 0 1px currentColor}
+.trk-duzenlendi{opacity:.75;font-size:12px}
 .trk-thread>.trk-msg:last-child{animation:trk-msg-in .34s var(--trk-ease) both}
 .trk-thread-empty{display:grid;justify-items:center;gap:6px;max-width:300px;margin:auto!important;padding:24px 12px;color:var(--trk-muted);text-align:center}
 .trk-thread-empty>span{display:grid;place-items:center;width:56px;height:56px;margin-bottom:4px;border-radius:50%;background:var(--trk-fill-2);color:var(--trk-dim)}

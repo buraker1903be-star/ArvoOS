@@ -36,6 +36,7 @@ export function KanalDugmesi({
   description,
   kicker,
   baslangicAcik = false,
+  acmaOlayi,
   children,
 }: {
   /** localStorage anahtarı (iş + kanal). */
@@ -49,7 +50,14 @@ export function KanalDugmesi({
   description?: string;
   kicker?: string;
   baslangicAcik?: boolean;
-  children: ReactNode;
+  /*
+    ÇEKMECEYE BAĞLI DÜĞME (07.12.2026, iş detayının mesaj ve yorum
+    kartları). Verilirse düğme kendi penceresini açmaz; sayfadaki aynı
+    adlı PanelDrawer'ı açar (acmaOlayi) ve çekmece hangi yoldan açılırsa
+    açılsın "görüldü" yazar (panel-drawer-acildi). Rozet aynı kalır.
+  */
+  acmaOlayi?: string;
+  children?: ReactNode;
 }) {
   const abone = useCallback((degisti: () => void) => {
     window.addEventListener(OLAY, degisti);
@@ -78,6 +86,24 @@ export function KanalDugmesi({
   useEffect(() => {
     if (baslangicAcik) gorulduYaz();
   }, [baslangicAcik, gorulduYaz]);
+
+  useEffect(() => {
+    if (!acmaOlayi) return;
+    const acildi = (olay: Event) => {
+      if ((olay as CustomEvent<{ olay: string | null }>).detail?.olay === acmaOlayi) gorulduYaz();
+    };
+    window.addEventListener("panel-drawer-acildi", acildi);
+    return () => window.removeEventListener("panel-drawer-acildi", acildi);
+  }, [acmaOlayi, gorulduYaz]);
+
+  if (acmaOlayi) {
+    return (
+      <button className="opd-kanal" data-tone="neutral" type="button" onClick={() => window.dispatchEvent(new CustomEvent(acmaOlayi))}>
+        <span className="panel-modal-trigger-text">{etiket}</span>
+        {sayi ? <em className="panel-modal-trigger-rozet">{sayi}</em> : null}
+      </button>
+    );
+  }
 
   return (
     <PanelModal

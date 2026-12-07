@@ -19,6 +19,14 @@ export type CustomerFileMessage = {
   sender_name: string;
   body: string;
   created_at: string;
+  /*
+    Personel kendi mesajını ilk 5 dakikada düzenleyebiliyor ya da
+    silebiliyor (07.12.2026, 20261207095555). Silinen mesajın gövdesi boş
+    gelir; ekranda yerinde "Bu mesaj silindi" yazar. İsteğe bağlı: iyimser
+    (henüz gönderilen) mesajda yoklar.
+  */
+  edited?: boolean;
+  deleted?: boolean;
 };
 
 export type TakipState = {

@@ -240,6 +240,45 @@ select '${AKADEMIK}', ('abab9000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uu
 from generate_series(1, 60) as i,
   lateral (values (1, 'Kaynak taraması', 'Araştırma'), (2, 'Veri analizi', 'Analiz'), (3, 'Bulguların işlenmesi', 'İşleme'),
                   (4, 'Rapor yazımı', 'Yazım'), (5, 'Son kontrol', 'Kontrol')) as a(sira, baslik, asama);
+
+/*
+  MESAJ VE YORUM ÇEKMECELERİ (07.12.2026). İŞ-1004 (Deniz'in işi) imzalı
+  SZL-1049'a bağlanıyor; böylece iş detayında müşteri sohbeti açık ve
+  müşterinin takip ekranı aynı yazışmayı gösteriyor. Örnek yazışma:
+  müşterinin mesajları solda, ekibin yanıtları sağda; biri düzenlenmiş
+  (Düzenlendi), biri silinmiş (Bu mesaj silindi). Hepsi 5 dakikadan
+  ESKİ — düzenleme penceresi kabul betiğinin kendi gönderdiği mesajla
+  sınanıyor (tohum sunucu açılışında yazılıyor, süre o anda başlardı).
+  Selin'in mesajı "başkasının mesajında menü yok" sınaması için.
+*/
+update public.operation_workflows set contract_id = 'abab4000-0000-4000-8000-000000001049', customer_name = 'Hakan Öztürk',
+  title = 'Makale dil düzenleme · İŞ-1004'
+  where id = 'abab9000-0000-4000-8000-000000000004';
+update public.crm_contracts set workflow_id = 'abab9000-0000-4000-8000-000000000004'
+  where id = 'abab4000-0000-4000-8000-000000001049';
+delete from public.customer_file_messages where workflow_id = 'abab9000-0000-4000-8000-000000000004';
+insert into public.customer_file_messages
+  (organization_id, contract_id, workflow_id, sender_type, sender_user_id, sender_name, body, read_at, created_at, edited_at, deleted_at)
+values
+  ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'abab9000-0000-4000-8000-000000000004', 'customer', null, 'Hakan Öztürk',
+   'Merhaba, makalenin son hâlini yükledim. Hakem yorumlarına göre giriş bölümünü de elden geçirebilir misiniz?', now() - interval '2 days', now() - interval '2 days 3 hours', null, null),
+  ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'abab9000-0000-4000-8000-000000000004', 'staff', '${AKADEMIK_SEF}', 'Selin Aydın',
+   'Merhaba Hakan Bey, dosyanız elimize ulaştı. Giriş bölümünü de kapsama aldık; perşembe gününe kadar ilk turu paylaşacağız.', null, now() - interval '2 days 2 hours', null, null),
+  ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'abab9000-0000-4000-8000-000000000004', 'staff', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz',
+   '', null, now() - interval '1 day 5 hours', null, now() - interval '1 day 5 hours' + interval '2 minutes'),
+  ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'abab9000-0000-4000-8000-000000000004', 'staff', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz',
+   'İlk tur düzeltmeler hazır: dil düzenlemesi tamamlandı, giriş bölümünde iki paragrafı yeniden yazdık. Kontrol edip dönüş yapabilir misiniz?', null, now() - interval '1 day 4 hours', now() - interval '1 day 4 hours' + interval '1 minute', null),
+  ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'abab9000-0000-4000-8000-000000000004', 'customer', null, 'Hakan Öztürk',
+   'Teşekkürler, inceledim. Tablo 2''nin başlığında küçük bir düzeltme rica edeceğim; gerisi çok iyi.', null, now() - interval '3 hours', null, null);
+delete from public.crm_internal_comments where context_id = 'abab9000-0000-4000-8000-000000000004';
+insert into public.crm_internal_comments (organization_id, opportunity_id, context_type, context_id, body, created_by, created_at)
+values
+  ('${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007', 'operation', 'abab9000-0000-4000-8000-000000000004',
+   'Müşteri giriş bölümünü de istedi; kapsam sözleşmede yok ama küçük bir ek, ücret almadan yapıyoruz.', '${AKADEMIK_SEF}', now() - interval '2 days 1 hour'),
+  ('${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007', 'operation', 'abab9000-0000-4000-8000-000000000004',
+   'İlk tur gönderildi. Tablo başlıkları APA 7''ye göre kontrol edilecek, son kontrolü ben yapacağım.', '${AKADEMIK_YONETICI}', now() - interval '1 day 3 hours'),
+  ('${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007', 'operation', 'abab9000-0000-4000-8000-000000000004',
+   'Müşteri Tablo 2 başlığını düzeltmemizi istedi; perşembe teslim için yeterli.', '${AKADEMIK_SEF}', now() - interval '2 hours');
 `;
 
 /*

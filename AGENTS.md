@@ -127,9 +127,13 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   fırlatın. Teklif ve sözleşme silmede iki kez böyleydi.
 - **Müşteri yazışması olan sözleşme silinmez.** Kurum sahibinin kararı
   (10.10.2026): yazışma kurumun müşteriyle arasındaki kayıt, bir sözleşme
-  kaydından daha kalıcı. Panelde mesaj silme olmadığı için engel bir
-  çıkmaz değil, yönlendirme: yanlış açılan sözleşme silinmek yerine
-  "İptal" durumuna alınıyor.
+  kaydından daha kalıcı. Engel bir çıkmaz değil, yönlendirme: yanlış
+  açılan sözleşme silinmek yerine "İptal" durumuna alınıyor. Personel
+  kendi mesajını ilk 5 dakikada silebiliyor (07.12.2026,
+  `delete_customer_file_message`) ama SATIR kalıyor, yalnızca gövdesi
+  boşalıyor ve iki tarafta "Bu mesaj silindi" yazıyor — yazışma kaydı
+  ve bu engel bu yüzden geçerli kalır. Mesaj satırını gerçekten silen
+  bir yol eklenmez.
 - **Giden postanın HTML'i varsa düz metni de olmalı.** Mesaj
   `multipart/alternative` ile iki biçimde birden gidiyor
   (`lib/posta-gonderim.ts`): HTML'i göstermeyen kutuda (kurumsal Outlook
