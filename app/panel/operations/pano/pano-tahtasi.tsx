@@ -14,7 +14,8 @@ import {
 } from "@/lib/operasyon-panosu";
 import { hatirlatmaDurumu } from "@/lib/is-adimlari";
 import { initials } from "@/lib/table-format";
-import { dueBadge, priorityNames } from "../ops-shared";
+import { dueBadge, priorityNames, priorityTones } from "../ops-shared";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 import { SimgeOkSag, SimgeTakvim, SimgeUcNokta } from "../../components/konsol-simgeler";
 import { panoKartIslemleri, type PanoKartIslemi } from "@/lib/pano-kart-islemleri";
 import { KartMenusu, type KartMenuKonumu } from "./kart-menusu";
@@ -384,22 +385,22 @@ function Kart({
       </p>
       <div className="ops-pano-rozetler">
         {kart.oncelik && kart.oncelik !== "normal" ? (
-          <span className="ops-pano-oncelik" data-oncelik={kart.oncelik}>{priorityNames[kart.oncelik] ?? kart.oncelik}</span>
+          <DurumEtiketi ton={priorityTones[kart.oncelik] ?? "neutral"}>{priorityNames[kart.oncelik] ?? kart.oncelik}</DurumEtiketi>
         ) : null}
         {kart.tarih || kart.tamamlandi ? (
-          <span className="ops-pano-termin" data-tone={termin.tone} title={kart.tarih ? `“${kart.guncelAsama}” aşamasının tarihi: ${kisaTarih(kart.tarih)}` : undefined}>
+          <DurumEtiketi ton={termin.tone} title={kart.tarih ? `“${kart.guncelAsama}” aşamasının tarihi: ${kisaTarih(kart.tarih)}` : undefined}>
             {termin.label}
-          </span>
+          </DurumEtiketi>
         ) : kart.guncelAsamaId ? (
           yetkili ? (
             <button type="button" className="ops-pano-tarih-gir" onClick={onAc} title="Aşamaların tarihini gir">Tarih gir</button>
           ) : (
-            <span className="ops-pano-termin" data-tone="neutral">Tarih yok</span>
+            <DurumEtiketi ton="neutral">Tarih yok</DurumEtiketi>
           )
         ) : null}
         {/* Tarihsiz aşamada tek sinyal: kaç gündür bu aşamada (geri sayım değil). */}
         {kart.guncelAsamaId && !kart.tarih && kart.bekleyenGun !== null ? (
-          <span className="ops-pano-bekleme" data-uzun={uzunBekleme ? "1" : undefined}>{kart.bekleyenGun} gündür</span>
+          <DurumEtiketi ton={uzunBekleme ? "warning" : "neutral"}>{kart.bekleyenGun} gündür</DurumEtiketi>
         ) : null}
       </div>
       <footer className="ops-pano-alt">
@@ -482,9 +483,9 @@ function HizliBakis({
                       <span className="ops-pano-tarih-metin">{adim.due_date ? kisaTarih(adim.due_date) : "tarih yok"}</span>
                     )}
                     {uyari ? (
-                      <em data-tone={uyari === "overdue" ? "danger" : "warning"}>
-                        {uyari === "overdue" ? "gecikti" : "yaklaştı"}
-                      </em>
+                      <DurumEtiketi ton={uyari === "overdue" ? "danger" : "warning"}>
+                        {uyari === "overdue" ? "Gecikti" : "Yaklaştı"}
+                      </DurumEtiketi>
                     ) : null}
                     {yetkili ? (
                       <button

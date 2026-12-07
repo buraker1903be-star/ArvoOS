@@ -9,6 +9,9 @@ import { AyGezinme, GunBolumu, TakvimIzgarasi, ayAnahtari, ayBasi, gunAnahtari, 
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../../crm/takvim.css";
 import { modulGerek } from "@/lib/modul-kapisi";
+// İş durumunun tonu listedekiyle aynı kaynaktan; eskiden takvimde tonsuzdu (gri, noktasız).
+import { statusTone } from "@/lib/status-tone";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 
 /*
   İŞ TAKVİMİ: işlerin terminleri ve aşamaların teslim tarihleri.
@@ -132,8 +135,8 @@ export default async function OperationsCalendarPage({ searchParams }: { searchP
           <small>{[m.musteri, m.tur === "asama" ? m.isBasligi : null, m.sorumlu ?? (m.tur === "asama" ? "sorumlu atanmadı" : null)].filter(Boolean).join(" · ")}</small>
         </span>
         {m.uyari ? (
-          <span className="status-pill" data-tone={m.uyari === "overdue" ? "danger" : "warning"}>{m.uyari === "overdue" ? "Gecikti" : "Yaklaştı"}</span>
-        ) : <span className="status-pill">{isDurumAdi(m.durum)}</span>}
+          <DurumEtiketi ton={m.uyari === "overdue" ? "danger" : "warning"}>{m.uyari === "overdue" ? "Gecikti" : "Yaklaştı"}</DurumEtiketi>
+        ) : <DurumEtiketi ton={statusTone(m.durum)}>{isDurumAdi(m.durum)}</DurumEtiketi>}
       </div>
     </li>
   );

@@ -145,20 +145,13 @@
 
 .ops-pano-rozetler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1)}
 .ops-pano-rozetler:empty{display:none}
-.ops-pano-oncelik,.ops-pano-termin,.ops-pano-bekleme,.ops-pano-tarih-gir{display:inline-flex;align-items:center;height:20px;padding:0 var(--sp-2);border-radius:var(--os5-r-rozet);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
-.ops-pano-oncelik{background:var(--surface-2);color:var(--muted)}
-.ops-pano-oncelik[data-oncelik="high"],.ops-pano-oncelik[data-oncelik="urgent"]{background:var(--warning-soft);color:var(--warning)}
-.ops-pano-oncelik[data-oncelik="urgent"]{background:var(--danger-soft);color:var(--danger)}
-.ops-pano-oncelik[data-oncelik="low"]{background:var(--info-soft);color:var(--info)}
-.ops-pano-termin{background:var(--surface-2);color:var(--muted)}
-.ops-pano-termin[data-tone="danger"]{background:var(--danger-soft);color:var(--danger)}
-.ops-pano-termin[data-tone="warning"]{background:var(--warning-soft);color:var(--warning)}
-.ops-pano-termin[data-tone="info"]{background:var(--info-soft);color:var(--info)}
-.ops-pano-termin[data-tone="success"]{background:var(--success-soft);color:var(--success)}
+/* Öncelik, termin ve bekleme ETİKETLERİ ortak DurumEtiketi (07.12.2026;
+   components/ui/durum-etiketi.css). Eskiden burada 20 px hap ve kendi
+   renk kuralları (ops-pano-oncelik/-termin/-bekleme) vardı; aynı durum
+   listede başka biçimde görünüyordu. "Tarih gir" bir düğme: aynı boyda. */
+.ops-pano-tarih-gir{display:inline-flex;align-items:center;height:var(--os5-etiket-h);padding:0 var(--sp-2);border-radius:var(--os5-r-etiket);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
 .ops-pano-tarih-gir{border:1px dashed var(--n-300);background:transparent;color:var(--muted);font-family:inherit;cursor:pointer}
 .ops-pano-tarih-gir:hover{border-color:var(--primary);color:var(--primary)}
-.ops-pano-bekleme{background:var(--surface-2);color:var(--muted)}
-.ops-pano-bekleme[data-uzun="1"]{background:var(--warning-soft);color:var(--warning)}
 
 /*
   Alt satır: sorumlunun baş harfleri solda, düğmeler ortada-sağda, aşama
@@ -222,9 +215,6 @@
 .ops-pano-adim-ad b{font-size:var(--fs-sm);font-weight:var(--fw-medium);line-height:var(--lh-tight);overflow:hidden;text-overflow:ellipsis}
 .ops-pano-adim-ad small{font-size:var(--fs-micro);color:var(--muted)}
 .ops-pano-adim-sag{display:flex;align-items:center;gap:var(--sp-2);flex:none;font-size:var(--fs-micro);color:var(--muted)}
-.ops-pano-adim-sag em{font-style:normal;font-weight:var(--fw-semibold)}
-.ops-pano-adim-sag em[data-tone="warning"]{color:var(--warning)}
-.ops-pano-adim-sag em[data-tone="danger"]{color:var(--danger)}
 .ops-pano-adim-dugme{height:28px;padding:0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--muted);font-size:var(--fs-micro);font-weight:var(--fw-medium);cursor:pointer;white-space:nowrap}
 .ops-pano-adim-dugme:hover{border-color:var(--primary);color:var(--primary)}
 .ops-pano-adim-yok{justify-content:center;color:var(--muted);font-size:var(--fs-micro)}

@@ -45,6 +45,8 @@ import "./panel-mobile.css";
 import "./panel-compact.css";
 import "./panel-premium.css";
 import "./panel-tables.css";
+// Ham .status-pill yazan eski ekranlar da ortak etiket biçimine geçsin (DurumEtiketi bileşeni de import ediyor).
+import "./components/ui/durum-etiketi.css";
 import "./panel-motion.css";
 import "./os-shell.css";
 /* Konsolun ortak kontrol ailesi (kb-*): değişkenleri .os-root.os-konsol

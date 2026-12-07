@@ -8,6 +8,7 @@ import {
   cleanPortalFileName, formatBytes, PORTAL_ACCEPT, PORTAL_ACCESS_RULES, PORTAL_BUCKET, PORTAL_EXTENSIONS,
   PORTAL_MAX_BYTES, PORTAL_MAX_FILES_PER_BATCH, portalExtension, type PortalAccessRule,
 } from "../portal-files-shared";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 
 // İş detayı: "Müşteri portalı dosyaları" kartı. Dosya tarayıcıdan doğrudan
 // özel kovaya yüklenir (ilerleme çubuğu için XHR), ardından sunucu işlemi
@@ -320,7 +321,7 @@ export function PortalFilesCard({
                     <small>{formatBytes(file.sizeBytes)} · {file.createdLabel} · {file.uploaderName}{file.downloads ? ` · ${file.downloads} kez indirildi` : ""}</small>
                     {file.note ? <p className="opd-pf-note">{file.note}</p> : null}
                   </div>
-                  <span className="status-pill" data-tone={open ? "success" : "warning"}>{open ? "Müşteri açabilir" : "Ödeme bekleniyor — kilitli"}</span>
+                  <DurumEtiketi ton={open ? "success" : "warning"}>{open ? "Müşteri açabilir" : "Ödeme bekleniyor — kilitli"}</DurumEtiketi>
                 </div>
                 <div className="opd-pf-tools">
                   <form action={setPortalFileAccessRule} key={`${file.id}-${file.accessRule}`} className="opd-pf-rule">

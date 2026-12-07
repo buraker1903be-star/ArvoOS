@@ -10,6 +10,7 @@ import { activeStatuses, addDaysKey, adimIlerlemesi, dueBadge, surenStatuses, to
 import "../crm/crm.css";
 import "./operations.css";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { DurumEtiketi } from "../components/ui/durum-etiketi";
 
 // Operasyon genel bakış: operasyoncunun günlük ekranı. Ana ekranla aynı
 // şablon (os/genel-bakis.tsx, 2026-10): son 14 günde tamamlanan aşamalar
@@ -251,7 +252,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
                 baslik={formatSubject(asama.baslik)}
                 baslikIpucu={asama.baslik}
                 alt={`${asama.musteri} · ${asama.sorumlu ?? "Atanmamış"}`}
-                sag={<span className="status-pill" data-tone={rozet.tone}>{rozet.label}</span>}
+                sag={<DurumEtiketi ton={rozet.tone}>{rozet.label}</DurumEtiketi>}
               />
             );
           })}
@@ -267,7 +268,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
                 baslik={formatSubject(workflow.title)}
                 baslikIpucu={workflow.title}
                 alt={`${workflow.customer_name || "Kurum içi iş"} · ${relativeTime(workflow.created_at)}`}
-                sag={sorumlu ? <span className="status-pill" data-tone="neutral" title={sorumlu}>{sorumlu.split(" ")[0]}</span> : <span className="status-pill" data-tone="gold">Atanmamış</span>}
+                sag={sorumlu ? <DurumEtiketi ton="neutral" title={sorumlu}>{sorumlu.split(" ")[0]}</DurumEtiketi> : <DurumEtiketi ton="gold">Atanmamış</DurumEtiketi>}
                 yeni={yeniMi(workflow.created_at)}
               />
             );
@@ -286,7 +287,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
                 baslik={formatSubject(workflow.title)}
                 baslikIpucu={workflow.title}
                 alt={`${workflow.customer_name || "Kurum içi iş"} · %${ilerleme.percentage} · ${workflowStatusNames[workflow.status] ?? workflow.status}`}
-                sag={workflow.due_date ? <span className="status-pill" data-tone={rozet.tone}>{rozet.label}</span> : null}
+                sag={workflow.due_date ? <DurumEtiketi ton={rozet.tone}>{rozet.label}</DurumEtiketi> : null}
                 yeni={yeniMi(workflow.updated_at)}
               />
             );
@@ -301,7 +302,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
               baslik={formatPersonName(musteriMesajGondereni(latest.workflow?.customer_name, latest.sender_name))}
               alt={latest.body}
               onizleme
-              sag={count > 1 ? <span className="status-pill" data-tone="danger">{count}</span> : null}
+              sag={count > 1 ? <DurumEtiketi ton="danger">{count}</DurumEtiketi> : null}
               zaman={relativeTime(latest.created_at)}
               okunmamis
               yeni={yeniMi(latest.created_at)}

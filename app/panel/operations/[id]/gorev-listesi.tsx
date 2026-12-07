@@ -7,6 +7,7 @@ import { SimgeTakvim } from "@/app/panel/components/konsol-simgeler";
 import { assignStep, setStepDueDate, toggleWorkflowStep } from "../actions";
 import { AnindaForm } from "./aninda";
 import "./gorev-listesi.css";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 
 /*
   İŞ DETAYI GÖREV LİSTESİ (07.12.2026, kurum sahibinin çizimi).
@@ -216,7 +217,7 @@ export function GorevListesi({
               )}
             </div>
             <div className="opd-gt-durum" role="cell">
-              <span className="status-pill" data-tone={satir.rozet.ton}>{satir.rozet.etiket}</span>
+              <DurumEtiketi ton={satir.rozet.ton}>{satir.rozet.etiket}</DurumEtiketi>
             </div>
             {cekmece && acikId === satir.id ? <TerminPenceresi satir={satir} onKapat={() => kapat(satir.id)} /> : null}
           </div>

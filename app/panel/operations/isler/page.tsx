@@ -37,6 +37,7 @@ import "./isler.css";
 import { SatirTiklama } from "@/app/panel/crm/satir-tiklama";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { buHaftaAraligi } from "@/lib/operasyon-termin";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 
 /*
   İŞLER LİSTESİ (03.12.2026, onaylı AkademikMerkez İşler mockup'ı).
@@ -370,10 +371,10 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
                   teslim: <td data-label="Teslim" className={`crm-col-date${terminRozeti.late ? " is-late" : ""}`}>{workflow.due_date ? shortDate(workflow.due_date) : canAct ? <Link className="crm-inline-action" href={`/panel/operations/${workflow.id}#termin`}>+ Termin ekle</Link> : "—"}{workflow.due_date ? <small>{terminRozeti.label}</small> : null}</td>,
                   durum: (
                     <td data-label="Durum" className="ops-status-cell">
-                      <span className="status-pill" data-tone={statusTone(workflow.status)}>{workflowStatusNames[workflow.status] ?? workflow.status}</span>
+                      <DurumEtiketi ton={statusTone(workflow.status)}>{workflowStatusNames[workflow.status] ?? workflow.status}</DurumEtiketi>
                       {/* Top bizde değilse listede görünmeli: gecikmiş gibi duran iş müşteriden yanıt bekliyor olabilir. */}
                       {bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? (
-                        <span className="status-pill" data-tone={BEKLEYEN_TARAF_TONLARI[workflow.waiting_party]}>{beklemeOzeti(workflow.waiting_party, workflow.waiting_since, bugun)}</span>
+                        <DurumEtiketi ton={BEKLEYEN_TARAF_TONLARI[workflow.waiting_party]}>{beklemeOzeti(workflow.waiting_party, workflow.waiting_since, bugun)}</DurumEtiketi>
                       ) : null}
                       {workflow.status === "completed" && canAct ? (
                         <form action={archiveWorkflow} className="ops-archive-form">
@@ -384,7 +385,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
                       {workflow.status === "completed" && readyForArchive(workflow) ? <small className="ops-ready-hint">Ödeme kapandı</small> : null}
                     </td>
                   ),
-                  oncelik: <td data-label="Öncelik"><span className="status-pill" data-tone={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</span></td>,
+                  oncelik: <td data-label="Öncelik"><DurumEtiketi ton={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</DurumEtiketi></td>,
                   ilerleme: <td data-label="İlerleme" className="crm-col-progress"><span className="ops-progress-mini" aria-hidden="true"><i style={{ "--p": `${percentage}%` } as CSSProperties} /></span><b>%{percentage}</b></td>,
                   sonTemas: <LastContactCell contact={opportunityId ? lastContacts.get(opportunityId) : null} />,
                   kayit: <AnHucresi etiket="Oluşturulma" an={workflow.created_at} />,

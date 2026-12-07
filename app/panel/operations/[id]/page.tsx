@@ -48,6 +48,7 @@ import { SimgeBalon, SimgeBelge, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKa
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../components/ui/os5-bilesenler.css";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 
 type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null };
 type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[] };
@@ -460,13 +461,13 @@ export default async function OperationDetailPage({
           {contract?.contract_no ? <small className="panel-kicker">{contract.contract_no} · İŞ</small> : null}
           <h1>{formatSubject(workflow.title)}</h1>
           <p className="opd-bas-meta" id="termin">
-            <span className="status-pill" data-tone={statusTone(workflow.status)}>{isDurumu}</span>
+            <DurumEtiketi ton={statusTone(workflow.status)}>{isDurumu}</DurumEtiketi>
             <span className="opd-bas-tarih">
               <SimgeTakvim boyut={14} />
               {workflow.due_date ? formatDate(workflow.due_date) : "Termin belirlenmedi"}
             </span>
             {workflow.due_date && !isArchived && workflow.status !== "completed" ? (
-              <span className="status-pill" data-tone={due.tone}>{due.label}</span>
+              <DurumEtiketi ton={due.tone}>{due.label}</DurumEtiketi>
             ) : null}
           </p>
         </div>
@@ -607,7 +608,7 @@ export default async function OperationDetailPage({
 
       {isArchived ? (
         <p className="talep-arsiv">
-          <span className="status-pill" data-tone="neutral">Arşivde</span>
+          <DurumEtiketi ton="neutral">Arşivde</DurumEtiketi>
           <span>{formatDate(workflow.archived_at, true)} · {archiverName} · Aktif işler tablosunda görünmez.</span>
         </p>
       ) : null}
@@ -819,7 +820,7 @@ export default async function OperationDetailPage({
                     <h3>İş</h3>
                     <dl className="talep-liste">
                       <div><dt>Başlangıç</dt><dd>{workflow.start_date ? formatDate(workflow.start_date) : <em>Belirtilmedi</em>}</dd></div>
-                      <div><dt>Öncelik</dt><dd><span className="status-pill" data-tone={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</span></dd></div>
+                      <div><dt>Öncelik</dt><dd><DurumEtiketi ton={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</DurumEtiketi></dd></div>
                       <div><dt>Çalışma türü</dt><dd>{mevcutTur?.name ?? "Öntanımlı"}</dd></div>
                       <div><dt>Oluşturuldu</dt><dd>{formatDate(workflow.created_at, true)}</dd></div>
                       <div><dt>Güncellendi</dt><dd>{formatDate(workflow.updated_at, true)}</dd></div>

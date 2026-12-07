@@ -332,6 +332,12 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   --os5-yuzey-duz:var(--surface-2);
   --os5-r-kart:8px;
   --os5-r-rozet:999px;
+  /* Salt okunur DURUM ETİKETİ (07.12.2026; components/ui/durum-etiketi):
+     kompakt, hafif köşeli — kontrollerle aynı 4 px. Rozet (sayaç, bilgi
+     çipi) hap kalıyor; durum bildirimi etiket. ArvoLab'da karşılığı yok
+     (orada durumlar da --os5-r-rozet). */
+  --os5-r-etiket:var(--os5-kontrol-r);
+  --os5-etiket-h:22px;
   --os5-uyari:var(--warning);
   --os5-uyari-zemin:var(--warning-soft);
   --os5-basari:var(--success);
