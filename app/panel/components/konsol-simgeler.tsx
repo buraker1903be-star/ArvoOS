@@ -91,3 +91,36 @@ export function SimgeDekont(ozellikler: SVGProps<SVGSVGElement> & { boyut?: numb
     </Simge>
   );
 }
+
+/*
+  OPERASYON → PANO SİMGELERİ (07.12.2026). ArvoLab'ın lucide-react
+  karşılıkları, çizim yolları birebir (yukarıdaki not): Briefcase, Clock,
+  Calendar, ChartPie, Mail, Info, ChevronRight, Ellipsis, X.
+*/
+export function SimgeCanta(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /><rect width="20" height="14" x="2" y="6" rx="2" /></Simge>;
+}
+export function SimgeSaat(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></Simge>;
+}
+export function SimgeTakvim(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></Simge>;
+}
+export function SimgePasta(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></Simge>;
+}
+export function SimgePosta(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></Simge>;
+}
+export function SimgeBilgi(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></Simge>;
+}
+export function SimgeOkSag(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><path d="m9 18 6-6-6-6" /></Simge>;
+}
+export function SimgeUcNokta(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></Simge>;
+}
+export function SimgeKapat(p: SVGProps<SVGSVGElement> & { boyut?: number }) {
+  return <Simge {...p}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Simge>;
+}

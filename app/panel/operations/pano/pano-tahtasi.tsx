@@ -15,6 +15,9 @@ import {
 import { hatirlatmaDurumu } from "@/lib/is-adimlari";
 import { initials } from "@/lib/table-format";
 import { dueBadge, priorityNames } from "../ops-shared";
+import { SimgeOkSag, SimgeTakvim, SimgeUcNokta } from "../../components/konsol-simgeler";
+/* Kart köşesindeki kare simge düğmesi ArvoLab'ın .os5-kalem kalıbı. */
+import "../../components/ui/os5-bilesenler.css";
 
 /*
   Panonun etkileşimli yüzü: SÜRÜKLE-BIRAK ve HIZLI BAKIŞ.
@@ -59,6 +62,20 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
   const [suruklenen, setSuruklenen] = useState<PanoIsKarti | null>(null);
   const [hedef, setHedef] = useState<string | null>(null);
   const [acikId, setAcikId] = useState<string | null>(null);
+  /*
+    Elle açılan boş kolonlar (07.12.2026). Boş kolon dar bir şerit; altındaki
+    ok onu tam genişliğe açıp kapatıyor. Eskiden şerit yalnızca sürükleme
+    sırasında açılıyordu ve dokunmatikte/klavyede şeridin "iş yok" notu
+    hiç okunamıyordu. Sunucuya yazılmıyor: sayfa yenilenince şerit hâli.
+  */
+  const [acikBoslar, setAcikBoslar] = useState<ReadonlySet<string>>(() => new Set());
+  const bosuDegistir = (anahtar: string) =>
+    setAcikBoslar((onceki) => {
+      const sonraki = new Set(onceki);
+      if (sonraki.has(anahtar)) sonraki.delete(anahtar);
+      else sonraki.add(anahtar);
+      return sonraki;
+    });
   const pencere = useRef<HTMLDialogElement>(null);
   const yetkili = new Set(yetkiliIsler);
 
@@ -127,14 +144,17 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
       <div className="ops-pano" data-bekliyor={bekliyor ? "1" : undefined} data-surukleniyor={suruklenen ? "1" : undefined}>
         {kolonlar.map((kolon) => {
           const ozet = birakmaOzeti(suruklenen, kolon);
+          const bos = !kolon.kartlar.length;
+          const bosAcik = bos && acikBoslar.has(kolon.anahtar);
           return (
             <section
               className="ops-pano-kolon"
               key={kolon.anahtar}
               data-tur={kolon.tur}
               /* Boş kolon dar bir şerit; sürükleme sırasında açılır ki bırakılabilsin. */
-              data-bos={kolon.kartlar.length ? undefined : "1"}
-              title={kolon.kartlar.length ? undefined : `${kolon.baslik}: bu aşamada iş yok`}
+              data-bos={bos ? "1" : undefined}
+              data-acik={bosAcik ? "1" : undefined}
+              title={bos && !bosAcik ? `${kolon.baslik}: bu aşamada iş yok` : undefined}
               data-hedef={hedef === kolon.anahtar && ozet ? "1" : undefined}
               onDragOver={(olay) => {
                 if (!ozet) return;
@@ -154,7 +174,20 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
                 {/* Numara ŞABLONDAKİ sıra: atlanan aşama boşlukla görünüyor. */}
                 {kolon.tur === "asama" ? <i aria-hidden="true">{kolon.sira}</i> : null}
                 <b>{kolon.baslik}</b>
-                <span>{kolon.kartlar.length}</span>
+                {/* Sayı parantezde (07.12.2026, eskiden yuvarlak rozet): şeritte
+                    en üstte, açık kolonda başlığın yanında. */}
+                <span>({kolon.kartlar.length})</span>
+                {bos ? (
+                  <button
+                    type="button"
+                    className="ops-pano-ac"
+                    onClick={() => bosuDegistir(kolon.anahtar)}
+                    aria-expanded={bosAcik}
+                    aria-label={bosAcik ? `${kolon.baslik} kolonunu daralt` : `${kolon.baslik} kolonunu aç`}
+                  >
+                    <SimgeOkSag boyut={16} />
+                  </button>
+                ) : null}
               </header>
               {ozet ? <p className="ops-pano-birak">Buraya bırak · {ozet}</p> : null}
               <div className="ops-pano-kartlar">
@@ -251,14 +284,23 @@ function Kart({
           {okunmamis} yeni müşteri mesajı
         </Link>
       ) : null}
-      <Link className="ops-pano-baslik" href={`/panel/operations/${kart.isId}`} draggable={false}>
-        {/* Uzun başlık iki satıra kırpılıyor; tamamı title'da. */}
-        <b title={kart.baslik}>{kart.baslik}</b>
-        <small title={kart.musteri}>{kart.musteri}</small>
-      </Link>
+      {/* Başlık ve hızlı bakış düğmesi aynı satırda (07.12.2026): ⋯ eskiden
+          alttaki düğme sırasındaydı, ArvoLab kartlarında olduğu gibi sağ üst
+          köşeye kare simge düğmesi olarak taşındı. */}
+      <div className="ops-pano-kart-bas">
+        <Link className="ops-pano-baslik" href={`/panel/operations/${kart.isId}`} draggable={false}>
+          {/* Uzun başlık iki satıra kırpılıyor; tamamı title'da. */}
+          <b title={kart.baslik}>{kart.baslik}</b>
+          <small title={kart.musteri}>{kart.musteri}</small>
+        </Link>
+        <button type="button" className="os5-kalem ops-pano-daha" onClick={onAc} title="Bütün aşamalar ve tarihleri" aria-label="Bütün aşamalar">
+          <SimgeUcNokta boyut={16} />
+        </button>
+      </div>
       {/* Şu anki görev: kolon aşamayı söylüyor, bu satır görevi. */}
       <p className="ops-pano-asama" title={kart.guncelAsama ?? undefined}>
-        {kart.tamamlandi ? "Bütün görevler bitti" : kart.guncelAsama ?? "Görev üretilmemiş"}
+        <SimgeTakvim boyut={14} />
+        <span>{kart.tamamlandi ? "Bütün görevler bitti" : kart.guncelAsama ?? "Görev üretilmemiş"}</span>
       </p>
       <div className="ops-pano-rozetler">
         {kart.oncelik && kart.oncelik !== "normal" ? (
@@ -281,9 +323,10 @@ function Kart({
         ) : null}
       </div>
       <footer className="ops-pano-alt">
+        {/* Sorumlunun baş harfleri solda, aşama sayısı sağ köşede (07.12.2026;
+            eskiden ikisi yan yanaydı). */}
         <span className="ops-pano-kisi" title={kart.sorumluAdi ?? "Sorumlu atanmadı"}>
           <i aria-hidden="true" data-bos={kart.sorumluAdi ? undefined : "1"}>{kart.sorumluAdi ? initials(kart.sorumluAdi) : "?"}</i>
-          <span>{kart.tamamlananAsama}/{kart.toplamAsama}</span>
         </span>
         {/* Düğmeler: dokunmatik ve klavye için (sürükleme orada çalışmıyor). */}
         <span className="ops-pano-dugmeler">
@@ -293,8 +336,8 @@ function Kart({
           {yetkili && kart.guncelAsamaId ? (
             <button type="button" data-tone="success" onClick={() => onDurum(kart.guncelAsamaId!, "done")} title={`“${kart.guncelAsama}” görevini tamamla`}>Tamamla</button>
           ) : null}
-          <button type="button" onClick={onAc} title="Bütün aşamalar ve tarihleri" aria-label="Bütün aşamalar">⋯</button>
         </span>
+        <span className="ops-pano-sayac" title={`${kart.tamamlananAsama}/${kart.toplamAsama} aşama tamam`}>{kart.tamamlananAsama}/{kart.toplamAsama}</span>
       </footer>
       {/* İlerleme kartın alt kenarında: kolonu tarayan göz yüzdeleri aynı hizada karşılaştırıyor. */}
       <div className="ops-pano-ilerleme" title={`${kart.tamamlananAsama}/${kart.toplamAsama} aşama tamam`}>

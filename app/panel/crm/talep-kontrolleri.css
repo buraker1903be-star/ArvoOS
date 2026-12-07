@@ -6,7 +6,7 @@
   uygulanıyor (:is, özgüllük aynı: talep formunun görünümü değişmedi).
   Talepler listesinin daralması gibi sayfa kuralları yine yalnızca
   main.talepler-sayfa'da; form üst çubuğun altından başlama kuralı İşler'de
-  de (main.is-listesi).
+  (main.is-listesi) ve Pano'da (main.pano-sayfa) de.
 */
 /*
   TALEPLER PİLOTU: ArvoLAB'ın KOMPAKT KONTROL AİLESİ (30.11.2026).
@@ -332,7 +332,7 @@
     görünür kalıyor. Arka plan tıklaması yine formu kapatıyor.
 */
 @media (min-width: 1200px) {
-  .panel-root.os-root.os-yanli:has(:is(main.talepler-sayfa, main.is-listesi)) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
+  .panel-root.os-root.os-yanli:has(:is(main.talepler-sayfa, main.is-listesi, main.pano-sayfa)) .panel-drawer-root[data-yerlesim="sag"] .panel-drawer {
     height: calc(100dvh - var(--os-bar-h));
     max-height: calc(100dvh - var(--os-bar-h));
     margin-top: var(--os-bar-h);

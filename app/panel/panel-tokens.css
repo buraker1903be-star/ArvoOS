@@ -324,6 +324,18 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   --os5-yuzey-cizgi:var(--line-soft);
   --os5-alan-aralik:20px;
   --os5-egri:var(--ease);
+  /* Kart, rozet ve durum renkleri (07.12.2026, Operasyon → Pano; ArvoLab
+     os5-tokens.css --os5-yuzey-kart, --os5-r-kart, --os5-r-rozet,
+     --os5-uyari*, --os5-basari*). Tema değişkenlerine bağlı: koyu temada
+     ayrıca yazmak gerekmiyor. */
+  --os5-yuzey-kart:var(--surface-raised);
+  --os5-yuzey-duz:var(--surface-2);
+  --os5-r-kart:8px;
+  --os5-r-rozet:999px;
+  --os5-uyari:var(--warning);
+  --os5-uyari-zemin:var(--warning-soft);
+  --os5-basari:var(--success);
+  --os5-basari-zemin:var(--success-soft);
 }
 
 html[data-theme="dark"] .panel-root.os-yanli{

@@ -12,7 +12,10 @@ import { todayIstanbul, priorityNames } from "../ops-shared";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { WorkflowCreateForm } from "../workflow-create-form";
 import { PanoTahtasi } from "./pano-tahtasi";
-import { OtomatikSecim } from "../../crm/otomatik-secim";
+import { Secici, Girdi } from "../../components/ui";
+import "../../components/ui/os5-bilesenler.css";
+import { SimgeArama, SimgeBilgi, SimgeCanta, SimgeKapat, SimgePasta, SimgePosta, SimgeSaat, SimgeTakvim } from "../../components/konsol-simgeler";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "./pano.css";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -266,7 +269,12 @@ export default async function OperationsPanoPage({
         </div>
         <div className="talep-bas-eylem">
           {yonetici ? (
-            <PanelDrawer triggerLabel="Yeni iş" kicker="YENİ KAYIT" title="Yeni iş" description="İş başlığını, önceliğini ve terminini belirleyin.">
+            /* İşler'deki AYNI çekmece ve form (07.12.2026): masaüstünde sağdan,
+               telefonda tam ekran. Eskiden Pano ortada açılan eski kalıbı
+               kullanıyordu; iki sayfada aynı işin iki ayrı formu vardı.
+               Kapanınca PanelDrawer panonun yatay/dikey kaydırmasını geri
+               yazıyor; süzgeçler adreste olduğu için yerinde kalıyor. */
+            <PanelDrawer triggerLabel="Yeni iş" triggerClassName={dugmeSinifi({})} title="Yeni iş" yerlesim="sag">
               <WorkflowCreateForm />
             </PanelDrawer>
           ) : null}
@@ -291,16 +299,20 @@ export default async function OperationsPanoPage({
         </nav>
       ) : null}
 
-      {/* Özet ve süzgeç tek satırda: solda sayılar, sağda süzgeçler. */}
+      {/* Özet ve süzgeç tek satırda: solda sayılar, sağda süzgeçler.
+          07.12.2026: ArvoLab ortak bileşenleri — sayılar "Etiket: değer"
+          biçiminde simgeli tek satır (eskiden iki satırlı etiket/sayı
+          kutuları), süzgeçler CRM listeleriyle aynı Secici + Girdi
+          (eskiden işletim sisteminin gri seçimi ve yuvarlak arama kutusu). */}
       <section className="kayit-serit talep-serit pano-serit" aria-label="Pano özeti ve süzgeç">
         <dl>
-          <div><dt>Süren iş</dt><dd>{surmekte}</dd></div>
-          <div><dt>Geciken aşama</dt><dd className={geciken ? "talep-uyari" : undefined}>{geciken}</dd></div>
-          <div><dt>Tarihsiz aşama</dt><dd className={tarihsiz ? "talep-uyari" : undefined}>{tarihsiz}</dd></div>
-          <div><dt>İlerleme</dt><dd>%{ilerleme}</dd></div>
+          <div><dt><SimgeCanta boyut={14} />Süren iş</dt><dd>{surmekte}</dd></div>
+          <div><dt><SimgeSaat boyut={14} />Geciken aşama</dt><dd className={geciken ? "talep-uyari" : undefined}>{geciken}</dd></div>
+          <div><dt><SimgeTakvim boyut={14} />Tarihsiz aşama</dt><dd className={tarihsiz ? "talep-uyari" : undefined}>{tarihsiz}</dd></div>
+          <div><dt><SimgePasta boyut={14} />İlerleme</dt><dd>%{ilerleme}</dd></div>
           {tamamlanan ? <div><dt>Tamamlandı</dt><dd className="cari-arti">{tamamlanan}</dd></div> : null}
           <div className={yalnizOkunmamis ? "is-active" : undefined}>
-            <dt>Yeni mesaj</dt>
+            <dt><SimgePosta boyut={14} />Yeni mesaj</dt>
             <dd className={toplamOkunmamis ? "talep-uyari" : undefined}>
               <Link href={adres({ mesaj: yalnizOkunmamis ? "" : "yeni" })} aria-pressed={yalnizOkunmamis}>{toplamOkunmamis}</Link>
             </dd>
@@ -309,18 +321,34 @@ export default async function OperationsPanoPage({
         <form method="get" action="/panel/operations/pano" className="pano-suzgec" role="search">
           {/* Tür artık üstteki sekmelerde; süzgeç seçili türü korusun. */}
           {seciliTur ? <input type="hidden" name="tur" value={seciliTur} /> : null}
-          <OtomatikSecim name="sorumlu" defaultValue={seciliSorumlu ?? ""} className="talep-temsilci-sec" label="Sorumlu">
-            <option value="">Tüm sorumlular</option>
-            <option value="yok">Atanmamış</option>
-            {sorumluSecenekleri.map(([id, ad]) => <option key={id} value={id}>{ad}</option>)}
-          </OtomatikSecim>
-          <OtomatikSecim name="oncelik" defaultValue={seciliOncelik ?? ""} className="talep-temsilci-sec" label="Öncelik">
-            <option value="">Tüm öncelikler</option>
-            {["urgent", "high", "normal", "low"].map((deger) => <option key={deger} value={deger}>{priorityNames[deger] ?? deger}</option>)}
-          </OtomatikSecim>
+          <Secici
+            name="sorumlu"
+            deger={seciliSorumlu ?? ""}
+            etiket="Sorumlu"
+            otomatikGonder
+            className="pano-secici"
+            secenekler={[{ deger: "", etiket: "Tüm sorumlular" }, { deger: "yok", etiket: "Atanmamış" }, ...sorumluSecenekleri.map(([id, ad]) => ({ deger: id, etiket: ad }))]}
+          />
+          <Secici
+            name="oncelik"
+            deger={seciliOncelik ?? ""}
+            etiket="Öncelik"
+            otomatikGonder
+            className="pano-secici"
+            secenekler={[{ deger: "", etiket: "Tüm öncelikler" }, ...["urgent", "high", "normal", "low"].map((deger) => ({ deger, etiket: priorityNames[deger] ?? deger }))]}
+          />
           {yalnizOkunmamis ? <input type="hidden" name="mesaj" value="yeni" /> : null}
-          <input className="pano-ara" name="arama" defaultValue={arama ?? ""} placeholder="İş, müşteri ara" aria-label="İş ya da müşteri ara" />
-          {suzuluyor ? <Link className="pano-temizle" href={`/panel/operations/pano${turSorgusu ? `?${turSorgusu}` : ""}`}>Temizle</Link> : null}
+          <div className="pano-ara">
+            <SimgeArama boyut={16} />
+            <Girdi etiket="İş ya da müşteri ara" etiketGizli name="arama" defaultValue={arama ?? ""} placeholder="İş, müşteri ara" enterKeyHint="search" />
+          </div>
+          {/* Temizle kare simge düğmesi (os5-kalem): yazılı bağlantı süzgeç
+              açıkken satırı ikiye bölüyordu (1440'ta ölçüldü). */}
+          {suzuluyor ? (
+            <Link className="os5-kalem pano-temizle" href={`/panel/operations/pano${turSorgusu ? `?${turSorgusu}` : ""}`} aria-label="Süzgeçleri temizle" title="Süzgeçleri temizle">
+              <SimgeKapat boyut={16} />
+            </Link>
+          ) : null}
         </form>
       </section>
 
@@ -330,6 +358,7 @@ export default async function OperationsPanoPage({
       */}
       {tarihsiz || sablonDisi ? (
         <p className="pano-uyari">
+          <SimgeBilgi boyut={16} />
           {tarihsiz ? <span>{tarihsiz} aşamanın tarihi yok: gecikme uyarısı üretmiyor. Kartta “Tarih gir” ya da iş detayında “Tarihleri dağıt”.</span> : null}
           {sablonDisi ? <span>{sablonDisi} iş şablonda olmayan bir aşamada (sözleşmenin ara teslim takviminden); “Şablon dışı” kolonunda. <Link href={ADIM_SABLONLARI}>Adım şablonları</Link></span> : null}
         </p>
