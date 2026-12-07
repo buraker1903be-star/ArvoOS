@@ -34,6 +34,7 @@ import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
 import { AnindaForm, AnindaYedek } from "./aninda";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
+import { IsKartDuzeni } from "./kart-duzeni";
 import { TEAM_BUCKET } from "../team-files-shared";
 import "../operations.css";
 import "../../crm/request-page.css";
@@ -416,7 +417,7 @@ export default async function OperationDetailPage({
   const yazarAdi = (kullanici: string) => (kullanici === userId ? "Siz" : formatPersonName(uploaderNames.get(kullanici) ?? "Ekip üyesi"));
 
   return (
-    <main className="crm-page-stack talep opd opd-v3">
+    <main className="crm-page-stack talep opd opd-v3 opd-tek-ekran">
       <AnindaYedek />
 
       {/*
@@ -589,20 +590,11 @@ export default async function OperationDetailPage({
         kalıyordu (390 piksel genişlikte ~6700 piksel aşağıda): sahadaki
         personelin en sık iki işi, mesaja yanıt ve fotoğraf, en uzaktaydı.
         Çubuk ikisini en üste alır; pencereler alttan açılan sayfa.
+        07.12.2026: "Mesajlar" düğmesi kalktı — tek ekran düzeninde kart
+        seçicinin "Mesajlar"ı ve kartın "Mesajları aç"ı aynı işi görüyor,
+        telefonda aynı ad iki kez alt alta duruyordu. Fotoğraf ve Ara kaldı.
       */}
       <nav className="opd-telefon" aria-label="Hızlı işlemler">
-        <PanelModal
-          triggerClassName="opd-telefon-btn"
-          triggerLabel="Mesajlar"
-          triggerBadge={unreadCustomerMessages ? String(unreadCustomerMessages) : null}
-          title={musteriAdi ?? "Müşteri mesajları"}
-          kicker="MÜŞTERİ MESAJLARI"
-          boy="sohbet"
-          yalnizcaTelefonda
-        >
-          <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} />
-          <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />
-        </PanelModal>
         <PanelModal
           triggerClassName="opd-telefon-btn"
           triggerLabel="Fotoğraf"
@@ -623,17 +615,19 @@ export default async function OperationDetailPage({
       </nav>
 
       {/*
-        İŞ DETAYI DÜZENİ v5 (07.12.2026, kurum sahibinin çizimi). Üst sıra:
-        solda Görevler (özet + çekmece), sağda İş bilgileri (müşteri,
-        sorumlular, durum, top kimde, evrak teslimi). Alt sıra: Müşteri
-        mesajları ve Kurum içi yorumlar ayrı kartlar. Eskiden (v4, 03.11)
-        solda müşteri/iletişim/evrak/durum dört küçük kart, sağda boydan
-        boya görev listesi vardı ve her görev satırında üç denetim
-        duruyordu; "Sıradaki görev" kutusu da ayrı bir karttı — şimdi o
-        görev özet tablosunda vurgulu satır.
+        İŞ DETAYI: TEK EKRAN (07.12.2026, kurum sahibinin kararı). Dört kart:
+        Görevler, İş bilgileri, Müşteri mesajları, Kurum içi yorumlar.
+        Masaüstünde dördü birlikte görünür, sayfa kaymaz; taşan içerik
+        yalnızca kendi kartının gövdesinde (.opd-kart5-govde) kayar.
+        Telefonda üstte kart seçici (ana ekranın görünüm seçicisiyle aynı
+        düzen ve biçim), altında seçili kart ekranın kalanını doldurur.
+        Eskiden (v5) sayfa uzuyordu, telefonda dört kart alt alta diziliyordu
+        ve İş bilgileri kartının altında "Evrak teslimi" düğmesi vardı (o
+        özellik aynı gün kaldırıldı). v4'te (03.11) solda müşteri/iletişim/
+        evrak/durum dört küçük kart, sağda boydan boya görev listesi vardı.
       */}
-      <div className="opd-duzen-v5">
-        <section className="panel-card opd-kart5 opd-gorevler5" aria-labelledby="opd-gorevler-baslik">
+      <IsKartDuzeni baslangic={acilacakPencere === "mesajlar" ? "mesaj" : "gorevler"} okunmamisMesaj={unreadCustomerMessages}>
+        <section id="opd-kart-gorevler" className="panel-card opd-kart5 opd-gorevler5" aria-labelledby="opd-gorevler-baslik">
           <header className="opd-kart5-bas">
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeGorevler boyut={16} /></span>
             <h2 id="opd-gorevler-baslik">Görevler</h2>
@@ -749,20 +743,22 @@ export default async function OperationDetailPage({
               </PanelDrawer>
             </div>
           </header>
-          <div className="opd-ilerleme">
-            <span><b>{completedCount} / {steps.length}</b> tamamlandı</span>
-            <strong>%{progress}</strong>
-            <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
+          <div className="opd-kart5-govde">
+            <div className="opd-ilerleme">
+              <span><b>{completedCount} / {steps.length}</b> tamamlandı</span>
+              <strong>%{progress}</strong>
+              <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
+            </div>
+            {steps.length ? (
+              <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} />
+            ) : (
+              <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>
+            )}
+            {steps.length ? <GorevleriGoster olay={GOREV_CEKMECESI_OLAYI} toplam={steps.length} /> : null}
           </div>
-          {steps.length ? (
-            <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} />
-          ) : (
-            <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>
-          )}
-          {steps.length ? <GorevleriGoster olay={GOREV_CEKMECESI_OLAYI} toplam={steps.length} /> : null}
         </section>
 
-        <section className="panel-card opd-kart5 opd-bilgi5" aria-labelledby="opd-bilgi-baslik">
+        <section id="opd-kart-bilgi" className="panel-card opd-kart5 opd-bilgi5" aria-labelledby="opd-bilgi-baslik">
           <header className="opd-kart5-bas">
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeKatman boyut={16} /></span>
             <h2 id="opd-bilgi-baslik">İş bilgileri</h2>
@@ -876,58 +872,60 @@ export default async function OperationDetailPage({
               </PanelModal>
             </div>
           </header>
-          <div className="opd-bilgi5-musteri">
-            <span className="opd-avatar5" aria-hidden="true">{initials(musteriAdi ?? workflow.title)}</span>
-            <div>
-              <b>{musteriAdi ?? "Kurum içi iş"}</b>
-              <small>{musteriAdi ? "Müşteri" : "Sözleşmeye bağlı değil"}</small>
-            </div>
-            {opportunity?.contact_phone || opportunity?.contact_email || (contract?.tracking_code && takipAdresi) ? (
-              <div className="opd-bilgi5-iletisim">
-                {opportunity?.contact_phone ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={`tel:${opportunity.contact_phone}`}>Ara</a> : null}
-                {opportunity?.contact_email ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={`mailto:${opportunity.contact_email}`}>E-posta</a> : null}
-                {contract?.tracking_code && takipAdresi ? (
-                  <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer" href={`${takipAdresi}?code=${encodeURIComponent(contract.tracking_code)}`}>Takip</a>
-                ) : null}
+          <div className="opd-kart5-govde">
+            <div className="opd-bilgi5-musteri">
+              <span className="opd-avatar5" aria-hidden="true">{initials(musteriAdi ?? workflow.title)}</span>
+              <div>
+                <b>{musteriAdi ?? "Kurum içi iş"}</b>
+                <small>{musteriAdi ? "Müşteri" : "Sözleşmeye bağlı değil"}</small>
               </div>
-            ) : null}
+              {opportunity?.contact_phone || opportunity?.contact_email || (contract?.tracking_code && takipAdresi) ? (
+                <div className="opd-bilgi5-iletisim">
+                  {opportunity?.contact_phone ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={`tel:${opportunity.contact_phone}`}>Ara</a> : null}
+                  {opportunity?.contact_email ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={`mailto:${opportunity.contact_email}`}>E-posta</a> : null}
+                  {contract?.tracking_code && takipAdresi ? (
+                    <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer" href={`${takipAdresi}?code=${encodeURIComponent(contract.tracking_code)}`}>Takip</a>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <dl className="opd-bilgi5-liste">
+              <div>
+                <dt>Operasyon sorumlusu</dt>
+                <dd>{assigneeRow ? <><i className="opd-gt-avatar" aria-hidden="true">{initials(assigneeRow.full_name)}</i>{formatPersonName(assigneeRow.full_name)}</> : <em>Atanmamış</em>}</dd>
+              </div>
+              {ekSorumluIdleri.length ? (
+                <div><dt>Ek sorumlu</dt><dd>{ekSorumluIdleri.map((id) => formatPersonName(employeeNames.get(id) ?? "Pasif personel")).join(", ")}</dd></div>
+              ) : null}
+              {opportunity ? (
+                <div><dt>Satış temsilcisi</dt><dd>{opportunity.assigned_employee_id ? formatPersonName(employeeNames.get(opportunity.assigned_employee_id) ?? "Pasif personel") : <em>Atanmamış</em>}</dd></div>
+              ) : null}
+              <div>
+                <dt>Durum</dt>
+                <dd>
+                  <AnindaForm action={setWorkflowStatus} className="opd-ff">
+                    <input type="hidden" name="workflow_id" value={workflow.id} />
+                    {/* Ortak durum seçici (components/durum-secici): iş detayında ince kenarlıklı "kontrol" biçimi (07.12.2026; eskiden hap). */}
+                    <DurumSecici name="status" etiket="İş durumu" deger={workflow.status} disabled={isArchived} bicim="kontrol"
+                      secenekler={statusOptions.map(([value, label]) => ({ deger: value, etiket: label, ton: statusTone(value) }))} />
+                  </AnindaForm>
+                </dd>
+              </div>
+              <div>
+                <dt>Top kimde?</dt>
+                <dd>
+                  <AnindaForm action={setWaitingParty} className="opd-ff">
+                    <input type="hidden" name="workflow_id" value={workflow.id} />
+                    <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived} bicim="kontrol"
+                      secenekler={BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }))} />
+                    <span className="opd-ff-not">{beklemeOzeti(bekleyenTaraf, workflow.waiting_since, bugunIstanbul)}</span>
+                  </AnindaForm>
+                </dd>
+              </div>
+              {/* Müşteri takip portalına girdi mi, kaç kez (20261012131639). */}
+              {contract?.tracking_code ? <div><dt>Müşteri portalı</dt><dd><PortalZiyareti contractId={contract.id} /></dd></div> : null}
+            </dl>
           </div>
-          <dl className="opd-bilgi5-liste">
-            <div>
-              <dt>Operasyon sorumlusu</dt>
-              <dd>{assigneeRow ? <><i className="opd-gt-avatar" aria-hidden="true">{initials(assigneeRow.full_name)}</i>{formatPersonName(assigneeRow.full_name)}</> : <em>Atanmamış</em>}</dd>
-            </div>
-            {ekSorumluIdleri.length ? (
-              <div><dt>Ek sorumlu</dt><dd>{ekSorumluIdleri.map((id) => formatPersonName(employeeNames.get(id) ?? "Pasif personel")).join(", ")}</dd></div>
-            ) : null}
-            {opportunity ? (
-              <div><dt>Satış temsilcisi</dt><dd>{opportunity.assigned_employee_id ? formatPersonName(employeeNames.get(opportunity.assigned_employee_id) ?? "Pasif personel") : <em>Atanmamış</em>}</dd></div>
-            ) : null}
-            <div>
-              <dt>Durum</dt>
-              <dd>
-                <AnindaForm action={setWorkflowStatus} className="opd-ff">
-                  <input type="hidden" name="workflow_id" value={workflow.id} />
-                  {/* Ortak durum seçici (components/durum-secici): iş detayında ince kenarlıklı "kontrol" biçimi (07.12.2026; eskiden hap). */}
-                  <DurumSecici name="status" etiket="İş durumu" deger={workflow.status} disabled={isArchived} bicim="kontrol"
-                    secenekler={statusOptions.map(([value, label]) => ({ deger: value, etiket: label, ton: statusTone(value) }))} />
-                </AnindaForm>
-              </dd>
-            </div>
-            <div>
-              <dt>Top kimde?</dt>
-              <dd>
-                <AnindaForm action={setWaitingParty} className="opd-ff">
-                  <input type="hidden" name="workflow_id" value={workflow.id} />
-                  <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived} bicim="kontrol"
-                    secenekler={BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }))} />
-                  <span className="opd-ff-not">{beklemeOzeti(bekleyenTaraf, workflow.waiting_since, bugunIstanbul)}</span>
-                </AnindaForm>
-              </dd>
-            </div>
-            {/* Müşteri takip portalına girdi mi, kaç kez (20261012131639). */}
-            {contract?.tracking_code ? <div><dt>Müşteri portalı</dt><dd><PortalZiyareti contractId={contract.id} /></dd></div> : null}
-          </dl>
         </section>
 
         {/*
@@ -941,7 +939,7 @@ export default async function OperationDetailPage({
           eskiden kartın altında tam genişlikli bir haptı ve başlıkta ayrıca
           kare genişletme simgesi vardı — iki düğme aynı işi yapıyordu.
         */}
-        <section className="panel-card opd-kart5 opd-mesaj5" aria-labelledby="opd-mesaj-baslik">
+        <section id="opd-kart-mesaj" className="panel-card opd-kart5 opd-mesaj5" aria-labelledby="opd-mesaj-baslik">
           <header className="opd-kart5-bas">
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeBalon boyut={16} /></span>
             <h2 id="opd-mesaj-baslik">Müşteri mesajları</h2>
@@ -975,24 +973,26 @@ export default async function OperationDetailPage({
               </PanelDrawer>
             </div>
           </header>
-          {sonMesajlar.length ? (
-            <ol className="opd-akis5">
-              {sonMesajlar.map((mesaj) => (
-                <li key={mesaj.id} data-taraf={mesaj.sender_type}>
-                  <i className="opd-gt-avatar" aria-hidden="true">{initials(mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip"))}</i>
-                  <div>
-                    <p className="opd-akis5-ust"><b>{mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip")}</b><time dateTime={mesaj.created_at}>{ozetZamani(mesaj.created_at)}</time></p>
-                    {/* Silinen mesajın gövdesi boş; önizlemede de yeri belli olsun. */}
-                    {mesaj.deleted_at
-                      ? <p className="opd-akis5-balon is-silindi">Bu mesaj silindi</p>
-                      : <p className="opd-akis5-balon">{mesaj.body}{mesaj.edited_at ? <small className="opd-akis5-duzenlendi"> · Düzenlendi</small> : null}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="opd-empty">Müşteri henüz yazmadı.</p>
-          )}
+          <div className="opd-kart5-govde">
+            {sonMesajlar.length ? (
+              <ol className="opd-akis5">
+                {sonMesajlar.map((mesaj) => (
+                  <li key={mesaj.id} data-taraf={mesaj.sender_type}>
+                    <i className="opd-gt-avatar" aria-hidden="true">{initials(mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip"))}</i>
+                    <div>
+                      <p className="opd-akis5-ust"><b>{mesaj.sender_name || (mesaj.sender_type === "customer" ? customerName : "Ekip")}</b><time dateTime={mesaj.created_at}>{ozetZamani(mesaj.created_at)}</time></p>
+                      {/* Silinen mesajın gövdesi boş; önizlemede de yeri belli olsun. */}
+                      {mesaj.deleted_at
+                        ? <p className="opd-akis5-balon is-silindi">Bu mesaj silindi</p>
+                        : <p className="opd-akis5-balon">{mesaj.body}{mesaj.edited_at ? <small className="opd-akis5-duzenlendi"> · Düzenlendi</small> : null}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="opd-empty">Müşteri henüz yazmadı.</p>
+            )}
+          </div>
         </section>
 
         {/*
@@ -1001,7 +1001,7 @@ export default async function OperationDetailPage({
           olmayan işte yorum yeri yok — eskiden bölüm hiç çizilmiyordu,
           şimdi kart nedenini söylüyor. Yazma ve rozet eskisi gibi pencerede.
         */}
-        <section className="panel-card opd-kart5 opd-yorum5" aria-labelledby="opd-yorum-baslik">
+        <section id="opd-kart-yorum" className="panel-card opd-kart5 opd-yorum5" aria-labelledby="opd-yorum-baslik">
           <header className="opd-kart5-bas">
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeKilit boyut={16} /></span>
             <h2 id="opd-yorum-baslik">Kurum içi yorumlar</h2>
@@ -1036,29 +1036,31 @@ export default async function OperationDetailPage({
               </div>
             ) : null}
           </header>
-          {contract?.opportunity_id ? (
-            <>
-              {sonYorumlar.length ? (
-                <ol className="opd-akis5">
-                  {sonYorumlar.map((yorum) => (
-                    <li key={yorum.id} data-taraf="ekip">
-                      <i className="opd-gt-avatar" aria-hidden="true">{initials(yazarAdi(yorum.created_by))}</i>
-                      <div>
-                        <p className="opd-akis5-ust"><b>{yazarAdi(yorum.created_by)}</b><time dateTime={yorum.created_at}>{ozetZamani(yorum.created_at)}</time></p>
-                        <p className="opd-akis5-balon">{yorum.body}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="opd-empty">Henüz yorum yok.</p>
-              )}
-            </>
-          ) : (
-            <p className="opd-empty">Bu iş bir talebe bağlı değil; kurum içi yorumlar talebin kaydında tutulur.</p>
-          )}
+          <div className="opd-kart5-govde">
+            {contract?.opportunity_id ? (
+              <>
+                {sonYorumlar.length ? (
+                  <ol className="opd-akis5">
+                    {sonYorumlar.map((yorum) => (
+                      <li key={yorum.id} data-taraf="ekip">
+                        <i className="opd-gt-avatar" aria-hidden="true">{initials(yazarAdi(yorum.created_by))}</i>
+                        <div>
+                          <p className="opd-akis5-ust"><b>{yazarAdi(yorum.created_by)}</b><time dateTime={yorum.created_at}>{ozetZamani(yorum.created_at)}</time></p>
+                          <p className="opd-akis5-balon">{yorum.body}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="opd-empty">Henüz yorum yok.</p>
+                )}
+              </>
+            ) : (
+              <p className="opd-empty">Bu iş bir talebe bağlı değil; kurum içi yorumlar talebin kaydında tutulur.</p>
+            )}
+          </div>
         </section>
-      </div>
+      </IsKartDuzeni>
     </main>
   );
 }

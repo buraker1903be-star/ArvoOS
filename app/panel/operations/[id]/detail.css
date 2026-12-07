@@ -770,8 +770,43 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 }
 .opd-mesaj5,.opd-yorum5{align-self:stretch}
 
-@media (max-width:1100px){
-  .opd-duzen-v5{grid-template-columns:minmax(0,1fr)}
+/*
+  TEK EKRAN (07.12.2026, kurum sahibinin kararı; page.tsx, kart-duzeni.tsx).
+  Sayfa kaymaz, kart kayar — ana ekranla aynı kural. Yükseklik liste
+  sayfalarının formülüyle (os-shell.css · main.liste-sayfa): üst çubuk,
+  iç boşluk ve dock değişkenlerinden türüyor, sihirli sayı yok. Başlık,
+  arşiv notu, telefon çubuğu ve seçici kendi boyunda; dört kartlık ızgara
+  kalanı alır, iki satır eşit bölünür. Kartın başlığı yerinde durur,
+  gövdesi (.opd-kart5-govde) kendi içinde kayar. Zincirin her halkasında
+  min-height:0 var: Safari aksi hâlde taşmayı kısaltmayı reddediyor.
+  Eskiden sayfa uzuyordu ve 1100 px altında dört kart alt alta
+  diziliyordu (telefonda müşteri sohbeti ~6700 px aşağıdaydı).
+  Çok kısa pencerede (min-height) kartlar okunamayacak kadar incelmesin
+  diye orada sayfa kayar.
+*/
+.os-root main.opd-tek-ekran{
+  height:calc(100dvh - var(--os-ust-h, var(--os-bar-h)) - var(--sp-6) - var(--os-dock-space) - env(safe-area-inset-bottom));
+  min-height:480px;
+}
+.os-root main.opd-tek-ekran>*{flex:0 0 auto}
+.os-root main.opd-tek-ekran>.opd-duzen-v5{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.opd-tek-ekran .opd-kart5{min-height:0;overflow:hidden}
+.opd-tek-ekran .opd-kart5-bas{flex:none}
+.opd-kart5-govde{display:flex;flex-direction:column;gap:var(--sp-3);flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* Kaydırma çubuğu kartın iç boşluğuna otursun; içerik çubuğun altına girmesin. */
+.opd-tek-ekran .opd-kart5-govde{margin-right:calc(var(--sp-2) * -1);padding-right:var(--sp-2)}
+/* Telefon kart seçici: masaüstünde gizli (dört kart birlikte). */
+.opd-kart-sec{display:none}
+.opd-kart-sec-rozet{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:var(--n-0);font-size:11px;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .opd-kart-sec{display:flex;gap:6px}
+  /* Dört düğme tek satırda (390 px'te sığıyor); dar ekranda eşit daralır. */
+  .opd-kart-sec button{flex:1 1 auto;min-width:0;padding:0 8px}
+  .os-root main.opd-tek-ekran>.opd-duzen-v5{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .opd-duzen-v5[data-secili="gorevler"]>:not(.opd-gorevler5),
+  .opd-duzen-v5[data-secili="bilgi"]>:not(.opd-bilgi5),
+  .opd-duzen-v5[data-secili="mesaj"]>:not(.opd-mesaj5),
+  .opd-duzen-v5[data-secili="yorum"]>:not(.opd-yorum5){display:none}
 }
 @media (max-width:760px){
   .opd-kart5{padding:var(--sp-4)}
