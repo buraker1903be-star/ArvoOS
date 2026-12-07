@@ -125,6 +125,41 @@ sağındaki düğmeler (os-shell.css'teki hap kuralı) de standarda bağlı; "�
 menüsü 40 px kare. Denetim: `dugme-standardi-olc.mjs` (rota başına tür ve
 sapma), açık/koyu × Chromium/WebKit.
 
+### Panel bileşen standardı: alanlar, seçiciler, etiketler, yazma çubuğu (07.12.2026)
+
+Kurum sahibinin kararı (07.12.2026): müşteri panelinde düğme, ikon düğmesi,
+metin girişi, çok satırlı alan, seçici, açılır liste ve durum etiketinin
+yüksekliği, köşesi, kenarlığı, iç boşluğu, yazı boyu ve odak görünümü ortak
+değişkenlerden gelir. Sayfaya özel benzer stil yazılmaz; yeni ekran
+`components/ui` bileşenlerini kullanır.
+
+| Öğe | Bileşen / sınıf | Değer (değişken) |
+|---|---|---|
+| Girdi, seçici, çok satırlı alan | `Girdi`, `Secim`, `MetinAlani` (`os5-girdi/-secim/-metin`) | 40 px (`--os5-kontrol-h`), sık 32 (`-h-sik`), dokunmatik 44 (`-h-dokunma`); köşe `--os5-kontrol-r` (4 px); kenarlık `--os5-kontrol-kenarlik`; zemin `--os5-kontrol-zemin`; yazı `--os5-fs-govde`; odak `--os5-odak-halka` |
+| Henüz bileşene geçmemiş alanlar | `panel-ui.css` ortak kuralı | aynı değişkenler (yedek değerler yalnızca konsolda geçerli) |
+| Etkileşimli seçici (Durum, Top kimde?) | `DurumSecici bicim="kontrol"` | hafif köşeli düğme: solda renk noktası + değer, sağda ok; boy `--ff-boy` → kontrol değişkenleri |
+| Salt okunur durum | `DurumEtiketi` (`.status-pill`, `components/ui/durum-etiketi.css`) | 22 px (`--os5-etiket-h`), köşe `--os5-r-etiket` (4 px), 12/600, renk noktası; ok YOK, tıklama YOK; ton `statusTone()` / `STEP_STATUS_TONES` — aynı durum listede, detayda, Pano'da ve çekmecede aynı renk |
+| Salt okunur bilgi çipi | `.opd-cip5`, `.opd-bas-tarih`, `.crm-alert-chip`, `.kd-kutu-cip` | etiket boyu ve köşesi |
+| Sayaç rozeti | `.panel-modal-trigger-rozet`, okunmamış sayıları | hap kalır (sayı, durum değil) |
+
+**Mesaj yazma çubuğu** (iş detayı › Müşteri mesajları): Hazır yanıtlar,
+mesaj alanı ve Gönder tek satırda aynı dış yükseklik ve köşede — masaüstü
+40 px, telefon 44 px (`--yaz-h`); alan kalan genişliği doldurur, çok satıra
+büyüyünce düğmeler boyunu korur ve alt kenara hizalanır. Çubuk çekmecenin
+altında sabit; panel iç boşluğu ve `env(safe-area-inset-bottom)`. Enter
+gönderir, Shift + Enter alt satır; ikisi aynı form gönderimini kullanır
+(`requestSubmit`). Boş mesaj ve gönderim sürerken ikinci gönderim engellenir
+(ref kilidi — `useFormStatus` içinde durum güncellemek `pending`'i erken
+düşürüyor), karakter oluşturma (IME, `isComposing` / 229) sırasında Enter
+göndermez. Beş dakikalık düzenleme/silme kuralı aynen.
+
+Bilinçli istisnalar: kabuk öğeleri (arama, bölümler düğmesi, tema anahtarı),
+kart biçimli düğmeler (`.opd-evrak5`, `.istat-kart`), onay kutusu, Pano'nun
+"Tarih gir" düğmesi (etiket boyunda, kesik kenarlık), parçalı seçimin iç
+sekmesi (dış köşe − 1 px). Denetim: `kanit/arvoos-346/panel-standart/pw/`
+`kontrol-olc.mjs` (köşe ve boy) ve `etiket-olc.mjs` (biçim, "aynı metin →
+aynı renk"), açık/koyu, 1440/390.
+
 ## Bileşen eşlemesi (ArvoLab → ArvoOS)
 
 ArvoLab'ın ortak bileşenleri `app/_components/ui/index.ts` (Dugme, Alan, Girdi,

@@ -21,6 +21,14 @@ konsolunun kapsam dışı olması. Müşteri paneline arayüz değişikliği yap
 önce oku; ArvoLab ürün özellikleri (DOI, literatür, yazım, AI) ayrı:
 `docs/musteri-paneli-arvolab-ozellikleri.md`.
 
+**Bileşen standardı** (07.12.2026, aynı dosyada "Panel bileşen standardı"):
+düğme, ikon düğmesi, girdi, çok satırlı alan, seçici, açılır liste ve durum
+etiketi `app/panel/components/ui` bileşenlerinden; boy, köşe, kenarlık, iç
+boşluk, yazı boyu ve odak `--os5-kontrol-*` değişkenlerinden gelir. Salt
+okunur durum `DurumEtiketi` (ok ve tıklama yok), etkileşimli seçici
+`DurumSecici bicim="kontrol"`. Sayfaya özel benzer stil (elle yazılmış
+34px, 8–11px köşe, hap biçimli durum) yeni kodda yazılmaz.
+
 ## Dil
 
 Arayüz metinleri, hata mesajları ve kod yorumları **Türkçe**. Yorumlar "ne
