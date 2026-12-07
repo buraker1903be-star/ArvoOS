@@ -309,8 +309,10 @@ export default async function OperationsPanoPage({
           <div><dt><SimgeCanta boyut={14} />Süren iş</dt><dd>{surmekte}</dd></div>
           <div><dt><SimgeSaat boyut={14} />Geciken aşama</dt><dd className={geciken ? "talep-uyari" : undefined}>{geciken}</dd></div>
           <div><dt><SimgeTakvim boyut={14} />Tarihsiz aşama</dt><dd className={tarihsiz ? "talep-uyari" : undefined}>{tarihsiz}</dd></div>
-          <div><dt><SimgePasta boyut={14} />İlerleme</dt><dd>%{ilerleme}</dd></div>
-          {tamamlanan ? <div><dt>Tamamlandı</dt><dd className="cari-arti">{tamamlanan}</dd></div> : null}
+          {/* Biten iş sayısı İlerleme'nin eki (07.12.2026): eskiden ayrı bir
+              "Tamamlandı" kutusuydu ve altıncı madde 1440'ta özeti süzgeçle
+              aynı satıra sığdırmıyordu (ölçüldü: özet 778 px). */}
+          <div><dt><SimgePasta boyut={14} />İlerleme</dt><dd>%{ilerleme}{tamamlanan ? <small className="pano-serit-ek"> · {tamamlanan} bitti</small> : null}</dd></div>
           <div className={yalnizOkunmamis ? "is-active" : undefined}>
             <dt><SimgePosta boyut={14} />Yeni mesaj</dt>
             <dd className={toplamOkunmamis ? "talep-uyari" : undefined}>
@@ -341,14 +343,15 @@ export default async function OperationsPanoPage({
           <div className="pano-ara">
             <SimgeArama boyut={16} />
             <Girdi etiket="İş ya da müşteri ara" etiketGizli name="arama" defaultValue={arama ?? ""} placeholder="İş, müşteri ara" enterKeyHint="search" />
+            {/* Temizle arama kutusunun İÇİNDE, sağ uçta (os5-kalem): yazılı
+                bağlantı ve kutunun yanındaki düğme süzgeç açıkken satırı
+                ikiye bölüyordu (1440'ta ölçüldü). */}
+            {suzuluyor ? (
+              <Link className="os5-kalem pano-temizle" href={`/panel/operations/pano${turSorgusu ? `?${turSorgusu}` : ""}`} aria-label="Süzgeçleri temizle" title="Süzgeçleri temizle">
+                <SimgeKapat boyut={16} />
+              </Link>
+            ) : null}
           </div>
-          {/* Temizle kare simge düğmesi (os5-kalem): yazılı bağlantı süzgeç
-              açıkken satırı ikiye bölüyordu (1440'ta ölçüldü). */}
-          {suzuluyor ? (
-            <Link className="os5-kalem pano-temizle" href={`/panel/operations/pano${turSorgusu ? `?${turSorgusu}` : ""}`} aria-label="Süzgeçleri temizle" title="Süzgeçleri temizle">
-              <SimgeKapat boyut={16} />
-            </Link>
-          ) : null}
         </form>
       </section>
 

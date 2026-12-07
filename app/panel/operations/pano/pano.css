@@ -25,7 +25,7 @@
 */
 .os-root main.pano-sayfa .pano-serit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);padding:var(--sp-2) var(--sp-3);border-color:var(--os5-yuzey-cizgi);border-radius:var(--os5-r-kart)}
 .os-root main.pano-sayfa .pano-serit>dl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) 0;margin:0;padding:0}
-.os-root main.pano-sayfa .pano-serit>dl>div{flex:none;flex-direction:row;align-items:center;gap:4px;padding:0 7px;border-left:1px solid var(--os5-yuzey-cizgi)}
+.os-root main.pano-sayfa .pano-serit>dl>div{flex:none;flex-direction:row;align-items:center;gap:4px;padding:0 5px;border-left:1px solid var(--os5-yuzey-cizgi)}
 .os-root main.pano-sayfa .pano-serit>dl>div:first-child{padding-left:0;border-left:0}
 .os-root main.pano-sayfa .pano-serit dt{display:inline-flex;align-items:center;gap:6px;color:var(--os5-sessiz-yazi);font-size:var(--os5-fs-govde);font-weight:400;white-space:nowrap}
 /* İki nokta etiketin hemen ardında: flex aralığı onu etiketten ayırmasın. */
@@ -33,6 +33,7 @@
 .os-root main.pano-sayfa .pano-serit dt svg{flex:none;color:var(--ink-soft)}
 .os-root main.pano-sayfa .pano-serit dd{margin:0;color:var(--os5-kontrol-yazi);font-size:var(--os5-fs-govde);font-weight:600;white-space:nowrap}
 .os-root main.pano-sayfa .pano-serit dd a{color:inherit;text-decoration:none}
+.os-root main.pano-sayfa .pano-serit .pano-serit-ek{color:var(--os5-basari);font-size:var(--os5-fs-meta);font-weight:500}
 .os-root main.pano-sayfa .pano-serit dd a:hover{text-decoration:underline;text-underline-offset:3px}
 .os-root main.pano-sayfa .pano-serit dl>div.is-active dd a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
 /* Süzgeç kalan yeri alıyor, arama kutusu daralan parça: 1440'ta özet ve süzgeç tek satırda kalsın. */
@@ -45,11 +46,12 @@
   .os-root main.pano-sayfa .pano-suzgec{flex-wrap:nowrap}
 }
 /* Arama: büyüteç kutunun içinde, solda (ArvoLab arama alanı). */
-.os-root main.pano-sayfa .pano-ara{position:relative;display:flex;align-items:center;flex:0 1 220px;min-width:100px}
+.os-root main.pano-sayfa .pano-ara{position:relative;display:flex;align-items:center;flex:0 1 220px;min-width:88px}
 .os-root main.pano-sayfa .pano-ara>svg{position:absolute;left:10px;color:var(--os5-kontrol-ipucu);pointer-events:none}
 .os-root main.pano-sayfa .pano-ara .os5-girdi{width:100%;padding-left:34px}
-.os5-kalem.pano-temizle{color:var(--os5-sessiz-yazi);text-decoration:none}
-.os5-kalem.pano-temizle:hover{color:var(--ink)}
+.os-root main.pano-sayfa .pano-ara .os5-kalem.pano-temizle{position:absolute;right:4px;top:50%;width:24px;height:24px;border-color:transparent;background:transparent;color:var(--os5-sessiz-yazi);text-decoration:none;transform:translateY(-50%)}
+.os-root main.pano-sayfa .pano-ara:has(.pano-temizle) .os5-girdi{padding-right:32px}
+.os-root main.pano-sayfa .pano-ara .os5-kalem.pano-temizle:hover{border-color:var(--os5-kontrol-kenarlik);color:var(--ink)}
 /* Uyarı bandı: bilgi simgesi solda; renk tek başına taşımıyor. */
 .pano-uyari{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);margin:0;padding:var(--sp-2) var(--sp-3);border:1px solid color-mix(in srgb,var(--os5-uyari) 35%,var(--os5-yuzey-cizgi));border-radius:var(--os5-r-kart);background:var(--os5-uyari-zemin);color:var(--ink-soft);font-size:var(--os5-fs-govde);line-height:var(--lh-tight)}
 .pano-uyari>svg{flex:none;color:var(--os5-uyari)}
@@ -242,6 +244,9 @@
   /* Telefonda her kolon (boşu da) ekran genişliğinde ve tek tek kayar —
      önceki davranış (mobil-uygulama.css); dar şerit kuralı bunu ezmesin. */
   .os-root .panel-content .ops-pano-kolon[data-bos="1"]{flex-basis:calc(100% - 40px)}
+  /* Arama kutusu 44px: içindeki Temizle de parmakla rahat (32 + 6px dokunma payı). */
+  .os-root main.pano-sayfa .pano-ara .os5-kalem.pano-temizle{width:32px;height:32px;right:6px}
+  .os-root main.pano-sayfa .pano-ara:has(.pano-temizle) .os5-girdi{padding-right:44px}
 }
 
 /* Çalışma türü sekmeleri: yalnızca işi olan türler, iş sayısıyla. */
@@ -256,3 +261,19 @@
   .pano-turler::-webkit-scrollbar{display:none}
   .pano-tur{flex:none}
 }
+
+/*
+  KART MENÜSÜ (07.12.2026; kart-menusu.tsx): sağ tık ve ⋯ aynı menü.
+  Görünüm os5 seçici listesiyle aynı aile (üst katman, 6px köşe, 36px
+  satır). Konum --acilir-x/--acilir-y ile (satır içi stil yok).
+*/
+.panel-root.os-yanli .pano-menu{position:fixed;inset:auto;top:var(--acilir-y,0);left:var(--acilir-x,0);z-index:1200;box-sizing:border-box;min-width:220px;max-width:min(300px,calc(100vw - 16px));margin:0;padding:4px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:6px;background:var(--surface-raised);box-shadow:var(--shadow-lg);color:var(--os5-kontrol-yazi);font-size:var(--os5-fs-govde)}
+.panel-root.os-yanli .pano-menu:popover-open{display:flex;flex-direction:column}
+.panel-root.os-yanli .pano-menu-oge{display:flex;align-items:center;min-height:36px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:var(--ink-soft);font:inherit;text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
+.panel-root.os-yanli .pano-menu-oge+.pano-menu-oge{box-shadow:inset 0 1px 0 var(--os5-yuzey-cizgi)}
+.panel-root.os-yanli .pano-menu-oge:hover,.panel-root.os-yanli .pano-menu-oge:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);outline:none;box-shadow:none}
+.panel-root.os-yanli .pano-menu-oge:focus-visible{box-shadow:inset 0 0 0 2px var(--os5-kontrol-odak)}
+.panel-root.os-yanli .pano-menu-oge[data-tone="success"]{color:var(--os5-basari);font-weight:500}
+/* Menüsü açık kart belirgin: işlemin HANGİ karta uygulanacağı görünsün. */
+.ops-pano-kart[data-menu="1"]{border-color:var(--os5-kontrol-odak);box-shadow:inset 3px 0 0 transparent,var(--os5-odak-halka)}
+@media (max-width:760px){.panel-root.os-yanli .pano-menu-oge{min-height:44px}}

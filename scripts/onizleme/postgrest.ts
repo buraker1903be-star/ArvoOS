@@ -52,6 +52,13 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
     crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
     crm_proposals: { tablo: "crm_proposals", yerel: "proposal_id", uzak: "id" },
   },
+  /* Pano işleri adımlarıyla gömülü okuyor (07.12.2026). İlişki tanımsızken
+     her işin adım listesi null geliyordu: önizlemede bütün işler "Şablon dışı
+     aşama" kolonunda, "Görev üretilmemiş · 0/0" görünüyor ve kartın Tamamla /
+     Geri al / Tarih gir işlemleri hiç sınanamıyordu. */
+  operation_workflows: {
+    operation_steps: { tablo: "operation_steps", yerel: "id", uzak: "workflow_id", cok: true },
+  },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveWorkflowToStage, setStepDueDate, setStepStatus } from "../actions";
@@ -16,6 +16,8 @@ import { hatirlatmaDurumu } from "@/lib/is-adimlari";
 import { initials } from "@/lib/table-format";
 import { dueBadge, priorityNames } from "../ops-shared";
 import { SimgeOkSag, SimgeTakvim, SimgeUcNokta } from "../../components/konsol-simgeler";
+import { panoKartIslemleri, type PanoKartIslemi } from "@/lib/pano-kart-islemleri";
+import { KartMenusu, type KartMenuKonumu } from "./kart-menusu";
 /* Kart köşesindeki kare simge düğmesi ArvoLab'ın .os5-kalem kalıbı. */
 import "../../components/ui/os5-bilesenler.css";
 
@@ -78,6 +80,22 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
     });
   const pencere = useRef<HTMLDialogElement>(null);
   const yetkili = new Set(yetkiliIsler);
+  /*
+    Açık kart menüsü (sağ tık ya da ⋯). Kart KİMLİĞİ tutuluyor: işlem
+    seçildiği anda kart güncel listeden bulunuyor ve işlem yalnızca ona
+    uygulanıyor; kart panodan düşerse menü çizilmiyor.
+  */
+  const [menu, setMenu] = useState<{ isId: string; konum: KartMenuKonumu; acan: HTMLElement | null; capa: HTMLElement | null } | null>(null);
+  const menuKarti = menu ? kolonlar.flatMap((kolon) => kolon.kartlar).find((kart) => kart.isId === menu.isId) ?? null : null;
+  // Kapatma işlevi kararlı (menü bileşeni dinleyicilerini buna bağlıyor); açan öğe ref'ten.
+  const menuAcan = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    menuAcan.current = menu?.acan ?? null;
+  }, [menu]);
+  const menuKapat = useCallback((odakGeri: boolean) => {
+    if (odakGeri) menuAcan.current?.focus();
+    setMenu(null);
+  }, []);
 
   /*
     Açık pencere KİMLİĞİ tutuluyor, kartın kendisi değil. Kart nesnesi
@@ -127,6 +145,16 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
     geçersizse (o işte böyle bir aşama yok) null dönüyor ve kolon
     "bırakılabilir" görünmüyor — kullanıcı boşa sürüklemesin.
   */
+  /* Menüden seçilen işlem: kartın üzerindeki düğmelerin yaptığının aynısı. */
+  const islemSec = (islem: PanoKartIslemi) => {
+    if (!menu || !menuKarti) return;
+    // Odak önce açana: hızlı bakış kapanınca tarayıcı odağı oraya döndürüyor.
+    menu.acan?.focus();
+    setMenu(null);
+    if (islem.tur === "pencere") kartiAc(menuKarti);
+    else if (islem.tur === "durum") adimDurumu(islem.adimId, islem.durum);
+  };
+
   const birakmaOzeti = (kart: PanoIsKarti | null, kolon: PanoKolonu) => {
     if (!kart || kolon.tur === "sablon_disi" || !yetkili.has(kart.isId)) return null;
     if (kolon.kartlar.some((k) => k.isId === kart.isId)) return null;
@@ -200,7 +228,12 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
                     yetkili={yetkili.has(kart.isId)}
                     okunmamis={okunmamis[kart.isId] ?? 0}
                     suruklenebilir={yetkili.has(kart.isId) && !bekliyor}
-                    onSurukle={() => setSuruklenen(kart)}
+                    onSurukle={() => {
+                      setMenu(null);
+                      setSuruklenen(kart);
+                    }}
+                    menuAcik={menu?.isId === kart.isId}
+                    onMenu={(konum, acan, capa) => setMenu(menu?.isId === kart.isId && konum.hizala === "dugme" ? null : { isId: kart.isId, konum, acan, capa })}
                     onBitti={() => {
                       setSuruklenen(null);
                       setHedef(null);
@@ -214,6 +247,18 @@ export function PanoTahtasi({ kolonlar, bugun, yetkiliIsler, okunmamis }: TahtaP
           );
         })}
       </div>
+
+      {menu && menuKarti ? (
+        <KartMenusu
+          baslik={menuKarti.baslik}
+          islemler={panoKartIslemleri(menuKarti, { yetkili: yetkili.has(menuKarti.isId), okunmamis: okunmamis[menuKarti.isId] ?? 0 })}
+          konum={menu.konum}
+          acan={menu.acan}
+          capa={menu.capa}
+          onSec={islemSec}
+          onKapat={menuKapat}
+        />
+      ) : null}
 
       <HizliBakis
         pencere={pencere}
@@ -253,6 +298,8 @@ function Kart({
   onBitti,
   onAc,
   onDurum,
+  menuAcik,
+  onMenu,
 }: {
   kart: PanoIsKarti;
   bugun: string;
@@ -262,6 +309,8 @@ function Kart({
   onSurukle: () => void;
   onBitti: () => void;
   onAc: () => void;
+  menuAcik: boolean;
+  onMenu: (konum: KartMenuKonumu, acan: HTMLElement | null, capa: HTMLElement | null) => void;
   onDurum: (adimId: string, status: "done" | "in_progress") => void;
 }) {
   const uyari = hatirlatmaDurumu({ due_date: kart.tarih, is_completed: kart.tamamlandi }, bugun);
@@ -269,14 +318,32 @@ function Kart({
   const termin = dueBadge(kart.tarih, bugun, kart.tamamlandi ? "completed" : undefined);
   const yuzde = kart.toplamAsama ? Math.round((kart.tamamlananAsama / kart.toplamAsama) * 100) : 0;
   const uzunBekleme = kart.bekleyenGun !== null && kart.bekleyenGun >= BEKLEME_ESIGI_GUN;
+  const dahaDugmesi = useRef<HTMLButtonElement>(null);
+  const kartKutusu = useRef<HTMLElement>(null);
+
+  /*
+    SAĞ TIK (07.12.2026): kartın herhangi bir yerinde ⋯ ile AYNI menü.
+    Sol tık ve sürükleme dokunulmadı (sağ tuş sürükleme başlatmıyor).
+    Klavyenin menü tuşu / Shift+F10 da contextmenu üretiyor; o zaman imleç
+    konumu yok (0,0) ve menü odaktaki öğenin altında açılıyor.
+  */
+  const sagTik = (olay: MouseEvent<HTMLElement>) => {
+    olay.preventDefault();
+    const klavye = olay.clientX === 0 && olay.clientY === 0;
+    const kutu = (olay.target as HTMLElement).getBoundingClientRect();
+    onMenu(klavye ? { x: kutu.left, y: kutu.bottom, yUst: kutu.top, hizala: "imlec" } : { x: olay.clientX, y: olay.clientY, yUst: olay.clientY, hizala: "imlec" }, dahaDugmesi.current, kartKutusu.current);
+  };
 
   return (
     <article
+      ref={kartKutusu}
       className="ops-pano-kart"
       data-tone={uyari ?? undefined}
       draggable={suruklenebilir}
       onDragStart={onSurukle}
       onDragEnd={onBitti}
+      onContextMenu={sagTik}
+      data-menu={menuAcik ? "1" : undefined}
     >
       {/* Okunmamış müşteri mesajı başlıktan önce: başlığı okumadan görünmeli. */}
       {okunmamis ? (
@@ -293,7 +360,20 @@ function Kart({
           <b title={kart.baslik}>{kart.baslik}</b>
           <small title={kart.musteri}>{kart.musteri}</small>
         </Link>
-        <button type="button" className="os5-kalem ops-pano-daha" onClick={onAc} title="Bütün aşamalar ve tarihleri" aria-label="Bütün aşamalar">
+        {/* ⋯ artık kart menüsünü açıyor (sağ tıkla aynı); "Bütün aşamalar" menünün son öğesi. */}
+        <button
+          ref={dahaDugmesi}
+          type="button"
+          className="os5-kalem ops-pano-daha"
+          onClick={(olay) => {
+            const kutu = olay.currentTarget.getBoundingClientRect();
+            onMenu({ x: kutu.right, y: kutu.bottom, yUst: kutu.top, hizala: "dugme" }, olay.currentTarget, kartKutusu.current);
+          }}
+          title="Kart işlemleri"
+          aria-label="Kart işlemleri"
+          aria-haspopup="menu"
+          aria-expanded={menuAcik}
+        >
           <SimgeUcNokta boyut={16} />
         </button>
       </div>
