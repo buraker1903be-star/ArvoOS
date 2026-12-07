@@ -78,7 +78,9 @@ html[data-theme="dark"] .panel-secondary{background:linear-gradient(180deg,var(-
 
 .panel-form{gap:14px}.panel-form label{font-size:13px;color:var(--ink)}
 .panel-form input,.panel-form select,.panel-form textarea,.finance-filter-panel input,.finance-payment-toolbar input,.report-custom-range input{
-  min-height:42px;padding:9px 12px;border-radius:11px;border-color:var(--line);background:var(--surface-raised);font-size:14px;box-shadow:inset 0 1px 1px rgba(15,35,60,.025);
+  /* Müşteri panelinde boy ve köşe ortak değişkenlerden (07.12.2026); eskiden
+     42px ve 11px köşe, panelin öteki alanları 40px/4px iken. */
+  min-height:var(--os5-kontrol-h,42px);padding:9px 12px;border-radius:var(--os5-kontrol-r,11px);border-color:var(--os5-kontrol-kenarlik,var(--line));background:var(--surface-raised);font-size:14px;box-shadow:inset 0 1px 1px rgba(15,35,60,.025);
 }
 .panel-form :is(input,select,textarea):focus,.finance-filter-panel input:focus,.finance-payment-toolbar input:focus,.report-custom-range input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 15%,transparent)}
 
