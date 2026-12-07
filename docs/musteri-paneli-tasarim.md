@@ -154,11 +154,57 @@ düşürüyor), karakter oluşturma (IME, `isComposing` / 229) sırasında Enter
 göndermez. Beş dakikalık düzenleme/silme kuralı aynen.
 
 Bilinçli istisnalar: kabuk öğeleri (arama, bölümler düğmesi, tema anahtarı),
-kart biçimli düğmeler (`.opd-evrak5`, `.istat-kart`), onay kutusu, Pano'nun
+kart biçimli düğmeler (`.istat-kart`), onay kutusu, Pano'nun
 "Tarih gir" düğmesi (etiket boyunda, kesik kenarlık), parçalı seçimin iç
 sekmesi (dış köşe − 1 px). Denetim: `kanit/arvoos-346/panel-standart/pw/`
 `kontrol-olc.mjs` (köşe ve boy) ve `etiket-olc.mjs` (biçim, "aynı metin →
 aynı renk"), açık/koyu, 1440/390.
+
+### İş detayı: tek ekran, kart seçici; Evrak teslimi kaldırıldı (07.12.2026)
+
+**Tek ekran.** Kural ana ekranla aynı: sayfa kaymaz, kart kayar. İş detayında
+dört kart var: Görevler, İş bilgileri, Müşteri mesajları, Kurum içi yorumlar.
+`main.opd-tek-ekran`'ın yüksekliği `main.liste-sayfa` formülüyle hesaplanır
+(üst çubuk, dock ve güvenli alan düşülür, en az 480 px). Izgara
+`.opd-duzen-v5` iki satır `minmax(0,1fr)`. Her kartta başlık sabit kalır,
+gövde `.opd-kart5-govde` kendi içinde kayar
+(`overflow-y:auto; overscroll-behavior:contain`). Eskiden kartlar uzadıkça
+sayfa kayıyordu; 1100 px altında ise tek sütuna düşülüyordu.
+
+**Telefon (≤760 px).** Üstte kart seçici yer alır
+(`kart-duzeni.tsx`, `.opd-kart-sec`). Ana ekranın `.dash-gorunum-sec`
+biçimini kullanır; ortak CSS `components/ui/kart-secici.css` dosyasında.
+Altta yalnızca seçili kart görünür ve kalan yüksekliği doldurur. Seçim React
+durumunda tutulur, sunucu yenilemesinde korunur. `?pencere=mesajlar` ile
+gelindiğinde Mesajlar seçili başlar. Okunmamış müşteri mesajı varsa
+Mesajlar düğmesinde rozet çıkar. Telefon çubuğundaki "Mesajlar" kaldırıldı,
+çünkü seçiciyle aynı işi yapıyordu. Fotoğraf ve Ara düğmeleri duruyor.
+Çekmeceler portal ile açıldığından gizli kartlar onları etkilemez.
+
+**Evrak teslimi kaldırıldı.** Aşağıdakilerin hepsi uygulamadan çıkarıldı:
+- İş detayındaki Evrak teslimi kartı ve teslim çekmeceleri
+- Müşteri takip ekranındaki (`/takip`, `/durum/<slug>`) "Dosyalarınız" bölümü
+- Müşteri dosyası yükleme ve indirme uçları (`/api/portal-files/*` ve iş
+  altındaki `portal-files` rotaları)
+- Bu özelliğin bildirimleri, sayaçları ve ayarları
+- Saha dosyalarındaki "Müşteriye gönder" seçeneği
+
+Saha dosyaları artık yalnızca ekibe açık (`TEAM_BUCKET`). Ortak dosya
+bileşenleri korundu.
+
+İş silinirken eski müşteri dosyalarının depolama nesneleri yine
+temizleniyor; böylece sahipsiz nesne kalmıyor. Veritabanı nesneleri
+yerinde bırakıldı ve uygulama artık bunları kullanmıyor; kalıcı temizlik
+ayrı onaya bağlı:
+- Tablolar: `operation_customer_files`, `operation_customer_file_downloads`
+- Fonksiyonlar: `list_customer_portal_files`,
+  `authorize_customer_portal_file_download`, `portal_payment_settled`,
+  `portal_workflow_payment_status`
+- Tetik: `guard_operation_customer_file`
+- `customer-portal-files` deposu
+
+Denetim betiği `kanit/arvoos-346/tek-ekran/pw/duzen-olc.mjs` şu ölçülerde
+çalışır: 1440×900, 1280×720, 1024×768 ve 390×844.
 
 ## Bileşen eşlemesi (ArvoLab → ArvoOS)
 
