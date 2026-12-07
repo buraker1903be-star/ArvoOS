@@ -22,6 +22,7 @@ import { aramaDeseni } from "@/lib/liste-arama";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { redirect } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { archiveWorkflow } from "../actions";
 import { WorkflowCreateForm } from "../workflow-create-form";
@@ -311,7 +312,12 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
       </div>
       <div className="talep-bas-eylem">
         <DugmeBaglanti tur="ikincil" href="/panel/operations/arsiv">Arşiv ({Number(archivedCount ?? 0)})</DugmeBaglanti>
-        {canManage ? <PanelDrawer triggerLabel="Yeni iş" kicker="YENİ KAYIT" title="Yeni iş" description="İş başlığını, önceliğini ve terminini belirleyin."><WorkflowCreateForm /></PanelDrawer> : null}
+        {/* Yeni iş (07.12.2026): Talep Girişi ile aynı ortak çekmece — masaüstünde
+            sağdan, telefonda tam ekran; başlıkta yalnızca "Yeni iş" (kompakt başlık).
+            Çekmece adresi değiştirmiyor: süzgeçler ve sayfa yerinde kalıyor; kapanınca
+            liste kaydırması geri yazılıyor ve odak bu düğmeye dönüyor (panel-drawer.tsx).
+            Eskiden ortada açılan pencereydi, arkadaki liste 10 px bulanıklaşıyordu. */}
+        {canManage ? <PanelDrawer triggerLabel="Yeni iş" triggerClassName={dugmeSinifi({})} title="Yeni iş" yerlesim="sag"><WorkflowCreateForm /></PanelDrawer> : null}
       </div>
     </header>
 
