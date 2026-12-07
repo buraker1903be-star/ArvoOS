@@ -17,6 +17,9 @@ describe("müşteri mesajı düzenleme penceresi", () => {
     assert.equal(kalanSure(gonderim, t0 + DEGISTIRME_SURESI_MS), null);
     assert.equal(kalanSure(gonderim, t0 + DEGISTIRME_SURESI_MS + 1), null);
   });
+  test("tarayıcı saati gerideyse 5:00'ı aşmaz", () => {
+    assert.equal(kalanSure(gonderim, t0 - 1500), "5:00");
+  });
   test("okunamayan damga null (NaN menüyü açık bırakmasın)", () => {
     assert.equal(kalanSure("bozuk", t0), null);
   });

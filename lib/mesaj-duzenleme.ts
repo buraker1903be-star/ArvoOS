@@ -11,7 +11,10 @@ export const DEGISTIRME_SURESI_MS = 5 * 60 * 1000;
 
 /** Kalan süre "4:07" biçiminde; süre dolduysa ya da damga okunamıyorsa null. */
 export function kalanSure(createdAt: string, simdi: number): string | null {
-  const kalan = new Date(createdAt).getTime() + DEGISTIRME_SURESI_MS - simdi;
+  /* Tarayıcının saati veritabanınınkinden geri olabiliyor: aday ölçümünde
+     yeni mesaj "5:01 kaldı" gösterdi (07.12.2026). Pencereden uzun süre
+     yazılmaz; üst sınır 5:00. */
+  const kalan = Math.min(new Date(createdAt).getTime() + DEGISTIRME_SURESI_MS - simdi, DEGISTIRME_SURESI_MS);
   if (!(kalan > 0)) return null;
   const sn = Math.ceil(kalan / 1000);
   return `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
