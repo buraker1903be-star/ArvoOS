@@ -24,6 +24,11 @@ type Satir = Record<string, unknown>;
 
 /** tablo → gömülü ad → nasıl bağlanacağı. */
 const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; uzak: string; cok?: boolean }>> = {
+  /* Operasyon Genel Bakış okunmamış müşteri mesajlarını iptal edilmemiş
+     işlere göre sayıyor (operation_workflows!inner + .neq süzgeci). */
+  customer_file_messages: {
+    operation_workflows: { tablo: "operation_workflows", yerel: "workflow_id", uzak: "id" },
+  },
   organization_payment_requests: {
     organizations: { tablo: "organizations", yerel: "organization_id", uzak: "id" },
     platform_bank_accounts: { tablo: "platform_bank_accounts", yerel: "bank_account_id", uzak: "id" },
@@ -223,6 +228,21 @@ export function pgSorgu(db: Pg, tablo: string) {
     kosullar.push({ sql, deger });
     return kurucu;
   };
+  /*
+    GÖMÜLÜ İLİŞKİNİN SÜTUNUNA SÜZGEÇ (07.12.2026): `.neq("operation_workflows.status",
+    "cancelled")`. PostgREST bunu `!inner` gömülü satıra uygulayıp ana
+    satırı eliyor; taklit adı sütun sanıp `column "operation_workflows.status"
+    does not exist` diyordu ve Operasyon → Genel Bakış önizlemede HER açılışta
+    düşüyordu (canlıda sorunsuz). İlişki ILISKILER'de tanımlıysa koşul
+    `exists (...)` olarak yazılıyor; tanımsızsa eski davranış (hata görünür).
+  */
+  const kosulS = (c: string, sablon: (sutun: string) => string, deger?: unknown) => {
+    const nokta = c.includes("->") ? -1 : c.indexOf(".");
+    const iliski = nokta > 0 ? ILISKILER[tablo]?.[c.slice(0, nokta)] : undefined;
+    if (!iliski || iliski.cok) return kosul(sablon(alinti(c)), deger);
+    const ic = sablon(`g.${alinti(c.slice(nokta + 1))}`);
+    return kosul(`exists (select 1 from public.${alinti(iliski.tablo)} g where g.${alinti(iliski.uzak)} = public.${alinti(tablo)}.${alinti(iliski.yerel)} and ${ic})`, deger);
+  };
 
   /*
     YAZMA SONUCU DA `single()` UYGULUYOR (30.11.2026). Eskiden
@@ -358,13 +378,13 @@ export function pgSorgu(db: Pg, tablo: string) {
       if (o?.head) yalnizSayim = true;
       return kurucu;
     },
-    eq: (c: string, v: unknown) => kosul(`${alinti(c)} = ?`, v),
-    neq: (c: string, v: unknown) => kosul(`${alinti(c)} is distinct from ?`, v),
-    gt: (c: string, v: unknown) => kosul(`${alinti(c)} > ?`, v),
-    gte: (c: string, v: unknown) => kosul(`${alinti(c)} >= ?`, v),
-    lt: (c: string, v: unknown) => kosul(`${alinti(c)} < ?`, v),
-    lte: (c: string, v: unknown) => kosul(`${alinti(c)} <= ?`, v),
-    in: (c: string, v: unknown[]) => kosul(`${alinti(c)} = any(?)`, v),
+    eq: (c: string, v: unknown) => kosulS(c, (s) => `${s} = ?`, v),
+    neq: (c: string, v: unknown) => kosulS(c, (s) => `${s} is distinct from ?`, v),
+    gt: (c: string, v: unknown) => kosulS(c, (s) => `${s} > ?`, v),
+    gte: (c: string, v: unknown) => kosulS(c, (s) => `${s} >= ?`, v),
+    lt: (c: string, v: unknown) => kosulS(c, (s) => `${s} < ?`, v),
+    lte: (c: string, v: unknown) => kosulS(c, (s) => `${s} <= ?`, v),
+    in: (c: string, v: unknown[]) => kosulS(c, (s) => `${s} = any(?)`, v),
     /* Dizi sütununda kapsama: PostgREST `cs` süzgeci → `@>`.
        Desteklenmediği sürece bakım geçmişinin ürün süzgeci
        önizlemede SESSİZCE her kaydı gösteriyordu (uyarı yazıyordu
@@ -392,7 +412,7 @@ export function pgSorgu(db: Pg, tablo: string) {
       return kurucu;
     },
     overlaps: (c: string, v: unknown) => kosul(`${alinti(c)} && ?`, v),
-    is: (c: string, v: unknown) => kosul(v === null ? `${alinti(c)} is null` : `${alinti(c)} is ${v ? "true" : "false"}`),
+    is: (c: string, v: unknown) => kosulS(c, (s) => (v === null ? `${s} is null` : `${s} is ${v ? "true" : "false"}`)),
     /*
       not(sütun, işleç, değer): is, eq ve in (30.11.2026). Taklitte
       HİÇ yoktu; bilinmeyen yöntem sessizce yutulup sorgu süzgeçsiz
