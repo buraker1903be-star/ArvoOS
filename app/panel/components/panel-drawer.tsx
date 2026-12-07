@@ -52,6 +52,15 @@ type PanelDrawerProps = {
     okuyucunun adı (aria-label) olur. Kapanınca odak bu düğmeye döner.
   */
   tetik?: ReactNode;
+  /*
+    BAŞARIDA AÇIK KAL (07.12.2026, iş detayının görev çekmecesi). Çekmece
+    bir FORM değil, satır satır çalışılan bir liste: görev tamamlamak ya
+    da bir görevin terminini kaydetmek "arvo:action-success" yayıyor ve
+    varsayılan kural çekmeceyi kapatıyordu — her tikte liste kayboluyordu.
+    Bu seçenekle çekmece yalnızca X, Esc, arka plan ve içerikten kapanır.
+    Varsayılan değişmedi.
+  */
+  basaridaAcikKal?: boolean;
   children: ReactNode;
 };
 
@@ -85,7 +94,7 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, children }: PanelDrawerProps) {
   const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
@@ -141,13 +150,13 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     const onSuccess = () => {
       const g = gonderim.current;
       g.sonBasari = performance.now();
-      if (!open) return;
+      if (!open || basaridaAcikKal) return;
       if (!basaridaKapanir(g)) { g.oncekiBekliyor = false; return; }
       setOpen(false);
     };
     window.addEventListener("arvo:action-success", onSuccess);
     return () => window.removeEventListener("arvo:action-success", onSuccess);
-  }, [open]);
+  }, [open, basaridaAcikKal]);
 
   /*
     İÇERİKTEN KAPATMA (01.12.2026, Talep Girişi "Vazgeç"). Formun kendi

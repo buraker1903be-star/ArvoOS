@@ -738,3 +738,102 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-evrak.is-yaklasti span{color:var(--warning)}
 /* Sıradaki göreve inilince satır kaydırma alanının en üstüne yapışmasın. */
 .opd-step{scroll-margin-top:var(--sp-6)}
+
+/*
+  İŞ DETAYI v5 (07.12.2026, kurum sahibinin çizimi; page.tsx). Başlıkta
+  durum · ana termin · gecikme; üst sırada Görevler (geniş) ve İş
+  bilgileri, alt sırada Müşteri mesajları ve Kurum içi yorumlar. Kartlar
+  ArvoLab ile ortak os5 değerleriyle (panel-tokens.css): 8 px köşe,
+  ince çizgi, 14/12 px yazı. v4 ızgarası (.opd-duzen-v4) bu sayfada artık
+  kullanılmıyor.
+*/
+.opd-bas5 .talep-bas-metin{display:flex;flex-direction:column;gap:6px}
+.opd-bas-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.opd-bas-tarih{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 10px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-rozet);background:var(--os5-yuzey-kart);color:var(--ink);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium)}
+.opd-bas-tarih svg{color:var(--muted)}
+
+.opd-duzen-v5{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:var(--sp-4);align-items:start}
+.opd-kart5{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;padding:var(--sp-4) var(--sp-5);border-radius:var(--os5-r-kart)}
+.opd-duzen-v5>.opd-gorevler5,.opd-duzen-v5>.opd-bilgi5{align-self:stretch}
+.opd-kart5-bas{display:flex;align-items:center;gap:10px;min-height:32px}
+.opd-kart5-bas h2{margin:0;color:var(--ink);font-size:16px;font-weight:var(--fw-semibold)}
+.opd-kart5-simge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--os5-yuzey-duz);color:var(--ink-soft)}
+.opd-kart5-eylem{display:flex;align-items:center;gap:8px;margin-left:auto}
+.opd-cip5{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:2px 10px;border-radius:var(--os5-r-rozet);background:var(--info-soft);color:var(--info);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
+.opd-cip5[data-ton="kurum"]{background:var(--os5-yuzey-duz);color:var(--ink-soft)}
+
+/* İlerleme: "2 / 8 tamamlandı" solda, yüzde sağda, çubuk altta (kart ve çekmece). */
+.opd-ilerleme{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px var(--sp-3);color:var(--muted);font-size:var(--os5-fs-govde)}
+.opd-ilerleme b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-ilerleme strong{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-ilerleme .opd-bar{grid-column:1/-1;margin:0}
+.opd-gc{display:flex;flex-direction:column;gap:var(--sp-4)}
+.opd-gc .opd-dagit{margin:0}
+
+/* İş bilgileri */
+.opd-bilgi5-musteri{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:var(--sp-3);border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.opd-bilgi5-musteri>div:first-of-type{display:flex;flex-direction:column;min-width:0}
+.opd-bilgi5-musteri b{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.opd-bilgi5-musteri small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-avatar5{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--primary-soft);color:var(--primary-strong);font-size:13px;font-weight:var(--fw-semibold)}
+.opd-bilgi5-iletisim{display:flex;gap:6px;margin-left:auto}
+.opd-bilgi5-liste{display:flex;flex-direction:column;margin:0}
+.opd-bilgi5-liste>div{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:44px;padding:6px 0;border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.opd-bilgi5-liste>div:last-child{border-bottom:0}
+.opd-bilgi5-liste dt{flex:none;color:var(--muted);font-size:var(--os5-fs-govde)}
+.opd-bilgi5-liste dd{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin:0;color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-medium);text-align:right}
+.opd-bilgi5-liste dd em{color:var(--muted);font-style:normal;font-weight:400}
+.opd-bilgi5-liste .opd-ff{flex-wrap:wrap;justify-content:flex-end}
+/* Evrak teslimi: kartın altında tam genişlik; rengi ödeme durumunu söylüyor. */
+.opd-evrak5{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;width:100%;margin-top:auto;padding:10px 14px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-kart);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.opd-evrak5 svg{grid-row:span 2;color:var(--muted)}
+.opd-evrak5 b{font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.opd-evrak5 span{color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-evrak5:hover{border-color:var(--os5-kontrol-kenarlik-hover);background:var(--os5-dugme-ikincil-hover)}
+.opd-evrak5:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.opd-evrak5.is-tamam{border-color:color-mix(in srgb,var(--success) 40%,var(--line))}
+.opd-evrak5.is-tamam span,.opd-evrak5.is-tamam svg{color:var(--success)}
+.opd-evrak5.is-bekliyor{border-color:color-mix(in srgb,var(--warning) 40%,var(--line))}
+.opd-evrak5.is-bekliyor span,.opd-evrak5.is-bekliyor svg{color:var(--warning)}
+
+/* Mesaj ve yorum önizlemesi: son üç kayıt, salt okunur. */
+.opd-akis5{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:0;list-style:none}
+.opd-akis5 li{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.opd-akis5 li>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.opd-akis5 li[data-taraf="customer"] .opd-gt-avatar{background:var(--info-soft);color:var(--info)}
+.opd-akis5-ust{display:flex;align-items:baseline;gap:8px;margin:0;font-size:var(--os5-fs-meta)}
+.opd-akis5-ust b{color:var(--ink);font-weight:var(--fw-semibold)}
+.opd-akis5-ust time{color:var(--muted)}
+.opd-akis5-balon{display:-webkit-box;margin:0;padding:8px 12px;overflow:hidden;border-radius:0 var(--os5-r-kart) var(--os5-r-kart) var(--os5-r-kart);background:var(--os5-yuzey-duz);color:var(--ink);font-size:var(--os5-fs-govde);line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.opd-kanallar5{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:var(--sp-3);border-top:1px solid var(--os5-yuzey-cizgi)}
+.opd-kanallar5>*{flex:1 1 140px}
+.opd-mesaj5,.opd-yorum5{align-self:stretch}
+
+@media (max-width:1100px){
+  .opd-duzen-v5{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .opd-kart5{padding:var(--sp-4)}
+  .opd-bas5 .talep-bas-eylem{width:100%}
+  .opd-bilgi5-iletisim{width:100%;margin-left:0}
+}
+
+/*
+  JS'SİZ YEDEK "KAYDET" GİZLİ KALIR (07.12.2026). Ortak düğme standardı
+  (components/ui/dugme-standardi.css, `.panel-root.os-yanli :is(…,
+  .aninda-kaydet)`) düğmeye display:inline-flex veriyor ve yukarıdaki
+  display:none'u özgüllükte yeniyordu: iş detayında her anında kaydeden
+  alanın (durum, top kimde, görev sorumlusu) yanında gereksiz bir
+  "Kaydet" görünüyordu. Bu kural bir derece daha özgül (form öğesi);
+  JS kapalıyken AnindaYedek'in !important kuralı yine görünür yapıyor.
+*/
+.panel-root.os-yanli form .aninda-kaydet{display:none}
+/*
+  GÖREV ÇEKMECESİNİN GENİŞLİĞİ. Sağ çekmece varsayılan 520 px; dört
+  sütunlu görev tablosu (Görev · Sorumlu · Termin · Durum) o genişlikte
+  iki sıraya iniyordu. Bu sayfadaki tek sağ çekmece görev çekmecesi.
+  Telefonda çekmece zaten tam ekran (panel-drawer.css).
+*/
+@media (min-width:761px){
+  .panel-root.os-yanli:has(main.opd-v3) { --sag-cekmece-g: min(760px, calc(100vw - 120px)); }
+}

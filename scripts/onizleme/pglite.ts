@@ -1124,6 +1124,19 @@ on conflict (id) do nothing;
 insert into public.member_capability_permissions (organization_id, user_id, capability_key, allowed, updated_at, updated_by)
 values ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'crm.musteri.sorgula', true, now(), '${AKADEMIK_YONETICI}')
 on conflict do nothing;
+/*
+  İŞ DETAYI YETKİSİZ SENARYOSU (07.12.2026). Kısıtlı satışçı (merve) RLS
+  gereği yalnızca kendine atanmış işleri görüyor ve gördüğü her işte
+  termin yetkisi var — yani "işi görüp terminini düzenleyemeyen" kişi
+  önizlemede yoktu. Gerçekte bu, kurumun Ayarlar → Yetkilendirme'de kişi
+  düzeyinde kısıtladığı bir şef: Selin (manager) bütün işleri görür,
+  görev atama ve iş yönetimi ona kapalı (iki anahtar da rlsBagli, yani
+  yalnızca kısıtlanabilir). CRM yetkileri değişmedi.
+*/
+insert into public.member_capability_permissions (organization_id, user_id, capability_key, allowed, updated_at, updated_by)
+values ('${AKADEMIK}', '${AKADEMIK_SEF}', 'operations.gorev.ata', false, now(), '${AKADEMIK_YONETICI}'),
+       ('${AKADEMIK}', '${AKADEMIK_SEF}', 'operations.is.yonet', false, now(), '${AKADEMIK_YONETICI}')
+on conflict do nothing;
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)

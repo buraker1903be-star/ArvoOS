@@ -8,6 +8,8 @@ import {
   VARSAYILAN_ADIMLAR,
   asamaliMi,
   asamalaraBol,
+  gorevRozeti,
+  ozetPenceresi,
   hatirlatilacaklar,
   hatirlatmaDurumu,
   hatirlatmaMetni,
@@ -233,4 +235,25 @@ describe("adım zaten hedef durumda mı", () => {
     assert.equal(adimZatenHedefte(null, true), false);
     assert.equal(adimZatenHedefte(undefined, false), false);
   });
+});
+
+// İş detayı görev satırı (07.12.2026): termin uyarısı adımın durumunun önüne geçer.
+test("gorevRozeti: tamam > gecikti > yaklaştı > adımın durumu; planlandı 'Bekliyor'", () => {
+  const bugun = "2026-12-07";
+  assert.deepEqual(gorevRozeti({ due_date: "2026-12-01", is_completed: true, status: "done" }, bugun), { etiket: "Tamamlandı", ton: "success", uyari: null });
+  assert.equal(gorevRozeti({ due_date: "2026-12-06", is_completed: false, status: "in_progress" }, bugun).etiket, "Gecikti");
+  assert.equal(gorevRozeti({ due_date: "2026-12-09", is_completed: false, status: "planned" }, bugun).etiket, "Yaklaştı");
+  assert.equal(gorevRozeti({ due_date: null, is_completed: false, status: "planned" }, bugun).etiket, "Bekliyor");
+  assert.equal(gorevRozeti({ due_date: "2026-12-30", is_completed: false, status: "review" }, bugun).etiket, "Kontrolde");
+  // Tarih ileri alınınca gecikme kalkar: rozet yalnızca tarihe bakıyor.
+  assert.equal(gorevRozeti({ due_date: "2026-12-20", is_completed: false, status: "planned" }, bugun).etiket, "Bekliyor");
+});
+
+test("ozetPenceresi: sıradaki görev pencerede, sınırlar içinde", () => {
+  assert.deepEqual(ozetPenceresi(3, 1), { bas: 0, son: 3 });
+  assert.deepEqual(ozetPenceresi(8, 0), { bas: 0, son: 4 });
+  assert.deepEqual(ozetPenceresi(8, 2), { bas: 0, son: 4 });
+  assert.deepEqual(ozetPenceresi(8, 5), { bas: 3, son: 7 });
+  assert.deepEqual(ozetPenceresi(8, 7), { bas: 4, son: 8 });
+  assert.deepEqual(ozetPenceresi(8, -1), { bas: 4, son: 8 });
 });

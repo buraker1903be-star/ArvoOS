@@ -1,0 +1,92 @@
+/*
+  İŞ DETAYI GÖREV LİSTESİ (07.12.2026; gorev-listesi.tsx). Görevler kartı
+  ve sağdan açılan görev çekmecesi aynı satırı kullanıyor: Görev ·
+  Sorumlu · Termin · Durum. Kart dar kalınca (telefon, tam ekran çekmece)
+  satır iki sıraya iniyor: üstte kutu ve görev adı, altta sorumlu, termin
+  ve durum. Karar ekranın değil LİSTENİN genişliğinde (container): aynı
+  liste geniş ekranda 360 piksellik bir kartta da durabiliyor.
+*/
+.opd-gt{container-type:inline-size;container-name:opd-gt;display:flex;flex-direction:column;margin:0}
+.opd-gt-bas,.opd-gt-satir{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) 92px 104px;align-items:center;gap:var(--sp-3)}
+.opd-gt-bas{padding:0 10px 6px;border-bottom:1px solid var(--os5-yuzey-cizgi);color:var(--muted);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium)}
+.opd-gt-satir{position:relative;min-height:48px;padding:6px 10px;border-bottom:1px solid var(--os5-yuzey-cizgi);color:var(--ink);font-size:var(--os5-fs-govde)}
+.opd-gt-satir:last-child{border-bottom:0}
+/* Sıradaki görev: çizimdeki sıcak vurgu ve kalın ad. */
+.opd-gt-satir[data-siradaki="1"]{border-radius:var(--os5-r-kart);border-bottom-color:transparent;background:var(--os5-uyari-zemin)}
+.opd-gt-satir[data-siradaki="1"] .opd-gt-ad b{font-weight:var(--fw-semibold)}
+.opd-gt-gorev{display:flex;align-items:center;gap:10px;min-width:0}
+.opd-gt-gorev form{display:contents}
+.opd-gt-kutu{flex:none;display:grid;place-items:center;width:18px;height:18px;padding:0;border:1.5px solid var(--os5-kontrol-kenarlik);border-radius:4px;background:var(--os5-kontrol-zemin);color:var(--n-0);cursor:pointer;transition:border-color var(--os5-sure-hizli) ease,background var(--os5-sure-hizli) ease}
+.opd-gt-kutu::after{content:"";position:absolute;inset:-8px}
+.opd-gt-kutu{position:relative}
+.opd-gt-kutu:hover{border-color:var(--os5-kontrol-kenarlik-hover)}
+.opd-gt-kutu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.opd-gt-kutu[aria-checked="true"]{border-color:var(--os5-basari);background:var(--os5-basari)}
+.opd-gt-ad{display:flex;flex-direction:column;min-width:0}
+.opd-gt-ad b{overflow:hidden;font-weight:var(--fw-medium);text-overflow:ellipsis;white-space:nowrap}
+.opd-gt-ad small{overflow:hidden;color:var(--muted);font-size:var(--os5-fs-meta);text-overflow:ellipsis;white-space:nowrap}
+.opd-gt-satir[data-tamam="1"] .opd-gt-ad b{color:var(--muted)}
+.opd-gt-sorumlu{display:flex;align-items:center;gap:8px;min-width:0}
+.opd-gt-sorumlu>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opd-gt-avatar{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary-strong);font-size:11px;font-style:normal;font-weight:var(--fw-semibold);letter-spacing:.02em}
+.opd-gt-yok{color:var(--muted)}
+.opd-gt-ata{display:flex;width:100%;margin:0}
+.opd-gt-ata select{width:100%;min-width:0;height:var(--os5-kontrol-h-sik);padding:0 8px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:var(--os5-kontrol-r);background:var(--os5-kontrol-zemin);color:var(--os5-kontrol-yazi);font:inherit;font-size:var(--os5-fs-meta)}
+.opd-gt-ata select:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.opd-gt-termin{min-width:0}
+.opd-gt-tarih-duz,.opd-gt-tarih{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.opd-gt-tarih-duz{color:var(--ink-soft)}
+.opd-gt-tarih-duz svg,.opd-gt-tarih svg{flex:none;color:var(--muted)}
+/* Termin düğmesi: çizimde altı çizili tarih; açıkken çerçeveli. */
+.opd-gt-tarih{position:relative;min-height:28px;margin-left:-6px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:var(--os5-fs-govde);cursor:pointer}
+.opd-gt-tarih span{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.opd-gt-tarih:hover{background:var(--os5-dugme-ikincil-hover)}
+.opd-gt-tarih:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.opd-gt-tarih[aria-expanded="true"]{border-color:var(--os5-kontrol-odak);background:var(--os5-kontrol-zemin)}
+.opd-gt-tarih[data-bos="1"]{color:var(--primary)}
+.opd-gt-tarih[data-bos="1"] svg{color:currentColor}
+.opd-gt-satir[data-ton="danger"] .opd-gt-tarih:not([data-bos="1"]),.opd-gt-satir[data-ton="danger"] .opd-gt-tarih-duz{color:var(--os5-hata)}
+.opd-gt-durum{display:flex;justify-content:flex-start}
+.opd-gt-durum .status-pill{white-space:nowrap}
+.opd-gt-asama{padding:14px 10px 6px;border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.opd-gt-asama>span{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:var(--os5-fs-meta)}
+.opd-gt-asama i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:11px;font-style:normal;font-weight:var(--fw-semibold)}
+.opd-gt-asama b{font-weight:var(--fw-semibold);text-transform:uppercase;letter-spacing:.03em}
+.opd-gt-asama small{color:var(--muted)}
+
+/*
+  "GÖREV TERMİNİNİ DÜZENLE" PENCERESİ. Satırın altında, termin sütununa
+  yaslı açılıyor (ızgarada tam satır). Yüzen bir katman yerine akışın
+  içinde: çekmecenin gövdesi kayıyor ve takvim (tarih-secici) zaten
+  panelin köküne çiziliyor; ikinci bir üst katman ikisini çakıştırırdı.
+*/
+.opd-gt-pop{grid-column:1/-1;justify-self:end;width:min(300px,100%);margin:2px 104px 6px 0;padding:12px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-kart);box-shadow:0 10px 30px color-mix(in srgb,var(--n-900) 14%,transparent)}
+.opd-gt-pop form{display:flex;flex-direction:column;gap:10px;margin:0}
+.opd-gt-pop-baslik{font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.opd-gt-pop .tsc{width:100%}
+.opd-gt-pop-eylem{display:flex;justify-content:flex-end;gap:8px}
+
+.opd-gt-hepsi{display:inline-flex;align-items:center;gap:6px;align-self:center;margin-top:var(--sp-2);padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--ink-soft);font:inherit;font-size:var(--os5-fs-govde);font-weight:var(--fw-medium);cursor:pointer}
+.opd-gt-hepsi:hover{background:var(--os5-dugme-ikincil-hover);color:var(--ink)}
+.opd-gt-hepsi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+
+@container opd-gt (max-width:560px){
+  .opd-gt-bas{display:none}
+  .opd-gt-satir{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"gorev gorev gorev" "sorumlu termin durum";row-gap:6px;padding:10px}
+  .opd-gt-gorev{grid-area:gorev}
+  .opd-gt-sorumlu{grid-area:sorumlu;padding-left:28px}
+  .opd-gt-termin{grid-area:termin}
+  .opd-gt-durum{grid-area:durum}
+  .opd-gt-ad b{white-space:normal}
+  .opd-gt-pop{margin-right:0}
+}
+@media (prefers-reduced-motion:reduce){.opd-gt-kutu{transition:none}}
+/* Telefonda (pointer: coarse) ortak düğme kuralları düğmelere 44 px alt
+   yükseklik veriyor; kutu 18 px kare kalmalı. Dokunma alanı ::after ile
+   (inset -8px) büyük, yani parmakla vurmak zorlaşmıyor. */
+.panel-root .opd-gt .opd-gt-kutu{width:18px;height:18px;min-width:0;min-height:0}
+/* Dar listede sorumlu SEÇİCİSİ (atama yetkisi) kendi satırında: üç
+   sütuna sıkışınca "Sorumlu y…" diye kırpılıyordu. */
+@container opd-gt (max-width:560px){
+  .opd-gt-satir:has(.opd-gt-ata){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"gorev gorev" "sorumlu sorumlu" "termin durum"}
+}

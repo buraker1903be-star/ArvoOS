@@ -76,6 +76,41 @@ export function hatirlatmaDurumu(
   return null;
 }
 
+/*
+  GÖREV SATIRININ DURUM ROZETİ (07.12.2026, iş detayı çizimi: Görev ·
+  Sorumlu · Termin · Durum). Tek sütunda hem adımın kendi durumu hem
+  termin uyarısı: geciken görevde "Gecikti", yaklaşanda "Yaklaştı" adımın
+  durumunun ÖNÜNE geçiyor — satırda bakılan şey o. Eskiden durum seçici
+  ile gecikme bayrağı satırda iki ayrı öğeydi. Termin değişince rozet
+  yeni tarihe göre yeniden hesaplanıyor (aynı hatirlatmaDurumu).
+  "Planlandı" bu sütunda "Bekliyor": görev listesinde planlanmış olmak
+  sıranın gelmesini beklemek demek.
+*/
+export function gorevRozeti(
+  adim: { due_date: string | null; is_completed: boolean; status: StepStatus },
+  bugun: string,
+): { etiket: string; ton: string; uyari: ReminderState | null } {
+  if (adim.is_completed) return { etiket: "Tamamlandı", ton: "success", uyari: null };
+  const uyari = hatirlatmaDurumu(adim, bugun);
+  if (uyari === "overdue") return { etiket: "Gecikti", ton: "danger", uyari };
+  if (uyari === "due_soon") return { etiket: "Yaklaştı", ton: "warning", uyari };
+  if (adim.status === "planned") return { etiket: "Bekliyor", ton: "neutral", uyari: null };
+  return { etiket: STEP_STATUS_LABELS[adim.status] ?? adim.status, ton: STEP_STATUS_TONES[adim.status] ?? "neutral", uyari: null };
+}
+
+/*
+  Görevler kartında gösterilen PENCERE: sıradaki görev ortada kalacak
+  biçimde `boy` satır (öncesinden en çok iki tamamlanmış görev bağlam
+  için). Liste kısaysa hepsi; sondaysa son `boy` satır. Bütün liste
+  çekmecede.
+*/
+export function ozetPenceresi(toplam: number, siradaki: number, boy = 4): { bas: number; son: number } {
+  if (toplam <= boy) return { bas: 0, son: toplam };
+  const merkez = siradaki < 0 ? toplam - 1 : siradaki;
+  const bas = Math.max(0, Math.min(merkez - 2, toplam - boy));
+  return { bas, son: bas + boy };
+}
+
 export interface HatirlatilacakAdim {
   id: string;
   workflow_id: string;

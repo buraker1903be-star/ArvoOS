@@ -329,8 +329,18 @@ export function pgSorgu(db: Pg, tablo: string) {
         `select ${alanlar} from public.${alinti(iliski.tablo)} where ${alinti(iliski.uzak)} = any($1)`,
         [anahtarlar],
       );
+      /*
+        Gömülü satırların `date` sütunları da güne iner (07.12.2026). Eskiden
+        yalnızca ANA tablonun satırları gunlerIndir'den geçiyordu; işin
+        içine gömülü görevlerin due_date'i "2026-12-05T00:00:00.000Z"
+        kalıyordu ve iş detayı (tarihleriDagit → `${gun}T00:00:00Z`)
+        önizlemede bir görev tarihi girilince "Invalid time value" ile
+        düşüyordu. Canlıda PostgREST gömülü satırda da gün dizesi veriyor.
+      */
+      const gomuluGunler = (await gunSutunlariniOku(db)).get(iliski.tablo);
+      const iliskiliCevrili = iliskili.map((x) => gunlerIndir(jsonlastir(x) as Satir, gomuluGunler));
       for (const satir of rows) {
-        const eslesen = iliskili.filter((x) => x[iliski.uzak] === satir[iliski.yerel]);
+        const eslesen = iliskiliCevrili.filter((x) => x[iliski.uzak] === satir[iliski.yerel]);
         satir[g.ad] = iliski.cok ? eslesen : (eslesen[0] ?? null);
       }
     }
