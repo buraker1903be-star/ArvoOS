@@ -431,11 +431,35 @@ export function pgSorgu(db: Pg, tablo: string) {
     ilike: (c: string, v: unknown) => kosul(`${alinti(c)} ilike ?`, String(v)),
     or: (ifade: string) => {
       const degerler: unknown[] = [];
-      const parcalar = String(ifade).split(",").map((parca) => {
-        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|eq)\.([\s\S]*)$/);
+      /*
+        Karşılaştırma işleçleri (08.12.2026): raporların dönem penceresi
+        "paid_at.gte.<an>,created_at.gte.<an>" biçiminde. Taklit yalnızca
+        ilike/eq tanıyordu ve sekiz raporun altısı önizlemede "Bir sorun
+        oluştu" veriyordu.
+      */
+      const ISLEC: Record<string, string> = { ilike: "ilike", eq: "=", gte: ">=", gt: ">", lte: "<=", lt: "<" };
+      // Parantez içindeki virgül bölünmez: "status.in.(a,b),x.eq.y".
+      const bolunmus: string[] = [];
+      let derinlik = 0, bas = 0;
+      const metin = String(ifade);
+      for (let i = 0; i < metin.length; i++) {
+        if (metin[i] === "(") derinlik++;
+        else if (metin[i] === ")") derinlik--;
+        else if (metin[i] === "," && derinlik === 0) { bolunmus.push(metin.slice(bas, i)); bas = i + 1; }
+      }
+      bolunmus.push(metin.slice(bas));
+      const parcalar = bolunmus.map((parca) => {
+        const bos = parca.trim().match(/^([\w.>-]+?)\.is\.null$/);
+        if (bos) return `${alinti(bos[1])} is null`;
+        const liste = parca.trim().match(/^([\w.>-]+?)\.in\.\(([^)]*)\)$/);
+        if (liste) {
+          degerler.push(liste[2].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean));
+          return `${alinti(liste[1])} = any(?)`;
+        }
+        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|eq|gte|gt|lte|lt)\.([\s\S]*)$/);
         if (!m) throw new Error(`[onizleme] or(${parca}) taklit edilmiyor`);
         degerler.push(m[2] === "ilike" ? m[3].replace(/\*/g, "%") : m[3]);
-        return `${alinti(m[1])} ${m[2] === "ilike" ? "ilike" : "="} ?`;
+        return `${alinti(m[1])} ${ISLEC[m[2]]} ?`;
       });
       kosullar.push({ sql: `(${parcalar.join(" or ")})`, degerler });
       return kurucu;

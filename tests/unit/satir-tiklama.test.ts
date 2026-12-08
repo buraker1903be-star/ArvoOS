@@ -31,7 +31,11 @@ const LISTE_SAYFALARI = [
   "app/panel/finance/page.tsx",
   // Detay tabloları (09.10.2026): müşteri kayıtları, maliyet kalemleri, cari ödeme takvimi.
   "app/panel/musteri/musteri-detayi.tsx",
-  "app/panel/finance/costs/maliyet-detayi.tsx",
+  /* 08.12.2026: maliyet detayı İş Maliyetleri sayfasına taşındı. */
+  "app/panel/finance/maliyetler/page.tsx",
+  "app/panel/finance/tahsilatlar/page.tsx",
+  "app/panel/finance/odemeler/page.tsx",
+  "app/panel/finance/faturalar/page.tsx",
   "app/panel/accounts/cari-hesap.tsx",
 ];
 

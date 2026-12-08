@@ -11,11 +11,12 @@ import { etkinBolum, finansBolumleri, ikBolumleri, uygulamaBolumleri } from "@/a
 const bos = { modules: [], yetkiler: new Set<string>() };
 
 test("Finans: maliyet ve raporlar yalnızca yetkiyle (raporlar modülle birlikte)", () => {
-  assert.deepEqual(finansBolumleri(bos).map((b) => b.key), ["genel-bakis", "cari"]);
+  // 08.12.2026 Finans yenilemesi: Tahsilatlar ve Faturalar herkese (finans kapısı sayfada); Ödemeler maliyet yetkisiyle.
+  assert.deepEqual(finansBolumleri(bos).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "faturalar"]);
   const tam = { modules: [{ code: "reporting" }], yetkiler: new Set(["finance.maliyet.yonet", "finance.rapor.gor"]) };
-  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "maliyet", "raporlar"]);
+  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "maliyet", "odemeler", "faturalar", "raporlar"]);
   // Abonelik sekmesi ödeme yetkisiyle (sayfadaki ödeme düğmeleriyle aynı kural)
-  assert.deepEqual(finansBolumleri({ modules: [], yetkiler: new Set(["finance.lisans.yonet"]) }).map((b) => b.key), ["genel-bakis", "cari", "abonelik"]);
+  assert.deepEqual(finansBolumleri({ modules: [], yetkiler: new Set(["finance.lisans.yonet"]) }).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "faturalar", "abonelik"]);
   // Rapor yetkisi var ama Raporlama modülü kapalı: sekme yok
   assert.ok(!finansBolumleri({ modules: [], yetkiler: new Set(["finance.rapor.gor"]) }).some((b) => b.key === "raporlar"));
 });
@@ -57,7 +58,8 @@ test("açık bölüm: tam yol, alt sayfa ve sorgu dizesi", () => {
   assert.equal(etkinBolum(fin, "/panel/finance")?.key, "cari");
   // PAYTR Tahsilatları kaldırıldı (ödeme bağlantısı cari satırında); eski bağlantı cariye düşer.
   assert.equal(etkinBolum(fin, "/panel/finance", "gorunum=paytr")?.key, "cari");
-  assert.equal(etkinBolum(fin, "/panel/finance", "gorunum=maliyet&durum=acik")?.key, "maliyet");
+  // 08.12.2026: İş Maliyetleri kendi yolunda; eski ?gorunum=maliyet oraya yönleniyor.
+  assert.equal(etkinBolum(fin, "/panel/finance/maliyetler", "maliyet=kalem:x")?.key, "maliyet");
   assert.equal(etkinBolum(fin, "/panel/finance/genel-bakis")?.key, "genel-bakis");
 });
 

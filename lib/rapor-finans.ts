@@ -1,6 +1,7 @@
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
 import type { Hucre } from "@/lib/xlsx";
+import { AY_ADLARI, aylikKarsilastirma, degisim, yillikKarsilastirma, type DonemKaydi } from "@/lib/finans/donem-karsilastirma";
 
 /*
   FİNANSAL PERFORMANS — KARAR (RPR-04).
@@ -74,6 +75,39 @@ export type MaliyetKalemi = {
   category: string | null;
 };
 
+/* Finans yenilemesi (08.12.2026): satış faturası ve tedarikçi ödemesi. */
+export type SatisFaturasi = { belge_tarihi: string; toplam: number; para_birimi: string };
+export type TedarikciOdemesi = { odeme_tarihi: string; tutar: number };
+
+/*
+  AYLIK / YILLIK KARŞILAŞTIRMA (08.12.2026, Finans talimatı). Altı ölçüt
+  ayrı ayrı karşılaştırılır; hiçbiri ötekine eklenmez:
+   - ciro: MEVCUT tanım (ödenmiş gelir kaydı, ödeme günü)
+   - satış faturası: dönemde kesilen satış faturası (KDV dahil, belge günü)
+   - tahsilat: fiilî tahsilat (cari alacak kaydı − iade)
+   - iş maliyeti: dönemde gerçekleşen maliyet (ödenip ödenmediğine bakmadan)
+   - gerçekleşen ödeme: tedarikçiye yapılan ödeme (ödeme günü)
+   - genel gider: ödenmiş genel gider ("Hizmet maliyeti" özeti hariç)
+  Yıllık: seçilen dönemin bitiş yılı, Ocak–Aralık; devam eden yılda
+  önceki yıl eşdeğer güne kadar. Aylık: bitiş ayı; önceki ay ve geçen
+  yılın aynı ayı (devam eden ayda aynı gün sayısına kadar).
+*/
+export type KarsilastirmaOlcutu = "ciro" | "satisFaturasi" | "tahsilat" | "isMaliyeti" | "odeme" | "genelGider";
+export const KARSILASTIRMA_OLCUTLERI: { anahtar: KarsilastirmaOlcutu; ad: string }[] = [
+  { anahtar: "ciro", ad: "Ciro (ödenmiş gelir)" },
+  { anahtar: "satisFaturasi", ad: "Satış faturası" },
+  { anahtar: "tahsilat", ad: "Fiilî tahsilat" },
+  { anahtar: "isMaliyeti", ad: "İş maliyeti" },
+  { anahtar: "odeme", ad: "Tedarikçiye ödeme" },
+  { anahtar: "genelGider", ad: "Genel gider" },
+];
+export type Gorunum = "aylik" | "yillik";
+export type Karsilastirma =
+  | { gorunum: "yillik"; yil: number; devamEden: boolean; oncekiBitis: string;
+      satirlar: { anahtar: KarsilastirmaOlcutu; ad: string; aylar: { ay: number; bu: number; onceki: number }[]; toplam: number; oncekiToplam: number; degisim: number | null }[] }
+  | { gorunum: "aylik"; yil: number; ay: number; etiket: string; devamEden: boolean; bas: string; bit: string; oncekiAyAraligi: [string, string]; gecenYilAraligi: [string, string];
+      satirlar: { anahtar: KarsilastirmaOlcutu; ad: string; bu: number; oncekiAy: number; gecenYil: number; oncekiAyDegisim: number | null; gecenYilDegisim: number | null }[] };
+
 export type Kirilim = { ad: string; adet: number; tutar: number; pay: number | null };
 export type AyFinansi = { ay: string; etiket: string; gelir: number; gider: number; maliyet: number };
 export type Bekleyen = { tutar: number; adet: number };
@@ -113,7 +147,18 @@ export type FinansModeli = {
   giderKategorileri: Kirilim[];
   maliyetKategorileri: Kirilim[];
   aylik: AyFinansi[];
+  /* Finans yenilemesi (08.12.2026) — toplamlara EKLENMEYEN ayrı ölçütler. */
+  satisFaturasi: number;
+  satisFaturasiAdet: number;
+  /** Dönemde gerçekleşen iş maliyeti (ödenip ödenmediğinden bağımsız). */
+  isMaliyetiGerceklesen: number;
+  /** Dönemde tedarikçiye yapılan ödeme. */
+  tedarikciOdemesi: number;
+  karsilastirma: Karsilastirma;
 };
+
+/** Genel gideri ikinci kez saydıran sözleşme maliyet ÖZETİ satırı (syncContractCostSummary). */
+export const HIZMET_MALIYETI_OZETI = "Hizmet maliyeti";
 
 const KATEGORISIZ = "Kategorisiz";
 
@@ -136,6 +181,9 @@ export function finansModeli({
   maliyetler,
   kasaHareketleri = [],
   aySayisi = 6,
+  faturalar = [],
+  tedarikciOdemeleri = [],
+  gorunum,
 }: {
   donem: Donem;
   bugun: string;
@@ -144,6 +192,10 @@ export function finansModeli({
   /** Cari hareketleri — yalnızca referans rakamı için. */
   kasaHareketleri?: readonly KasaHareketi[];
   aySayisi?: number;
+  faturalar?: readonly SatisFaturasi[];
+  tedarikciOdemeleri?: readonly TedarikciOdemesi[];
+  /** Verilmezse dönem "bu yıl" ise yıllık, değilse aylık. */
+  gorunum?: Gorunum;
 }): FinansModeli {
   const aralikta = aralikYuklemi(donem);
 
@@ -175,6 +227,13 @@ export function finansModeli({
     /* 'canceled' (TEK L) iptal demek ve hiçbir hesaba girmiyor.
        Durum listesi kısıtla sabitlenmiş: planned | paid | canceled. */
     if (h.status === "canceled") continue;
+    /*
+      "HİZMET MALİYETİ" ÖZETİ GENEL GİDER DEĞİL (08.12.2026). Sözleşmenin
+      maliyet kalemlerinin tek satırlık özeti (syncContractCostSummary);
+      aynı para iş maliyetinde zaten sayılıyor. Eskiden genel gidere de
+      giriyordu ve ödenmiş özet iki kez düşülüyordu.
+    */
+    if (giderMi && h.category === HIZMET_MALIYETI_OZETI) continue;
 
     if (h.status === "paid") {
       /*
@@ -245,6 +304,57 @@ export function finansModeli({
     else if (h.entry_type === "debit" && h.source_type === "adjustment") iade += Number(h.amount);
   }
 
+  /* Ayrı ölçütler ve karşılaştırma kayıtları (Türkiye günü, kuruş). */
+  const kayit = {
+    ciro: [] as DonemKaydi[], satisFaturasi: [] as DonemKaydi[], tahsilat: [] as DonemKaydi[],
+    isMaliyeti: [] as DonemKaydi[], odeme: [] as DonemKaydi[], genelGider: [] as DonemKaydi[],
+  } satisfies Record<KarsilastirmaOlcutu, DonemKaydi[]>;
+  for (const h of hareketler) {
+    if (h.status !== "paid") continue;
+    if (h.transaction_type === "income") kayit.ciro.push({ tarih: gunAnahtari(h.paid_at ?? h.created_at), tutar: Number(h.amount) });
+    else if (h.transaction_type === "expense" && h.category !== HIZMET_MALIYETI_OZETI) kayit.genelGider.push({ tarih: gunAnahtari(h.paid_at ?? h.created_at), tutar: Number(h.amount) });
+  }
+  let satisFaturasi = 0;
+  let satisFaturasiAdet = 0;
+  for (const f of faturalar) {
+    // TRY dışı fatura toplama girmez (dönüşüm kuralı yok).
+    if ((f.para_birimi || "TRY") !== "TRY") continue;
+    kayit.satisFaturasi.push({ tarih: f.belge_tarihi, tutar: Number(f.toplam) });
+    if (aralikta(f.belge_tarihi)) { satisFaturasi += Number(f.toplam); satisFaturasiAdet += 1; }
+  }
+  let isMaliyetiGerceklesen = 0;
+  for (const k of maliyetler) {
+    kayit.isMaliyeti.push({ tarih: k.cost_date, tutar: Number(k.amount) });
+    if (aralikta(k.cost_date)) isMaliyetiGerceklesen += Number(k.amount);
+  }
+  let tedarikciOdemesi = 0;
+  for (const o of tedarikciOdemeleri) {
+    kayit.odeme.push({ tarih: o.odeme_tarihi, tutar: Number(o.tutar) });
+    if (aralikta(o.odeme_tarihi)) tedarikciOdemesi += Number(o.tutar);
+  }
+  for (const h of kasaHareketleri) {
+    if (h.entry_type === "credit") kayit.tahsilat.push({ tarih: h.transaction_date, tutar: Number(h.amount) });
+    else if (h.entry_type === "debit" && h.source_type === "adjustment") kayit.tahsilat.push({ tarih: h.transaction_date, tutar: -Number(h.amount) });
+  }
+  const secilenGorunum: Gorunum = gorunum ?? (donem.key === "bu_yil" ? "yillik" : "aylik");
+  const karsilastirma: Karsilastirma = secilenGorunum === "yillik"
+    ? (() => {
+      const satirlar = KARSILASTIRMA_OLCUTLERI.map((o) => {
+        const y = yillikKarsilastirma(kayit[o.anahtar], sonYil, bugun);
+        return { anahtar: o.anahtar, ad: o.ad, aylar: y.aylar, toplam: y.toplam, oncekiToplam: y.oncekiToplam, degisim: degisim(y.toplam, y.oncekiToplam) };
+      });
+      const ornek = yillikKarsilastirma([], sonYil, bugun);
+      return { gorunum: "yillik" as const, yil: sonYil, devamEden: ornek.devamEden, oncekiBitis: ornek.oncekiBitis, satirlar };
+    })()
+    : (() => {
+      const ornek = aylikKarsilastirma([], sonYil, sonAy, bugun);
+      const satirlar = KARSILASTIRMA_OLCUTLERI.map((o) => {
+        const a = aylikKarsilastirma(kayit[o.anahtar], sonYil, sonAy, bugun);
+        return { anahtar: o.anahtar, ad: o.ad, bu: a.bu, oncekiAy: a.oncekiAy, gecenYil: a.gecenYil, oncekiAyDegisim: degisim(a.bu, a.oncekiAy), gecenYilDegisim: degisim(a.bu, a.gecenYil) };
+      });
+      return { gorunum: "aylik" as const, yil: sonYil, ay: sonAy, etiket: `${AY_ADLARI[sonAy - 1]} ${sonYil}`, devamEden: ornek.devamEden, bas: ornek.bas, bit: ornek.bit, oncekiAyAraligi: ornek.oncekiAyAraligi, gecenYilAraligi: ornek.gecenYilAraligi, satirlar };
+    })();
+
   const toplamCikis = gider + isMaliyeti;
   const netSonuc = gelir - toplamCikis;
 
@@ -269,6 +379,11 @@ export function finansModeli({
     giderKategorileri: siralaKirilim(giderKat, gider),
     maliyetKategorileri: siralaKirilim(maliyetKat, isMaliyeti),
     aylik: [...aylar.values()],
+    satisFaturasi,
+    satisFaturasiAdet,
+    isMaliyetiGerceklesen,
+    tedarikciOdemesi,
+    karsilastirma,
   };
 }
 
@@ -312,6 +427,10 @@ export function finansSayfalari({ model, donemEtiket }: { model: FinansModeli; d
            söylüyor. Başlığı da bunu yazıyor. */
         ["Dönemde kasaya giren (referans — gelir değil)", para(model.tahsilatReferansi)],
         ["Ödendi işaretlenmemiş planlı gelir", para(model.planliGelir.tutar)],
+        ["Satış faturası (KDV dahil, belge günü — toplama girmez)", para(model.satisFaturasi)],
+        ["Fiilî tahsilat (cari alacak − iade)", para(model.tahsilatReferansi)],
+        ["İş maliyeti — dönemde gerçekleşen (toplama girmez)", para(model.isMaliyetiGerceklesen)],
+        ["Tedarikçiye gerçekleşen ödeme (toplama girmez)", para(model.tedarikciOdemesi)],
       ] as Hucre[][],
     },
     {
@@ -332,5 +451,36 @@ export function finansSayfalari({ model, donemEtiket }: { model: FinansModeli; d
     kirilimSayfasi("Gelir kategorileri", "Kategori", model.gelirKategorileri),
     kirilimSayfasi("Gider kategorileri", "Kategori", model.giderKategorileri),
     kirilimSayfasi("İş maliyeti kategorileri", "Kategori", model.maliyetKategorileri),
+    /* Sonda: mevcut sekmelerin sırası (ve onlara bağlı dosya okuyanlar) değişmesin. */
+    karsilastirmaSayfasi(model.karsilastirma),
   ];
+}
+
+/** Karşılaştırma sayfası: ekrandaki tabloyla aynı model, aynı sıra. */
+function karsilastirmaSayfasi(k: Karsilastirma) {
+  if (k.gorunum === "yillik") {
+    return {
+      ad: `Yıllık ${k.yil}`,
+      sutunlar: [
+        { baslik: "Ölçüt", genislik: 26 },
+        ...AY_ADLARI.map((a) => ({ baslik: a, bicim: "para" as const, genislik: 13 })),
+        { baslik: `Toplam ${k.yil}`, bicim: "para" as const, genislik: 15 },
+        { baslik: `${k.yil - 1} (${k.oncekiBitis.slice(8, 10)}.${k.oncekiBitis.slice(5, 7)}'e kadar)`, bicim: "para" as const, genislik: 18 },
+        { baslik: "Değişim", bicim: "yuzde" as const, genislik: 10 },
+      ],
+      satirlar: k.satirlar.map((s) => [s.ad, ...s.aylar.map((a) => lira(a.bu)), lira(s.toplam), lira(s.oncekiToplam), s.degisim]),
+    };
+  }
+  return {
+    ad: `Aylık ${k.etiket}`,
+    sutunlar: [
+      { baslik: "Ölçüt", genislik: 26 },
+      { baslik: k.etiket, bicim: "para" as const, genislik: 16 },
+      { baslik: "Önceki ay", bicim: "para" as const, genislik: 16 },
+      { baslik: "Değişim", bicim: "yuzde" as const, genislik: 10 },
+      { baslik: "Geçen yıl aynı ay", bicim: "para" as const, genislik: 18 },
+      { baslik: "Değişim", bicim: "yuzde" as const, genislik: 10 },
+    ],
+    satirlar: k.satirlar.map((s) => [s.ad, lira(s.bu), lira(s.oncekiAy), s.oncekiAyDegisim, lira(s.gecenYil), s.gecenYilDegisim]),
+  };
 }

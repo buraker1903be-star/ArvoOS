@@ -64,9 +64,12 @@ export async function maliyetVerisi(ctx: FinansBaglami) {
     tumSatirlar<Kalem>("maliyet kalemleri", (a, b) => supabase.from("contract_cost_items")
       .select("id,contract_id,category,description,supplier,tedarikci_id,amount,cost_date,status,musteriye_yansitilan,yansitma_hareketi_id,created_at")
       .eq("organization_id", org).order("cost_date", { ascending: false }).order("id").range(a, b)),
+    /* finance_transactions iptali TEK L ile 'canceled' (kısıt: planned | paid | canceled).
+       Eskiden burada 'cancelled' yazıyordu: süzgeç hiçbir satırı elemiyor, iptal
+       edilen genel gider Maliyetler ve Ödemeler listesinde kalıyordu (check:schema yakaladı). */
     tumSatirlar<Gider>("genel giderler", (a, b) => supabase.from("finance_transactions")
       .select("id,title,counterparty,category,amount,currency,due_date,paid_at,status,tedarikci_id,created_at")
-      .eq("organization_id", org).eq("transaction_type", "expense").neq("status", "cancelled").order("due_date", { ascending: false }).order("id").range(a, b)),
+      .eq("organization_id", org).eq("transaction_type", "expense").neq("status", "canceled").order("due_date", { ascending: false }).order("id").range(a, b)),
     tumSatirlar<Odeme>("tedarikçi ödemeleri", (a, b) => supabase.from("tedarikci_odemeleri")
       .select("id,maliyet_kalemi_id,gider_id,tutar,odeme_tarihi,odeme_yontemi,aciklama,created_at")
       .eq("organization_id", org).order("odeme_tarihi", { ascending: false }).order("id").range(a, b)),

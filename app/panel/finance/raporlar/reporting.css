@@ -763,3 +763,6 @@ body.rapor-kilit{overflow:hidden}
 .rpt-hedef-track i{display:block;width:var(--w,0%);height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--brand-400),var(--brand-500));transform-origin:left;animation:rpt-fill .9s var(--rpt-ease) both}
 .rpt-hedef-track[data-tuttu="evet"] i{background:linear-gradient(90deg,color-mix(in srgb,var(--success) 62%,var(--surface)),var(--success))}
 .rpt-hedef-alt{margin-top:5px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+/* Karşılaştırma tablosunda ilk sütun dönem adı, kalanı tutar: tutarlar sağa
+   yaslı ve eşit genişlikli rakamla yazılır ki aylar alt alta okunabilsin. */
+.rpt-karsilastirma td:not(:first-child),.rpt-karsilastirma th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}

@@ -16,4 +16,12 @@ export type RaporGirdisi = {
   supabase: Awaited<ReturnType<typeof getPanelContext>>["supabase"];
   organizationId: string;
   donem: Donem;
+  /*
+    Raporun kendi seçenekleri (08.12.2026, Finansal Performans
+    Aylık/Yıllık). Adresten gelir; ekran, Excel ve yazdırma aynı değeri
+    okur. Diğer raporlar kullanmaz.
+  */
+  gorunum?: "aylik" | "yillik";
+  /** Rapor içi bağlantıların dönemi taşıması için adresteki değişkenler. */
+  params?: Record<string, string | undefined>;
 };

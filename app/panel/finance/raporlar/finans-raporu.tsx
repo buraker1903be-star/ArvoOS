@@ -1,6 +1,8 @@
 import { istanbulMidnight, monthStartKey, todayInIstanbul } from "@/lib/istanbul-date";
 import { tumSatirlar } from "@/lib/rapor-okuma";
-import { finansModeli, type FinansHareketi, type FinansModeli, type KasaHareketi, type Kirilim, type MaliyetKalemi } from "@/lib/rapor-finans";
+import { finansModeli, type FinansHareketi, type FinansModeli, type KasaHareketi, type Kirilim, type MaliyetKalemi, type SatisFaturasi, type TedarikciOdemesi } from "@/lib/rapor-finans";
+import { raporAdresi } from "@/lib/rapor-tanimlari";
+import { AY_ADLARI } from "@/lib/finans/donem-karsilastirma";
 import Link from "next/link";
 import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { finansTutarliligi } from "@/lib/rapor-tutarlilik";
@@ -16,7 +18,7 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   ödemesinin aktivasyon ikizi ve toplanınca her ödemeyi iki kez
   sayıyor (AGENTS.md "Rakam denetimi").
 */
-export async function finansVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<FinansModeli> {
+export async function finansVerisi({ supabase, organizationId, donem, gorunum }: RaporGirdisi): Promise<FinansModeli> {
   const bugun = todayInIstanbul();
   /*
     PENCERE: dönem ya da altı aylık seri, hangisi eskiyse. Finans
@@ -29,12 +31,20 @@ export async function finansVerisi({ supabase, organizationId, donem }: RaporGir
   */
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
   const seriBasi = monthStartKey(sonYil, sonAy - 5);
-  const pencereGunu = donem.startKey < seriBasi ? donem.startKey : seriBasi;
+  /*
+    KARŞILAŞTIRMA PENCERESİ (08.12.2026): Aylık/Yıllık görünüm önceki
+    yılla karşılaştırıyor; okumalar bitiş yılından bir önceki yılın
+    1 Ocak'ından başlar. Ödenmiş kayıt, maliyet, tahsilat, fatura ve
+    tedarikçi ödemesi aynı pencereden.
+  */
+  const karsilastirmaBasi = `${sonYil - 1}-01-01`;
+  const enEski = [donem.startKey, seriBasi, karsilastirmaBasi].sort()[0];
+  const pencereGunu = enEski;
   const pencereBasi = istanbulMidnight(pencereGunu).toISOString();
 
   const ALANLAR = "transaction_type,status,amount,category,title,counterparty,due_date,paid_at,created_at";
 
-  const [odenmisler, planlilar, maliyetler, kasaHareketleri] = await Promise.all([
+  const [odenmisler, planlilar, maliyetler, kasaHareketleri, faturalar, tedarikciOdemeleri] = await Promise.all([
     tumSatirlar<FinansHareketi>("finans hareketleri", (bas, son) =>
       supabase.from("finance_transactions")
         .select(ALANLAR)
@@ -74,16 +84,35 @@ export async function finansVerisi({ supabase, organizationId, donem }: RaporGir
       supabase.from("account_entries")
         .select("entry_type,source_type,amount,transaction_date")
         .eq("organization_id", organizationId)
-        .gte("transaction_date", donem.startKey)
+        .gte("transaction_date", pencereGunu)
+        .order("id")
+        .range(bas, son)),
+    /* Satış faturası: belge kaydı, gelire ve bakiyeye EKLENMEZ; ayrı ölçüt. */
+    tumSatirlar<SatisFaturasi>("satış faturaları", (bas, son) =>
+      supabase.from("finans_faturalari")
+        .select("belge_tarihi,toplam,para_birimi")
+        .eq("organization_id", organizationId)
+        .eq("yon", "satis")
+        .gte("belge_tarihi", pencereGunu)
+        .order("id")
+        .range(bas, son)),
+    tumSatirlar<TedarikciOdemesi>("tedarikçi ödemeleri", (bas, son) =>
+      supabase.from("tedarikci_odemeleri")
+        .select("odeme_tarihi,tutar")
+        .eq("organization_id", organizationId)
+        .gte("odeme_tarihi", pencereGunu)
         .order("id")
         .range(bas, son)),
   ]);
 
-  return finansModeli({ donem, bugun, hareketler: [...odenmisler, ...planlilar], maliyetler, kasaHareketleri });
+  return finansModeli({ donem, bugun, hareketler: [...odenmisler, ...planlilar], maliyetler, kasaHareketleri, faturalar, tedarikciOdemeleri, gorunum });
 }
 
-export async function FinansRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
-  const m = await finansVerisi({ supabase, organizationId, donem });
+export async function FinansRaporu({ supabase, organizationId, donem, gorunum, params = {} }: RaporGirdisi) {
+  const m = await finansVerisi({ supabase, organizationId, donem, gorunum });
+  /* Rapor içi bağlantılar dönemi TAŞIR (eskiden "?rapor=tahsilat" yazıyordu ve dönem düşüyordu). */
+  const adres = (rapor: "tahsilat" | "satis" | "finans", ek: Record<string, string | undefined> = {}) => raporAdresi("/panel/finance/raporlar", rapor, params, ek);
+  const k = m.karsilastirma;
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
   const bulgular = finansTutarliligi(m);
@@ -186,8 +215,8 @@ export async function FinansRaporu({ supabase, organizationId, donem }: RaporGir
           )}
           {m.tahsilatReferansi ? <> Aynı dönemde kasaya <b>{money(m.tahsilatReferansi)}</b> girdi;
             müşteri ödemeleri cari hesaplara işleniyor.</> : null}
-          {" "}Kasaya giren para <Link href="/panel/finance/raporlar?rapor=tahsilat" className="rapor-kayit-link"><b>Tahsilat ve Alacak</b></Link> raporunda,
-          imzalanan sözleşme tutarı <Link href="/panel/finance/raporlar?rapor=satis" className="rapor-kayit-link"><b>Satış Analitiği</b></Link>’nde.
+          {" "}Kasaya giren para <Link href={adres("tahsilat")} className="rapor-kayit-link"><b>Tahsilat ve Alacak</b></Link> raporunda,
+          imzalanan sözleşme tutarı <Link href={adres("satis")} className="rapor-kayit-link"><b>Satış Analitiği</b></Link>’nde.
         </span>
       </p>
     ) : null}
@@ -201,7 +230,70 @@ export async function FinansRaporu({ supabase, organizationId, donem }: RaporGir
       </span>
     </p>
 
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
+    <div className="rpt-widgets">{kutular.map((w) => <WidgetCard key={w.label} widget={w} />)}</div>
+
+    {/*
+      AYRI ÖLÇÜTLER (08.12.2026, Finans talimatı): satış faturası, fiilî
+      tahsilat, gerçekleşen iş maliyeti ve tedarikçiye ödeme ciroyla ve
+      net sonuçla TOPLANMAZ; yan yana durur. Ciro mevcut tanımında kaldı.
+    */}
+    <section className="rapor-blok" aria-labelledby="rpr04-ayri">
+      <div className="rapor-blok-bas"><h3 id="rpr04-ayri">Ayrı ölçütler</h3><span>Ciroya ve net sonuca eklenmez</span></div>
+      <div className="rpt-table-wrap">
+        <table className="rpt-table" data-olcut="ayri">
+          <tbody>
+            <tr><th scope="row">Satış faturası (KDV dahil, belge günü)</th><td className="rpt-money" data-anahtar="satisFaturasi">{money(m.satisFaturasi)}</td><td>{m.satisFaturasiAdet} fatura</td></tr>
+            <tr><th scope="row">Fiilî tahsilat (cari alacak − iade)</th><td className="rpt-money" data-anahtar="tahsilat">{money(m.tahsilatReferansi)}</td><td>Tahsilat ve Alacak raporuyla aynı kural</td></tr>
+            <tr><th scope="row">İş maliyeti — dönemde gerçekleşen</th><td className="rpt-money" data-anahtar="isMaliyetiGerceklesen">{money(m.isMaliyetiGerceklesen)}</td><td>Ödenip ödenmediğinden bağımsız</td></tr>
+            <tr><th scope="row">Tedarikçiye gerçekleşen ödeme</th><td className="rpt-money" data-anahtar="tedarikciOdemesi">{money(m.tedarikciOdemesi)}</td><td>Ödeme günü</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section className="rapor-blok" aria-labelledby="rpr04-karsilastirma">
+      <div className="rapor-blok-bas">
+        <h3 id="rpr04-karsilastirma">{k.gorunum === "yillik" ? `Yıllık görünüm · ${k.yil}` : `Aylık görünüm · ${k.etiket}`}</h3>
+        <nav className="rpt-segment" aria-label="Görünüm">
+          <Link className={k.gorunum === "aylik" ? "is-active" : undefined} aria-current={k.gorunum === "aylik" ? "page" : undefined} href={adres("finans", { gorunum: "aylik" })} scroll={false}>Aylık</Link>
+          <Link className={k.gorunum === "yillik" ? "is-active" : undefined} aria-current={k.gorunum === "yillik" ? "page" : undefined} href={adres("finans", { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
+        </nav>
+      </div>
+      {k.gorunum === "yillik" ? <>
+        <p className="rpt-empty-note">{k.devamEden ? `Devam eden yıl: ${k.yil - 1} yılı ${k.oncekiBitis.slice(8, 10)}.${k.oncekiBitis.slice(5, 7)}'e kadar karşılaştırılıyor.` : `${k.yil - 1} yılının tamamıyla karşılaştırılıyor.`}</p>
+        <div className="rpt-table-wrap">
+          <table className="rpt-table rpt-karsilastirma" data-gorunum="yillik">
+            <thead><tr><th>Ölçüt</th>{AY_ADLARI.map((a) => <th key={a} className="rpt-money">{a.slice(0, 3)}</th>)}<th className="rpt-money">Toplam</th><th className="rpt-money">{k.yil - 1}</th><th className="rpt-money">Değişim</th></tr></thead>
+            <tbody>
+              {k.satirlar.map((s) => <tr key={s.anahtar} data-anahtar={s.anahtar}>
+                <th scope="row">{s.ad}</th>
+                {s.aylar.map((a) => <td key={a.ay} className="rpt-money" title={`${k.yil - 1}: ${money(a.onceki)}`}>{money(a.bu)}</td>)}
+                <td className="rpt-money" data-alan="toplam"><b>{money(s.toplam)}</b></td>
+                <td className="rpt-money" data-alan="onceki">{money(s.oncekiToplam)}</td>
+                <td className="rpt-money" data-alan="degisim">{s.degisim === null ? "—" : percent(s.degisim * 100)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </> : <>
+        <p className="rpt-empty-note">{k.devamEden ? `Devam eden ay: karşılaştırmalar ayın ilk ${Number(k.bit.slice(8, 10))} günüyle.` : "Tam ay karşılaştırması."}</p>
+        <div className="rpt-table-wrap">
+          <table className="rpt-table rpt-karsilastirma" data-gorunum="aylik">
+            <thead><tr><th>Ölçüt</th><th className="rpt-money">{k.etiket}</th><th className="rpt-money">Önceki ay</th><th className="rpt-money">Değişim</th><th className="rpt-money">Geçen yıl aynı ay</th><th className="rpt-money">Değişim</th></tr></thead>
+            <tbody>
+              {k.satirlar.map((s) => <tr key={s.anahtar} data-anahtar={s.anahtar}>
+                <th scope="row">{s.ad}</th>
+                <td className="rpt-money" data-alan="bu"><b>{money(s.bu)}</b></td>
+                <td className="rpt-money" data-alan="oncekiAy">{money(s.oncekiAy)}</td>
+                <td className="rpt-money">{s.oncekiAyDegisim === null ? "—" : percent(s.oncekiAyDegisim * 100)}</td>
+                <td className="rpt-money" data-alan="gecenYil">{money(s.gecenYil)}</td>
+                <td className="rpt-money">{s.gecenYilDegisim === null ? "—" : percent(s.gecenYilDegisim * 100)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </>}
+    </section>
 
     <section className="rapor-blok">
       <div className="rapor-blok-bas"><h3>Aylara göre gelir ve çıkış</h3><span>Dönem bitişinden geriye altı ay</span></div>

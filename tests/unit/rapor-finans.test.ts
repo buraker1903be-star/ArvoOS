@@ -180,10 +180,14 @@ describe("finans Excel sayfaları", () => {
   const sayfalar = finansSayfalari({ model, donemEtiket: "Bu ay" });
   const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]) === ad)?.[1];
 
-  it("beş sekme üretir", () => {
-    assert.deepEqual(sayfalar.map((s) => s.ad), [
+  /* 08.12.2026: altıncı sekme Aylık/Yıllık karşılaştırma; mevcut beşinin sırası aynı kaldı. */
+  it("beş sekme + sonda karşılaştırma üretir", () => {
+    const adlar = sayfalar.map((s) => s.ad);
+    assert.deepEqual(adlar.slice(0, 5), [
       "Özet", "Aylara göre", "Gelir kategorileri", "Gider kategorileri", "İş maliyeti kategorileri",
     ]);
+    assert.equal(adlar.length, 6);
+    assert.match(adlar[5], /^(Aylık|Yıllık) /);
   });
 
   it("tutarı liraya, marjı orana çevirir", () => {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../../crm/satir-tiklama";
 import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanToplami, tahsilatDonemde, tahsilatlariKur, tahsilatToplami, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
@@ -61,13 +62,14 @@ export default async function FinansGenelBakis() {
           <div className="fn-kart-bas"><h2 id="fn-gb-tahsilat">Son tahsilatlar</h2><FnTumu href={tahsilatAdresi({ sekme: "tahsil-edildi" })} /></div>
           {!v ? <FnKartHatasi ad="Son tahsilatlar" /> : tahsilatlar.length === 0 ? <p className="fn-bos">Henüz tahsilat kaydı yok.</p> : (
             <div className="fn-tablo-kap">
+              <SatirTiklama />
               <table className="fn-tablo">
                 <thead><tr><th>Tarih</th><th>Müşteri</th><th>Kaynak</th><th>Yöntem</th><th className="fn-sag">Tutar</th></tr></thead>
                 <tbody>
                   {tahsilatlar.slice(0, 6).map((t) => (
                     <tr key={t.id}>
                       <td data-etiket="Tarih">{gunKisa(t.transaction_date)}</td>
-                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
+                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
                       <td data-etiket="Kaynak">{t.contract_id ? <Link className="fn-kaynak" href={tahsilatAdresi({ sekme: "tahsil-edildi", alacak: t.contract_id })}>{t.sozlesmeNo ?? "Sözleşme"}</Link> : <span className="fn-not">Cari</span>}</td>
                       <td data-etiket="Yöntem">{odemeYontemiAdi(t.odeme_yontemi)}</td>
                       <td data-etiket="Tutar" className="fn-sag">{tl(t.amount, t.currency)}</td>
@@ -86,13 +88,14 @@ export default async function FinansGenelBakis() {
 function AlacakListesi({ satirlar }: { satirlar: ReturnType<typeof alacaklariKur> }) {
   return (
     <div className="fn-tablo-kap">
+              <SatirTiklama />
       <table className="fn-tablo">
         <thead><tr><th>Vade</th><th>Müşteri · kalem</th><th>Durum</th><th className="fn-sag">Kalan</th></tr></thead>
         <tbody>
           {satirlar.map((a) => (
             <tr key={a.id}>
               <td data-etiket="Vade">{gunKisa(a.vade)}</td>
-              <td data-etiket="Müşteri"><Link className="fn-satir-baglanti" href={alacakKaynagi(a)}>{a.musteriAdi}</Link><br /><span className="fn-not">{a.aciklama}</span></td>
+              <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={alacakKaynagi(a)}>{a.musteriAdi}</Link><br /><span className="fn-not">{a.aciklama}</span></td>
               <td data-etiket="Durum"><FnDurum ton={durumTonu(a.durum)}>{ALACAK_DURUM_ADI[a.durum]}</FnDurum></td>
               <td data-etiket="Kalan" className="fn-sag">{tl(a.kalan, a.paraBirimi)}</td>
             </tr>

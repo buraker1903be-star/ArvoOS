@@ -92,7 +92,10 @@ export async function GET(istek: Request) {
       sayfalar = teklifSayfalari({ model: await teklifVerisi(girdi), donemEtiket });
       break;
     case "finans":
-      sayfalar = finansSayfalari({ model: await finansVerisi(girdi), donemEtiket });
+      {
+        const g = adres.searchParams.get("gorunum");
+        sayfalar = finansSayfalari({ model: await finansVerisi({ ...girdi, gorunum: g === "aylik" || g === "yillik" ? g : undefined }), donemEtiket });
+      }
       break;
     case "crm":
       sayfalar = crmSayfalari({ model: await crmVerisi(girdi), donemEtiket });

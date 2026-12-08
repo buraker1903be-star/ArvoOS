@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../../crm/satir-tiklama";
 import { finansBaglami } from "@/lib/finans/veri";
 import { maliyetAnahtari, maliyetVerisi, tryToplam } from "@/lib/finans/maliyet-verisi";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
@@ -47,13 +48,14 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
         {!v ? <FnKartHatasi ad="Ödemeler" /> : sekme === "odendi" ? (
           odenen.length === 0 ? <p className="fn-bos">Henüz tedarikçi ödemesi yok.</p> : (
             <div className="fn-tablo-kap">
+              <SatirTiklama />
               <table className="fn-tablo">
                 <thead><tr><th>Ödeme tarihi</th><th>Maliyet</th><th>Tedarikçi</th><th>Yöntem</th><th className="fn-sag">Tutar</th></tr></thead>
                 <tbody>
                   {odenen.map((o) => (
                     <tr key={o.id}>
                       <td data-etiket="Ödeme tarihi">{gunYaz(o.odeme_tarihi)}</td>
-                      <td data-etiket="Maliyet">{o.maliyet ? <Link className="fn-satir-baglanti" href={adresKur(ODEMELER, mevcut, { maliyet: o.maliyet.kaynak })} scroll={false}>{o.maliyet.aciklama}</Link> : "—"}<br /><span className="fn-not">{o.maliyet?.sozlesme?.contract_no ?? (o.maliyet?.kapsam === "genel" ? "Genel gider" : "")}</span></td>
+                      <td data-etiket="Maliyet">{o.maliyet ? <Link className="fn-satir-baglanti crm-row-link" href={adresKur(ODEMELER, mevcut, { maliyet: o.maliyet.kaynak })} scroll={false}>{o.maliyet.aciklama}</Link> : "—"}<br /><span className="fn-not">{o.maliyet?.sozlesme?.contract_no ?? (o.maliyet?.kapsam === "genel" ? "Genel gider" : "")}</span></td>
                       <td data-etiket="Tedarikçi">{o.maliyet?.tedarikci ?? "—"}</td>
                       <td data-etiket="Yöntem">{odemeYontemiAdi(o.odeme_yontemi)}</td>
                       <td data-etiket="Tutar" className="fn-sag">{tl(o.tutar)}</td>
@@ -66,13 +68,14 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
           )
         ) : acik.length === 0 ? <p className="fn-bos">{sekme === "planlanan" ? "Planlanan ödeme yok." : "Vadesi geçen ödeme yok."}</p> : (
           <div className="fn-tablo-kap">
+              <SatirTiklama />
             <table className="fn-tablo">
               <thead><tr><th>Vade</th><th>Maliyet</th><th>Tedarikçi</th><th className="fn-sag">Toplam</th><th className="fn-sag">Ödenen</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
               <tbody>
                 {acik.map((s) => (
                   <tr key={s.kaynak} data-secili={secili?.kaynak === s.kaynak ? "" : undefined}>
                     <td data-etiket="Vade">{gunYaz(s.vade)}</td>
-                    <td data-etiket="Maliyet"><Link className="fn-satir-baglanti" href={adresKur(ODEMELER, mevcut, { maliyet: s.kaynak })} scroll={false}>{s.aciklama}</Link><br /><span className="fn-not">{s.sozlesme?.contract_no ?? "Genel gider"}</span></td>
+                    <td data-etiket="Maliyet"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(ODEMELER, mevcut, { maliyet: s.kaynak })} scroll={false}>{s.aciklama}</Link><br /><span className="fn-not">{s.sozlesme?.contract_no ?? "Genel gider"}</span></td>
                     <td data-etiket="Tedarikçi">{s.tedarikci ?? "—"}</td>
                     <td data-etiket="Toplam" className="fn-sag">{tl(s.toplam, s.paraBirimi)}</td>
                     <td data-etiket="Ödenen" className="fn-sag">{tl(s.odenen, s.paraBirimi)}</td>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../../crm/satir-tiklama";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
@@ -57,13 +58,14 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
       <section className="fn-kart fn-kart--genis" aria-label="Liste">
         {!v ? <FnKartHatasi ad="Maliyetler" /> : liste.length === 0 ? <p className="fn-bos">{ara ? "Aramaya uyan maliyet yok." : "Bu kapsamda maliyet yok."}</p> : (
           <div className="fn-tablo-kap">
+              <SatirTiklama />
             <table className="fn-tablo">
               <thead><tr><th>Tarih</th><th>Açıklama</th><th>Bağlı iş</th><th>Tedarikçi</th><th className="fn-sag">Toplam</th><th className="fn-sag">Ödenen</th><th className="fn-sag">Kalan</th><th className="fn-sag">Yansıtılan</th><th>Durum</th></tr></thead>
               <tbody>
                 {liste.map((s) => (
                   <tr key={s.kaynak} data-secili={secili?.kaynak === s.kaynak ? "" : undefined}>
                     <td data-etiket="Tarih">{gunYaz(s.vade)}</td>
-                    <td data-etiket="Açıklama"><Link className="fn-satir-baglanti" href={adresKur(MALIYETLER, mevcut, { maliyet: s.kaynak })} scroll={false}>{s.aciklama}</Link><br /><span className="fn-not">{s.kategori}</span></td>
+                    <td data-etiket="Açıklama"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(MALIYETLER, mevcut, { maliyet: s.kaynak })} scroll={false}>{s.aciklama}</Link><br /><span className="fn-not">{s.kategori}</span></td>
                     <td data-etiket="Bağlı iş">{s.sozlesme ? <>{s.sozlesme.contract_no}<br /><span className="fn-not">{s.musteriAdi ?? ""}</span></> : <span className="fn-not">Genel gider</span>}</td>
                     <td data-etiket="Tedarikçi">{s.tedarikci ?? "—"}</td>
                     <td data-etiket="Toplam" className="fn-sag">{tl(s.toplam, s.paraBirimi)}</td>

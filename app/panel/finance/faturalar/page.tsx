@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../../crm/satir-tiklama";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { Girdi, Secim, MetinAlani, DugmeBaglanti } from "../../components/ui";
@@ -82,6 +83,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
       <section className="fn-kart fn-kart--genis" aria-label="Liste">
         {!v ? <FnKartHatasi ad="Faturalar" /> : liste.length === 0 ? <p className="fn-bos">{ara ? "Aramaya uyan fatura yok." : "Bu türde fatura yok."}</p> : (
           <div className="fn-tablo-kap">
+              <SatirTiklama />
             <table className="fn-tablo">
               <thead><tr><th>Fatura no</th><th>{yon === "satis" ? "Müşteri" : "Tedarikçi"}</th><th>Belge tarihi</th><th>Vade</th><th>Bağlı kaynak</th><th className="fn-sag">Tutar</th><th>PDF</th></tr></thead>
               <tbody>
@@ -89,7 +91,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
                   const k = kaynak(f);
                   return (
                     <tr key={f.id} data-secili={secili?.id === f.id ? "" : undefined}>
-                      <td data-etiket="Fatura no"><Link className="fn-satir-baglanti" href={adresKur(FATURALAR, mevcut, { fatura: f.id })} scroll={false}>{f.fatura_no}</Link></td>
+                      <td data-etiket="Fatura no"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(FATURALAR, mevcut, { fatura: f.id })} scroll={false}>{f.fatura_no}</Link></td>
                       <td data-etiket={yon === "satis" ? "Müşteri" : "Tedarikçi"}>{f.party_id ? ad.get(f.party_id) ?? "—" : "—"}</td>
                       <td data-etiket="Belge tarihi">{gunYaz(f.belge_tarihi)}</td>
                       <td data-etiket="Vade">{gunYaz(f.vade_tarihi)}</td>
@@ -128,7 +130,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
                 <p className="fn-not">Fatura belge kaydıdır; müşterinin bakiyesini değiştirmez.</p>
               </section>
               <div className="fn-cekmece-eylem">
-                {secili.pdf_yolu ? <a className="os5-dugme os5-dugme--ikincil" href={`/panel/finance/faturalar/${secili.id}/pdf`} target="_blank" rel="noopener">PDF'i aç</a> : <span className="fn-not">PDF eklenmemiş.</span>}
+                {secili.pdf_yolu ? <a className="os5-dugme os5-dugme--ikincil" href={`/panel/finance/faturalar/${secili.id}/pdf`} target="_blank" rel="noopener">PDF’i aç</a> : <span className="fn-not">PDF eklenmemiş.</span>}
               </div>
             </div>
           )}

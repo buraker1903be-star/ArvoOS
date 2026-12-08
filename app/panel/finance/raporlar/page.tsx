@@ -79,7 +79,7 @@ const INDIRILEBILIR = new Set<RaporAnahtari>([
 export default async function ReportingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string }>;
+  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string }>;
 }) {
   const params = await searchParams;
   const { membership, organization, modules, yetkiler, izin, supabase } = await getPanelContext();
@@ -94,6 +94,7 @@ export default async function ReportingPage({
   const donem = donemCoz(params.aralik, params.baslangic, params.bitis);
   const { startKey, endKey, key } = donem;
   const donemEtiket = donemEtiketi(donem);
+  const gorunum = params.gorunum === "aylik" || params.gorunum === "yillik" ? params.gorunum : undefined;
   const organizationId = membership.organization_id;
 
   /*
@@ -134,6 +135,8 @@ export default async function ReportingPage({
   const indirmeAdresi = (anahtar: RaporAnahtari) => {
     const p = new URLSearchParams({ rapor: anahtar, aralik: key });
     if (key === "ozel") { p.set("baslangic", startKey); p.set("bitis", endKey); }
+    // Finansal Performans'ın Aylık/Yıllık seçimi dosyaya da taşınır (ekran = Excel).
+    if (anahtar === "finans" && gorunum) p.set("gorunum", gorunum);
     return `${TABAN}/indir?${p.toString()}`;
   };
 
@@ -202,7 +205,7 @@ export default async function ReportingPage({
         {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
         {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
         {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
         {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
         {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
         {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}

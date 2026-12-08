@@ -2,6 +2,7 @@ import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { Suspense, type CSSProperties } from "react";
+import { IsFinansOzeti } from "./is-finans-ozeti";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { reportActionFailure } from "@/lib/action-diagnostics";
@@ -103,7 +104,10 @@ export default async function OperationDetailPage({
      biçim denetimi onun yerine konmamıştı ve sayfa çökmeye başladı. */
   if (!kimlikMi(id)) notFound();
   const { sekme: istenenSekme, pencere: istenenPencere } = await searchParams;
-  const { supabase, membership, modules, userId, izin } = await getPanelContext();
+  const panelBaglami = await getPanelContext();
+  const { supabase, membership, modules, userId, izin } = panelBaglami;
+  const finansGorur = modules.some((m) => m.code === "finance") && (panelBaglami.isPlatformOwner || izin("finance.gor"));
+  const maliyetGorur = finansGorur && (panelBaglami.isPlatformOwner || izin("finance.maliyet.yonet"));
   modulGerek(modules, "operations");
   const organizationId = membership.organization_id;
   /*
@@ -888,6 +892,12 @@ export default async function OperationDetailPage({
               {/* Müşteri takip portalına girdi mi, kaç kez (20261012131639). */}
               {contract?.tracking_code ? <div><dt>Müşteri portalı</dt><dd><PortalZiyareti contractId={contract.id} /></dd></div> : null}
             </dl>
+            {/* Finans özeti (08.12.2026): yalnızca finans tutarlarını görme yetkisi olana. */}
+            {contract && finansGorur ? (
+              <Suspense fallback={<p className="opd-empty">Finans özeti yükleniyor…</p>}>
+                <IsFinansOzeti ctx={panelBaglami} sozlesmeId={contract.id} maliyetGorur={maliyetGorur} />
+              </Suspense>
+            ) : null}
           </div>
         </section>
 

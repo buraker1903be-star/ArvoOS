@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../crm/satir-tiklama";
 import { redirect } from "next/navigation";
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
@@ -75,12 +76,13 @@ export default async function MusterilerSayfasi({ searchParams }: { searchParams
       <section className="fn-kart fn-kart--genis" aria-label="Liste">
         {!v ? <FnKartHatasi ad="Müşteriler" /> : liste.length === 0 ? <p className="fn-bos">{ara || tip ? "Aramaya uyan müşteri yok." : durum === "arsiv" ? "Arşivde müşteri yok." : "Henüz müşteri yok."}</p> : (
           <div className="fn-tablo-kap">
+              <SatirTiklama />
             <table className="fn-tablo">
               <thead><tr><th>Ad / unvan</th><th>Tip</th><th>İletişim</th><th className="fn-sag">Açık bakiye</th><th>Son hareket</th></tr></thead>
               <tbody>
                 {liste.map((m) => (
                   <tr key={m.id} data-secili={q.musteri === m.id ? "" : undefined}>
-                    <td data-etiket="Ad / unvan"><Link className="fn-satir-baglanti" href={adresKur(MUSTERILER, mevcut, { musteri: m.id })} scroll={false}>{m.name}</Link></td>
+                    <td data-etiket="Ad / unvan"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(MUSTERILER, mevcut, { musteri: m.id })} scroll={false}>{m.name}</Link></td>
                     <td data-etiket="Tip"><span className="fn-not"><Simge ad={m.musteri_tipi === "kurumsal" ? "kurum" : "kisi"} boyut={14} /> {m.musteri_tipi === "kurumsal" ? "Kurumsal" : "Bireysel"}</span></td>
                     <td data-etiket="İletişim">{m.phone || m.email ? <>{m.phone ?? ""}{m.phone && m.email ? <br /> : null}<span className="fn-not">{m.email ?? ""}</span></> : "—"}</td>
                     <td data-etiket="Açık bakiye" className="fn-sag">{m.acikBakiye > 0 ? <b>{tl(m.acikBakiye)}</b> : tl(0)}{m.geciken > 0 ? <><br /><FnDurum ton="tehlike">{tl(m.geciken)} gecikmiş</FnDurum></> : null}</td>
@@ -294,7 +296,7 @@ function YeniMusteriCekmecesi({ ozetler, bul, mevcut }: { ozetler: Ozet[]; bul: 
             <MetinAlani etiket="Adres" name="adres" rows={2} maxLength={500} />
             <Girdi etiket="Vergi no / TCKN" name="vergi_no" maxLength={20} />
             <Girdi etiket="Vergi dairesi" name="vergi_dairesi" maxLength={120} />
-            <p className="fn-not">Müşteri açık bakiyesi olmadan kaydedilir; CRM'de de aynı kayıt görünür.</p>
+            <p className="fn-not">Müşteri açık bakiyesi olmadan kaydedilir; CRM’de de aynı kayıt görünür.</p>
             <div className="kayit-formu-eylem"><GonderDugmesi>Müşteriyi kaydet</GonderDugmesi></div>
           </form>
         </section>

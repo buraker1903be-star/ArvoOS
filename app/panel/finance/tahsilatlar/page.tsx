@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SatirTiklama } from "../../crm/satir-tiklama";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
@@ -88,13 +89,14 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
         {!v ? <FnKartHatasi ad="Tahsilatlar" /> : sekme === "tahsil-edildi" ? (
           tahsilKumesi.length === 0 ? <p className="fn-bos">Bu süzgeçte tahsilat yok.</p> : (
             <div className="fn-tablo-kap">
+              <SatirTiklama />
               <table className="fn-tablo">
                 <thead><tr><th>Tarih</th><th>Müşteri</th><th>Kaynak</th><th>Yöntem</th><th>Açıklama</th><th className="fn-sag">Tutar</th></tr></thead>
                 <tbody>
                   {tahsilKumesi.map((t) => (
                     <tr key={t.id}>
                       <td data-etiket="Tarih">{gunYaz(t.transaction_date)}</td>
-                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
+                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
                       <td data-etiket="Kaynak">{t.contract_id ? <Link className="fn-kaynak" href={adresKur(TAHSILATLAR, mevcut, { alacak: t.contract_id })} scroll={false}>{t.sozlesmeNo ?? "Sözleşme"}</Link> : <span className="fn-not">Cari</span>}</td>
                       <td data-etiket="Yöntem">{odemeYontemiAdi(t.odeme_yontemi)}</td>
                       <td data-etiket="Açıklama">{t.description ?? "—"}</td>
@@ -108,6 +110,7 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
           )
         ) : kume(sekme).length === 0 ? <p className="fn-bos">Bu süzgeçte açık alacak yok.</p> : (
           <div className="fn-tablo-kap">
+              <SatirTiklama />
             <table className="fn-tablo">
               <thead><tr><th>Vade</th><th>Müşteri</th><th>Kalem</th><th className="fn-sag">Tutar</th><th className="fn-sag">Tahsil edilen</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
               <tbody>
@@ -115,7 +118,7 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
                   <tr key={a.id} data-secili={q.alacak && a.contractId === q.alacak ? "" : undefined}>
                     <td data-etiket="Vade">{gunYaz(a.vade)}</td>
                     <td data-etiket="Müşteri"><Link className="fn-satir-baglanti" href={musteriAdresi(a.partyId, "ekstre")}>{a.musteriAdi}</Link></td>
-                    <td data-etiket="Kalem">{a.contractId ? <Link className="fn-kaynak" href={adresKur(TAHSILATLAR, mevcut, { alacak: a.contractId })} scroll={false}>{a.aciklama}</Link> : a.aciklama}</td>
+                    <td data-etiket="Kalem">{a.contractId ? <Link className="fn-kaynak crm-row-link" href={adresKur(TAHSILATLAR, mevcut, { alacak: a.contractId })} scroll={false}>{a.aciklama}</Link> : a.aciklama}</td>
                     <td data-etiket="Tutar" className="fn-sag">{tl(a.tutar, a.paraBirimi)}</td>
                     <td data-etiket="Tahsil edilen" className="fn-sag">{tl(a.odenen, a.paraBirimi)}</td>
                     <td data-etiket="Kalan" className="fn-sag"><b>{tl(a.kalan, a.paraBirimi)}</b></td>

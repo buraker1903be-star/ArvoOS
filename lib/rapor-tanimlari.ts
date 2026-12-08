@@ -143,7 +143,7 @@ export function kapatmaAdresi(
   for (const [ad, deger] of giris) {
     /* Rapora özel olanlar düşüyor; dönem seçimi sayfada kalıyor ki
        pencere kapanınca merkez aynı dönemi göstersin. */
-    if (ad === "rapor" || ad === "personel" || ad === "musteri" || ad === "durum") continue;
+    if (ad === "rapor" || ad === "personel" || ad === "musteri" || ad === "durum" || ad === "gorunum") continue;
     if (deger) p.set(ad, deger);
   }
   const sorgu = p.toString();
