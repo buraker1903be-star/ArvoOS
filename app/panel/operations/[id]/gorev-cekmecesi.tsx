@@ -88,6 +88,7 @@ export function GorevCekmecesiIcerik({
   calisanlar,
   terminDuzenler,
   atayabilir,
+  saltOkunur = false,
 }: {
   workflow: { id: string; start_date: string | null; due_date: string | null };
   steps: GorevAdimi[];
@@ -97,6 +98,8 @@ export function GorevCekmecesiIcerik({
   terminDuzenler: boolean;
   /** Görev sorumlusu atama: operations.gorev.ata, arşivde değil. */
   atayabilir: boolean;
+  /** Satış temsilcisinin takip görünümü: görev tamamlanamaz (08.12.2026). */
+  saltOkunur?: boolean;
 }) {
   const completedCount = steps.filter((step) => step.is_completed).length;
   const progress = steps.length ? Math.round((completedCount / steps.length) * 100) : 0;
@@ -155,6 +158,7 @@ export function GorevCekmecesiIcerik({
           terminDuzenler={terminDuzenler}
           atayabilir={atayabilir}
           calisanlar={calisanlar}
+          saltOkunur={saltOkunur}
         />
       ) : (
         <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>

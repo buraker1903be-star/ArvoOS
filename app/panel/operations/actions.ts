@@ -1,6 +1,7 @@
 "use server";
 
 import { istanbulDateTime } from "@/lib/istanbul-date";
+import { isErisimKipi } from "@/lib/is-takibi";
 
 import { runPanelAction } from "@/lib/panel-action";
 import { akademikKunyeyiBirlestir, iletisimiDerle, kunyeyiDerle, type Kunye } from "@/lib/musteri-kunyesi";
@@ -380,6 +381,14 @@ async function stepRow(supabase: OperationContext["supabase"], organizationId: s
     .eq("id", step.workflow_id).eq("organization_id", organizationId).maybeSingle();
   if (!workflow) throw new Error("İş akışı bulunamadı.");
   if (workflow.status === "archived") throw new Error("Arşivdeki işin adımları değiştirilemez; önce arşivden çıkarın.");
+  /*
+    TAKİPÇİ GÖREVE DOKUNMAZ (08.12.2026). Satış temsilcisi görevi artık
+    GÖRÜYOR (20261208151500), bu yüzden "adım bulunamadı" onu durdurmuyor.
+    Yazmayı RLS zaten reddediyor; bu kontrol, adım zaten istenen
+    durumdayken toggleWorkflowStep'in "sessiz başarı" saymasını da
+    kapatıyor ve takipçiye sebebi söylüyor.
+  */
+  if ((await isErisimKipi(supabase, step.workflow_id as string)) !== "tam") throw new Error("Bu işi yalnızca takip ediyorsunuz; görevleri işin sorumluları günceller.");
   return {
     stepId: step.id as string,
     workflowId: step.workflow_id as string,
@@ -915,6 +924,14 @@ export async function markCustomerMessagesRead(workflowId: string) {
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (workflowError) throw new Error("İş akışı okunamadı: " + workflowError.message);
   if (!workflow) return;
+  /*
+    TAKİPÇİ İŞARETLEMEZ (08.12.2026). Satış temsilcisi kendi işini salt
+    okunur görüyor (20261208151500); "işi görebiliyor" artık "işi
+    yürütüyor" demek değil. Eskiden bu kontrol işin okunabilmesiydi:
+    temsilci işi açınca müşterinin okunmamış mesajları operasyon ekibi
+    görmeden okundu sayılacaktı.
+  */
+  if ((await isErisimKipi(supabase, id)) !== "tam") return;
 
   const { error } = await supabase
     .from("customer_file_messages")
@@ -952,6 +969,8 @@ async function replyCustomerFileMessage__impl(formData: FormData) {
     supabase.from("hr_employees").select("full_name").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle(),
   ]);
   if (!workflow) throw new Error("İş akışı bulunamadı.");
+  /* Müşteriye yanıt işi yürütenin (customer_file_messages'ın RLS'i kurum düzeyinde); takipçi yalnızca okur (08.12.2026). */
+  if ((await isErisimKipi(supabase, workflowId)) !== "tam") throw new Error("Bu işi yalnızca takip ediyorsunuz; müşteriye yanıtı işin sorumluları verir.");
   // Sözleşme–iş bağlantısı iki yönde de kurulabiliyor: sözleşmenin
   // workflow_id'si ya da işin contract_id'si. Burada yalnızca işin
   // contract_id'sine bakılıyordu, oysa sayfa formu sözleşmenin workflow_id'si

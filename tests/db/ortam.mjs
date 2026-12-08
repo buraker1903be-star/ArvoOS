@@ -121,6 +121,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261208102141_is_liste_siralama_anahtarlari.sql",
   // 08.12.2026: satıştan operasyona kontrollü devir (imza iş açmaz; devir formu + operasyona_devret). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261208123741_operasyona_devir.sql",
+  // 08.12.2026: satış temsilcisi kendi sözleşmesinden açılan işi salt okunur takip eder (SELECT politikaları + arvo_is_erisim_kipleri). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208151500_satis_temsilcisi_is_takibi.sql",
 ];
 
 /*

@@ -53,6 +53,7 @@ import { tabloTercihiOku } from "../../crm/tablo/tablo-tercih-sunucu";
 import { TABLO_SUTUNLARI } from "@/lib/tablo-tercihleri";
 import { gorevSutunAgirliklari } from "@/lib/gorev-sutunlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
+import { isErisimKipi } from "@/lib/is-takibi";
 
 type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null };
 type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; created_by: string | null; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[] };
@@ -183,7 +184,7 @@ export default async function OperationDetailPage({
 
   const bekleyenTaraf = bekleyenTarafMi(workflow.waiting_party) ? workflow.waiting_party : "us";
 
-  const canAssign = izin("operations.gorev.ata");
+  const canAssignHam = izin("operations.gorev.ata");
   const crmVar = modules.some((module) => module.code === "crm");
   const canDelete = izin("operations.is.sil");
 
@@ -236,9 +237,8 @@ export default async function OperationDetailPage({
   const assigneeRow = (Array.isArray(sorumluHam) ? sorumluHam[0] : sorumluHam) ?? null;
   // Termini yöneticiler, işin sorumlusu ve ek sorumluları girebilir (actions.ts isManagerOrAssignee ile aynı kural)
   const benimPersonelId = (me as { id?: string } | null)?.id ?? null;
-  const canEditDue = canAssign || Boolean(benimPersonelId && (benimPersonelId === workflow.assigned_employee_id || ekSorumluIdleri.includes(benimPersonelId)));
-  // Arşivleme de aynı kural (actions.ts isManagerOrAssignee)
-  const canArchive = canEditDue;
+  const canEditDueHam = canAssignHam || Boolean(benimPersonelId && (benimPersonelId === workflow.assigned_employee_id || ekSorumluIdleri.includes(benimPersonelId)));
+  // Arşivleme de aynı kural (actions.ts isManagerOrAssignee); takipçide ikisi de kapalı (aşağıda canEditDue).
 
   /*
     Yalnızca sözleşmeye bağlı okumalar ikinci turda. Devir kaydı
@@ -246,7 +246,7 @@ export default async function OperationDetailPage({
     genişlikleri de burada. Teklif okuması burada DEĞİL: satış kaydı,
     kimin göreceği talebin temsilcisine bağlı (aşağıda, satisGorunur).
   */
-  const [opportunityResult, commentsResult, devirResult, gorevSutunTercihi] = await Promise.all([
+  const [opportunityResult, commentsResult, devirResult, gorevSutunTercihi, erisimKipi] = await Promise.all([
     contract?.opportunity_id
       ? supabase.from("ops_opportunities").select("customer_name,contact_email,contact_phone,title,stage,kunye,assigned_employee_id").eq("id", contract.opportunity_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -255,7 +255,24 @@ export default async function OperationDetailPage({
       : Promise.resolve({ data: [], error: null }),
     supabase.from("operasyon_devirleri").select("devreden_ad,oncelik,devir_notu,yanitlar,created_at").eq("workflow_id", id).eq("organization_id", organizationId).maybeSingle(),
     tabloTercihiOku({ supabase, membership, userId }, "operasyon_gorev_ozeti", TABLO_SUTUNLARI.operasyon_gorev_ozeti),
+    isErisimKipi(supabase, id),
   ]);
+  /*
+    TAKİP GÖRÜNÜMÜ (08.12.2026, 20261208151500). İşin bağlı olduğu
+    sözleşmenin satış temsilcisi işi salt okunur görür: durum, aşama,
+    ilerleme, termin, öncelik, sorumlular, görevlerin durumu ve tarihleri,
+    devir özeti, bağlı talep/teklif/sözleşme. Görev, termin, durum, Top
+    kimde, tür ve sorumlu değiştiremez; ekip dosyalarını ve işin kayıt
+    geçmişini görmez (ayrı kurallar), müşteri mesajlarını okur ama yanıt
+    vermez ve okundu işaretlemez. Düğmeler çizilmiyor; sunucu da
+    reddediyor (RLS yalnızca SELECT, actions.ts isErisimKipi). Kip
+    okunamazsa (beklenmez; iş görünüyorsa kip vardır) salt okunur sayılır.
+    Eskiden temsilci kendi sattığı işi hiç göremiyordu (404).
+  */
+  const takip = erisimKipi !== "tam";
+  const canAssign = canAssignHam && !takip;
+  const canEditDue = canEditDueHam && !takip;
+  const canArchive = canEditDue;
   if ("error" in commentsResult && commentsResult.error) throw new Error("Kurum içi yorumlar okunamadı: " + commentsResult.error.message);
   /* Devir kaydı okunamazsa "devir yok" demek yanlış olur (operasyoncu soruları görmeden işe başlar). */
   if (devirResult.error) throw new Error("Devir bilgileri okunamadı: " + devirResult.error.message);
@@ -444,6 +461,9 @@ export default async function OperationDetailPage({
             {workflow.due_date && !isArchived && workflow.status !== "completed" ? (
               <DurumEtiketi ton={due.tone}>{due.label}</DurumEtiketi>
             ) : null}
+            {takip ? (
+              <DurumEtiketi ton="neutral" className="opd-takip-cip" title="Bu iş sizin satışınızdan açıldı. Değişiklikleri işin operasyon sorumluları yapar.">Takip · salt okunur</DurumEtiketi>
+            ) : null}
           </p>
         </div>
         <div className="talep-bas-eylem">
@@ -544,7 +564,8 @@ export default async function OperationDetailPage({
                 bir pencerede iki ayrı liste vardı. ?pencere=kayitlar
                 çekmeceyi açık getirir.
               */}
-              <PanelDrawer
+              {/* Takipçide yok: işin kayıt geçmişi işi yürütenlerin (activity_logs_select_operations, 20261208151500). */}
+              {!takip ? <PanelDrawer
                 triggerClassName="os-menu-item"
                 triggerLabel="Kayıt geçmişi"
                 title="Kayıt geçmişi"
@@ -557,7 +578,7 @@ export default async function OperationDetailPage({
                 <Suspense fallback={<p className="opd-empty">Yükleniyor…</p>}>
                   <KayitGecmisi workflowId={workflow.id} ekOlaylar={gecmisEkOlaylari} paraGorunur={satisGorunur} />
                 </Suspense>
-              </PanelDrawer>
+              </PanelDrawer> : null}
               {/* Sözleşme tutar taşıyor: yalnızca talebin temsilcisi ve yetkili yönetici (satisGorunur, yukarıda). */}
               {contract && satisBaglantisi ? <Link className="os-menu-item" href={`/panel/crm/contracts/${contract.id}`}>Sözleşmeye git</Link> : null}
               {canArchive && isArchived ? (
@@ -603,7 +624,8 @@ export default async function OperationDetailPage({
         tek girişi burası (?pencere=dosya da burayı açar).
       */}
       <nav className="opd-telefon" aria-label="Hızlı işlemler">
-        <PanelModal
+        {/* Ekip dosyaları işi yürütenlerin; takipçi görmez ve ekleyemez (depo politikası arvo_can_access_workflow). */}
+        {!takip ? <PanelModal
           triggerClassName="opd-telefon-btn"
           triggerLabel="Fotoğraf"
           title="Fotoğraflar ve dosyalar"
@@ -617,7 +639,7 @@ export default async function OperationDetailPage({
           ) : (
             <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} dosyalar={ekipDosyalari} />
           )}
-        </PanelModal>
+        </PanelModal> : null}
         {opportunity?.contact_phone ? (
           <a className="opd-telefon-btn" href={`tel:${opportunity.contact_phone.replace(/[^\d+]/g, "")}`}>Ara</a>
         ) : null}
@@ -643,7 +665,7 @@ export default async function OperationDetailPage({
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeGorevler boyut={16} /></span>
             <h2 id="opd-gorevler-baslik">Görevler</h2>
             <div className="opd-kart5-eylem">
-              {!isArchived && calismaTurleri.length > 1 ? (
+              {!isArchived && !takip && calismaTurleri.length > 1 ? (
                 <PanelDrawer
                   triggerLabel="Türü değiştir"
                   triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })}
@@ -702,6 +724,7 @@ export default async function OperationDetailPage({
                   calisanlar={employees.map((e) => ({ id: e.id, ad: formatPersonName(e.full_name) }))}
                   terminDuzenler={canEditDue && !isArchived}
                   atayabilir={canAssign && !isArchived}
+                  saltOkunur={takip}
                 />
               </PanelDrawer>
             </div>
@@ -713,7 +736,7 @@ export default async function OperationDetailPage({
               <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
             </div>
             {steps.length ? (
-              <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} sutunAgirliklari={gorevSutunAgirliklari(gorevSutunTercihi.genislik)} />
+              <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} sutunAgirliklari={gorevSutunAgirliklari(gorevSutunTercihi.genislik)} saltOkunur={takip} />
             ) : (
               <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>
             )}
@@ -740,7 +763,8 @@ export default async function OperationDetailPage({
               <PanelDrawer
                 triggerClassName="os5-kalem"
                 triggerLabel="İş bilgileri"
-                tetik={<SimgeKalem boyut={16} />}
+                /* Takipçide çekmece salt okunur: kalem "düzenle" der, genişlet simgesi doğru (08.12.2026). */
+                tetik={takip ? <SimgeGenislet boyut={16} /> : <SimgeKalem boyut={16} />}
                 yerlesim="sag"
                 kompakt
                 basaridaAcikKal
@@ -830,12 +854,15 @@ export default async function OperationDetailPage({
               <div>
                 <dt>Durum</dt>
                 <dd>
+                  {/* Takipçi durumu görür, değiştiremez (setWorkflowStatus RLS'te 0 satır → "yetkiniz yok"). */}
+                  {takip ? <DurumEtiketi ton={statusTone(workflow.status)}>{isDurumu}</DurumEtiketi> : (
                   <AnindaForm action={setWorkflowStatus} className="opd-ff">
                     <input type="hidden" name="workflow_id" value={workflow.id} />
                     {/* Ortak durum seçici (components/durum-secici): iş detayında ince kenarlıklı "kontrol" biçimi (07.12.2026; eskiden hap). */}
                     <DurumSecici name="status" etiket="İş durumu" deger={workflow.status} disabled={isArchived} bicim="kontrol"
                       secenekler={statusOptions.map(([value, label]) => ({ deger: value, etiket: label, ton: statusTone(value) }))} />
                   </AnindaForm>
+                  )}
                 </dd>
               </div>
               {/*
@@ -849,11 +876,13 @@ export default async function OperationDetailPage({
               <div>
                 <dt>Top kimde?</dt>
                 <dd>
+                  {takip ? <DurumEtiketi ton={BEKLEYEN_TARAF_TONLARI[bekleyenTaraf]}>{BEKLEYEN_TARAF_ADLARI[bekleyenTaraf]}</DurumEtiketi> : (
                   <AnindaForm action={setWaitingParty} className="opd-ff">
                     <input type="hidden" name="workflow_id" value={workflow.id} />
                     <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived} bicim="kontrol"
                       secenekler={BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }))} />
                   </AnindaForm>
+                  )}
                 </dd>
               </div>
               {/* Müşteri takip portalına girdi mi, kaç kez (20261012131639). */}
@@ -881,7 +910,7 @@ export default async function OperationDetailPage({
             <div className="opd-kart5-eylem">
               <KanalDugmesi
                 anahtar={`kanal:${workflow.id}:mesaj`}
-                etiket={customerMessages.length ? `Mesajları aç · ${customerMessages.length}` : "Mesaj yaz"}
+                etiket={customerMessages.length ? `Mesajları aç · ${customerMessages.length}` : takip ? "Mesajları aç" : "Mesaj yaz"}
                 olaylar={okunmamisMesajZamanlari}
                 title={musteriAdi ?? "Müşteri mesajları"}
                 acmaOlayi={MESAJ_CEKMECESI_OLAYI}
@@ -901,8 +930,9 @@ export default async function OperationDetailPage({
                 title={musteriAdi ?? "Müşteri mesajları"}
               >
                 <div className="opd-cekmece-sohbet">
-                  <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} />
-                  <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract)} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />
+                  {/* Takipçi okur; okundu işareti ve yanıt işi yürütenin (actions.ts isErisimKipi, 08.12.2026). */}
+                  {!takip ? <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} /> : null}
+                  <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract) && !takip} yanitKapaliNedeni={takip ? "Bu işi takip ediyorsunuz; müşteriye yanıtı işin operasyon sorumluları verir." : undefined} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />
                 </div>
               </PanelDrawer>
             </div>

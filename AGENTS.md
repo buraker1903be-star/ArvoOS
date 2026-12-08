@@ -97,6 +97,14 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   ya da kazanma tetikleyicisine iş açan bir yol geri eklenmez;
   `crm_contracts.workflow_id` istemciden yalnızca boşaltılabilir.
   Ayrıntı: `docs/musteri-paneli-tasarim.md` → Operasyona devir.
+- **Satış temsilcisi kendi işini yalnızca okur** (08.12.2026,
+  20261208151500). Takip ölçütü sözleşmenin fırsatındaki
+  `assigned_employee_id` (devreden değil); takip politikaları yalnızca
+  SELECT. Takipçiye yazma yetkisi veren bir politika eklenmez; kurum
+  düzeyinde RLS'i olan yazmalar (müşteri mesajı okundu/yanıt) uygulamada
+  `isErisimKipi(...) === "tam"` ister. "İşi görebilen" diye EXISTS
+  (operation_workflows) ile yazılan yeni politika, takipçiyi de kapsar:
+  işi yürütene özelse `arvo_can_access_workflow`'u açıkça sorun.
 - **`service_role` istemcisi RLS'i atlar.** `createAdminClient` kullanan her
   yol yetkiyi kendisi doğrulamalıdır.
 - **Sırlar `NEXT_PUBLIC_` ile başlamaz.** Eksik ortam değişkeni uygulamayı

@@ -39,6 +39,10 @@
 .opd-gt-kutu{position:relative}
 .opd-gt-kutu:hover{border-color:var(--os5-kontrol-kenarlik-hover)}
 .opd-gt-kutu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+/* Takip görünümü (08.12.2026): satış temsilcisi tamamlayamaz; kutu yalnızca durum, imleç ve hover yok. */
+.opd-gt-kutu.is-salt-okunur{cursor:default}
+.opd-gt-kutu.is-salt-okunur:hover{border-color:var(--os5-kontrol-kenarlik)}
+.opd-gt-kutu.is-salt-okunur[data-tamam="1"]{border-color:var(--os5-basari);background:var(--os5-basari)}
 .opd-gt-kutu[aria-checked="true"]{border-color:var(--os5-basari);background:var(--os5-basari)}
 .opd-gt-ad{display:flex;flex-direction:column;min-width:0}
 .opd-gt-ad b{overflow:hidden;font-weight:var(--fw-medium);text-overflow:ellipsis;white-space:nowrap}

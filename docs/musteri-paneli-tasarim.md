@@ -592,3 +592,29 @@ devri onaylayana kadar Operasyon'un İşler listesine düşmez.
   sözleşmeler olduğu gibi çalışır.
 
 Kabul betiği: `kanit/arvoos-346/is-detay-devir/pw/is-detay-devir-kabul.mjs`.
+
+## Satış temsilcisinin iş takibi (08.12.2026)
+
+Satış temsilcisi, satış temsilcisi olarak bağlı olduğu sözleşmeden açılan
+operasyon işini **salt okunur** takip eder. Ölçüt işi devreden kişi değil,
+sözleşmenin fırsatındaki temsilci: işi bir yönetici devretse de temsilci
+görür; fırsatın temsilcisi değişince takip yeni temsilciye geçer.
+
+- **Girişler:** sözleşme detayında "Operasyon işini takip et" (işi
+  yürütene "İşe git"; işe erişimi olmayana bağlantı yok) ve Operasyon →
+  İşler listesi (satırda "Takip" etiketi, telefonda işaret). İkisi de
+  mevcut İş Detayı sayfasını açar; başlıkta "Takip · salt okunur".
+- **Görünenler:** durum, aşama ve ilerleme, termin, öncelik, operasyon
+  sorumluları, görevlerin durumu ve tarihleri, devir özeti, bağlı talep,
+  teklif ve sözleşme.
+- **Olmayanlar:** termin, tür, durum, Top kimde, görev tamamlama/termin/
+  atama, sorumlu atama, arşiv, silme. Sunucu da reddeder: takip politikaları
+  yalnızca SELECT (20261208151500), görev eylemleri ve müşteriye yanıt
+  `isErisimKipi` ister.
+- **Ayrı kurallar korunur:** müşteri mesajlarını kurum üyesi okur (yanıt ve
+  okundu işareti işi yürütenin), kurum içi yorumlar fırsat erişimine bağlı,
+  işin kayıt geçmişi ve ekip dosyaları işi yürütenlerin; takip bunları
+  açmaz (`activity_logs_select_operations` artık `arvo_can_access_workflow`
+  soruyor).
+
+Kabul betiği: `kanit/arvoos-346/is-takibi/pw/is-takibi-kabul.mjs`.

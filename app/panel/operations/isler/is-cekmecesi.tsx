@@ -1,4 +1,5 @@
 import { PanelDrawer } from "../../components/panel-drawer";
+import { isErisimKipi } from "@/lib/is-takibi";
 import { getPanelContext } from "@/lib/panel-context";
 import { kimlikMi } from "@/lib/kimlik";
 import { formatPersonName } from "@/lib/format-name";
@@ -65,6 +66,8 @@ export async function IsCekmecesi({ isId, pencere }: { isId: string; pencere: Is
   if (contractError) throw new Error("Sözleşme okunamadı: " + contractError.message);
   /* Görünmeyen ya da silinmiş iş: çekmece hiç açılmaz (sızan bir şey yok). */
   if (!workflowData) return null;
+  /* Satış temsilcisinin takip görünümü (08.12.2026): çekmeceler salt okunur; iş detayıyla aynı kural (lib/is-takibi). */
+  const takip = (await isErisimKipi(supabase, isId)) !== "tam";
   const workflow = workflowData as { id: string; title: string; customer_name: string | null; status: string; start_date: string | null; due_date: string | null; assigned_employee_id: string | null; operation_steps: GorevAdimi[] | null };
   const isArchived = workflow.status === "archived";
   const baslikEki = <span className="opd-cip5">{formatSubject(workflow.title)}</span>;
@@ -85,8 +88,8 @@ export async function IsCekmecesi({ isId, pencere }: { isId: string; pencere: Is
     const benim = (me as { id?: string } | null)?.id ?? null;
     const ekIdler = ((ekler ?? []) as { employee_id: string }[]).map((s) => s.employee_id);
     /* İş detayıyla aynı hesap (canAssign / canEditDue). */
-    const canAssign = izin("operations.gorev.ata");
-    const canEditDue = canAssign || Boolean(benim && (benim === workflow.assigned_employee_id || ekIdler.includes(benim)));
+    const canAssign = izin("operations.gorev.ata") && !takip;
+    const canEditDue = !takip && (canAssign || Boolean(benim && (benim === workflow.assigned_employee_id || ekIdler.includes(benim))));
     const satirlar = gorevSatirlariKur(steps, { calisanAdlari: new Map(employees.map((e) => [e.id, e.full_name])), kisiAdlari: adlar, bugun: todayIstanbul() });
     return (
       <PanelDrawer key={`${isId}:gorevler`} {...ortak} title="Görevler" baslikEki={baslikEki}>
@@ -97,6 +100,7 @@ export async function IsCekmecesi({ isId, pencere }: { isId: string; pencere: Is
           calisanlar={employees.map((e) => ({ id: e.id, ad: formatPersonName(e.full_name) }))}
           terminDuzenler={canEditDue && !isArchived}
           atayabilir={canAssign && !isArchived}
+          saltOkunur={takip}
         />
       </PanelDrawer>
     );
@@ -126,9 +130,9 @@ export async function IsCekmecesi({ isId, pencere }: { isId: string; pencere: Is
         baslikEki={<span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>}
       >
         <div className="opd-cekmece-sohbet">
-          <MarkCustomerMessagesRead workflowId={isId} unread={okunmamis.length} />
+          {!takip ? <MarkCustomerMessagesRead workflowId={isId} unread={okunmamis.length} /> : null}
           <KanalGoruldu anahtar={`kanal:${isId}:mesaj`} olaylar={okunmamis.map((m) => m.created_at)} />
-          <MusteriSohbeti workflowId={isId} messages={messages} customerName={customerName} canReply={Boolean(contract)} bugun={todayIstanbul()} currentUserId={userId} simdi={sunucuAni()} />
+          <MusteriSohbeti workflowId={isId} messages={messages} customerName={customerName} canReply={Boolean(contract) && !takip} yanitKapaliNedeni={takip ? "Bu işi takip ediyorsunuz; müşteriye yanıtı işin operasyon sorumluları verir." : undefined} bugun={todayIstanbul()} currentUserId={userId} simdi={sunucuAni()} />
         </div>
       </PanelDrawer>
     );

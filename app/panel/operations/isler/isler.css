@@ -100,3 +100,10 @@
 .is-satir-eylem { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .is-arsiv-formu { display: contents; }
 @media (max-width: 760px) { .is-satir-eylem .is-arsiv-formu { display: none; } }
+
+/*
+  TAKİP ETİKETİ (08.12.2026): satış temsilcisinin kendi satışından açılan
+  iş listede görünür ama salt okunur; başlığın yanında küçük "Takip"
+  etiketi. Satır menüsünde düzenleme işlemleri zaten yok (isEylemleri).
+*/
+.crm-row-link .is-takip-cip { flex: none; margin-left: 6px; }

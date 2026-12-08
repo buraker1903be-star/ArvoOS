@@ -23,6 +23,21 @@ type Pg = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<s
 type Satir = Record<string, unknown>;
 
 /** tablo → gömülü ad → nasıl bağlanacağı. */
+/*
+  TAKMA AD ("sorumlu:hr_employees!fk(…)", 08.12.2026). Gerçek PostgREST
+  sonucu takma adla döndürüyor. Taklit adı "takma:tablo" diye bütün
+  arıyor, bulamıyor ve null veriyordu: önizlemede iş detayının
+  "Operasyon sorumlusu" satırı her kullanıcıya "Atanmamış" yazıyordu.
+  Önce takma ad, yoksa tablo adı ilişki olarak aranır; sonuç takma
+  adla yazılır.
+*/
+function gomuluAdi(tablo: string, ham: string) {
+  const [takma, gercekHam] = ham.includes(":") ? ham.split(":", 2) : [null, ham];
+  const gercek = gercekHam.split("!")[0];
+  const iliski = (takma ? ILISKILER[tablo]?.[takma] : undefined) ?? ILISKILER[tablo]?.[gercek];
+  return { cikti: takma ?? gercek, iliski };
+}
+
 const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; uzak: string; cok?: boolean }>> = {
   /* Operasyon Genel Bakış okunmamış müşteri mesajlarını iptal edilmemiş
      işlere göre sayıyor (operation_workflows!inner + .neq süzgeci). */
@@ -63,6 +78,8 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
      Geri al / Tarih gir işlemleri hiç sınanamıyordu. */
   operation_workflows: {
     operation_steps: { tablo: "operation_steps", yerel: "id", uzak: "workflow_id", cok: true },
+    /* İş detayı "sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(…)" (takma adla). */
+    sorumlu: { tablo: "hr_employees", yerel: "assigned_employee_id", uzak: "id" },
   },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
@@ -320,7 +337,7 @@ export function pgSorgu(db: Pg, tablo: string) {
     /* Okuma */
     const { sutunlar, gomululer } = secim === "*" ? { sutunlar: ["*"], gomululer: [] } : secimiCozumle(secim);
     gomuluSecim = gomululer;
-    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => ILISKILER[tablo]?.[g.ad.split("!")[0]]?.yerel ?? "")])]
+    const secilen = sutunlar.includes("*") ? "*" : [...new Set([...sutunlar, ...gomululer.map((g) => gomuluAdi(tablo, g.ad).iliski?.yerel ?? "")])]
       .filter(Boolean).map(alinti).join(", ");
     if (yalnizSayim) {
       const { rows } = await db.query(`select count(*)::int as n from public.${alinti(tablo)}${where}`, parametreler);
@@ -335,8 +352,8 @@ export function pgSorgu(db: Pg, tablo: string) {
     for (const gHam of gomuluSecim) {
       /* "tablo!inner" / "tablo!fk_adi": gerçek PostgREST sonucu ünlemden ÖNCEKİ adla döndürüyor;
          eskiden önizleme ilişkiyi tam metinle arayıp bulamıyor ve null veriyordu. */
-      const g = { ...gHam, ad: gHam.ad.split("!")[0] };
-      const iliski = ILISKILER[tablo]?.[g.ad];
+      const { cikti, iliski } = gomuluAdi(tablo, gHam.ad);
+      const g = { ...gHam, ad: cikti };
       if (!iliski) {
         console.warn(`[onizleme] tanımsız gömülü ilişki: ${tablo}.${gHam.ad} — null döndü`);
         for (const satir of rows) satir[g.ad] = null;

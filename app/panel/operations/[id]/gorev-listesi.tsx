@@ -211,6 +211,7 @@ export function GorevListesi({
   atayabilir = false,
   calisanlar = [],
   sutunAgirliklari,
+  saltOkunur = false,
 }: {
   satirlar: GorevSatiri[];
   workflowId: string;
@@ -222,6 +223,8 @@ export function GorevListesi({
   calisanlar?: { id: string; ad: string }[];
   /** Görevler kartı: kullanıcının kayıtlı sütun oranları (verilirse başlık kenarları sürüklenebilir). */
   sutunAgirliklari?: number[];
+  /** Satış temsilcisinin takip görünümü (08.12.2026): tamamlama kutusu düğme değil, yalnızca durum. */
+  saltOkunur?: boolean;
 }) {
   const [acikId, setAcikId] = useState<string | null>(null);
   const [agirlik, setAgirlik] = useState<number[] | null>(sutunAgirliklari ?? null);
@@ -345,6 +348,16 @@ export function GorevListesi({
             data-ton={satir.rozet.ton}
           >
             <div className="opd-gt-gorev" role="cell">
+              {/*
+                TAKİP GÖRÜNÜMÜ (08.12.2026): satış temsilcisi görevi
+                tamamlayamaz; kutu form değil, durumu söyleyen simge.
+                Sunucu da reddediyor (RLS + toggleWorkflowStep).
+              */}
+              {saltOkunur ? (
+                <span className="opd-gt-kutu is-salt-okunur" data-tamam={satir.tamam ? "1" : undefined} role="img" aria-label={satir.tamam ? `${satir.baslik} · tamamlandı` : `${satir.baslik} · açık`}>
+                  {satir.tamam ? <CheckIcon /> : null}
+                </span>
+              ) : (
               <form action={toggleWorkflowStep}>
                 <input type="hidden" name="step_id" value={satir.id} />
                 <input type="hidden" name="workflow_id" value={workflowId} />
@@ -359,6 +372,7 @@ export function GorevListesi({
                   {satir.tamam ? <CheckIcon /> : null}
                 </button>
               </form>
+              )}
               <span className="opd-gt-ad">
                 <b>{cekmece ? `${satir.no}. ` : ""}{satir.baslik}</b>
                 {cekmece && satir.tamamBilgi ? <small>{satir.tamamBilgi}</small> : null}

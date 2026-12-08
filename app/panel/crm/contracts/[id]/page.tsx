@@ -70,6 +70,7 @@ import { SOZLESME_BOLUMLERI, sozlesmeBolumuDuzenlenebilir, type SozlesmeBolumu }
 import { gunEkle } from "@/lib/crm-takip";
 import "./sozlesme-detay.css";
 import { OperasyonaAktar } from "./operasyona-aktar";
+import { isErisimKipi } from "@/lib/is-takibi";
 import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
 
 /*
@@ -169,9 +170,20 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     İşin durumu ve ilerlemesi ayrı okunur; okunamazsa (yetki, RLS) yalnızca
     bağlantı gösterilir.
   */
-  const { data: isData } = data.workflow_id
-    ? await supabase.from("operation_workflows").select("id,status,assigned_employee_id,operation_steps(is_completed),operation_workflow_assignees(employee_id)").eq("id", data.workflow_id).eq("organization_id", membership.organization_id).maybeSingle()
-    : { data: null };
+  /*
+    İŞE BAĞLANTI KİPE GÖRE (08.12.2026, 20261208151500). Satış temsilcisi
+    kendi satışından açılan işi salt okunur takip ediyor: bağlantı
+    "Operasyon işini takip et". İşi yürüten (yönetici, sorumlu) "İşe git"
+    görür. İşe erişimi olmayana bağlantı çizilmez; eskiden herkese
+    "İşe git" çiziliyor, temsilci tıklayınca 404 alıyordu.
+  */
+  const [{ data: isData }, isKipi] = data.workflow_id
+    ? await Promise.all([
+      supabase.from("operation_workflows").select("id,status,assigned_employee_id,operation_steps(is_completed),operation_workflow_assignees(employee_id)").eq("id", data.workflow_id).eq("organization_id", membership.organization_id).maybeSingle(),
+      isErisimKipi(supabase, data.workflow_id),
+    ])
+    : [{ data: null }, null];
+  const isBaglantisi = data.workflow_id && isKipi ? `/panel/operations/${data.workflow_id}` : null;
   const is = isData as { id: string; status: string; assigned_employee_id: string | null; operation_steps: { is_completed: boolean }[] | null; operation_workflow_assignees: { employee_id: string }[] | null } | null;
   /*
     Operasyon sorumluları (03.11.2026, müşteri kartında). Satış personeli
@@ -351,7 +363,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     tur: "sozlesme", id: data.id, no, musteri, konu: data.title, detay: `/panel/crm/contracts/${data.id}`,
     talepId: data.opportunity_id, isId: data.workflow_id,
   };
-  const eylemler = sozlesmeEylemleri({ status: data.status, isVar: Boolean(data.workflow_id), baglantiVar: Boolean(data.share_token) }, izinFn);
+  const eylemler = sozlesmeEylemleri({ status: data.status, isVar: Boolean(isBaglantisi), baglantiVar: Boolean(data.share_token) }, izinFn);
   const cekmece = (bolum: SozlesmeBolumu, aciklama: string, alanlar: React.ReactNode) =>
     sozlesmeBolumuDuzenlenebilir(bolum, data, izinFn) ? (
       <BolumCekmecesi bolumId={bolum} baslik={SOZLESME_BOLUMLERI[bolum].baslik} kicker={`SÖZLEŞME · ${no}`} aciklama={aciklama} action={sozlesmeBolumunuKaydet} kayitId={data.id} bolum={bolum} surum={surum}>
@@ -502,8 +514,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
                 <span className="talep-gecmis-metin"><b>Teklif {kaynakTeklif.proposal_no}</b><small>{kaynakTeklif.status ? TEKLIF_GRUP_ADLARI[teklifGrubu({ status: kaynakTeklif.status, archive_reason: kaynakTeklif.archive_reason ?? null, superseded_by: null })] ?? proposalStatusLabel(kaynakTeklif.status) : "Teklif"}</small></span>
               </Link></li>
             ) : null}
-            {data.workflow_id ? (
-              <li><Link href={`/panel/operations/${data.workflow_id}`}>
+            {isBaglantisi ? (
+              <li><Link href={isBaglantisi}>
                 <span className="talep-gecmis-metin"><b>İş</b><small>{is ? `${workflowStatusNames[is.status] ?? is.status}${isIlerleme !== null ? ` · %${isIlerleme}` : ""}` : "İşe git"}</small></span>
               </Link></li>
             ) : null}
@@ -733,7 +745,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
           {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} baslangicAcik={islem === "operasyona-aktar"} /> : null}
-          {data.workflow_id ? <Link className="panel-primary" href={`/panel/operations/${data.workflow_id}`}>İşe git</Link>
+          {isBaglantisi ? <Link className="panel-primary" href={isBaglantisi}>{isKipi === "takip" ? "Operasyon işini takip et" : "İşe git"}</Link>
+            : data.workflow_id ? null
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}
           <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
         </>}

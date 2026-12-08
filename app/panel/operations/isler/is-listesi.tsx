@@ -24,6 +24,7 @@ import { OpsIcon, activeStatuses, addDaysKey, adimIlerlemesi, dueBadge, priority
 import { BEKLEYEN_TARAF_TONLARI, beklemeOzeti, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
 import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 import { IsSatirUyarilari } from "./is-satir-uyarilari";
+import { isErisimKipleri } from "@/lib/is-takibi";
 
 /*
   İŞLER LİSTESİNİN SUNUCU PARÇASI (08.12.2026, kaydırdıkça yükleme).
@@ -214,6 +215,7 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
   const [
     { data: invoices, error: faturaHatasi }, { data: ekSorumluData, error: ekSorumluError }, lastContacts,
     { data: adimVerisi, error: adimHatasi }, { data: mesajVerisi, error: mesajHatasi }, { data: yorumVerisi, error: yorumHatasi },
+    erisimKipleri,
   ] = await Promise.all([
     invoiceIds.length
       ? supabase.from("billing_invoices").select("id,status").in("id", invoiceIds)
@@ -229,6 +231,8 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
       ? supabase.from("crm_internal_comments").select("opportunity_id,created_at,created_by")
         .eq("organization_id", membership.organization_id).in("opportunity_id", talepIdleri)
       : Promise.resolve({ data: [] as { opportunity_id: string; created_at: string; created_by: string }[], error: null }),
+    /* Satış temsilcisinin kendi satışından açılan işler listede "Takip" (08.12.2026, 20261208151500): salt okunur. */
+    isErisimKipleri(supabase, isIdleri),
   ]);
   /* Okunamazsa ödenmiş fatura "ödenmemiş" sayılır ve tamamlanan iş
      "arşive hazır" görünmez: operasyoncu arşivleyemediği işi bekler. */
@@ -274,7 +278,8 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
     if (!asil && !ekler.length) return null;
     return [asil, ekler.length ? ekler.join(", ") : null].filter(Boolean).join(" · ");
   };
-  const canActOn = (workflow: IsSatiri) => b.canManage || (Boolean(b.myEmployeeId) && (workflow.assigned_employee_id === b.myEmployeeId || (ekSorumlular.get(workflow.id) ?? []).includes(b.myEmployeeId as string)));
+  const takipMi = (workflow: IsSatiri) => erisimKipleri.get(workflow.id) !== "tam";
+  const canActOn = (workflow: IsSatiri) => !takipMi(workflow) && (b.canManage || (Boolean(b.myEmployeeId) && (workflow.assigned_employee_id === b.myEmployeeId || (ekSorumlular.get(workflow.id) ?? []).includes(b.myEmployeeId as string))));
 
   const satirlar = workflows.map((workflow) => {
     const asamaBilgisi = isAsamalari(adimlar.get(workflow.id) ?? []);
@@ -296,13 +301,13 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
         atanmisMi: Boolean(workflow.assigned_employee_id || ekIdler.length), yorumVar: Boolean(talebi(workflow)),
       }, izin),
     };
-    return { id: workflow.id, satir: <IsSatirCizimi key={workflow.id} workflow={workflow} b={b} menu={menu} sorumlu={sorumluYazisi(workflow)} canAct={canActOn(workflow)} arsiveHazir={readyForArchive(workflow)} ilerlemeAdim={Number(workflow.adim_toplam)} lastContact={workflow.opportunity_id ? lastContacts.get(workflow.opportunity_id) ?? null : null} mesajlar={mesajlar.get(workflow.id) ?? []} yorum={talebi(workflow) ? yorumlar.get(talebi(workflow)!) ?? null : null} /> };
+    return { id: workflow.id, satir: <IsSatirCizimi key={workflow.id} workflow={workflow} b={b} menu={menu} sorumlu={sorumluYazisi(workflow)} canAct={canActOn(workflow)} takip={takipMi(workflow)} arsiveHazir={readyForArchive(workflow)} ilerlemeAdim={Number(workflow.adim_toplam)} lastContact={workflow.opportunity_id ? lastContacts.get(workflow.opportunity_id) ?? null : null} mesajlar={mesajlar.get(workflow.id) ?? []} yorum={talebi(workflow) ? yorumlar.get(talebi(workflow)!) ?? null : null} /> };
   });
   return { satirlar, toplam, devam: devamVarMi(toplam, bas, workflows.length, GRUP_BOYU) };
 }
 
-function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerlemeAdim, lastContact, mesajlar, yorum }: {
-  workflow: IsSatiri; b: IsListesiBaglami; menu: SatirMenusu; sorumlu: string | null; canAct: boolean; arsiveHazir: boolean;
+function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir, ilerlemeAdim, lastContact, mesajlar, yorum }: {
+  workflow: IsSatiri; b: IsListesiBaglami; menu: SatirMenusu; sorumlu: string | null; canAct: boolean; takip: boolean; arsiveHazir: boolean;
   ilerlemeAdim: number; lastContact: Parameters<typeof LastContactCell>[0]["contact"]; mesajlar: string[]; yorum: { baskalari: string[]; sonum: string } | null;
 }) {
   const { done, percentage } = adimIlerlemesi(Number(workflow.adim_tamam), ilerlemeAdim);
@@ -314,7 +319,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
   const uyariOzellikleri = { isId: workflow.id, mesajlar, yorumlar: yorum?.baskalari ?? [], sonYorumum: yorum?.sonum ?? "" };
   const hucreler: Record<string, ReactNode> = {
     /* Satıra tıklama bu bağlantıyı açar (satir-tiklama.tsx); klavyeyle de bu bağlantı (Tab + Enter). */
-    is: <td data-label="İş"><Link className="crm-row-link" href={`/panel/operations/${workflow.id}`} aria-label={`${workflow.title} işini aç`}><span className="crm-table-title" title={workflow.title}>{formatSubject(workflow.title)}</span><IsSatirUyarilari {...uyariOzellikleri} /></Link></td>,
+    is: <td data-label="İş"><Link className="crm-row-link" href={`/panel/operations/${workflow.id}`} aria-label={`${workflow.title} işini aç`}><span className="crm-table-title" title={workflow.title}>{formatSubject(workflow.title)}</span>{takip ? <DurumEtiketi ton="neutral" className="is-takip-cip" title="Sizin satışınızdan açılan iş: salt okunur takip.">Takip</DurumEtiketi> : null}<IsSatirUyarilari {...uyariOzellikleri} /></Link></td>,
     /* Müşteri adı bağlantı DEĞİL (08.12.2026): satırın tamamı iş detayını açıyor. Eskiden ad, yetkiye göre müşteri
        sayfasına gidiyordu ve aynı satırda iki farklı hedef vardı; müşteri sayfasına iş detayından gidiliyor. */
     musteri: <CustomerCell name={workflow.customer_name || "Kurum içi iş"} phone={workflow.contact_phone} email={workflow.contact_email} href={null} />,
@@ -366,6 +371,8 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
             : { metin: "Termin yok", ton: "sessiz" },
           asama ? { metin: asama, ton: "sessiz" } : { metin: ilerlemeAdim ? `${done}/${ilerlemeAdim} adım` : "Görev yok", ton: "sessiz" },
           !tamamlandi && bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? { metin: beklemeOzeti(workflow.waiting_party, workflow.waiting_since, b.bugun), ton: "uyari" } : null,
+          /* Masaüstündeki "Takip" etiketinin telefondaki karşılığı (08.12.2026). */
+          takip ? { metin: "Takip", ton: "sessiz" } : null,
         ]}
       />
     </tr>

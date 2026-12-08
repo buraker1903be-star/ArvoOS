@@ -113,5 +113,18 @@
         "ad": "private.process_won_crm_opportunity"
       }
     ]
+  },
+  {
+    "migration": "20261208151500_satis_temsilcisi_is_takibi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_can_follow_workflow"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_is_erisim_kipleri"
+      }
+    ]
   }
 ]

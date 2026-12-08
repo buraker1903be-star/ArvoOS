@@ -898,3 +898,10 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-termin-cekmece-not b{color:var(--ink);font-weight:var(--fw-medium)}
 /* Ortak telefon kuralı (panel-drawer.css) alt alana margin-top:16px veriyor; burada en alta itilir. */
 .panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.opd-termin-cekmece>.panel-form-actions{margin-top:auto}
+
+/*
+  TAKİP GÖRÜNÜMÜ ETİKETİ (08.12.2026): satış temsilcisi kendi satışından
+  açılan işi salt okunur görüyor; başlığın meta satırında durum ve
+  terminin yanında. Satır kırılırsa etiket bölünmesin.
+*/
+.opd-bas-meta .opd-takip-cip{white-space:nowrap}

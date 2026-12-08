@@ -135,12 +135,14 @@ function GonderDugmesi({ bitti }: { bitti: () => void }) {
     * ⌘/Ctrl+Enter ile gönder; metin alanı içerikle büyüyor.
 */
 export function MusteriSohbeti({
-  workflowId, messages, customerName, canReply, bugun, currentUserId, simdi: sunucuSimdi,
+  workflowId, messages, customerName, canReply, bugun, currentUserId, simdi: sunucuSimdi, yanitKapaliNedeni,
 }: {
   workflowId: string;
   messages: SohbetMesaji[];
   customerName: string;
   canReply: boolean;
+  /** Yanıt kapalıyken yazılacak sebep; verilmezse "sözleşmeye bağlı değil" (takip görünümü, 08.12.2026). */
+  yanitKapaliNedeni?: string;
   /*
     İstanbul günü SUNUCUDAN geliyor (YYYY-MM-DD). Date.now() render
     içinde okunamaz (react-hooks/purity) ve okunsaydı sunucuyla
@@ -335,7 +337,7 @@ export function MusteriSohbeti({
           <GonderDugmesi bitti={kilidiAc} />
         </form>
       ) : (
-        <p className="opd-sohbet-kapali">Bu iş bir sözleşmeye bağlı olmadığı için müşteri mesajlaşması kapalı.</p>
+        <p className="opd-sohbet-kapali">{yanitKapaliNedeni ?? "Bu iş bir sözleşmeye bağlı olmadığı için müşteri mesajlaşması kapalı."}</p>
       )}
     </div>
   );
