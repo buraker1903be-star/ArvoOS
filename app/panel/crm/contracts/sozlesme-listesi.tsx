@@ -411,7 +411,8 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
   const gecikti = grup === "sent" && (daysSince(row.sent_at) ?? 0) >= 7;
   const alt =
     grup === "sent" ? (row.view_count ? `${waitingLabel(row.sent_at) ?? ""} · ${row.view_count} kez görüldü` : `${waitingLabel(row.sent_at) ?? ""} · açılmadı`)
-    : grup === "imzali" ? "İş akışı açılmadı"
+    /* İmza artık iş açmıyor (08.12.2026): imzalı ve işi olmayan sözleşme operasyona devri bekliyor. */
+    : grup === "imzali" ? "Operasyona devir bekliyor"
     : null;
   /* İmza durumu sözleşmenin durumundan ve görüntülenmesinden (detaydaki aşama çizgisiyle aynı adımlar). */
   const imzaDurumu = ["signed", "completed"].includes(row.status) ? "İmzalandı" : row.status === "rejected" ? "Reddedildi" : row.status === "cancelled" ? "İptal edildi" : row.status === "sent" ? (row.view_count ? "Görüldü" : "İmzaya gönderildi") : "Gönderilmedi";

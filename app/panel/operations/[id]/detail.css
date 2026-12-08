@@ -57,10 +57,6 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 @keyframes opd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .opd-person{display:flex;align-items:center;gap:9px}
 .opd-person i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tone-bg);color:var(--tone-fg);font-size:12px;font-style:normal;font-weight:800}
-.opd-due-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.opd-due-form input{flex:1;min-width:130px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
-.opd-due-form input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.opd-due-form button{min-height:38px;padding:0 14px;font-size:13.5px}
 .opd-widget:target{animation:opd-flash 1.6s ease both}
 @keyframes opd-flash{0%,40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:var(--shadow-sm)}}
 
@@ -224,31 +220,6 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-list dd{margin:0;color:var(--ink);font-size:13.5px;font-weight:600;text-align:right;overflow-wrap:anywhere}
 .opd-list dd a{color:var(--accent);text-decoration:none}
 .opd-list code{padding:2px 7px;border-radius:7px;background:var(--surface-2);font-family:var(--font-body);font-weight:700;letter-spacing:.06em}
-
-/* Son hareketler */
-/* ---------- Kayıt geçmişi penceresi ---------- */
-/*
-  Sohbetle aynı kalıp: pencere gövdesi sabit, kaydırma tek yerde.
-  Önce iki liste başlıksız art arda akıyordu; hangisinin nerede
-  bittiği belli olmuyordu.
-*/
-.opd-kayit{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;padding-right:4px}
-.opd-kayit-baslik{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:6px 0;background:var(--surface);font:650 14px var(--font-heading);color:var(--ink)}
-.opd-kayit-baslik:first-child{margin-top:0}
-.opd-kayit-baslik small{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700}
-/* Pencere zaten kart: içerideki kayıt listesi ikinci çerçeve çizmesin. */
-.opd-kayit .crm-record-history{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-
-.opd-activity{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.opd-activity li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft)}
-.opd-activity li:first-child{border-top:0}
-.opd-activity i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:14px;font-style:normal;font-weight:800}
-.opd-activity li[data-kind="step"] i{background:var(--success-soft);color:var(--success)}
-.opd-activity li[data-kind="created"] i{background:color-mix(in srgb,var(--brand-500) 14%,var(--surface));color:var(--brand-600)}
-.opd-activity span{min-width:0;display:flex;flex-direction:column;gap:1px}
-.opd-activity b{font-size:13.5px;font-weight:650}
-.opd-activity small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-.opd-activity time{color:var(--muted);font-size:12px}
 
 @media(max-width:1180px){
   .opd-widgets{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -571,8 +542,6 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-v3 .talep-musteri .opd-ray-btn{min-height:48px;font-size:var(--fs-sm)}
 .opd-v3 .talep-liste code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
 .opd-termin{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap;margin:0;font-size:var(--fs-sm);color:var(--ink)}
-.opd-v3 .opd-due-form{margin-top:var(--sp-2)}
-.opd-v3 .opd-due-form input,.opd-v3 .opd-due-form button{height:34px;min-height:34px;font-size:var(--fs-sm)}
 
 /* Eski düzenin grid-area adı (gorevler) burada tanımsız; sütunu bozuyordu. */
 .opd-v3 .opd-gorevler{grid-area:auto;display:flex;flex-direction:column;gap:var(--sp-3)}
@@ -774,7 +743,7 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-mesaj5,.opd-yorum5{align-self:stretch}
 
 /*
-  TEK EKRAN (07.12.2026, kurum sahibinin kararı; page.tsx, kart-duzeni.tsx).
+  TEK EKRAN (07.12.2026, kurum sahibinin kararı; page.tsx).
   Sayfa kaymaz, kart kayar — ana ekranla aynı kural. Yükseklik liste
   sayfalarının formülüyle (os-shell.css · main.liste-sayfa): üst çubuk,
   iç boşluk ve dock değişkenlerinden türüyor, sihirli sayı yok. Başlık,
@@ -798,18 +767,21 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-kart5-govde{display:flex;flex-direction:column;gap:var(--sp-3);flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 /* Kaydırma çubuğu kartın iç boşluğuna otursun; içerik çubuğun altına girmesin. */
 .opd-tek-ekran .opd-kart5-govde{margin-right:calc(var(--sp-2) * -1);padding-right:var(--sp-2)}
-/* Telefon kart seçici: masaüstünde gizli (dört kart birlikte). */
-.opd-kart-sec{display:none}
-.opd-kart-sec-rozet{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:var(--n-0);font-size:11px;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+/*
+  DAR EKRAN (≤760 px, 08.12.2026): dört kart tek sütunda alt alta, her
+  kart kendi içeriği kadar uzun; sayfa yüksekliği serbest, kaydırmayı
+  sayfa yapar (parmakla tek, doğal kaydırma — iç içe kaydırma alanı
+  yok). Kartların içeriği zaten kısa: görevlerde sıradaki görevin
+  çevresi, mesaj ve yorumda son üç kayıt; tamamı çekmecede.
+  Eskiden (07.12) üstte kart seçici vardı ve ekranda tek kart, ekran
+  yüksekliğine sabit duruyordu; kartlar arasında geçiş için yukarı
+  dönüp seçiciye basmak gerekiyordu.
+*/
 @media (max-width:760px){
-  .opd-kart-sec{display:flex;gap:6px}
-  /* Dört düğme tek satırda (390 px'te sığıyor); dar ekranda eşit daralır. */
-  .opd-kart-sec button{flex:1 1 auto;min-width:0;padding:0 8px}
-  .os-root main.opd-tek-ekran>.opd-duzen-v5{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-  .opd-duzen-v5[data-secili="gorevler"]>:not(.opd-gorevler5),
-  .opd-duzen-v5[data-secili="bilgi"]>:not(.opd-bilgi5),
-  .opd-duzen-v5[data-secili="mesaj"]>:not(.opd-mesaj5),
-  .opd-duzen-v5[data-secili="yorum"]>:not(.opd-yorum5){display:none}
+  .os-root main.opd-tek-ekran{height:auto;min-height:0}
+  .os-root main.opd-tek-ekran>.opd-duzen-v5{flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-items:start}
+  .opd-tek-ekran .opd-kart5{overflow:visible}
+  .opd-tek-ekran .opd-kart5-govde{flex:none;overflow:visible;margin-right:0;padding-right:0}
 }
 @media (max-width:760px){
   .opd-kart5{padding:var(--sp-4)}
@@ -830,11 +802,17 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 /*
   GÖREV ÇEKMECESİNİN GENİŞLİĞİ. Sağ çekmece varsayılan 520 px; dört
   sütunlu görev tablosu (Görev · Sorumlu · Termin · Durum) o genişlikte
-  iki sıraya iniyordu. Bu sayfadaki tek sağ çekmece görev çekmecesi.
+  iki sıraya iniyordu. Sayfanın öteki sağ çekmeceleri (iş bilgileri,
+  mesaj, yorum) de bu genişliği kullanıyor; termin ve geçmiş daha dar.
   Telefonda çekmece zaten tam ekran (panel-drawer.css).
 */
 @media (min-width:761px){
   .panel-root.os-yanli:has(main.opd-v3) { --sag-cekmece-g: min(760px, calc(100vw - 120px)); }
+  /* Termin ve kayıt geçmişi çekmeceleri (08.12.2026) tek sütunluk içerik
+     taşıyor: 760 piksellik çekmecede tarih kutusu ve kısa satırlar boşlukta
+     kayboluyordu. Açıkken genişlik içeriğe göre daralır. */
+  .panel-root.os-yanli:has(main.opd-v3):has(.panel-drawer-root.open form.opd-termin-cekmece) { --sag-cekmece-g: 480px; }
+  .panel-root.os-yanli:has(main.opd-v3):has(.panel-drawer-root.open .kg, .panel-drawer-root.open .kg-bos) { --sag-cekmece-g: 560px; }
 }
 
 /*
@@ -900,3 +878,23 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 @media (max-width:760px){
   .opd-sohbet-duzenle textarea{font-size:16px}
 }
+
+/*
+  TERMİN ÇEKMECESİ (08.12.2026; page.tsx). Ortak sağ çekmece: tarih
+  seçici gövdenin üstünde, Vazgeç / Kaydet çekmecenin alt işlem
+  alanında (Operasyona aktar çekmecesiyle aynı düzen). Eskiden ortada
+  dar bir pencere (.opd-due-form) vardı.
+*/
+/* Gövde sütun esnek kutu, form onu doldurur: telefonda (tam ekran
+   çekmece) gövdenin boyu belirli olmadığı için min-height:100% işlemiyor,
+   Vazgeç / Kaydet içeriğin hemen altında kalıyordu. */
+.panel-root .panel-drawer-body:has(>form.opd-termin-cekmece){display:flex;flex-direction:column}
+.panel-root .panel-drawer-body form.opd-termin-cekmece{display:flex;flex:1 0 auto;flex-direction:column;min-height:100%;gap:var(--sp-4)}
+.opd-termin-cekmece-govde{display:flex;flex-direction:column;gap:8px}
+.opd-termin-cekmece-etiket{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-medium)}
+.opd-termin-cekmece-etiket .req{margin-left:2px;color:var(--danger)}
+.opd-termin-cekmece-govde .tsc{width:100%}
+.opd-termin-cekmece-not{margin:0;color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-termin-cekmece-not b{color:var(--ink);font-weight:var(--fw-medium)}
+/* Ortak telefon kuralı (panel-drawer.css) alt alana margin-top:16px veriyor; burada en alta itilir. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.opd-termin-cekmece>.panel-form-actions{margin-top:auto}

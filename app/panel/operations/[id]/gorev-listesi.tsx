@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { menuKonumu } from "@/lib/arayuz/menu-konumu";
 import { Dugme } from "../../components/ui/dugme";
@@ -11,6 +11,8 @@ import { AnindaForm } from "./aninda";
 import "./gorev-listesi.css";
 import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 import { Secici } from "../../components/ui/secici";
+import { GOREV_SUTUNLARI, gorevSutunKaydi, gorevSutunSablonu, gorevSutunuBoyutla } from "@/lib/gorev-sutunlari";
+import { tabloTercihiKaydet } from "../../crm/tablo/tablo-tercih-actions";
 
 /*
   İŞ DETAYI GÖREV LİSTESİ (07.12.2026, kurum sahibinin çizimi).
@@ -208,6 +210,7 @@ export function GorevListesi({
   terminDuzenler = false,
   atayabilir = false,
   calisanlar = [],
+  sutunAgirliklari,
 }: {
   satirlar: GorevSatiri[];
   workflowId: string;
@@ -217,8 +220,12 @@ export function GorevListesi({
   /** Görevin sorumlusunu atayabilir (operations.gorev.ata; arşivde kapalı). */
   atayabilir?: boolean;
   calisanlar?: { id: string; ad: string }[];
+  /** Görevler kartı: kullanıcının kayıtlı sütun oranları (verilirse başlık kenarları sürüklenebilir). */
+  sutunAgirliklari?: number[];
 }) {
   const [acikId, setAcikId] = useState<string | null>(null);
+  const [agirlik, setAgirlik] = useState<number[] | null>(sutunAgirliklari ?? null);
+  const [kayitHatasi, setKayitHatasi] = useState<string | null>(null);
   const kok = useRef<HTMLDivElement>(null);
   const cekmece = gorunum === "cekmece";
   /* Pencere kapanınca odak açan tarih düğmesine döner (klavyeyle çalışan kaybolmasın). */
@@ -240,14 +247,84 @@ export function GorevListesi({
     kapat(acikId);
   };
 
+  /*
+    SÜTUN GENİŞLİĞİ (08.12.2026; kural ve hesap lib/gorev-sutunlari.ts).
+    Başlığın sağ kenarındaki tutamaç sürüklenince iki komşu sütunun
+    sınırı kayar, kartın boyu ve öteki kartlar değişmez. Ölçü o anki
+    piksel genişliklerinden alınıyor; bırakınca kullanıcının tercihine
+    sessizce yazılıyor (bildirim yok, hata olursa başlığın altında).
+    Klavye: tutamaçta ← / → 16 px.
+  */
+  const basRef = useRef<HTMLDivElement>(null);
+  const surukleme = useRef<{ kenar: number; basX: number; bas: number[]; id: number } | null>(null);
+  const olcum = () => [...(basRef.current?.querySelectorAll<HTMLElement>("[role=columnheader]") ?? [])].map((h) => h.getBoundingClientRect().width);
+  const kaydet = (genislikler: number[]) => {
+    void tabloTercihiKaydet("operasyon_gorev_ozeti", { genislik: gorevSutunKaydi(genislikler) }).then((sonuc) => setKayitHatasi(sonuc.hata));
+  };
+  const tutBasla = (kenar: number) => (olay: ReactPointerEvent<HTMLSpanElement>) => {
+    if (olay.button !== 0) return;
+    olay.preventDefault();
+    olay.currentTarget.setPointerCapture(olay.pointerId);
+    surukleme.current = { kenar, basX: olay.clientX, bas: olcum(), id: olay.pointerId };
+    kok.current?.setAttribute("data-boyutlaniyor", "");
+  };
+  const tutHareket = (olay: ReactPointerEvent<HTMLSpanElement>) => {
+    const s = surukleme.current;
+    if (!s || s.id !== olay.pointerId) return;
+    setAgirlik(gorevSutunuBoyutla(s.bas, s.kenar, olay.clientX - s.basX));
+  };
+  const tutBirak = (olay: ReactPointerEvent<HTMLSpanElement>) => {
+    const s = surukleme.current;
+    if (!s || s.id !== olay.pointerId) return;
+    surukleme.current = null;
+    kok.current?.removeAttribute("data-boyutlaniyor");
+    const son = gorevSutunuBoyutla(s.bas, s.kenar, olay.clientX - s.basX);
+    setAgirlik(son);
+    if (son.some((g, i) => g !== Math.round(s.bas[i]))) kaydet(son);
+  };
+  const tutTus = (kenar: number) => (olay: KeyboardEvent<HTMLSpanElement>) => {
+    if (olay.key !== "ArrowLeft" && olay.key !== "ArrowRight") return;
+    olay.preventDefault();
+    const son = gorevSutunuBoyutla(olcum(), kenar, olay.key === "ArrowRight" ? 16 : -16);
+    setAgirlik(son);
+    kaydet(son);
+  };
+  const boyutlanir = !cekmece && Boolean(sutunAgirliklari);
+  const BASLIKLAR = ["Görev", "Sorumlu", "Termin", "Durum"];
+
   return (
-    <div ref={kok} className="opd-gt" onKeyDown={tus} data-gorunum={gorunum} role="table" aria-label={cekmece ? "Bütün görevler" : "Görev özeti"}>
-      <div className="opd-gt-bas" role="row">
-        <span role="columnheader">Görev</span>
-        <span role="columnheader">Sorumlu</span>
-        <span role="columnheader">Termin</span>
-        <span role="columnheader">Durum</span>
+    <div
+      ref={kok}
+      className="opd-gt"
+      onKeyDown={tus}
+      data-gorunum={gorunum}
+      data-boyutlanir={boyutlanir ? "" : undefined}
+      role="table"
+      aria-label={cekmece ? "Bütün görevler" : "Görev özeti"}
+      style={boyutlanir && agirlik ? ({ "--opd-gt-sutunlar": gorevSutunSablonu(agirlik) } as CSSProperties) : undefined}
+    >
+      <div className="opd-gt-bas" role="row" ref={basRef}>
+        {BASLIKLAR.map((ad, i) => (
+          <span key={GOREV_SUTUNLARI[i]} role="columnheader" data-sutun={GOREV_SUTUNLARI[i]}>
+            {ad}
+            {boyutlanir && i < BASLIKLAR.length - 1 ? (
+              <span
+                className="opd-gt-tutamac"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={`${ad} sütununun genişliği`}
+                tabIndex={0}
+                onPointerDown={tutBasla(i)}
+                onPointerMove={tutHareket}
+                onPointerUp={tutBirak}
+                onPointerCancel={tutBirak}
+                onKeyDown={tutTus(i)}
+              />
+            ) : null}
+          </span>
+        ))}
       </div>
+      {kayitHatasi ? <p className="opd-gt-hata" role="status">{kayitHatasi}</p> : null}
       {satirlar.map((satir) => (
         <Fragment key={satir.id}>
           {cekmece && satir.asama ? (

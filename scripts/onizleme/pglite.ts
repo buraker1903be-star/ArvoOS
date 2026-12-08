@@ -1302,6 +1302,44 @@ values ('abab4000-0000-4000-8000-000000001048', '${AKADEMIK}', 'abab2000-0000-40
         'Hakan Öztürk', now() - interval '28 days', now() - interval '29 days')
 on conflict (id) do nothing;
 
+/*
+  OPERASYONA DEVİR KABULÜ (08.12.2026, 20261208123741). AkademikMerkez'in
+  devir formu kurumun KENDİ kaydı (Ayarlar → Operasyon → Devir formu);
+  iki örnek alan: etik kurul onayı (zorunlu) ve sunum tarihi-saati.
+  SZL-1052 imzalı ama işi yok: Merve'nin talebinde (…004), "Operasyona
+  devir bekliyor" aşamasında; kabul betiği Merve olarak devreder,
+  çift tıklamanın tek iş açtığını ölçer. Talep "kazanıldı"ya sözleşme
+  yazıldıktan SONRA alınıyor: kazanma tetikleyicisi imzalı sözleşmesi
+  olan talepte artık iş açmıyor (aynı migration).
+*/
+insert into public.operasyon_devir_alanlari (id, organization_id, etiket, tur, zorunlu, sira)
+values ('abab6000-0000-4000-8000-000000000001', '${AKADEMIK}', 'Müşteri etik kurul sürecini kendisi yürüttü', 'onay', true, 10),
+       ('abab6000-0000-4000-8000-000000000002', '${AKADEMIK}', 'Sunum tarihi ve saati', 'tarih_saat', false, 20)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000001052', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'TKL-1052', 'Tez önerisi değerlendirme teklifi', 1500000, 'TRY', 'accepted', repeat('1052', 16),
+        '${AKADEMIK_SATIS}', now() - interval '6 days', now() - interval '2 days', 1,
+        'included', 20.00, 1250000, 250000, 1500000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at)
+values ('abab4000-0000-4000-8000-000000001052', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'abab3000-0000-4000-8000-000000001052', 'SZL-1052', 'Tez önerisi değerlendirme sözleşmesi',
+        'Tez önerisinin yöntem ve kaynak açısından değerlendirilmesi, yazılı rapor.', 1500000, 'TRY',
+        'signed', repeat('2501', 16), '${AKADEMIK_SATIS}', now() - interval '2 days', now() - interval '3 hours', 1,
+        'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 14, null,
+        'Ayşe Çelik', now() - interval '3 hours', now() - interval '1 day')
+on conflict (id) do nothing;
+update public.crm_opportunities set stage = 'won' where id = 'abab2000-0000-4000-8000-000000000004';
+
 insert into public.sozlesme_onaylari
   (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
 values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),

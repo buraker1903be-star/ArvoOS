@@ -1,0 +1,21 @@
+/* AYARLAR → OPERASYON → DEVİR FORMU (devir-formu.tsx, 08.12.2026). Satırlar kompakt: sıra, ad, tür, zorunlu, işlemler. */
+.devir-formu{display:grid;gap:var(--sp-4)}
+.devir-alanlari h3{margin:0 0 4px;font-size:var(--fs-md);font-weight:700;color:var(--ink)}
+.devir-alan-listesi{display:grid;margin:0 0 var(--sp-4);padding:0;list-style:none;border-top:1px solid var(--line)}
+.devir-alan-satiri{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}
+.devir-alan-sira{color:var(--muted);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;text-align:center}
+.devir-alan-formu{display:grid;grid-template-columns:minmax(0,1fr) 120px auto auto;align-items:center;gap:var(--sp-3);min-width:0}
+.devir-alan-formu b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.devir-alan-tur{color:var(--ink-soft);font-size:var(--fs-sm)}
+.devir-alan-zorunlu{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-sm);color:var(--ink);cursor:pointer;white-space:nowrap}
+.devir-alan-islem{display:inline-flex;align-items:center;gap:6px}
+.devir-alan-islem form{display:contents}
+.devir-alan-ekle{display:grid;grid-template-columns:minmax(0,1fr) 180px auto auto;align-items:end;gap:var(--sp-3)}
+.devir-alan-ekle .devir-alan-zorunlu{min-height:var(--os5-kontrol-h)}
+@media (max-width:760px){
+  .devir-alan-satiri{grid-template-columns:20px minmax(0,1fr);align-items:start}
+  .devir-alan-formu{grid-template-columns:minmax(0,1fr) auto}
+  .devir-alan-formu .devir-alan-tur{grid-column:1}
+  .devir-alan-islem{grid-column:2;justify-content:flex-end}
+  .devir-alan-ekle{grid-template-columns:1fr}
+}

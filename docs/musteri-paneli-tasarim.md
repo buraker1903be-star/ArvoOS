@@ -161,7 +161,7 @@ sekmesi (dış köşe − 1 px). Denetim: `kanit/arvoos-346/panel-standart/pw/`
 `kontrol-olc.mjs` (köşe ve boy) ve `etiket-olc.mjs` (biçim, "aynı metin →
 aynı renk"), açık/koyu, 1440/390.
 
-### İş detayı: tek ekran, kart seçici; Evrak teslimi kaldırıldı (07.12.2026)
+### İş detayı: tek ekran; Evrak teslimi kaldırıldı (07.12.2026)
 
 **Tek ekran.** Kural ana ekranla aynı: sayfa kaymaz, kart kayar. İş detayında
 dört kart var: Görevler, İş bilgileri, Müşteri mesajları, Kurum içi yorumlar.
@@ -181,9 +181,21 @@ belirlemez: uzun içerik kartı büyütmez, kartın gövdesinde kayar.
 - 1440×900: dört kart 568×350
 - 1440×760: dört kart 568×280
 
-Görevler tablosu kapsayıcı sorgusuyla (`@container opd-gt`, ≤560 px)
-iki sıralı dar biçime iner. Bu yüzden yarım sütunda yatay taşma olmaz.
-Eskiden sütunlar 1.75fr / 1fr oranındaydı (723 / 413 px).
+Görevler tablosu kapsayıcı sorgusuyla (`@container opd-gt`, ≤460 px;
+08.12.2026'ya kadar 560) iki sıralı dar biçime iner. 560 sınırında
+1440 genişlikteki kart (içi ~526 px) bu biçime düşüyor, sütun başlıkları
+masaüstünde hiç görünmüyordu. Eskiden sütunlar 1.75fr / 1fr oranındaydı
+(723 / 413 px).
+
+**Görev sütunlarının genişliği (08.12.2026).** Görevler kartında Görev,
+Sorumlu, Termin ve Durum başlıklarının sağ kenarı sürüklenir (klavyede
+tutamaçta ← / →). Kenar iki komşu sütunun sınırını kaydırır; kartın boyu
+ve öteki kartlar değişmez. Başlık ve satırlar aynı `--opd-gt-sutunlar`
+tanımını kullanır. Her sütunun alt sınırı var (140 / 96 / 84 / 92 px).
+Genişlikler kullanıcı başına `panel_tablo_tercihleri`'nde
+(`operasyon_gorev_ozeti`) saklanır ve `fr` oranı olarak geri yazılır:
+başka genişlikte bir kartta oran korunur. Hesap `lib/gorev-sutunlari.ts`
+dosyasında, birim testli.
 Denetim betiği: `kanit/arvoos-346/esit-izgara/pw/esit-izgara-olc.mjs`.
 
 **İş bilgileri çekmecesi (08.12.2026).** İş bilgileri kartının kalemi
@@ -201,9 +213,18 @@ kare kapat düğmesi vardır ve yalnızca gövde kayar. İçerik
   Düzenle, alanları aynı çekmecede açar. Kaydet ve Vazgeç yalnızca bu
   bölüme uygulanır, çekmece açık kalır.
 - **Takip ekranı:** takip kodu, "Kodu kopyala" ve "Takip ekranını aç".
+- **Operasyona devir (08.12.2026):** devreden, devir zamanı, devirdeki
+  öncelik, kurumun devir sorularının yanıtları (devir anındaki soru
+  metniyle) ve devir notu. İşi görebilen herkes görür; satış kaydına
+  erişimi olmayan operasyon sorumlusu da.
 - **Bağlantılı kayıtlar:** talep, teklif ve sözleşme ayrı satırlarda;
-  her satırda ad veya numara ve durum etiketi. Bağlantı yalnızca CRM
-  modülü ve atama yetkisi olanda çıkar.
+  her satırda ad veya numara ve durum etiketi. Bölüm yalnızca talebin
+  satış temsilcisine ve yetkili yöneticiye (`crm.sozlesme.yonet`)
+  çizilir (`satisKayitlariGorunur`). Aynı kural "Sözleşmeye git",
+  başlıktaki sözleşme numarası ve teklif okuması için sunucuda
+  uygulanır; yetkisizin sayfa yanıtına bu bilgiler hiç girmez. Eskiden
+  ölçüt atama yetkisiydi ve operasyon personeli numaraları ve durumları
+  bağlantısız görüyordu.
 
 Künye kaydı `updateKunyeAkademik` ile yapılır. Yazma işlevi künyenin
 tamamını ve iletişimi tek çağrıda yazar, gelmeyen alanı siler. Bu yüzden
@@ -217,15 +238,24 @@ pencere ortada açılıyor ("Müşteri ayrıntıları", `PanelModal`), künye de
 ikinci bir pencerede iletişim bilgileriyle birlikte düzenleniyordu.
 Kabul betiği: `kanit/arvoos-346/is-bilgileri/pw/is-bilgileri-kabul.mjs`.
 
-**Telefon (≤760 px).** Üstte kart seçici yer alır
-(`kart-duzeni.tsx`, `.opd-kart-sec`). Ana ekranın `.dash-gorunum-sec`
-biçimini kullanır; ortak CSS `components/ui/kart-secici.css` dosyasında.
-Altta yalnızca seçili kart görünür ve kalan yüksekliği doldurur. Seçim React
-durumunda tutulur, sunucu yenilemesinde korunur. `?pencere=mesajlar` ile
-gelindiğinde Mesajlar seçili başlar. Okunmamış müşteri mesajı varsa
-Mesajlar düğmesinde rozet çıkar. Telefon çubuğundaki "Mesajlar" kaldırıldı,
-çünkü seçiciyle aynı işi yapıyordu. Fotoğraf ve Ara düğmeleri duruyor.
-Çekmeceler portal ile açıldığından gizli kartlar onları etkilemez.
+**Telefon (≤760 px, 08.12.2026).** Dört kart tek sütunda alt alta, her
+kart kendi içeriği kadar uzun; sayfanın yüksekliği serbest ve kaydırmayı
+sayfa yapar (iç içe kaydırma yok). 07–08.12.2026 arasında üstte bir kart
+seçici vardı (`kart-duzeni.tsx`, kaldırıldı) ve ekranda tek kart
+görünüyordu. Telefon çubuğunda Fotoğraf ve Ara düğmeleri duruyor;
+`?pencere=dosya` Fotoğraf penceresini açar.
+
+**Termin ve kayıt geçmişi çekmeceleri (08.12.2026).** "Yeni termin tarihi
+belirle" sağdan kayan ortak çekmeceyi açar (480 px): mevcut tarih seçili
+ortak tarih seçici, altta Vazgeç / Kaydet; başarıda kapanır ve başlıktaki
+termin ile kalan gün yenilenir. Yalnızca işin terminini yazar; değişiklik
+kayıt geçmişine eski → yeni düşer. ⋯ → Kayıt geçmişi de sağ çekmecedir
+(560 px, `kayit-gecmisi.tsx`): en yeniden eskiye, Türkiye gününe göre
+gruplu tek akış (gün başlığı gövde kayarken yapışık), satırda işlem, kişi
+ve saat, alan değişikliğinde eski → yeni. Tutar alanları satış kaydını
+göremeyene yazılmaz. ⋯ menüsündeki "Fotoğraflar ve dosyalar" kaldırıldı.
+Eskiden ikisi de ortada açılan birer pencereydi; geçmişte iki ayrı liste
+vardı ve aynı görev tamamlama iki kez görünüyordu.
 
 **Evrak teslimi kaldırıldı.** Aşağıdakilerin hepsi uygulamadan çıkarıldı:
 - İş detayındaki Evrak teslimi kartı ve teslim çekmeceleri
@@ -531,3 +561,34 @@ panelinde; konsol önceki görünümü dondurulmuş kopyayla koruyor
   tarih ve saat. Başarısız gönderimde taslak korunur. Postalar ve WhatsApp
   üç detaydan çıktı; iletişim bilgisi sağ panelde, yazışmalar müşteri
   sayfası ve Posta / WhatsApp uygulamalarında.
+
+## Operasyona devir (08.12.2026)
+
+İmza artık iş açmıyor. Sözleşme imzalanınca CRM'de "İmzalandı" olur,
+listede ve detayda **"Operasyona devir bekliyor"** yazar; iş, yetkili kişi
+devri onaylayana kadar Operasyon'un İşler listesine düşmez.
+
+- **Kim devreder:** talebin satış temsilcisi ya da `crm.sozlesme.yonet`
+  yetkisi olan yönetici. Sözleşme detayında "Operasyona aktar" sağ
+  çekmeceyi açar (`contracts/[id]/operasyona-aktar.tsx`): operasyon
+  sorumlusu, öncelik, kurumun devir soruları, devir notu; altta Vazgeç /
+  "Onayla ve operasyona aktar".
+- **Devir formu kurumun kaydı:** Ayarlar → Operasyon → Devir formu
+  (`settings/devir-formu.tsx`, `operations.sablon.yonet`; RLS owner/admin).
+  Alan türleri onay kutusu, tarih-saat, kısa metin; zorunlu ya da isteğe
+  bağlı; sıralı; en çok 30. Türü eklendikten sonra değişmez.
+- **Tek işlem, tek iş:** `public.operasyona_devret` (20261208123741) yetkiyi
+  ve zorunlu alanları sunucuda yeniden doğrular, sözleşme satırını kilitler;
+  işi, varsayılan adımları, sözleşme bağını ve devir kaydını
+  (`operasyon_devirleri`) birlikte yazar. Aynı sözleşme için ikinci çağrı
+  aynı işi döndürür (çift tık, yeniden deneme). Düğme de işlem sürerken
+  kilitli.
+- **Geçmiş yanıtların anlamı korunur:** devir kaydı yanıtları soru metni,
+  türü ve zorunluluğuyla saklar; form sonradan değişse ya da alan silinse de
+  İş bilgileri'nde o gün sorulan soru yazar.
+- **Eski yollar:** imza işlevi (`sign_crm_contract`) ve "kazanıldı"
+  tetikleyicisi artık iş açmıyor; `workflow_id` istemciden yalnızca
+  boşaltılabilir (`arvo_guard_contract_signature`). Önceden işi açılmış
+  sözleşmeler olduğu gibi çalışır.
+
+Kabul betiği: `kanit/arvoos-346/is-detay-devir/pw/is-detay-devir-kabul.mjs`.

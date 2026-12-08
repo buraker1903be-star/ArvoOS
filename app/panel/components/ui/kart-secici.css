@@ -1,7 +1,8 @@
 /*
   KART / GÖRÜNÜM SEÇİCİ DÜĞMESİ (ortak). Ana ekran ve genel bakışların
-  görünüm seçicisi (os/gorunum-secici.tsx) ile iş detayının telefon kart
-  seçicisi (operations/[id]/kart-duzeni.tsx) aynı düğmeyi kullanıyor.
+  görünüm seçicisi (os/gorunum-secici.tsx). İş detayının telefon kart
+  seçicisi de (07–08.12.2026) bu düğmeyi kullanıyordu; o seçici kaldırıldı,
+  telefonda kartlar artık alt alta.
   Eskiden (25.11–07.12.2026) bu kurallar dashboard.css'teydi; iş detayı
   için kopyalamak iki yerde ayrı ayrı sapan bir düğme demekti.
 

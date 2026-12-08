@@ -69,6 +69,8 @@ import { sozlesmeEylemleri } from "@/lib/crm-kayit-eylemleri";
 import { SOZLESME_BOLUMLERI, sozlesmeBolumuDuzenlenebilir, type SozlesmeBolumu } from "@/lib/crm-bolumler/sozlesme";
 import { gunEkle } from "@/lib/crm-takip";
 import "./sozlesme-detay.css";
+import { OperasyonaAktar } from "./operasyona-aktar";
+import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
 
 /*
   SÖZLEŞME DETAYI (2026-10): talep ve teklif detayıyla aynı üç sütun.
@@ -108,7 +110,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
-  const { supabase, membership, modules, organization, izin } = await getPanelContext();
+  const { supabase, membership, modules, organization, izin, userId } = await getPanelContext();
   modulGerek(modules, "crm");
   const { data, error } = await supabase
     .from("crm_contracts")
@@ -242,6 +244,29 @@ export default async function ContractDetailPage({ params, searchParams }: Props
      gösterip sunucuda reddetmek, hatayı tıklamadan önce söylememek
      demek. */
   const imzayaGonderir = izin("crm.sozlesme.yonet");
+  /*
+    OPERASYONA DEVİR (08.12.2026). İmza artık iş açmıyor: imzalı ve işi
+    olmayan sözleşme "operasyona devir bekliyor". Devri talebin satış
+    temsilcisi ya da sözleşme yetkisi olan yönetici yapar (sunucu ve
+    veritabanı aynı kuralı uyguluyor; devir-actions.ts). Kurumda Operasyon
+    modülü kapalıysa iş açılacak yer yok, düğme de yok.
+  */
+  const devirBekliyor = data.status === "signed" && !data.workflow_id;
+  const operasyonVar = modules.some((m) => m.code === "operations");
+  const [{ data: benData }, devirVerisi] = await Promise.all([
+    devirBekliyor ? supabase.from("hr_employees").select("id").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
+    devirBekliyor && operasyonVar
+      ? Promise.all([
+          supabase.from("operasyon_devir_alanlari").select("id,etiket,tur,zorunlu,sira").eq("organization_id", membership.organization_id).eq("aktif", true).order("sira").order("created_at"),
+          supabase.from("hr_employees").select("id,full_name,job_title").eq("organization_id", membership.organization_id).eq("employment_status", "active").order("full_name"),
+        ])
+      : Promise.resolve(null),
+  ]);
+  const devredebilir = devirBekliyor && operasyonVar && (imzayaGonderir || Boolean((benData as { id: string } | null)?.id && (benData as { id: string }).id === customer?.assigned_employee_id));
+  if (devirVerisi?.[0].error) throw new Error("Devir formu okunamadı: " + devirVerisi[0].error.message);
+  if (devirVerisi?.[1].error) throw new Error("Personel listesi okunamadı: " + devirVerisi[1].error.message);
+  const devirAlanlari = ((devirVerisi?.[0].data ?? []) as { id: string; etiket: string; tur: string; zorunlu: boolean; sira: number }[]).filter((a): a is DevirAlani => devirAlanTuruMu(a.tur));
+  const devirCalisanlari = ((devirVerisi?.[1].data ?? []) as { id: string; full_name: string; job_title: string | null }[]).map((c) => ({ id: c.id, ad: c.full_name, unvan: c.job_title }));
   const { adim, kapanis } = sozlesmeAdimi({ status: data.status, view_count: data.view_count, workflow_id: data.workflow_id });
   const trackingUrl = `https://${publicHost}/takip`;
   const takipMetni = `Merhaba ${customer?.customer_name ?? ""},\n\n${brandName} üzerinden yürütülen dosyanızın güncel durumunu aşağıdaki bağlantıdan takip edebilirsiniz:\n\n${trackingUrl}\n\nTakip Kodunuz: ${data.tracking_code}\n\nBağlantıyı açtıktan sonra 6 haneli takip kodunuzu girerek dosyanızın mevcut durumunu görüntüleyebilirsiniz.\n\n${brandName}`;
@@ -290,7 +315,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
   const gizliAlanlar = (haric: "hizmet" | "musteri" | "termin") => {
     /* Hizmet penceresinde teslim tarihi (termin kartı) ve ödeme planı açıklaması yok; açıklama
        03.11.2026'da kurum sahibinin isteğiyle formdan kalktı (taksitler ödeme planı kartında), değeri korunuyor.
-       Başlangıç tarihi de kalktı: iş imza günü başlar (sign_crm_contract boş başlangıçta current_date yazıyor);
+       Başlangıç tarihi de kalktı: iş operasyona devir günü başlar (operasyona_devret boş başlangıçta current_date yazıyor; 08.12.2026'ya kadar imza günüydü);
        eski sözleşmelerde girilmiş tarih korunuyor. */
     const satirlar = haric === "hizmet" ? [...gizliDegerler.musteri, ...gizliDegerler.sozlesme.filter(([ad]) => ad === "due_date" || ad === "payment_plan" || ad === "start_date")]
       : haric === "musteri" ? gizliDegerler.sozlesme
@@ -707,6 +732,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         no={no}
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
+          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} baslangicAcik={islem === "operasyona-aktar"} /> : null}
           {data.workflow_id ? <Link className="panel-primary" href={`/panel/operations/${data.workflow_id}`}>İşe git</Link>
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}
           <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
@@ -714,6 +740,12 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         menu={<KayitMenusu kayit={kayitOzeti} eylemler={eylemler} detayda />}
         uyari={<>
           {pendingAddendum ? <p className="teklif-kilit">Ek Protokol {pendingAddendum.addendum_no} müşterinin onayını bekliyor.</p> : null}
+          {devirBekliyor ? (
+            <p className="teklif-kilit sozlesme-devir-bekliyor" role="status">
+              <span className="status-pill" data-tone="warning">Operasyona devir bekliyor</span>
+              <span>{devredebilir ? "İş, “Operasyona aktar” ile devir bilgileri onaylanınca Operasyon'un İşler listesine düşer." : "İş, satış temsilcisi ya da yönetici devri onaylayınca Operasyon'un İşler listesine düşer."}</span>
+            </p>
+          ) : null}
           {signed ? <p className="teklif-kilit">İmzalı sözleşme değiştirilemez. İş planı ve vade değişikliği “Ek protokol” ile müşterinin onayına sunulur.</p> : null}
         </>}
         asamalar={kapanis ? (

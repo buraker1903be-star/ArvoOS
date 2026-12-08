@@ -1,5 +1,7 @@
 "use server";
 
+import { istanbulDateTime } from "@/lib/istanbul-date";
+
 import { runPanelAction } from "@/lib/panel-action";
 import { akademikKunyeyiBirlestir, iletisimiDerle, kunyeyiDerle, type Kunye } from "@/lib/musteri-kunyesi";
 
@@ -877,14 +879,25 @@ async function setWorkflowDueDate__impl(formData: FormData) {
   const workflowId = String(formData.get("workflow_id") ?? "");
   const dueDate = String(formData.get("due_date") ?? "").trim() || null;
   if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Geçerli bir termin tarihi seçin.");
-  const { data: workflow } = await supabase.from("operation_workflows").select("id,start_date,assigned_employee_id").eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
+  const { data: workflow } = await supabase.from("operation_workflows").select("id,start_date,assigned_employee_id,due_date").eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
   if (!workflow) throw new Error("İş akışı bulunamadı.");
   if (!(await isManagerOrAssignee(context, workflow.assigned_employee_id, workflow.id))) throw new Error("Termini yalnızca yöneticiler ve işin sorumlusu belirleyebilir.");
+  const eskiTermin = (workflow as { due_date: string | null }).due_date;
   if (dueDate && workflow.start_date && dueDate < workflow.start_date) throw new Error("Termin başlangıç tarihinden önce olamaz.");
   const { data, error } = await supabase.from("operation_workflows").update({ due_date: dueDate, updated_at: new Date().toISOString() }).eq("id", workflowId).eq("organization_id", membership.organization_id).select("id");
   if (error) throw new Error("Termin kaydedilemedi: " + error.message);
   // RLS engellediğinde güncelleme sessizce 0 satır döner
   if (!data?.length) throw new Error("Termin kaydedilemedi: bu iş için yetkiniz yok.");
+  /*
+    Kayıt geçmişine eski → yeni (08.12.2026). Eskiden işin termini
+    değişince hiçbir iz kalmıyordu: görev terminleri (step_due) kayıt
+    düşüyor, işin kendi termini düşmüyordu; geçmiş çekmecesinde "termini
+    kim, neden kaydırdı" sorusunun cevabı yoktu.
+  */
+  if (eskiTermin !== dueDate) {
+    const gun = (d: string | null) => (d ? istanbulDateTime(`${d}T12:00:00+03:00`, { day: "numeric", month: "long", year: "numeric" }) : "tarih yok");
+    await kayitDus(context, { workflowId, action: "update", changes: [{ field: "due_date", label: "Termin", from: gun(eskiTermin), to: gun(dueDate) }] });
+  }
   revalidateOperations();
 }
 

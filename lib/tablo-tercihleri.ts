@@ -21,8 +21,8 @@
       sunucuda).
 */
 
-export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler";
-export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler"];
+export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler" | "operasyon_gorev_ozeti";
+export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler", "operasyon_gorev_ozeti"];
 
 export type VeriTuru = "metin" | "tarih" | "sayi";
 
@@ -133,6 +133,18 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "ilerleme", ad: "İlerleme", varsayilanGizli: true, sira: s("ilerleme_yuzdesi") },
     { anahtar: "sonTemas", ad: "Son temas", varsayilanGizli: true },
     { anahtar: "kayit", ad: "Oluşturulma", varsayilanGizli: true, sira: t("created_at") },
+  ],
+  /*
+    İŞ DETAYI → GÖREVLER KARTI (08.12.2026). Yalnızca sütun GENİŞLİĞİ
+    saklanıyor (lib/gorev-sutunlari.ts): dört sütun da sabit, gizlenmez
+    ve taşınmaz, sıralama yok. Ayrı bir tercih tablosu açmak yerine aynı
+    satır yapısı (kullanıcı + kurum + tablo) kullanılıyor.
+  */
+  operasyon_gorev_ozeti: [
+    { anahtar: "gorev", ad: "Görev", sabit: true },
+    { anahtar: "sorumlu", ad: "Sorumlu", sabit: true },
+    { anahtar: "termin", ad: "Termin", sabit: true },
+    { anahtar: "durum", ad: "Durum", sabit: true },
   ],
 };
 

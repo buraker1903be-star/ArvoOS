@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PanelDrawer, usePanelCekmece } from "@/app/panel/components/panel-drawer";
 import { Dugme } from "@/app/panel/components/ui";
+import { VazgecDugmesi } from "@/app/panel/components/vazgec-dugmesi";
 import { formatPersonName } from "@/lib/format-name";
 import { archiveOpportunity, assignOpportunity, talebiBirak } from "../actions";
 import { resolveProposal } from "../proposal-actions";
@@ -67,9 +68,8 @@ export function KayitKarti({ kayit, alt }: { kayit: KayitOzeti; alt?: ReactNode 
   );
 }
 
-export function VazgecDugmesi() {
-  return <Dugme tur="ikincil" onClick={(olay) => olay.currentTarget.dispatchEvent(new CustomEvent("panel-drawer-kapat", { bubbles: true }))}>Vazgeç</Dugme>;
-}
+/* Ortak bileşene taşındı (components/vazgec-dugmesi.tsx); buradaki kullanıcılar için yeniden dışa veriliyor. */
+export { VazgecDugmesi };
 
 /* ── Temsilci ata / değiştir ──────────────────────────────────────── */
 

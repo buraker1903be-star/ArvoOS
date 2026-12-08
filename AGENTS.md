@@ -90,6 +90,13 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   fonksiyonlarıyla yazılır, imzalı sözleşme geri alınamaz
   (`private.arvo_guard_contract_signature`). Bu koruma çağıranın rolüne
   (`current_user`) baktığı için security **invoker**'dır.
+- **İmza iş açmaz; iş operasyona devirle açılır** (08.12.2026,
+  20261208123741). İmzalı sözleşme "Operasyona devir bekliyor"da kalır;
+  işi, devir kaydını ve sözleşme bağını yalnızca `public.operasyona_devret`
+  yazar (yetki, zorunlu devir soruları ve "tek iş" orada). İmza işlevine
+  ya da kazanma tetikleyicisine iş açan bir yol geri eklenmez;
+  `crm_contracts.workflow_id` istemciden yalnızca boşaltılabilir.
+  Ayrıntı: `docs/musteri-paneli-tasarim.md` → Operasyona devir.
 - **`service_role` istemcisi RLS'i atlar.** `createAdminClient` kullanan her
   yol yetkiyi kendisi doğrulamalıdır.
 - **Sırlar `NEXT_PUBLIC_` ile başlamaz.** Eksik ortam değişkeni uygulamayı

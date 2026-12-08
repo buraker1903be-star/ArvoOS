@@ -7,8 +7,26 @@
   liste geniş ekranda 360 piksellik bir kartta da durabiliyor.
 */
 .opd-gt{container-type:inline-size;container-name:opd-gt;display:flex;flex-direction:column;margin:0}
-.opd-gt-bas,.opd-gt-satir{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) 92px 104px;align-items:center;gap:var(--sp-3)}
+/* Sütunlar tek değişkenden (--opd-gt-sutunlar): başlık ve satırlar aynı
+   tanımı kullandığı için hizaları ayrışamaz. Görevler kartında değişken
+   kullanıcının sürüklediği oranlarla doluyor (lib/gorev-sutunlari.ts);
+   verilmezse eski sabit düzen. */
+.opd-gt-bas,.opd-gt-satir{display:grid;grid-template-columns:var(--opd-gt-sutunlar,minmax(0,2.4fr) minmax(0,1.3fr) 92px 104px);align-items:center;gap:var(--sp-3)}
 .opd-gt-bas{padding:0 10px 6px;border-bottom:1px solid var(--os5-yuzey-cizgi);color:var(--muted);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium)}
+/*
+  SÜTUN TUTAMACI (08.12.2026). Başlığın sağ kenarında, iki sütun
+  arasındaki boşluğun (gap) ortasında 12 px'lik görünmez basma alanı;
+  üzerine gelince ve sürüklerken ince çizgi. Kendi başlığının içinde
+  (position:absolute; right): komşu başlık onu örtmüyor.
+*/
+.opd-gt[data-boyutlanir] .opd-gt-bas>span{position:relative;min-width:0;overflow:visible;white-space:nowrap}
+.opd-gt-tutamac{position:absolute;top:-4px;bottom:2px;right:calc(var(--sp-3) / -2 - 6px);z-index:2;width:12px;cursor:col-resize;touch-action:none}
+.opd-gt-tutamac::after{content:"";position:absolute;top:2px;bottom:2px;left:50%;width:1px;background:var(--os5-yuzey-cizgi);transition:background var(--os5-sure-hizli) ease}
+.opd-gt-tutamac:hover::after,.opd-gt[data-boyutlaniyor] .opd-gt-tutamac::after{width:2px;background:var(--os5-kontrol-odak)}
+.opd-gt-tutamac:focus-visible{outline:none}
+.opd-gt-tutamac:focus-visible::after{width:2px;background:var(--os5-kontrol-odak);box-shadow:var(--os5-odak-halka)}
+.opd-gt[data-boyutlaniyor]{cursor:col-resize;user-select:none}
+.opd-gt-hata{margin:4px 10px 0;color:var(--os5-hata);font-size:var(--os5-fs-meta)}
 .opd-gt-satir{position:relative;min-height:48px;padding:6px 10px;border-bottom:1px solid var(--os5-yuzey-cizgi);color:var(--ink);font-size:var(--os5-fs-govde)}
 .opd-gt-satir:last-child{border-bottom:0}
 /* Sıradaki görev: çizimdeki sıcak vurgu ve kalın ad. */
@@ -82,7 +100,12 @@
 .opd-gt-hepsi:hover{background:var(--os5-dugme-ikincil-hover);color:var(--ink)}
 .opd-gt-hepsi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 
-@container opd-gt (max-width:560px){
+/* İki sıralı düzen 460 px'in altında (08.12.2026). Eskiden 560'tı:
+   eşit ızgarada 1440 genişlikte Görevler kartının içi ~526 px ve tablo
+   başlıksız iki sıraya iniyordu — sütun başlıkları (ve genişlik
+   tutamaçları) masaüstünde hiç görünmüyordu. Alt sınırlarla dört sütun
+   ~450 px'e sığıyor (lib/gorev-sutunlari). */
+@container opd-gt (max-width:460px){
   .opd-gt-bas{display:none}
   .opd-gt-satir{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"gorev gorev gorev" "sorumlu termin durum";row-gap:6px;padding:10px}
   .opd-gt-gorev{grid-area:gorev}
@@ -101,6 +124,6 @@
    görev üç sıra tutuyordu (çekmecede beş görev ekranı aşıyordu). Şimdi
    iki sıra: üstte görev ve durum, altta seçici (kalan genişlik) ve
    termin. 390 pikselde seçiciye ~200 piksel kalıyor; ad sığıyor. */
-@container opd-gt (max-width:560px){
+@container opd-gt (max-width:460px){
   .opd-gt-satir:has(.opd-gt-ata){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"gorev durum" "sorumlu termin"}
 }

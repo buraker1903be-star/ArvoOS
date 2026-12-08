@@ -12,6 +12,7 @@ import { StgIcon, StgLinkRow, StgReadOnly, StgSection, StgValueRow, type StgTone
 import { BelgeMetinleri } from "./belge-metinleri";
 import { HizmetTurleri } from "./hizmet-turleri";
 import { AdimSablonlari } from "./adim-sablonlari";
+import { DevirFormu } from "./devir-formu";
 import { harfSimgesiAdresi } from "@/lib/kurum-simgesi";
 import { saglayiciDurumlari } from "@/lib/payments/durum";
 import { getWhatsappStatus } from "@/lib/whatsapp-status";
@@ -72,6 +73,8 @@ const BOLUMLER = [
      değil, kurulum işi — o yüzden Ayarlar'da. Operasyon modülü açık
      değilse sekme hiç görünmüyor. */
   { id: "adim-sablonlari", icon: "layers", label: "Adım şablonları", grup: "Operasyon", modul: "operations" },
+  /* Devir formu (08.12.2026): imzalı sözleşme operasyona aktarılırken sorulan, kurumun tanımladığı alanlar. */
+  { id: "devir-formu", icon: "doc", label: "Devir formu", grup: "Operasyon", modul: "operations" },
 ] as const;
 type BolumKodu = (typeof BOLUMLER)[number]["id"];
 
@@ -85,7 +88,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const canManage = izin("settings.kurum.yonet");
   /* Adım şablonlarının kendi yetkisi var (operations.sablon.yonet):
      o sekmede salt okunur rozeti ona göre. */
-  const duzenleyebilir = bolum === "adim-sablonlari" ? izin("operations.sablon.yonet") : canManage;
+  const duzenleyebilir = bolum === "adim-sablonlari" || bolum === "devir-formu" ? izin("operations.sablon.yonet") : canManage;
   /* Üç bağlantı durumu da ağ üstünden soruluyor (ödeme sağlayıcıları,
      Meta, Google). Yalnızca o sekme açıkken: kurum bilgisine bakan
      birini üç ağ turu kadar bekletmenin anlamı yok. Yetki kuralı aynı
@@ -390,6 +393,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {bolum === "hizmet-turleri" ? <HizmetTurleri /> : null}
 
       {bolum === "adim-sablonlari" ? <AdimSablonlari tur={istenenTur} /> : null}
+
+      {bolum === "devir-formu" ? <DevirFormu /> : null}
 
       {bolum === "alan-adi" ? <>
       <StgSection

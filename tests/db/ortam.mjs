@@ -119,6 +119,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261207095555_musteri_mesaji_duzenleme_silme.sql",
   // 08.12.2026: İşler listesinin Öncelik/Aşama/İlerleme/Sorumlu sıralama anahtarları (görünüm + operasyon_is_suz). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261208102141_is_liste_siralama_anahtarlari.sql",
+  // 08.12.2026: satıştan operasyona kontrollü devir (imza iş açmaz; devir formu + operasyona_devret). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208123741_operasyona_devir.sql",
 ];
 
 /*
@@ -259,6 +261,23 @@ export async function islem(db, isle) {
  * İşlem içinde rol değiştirir. "postgres" veritabanı sahibidir: istek bağlamı
  * yoktur, korumalar onu sunucu tarafı gibi görür (tohum ve doğrulama için).
  */
+/*
+  İMZADAN SONRA OPERASYONA DEVİR (08.12.2026, 20261208123741). İmza artık iş
+  açmıyor; iş, satış temsilcisi ya da yönetici devir formunu onaylayınca
+  public.operasyona_devret ile açılıyor. İşi olan sözleşme bekleyen eski
+  senaryolar imzadan sonra bunu çağırır (kurum sahibi, varsayılan form).
+*/
+export async function sozlesmeyiDevret(db, kullanici, jeton, { oncelik = "normal", sorumlu = null, not = null, yanitlar = {} } = {}) {
+  await rol(db, "postgres");
+  const { rows: [sozlesme] } = await db.query(
+    `select id from public.crm_contracts where access_token_hash = encode(extensions.digest($1, 'sha256'), 'hex')`, [jeton]);
+  await rol(db, "authenticated", kullanici);
+  const { rows: [sonuc] } = await db.query(
+    `select public.operasyona_devret($1, $2, $3, $4, $5::jsonb) as is_id`,
+    [sozlesme.id, sorumlu, oncelik, not, JSON.stringify(yanitlar)]);
+  return sonuc.is_id;
+}
+
 export async function rol(db, ad, kullaniciId = null) {
   await db.exec("reset role");
   const claims = ad === "postgres" ? "" : JSON.stringify({ sub: kullaniciId ?? "", role: ad });

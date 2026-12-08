@@ -84,5 +84,34 @@
         "ad": "public.operasyon_is_suz"
       }
     ]
+  },
+  {
+    "migration": "20261208123741_operasyona_devir",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_devir_alanlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_devirleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.operasyona_devret"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.sign_crm_contract"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_contract_signature"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.process_won_crm_opportunity"
+      }
+    ]
   }
 ]

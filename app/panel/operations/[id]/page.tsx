@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { reportActionFailure } from "@/lib/action-diagnostics";
 import { InternalComments } from "../../crm/internal-comments";
-import { RecordHistory } from "../../crm/record-history";
 import { setWorkflowAssistants, archiveWorkflow, changeWorkType, assignWorkflow, deleteWorkflow, setWaitingParty, setWorkflowDueDate, setWorkflowStatus, unarchiveWorkflow } from "../actions";
 import { ozetPenceresi, type StepStatus } from "@/lib/is-adimlari";
 // Öncelik adları ve tonları ops-shared'da: burada ikinci bir kopyası vardı.
@@ -32,7 +31,6 @@ import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
 import { AnindaForm, AnindaYedek } from "./aninda";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
-import { IsKartDuzeni } from "./kart-duzeni";
 import { TEAM_BUCKET } from "../team-files-shared";
 import "../operations.css";
 import "../../crm/request-page.css";
@@ -47,9 +45,17 @@ import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../components/ui/os5-bilesenler.css";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { DurumEtiketi } from "../../components/ui/durum-etiketi";
+import { KayitGecmisi, type GecmisOlayi } from "./kayit-gecmisi";
+import { VazgecDugmesi } from "../../components/vazgec-dugmesi";
+import { GonderDugmesi } from "../../components/gonder-dugmesi";
+import { devirYanitiMetni, devirYanitlariniCoz, satisKayitlariGorunur } from "@/lib/operasyon-devri";
+import { tabloTercihiOku } from "../../crm/tablo/tablo-tercih-sunucu";
+import { TABLO_SUTUNLARI } from "@/lib/tablo-tercihleri";
+import { gorevSutunAgirliklari } from "@/lib/gorev-sutunlari";
+import { istanbulDateTime } from "@/lib/istanbul-date";
 
 type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null };
-type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[] };
+type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; created_by: string | null; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[] };
 type Contract = { id: string; contract_no: string; proposal_id: string | null; opportunity_id: string; status: string; tracking_code: string | null; share_token: string | null };
 type Opportunity = { customer_name: string; contact_email: string | null; contact_phone: string | null; title: string | null; stage: string | null; kunye: Kunye | null; assigned_employee_id: string | null };
 type Proposal = { id: string; proposal_no: string; status: string };
@@ -64,7 +70,7 @@ type CustomerMessage = { id: string; sender_type: "customer" | "staff"; sender_u
 function sunucuAni() {
   return Date.now();
 }
-type Activity = { id: string; title: string; detail: string; at: string; kind: "created" | "step" | "comment" };
+type Devir = { devreden_ad: string | null; oncelik: string; devir_notu: string | null; yanitlar: unknown; created_at: string };
 
 const TZ = "Europe/Istanbul";
 const statusOptions = [
@@ -81,10 +87,6 @@ const formatDate = (value?: string | null, withTime = false) =>
         new Date(value.includes("T") ? value : `${value}T12:00:00`),
       )
     : "—";
-
-const CheckIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-);
 
 export default async function OperationDetailPage({
   params,
@@ -127,7 +129,7 @@ export default async function OperationDetailPage({
   ] = await Promise.all([
     supabase
     .from("operation_workflows")
-    .select("id,title,assigned_employee_id,customer_name,description,status,priority,start_date,due_date,created_at,updated_at,archived_at,archived_by,step_template_set,waiting_party,waiting_note,waiting_since,revision_days,delivered_at,revision_until,operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title),sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(id,full_name,job_title)")
+    .select("id,title,assigned_employee_id,customer_name,description,status,priority,start_date,due_date,created_at,created_by,updated_at,archived_at,archived_by,step_template_set,waiting_party,waiting_note,waiting_since,revision_days,delivered_at,revision_until,operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title),sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(id,full_name,job_title)")
     .eq("id", id)
     .eq("organization_id", organizationId)
     /* maybeSingle (02.11.2026): single() satır yokken (silinmiş ya da
@@ -238,19 +240,48 @@ export default async function OperationDetailPage({
   // Arşivleme de aynı kural (actions.ts isManagerOrAssignee)
   const canArchive = canEditDue;
 
-  /* Yalnızca sözleşmeye bağlı okumalar ikinci turda. */
-  const [opportunityResult, proposalResult, commentsResult] = await Promise.all([
+  /*
+    Yalnızca sözleşmeye bağlı okumalar ikinci turda. Devir kaydı
+    (20261208123741) ve kullanıcının Görevler kartındaki sütun
+    genişlikleri de burada. Teklif okuması burada DEĞİL: satış kaydı,
+    kimin göreceği talebin temsilcisine bağlı (aşağıda, satisGorunur).
+  */
+  const [opportunityResult, commentsResult, devirResult, gorevSutunTercihi] = await Promise.all([
     contract?.opportunity_id
       ? supabase.from("ops_opportunities").select("customer_name,contact_email,contact_phone,title,stage,kunye,assigned_employee_id").eq("id", contract.opportunity_id).eq("organization_id", organizationId).maybeSingle()
-      : Promise.resolve({ data: null }),
-    contract?.proposal_id
-      ? supabase.from("ops_proposals").select("id,proposal_no,status").eq("id", contract.proposal_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null }),
     contract?.opportunity_id
       ? supabase.from("crm_internal_comments").select("id,body,created_at,created_by,context_type").eq("organization_id", organizationId).eq("opportunity_id", contract.opportunity_id).order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
+    supabase.from("operasyon_devirleri").select("devreden_ad,oncelik,devir_notu,yanitlar,created_at").eq("workflow_id", id).eq("organization_id", organizationId).maybeSingle(),
+    tabloTercihiOku({ supabase, membership, userId }, "operasyon_gorev_ozeti", TABLO_SUTUNLARI.operasyon_gorev_ozeti),
   ]);
   if ("error" in commentsResult && commentsResult.error) throw new Error("Kurum içi yorumlar okunamadı: " + commentsResult.error.message);
+  /* Devir kaydı okunamazsa "devir yok" demek yanlış olur (operasyoncu soruları görmeden işe başlar). */
+  if (devirResult.error) throw new Error("Devir bilgileri okunamadı: " + devirResult.error.message);
+  const devir = devirResult.data as Devir | null;
+  const opportunity = opportunityResult.data as Opportunity | null;
+  /*
+    SATIŞ KAYITLARI KİME GÖRÜNÜR (08.12.2026, lib/operasyon-devri
+    satisKayitlariGorunur). Talep, teklif ve sözleşme (numarası, durumu,
+    bağlantısı, "Sözleşmeye git", başlıktaki sözleşme no) yalnızca
+    talebin satış temsilcisine ve yetkili yöneticiye (crm.sozlesme.yonet).
+    Operasyon personeli bunları görmez; kural sunucuda uygulanıyor, yani
+    yetkisizin sayfa yanıtına bu bilgiler HİÇ girmiyor (teklif okunmuyor
+    bile). Eskiden ölçüt atama yetkisiydi (operations.gorev.ata): satış
+    şefinin operasyon yetkisi kapatılınca kendi sözleşmesine geçemiyor,
+    talebin kendi temsilcisi de hiç geçemiyordu. Devir bilgileri bu
+    kurala bağlı değil; operasyon sorumlusu onları İş bilgileri'nde görür.
+  */
+  const satisGorunur = Boolean(contract) && satisKayitlariGorunur({
+    yonetici: izin("crm.sozlesme.yonet"),
+    benimPersonelId,
+    satisTemsilcisiId: opportunity?.assigned_employee_id ?? null,
+  });
+  const satisBaglantisi = crmVar && satisGorunur;
+  const proposalResult = satisGorunur && contract?.proposal_id
+    ? await supabase.from("ops_proposals").select("id,proposal_no,status").eq("id", contract.proposal_id).eq("organization_id", organizationId).maybeSingle()
+    : { data: null };
 
   /*
     EVRAK TESLİMİ KALDIRILDI (07.12.2026, kurum sahibinin kararı). Eskiden
@@ -283,8 +314,11 @@ export default async function OperationDetailPage({
     ...ekipDosyaSatirlari.map((file) => file.uploaded_by),
     ...steps.map((step) => (step.is_completed ? step.completed_by : null)),
     isArchived ? workflow.archived_by : null,
+    /* Kayıt geçmişinde "İş oluşturuldu" satırı işi açanın adıyla (08.12.2026; eskiden "Sistem"). */
+    workflow.created_by,
     /* Yorum yazarları: Kurum içi yorumlar kartının önizlemesinde ad yazıyor (07.12.2026). */
-    ...((commentsResult.data ?? []) as Comment[]).slice(0, 3).map((yorum) => yorum.created_by),
+    /* Kayıt geçmişi bütün yorumları adıyla yazıyor (08.12.2026; eskiden yalnızca kartın son üçü). */
+    ...((commentsResult.data ?? []) as Comment[]).map((yorum) => yorum.created_by),
   ];
   const [{ data: imzaliAdresler }, uploaderNames, takipSunucusu] = await Promise.all([
     ekipDosyaSatirlari.length
@@ -310,7 +344,6 @@ export default async function OperationDetailPage({
     uploaderName: (d.uploaded_by && uploaderNames.get(d.uploaded_by)) || "Ekip üyesi",
     url: imzaliAdres.get(d.storage_path) ?? null,
   }));
-  const opportunity = opportunityResult.data as Opportunity | null;
   const proposal = proposalResult.data as Proposal | null;
   const teklifDurumu = proposal ? (proposal.status === "archived" && contract ? "Kabul edildi" : proposalStatusLabel(proposal.status)) : "";
   const comments = (commentsResult.data ?? []) as Comment[];
@@ -321,13 +354,25 @@ export default async function OperationDetailPage({
     pano, işler, genel bakış hep başka cümle kuruyordu. Tek kaynak.
   */
   const due = dueBadge(workflow.due_date, bugunIstanbul, workflow.status);
-  const activities: Activity[] = [
-    { id: `created-${workflow.id}`, title: "İş akışı oluşturuldu", detail: customerName, at: workflow.created_at, kind: "created" as const },
-    ...steps.filter((step) => step.completed_at).map((step) => ({ id: `step-${step.id}`, title: "Görev tamamlandı", detail: step.completed_by ? `${step.title} · ${uploaderNames.get(step.completed_by) ?? "Ekip üyesi"}` : step.title, at: step.completed_at!, kind: "step" as const })),
-    ...comments.map((comment) => ({ id: `comment-${comment.id}`, title: "Yorum eklendi", detail: comment.body.length > 90 ? `${comment.body.slice(0, 90)}…` : comment.body, at: comment.created_at, kind: "comment" as const })),
-  ]
-    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-    .slice(0, 10);
+  /*
+    Kayıt geçmişinin sayfada zaten okunan olayları (kayit-gecmisi.tsx
+    activity_logs'u kendisi okuyup bunlarla birleştiriyor). Eskiden
+    burada "Son hareketler" için en yeni on olay seçiliyordu.
+  */
+  const gecmisEkOlaylari: GecmisOlayi[] = [
+    { id: `olusturma-${workflow.id}`, at: workflow.created_at, islem: "İş oluşturuldu", kisi: workflow.created_by ? formatPersonName(uploaderNames.get(workflow.created_by) ?? "Ekip üyesi") : null, ayrinti: customerName ? `Müşteri: ${customerName}` : null, tur: "olusturma" },
+    ...(devir ? [{ id: `devir-${workflow.id}`, at: devir.created_at, islem: "Operasyona devredildi", kisi: devir.devreden_ad, ayrinti: priorityNames[devir.oncelik] ? `Öncelik: ${priorityNames[devir.oncelik]}` : null, tur: "devir" as const }] : []),
+    ...steps.filter((step) => step.completed_at).map((step) => ({ id: `gorev-${step.id}`, at: step.completed_at!, islem: "Görev tamamlandı", kisi: step.completed_by ? formatPersonName(uploaderNames.get(step.completed_by) ?? "Ekip üyesi") : null, ayrinti: step.title, tur: "gorev" as const })),
+    ...comments.map((comment) => ({ id: `yorum-${comment.id}`, at: comment.created_at, islem: "Kurum içi yorum eklendi", kisi: formatPersonName(uploaderNames.get(comment.created_by) ?? "Ekip üyesi"), ayrinti: comment.body.length > 90 ? `${comment.body.slice(0, 90)}…` : comment.body, tur: "yorum" as const })),
+  ];
+  const devirOzeti = devir ? {
+    devreden: devir.devreden_ad ? formatPersonName(devir.devreden_ad) : "Bilinmeyen kullanıcı",
+    zaman: istanbulDateTime(devir.created_at, { dateStyle: "long", timeStyle: "short" }),
+    oncelik: priorityNames[devir.oncelik] ?? devir.oncelik,
+    oncelikTon: priorityTones[devir.oncelik] ?? "neutral",
+    not: devir.devir_notu,
+    yanitlar: devirYanitlariniCoz(devir.yanitlar).map((y) => ({ etiket: y.etiket, metin: devirYanitiMetni(y), bos: y.deger === null || y.deger === "" })),
+  } : null;
 
   /*
     YAZIŞMALAR (03.11.2026). Kanal başına bir düğme (İletişim kartı),
@@ -388,7 +433,7 @@ export default async function OperationDetailPage({
       */}
       <header className="talep-bas opd-bas5">
         <div className="talep-bas-metin">
-          {contract?.contract_no ? <small className="panel-kicker">{contract.contract_no} · İŞ</small> : null}
+          {satisGorunur && contract?.contract_no ? <small className="panel-kicker">{contract.contract_no} · İŞ</small> : null}
           <h1>{formatSubject(workflow.title)}</h1>
           <p className="opd-bas-meta" id="termin">
             <DurumEtiketi ton={statusTone(workflow.status)}>{isDurumu}</DurumEtiketi>
@@ -403,21 +448,38 @@ export default async function OperationDetailPage({
         </div>
         <div className="talep-bas-eylem">
           {canEditDue ? (
-            <PanelModal
+            /*
+              TERMİN ÇEKMECESİ (08.12.2026). Sağdan kayan ortak çekmece:
+              mevcut tarih seçili, ortak tarih seçici, altta Vazgeç /
+              Kaydet. Başarıda kapanır (PanelDrawer varsayılanı), sayfa
+              yenilenir ve başlıktaki termin ile kalan gün rozeti yeni
+              tarihe göre çizilir. Yalnızca İŞİN terminini yazar
+              (setWorkflowDueDate); görev terminleri görev çekmecesinde.
+              Eskiden ortada açılan dar bir pencereydi, Kaydet tarih
+              kutusunun yanındaydı ve Vazgeç yoktu.
+            */
+            <PanelDrawer
               triggerClassName={dugmeSinifi({ ek: "opd-bas-termin-dugme" })}
               triggerLabel={workflow.due_date ? "Yeni termin tarihi belirle" : "Termin belirle"}
               title="Termin tarihi"
-              description="İşin müşteriye teslim edileceği gün."
+              description="İşin müşteriye teslim edileceği gün. Görev terminleri Görevler çekmecesinde ayrı düzenlenir."
               kicker={`İŞ · ${formatSubject(workflow.title)}`}
-              boy="dar"
-              basaridaKapan
+              yerlesim="sag"
+              kompakt
             >
-              <form className="opd-due-form" action={setWorkflowDueDate}>
+              <form className="panel-form kayit-formu opd-termin-cekmece" action={setWorkflowDueDate}>
                 <input type="hidden" name="workflow_id" value={workflow.id} />
-                <TarihSecici className="tsc-kucuk" key={workflow.due_date ?? "yok"} name="due_date" defaultValue={workflow.due_date ?? ""} min={workflow.start_date ?? undefined} required aria-label="Termin tarihi" />
-                <button className="panel-primary" type="submit">Kaydet</button>
+                <div className="opd-termin-cekmece-govde">
+                  <span className="opd-termin-cekmece-etiket" aria-hidden="true">Termin tarihi<b className="req">*</b></span>
+                  <TarihSecici key={workflow.due_date ?? "yok"} name="due_date" defaultValue={workflow.due_date ?? ""} min={workflow.start_date ?? undefined} required aria-label="Termin tarihi" />
+                  {workflow.due_date ? <p className="opd-termin-cekmece-not">Şu anki termin: <b>{formatDate(workflow.due_date)}</b>{!isArchived && workflow.status !== "completed" ? <> · {due.label}</> : null}</p> : null}
+                </div>
+                <div className="panel-form-actions kayit-formu-eylem">
+                  <VazgecDugmesi />
+                  <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kaydediliyor…">Kaydet</GonderDugmesi>
+                </div>
               </form>
-            </PanelModal>
+            </PanelDrawer>
           ) : null}
           {canArchive && workflow.status === "completed" ? (
             <form action={archiveWorkflow}>
@@ -469,49 +531,35 @@ export default async function OperationDetailPage({
                   </form>
                 </PanelDrawer>
               ) : null}
-              {/* Sahadan fotoğraf ve dosya (13.10.2026, saha-dosyalari.tsx): çizimde kart yok, menüden; telefonda alt çubukta da var. */}
-              <PanelModal
-                triggerClassName="os-menu-item"
-                triggerLabel={ekipKurulumEksik ? "Fotoğraflar ve dosyalar" : `Fotoğraflar ve dosyalar · ${ekipDosyalari.length}`}
-                title="Fotoğraflar ve dosyalar"
-                description="Sahadan çekilen fotoğrafı ya da belgeyi işe ekleyin; yalnızca ekip görür."
-                kicker="OPERASYON"
-                boy="buyuk"
-                baslangicAcik={istenenPencere === "dosya"}
-              >
-                {ekipKurulumEksik ? (
-                  <p className="opd-pf-banner" data-tone="warning" role="status"><b>Kurulum bekleniyor</b><span>Veritabanı güncellemesi (20261013065421_is_ekip_dosyalari) henüz çalıştırılmadı. Çalıştırıldığında fotoğraf ve dosya ekleme burada açılır.</span></p>
-                ) : (
-                  <SahaDosyalari workflowId={workflow.id} organizationId={organizationId} dosyalar={ekipDosyalari} />
-                )}
-              </PanelModal>
-              <PanelModal
+              {/*
+                "FOTOĞRAFLAR VE DOSYALAR" MENÜDEN KALDIRILDI (08.12.2026,
+                kurum sahibinin isteği). Yalnızca bu menü girişi kalktı:
+                telefonun alt çubuğundaki "Fotoğraf" ve kayıtlı dosyalar
+                yerinde.
+              */}
+              {/*
+                KAYIT GEÇMİŞİ (08.12.2026): sağdan kayan ortak çekmece,
+                başlık sabit, liste çekmece gövdesinde kayar; günlere göre
+                gruplu tek akış (kayit-gecmisi.tsx). Eskiden ortada büyük
+                bir pencerede iki ayrı liste vardı. ?pencere=kayitlar
+                çekmeceyi açık getirir.
+              */}
+              <PanelDrawer
                 triggerClassName="os-menu-item"
                 triggerLabel="Kayıt geçmişi"
                 title="Kayıt geçmişi"
-                description="Son hareketler ve alan değişiklikleri."
+                description="İşteki hareketler, en yeniden eskiye."
                 kicker={`İŞ · ${formatSubject(workflow.title)}`}
-                boy="buyuk"
+                yerlesim="sag"
+                kompakt
                 baslangicAcik={acilacakPencere === "kayitlar"}
               >
-            <div className="opd-kayit">
-              <h3 className="opd-kayit-baslik">Son hareketler <small>{activities.length}</small></h3>
-              <ul className="opd-activity">
-                {activities.map((activity) => (
-                  <li key={activity.id} data-kind={activity.kind}>
-                    <i aria-hidden="true">{activity.kind === "created" ? "+" : activity.kind === "step" ? <CheckIcon /> : "•"}</i>
-                    <span><b>{activity.title}</b><small>{activity.detail}</small><time>{formatDate(activity.at, true)}</time></span>
-                  </li>
-                ))}
-              </ul>
-              <h3 className="opd-kayit-baslik">Alan değişiklikleri</h3>
-              <Suspense fallback={<p className="opd-empty">Yükleniyor…</p>}>
-                <RecordHistory workflowId={workflow.id} baslik={false} />
-              </Suspense>
-            </div>
-              </PanelModal>
-              {/* Sözleşme tutar taşıyor; operasyon personeli göremiyor. */}
-              {contract && canAssign ? <Link className="os-menu-item" href={`/panel/crm/contracts/${contract.id}`}>Sözleşmeye git</Link> : null}
+                <Suspense fallback={<p className="opd-empty">Yükleniyor…</p>}>
+                  <KayitGecmisi workflowId={workflow.id} ekOlaylar={gecmisEkOlaylari} paraGorunur={satisGorunur} />
+                </Suspense>
+              </PanelDrawer>
+              {/* Sözleşme tutar taşıyor: yalnızca talebin temsilcisi ve yetkili yönetici (satisGorunur, yukarıda). */}
+              {contract && satisBaglantisi ? <Link className="os-menu-item" href={`/panel/crm/contracts/${contract.id}`}>Sözleşmeye git</Link> : null}
               {canArchive && isArchived ? (
                 <form action={unarchiveWorkflow}>
                   <input type="hidden" name="workflow_id" value={workflow.id} />
@@ -549,9 +597,10 @@ export default async function OperationDetailPage({
         kalıyordu (390 piksel genişlikte ~6700 piksel aşağıda): sahadaki
         personelin en sık iki işi, mesaja yanıt ve fotoğraf, en uzaktaydı.
         Çubuk ikisini en üste alır; pencereler alttan açılan sayfa.
-        07.12.2026: "Mesajlar" düğmesi kalktı — tek ekran düzeninde kart
-        seçicinin "Mesajlar"ı ve kartın "Mesajları aç"ı aynı işi görüyor,
-        telefonda aynı ad iki kez alt alta duruyordu. Fotoğraf ve Ara kaldı.
+        07.12.2026: "Mesajlar" düğmesi kalktı — kartın "Mesajları aç"ı
+        aynı işi görüyor. Fotoğraf ve Ara kaldı; ⋯ menüsündeki
+        "Fotoğraflar ve dosyalar" 08.12.2026'da kaldırıldı, dosyaların
+        tek girişi burası (?pencere=dosya da burayı açar).
       */}
       <nav className="opd-telefon" aria-label="Hızlı işlemler">
         <PanelModal
@@ -561,6 +610,7 @@ export default async function OperationDetailPage({
           description="Sahadan çekilen fotoğrafı ya da belgeyi işe ekleyin; yalnızca ekip görür."
           kicker="OPERASYON"
           boy="genis"
+          baslangicAcik={istenenPencere === "dosya"}
         >
           {ekipKurulumEksik ? (
             <p className="opd-pf-banner" data-tone="warning" role="status"><b>Kurulum bekleniyor</b><span>Veritabanı güncellemesi (20261013065421_is_ekip_dosyalari) henüz çalıştırılmadı.</span></p>
@@ -576,16 +626,18 @@ export default async function OperationDetailPage({
       {/*
         İŞ DETAYI: TEK EKRAN (07.12.2026, kurum sahibinin kararı). Dört kart:
         Görevler, İş bilgileri, Müşteri mesajları, Kurum içi yorumlar.
-        Masaüstünde dördü birlikte görünür, sayfa kaymaz; taşan içerik
-        yalnızca kendi kartının gövdesinde (.opd-kart5-govde) kayar.
-        Telefonda üstte kart seçici (ana ekranın görünüm seçicisiyle aynı
-        düzen ve biçim), altında seçili kart ekranın kalanını doldurur.
+        Masaüstünde dördü birlikte, eşit boyda görünür; sayfa kaymaz, sayfa
+        ve kart başlıkları yerinde durur, taşan içerik yalnızca kendi
+        kartının gövdesinde (.opd-kart5-govde) kayar. Dar ekranda
+        (≤760 px) dört kart tek sütunda alt alta, sayfa parmakla doğal
+        kayar (08.12.2026). 07.12–08.12 arasında telefonda üstte bir kart
+        seçici vardı ve aynı anda tek kart görünüyordu.
         Eskiden (v5) sayfa uzuyordu, telefonda dört kart alt alta diziliyordu
         ve İş bilgileri kartının altında "Evrak teslimi" düğmesi vardı (o
         özellik aynı gün kaldırıldı). v4'te (03.11) solda müşteri/iletişim/
         evrak/durum dört küçük kart, sağda boydan boya görev listesi vardı.
       */}
-      <IsKartDuzeni baslangic={acilacakPencere === "mesajlar" ? "mesaj" : "gorevler"} okunmamisMesaj={unreadCustomerMessages}>
+      <div className="opd-duzen-v5">
         <section id="opd-kart-gorevler" className="panel-card opd-kart5 opd-gorevler5" aria-labelledby="opd-gorevler-baslik">
           <header className="opd-kart5-bas">
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeGorevler boyut={16} /></span>
@@ -661,7 +713,7 @@ export default async function OperationDetailPage({
               <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
             </div>
             {steps.length ? (
-              <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} />
+              <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} sutunAgirliklari={gorevSutunAgirliklari(gorevSutunTercihi.genislik)} />
             ) : (
               <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>
             )}
@@ -713,35 +765,36 @@ export default async function OperationDetailPage({
                   }}
                   takip={{ kod: contract?.tracking_code ?? null, adres: takipAdresi }}
                   /*
-                    BAĞLANTILAR: talep, teklif ve sözleşme ayrı satırlarda.
-                    Sözleşme ve teklif tutar taşıyor: bağlantı yalnızca CRM
-                    modülü ve atama yetkisi olana; operasyon personeli adı ve
-                    durumu görür. İşi olan teklif imzalı sözleşmeden geldiği
-                    için arşivdeyse "Kabul edildi" yazılır.
+                    BAĞLANTILAR: talep, teklif ve sözleşme ayrı satırlarda;
+                    yalnızca satış kaydını görebilene (satisGorunur). Öteki
+                    kullanıcıya bölüm hiç gitmiyor (null). İşi olan teklif
+                    imzalı sözleşmeden geldiği için arşivdeyse "Kabul
+                    edildi" yazılır. Kurum içi işte (sözleşmesiz) tek satır.
                   */
-                  baglantilar={[
-                    ...(contract?.opportunity_id ? [{
+                  baglantilar={!contract ? [{ tur: "Sözleşme", ad: "Bağlı değil", durum: "Kurum içi iş", ton: "neutral", href: null }] : satisGorunur ? [
+                    ...(contract.opportunity_id ? [{
                       tur: "Talep",
                       ad: formatSubject(opportunity?.title) || musteriAdi || "Talep",
                       durum: opportunity?.stage ? (requestStageNames[opportunity.stage] ?? opportunity.stage) : "Bilinmiyor",
                       ton: statusTone(opportunity?.stage),
-                      href: crmVar && canAssign ? `/panel/crm/requests/${contract.opportunity_id}` : null,
+                      href: satisBaglantisi ? `/panel/crm/requests/${contract.opportunity_id}` : null,
                     }] : []),
                     ...(proposal ? [{
                       tur: "Teklif",
                       ad: proposal.proposal_no ?? "Teklif",
                       durum: teklifDurumu,
-                      ton: proposal.status === "archived" && contract ? statusTone("accepted") : statusTone(proposal.status),
-                      href: crmVar && canAssign ? `/panel/crm/proposals/${proposal.id}` : null,
+                      ton: proposal.status === "archived" ? statusTone("accepted") : statusTone(proposal.status),
+                      href: satisBaglantisi ? `/panel/crm/proposals/${proposal.id}` : null,
                     }] : []),
-                    contract ? {
+                    {
                       tur: "Sözleşme",
                       ad: contract.contract_no ?? "Sözleşme",
                       durum: contractStatusLabel(contract.status),
                       ton: statusTone(contract.status),
-                      href: crmVar && canAssign ? `/panel/crm/contracts/${contract.id}` : null,
-                    } : { tur: "Sözleşme", ad: "Bağlı değil", durum: "Kurum içi iş", ton: "neutral", href: null },
-                  ]}
+                      href: satisBaglantisi ? `/panel/crm/contracts/${contract.id}` : null,
+                    },
+                  ] : null}
+                  devir={devirOzeti}
                 />
               </PanelDrawer>
             </div>
@@ -941,7 +994,7 @@ export default async function OperationDetailPage({
             )}
           </div>
         </section>
-      </IsKartDuzeni>
+      </div>
     </main>
   );
 }

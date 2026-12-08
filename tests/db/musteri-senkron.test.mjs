@@ -5,7 +5,7 @@
 // Migration anlık görüntüde (09.10.2026); testler canlı şemayla koşuyor.
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { islem, rol, veritabani } from "./ortam.mjs";
+import { islem, rol, sozlesmeyiDevret, veritabani } from "./ortam.mjs";
 
 const SAHIP = "00000000-0000-4000-8000-000000000001";
 const KURUM = "00000000-0000-4000-8000-0000000000a1";
@@ -47,6 +47,8 @@ async function imzalat(firsat) {
   await db.query(`select public.mark_crm_contract_viewed($1)`, [sonuc.contract_token]);
   const imza = await tek(`select * from public.sign_crm_contract_v2($1, 'Emine Çetin', $2, '10.0.0.1', 'Tarayıcı')`, [sonuc.contract_token, IMZA]);
   assert.equal(imza.result_status, "signed");
+  // İmza iş açmıyor (08.12.2026); iş operasyona devirle açılıyor.
+  await sozlesmeyiDevret(db, SAHIP, sonuc.contract_token);
   await rol(db, "postgres");
   return tek(`select c.id, c.party_id, c.workflow_id, pp.party_id as plan_cari from public.crm_contracts c left join public.payment_plans pp on pp.contract_id = c.id where c.id = $1`, [sonuc.contract_id]);
 }

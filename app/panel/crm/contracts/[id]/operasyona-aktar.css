@@ -1,0 +1,14 @@
+/*
+  OPERASYONA AKTAR ÇEKMECESİ (operasyona-aktar.tsx, 08.12.2026). Form
+  çekmece gövdesini doldurur; alanlar kendi içinde, Vazgeç / Onayla
+  çekmecenin standart alt işlem alanında (Sorumlu çekmecesiyle aynı düzen).
+*/
+/* Telefonda da alt işlem alanı en altta: gövde sütun esnek kutu, form onu doldurur. */
+.panel-root .panel-drawer-body:has(> form.devir-cekmecesi) { display: flex; flex-direction: column; }
+.panel-root .panel-drawer-body form.devir-cekmecesi { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 100%; gap: var(--sp-4); }
+.devir-cekmecesi-govde { display: grid; gap: var(--sp-3); }
+.devir-cekmecesi-govde > .kayit-formu-bolum:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.devir-onay { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 12px; border: 1px solid var(--os5-kontrol-kenarlik); border-radius: var(--os5-kontrol-r); background: var(--os5-kontrol-zemin); color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.4; cursor: pointer; }
+.devir-onay .os5-onay { margin-top: 1px; }
+.devir-onay .req { margin-left: 2px; color: var(--danger); }
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.devir-cekmecesi > .panel-form-actions { margin-top: auto; }

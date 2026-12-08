@@ -7,7 +7,7 @@
 // bir koruma eklerken ilgili meşru senaryo burada yeşil kalmalı.
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { islem, reddedilir, rol, veritabani } from "./ortam.mjs";
+import { islem, reddedilir, rol, sozlesmeyiDevret, veritabani } from "./ortam.mjs";
 
 const SAHIP = "00000000-0000-4000-8000-000000000001";
 const UYE = "00000000-0000-4000-8000-000000000002";
@@ -94,7 +94,9 @@ async function musteriImzalar(sozlesmeJetonu) {
     [sozlesmeJetonu],
   );
   assert.equal(onay.kaydedildi, true);
-  return imza.workflow_id;
+  // İmza iş açmıyor (08.12.2026); iş kurum sahibinin operasyona devriyle açılıyor.
+  assert.equal(imza.workflow_id, null);
+  return sozlesmeyiDevret(db, SAHIP, sozlesmeJetonu);
 }
 
 async function sozlesme(id) {

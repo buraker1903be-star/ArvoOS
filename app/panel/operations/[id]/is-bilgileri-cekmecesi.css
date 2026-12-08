@@ -42,3 +42,8 @@
 /* Künye düzenleme: aynı bölümün içinde, alanlar alt alta; eylemler sağda. */
 .ibc-form{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-2)}
 .ibc-form-eylem{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+
+/* Operasyona devir: devir notu satır düzeninin dışında, tam genişlik (uzun metin). */
+.ibc-devir-not{display:flex;flex-direction:column;gap:4px;padding-top:var(--sp-2)}
+.ibc-devir-not small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.ibc-devir-not p{margin:0;color:var(--ink);font-size:var(--os5-fs-govde);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}

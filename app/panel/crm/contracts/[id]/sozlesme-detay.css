@@ -18,3 +18,6 @@
   .sozlesme-imza-ozet { grid-template-columns: minmax(0, 1fr); }
   .sozlesme-imza-ozet > div + div { padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1px solid var(--line-soft); }
 }
+
+/* İmzalı, işi açılmamış sözleşme (08.12.2026): devir aşaması başlığın altında görünür. */
+.sozlesme-devir-bekliyor{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
