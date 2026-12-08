@@ -187,22 +187,24 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: S
         <div><span>Kapanış</span><strong>{tl(Math.abs(e.kapanis))} {bakiyeYonu(e.kapanis)}</strong></div>
       </div>
       <table className="fn-mini">
-        <thead><tr><th>Tarih</th><th>Açıklama</th><th className="fn-sag">Borç</th><th className="fn-sag">Alacak</th><th className="fn-sag">Bakiye</th></tr></thead>
+        <thead><tr><th className="fn-mini-tarih">Tarih</th><th>Açıklama</th><th className="fn-sag">Borç</th><th className="fn-sag">Alacak</th><th className="fn-sag">Bakiye</th></tr></thead>
         <tbody>
-          <tr><td>{gunYaz(bas)}</td><td>Açılış bakiyesi</td><td /><td /><td className="fn-sag">{tl(e.acilis)}</td></tr>
+          <tr><td className="fn-mini-tarih">{gunYaz(bas)}</td><td>Açılış bakiyesi<span className="fn-mini-ek">{gunYaz(bas)}</span></td><td /><td /><td className="fn-sag">{tl(e.acilis)}</td></tr>
           {e.satirlar.map((h) => {
             const adres = kaynakAdresi(h);
             return (
               <tr key={h.id}>
-                <td>{gunYaz(h.tarih)}</td>
-                <td>{adres ? <Link className="fn-kaynak" href={adres}>{h.aciklama}</Link> : h.aciklama}</td>
+                {/* Telefonda tarih sütunu gizlenir, tarih açıklamanın altına iner:
+                    Eskiden beş sütun 390px çekmeceye sığmıyor, Bakiye kesiliyordu. */}
+                <td className="fn-mini-tarih">{gunYaz(h.tarih)}</td>
+                <td>{adres ? <Link className="fn-kaynak" href={adres}>{h.aciklama}</Link> : h.aciklama}<span className="fn-mini-ek">{gunYaz(h.tarih)}</span></td>
                 <td className="fn-sag">{h.borc ? tl(h.borc) : ""}</td>
                 <td className="fn-sag">{h.alacak ? tl(h.alacak) : ""}</td>
                 <td className="fn-sag">{tl(h.bakiye)}</td>
               </tr>
             );
           })}
-          <tr><td>{gunYaz(bit)}</td><td><b>Kapanış bakiyesi</b></td><td className="fn-sag">{tl(e.donemBorc)}</td><td className="fn-sag">{tl(e.donemAlacak)}</td><td className="fn-sag"><b>{tl(e.kapanis)}</b></td></tr>
+          <tr><td className="fn-mini-tarih">{gunYaz(bit)}</td><td><b>Kapanış bakiyesi</b><span className="fn-mini-ek">{gunYaz(bit)}</span></td><td className="fn-sag">{tl(e.donemBorc)}</td><td className="fn-sag">{tl(e.donemAlacak)}</td><td className="fn-sag"><b>{tl(e.kapanis)}</b></td></tr>
         </tbody>
       </table>
       <p className="fn-not">İmzalı sözleşmesi olan müşteride borç sözleşme tutarı + ek hizmetlerdir; faturalar bakiyeyi ikinci kez artırmaz. Eksi bakiye müşterinin alacaklı olduğunu gösterir.</p>

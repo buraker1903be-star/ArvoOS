@@ -223,14 +223,16 @@ function KalemTablosu({ satirlar, bos }: { satirlar: AlacakSatiri[]; bos: string
   if (satirlar.length === 0) return <p className="fn-bos">{bos}</p>;
   return (
     <table className="fn-mini">
-      <thead><tr><th>Kalem</th><th>Vade</th><th className="fn-sag">Tutar</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
+      <thead><tr><th>Kalem</th><th>Vade</th><th className="fn-sag fn-mini-tutar">Tutar</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
       <tbody>
         {satirlar.map((a) => (
           <tr key={a.id}>
             <td>{a.tur === "taksit" ? `${a.taksitNo}. taksit` : a.tur === "plansiz" ? "Plana girmemiş" : a.aciklama.replace(/^Ek hizmet · /, "")}</td>
             <td>{gunYaz(a.vade)}</td>
-            <td className="fn-sag">{tl(a.tutar, a.paraBirimi)}</td>
-            <td className="fn-sag">{tl(a.kalan, a.paraBirimi)}</td>
+            <td className="fn-sag fn-mini-tutar">{tl(a.tutar, a.paraBirimi)}</td>
+            {/* Telefonda Tutar sütunu gizlenir, tutar Kalan'ın altında küçük yazılır:
+                Eskiden beş sütun 390px çekmeceye sığmıyor, Durum kesiliyordu. */}
+            <td className="fn-sag">{tl(a.kalan, a.paraBirimi)}<span className="fn-mini-ek">/ {tl(a.tutar, a.paraBirimi)}</span></td>
             <td><FnDurum ton={durumTonu(a.durum)}>{ALACAK_DURUM_ADI[a.durum]}</FnDurum></td>
           </tr>
         ))}

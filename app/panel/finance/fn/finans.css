@@ -93,6 +93,7 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-mini th{padding:6px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;text-align:left}
 .fn-mini td{padding:7px 8px;border-bottom:1px solid var(--line-soft,var(--line));color:var(--ink)}
 .fn-mini .fn-sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-mini-ek{display:none}
 .fn-ekstre-ozet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fn-ekstre-ozet div{padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,6px)}
 .fn-ekstre-ozet span{display:block;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
@@ -113,6 +114,19 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
   .fn-suzgec input,.fn-suzgec select,.fn-suzgec input[type="search"]{min-width:0;width:100%}
   .fn-suzgec label{flex:1 1 140px}
   .fn-tablo-kap{border:0;background:transparent}
+  /* panel-premium.css 900px altında her panel tablosuna min-width:680px veriyor
+     (yana kayan listeler için). Finans tabloları telefonda karta dönüyor; o kural
+     kartı 680px'e açıyordu ve .fn-tablo-kap taşanı kestiği için değerler
+     (müşteri, tutar, durum) hiç görünmüyordu — Eskiden 390px'te yalnız etiketler vardı. */
+  .panel-root .fn-tablo,.panel-root .fn-mini{min-width:0}
+  /* Çekmecedeki çok sütunlu küçük tablolar (taksit planı, ek hizmetler, ekstre):
+     Eskiden 390px'te Durum sütunu çekmecenin sağından taşıp kesiliyordu. Önce
+     boşluk ve yazı küçülür; yine sığmayan tablo kendi içinde yatay kayar. */
+  .fn-mini{font-size:12.5px}
+  .fn-mini th,.fn-mini td{padding-left:5px;padding-right:5px}
+  .fn-mini .fn-durum{white-space:normal;line-height:1.2;text-align:center}
+  .fn-mini .fn-mini-tutar{display:none}
+  .fn-mini-ek{display:block;color:var(--muted);font-size:11.5px}
   .fn-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .fn-tablo,.fn-tablo tbody,.fn-tablo tr,.fn-tablo td{display:block;width:100%}
   .fn-tablo tbody tr{margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
@@ -123,7 +137,10 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
   .fn-tablo td:first-child::before{content:none}
   .fn-tablo tfoot{display:block}
   .fn-tablo tfoot tr{display:flex;justify-content:space-between}
-  .fn-ekstre-ozet{grid-template-columns:minmax(0,1fr)}
+  .fn-ekstre-ozet{gap:8px}
+  .fn-ekstre-ozet div{padding:10px 12px}
+  .fn-ekstre-ozet strong{font-size:16px}
+  .fn-mini .fn-mini-tarih{display:none}
 }
 /* Çekmecede birden çok form (alacak detayı: tahsilat + ek hizmet) alt
    alta durur. Eskiden panelin iki sütunlu form ızgarası ve yapışkan
