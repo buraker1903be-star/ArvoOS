@@ -344,7 +344,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
         yetki: "finance.maliyet.yonet",
         metin: ["Finans → İş Maliyetleri, sözleşme başına maliyeti, kârı ve kâr oranını gösterir. Satıra tıklayıp \"Maliyet kalemi ekle\" ile kategori (Personel, Dış hizmet, Yazılım, Lisans, Belge, Resmî gider, Diğer), tutar, tarih ve durum (Planlandı / Ödendi) girersiniz."],
         notlar: ["Maaş ve hakediş ödemeleri kendi ekranlarından finansa gider olarak yazılır; ayrıca maliyet kalemi girmeniz gerekmez."],
-        baglanti: { href: "/panel/finance?gorunum=maliyet", etiket: "İş maliyetleri" },
+        baglanti: { href: "/panel/finance/maliyetler", etiket: "İş maliyetleri" },
       },
       {
         id: "raporlar",

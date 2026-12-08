@@ -191,7 +191,6 @@ const BILINEN_BORC = new Set([
   "kisi-yetki-ozet", // kanca (stg-muted) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "kisi-yetkileri", // kanca (stg) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "login-card-logo", // yalnız: öğenin hiç stili yok — app/auth/dogrula/page.tsx
-  "maliyet-pencere", // yalnız: öğenin hiç stili yok — app/panel/finance/costs/maliyet-detayi.tsx
   "ml-side", // kanca (ml-col) — app/(site)/_components/mock-lab.tsx
   "ntf-card", // kanca (panel-card talep-bilgi) — app/panel/notifications/page.tsx
   "panel-form-error", // kanca (wide kayit-formu-hata) — app/panel/crm/contract-addendum-form.tsx

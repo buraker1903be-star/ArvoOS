@@ -405,3 +405,21 @@ begin
 end
 $function$;
 revoke all on function private.arvo_reconcile_party_installments(p_organization_id uuid, p_party_id uuid, p_dry_run boolean) from public;
+
+-- Fatura PDF'leri: özel depo, yalnızca PDF, 10 MB. Politika yok: okuma ve
+-- yazma yalnızca service_role ile; PDF'e erişim sunucudaki yetki
+-- kontrolünden sonra kısa ömürlü imzalı bağlantıyla
+-- (app/panel/finance/faturalar/[id]/pdf). Depo şeması yalnızca
+-- Supabase'te var; test veritabanında (PGlite) yok.
+do $depo$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('finans-faturalari', 'finans-faturalari', false, 10485760, array['application/pdf'])
+    on conflict (id) do update set
+      public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+  end if;
+end
+$depo$;

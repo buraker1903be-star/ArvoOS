@@ -76,17 +76,26 @@ export function operasyonBolumleri(): Bolum[] {
 }
 
 export function finansBolumleri(e: BolumErisimi): Bolum[] {
+  /*
+    FİNANS MENÜSÜ (08.12.2026, Finans yenilemesi): Genel Bakış,
+    Müşteriler, Tahsilatlar, İş Maliyetleri, Ödemeler, Faturalar,
+    Raporlar, Abonelik. Eskiden İş Maliyetleri Müşteriler sayfasının
+    ?gorunum=maliyet hâliydi; eski adres yeni sayfaya yönlenir.
+    Ödemeler tedarikçi tarafı olduğu için maliyet yetkisiyle görünür.
+  */
   return [
     { key: "genel-bakis", href: "/panel/finance/genel-bakis", label: "Genel Bakış" },
-    /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu: cari artık müşteri
-       detayında ortada açılan bir pencere. Anahtar aynı kaldı. */
+    /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu. Anahtar aynı kaldı. */
     { key: "cari", href: "/panel/finance", label: "Müşteriler", altYollar: ["/panel/finance/musteri"] },
-    ...(maliyetGorur(e) ? [{ key: "maliyet", href: "/panel/finance?gorunum=maliyet", label: "İş Maliyetleri" }] : []),
+    { key: "tahsilatlar", href: "/panel/finance/tahsilatlar", label: "Tahsilatlar" },
+    ...(maliyetGorur(e) ? [
+      { key: "maliyet", href: "/panel/finance/maliyetler", label: "İş Maliyetleri" },
+      { key: "odemeler", href: "/panel/finance/odemeler", label: "Ödemeler" },
+    ] : []),
+    { key: "faturalar", href: "/panel/finance/faturalar", label: "Faturalar" },
     ...(finansRaporGorur(e) ? [{ key: "raporlar", href: "/panel/finance/raporlar", label: "Raporlar" }] : []),
-    /* Abonelik ve faturalama (29.10.2026): sayfa vardı ama panelde hiçbir
-       bağlantı ona gitmiyordu; yalnızca hatırlatma bildirimi ve erişim
-       kapalı ekranı açıyordu. Ödeme yapabilen (finance.lisans.yonet)
-       görür; kullanıcı menüsünde de aynı kuralla duruyor. */
+    /* Abonelik ve faturalama (29.10.2026): ödeme yapabilen
+       (finance.lisans.yonet) görür; kullanıcı menüsünde de aynı kuralla. */
     ...(abonelikGorur(e) ? [{ key: "abonelik", href: "/panel/billing", label: "Abonelik" }] : []),
   ];
 }

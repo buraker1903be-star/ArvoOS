@@ -86,6 +86,13 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
     /* İş detayı "sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(…)" (takma adla). */
     sorumlu: { tablo: "hr_employees", yerel: "assigned_employee_id", uzak: "id" },
   },
+  /* Finans veri katmanı taksiti planıyla gömülü okuyor (08.12.2026,
+     lib/finans/veri.ts). İlişki tanımsızken plan null geliyor ve
+     önizlemede her sözleşme "plana girmemiş tutar" diye tek kalem
+     görünüyordu; taksite hedeflenen tahsilat da havuza düşüyordu. */
+  payment_installments: {
+    payment_plans: { tablo: "payment_plans", yerel: "payment_plan_id", uzak: "id" },
+  },
   paytr_otomatik_yenileme: {
     paytr_kayitli_kartlar: { tablo: "paytr_kayitli_kartlar", yerel: "kart_id", uzak: "id" },
   },

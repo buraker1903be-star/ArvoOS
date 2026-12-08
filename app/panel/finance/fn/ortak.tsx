@@ -1,0 +1,124 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { randomUUID } from "node:crypto";
+import { paraYaz } from "@/lib/para";
+import { TekrarDene } from "./istemci";
+import "../../components/ui/os5-bilesenler.css";
+import "../../components/kayit-formu.css";
+import "./finans.css";
+
+/*
+  FİNANS EKRANLARININ ORTAK PARÇALARI (08.12.2026). Genel Bakış,
+  Müşteriler, Tahsilatlar, İş Maliyetleri, Ödemeler ve Faturalar aynı
+  başlık, özet kartı, sekme, durum rozeti ve hata kutusunu kullanır;
+  her ekran kendi tablosunu .fn-tablo sınıflarıyla çizer.
+*/
+
+/** Kuruş → "₺68.400,00". TRY dışı birim kendi kodunu taşır, toplanmaz. */
+export const tl = (kurus: number, birim = "TRY") => paraYaz({ altBirim: Math.round(Number(kurus)), paraBirimi: birim === "USD" ? "USD" : "TRY" });
+export const gunYaz = (gun: string | null | undefined) => (gun ? new Date(`${gun.slice(0, 10)}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" }) : "—");
+export const gunKisa = (gun: string | null | undefined) => (gun ? new Date(`${gun.slice(0, 10)}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" }) : "—");
+
+export type Okuma<T> = { veri: T; hata: false } | { veri: null; hata: true };
+/** Okuma hatası kartın kendi durumu; boş liste ayrı (Operasyon Genel Bakış ile aynı kural). */
+export async function oku<T>(ad: string, f: () => Promise<T> | T): Promise<Okuma<T>> {
+  try { return { veri: await f(), hata: false }; }
+  catch (hata) { console.error(`[finans] ${ad} okunamadı:`, hata); return { veri: null, hata: true }; }
+}
+
+export function FnBaslik({ baslik, aciklama, children }: { baslik: string; aciklama?: string; children?: ReactNode }) {
+  return (
+    <header className="fn-baslik">
+      <div>
+        <h1>{baslik}</h1>
+        {aciklama ? <p>{aciklama}</p> : null}
+      </div>
+      {children ? <div className="fn-baslik-eylem">{children}</div> : null}
+    </header>
+  );
+}
+
+export type Ton = "tehlike" | "uyari" | "basari" | "bilgi";
+export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc: Okuma<number>; href: string; ton?: Ton; simge: SimgeAdi; alt?: string }) {
+  if (sonuc.hata) {
+    return (
+      <div className="fn-sayi" data-hata="" data-ton={ton}>
+        <span className="fn-sayi-simge"><Simge ad={simge} /></span>
+        <span className="fn-sayi-metin"><span>{ad}</span><strong>—</strong><small>Yüklenemedi</small></span>
+        <TekrarDene etiket={ad} />
+      </div>
+    );
+  }
+  return (
+    <Link href={href} className="fn-sayi" data-ton={ton} aria-label={`${ad}: ${tl(sonuc.veri)}`}>
+      <span className="fn-sayi-simge"><Simge ad={simge} /></span>
+      <span className="fn-sayi-metin"><span>{ad}</span><strong>{tl(sonuc.veri)}</strong>{alt ? <small>{alt}</small> : null}</span>
+    </Link>
+  );
+}
+
+export function FnKartHatasi({ ad }: { ad: string }) {
+  return (
+    <div className="fn-hata" role="alert">
+      <p><b>{ad} yüklenemedi.</b> Bağlantı ya da yetki sorunu olabilir.</p>
+      <TekrarDene etiket={ad} />
+    </div>
+  );
+}
+
+export function FnSekmeler({ etiket, sekmeler }: { etiket: string; sekmeler: { ad: string; href: string; secili: boolean; sayi?: number | null }[] }) {
+  return (
+    <nav className="fn-sekmeler" aria-label={etiket}>
+      {sekmeler.map((s) => (
+        <Link key={s.href} href={s.href} className="fn-sekme" aria-current={s.secili ? "page" : undefined} scroll={false}>
+          {s.ad}{typeof s.sayi === "number" ? ` (${s.sayi})` : ""}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Alacak durumunun rozet tonu; listeler ve çekmeceler aynı renkle. */
+export const durumTonu = (d: "tahsil_edildi" | "kismi" | "bekleyen" | "vadesi_gecen"): Ton => (d === "vadesi_gecen" ? "tehlike" : d === "kismi" ? "uyari" : d === "tahsil_edildi" ? "basari" : "bilgi");
+
+export function FnDurum({ ton, children }: { ton?: Ton; children: ReactNode }) {
+  return <span className="fn-durum" data-ton={ton}>{children}</span>;
+}
+
+export function FnTumu({ href, children = "Tümünü gör" }: { href: string; children?: ReactNode }) {
+  return <Link className="fn-tumu" href={href}>{children} <Simge ad="ok" boyut={14} /></Link>;
+}
+
+export type SimgeAdi = "alacak" | "uyari" | "takvim" | "tamam" | "ok" | "kisi" | "kurum" | "belge" | "katman" | "kart";
+export function Simge({ ad, boyut = 20 }: { ad: SimgeAdi; boyut?: number }) {
+  const yol: Record<SimgeAdi, ReactNode> = {
+    alacak: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" /><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>,
+    uyari: <><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" /></>,
+    takvim: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+    tamam: <path d="M20 6 9 17l-5-5" />,
+    ok: <path d="m9 18 6-6-6-6" />,
+    kisi: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+    kurum: <><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1" /></>,
+    belge: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>,
+    katman: <><path d="m12 2 10 5-10 5L2 7Z" /><path d="m2 17 10 5 10-5M2 12l10 5 10-5" /></>,
+    kart: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>,
+  };
+  return <svg width={boyut} height={boyut} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{yol[ad]}</svg>;
+}
+
+/** Adres yardımcısı: mevcut değişkenleri koruyarak birini değiştirir/siler. */
+export function adresKur(yol: string, mevcut: Record<string, string | undefined>, degisen: Record<string, string | null | undefined>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...mevcut, ...degisen })) if (v) q.set(k, v);
+  const s = q.toString();
+  return s ? `${yol}?${s}` : yol;
+}
+
+/*
+  Forma tek seferlik istek anahtarı (sunucuda, her çizimde yeni). Aynı
+  formun ikinci gönderimi (çift tıklama, ağ yeniden denemesi) aynı
+  anahtarı taşır; veritabanındaki unique kısıt ikinci satırı yazdırmaz.
+*/
+export function IstekAnahtari() {
+  return <input type="hidden" name="istek_anahtari" value={randomUUID()} readOnly />;
+}

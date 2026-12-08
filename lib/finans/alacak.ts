@@ -17,7 +17,7 @@
   Saf modül: birim testi tests/unit/finans-alacak.test.ts.
 */
 
-export type AlacakTuru = "taksit" | "ek_hizmet";
+export type AlacakTuru = "taksit" | "ek_hizmet" | "plansiz" | "borc";
 export type AlacakDurumu = "tahsil_edildi" | "kismi" | "bekleyen" | "vadesi_gecen";
 
 export type AlacakKalemi = {

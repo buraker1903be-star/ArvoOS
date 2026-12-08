@@ -1532,6 +1532,9 @@ begin
       case when m % 3 = 0 then null else '${AKADEMIK}/satis/SF-' || m || '.pdf' end, '${AKADEMIK_YONETICI}');
     if ay < date_trunc('month', bugun)::date then
       perform pg_temp.tahsil(musteri, tutar, vade, yontemler[1 + m % 5], taksit, 'Tahsilat · SZL-F' || lpad(m::text, 3, '0'));
+    else
+      -- Bu ayın sözleşmesine bugün kısmi tahsilat: "Bu ay tahsil edilen" kartı ve kısmi durum sınansın.
+      perform pg_temp.tahsil(musteri, round(tutar * 0.3)::bigint, bugun, 'kredi_karti', taksit, 'Tahsilat · SZL-F' || lpad(m::text, 3, '0') || ' (kısmi)');
     end if;
     -- Sözleşme maliyeti + tedarikçi ödemesi (geçmiş aylarda tamamı ödenmiş).
     tedarikci := case when m % 2 = 0 then 'abab8a00-0000-4000-8000-000000000011'::uuid else 'abab8a00-0000-4000-8000-000000000012'::uuid end;
