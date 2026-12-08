@@ -60,12 +60,19 @@
 .opd-gt-asama small{color:var(--muted)}
 
 /*
-  "GÖREV TERMİNİNİ DÜZENLE" PENCERESİ. Satırın altında, termin sütununa
-  yaslı açılıyor (ızgarada tam satır). Yüzen bir katman yerine akışın
-  içinde: çekmecenin gövdesi kayıyor ve takvim (tarih-secici) zaten
-  panelin köküne çiziliyor; ikinci bir üst katman ikisini çakıştırırdı.
+  "GÖREV TERMİNİNİ DÜZENLE" PANELİ (08.12.2026; gorev-listesi.tsx
+  TerminPaneli). Çekmecenin kökünde, position:fixed, düğmeye göre
+  hesaplanan yerde; tablo akışının DIŞINDA, yani açılınca satır boyu,
+  öteki görevlerin yeri ve gövdenin kaydırması değişmiyor. Eskiden
+  satırın altında tam satır (grid-column:1/-1) açılıyordu ve çekmece
+  gövdesini uzatıyordu. Konum, en çok boy satır içi stilden; çekmece
+  kökünün içinde katman 10 (gövdenin ve yapışık başlığın üstünde),
+  takvim panelin kökünde 1200'de, yani bu panelin de üstünde.
 */
-.opd-gt-pop{grid-column:1/-1;justify-self:end;width:min(300px,100%);margin:2px 104px 6px 0;padding:12px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-kart);box-shadow:0 10px 30px color-mix(in srgb,var(--n-900) 14%,transparent)}
+.opd-gt-pop{position:fixed;z-index:10;box-sizing:border-box;width:min(300px,calc(100vw - 16px));overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-kart);box-shadow:var(--shadow-lg);color:var(--ink);animation:opd-gt-pop-ac .14s ease-out}
+.opd-gt-pop[data-yukari]{animation-name:opd-gt-pop-ac-yukari}
+@keyframes opd-gt-pop-ac{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes opd-gt-pop-ac-yukari{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .opd-gt-pop form{display:flex;flex-direction:column;gap:10px;margin:0}
 .opd-gt-pop-baslik{font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
 .opd-gt-pop .tsc{width:100%}
@@ -83,9 +90,8 @@
   .opd-gt-termin{grid-area:termin}
   .opd-gt-durum{grid-area:durum}
   .opd-gt-ad b{white-space:normal}
-  .opd-gt-pop{margin-right:0}
 }
-@media (prefers-reduced-motion:reduce){.opd-gt-kutu{transition:none}}
+@media (prefers-reduced-motion:reduce){.opd-gt-kutu{transition:none}.opd-gt-pop,.opd-gt-pop[data-yukari]{animation:none}}
 /* Telefonda (pointer: coarse) ortak düğme kuralları düğmelere 44 px alt
    yükseklik veriyor; kutu 18 px kare kalmalı. Dokunma alanı ::after ile
    (inset -8px) büyük, yani parmakla vurmak zorlaşmıyor. */

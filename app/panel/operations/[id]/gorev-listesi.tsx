@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useFormStatus } from "react-dom";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal, useFormStatus } from "react-dom";
+import { menuKonumu } from "@/lib/arayuz/menu-konumu";
+import { Dugme } from "../../components/ui/dugme";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { SimgeTakvim } from "@/app/panel/components/konsol-simgeler";
 import { assignStep, setStepDueDate, toggleWorkflowStep } from "../actions";
@@ -23,7 +25,8 @@ import { Secici } from "../../components/ui/secici";
   seçici, tarih kutusu, sorumlu seçici) ve liste sayfanın sağ sütununu
   boydan boya kaplıyordu. Şimdi:
   - Termin çekmecede bir DÜĞME: tarihe ya da takvim simgesine tıklayınca
-    satırın altında "Görev terminini düzenle" penceresi açılıyor; Kaydet
+    düğmeye bağlı, satırın üzerinde yüzen "Görev terminini düzenle"
+    paneli açılıyor (TerminPaneli, aşağıda); Kaydet
     yalnızca O görevin terminini yazıyor (setStepDueDate — yetki kuralı
     sunucuda aynı: yönetici, işin sorumlusu ya da ek sorumlusu). Tarihi
     olmayan görevde düğmenin yazısı "Tarih gir". Yetkisi olmayan düz
@@ -62,17 +65,123 @@ const CheckIcon = () => (
 
 function KaydetDugmesi() {
   const { pending } = useFormStatus();
-  return <button className="panel-primary" type="submit" disabled={pending}>{pending ? "Kaydediliyor…" : "Kaydet"}</button>;
+  return <Dugme type="submit" tur="birincil" boyut="sik" yukleniyor={pending}>{pending ? "Kaydediliyor…" : "Kaydet"}</Dugme>;
 }
 
-function TerminPenceresi({ satir, onKapat }: { satir: GorevSatiri; onKapat: () => void }) {
+/*
+  GÖREV TERMİNİ PANELİ (08.12.2026). Termin düğmesine bağlı, satırın
+  üzerinde YÜZEN küçük panel. Eskiden form satırın altında tablo
+  akışının içinde açılıyordu: satır uzuyor, alttaki görevler aşağı
+  kayıyor, son satırda çekmece gövdesi kendiliğinden kayıyordu.
+
+  Nerede: çekmecenin kökünde (.panel-drawer-root; createPortal),
+  position:fixed. Kaydırılan gövdenin (overflow) dışında olduğu için
+  kırpılmıyor; kök dönüşümsüz olduğu için fixed ekrana göre çözülüyor.
+  Takvim (tarih-secici) panelin köküne ve 1200 katmanına çiziliyor;
+  çekmece kökü 1010'da, yani takvim bu panelin ÜSTÜNDE açılıyor. İlk
+  denemedeki "ikinci üst katman takvimle çakışır" kaygısı (eski CSS
+  notu) bu katman sırasıyla çözülüyor.
+
+  Konum: lib/arayuz/menu-konumu, çekmecenin kenarlarına göre (panel
+  çekmeceden taşmasın): altta yer yoksa yukarı, sağda yer yoksa düğmenin
+  sağ kenarına yaslı. Gövde kayınca düğmeyi izler; düğme gövdede
+  görünmez olunca panel kapanır. Dışarı basınca kapanır; düğmeye,
+  panele ve takvime basmak kapatmaz. Fareyle düğmeden panele geçmek
+  hiçbir şeyi kapatmaz (üzerine gelme dinlenmiyor).
+
+  Klavye: açılınca odak tarih kutusunda (preventScroll: gövde kaymasın),
+  Tab panelin içinde döner. Esc ve Vazgeç yalnızca paneli kapatır, odak
+  termin düğmesine döner (dinleyici GorevListesi'nde; portal React
+  olaylarını ağaçta yukarı taşıyor).
+*/
+function TerminPaneli({ satir, onKapat, onDisari }: { satir: GorevSatiri; onKapat: () => void; onDisari: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  /* Açılınca odak tarih kutusunda: hemen yazılabilsin, Esc de pencereye ulaşsın. */
+  const [konum, setKonum] = useState<ReturnType<typeof menuKonumu> | null>(null);
+  const dugmeBul = () => document.querySelector<HTMLElement>(`[data-termin-dugme="${satir.id}"]`);
+  /* Panel yalnızca tıklamadan sonra çiziliyor (istemci); hedef bir kez bulunur. */
+  const [hedef] = useState<Element | null>(() =>
+    typeof document === "undefined" ? null : (dugmeBul()?.closest(".panel-drawer-root") ?? document.querySelector(".panel-root") ?? document.body),
+  );
+  const disariRef = useRef(onDisari);
+  useEffect(() => { disariRef.current = onDisari; });
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const dugme = dugmeBul();
+    if (!el || !dugme) return;
+    /* Kenarlık dahil boy: max-height kenarlığı da kapsıyor (scrollHeight 2 px eksik kalıp kaydırma çubuğu çıkarıyordu). */
+    const dogal = { genislik: el.offsetWidth, yukseklik: el.offsetHeight };
+    const cekmece = dugme.closest(".panel-drawer");
+    const kesenler: Element[] = [];
+    for (let ata = dugme.parentElement; ata && ata !== document.body; ata = ata.parentElement) {
+      if (getComputedStyle(ata).overflowY !== "visible") kesenler.push(ata);
+    }
+    const hesapla = () => {
+      const kutu = dugme.getBoundingClientRect();
+      const gorunmez = kutu.bottom < 0 || kutu.top > window.innerHeight || kesenler.some((ata) => {
+        const alan = ata.getBoundingClientRect();
+        return kutu.bottom <= alan.top || kutu.top >= alan.bottom;
+      });
+      if (gorunmez) { disariRef.current(); return; }
+      /* Yatayda çekmecenin sınırları: hesap çekmecenin solundan ölçülüp geri kaydırılır. */
+      const sol = cekmece ? cekmece.getBoundingClientRect().left : 0;
+      const en = cekmece ? cekmece.getBoundingClientRect().width : window.innerWidth;
+      const k = menuKonumu({
+        dugme: { top: kutu.top, bottom: kutu.bottom, left: kutu.left - sol, right: kutu.right - sol },
+        menu: dogal,
+        ekran: { genislik: en, yukseklik: window.innerHeight },
+      });
+      setKonum({ ...k, left: k.left + sol });
+    };
+    hesapla();
+    const kaydirma = (olay: Event) => {
+      const kaynak = olay.target as Node;
+      if (ref.current?.contains(kaynak) || (kaynak instanceof Element && kaynak.closest(".tsc-takvim"))) return;
+      hesapla();
+    };
+    const disari = (olay: PointerEvent) => {
+      const t = olay.target as Element;
+      if (ref.current?.contains(t) || dugme.contains(t) || t.closest?.(".tsc-takvim")) return;
+      disariRef.current();
+    };
+    window.addEventListener("scroll", kaydirma, true);
+    window.addEventListener("resize", hesapla);
+    document.addEventListener("pointerdown", disari);
+    return () => {
+      window.removeEventListener("scroll", kaydirma, true);
+      window.removeEventListener("resize", hesapla);
+      document.removeEventListener("pointerdown", disari);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [satir.id]);
+
+  /* Odak panel YERLEŞTİKTEN sonra: gizli (ölçüm) çizimde öğe odak almıyor. */
+  const yerlesti = konum !== null;
   useEffect(() => {
-    ref.current?.querySelector<HTMLInputElement>(".tsc input:not([type=hidden]):not([type=date])")?.focus();
-  }, []);
-  return (
-    <div ref={ref} className="opd-gt-pop" role="dialog" aria-label={`${satir.baslik} · görev terminini düzenle`}>
+    if (yerlesti) ref.current?.querySelector<HTMLInputElement>(".tsc input:not([type=hidden]):not([type=date])")?.focus({ preventScroll: true });
+  }, [yerlesti]);
+
+  /* Tab panelin içinde döner: panel çekmece kökünün sonunda, dışarı çıkan odak görünmeyen bir yere düşerdi. */
+  const tab = (olay: KeyboardEvent<HTMLDivElement>) => {
+    if (olay.key !== "Tab" || !ref.current) return;
+    const odaklar = [...ref.current.querySelectorAll<HTMLElement>("input:not([type=hidden]), button:not([disabled])")].filter((e) => e.offsetParent !== null);
+    if (!odaklar.length) return;
+    const ilk = odaklar[0], son = odaklar[odaklar.length - 1];
+    if (olay.shiftKey && document.activeElement === ilk) { olay.preventDefault(); son.focus(); }
+    else if (!olay.shiftKey && document.activeElement === son) { olay.preventDefault(); ilk.focus(); }
+  };
+
+  if (!hedef) return null;
+  return createPortal(
+    <div
+      ref={ref}
+      className="opd-gt-pop"
+      role="dialog"
+      aria-label={`${satir.baslik} · görev terminini düzenle`}
+      data-yukari={konum?.yukari ? "" : undefined}
+      onKeyDown={tab}
+      style={konum ? { top: konum.top, left: konum.left, maxHeight: konum.maxYukseklik } : { visibility: "hidden", top: 0, left: 0 }}
+    >
       <form
         action={async (veri) => {
           await setStepDueDate(veri);
@@ -83,11 +192,12 @@ function TerminPenceresi({ satir, onKapat }: { satir: GorevSatiri; onKapat: () =
         <input type="hidden" name="step_id" value={satir.id} />
         <TarihSecici className="tsc-kucuk" name="due_date" defaultValue={satir.termin ?? ""} aria-label={`${satir.baslik} termini`} />
         <div className="opd-gt-pop-eylem">
-          <button className="panel-secondary" type="button" onClick={onKapat}>Vazgeç</button>
+          <Dugme type="button" tur="ikincil" boyut="sik" onClick={onKapat}>Vazgeç</Dugme>
           <KaydetDugmesi />
         </div>
       </form>
-    </div>
+    </div>,
+    hedef,
   );
 }
 
@@ -114,7 +224,7 @@ export function GorevListesi({
   /* Pencere kapanınca odak açan tarih düğmesine döner (klavyeyle çalışan kaybolmasın). */
   const kapat = (id: string) => {
     setAcikId(null);
-    requestAnimationFrame(() => kok.current?.querySelector<HTMLElement>(`[data-termin-dugme="${id}"]`)?.focus());
+    requestAnimationFrame(() => kok.current?.querySelector<HTMLElement>(`[data-termin-dugme="${id}"]`)?.focus({ preventScroll: true }));
   };
 
   /*
@@ -234,7 +344,7 @@ export function GorevListesi({
             <div className="opd-gt-durum" role="cell">
               <DurumEtiketi ton={satir.rozet.ton}>{satir.rozet.etiket}</DurumEtiketi>
             </div>
-            {cekmece && acikId === satir.id ? <TerminPenceresi satir={satir} onKapat={() => kapat(satir.id)} /> : null}
+            {cekmece && acikId === satir.id ? <TerminPaneli satir={satir} onKapat={() => kapat(satir.id)} onDisari={() => setAcikId(null)} /> : null}
           </div>
         </Fragment>
       ))}
