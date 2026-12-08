@@ -76,7 +76,7 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><td colSpan={4}>Toplam (TRY)</td><td className="fn-sag">{tl(tryToplam(liste, (x) => x.toplam))}</td><td className="fn-sag">{tl(tryToplam(liste, (x) => x.odenen))}</td><td className="fn-sag">{tl(tryToplam(liste, (x) => x.kalan))}</td><td className="fn-sag">{tl(tryToplam(liste, (x) => x.yansitilan))}</td><td /></tr></tfoot>
+              <tfoot><tr><td colSpan={4}>Toplam (TRY)</td><td className="fn-sag" data-etiket="Toplam">{tl(tryToplam(liste, (x) => x.toplam))}</td><td className="fn-sag" data-etiket="Ödenen">{tl(tryToplam(liste, (x) => x.odenen))}</td><td className="fn-sag" data-etiket="Kalan">{tl(tryToplam(liste, (x) => x.kalan))}</td><td className="fn-sag" data-etiket="Yansıtılan">{tl(tryToplam(liste, (x) => x.yansitilan))}</td><td /></tr></tfoot>
             </table>
           </div>
         )}

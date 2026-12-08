@@ -136,7 +136,11 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
   .fn-tablo td:first-child{display:block;text-align:left;padding-bottom:6px}
   .fn-tablo td:first-child::before{content:none}
   .fn-tablo tfoot{display:block}
-  .fn-tablo tfoot tr{display:flex;justify-content:space-between}
+  /* Toplam satırı da etiketli kart: Eskiden tek satırlık flex'ti ve Maliyetler'in
+     dört toplamı 390px'te kabın dışına taşıp kesiliyordu. */
+  .fn-tablo tfoot tr{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+  .fn-tablo tfoot td{background:transparent}
+  .fn-tablo tfoot td:empty{display:none}
   .fn-ekstre-ozet{gap:8px}
   .fn-ekstre-ozet div{padding:10px 12px}
   .fn-ekstre-ozet strong{font-size:16px}
