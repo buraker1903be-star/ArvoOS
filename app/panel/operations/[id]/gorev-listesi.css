@@ -31,8 +31,13 @@
 .opd-gt-avatar{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary-strong);font-size:11px;font-style:normal;font-weight:var(--fw-semibold);letter-spacing:.02em}
 .opd-gt-yok{color:var(--muted)}
 .opd-gt-ata{display:flex;width:100%;margin:0}
-.opd-gt-ata select{width:100%;min-width:0;height:var(--os5-kontrol-h-sik);padding:0 8px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:var(--os5-kontrol-r);background:var(--os5-kontrol-zemin);color:var(--os5-kontrol-yazi);font:inherit;font-size:var(--os5-fs-meta)}
-.opd-gt-ata select:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+/* Sorumlu: ortak Secici (os5-bilesenler.css) hücreyi doldurur; masaüstünde
+   satırın sık boyunda, dokunmatik ekranda ortak kuralın 44 px'i geçerli.
+   Eskiden burada yerel <select>'in elle yazılmış stili vardı. */
+.opd-gt-ata .os5-secici{width:100%}
+@media (min-width:761px) and (pointer:fine){
+  .panel-root.os-yanli .opd-gt-ata .os5-secici-dugme{min-height:var(--os5-kontrol-h-sik)}
+}
 .opd-gt-termin{min-width:0}
 .opd-gt-tarih-duz,.opd-gt-tarih{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .opd-gt-tarih-duz{color:var(--ink-soft)}

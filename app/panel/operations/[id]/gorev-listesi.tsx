@@ -8,6 +8,7 @@ import { assignStep, setStepDueDate, toggleWorkflowStep } from "../actions";
 import { AnindaForm } from "./aninda";
 import "./gorev-listesi.css";
 import { DurumEtiketi } from "../../components/ui/durum-etiketi";
+import { Secici } from "../../components/ui/secici";
 
 /*
   İŞ DETAYI GÖREV LİSTESİ (07.12.2026, kurum sahibinin çizimi).
@@ -180,11 +181,25 @@ export function GorevListesi({
               {cekmece && atayabilir ? (
                 <AnindaForm action={assignStep} className="opd-gt-ata">
                   <input type="hidden" name="step_id" value={satir.id} />
-                  {/* key: React 19 eylemden sonra formu MOUNT değerine sıfırlıyor (page.tsx'teki eski not). */}
-                  <select key={satir.sorumluId ?? "yok"} name="assigned_employee_id" defaultValue={satir.sorumluId ?? ""} aria-label={`${satir.baslik} sorumlusu`}>
-                    <option value="">Sorumlu yok</option>
-                    {calisanlar.map((c) => <option key={c.id} value={c.id}>{c.ad}</option>)}
-                  </select>
+                  {/*
+                    SORUMLU SEÇİCİ (08.12.2026): panelin ortak seçicisi
+                    (components/ui/secici): düğmede odak halkası, seçili
+                    satır onay işaretli, liste tarayıcının üst katmanında
+                    açıldığı için çekmece gövdesi onu kırpmıyor. Seçim
+                    yalnızca bu satırın formunu gönderir (step_id).
+                    Eskiden yerel <select>'ti: koyu temada sistemin gri
+                    menüsü açılıyor, seçili satır işaretsiz kalıyordu;
+                    React 19 form sıfırlaması yüzünden key ile yeniden
+                    kuruluyordu. Secici gizli alanı kendisi yönetiyor ve
+                    sunucudan gelen yeni değeri izliyor, key gerekmiyor.
+                  */}
+                  <Secici
+                    name="assigned_employee_id"
+                    deger={satir.sorumluId ?? ""}
+                    etiket={`${satir.baslik} sorumlusu`}
+                    secenekler={[{ deger: "", etiket: "Sorumlu yok" }, ...calisanlar.map((c) => ({ deger: c.id, etiket: c.ad }))]}
+                    otomatikGonder
+                  />
                 </AnindaForm>
               ) : satir.sorumluAd ? (
                 <>
