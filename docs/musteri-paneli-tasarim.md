@@ -137,7 +137,7 @@ değişkenlerden gelir. Sayfaya özel benzer stil yazılmaz; yeni ekran
 |---|---|---|
 | Girdi, seçici, çok satırlı alan | `Girdi`, `Secim`, `MetinAlani` (`os5-girdi/-secim/-metin`) | 40 px (`--os5-kontrol-h`), sık 32 (`-h-sik`), dokunmatik 44 (`-h-dokunma`); köşe `--os5-kontrol-r` (4 px); kenarlık `--os5-kontrol-kenarlik`; zemin `--os5-kontrol-zemin`; yazı `--os5-fs-govde`; odak `--os5-odak-halka` |
 | Henüz bileşene geçmemiş alanlar | `panel-ui.css` ortak kuralı | aynı değişkenler (yedek değerler yalnızca konsolda geçerli) |
-| Etkileşimli seçici (Durum, Top kimde?) | `DurumSecici bicim="kontrol"` | hafif köşeli düğme: solda renk noktası + değer, sağda ok; boy `--ff-boy` → kontrol değişkenleri |
+| Etkileşimli seçici (Durum, Top kimde?) | `DurumSecici bicim="kontrol"` | hafif köşeli düğme: solda renk noktası + değer, sağda ok; boy `--ff-boy` → kontrol değişkenleri. Liste panelin kökünde, düğmeye hizalı açılır (`lib/arayuz/menu-konumu`; kart gövdesi kesmez, ekran kenarında yer değiştirir); satırda nokta + metin solda, seçili işareti sağda, metin kesilmez (08.12.2026). İş detayında seçicinin yanında süre metni yok. |
 | Salt okunur durum | `DurumEtiketi` (`.status-pill`, `components/ui/durum-etiketi.css`) | 22 px (`--os5-etiket-h`), köşe `--os5-r-etiket` (4 px), 12/600, renk noktası; ok YOK, tıklama YOK; ton `statusTone()` / `STEP_STATUS_TONES` — aynı durum listede, detayda, Pano'da ve çekmecede aynı renk |
 | Salt okunur bilgi çipi | `.opd-cip5`, `.opd-bas-tarih`, `.crm-alert-chip`, `.kd-kutu-cip` | etiket boyu ve köşesi |
 | Sayaç rozeti | `.panel-modal-trigger-rozet`, okunmamış sayıları | hap kalır (sayı, durum değil) |

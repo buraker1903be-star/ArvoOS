@@ -17,7 +17,7 @@ import { PanelDrawer } from "../../components/panel-drawer";
 import { PanelModal } from "../../components/panel-modal";
 import { IsBilgileriCekmecesi } from "./is-bilgileri-cekmecesi";
 import type { Kunye } from "@/lib/musteri-kunyesi";
-import { BEKLEYEN_TARAFLAR, BEKLEYEN_TARAF_ADLARI, BEKLEYEN_TARAF_TONLARI, beklemeOzeti, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
+import { BEKLEYEN_TARAFLAR, BEKLEYEN_TARAF_ADLARI, BEKLEYEN_TARAF_TONLARI, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
 import { ConfirmDeleteButton } from "../../accounts/confirm-delete-button";
 import { formatPersonName } from "@/lib/format-name";
 import { kisiAdlari } from "@/lib/kisi-adlari";
@@ -873,6 +873,14 @@ export default async function OperationDetailPage({
                   </AnindaForm>
                 </dd>
               </div>
+              {/*
+                TOP KİMDE (08.12.2026): yalnızca seçici; seçili taraf düğmenin
+                üstünde yazıyor. Eskiden yanında "Bugünden beri bizde",
+                "3 gündür müşteride" gibi bir süre metni vardı: dar kartta
+                seçiciyi alt satıra itiyor, Durum seçicisiyle sağ kenar
+                hizası bozuluyordu. Bekleme süresi İşler listesinde
+                (beklemeOzeti) görünmeye devam ediyor.
+              */}
               <div>
                 <dt>Top kimde?</dt>
                 <dd>
@@ -880,7 +888,6 @@ export default async function OperationDetailPage({
                     <input type="hidden" name="workflow_id" value={workflow.id} />
                     <DurumSecici name="waiting_party" etiket="Top kimde" deger={bekleyenTaraf} disabled={isArchived} bicim="kontrol"
                       secenekler={BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }))} />
-                    <span className="opd-ff-not">{beklemeOzeti(bekleyenTaraf, workflow.waiting_since, bugunIstanbul)}</span>
                   </AnindaForm>
                 </dd>
               </div>

@@ -484,9 +484,6 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-ff-etiket{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .opd-ff-genis{flex:1;min-width:260px}
 .opd-ff-genis input[type="text"]{flex:1;min-width:120px}
-.opd-ff-not{color:var(--muted);font-size:12px;white-space:nowrap}
-.opd-ff-not[data-tone="warning"]{color:var(--warning);font-weight:650}
-.opd-ff-not[data-tone="success"]{color:var(--success)}
 
 /*
   Anında kaydediliyor; düğme yalnızca JS kapalıyken çıkıyor (aninda.tsx).

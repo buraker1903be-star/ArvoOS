@@ -252,7 +252,10 @@
 .kb-secici-liste{
   position:fixed;inset:auto;
   top:var(--acilir-y,0);left:var(--acilir-x,0);
-  /* durum-secici.css 60'ta; seçici onun üstünde kalmalı. */
+  /* Kart içindeki ayrıntı satırlarının üstünde (eskiden durum seçicinin
+     listesi 60'taydı). Durum seçicinin
+     listesi 08.12.2026'dan beri panelin kökünde ve 1200'de (tarih
+     seçiciyle aynı); ikisi aynı anda açık olmuyor. */
   z-index:80;
   min-width:max(var(--acilir-w,0px),230px);
   max-width:min(320px,calc(100vw - 32px));
