@@ -263,7 +263,7 @@ async function updateWorkflowDetails__impl(formData: FormData) {
   const workflowId = String(formData.get("workflow_id") ?? "");
   if (!UUID.test(workflowId)) throw new Error("İş akışı bulunamadı.");
   const { data: workflow, error: okumaHatasi } = await supabase.from("operation_workflows")
-    .select("id,title,description,customer_name,contract_id,status,priority,start_date,due_date,assigned_employee_id")
+    .select("id,title,description,customer_name,contract_id,status,priority,start_date,due_date,assigned_employee_id,waiting_party")
     .eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
   if (okumaHatasi) throw new Error("İş akışı okunamadı: " + okumaHatasi.message);
   if (!workflow) throw new Error("İş akışı bulunamadı.");
@@ -306,6 +306,20 @@ async function updateWorkflowDetails__impl(formData: FormData) {
   degistir("priority", "Öncelik", workflow.priority, priority, (v) => ONCELIK_ADLARI[String(v)] ?? String(v));
   degistir("start_date", "Başlangıç", workflow.start_date, startDate, gunMetni);
   degistir("due_date", "Termin", workflow.due_date, dueDate, gunMetni);
+  /*
+    Top kimde? (08.12.2026): iş detayındaki seçiciyle aynı değerler ve aynı
+    kayıt etiketi (setWaitingParty). Yetki bu işlemin başındaki
+    isManagerOrAssignee, yani setWaitingParty'ninkiyle aynı. Bekleme
+    başlangıcını (waiting_since) tetikleyici yazıyor. Not alanı bu formda
+    yok: "Bizde"ye dönünce not temizlenir (setWaitingParty de öyle yapıyor),
+    öteki geçişlerde var olan not olduğu gibi kalır.
+  */
+  if (formData.has("waiting_party")) {
+    const bekleyen = String(formData.get("waiting_party") ?? "");
+    if (!bekleyenTarafMi(bekleyen)) throw new Error("Geçersiz bekleyen taraf.");
+    degistir("waiting_party", "Bekleyen taraf", workflow.waiting_party, bekleyen, (v) => BEKLEYEN_TARAF_ADLARI[v as BekleyenTaraf] ?? String(v));
+    if (guncel.waiting_party === "us") guncel.waiting_note = null;
+  }
   if (!degisiklikler.length) return;
 
   const { data, error } = await supabase.from("operation_workflows").update({ ...guncel, updated_at: new Date().toISOString() })

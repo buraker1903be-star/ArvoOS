@@ -71,5 +71,18 @@
         "sutun": "deleted_at"
       }
     ]
+  },
+  {
+    "migration": "20261208102141_is_liste_siralama_anahtarlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_is_liste"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_suz"
+      }
+    ]
   }
 ]

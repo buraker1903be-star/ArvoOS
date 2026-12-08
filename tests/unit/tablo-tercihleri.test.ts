@@ -86,5 +86,11 @@ test("operasyon_isler: varsayılan İş, Müşteri, Aşama, Sorumlu, Teslim, Dur
   const s = siralamaCoz(k, "teslim", "artan");
   assert.equal(s?.kolon, "due_date");
   assert.equal(s?.artan, true);
-  assert.equal(siralamaCoz(k, "asama", "artan"), null);
+  /* 08.12.2026: Aşama, Sorumlu, Öncelik, İlerleme de sıralanıyor — görünümdeki anahtarlarla (eskiden null). */
+  assert.deepEqual(
+    ["asama", "sorumlu", "oncelik", "ilerleme"].map((a) => [siralamaCoz(k, a, "azalan")?.kolon, siralamaCoz(k, a, "azalan")?.artan]),
+    [["asama_sirasi", false], ["sorumlu_adlari", false], ["oncelik_sirasi", false], ["ilerleme_yuzdesi", false]],
+  );
+  /* Yalnızca görünümde karşılığı olmayan sütun sıralanmıyor. */
+  assert.equal(siralamaCoz(k, "sonTemas", "artan"), null);
 });

@@ -117,6 +117,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261202144931_panel_tablo_tercihleri.sql",
   // 07.12.2026: müşteri mesajını 5 dakikada düzenleme/silme (tetikleyici + takip işlevi). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261207095555_musteri_mesaji_duzenleme_silme.sql",
+  // 08.12.2026: İşler listesinin Öncelik/Aşama/İlerleme/Sorumlu sıralama anahtarları (görünüm + operasyon_is_suz). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208102141_is_liste_siralama_anahtarlari.sql",
 ];
 
 /*

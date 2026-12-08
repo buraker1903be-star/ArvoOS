@@ -45,6 +45,10 @@ export type KayitOzeti = {
   musteriHam?: string | null;
   sozlesmeli?: boolean;
   ekipIdleri?: string[];
+  /** İşler: "Top kimde?" (waiting_party: us | customer | third_party). */
+  bekleyen?: string | null;
+  /** İşler: tamamlanan işin ödemesi kapandı mı (arşiv onayında bilgi; arşivi engellemez). */
+  odemeKapandi?: boolean;
 };
 
 export type SatirMenusu = { kayit: KayitOzeti; eylemler: KayitEylemi[] };

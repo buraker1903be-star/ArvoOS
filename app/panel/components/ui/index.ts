@@ -7,3 +7,4 @@ export { MetinAlani } from "./metin-alani";
 export { Sekmeler, type Sekme } from "./sekmeler";
 export { Secici, type SeciciSecenek } from "./secici";
 export { DurumEtiketi } from "./durum-etiketi";
+export { OnayKutusu } from "./onay-kutusu";

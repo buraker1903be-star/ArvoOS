@@ -113,20 +113,24 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
   ],
   /*
     OPERASYON → İŞLER (03.12.2026, onaylı AkademikMerkez İşler mockup'ı):
-    İş, Müşteri, Aşama, Sorumlu, Teslim, Durum. Sıralama yalnızca
-    operasyon_is_suz'un sütunu olanlarda (başlık, müşteri, termin, durum,
-    oluşturulma); aşama ve sorumlu sayfa başına hesaplanıyor (adımlar, ek
-    sorumlular) — bellekte sıralamak "bu sayfanın sırası" olurdu.
+    İş, Müşteri, Aşama, Sorumlu, Teslim, Durum. Sıralama
+    operasyon_is_suz'un sütunlarında, yani veritabanında ve süzgece uyan
+    BÜTÜN kayıtlar üzerinde (kaydırdıkça yüklenen gruplar ondan sonra
+    ayrılıyor). 08.12.2026'dan beri Aşama, Sorumlu, Öncelik ve İlerleme de
+    sıralanıyor: görünümde anahtarları var (20261208102141 — aşamanın iş
+    akışındaki sırası, alfabetik sorumlu adları, öncelik sırası, yüzde).
+    Eskiden bu dört sütun sayfa başına hesaplandığı için sıralanamıyordu;
+    bellekte sıralamak "bu sayfanın sırası" olurdu.
   */
   operasyon_isler: [
     { anahtar: "is", ad: "İş", sabit: true, sira: m("title") },
     { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("customer_name") },
-    { anahtar: "asama", ad: "Aşama" },
-    { anahtar: "sorumlu", ad: "Sorumlu" },
+    { anahtar: "asama", ad: "Aşama", sira: s("asama_sirasi") },
+    { anahtar: "sorumlu", ad: "Sorumlu", sira: m("sorumlu_adlari") },
     { anahtar: "teslim", ad: "Teslim", sira: t("due_date") },
     { anahtar: "durum", ad: "Durum", sira: m("status") },
-    { anahtar: "oncelik", ad: "Öncelik", varsayilanGizli: true },
-    { anahtar: "ilerleme", ad: "İlerleme", varsayilanGizli: true },
+    { anahtar: "oncelik", ad: "Öncelik", varsayilanGizli: true, sira: s("oncelik_sirasi") },
+    { anahtar: "ilerleme", ad: "İlerleme", varsayilanGizli: true, sira: s("ilerleme_yuzdesi") },
     { anahtar: "sonTemas", ad: "Son temas", varsayilanGizli: true },
     { anahtar: "kayit", ad: "Oluşturulma", varsayilanGizli: true, sira: t("created_at") },
   ],

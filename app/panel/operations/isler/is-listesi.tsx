@@ -289,6 +289,7 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
         isId: workflow.id, durum: workflow.status, termin: workflow.due_date, baslangic: workflow.start_date, asamalar: asamaBilgisi.secenekler, asama: asamaBilgisi.guncel,
         baslik: workflow.title, aciklama: workflow.description, oncelik: workflow.priority, musteriHam: workflow.customer_name,
         sozlesmeli: Boolean(workflow.contract_id), ekipIdleri: [...(workflow.assigned_employee_id ? [workflow.assigned_employee_id] : []), ...ekIdler],
+        bekleyen: workflow.waiting_party, odemeKapandi: readyForArchive(workflow),
       },
       eylemler: isEylemleri({
         status: workflow.status, yonetirVeyaSorumlu: canActOn(workflow), adimVar: asamaBilgisi.secenekler.length > 0,
@@ -305,6 +306,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
   ilerlemeAdim: number; lastContact: Parameters<typeof LastContactCell>[0]["contact"]; mesajlar: string[]; yorum: { baskalari: string[]; sonum: string } | null;
 }) {
   const { done, percentage } = adimIlerlemesi(Number(workflow.adim_tamam), ilerlemeAdim);
+  const tamamlandi = workflow.status === "completed";
   /* Termin metni ops-shared/dueBadge'den: pano, genel bakış ve iş detayı da aynı fonksiyonu kullanıyor. */
   const terminRozeti = dueBadge(workflow.due_date, b.bugun, workflow.status);
   const asama = menu.kayit.asama ?? null;
@@ -323,17 +325,11 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
     durum: (
       <td data-label="Durum" className="ops-status-cell">
         <DurumEtiketi ton={statusTone(workflow.status)}>{workflowStatusNames[workflow.status] ?? workflow.status}</DurumEtiketi>
-        {/* Top bizde değilse listede görünmeli: gecikmiş gibi duran iş müşteriden yanıt bekliyor olabilir. */}
-        {bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? (
+        {/* Top bizde değilse listede görünmeli: gecikmiş gibi duran iş müşteriden yanıt bekliyor olabilir. Tamamlanan işte yalnızca "Tamamlandı" (08.12.2026). */}
+        {!tamamlandi && bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? (
           <DurumEtiketi ton={BEKLEYEN_TARAF_TONLARI[workflow.waiting_party]}>{beklemeOzeti(workflow.waiting_party, workflow.waiting_since, b.bugun)}</DurumEtiketi>
         ) : null}
-        {workflow.status === "completed" && canAct ? (
-          <form action={archiveWorkflow} className="ops-archive-form">
-            <input type="hidden" name="workflow_id" value={workflow.id} />
-            <button type="submit" className="ops-archive-btn" title={arsiveHazir ? "Ödemesi kapandı, arşive gönderilebilir" : "İşi arşive gönder"}><OpsIcon name="archive" size={14} />Arşivle</button>
-          </form>
-        ) : null}
-        {workflow.status === "completed" && arsiveHazir ? <small className="ops-ready-hint">Ödeme kapandı</small> : null}
+        {/* Eskiden burada "Arşivle" düğmesi ve "Ödeme kapandı" ibaresi vardı (satır uzuyordu); düğme işlem alanına taşındı. */}
       </td>
     ),
     oncelik: <td data-label="Öncelik"><DurumEtiketi ton={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</DurumEtiketi></td>,
@@ -344,7 +340,18 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
   return (
     <tr data-is={workflow.id}>
       {b.gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar] ?? <EkHucre etiket={sutun.ad} bos>—</EkHucre>}</Fragment>)}
-      <td className="crm-table-actions"><KayitMenusu {...menu} /></td>
+      <td className="crm-table-actions">
+        <span className="is-satir-eylem">
+          {/* Tamamlanan iş: dişlinin solunda arşiv ikon düğmesi (yetki ve kural archiveWorkflow'da; ödeme durumu açıklamada). */}
+          {tamamlandi && canAct ? (
+            <form action={archiveWorkflow} className="is-arsiv-formu">
+              <input type="hidden" name="workflow_id" value={workflow.id} />
+              <button type="submit" className="os5-ikon-dugme" aria-label="İşi arşivle" title={arsiveHazir ? "Arşivle · ödemesi kapandı" : "Arşivle · ödemesi henüz kapanmadı"}><OpsIcon name="archive" size={16} /></button>
+            </form>
+          ) : null}
+          <KayitMenusu {...menu} />
+        </span>
+      </td>
       {/* Telefondaki tek görünüm (table-cells.tsx → MobilSatir). */}
       <MobilSatir
         href={`/panel/operations/${workflow.id}`}
@@ -358,8 +365,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, arsiveHazir, ilerle
             ? { metin: terminRozeti.label, ton: terminRozeti.tone === "danger" ? "tehlike" : terminRozeti.tone === "warning" ? "uyari" : terminRozeti.tone === "success" ? "basari" : "bilgi" }
             : { metin: "Termin yok", ton: "sessiz" },
           asama ? { metin: asama, ton: "sessiz" } : { metin: ilerlemeAdim ? `${done}/${ilerlemeAdim} adım` : "Görev yok", ton: "sessiz" },
-          bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? { metin: beklemeOzeti(workflow.waiting_party, workflow.waiting_since, b.bugun), ton: "uyari" } : null,
-          workflow.status === "completed" && arsiveHazir ? { metin: "Ödeme kapandı", ton: "basari" } : null,
+          !tamamlandi && bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? { metin: beklemeOzeti(workflow.waiting_party, workflow.waiting_since, b.bugun), ton: "uyari" } : null,
         ]}
       />
     </tr>

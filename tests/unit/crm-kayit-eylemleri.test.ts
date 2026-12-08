@@ -92,4 +92,8 @@ test("iş: sorumlusuz işte menü metni Sorumlu ata", () => {
 
 test("iş: arşivdeki işte yalnızca okuma işlemleri (aç, görüşmeler, yorumlar)", () => {
   assert.deepEqual(anahtarlar(isEylemleri({ status: "archived", yonetirVeyaSorumlu: true, adimVar: true, yorumVar: true }, izinler("operations.gorev.ata"))), ["ac", "gorusmeler", "yorumlar"]);
+  /* İşi arşivle: yalnızca tamamlanan iş, yönetici ya da sorumlu (archiveWorkflow ile aynı kural). */
+  assert.equal(anahtarlar(isEylemleri({ status: "completed", yonetirVeyaSorumlu: true, adimVar: true }, izinler())).at(-1), "arsivle");
+  assert.ok(!anahtarlar(isEylemleri({ status: "completed", yonetirVeyaSorumlu: false, adimVar: true }, izinler())).includes("arsivle"));
+  assert.ok(!anahtarlar(isEylemleri({ status: "in_progress", yonetirVeyaSorumlu: true, adimVar: true }, izinler())).includes("arsivle"));
 });

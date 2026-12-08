@@ -26,6 +26,8 @@ const MIGRATIONLAR = [
   "20261022135951_talebi_listeden_kaldir.sql",
   /* Aynı dosyadaki crm_talebi_birak eski gövdede kalmasın (bildirimli gövde). */
   "20261022142724_talep_birakma_bildirimi.sql",
+  /* operasyon_is_suz'un güncel gövdesi (sıralama anahtarlı görünümü döndürüyor); eski dosyalar onu yukarıda geri almasın. */
+  "20261208102141_is_liste_siralama_anahtarlari.sql",
 ];
 const KURUM = "00000000-0000-4000-8000-000000007701";
 const OTEKI = "00000000-0000-4000-8000-000000007702";

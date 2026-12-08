@@ -1,0 +1,47 @@
+/* ONAY KUTUSU (onay-kutusu.tsx, 08.12.2026): kontrol değişkenlerinden 18 px kare; açık ve koyu tema token'larla. */
+.os5-onay {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.os5-onay > input.os5-onay-girdi {
+  /* Özgüllük (0,2,1) bilerek: formların genel `.panel-form input` kuralı
+     (panel.css, panel-premium.css; width 100%, min-height 38–46 px, iç boşluk)
+     eskiden kutuyu 18 px kare yerine uzun bir dikdörtgene çeviriyordu. */
+  display: block;
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  grid-area: 1 / 1;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--os5-kontrol-kenarlik-hover, var(--os5-kontrol-kenarlik));
+  border-radius: var(--os5-kontrol-r);
+  background: var(--os5-kontrol-zemin);
+  cursor: pointer;
+  transition: background-color var(--os5-sure-hizli) ease, border-color var(--os5-sure-hizli) ease;
+}
+.os5-onay > input.os5-onay-girdi:checked { border-color: var(--os5-dugme-birincil); background: var(--os5-dugme-birincil); }
+.os5-onay > input.os5-onay-girdi:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+.os5-onay > input.os5-onay-girdi:focus:not(:focus-visible) { box-shadow: none; }
+.os5-onay > input.os5-onay-girdi:disabled { cursor: not-allowed; opacity: .55; }
+.os5-onay-isaret {
+  grid-area: 1 / 1;
+  place-self: center;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--os5-dugme-birincil-yazi);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+}
+.os5-onay-girdi:checked + .os5-onay-isaret { opacity: 1; }

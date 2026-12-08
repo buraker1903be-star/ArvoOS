@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Dugme, Girdi, MetinAlani } from "@/app/panel/components/ui";
+import { Dugme, Girdi, MetinAlani, OnayKutusu } from "@/app/panel/components/ui";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { DurumSecici } from "@/app/panel/components/durum-secici";
 import { formatPersonName } from "@/lib/format-name";
 import { statusTone } from "@/lib/status-tone";
-import { setWorkflowAssignees, updateWorkflowDetails } from "../actions";
+import { BEKLEYEN_TARAFLAR, BEKLEYEN_TARAF_ADLARI, BEKLEYEN_TARAF_TONLARI, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
+import { archiveWorkflow, setWorkflowAssignees, updateWorkflowDetails } from "../actions";
 import { Cekmece, KayitKarti, VazgecDugmesi, useBaslik, useKayit } from "../../crm/kayit-menusu/kayit-islemleri";
 import type { KayitOzeti } from "../../crm/kayit-menusu/tipler";
 import "../../components/kayit-formu.css";
@@ -27,6 +28,12 @@ import "./isler.css";
                        sorumlular tek işlemde (lib/is-sorumlulari).
                        Eskiden tek seçimle yalnızca asıl sorumlu
                        değişiyordu; ek sorumlular iş detayındaydı.
+    İşi arşivle      → archiveWorkflow: onay çekmecesi (08.12.2026). Masaüstünde
+                       satırın sağındaki ikon düğmesi doğrudan gönderir; dar
+                       ekranda o düğme gizli ve işlem dişli menüsünden buraya
+                       geliyor. Ödeme durumu bilgi olarak yazılır; arşivi
+                       engellemez (sunucunun kuralı: tamamlanan iş, yönetici
+                       ya da sorumlu).
   "Aşamayı güncelle" artık burada değil: iş detayının Görevler
   çekmecesini İşler sayfasında açıyor (is-cekmecesi.tsx). Eskiden burada
   aşama adlarının radyo listesi vardı (moveWorkflowToStage).
@@ -51,6 +58,9 @@ const ONCELIKLER = [
   { deger: "high", etiket: "Yüksek", ton: "warning" },
   { deger: "urgent", etiket: "Acil", ton: "danger" },
 ];
+
+/* İş detayındaki "Top kimde?" seçicisiyle aynı seçenekler ve tonlar (lib/bekleyen-taraf). */
+const BEKLEYENLER = BEKLEYEN_TARAFLAR.map((taraf) => ({ deger: taraf, etiket: BEKLEYEN_TARAF_ADLARI[taraf], ton: BEKLEYEN_TARAF_TONLARI[taraf] }));
 
 const basHarfler = (ad: string) => ad.split(/\s+/).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr")).join("");
 
@@ -81,6 +91,12 @@ function DuzenleFormu({ kayit }: { kayit: KayitOzeti }) {
         <span className="os5-etiket">Öncelik</span>
         <DurumSecici bicim="kontrol" gonder={false} name="priority" deger={kayit.oncelik ?? "normal"} secenekler={ONCELIKLER} etiket="Öncelik" />
       </div>
+      {/* Top kimde? (08.12.2026): iş detayındaki ortak seçici; değer formun tek Kaydet'iyle gider. Süre metni yok (iş detayında da yok). */}
+      <div className="os5-alan">
+        <span className="os5-etiket">Top kimde?</span>
+        <DurumSecici bicim="kontrol" gonder={false} name="waiting_party" deger={bekleyenTarafMi(kayit.bekleyen) ? kayit.bekleyen : "us"} secenekler={BEKLEYENLER} etiket="Top kimde?" />
+      </div>
+      <div className="os5-alan is-duzenle-bosluk" aria-hidden="true" />
       <label className="os5-alan">
         <span className="os5-etiket">Başlangıç</span>
         <TarihSecici className="tsc-kucuk" name="start_date" value={baslangic} onChange={setBaslangic} aria-label="Başlangıç tarihi" />
@@ -114,6 +130,7 @@ function SorumluFormu({ kayit, personeller }: { kayit: KayitOzeti; personeller: 
   const [secili, setSecili] = useState<string[]>(ilk);
   const [arama, setArama] = useState("");
   const adlar = useMemo(() => new Map(personeller.map((p) => [p.id, formatPersonName(p.full_name)])), [personeller]);
+  /* Arama yalnızca GÖRÜNENİ süzer; seçim ayrı durumda tutulduğu için gizlenen seçili kişi seçili kalır ve gönderilir. */
   const gorunen = useMemo(() => {
     const q = arama.trim().toLocaleLowerCase("tr-TR");
     return q ? personeller.filter((p) => `${p.full_name} ${p.job_title ?? ""}`.toLocaleLowerCase("tr-TR").includes(q)) : personeller;
@@ -123,34 +140,57 @@ function SorumluFormu({ kayit, personeller }: { kayit: KayitOzeti; personeller: 
   /* Asıl sorumlu (ilk) kaldırılmadıkça asıl kalır; sunucu aynı kuralı uygular (lib/is-sorumlulari). */
   const asil = kayit.temsilciId && secili.includes(kayit.temsilciId) ? kayit.temsilciId : secili[0] ?? null;
   return (
-    <form className="panel-form kayit-formu temsilci-formu" action={setWorkflowAssignees}>
+    <form className="panel-form kayit-formu is-sorumlu-formu" action={setWorkflowAssignees}>
       <input type="hidden" name="workflow_id" value={kayit.id} />
       {/* Asıl başta gider: sunucu "mevcut asıl yoksa ilk seçilen" kuralını bu sırayla uygular. */}
       {asil ? <input type="hidden" name="sorumlu" value={asil} /> : null}
       {secili.filter((id) => id !== asil).map((id) => <input key={id} type="hidden" name="sorumlu" value={id} />)}
-      <div className="wide">
-        <KayitKarti kayit={kayit} alt={<span aria-live="polite">Seçili: <b>{secili.length ? secili.map((id) => (adlar.get(id) ?? "Pasif personel") + (id === asil && secili.length > 1 ? " (asıl)" : "")).join(", ") : "Atanmamış"}</b></span>} />
+      <KayitKarti kayit={kayit} />
+      <div className="is-sorumlu-ozet">
+        <span aria-live="polite">Seçili: <b>{secili.length ? secili.map((id) => (adlar.get(id) ?? "Pasif personel") + (id === asil && secili.length > 1 ? " (asıl)" : "")).join(", ") : "Atanmamış"}</b></span>
+        {secili.length ? <Dugme tur="sessiz" boyut="sik" onClick={() => setSecili([])}>Seçimi temizle</Dugme> : null}
       </div>
-      <div className="wide">
-        <Girdi etiket="Kişi ara" type="search" value={arama} onChange={(o) => setArama(o.target.value)} placeholder="Ad ya da unvan" autoComplete="off" aria-controls="is-sorumlu-listesi" />
-      </div>
-      <fieldset className="wide temsilci-liste" id="is-sorumlu-listesi">
-        <legend className="os5-etiket">Aktif personel</legend>
+      <Girdi etiket="Kişi ara" etiketGizli type="search" value={arama} onChange={(o) => setArama(o.target.value)} placeholder="Ad ya da unvan ara" autoComplete="off" aria-controls="is-sorumlu-listesi" />
+      {/* Uzun personel listesi kendi içinde kayar; başlık, arama ve alt işlem alanı yerinde kalır. */}
+      <div className="is-sorumlu-liste" id="is-sorumlu-listesi" role="group" aria-label="Aktif personel">
         {gorunen.length ? gorunen.map((p) => {
           const isaretli = secili.includes(p.id);
+          const not = p.id === kayit.temsilciId ? "Asıl sorumlu" : ilk.includes(p.id) ? "Mevcut" : null;
           return (
-            <label key={p.id} className="temsilci-satir" data-secili={isaretli || undefined}>
-              <input type="checkbox" checked={isaretli} onChange={(o) => degistir(p.id, o.target.checked)} />
-              <span className="temsilci-avatar" aria-hidden="true">{basHarfler(p.full_name)}</span>
-              <span className="temsilci-ad"><b>{formatPersonName(p.full_name)}</b>{p.job_title ? <small>{p.job_title}</small> : null}</span>
-              {p.id === kayit.temsilciId ? <span className="temsilci-mevcut">Asıl sorumlu</span> : ilk.includes(p.id) ? <span className="temsilci-mevcut">Mevcut</span> : null}
+            <label key={p.id} className="is-sorumlu-satir" data-secili={isaretli || undefined}>
+              <span className="is-sorumlu-avatar" aria-hidden="true">{basHarfler(p.full_name)}</span>
+              <span className="is-sorumlu-ad">
+                <b>{formatPersonName(p.full_name)}</b>
+                {p.job_title || not ? <small>{[p.job_title, not].filter(Boolean).join(" · ")}</small> : null}
+              </span>
+              <OnayKutusu checked={isaretli} onChange={(o) => degistir(p.id, o.target.checked)} />
             </label>
           );
-        }) : <p className="temsilci-bos">{personeller.length ? "Aramaya uyan kişi yok." : "Aktif personel yok."}</p>}
-      </fieldset>
-      <div className="wide panel-form-actions kayit-formu-eylem">
-        {secili.length ? <Dugme tur="ikincil" onClick={() => setSecili([])}>Seçimi temizle</Dugme> : <VazgecDugmesi />}
+        }) : <p className="is-sorumlu-bos">{personeller.length ? "Aramaya uyan kişi yok." : "Aktif personel yok."}</p>}
+      </div>
+      <div className="panel-form-actions kayit-formu-eylem">
+        <VazgecDugmesi />
         <Dugme type="submit" disabled={!degisti}>Kaydet</Dugme>
+      </div>
+    </form>
+  );
+}
+
+/* ── İşi arşivle: onay (dar ekranda dişli menüsünden) ─────────────── */
+
+function Arsivle() {
+  const { kayit, sira } = useKayit();
+  useBaslik(kayit, () => ({ title: "İşi arşivle", description: "Arşivlenen iş aktif listeden çıkar; Arşiv sayfasından geri alınabilir." }));
+  if (!kayit) return null;
+  return (
+    <form key={sira} className="panel-form kayit-formu" action={archiveWorkflow}>
+      <input type="hidden" name="workflow_id" value={kayit.id} />
+      <div className="wide">
+        <KayitKarti kayit={kayit} alt={<span>{kayit.odemeKapandi ? "Ödemesi kapandı, arşive gönderilebilir." : "Ödemesi henüz kapanmadı; yine de arşivlenebilir."}</span>} />
+      </div>
+      <div className="wide panel-form-actions kayit-formu-eylem">
+        <VazgecDugmesi />
+        <Dugme type="submit">Arşivle</Dugme>
       </div>
     </form>
   );
@@ -166,6 +206,7 @@ export function IsIslemleri({ duzenleyebilir, atayabilir, personeller }: { duzen
     <>
       {duzenleyebilir ? <Cekmece eylem="duzenle"><Duzenle /></Cekmece> : null}
       {atayabilir ? <Cekmece eylem="sorumlu"><Sorumlu personeller={personeller} /></Cekmece> : null}
+      {duzenleyebilir ? <Cekmece eylem="arsivle"><Arsivle /></Cekmece> : null}
     </>
   );
 }

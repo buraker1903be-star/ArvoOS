@@ -14,9 +14,89 @@
 
 /*
   İşi düzenle çekmecesi (is-islemleri.tsx, 08.12.2026): tek kompakt form,
-  iki sütun (Durum · Öncelik, Başlangıç · Termin), tek Kaydet. Eskiden iki
-  ayrı form alt alta duruyordu (termin ve durum, ayrı düğmeler).
+  iki sütun (Durum · Öncelik, Top kimde?, Başlangıç · Termin), tek Kaydet.
+  Eskiden iki ayrı form alt alta duruyordu (termin ve durum, ayrı düğmeler).
+  "Top kimde?" tek başına bir satır; yanındaki boş hücre tarih çiftini
+  aynı satırda tutuyor (telefonda tek sütun, boş hücre gizli).
 */
 .is-duzenle { row-gap: var(--sp-3); }
 .is-duzenle .os5-alan .durum-secici,
 .is-duzenle .os5-alan .tsc { width: 100%; }
+@media (max-width: 760px) { .is-duzenle .is-duzenle-bosluk { display: none; } }
+
+/*
+  SORUMLU ATA / DEĞİŞTİR (is-islemleri.tsx, 08.12.2026). Kompakt liste:
+  avatar, ad + unvan, sağda ortak onay kutusu (components/ui/onay-kutusu);
+  satırın tamamı <label>, yani her yeri tıklanır. Seçili satır onay
+  işareti ve birincil rengin hafif zeminiyle. Eskiden her kişi 52 px'lik
+  çerçeveli bir kartta, solda tarayıcının yerel kutusuyla duruyordu ve
+  liste çekmeceyle birlikte kayıyordu: uzun listede Kaydet en altta
+  kalıyordu.
+
+  Form çekmece gövdesinin yüksekliğini dolduruyor; liste kalan alanı alıp
+  KENDİ İÇİNDE kayıyor, Vazgeç / Kaydet çekmecenin standart alt işlem
+  alanında (panel-form-actions, panel-drawer.css).
+*/
+.panel-root .panel-drawer-body form.is-sorumlu-formu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 100%;
+}
+.is-sorumlu-ozet { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 32px; color: var(--muted); font-size: var(--fs-sm); }
+.is-sorumlu-ozet b { color: var(--ink); font-weight: var(--fw-medium); }
+.is-sorumlu-liste {
+  flex: 1 1 0;
+  min-height: 176px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background: var(--os5-kontrol-zemin);
+}
+.is-sorumlu-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink);
+  font-weight: 400;
+  cursor: pointer;
+}
+.is-sorumlu-satir:last-child { border-bottom: 0; }
+.is-sorumlu-satir:hover { background: var(--os5-dugme-ikincil-hover); }
+.is-sorumlu-satir[data-secili] { background: color-mix(in srgb, var(--os5-dugme-birincil) 9%, transparent); }
+.is-sorumlu-satir[data-secili]:hover { background: color-mix(in srgb, var(--os5-dugme-birincil) 13%, transparent); }
+.is-sorumlu-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 650;
+}
+.is-sorumlu-satir[data-secili] .is-sorumlu-avatar { background: color-mix(in srgb, var(--os5-dugme-birincil) 18%, var(--surface)); color: var(--ink); }
+.is-sorumlu-ad { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; line-height: 1.3; }
+.is-sorumlu-ad b { overflow: hidden; font-weight: var(--fw-medium); text-overflow: ellipsis; white-space: nowrap; }
+.is-sorumlu-ad small { overflow: hidden; color: var(--muted); font-size: var(--fs-micro); text-overflow: ellipsis; white-space: nowrap; }
+.is-sorumlu-bos { margin: 0; padding: 12px; color: var(--muted); font-size: var(--fs-sm); }
+.is-sorumlu-formu > .panel-form-actions { margin-top: auto; }
+
+/*
+  TAMAMLANAN İŞİN ARŞİV DÜĞMESİ (08.12.2026). Satırın sağındaki işlem
+  alanında, dişlinin hemen solunda; ortak ikon düğmesi (.os5-ikon-dugme,
+  dişliyle aynı 32 px kare). Eskiden Durum hücresinde yazılı bir
+  "Arşivle" düğmesi ve altında "Ödeme kapandı" ibaresi vardı: tamamlanan
+  satır öteki satırlardan uzundu. Dar ekranda düğme gizli; işlem dişli
+  menüsünde ("İşi arşivle").
+*/
+.talep-tablo .crm-data-table td.crm-table-actions:has(.is-arsiv-formu) { width: 84px; }
+.is-satir-eylem { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.is-arsiv-formu { display: contents; }
+@media (max-width: 760px) { .is-satir-eylem .is-arsiv-formu { display: none; } }

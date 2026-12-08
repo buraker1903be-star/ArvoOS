@@ -170,6 +170,11 @@ export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): Ka
       içinde. Yorumlar talebin kaydında tutulduğu için yalnızca talebe
       bağlı işte (yorumVar). Arşivdeki işte de açılıyor: yazışma kaydı
       okunabilir kalmalı.
+    • İşi arşivle (08.12.2026) → yalnızca TAMAMLANAN iş, yönetici ya da
+      sorumlu (archiveWorkflow'un kuralı). Masaüstünde satırın sağında,
+      dişlinin solunda ikon düğmesi de var; dar ekranda o düğme gizli ve
+      işlem buradan. Eskiden yalnızca Durum hücresindeki "Arşivle"
+      düğmesiyle yapılabiliyordu (telefonda ulaşılmıyordu).
   Son söz yine sunucuda ve RLS'te.
 */
 export type IsMenuGirdisi = {
@@ -192,5 +197,6 @@ export function isEylemleri(is: IsMenuGirdisi, izin: Izin): KayitEylemi[] {
   if (!arsivde && is.yonetirVeyaSorumlu && is.adimVar) liste.push(e("asama", "Aşamayı güncelle"));
   liste.push(e("gorusmeler", "Müşteri görüşmeleri"));
   if (is.yorumVar) liste.push(e("yorumlar", "Kurum içi yorumlar"));
+  if (is.status === "completed" && is.yonetirVeyaSorumlu) liste.push(e("arsivle", "İşi arşivle"));
   return liste;
 }
