@@ -699,7 +699,13 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-bas-tarih{display:inline-flex;align-items:center;gap:6px;min-height:var(--os5-etiket-h,22px);padding:0 8px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-etiket,4px);background:var(--os5-yuzey-kart);color:var(--ink);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium)}
 .opd-bas-tarih svg{color:var(--muted)}
 
-.opd-duzen-v5{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:var(--sp-4);align-items:start}
+/* 2×2 EŞİT IZGARA (08.12.2026): iki sütun eşit; satırlar aşağıdaki TEK
+   EKRAN bloğunda eşit. minmax(0,…): kartın boyunu ve enini içerik
+   belirlemesin (uzun ad, geniş tablo kartı büyütmez, kart içinde kayar).
+   Üstte Görevler · İş bilgileri, altta Müşteri mesajları · Kurum içi
+   yorumlar (page.tsx'teki sıra). Eskiden sütunlar 1.75fr / 1fr idi
+   (1440'ta 723 / 413 px) ve bilgi sütununun 300 px alt sınırı vardı. */
+.opd-duzen-v5{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4);align-items:start}
 .opd-kart5{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;padding:var(--sp-4) var(--sp-5);border-radius:var(--os5-r-kart)}
 .opd-duzen-v5>.opd-gorevler5,.opd-duzen-v5>.opd-bilgi5{align-self:stretch}
 .opd-kart5-bas{display:flex;align-items:center;gap:10px;min-height:32px}

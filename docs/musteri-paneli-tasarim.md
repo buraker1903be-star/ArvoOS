@@ -171,6 +171,20 @@ gövde `.opd-kart5-govde` kendi içinde kayar
 (`overflow-y:auto; overscroll-behavior:contain`). Eskiden kartlar uzadıkça
 sayfa kayıyordu; 1100 px altında ise tek sütuna düşülüyordu.
 
+**2×2 eşit ızgara (08.12.2026).** Masaüstünde (≥761 px) iki sütun da
+`minmax(0,1fr)` ile eşit genişlikte, iki satır da `minmax(0,1fr)` ile eşit
+yükseklikte. Üst satırda Görevler ve İş bilgileri, alt satırda Müşteri
+mesajları ve Kurum içi yorumlar yer alır. Kart boyutlarını içerik
+belirlemez: uzun içerik kartı büyütmez, kartın gövdesinde kayar.
+Ölçümler:
+- 1440×900: dört kart 568×350
+- 1440×760: dört kart 568×280
+
+Görevler tablosu kapsayıcı sorgusuyla (`@container opd-gt`, ≤560 px)
+iki sıralı dar biçime iner. Bu yüzden yarım sütunda yatay taşma olmaz.
+Eskiden sütunlar 1.75fr / 1fr oranındaydı (723 / 413 px).
+Denetim betiği: `kanit/arvoos-346/esit-izgara/pw/esit-izgara-olc.mjs`.
+
 **Telefon (≤760 px).** Üstte kart seçici yer alır
 (`kart-duzeni.tsx`, `.opd-kart-sec`). Ana ekranın `.dash-gorunum-sec`
 biçimini kullanır; ortak CSS `components/ui/kart-secici.css` dosyasında.
