@@ -79,6 +79,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1") await db.exec(ISLER_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -1388,4 +1389,230 @@ values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr
        ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
        ('${AKADEMIK_SEF}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
+`;
+
+/*
+  FİNANS (08.12.2026) — `ARVOOS_ONIZLEME_FINANS=1` (AKADEMIK + ISLER ile).
+  Eskiden AkademikMerkez önizlemesinde hiç finans verisi yoktu ve
+  accounts/reporting modülleri kapalıydı: Finans ekranları hata, raporlar
+  gizliydi. Tohum gerçek akışın yazdığı kayıtları yazar (imza: plan +
+  taksit + cari borç + taksit başına planlı gelir; tahsilat: credit;
+  maliyet: kalem + tedarikçi ödemesi):
+    - Geçmiş: geçen yılın Ocak'ından bu aya her ay bir sözleşme (beş
+      müşteri sırayla), tek taksit, ödenmiş; ayın sözleşme maliyeti ve
+      tedarikçi ödemesi; aylık kira + iletişim gideri; satış ve alış
+      faturaları. Yıllık karşılaştırma bu satırlardan sınanır.
+    - Bu ay: o ayın sözleşmesi bu hafta vadeli, açık.
+    - Hakan Öztürk / SZL-1049: 3 taksit (geciken, bu hafta, gelecek),
+      1. taksite KISMİ tahsilat, sözleşmeye bağlı ek hizmet; dış hizmet
+      maliyeti KISMİ ödenmiş.
+    - Ayşe Çelik / SZL-1052 + SZL-1053: biri gecikmiş taksit.
+    - Selim Arıkan: hiç hareketi olmayan, sıfır bakiyeli müşteri.
+    - Can Erdem: geçmişi olan, ARŞİVLENMİŞ müşteri.
+  Kimlikler: cari abab8a00-…, talep abab8b00-…, teklif abab8c00-…,
+  sözleşme abab8d00-… (geçmiş ay sırası), plan/taksit üretilen.
+*/
+const FINANS_TOHUMU = `
+insert into public.arvo_modules (code, name, description, sort_order, is_active) values
+  ('accounts', 'Cari Hesaplar', 'Cari ve tahsilat', 35, true),
+  ('reporting', 'Raporlama', 'Rapor merkezi', 50, true)
+on conflict do nothing;
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('accounts', 'reporting')
+on conflict do nothing;
+
+insert into public.account_parties (id, organization_id, party_type, name, tax_number, tax_office, email, phone, address, is_active, created_by, created_at, updated_at, musteri_tipi, arsivlendi_at) values
+  ('abab8a00-0000-4000-8000-000000000001', '${AKADEMIK}', 'customer', 'Hakan Öztürk', null, null, 'hakan.ozturk@ornek.test', '05321112233', 'Kadıköy, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '40 days', now() - interval '2 days', 'bireysel', null),
+  ('abab8a00-0000-4000-8000-000000000002', '${AKADEMIK}', 'customer', 'Ayşe Çelik', null, null, 'ayse.celik@ornek.test', '05334445566', 'Çankaya, Ankara', true, '${AKADEMIK_YONETICI}', now() - interval '20 days', now() - interval '3 hours', 'bireysel', null),
+  ('abab8a00-0000-4000-8000-000000000003', '${AKADEMIK}', 'customer', 'Marmara Akademi Yayıncılık A.Ş.', '6120458731', 'Kozyatağı', 'muhasebe@marmaraakademi.test', '02164440011', 'Ataşehir, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '20 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000004', '${AKADEMIK}', 'customer', 'Deniz Kaplan', null, null, 'deniz.kaplan@ornek.test', '05357778899', 'Bornova, İzmir', true, '${AKADEMIK_YONETICI}', now() - interval '690 days', now() - interval '25 days', 'bireysel', null),
+  ('abab8a00-0000-4000-8000-000000000005', '${AKADEMIK}', 'customer', 'Ege Bilim Danışmanlık Ltd. Şti.', '3310987456', 'Karşıyaka', 'finans@egebilim.test', '02323330022', 'Karşıyaka, İzmir', true, '${AKADEMIK_YONETICI}', now() - interval '680 days', now() - interval '30 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000006', '${AKADEMIK}', 'customer', 'Can Erdem', null, null, 'can.erdem@ornek.test', '05361234567', 'Nilüfer, Bursa', true, '${AKADEMIK_YONETICI}', now() - interval '670 days', now() - interval '60 days', 'bireysel', now() - interval '45 days'),
+  ('abab8a00-0000-4000-8000-000000000007', '${AKADEMIK}', 'customer', 'Lale Güneş', null, null, 'lale.gunes@ornek.test', '05377654321', 'Odunpazarı, Eskişehir', true, '${AKADEMIK_YONETICI}', now() - interval '660 days', now() - interval '35 days', 'bireysel', null),
+  ('abab8a00-0000-4000-8000-000000000008', '${AKADEMIK}', 'customer', 'Selim Arıkan', null, null, 'selim.arikan@ornek.test', '05381239876', null, true, '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day', 'bireysel', null),
+  ('abab8a00-0000-4000-8000-000000000011', '${AKADEMIK}', 'supplier', 'Atlas Çeviri Hizmetleri', '1234567890', 'Beşiktaş', 'fatura@atlasceviri.test', '02122223344', 'Beşiktaş, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '10 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000012', '${AKADEMIK}', 'supplier', 'Veri Analiz Ofisi', '2345678901', 'Çankaya', 'muhasebe@verianaliz.test', '03124445566', 'Çankaya, Ankara', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '10 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000013', '${AKADEMIK}', 'supplier', 'Kırtasiye Dünyası', '3456789012', 'Kadıköy', null, '02163334455', 'Kadıköy, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '10 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000014', '${AKADEMIK}', 'supplier', 'Bulut İletişim A.Ş.', '4567890123', 'Şişli', 'kurumsal@bulutiletisim.test', '08502223344', 'Şişli, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '10 days', 'kurumsal', null),
+  ('abab8a00-0000-4000-8000-000000000015', '${AKADEMIK}', 'supplier', 'Merkez Gayrimenkul', '5678901234', 'Kadıköy', null, '02165556677', 'Kadıköy, İstanbul', true, '${AKADEMIK_YONETICI}', now() - interval '700 days', now() - interval '10 days', 'kurumsal', null)
+on conflict (id) do nothing;
+
+/* İmza akışının yazdığı kayıtlar: plan, taksitler, cari borç, taksit başına planlı gelir. */
+create or replace function pg_temp.plan_kur(p_sozlesme uuid, p_party uuid, p_vadeler date[], p_tutarlar bigint[], p_imza date)
+returns uuid language plpgsql as $f$
+declare
+  c record; v_plan uuid := gen_random_uuid(); v_taksit uuid; i int;
+begin
+  select * into c from public.crm_contracts where id = p_sozlesme;
+  insert into public.payment_plans (id, organization_id, contract_id, party_id, total_amount, currency, status, created_by)
+  values (v_plan, c.organization_id, c.id, p_party, c.amount, 'TRY', 'active', c.created_by);
+  update public.crm_contracts set party_id = p_party, payment_plan_id = v_plan where id = p_sozlesme;
+  for i in 1 .. array_length(p_vadeler, 1) loop
+    v_taksit := gen_random_uuid();
+    insert into public.payment_installments (id, organization_id, payment_plan_id, installment_no, due_date, amount, status)
+    values (v_taksit, c.organization_id, v_plan, i, p_vadeler[i], p_tutarlar[i], 'pending');
+    insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+      due_date, notes, created_by, party_id, payment_installment_id, created_at, updated_at)
+    values (c.organization_id, 'income', 'planned', c.title, (select name from public.account_parties where id = p_party), 'Sözleşme Tahsilatı',
+      p_tutarlar[i], 'TRY', p_vadeler[i], 'Sözleşme ' || c.contract_no || ' · ' || i || '. taksit', c.created_by, p_party, v_taksit,
+      p_imza::timestamp, p_imza::timestamp);
+  end loop;
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, due_date, created_by, contract_id)
+  values (c.organization_id, p_party, 'debit', 'crm_contract', c.amount, 'TRY', c.title, c.contract_no, p_imza, p_vadeler[1], c.created_by, c.id);
+  return v_plan;
+end $f$;
+
+/* Tahsilat: credit; uzlaştırma tetikleyicisi taksidi kapatır, planlı geliri "ödendi" yapar (paid_at tahsilat günü olsun). */
+create or replace function pg_temp.tahsil(p_party uuid, p_tutar bigint, p_gun date, p_yontem text, p_taksit uuid, p_aciklama text)
+returns void language plpgsql as $f$
+begin
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, created_by, odeme_yontemi, uygulanan_taksit_id, created_at)
+  values ('${AKADEMIK}', p_party, 'credit', 'payment', p_tutar, 'TRY', p_aciklama, 'TAH:' || gen_random_uuid()::text, p_gun,
+    '${AKADEMIK_YONETICI}', p_yontem, p_taksit, p_gun::timestamp + interval '11 hours');
+  update public.finance_transactions f set paid_at = (p_gun::timestamp + interval '11 hours') at time zone 'Europe/Istanbul'
+   where f.party_id = p_party and f.transaction_type = 'income' and f.status = 'paid' and f.paid_at > now() - interval '1 minute';
+  update public.payment_installments i set paid_at = (p_gun::timestamp + interval '11 hours') at time zone 'Europe/Istanbul'
+   where i.status = 'paid' and i.paid_at > now() - interval '1 minute'
+     and i.payment_plan_id in (select id from public.payment_plans where party_id = p_party);
+end $f$;
+
+do $tohum$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  bas date := (date_trunc('year', (now() at time zone 'Europe/Istanbul')) - interval '1 year')::date;
+  ay date; m int := 0; musteri uuid; tutar bigint; imza date; vade date; plan uuid; taksit uuid; kalem uuid; gider uuid;
+  sozlesme uuid; teklif uuid; talep uuid; tedarikci uuid; maliyet bigint; ara bigint;
+  yontemler text[] := array['havale_eft', 'kredi_karti', 'havale_eft', 'nakit', 'havale_eft'];
+  musteriler uuid[] := array['abab8a00-0000-4000-8000-000000000003', 'abab8a00-0000-4000-8000-000000000004', 'abab8a00-0000-4000-8000-000000000005',
+                             'abab8a00-0000-4000-8000-000000000007', 'abab8a00-0000-4000-8000-000000000006']::uuid[];
+  hizmetler text[] := array['Tez istatistik analizi', 'Makale dil düzenleme', 'Ölçek uyarlama', 'Literatür taraması', 'Anket veri analizi'];
+begin
+  -- Geçmiş müşterilerin talepleri (her müşteriye bir talep, kazanıldı).
+  for m in 1 .. 5 loop
+    insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+      assigned_employee_id, created_by, created_at, updated_at, request_details)
+    values (('abab8b00-0000-4000-8000-' || lpad(m::text, 12, '0'))::uuid, '${AKADEMIK}', 'Dönemsel hizmet · ' || (select name from public.account_parties where id = musteriler[m]),
+      (select name from public.account_parties where id = musteriler[m]), 'won', 1000000, 100, 'Referans', 'abab1000-0000-4000-8000-000000000011',
+      '${AKADEMIK_YONETICI}', bas::timestamp, bas::timestamp,
+      jsonb_build_object('service_type', hizmetler[m], 'customer_type', case when m in (1, 3) then 'Kurumsal' else 'Bireysel' end))
+    on conflict (id) do nothing;
+  end loop;
+
+  m := 0;
+  ay := bas;
+  while ay <= date_trunc('month', bugun)::date loop
+    m := m + 1;
+    musteri := musteriler[1 + (m - 1) % 5];
+    talep := ('abab8b00-0000-4000-8000-' || lpad((1 + (m - 1) % 5)::text, 12, '0'))::uuid;
+    teklif := ('abab8c00-0000-4000-8000-' || lpad(m::text, 12, '0'))::uuid;
+    sozlesme := ('abab8d00-0000-4000-8000-' || lpad(m::text, 12, '0'))::uuid;
+    tutar := 900000 + ((m * 137) % 9) * 50000;
+    imza := ay + 2;
+    vade := case when ay = date_trunc('month', bugun)::date then bugun + 3 else imza + 10 end;
+    insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+      created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no, sent_at)
+    values (teklif, '${AKADEMIK}', talep, 'TKL-F' || lpad(m::text, 3, '0'), hizmetler[1 + (m - 1) % 5] || ' teklifi', tutar, 'TRY', 'accepted',
+      md5('fteklif' || m) || md5('ft' || m), '${AKADEMIK_YONETICI}', (imza - 5)::timestamp, (imza - 2)::timestamp, 1,
+      'included', 20.00, round(tutar / 1.2), tutar - round(tutar / 1.2), tutar, 'cash', '[]'::jsonb, 0, (imza - 5)::timestamp);
+    insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+      access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date,
+      signed_name, signed_at, sent_at)
+    values (sozlesme, '${AKADEMIK}', talep, teklif, 'SZL-F' || lpad(m::text, 3, '0'), hizmetler[1 + (m - 1) % 5] || ' sözleşmesi',
+      'Dönemsel hizmet.', tutar, 'TRY', case when ay = date_trunc('month', bugun)::date then 'signed' else 'completed' end,
+      md5('fsozlesme' || m) || md5('fs' || m), '${AKADEMIK_YONETICI}', (imza - 1)::timestamp, imza::timestamp, 1, 'cash', 'Peşin', '[]'::jsonb, vade,
+      (select name from public.account_parties where id = musteri), imza::timestamp + interval '10 hours', (imza - 1)::timestamp);
+    plan := pg_temp.plan_kur(sozlesme, musteri, array[vade], array[tutar], imza);
+    select id into taksit from public.payment_installments where payment_plan_id = plan;
+    -- Satış faturası: sözleşmeye ve müşteriye bağlı (bakiyeye etkisi yok).
+    ara := round(tutar / 1.2);
+    insert into public.finans_faturalari (organization_id, yon, fatura_no, party_id, contract_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, pdf_yolu, created_by)
+    values ('${AKADEMIK}', 'satis', 'SF-' || extract(year from imza)::int || '-' || lpad(m::text, 4, '0'), musteri, sozlesme, imza, vade, ara, 20, tutar - ara, tutar,
+      case when m % 3 = 0 then null else '${AKADEMIK}/satis/SF-' || m || '.pdf' end, '${AKADEMIK_YONETICI}');
+    if ay < date_trunc('month', bugun)::date then
+      perform pg_temp.tahsil(musteri, tutar, vade, yontemler[1 + m % 5], taksit, 'Tahsilat · SZL-F' || lpad(m::text, 3, '0'));
+    end if;
+    -- Sözleşme maliyeti + tedarikçi ödemesi (geçmiş aylarda tamamı ödenmiş).
+    tedarikci := case when m % 2 = 0 then 'abab8a00-0000-4000-8000-000000000011'::uuid else 'abab8a00-0000-4000-8000-000000000012'::uuid end;
+    maliyet := round(tutar * (0.25 + (m % 4) * 0.05));
+    kalem := gen_random_uuid();
+    insert into public.contract_cost_items (id, organization_id, contract_id, category, description, supplier, amount, cost_date, status,
+      reference_no, created_by, created_at, updated_at, tedarikci_id)
+    values (kalem, '${AKADEMIK}', sozlesme, 'Dış hizmet', case when m % 2 = 0 then 'Çeviri desteği' else 'Veri analizi desteği' end,
+      (select name from public.account_parties where id = tedarikci), maliyet, imza + 4, 'planned', null, '${AKADEMIK_YONETICI}',
+      (imza + 4)::timestamp, (imza + 4)::timestamp, tedarikci);
+    if ay < date_trunc('month', bugun)::date then
+      insert into public.tedarikci_odemeleri (organization_id, maliyet_kalemi_id, tutar, odeme_tarihi, odeme_yontemi, created_by, created_at)
+      values ('${AKADEMIK}', kalem, maliyet, imza + 12, 'havale_eft', '${AKADEMIK_YONETICI}', (imza + 12)::timestamp);
+      ara := round(maliyet / 1.2);
+      insert into public.finans_faturalari (organization_id, yon, fatura_no, party_id, maliyet_kalemi_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, created_by)
+      values ('${AKADEMIK}', 'alis', 'AF-' || extract(year from imza)::int || '-' || lpad(m::text, 4, '0'), tedarikci, kalem, imza + 5, imza + 12, ara, 20, maliyet - ara, maliyet, '${AKADEMIK_YONETICI}');
+    end if;
+    -- Genel giderler: kira (ayın 5'i) ve iletişim (ayın 12'si).
+    gider := gen_random_uuid();
+    insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+      due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+    values (gider, '${AKADEMIK}', 'expense', 'planned', 'Ofis kirası · ' || to_char(ay, 'MM.YYYY'), 'Merkez Gayrimenkul', 'Kira', 450000, 'TRY',
+      ay + 4, '${AKADEMIK_YONETICI}', ay::timestamp, ay::timestamp, 'abab8a00-0000-4000-8000-000000000015', 'abab8a00-0000-4000-8000-000000000015');
+    if ay + 4 < bugun - 7 then
+      insert into public.tedarikci_odemeleri (organization_id, gider_id, tutar, odeme_tarihi, odeme_yontemi, created_by)
+      values ('${AKADEMIK}', gider, 450000, ay + 4, 'havale_eft', '${AKADEMIK_YONETICI}');
+    end if;
+    gider := gen_random_uuid();
+    insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+      due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+    values (gider, '${AKADEMIK}', 'expense', 'planned', 'İnternet ve iletişim · ' || to_char(ay, 'MM.YYYY'), 'Bulut İletişim A.Ş.', 'İletişim', 65000, 'TRY',
+      ay + 11, '${AKADEMIK_YONETICI}', ay::timestamp, ay::timestamp, 'abab8a00-0000-4000-8000-000000000014', 'abab8a00-0000-4000-8000-000000000014');
+    if ay + 11 < bugun then
+      insert into public.tedarikci_odemeleri (organization_id, gider_id, tutar, odeme_tarihi, odeme_yontemi, created_by)
+      values ('${AKADEMIK}', gider, 65000, ay + 11, 'kredi_karti', '${AKADEMIK_YONETICI}');
+    end if;
+    ay := (ay + interval '1 month')::date;
+  end loop;
+  -- Gelecek ayın kirası (planlanan ödeme).
+  insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+  values ('${AKADEMIK}', 'expense', 'planned', 'Ofis kirası · ' || to_char(ay, 'MM.YYYY'), 'Merkez Gayrimenkul', 'Kira', 450000, 'TRY',
+    ay + 4, '${AKADEMIK_YONETICI}', now(), now(), 'abab8a00-0000-4000-8000-000000000015', 'abab8a00-0000-4000-8000-000000000015');
+
+  -- Hakan Öztürk · SZL-1049 (₺9.000): üç taksit, 1. taksite kısmi tahsilat, ek hizmet, kısmi ödenmiş dış hizmet.
+  plan := pg_temp.plan_kur('abab4000-0000-4000-8000-000000001049', 'abab8a00-0000-4000-8000-000000000001',
+    array[bugun - 12, bugun + 3, bugun + 33], array[300000, 300000, 300000]::bigint[], bugun - 28);
+  select id into taksit from public.payment_installments where payment_plan_id = plan and installment_no = 1;
+  perform pg_temp.tahsil('abab8a00-0000-4000-8000-000000000001', 120000, bugun - 10, 'havale_eft', taksit, 'Tahsilat · SZL-1049 1. taksit (kısmi)');
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, due_date, created_by, contract_id)
+  values ('${AKADEMIK}', 'abab8a00-0000-4000-8000-000000000001', 'debit', 'manual', 150000, 'TRY', 'Ek hizmet · Ek tablo ve grafik düzenleme',
+    'EKH:tohum-1049', bugun - 4, bugun + 10, '${AKADEMIK_YONETICI}', 'abab4000-0000-4000-8000-000000001049');
+  kalem := 'abab8e00-0000-4000-8000-000000000001';
+  insert into public.contract_cost_items (id, organization_id, contract_id, category, description, supplier, amount, cost_date, status,
+    created_by, created_at, updated_at, tedarikci_id)
+  values (kalem, '${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'Dış hizmet', 'Anadil editör kontrolü', 'Atlas Çeviri Hizmetleri',
+    300000, bugun - 9, 'planned', '${AKADEMIK_YONETICI}', now() - interval '9 days', now() - interval '9 days', 'abab8a00-0000-4000-8000-000000000011');
+  insert into public.tedarikci_odemeleri (organization_id, maliyet_kalemi_id, tutar, odeme_tarihi, odeme_yontemi, aciklama, created_by)
+  values ('${AKADEMIK}', kalem, 100000, bugun - 6, 'havale_eft', 'Ön ödeme', '${AKADEMIK_YONETICI}');
+  insert into public.contract_cost_items (organization_id, contract_id, category, description, supplier, amount, cost_date, status,
+    created_by, created_at, updated_at, tedarikci_id)
+  values ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001049', 'Malzeme', 'Baskı ve ciltleme', 'Kırtasiye Dünyası',
+    45000, bugun - 3, 'planned', '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '3 days', 'abab8a00-0000-4000-8000-000000000013');
+
+  -- Ayşe Çelik · SZL-1052 (₺15.000, tek taksit) + SZL-1053 (₺9.000, iki taksit; ilki gecikmiş).
+  plan := pg_temp.plan_kur('abab4000-0000-4000-8000-000000001052', 'abab8a00-0000-4000-8000-000000000002',
+    array[bugun + 20], array[1500000]::bigint[], bugun);
+  plan := pg_temp.plan_kur('abab4000-0000-4000-8000-000000001053', 'abab8a00-0000-4000-8000-000000000002',
+    array[bugun - 5, bugun + 25], array[450000, 450000]::bigint[], bugun - 4);
+
+  -- Geciken genel gider (planlı, vadesi geçmiş) ve iade örneği.
+  insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+  values ('${AKADEMIK}', 'expense', 'planned', 'Kırtasiye alımı', 'Kırtasiye Dünyası', 'Ofis giderleri', 127500, 'TRY',
+    bugun - 6, '${AKADEMIK_YONETICI}', now() - interval '12 days', now() - interval '12 days', 'abab8a00-0000-4000-8000-000000000013', 'abab8a00-0000-4000-8000-000000000013');
+  perform pg_temp.tahsil('abab8a00-0000-4000-8000-000000000004', 50000, bugun - 45, 'havale_eft', null, 'Tahsilat · fazla ödeme');
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, created_by)
+  values ('${AKADEMIK}', 'abab8a00-0000-4000-8000-000000000004', 'debit', 'adjustment', 50000, 'TRY', 'İade · fazla ödeme',
+    'IADE:tohum-1', bugun - 40, '${AKADEMIK_YONETICI}');
+end
+$tohum$;
 `;

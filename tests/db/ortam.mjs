@@ -123,6 +123,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261208123741_operasyona_devir.sql",
   // 08.12.2026: satış temsilcisi kendi sözleşmesinden açılan işi salt okunur takip eder (SELECT politikaları + arvo_is_erisim_kipleri). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261208151500_satis_temsilcisi_is_takibi.sql",
+  // 08.12.2026: Finans yenilemesi (müşteri tipi/arşiv, tahsilat yöntemi ve hedef kalemi, ek hizmetin sözleşmesi, tedarikçi ödemeleri, yansıtma, finans_faturalari). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208201407_finans_kayitlari.sql",
 ];
 
 /*

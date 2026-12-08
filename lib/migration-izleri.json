@@ -126,5 +126,108 @@
         "ad": "public.arvo_is_erisim_kipleri"
       }
     ]
+  },
+  {
+    "migration": "20261208201407_finans_kayitlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.finans_faturalari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_yoneticisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_tedarikci_odemesi_denetle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_tedarikci_odemesi_esitle"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_maliyet_yansit"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_reconcile_party_installments"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_denetle",
+        "tablo": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_esitle",
+        "tablo": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_parties",
+        "sutun": "musteri_tipi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_parties",
+        "sutun": "arsivlendi_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "odeme_yontemi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "contract_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "uygulanan_taksit_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "uygulanan_hareket_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "kaynak_maliyet_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "istek_anahtari"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "tedarikci_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "musteriye_yansitilan"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "yansitma_hareketi_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.finance_transactions",
+        "sutun": "tedarikci_id"
+      }
+    ]
   }
 ]
