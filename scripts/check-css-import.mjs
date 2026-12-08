@@ -183,11 +183,11 @@ const BILINEN_BORC = new Set([
   "abk-belgeler", // kanca (pu-liste) — app/panel/billing/page.tsx
   "an-dagilim", // kanca (dash-card dash-col) — app/panel/analitik/page.tsx
   "bm-cikar", // kanca (panel-secondary) — app/panel/settings/belge-metinleri.tsx
-  "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/page.tsx
+  "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/talep-listesi.tsx
   "dp", // kanca (talep cari liste-sayfa) — app/panel/hr/departmanlar/page.tsx
   "flowx", // kanca (section) — app/(site)/_components/story-stage.tsx
   "flowx-copy", // yalnız: öğenin hiç stili yok — app/(site)/_components/story-stage.tsx
-  "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/page.tsx
+  "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/sozlesme-listesi.tsx
   "kisi-yetki-ozet", // kanca (stg-muted) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "kisi-yetkileri", // kanca (stg) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "login-card-logo", // yalnız: öğenin hiç stili yok — app/auth/dogrula/page.tsx

@@ -1,4 +1,5 @@
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import type { ReactNode } from "react";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import "../components/mobil-satir.css";
 /* Son temas hücresinin sınıfları (.crm-last-contact*) crm.css'te:
@@ -148,8 +149,15 @@ export function LastContactCell({ contact }: { contact?: LastContact | null }) {
 */
 export type MobilIsaret = { metin: string; ton?: "sessiz" | "guclu" | "uyari" | "tehlike" | "basari" | "bilgi" };
 
-export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false }: {
+export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar }: {
   href?: string | null;
+  /*
+    CANLI UYARILAR (08.12.2026, İşler: okunmamış mesaj/yorum). `isaretler`
+    sunucuda sabit yazılıyor; okundu bilgisi tarayıcıda değişen bir
+    uyarı ise istemci bileşeni olarak buraya verilir ve işaret sırasının
+    BAŞINA girer (yeni bir satır açmaz).
+  */
+  uyarilar?: ReactNode;
   baslik: string;
   durum?: { etiket: string; ton: string } | null;
   alt?: (string | null | undefined | false)[];
@@ -182,8 +190,9 @@ export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok =
         {durum ? <span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span> : null}
       </div>
       {altMetin ? <div className="ms-alt">{altMetin}</div> : null}
-      {isaretListesi.length ? (
+      {isaretListesi.length || uyarilar ? (
         <div className="ms-isaretler">
+          {uyarilar}
           {isaretListesi.map((i, sira) => <span key={sira} data-ton={i.ton}>{i.metin}</span>)}
         </div>
       ) : null}

@@ -231,9 +231,18 @@ export function Cekmece({ eylem, children }: { eylem: string; children: ReactNod
   return <PanelDrawer tetikleyicisiz triggerLabel="" title="" yerlesim="sag" acmaOlayi={kayitIslemOlayi(eylem)}>{children}</PanelDrawer>;
 }
 
+/*
+  Çekmecesi olan bütün işlemler (08.12.2026). Kaydırdıkça yüklemede
+  sonradan gelen satırlar ilk grupta olmayan bir işlem taşıyabiliyor
+  (ör. elli birinci talep arşivlenebilir); listeler çekmeceleri bu
+  listeyle kuruyor. Eskiden sayfadaki satırların işlemleri toplanıyordu.
+  Menü yine yetkiye göre gösteriyor, son söz sunucuda.
+*/
+export const TUM_KAYIT_EYLEMLERI = ["hatirlatici", "ata", "teklif", "sozlesme", "birak", "arsivle", "kapat"];
+
 /**
- * Listenin dişli menüsünün açtığı çekmeceler. Yalnızca o listede
- * menüde görünebilecek işlemlerin çekmecesi kurulur.
+ * Listenin dişli menüsünün açtığı çekmeceler. Yalnızca verilen
+ * işlemlerin çekmecesi kurulur.
  */
 export function KayitIslemleri({ tur, temsilciler = [], varsayilanTarih, eylemler }: {
   tur: CrmKayitTuru;

@@ -27,6 +27,50 @@ function okuGorulme(anahtar: string): string {
   }
 }
 
+function abone(degisti: () => void) {
+  window.addEventListener(OLAY, degisti);
+  window.addEventListener("storage", degisti);
+  return () => {
+    window.removeEventListener(OLAY, degisti);
+    window.removeEventListener("storage", degisti);
+  };
+}
+
+/*
+  GÖRÜLDÜ KAYDI DIŞARIYA DA AÇIK (08.12.2026, İşler listesinin satır
+  uyarıları). Liste satırı "okunmamış kurum içi yorum" uyarısını detaydaki
+  rozetle AYNI anahtar ve AYNI kuralla hesaplıyor; iki ayrı kural olsaydı
+  detayda sönen rozet listede yanmaya devam ederdi. Eskiden bu kayıt
+  yalnızca bu düğmenin içindeydi.
+*/
+/** Kanalın görüldü anı: tarayıcı kaydı ile varsayılanın (ör. kişinin son yorumu) büyüğü. Kayıt değişince yeniden çizer. */
+export function useKanalGorulme(anahtar: string, varsayilanGorulme = ""): string {
+  const kayitli = useSyncExternalStore(abone, () => okuGorulme(anahtar), () => "");
+  return kayitli > varsayilanGorulme ? kayitli : varsayilanGorulme;
+}
+
+/** Olayların en yenisini "görüldü" yazar ve aynı sayfadaki bütün dinleyicilere duyurur. */
+export function kanalGorulduYaz(anahtar: string, olaylar: string[]) {
+  const enYeni = olaylar.reduce((a, b) => (b > a ? b : a), "");
+  if (!enYeni) return;
+  try {
+    if (okuGorulme(anahtar) >= enYeni) return;
+    window.localStorage.setItem(anahtar, enYeni);
+  } catch {
+    /* Gizli pencere ya da kapalı depolama: rozet yalnızca bu açılışta sönmez. */
+  }
+  window.dispatchEvent(new Event(OLAY));
+}
+
+/** Çizildiği an kanalı görüldü sayar: İşler listesinde adresten açılan çekmecenin içine konur. */
+export function KanalGoruldu({ anahtar, olaylar }: { anahtar: string; olaylar: string[] }) {
+  const imza = olaylar.join("|");
+  useEffect(() => {
+    kanalGorulduYaz(anahtar, imza ? imza.split("|") : []);
+  }, [anahtar, imza]);
+  return null;
+}
+
 export function KanalDugmesi({
   anahtar,
   etiket,
@@ -69,28 +113,10 @@ export function KanalDugmesi({
   simge?: ReactNode;
   children?: ReactNode;
 }) {
-  const abone = useCallback((degisti: () => void) => {
-    window.addEventListener(OLAY, degisti);
-    window.addEventListener("storage", degisti);
-    return () => {
-      window.removeEventListener(OLAY, degisti);
-      window.removeEventListener("storage", degisti);
-    };
-  }, []);
-  const kayitli = useSyncExternalStore(abone, () => okuGorulme(anahtar), () => "");
-  const gorulme = kayitli > varsayilanGorulme ? kayitli : varsayilanGorulme;
+  const gorulme = useKanalGorulme(anahtar, varsayilanGorulme);
   const sayi = olaylar.filter((zaman) => zaman > gorulme).length;
 
-  const gorulduYaz = useCallback(() => {
-    const enYeni = olaylar.reduce((a, b) => (b > a ? b : a), "");
-    if (!enYeni) return;
-    try {
-      window.localStorage.setItem(anahtar, enYeni);
-    } catch {
-      /* Gizli pencere ya da kapalı depolama: rozet yalnızca bu açılışta sönmez. */
-    }
-    window.dispatchEvent(new Event(OLAY));
-  }, [anahtar, olaylar]);
+  const gorulduYaz = useCallback(() => kanalGorulduYaz(anahtar, olaylar), [anahtar, olaylar]);
 
   /* Adresten açılan pencere (?pencere=mesajlar) de görülmüş sayılır. */
   useEffect(() => {

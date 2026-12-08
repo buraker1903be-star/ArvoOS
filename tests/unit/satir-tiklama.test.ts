@@ -22,9 +22,10 @@ const kok = path.resolve(import.meta.dirname, "../..");
 const oku = (gorece: string) => fs.readFileSync(path.join(kok, gorece), "utf8");
 
 const LISTE_SAYFALARI = [
-  "app/panel/crm/page.tsx",
-  "app/panel/crm/contracts/page.tsx",
-  "app/panel/crm/proposals/page.tsx",
+  // 08.12.2026'dan beri liste gövdeleri ayrı dosyada (sayfa ve kaydırdıkça gelen gruplar aynı işlevden).
+  "app/panel/crm/talep-listesi.tsx",
+  "app/panel/crm/contracts/sozlesme-listesi.tsx",
+  "app/panel/crm/proposals/teklif-listesi.tsx",
   "app/panel/operations/isler/page.tsx",
   "app/panel/hr/page.tsx",
   "app/panel/finance/page.tsx",

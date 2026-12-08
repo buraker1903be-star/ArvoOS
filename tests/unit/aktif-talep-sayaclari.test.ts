@@ -14,7 +14,7 @@ import { join } from "node:path";
   Ayrı ölçüler kendi tanımında kalır: "bugün açılan" (oluşturma tarihi),
   yeni talep serisi, teklif bekleyen vb. bu testin konusu değil.
 */
-const AYNI_OLCU = ["app/panel/crm/page.tsx", "app/panel/crm/genel-bakis/page.tsx", "app/panel/hr/[id]/page.tsx"];
+const AYNI_OLCU = ["app/panel/crm/talep-listesi.tsx", "app/panel/crm/genel-bakis/page.tsx", "app/panel/hr/[id]/page.tsx"];
 
 test("Aktif ile aynı ölçüdeki sayaçlar ortak kümeyi kullanıyor", () => {
   for (const dosya of AYNI_OLCU) assert.match(readFileSync(dosya, "utf8"), /TALEP_ACIK_ASAMALARI/, dosya);

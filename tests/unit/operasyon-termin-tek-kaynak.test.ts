@@ -38,7 +38,7 @@ describe("operasyon termini tek kaynakta", () => {
   test("dört ekran da bu fonksiyonu çağırıyor", () => {
     const ekranlar = [
       "app/panel/operations/page.tsx",
-      "app/panel/operations/isler/page.tsx",
+      "app/panel/operations/isler/is-listesi.tsx", // 08.12.2026'dan beri satırlar burada çiziliyor
       "app/panel/operations/[id]/page.tsx",
       "app/panel/operations/pano/pano-tahtasi.tsx",
     ];

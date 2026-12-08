@@ -35,7 +35,7 @@ test("iki sunucu işlemi de yeteneği istiyor", () => {
 const kodu = (yol: string) => oku(yol).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 test("Talepler düğmesi ve çekmecedeki bağlantı yeteneğe bağlı; işlem de istiyor", () => {
-  const sayfa = oku("app/panel/crm/page.tsx");
+  const sayfa = oku("app/panel/crm/talep-listesi.tsx");
   assert.match(sayfa, /const sorgulayabilir = izin\("crm\.musteri\.sorgula"\)/);
   assert.match(sayfa, /\{sorgulayabilir \? <MusteriSorgulaDugmesi \/> : null\}/);
   assert.match(sayfa, /sorgulayabilir=\{sorgulayabilir\}/);

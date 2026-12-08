@@ -4,31 +4,19 @@
 
   Düzen CRM listeleriyle ortak (crm.css, crm-liste.css): başlık, dört
   eşit özet kartı (os/ana-sayi-kartlari.css), tek liste kartı. Burada
-  yalnızca İşler'e özgü iki şey var: kartlar ile liste arasındaki aralık
-  ve Aşama hücresinin hapı.
+  yalnızca İşler'e özgü şeyler var: kartlar ile liste arasındaki aralık,
+  Aşama hücresindeki etiketin kırpılması ve düzenleme formu.
 */
 .is-listesi > .ana-sayi-kartlari { margin-bottom: var(--sp-4); }
 
-/* Aşama: işin ilk tamamlanmamış görevinin aşaması (lib/operasyon-panosu · isAsamalari). */
-.is-asama {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.is-asama::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.is-asama[data-bos] { background: transparent; color: var(--muted); font-weight: 500; padding-inline: 0; }
-.is-asama[data-bos]::before { display: none; }
+/* Aşama hücresi 08.12.2026'dan beri ortak DurumEtiketi (Durum sütunuyla aynı); eskiden burada sayfaya özel .is-asama hapı vardı. */
+.is-listesi td[data-label="Aşama"] .status-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Düzenle çekmecesi (is-islemleri.tsx): iş kartı, termin formu ve durum formu alt alta; iki form ayrı kaydediliyor. */
-.is-duzenle { display: grid; gap: var(--sp-4); }
-.is-duzenle > .kayit-formu + .kayit-formu { padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+/*
+  İşi düzenle çekmecesi (is-islemleri.tsx, 08.12.2026): tek kompakt form,
+  iki sütun (Durum · Öncelik, Başlangıç · Termin), tek Kaydet. Eskiden iki
+  ayrı form alt alta duruyordu (termin ve durum, ayrı düğmeler).
+*/
+.is-duzenle { row-gap: var(--sp-3); }
+.is-duzenle .os5-alan .durum-secici,
+.is-duzenle .os5-alan .tsc { width: 100%; }

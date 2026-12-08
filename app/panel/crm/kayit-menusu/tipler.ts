@@ -34,6 +34,17 @@ export type KayitOzeti = {
   baslangic?: string | null;
   asamalar?: string[];
   asama?: string | null;
+  /*
+    İş: kompakt düzenleme formu ve çoklu sorumlu çekmecesi (08.12.2026).
+    `no` biçimlenmiş başlık (formatSubject), `baslik` ham hâli — form ham
+    değeri düzenler. `ekipIdleri` asıl + ek sorumlular (asıl başta).
+  */
+  baslik?: string;
+  aciklama?: string | null;
+  oncelik?: string;
+  musteriHam?: string | null;
+  sozlesmeli?: boolean;
+  ekipIdleri?: string[];
 };
 
 export type SatirMenusu = { kayit: KayitOzeti; eylemler: KayitEylemi[] };

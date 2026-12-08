@@ -7,9 +7,8 @@ import { getPanelContext } from "@/lib/panel-context";
 import { reportActionFailure } from "@/lib/action-diagnostics";
 import { InternalComments } from "../../crm/internal-comments";
 import { RecordHistory } from "../../crm/record-history";
-import { tarihleriDagit } from "@/lib/tarih-dagitimi";
-import { setWorkflowAssistants, archiveWorkflow, changeWorkType, assignWorkflow, deleteWorkflow, distributeStepDates, setWaitingParty, setWorkflowDueDate, setWorkflowStatus, unarchiveWorkflow } from "../actions";
-import { asamalaraBol, gorevRozeti, ozetPenceresi, type StepStatus } from "@/lib/is-adimlari";
+import { setWorkflowAssistants, archiveWorkflow, changeWorkType, assignWorkflow, deleteWorkflow, setWaitingParty, setWorkflowDueDate, setWorkflowStatus, unarchiveWorkflow } from "../actions";
+import { ozetPenceresi, type StepStatus } from "@/lib/is-adimlari";
 // Öncelik adları ve tonları ops-shared'da: burada ikinci bir kopyası vardı.
 import { dueBadge, priorityNames, priorityTones, todayIstanbul } from "../ops-shared";
 import { DurumSecici } from "../../components/durum-secici";
@@ -42,6 +41,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
 import { PortalZiyareti } from "../../crm/portal-ziyareti";
 import { GorevListesi, GorevleriGoster, type GorevSatiri } from "./gorev-listesi";
+import { GorevCekmecesiIcerik, gorevSatirlariKur } from "./gorev-cekmecesi";
 import { SimgeBalon, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKalem, SimgeKatman, SimgeKilit, SimgeTakvim } from "../../components/konsol-simgeler";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../components/ui/os5-bilesenler.css";
@@ -174,31 +174,13 @@ export default async function OperationDetailPage({
   const calismaTurleri = ((turSatirlari ?? []) as { code: string; name: string }[]).map((t) => ({ ...t, gorev: turGorevSayisi.get(t.code) ?? 0 }));
   const mevcutTur = calismaTurleri.find((t) => t.code === workflow.step_template_set) ?? null;
   /*
-    "Tarihleri dağıt" ÖNİZLEMESİ. Aynı saf fonksiyon sunucu işleminde de
-    çalışıyor, yani düğmenin üstünde yazan sayı ile yapılacak iş birebir
-    aynı. Tahmini ayrı hesaplamak ikisinin ayrışmasına açık kapı olurdu.
-  */
-  const dagitim = tarihleriDagit(steps, { baslangic: workflow.start_date, termin: workflow.due_date });
-  /*
-    AŞAMA BAŞLIKLARI. Müşterinin (AkademikMerkez) operasyon tablosu iki
-    seviyeli: aşama ve altındaki görevler. Liste yine DÜZ basılıyor, başlık
-    grubun ilk görevinin üstüne giriyor — görevlerin tek bir sırası var ve
-    her biri kendi satırında duruyor; iç içe kutular tarih, sorumlu ve durum
-    denetimlerini dar ekranda iyice sıkıştırırdı.
+    "Tarihleri dağıt" önizlemesi ve aşama başlıkları Görevler çekmecesinin
+    içeriğinde (gorev-cekmecesi.tsx; 08.12.2026'da İşler listesiyle ortak
+    olsun diye oraya taşındı).
   */
 
   const bekleyenTaraf = bekleyenTarafMi(workflow.waiting_party) ? workflow.waiting_party : "us";
 
-  const grupBaslari = new Map<string, { no: number | null; baslik: string; biten: number; toplam: number }>();
-  for (const grup of asamalaraBol(steps)) {
-    if (!grup.baslik) continue;
-    grupBaslari.set(grup.adimlar[0].id, {
-      no: grup.no,
-      baslik: grup.baslik,
-      biten: grup.adimlar.filter((adim) => adim.is_completed).length,
-      toplam: grup.adimlar.length,
-    });
-  }
   const canAssign = izin("operations.gorev.ata");
   const crmVar = modules.some((module) => module.code === "crm");
   const canDelete = izin("operations.is.sil");
@@ -370,30 +352,8 @@ export default async function OperationDetailPage({
     GÖREV SATIRLARI (07.12.2026, iş detayı çizimi). Kart ve çekmece aynı
     satırı çiziyor (gorev-listesi.tsx); tarih ve ad biçimi burada, sunucuda.
   */
-  const kisaGun = new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, day: "numeric", month: "short" });
   const siradakiIndeks = siradakiGorev ? steps.indexOf(siradakiGorev) : -1;
-  const gorevSatirlari: GorevSatiri[] = steps.map((step, sira) => {
-    const sorumluAdi = step.assigned_employee_id ? employeeNames.get(step.assigned_employee_id) ?? null : null;
-    const rozet = gorevRozeti(step, bugunIstanbul);
-    return {
-      id: step.id,
-      no: sira + 1,
-      baslik: step.title,
-      tamam: step.is_completed,
-      tamamBilgi: step.is_completed
-        ? `Tamamlandı · ${formatDate(step.completed_at, true)}${step.completed_by ? ` · ${uploaderNames.get(step.completed_by) ?? "Ekip üyesi"}` : ""}`
-        : null,
-      sorumluId: step.assigned_employee_id,
-      sorumluAd: sorumluAdi ? formatPersonName(sorumluAdi) : null,
-      sorumluBas: sorumluAdi ? initials(sorumluAdi) : null,
-      termin: step.due_date,
-      terminKisa: step.due_date ? kisaGun.format(new Date(`${step.due_date}T12:00:00`)) : null,
-      terminUzun: step.due_date ? formatDate(step.due_date) : null,
-      rozet: { etiket: rozet.etiket, ton: rozet.ton },
-      siradaki: step.id === siradakiGorev?.id,
-      asama: grupBaslari.get(step.id) ?? null,
-    };
-  });
+  const gorevSatirlari: GorevSatiri[] = gorevSatirlariKur(steps, { calisanAdlari: employeeNames, kisiAdlari: uploaderNames, bugun: bugunIstanbul });
   const ozetAraligi = ozetPenceresi(steps.length, siradakiIndeks);
   const ozetSatirlari = gorevSatirlari.slice(ozetAraligi.bas, ozetAraligi.son);
   const GOREV_CEKMECESI_OLAYI = "opd-gorevler-ac";
@@ -682,63 +642,15 @@ export default async function OperationDetailPage({
                 baslikEki={mevcutTur ? <span className="opd-gc-tur">{mevcutTur.name}</span> : undefined}
                 title="Görevler"
               >
-                <div className="opd-gc">
-                  {/*
-                    TEK SATIR İLERLEME (07.12.2026): sayı · ince çubuk · yüzde.
-                    Eskiden iki satırdı (sayı ve yüzde üstte, çubuk altta).
-                  */}
-                  <div className="opd-gc-ilerleme">
-                    <span><b>{completedCount} / {steps.length}</b> tamamlandı</span>
-                    <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
-                    <strong>%{progress}</strong>
-                  </div>
-                  {/*
-                    TARİHLERİ DAĞIT. Canlıda işlerin hiçbirinde aşama tarihi
-                    yoktu; tek tek girmek iş başına sekiz giriş demek ve kimse
-                    yapmıyordu. Elle girilmiş tarihler çapa olarak korunuyor.
-                    Dağıtılacak ya da atlanan aşama yoksa kutu çizilmez.
-                    07.12.2026: açıklama tek cümleye indi, düğme aynı satırda;
-                    ayrıntı (takvim aralığı, korunan tarihler) düğmenin
-                    title'ında. Eskiden üç satırlık mavi bir kutuydu.
-                  */}
-                  {canEditDue && !isArchived && steps.length && (dagitim.atamalar.length || dagitim.atlanan) ? (
-                    <div className="opd-gc-dagit">
-                      {dagitim.atamalar.length ? (
-                        <>
-                          <p>
-                            <b>{dagitim.atamalar.length} aşama tarihsiz</b>
-                            {dagitim.atlanan ? ` · ${dagitim.atlanan} aşamanın aralığı yok` : ""}
-                          </p>
-                          <form action={distributeStepDates}>
-                            <input type="hidden" name="workflow_id" value={workflow.id} />
-                            <button
-                              type="submit"
-                              className="panel-secondary"
-                              title={`${workflow.start_date ? `${formatDate(workflow.start_date)} – ` : ""}${formatDate(workflow.due_date)} takvimine dağıtılır; girilmiş tarihler korunur.`}
-                            >Tarihleri dağıt</button>
-                          </form>
-                        </>
-                      ) : (
-                        <p>
-                          <b>{dagitim.atlanan} aşama tarihsiz</b>
-                          {workflow.due_date ? " · dağıtmak için işin başlangıç tarihini girin" : " · dağıtmak için önce teslim tarihini girin"}
-                        </p>
-                      )}
-                    </div>
-                  ) : null}
-                  {steps.length ? (
-                    <GorevListesi
-                      gorunum="cekmece"
-                      satirlar={gorevSatirlari}
-                      workflowId={workflow.id}
-                      terminDuzenler={canEditDue && !isArchived}
-                      atayabilir={canAssign && !isArchived}
-                      calisanlar={employees.map((e) => ({ id: e.id, ad: formatPersonName(e.full_name) }))}
-                    />
-                  ) : (
-                    <p className="opd-empty">Henüz görev yok. Görevler çalışma türünün listesinden gelir; “Türü değiştir” ile seçilir.</p>
-                  )}
-                </div>
+                {/* İçerik İşler listesinin "Aşamayı güncelle" çekmecesiyle ortak (gorev-cekmecesi.tsx, 08.12.2026). */}
+                <GorevCekmecesiIcerik
+                  workflow={workflow}
+                  steps={steps}
+                  satirlar={gorevSatirlari}
+                  calisanlar={employees.map((e) => ({ id: e.id, ad: formatPersonName(e.full_name) }))}
+                  terminDuzenler={canEditDue && !isArchived}
+                  atayabilir={canAssign && !isArchived}
+                />
               </PanelDrawer>
             </div>
           </header>

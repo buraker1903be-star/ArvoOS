@@ -151,16 +151,25 @@ export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): Ka
 /* ── Operasyon işi ─────────────────────────────────────────────────── */
 
 /*
-  OPERASYON → İŞLER DİŞLİ MENÜSÜ (03.12.2026, onaylı İşler mockup'ı):
-  İşi aç · Düzenle · Sorumlu değiştir · Aşamayı güncelle. Her biri iş
-  detayında zaten var olan bir işleme ve AYNI yetki koşuluna bağlı
-  (app/panel/operations/actions.ts):
-    • Düzenle → termin (setWorkflowDueDate) ve durum (setWorkflowStatus):
-      yöneticiler (operations.is.yonet) ve işin asıl ya da ek sorumlusu
-      (isManagerOrAssignee). Arşivdeki işte durum ve termin değişmiyor.
-    • Sorumlu değiştir → assignWorkflow: operations.gorev.ata.
-    • Aşamayı güncelle → moveWorkflowToStage: yönetici ya da sorumlu, işin
-      adımı varsa (adımsız işin aşaması tanımsız), arşivde değilse.
+  OPERASYON → İŞLER DİŞLİ MENÜSÜ (03.12.2026, onaylı İşler mockup'ı;
+  08.12.2026'da genişledi). Her biri iş detayında zaten var olan bir
+  işleme ve AYNI yetki koşuluna bağlı (app/panel/operations/actions.ts):
+    • İşi düzenle → updateWorkflowDetails (tek Kaydet): yöneticiler
+      (operations.is.yonet) ve işin asıl ya da ek sorumlusu
+      (isManagerOrAssignee). Arşivdeki iş değişmiyor. Eskiden adı
+      "Düzenle"ydi ve yalnızca termin ile durumu değiştiriyordu.
+    • Sorumlu ata / değiştir → setWorkflowAssignees (çoklu seçim):
+      operations.gorev.ata.
+    • Aşamayı güncelle → iş detayının Görevler çekmecesi İşler'de açılır;
+      görev işlemleri oradaki yetkileriyle. Yönetici ya da sorumlu, işin
+      adımı varsa, arşivde değilse. Eskiden aşama adlarının radyo
+      listesiydi (moveWorkflowToStage).
+    • Müşteri görüşmeleri · Kurum içi yorumlar (08.12.2026) → iş
+      detayındaki iki çekmece İşler'de açılır. Okumak işi görebilen
+      herkese açık (detay sayfasıyla aynı); yazma kuralları çekmecenin
+      içinde. Yorumlar talebin kaydında tutulduğu için yalnızca talebe
+      bağlı işte (yorumVar). Arşivdeki işte de açılıyor: yazışma kaydı
+      okunabilir kalmalı.
   Son söz yine sunucuda ve RLS'te.
 */
 export type IsMenuGirdisi = {
@@ -169,13 +178,19 @@ export type IsMenuGirdisi = {
   yonetirVeyaSorumlu: boolean;
   /** İşin en az bir adımı var mı (aşama seçenekleri adımlardan çıkıyor). */
   adimVar: boolean;
+  /** İşin sorumlusu var mı (asıl ya da ek): menü metni "ata" ya da "değiştir". */
+  atanmisMi?: boolean;
+  /** Kurum içi yorum yeri var mı (iş bir talebe bağlı). */
+  yorumVar?: boolean;
 };
 
 export function isEylemleri(is: IsMenuGirdisi, izin: Izin): KayitEylemi[] {
   const arsivde = is.status === "archived";
   const liste: KayitEylemi[] = [e("ac", "İşi aç")];
-  if (!arsivde && is.yonetirVeyaSorumlu) liste.push(e("duzenle", "Düzenle"));
-  if (!arsivde && izin("operations.gorev.ata")) liste.push(e("sorumlu", "Sorumlu değiştir"));
+  if (!arsivde && is.yonetirVeyaSorumlu) liste.push(e("duzenle", "İşi düzenle"));
+  if (!arsivde && izin("operations.gorev.ata")) liste.push(e("sorumlu", is.atanmisMi === false ? "Sorumlu ata" : "Sorumlu değiştir"));
   if (!arsivde && is.yonetirVeyaSorumlu && is.adimVar) liste.push(e("asama", "Aşamayı güncelle"));
+  liste.push(e("gorusmeler", "Müşteri görüşmeleri"));
+  if (is.yorumVar) liste.push(e("yorumlar", "Kurum içi yorumlar"));
   return liste;
 }

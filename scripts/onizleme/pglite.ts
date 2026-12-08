@@ -534,6 +534,11 @@ on conflict (organization_id, module_code) do update set is_enabled = true;
   tohumla birlikte). AkademikMerkez'e 60 ek talep: liste 50'lik sayfayı
   aşsın ve başlıktan sıralamanın SAYFALAMADAN ÖNCE, bütün kayıtlara
   uygulandığı ölçülebilsin. Adlar ve tarihler bilerek dağınık sırada.
+
+  08.12.2026: 55 teklif ve 55 sözleşme de (taslak/gönderilmiş, yani
+  "Aktif" sekmesinde): Teklifler ve Sözleşmeler de 50'lik ilk grubu
+  aşsın ve kaydırdıkça yükleme üç CRM tablosunda da ölçülebilsin.
+  Eskiden yalnızca talepler kalabalıktı.
 */
 const KALABALIK_TOHUMU = `
 insert into public.crm_opportunities
@@ -548,6 +553,31 @@ select ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK
        (current_date + ((i * 11) % 45))::date,
        '{"service_type":"Dil düzenleme"}'::jsonb
 from generate_series(1, 60) as i
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+select ('abab7100-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}',
+       ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+       'TKL-T' || lpad(i::text, 3, '0'), 'Toplu örnek teklif ' || i, 120000 + i * 1000, 'TRY',
+       case when i % 2 = 0 then 'sent' else 'draft' end, md5('teklif' || i) || md5('t' || i),
+       '${AKADEMIK_YONETICI}', now() - ((i * 29) % 50) * interval '1 day', now() - ((i * 17) % 50) * interval '1 hour', i % 4,
+       'included', 20.00, round((120000 + i * 1000) / 1.2), (120000 + i * 1000) - round((120000 + i * 1000) / 1.2), 120000 + i * 1000,
+       'cash', '[]'::jsonb, 1
+from generate_series(1, 55) as i
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count)
+select ('abab7200-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}',
+       ('abab7000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+       ('abab7100-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+       'SZL-T' || lpad(i::text, 3, '0'), 'Toplu örnek sözleşme ' || i, 120000 + i * 1000, 'TRY',
+       case when i % 2 = 0 then 'sent' else 'draft' end, md5('sozlesme' || i) || md5('s' || i),
+       '${AKADEMIK_YONETICI}', now() - ((i * 31) % 50) * interval '1 day', now() - ((i * 19) % 50) * interval '1 hour', i % 3
+from generate_series(1, 55) as i
 on conflict (id) do nothing;
 `;
 
@@ -991,7 +1021,7 @@ on conflict do nothing;
   varsayılan tohumda AÇILMIYORDU: örnek kurumlarda modül kaydı yok
   (arvo_modules dökümde veri taşımıyor), akademik aşamalar da yok —
   Talep Girişi'nin "Akademik künye" ve "Kapsam ve plan" bölümleri ancak
-  kurumda `academic_review` aşaması varken çiziliyor (crm/page.tsx).
+  kurumda `academic_review` aşaması varken çiziliyor (crm/talep-listesi.tsx).
 
   Kurum AkademikMerkez örneği: kurumsal rengi #0B2A5B. İki hesap:
   yönetici (owner) ve KISITLI satışçı (member) — kısıtlı rolün

@@ -69,16 +69,27 @@ test("Yorum yap üç menüde de, yetkisiz satışçıda da (yorum CRM modülüne
   assert.ok(anahtarlar(sozlesmeEylemleri({ status: "signed", isVar: true, baglantiVar: true }, SATISCI)).includes("yorum"));
 });
 
-/* İşler listesi (03.12.2026): işlemler iş detayındaki sunucu işlemlerinin yetkisini izliyor (operations/actions.ts). */
-test("iş: İşi aç herkese; Düzenle ve Aşama yöneten/sorumluya; Sorumlu değiştir operations.gorev.ata ile", () => {
+/* İşler listesi (03.12.2026; 08.12.2026 görüşme/yorum çekmeceleri): işlemler iş detayındaki sunucu işlemlerinin yetkisini izliyor (operations/actions.ts). */
+test("iş: İşi aç ve Müşteri görüşmeleri herkese; Düzenle ve Aşama yöneten/sorumluya; Sorumlu operations.gorev.ata ile", () => {
   const ATAYAN = izinler("operations.gorev.ata");
   const girdi = { status: "in_progress", yonetirVeyaSorumlu: true, adimVar: true };
-  assert.deepEqual(anahtarlar(isEylemleri(girdi, ATAYAN)), ["ac", "duzenle", "sorumlu", "asama"]);
-  assert.deepEqual(anahtarlar(isEylemleri(girdi, izinler())), ["ac", "duzenle", "asama"]);
-  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, yonetirVeyaSorumlu: false }, izinler())), ["ac"]);
-  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, adimVar: false }, ATAYAN)), ["ac", "duzenle", "sorumlu"]);
+  assert.deepEqual(anahtarlar(isEylemleri(girdi, ATAYAN)), ["ac", "duzenle", "sorumlu", "asama", "gorusmeler"]);
+  assert.deepEqual(anahtarlar(isEylemleri(girdi, izinler())), ["ac", "duzenle", "asama", "gorusmeler"]);
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, yonetirVeyaSorumlu: false }, izinler())), ["ac", "gorusmeler"]);
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, adimVar: false }, ATAYAN)), ["ac", "duzenle", "sorumlu", "gorusmeler"]);
 });
 
-test("iş: arşivdeki işte yalnızca İşi aç", () => {
-  assert.deepEqual(anahtarlar(isEylemleri({ status: "archived", yonetirVeyaSorumlu: true, adimVar: true }, izinler("operations.gorev.ata"))), ["ac"]);
+test("iş: Kurum içi yorumlar yalnızca talebe bağlı işte (yorum yeri talebin kaydında)", () => {
+  const girdi = { status: "in_progress", yonetirVeyaSorumlu: false, adimVar: true };
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, yorumVar: true }, izinler())), ["ac", "gorusmeler", "yorumlar"]);
+  assert.deepEqual(anahtarlar(isEylemleri({ ...girdi, yorumVar: false }, izinler())), ["ac", "gorusmeler"]);
+});
+
+test("iş: sorumlusuz işte menü metni Sorumlu ata", () => {
+  const sorumlu = isEylemleri({ status: "planned", yonetirVeyaSorumlu: true, adimVar: false, atanmisMi: false }, izinler("operations.gorev.ata")).find((x) => x.anahtar === "sorumlu");
+  assert.equal(sorumlu?.etiket, "Sorumlu ata");
+});
+
+test("iş: arşivdeki işte yalnızca okuma işlemleri (aç, görüşmeler, yorumlar)", () => {
+  assert.deepEqual(anahtarlar(isEylemleri({ status: "archived", yonetirVeyaSorumlu: true, adimVar: true, yorumVar: true }, izinler("operations.gorev.ata"))), ["ac", "gorusmeler", "yorumlar"]);
 });

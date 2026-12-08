@@ -1,0 +1,89 @@
+/*
+  İŞ SATIRININ OKUNMAMIŞ UYARILARI (is-satir-uyarilari.tsx, 08.12.2026).
+
+  Satırın tamamı vurgulanıyor: kırmızı = müşteriden okunmamış mesaj,
+  sarı = okunmamış kurum içi yorum, ikisi birden = kırmızı zemin + iki
+  etiket. Zemin temanın kendi yumuşak tonları (--danger-soft /
+  --warning-soft), etiketler yüzey zemininde renkli yazı. Eskiden zemin
+  --danger'ın %8'i yüzeyle karıştırılıyordu: açık temada doğru, koyu
+  lacivert yüzeyde ise sonuç kırmızı değil morumsu-gri çıkıyordu
+  (rgb 39,39,56; sarı da gri) — tema kendi koyu tonunu zaten tanımlıyor.
+
+  Eskiden yalnızca müşteri mesajı vardı (tr.has-alert, panel-tables.css)
+  ve sınıf sunucuda yazıldığı için okunduktan sonra sayfa yenilenene
+  kadar kırmızı kalıyordu; şimdi :has() bileşenin o anki hâline bakıyor.
+
+  Yükseklik: masaüstünde hücre 56 px sabit (kayit-detay.css). Etiketler
+  başlığın altındaki ikinci satırda, tek sıra ve küçük; sığmazsa kırpılır
+  (tam metin title'da). Müşteri hücresi zaten iki satırlı, satır büyümüyor.
+*/
+.is-uyarilar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+}
+.is-uyari {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: var(--os5-r-etiket, 6px);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.is-uyari::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* Etiket satırın yumuşak zemininde kaybolmasın: yüzey zemini, renkli yazı ve ince kenar. */
+.is-uyari[data-ton="mesaj"] { background: var(--surface); color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent); }
+.is-uyari[data-ton="yorum"] { background: var(--surface); color: var(--warning); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 40%, transparent); }
+
+/* İş hücresinin içi: başlık ve etiket satırı alt alta, ikisi de tek satır. */
+.crm-row-link:has(> .is-uyarilar) { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; }
+/*
+  Başlık etiketli satırda tek satıra kırpılır. Eskiden kırpılmıyordu:
+  yalnız "Müşteriden mesaj var" kalınca (kısa etiket) sütun daralıyor,
+  başlık iki satıra kayıyor ve satır 57 → 70 px büyüyordu; iki etiket ya
+  da uzun yorum etiketi sütunu genişlettiği için o hâllerde görünmüyordu
+  (Chromium 1440 px, İŞ-1004).
+*/
+/* Seçici tablonun iki satırlık kırpma kuralını (talep-tablo :is(.crm-table-title…), -webkit-line-clamp:2) yenecek kadar özgül. */
+.os-root .talep-tablo .crm-data-table .crm-row-link:has(> .is-uyarilar) > .crm-table-title { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; }
+
+/* Masaüstü: hücrelerin zemini (hover kuralı da hücreye yazıyor). Mesaj kuralı sonra: ikisi birden varsa kırmızı. */
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-yorum]) > td { background: var(--warning-soft); }
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-yorum]):hover > td { background: color-mix(in srgb, var(--warning) 10%, var(--warning-soft)); }
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-mesaj]) > td { background: var(--danger-soft); }
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-mesaj]):hover > td { background: color-mix(in srgb, var(--danger) 10%, var(--danger-soft)); }
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-yorum]) > td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
+.os-root .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-mesaj]) > td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+
+/* Telefon: satır tek kart (mobil-uygulama.css), zemin satırda. Etiketler
+   mobil satırın işaret sırasında, termin ve aşamanın yanında. */
+@media (max-width: 760px) {
+  .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-yorum]) {
+    background: var(--warning-soft);
+    box-shadow: inset 3px 0 0 var(--warning);
+  }
+  .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar[data-mesaj]) {
+    background: var(--danger-soft);
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+  .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(.is-uyarilar) > td { background: none; box-shadow: none; }
+  .is-uyarilar[data-bicim="mobil"] { display: contents; }
+  /*
+    İşaret satırı etiketliyken TEK satır: sığmayan yazı kırpılır (tam
+    metin title'da). Eskiden satır sarıyordu ve etiketler kartı 86 → 104
+    (bir etiket) → 122 px (iki etiket) uzatıyordu (Chromium, 390 px).
+  */
+  .os-root .panel-content .talep-tablo .crm-data-table tbody td.mobil-satir .ms-isaretler:has(> .is-uyarilar) { flex-wrap: nowrap; overflow: hidden; column-gap: 8px; }
+  .os-root .panel-content .talep-tablo .crm-data-table tbody td.mobil-satir .ms-isaretler:has(> .is-uyarilar) > span { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
