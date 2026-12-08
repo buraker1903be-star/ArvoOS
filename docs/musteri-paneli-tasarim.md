@@ -40,34 +40,32 @@ belge ve `app/panel/panel-tokens.css`'teki eşleme birlikte güncellenir.
 5. **Yeni talep formu sağ kenardan açılan işlem çekmecesi.** Form açıkken liste
    okunur kalır ve yatay taşmaz (1200 ve 1440 px'te ölçülür).
 
-## Koyu tema eşlemesi (ArvoLab "Soft Midnight")
+## Koyu tema: siyah ağırlıklı palet (08.12.2026)
 
-Kaynak: ArvoLab `app/styles/tokens.css` → `html[data-theme="dark"]` bloğu ve palet
-(`--gece-*`, `--vurgu-koyu-*`, `--brand-*`); kontroller `app/styles/os5-tokens.css`.
-Uygulandığı yer: `app/panel/panel-tokens.css` →
-`html[data-theme="dark"] .panel-root.os-yanli` (palet tek kaynakta kuralı,
-`npm run check:css`).
+Kaynak: Operasyon Genel Bakış mockup'ı ve talimattaki palet. Uygulandığı yer:
+`app/panel/panel-tokens.css` → `html[data-theme="dark"] .panel-root.os-yanli`
+(tek blok; bileşenler token'dan okuduğu için İşler, İş Detayı, CRM ve menü
+kendiliğinden geçer). Açık tema ve kurucu konsolu değişmedi.
 
-| ArvoOS değişkeni | Değer | ArvoLab kaynağı |
+Eskiden (01.12.2026) koyu tema ArvoLab "Soft Midnight" lacivertiydi (`#0f1626`
+zemin, `#162033` kart, `#2a3650` kenarlık, `#6f8fc6` vurgu): zemin, kart, kenarlık
+ve vurgu aynı mavi aileden geldiği için katmanlar birbirine karışıyor, seçili
+öğe zeminden ayrışmıyordu. Kural artık: **yüzeyler nötr, mavi yalnızca
+etkileşimde** (birincil düğme, bağlantı, seçili öğe, klavye odağı).
+
+| Değişken | Değer | Rol |
 |---|---|---|
-| `--bg` | `#0f1626` | `--bg` = `--gece-900` |
-| `--surface`, `--paper` | `#162033` | `--surface` = `--gece-800` |
-| `--surface-2` | `#131c2e` | `--surface-2` = `--gece-850` |
-| `--surface-raised` | `#1c273d` | `--surface-raised` = `--gece-750` |
-| `--surface-sunken` | `#0c1321` | `--surface-sunken` = `--gece-950` |
-| `--ink` / `--ink-soft` | `#ece9e2` / `#c6c7cb` | `--gece-yazi-100` / `-300` |
-| `--muted` / `--dim` | `#9ca3b2` / `#7d8595` | `--gece-yazi-400` / `-500` |
-| `--line` / `--line-soft` | `#2a3650` / `#212c42` | `--gece-600` / `--gece-700` |
-| `--primary` | `#6f8fc6` | `--primary` = `--vurgu-koyu-300` |
-| `--primary-strong` | `#87a3d3` | `--primary-hover` = `--vurgu-koyu-200` (ArvoOS'ta "güçlü/üzerinde" rolü) |
-| `--primary-soft` | brand-300 `#8199bf` %16 | `--primary-soft` |
-| `--primary-on` | `#0c1424` | `--on-primary` = `--vurgu-koyu-yazi` |
-| `--primary-ink` | `#b1c2dc` | `--primary-ink` = brand-200 |
-| `--focus` | brand-300 %65 | `--focus` |
-| durum renkleri | değişmedi | ArvoLab ile zaten aynıydı |
-| gölgeler | sm yok, md `0 16px 40px #00000040`, lg `0 28px 70px #00000066` | `--shadow-*` |
-| form alanı zemini | `--surface-2` | `--os5-kontrol-zemin` (koyu) |
-| sol menü | zemin `--surface`, yazı `--ink-soft`, etkin `--primary-soft` + `--primary-ink` + 3 px `--primary` | `--os5-kenar-*` |
+| `--bg` | `#0c0c0e` | ana zemin |
+| `--surface`, `--paper`, `--os-lacivert` | `#151517` | kart, sol menü |
+| `--surface-raised` | `#1c1c20` | açılır liste, çekmece |
+| `--surface-2` / `--surface-sunken` | `#111113` / `#09090b` | form alanı / pasif |
+| `--line` / `--line-soft` | `#2a2a30` / `#212126` | ince nötr kenarlık |
+| `--ink` / `--ink-soft` / `--muted` / `--dim` | `#ededef` / `#c9c9ce` / `#9d9da6` / `#7e7e88` | yazı |
+| `--primary` / `--primary-strong` | `#6b9bf5` / `#8db2f8` | vurgu, seçili (kurum rengi önce) |
+| `--primary-ink` | `#9dbcf9` | bağlantı, seçili yazı |
+| `--focus` | `#6b9bf5` %75 | klavye odağı |
+| birincil düğme | `#2f6ae0` + beyaz (5:1), üzerinde `#3f7bf0` | `--os5-dugme-birincil*` |
+| durum | gecikme `#f2837a`/`#2c1514`, uyarı `#e3b55a`/`#2b2210`, başarı `#5cc08b`/`#10251a`, bilgi `#82abef`/`#121d33` | yazı / yumuşak zemin |
 
 Tema tercihi açık / koyu / sistem: `lib/konsol-giris/tema.ts` (ArvoLab
 `lib/tema.ts` modeli), seçim profil menüsünde (`os-tema-secimi.tsx`), kayıt
@@ -618,3 +616,30 @@ görür; fırsatın temsilcisi değişince takip yeni temsilciye geçer.
   soruyor).
 
 Kabul betiği: `kanit/arvoos-346/is-takibi/pw/is-takibi-kabul.mjs`.
+
+## Operasyon Genel Bakış (08.12.2026)
+
+Onaylı mockup'a göre: başlık + "İşleri aç"; dört eşit özet kartı (Geciken işler
+kırmızı tonlu, Bu hafta teslim, Sorumlu bekleyen, Okunmamış mesaj); iki satır
+kart: Termin takibi (Geciken/Yaklaşan sekmesi; İş · Sorumlu · Termin; satır İş
+Detayı'nı açar) + Yeni devredilen işler (İş/Organizasyon · Sorumlu; yetkiliye
+"Sorumlu ata"), Müşteri mesajları (önizleme o işin mesaj çekmecesini genel
+bakışta açar; "Mesajları aç") + Tamamlanan aşamalar (14 günlük çubuk grafik,
+toplam ve önceki döneme göre not). Masaüstünde iki sütun, 900 px altında tek.
+
+Kararlar:
+- Kart = açtığı liste: Geciken `?termin=geciken`, Bu hafta `?termin=bu-hafta`,
+  Sorumlu bekleyen `?sorumlu=atanmamis` (asıl ve ek sorumlusu olmayan aktif iş),
+  Okunmamış mesaj `?mesaj=yeni`. "Okunmamış mesaj" sayısı listenin ölçütüyle
+  **okunmamış müşteri mesajı olan aktif iş** sayısıdır (mesaj adedi değil);
+  ipucu ve ekran okuyucu etiketi bunu söyler.
+- Yaklaşan sekmesi bugünden 7 gün sonrasına, gecikmişler hariç; "Tümünü gör"
+  `?termin=yaklasan` açar (o liste gecikmişleri de içerir, termine göre artan).
+- Yeni devredilen işler = planlanan işler, sorumlu bekleyenler önde; "Sorumlu
+  ata" yalnızca `operations.gorev.ata` yetkisi ve işte "tam" kip varken, ortak
+  atama çekmecesini açar (İşler listesindekiyle aynı form ve sunucu işlemi).
+- Mesaj önizlemesi: aktif işlerin okunmamış müşteri mesajları, iş başına tek
+  satır (en fazla 4). Çekmece İşler listesinin çekmecesi (`?is=&pencere=mesajlar`).
+- Satış temsilcisi kendi görebildiği işlerin sayılarını ve listelerini görür
+  (RLS), "Sorumlu ata" ve atama çekmecesi ona çizilmez; sunucu da reddeder.
+

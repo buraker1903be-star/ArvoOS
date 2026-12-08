@@ -81,14 +81,24 @@ type IsSatiri = {
   contact_phone: string | null; contact_email: string | null;
 };
 
+/** Adres değişkenlerinden süzgeç seçimi; tanınmayan değer süzgeç değildir. */
+function suzgecSecimi(parametreler: IsListeParametreleri) {
+  const { durum, termin, onay, mesaj, sorumlu } = parametreler;
+  return {
+    sekme: (sekmeler as readonly string[]).includes(durum ?? "") ? (durum ?? "") : "",
+    eskiDurum: (legacyStatuses as readonly string[]).includes(durum ?? "") ? durum! : "",
+    selectedDue: (dueFilters as readonly string[]).includes(termin ?? "") ? termin! : "",
+    onayBekleyen: onay === "bekleyen",
+    onlyUnread: mesaj === "yeni",
+    selectedOwner: (sorumlu ?? "").trim().slice(0, 80),
+  };
+}
+type SuzgecSecimi = ReturnType<typeof suzgecSecimi>;
+
 export async function isListesiBaglami(parametreler: IsListeParametreleri) {
-  const { arama, durum, termin, onay, mesaj, sorumlu } = parametreler;
-  const sekme = (sekmeler as readonly string[]).includes(durum ?? "") ? (durum ?? "") : "";
-  const eskiDurum = (legacyStatuses as readonly string[]).includes(durum ?? "") ? durum! : "";
-  const selectedDue = (dueFilters as readonly string[]).includes(termin ?? "") ? termin! : "";
-  const onayBekleyen = onay === "bekleyen";
-  const onlyUnread = mesaj === "yeni";
-  const selectedOwner = (sorumlu ?? "").trim().slice(0, 80);
+  const { arama } = parametreler;
+  const secim = suzgecSecimi(parametreler);
+  const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner } = secim;
   const context = await getPanelContext();
   const { supabase, membership, modules, userId, izin } = context;
   modulGerek(modules, "operations");
@@ -111,6 +121,8 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
   const suzgecParametreleri = { p_org: membership.organization_id, p_desen: desen, p_sorumlu: selectedOwner || null };
   const suzulmus = (sayimli: boolean) => supabase.rpc("operasyon_is_suz", suzgecParametreleri, sayimli ? { count: "exact" } : undefined).select("*");
   const sayim = () => supabase.rpc("operasyon_is_suz", suzgecParametreleri, { count: "exact", head: true });
+  /* Başka bir adresin (Genel Bakış kartı) sorgusu: arama ve sorumlu o adresten. */
+  const baskaParametreler = (p: IsListeParametreleri) => ({ p_org: membership.organization_id, p_desen: aramaDeseni(p.arama ?? ""), p_sorumlu: suzgecSecimi(p).selectedOwner || null });
   type Sorgu = ReturnType<typeof suzulmus> | ReturnType<typeof sayim>;
   const terminSuz = <Q extends Sorgu>(q: Q, t: string): Q => {
     const s = q.neq("status", "completed").not("due_date", "is", null);
@@ -132,17 +144,32 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
   const onayIsleri = [...new Set(((kontroldeAdimlar ?? []) as { workflow_id: string }[]).map((a) => a.workflow_id))];
   const onayIdleri = onayIsleri.length ? onayIsleri : [HICBIRI];
 
-  const digerSuzgecler = <Q extends Sorgu>(q: Q): Q => {
+  const suzgecleriUygula = <Q extends Sorgu>(q: Q, x: SuzgecSecimi): Q => {
     let s = q;
-    if (eskiDurum === "devam") s = s.in("status", [...surenStatuses]) as Q;
-    else if (eskiDurum) s = s.eq("status", eskiDurum) as Q;
-    else if (sekme === "") s = s.in("status", [...activeStatuses]) as Q;
-    else if (sekme === "tamamlanan") s = s.eq("status", "completed") as Q;
-    if (selectedDue) s = terminSuz(s, selectedDue);
-    if (onayBekleyen) s = s.in("id", onayIdleri) as Q;
-    if (onlyUnread) s = s.gt("okunmamis_mesaj", 0) as Q;
+    if (x.eskiDurum === "devam") s = s.in("status", [...surenStatuses]) as Q;
+    else if (x.eskiDurum) s = s.eq("status", x.eskiDurum) as Q;
+    else if (x.sekme === "") s = s.in("status", [...activeStatuses]) as Q;
+    else if (x.sekme === "tamamlanan") s = s.eq("status", "completed") as Q;
+    if (x.selectedDue) s = terminSuz(s, x.selectedDue);
+    if (x.onayBekleyen) s = s.in("id", onayIdleri) as Q;
+    if (x.onlyUnread) s = s.gt("okunmamis_mesaj", 0) as Q;
     return s;
   };
+  const digerSuzgecler = <Q extends Sorgu>(q: Q): Q => suzgecleriUygula(q, secim);
+  /*
+    BAŞKA BİR ADRESİN SAYISI VE SATIRLARI (08.12.2026, Operasyon Genel
+    Bakış). Genel bakışın kartları "Geciken işler 12" deyip
+    /panel/operations/isler?termin=geciken açıyor; sayı o listenin
+    toplamı olmalı. Eskiden genel bakış sayıları ayrı bir özet işlevinden
+    (operasyon_genel_bakis_ozeti) geliyordu ve ölçütü listeninkinden
+    farklıydı ("termin yakın" 7 günlük pencere, liste "bu hafta"yı pazara
+    kadar süzüyor; "planlanan atanmamış" ek sorumluyu görmüyordu). Artık kart, listenin süzgecini AYNI
+    işlevden geçiriyor: adres değişkenleri aynı, sorgu aynı.
+  */
+  const adresSayisi = (p: IsListeParametreleri) =>
+    suzgecleriUygula(supabase.rpc("operasyon_is_suz", baskaParametreler(p), { count: "exact", head: true }), suzgecSecimi(p));
+  const adresSatirlari = (p: IsListeParametreleri, sutunlar: string) =>
+    suzgecleriUygula(supabase.rpc("operasyon_is_suz", baskaParametreler(p)).select(sutunlar) as unknown as ReturnType<typeof suzulmus>, suzgecSecimi(p));
 
   const employees = (employeeData ?? []) as Employee[];
   const canManage = izin("operations.is.yonet");
@@ -151,7 +178,7 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
   return {
     context, parametreler, sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner,
     sutunKatalogu, siralama, sutunTercihi, gorunen: gorunurSutunlar(sutunKatalogu, sutunTercihi),
-    bugun, suzgecParametreleri, suzulmus, sayim, terminSuz, digerSuzgecler, onayIdleri,
+    bugun, suzgecParametreleri, suzulmus, sayim, terminSuz, digerSuzgecler, onayIdleri, adresSayisi, adresSatirlari,
     employees, employeeMap: new Map(employees.map((employee) => [employee.id, employee.full_name])),
     canManage, myEmployeeId,
   };

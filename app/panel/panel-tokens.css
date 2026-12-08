@@ -254,6 +254,8 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
 
 /*
   MÜŞTERİ PANELİ KOYU TEMASI = ArvoLab "SOFT MIDNIGHT" (01.12.2026).
+  08.12.2026: renk değerleri aşağıdaki SİYAH AĞIRLIKLI palete geçti;
+  bu tablo eşlemenin tarihçesi (adlar ve rolleri aynı kaldı).
   Kaynak: ArvoLab app/styles/tokens.css, html[data-theme="dark"] bloğu ve
   palet (--gece-*, --vurgu-koyu-*, --brand-*), origin/main b3fab7a4;
   kontrol değerleri app/styles/os5-tokens.css. Değerler ekran
@@ -344,42 +346,67 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   --os5-basari-zemin:var(--success-soft);
 }
 
+/*
+  SİYAH AĞIRLIKLI KOYU TEMA (08.12.2026, Operasyon Genel Bakış mockup'ı).
+  Eskiden müşteri paneli koyu temada ArvoLab "Soft Midnight" lacivertindeydi
+  (#0f1626 zemin, #162033 kart, #2a3650 kenarlık): zemin, kart ve kenarlık
+  aynı mavi aileden geldiği için katmanlar birbirine karışıyor, mavi vurgu
+  (düğme, seçili satır, bağlantı) zeminden ayrışmıyordu. Artık yüzeyler
+  nötr siyah-gri, katmanları ince nötr kenarlık ayırıyor; MAVİ yalnızca
+  etkileşimde: birincil düğme, bağlantı, seçili öğe, klavye odağı.
+    zemin #0C0C0E · yüzey (kart, menü) #151517 · yükseltilmiş (açılır
+    liste, çekmece) #1C1C20
+  Durum renkleri (gecikme, uyarı, başarı) genel koyu bloktan geliyor ve
+  koyu zeminde okunur; yumuşak zeminleri burada siyaha göre koyultuldu.
+  Açık tema ve kurucu konsolu değişmedi.
+*/
 html[data-theme="dark"] .panel-root.os-yanli{
-  --bg:#0f1626;
-  --surface:#162033;
-  --paper:#162033;
-  --surface-2:#131c2e;
-  --surface-raised:#1c273d;
-  --surface-sunken:#0c1321;
-  --ink:#ece9e2;
-  --ink-soft:#c6c7cb;
-  --muted:#9ca3b2;
-  --dim:#7d8595;
-  --line:#2a3650;
-  --line-soft:#212c42;
-  --primary:        var(--tenant-accent,        #6f8fc6);
-  --primary-strong: var(--tenant-accent-strong, #87a3d3);
-  --primary-soft:   color-mix(in srgb,#8199bf 16%,transparent);
-  --primary-on:     var(--tenant-accent-on,     #0c1424);
-  --primary-ink:#b1c2dc;
-  --focus:color-mix(in srgb,#8199bf 65%,transparent);
+  --bg:#0c0c0e;
+  --surface:#151517;
+  --paper:#151517;
+  --surface-2:#111113;
+  --surface-raised:#1c1c20;
+  --surface-sunken:#09090b;
+  --ink:#ededef;
+  --ink-soft:#c9c9ce;
+  --muted:#9d9da6;
+  --dim:#7e7e88;
+  --line:#2a2a30;
+  --line-soft:#212126;
+  --primary:        var(--tenant-accent,        #6b9bf5);
+  --primary-strong: var(--tenant-accent-strong, #8db2f8);
+  --primary-soft:   color-mix(in srgb,#6b9bf5 16%,transparent);
+  /* --primary açık mavi: üstündeki yazı koyu (beyaz 2,7:1 kalıyordu). */
+  --primary-on:     var(--tenant-accent-on,     #0b1220);
+  --primary-ink:#9dbcf9;
+  --focus:color-mix(in srgb,#6b9bf5 75%,transparent);
+  --success:#5cc08b; --success-soft:#10251a;
+  --warning:#e3b55a; --warning-soft:#2b2210;
+  --danger:#f2837a;  --danger-soft:#2c1514;
+  --info:#82abef;    --info-soft:#121d33;
+  /* Vurgu zeminleri (güncel görev, sürükleme hedefi): genel koyu bloğun
+     kahverengisi (#1d1710) siyah yüzeyde ayrı bir renk ailesi gibi
+     duruyordu; seçili öğe mavi kuralına uysun diye hafif mavi. */
+  --accent-50:#161c28;
+  --accent-100:#1b2333;
   --shadow-xs:0 0 #0000;
   --shadow-sm:0 0 #0000;
-  --shadow-md:0 16px 40px #00000040;
-  --shadow-lg:0 28px 70px #00000066;
-  /* Sol menü koyu temada ArvoLab'ın kenar çubuğu gibi yüzey renginde
-     (os5-tokens.css: --os5-kenar-zemin = --surface). */
-  --os-lacivert:#162033;
-  /* Bileşenler (os5-tokens.css koyu): kontrol zemini --surface-2, odak
-     brand-300, ikincil üzerinde --surface-raised; birincil koyu vurgu. */
+  --shadow-md:0 16px 40px #00000066;
+  --shadow-lg:0 28px 70px #00000088;
+  /* Sol menü kart yüzeyinde; sayfa zemininden ince kenarlıkla ayrılır. */
+  --os-lacivert:#151517;
+  /* Bileşenler: kontrol zemini sayfadan bir ton açık, birincil düğme mavi
+     ve beyaz yazılı (#2f6ae0 üzerinde beyaz 5:1). */
   --os5-kontrol-zemin:var(--surface-2);
   --os5-kontrol-zemin-pasif:var(--surface-sunken);
-  --os5-dugme-birincil:       var(--tenant-accent,        #6f8fc6);
-  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #87a3d3);
-  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #0c1424);
+  --os5-kontrol-kenarlik:#303036;
+  --os5-kontrol-kenarlik-hover:#4a4a52;
+  --os5-dugme-birincil:       var(--tenant-accent,        #2f6ae0);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #3f7bf0);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #ffffff);
   --os5-dugme-ikincil-hover:var(--surface-raised);
-  --os5-sessiz-yazi:#b1c2dc;
-  --os5-kontrol-odak:#8199bf;
+  --os5-sessiz-yazi:#9dbcf9;
+  --os5-kontrol-odak:#6b9bf5;
 }
 
 /*

@@ -296,6 +296,15 @@ listelerle aynı yapıya geçti:
   `cari_tahsilat_ozeti`. Eskiden kurumun bütün kayıtları çekilip her
   sayı bellekte hesaplanıyordu; satır tavanına çarpıldığı gün kartlar
   ve grafikler sessizce eksiliyordu.
+- **Süzgeç açan kartın sayısı o süzgeçten** (08.12.2026, Operasyon
+  Genel Bakış). Kart bir listeyi açıyorsa ("Geciken işler 12" →
+  `isler?termin=geciken`) sayısı listenin KENDİ süzgecinden gelir
+  (`is-listesi.tsx` → `adresSayisi` / `adresSatirlari`), özet işlevinden
+  değil: özet işlevinin "termin yakın"ı 7 günlük pencereydi (liste "bu
+  hafta"yı pazara kadar süzüyor), "planlanan atanmamış"ı ek sorumluyu
+  görmüyordu (liste görüyor). Her kart kendi okuma hatasını
+  "yüklenemedi · Tekrar dene" ile gösterir; boş cümlesi yalnızca başarılı
+  boş sorgudan sonra.
 - **Grafik dilimleri veritabanında, Türkiye gününe göre.** Ekran
   yalnızca boş günleri dolduruyor (`gunlukSeriDilimler`). İki taraf
   aynı gün sınırını kullanmazsa günün ilk ve son kaydı yanlış dilime

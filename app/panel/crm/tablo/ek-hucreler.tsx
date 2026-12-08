@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import type { LastContact } from "../last-contact";
 import { relativeTime } from "../last-contact";
+import "./tablo-sutunlari.css";
 
 /*
   EKLENEBİLİR SÜTUNLARIN HÜCRELERİ (02.12.2026). Varsayılan sütunların
