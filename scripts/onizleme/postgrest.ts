@@ -44,6 +44,11 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
   customer_file_messages: {
     operation_workflows: { tablo: "operation_workflows", yerel: "workflow_id", uzak: "id" },
   },
+  /* Operasyon Genel Bakış "Yeni devredilen işler" ve İşler ?kaynak=devir:
+     devir kaydı olan işler, işin durumuyla birlikte (08.12.2026). */
+  operasyon_devirleri: {
+    operation_workflows: { tablo: "operation_workflows", yerel: "workflow_id", uzak: "id" },
+  },
   organization_payment_requests: {
     organizations: { tablo: "organizations", yerel: "organization_id", uzak: "id" },
     platform_bank_accounts: { tablo: "platform_bank_accounts", yerel: "bank_account_id", uzak: "id" },

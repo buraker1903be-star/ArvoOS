@@ -23,7 +23,7 @@ import "./genel-bakis.css";
   OPERASYON GENEL BAKIŞ (08.12.2026, onaylı mockup).
 
   Üstte dört özet kartı (Geciken işler, Bu hafta teslim, Sorumlu bekleyen,
-  Okunmamış mesaj), altında iki satır: Termin takibi + Yeni devredilen
+  Okunmamış mesajı olan işler), altında iki satır: Termin takibi + Yeni devredilen
   işler, Müşteri mesajları + Tamamlanan aşamalar. Masaüstünde iki sütun,
   telefonda tek sütun.
 
@@ -91,8 +91,8 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
   const acikIs = tek("is");
   const acikPencere = tek("pencere");
 
-  const b = await isListesiBaglami({});
-  const { context, employees, employeeMap, bugun, adresSayisi, adresSatirlari } = b;
+  const b = await isListesiBaglami({}, { devirKumesi: true });
+  const { context, employees, employeeMap, bugun, adresSayisi, adresSatirlari, devirOkumaHatasi } = b;
   const { supabase, membership, izin } = context;
   const orgId = membership.organization_id;
 
@@ -101,7 +101,9 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
     hafta: { termin: "bu-hafta" },
     sorumsuz: { sorumlu: "atanmamis" },
     mesaj: { mesaj: "yeni" },
-    yeni: { durum: "planned" },
+    /* Yalnızca Operasyona devir kaydı olan planlanan işler (İşler ?kaynak=devir). */
+    yeni: { durum: "planned", kaynak: "devir" },
+    yaklasan: { termin: "7-gun" },
   } satisfies Record<string, IsListeParametreleri>;
 
   const [geciken, hafta, sorumsuz, mesajli, gecikenSatir, yaklasanSatir, yeniAtanmamis, yeniSon, mesajlar, ozet] = await Promise.all([
@@ -111,10 +113,13 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
     oku(adresSayisi(KARTLAR.mesaj), sayiAl, "Okunmamış mesaj"),
     // En çok geciken üstte.
     oku(adresSatirlari(KARTLAR.geciken, IS_SUTUNLARI).order("due_date", { ascending: true }).order("id").limit(SATIR), satirAl<IsSatiri>, "Geciken işler listesi"),
-    /* Yaklaşan: bugünden 7 gün sonrasına, gecikmişler HARİÇ (onlar ilk sekmede). */
-    oku(adresSatirlari({ termin: "yaklasan" }, IS_SUTUNLARI).gte("due_date", bugun).order("due_date", { ascending: true }).order("id").limit(SATIR), satirAl<IsSatiri>, "Yaklaşan işler listesi"),
-    /* Yeni devredilen: planlanan işler, sorumlu bekleyenler üstte. PostgREST
-       "atanmış mı"ya göre sıralayamıyor; iki sorgu, sonra birleştirme. */
+    /* Yaklaşan: bugünden 7 gün sonrasına, gecikmişler HARİÇ (onlar ilk sekmede). "Tümünü gör" aynı süzgeci açar (?termin=7-gun). */
+    oku(adresSatirlari(KARTLAR.yaklasan, IS_SUTUNLARI).order("due_date", { ascending: true }).order("id").limit(SATIR), satirAl<IsSatiri>, "Yaklaşan işler listesi"),
+    /* Yeni devredilen: yalnızca Operasyona devir kaydı olan planlanan işler
+       (İşler ?durum=planned&kaynak=devir); sorumlu bekleyenler üstte. Eskiden
+       (3ba65185) bütün planlanan işler geliyordu: elle açılan iş de "devredilen"
+       görünüyordu. PostgREST "atanmış mı"ya göre sıralayamıyor; iki sorgu,
+       sonra birleştirme. */
     oku(adresSatirlari({ ...KARTLAR.yeni, sorumlu: "atanmamis" }, IS_SUTUNLARI).order("created_at", { ascending: false }).limit(SATIR), satirAl<IsSatiri>, "Yeni devredilen işler"),
     oku(adresSatirlari(KARTLAR.yeni, IS_SUTUNLARI).order("created_at", { ascending: false }).limit(SATIR), satirAl<IsSatiri>, "Yeni devredilen işler"),
     /* Müşteri mesajları: kartın açtığı listeyle aynı küme — aktif işlerin
@@ -131,7 +136,8 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
   const kisi = (id: string | null) => (id ? formatPersonName(employeeMap.get(id) ?? "Pasif personel") : null);
 
   /* Yeni devredilen işler: atanmamışlar önde, tekrarsız, en fazla SATIR. */
-  const yeniHata = yeniAtanmamis.hata || yeniSon.hata;
+  if (devirOkumaHatasi) console.error(`[operasyon-genel-bakis] Yeni devredilen işler okunamadı: ${devirOkumaHatasi}`);
+  const yeniHata = Boolean(devirOkumaHatasi) || yeniAtanmamis.hata || yeniSon.hata;
   const yeniIsler = yeniHata ? [] : [...new Map([...yeniAtanmamis.veri!, ...yeniSon.veri!].map((w) => [w.id, w])).values()].slice(0, SATIR);
   /* Ek sorumlular: "Atanmamış" yalnızca asıl ve ek sorumlu yoksa (listenin ?sorumlu=atanmamis kuralı); atama çekmecesi de mevcut ekibi bilmeli. */
   const yeniIdler = yeniIsler.map((w) => w.id);
@@ -182,14 +188,14 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
         <OzetKarti ad="Geciken işler" simge="saat" sonuc={geciken} href={listeAdresi(KARTLAR.geciken)} ton="tehlike" />
         <OzetKarti ad="Bu hafta teslim" simge="takvim" sonuc={hafta} href={listeAdresi(KARTLAR.hafta)} />
         <OzetKarti ad="Sorumlu bekleyen" simge="kisi" sonuc={sorumsuz} href={listeAdresi(KARTLAR.sorumsuz)} />
-        <OzetKarti ad="Okunmamış mesaj" simge="zarf" sonuc={mesajli} href={listeAdresi(KARTLAR.mesaj)} aciklama="Okunmamış müşteri mesajı olan iş" />
+        <OzetKarti ad="Okunmamış mesajı olan işler" simge="zarf" sonuc={mesajli} href={listeAdresi(KARTLAR.mesaj)} />
       </section>
 
       <div className="ogb-izgara">
         <section className="ogb-kart" aria-labelledby="ogb-termin-baslik">
           <TerminSekmeleri sekmeler={[
             { kimlik: "geciken", etiket: "Geciken", href: listeAdresi({ ...KARTLAR.geciken, sirala: "teslim", yon: "artan" }), icerik: terminListesi(gecikenSatir, "Geciken iş yok.", "Geciken işler") },
-            { kimlik: "yaklasan", etiket: "Yaklaşan", href: listeAdresi({ termin: "yaklasan", sirala: "teslim", yon: "artan" }), icerik: terminListesi(yaklasanSatir, "Önümüzdeki 7 gün içinde teslimi olan iş yok.", "Yaklaşan işler") },
+            { kimlik: "yaklasan", etiket: "Yaklaşan", href: listeAdresi({ ...KARTLAR.yaklasan, sirala: "teslim", yon: "artan" }), icerik: terminListesi(yaklasanSatir, "Önümüzdeki 7 gün içinde teslimi olan iş yok.", "Yaklaşan işler") },
           ]} />
         </section>
 
@@ -198,7 +204,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
             <h2 id="ogb-yeni-baslik">Yeni devredilen işler</h2>
             <Link className="ogb-tumu" href={listeAdresi(KARTLAR.yeni)}>Tümünü gör <Ok /></Link>
           </header>
-          {yeniHata ? <KartHatasi ad="Yeni devredilen işler" /> : !yeniIsler.length ? <p className="ogb-bos">Sorumlu bekleyen ya da yeni planlanan iş yok.</p> : (
+          {yeniHata ? <KartHatasi ad="Yeni devredilen işler" /> : !yeniIsler.length ? <p className="ogb-bos">Operasyona devredilmiş, başlamamış iş yok.</p> : (
             <div className="ogb-tablo ogb-tablo--yeni" role="table" aria-label="Yeni devredilen işler">
               <div className="ogb-tablo-bas" role="row"><span role="columnheader">İş / Organizasyon</span><span role="columnheader">Sorumlu</span><span role="columnheader"><span className="ogb-gizli">İşlem</span></span></div>
               {yeniIsler.map((w) => {
@@ -289,7 +295,7 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
   );
 }
 
-function OzetKarti({ ad, simge, sonuc, href, ton, aciklama }: { ad: string; simge: SimgeAdi; sonuc: Okuma<number>; href: string; ton?: "tehlike"; aciklama?: string }) {
+function OzetKarti({ ad, simge, sonuc, href, ton }: { ad: string; simge: SimgeAdi; sonuc: Okuma<number>; href: string; ton?: "tehlike" }) {
   if (sonuc.hata) {
     return (
       <div className="ogb-sayi" data-hata="">
@@ -300,7 +306,7 @@ function OzetKarti({ ad, simge, sonuc, href, ton, aciklama }: { ad: string; simg
     );
   }
   return (
-    <Link href={href} className="ogb-sayi" data-ton={ton && sonuc.veri > 0 ? ton : undefined} title={aciklama} aria-label={`${ad}: ${sonuc.veri}${aciklama ? ` (${aciklama.toLocaleLowerCase("tr-TR")})` : ""}`}>
+    <Link href={href} className="ogb-sayi" data-ton={ton && sonuc.veri > 0 ? ton : undefined} aria-label={`${ad}: ${sonuc.veri}`}>
       <span className="ogb-sayi-simge"><Simge ad={simge} /></span>
       <span className="ogb-sayi-metin"><span>{ad}</span><strong>{sonuc.veri}</strong></span>
     </Link>

@@ -279,6 +279,47 @@ values
    'İlk tur gönderildi. Tablo başlıkları APA 7''ye göre kontrol edilecek, son kontrolü ben yapacağım.', '${AKADEMIK_YONETICI}', now() - interval '1 day 3 hours'),
   ('${AKADEMIK}', 'abab2000-0000-4000-8000-000000000007', 'operation', 'abab9000-0000-4000-8000-000000000004',
    'Müşteri Tablo 2 başlığını düzeltmemizi istedi; perşembe teslim için yeterli.', '${AKADEMIK_SEF}', now() - interval '2 hours');
+/*
+  YENİ DEVREDİLEN İŞLER (08.12.2026). Genel bakıştaki kart artık yalnızca
+  operasyon_devirleri kaydı olan planlanan işleri gösteriyor. Eskiden
+  (3ba65185) bütün planlanan işler geliyordu ve tohumda hiç devir kaydı
+  yoktu; kart önizlemede boş kalır, "atanmamış önce" sırası da
+  sınanamazdı. Tek bir ATANMIŞ devir: SZL-1053 → İŞ-1006 (Emre,
+  planlandı). Kabul betiği SZL-1052'yi sorumlusuz devredip onun bu işin
+  ÜSTÜNE geldiğini ölçüyor. Kayıt canlıda yalnızca operasyona_devret ile
+  doğar; burada sözleşme doğrudan işe bağlı yazılıyor (imzalı sözleşme
+  sonradan güncellenemiyor).
+*/
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+values ('abab3000-0000-4000-8000-000000001053', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'TKL-1053', 'Tez istatistik analizi teklifi', 900000, 'TRY', 'accepted', repeat('1053', 16),
+        '${AKADEMIK_SATIS}', now() - interval '9 days', now() - interval '5 days', 1,
+        'included', 20.00, 750000, 150000, 900000, 'cash', '[]'::jsonb, 0)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at, workflow_id)
+values ('abab4000-0000-4000-8000-000000001053', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000004',
+        'abab3000-0000-4000-8000-000000001053', 'SZL-1053', 'Tez istatistik analizi sözleşmesi',
+        'Tez verisinin istatistik analizi ve bulgular bölümü.', 900000, 'TRY',
+        'signed', repeat('2531', 16), '${AKADEMIK_SATIS}', now() - interval '5 days', now() - interval '4 days', 1,
+        'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 20, null,
+        'Ayşe Çelik', now() - interval '4 days', now() - interval '5 days', 'abab9000-0000-4000-8000-000000000006')
+on conflict (id) do nothing;
+update public.operation_workflows set contract_id = 'abab4000-0000-4000-8000-000000001053'
+  where id = 'abab9000-0000-4000-8000-000000000006';
+insert into public.operasyon_devirleri
+  (organization_id, contract_id, workflow_id, devreden_user_id, devreden_ad, sorumlu_employee_id, oncelik, devir_notu, created_at)
+values ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001053', 'abab9000-0000-4000-8000-000000000006',
+        '${AKADEMIK_SATIS}', 'Merve Arslan', 'abab1000-0000-4000-8000-000000000013', 'normal',
+        'Veri dosyası müşteriden geldi; analiz planı sözleşmedeki gibi.', now() - interval '4 days')
+on conflict do nothing;
 `;
 
 /*

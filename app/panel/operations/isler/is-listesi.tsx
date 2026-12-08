@@ -46,11 +46,11 @@ import { isErisimKipleri } from "@/lib/is-takibi";
 
 export type IsListeParametreleri = {
   arama?: string; durum?: string; termin?: string; onay?: string; mesaj?: string;
-  sorumlu?: string; sira?: string; sirala?: string; yon?: string;
+  sorumlu?: string; kaynak?: string; sira?: string; sirala?: string; yon?: string;
 };
 
 /** Süzgeç, arama ve sıralamayı taşıyan değişkenler: listenin baştan yüklenmesini bunlar belirler (çekmece değişkenleri değil). */
-export const LISTE_DEGISKENLERI = ["arama", "durum", "termin", "onay", "mesaj", "sorumlu", "sira", "sirala", "yon"] as const;
+export const LISTE_DEGISKENLERI = ["arama", "durum", "termin", "onay", "mesaj", "sorumlu", "kaynak", "sira", "sirala", "yon"] as const;
 
 export function listeParametreleri(ham: Record<string, string | string[] | undefined>): IsListeParametreleri {
   const sonuc: Record<string, string> = {};
@@ -64,7 +64,19 @@ export function listeParametreleri(ham: Record<string, string | string[] | undef
 
 const legacyStatuses = ["planned", "in_progress", "blocked", "completed", "devam"] as const;
 const sekmeler = ["", "tamamlanan", "tumu"] as const;
-const dueFilters = ["yaklasan", "geciken", "bu-hafta"] as const;
+/*
+  "7-gun" (08.12.2026, Operasyon Genel Bakış → Termin takibi → Yaklaşan →
+  Tümünü gör): bugünden 7 gün sonrasına, gecikmişler HARİÇ — sekmenin
+  kendi aralığı. Eski "yaklasan" (gecikmişler dahil, ≤ 7 gün) ana ekranın
+  ve kayıtlı bağlantıların davranışı olduğu için değişmedi.
+*/
+const dueFilters = ["yaklasan", "geciken", "bu-hafta", "7-gun"] as const;
+/*
+  Devir süzgecinin tavanı. Devir kaydı 08.12.2026'da başladı; bu sayıya
+  ulaşılırsa süzgeç sessizce eksilmesin diye okuma hata verir (AGENTS.md
+  "Engelin sorgusu hata yutmaz" ile aynı gerekçe).
+*/
+const DEVIR_TAVANI = 1000;
 /* Eşleşmesi imkânsız kimlik: "onay bekleyen" kümesi boşken .in("id", []) yerine. */
 const HICBIRI = "00000000-0000-0000-0000-000000000000";
 
@@ -91,11 +103,13 @@ function suzgecSecimi(parametreler: IsListeParametreleri) {
     onayBekleyen: onay === "bekleyen",
     onlyUnread: mesaj === "yeni",
     selectedOwner: (sorumlu ?? "").trim().slice(0, 80),
+    /* Yalnızca Operasyona devir kaydı olan işler (operasyon_devirleri). */
+    kaynakDevir: parametreler.kaynak === "devir",
   };
 }
 type SuzgecSecimi = ReturnType<typeof suzgecSecimi>;
 
-export async function isListesiBaglami(parametreler: IsListeParametreleri) {
+export async function isListesiBaglami(parametreler: IsListeParametreleri, secenek: { devirKumesi?: boolean } = {}) {
   const { arama } = parametreler;
   const secim = suzgecSecimi(parametreler);
   const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner } = secim;
@@ -128,17 +142,39 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
     const s = q.neq("status", "completed").not("due_date", "is", null);
     return (t === "geciken" ? s.lt("due_date", bugun)
       : t === "bu-hafta" ? s.gte("due_date", buHafta.bas).lte("due_date", buHafta.son)
+      : t === "7-gun" ? s.gte("due_date", bugun).lte("due_date", haftaSonu)
       : s.lte("due_date", haftaSonu)) as Q;
   };
 
   /* Onay bekleyen: en az bir görevi "kontrolde" (review) olan işler; RLS kullanıcının görebildiği adımları veriyor. */
   const sutunTercihiSozu = tabloTercihiOku({ supabase, membership, userId }, "operasyon_isler", sutunKatalogu);
-  const [{ data: kontroldeAdimlar, error: kontrolHatasi }, { data: employeeData, error: employeeError }, sutunTercihi] = await Promise.all([
+  /*
+    Devir kümesi: devir kaydı olan işler. Yalnızca süzgeç istiyorsa (ya da
+    Genel Bakış'ın kartı için) okunuyor. Arşivdeki işler hiçbir sekmede
+    listelenmediği için okumaya girmez.
+  */
+  const devirGerek = secim.kaynakDevir || Boolean(secenek.devirKumesi);
+  const devirSozu = devirGerek
+    ? supabase.from("operasyon_devirleri").select("workflow_id,operation_workflows!inner(status)")
+      .eq("organization_id", membership.organization_id).neq("operation_workflows.status", "archived").limit(DEVIR_TAVANI)
+    : Promise.resolve({ data: [] as { workflow_id: string }[], error: null });
+  const [{ data: kontroldeAdimlar, error: kontrolHatasi }, { data: employeeData, error: employeeError }, sutunTercihi, { data: devirVerisi, error: devirHatasi }] = await Promise.all([
     supabase.from("operation_steps").select("workflow_id").eq("organization_id", membership.organization_id).eq("status", "review"),
     supabase.from("hr_employees").select("id,full_name,job_title,user_id")
       .eq("organization_id", membership.organization_id).eq("employment_status", "active").order("full_name"),
     sutunTercihiSozu,
+    devirSozu,
   ]);
+  const devirIsleri = ((devirVerisi ?? []) as { workflow_id: string }[]).map((d) => d.workflow_id);
+  /*
+    Devir okuması düşerse: İşler ?kaynak=devir hata sayfasına gider (yanlış
+    liste göstermez); Genel Bakış ise yalnızca "Yeni devredilen işler"
+    kartını hata durumuna alır (devirOkumaHatasi), öteki kartlar dolu kalır.
+  */
+  const devirOkumaHatasi = devirHatasi ? "Devir kayıtları okunamadı: " + devirHatasi.message
+    : devirIsleri.length >= DEVIR_TAVANI ? `Devir süzgeci ${DEVIR_TAVANI} kayıt tavanına ulaştı; süzgeç eksik kalmasın diye liste açılmadı.` : null;
+  if (devirOkumaHatasi && secim.kaynakDevir) throw new Error(devirOkumaHatasi);
+  const devirIdleri = devirIsleri.length ? devirIsleri : [HICBIRI];
   if (kontrolHatasi) throw new Error("Onay bekleyen görevler okunamadı: " + kontrolHatasi.message);
   if (employeeError) throw new Error("Personeller okunamadı: " + employeeError.message);
   const onayIsleri = [...new Set(((kontroldeAdimlar ?? []) as { workflow_id: string }[]).map((a) => a.workflow_id))];
@@ -153,6 +189,7 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
     if (x.selectedDue) s = terminSuz(s, x.selectedDue);
     if (x.onayBekleyen) s = s.in("id", onayIdleri) as Q;
     if (x.onlyUnread) s = s.gt("okunmamis_mesaj", 0) as Q;
+    if (x.kaynakDevir) s = s.in("id", devirIdleri) as Q;
     return s;
   };
   const digerSuzgecler = <Q extends Sorgu>(q: Q): Q => suzgecleriUygula(q, secim);
@@ -176,7 +213,7 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri) {
   const myEmployeeId = employees.find((employee) => employee.user_id === userId)?.id ?? null;
 
   return {
-    context, parametreler, sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner,
+    context, parametreler, sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner, kaynakDevir: secim.kaynakDevir, devirOkumaHatasi,
     sutunKatalogu, siralama, sutunTercihi, gorunen: gorunurSutunlar(sutunKatalogu, sutunTercihi),
     bugun, suzgecParametreleri, suzulmus, sayim, terminSuz, digerSuzgecler, onayIdleri, adresSayisi, adresSatirlari,
     employees, employeeMap: new Map(employees.map((employee) => [employee.id, employee.full_name])),

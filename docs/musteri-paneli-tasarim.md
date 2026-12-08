@@ -620,7 +620,7 @@ Kabul betiği: `kanit/arvoos-346/is-takibi/pw/is-takibi-kabul.mjs`.
 ## Operasyon Genel Bakış (08.12.2026)
 
 Onaylı mockup'a göre: başlık + "İşleri aç"; dört eşit özet kartı (Geciken işler
-kırmızı tonlu, Bu hafta teslim, Sorumlu bekleyen, Okunmamış mesaj); iki satır
+kırmızı tonlu, Bu hafta teslim, Sorumlu bekleyen, Okunmamış mesajı olan işler); iki satır
 kart: Termin takibi (Geciken/Yaklaşan sekmesi; İş · Sorumlu · Termin; satır İş
 Detayı'nı açar) + Yeni devredilen işler (İş/Organizasyon · Sorumlu; yetkiliye
 "Sorumlu ata"), Müşteri mesajları (önizleme o işin mesaj çekmecesini genel
@@ -630,13 +630,22 @@ toplam ve önceki döneme göre not). Masaüstünde iki sütun, 900 px altında 
 Kararlar:
 - Kart = açtığı liste: Geciken `?termin=geciken`, Bu hafta `?termin=bu-hafta`,
   Sorumlu bekleyen `?sorumlu=atanmamis` (asıl ve ek sorumlusu olmayan aktif iş),
-  Okunmamış mesaj `?mesaj=yeni`. "Okunmamış mesaj" sayısı listenin ölçütüyle
-  **okunmamış müşteri mesajı olan aktif iş** sayısıdır (mesaj adedi değil);
-  ipucu ve ekran okuyucu etiketi bunu söyler.
+  Okunmamış mesajı olan işler `?mesaj=yeni`. Sayı listenin ölçütüyle
+  **okunmamış müşteri mesajı olan aktif iş** sayısıdır (mesaj adedi değil).
+  Eskiden (3ba65185) başlık "Okunmamış mesaj"tı ve mesaj adedi gibi
+  okunuyordu; başlık artık sayının ne olduğunu söylüyor, ipucu kaldırıldı.
 - Yaklaşan sekmesi bugünden 7 gün sonrasına, gecikmişler hariç; "Tümünü gör"
-  `?termin=yaklasan` açar (o liste gecikmişleri de içerir, termine göre artan).
-- Yeni devredilen işler = planlanan işler, sorumlu bekleyenler önde; "Sorumlu
-  ata" yalnızca `operations.gorev.ata` yetkisi ve işte "tam" kip varken, ortak
+  aynı aralığı açar: `?termin=7-gun` (bugün ≤ termin ≤ bugün+7, termine göre
+  artan). Eskiden `?termin=yaklasan` açıyordu ve liste gecikmişleri de
+  içeriyordu (sekmeyle tutmuyordu). `?termin=yaklasan` İşler ekranının ve
+  kayıtlı bağlantıların davranışı olarak değişmedi (≤ bugün+7, gecikmişler dahil).
+- Yeni devredilen işler = **Operasyona devir kaydı olan** (operasyon_devirleri)
+  planlanan işler, sorumlu bekleyenler önde; "Tümünü gör"
+  `?durum=planned&kaynak=devir`. Eskiden bütün planlanan işler geliyordu: elle
+  açılan iş de "devredilen" görünüyordu. Devir okuması düşerse yalnızca bu
+  kart hata gösterir; İşler `?kaynak=devir` hata ekranına gider (süzgeçsiz
+  liste göstermez). Önizleme tohumunda atanmış bir devir var (SZL-1053 →
+  İŞ-1006); "Sorumlu ata" yalnızca `operations.gorev.ata` yetkisi ve işte "tam" kip varken, ortak
   atama çekmecesini açar (İşler listesindekiyle aynı form ve sunucu işlemi).
 - Mesaj önizlemesi: aktif işlerin okunmamış müşteri mesajları, iş başına tek
   satır (en fazla 4). Çekmece İşler listesinin çekmecesi (`?is=&pencere=mesajlar`).

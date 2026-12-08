@@ -56,7 +56,7 @@ import { SatirTiklama } from "@/app/panel/crm/satir-tiklama";
   ?mesaj=yeni, ?sira=termin (= Teslim'e göre artan).
 */
 
-const KART_ADLARI: Record<string, string> = { "bu-hafta": "Bu hafta teslim", geciken: "Geciken işler", yaklasan: "7 gün içinde", onay: "Onay bekleyen" };
+const KART_ADLARI: Record<string, string> = { "bu-hafta": "Bu hafta teslim", geciken: "Geciken işler", yaklasan: "7 gün içinde", "7-gun": "Önümüzdeki 7 gün (gecikmeyen)", onay: "Onay bekleyen" };
 
 export default async function OperationsJobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const hamParametreler = await searchParams;
@@ -67,7 +67,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
   const acikPencere = tekDeger("pencere");
 
   const b = await isListesiBaglami(parametreler);
-  const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner, siralama, sutunKatalogu, sutunTercihi, gorunen, employees, canManage, bugun, suzgecParametreleri, sayim, terminSuz, onayIdleri } = b;
+  const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner, kaynakDevir, siralama, sutunKatalogu, sutunTercihi, gorunen, employees, canManage, bugun, suzgecParametreleri, sayim, terminSuz, onayIdleri } = b;
   const { supabase, membership, izin } = b.context;
 
   const [
@@ -93,7 +93,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
   const aktifSayi = activeStatuses.reduce((t, d) => t + durumSayisi(d), 0);
   const tamamlananSayi = durumSayisi("completed");
 
-  const hasFilter = Boolean(arama || eskiDurum || selectedDue || onayBekleyen || onlyUnread || selectedOwner);
+  const hasFilter = Boolean(arama || eskiDurum || selectedDue || onayBekleyen || onlyUnread || selectedOwner || kaynakDevir);
   /* Listenin anahtarı: süzgeç, arama ve sıralama değişince kaydırdıkça yükleme baştan kurulur; çekmece değişkenleri (is, pencere) listeyi sıfırlamaz. */
   const listeAnahtari = LISTE_DEGISKENLERI.map((ad) => `${ad}=${parametreler[ad] ?? ""}`).join("&");
 
@@ -111,6 +111,8 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
     if (o) q.set("onay", o);
     if (m) q.set("mesaj", m);
     if (selectedOwner) q.set("sorumlu", selectedOwner);
+    /* Devir süzgeci (Genel Bakış → Yeni devredilen işler → Tümünü gör) sekme ve sıralama değişince korunur. */
+    if (kaynakDevir) q.set("kaynak", "devir");
     const sr = ek.sirala ?? siralama?.anahtar;
     if (sr) { q.set("sirala", sr); q.set("yon", ek.sirala ? (ek.yon ?? "artan") : siralama?.artan ? "artan" : "azalan"); }
     const qs = q.toString();
@@ -126,7 +128,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
     { anahtar: "geciken", baslik: "Geciken işler", href: kartAdresi({ termin: "geciken" }), sonuc: { sayi: Number(serit.geciken ?? 0), hata: null }, secili: kartSecili && selectedDue === "geciken" && !onayBekleyen },
     { anahtar: "onay", baslik: "Onay bekleyen", href: kartAdresi({ onay: "bekleyen" }), sonuc: { sayi: Number(onaySayisi ?? 0), hata: null }, secili: kartSecili && !selectedDue && onayBekleyen },
   ];
-  const suzgecEtiketi = onayBekleyen ? KART_ADLARI.onay : selectedDue ? KART_ADLARI[selectedDue] : eskiDurum === "devam" ? "Devam + bekleyen" : eskiDurum ? workflowStatusNames[eskiDurum] : onlyUnread ? "Yeni müşteri mesajı" : null;
+  const suzgecEtiketi = onayBekleyen ? KART_ADLARI.onay : selectedDue ? KART_ADLARI[selectedDue] : eskiDurum === "devam" ? "Devam + bekleyen" : eskiDurum ? workflowStatusNames[eskiDurum] : onlyUnread ? "Yeni müşteri mesajı" : kaynakDevir ? "Operasyona devredilen" : null;
 
   return <main className="talep cari ekip talepler teklifler liste-sayfa is-listesi">
     <header className="talep-bas">
@@ -162,6 +164,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
             ...(selectedDue ? [["termin", selectedDue] as [string, string]] : []),
             ...(onayBekleyen ? [["onay", "bekleyen"] as [string, string]] : []),
             ...(onlyUnread ? [["mesaj", "yeni"] as [string, string]] : []),
+            ...(kaynakDevir ? [["kaynak", "devir"] as [string, string]] : []),
             ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
           ]}
           temsilci={{

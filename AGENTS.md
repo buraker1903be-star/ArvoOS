@@ -302,7 +302,12 @@ listelerle aynı yapıya geçti:
   (`is-listesi.tsx` → `adresSayisi` / `adresSatirlari`), özet işlevinden
   değil: özet işlevinin "termin yakın"ı 7 günlük pencereydi (liste "bu
   hafta"yı pazara kadar süzüyor), "planlanan atanmamış"ı ek sorumluyu
-  görmüyordu (liste görüyor). Her kart kendi okuma hatasını
+  görmüyordu (liste görüyor). Kartın satırları ve "Tümünü gör"ü de AYNI
+  süzgeçten: Eskiden Yaklaşan sekmesi gecikmişleri dışlıyor, "Tümünü
+  gör"ü ise gecikmişleri de içeren `?termin=yaklasan`ı açıyordu; sekme
+  kendi aralığını (`?termin=7-gun`) açıyor. Mevcut bir süzgecin anlamını
+  değiştirmek yerine yeni değer ekleyin; kayıtlı bağlantılar bozulmasın.
+  Her kart kendi okuma hatasını
   "yüklenemedi · Tekrar dene" ile gösterir; boş cümlesi yalnızca başarılı
   boş sorgudan sonra.
 - **Grafik dilimleri veritabanında, Türkiye gününe göre.** Ekran
