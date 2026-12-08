@@ -10,7 +10,8 @@ import { useState } from "react";
  * basılıyor, hiçbir şey olmuyor ve kullanıcı metnin panosunda olduğunu
  * sanıyordu. Yapıştırdığında çıkan şey bir öncekiydi.
  */
-export function KopyalaDugmesi({ metin, etiket = "Kopyala" }: { metin: string; etiket?: string }) {
+/* `sinif` (08.12.2026): iş bilgileri çekmecesi ortak os5 düğmesini (sık boy) istiyor; varsayılan eski görünüm. */
+export function KopyalaDugmesi({ metin, etiket = "Kopyala", sinif = "panel-secondary" }: { metin: string; etiket?: string; sinif?: string }) {
   const [durum, setDurum] = useState<"hazir" | "oldu" | "olmadi">("hazir");
   const kopyala = async () => {
     try {
@@ -24,7 +25,7 @@ export function KopyalaDugmesi({ metin, etiket = "Kopyala" }: { metin: string; e
   return (
     <button
       type="button"
-      className="panel-secondary"
+      className={sinif}
       onClick={() => void kopyala()}
       /* Metin değişince ekran okuyucu da duysun. */
       aria-live="polite"

@@ -15,11 +15,10 @@ import { dueBadge, priorityNames, priorityTones, todayIstanbul } from "../ops-sh
 import { DurumSecici } from "../../components/durum-secici";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { PanelModal } from "../../components/panel-modal";
-import { MusteriKunyesi } from "./musteri-kunyesi";
+import { IsBilgileriCekmecesi } from "./is-bilgileri-cekmecesi";
 import type { Kunye } from "@/lib/musteri-kunyesi";
 import { BEKLEYEN_TARAFLAR, BEKLEYEN_TARAF_ADLARI, BEKLEYEN_TARAF_TONLARI, beklemeOzeti, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
 import { ConfirmDeleteButton } from "../../accounts/confirm-delete-button";
-import { KopyalaDugmesi } from "../../accounts/kopyala-dugmesi";
 import { formatPersonName } from "@/lib/format-name";
 import { kisiAdlari } from "@/lib/kisi-adlari";
 import { resolvePublicHost } from "@/lib/public-host";
@@ -763,113 +762,76 @@ export default async function OperationDetailPage({
             <span className="opd-kart5-simge" aria-hidden="true"><SimgeKatman boyut={16} /></span>
             <h2 id="opd-bilgi-baslik">İş bilgileri</h2>
             <div className="opd-kart5-eylem">
-              {/* Kalem: müşteri ayrıntıları penceresi (iletişim, iş, takip, bağlantılar, künye) — eskiden kartın altında "Müşteri ayrıntıları" düğmesi. */}
-              <PanelModal
+              {/*
+                İŞ BİLGİLERİ ÇEKMECESİ (08.12.2026). Kalem ortak çekmeceyi
+                açıyor: masaüstünde sağdan, telefonda tam ekran; başlık sabit
+                (İş bilgileri + iş adı ve numarası), yalnızca gövde kayar.
+                Kapanınca odak kaleme döner, kartların kaydırması ve telefonda
+                seçili kart korunur (PanelDrawer). Künye kaydı çekmeceyi
+                kapatmaz (basaridaAcikKal): Kaydet/Vazgeç yalnızca o bölüme
+                ait. Eskiden ortada açılan bir pencereydi (PanelModal,
+                "Müşteri ayrıntıları"); künye ayrı bir pencerede, iletişimle
+                birlikte düzenleniyordu.
+              */}
+              <PanelDrawer
                 triggerClassName="os5-kalem"
-                triggerLabel="Müşteri ayrıntıları"
+                triggerLabel="İş bilgileri"
                 tetik={<SimgeKalem boyut={16} />}
-                title={musteriAdi ?? "Kurum içi iş"}
-                description="İletişim bilgileri, takip kodu, bağlantılı kayıtlar ve müşteri künyesi."
-                kicker={`İŞ · ${formatSubject(workflow.title)}`}
-                boy="buyuk"
+                yerlesim="sag"
+                kompakt
+                basaridaAcikKal
+                title="İş bilgileri"
+                description={formatSubject(workflow.title)}
               >
-                {/* .opd-v3 ve .talep-musteri: künyenin ve listelerin kuralları bu sınıflara bağlı; pencere sayfanın dışında (panel kökünde) çiziliyor. */}
-                <div className="opd-v3"><div className="talep-musteri opd-ayrinti">
-                  <section className="opd-ayrinti-bolum">
-                    <h3>İletişim</h3>
-                    <dl className="talep-liste">
-                      <div><dt>Telefon</dt><dd>{formatPhone(opportunity?.contact_phone) || <em>Yok</em>}</dd></div>
-                      <div><dt>E-posta</dt><dd>{opportunity?.contact_email || <em>Yok</em>}</dd></div>
-                    </dl>
-                  </section>
-                  <section className="opd-ayrinti-bolum">
-                    <h3>İş</h3>
-                    <dl className="talep-liste">
-                      <div><dt>Başlangıç</dt><dd>{workflow.start_date ? formatDate(workflow.start_date) : <em>Belirtilmedi</em>}</dd></div>
-                      <div><dt>Öncelik</dt><dd><DurumEtiketi ton={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</DurumEtiketi></dd></div>
-                      <div><dt>Çalışma türü</dt><dd>{mevcutTur?.name ?? "Öntanımlı"}</dd></div>
-                      <div><dt>Oluşturuldu</dt><dd>{formatDate(workflow.created_at, true)}</dd></div>
-                      <div><dt>Güncellendi</dt><dd>{formatDate(workflow.updated_at, true)}</dd></div>
-                    </dl>
-                  </section>
-                  <section className="opd-ayrinti-bolum">
-                    <h3>Takip ekranı</h3>
-                    {contract?.tracking_code ? (
-                      <>
-                        <p className="opd-takip-kod"><code>{contract.tracking_code}</code></p>
-                        {/* Müşteriye telefonda söylemek ve müşterinin ne gördüğüne bakmak: günlük iki iş, aç ve kopyala. */}
-                        <div className="talep-iletisim">
-                          {takipAdresi ? <a className="panel-secondary" target="_blank" rel="noreferrer" href={`${takipAdresi}?code=${encodeURIComponent(contract.tracking_code)}`}>Takip ekranını aç</a> : null}
-                          <KopyalaDugmesi metin={contract.tracking_code} etiket="Kodu kopyala" />
-                        </div>
-                      </>
-                    ) : <p className="talep-bos">Takip kodu yok (sözleşmeye bağlı değil).</p>}
-                  </section>
-                  <section className="opd-ayrinti-bolum">
-                  {/*
-                    BAĞLANTILAR: talep, teklif ve sözleşme. Sözleşme ve teklif
-                    tutar taşıyor: bağlantı yalnızca atama yetkisi olana;
-                    operasyon personeli numarayı ve durumu görür. İşi olan
-                    teklif imzalı sözleşmeden geldiği için arşivdeyse
-                    "Kabul edildi" yazılır.
-                  */}
-                  <div className="talep-gecmis">
-                    <h3>Bağlantılar</h3>
-                    <ul>
-                      {contract?.opportunity_id ? (
-                        <li>
-                          {crmVar && canAssign ? (
-                            <Link href={`/panel/crm/requests/${contract.opportunity_id}`}>
-                              <span className="talep-gecmis-metin"><b>Talep</b><small>{opportunity?.stage ? (requestStageNames[opportunity.stage] ?? opportunity.stage) : formatSubject(opportunity?.title) || "Talep"}</small></span>
-                            </Link>
-                          ) : (
-                            <div><span className="talep-gecmis-metin"><b>Talep</b><small>{opportunity?.stage ? (requestStageNames[opportunity.stage] ?? opportunity.stage) : "—"}</small></span></div>
-                          )}
-                        </li>
-                      ) : null}
-                      {proposal ? (
-                        <li>
-                          {crmVar && canAssign ? (
-                            <Link href={`/panel/crm/proposals/${proposal.id}`}>
-                              <span className="talep-gecmis-metin"><b>Teklif {proposal.proposal_no}</b><small>{teklifDurumu}</small></span>
-                            </Link>
-                          ) : (
-                            <div><span className="talep-gecmis-metin"><b>Teklif {proposal.proposal_no}</b><small>{teklifDurumu}</small></span></div>
-                          )}
-                        </li>
-                      ) : null}
-                      {contract ? (
-                        <li>
-                          {crmVar && canAssign ? (
-                            <Link href={`/panel/crm/contracts/${contract.id}`}>
-                              <span className="talep-gecmis-metin"><b>Sözleşme {contract.contract_no}</b><small>{contractStatusLabel(contract.status)}</small></span>
-                            </Link>
-                          ) : (
-                            <div><span className="talep-gecmis-metin"><b>Sözleşme {contract.contract_no}</b><small>{contractStatusLabel(contract.status)}</small></span></div>
-                          )}
-                        </li>
-                      ) : (
-                        <li><div><span className="talep-gecmis-metin"><b>Sözleşme</b><small>Bağlı değil (kurum içi iş)</small></span></div></li>
-                      )}
-                    </ul>
-                  </div>
-                  </section>
-                  <section className="opd-ayrinti-bolum is-genis">
-                  {/* Operasyon sözleşmeyi ve teklifi göremiyor; müşteri hakkında bildikleri bu künye. */}
-                  <MusteriKunyesi
-                    kunye={(opportunity?.kunye ?? null) as Kunye | null}
-                    iletisim={opportunity ?? null}
-                    /* İmzalı sözleşmede ad ve e-posta belgede de değişiyor. */
-                    sozlesmeImzali={contract?.status === "signed"}
-                    opportunityId={contract?.opportunity_id ?? null}
-                    workflowId={workflow.id}
-                    duzenlenebilir={canEditDue}
-                    /* Ad, e-posta ve telefon bu pencerenin üstünde, İletişim bölümünde. */
-                    iletisimGoster={false}
-                  />
-                  </section>
-                </div></div>
-              </PanelModal>
+                <IsBilgileriCekmecesi
+                  musteri={{ ad: musteriAdi, telefon: formatPhone(opportunity?.contact_phone) || null, eposta: opportunity?.contact_email || null }}
+                  is={{
+                    baslangic: workflow.start_date ? formatDate(workflow.start_date) : null,
+                    oncelik: priorityNames[workflow.priority] ?? workflow.priority,
+                    oncelikTon: priorityTones[workflow.priority] ?? "neutral",
+                    tur: mevcutTur?.name ?? "Öntanımlı",
+                    olusturuldu: formatDate(workflow.created_at, true),
+                    guncellendi: formatDate(workflow.updated_at, true),
+                  }}
+                  kunye={{
+                    deger: (opportunity?.kunye ?? null) as Kunye | null,
+                    opportunityId: contract?.opportunity_id ?? null,
+                    workflowId: workflow.id,
+                    duzenlenebilir: canEditDue,
+                  }}
+                  takip={{ kod: contract?.tracking_code ?? null, adres: takipAdresi }}
+                  /*
+                    BAĞLANTILAR: talep, teklif ve sözleşme ayrı satırlarda.
+                    Sözleşme ve teklif tutar taşıyor: bağlantı yalnızca CRM
+                    modülü ve atama yetkisi olana; operasyon personeli adı ve
+                    durumu görür. İşi olan teklif imzalı sözleşmeden geldiği
+                    için arşivdeyse "Kabul edildi" yazılır.
+                  */
+                  baglantilar={[
+                    ...(contract?.opportunity_id ? [{
+                      tur: "Talep",
+                      ad: formatSubject(opportunity?.title) || musteriAdi || "Talep",
+                      durum: opportunity?.stage ? (requestStageNames[opportunity.stage] ?? opportunity.stage) : "Bilinmiyor",
+                      ton: statusTone(opportunity?.stage),
+                      href: crmVar && canAssign ? `/panel/crm/requests/${contract.opportunity_id}` : null,
+                    }] : []),
+                    ...(proposal ? [{
+                      tur: "Teklif",
+                      ad: proposal.proposal_no ?? "Teklif",
+                      durum: teklifDurumu,
+                      ton: proposal.status === "archived" && contract ? statusTone("accepted") : statusTone(proposal.status),
+                      href: crmVar && canAssign ? `/panel/crm/proposals/${proposal.id}` : null,
+                    }] : []),
+                    contract ? {
+                      tur: "Sözleşme",
+                      ad: contract.contract_no ?? "Sözleşme",
+                      durum: contractStatusLabel(contract.status),
+                      ton: statusTone(contract.status),
+                      href: crmVar && canAssign ? `/panel/crm/contracts/${contract.id}` : null,
+                    } : { tur: "Sözleşme", ad: "Bağlı değil", durum: "Kurum içi iş", ton: "neutral", href: null },
+                  ]}
+                />
+              </PanelDrawer>
             </div>
           </header>
           <div className="opd-kart5-govde">

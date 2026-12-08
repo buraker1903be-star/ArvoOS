@@ -185,6 +185,37 @@ iki sıralı dar biçime iner. Bu yüzden yarım sütunda yatay taşma olmaz.
 Eskiden sütunlar 1.75fr / 1fr oranındaydı (723 / 413 px).
 Denetim betiği: `kanit/arvoos-346/esit-izgara/pw/esit-izgara-olc.mjs`.
 
+**İş bilgileri çekmecesi (08.12.2026).** İş bilgileri kartının kalemi
+ortak `PanelDrawer`'ı açar (`yerlesim="sag"`, `kompakt`,
+`basaridaAcikKal`): masaüstünde sağdan, telefonda tam ekran açılır.
+Başlık sabittir ("İş bilgileri", altında iş adı ve numarası); sağ üstte
+kare kapat düğmesi vardır ve yalnızca gövde kayar. İçerik
+`is-bilgileri-cekmecesi.tsx` dosyasında, tek sütunda beş bölüm:
+
+- **Müşteri:** ad soyad, telefon, e-posta. Eksik bilgi "Belirtilmemiş"
+  yazar.
+- **İş:** başlangıç, öncelik (`DurumEtiketi`) ve çalışma türü.
+  Oluşturulma ve son güncellenme tarihi altta ikincil metin olarak durur.
+- **Müşteri künyesi:** üniversite, fakülte ve bölüm (`kunye-bolumu.tsx`).
+  Düzenle, alanları aynı çekmecede açar. Kaydet ve Vazgeç yalnızca bu
+  bölüme uygulanır, çekmece açık kalır.
+- **Takip ekranı:** takip kodu, "Kodu kopyala" ve "Takip ekranını aç".
+- **Bağlantılı kayıtlar:** talep, teklif ve sözleşme ayrı satırlarda;
+  her satırda ad veya numara ve durum etiketi. Bağlantı yalnızca CRM
+  modülü ve atama yetkisi olanda çıkar.
+
+Künye kaydı `updateKunyeAkademik` ile yapılır. Yazma işlevi künyenin
+tamamını ve iletişimi tek çağrıda yazar, gelmeyen alanı siler. Bu yüzden
+öteki alanlar, kaydetme anında okunan güncel kayıttan korunur
+(`akademikKunyeyiBirlestir`, birim testli).
+
+Kapanınca odak kaleme döner; kart kaydırması ve telefonda seçili kart
+korunur. Bölüm başlıklarında `text-transform: uppercase` kullanılmaz:
+Chromium Türkçe dilde "İş" sözcüğünü "iş" olarak çiziyordu. Eskiden
+pencere ortada açılıyor ("Müşteri ayrıntıları", `PanelModal`), künye de
+ikinci bir pencerede iletişim bilgileriyle birlikte düzenleniyordu.
+Kabul betiği: `kanit/arvoos-346/is-bilgileri/pw/is-bilgileri-kabul.mjs`.
+
 **Telefon (≤760 px).** Üstte kart seçici yer alır
 (`kart-duzeni.tsx`, `.opd-kart-sec`). Ana ekranın `.dash-gorunum-sec`
 biçimini kullanır; ortak CSS `components/ui/kart-secici.css` dosyasında.

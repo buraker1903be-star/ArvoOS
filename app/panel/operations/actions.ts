@@ -1,7 +1,7 @@
 "use server";
 
 import { runPanelAction } from "@/lib/panel-action";
-import { iletisimiDerle, kunyeyiDerle } from "@/lib/musteri-kunyesi";
+import { akademikKunyeyiBirlestir, iletisimiDerle, kunyeyiDerle, type Kunye } from "@/lib/musteri-kunyesi";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -964,7 +964,52 @@ async function updateCustomerProfile__impl(formData: FormData) {
   if (workflowId) revalidatePath(`/panel/operations/${workflowId}`);
 }
 
+/*
+  YALNIZCA AKADEMİK KÜNYE (08.12.2026, iş detayının "İş bilgileri"
+  çekmecesi): üniversite, fakülte, bölüm. Yazma işlevi künyenin tamamını
+  ve iletişimi birlikte yazdığı için öteki alanlar kaydetme ANINDA güncel
+  kayıttan okunuyor (lib/musteri-kunyesi akademikKunyeyiBirlestir).
+  Erişim kuralı updateCustomerProfile ile aynı: modül kapısı
+  (operationContext) ve yazma işlevinin fırsat erişimi denetimi
+  (arvo_can_access_opportunity); okuma da RLS'li görünümden. Dönen
+  { tamam } çekmecenin düzenleme kipini kapatıyor; hata hâlinde
+  runPanelAction undefined döner, form açık kalır.
+*/
+async function updateKunyeAkademik__impl(formData: FormData) {
+  const { supabase, membership } = await operationContext();
+  const organizationId = membership.organization_id;
+  const opportunityId = String(formData.get("opportunity_id") ?? "").slice(0, 80);
+  const workflowId = String(formData.get("workflow_id") ?? "").slice(0, 80);
+  if (!opportunityId) throw new Error("Fırsat bulunamadı: künye bu kayda bağlı.");
+
+  const { data: mevcut, error: okumaHatasi } = await supabase
+    .from("ops_opportunities")
+    .select("customer_name,contact_email,contact_phone,kunye")
+    .eq("id", opportunityId)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  if (okumaHatasi) throw new Error("Künye okunamadı: " + okumaHatasi.message);
+  if (!mevcut) throw new Error("Bu kaydı düzenleme yetkiniz yok.");
+
+  const kunye = akademikKunyeyiBirlestir((mevcut.kunye ?? null) as Kunye | null, (anahtar) => formData.get(anahtar) as string | null);
+  const iletisim = iletisimiDerle((anahtar) => (mevcut as Record<string, string | null>)[anahtar] ?? null);
+
+  const { error } = await supabase.rpc("arvo_ops_musteri_kunyesi_yaz", {
+    p_opportunity: opportunityId,
+    p_kunye: kunye,
+    p_iletisim: iletisim,
+  });
+  if (error) throw new Error("Künye kaydedilemedi: " + error.message);
+
+  revalidateOperations();
+  if (workflowId) revalidatePath(`/panel/operations/${workflowId}`);
+  return { tamam: true as const };
+}
+
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
+export async function updateKunyeAkademik(...args: Parameters<typeof updateKunyeAkademik__impl>) {
+  return runPanelAction(() => updateKunyeAkademik__impl(...args), "Künye güncellendi");
+}
 export async function updateCustomerProfile(...args: Parameters<typeof updateCustomerProfile__impl>) {
   return runPanelAction(() => updateCustomerProfile__impl(...args), "Künye güncellendi");
 }

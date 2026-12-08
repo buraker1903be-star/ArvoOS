@@ -8,7 +8,9 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AKADEMIK_ALANLAR,
   ILETISIM_ALANLARI,
+  akademikKunyeyiBirlestir,
   KUNYE_ALANLARI,
   KUNYE_EN_UZUN,
   doluAlanlar,
@@ -78,5 +80,30 @@ describe("iletişim bilgileri", () => {
     /* İkisi ayrı yere yazılıyor: künye jsonb'ye, iletişim sütunlara. */
     const kunyeAnahtarlari = new Set(KUNYE_ALANLARI.map((a) => a.anahtar));
     assert.ok(!ILETISIM_ALANLARI.some((a) => kunyeAnahtarlari.has(a.anahtar)));
+  });
+});
+
+describe("akademik künye (iş bilgileri çekmecesi)", () => {
+  const mevcut = { university: "Ege Üniversitesi", faculty: "Tıp", department: "Biyokimya", program: "Doktora programı", advisor: "Prof. Dr. A", language: "Türkçe" };
+  test("yalnızca üniversite, fakülte ve bölüm formdan gelir", () => {
+    assert.deepEqual([...AKADEMIK_ALANLAR], ["university", "faculty", "department"]);
+  });
+  test("öteki alanlar formda olmasa da KORUNUR (yazma işlevi gelmeyeni siliyor)", () => {
+    const sonuc = akademikKunyeyiBirlestir(mevcut, (a) => ({ university: " Dokuz Eylül ", faculty: "Fen", department: "" } as Record<string, string>)[a] ?? null);
+    assert.equal(sonuc.university, "Dokuz Eylül");
+    assert.equal(sonuc.faculty, "Fen");
+    assert.equal(sonuc.department, "", "boş bırakılan akademik alan silinir");
+    assert.equal(sonuc.program, "Doktora programı");
+    assert.equal(sonuc.advisor, "Prof. Dr. A");
+    assert.equal(sonuc.language, "Türkçe");
+    assert.equal(sonuc.academic_level, "");
+  });
+  test("formdan gelen öteki alanlar yok sayılır, uzunluk sınırı uygulanır", () => {
+    const sonuc = akademikKunyeyiBirlestir(null, (a) => (a === "program" ? "Sahte" : a === "university" ? "x".repeat(KUNYE_EN_UZUN + 20) : null));
+    assert.equal(sonuc.program, "");
+    assert.equal(sonuc.university.length, KUNYE_EN_UZUN);
+  });
+  test("sonuç her künye alanını taşır (eksik anahtar yazma işlevinde silme demek)", () => {
+    assert.deepEqual(Object.keys(akademikKunyeyiBirlestir(mevcut, () => null)).sort(), KUNYE_ALANLARI.map((a) => a.anahtar).sort());
   });
 });

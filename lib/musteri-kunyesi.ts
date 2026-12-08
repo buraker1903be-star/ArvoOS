@@ -92,3 +92,25 @@ export function iletisimiDerle(oku: (anahtar: string) => string | null | undefin
   }
   return iletisim;
 }
+
+/*
+  AKADEMİK KÜNYE (08.12.2026, iş detayının "İş bilgileri" çekmecesi).
+  Çekmecede yalnızca üniversite, fakülte ve bölüm düzenleniyor; kaydet
+  ve vazgeç yalnızca bu bölüme uygulanıyor. Ama yazma işlevi
+  (arvo_ops_musteri_kunyesi_yaz) künyenin TAMAMINI ve iletişimi tek
+  çağrıda yazıyor: gelmeyen alanı SİLİYOR, adı boşsa reddediyor. Bu
+  yüzden öteki alanlar formdan değil, kaydetme anında okunan güncel
+  kayıttan alınıyor (gizli alanla taşımak, arada başkasının yaptığı
+  düzeltmeyi eski değerle ezerdi).
+*/
+export const AKADEMIK_ALANLAR = ["university", "faculty", "department"] as const;
+
+export function akademikKunyeyiBirlestir(mevcut: Kunye | null | undefined, oku: (anahtar: string) => string | null | undefined): Kunye {
+  const kunye: Kunye = {};
+  for (const alan of KUNYE_ALANLARI) {
+    const akademik = (AKADEMIK_ALANLAR as readonly string[]).includes(alan.anahtar);
+    const ham = String((akademik ? oku(alan.anahtar) : mevcut?.[alan.anahtar]) ?? "").trim();
+    kunye[alan.anahtar] = ham ? ham.slice(0, KUNYE_EN_UZUN) : "";
+  }
+  return kunye;
+}
