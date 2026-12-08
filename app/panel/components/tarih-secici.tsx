@@ -354,7 +354,12 @@ export function TarihSecici(props: Props) {
         }}
       />
       {deger ? <span className="tsc-ek" aria-hidden="true">{goreli ?? GUNLER[haftaGunu(deger)]}</span> : null}
-      <button type="button" className="tsc-dugme" tabIndex={-1} disabled={disabled} aria-label="Takvimi aç" onClick={() => (acik ? kapat() : ac())}>
+      {/* Esc burada da (08.12.2026): takvim bu düğmeye tıklanarak açılınca
+          odak düğmede kalıyor ve Esc ne takvime ne kutuya uğruyordu;
+          çevredeki pencere (görev termin paneli, PanelDrawer) kendini
+          kapatıyor, takvim açık kalıyordu. */}
+      <button type="button" className="tsc-dugme" tabIndex={-1} disabled={disabled} aria-label="Takvimi aç" onClick={() => (acik ? kapat() : ac())}
+        onKeyDown={(olay) => { if (olay.key === "Escape" && acik) { olay.preventDefault(); kapat(); } }}>
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
       </button>
       {/* Formun asıl alanı: ad, değer, required/min/max ve change olayı burada (bkz. yukarı). */}

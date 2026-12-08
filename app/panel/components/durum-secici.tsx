@@ -114,7 +114,10 @@ export function DurumSecici({
     if (!acik) return;
     const ul = listeRef.current;
     if (!ul) return;
-    const dogal = { genislik: ul.offsetWidth, yukseklik: ul.scrollHeight };
+    /* Kenarlık dahil boy (offsetHeight): eskiden scrollHeight ölçülüyordu;
+       max-height kenarlığı da kapsadığı için liste 2 px taşıp kendi
+       kaydırma çubuğunu gösteriyordu (08.12.2026). */
+    const dogal = { genislik: ul.offsetWidth, yukseklik: ul.offsetHeight };
     const kesenler: Element[] = [];
     for (let ata = dugme.current?.parentElement; ata && ata !== document.body; ata = ata.parentElement) {
       if (getComputedStyle(ata).overflowY !== "visible") kesenler.push(ata);
