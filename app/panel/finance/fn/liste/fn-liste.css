@@ -109,4 +109,16 @@
 .fn-ozet-tablo .crm-data-table :is(th, td)[data-sutun="tarih"],
 .fn-ozet-tablo .crm-data-table td[data-label="Vade"],
 .fn-ozet-tablo .crm-data-table td[data-label="Tarih"] { white-space: nowrap; width: 1%; }
-.fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+/* Kartın genişliği sabit (iki sütunlu ızgara). Eskiden uzun bir kalem
+   adı ("Ek hizmet · Ek tablo ve grafik düzenleme") tabloyu kartın 21px
+   dışına taşırıyor, dişli sütunu kesiliyordu (1440'ta ölçüldü). Müşteri
+   hücresi kalan genişliği alır ve taşanı üç noktayla keser
+   (max-width:0 + width:100%: otomatik tablo düzeninde esneyen sütun). */
+@media (min-width: 761px) {
+  .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] { width: 100%; max-width: 0; min-width: 0; }
+  .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] :is(.crm-table-title, .crm-table-sub) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Ortak kural td.crm-table-actions'a display:flex veriyor; hücre tablo
+     düzeninden çıkıyor, %100 genişlikli tabloda sütun içeriğinden geniş
+     kalınca satır çizgisi dişliden önce bitiyordu. Burada gerçek hücre. */
+  .fn-ozet-tablo .crm-data-table td.crm-table-actions { display: table-cell; width: 1%; white-space: nowrap; text-align: right; }
+}
