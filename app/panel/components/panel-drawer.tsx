@@ -150,6 +150,8 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
+const KENDINI_YONETENLER = ["kayit-menu"] as const;
+
 export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, islemiKoru = false, basliksiz = false, children }: PanelDrawerProps) {
   const kayitIci = useKayitIci();
   const yiginKimligi = useId();
@@ -294,7 +296,15 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   const ustte = useSyncExternalStore(yiginaAbone, () => !acikYigin.length || acikYigin[acikYigin.length - 1] === yiginKimligi, () => true);
 
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
-  useOdakTuzagi(open, pencereRef, "panel-drawer-root", [], acanRef);
+  /*
+    Kayıt dişlisinin menüsü (kayit-menusu.tsx) `.panel-root`'a portalla
+    çiziliyor ve kapalıyken `hidden`: kendi erişimini kendisi yönetiyor.
+    Eskiden (09.12.2026'ya kadar) çekmece içindeki bir dişlinin menüsü,
+    çekmece açılırken kurulduğu için inert listesine giriyordu: menü
+    açılıyor ama öğeleri odak ve tıklama almıyor, Esc menüyü değil
+    çekmeceyi kapatıyordu (Tahsilatlar → Sözleşmeyi aç → dişli).
+  */
+  useOdakTuzagi(open, pencereRef, "panel-drawer-root", KENDINI_YONETENLER, acanRef);
 
   /*
     ARKADAKİ LİSTENİN KAYDIRMASI KORUNUR (01.12.2026). Sağ çekmece
