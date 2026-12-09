@@ -45,7 +45,8 @@
 .fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli { display: block; font-weight: var(--fw-semibold); white-space: nowrap; }
 .fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli + .fn-birimli { margin-top: 2px; }
 /* Toplamı olan listede "N kayıt · listenin sonu" satırı gizli: sayı toplam satırında. Yükleniyor/hata durumu görünür kalır. */
-.talep-tablo.fn-ortak-tablo[data-toplamli] tr.sonsuz-gozcu[data-durum="bitti"] { display: none; }
+/* .os-root öneki: telefonda sonsuz-satirlar.css gözcüyü display:block yapıyor ve eskiden bu kuralı özgüllükte eziyordu ("25 fatura · listenin sonu" toplamın üstünde kalıyordu). */
+.os-root .talep-tablo.fn-ortak-tablo[data-toplamli] tbody tr.sonsuz-gozcu[data-durum="bitti"] { display: none; }
 @media (max-width: 760px) {
   /* Telefonda toplam etiketli kart: her tutar kendi sütun adıyla. */
   .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri,
@@ -138,4 +139,4 @@
    gizli: toplam şeridi aynı sayıyı zaten yazıyor ve o satır toplamı son
    kayıttan 33px aşağı itiyordu (09.12.2026 aday kabulü). Uzun listede
    gözcü satırı yerinde: kaydırdıkça yüklemenin durumu orada. */
-.talep-tablo.fn-ortak-tablo[data-kisa] tr.sonsuz-gozcu{display:none}
+.os-root .talep-tablo.fn-ortak-tablo[data-kisa] tbody tr.sonsuz-gozcu{display:none}

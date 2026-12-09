@@ -6,3 +6,12 @@
 .panel-root .musteri-arama-ek b { color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .panel-root .musteri-arama-etiket { color: var(--muted); font-weight: var(--fw-semibold); }
 .panel-root .musteri-arama .os5-alan { gap: 6px; }
+/* Telefonda bakiye kartın gövdesinin altına iner: yan yana kaldığında e-posta
+   160px'e sıkışıp kelime ortasından bölünüyordu ("ornek.te / st"). */
+@media (max-width: 560px) {
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) .musteri-arama-ek { grid-column: 2; grid-row: 2; justify-items: start; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > input,
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > .fn-kaynak { grid-column: 3; grid-row: 1 / span 2; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) .musteri-avatar { grid-row: 1 / span 2; }
+}

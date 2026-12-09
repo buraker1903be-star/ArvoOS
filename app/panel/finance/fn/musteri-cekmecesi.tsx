@@ -279,7 +279,8 @@ async function BagliKayitlar({ v, ozet, ctx, iletisim }: { v: FinansVerisi; ozet
                   <td className="fn-mc-no">{t.canOpen ? <Link className="fn-kaynak" href={t.href}>{t.detail?.split(" · ").at(-1) || "Teklif"}</Link> : t.detail?.split(" · ").at(-1) || "Teklif"}</td>
                   <td>{t.title}</td>
                   <td><DurumEtiketi ton={t.tone}>{t.statusLabel}</DurumEtiketi></td>
-                  <td className="fn-sag">{t.amountLabel ?? ""}</td>
+                  {/* Finans para biçimi (tl): CRM etiketi "$2.500,00" yazıyordu, aynı listede sözleşme "2.500,00 USD". */}
+                  <td className="fn-sag">{t.tutarKurus ? tl(t.tutarKurus, t.tutarBirimi ?? "TRY") : ""}</td>
                 </tr>
               ))}
             </tbody></table>

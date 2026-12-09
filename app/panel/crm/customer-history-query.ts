@@ -45,6 +45,9 @@ export type CustomerHistoryItem = {
   detail: string | null;
   customerName: string;
   amountLabel: string | null;
+  /** Tutarın kendisi (kuruş) ve birimi: Finans kendi para biçimiyle yazsın diye (CRM etiketi "$2.500,00", Finans "2.500,00 USD"). */
+  tutarKurus: number | null;
+  tutarBirimi: string | null;
   statusLabel: string;
   tone: StatusTone;
   dateLabel: string;
@@ -344,6 +347,8 @@ function itemFromRow(row: HistoryRpcRow, operationsVisible: boolean, isDurumlari
     title: formatSubject(row.title) || formatSubject(row.request_title),
     customerName: formatPersonName(row.customer_name),
     amountLabel: cents && row.kind !== "job" ? formatMoney(cents, currency) : null,
+    tutarKurus: cents && row.kind !== "job" ? cents : null,
+    tutarBirimi: cents && row.kind !== "job" ? currency : null,
     dateLabel: formatHistoryDate(row.happened_at),
     match: row.match_kind ?? "name",
     canOpen: Boolean(row.can_open),
@@ -703,6 +708,8 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(parent.row.request_details), proposal.proposal_no),
       customerName: formatPersonName(parent.row.customer_name),
       amountLabel: cents ? formatMoney(cents, currency) : null,
+      tutarKurus: cents || null,
+      tutarBirimi: cents ? currency : null,
       statusLabel: TEKLIF_GRUP_ADLARI[grup] ?? proposalStatusLabel(proposal.status),
       tone: TEKLIF_GRUP_TONU[grup] ?? toneFor(proposal.status),
       dateLabel: formatHistoryDate(at),
@@ -734,6 +741,8 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(parent.row.request_details), contract.contract_no),
       customerName: formatPersonName(parent.row.customer_name),
       amountLabel: cents ? formatMoney(cents, currency) : null,
+      tutarKurus: cents || null,
+      tutarBirimi: cents ? currency : null,
       ...sozlesmeEtiketi(contract.status, contract.workflow_id ? (isDurumuById.get(contract.workflow_id) ?? "planned") : null),
       dateLabel: formatHistoryDate(at),
       person: rep,
@@ -764,6 +773,8 @@ async function findCustomerHistoryViaRls(
       customerName: formatPersonName(parent?.row.customer_name ?? row.customer_name),
       // İşin tutarı sözleşmesinde; sözleşme ayrıca listelendiği için burada tekrar edilmez
       amountLabel: null,
+      tutarKurus: null,
+      tutarBirimi: null,
       statusLabel: JOB_STATUS_LABELS[row.status] ?? row.status,
       tone: toneFor(row.status),
       dateLabel: formatHistoryDate(at),
@@ -793,6 +804,8 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(row.request_details), requestNo(row.id)),
       customerName: formatPersonName(row.customer_name),
       amountLabel: null,
+      tutarKurus: null,
+      tutarBirimi: null,
       statusLabel: TALEP_SERIT_ADI[row.stage] ?? requestStageNames[row.stage] ?? row.stage,
       tone: toneFor(row.stage),
       dateLabel: formatHistoryDate(row.created_at),

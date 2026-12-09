@@ -168,3 +168,9 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .panel-root .fn-form-bolum{display:grid;gap:12px;grid-column:1 / -1;min-width:0;margin:0;padding:0;border:0}
 .panel-root .fn-form-bolum > legend{margin-bottom:4px;padding:0}
 .panel-root .fn-denendi :is(.os5-girdi,.os5-secim):invalid{border-color:var(--danger)}
+
+/* Finans çekmecelerinde eylem çubuğu gövdenin doğrudan çocuğu değil (fn-cekmece
+   kabuğunun, kimi zaman bir bölümün içinde); ortak kural (panel-drawer.css)
+   yalnızca doğrudan çocuğu tanıyor. Eskiden gövdenin 24px alt boşluğu kalıyor,
+   telefonda yapışkan eylem çubuğunun altından içerik akıyordu. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body:has(> .fn-cekmece > .panel-form-actions:last-child, > .fn-cekmece > form:last-child > .panel-form-actions:last-child, > .fn-cekmece > :last-child > .panel-form-actions:last-child, > .fn-cekmece > :last-child > form:last-child > .panel-form-actions:last-child){padding-bottom:0}

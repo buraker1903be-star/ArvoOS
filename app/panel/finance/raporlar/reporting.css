@@ -742,3 +742,5 @@ html[data-theme="dark"] .rpt-trend-bars .is-lead,html[data-theme="dark"] .rpt-le
 /* Göstergenin kapsamı (rapor-parcalari → KAPSAM_ADI): Dönem / Şu an / Tüm zamanlar. */
 .rpt-widget-bas .rpt-kapsam{flex:none;margin-left:auto;padding:1px 6px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,4px);color:var(--muted);font-size:11px;font-weight:600;line-height:16px;white-space:nowrap}
 .rpt-widget-bas .rpt-kapsam[data-kapsam="simdi"]{border-color:color-mix(in srgb,var(--primary) 35%,var(--line));color:var(--primary-ink,var(--primary))}
+/* Kapsam etiketi başlıktan yer alıyor; eskiden başlık tek satırda kesiliyordu ("Vadesi geçmiş t…"). Etiket varken başlık iki satıra iner. */
+.rpt-widget-bas:has(.rpt-kapsam) small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
