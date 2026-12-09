@@ -6,6 +6,7 @@ import { Icon } from "./rapor-parcalari";
 import { DonemSecici } from "./donem-secici";
 import { kapatmaAdresi, raporAdresi, type RaporTanimi } from "@/lib/rapor-tanimlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
+import { donemAraligiYazisi } from "@/lib/rapor-donemi";
 
 /*
   RAPOR DETAYI TAM SAYFA (09.12.2026, Finans son düzenlemeleri).
@@ -60,8 +61,17 @@ export function RaporSayfasi({
   const donemAdresi = (aralik: string) => raporAdresi(taban, rapor.anahtar, { ...params, aralik, baslangic: undefined, bitis: undefined }, rapor.anahtar === "finans" && gorunum ? { gorunum } : {});
   const tasinan = (["aralik", "baslangic", "bitis", "personel", "musteri"] as const).filter((ad) => params[ad]);
   const gorunumKalanGizli: [string, string][] = rapor.anahtar === "finans" && gorunum ? [["gorunum", gorunum]] : [];
+  /*
+    YÖNETİCİ KOKPİTİ TEK BAŞLIK (10.12.2026, RPR-00 yeniden tasarımı).
+    Kokpitte başlık yalnızca rapor adı (ikon, kod ve açıklama yok; kod
+    künyede), dönem ekranda BİR KEZ, filtre satırının sonundaki hapta ve
+    tarih aralığıyla. Künye (kurum, kod, dönem, alındığı an) yalnızca
+    baskıda/PDF'te. Eskiden dönem hapta, künyede ve on kutunun her
+    birinde "Dönem" rozetiyle yazıyordu. Öteki raporlar değişmedi.
+  */
+  const kokpit = rapor.anahtar === "kokpit";
   return (
-    <div className="rpt rpt-tonlar rapor-sayfa">
+    <div className={`rpt rpt-tonlar rapor-sayfa${kokpit ? " rapor-sayfa--kokpit" : ""}`}>
       <nav className="rapor-sayfa-iz" aria-label="Konum">
         <Link href={geri}>Raporlar</Link>
         <span aria-hidden="true">›</span>
@@ -69,11 +79,11 @@ export function RaporSayfasi({
       </nav>
       <header className="talep-bas rapor-sayfa-bas">
         <div className="rapor-sayfa-kimlik">
-          <span className="rapor-pencere-ikon" data-tone="brand" aria-hidden="true"><Icon name={rapor.ikon} size={20} /></span>
+          {kokpit ? null : <span className="rapor-pencere-ikon" data-tone="brand" aria-hidden="true"><Icon name={rapor.ikon} size={20} /></span>}
           <div className="talep-bas-metin">
-            <small className="panel-kicker">FİNANS · {rapor.kod}</small>
+            {kokpit ? null : <small className="panel-kicker">FİNANS · {rapor.kod}</small>}
             <h1>{rapor.baslik}</h1>
-            <p>{rapor.aciklama}</p>
+            {kokpit ? null : <p>{rapor.aciklama}</p>}
           </div>
         </div>
         <div className="talep-bas-eylem rapor-sayfa-eylem">
@@ -109,11 +119,11 @@ export function RaporSayfasi({
             <Link className={gorunum === "yillik" ? "is-active" : undefined} aria-current={gorunum === "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
           </nav>
         ) : null}
-        <span className="status-pill rpt-range-pill" data-tone="gold">{donemEtiket}</span>
+        <span className="status-pill rpt-range-pill" data-tone="gold">{kokpit ? donemAraligiYazisi(donemEtiket, donem) : donemEtiket}</span>
       </div>
 
       {/* Künye yalnızca baskıda genişliyor; ekranda tek satır. */}
-      <p className="rapor-kunye">
+      <p className={`rapor-kunye${kokpit ? " rapor-kunye--baski" : ""}`}>
         <b>{kurum}</b>
         <span>{rapor.kod} · {rapor.baslik}</span>
         <span>Dönem: {donemEtiket}</span>

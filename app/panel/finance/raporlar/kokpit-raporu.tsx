@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { monthStartKey, istanbulMidnight } from "@/lib/istanbul-date";
-import {
-  DovizBolumu, Icon, Ledger, OzetKart, TutarlilikUyarisi, WidgetCard,
-  clampPercent, cssVar, deduction, money, percent, shareOf,
-  type LedgerRow, type Tone, type Widget,
-} from "./rapor-parcalari";
-import { kokpitImzaliSozlesmeler, kokpitModeli } from "@/lib/rapor-kokpit";
+import { Icon, TutarlilikUyarisi, money, percent, type Tone } from "./rapor-parcalari";
+import { kokpitImzaliSozlesmeler, kokpitModeli, type KokpitModeli } from "@/lib/rapor-kokpit";
 import { kokpitTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
-import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, paraBirimi } from "@/lib/rapor-para-birimi";
+import { birimde, dovizBirimleri, dovizYaz, ESAS_PARA_BIRIMI, paraBirimi } from "@/lib/rapor-para-birimi";
 import { kimliklerle } from "@/lib/rapor-okuma";
+import { kokpitDikkat, type DikkatListesi } from "./kokpit-dikkat";
+import "./kokpit.css";
 
 /*
   YÖNETİCİ KOKPİTİ (RPR-00).
@@ -140,230 +138,237 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     sozlesmeMaliyetleri: maliyetSatirlari,
   });
   const tl = kur(ESAS_PARA_BIRIMI);
-  const doviz = dovizKirilimi(
-    dovizBirimleri(
-      contracts.map((c) => ({ pb: c.currency })), proposals.map((p) => ({ pb: p.currency })),
-      transactions.map((t) => ({ pb: t.currency })), accountEntries.map((e) => ({ pb: e.currency })),
-      costItems.map((c) => ({ pb: maliyetBirimi(c.contract_id) })),
-    ),
-    kur,
-    (m) => [
-      { olcut: "Satış (imzalı sözleşme)", adet: m.sales, tutar: m.salesValue },
-      { olcut: "İş maliyeti (imzalanan işler)", adet: null, tutar: m.contractedCost },
-      { olcut: "Brüt iş kârı", adet: null, tutar: m.grossProfit },
-      { olcut: "Tahsilat", adet: null, tutar: m.collections },
-      { olcut: "Ödenmiş iş maliyeti", adet: null, tutar: m.paidJobCost },
-      { olcut: "Genel gider", adet: null, tutar: m.operatingExpense },
-      { olcut: "Net nakit hareketi", adet: null, tutar: m.realizedProfit },
-    ],
-  );
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. TRY modeli
      üzerinde: tutar denetimleri karışık birimle anlamsız. */
   const bulgular = kokpitTutarliligi(tl);
-  const {
-    incoming, reached, qualified,
-    sales, huniTeklif, huniSatis, conversion,
-    lost, lostReasons, maxLostReason,
-    funnel, maxFunnel, transitionRates, weakestStep,
-    months, maxTrend, leadSerisi, satisSerisi,
-    referralLeads, referralSales,
-  } = model;
-  const {
-    salesValue, averageSale, sales: tlSatis,
-    contractedCost, grossProfit, grossMargin,
-    collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin,
-    maliyetSerisi, tahsilatSerisi,
-  } = tl;
+  const dovizler = dovizBirimleri(
+    contracts.map((c) => ({ pb: c.currency })), proposals.map((p) => ({ pb: p.currency })),
+    transactions.map((t) => ({ pb: t.currency })), accountEntries.map((e) => ({ pb: e.currency })),
+    costItems.map((c) => ({ pb: maliyetBirimi(c.contract_id) })),
+  ).map((birim) => ({ birim, m: kur(birim) }))
+    .filter(({ m }) => [m.salesValue, m.contractedCost, m.collections, m.paidJobCost, m.operatingExpense].some((x) => x !== 0) || m.signedContracts.length > 0);
+  const dikkat = await kokpitDikkat(supabase, organizationId);
 
-  // --- Sunum: yukarıda hesaplanan değerlerden türetilir, yeni sorgu yok ---
-  const oranOf = (pay: number, payda: number) => (payda ? (pay / payda) * 100 : null);
-  const salesWidgets: Widget[] = [
-    { label: "Gelen lead", value: String(incoming.length), note: "Dönemde gelen aday", icon: "inbox", tone: "brand", grafik: { tur: "cubuk", bicim: "sayi", seri: leadSerisi } },
-    { label: "Ulaşılan", value: String(reached.length), note: "Gelen adayların görüşülen kısmı", icon: "chat", tone: "info", grafik: { tur: "halka", oran: oranOf(reached.length, incoming.length), altyazi: "erişim oranı" } },
-    { label: "Nitelikli lead", value: String(qualified.length), note: "Görüşülenlerin gerçek aday kısmı", icon: "badge", tone: "info", grafik: { tur: "halka", oran: oranOf(qualified.length, reached.length), altyazi: "nitelikli oranı" } },
-    { label: "Teklif", value: String(huniTeklif.length), note: "Bu dönemin adaylarından teklif verilen", icon: "doc", tone: "gold", grafik: { tur: "halka", oran: oranOf(huniTeklif.length, qualified.length), altyazi: "nitelikliye teklif" } },
-    { label: "Satış", value: String(sales), note: sales === tlSatis ? `${money(salesValue)} imzalı sözleşme` : `${money(salesValue)} · ${tlSatis} TRY sözleşme, döviz ayrı`, icon: "seal", tone: "success", grafik: { tur: "cubuk", bicim: "sayi", seri: satisSerisi } },
-  ];
-  const financeWidgets: Widget[] = [
-    { label: "Dönüşüm", value: percent(conversion), note: `Görüşülen ${reached.length} adaydan ${huniSatis.length} satış`, icon: "spark", tone: "gold", grafik: { tur: "gosterge", oran: conversion } },
-    { label: "İş maliyeti", value: money(contractedCost), note: "Bu dönem imzalanan işlerin maliyeti", icon: "briefcase", tone: "warning", grafik: { tur: "cubuk", bicim: "para", seri: maliyetSerisi } },
-    { label: "Brüt iş kârı", value: money(grossProfit), note: `${percent(grossMargin)} sözleşme marjı`, icon: "chart", tone: grossProfit >= 0 ? "success" : "danger", toned: true, grafik: { tur: "yigin", bicim: "para", parcalar: [{ ad: "Maliyet", deger: contractedCost, ton: "warning" }, { ad: "Kâr", deger: grossProfit, ton: grossProfit >= 0 ? "success" : "danger" }] } },
-    { label: "Tahsilat", value: money(collections), note: "Dönemde kasaya giren müşteri ödemesi", icon: "wallet", tone: "brand", grafik: { tur: "cubuk", bicim: "para", seri: tahsilatSerisi } },
-    { label: "Net nakit hareketi", value: money(realizedProfit), note: `${percent(realizedMargin)} tahsilat sonrası fark`, icon: "flow", tone: realizedProfit >= 0 ? "success" : "danger", toned: true, grafik: { tur: "selale", adimlar: [{ ad: "Tahsilat", deger: collections, ton: "brand" }, { ad: "İş maliyeti", deger: -paidJobCost, ton: "warning" }, { ad: "Genel gider", deger: -operatingExpense, ton: "warning" }, { ad: "Kalan", deger: realizedProfit, ton: realizedProfit >= 0 ? "success" : "danger" }] } },
-  ];
-  const hasLeads = incoming.length > 0;
-  const contractRows: LedgerRow[] = [
-    { label: "İmzalı satış değeri", hint: `${tlSatis} TRY satış · ortalama ${money(averageSale)}`, amount: money(salesValue), share: salesValue ? 100 : null, tone: "brand" },
-    { label: "İş maliyeti", hint: "İmzalı işlere bağlı maliyet kalemleri", amount: deduction(contractedCost), share: shareOf(contractedCost, salesValue), tone: "warning" },
-  ];
-  const contractTotal: LedgerRow = { label: "Brüt iş kârı", hint: "Satış değeri − iş maliyeti", amount: money(grossProfit), share: salesValue ? grossMargin : null, tone: grossProfit >= 0 ? "success" : "danger" };
-  const cashRows: LedgerRow[] = [
-    { label: "Tahsilat", hint: "Cari hesaplara giren ödemeler", amount: money(collections), share: collections ? 100 : null, tone: "brand" },
-    { label: "Ödenmiş iş maliyeti", hint: "Dönem içinde ödenen maliyet kalemleri", amount: deduction(paidJobCost), share: shareOf(paidJobCost, collections), tone: "warning" },
-    { label: "Genel gider", hint: "Hizmet maliyeti dışındaki ödenmiş giderler", amount: deduction(operatingExpense), share: shareOf(operatingExpense, collections), tone: "warning" },
-  ];
-  const cashTotal: LedgerRow = { label: "Net nakit hareketi", hint: "Tahsilat − ödemeler", amount: money(realizedProfit), share: collections ? realizedMargin : null, tone: realizedProfit >= 0 ? "success" : "danger" };
-  const trendLeads = months.reduce((sum, month) => sum + month.leads, 0);
-  const trendSales = months.reduce((sum, month) => sum + month.sales, 0);
-  const trendEmpty = trendLeads === 0 && trendSales === 0;
-
-  return <>
+  return <div className="rpk">
     <TutarlilikUyarisi bulgular={bulgular} />
-
-
-    <section className="rpt-group" aria-labelledby="rpt-sales-title">
-      <h2 className="rpt-group-title" id="rpt-sales-title">Satış hattı</h2>
-      <div className="rpt-widgets">{salesWidgets.map((widget) => <WidgetCard key={widget.label} widget={widget} />)}</div>
-    </section>
-    <section className="rpt-group" aria-labelledby="rpt-finance-title">
-      <h2 className="rpt-group-title" id="rpt-finance-title">Kârlılık ve nakit</h2>
-      <div className="rpt-widgets">{financeWidgets.map((widget) => <WidgetCard key={widget.label} widget={widget} />)}</div>
-    </section>
-
-    {/*
-      TEK SAYFA — AYRINTI PENCEREDE (2026-10-24, kurum sahibinin kuralı).
-
-      Beş kart da içeriğini tam açıyordu ve sayfa ekranın birkaç katına
-      uzuyordu: yönetici "bu dönem ne oldu" sorusunun cevabını görmek
-      için kaydırmak zorundaydı, yani özet olmaktan çıkmıştı.
-
-      Artık her kart ekranda yalnızca KARARA YETECEK KADARINI
-      gösteriyor — başlık, bir cümle ve en çok iki rakam — ayrıntı
-      `PanelDrawer` ile ortada açılıyor. Pencere kalıbı yeni değil;
-      cari hesap ve iş maliyeti aynısını kullanıyor.
-
-      YAZDIRMA BOZULMADI ve bu bilerek çözüldü: `PanelDrawer`
-      çocuklarını kapalıyken de çiziyor (portalda, gizli), o yüzden
-      içerik DOM'da duruyor. Yazdırma CSS'i pencereleri statik ve
-      görünür yapıyor — rapor çıktısı eskisi gibi eksiksiz çıkıyor.
-      İçeriği ikinci kez çizmek (ekran için bir, baskı için bir)
-      gerekmedi; iki kopya kaçınılmaz olarak ayrışırdı.
-    */}
-    <div className="rpt-grid">
-      <OzetKart
-        baslik="Satış hunisi" altyazi="Lead’den satışa her aşamada kalan müşteri"
-        kicker="SATIŞ HATTI" ton="brand" genis
-        sayilar={[
-          { deger: String(funnel[0]?.value ?? 0), etiket: "lead" },
-          { deger: String(funnel[funnel.length - 1]?.value ?? 0), etiket: "satış" },
-          ...(weakestStep ? [{ deger: percent(weakestStep.rate), etiket: "en zayıf geçiş", ton: "warning" as Tone }] : []),
-        ]}
-        /* Huni, aşamaların kendisinden: daralan çubuklar huninin
-           şeklini veriyor, ayrı bir çizim gerekmiyor. */
-        grafik={{ tur: "cubuk", bicim: "sayi", seri: funnel.map((row) => ({ ad: row.label, eksen: row.label, deger: row.value, etiket: String(row.value) })) }}
-        cumle={weakestStep ? `${weakestStep.from} → ${weakestStep.to} aşaması en çok müşteriyi kaybediyor.` : "Huni oranları ilk kayıtlarla oluşur."}
-      >
-        <ol className="rpt-funnel">
-          {funnel.map((row, index) => {
-            const step = transitionRates[index];
-            const isWeak = hasLeads && step !== undefined && step === weakestStep;
-            return <li key={row.label}>
-              <div className="rpt-funnel-row">
-                <div className="rpt-funnel-label"><b>{row.label}</b><span>{row.detail}</span></div>
-                <div className="rpt-funnel-track"><i style={cssVar("--w", `${Math.max(4, (row.value / maxFunnel) * 100)}%`)}/></div>
-                <strong>{row.value}</strong>
-              </div>
-              {step ? <div className={`rpt-funnel-step${isWeak ? " is-weak" : ""}`}><span aria-hidden="true">↓</span><b>{percent(step.rate)}</b> sonraki aşamaya geçti{isWeak ? <em>En zayıf geçiş</em> : null}</div> : null}
-            </li>;
-          })}
-        </ol>
-        {!hasLeads ? <p className="rpt-empty-note">Bu dönemde yeni lead kaydı yok; huni oranları ilk kayıtlarla birlikte oluşur.</p> : null}
-        <p className="rpt-pencere-alt"><Link href="/panel/crm" className="rpt-card-link">CRM’i aç<span aria-hidden="true"> ›</span></Link></p>
-      </OzetKart>
-
-      <OzetKart
-        baslik="Bu dönem ne söylüyor?" altyazi="Yönetici için dört kısa not"
-        kicker="DÖNEM YORUMU" ton={realizedProfit >= 0 ? "success" : "danger"}
-        sayilar={[
-          { deger: money(realizedProfit), etiket: "net nakit", ton: realizedProfit >= 0 ? "success" : "danger" },
-          { deger: sales ? percent(grossMargin) : "—", etiket: "brüt marj", ton: "gold" },
-        ]}
-        /* Dört yargının TONU: kart rakam değil, iyi/kötü dağılımı
-           anlatıyor. */
-        grafik={{ tur: "durum", noktalar: [
-          { ad: "Geçiş", ton: "warning" },
-          { ad: "Marj", ton: sales ? "gold" : "info" },
-          { ad: "Nakit", ton: realizedProfit >= 0 ? "success" : "danger" },
-          { ad: "Referans", ton: referralLeads.length ? "info" : "warning" },
-        ] }}
-        cumle="En zayıf geçiş, kârlılık, nakit ve referans — dört başlıkta dönem yorumu."
-      >
-        <ul className="rpt-insights">
-          <li data-tone="warning"><span className="rpt-insight-icon"><Icon name="alert" size={17} /></span><div><b>En zayıf geçiş</b><p>{weakestStep ? `${weakestStep.from} → ${weakestStep.to} dönüşümü ${percent(weakestStep.rate)}.` : "Yeterli veri yok."}</p></div></li>
-          <li data-tone="gold"><span className="rpt-insight-icon"><Icon name="chart" size={17} /></span><div><b>Sözleşme kârlılığı</b><p>{sales?`${money(salesValue)} imzalı işin maliyeti ${money(contractedCost)}; brüt marj ${percent(grossMargin)}.`:"Bu dönemde imzalanan sözleşme yok."}</p></div></li>
-          <li data-tone={realizedProfit >= 0 ? "success" : "danger"}><span className="rpt-insight-icon"><Icon name="wallet" size={17} /></span><div><b>Net nakit hareketi</b><p>{realizedProfit>=0?`${money(collections)} tahsilattan ${money(paidJobCost)} ödenmiş iş maliyeti ve ${money(operatingExpense)} genel gider düşüldükten sonra ${money(realizedProfit)} kaldı.`:`Bu dönemde ödemeler tahsilatı ${money(Math.abs(realizedProfit))} aşıyor; bu muhasebesel zarar değil, dönemsel nakit farkıdır.`}</p></div></li>
-          <li data-tone="info"><span className="rpt-insight-icon"><Icon name="users" size={17} /></span><div><b>Referans gücü</b><p>{referralLeads.length ? `${referralLeads.length} referans lead’in ${referralSales} tanesi satışa döndü.` : "Bu dönemde referans kaynaklı lead kaydı yok."}</p></div></li>
-        </ul>
-      </OzetKart>
-
-      <OzetKart
-        baslik="Kârlılık dökümü" altyazi="Sözleşme marjı ve dönem nakdi"
-        kicker="KÂRLILIK" ton={grossProfit >= 0 ? "success" : "danger"} genis
-        sayilar={[
-          { deger: contractTotal.amount, etiket: "brüt iş kârı", ton: contractTotal.tone },
-          { deger: cashTotal.amount, etiket: "net nakit", ton: cashTotal.tone },
-        ]}
-        /* Maliyet ve kâr yan yana: marjın büyüklüğü tek bakışta. */
-        grafik={{ tur: "yigin", bicim: "para", parcalar: [
-          { ad: "Maliyet", deger: contractedCost, ton: "warning" },
-          { ad: "Kâr", deger: Math.max(0, grossProfit), ton: grossProfit >= 0 ? "success" : "danger" },
-        ] }}
-        cumle="İmzalı işin marjı ile dönem içindeki gerçek para hareketi yan yana."
-      >
-        <div className="rpt-ledgers">
-          <Ledger title="Sözleşme kârlılığı" caption="Pay: imzalı satış değerine oranı" rows={contractRows} total={contractTotal} />
-          <Ledger title="Dönem nakit hareketi" caption="Pay: tahsilata oranı" rows={cashRows} total={cashTotal} />
-        </div>
-      </OzetKart>
-
-      <OzetKart
-        baslik="6 aylık eğilim" altyazi="Aylara göre gelen lead ve kazanılan satış"
-        kicker="EĞİLİM" ton="info" genis
-        sayilar={[{ deger: String(trendLeads), etiket: "lead" }, { deger: String(trendSales), etiket: "satış" }]}
-        grafik={{ tur: "cubuk", bicim: "sayi", seri: leadSerisi }}
-        cumle={trendEmpty ? "Son 6 ayda lead veya kazanılan satış kaydı yok." : "Son altı ayın aylık dağılımı."}
-      >
-        <div className="rpt-trend" role="img" aria-label={`Altı aylık grafik: ${months.map((month) => `${month.label} ${month.leads} lead, ${month.sales} satış`).join("; ")}`}>
-          {months.map((month, index) => <div key={month.key} className={`rpt-trend-col${index === months.length - 1 ? " is-current" : ""}`}>
-            <div className="rpt-trend-bars">
-              <i className="is-lead" style={cssVar("--h", `${Math.max(3, clampPercent((month.leads / maxTrend) * 100))}%`)} title={`${month.leads} lead`}/>
-              <i className="is-sale" style={cssVar("--h", `${Math.max(3, clampPercent((month.sales / maxTrend) * 100))}%`)} title={`${month.sales} satış`}/>
-            </div>
-            <b>{month.label}</b>
-            <span>{month.leads} · {month.sales}</span>
-          </div>)}
-        </div>
-        <div className="rpt-legend"><span><i className="is-lead"/>Lead</span><span><i className="is-sale"/>Satış</span></div>
-        {trendEmpty ? <p className="rpt-empty-note">Son 6 ayda lead veya kazanılan satış kaydı yok.</p> : null}
-      </OzetKart>
-
-      <OzetKart
-        baslik="Neden kaybedildi?" altyazi="Bu dönemde kaybedilen müşteriler"
-        kicker="KAYIP" ton={lost.length ? "danger" : "success"}
-        sayilar={[
-          { deger: String(lost.length), etiket: "müşteri", ton: lost.length ? "danger" : "success" },
-          ...(lostReasons[0] ? [{ deger: String(lostReasons[0].count), etiket: lostReasons[0].reason }] : []),
-        ]}
-        /* Sebepler kendi çubuklarıyla: hangisinin baskın olduğu
-           kartta görünüyor, isimler pencerede. */
-        grafik={{ tur: "cubuk", bicim: "sayi", seri: lostReasons.slice(0, 6).map((row) => ({ ad: row.reason, deger: row.count, etiket: String(row.count) })) }}
-        cumle={lostReasons.length ? "Kayıp sebepleri ve kaç müşteriye denk geldiği." : "Bu dönemde kaybedildi olarak işaretlenen fırsat yok."}
-      >
-        {lostReasons.length ? <ul className="rpt-lost">
-          {lostReasons.map((row) => <li key={row.reason}>
-            <div className="rpt-lost-top"><b>{row.reason}</b><span>{row.count} müşteri</span></div>
-            <div className="rpt-lost-track"><i style={cssVar("--w", `${(row.count / maxLostReason) * 100}%`)}/></div>
-          </li>)}
-        </ul> : <div className="rpt-empty" data-tone="success">
-          <span className="rpt-insight-icon"><Icon name="heart" size={20} /></span>
-          <b>Kaybedilen müşteri yok</b>
-          <p>Bu dönemde kaybedildi olarak işaretlenen fırsat bulunmuyor.</p>
-        </div>}
-      </OzetKart>
+    <AnaGostergeler tl={tl} dovizler={dovizler} />
+    <div className="rpk-analiz">
+      <SatisHunisi model={model} />
+      <NakitHareketi tl={tl} />
     </div>
+    <DikkatBolumu dikkat={dikkat} />
+    <DovizTablosu dovizler={dovizler} />
+  </div>;
+}
 
-    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
-    <DovizBolumu satirlar={doviz} kimlik="rpr00" />
-  </>;
+/* ───────────────────────── Sunum ─────────────────────────
+
+  YENİDEN TASARIM (10.12.2026, kurum sahibinin talimatı, RPR-00).
+  Eskiden ekranda aynı ağırlıkta on kutu (her birinde "Dönem" rozeti ve
+  mini grafik), altında beş özet kart vardı; satış hunisi hem "Satış
+  hattı" kutularında hem aşağıdaki kartta tekrar ediyordu ve dönem
+  bilgisi üç yerde (hap, künye, rozetler) yazıyordu. Yönetici satış,
+  kârlılık, tahsilat ve nakdi okumak için ekranı taramak zorundaydı.
+
+  Şimdi: dört ana gösterge → iki analiz paneli (huni · nakit) → dikkat
+  gerektiren kayıtlar → döviz tablosu. HESAPLAR DEĞİŞMEDİ (model aynı,
+  lib/rapor-kokpit); kaldırılan kartların (dönem yorumu, 6 aylık eğilim,
+  kayıp nedenleri, kârlılık dökümü) içeriği RPR-01/RPR-02/RPR-04
+  raporlarında duruyor.
+*/
+
+type Doviz = { birim: string; m: KokpitModeli };
+
+/* Kartın döviz satırı: TRY'ye katılmayan tutarlar ayrı ve kura çevrilmeden. */
+function dovizSatiri(dovizler: Doviz[], al: (m: KokpitModeli) => number) {
+  const l = dovizler.map(({ birim, m }) => ({ birim, t: al(m) })).filter((x) => x.t !== 0);
+  return l.length ? l.map((x) => dovizYaz(x.t, x.birim)).join(" · ") : null;
+}
+
+function Gosterge({ ad, deger, ton, alt, ek, doviz, ikon }: { ad: string; deger: string; ton: Tone; alt: string; ek?: React.ReactNode; doviz: string | null; ikon: "seal" | "chart" | "wallet" | "flow" }) {
+  return (
+    <article className="rpk-gosterge" data-tone={ton}>
+      <header><span className="rpk-gosterge-ikon" aria-hidden="true"><Icon name={ikon} size={16} /></span><h2>{ad}</h2></header>
+      <strong className="rpk-tutar">{deger}</strong>
+      {ek}
+      <p>{alt}</p>
+      {doviz ? <p className="rpk-doviz-not">Döviz ayrı: {doviz}</p> : null}
+    </article>
+  );
+}
+
+function AnaGostergeler({ tl, dovizler }: { tl: KokpitModeli; dovizler: Doviz[] }) {
+  const imzaAdedi = tl.signedContracts.length;
+  /* Satış tutarının kuralı modelde: imzalı sözleşme yoksa kazanılan
+     taleplerin tahmini değeri. Etiket bu durumu söylüyor; aynı rakama
+     "imzalanan sözleşme" demek yanlış olurdu. */
+  const satisAlt = imzaAdedi ? `${imzaAdedi} sözleşme imzalandı (TRY)` : tl.salesValue ? "İmzalı sözleşme yok · kazanılan taleplerin tahmini değeri" : "Bu dönemde imzalanan sözleşme yok";
+  return (
+    <section className="rpk-gostergeler" aria-label="Ana göstergeler">
+      <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="brand" deger={money(tl.salesValue)} alt={satisAlt} doviz={dovizSatiri(dovizler, (m) => m.salesValue)} />
+      <Gosterge ad="Brüt iş kârı" ikon="chart" ton={tl.grossProfit >= 0 ? "success" : "danger"} deger={money(tl.grossProfit)}
+        ek={<p className="rpk-marj">Brüt marj <b>{tl.salesValue ? percent(tl.grossMargin) : "—"}</b></p>}
+        alt={`Sözleşme tutarı − iş maliyeti (${money(tl.contractedCost)})`} doviz={dovizSatiri(dovizler, (m) => m.grossProfit)} />
+      <Gosterge ad="Tahsilat" ikon="wallet" ton="info" deger={money(tl.collections)} alt="Cari hesaplara giren müşteri ödemeleri" doviz={dovizSatiri(dovizler, (m) => m.collections)} />
+      <Gosterge ad="Net nakit hareketi" ikon="flow" ton={tl.realizedProfit >= 0 ? "success" : "danger"} deger={money(tl.realizedProfit)} alt="Tahsilat − ödenen iş maliyeti − ödenen genel gider" doviz={dovizSatiri(dovizler, (m) => m.realizedProfit)} />
+    </section>
+  );
+}
+
+/*
+  HUNİ: BU DÖNEMDE GELEN ADAYLARIN YOLCULUĞU. "Satış" iki kapsamda
+  sayılıyor ve eskiden ikisi de yalnızca "Satış" diye yazıyordu: kutu
+  dönemde kazanılan BÜTÜN satışları (önceki aylarda gelmiş adaylar
+  dahil, ör. 3), huni yalnızca bu dönemin adaylarından satışa dönenleri
+  (ör. "Görüşülen 4 adaydan 1 satış") sayıyordu. Etiketler artık
+  kapsamı söylüyor; iki sayı da modelden, değişmeden.
+*/
+function SatisHunisi({ model }: { model: KokpitModeli }) {
+  const { funnel, maxFunnel, transitionRates, weakestStep, incoming, reached, huniSatis, conversion, sales } = model;
+  const bos = incoming.length === 0;
+  return (
+    <section className="rpk-panel" aria-labelledby="rpk-huni">
+      <header className="rpk-panel-bas">
+        <div><h2 id="rpk-huni">Satış hunisi</h2><p>Bu dönemde gelen {incoming.length} adayın aşamaları</p></div>
+        <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>dönüşüm</span></div>
+      </header>
+      <ol className="rpk-huni">
+        {funnel.map((row, i) => {
+          const gecis = i > 0 ? transitionRates[i - 1] : null;
+          const zayif = !bos && gecis !== null && gecis === weakestStep;
+          return (
+            <li key={row.label} className={zayif ? "is-zayif" : undefined}>
+              <span className="rpk-huni-ad">{i === funnel.length - 1 ? "Satışa dönen" : row.label}</span>
+              <span className="rpk-huni-iz" aria-hidden="true"><i style={{ width: `${row.value ? Math.max(3, (row.value / maxFunnel) * 100) : 0}%` }} /></span>
+              <b className="rpk-huni-adet">{row.value}</b>
+              <span className="rpk-huni-gecis" title={gecis ? `${gecis.from} → ${gecis.to}` : undefined}>
+                {gecis ? <>{percent(gecis.rate)}<small>{zayif ? " en zayıf" : " geçiş"}</small></> : <small>—</small>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="rpk-panel-not">
+        {bos ? "Bu dönemde yeni aday yok; huni ilk kayıtlarla oluşur." : `Görüşülen ${reached.length} adaydan ${huniSatis.length} tanesi satışa döndü.`}
+        {" "}Dönemde kazanılan tüm satışlar (önceki dönemlerde gelen adaylar dahil): <b>{sales}</b>.
+      </p>
+    </section>
+  );
+}
+
+/*
+  NAKİT HAREKETİ TEK GRAFİKTE: şelale. Tahsilat sıfırdan yükselir, ödenen
+  iş maliyeti ve genel gider ondan düşer, net nakit kalan çubuktur. Ölçek
+  en düşük ve en yüksek ara toplamdan: ödemeler tahsilatı aşınca net
+  çubuğu sıfırın soluna uzanır (eksi nakit, muhasebe zararı değil).
+*/
+function NakitHareketi({ tl }: { tl: KokpitModeli }) {
+  const { collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin } = tl;
+  const adimlar = [
+    { ad: "Tahsilat", bas: 0, son: collections, yazi: money(collections), ton: "info" },
+    { ad: "Ödenen iş maliyeti", bas: collections, son: collections - paidJobCost, yazi: paidJobCost ? `−${money(paidJobCost)}` : money(0), ton: "warning" },
+    { ad: "Ödenen genel gider", bas: collections - paidJobCost, son: realizedProfit, yazi: operatingExpense ? `−${money(operatingExpense)}` : money(0), ton: "warning" },
+    { ad: "Net nakit hareketi", bas: 0, son: realizedProfit, yazi: money(realizedProfit), ton: realizedProfit >= 0 ? "success" : "danger", toplam: true },
+  ];
+  const alt = Math.min(0, ...adimlar.flatMap((a) => [a.bas, a.son]));
+  const ust = Math.max(0, ...adimlar.flatMap((a) => [a.bas, a.son]));
+  const aralik = ust - alt || 1;
+  const yuzde = (x: number) => ((x - alt) / aralik) * 100;
+  const bos = collections === 0 && paidJobCost === 0 && operatingExpense === 0;
+  return (
+    <section className="rpk-panel" aria-labelledby="rpk-nakit">
+      <header className="rpk-panel-bas">
+        <div><h2 id="rpk-nakit">Nakit hareketi</h2><p>Tahsilattan ödemeler düşüldükten sonra kalan (TRY)</p></div>
+        <div className="rpk-panel-ozet" data-tone={realizedProfit >= 0 ? "success" : "danger"}><b>{collections ? percent(realizedMargin) : "—"}</b><span>tahsilattan kalan</span></div>
+      </header>
+      <ol className="rpk-selale" role="img" aria-label={adimlar.map((a) => `${a.ad} ${a.yazi}`).join(", ")} style={{ ["--sifir" as string]: `${yuzde(0)}%` }}>
+        {adimlar.map((a) => {
+          const sol = yuzde(Math.min(a.bas, a.son));
+          const en = Math.abs(yuzde(a.son) - yuzde(a.bas));
+          return (
+            <li key={a.ad} className={a.toplam ? "is-toplam" : undefined} data-tone={a.ton}>
+              <span className="rpk-selale-ad">{a.ad}</span>
+              <span className="rpk-selale-iz"><i style={{ left: `${sol}%`, width: `${bos ? 0 : Math.max(en, a.son === a.bas ? 0 : 0.8)}%` }} /></span>
+              <b className="rpk-tutar-kucuk">{a.yazi}</b>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="rpk-panel-not">{bos ? "Bu dönemde tahsilat ya da ödeme yok." : realizedProfit >= 0 ? "Ödemeler tahsilattan karşılandı." : "Ödemeler tahsilatı aştı; bu dönemsel nakit farkıdır, muhasebe zararı değil."}</p>
+    </section>
+  );
+}
+
+function DikkatSutunu({ baslik, liste, tumu, bosMetin }: { baslik: string; liste: DikkatListesi; tumu: string; bosMetin: string }) {
+  if (liste.durum === "yetkisiz") return null;
+  return (
+    <section className="rpk-dikkat-sutun" aria-label={baslik}>
+      <header>
+        <h3>{baslik}</h3>
+        {liste.durum === "tamam" ? <span className="rpk-dikkat-sayi" data-tone={liste.toplam ? "danger" : "success"}>{liste.toplam}</span> : null}
+      </header>
+      {liste.durum === "hata" ? <p className="rpk-dikkat-bos">Kayıtlar yüklenemedi.</p>
+        : liste.satirlar.length === 0 ? <p className="rpk-dikkat-bos">{bosMetin}</p>
+        : <ul>
+          {liste.satirlar.map((r) => (
+            <li key={r.anahtar}>
+              <Link href={r.adres} scroll={false} className="rpk-dikkat-kayit">
+                <span className="rpk-dikkat-ad"><b>{r.ad}</b><small>{r.alt}</small></span>
+                <span className="rpk-dikkat-tutar"><b>{r.tutar}</b><small>{r.tarih}</small></span>
+              </Link>
+            </li>
+          ))}
+        </ul>}
+      {liste.durum === "tamam" && liste.toplam > liste.satirlar.length ? <Link className="rpk-dikkat-tumu" href={tumu}>Tümünü gör ({liste.toplam}) ›</Link> : null}
+    </section>
+  );
+}
+
+function DikkatBolumu({ dikkat }: { dikkat: Awaited<ReturnType<typeof kokpitDikkat>> }) {
+  return (
+    <section className="rpk-dikkat" aria-labelledby="rpk-dikkat-baslik">
+      <header className="rpk-bolum-bas"><h2 id="rpk-dikkat-baslik">Dikkat gerektiren kayıtlar</h2><span>Bugün itibarıyla · dönemden bağımsız</span></header>
+      <div className="rpk-dikkat-izgara">
+        <DikkatSutunu baslik="Gecikmiş alacaklar" liste={dikkat.alacaklar} tumu="/panel/finance/tahsilatlar?sekme=vadesi-gecen" bosMetin="Vadesi geçmiş alacak yok." />
+        <DikkatSutunu baslik="Vadesi geçmiş giderler" liste={dikkat.giderler} tumu="/panel/finance/odemeler?sekme=vadesi-gecen" bosMetin="Vadesi geçmiş gider yok." />
+        <DikkatSutunu baslik="İmza bekleyen sözleşmeler" liste={dikkat.sozlesmeler} tumu="/panel/crm/contracts?status=sent" bosMetin="İmza bekleyen sözleşme yok." />
+      </div>
+    </section>
+  );
+}
+
+/* Döviz kırılımı para birimi başına TEK SATIR: eskiden her ölçüt ayrı satırdı
+   (yedi satır × birim), tablo ekranın altını dolduruyordu. Tutarlar kura
+   çevrilmez ve TRY toplamlarına katılmaz. */
+function DovizTablosu({ dovizler }: { dovizler: Doviz[] }) {
+  if (!dovizler.length) return null;
+  return (
+    <section className="rpk-doviz" aria-labelledby="rpk-doviz-baslik">
+      <header className="rpk-bolum-bas"><h2 id="rpk-doviz-baslik">Döviz kırılımı</h2><span>TRY toplamlarına katılmaz · kura çevrilmez</span></header>
+      <div className="rpk-tablo-kap">
+        <table className="rpk-tablo">
+          <thead><tr>
+            <th scope="col">Para birimi</th><th scope="col" className="rpk-sag">İmzalanan sözleşme</th><th scope="col" className="rpk-sag">İş maliyeti</th>
+            <th scope="col" className="rpk-sag">Brüt iş kârı</th><th scope="col" className="rpk-sag">Tahsilat</th><th scope="col" className="rpk-sag">Ödenen iş maliyeti</th>
+            <th scope="col" className="rpk-sag">Ödenen genel gider</th><th scope="col" className="rpk-sag">Net nakit</th>
+          </tr></thead>
+          <tbody>
+            {dovizler.map(({ birim, m }) => (
+              <tr key={birim}>
+                <th scope="row">{birim}</th>
+                <td className="rpk-sag">{dovizYaz(m.salesValue, birim)}{m.signedContracts.length ? <small> · {m.signedContracts.length} adet</small> : null}</td>
+                <td className="rpk-sag">{dovizYaz(m.contractedCost, birim)}</td>
+                <td className="rpk-sag">{dovizYaz(m.grossProfit, birim)}</td>
+                <td className="rpk-sag">{dovizYaz(m.collections, birim)}</td>
+                <td className="rpk-sag">{dovizYaz(m.paidJobCost, birim)}</td>
+                <td className="rpk-sag">{dovizYaz(m.operatingExpense, birim)}</td>
+                <td className="rpk-sag" data-tone={m.realizedProfit >= 0 ? undefined : "danger"}>{dovizYaz(m.realizedProfit, birim)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }

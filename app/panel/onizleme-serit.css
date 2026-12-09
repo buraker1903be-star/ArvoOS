@@ -121,3 +121,23 @@
   .panel-root.os-root:has(> .onizleme-serit):has(.dash-ana) { --onizleme-alt-pay: 0px; }
   .panel-root:has(.dash-ana) > .onizleme-serit { top: 30px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); box-shadow: none; }
 }
+
+/*
+  YÖNETİCİ KOKPİTİNDE DE KOMPAKT ROZET (10.12.2026, RPR-00). Kokpit
+  1440×900'de dört gösterge ve iki paneli kaydırmadan gösteriyor; sağ
+  alttaki iki satırlık kutu Nakit hareketi panelinin tutar sütununu
+  örtüyordu (eski düzende de "Kârlılık dökümü" kartını örtüyordu).
+  Ana ekrandaki kuralın aynısı: tek satır, geniş ekranda üst çubuğun
+  boş ortasına. Baskıda rozet hiç yok — PDF'e önizleme notu düşmesin.
+*/
+@media (min-width: 761px) {
+  .panel-root:has(.rapor-sayfa--kokpit) > .onizleme-serit { padding: 3px var(--sp-3); font-size: 12px; align-items: center; }
+  .panel-root:has(.rapor-sayfa--kokpit) > .onizleme-serit > span { display: none; }
+  .panel-root:has(.rapor-sayfa--kokpit) > .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
+}
+@media (min-width: 1200px) {
+  .panel-root:has(.rapor-sayfa--kokpit) > .onizleme-serit { top: 30px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); box-shadow: none; }
+}
+@media print {
+  .onizleme-serit { display: none !important; }
+}

@@ -1,0 +1,140 @@
+/*
+  YÖNETİCİ KOKPİTİ (RPR-00) · 10.12.2026 yeniden tasarımı (kokpit-raporu.tsx).
+
+  Hedef: 1440×900'de başlık, dönem satırı, dört gösterge ve iki analiz
+  paneli kaydırmadan görünsün. Ölçüler Finans'ın kompakt özet kartıyla
+  (fn-sayi, finans.css) ve panel kartıyla aynı dil: 8px köşe
+  (--os5-r-kart), ince kenarlık, gölgesiz; renkler yalnızca token ve
+  .rpt-tonlar tonlarından (--tone-fg / --tone-bg), koyu tema kendiliğinden.
+*/
+
+/* Başlık ve filtre satırı sıkı (yalnızca kokpitte). */
+.panel-root .rapor-sayfa--kokpit{gap:12px}
+.panel-root .rapor-sayfa--kokpit .rapor-sayfa-bas{align-items:center;margin:0}
+.panel-root .rapor-sayfa--kokpit .rapor-sayfa-bas h1{margin:0}
+.panel-root .rapor-sayfa--kokpit .rpt-toolbar{padding:4px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
+.panel-root .rapor-sayfa--kokpit .rpt-range-pill{font-variant-numeric:tabular-nums}
+/* Künye yalnızca baskıda (aşağıda @media print). */
+.rapor-kunye.rapor-kunye--baski{display:none}
+
+.rpk{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+/* ── Dört ana gösterge ─────────────────────────────────────── */
+.rpk-gostergeler{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rpk-gosterge{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-gosterge header{display:flex;align-items:center;gap:8px;min-width:0}
+.rpk-gosterge h2{margin:0;color:var(--ink-soft);font-size:var(--os5-fs-meta,13px);font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-gosterge-ikon{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:6px;background:var(--tone-bg,var(--surface-2));color:var(--tone-fg,var(--muted))}
+.rpk-tutar{margin-top:6px;color:var(--ink);font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-gosterge[data-tone="danger"] .rpk-tutar{color:var(--danger)}
+.rpk-gosterge p{margin:0;color:var(--muted);font-size:12px;line-height:1.35}
+.rpk-gosterge .rpk-marj{color:var(--ink-soft);font-size:12.5px}
+.rpk-gosterge .rpk-marj b{color:var(--tone-fg,var(--muted));font-variant-numeric:tabular-nums}
+.rpk-gosterge .rpk-doviz-not{margin-top:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+/* ── İki analiz paneli ─────────────────────────────────────── */
+.rpk-analiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.rpk-panel{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-panel-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rpk-panel-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600;line-height:1.3}
+.rpk-panel-bas p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.rpk-panel-ozet{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.rpk-panel-ozet b{color:var(--ink);font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.rpk-panel-ozet[data-tone] b{color:var(--tone-fg,var(--muted))}
+.rpk-panel-ozet span{color:var(--muted);font-size:11.5px}
+.rpk-panel-not{margin:auto 0 0;padding-top:8px;border-top:1px solid var(--line-soft,var(--line));color:var(--muted);font-size:12px;line-height:1.45}
+.rpk-panel-not b{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+/* Huni: ad | çubuk | adet | geçiş oranı */
+.rpk-huni{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.rpk-huni li{display:grid;grid-template-columns:118px minmax(0,1fr) 40px 92px;align-items:center;gap:10px;min-height:28px}
+.rpk-huni-ad{color:var(--ink-soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-huni-iz{position:relative;height:18px;border-radius:4px;background:var(--surface-2)}
+.rpk-huni-iz i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--brand-500,var(--primary))}
+.rpk-huni li:last-child .rpk-huni-iz i{background:var(--success)}
+.rpk-huni-adet{color:var(--ink);font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rpk-huni-gecis{color:var(--ink-soft);font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-huni-gecis small{color:var(--muted);font-weight:400;font-size:11.5px}
+.rpk-huni li.is-zayif .rpk-huni-gecis,.rpk-huni li.is-zayif .rpk-huni-gecis small{color:var(--warning)}
+
+/* Şelale: ad | iz (sıfır çizgili) | tutar */
+.rpk-selale{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.rpk-selale li{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;align-items:center;gap:10px;min-height:34px}
+.rpk-selale li.is-toplam{margin-top:2px;padding-top:6px;border-top:1px dashed var(--line)}
+.rpk-selale-ad{color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.rpk-selale li.is-toplam .rpk-selale-ad{color:var(--ink);font-weight:600}
+.rpk-selale-iz{position:relative;height:22px;border-radius:4px;background:var(--surface-2)}
+.rpk-selale-iz::before{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--sifir,0%);width:1px;background:var(--dim,var(--line))}
+.rpk-selale-iz i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--tone-fg,var(--muted))}
+.rpk-tutar-kucuk{color:var(--ink);font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-selale li[data-tone="warning"] .rpk-tutar-kucuk{color:var(--ink-soft);font-weight:600}
+.rpk-selale li[data-tone="danger"] .rpk-tutar-kucuk{color:var(--danger)}
+.rpk-selale li[data-tone="success"].is-toplam .rpk-tutar-kucuk{color:var(--success)}
+
+/* ── Bölüm başlığı (dikkat, döviz) ─────────────────────────── */
+.rpk-bolum-bas{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rpk-bolum-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.rpk-bolum-bas span{color:var(--muted);font-size:12px}
+
+/* ── Dikkat gerektiren kayıtlar ────────────────────────────── */
+.rpk-dikkat,.rpk-doviz{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-dikkat-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rpk-dikkat-sutun{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rpk-dikkat-sutun header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line-soft,var(--line))}
+.rpk-dikkat-sutun h3{margin:0;color:var(--ink-soft);font-size:13px;font-weight:600}
+.rpk-dikkat-sayi{min-width:22px;padding:1px 7px;border-radius:var(--os5-r-etiket,6px);background:var(--tone-bg,var(--surface-2));color:var(--tone-fg,var(--muted));font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.rpk-dikkat-sutun ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.rpk-dikkat-kayit{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:6px 8px;margin:0 -8px;border-radius:6px;color:inherit;text-decoration:none}
+.rpk-dikkat-kayit:hover{background:var(--surface-2)}
+.rpk-dikkat-kayit:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.rpk-dikkat-ad,.rpk-dikkat-tutar{display:flex;flex-direction:column;min-width:0}
+.rpk-dikkat-tutar{align-items:flex-end;flex:none}
+.rpk-dikkat-ad b,.rpk-dikkat-tutar b{color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-dikkat-tutar b{font-variant-numeric:tabular-nums}
+.rpk-dikkat-ad small,.rpk-dikkat-tutar small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-dikkat-bos{margin:0;padding:6px 0;color:var(--muted);font-size:12.5px}
+.rpk-dikkat-tumu{align-self:flex-start;color:var(--primary-ink,var(--primary));font-size:12.5px;font-weight:600;text-decoration:none}
+.rpk-dikkat-tumu:hover{text-decoration:underline}
+.rpk-dikkat-tumu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:4px}
+
+/* ── Döviz kırılımı ────────────────────────────────────────── */
+.rpk-tablo-kap{overflow-x:auto}
+.rpk-tablo{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rpk-tablo th,.rpk-tablo td{padding:7px 10px;border-bottom:1px solid var(--line-soft,var(--line));text-align:left;white-space:nowrap}
+.rpk-tablo thead th{color:var(--muted);font-size:12px;font-weight:600}
+.rpk-tablo tbody th{color:var(--ink);font-weight:600}
+.rpk-tablo td{color:var(--ink)}
+.rpk-tablo td small{color:var(--muted);font-size:11.5px}
+.rpk-tablo td[data-tone="danger"]{color:var(--danger)}
+.rpk-tablo tr:last-child > *{border-bottom:0}
+.rpk-tablo .rpk-sag{text-align:right}
+
+@media (max-width:1100px){
+  .rpk-gostergeler{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rpk-analiz{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .rpk-gostergeler{grid-template-columns:minmax(0,1fr)}
+  .rpk-huni li{grid-template-columns:96px minmax(0,1fr) 32px 70px;gap:6px}
+  .rpk-selale li{grid-template-columns:110px minmax(0,1fr) 92px;gap:6px}
+}
+
+/*
+  BASKI / PDF. Künye kâğıdın başlığı (kurum, rapor kodu, dönem, alındığı
+  an); ekrandaki dönem hapı ve kontroller basılmaz. Gösterge ve paneller
+  ekrandaki dizilişle (4 + 2), kayıt bağlantıları düz metin.
+*/
+@media print{
+  .rapor-kunye.rapor-kunye--baski{display:flex}
+  .panel-root .rapor-sayfa--kokpit .rapor-sayfa-arac{display:none!important}
+  .rpk{gap:10px}
+  .rpk-gostergeler{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .rpk-analiz{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rpk-gosterge,.rpk-panel,.rpk-dikkat,.rpk-doviz{padding:10px 12px;break-inside:avoid}
+  .rpk-tutar{font-size:19px}
+  .rpk-huni li{grid-template-columns:96px minmax(0,1fr) 30px 70px;gap:6px}
+  .rpk-selale li{grid-template-columns:118px minmax(0,1fr) 92px;gap:6px}
+  .rpk-dikkat-izgara{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rpk-dikkat-tumu{display:none}
+  .rpk-dikkat-kayit{padding:3px 0;margin:0}
+}
