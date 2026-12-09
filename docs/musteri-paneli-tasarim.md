@@ -732,3 +732,28 @@ dahil), alacak, fatura. Kural tek yerde ve saf:
   biriminde. Formda tarih ve tutar alanları ikili, eylemler alt çubukta.
   Yeni faturanın para birimi ve cariye etkisi değişmedi (veritabanı
   varsayılanı TRY).
+
+### Sözleşme çekmecesi (09.12.2026)
+
+Sözleşme detayı çekmecede Alacak detayının geniş çekmece standardındadır.
+Slot (`app/panel/@kayit`) sayfaya `_kayit_cekmece=1` (`CEKMECE_ISARETI`)
+geçirir; sayfa `DetayKabugu cekmecede` ile çizilir:
+
+- Başlık çekmecenin başlığıdır: kicker "SÖZLEŞME", ad, altında kod ·
+  durum; sağda duruma uygun birincil eylem, Önizle ve dişli. Çekmecenin
+  kendi şeridi gizlidir (`PanelDrawer basliksiz`, yalnızca kapat düğmesi).
+  Başlık kaydırmada yapışık kalır.
+- "Tam sayfada aç" dişli menüsündedir (`tamSayfa` eylemi). Dişlinin geri
+  kalanı tam sayfadakiyle aynı kurallardan gelir.
+- Sağ sütun yoktur. Müşteri, sorumlu, telefon ve e-posta Özet'in başındaki
+  bilgi şeridindedir. İmza durumu ile kapsam yan yana, ödeme planı ile iş
+  planı tam genişliktedir. Hatırlatıcı, imza bağlantısı ve müşteri takip
+  kodu Özet'in altında, kendi başlıklarıyla durur.
+- Ödeme planı tablosunun sütunları sabittir: Taksit, Açıklama, Vade, Tutar
+  (sağa hizalı), Durum.
+- Doğrudan sözleşme adresi tam sayfayı açmaya devam eder.
+
+Çekmece içindeki bir dişlinin menüsü `.panel-root`'a portalla çizilir.
+PanelDrawer'ın odak tuzağı bu menüyü inert yapmaz (`kendiniYonetenler`).
+Eskiden yapıyordu: menü açılıyor ama öğeleri tıklanmıyordu, Esc de menü
+yerine çekmeceyi kapatıyordu.
