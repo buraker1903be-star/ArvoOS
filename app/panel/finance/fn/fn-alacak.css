@@ -54,11 +54,11 @@
    dağılıyordu — Tarih kutusu Tutar'dan 12–16 px aşağıda duruyordu. */
 .panel-root .fn-al-form .panel-form{align-items:start}
 .panel-root .fn-al-form .panel-form>.os5-alan{align-content:start}
-/* Uzun seçenek metni (kalem · vade · kalan) seçiciyi genişletmez: WebKit
-   seçicinin en küçük genişliğini en uzun seçenekten alıyordu, 390 px'de
-   form gövdesi 69 px yana taşıyordu. */
+/* Uzun seçenek metni (kalem · vade · kalan) formu taşırmaz: WebKit
+   seçicinin içindeki metin taşmasını dışarı yansıtıyordu, 390 px'de form
+   gövdesi 69 px yana kayıyordu (scrollWidth 440 / 380; ölçüldü). */
 .panel-root .fn-al-form .panel-form>*{min-width:0}
-.panel-root .fn-al-form .panel-form select{width:100%;min-width:0;max-width:100%}
+.panel-root .fn-al-form .panel-form select{width:100%;min-width:0;max-width:100%;overflow:hidden}
 
 @media (min-width:761px){
   .fn-al-ozet{position:sticky;top:0;z-index:3;margin-top:-4px;padding-top:4px;padding-bottom:6px}
