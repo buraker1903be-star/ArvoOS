@@ -111,9 +111,9 @@
 
 /* Ödeme planı tablosu (09.12.2026): sabit sütunlar; tutar sağda, durum ondan boşlukla ayrık. Telefonda serbest (sütunlar dar ekrana sığmıyor). */
 .detay-plan-tablo .plan-taksit { width: 64px; }
-.detay-plan-tablo .plan-vade { width: 128px; }
-.detay-plan-tablo .plan-tutar { width: 136px; }
-.detay-plan-tablo .plan-durum { width: 140px; }
+.detay-plan-tablo .plan-vade { width: 112px; }
+.detay-plan-tablo .plan-tutar { width: 128px; }
+.detay-plan-tablo .plan-durum { width: 216px; }
 .detay-plan-tablo th:nth-child(5), .detay-plan-tablo td:nth-child(5) { padding-left: 20px; }
 .detay-plan-tablo td:first-child, .detay-plan-tablo th:first-child { padding-right: 16px; }
 @media (min-width: 761px) { .detay-plan-tablo { table-layout: fixed; } .detay-plan-tablo td { overflow-wrap: anywhere; } }
