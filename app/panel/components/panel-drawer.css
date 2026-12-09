@@ -186,3 +186,16 @@
   .panel-root .panel-drawer-root .panel-drawer.is-kompakt .panel-drawer-header{padding-top:calc(12px + env(safe-area-inset-top))!important}
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer.is-kompakt .panel-drawer-close{top:calc(10px + env(safe-area-inset-top))!important}
 }
+
+/* Kayıt başlığı (baslikOnu / baslikEylemi): avatar · ad ve alt bilgi · ikincil eylem tek sırada;
+   kapat düğmesi mutlak konumunda kalır. Dar ekranda eylem alt satıra iner. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:0}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit>div{flex:1 1 220px;width:auto}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit .panel-drawer-baslik-eki{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.panel-drawer-baslik-onu{display:inline-flex;flex:none}
+.panel-drawer-baslik-eylemi{display:inline-flex;flex:none;gap:8px}
+@media (max-width:620px){
+  .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit{align-items:flex-start}
+  .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit .panel-drawer-baslik-eylemi{flex-basis:100%}
+}

@@ -1736,4 +1736,61 @@ begin
   values ('${AKADEMIK}', gider, 15000, bugun - 3, 'kredi_karti', '${AKADEMIK_YONETICI}');
 end
 $doviz$;
+
+/*
+  UZUN AD + UZUN E-POSTA + ÇOK PARA BİRİMLİ BAKİYE (09.12.2026, müşteri
+  çekmecesi yerleşim kabulü). Biri vadesi geçmiş TRY, biri USD iki imzalı
+  sözleşme: çekmecedeki finans özeti iki birimi ayrı satırda, gecikmişi
+  ayrı etikette göstermeli; başlık ve e-posta taşmamalı.
+*/
+insert into public.account_parties (id, organization_id, party_type, name, tax_number, tax_office, email, phone, address, is_active, created_by, created_at, updated_at, musteri_tipi, arsivlendi_at)
+values ('abab8a00-0000-4000-8000-000000000019', '${AKADEMIK}', 'customer', 'Uluslararası Bilimsel Yayıncılık ve Akademik Danışmanlık Hizmetleri Anonim Şirketi', '9876543210', 'Büyük Mükellefler',
+  'muhasebe.tahsilat.birimi@uluslararasi-bilimsel-yayincilik-danismanlik.test', '+902123334455', 'Maslak Mahallesi, Büyükdere Caddesi No: 255, Kat 17, Sarıyer / İstanbul', true,
+  '${AKADEMIK_YONETICI}', now() - interval '60 days', now() - interval '3 days', 'kurumsal', null)
+on conflict (id) do nothing;
+do $cokbirim$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  musteri uuid := 'abab8a00-0000-4000-8000-000000000019';
+  talep uuid := 'abab8b00-0000-4000-8000-000000000098';
+  teklif_try uuid := 'abab8c00-0000-4000-8000-000000000098';
+  teklif_usd uuid := 'abab8c00-0000-4000-8000-000000000097';
+  sozlesme_try uuid := 'abab8d00-0000-4000-8000-000000000098';
+  sozlesme_usd uuid := 'abab8d00-0000-4000-8000-000000000097';
+begin
+  insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+    assigned_employee_id, created_by, created_at, updated_at, request_details)
+  values (talep, '${AKADEMIK}', 'Kurumsal yayın danışmanlığı · Uluslararası Bilimsel Yayıncılık', 'Uluslararası Bilimsel Yayıncılık ve Akademik Danışmanlık Hizmetleri Anonim Şirketi', 'won', 0, 100, 'Web sitesi',
+    'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', (bugun - 50)::timestamp, (bugun - 40)::timestamp,
+    jsonb_build_object('service_type', 'Akademik çeviri', 'customer_type', 'Kurumsal'))
+  on conflict (id) do nothing;
+  insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+    created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no, sent_at)
+  values
+    (teklif_try, '${AKADEMIK}', talep, 'TKL-UBY01', 'Kitap bölümü çevirisi ve dil düzenlemesi (TRY)', 1875000, 'TRY', 'accepted',
+      md5('fteklif-uby1') || md5('ft-uby1'), '${AKADEMIK_YONETICI}', (bugun - 45)::timestamp, (bugun - 42)::timestamp, 1,
+      'excluded', 0, 1875000, 0, 1875000, 'cash', '[]'::jsonb, 0, (bugun - 45)::timestamp),
+    (teklif_usd, '${AKADEMIK}', talep, 'TKL-UBY02', 'Uluslararası dergi gönderim desteği (USD)', 320000, 'USD', 'accepted',
+      md5('fteklif-uby2') || md5('ft-uby2'), '${AKADEMIK_YONETICI}', (bugun - 20)::timestamp, (bugun - 18)::timestamp, 1,
+      'excluded', 0, 320000, 0, 320000, 'cash', '[]'::jsonb, 0, (bugun - 20)::timestamp)
+  on conflict (id) do nothing;
+  insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+    access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date,
+    signed_name, signed_at, sent_at)
+  values
+    (sozlesme_try, '${AKADEMIK}', talep, teklif_try, 'SZL-UBY01', 'Kitap bölümü çevirisi ve dil düzenlemesi', 'Kurumsal yayın.', 1875000, 'TRY', 'signed',
+      md5('fsozlesme-uby1') || md5('fs-uby1'), '${AKADEMIK_YONETICI}', (bugun - 41)::timestamp, (bugun - 40)::timestamp, 1, 'cash', 'Peşin', '[]'::jsonb, bugun - 12,
+      'Uluslararası Bilimsel Yayıncılık', (bugun - 40)::timestamp + interval '10 hours', (bugun - 41)::timestamp),
+    (sozlesme_usd, '${AKADEMIK}', talep, teklif_usd, 'SZL-UBY02', 'Uluslararası dergi gönderim desteği (USD)', 'Kurumsal yayın.', 320000, 'USD', 'signed',
+      md5('fsozlesme-uby2') || md5('fs-uby2'), '${AKADEMIK_YONETICI}', (bugun - 17)::timestamp, (bugun - 16)::timestamp, 1, 'cash', 'Peşin', '[]'::jsonb, bugun + 20,
+      'Uluslararası Bilimsel Yayıncılık', (bugun - 16)::timestamp + interval '10 hours', (bugun - 17)::timestamp)
+  on conflict (id) do nothing;
+  update public.crm_contracts set party_id = musteri where id in (sozlesme_try, sozlesme_usd);
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, due_date, created_by, contract_id)
+  values
+    ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 1875000, 'TRY', 'Kitap bölümü çevirisi ve dil düzenlemesi', 'SZL-UBY01', bugun - 40, bugun - 12, '${AKADEMIK_YONETICI}', sozlesme_try),
+    ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 320000, 'USD', 'Uluslararası dergi gönderim desteği (USD)', 'SZL-UBY02', bugun - 16, bugun + 20, '${AKADEMIK_YONETICI}', sozlesme_usd);
+end
+$cokbirim$;
 `;

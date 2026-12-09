@@ -47,16 +47,32 @@ export async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }:
   /* İletişim verisi (CRM geçmişi, mesajlar) yalnızca onu gösteren sekmede okunur; ekstre beklemez. */
   const iletisim = cari && sekme !== "ekstre" ? await oku("müşteri iletişimi", () => musteriIletisimiOku(ctx, cari)) : null;
   const baslik = islem === "duzenle" ? "Müşteri bilgilerini düzenle" : islem === "mesajlar" ? "Müşteri mesajları" : ozet?.name ?? "Müşteri";
+  const duzenler = !!iletisim?.veri && (iletisim.veri.talepDuzenler || iletisim.veri.cariDuzenler);
+  /* TEK BAŞLIK (09.12.2026): avatar, ad, müşteri tipi ve durum çekmecenin
+     kendi başlığında; "Bilgileri düzenle" başlığın ikincil eylemi. Eskiden
+     ad hem başlıkta hem gövdedeki kimlik kartında yazıyordu, düzenle ve
+     "Cari ekstre" (sekmenin kopyası) gövdedeki düğme sırasındaydı. Alt
+     görünümde (düzenle, mesajlar) başlık görünümün adı, müşteri üst etikette. */
+  const kayitBasligi = ozet && !islem;
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={MUSTERI_OLAYI} baslangicAcik basaridaAcikKal kicker={islem && ozet ? `MÜŞTERİ · ${ozet.name}` : "MÜŞTERİ"} title={baslik}>
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={MUSTERI_OLAYI} baslangicAcik basaridaAcikKal
+      kicker={islem && ozet ? `MÜŞTERİ · ${ozet.name}` : "MÜŞTERİ"} title={baslik}
+      baslikOnu={kayitBasligi ? <span className="fn-mc-avatar" aria-hidden="true">{basHarf(ozet.name)}</span> : undefined}
+      baslikEki={kayitBasligi ? (
+        <>
+          <DurumEtiketi>{ozet.musteri_tipi === "kurumsal" ? "Kurumsal" : "Bireysel"}</DurumEtiketi>
+          {ozet.arsivlendi_at ? <DurumEtiketi ton="warning">Arşivde</DurumEtiketi> : <DurumEtiketi ton="success">Aktif</DurumEtiketi>}
+        </>
+      ) : undefined}
+      baslikEylemi={kayitBasligi && duzenler ? <DugmeBaglanti tur="ikincil" href={sekmeAdresi("bilgiler", { islem: "duzenle" })}>Bilgileri düzenle</DugmeBaglanti> : undefined}>
       <CekmeceAdresi olay={MUSTERI_OLAYI} degiskenler={["musteri", "sekme", "bas", "bit", "islem"]} />
       {!ozet || !cari ? <p className="fn-bos">Müşteri bulunamadı ya da bu kuruma ait değil.</p> : (
         <div className="fn-cekmece fn-mc">
           {islem ? (
             <p className="fn-mc-geri"><Link className="fn-kaynak" href={sekmeAdresi("bilgiler")}>‹ Müşteri bilgilerine dön</Link></p>
           ) : (
-            /* Ortak sekme (os5-sekme). */
-            <SekmeBaglantilari etiket="Müşteri bölümleri" kaydirmasiz sekmeler={[
+            /* Ortak sekme (os5-sekme), başlığın hemen altında. */
+            <SekmeBaglantilari etiket="Müşteri bölümleri" kaydirmasiz className="fn-mc-sekmeler" sekmeler={[
               { kimlik: "bilgiler", etiket: "Müşteri bilgileri", href: sekmeAdresi("bilgiler"), secili: sekme === "bilgiler" },
               { kimlik: "ekstre", etiket: "Cari ekstre", href: sekmeAdresi("ekstre"), secili: sekme === "ekstre" },
               { kimlik: "kayitlar", etiket: "Bağlı kayıtlar", href: sekmeAdresi("kayitlar"), secili: sekme === "kayitlar" },
@@ -74,66 +90,80 @@ export async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }:
   );
 }
 
+const basHarf = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr")).join("");
+
+/*
+  MÜŞTERİ BİLGİLERİ (09.12.2026): İletişim ve Fatura bilgileri aynı hizada
+  iki sütun (telefonda alt alta); Ara · WhatsApp · E-posta · Mesajlar
+  İletişim bölümünün içinde. Finans özeti: açık bakiye ve gecikmiş tutar
+  ayrı etiketlerle, para birimi bazında (kur çevrimi yok); yanında tek
+  birincil eylem Tahsilat kaydet. Arşiv işlemi ve uyarısı en altta yan
+  yana. Eskiden gecikmiş tutar bakiyenin yanında kırmızı bir etiketti,
+  Tahsilat kaydet ile Arşivle yapışkan alt çubukta, uyarı da çubuğun öbür
+  ucundaydı.
+*/
 function Bilgiler({ v, ozet, cariYonetir, iletisim, sekmeAdresi }: { v: FinansVerisi; ozet: Ozet; cariYonetir: boolean; iletisim: MusteriIletisimi; sekmeAdresi: (s: string, ek?: Record<string, string | null>) => string }) {
   const { telefon, eposta, musteri } = iletisim;
-  const duzenler = iletisim.talepDuzenler || iletisim.cariDuzenler;
   const yeniMesaj = iletisim.mesajlar.filter((m) => m.sender_type === "customer" && !m.read_at).length;
-  const ikincil = dugmeSinifi({ tur: "ikincil" });
-  /* Açık bakiye birim birim (TRY + döviz ayrı); kur çevrimi yok, birimler toplanmaz. */
-  const acik = birimToplamlari(alacaklariKur(v).filter((a) => a.partyId === ozet.id && a.kalan > 0), (a) => a.paraBirimi, (a) => a.kalan);
+  const ikincil = dugmeSinifi({ tur: "ikincil", boyut: "sik" });
+  const alacaklar = alacaklariKur(v).filter((a) => a.partyId === ozet.id && a.kalan > 0);
+  const acik = birimToplamlari(alacaklar, (a) => a.paraBirimi, (a) => a.kalan);
+  const gecikmis = birimToplamlari(alacaklar.filter((a) => a.durum === "vadesi_gecen"), (a) => a.paraBirimi, (a) => a.kalan);
+  const iletisimVar = telefon || eposta || iletisim.crmVar;
+  const arsivlenemez = !ozet.arsivlendi_at && (ozet.acikBakiye > 0 || ozet.dovizBakiye.length > 0);
   return (
     <>
-      <section className="fn-mc-kimlik" aria-label="Müşteri">
-        <span className="fn-mc-avatar" aria-hidden="true">{musteri.split(/\s+/).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr")).join("")}</span>
-        <div className="fn-mc-kimlik-metin">
-          <strong>{musteri}</strong>
-          <span>{ozet.musteri_tipi === "kurumsal" ? "Kurumsal" : "Bireysel"} · kayıt {gunYaz(todayInIstanbul(new Date(ozet.created_at)))} · {ozet.arsivlendi_at ? <DurumEtiketi>Arşivde</DurumEtiketi> : <DurumEtiketi ton="success">Aktif</DurumEtiketi>}</span>
-        </div>
-      </section>
-      {/* İletişim işlemleri CRM müşteri sayfasıyla aynı: tel:, wa.me, mailto, takip ekranı mesajları, ortak düzenleme formu. */}
-      <div className="fn-mc-eylemler" role="group" aria-label="İletişim işlemleri">
-        {telefon ? <a className={ikincil} href={`tel:${telefon}`}>Ara</a> : null}
-        {telefon ? <a className={ikincil} href={waMeAdresi(telefon, `Merhaba ${musteri},`)} target="_blank" rel="noreferrer">WhatsApp</a> : null}
-        {eposta ? <a className={ikincil} href={`mailto:${eposta}`}>E-posta</a> : null}
-        {iletisim.crmVar ? <DugmeBaglanti tur="ikincil" href={sekmeAdresi("bilgiler", { islem: "mesajlar" })}>Mesajlar{yeniMesaj ? <span className="fn-mc-rozet" aria-label={`${yeniMesaj} yeni`}>{yeniMesaj}</span> : null}</DugmeBaglanti> : null}
-        {duzenler ? <DugmeBaglanti tur="ikincil" href={sekmeAdresi("bilgiler", { islem: "duzenle" })}>Bilgileri düzenle</DugmeBaglanti> : null}
-        <DugmeBaglanti tur="ikincil" href={sekmeAdresi("ekstre")}>Cari ekstre</DugmeBaglanti>
-      </div>
       <div className="fn-mc-izgara">
-        <section className="fn-bolum" aria-labelledby="fn-mc-il">
+        <section className="fn-bolum fn-mc-kart" aria-labelledby="fn-mc-il">
           <h3 id="fn-mc-il">İletişim</h3>
-          <dl className="fn-bilgi">
+          <dl className="fn-bilgi fn-mc-dl">
             <dt>Telefon</dt><dd>{formatPhone(telefon) || "—"}</dd>
-            <dt>E-posta</dt><dd>{eposta || "—"}</dd>
+            <dt>E-posta</dt><dd className="fn-mc-eposta">{eposta || "—"}</dd>
             {iletisim.crmVar ? <><dt>Satış temsilcisi</dt><dd>{iletisim.sonSatis ?? "—"}</dd></> : null}
           </dl>
+          {/* İşlemler CRM müşteri sayfasıyla aynı: tel:, wa.me, mailto, takip ekranı mesajları. */}
+          {iletisimVar ? (
+            <div className="fn-mc-eylemler" role="group" aria-label="İletişim işlemleri">
+              {telefon ? <a className={ikincil} href={`tel:${telefon}`}>Ara</a> : null}
+              {telefon ? <a className={ikincil} href={waMeAdresi(telefon, `Merhaba ${musteri},`)} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+              {eposta ? <a className={ikincil} href={`mailto:${eposta}`}>E-posta</a> : null}
+              {iletisim.crmVar ? <DugmeBaglanti tur="ikincil" boyut="sik" href={sekmeAdresi("bilgiler", { islem: "mesajlar" })}>Mesajlar{yeniMesaj ? <span className="fn-mc-rozet" aria-label={`${yeniMesaj} yeni`}>{yeniMesaj}</span> : null}</DugmeBaglanti> : null}
+            </div>
+          ) : null}
         </section>
-        <section className="fn-bolum" aria-labelledby="fn-mc-fb">
+        <section className="fn-bolum fn-mc-kart" aria-labelledby="fn-mc-fb">
           <h3 id="fn-mc-fb">Fatura bilgileri</h3>
-          <dl className="fn-bilgi">
+          <dl className="fn-bilgi fn-mc-dl">
             <dt>Vergi no</dt><dd>{ozet.tax_number || "—"}</dd>
             <dt>Vergi dairesi</dt><dd>{ozet.tax_office || "—"}</dd>
             <dt>Adres</dt><dd>{ozet.address || "—"}</dd>
           </dl>
         </section>
       </div>
-      <p className="fn-toplam" data-birimler={acik.map((x) => x.birim).join(" ")}>
-        <span>Açık bakiye</span>
-        <span className="fn-mc-bakiye">
-          {acik.length ? acik.map((x) => <strong key={x.birim}>{tl(x.tutar, x.birim)}</strong>) : <strong>{tl(0)}</strong>}
-          {ozet.geciken > 0 ? <DurumEtiketi ton="danger">{tl(ozet.geciken)} gecikmiş</DurumEtiketi> : null}
-        </span>
-      </p>
+      <section className="fn-mc-finans" aria-label="Finans özeti" data-birimler={acik.map((x) => x.birim).join(" ")}>
+        <div className="fn-mc-finans-kalem">
+          <span>Açık bakiye</span>
+          <span className="fn-mc-tutarlar">{acik.length ? acik.map((x) => <strong key={x.birim} data-birim={x.birim}>{tl(x.tutar, x.birim)}</strong>) : <strong>{tl(0)}</strong>}</span>
+        </div>
+        <div className="fn-mc-finans-kalem" data-ton={gecikmis.length ? "danger" : undefined}>
+          <span>Gecikmiş</span>
+          <span className="fn-mc-tutarlar">{gecikmis.length ? gecikmis.map((x) => <strong key={x.birim} data-birim={x.birim}>{tl(x.tutar, x.birim)}</strong>) : <strong>—</strong>}</span>
+        </div>
+        {/* Tahsilat ortak formla (Tahsilatlar çekmecesi, müşteri seçili açılır): her giriş aynı form ve aynı kayıt işlemi. */}
+        {cariYonetir && !ozet.arsivlendi_at && ozet.acikBakiye > 0 ? (
+          <DugmeBaglanti className="fn-mc-finans-eylem" href={tahsilatAdresi({ musteri: ozet.id }) + `&yeni=tahsilat&secilen=${ozet.id}`} tur="birincil">Tahsilat kaydet</DugmeBaglanti>
+        ) : null}
+      </section>
       {cariYonetir ? (
-        <div className="panel-form-actions kayit-formu-eylem fn-cekmece-islem">
-          {/* Tahsilat ortak formla (Tahsilatlar çekmecesi, müşteri seçili açılır): her giriş aynı form ve aynı kayıt işlemi. */}
-          {!ozet.arsivlendi_at && ozet.acikBakiye > 0 ? <DugmeBaglanti href={tahsilatAdresi({ musteri: ozet.id }) + `&yeni=tahsilat&secilen=${ozet.id}`} tur="birincil">Tahsilat kaydet</DugmeBaglanti> : null}
+        <div className="fn-mc-arsiv">
           {ozet.arsivlendi_at ? (
             <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="geri" /><GonderDugmesi className={ikincil}>Arşivden çıkar</GonderDugmesi></form>
-          ) : ozet.acikBakiye > 0 || ozet.dovizBakiye.length ? null : (
+          ) : arsivlenemez ? (
+            <Dugme tur="ikincil" boyut="sik" disabled aria-describedby="fn-mc-arsiv-not">Arşivle</Dugme>
+          ) : (
             <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="arsivle" /><GonderDugmesi className={ikincil}>Arşivle</GonderDugmesi></form>
           )}
-          <p className="fn-not">{ozet.arsivlendi_at ? "Arşivden çıkan müşteri Aktif listesine döner." : ozet.acikBakiye > 0 || ozet.dovizBakiye.length ? "Açık bakiyesi olan müşteri arşivlenemez." : ozet.gecmisiVar ? "Geçmişi olan müşteri silinmez; arşivlenince listeden kalkar, kayıtları korunur." : "Arşivlenen müşteri Arşiv sekmesinden geri alınabilir."}</p>
+          <p className="fn-not" id="fn-mc-arsiv-not">{ozet.arsivlendi_at ? "Arşivden çıkan müşteri Aktif listesine döner." : arsivlenemez ? "Açık bakiyesi olan müşteri arşivlenemez." : ozet.gecmisiVar ? "Geçmişi olan müşteri silinmez; arşivlenince listeden kalkar, kayıtları korunur." : "Arşivlenen müşteri Arşiv sekmesinden geri alınabilir."}</p>
         </div>
       ) : null}
     </>
@@ -201,11 +231,16 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: C
         <TarihAlani etiket="Bitiş" name="bit" defaultValue={bit} />
         <Dugme type="submit" tur="ikincil">Uygula</Dugme>
       </form>
+      {/* Dört özet kutusu aynı ölçüde; kapanış tutarı tek satır, yönü ayrı etiket.
+          Eskiden "₺9.300,00 borçlu" kutuya sığmayıp iki satıra iniyor, o kutu ötekilerden uzun kalıyordu. */}
       <div className="fn-ekstre-ozet fn-mc-ozet">
         <div><span>Açılış</span><strong>{tl(e.acilis)}</strong></div>
         <div><span>Dönem borç</span><strong>{tl(e.donemBorc)}</strong></div>
         <div><span>Dönem alacak</span><strong>{tl(e.donemAlacak)}</strong></div>
-        <div><span>Kapanış</span><strong>{tl(Math.abs(e.kapanis))} {bakiyeYonu(e.kapanis)}</strong></div>
+        <div>
+          <span className="fn-mc-ozet-bas">Kapanış<DurumEtiketi ton={e.kapanis > 0 ? "warning" : e.kapanis < 0 ? "info" : "neutral"}>{YON_ADI[bakiyeYonu(e.kapanis)]}</DurumEtiketi></span>
+          <strong>{tl(Math.abs(e.kapanis))}</strong>
+        </div>
       </div>
       {dovizAcik.length ? (
         <p className="fn-not" data-doviz="">
@@ -245,7 +280,12 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: C
   );
 }
 
+const YON_ADI: Record<string, string> = { "borçlu": "Borçlu", "alacaklı": "Alacaklı", "kapalı": "Kapalı" };
 const SOZLESME_DURUMU: Record<string, string> = { draft: "Taslak", sent: "Gönderildi", signed: "İmzalı", completed: "Tamamlandı", cancelled: "İptal", rejected: "Reddedildi" };
+
+/* İş numarası iş başlığında ("Makale dil düzenleme · İŞ-1004"); kod sütununa alınır, addan çıkarılır. */
+const isKodu = (k?: { title: string; detail: string | null } | undefined) => k?.title.match(/İŞ-\d+/)?.[0] ?? k?.detail?.match(/İŞ-\d+/)?.[0] ?? null;
+const kodsuzAd = (ad: string) => ad.replace(/\s*·\s*İŞ-\d+\s*$/, "");
 
 async function BagliKayitlar({ v, ozet, ctx, iletisim }: { v: FinansVerisi; ozet: Ozet; ctx: Ctx; iletisim: MusteriIletisimi }) {
   /* Yetki: teklif ve sözleşme bağlantısı CRM modülüyle, iş bağlantısı
@@ -258,82 +298,75 @@ async function BagliKayitlar({ v, ozet, ctx, iletisim }: { v: FinansVerisi; ozet
   const gecmisIsler = new Map(iletisim.kayitlar.filter((k) => k.kind === "job").map((k) => [k.key.slice(4), k]));
   const sozlesmeler = v.sozlesmeler.filter((s) => s.party_id === ozet.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const isler = [
-    ...sozlesmeler.filter((s) => s.workflow_id).map((s) => ({ id: s.workflow_id!, baslik: gecmisIsler.get(s.workflow_id!)?.title ?? s.title, durum: gecmisIsler.get(s.workflow_id!)?.statusLabel ?? null, ton: gecmisIsler.get(s.workflow_id!)?.tone, sozlesme: s.contract_no, acilir: gecmisIsler.get(s.workflow_id!)?.canOpen ?? true })),
+    ...sozlesmeler.filter((s) => s.workflow_id).map((s) => ({ id: s.workflow_id!, baslik: gecmisIsler.get(s.workflow_id!)?.title ?? s.title, durum: gecmisIsler.get(s.workflow_id!)?.statusLabel ?? null, ton: gecmisIsler.get(s.workflow_id!)?.tone, sozlesme: s.contract_no, kod: isKodu(gecmisIsler.get(s.workflow_id!)), acilir: gecmisIsler.get(s.workflow_id!)?.canOpen ?? true })),
   ];
-  for (const [id, k] of gecmisIsler) if (!isler.some((i) => i.id === id)) isler.push({ id, baslik: k.title, durum: k.statusLabel, ton: k.tone, sozlesme: k.detail ?? "", acilir: k.canOpen });
+  for (const [id, k] of gecmisIsler) if (!isler.some((i) => i.id === id)) isler.push({ id, baslik: k.title, durum: k.statusLabel, ton: k.tone, sozlesme: "", kod: isKodu(k), acilir: k.canOpen });
   const faturalar = await oku("müşteri faturaları", async () => {
     const { data, error } = await ctx.supabase.from("finans_faturalari").select("id,fatura_no,belge_tarihi,toplam,para_birimi,contract_id")
       .eq("organization_id", ctx.membership.organization_id).eq("party_id", ozet.id).eq("yon", "satis").order("belge_tarihi", { ascending: false }).limit(50);
     if (error) throw error;
     return data ?? [];
   });
+  const sozlesmeTonu = (d: string) => (d === "signed" || d === "completed" ? "success" : d === "cancelled" || d === "rejected" ? "danger" : "neutral");
+  const teklifSatirlari: KayitSatiri[] = teklifler.map((t) => ({ anahtar: t.key, kod: t.detail?.split(" · ").at(-1) || "Teklif", ad: t.title, durum: t.statusLabel, ton: t.tone, tutar: t.tutarKurus ? tl(t.tutarKurus, t.tutarBirimi ?? "TRY") : null, href: t.canOpen ? t.href : null }));
+  const sozlesmeSatirlari: KayitSatiri[] = sozlesmeler.map((s) => ({
+    anahtar: s.id, kod: s.contract_no, ad: s.title, durum: SOZLESME_DURUMU[s.status] ?? s.status, ton: sozlesmeTonu(s.status), tutar: tl(s.amount, s.currency),
+    href: crmVar ? `/panel/crm/contracts/${s.id}` : null,
+    // Alacak ayrı hedef (Tahsilatlar'daki açık kalemi): açık adıyla ikincil eylem.
+    ikincil: ["signed", "completed"].includes(s.status) ? { etiket: "Alacağı gör", href: tahsilatAdresi({ sekme: "acik", alacak: s.id }) } : null,
+  }));
+  const isSatirlari: KayitSatiri[] = isler.map((i) => ({ anahtar: i.id, kod: i.kod ?? "İş", ad: kodsuzAd(i.baslik), alt: i.sozlesme || null, durum: i.durum, ton: i.ton, tutar: null, href: opVar && i.acilir ? `/panel/operations/${i.id}` : null }));
   return (
     <div className="fn-mc-kayitlar">
-      {crmVar ? (
-        <section className="fn-bolum" aria-labelledby="fn-bk-t">
-          <h3 id="fn-bk-t">Teklifler <span className="fn-mc-sayi">{teklifler.length}</span></h3>
-          {teklifler.length === 0 ? <p className="fn-bos">Teklif yok.</p> : (
-            <table className="fn-mini fn-mc-kayit"><tbody>
-              {teklifler.map((t) => (
-                <tr key={t.key}>
-                  <td className="fn-mc-no">{t.canOpen ? <Link className="fn-kaynak" href={t.href}>{t.detail?.split(" · ").at(-1) || "Teklif"}</Link> : t.detail?.split(" · ").at(-1) || "Teklif"}</td>
-                  <td>{t.title}</td>
-                  <td><DurumEtiketi ton={t.tone}>{t.statusLabel}</DurumEtiketi></td>
-                  {/* Finans para biçimi (tl): CRM etiketi "$2.500,00" yazıyordu, aynı listede sözleşme "2.500,00 USD". */}
-                  <td className="fn-sag">{t.tutarKurus ? tl(t.tutarKurus, t.tutarBirimi ?? "TRY") : ""}</td>
-                </tr>
-              ))}
-            </tbody></table>
-          )}
-        </section>
-      ) : null}
-      <section className="fn-bolum" aria-labelledby="fn-bk-s">
-        <h3 id="fn-bk-s">Sözleşmeler <span className="fn-mc-sayi">{sozlesmeler.length}</span></h3>
-        {sozlesmeler.length === 0 ? <p className="fn-bos">Sözleşme yok.</p> : (
-          <table className="fn-mini fn-mc-kayit"><tbody>
-            {sozlesmeler.map((s) => (
-              <tr key={s.id}>
-                {/* Sözleşme numarası tek satır (fn-mc-no: nowrap). Eskiden "SZL-2026-/0012" diye bölünüyordu. */}
-                <td className="fn-mc-no">{crmVar ? <Link className="fn-kaynak" href={`/panel/crm/contracts/${s.id}`}>{s.contract_no}</Link> : s.contract_no}</td>
-                <td>{s.title}</td>
-                <td><DurumEtiketi ton={s.status === "signed" || s.status === "completed" ? "success" : s.status === "cancelled" || s.status === "rejected" ? "danger" : "neutral"}>{SOZLESME_DURUMU[s.status] ?? s.status}</DurumEtiketi></td>
-                <td className="fn-sag">{tl(s.amount, s.currency)}</td>
-                <td className="fn-mc-baglanti">{["signed", "completed"].includes(s.status) ? <Link className="fn-kaynak" href={tahsilatAdresi({ sekme: "acik", alacak: s.id })}>Alacak</Link> : null}</td>
-              </tr>
-            ))}
-          </tbody></table>
-        )}
-      </section>
-      {opVar || isler.length ? (
-        <section className="fn-bolum" aria-labelledby="fn-bk-i">
-          <h3 id="fn-bk-i">İşler <span className="fn-mc-sayi">{isler.length}</span></h3>
-          {isler.length === 0 ? <p className="fn-bos">İş yok.</p> : (
-            <table className="fn-mini fn-mc-kayit"><tbody>
-              {isler.map((i) => (
-                <tr key={i.id}>
-                  <td className="fn-mc-no">{opVar && i.acilir ? <Link className="fn-kaynak" href={`/panel/operations/${i.id}`}>İşi aç</Link> : "İş"}</td>
-                  <td>{i.baslik}{i.sozlesme ? <span className="fn-mini-alt">{i.sozlesme}</span> : null}</td>
-                  <td>{i.durum ? <DurumEtiketi ton={i.ton}>{i.durum}</DurumEtiketi> : null}</td>
-                </tr>
-              ))}
-            </tbody></table>
-          )}
-        </section>
-      ) : null}
-      <section className="fn-bolum" aria-labelledby="fn-bk-f">
-        <h3 id="fn-bk-f">Satış faturaları {faturalar.veri ? <span className="fn-mc-sayi">{faturalar.veri.length}</span> : null}</h3>
-        {faturalar.hata ? <FnKartHatasi ad="Faturalar" /> : faturalar.veri.length === 0 ? <p className="fn-bos">Fatura yok.</p> : (
-          <table className="fn-mini fn-mc-kayit"><tbody>
-            {faturalar.veri.map((f) => (
-              <tr key={f.id}>
-                <td className="fn-mc-no"><Link className="fn-kaynak" href={`/panel/finance/faturalar?fatura=${f.id}`}>{f.fatura_no}</Link></td>
-                <td>{gunYaz(f.belge_tarihi)}</td>
-                <td className="fn-sag">{tl(Number(f.toplam), f.para_birimi)}</td>
-              </tr>
-            ))}
-          </tbody></table>
-        )}
-      </section>
+      {crmVar ? <KayitBolumu kimlik="fn-bk-t" baslik="Teklifler" bos="Teklif yok." satirlar={teklifSatirlari} /> : null}
+      <KayitBolumu kimlik="fn-bk-s" baslik="Sözleşmeler" bos="Sözleşme yok." satirlar={sozlesmeSatirlari} />
+      {opVar || isler.length ? <KayitBolumu kimlik="fn-bk-i" baslik="İşler" bos="İş yok." satirlar={isSatirlari} /> : null}
+      {faturalar.hata ? (
+        <section className="fn-bolum" aria-labelledby="fn-bk-f"><h3 id="fn-bk-f">Satış faturaları</h3><FnKartHatasi ad="Faturalar" /></section>
+      ) : (
+        <KayitBolumu kimlik="fn-bk-f" baslik="Satış faturaları" bos="Fatura yok." satirlar={faturalar.veri.map((f) => ({
+          anahtar: f.id, kod: f.fatura_no, ad: `Satış faturası · ${gunYaz(f.belge_tarihi)}`, alt: v.sozlesmeler.find((s) => s.id === f.contract_id)?.contract_no ?? null,
+          durum: null, tutar: tl(Number(f.toplam), f.para_birimi), href: `/panel/finance/faturalar?fatura=${f.id}`,
+        }))} />
+      )}
     </div>
+  );
+}
+
+/*
+  ORTAK KAYIT SATIRI (09.12.2026): her bölümde kod → kayıt adı → durum →
+  tutar → açma eylemi; sütun ölçüleri .fn-mc-kayitlar'daki tek ızgara
+  şablonundan, bölümler arasında hizalı. Satırın tamamı kaydın mevcut
+  detayını açar (ad bağlantısı satırı kaplar); ikincil eylem (sözleşmede
+  Alacağı gör) bağlantının üstünde ayrı hedeftir. Eskiden dört bölüm dört
+  ayrı tabloydu: sütunlar içeriğe göre kayıyor, iş satırında kod yerine
+  "İşi aç", faturada durum yerine tarih duruyordu.
+*/
+type KayitSatiri = { anahtar: string; kod: string; ad: string; alt?: string | null; durum: string | null; ton?: string; tutar: string | null; href: string | null; ikincil?: { etiket: string; href: string } | null };
+
+function KayitBolumu({ kimlik, baslik, bos, satirlar }: { kimlik: string; baslik: string; bos: string; satirlar: KayitSatiri[] }) {
+  return (
+    <section className="fn-bolum" aria-labelledby={kimlik}>
+      <h3 id={kimlik}>{baslik} <span className="fn-mc-sayi">{satirlar.length}</span></h3>
+      {satirlar.length === 0 ? <p className="fn-bos">{bos}</p> : (
+        <ul className="fn-mc-satirlar">
+          {satirlar.map((r) => (
+            <li key={r.anahtar} className="fn-mc-satir" data-acilir={r.href ? "" : undefined}>
+              <span className="fn-mc-s-kod">{r.kod}</span>
+              <span className="fn-mc-s-ad">
+                {r.href ? <Link className="fn-mc-s-baglanti" href={r.href}>{r.ad}</Link> : <span>{r.ad}</span>}
+                {r.alt ? <small>{r.alt}</small> : null}
+              </span>
+              <span className="fn-mc-s-durum">{r.durum ? <DurumEtiketi ton={r.ton}>{r.durum}</DurumEtiketi> : null}</span>
+              <span className="fn-mc-s-tutar">{r.tutar ?? ""}</span>
+              <span className="fn-mc-s-eylem">
+                {r.ikincil ? <Link className="fn-kaynak fn-mc-s-ikincil" href={r.ikincil.href}>{r.ikincil.etiket}</Link> : null}
+                {r.href ? <span className="fn-mc-s-ac" aria-hidden="true">Aç ›</span> : <span className="fn-mc-s-kapali" title="Bu kaydı açma yetkiniz yok">—</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

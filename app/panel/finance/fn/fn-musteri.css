@@ -3,17 +3,31 @@
    panel token'larından; kontrol boyları --os5-kontrol-*'dan (ortak bileşenler). */
 .fn-mc{gap:20px}
 .fn-mc-geri{margin:0}
-.fn-mc-kimlik{display:flex;align-items:center;gap:14px}
+/* Tek başlık: avatar çekmece başlığında (PanelDrawer baslikOnu). */
 .fn-mc-avatar{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--ink);font-weight:650;font-size:15px}
-.fn-mc-kimlik-metin{display:flex;flex-direction:column;gap:4px;min-width:0}
-.fn-mc-kimlik-metin strong{color:var(--ink);font-size:17px;font-weight:650;overflow-wrap:anywhere}
-.fn-mc-kimlik-metin span{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
-.fn-mc-eylemler{display:flex;flex-wrap:wrap;gap:8px}
+/* Sekmeler başlığın hemen altında: gövdenin üst boşluğu sekme çizgisine kadar daralır. */
+.fn-mc>.fn-mc-sekmeler{margin-top:-10px}
 .fn-mc-rozet{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--danger);color:var(--surface);font-size:11px;font-weight:650;line-height:1}
-.fn-mc-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
-/* Eskiden telefonda "Açık bakiye" iki satıra bölünüyordu. */
-.fn-mc .fn-toplam>span:first-child{white-space:nowrap}
-.fn-mc-bakiye{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;font-variant-numeric:tabular-nums}
+
+/* Müşteri bilgileri: iki kart aynı hizada (başlık, satır aralığı ve etiket sütunu aynı). */
+.fn-mc-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.fn-mc-kart{gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.fn-mc-dl{grid-template-columns:112px minmax(0,1fr);gap:8px 12px}
+.fn-mc-eposta{overflow-wrap:anywhere}
+.fn-mc-eylemler{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+/* Finans özeti: açık bakiye ve gecikmiş ayrı etiketlerle, birim birim; yanında tek birincil eylem. */
+.fn-mc-finans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+.fn-mc-finans-kalem{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fn-mc-finans-kalem>span:first-child{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-mc-tutarlar{display:flex;flex-wrap:wrap;gap:2px 14px;font-variant-numeric:tabular-nums}
+.fn-mc-tutarlar strong{color:var(--ink);font-size:18px;font-weight:650;white-space:nowrap}
+.fn-mc-finans-kalem[data-ton="danger"] strong{color:var(--danger)}
+.fn-mc-finans-eylem{justify-self:end}
+/* Arşiv işlemi ve uyarısı yan yana. */
+.fn-mc-arsiv{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--line-soft,var(--line))}
+.fn-mc-arsiv form{margin:0}
+.fn-mc-arsiv .fn-not{flex:1 1 auto}
+
 .fn-mc-mesajlar{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
 .fn-mc-mesajlar li{border-bottom:1px solid var(--line)}
 .fn-mc-mesajlar li > a,.fn-mc-mesajlar li > div{display:flex;flex-direction:column;gap:4px;padding:10px 2px;color:var(--ink);text-decoration:none}
@@ -22,35 +36,65 @@
 .fn-mc-mesajlar b{display:flex;align-items:center;gap:6px;font-weight:600}
 .fn-mc-mesajlar span{white-space:pre-line;overflow-wrap:anywhere}
 .fn-mc-mesajlar small{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
-/* Ekstre: tarih ve uygula tek satır; açıklamaya kalan genişlik. */
-.fn-mc-aralik{flex-wrap:nowrap}
-.fn-mc-aralik > .os5-alan{flex:0 1 220px}
-.fn-mc-ozet{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* Ekstre: tarih aralığı ve Uygula tek araç çubuğu; dört özet kutusu aynı ölçü. */
+.fn-mc-aralik{flex-wrap:nowrap;align-items:flex-end;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+.fn-mc-aralik > .os5-alan{flex:0 1 210px}
+.fn-mc-ozet{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.fn-mc-ozet>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;min-height:74px}
+.fn-mc-ozet strong{white-space:nowrap;font-size:19px}
+.fn-mc-ozet-bas{display:flex!important;align-items:center;justify-content:space-between;gap:6px;min-height:22px}
 .fn-mc-ekstre{table-layout:fixed}
 .fn-mc-ekstre .fn-mc-k-tarih{width:104px}
 .fn-mc-ekstre .fn-mc-k-tutar{width:128px}
 .fn-mc-ekstre td:nth-child(2){overflow-wrap:anywhere}
 .fn-mc-ekstre tfoot td{border-top:1px solid var(--line);border-bottom:0;background:var(--surface-2);font-weight:600}
-/* Bağlı kayıtlar */
-.fn-mc-kayitlar{display:flex;flex-direction:column;gap:20px}
+
+/* Bağlı kayıtlar: tek ızgara şablonu, dört bölümde aynı sütunlar. */
+.fn-mc-kayitlar{--mc-kolonlar:116px minmax(0,1fr) 124px 128px 132px;display:flex;flex-direction:column;gap:20px}
 .fn-mc-sayi{margin-left:4px;color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:500}
-.fn-mc-kayit td{vertical-align:middle}
-.fn-mc-no{width:1%;white-space:nowrap}
-.fn-mc-baglanti{width:1%;white-space:nowrap;text-align:right}
+.fn-mc-satirlar{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.fn-mc-satir{position:relative;display:grid;grid-template-columns:var(--mc-kolonlar);align-items:center;gap:12px;min-height:44px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:var(--os5-fs-govde,14px)}
+.fn-mc-satir[data-acilir]:hover{background:var(--surface-2)}
+.fn-mc-satir:has(.fn-mc-s-baglanti:focus-visible){box-shadow:var(--os5-odak-halka)}
+.fn-mc-s-kod{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-mc-s-ad{display:flex;flex-direction:column;min-width:0}
+.fn-mc-s-ad>a,.fn-mc-s-ad>span{overflow:hidden;color:var(--ink);text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.fn-mc-s-ad small{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+/* Satırın tamamı ad bağlantısıyla açılır; ikincil eylem bağlantının üstünde. */
+.fn-mc-s-baglanti:focus-visible{outline:none}
+.fn-mc-s-baglanti::after{content:"";position:absolute;inset:0}
+.fn-mc-s-durum{min-width:0}
+.fn-mc-s-tutar{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-mc-s-eylem{display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap}
+.fn-mc-s-ikincil{position:relative;z-index:1;font-size:var(--os5-fs-meta,12px)}
+.fn-mc-s-ac{color:var(--primary-ink,var(--primary));font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-mc-s-kapali{color:var(--muted)}
 .fn-mini-alt{display:block;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
 /* Düzenleme formu geniş çekmecede iki sütun (fn-cekmece tek sütun kuralının istisnası). */
 .panel-root .fn-mc-form .panel-form{grid-template-columns:repeat(2,minmax(0,1fr))}
 .panel-root .fn-mc-form .panel-form .wide{grid-column:1 / -1}
 @media (max-width:760px){
   .fn-mc-izgara{grid-template-columns:minmax(0,1fr)}
+  .fn-mc-finans{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fn-mc-finans-eylem{grid-column:1 / -1;justify-self:stretch}
+  .fn-mc-arsiv{flex-wrap:wrap}
   .fn-mc-aralik{flex-wrap:wrap}
   .fn-mc-aralik > .os5-alan{flex:1 1 100%}
   .fn-mc-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-mc-ozet strong{font-size:16px}
   .fn-mc-ekstre .fn-mc-k-tarih{width:0}
   .fn-mc-ekstre .fn-mc-k-tutar{width:84px}
   .fn-mc-eylemler > *{flex:1 1 auto}
   .panel-root .fn-mc-form .panel-form{grid-template-columns:minmax(0,1fr)}
-  .fn-mc-kayit td:nth-child(3){display:none}
+  /* Telefonda satır: kod + durum, ad, tutar + eylem. */
+  .fn-mc-satir{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kod durum" "ad ad" "tutar eylem";gap:4px 12px;padding:10px 4px}
+  .fn-mc-s-kod{grid-area:kod}
+  .fn-mc-s-durum{grid-area:durum;justify-self:end}
+  .fn-mc-s-ad{grid-area:ad}
+  .fn-mc-s-ad>a,.fn-mc-s-ad>span{white-space:normal}
+  .fn-mc-s-tutar{grid-area:tutar;text-align:left}
+  .fn-mc-s-eylem{grid-area:eylem}
 }
 /* Yeni müşteri kompakt formu: iki sütun; ad, e-posta, adres ve notlar tam satır. */
 .panel-root .fn-ym-form{grid-template-columns:repeat(2,minmax(0,1fr))}
