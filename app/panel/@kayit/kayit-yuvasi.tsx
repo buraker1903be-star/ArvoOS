@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleAccess } from "@/lib/role-permissions";
 import { KAYIT_DEGISKENI, hedefMetni, kayitCoz, type KayitHedefi } from "@/lib/arayuz/kayit-acilisi";
@@ -36,6 +37,28 @@ import "../crm/kayit-detay/kayit-detay.css";
 */
 type Sorgu = Record<string, string | string[] | undefined>;
 
+/*
+  Detay bileşeni burada ÇAĞRILARAK (await) çizilir, öğe olarak verilmez:
+  kaydın sayfası bozuk/silinmiş kimlikte notFound() atıyor ve yuvada bu
+  hata en yakın sınır olan PANELİN 404'üne çıkıyordu. Eskiden
+  `?kayit_ac=<olmayan sözleşme>` alttaki listeyi de götürüp bütün ekranı
+  "Bu sayfa bulunamadı"ya çeviriyordu (09.12.2026 kabulünde ölçüldü).
+  Erişim/bulunamadı hataları (notFound, forbidden, unauthorized: digest
+  NEXT_HTTP_ERROR_FALLBACK) çekmecede açıklamaya döner; başka her hata
+  olduğu gibi fırlar.
+*/
+async function guvenliCiz(ciz: () => Promise<ReactNode>): Promise<ReactNode> {
+  try {
+    return await ciz();
+  } catch (hata) {
+    const digest = (hata as { digest?: unknown } | null)?.digest;
+    if (typeof digest === "string" && digest.startsWith("NEXT_HTTP_ERROR_FALLBACK;")) {
+      return <div className="panel-card panel-empty">Kayıt bulunamadı ya da görüntüleme yetkiniz yok.</div>;
+    }
+    throw hata;
+  }
+}
+
 const BASLIK: Record<KayitHedefi["tur"], { baslik: string; yol: string }> = {
   talep: { baslik: "Talep", yol: "/panel/crm" },
   teklif: { baslik: "Teklif", yol: "/panel/crm" },
@@ -68,11 +91,11 @@ export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorg
   const params = Promise.resolve({ id: k.id });
   const sorgu = Promise.resolve(k.sorgu);
   switch (k.tur) {
-    case "talep": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}><RequestDetailPage params={params} searchParams={sorgu} /></KayitCekmecesi>;
-    case "teklif": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}><ProposalDetailPage params={params} searchParams={sorgu} /></KayitCekmecesi>;
-    case "sozlesme": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}><ContractDetailPage params={params} searchParams={sorgu} /></KayitCekmecesi>;
-    case "is": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}><OperationDetailPage params={params} searchParams={sorgu} /></KayitCekmecesi>;
-    case "crm-musteri": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}><MusteriDetayi talepId={k.id} pencere={k.sorgu.pencere} kayit={k.sorgu.kayit} adres={k.yol} /></KayitCekmecesi>;
+    case "talep": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => RequestDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
+    case "teklif": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => ProposalDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
+    case "sozlesme": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => ContractDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
+    case "is": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => OperationDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
+    case "crm-musteri": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => MusteriDetayi({ talepId: k.id, pencere: k.sorgu.pencere, kayit: k.sorgu.kayit, adres: k.yol }))}</KayitCekmecesi>;
     case "musteri": {
       const b = await musteriListesiBaglami({});
       if (!b.v) return <KayitCekmecesi key={anahtar} baslik={baslik}><div className="panel-card panel-empty">Müşteri bilgileri yüklenemedi.</div></KayitCekmecesi>;
