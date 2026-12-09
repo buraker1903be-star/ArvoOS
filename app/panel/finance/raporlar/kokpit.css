@@ -14,6 +14,10 @@
 .panel-root .rapor-sayfa--kokpit .rapor-sayfa-bas h1{margin:0}
 .panel-root .rapor-sayfa--kokpit .rpt-toolbar{padding:4px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
 .panel-root .rapor-sayfa--kokpit .rpt-range-pill{font-variant-numeric:tabular-nums}
+/* Özel aralık açıkken tarih kutuları dar (yalnızca genişlik; görünüm ortak
+   TarihSecici'den): geniş kutularla satır taştı ve dönem hapı ikinci satıra
+   düşüyordu. */
+.panel-root .rapor-sayfa--kokpit .rpt-range-form .tsc{width:150px}
 /* Künye yalnızca baskıda (aşağıda @media print). */
 .rapor-kunye.rapor-kunye--baski{display:none}
 
@@ -126,6 +130,10 @@
   ekrandaki dizilişle (4 + 2), kayıt bağlantıları düz metin.
 */
 @media print{
+  /* Panel kabuğu (üst çubuk, sol ray, bölüm sekmeleri) kâğıtta yok: eskiden
+     çıktının üstünde arama kutusu ve saat, solunda ikon rayı basılıyordu. */
+  .panel-root:has(.rapor-sayfa--kokpit) :is(.os-bar,.os-yan,.os-bolumler){display:none!important}
+  .panel-root:has(.rapor-sayfa--kokpit) :is(.os-workspace,.panel-content){margin:0!important;padding:0!important;inset:auto!important}
   .rapor-kunye.rapor-kunye--baski{display:flex}
   .panel-root .rapor-sayfa--kokpit .rapor-sayfa-arac{display:none!important}
   .rpk{gap:10px}

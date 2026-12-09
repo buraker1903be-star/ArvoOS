@@ -235,7 +235,8 @@ function SatisHunisi({ model }: { model: KokpitModeli }) {
       </header>
       <ol className="rpk-huni">
         {funnel.map((row, i) => {
-          const gecis = i > 0 ? transitionRates[i - 1] : null;
+          /* Önceki aşama boşsa geçiş oranı yok ("—"); eskiden boş dönemde "%0 geçiş" yazıyordu. */
+          const gecis = i > 0 && funnel[i - 1].value > 0 ? transitionRates[i - 1] : null;
           const zayif = !bos && gecis !== null && gecis === weakestStep;
           return (
             <li key={row.label} className={zayif ? "is-zayif" : undefined}>
