@@ -244,7 +244,10 @@ export function teklifModeli({
         goruntuleme: Number(c.view_count ?? 0),
       };
     })
-    .sort((a, b) => (b.beklemeGun ?? -1) - (a.beklemeGun ?? -1) || b.tutar - a.tutar);
+    /* Eskiden bekleme ve tutar eşitse sıra veritabanına kalıyordu;
+       ilk 20'nin sınırında ekran ile Excel farklı sözleşme
+       gösterebiliyordu. Kimlik son eşitlik bozucu. */
+    .sort((a, b) => (b.beklemeGun ?? -1) - (a.beklemeGun ?? -1) || b.tutar - a.tutar || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const aktifler = sozlesmeler.filter((c) => c.status === "signed");
 

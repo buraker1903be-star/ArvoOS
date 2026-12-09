@@ -299,3 +299,15 @@ describe("satış analitiği Excel sayfaları", () => {
     assert.equal(sayfalar[0].satirlar[0][1], "Bu ay");
   });
 });
+
+describe("satış — ilk 10 sınırı", () => {
+  it("eşit tutarlarda listeye giren sözleşme girdi sırasına bağlı değil (ekran = Excel)", () => {
+    const kayitlar = Array.from({ length: 12 }, (_, i) =>
+      sozlesme({ id: `k${String(i).padStart(2, "0")}`, contract_no: `SOZ-${i}`, amount: i < 8 ? 200_000 - i : 50_000 }));
+    const duz = calistir({ sozlesmeler: kayitlar }).enBuyuk.map((s) => s.id);
+    const ters = calistir({ sozlesmeler: [...kayitlar].reverse() }).enBuyuk.map((s) => s.id);
+    assert.equal(duz.length, 10);
+    assert.deepEqual(ters, duz);
+    assert.deepEqual(duz.slice(8), ["k08", "k09"]);
+  });
+});

@@ -252,3 +252,14 @@ describe("teklif Excel sayfaları", () => {
     }
   });
 });
+
+describe("teklif — ilk 20 sınırı", () => {
+  it("bekleme ve tutar eşitse listeye giren sözleşme girdi sırasına bağlı değil (ekran = Excel)", () => {
+    const kayitlar = Array.from({ length: 24 }, (_, i) => sozlesme({ id: `s${String(i).padStart(2, "0")}`, contract_no: `SOZ-${i}` }));
+    const duz = calistir({ sozlesmeler: kayitlar }).bekleyenler.map((b) => b.id);
+    const ters = calistir({ sozlesmeler: [...kayitlar].reverse() }).bekleyenler.map((b) => b.id);
+    assert.equal(duz.length, 20);
+    assert.deepEqual(ters, duz);
+    assert.equal(duz[19], "s19");
+  });
+});

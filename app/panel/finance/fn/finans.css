@@ -27,6 +27,18 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-sayi-metin strong{color:var(--ink);font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fn-sayi[data-hata] .fn-sayi-metin strong{color:var(--dim)}
 .fn-sayi small{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+/* KOMPAKT KART (09.12.2026). Eskiden kart ~110px'ti (18/20 dolgu, 40px
+   simge, 26px rakam): dört kart ekranın ilk üçte birini alıyor, altındaki
+   tablolar katlanmanın altına itiliyordu. Şimdi tek bakışta okunan şerit:
+   simge küçük, ad ve alt satır tek satır, rakam 22px. */
+.fn-ozet{gap:12px}
+.fn-sayi{align-items:center;gap:12px;padding:12px 14px}
+.fn-sayi-simge{width:32px;height:32px}
+.fn-sayi-simge svg{width:18px;height:18px}
+.fn-sayi-metin{gap:2px}
+.fn-sayi-metin > span{font-size:var(--os5-fs-meta,13px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-sayi-metin strong{font-size:22px;line-height:1.2}
+.fn-sayi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Kartlar ve ızgara */
 .fn-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}

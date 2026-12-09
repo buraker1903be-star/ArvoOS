@@ -96,3 +96,17 @@
   .os-root .rapor-pencere .rapor-dokum .crm-data-table tbody tr > td.mobil-satir .ms-baslik { padding: 0; text-align: left; }
   .os-root .rapor-pencere .rapor-dokum .crm-data-table caption.rapor-dokum-aciklama { display: block; }
 }
+
+/*
+  GENEL BAKIŞ KÜÇÜK TABLOSU (fn/liste/ozet-tablosu.tsx). Kartın içinde
+  altı satır: kaydırma alanı ya da yapışkan başlık gerekmiyor, tablo
+  kartın genişliğinde. Müşteri hücresi kalan genişliği alır; tarih tek
+  satırda kalır (eskiden "19 Ara" iki satıra kırılıyordu).
+*/
+.fn-ozet-tablo { overflow: visible; }
+.fn-ozet-tablo .crm-data-table { width: 100%; }
+.fn-ozet-tablo .crm-data-table :is(th, td)[data-sutun="vade"],
+.fn-ozet-tablo .crm-data-table :is(th, td)[data-sutun="tarih"],
+.fn-ozet-tablo .crm-data-table td[data-label="Vade"],
+.fn-ozet-tablo .crm-data-table td[data-label="Tarih"] { white-space: nowrap; width: 1%; }
+.fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }

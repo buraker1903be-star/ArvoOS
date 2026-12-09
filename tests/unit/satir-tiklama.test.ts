@@ -32,6 +32,7 @@ const LISTE_SAYFALARI = [
      tıklamasını o bileşen kuruyor (sayfalar onu kullanıyor, aşağıdaki test). */
   "app/panel/finance/fn/liste/finans-tablosu.tsx",
   "app/panel/finance/raporlar/rapor-dokumu.tsx",
+  "app/panel/finance/fn/liste/ozet-tablosu.tsx",
   // Detay tabloları (09.10.2026): müşteri kayıtları, maliyet kalemleri, cari ödeme takvimi.
   "app/panel/musteri/musteri-detayi.tsx",
   "app/panel/accounts/cari-hesap.tsx",
@@ -72,6 +73,16 @@ test("Finans listeleri ortak tabloyu kullanıyor (satır tıklaması oradan)", (
   for (const sayfa of ["app/panel/finance/page.tsx", "app/panel/finance/tahsilatlar/page.tsx", "app/panel/finance/maliyetler/page.tsx", "app/panel/finance/odemeler/page.tsx", "app/panel/finance/faturalar/page.tsx"]) {
     assert.match(oku(sayfa), /<FinansTablosu\b/, `${sayfa}: FinansTablosu yok`);
   }
+});
+
+test("Finans Genel Bakış küçük tabloları ortak tabloda", () => {
+  /* Eskiden Genel Bakış kendi .fn-tablo'sunu ve fn-durum etiketini
+     çiziyordu (başlık, satır yüksekliği ve durum rengi listelerden ayrı). */
+  const metin = oku("app/panel/finance/genel-bakis/page.tsx");
+  assert.match(metin, /<OzetTablosu\b/);
+  assert.match(metin, /<FinansSatiri\b/);
+  assert.match(metin, /<DurumEtiketi\b/);
+  assert.doesNotMatch(metin, /fn-tablo|<FnDurum\b/);
 });
 
 test("bileşen satırdaki gerçek bağlantıya gidiyor", () => {

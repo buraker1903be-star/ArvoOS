@@ -34,6 +34,15 @@ import "../../crm/kayit-detay/kayit-detay.css";
   olarak kalıyor (başka sütuna göre sıralamak listeye yeni kayıt
   almaz, aynı yirmiyi yeniden dizer).
 
+  EKRAN = EXCEL = YAZDIRMA (09.12.2026): üçü de aynı model işlevinden
+  (satisVerisi → enBuyuk …) aynı KÜMEYİ alır; yazdırma ekranın kendisi
+  olduğu için ekrandaki sırayı da korur. Excel raporun VARSAYILAN
+  sırasıyla iner (dokum_sirala dosyaya taşınmıyor): dosya kâğıttaki
+  "ilk 10 = en büyük on" tanımını taşıyan belge, kullanıcı onu Excel'de
+  istediği gibi yeniden sıralayabilir. Sınırdaki eşitlikler model
+  işlevlerinde kimlikle bozuluyor; eskiden satış ve teklifte bozucu
+  yoktu ve iki ayrı istek sınırdaki farklı kaydı listeye alabiliyordu.
+
   Dönem/kategori özet tabloları (aylık tahsilat, hizmet türü kırılımı,
   defterler) ve cari ekstre bu bileşene ALINMADI: dönem sırası, toplam
   satırı ve bakiyenin kronolojik akışı o tabloların anlamı.

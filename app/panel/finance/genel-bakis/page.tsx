@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { SatirTiklama } from "../../crm/satir-tiklama";
+import { DurumEtiketi } from "../../components/ui";
+import type { Sutun } from "@/lib/tablo-tercihleri";
+import { alacakEylemleri, tahsilatKaydiEylemleri } from "@/lib/finans/satir-eylemleri";
+import { OzetTablosu, type OzetSutunu } from "../fn/liste/ozet-tablosu";
+import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, mobilTon } from "../fn/liste/finans-tablosu";
 import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanToplami, tahsilatDonemde, tahsilatlariKur, tahsilatToplami, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnBaslik, FnDurum, FnKartHatasi, FnSayi, FnTumu, durumTonu, gunKisa, oku, tl, type Okuma } from "../fn/ortak";
-import { alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn/adresler";
+import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type Okuma } from "../fn/ortak";
+import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn/adresler";
 
 /*
   FİNANS GENEL BAKIŞ (08.12.2026, Finans yenilemesi). Dört eşit kart ve
@@ -33,6 +37,8 @@ export default async function FinansGenelBakis() {
   const geciken = gecikenAlacaklar(alacaklar);
   const buHafta = bekleyen.filter((a) => vadeUyar(a.vade, "bu-hafta", bugun));
   const buAy = tahsilatlar.filter((t) => tahsilatDonemde(t, "bu-ay", bugun));
+  /* Satır menüsünde "Tahsilat kaydet" Tahsilatlar listesiyle aynı koşulda. */
+  const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
 
   return (
     <main className="fn" aria-labelledby="fn-gb-baslik">
@@ -49,35 +55,21 @@ export default async function FinansGenelBakis() {
         <section className="fn-kart" aria-labelledby="fn-gb-yaklasan">
           <div className="fn-kart-bas"><h2 id="fn-gb-yaklasan">Yaklaşan vadeler</h2><FnTumu href={tahsilatAdresi({ sekme: "bekleyen" })} /></div>
           {!v ? <FnKartHatasi ad="Yaklaşan vadeler" /> : bekleyen.length === 0 ? <p className="fn-bos">Bekleyen alacak yok.</p> : (
-            <AlacakListesi satirlar={bekleyen.slice(0, 6)} />
+            <AlacakListesi etiket="Yaklaşan vadeler" satirlar={bekleyen.slice(0, 6)} cariYonetir={cariYonetir} />
           )}
         </section>
         <section className="fn-kart" aria-labelledby="fn-gb-geciken">
           <div className="fn-kart-bas"><h2 id="fn-gb-geciken">Geciken alacaklar</h2><FnTumu href={tahsilatAdresi({ sekme: "vadesi-gecen" })} /></div>
           {!v ? <FnKartHatasi ad="Geciken alacaklar" /> : geciken.length === 0 ? <p className="fn-bos">Vadesi geçen alacak yok.</p> : (
-            <AlacakListesi satirlar={geciken.slice(0, 6)} />
+            <AlacakListesi etiket="Geciken alacaklar" satirlar={geciken.slice(0, 6)} cariYonetir={cariYonetir} />
           )}
         </section>
         <section className="fn-kart fn-kart--genis" aria-labelledby="fn-gb-tahsilat">
           <div className="fn-kart-bas"><h2 id="fn-gb-tahsilat">Son tahsilatlar</h2><FnTumu href={tahsilatAdresi({ sekme: "tahsil-edildi" })} /></div>
           {!v ? <FnKartHatasi ad="Son tahsilatlar" /> : tahsilatlar.length === 0 ? <p className="fn-bos">Henüz tahsilat kaydı yok.</p> : (
-            <div className="fn-tablo-kap">
-              <SatirTiklama />
-              <table className="fn-tablo">
-                <thead><tr><th>Tarih</th><th>Müşteri</th><th>Kaynak</th><th>Yöntem</th><th className="fn-sag">Tutar</th></tr></thead>
-                <tbody>
-                  {tahsilatlar.slice(0, 6).map((t) => (
-                    <tr key={t.id}>
-                      <td data-etiket="Tarih">{gunKisa(t.transaction_date)}</td>
-                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
-                      <td data-etiket="Kaynak">{t.contract_id ? <Link className="fn-kaynak" href={tahsilatAdresi({ sekme: "tahsil-edildi", alacak: t.contract_id })}>{t.sozlesmeNo ?? "Sözleşme"}</Link> : <span className="fn-not">Cari</span>}</td>
-                      <td data-etiket="Yöntem">{odemeYontemiAdi(t.odeme_yontemi)}</td>
-                      <td data-etiket="Tutar" className="fn-sag">{tl(t.amount, t.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <OzetTablosu etiket="Son tahsilatlar" sutunlar={TAHSILAT_SUTUNLARI}>
+              {tahsilatlar.slice(0, 6).map((t) => <TahsilatSatiriOzeti key={t.id} t={t} />)}
+            </OzetTablosu>
           )}
         </section>
       </div>
@@ -85,23 +77,116 @@ export default async function FinansGenelBakis() {
   );
 }
 
-function AlacakListesi({ satirlar }: { satirlar: ReturnType<typeof alacaklariKur> }) {
+const ALACAK_SUTUNLARI: OzetSutunu[] = [
+  { anahtar: "vade", ad: "Vade" },
+  { anahtar: "musteri", ad: "Müşteri · kalem" },
+  { anahtar: "durum", ad: "Durum" },
+  { anahtar: "kalan", ad: "Kalan", sag: true },
+];
+const TAHSILAT_SUTUNLARI: OzetSutunu[] = [
+  { anahtar: "tarih", ad: "Tarih" },
+  { anahtar: "musteri", ad: "Müşteri" },
+  { anahtar: "kaynak", ad: "Kaynak" },
+  { anahtar: "yontem", ad: "Yöntem" },
+  { anahtar: "tutar", ad: "Tutar", sag: true },
+];
+/* FinansSatiri hücreleri görünen sütunların sırasıyla çiziyor; burada sütunlar sabit. */
+const sabit = (l: OzetSutunu[]): Sutun[] => l.map((s) => ({ anahtar: s.anahtar, ad: s.ad, sag: s.sag }));
+const ALACAK_GORUNEN = sabit(ALACAK_SUTUNLARI);
+const TAHSILAT_GORUNEN = sabit(TAHSILAT_SUTUNLARI);
+
+type Alacak = ReturnType<typeof alacaklariKur>[number];
+type Tahsilat = ReturnType<typeof tahsilatlariKur>[number];
+
+/*
+  Satırlar Tahsilatlar listesinin satırıyla AYNI parçalardan: Müşteri
+  başlık (crm-table-title), kalem altında (crm-table-sub), durum
+  DurumEtiketi, Kalan sağa hizalı ve kalın, dişli aynı menü. Eskiden
+  tarih "19 Ara" iki satıra kırılıyor, durum fn-durum ile CRM'den
+  farklı renkte çiziliyordu.
+*/
+function AlacakListesi({ etiket, satirlar, cariYonetir }: { etiket: string; satirlar: Alacak[]; cariYonetir: boolean }) {
   return (
-    <div className="fn-tablo-kap">
-              <SatirTiklama />
-      <table className="fn-tablo">
-        <thead><tr><th>Vade</th><th>Müşteri · kalem</th><th>Durum</th><th className="fn-sag">Kalan</th></tr></thead>
-        <tbody>
-          {satirlar.map((a) => (
-            <tr key={a.id}>
-              <td data-etiket="Vade">{gunKisa(a.vade)}</td>
-              <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={alacakKaynagi(a)}>{a.musteriAdi}</Link><br /><span className="fn-not">{a.aciklama}</span></td>
-              <td data-etiket="Durum"><FnDurum ton={durumTonu(a.durum)}>{ALACAK_DURUM_ADI[a.durum]}</FnDurum></td>
-              <td data-etiket="Kalan" className="fn-sag">{tl(a.kalan, a.paraBirimi)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <OzetTablosu etiket={etiket} sutunlar={ALACAK_SUTUNLARI}>
+      {satirlar.map((a) => {
+        const adres = alacakKaynagi(a);
+        const ekstre = musteriAdresi(a.partyId, "ekstre");
+        const ton = durumTonu(a.durum);
+        return (
+          <FinansSatiri
+            key={a.id}
+            id={a.id}
+            gorunen={ALACAK_GORUNEN}
+            hucreler={{
+              vade: <MetinHucresi etiket="Vade">{gunKisa(a.vade)}</MetinHucresi>,
+              musteri: (
+                <td data-label="Müşteri">
+                  <Link className="crm-row-link" href={adres} aria-label={`${a.musteriAdi} · ${a.aciklama} alacağını aç`}>
+                    <span className="crm-table-title" title={a.musteriAdi}>{a.musteriAdi}</span>
+                  </Link>
+                  <span className="crm-table-sub" title={a.aciklama}>{a.aciklama}</span>
+                </td>
+              ),
+              durum: <td data-label="Durum"><DurumEtiketi ton={durumEtiketTonu(ton)}>{ALACAK_DURUM_ADI[a.durum]}</DurumEtiketi></td>,
+              kalan: <TutarHucresi etiket="Kalan" guclu>{tl(a.kalan, a.paraBirimi)}</TutarHucresi>,
+            }}
+            menu={{
+              kayit: { tur: "finans", id: a.id, no: a.aciklama, musteri: a.musteriAdi, konu: ALACAK_DURUM_ADI[a.durum], detay: adres, talepId: "" },
+              eylemler: alacakEylemleri({
+                alacakAdresi: a.contractId ? adres : null, ekstreAdresi: ekstre, sozlesmeId: a.contractId,
+                tahsilatAdresi: adresKur(TAHSILATLAR, { sekme: "acik" }, { yeni: "tahsilat", secilen: a.partyId }),
+                cariYonetir, kalan: a.kalan, paraBirimi: a.paraBirimi,
+              }),
+            }}
+            mobil={{
+              href: adres,
+              baslik: a.musteriAdi,
+              durum: { etiket: ALACAK_DURUM_ADI[a.durum], ton: durumEtiketTonu(ton) },
+              alt: [a.aciklama],
+              isaretler: [
+                { metin: `Kalan ${tl(a.kalan, a.paraBirimi)}`, ton: "guclu" },
+                { metin: `Vade ${gunKisa(a.vade)}`, ton: a.durum === "vadesi_gecen" ? mobilTon(ton) : "sessiz" },
+              ],
+            }}
+          />
+        );
+      })}
+    </OzetTablosu>
+  );
+}
+
+function TahsilatSatiriOzeti({ t }: { t: Tahsilat }) {
+  const ekstre = musteriAdresi(t.party_id, "ekstre");
+  const alacak = t.contract_id ? tahsilatAdresi({ sekme: "tahsil-edildi", alacak: t.contract_id }) : null;
+  const tutar = tl(t.amount, t.currency);
+  const kaynak = t.sozlesmeNo ?? (t.contract_id ? "Sözleşme" : "Cari");
+  return (
+    <FinansSatiri
+      id={t.id}
+      gorunen={TAHSILAT_GORUNEN}
+      hucreler={{
+        tarih: <MetinHucresi etiket="Tarih">{gunKisa(t.transaction_date)}</MetinHucresi>,
+        musteri: (
+          <td data-label="Müşteri">
+            <Link className="crm-row-link" href={ekstre} aria-label={`${t.musteriAdi} cari ekstresini aç`}>
+              <span className="crm-table-title" title={t.musteriAdi}>{t.musteriAdi}</span>
+            </Link>
+          </td>
+        ),
+        kaynak: <MetinHucresi etiket="Kaynak">{kaynak}</MetinHucresi>,
+        yontem: <MetinHucresi etiket="Yöntem">{odemeYontemiAdi(t.odeme_yontemi)}</MetinHucresi>,
+        tutar: <TutarHucresi etiket="Tutar" guclu>{tutar}</TutarHucresi>,
+      }}
+      menu={{
+        kayit: { tur: "finans", id: t.id, no: `${gunKisa(t.transaction_date)} · ${tutar}`, musteri: t.musteriAdi, konu: "Tahsilat", detay: ekstre, talepId: "" },
+        eylemler: tahsilatKaydiEylemleri({ ekstreAdresi: ekstre, alacakAdresi: alacak, sozlesmeId: t.contract_id }),
+      }}
+      mobil={{
+        href: ekstre,
+        baslik: t.musteriAdi,
+        alt: [kaynak, odemeYontemiAdi(t.odeme_yontemi)],
+        isaretler: [{ metin: tutar, ton: "guclu" }, { metin: gunKisa(t.transaction_date), ton: "sessiz" }],
+      }}
+    />
   );
 }

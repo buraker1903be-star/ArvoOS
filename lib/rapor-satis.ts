@@ -216,8 +216,13 @@ export function satisModeli({
     });
   }
 
+  /* EŞİTLİK BOZUCU (09.12.2026): Eskiden yalnızca tutara göre
+     sıralanıyordu; 10. ve 11. sözleşme aynı tutardaysa hangisinin
+     listeye girdiği veritabanının satır sırasına kalıyordu. Ekran ve
+     Excel ayrı isteklerde aynı işlevi çağırdığı için ikisi farklı
+     sözleşmeyi gösterebiliyordu. Kimlik son söz: sıra her istekte aynı. */
   const enBuyuk: BuyukSatis[] = [...satislar]
-    .sort((a, b) => Number(b.amount) - Number(a.amount))
+    .sort((a, b) => Number(b.amount) - Number(a.amount) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 10)
     .map((s) => ({
       id: s.id,
