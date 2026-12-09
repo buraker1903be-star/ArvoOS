@@ -69,9 +69,16 @@ export function kayitKapat(router: Router) {
 
 function odakDondur(acan: HTMLElement) {
   let deneme = 0;
+  const uygun = () => acan.isConnected && acan.offsetParent !== null && !acan.closest("[inert]");
   const odakla = () => {
-    if (acan.isConnected && acan.offsetParent !== null && !acan.closest("[inert]")) { acan.focus({ preventScroll: true }); return; }
-    if (++deneme < 20) setTimeout(odakla, 50);
+    if (uygun()) {
+      acan.focus({ preventScroll: true });
+      /* Kapanışın sunucu yanıtı odaktan SONRA gelip listeyi yeniden çizebiliyor; odak gövdeye
+         düştüyse bir kez daha. Eskiden genel adreste (ağ gecikmesiyle) arada bir dişliye dönmüyordu. */
+      for (const ms of [400, 1200]) setTimeout(() => { if ((document.activeElement === document.body || !document.activeElement) && uygun()) acan.focus({ preventScroll: true }); }, ms);
+      return;
+    }
+    if (++deneme < 40) setTimeout(odakla, 50);
   };
   setTimeout(odakla, 50);
 }
@@ -169,7 +176,7 @@ export function KayitYakalayici() {
       let deneme = 0;
       const bak = () => {
         if (!document.querySelector(".panel-drawer-root.open")) { odakDondur(acan); return; }
-        if (++deneme < 20) setTimeout(bak, 50);
+        if (++deneme < 60) setTimeout(bak, 50);
       };
       setTimeout(bak, 0);
     };
