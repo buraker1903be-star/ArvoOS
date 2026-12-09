@@ -69,22 +69,10 @@
 .os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .kayit-formu-not { border-radius: 4px; }
 
 /* ---- Talep Girişi: tarih seçici (Planlanan teslim tarihi) ----
-   Kendi bileşeni (components/tarih-secici.css); kutusu formun öteki
-   alanlarıyla aynı ölçüye gelir. Takvim penceresi değişmez. Görünmez
-   yerel kutu (.tsc-yerel) yalnızca dokunmatik yedek, ölçüsü kabuğundan. */
-.os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .tsc .tsc-kutu {
-  height: 40px;
-  min-height: 40px;
-  border-radius: 4px;
-}
-/* Görünmez yerel kutu genel form kuralından 42 px'lik bir alt sınır alıyor
-   ve kabuğun 2 px dışına taşıyordu; zorunlu alan balonu ona bağlanıyor. */
-.os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .tsc .tsc-yerel { min-height: 0; }
-.os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .tsc .tsc-kutu:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
+   Bu kutu panelin tarih standardının KAYNAĞI (09.12.2026). Ölçüsü, köşesi
+   ve odağı artık bileşenin kendi CSS'inde (components/tarih-secici.css,
+   --os5-kontrol-*); eskiden burada üzerine yazılıyordu ve yalnızca bu
+   formda geçerliydi. */
 
 /* ---- Talep Girişi: kaydet düğmesi ---- */
 .os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .kayit-formu-eylem .panel-primary {
@@ -100,7 +88,6 @@
 /* ---- Dokunma hedefi ---- */
 @media (max-width: 760px), (pointer: coarse) {
   .os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .talep-bolum > label > :is(input:not([type="checkbox"]):not([type="hidden"]):where(:not([type="radio"],[type="file"],[type="color"])), select),
-  .os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .tsc .tsc-kutu,
   .os-root:not(.os-konsol) :is(.request-entry-form, .cekmece-formu) .kayit-formu-eylem .panel-primary {
     height: auto;
     min-height: 44px;

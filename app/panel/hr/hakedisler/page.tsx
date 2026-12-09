@@ -8,6 +8,7 @@ import { money } from "@/lib/rapor-bicim";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { csvTutar } from "@/lib/csv";
 import { BELGE_ADI, hakedisNeti, kadroluMu } from "@/lib/maas";
+import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { PanelModal } from "../../components/panel-modal";
 import { hakedisGeriAl, hakedisKaydet, hakedisOde, hakedisSil } from "../maas-actions";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
@@ -113,7 +114,7 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
                   {secilebilir.map((k) => <option key={k.id} value={k.id}>{k.full_name}</option>)}
                 </select>
               </label>
-              <label>Tarih<input type="date" name="tarih" defaultValue={bugun} required /></label>
+              <label>Tarih<TarihSecici name="tarih" defaultValue={bugun} required /></label>
               <label className="wide">Yapılan iş<input name="aciklama" required minLength={2} maxLength={200} placeholder="ör. Ekim ayı kurulum işleri" /></label>
               {/* Tutar kutusu metin + inputMode="decimal" (AGENTS.md): sayı
                   kutusu "12.500" yazımını geçersiz sayıyor. */}
@@ -203,7 +204,7 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
                           <form action={hakedisOde} className="panel-form kayit-formu">
                             <input type="hidden" name="id" value={h.id} />
                             <p className="maaslar-odeme-tutar">Ödenecek: <b>{money(hakedisNeti(h))}</b></p>
-                            <label>Ödeme tarihi<input type="date" name="tarih" defaultValue={bugun} required /></label>
+                            <label>Ödeme tarihi<TarihSecici name="tarih" defaultValue={bugun} required /></label>
                             <label>Yöntem
                               <select name="yontem" defaultValue="havale">
                                 {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

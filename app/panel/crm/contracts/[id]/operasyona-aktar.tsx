@@ -1,6 +1,6 @@
 import { PanelDrawer } from "../../../components/panel-drawer";
 import { GonderDugmesi } from "../../../components/gonder-dugmesi";
-import { Girdi, MetinAlani, OnayKutusu, Secim } from "../../../components/ui";
+import { Girdi, MetinAlani, OnayKutusu, Secim, TarihSaatAlani } from "../../../components/ui";
 import { VazgecDugmesi } from "../../../components/vazgec-dugmesi";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { DEVIR_METIN_EN_UZUN, DEVIR_NOTU_EN_UZUN, devirAlanAdi, type DevirAlani } from "@/lib/operasyon-devri";
@@ -56,7 +56,7 @@ export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, 
               <span>{alan.etiket}{alan.zorunlu ? <b className="req" aria-hidden="true">*</b> : null}</span>
             </label>
           ) : alan.tur === "tarih_saat" ? (
-            <Girdi key={alan.id} etiket={alan.etiket} name={devirAlanAdi(alan.id)} type="datetime-local" required={alan.zorunlu} />
+            <TarihSaatAlani key={alan.id} etiket={alan.etiket} name={devirAlanAdi(alan.id)} required={alan.zorunlu} />
           ) : (
             <Girdi key={alan.id} etiket={alan.etiket} name={devirAlanAdi(alan.id)} maxLength={DEVIR_METIN_EN_UZUN} required={alan.zorunlu} />
           ))}

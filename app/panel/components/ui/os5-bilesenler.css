@@ -118,6 +118,11 @@
 .panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin):disabled { background-color: var(--os5-kontrol-zemin-pasif); color: var(--os5-kontrol-ipucu); cursor: not-allowed; }
 .panel-root.os-yanli :is(.os5-girdi, .os5-secim, .os5-metin)[aria-invalid="true"] { border-color: var(--os5-hata); }
 
+/* Tarih ve saat (tarih-saat-alani.tsx): ortak tarih kutusu + saat kutusu tek satırda, aynı boyda. */
+.panel-root.os-yanli .os5-tarih-saat { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; align-items: center; }
+.panel-root.os-yanli .os5-tarih-saat .tsc { min-width: 0; }
+.panel-root.os-yanli .os5-tarih-saat input[type="time"] { font-variant-numeric: tabular-nums; }
+
 .panel-root.os-yanli .os5-metin { min-height: calc(var(--os5-kontrol-h) * 2.5); padding: 10px var(--os5-kontrol-dolgu); line-height: 1.5; resize: vertical; }
 .panel-root.os-yanli .os5-sayac { justify-self: end; color: var(--os5-kontrol-ipucu); font-size: var(--os5-fs-meta); font-variant-numeric: tabular-nums; }
 .panel-root.os-yanli .os5-sayac[data-yakin="true"] { color: var(--os5-hata); }

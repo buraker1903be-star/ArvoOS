@@ -10,3 +10,4 @@ export { Secici, type SeciciSecenek } from "./secici";
 export { DurumEtiketi } from "./durum-etiketi";
 export { OnayKutusu } from "./onay-kutusu";
 export { TarihAlani } from "./tarih-alani";
+export { TarihSaatAlani } from "./tarih-saat-alani";

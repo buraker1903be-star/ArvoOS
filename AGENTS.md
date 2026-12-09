@@ -27,7 +27,10 @@ etiketi `app/panel/components/ui` bileşenlerinden; boy, köşe, kenarlık, iç
 boşluk, yazı boyu ve odak `--os5-kontrol-*` değişkenlerinden gelir. Salt
 okunur durum `DurumEtiketi` (ok ve tıklama yok), etkileşimli seçici
 `DurumSecici bicim="kontrol"`. Sayfaya özel benzer stil (elle yazılmış
-34px, 8–11px köşe, hap biçimli durum) yeni kodda yazılmaz.
+34px, 8–11px köşe, hap biçimli durum) yeni kodda yazılmaz. Tarih girişi
+(09.12.2026, aynı dosyada "Tarih girişi standardı") her yerde
+`TarihSecici` / `TarihAlani` / `TarihSaatAlani`; yerel `type="date"` ya da
+`"datetime-local"` yazılmaz, sayfa CSS'i yalnızca genişlik yazar.
 
 ## Dil
 

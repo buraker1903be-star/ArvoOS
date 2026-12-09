@@ -159,6 +159,44 @@ sekmesi (dış köşe − 1 px). Denetim: `kanit/arvoos-346/panel-standart/pw/`
 `kontrol-olc.mjs` (köşe ve boy) ve `etiket-olc.mjs` (biçim, "aynı metin →
 aynı renk"), açık/koyu, 1440/390.
 
+### Tarih girişi standardı (09.12.2026)
+
+Kurum sahibinin kararı (09.12.2026): müşteri panelindeki **her tarih
+girişi** CRM → Talepler → Talep Girişi → "Planlanan teslim tarihi"nde
+onaylanan kutuyu kullanır. Kaynak tek: `components/tarih-secici.tsx` +
+`tarih-secici.css`; değerler kontrol değişkenlerinden.
+
+| Tür | Bileşen | Not |
+|---|---|---|
+| Tek tarih (etiketli) | `TarihAlani` (`components/ui/tarih-alani.tsx`) | `Alan` çerçevesi + `TarihSecici` |
+| Tek tarih (etiket formda) | `TarihSecici` | `<label>` içinde ya da `aria-label` ile |
+| Tarih aralığı | iki `TarihSecici` / `TarihAlani` (Başlangıç, Bitiş) | Cari Ekstre, Raporlar → Özel dönem, Prim penceresi; `max`/`min` ile sıra korunur |
+| Tarih ve saat | `TarihSaatAlani` (`components/ui/tarih-saat-alani.tsx`) | tarih kutusu + saat kutusu (`os5-girdi`, `type="time"`); form alanı `YYYY-MM-DDTHH:MM` (`datetime-local` ile aynı biçim) |
+| Ayrı saat alanı olan formlar | `TarihSecici` + `Girdi type="time"` | Takip hatırlatıcısı, Talep Girişi takip saati |
+
+Kutu: yükseklik `--os5-kontrol-h` (40 px; sıkı satırda `.tsc-kucuk` →
+`--os5-kontrol-h-sik` 32 px; telefon/dokunmatik 44 px), köşe
+`--os5-kontrol-r` (4 px), kenarlık `--os5-kontrol-kenarlik` (üzerine
+gelince `-hover`), iç boşluk `--os5-kontrol-dolgu` (12 px; sağda ikon için
+40 px), yazı `--os5-fs-govde` (14 px, 500, tabular rakam), zemin
+`--os5-kontrol-zemin`, odak kenarlık `--os5-kontrol-odak` + `--os5-odak-halka`
+(takvim açıkken de). Takvim ikonu 17 px, sağda 32 px düğmede (sıkıda 28 px),
+dikeyde ortalı. Boş kutuda **gg.aa.yyyy**. Kutunun içinde yalnızca tarih
+yazar: eskiden değerin yanında "Bugün", "Yarın", "Perşembe" gibi bir ek
+vardı ve dar kutuda tarihin üstüne biniyordu (Cari Ekstre); gün adı
+takvimin alt satırında okunuyor.
+
+Davranış değişmez: form alanı görünmez yerel `<input type="date">`
+(ad, `YYYY-MM-DD` değer, `required`/`min`/`max`, `change` olayı — anında
+kaydeden formlar ve süzgeçler aynı olayla çalışır), varsayılan değerler
+(`todayInIstanbul()`), klavye, kısayollar (Bugün, Yarın, 1 hafta, 1 ay).
+Sayfa CSS'i kutunun yalnızca **genişliğini** (ve satırın ortak boyunu,
+ör. iş detayındaki `--ff-boy`) yazar; köşe, iç boşluk, yazı ve ikon
+yazılmaz. Salt okunur tarihler (listeler, detay satırları, çipler) bu
+kuralın dışında, mevcut biçimlerinde. Yerel `type="date"` /
+`"datetime-local"` müşteri panelinde yeni kodda yazılmaz (kurucu konsolu
+kapsam dışı).
+
 ### İş detayı: tek ekran; Evrak teslimi kaldırıldı (07.12.2026)
 
 **Tek ekran.** Kural ana ekranla aynı: sayfa kaymaz, kart kayar. İş detayında

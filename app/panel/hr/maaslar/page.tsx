@@ -9,6 +9,7 @@ import { ayEtiketi, aySecenekleri } from "@/lib/personel-hedefi";
 import { liraYazisi } from "@/lib/turkish-amount";
 import { csvTutar } from "@/lib/csv";
 import { IZIN_ADI, ayinIzinleri, ayinSonu, eksikGun, kadroluMu, odenecekTutar, type IzinKaydi } from "@/lib/maas";
+import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { PanelModal } from "../../components/panel-modal";
 import { maaslariKaydet, maasOde, maasOdemesiGeriAl, maasOncekiAydanKopyala } from "../maas-actions";
 import { MusavirDosyasi } from "./musavir-dosyasi";
@@ -274,7 +275,7 @@ export default async function MaaslarSayfasi({ searchParams }: { searchParams: P
                             <form action={maasOde} className="panel-form kayit-formu">
                               <input type="hidden" name="id" value={m.id} />
                               <p className="maaslar-odeme-tutar">Ödenecek: <b>{money(odenecek.tutar)}</b></p>
-                              <label>Ödeme tarihi<input type="date" name="tarih" defaultValue={bugun} required /></label>
+                              <label>Ödeme tarihi<TarihSecici name="tarih" defaultValue={bugun} required /></label>
                               <label>Yöntem
                                 <select name="yontem" defaultValue="havale">
                                   {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

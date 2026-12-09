@@ -439,8 +439,10 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
   .tsc-kucuk kuralının üstünde.
 */
 .panel-root .opd-ff .tsc.tsc-kucuk{width:138px;min-width:138px;flex:none}
-.panel-root .opd-ff .tsc.tsc-kucuk .tsc-kutu{height:var(--ff-boy);min-height:var(--ff-boy);padding:0 30px 0 var(--ff-dolgu);border-radius:var(--os5-kontrol-r,4px);font-size:var(--ff-yazi)}
-.panel-root .opd-ff .tsc.tsc-kucuk .tsc-dugme{right:3px;width:26px;height:26px}
+/* Yalnızca boy satırdan; köşe, iç boşluk, yazı ve ikon ortak tarih
+   kutusundan (09.12.2026 tarih standardı — eskiden burada 12,5 px yazı,
+   9 px iç boşluk ve 26 px ikon düğmesi yazıyordu). */
+.panel-root .opd-ff .tsc.tsc-kucuk .tsc-kutu{height:var(--ff-boy);min-height:var(--ff-boy)}
 .opd-ff select,.opd-ff input[type="date"],.opd-ff input[type="text"]{height:var(--ff-boy);max-width:100%;padding:0 var(--ff-dolgu);border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--ff-yazi);transition:border-color .18s ease,box-shadow .18s ease}
 .opd-ff select:hover,.opd-ff input:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
 .opd-ff select:focus-visible,.opd-ff input:focus-visible,.opd-ff select:focus,.opd-ff input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}

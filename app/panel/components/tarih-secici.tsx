@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { AY_KISA, AYLAR, aralikta, ayEkle, ayIzgarasi, GUN_KISA, GUNLER, gunEkle, gunMu, goreliAd, haftaGunu, kutuYazisi, parcala, uzunYazi, yaziMaskesi, yaziyiCoz } from "@/lib/takvim";
+import { AY_KISA, AYLAR, aralikta, ayEkle, ayIzgarasi, GUN_KISA, gunEkle, gunMu, haftaGunu, kutuYazisi, parcala, uzunYazi, yaziMaskesi, yaziyiCoz } from "@/lib/takvim";
 import "./tarih-secici.css";
 
 /*
@@ -14,7 +14,10 @@ import "./tarih-secici.css";
   Chrome'da küçük gri bir takvim, Safari'de başka bir düzen, Windows'ta
   ABD sırasıyla ay/gün; ayı ve yılı değiştirmek ok tuşuyla tek tek
   ilerlemek demekti. Burada:
-   - kutu "gg.aa.yyyy" yazılabilir (noktalar kendiliğinden), yanında gün adı;
+   - kutu "gg.aa.yyyy" yazılabilir (noktalar kendiliğinden); kutuda
+     yalnızca tarih var (09.12.2026; eskiden yanında "Bugün"/gün adı
+     yazıyordu, dar kutuda tarihin üstüne biniyordu — gün adı takvimin
+     alt satırında);
    - takvim Türkçe, pazartesi başlar, ay ve yıl ızgarasına geçilebilir;
    - bugün halkalı, seçili dolu, aralık dışı (min/max) günler kapalı;
    - kısayollar: Bugün, Yarın, 1 hafta, 1 ay; zorunlu değilse Temizle;
@@ -233,7 +236,6 @@ export function TarihSecici(props: Props) {
   };
 
   const { yil, ay } = parcala(odak);
-  const goreli = deger && bugun ? goreliAd(deger, bugun) : null;
   // Yıl ızgarası bulunulan yılı ortalasın: önceki ve sonraki yıllar bir bakışta.
   const yilBasi = yil - 5;
   const kisayollar = bugun ? [
@@ -353,7 +355,6 @@ export function TarihSecici(props: Props) {
           else if (olay.key === "Enter" && acik) { olay.preventDefault(); kapat(); }
         }}
       />
-      {deger ? <span className="tsc-ek" aria-hidden="true">{goreli ?? GUNLER[haftaGunu(deger)]}</span> : null}
       {/* Esc burada da (08.12.2026): takvim bu düğmeye tıklanarak açılınca
           odak düğmede kalıyor ve Esc ne takvime ne kutuya uğruyordu;
           çevredeki pencere (görev termin paneli, PanelDrawer) kendini
