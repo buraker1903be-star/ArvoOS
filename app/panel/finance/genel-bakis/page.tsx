@@ -4,6 +4,7 @@ import type { Sutun } from "@/lib/tablo-tercihleri";
 import { alacakEylemleri, tahsilatKaydiEylemleri } from "@/lib/finans/satir-eylemleri";
 import { OzetTablosu, type OzetSutunu } from "../fn/liste/ozet-tablosu";
 import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, mobilTon } from "../fn/liste/finans-tablosu";
+import { alacakVarsayilanSirasi, tahsilatVarsayilanSirasi } from "../fn/liste/tahsilat-listesi";
 import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanToplami, tahsilatDonemde, tahsilatlariKur, tahsilatToplami, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
@@ -24,6 +25,16 @@ import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn
   Okuma düşerse kartlar "Yüklenemedi · Tekrar dene" gösterir; boş cümle
   yalnızca başarılı ve boş okumadan sonra.
 */
+/*
+  KARTTA ÜÇ SATIR (09.12.2026): Yaklaşan vadeler ve Geciken alacaklar
+  ilk üç kalemi gösterir; "Tümünü gör" aynı süzgeçle (bekleyen / vadesi
+  geçen sekmesi) tam listeyi açar ve listenin ilk üç satırı kartınkiyle
+  aynıdır (alacakVarsayilanSirasi). Eskiden altı satırdı: iki kart
+  sayfanın yarısını kaplıyor, özet ekranı liste ekranına dönüyordu.
+  Son tahsilatlar geniş kartta altı satır kalıyor.
+*/
+const KART_SATIRI = 3;
+
 export default async function FinansGenelBakis() {
   const ctx = await finansBaglami();
   const veri = await oku("finans verisi", () => finansVerisi(ctx));
@@ -33,8 +44,9 @@ export default async function FinansGenelBakis() {
   const bugun = v?.bugun ?? "";
   const sonuc = (n: () => number): Okuma<number> => (v ? { veri: n(), hata: false } : { veri: null, hata: true });
 
-  const bekleyen = bekleyenAlacaklar(alacaklar);
-  const geciken = gecikenAlacaklar(alacaklar);
+  const bekleyen = alacakVarsayilanSirasi(bekleyenAlacaklar(alacaklar));
+  const geciken = alacakVarsayilanSirasi(gecikenAlacaklar(alacaklar));
+  const sonTahsilatlar = tahsilatVarsayilanSirasi(tahsilatlar);
   const buHafta = bekleyen.filter((a) => vadeUyar(a.vade, "bu-hafta", bugun));
   const buAy = tahsilatlar.filter((t) => tahsilatDonemde(t, "bu-ay", bugun));
   /* Satır menüsünde "Tahsilat kaydet" Tahsilatlar listesiyle aynı koşulda. */
@@ -55,20 +67,20 @@ export default async function FinansGenelBakis() {
         <section className="fn-kart" aria-labelledby="fn-gb-yaklasan">
           <div className="fn-kart-bas"><h2 id="fn-gb-yaklasan">Yaklaşan vadeler</h2><FnTumu href={tahsilatAdresi({ sekme: "bekleyen" })} /></div>
           {!v ? <FnKartHatasi ad="Yaklaşan vadeler" /> : bekleyen.length === 0 ? <p className="fn-bos">Bekleyen alacak yok.</p> : (
-            <AlacakListesi etiket="Yaklaşan vadeler" satirlar={bekleyen.slice(0, 6)} cariYonetir={cariYonetir} />
+            <AlacakListesi etiket="Yaklaşan vadeler" satirlar={bekleyen.slice(0, KART_SATIRI)} cariYonetir={cariYonetir} />
           )}
         </section>
         <section className="fn-kart" aria-labelledby="fn-gb-geciken">
           <div className="fn-kart-bas"><h2 id="fn-gb-geciken">Geciken alacaklar</h2><FnTumu href={tahsilatAdresi({ sekme: "vadesi-gecen" })} /></div>
           {!v ? <FnKartHatasi ad="Geciken alacaklar" /> : geciken.length === 0 ? <p className="fn-bos">Vadesi geçen alacak yok.</p> : (
-            <AlacakListesi etiket="Geciken alacaklar" satirlar={geciken.slice(0, 6)} cariYonetir={cariYonetir} />
+            <AlacakListesi etiket="Geciken alacaklar" satirlar={geciken.slice(0, KART_SATIRI)} cariYonetir={cariYonetir} />
           )}
         </section>
         <section className="fn-kart fn-kart--genis" aria-labelledby="fn-gb-tahsilat">
           <div className="fn-kart-bas"><h2 id="fn-gb-tahsilat">Son tahsilatlar</h2><FnTumu href={tahsilatAdresi({ sekme: "tahsil-edildi" })} /></div>
           {!v ? <FnKartHatasi ad="Son tahsilatlar" /> : tahsilatlar.length === 0 ? <p className="fn-bos">Henüz tahsilat kaydı yok.</p> : (
             <OzetTablosu etiket="Son tahsilatlar" sutunlar={TAHSILAT_SUTUNLARI}>
-              {tahsilatlar.slice(0, 6).map((t) => <TahsilatSatiriOzeti key={t.id} t={t} />)}
+              {sonTahsilatlar.slice(0, 6).map((t) => <TahsilatSatiriOzeti key={t.id} t={t} />)}
             </OzetTablosu>
           )}
         </section>

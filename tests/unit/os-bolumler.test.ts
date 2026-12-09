@@ -11,12 +11,14 @@ import { etkinBolum, finansBolumleri, ikBolumleri, uygulamaBolumleri } from "@/a
 const bos = { modules: [], yetkiler: new Set<string>() };
 
 test("Finans: maliyet ve raporlar yalnızca yetkiyle (raporlar modülle birlikte)", () => {
-  // 08.12.2026 Finans yenilemesi: Tahsilatlar ve Faturalar herkese (finans kapısı sayfada); Ödemeler maliyet yetkisiyle.
-  assert.deepEqual(finansBolumleri(bos).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "faturalar"]);
+  // 09.12.2026: beş satır. Faturalar Tahsilatlar (satış) ve Giderler (alış) altında; Giderler herkese (alış faturaları), maliyet sekmeleri yetkiyle.
+  assert.deepEqual(finansBolumleri(bos).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler"]);
+  assert.equal(finansBolumleri(bos).find((b) => b.key === "giderler")?.href, "/panel/finance/faturalar?yon=alis");
   const tam = { modules: [{ code: "reporting" }], yetkiler: new Set(["finance.maliyet.yonet", "finance.rapor.gor"]) };
-  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "maliyet", "odemeler", "faturalar", "raporlar"]);
+  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler", "raporlar"]);
+  assert.equal(finansBolumleri(tam).find((b) => b.key === "giderler")?.href, "/panel/finance/maliyetler");
   // Abonelik sekmesi ödeme yetkisiyle (sayfadaki ödeme düğmeleriyle aynı kural)
-  assert.deepEqual(finansBolumleri({ modules: [], yetkiler: new Set(["finance.lisans.yonet"]) }).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "faturalar", "abonelik"]);
+  assert.deepEqual(finansBolumleri({ modules: [], yetkiler: new Set(["finance.lisans.yonet"]) }).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler"]);
   // Rapor yetkisi var ama Raporlama modülü kapalı: sekme yok
   assert.ok(!finansBolumleri({ modules: [], yetkiler: new Set(["finance.rapor.gor"]) }).some((b) => b.key === "raporlar"));
 });
@@ -59,7 +61,15 @@ test("açık bölüm: tam yol, alt sayfa ve sorgu dizesi", () => {
   // PAYTR Tahsilatları kaldırıldı (ödeme bağlantısı cari satırında); eski bağlantı cariye düşer.
   assert.equal(etkinBolum(fin, "/panel/finance", "gorunum=paytr")?.key, "cari");
   // 08.12.2026: İş Maliyetleri kendi yolunda; eski ?gorunum=maliyet oraya yönleniyor.
-  assert.equal(etkinBolum(fin, "/panel/finance/maliyetler", "maliyet=kalem:x")?.key, "maliyet");
+  // 09.12.2026: İş Maliyetleri ve Ödemeler Giderler'in sekmeleri; adresleri aynı.
+  assert.equal(etkinBolum(fin, "/panel/finance/maliyetler", "maliyet=kalem:x")?.key, "giderler");
+  assert.equal(etkinBolum(fin, "/panel/finance/odemeler")?.key, "giderler");
+  assert.equal(etkinBolum(fin, "/panel/finance/giderler")?.key, "giderler");
+  // Faturalar: satış (sorgusuz ya da ?fatura=) Tahsilatlar'da, alış Giderler'de.
+  assert.equal(etkinBolum(fin, "/panel/finance/faturalar")?.key, "tahsilatlar");
+  assert.equal(etkinBolum(fin, "/panel/finance/faturalar", "fatura=x")?.key, "tahsilatlar");
+  assert.equal(etkinBolum(fin, "/panel/finance/faturalar", "yon=alis&fatura=x")?.key, "giderler");
+  assert.equal(etkinBolum(fin, "/panel/finance/tahsilatlar", "sekme=bekleyen")?.key, "tahsilatlar");
   assert.equal(etkinBolum(fin, "/panel/finance/genel-bakis")?.key, "genel-bakis");
 });
 

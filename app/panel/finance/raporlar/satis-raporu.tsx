@@ -7,6 +7,7 @@ import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCar
 import { satisTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
 
@@ -211,7 +212,7 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
           tablo="rapor_satis_buyuk"
           girdi={girdi}
           kayitlar={m.enBuyuk}
-          siraAnahtarlari={{ sozlesme: (x) => x.no, musteri: (x) => x.musteri, imza: (x) => x.gun, tutar: (x) => x.tutar }}
+          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_satis_buyuk}
           satir={(x, gorunen) => {
             /* Rapordan KAYDA geçiş: sözleşme detayına gidiyor. Rakamı görüp
                "hangi sözleşmeydi" diye aramak zorunda kalmak, raporu yarım bırakmaktı. */

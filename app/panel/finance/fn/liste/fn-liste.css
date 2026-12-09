@@ -44,6 +44,8 @@
 .fn-toplam-serit small { color: var(--muted); font-size: 12px; }
 .fn-toplam-serit strong { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-weight: var(--fw-semibold); }
 .fn-toplam-serit .fn-birimli { white-space: nowrap; }
+/* Kısa listede şerit tablonun hemen altında, satır çizgisine yapışık (kaydırma alanının içinde, akışta). */
+.fn-toplam-serit[data-yer="satir"] { border-top: 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 760px) {
   .fn-toplam-serit { justify-content: flex-start; padding: var(--sp-3) var(--sp-4); }
   .fn-toplam-serit > b { flex-basis: 100%; }

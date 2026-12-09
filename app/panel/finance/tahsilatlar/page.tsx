@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { PanelDrawer } from "../../components/panel-drawer";
-import { GonderDugmesi } from "../../components/gonder-dugmesi";
-import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
+import { DurumEtiketi, Girdi, Secim, DugmeBaglanti, TarihAlani } from "../../components/ui";
+import { FormEylemi } from "../fn/form-eylemi";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { type AlacakSatiri, type FinansVerisi } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnDurum, FnKartHatasi, IstekAnahtari, adresKur, durumTonu, gunYaz, tl } from "../fn/ortak";
+import { FnKartHatasi, IstekAnahtari, adresKur, durumTonu, gunYaz, tl } from "../fn/ortak";
 import { TahsilatFormu } from "../fn/formlar";
 import { CekmeceAdresi } from "../fn/istemci";
 import { ekHizmetEkle } from "../fn/actions";
 import { musteriAdresi, TAHSILATLAR } from "../fn/adresler";
-import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
+import { TahsilatSekmeleri } from "../fn/bolum-sekmeleri";
+import { FinansTablosu, durumEtiketTonu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { DONEM_ADI, TAHSILAT_LISTE_DEGISKENLERI, TAHSILAT_SEKMELERI, VADE_ADI, tahsilatListesiBaglami, tahsilatParametreleri, tahsilatSatirlari } from "../fn/liste/tahsilat-listesi";
 import { tahsilatlariYukle } from "../fn/liste/liste-actions";
 
@@ -58,6 +59,7 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
           {cariYonetir ? <DugmeBaglanti href={adresKur(TAHSILATLAR, mevcut, { yeni: "tahsilat" })} tur="birincil">Tahsilat kaydet</DugmeBaglanti> : null}
         </div>
       </header>
+      <TahsilatSekmeleri secili="tahsilatlar" />
 
       <div className="talep-izgara ekip-izgara liste-tek">
         <section className="panel-card talep-bilgi" aria-label="Tahsilat listesi">
@@ -177,9 +179,9 @@ function AlacakCekmecesi({ v, alacaklar, sozlesmeId, cariYonetir }: { v: FinansV
                     <input type="hidden" name="contract_id" value={s.id} />
                     <Girdi etiket="Hizmet adı" name="ad" required minLength={2} maxLength={200} />
                     <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
-                    <Girdi etiket="Vade" name="vade" type="date" required defaultValue={v.bugun} />
+                    <TarihAlani etiket="Vade" name="vade" required defaultValue={v.bugun} />
                     <p className="fn-not">Ek hizmet imzalı planı değiştirmez; aynı sözleşmeye bağlı ayrı alacak olarak eklenir.</p>
-                    <div className="kayit-formu-eylem"><GonderDugmesi>Ek hizmeti ekle</GonderDugmesi></div>
+                    <FormEylemi vazgec={false}>Ek hizmeti ekle</FormEylemi>
                   </form>
                 )}
               </section>
@@ -205,7 +207,7 @@ function KalemTablosu({ satirlar, bos }: { satirlar: AlacakSatiri[]; bos: string
             {/* Telefonda Tutar sütunu gizlenir, tutar Kalan'ın altında küçük yazılır:
                 Eskiden beş sütun 390px çekmeceye sığmıyor, Durum kesiliyordu. */}
             <td className="fn-sag">{tl(a.kalan, a.paraBirimi)}<span className="fn-mini-ek">/ {tl(a.tutar, a.paraBirimi)}</span></td>
-            <td><FnDurum ton={durumTonu(a.durum)}>{ALACAK_DURUM_ADI[a.durum]}</FnDurum></td>
+            <td><DurumEtiketi ton={durumEtiketTonu(durumTonu(a.durum))}>{ALACAK_DURUM_ADI[a.durum]}</DurumEtiketi></td>
           </tr>
         ))}
       </tbody>
@@ -233,7 +235,7 @@ function YeniTahsilatCekmecesi({ v, alacaklar, secilen, mevcut }: { v: FinansVer
           <noscript><button type="submit">Seç</button></noscript>
         </form>
         {adaylar.length === 0 ? <p className="fn-bos">Açık bakiyesi olan müşteri yok.</p> : musteri ? (
-          <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={alacaklar.filter((a) => a.partyId === musteri.id && a.kalan > 0)} />
+          <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={alacaklar.filter((a) => a.partyId === musteri.id && a.kalan > 0)} vazgec />
         ) : null}
       </div>
     </PanelDrawer>

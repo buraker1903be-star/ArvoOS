@@ -2,14 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
-import { Girdi, Secim, MetinAlani, DugmeBaglanti } from "../components/ui";
+import { Dugme, DurumEtiketi, Girdi, Secim, MetinAlani, DugmeBaglanti, SekmeBaglantilari, TarihAlani } from "../components/ui";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import { FormEylemi } from "./fn/form-eylemi";
 import { ListeSuzgeci } from "../crm/liste-suzgeci";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { telefonAnahtari } from "@/lib/liste-arama";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { finansBaglami, musteriOzetleri, type FinansVerisi } from "@/lib/finans/veri";
 import { bakiyeYonu, cariHareketleri, ekstreKur } from "@/lib/finans/ekstre";
-import { FnDurum, FnKartHatasi, IstekAnahtari, adresKur, gunYaz, oku, tl } from "./fn/ortak";
+import { FnKartHatasi, IstekAnahtari, adresKur, gunYaz, oku, tl } from "./fn/ortak";
 import { CekmeceAdresi } from "./fn/istemci";
 import { musteriArsiv, musteriKaydet } from "./fn/actions";
 import { MUSTERILER, musteriAdresi, tahsilatAdresi } from "./fn/adresler";
@@ -120,11 +122,12 @@ async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }: { v: F
       <CekmeceAdresi olay={MUSTERI_OLAYI} degiskenler={["musteri", "sekme", "bas", "bit"]} />
       {!ozet ? <p className="fn-bos">Müşteri bulunamadı ya da bu kuruma ait değil.</p> : (
         <div className="fn-cekmece">
-          <nav className="fn-cekmece-sekmeler" aria-label="Müşteri bölümleri">
-            <Link href={sekmeAdresi("bilgiler")} aria-current={sekme === "bilgiler" ? "page" : undefined} scroll={false}>Müşteri bilgileri</Link>
-            <Link href={sekmeAdresi("ekstre")} aria-current={sekme === "ekstre" ? "page" : undefined} scroll={false}>Cari ekstre</Link>
-            <Link href={sekmeAdresi("kayitlar")} aria-current={sekme === "kayitlar" ? "page" : undefined} scroll={false}>Bağlı kayıtlar</Link>
-          </nav>
+          {/* Ortak sekme (os5-sekme). Eskiden fn-cekmece-sekmeler: CRM sekmelerinden farklı yükseklik ve çizgi. */}
+          <SekmeBaglantilari etiket="Müşteri bölümleri" kaydirmasiz sekmeler={[
+            { kimlik: "bilgiler", etiket: "Müşteri bilgileri", href: sekmeAdresi("bilgiler"), secili: sekme === "bilgiler" },
+            { kimlik: "ekstre", etiket: "Cari ekstre", href: sekmeAdresi("ekstre"), secili: sekme === "ekstre" },
+            { kimlik: "kayitlar", etiket: "Bağlı kayıtlar", href: sekmeAdresi("kayitlar"), secili: sekme === "kayitlar" },
+          ]} />
           {sekme === "bilgiler" ? <Bilgiler ozet={ozet} cariYonetir={cariYonetir} />
             : sekme === "ekstre" ? <EkstreBolumu v={v} ozet={ozet} q={q} temel={temel} />
               : <BagliKayitlar v={v} ozet={ozet} ctx={ctx} />}
@@ -145,20 +148,20 @@ function Bilgiler({ ozet, cariYonetir }: { ozet: Ozet; cariYonetir: boolean }) {
           <dt>Adres</dt><dd>{ozet.address ?? "—"}</dd>
           <dt>Vergi no / dairesi</dt><dd>{ozet.tax_number || ozet.tax_office ? `${ozet.tax_number ?? "—"} · ${ozet.tax_office ?? "—"}` : "—"}</dd>
           <dt>Kayıt</dt><dd>{gunYaz(todayInIstanbul(new Date(ozet.created_at)))}</dd>
-          <dt>Durum</dt><dd>{ozet.arsivlendi_at ? <FnDurum>Arşivde</FnDurum> : <FnDurum ton="basari">Aktif</FnDurum>}</dd>
+          <dt>Durum</dt><dd>{ozet.arsivlendi_at ? <DurumEtiketi>Arşivde</DurumEtiketi> : <DurumEtiketi ton="success">Aktif</DurumEtiketi>}</dd>
         </dl>
-        <p className="fn-toplam">Açık bakiye <strong>{tl(ozet.acikBakiye)}</strong>{ozet.geciken > 0 ? <> · <FnDurum ton="tehlike">{tl(ozet.geciken)} gecikmiş</FnDurum></> : null}</p>
+        <p className="fn-toplam">Açık bakiye <strong>{tl(ozet.acikBakiye)}</strong>{ozet.geciken > 0 ? <> · <DurumEtiketi ton="danger">{tl(ozet.geciken)} gecikmiş</DurumEtiketi></> : null}</p>
       </section>
-      <div className="fn-cekmece-eylem">
+      <div className="panel-form-actions kayit-formu-eylem fn-cekmece-islem">
         <DugmeBaglanti href={`/panel/finance/musteri/${ozet.id}`} tur="ikincil">Müşteri sayfası</DugmeBaglanti>
         {cariYonetir && ozet.acikBakiye > 0 ? <DugmeBaglanti href={tahsilatAdresi({ musteri: ozet.id }) + `&yeni=tahsilat&secilen=${ozet.id}`} tur="ikincil">Tahsilat kaydet</DugmeBaglanti> : null}
         {cariYonetir ? (
           ozet.arsivlendi_at ? (
-            <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="geri" /><GonderDugmesi className="os5-dugme os5-dugme--ikincil">Arşivden çıkar</GonderDugmesi></form>
+            <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="geri" /><GonderDugmesi className={dugmeSinifi({ tur: "ikincil" })}>Arşivden çıkar</GonderDugmesi></form>
           ) : ozet.acikBakiye > 0 ? (
             <p className="fn-not">Açık bakiyesi olan müşteri arşivlenemez.</p>
           ) : (
-            <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="arsivle" /><GonderDugmesi className="os5-dugme os5-dugme--ikincil">Arşivle</GonderDugmesi></form>
+            <form action={musteriArsiv}><input type="hidden" name="party_id" value={ozet.id} /><input type="hidden" name="islem" value="arsivle" /><GonderDugmesi className={dugmeSinifi({ tur: "ikincil" })}>Arşivle</GonderDugmesi></form>
           )
         ) : null}
       </div>
@@ -183,9 +186,9 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: S
       <form className="fn-suzgec" action={MUSTERILER} method="get" aria-label="Ekstre tarih aralığı">
         {Object.entries(temel).map(([k, val]) => (val ? <input key={k} type="hidden" name={k} value={val} /> : null))}
         <input type="hidden" name="sekme" value="ekstre" />
-        <Girdi etiket="Başlangıç" name="bas" type="date" defaultValue={bas} max={bit} />
-        <Girdi etiket="Bitiş" name="bit" type="date" defaultValue={bit} />
-        <button type="submit" className="os5-dugme os5-dugme--ikincil">Uygula</button>
+        <TarihAlani etiket="Başlangıç" name="bas" defaultValue={bas} max={bit} />
+        <TarihAlani etiket="Bitiş" name="bit" defaultValue={bit} />
+        <Dugme type="submit" tur="ikincil">Uygula</Dugme>
       </form>
       <div className="fn-ekstre-ozet">
         <div><span>Açılış</span><strong>{tl(e.acilis)}</strong></div>
@@ -278,13 +281,13 @@ function YeniMusteriCekmecesi({ ozetler, bul, mevcut }: { ozetler: Ozet[]; bul: 
             {Object.entries(mevcut).map(([k, val]) => (val ? <input key={k} type="hidden" name={k} value={val} /> : null))}
             <input type="hidden" name="yeni" value="musteri" />
             <Girdi etiket="Ad, telefon veya e-posta" name="bul" type="search" defaultValue={bul} minLength={2} />
-            <button type="submit" className="os5-dugme os5-dugme--ikincil">Ara</button>
+            <Dugme type="submit" tur="ikincil">Ara</Dugme>
           </form>
           {n.length >= 2 ? (eslesen.length === 0 ? <p className="fn-bos">Eşleşen müşteri yok; aşağıdan yeni kayıt açabilirsiniz.</p> : (
             <table className="fn-mini"><tbody>
               {eslesen.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.name}{m.arsivlendi_at ? <> <FnDurum>Arşivde</FnDurum></> : null}<br /><span className="fn-not">{m.phone ?? m.email ?? ""}</span></td>
+                  <td>{m.name}{m.arsivlendi_at ? <> <DurumEtiketi>Arşivde</DurumEtiketi></> : null}<br /><span className="fn-not">{m.phone ?? m.email ?? ""}</span></td>
                   <td className="fn-sag">{tl(m.acikBakiye)}</td>
                   <td><Link className="fn-kaynak" href={musteriAdresi(m.id)}>Seç</Link></td>
                 </tr>
@@ -306,7 +309,7 @@ function YeniMusteriCekmecesi({ ozetler, bul, mevcut }: { ozetler: Ozet[]; bul: 
             <Girdi etiket="Vergi no / TCKN" name="vergi_no" maxLength={20} />
             <Girdi etiket="Vergi dairesi" name="vergi_dairesi" maxLength={120} />
             <p className="fn-not">Müşteri açık bakiyesi olmadan kaydedilir; CRM’de de aynı kayıt görünür.</p>
-            <div className="kayit-formu-eylem"><GonderDugmesi>Müşteriyi kaydet</GonderDugmesi></div>
+            <FormEylemi>Müşteriyi kaydet</FormEylemi>
           </form>
         </section>
       </div>

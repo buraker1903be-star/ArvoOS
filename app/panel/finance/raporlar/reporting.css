@@ -43,20 +43,17 @@ html[data-theme="dark"] .rpt-tonlar [data-tone="brand"]{--tone-fg:var(--brand-20
 .rpt-print-button svg{flex:none}
 
 /* ---------- Dönem seçici ---------- */
-.rpt-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-sm)}
-.rpt-segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;min-width:min(100%,340px);padding:4px;border-radius:14px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-soft)}
-.rpt-segment a{display:grid;place-items:center;min-height:36px;padding:6px 14px;border-radius:10px;color:var(--muted);font-size:13.5px;font-weight:650;text-decoration:none;white-space:nowrap;transition:background-color .25s var(--rpt-ease),color .2s ease,box-shadow .25s var(--rpt-ease),transform .3s var(--rpt-ease)}
-.rpt-segment a:hover{color:var(--ink)}
-.rpt-segment a:active{transform:scale(.96)}
-.rpt-segment a.is-active{background:var(--surface-raised);color:var(--ink);box-shadow:0 1px 2px rgba(11,27,46,.08),0 4px 12px rgba(11,27,46,.07),0 0 0 1px var(--line)}
-.panel-root .rpt-range-form{display:flex;align-items:center;gap:8px;margin:0;padding:2px 4px 2px 12px;border-radius:14px}
-.panel-root .rpt-range-form.is-active{background:var(--accent-soft)}
-.rpt-range-label{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
-.rpt-range-form.is-active .rpt-range-label{color:var(--accent-strong)}
+/* Dönem tek satır: dört düğme solda, özel aralık açılınca tarihler aynı satırda. */
+.rpt-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm)}
+.rpt-segment{display:grid;grid-template-columns:repeat(4,auto);gap:3px;min-width:0;padding:4px;border-radius:14px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.rpt-segment a,.rpt-segment button{display:grid;border:0;background:transparent;font-family:inherit;cursor:pointer;place-items:center;min-height:36px;padding:6px 14px;border-radius:10px;color:var(--muted);font-size:13.5px;font-weight:650;text-decoration:none;white-space:nowrap;transition:background-color .25s var(--rpt-ease),color .2s ease,box-shadow .25s var(--rpt-ease),transform .3s var(--rpt-ease)}
+.rpt-segment a:hover,.rpt-segment button:hover{color:var(--ink)}
+.rpt-segment a:active,.rpt-segment button:active{transform:scale(.96)}
+.rpt-segment a.is-active,.rpt-segment button.is-active{background:var(--surface-raised);color:var(--ink);box-shadow:0 1px 2px rgba(11,27,46,.08),0 4px 12px rgba(11,27,46,.07),0 0 0 1px var(--line)}
+.panel-root .rpt-range-form{display:flex;align-items:center;gap:8px;margin:0;padding:0}
 .rpt-range-sep{color:var(--muted);font-size:13px}
 .panel-root .rpt-range-form input[type="date"]{min-height:38px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-variant-numeric:tabular-nums}
 .panel-root .rpt-range-form input[type="date"]:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.panel-root .rpt-range-form button{min-height:38px}
 
 /* ---------- Widget grupları ---------- */
 .rpt-group{display:flex;flex-direction:column;gap:10px}
@@ -201,11 +198,11 @@ html[data-theme="dark"] .rpt-trend-bars .is-lead,html[data-theme="dark"] .rpt-le
 @media(max-width:760px){
   .rpt{gap:14px}
   .rpt-toolbar{flex-direction:column;align-items:stretch;padding:6px;border-radius:18px}
-  .rpt-segment{min-width:0}
-  .panel-root .rpt-range-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:6px}
-  .rpt-range-label{grid-column:1/-1}
+  .rpt-segment{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rpt-segment a,.rpt-segment button{padding:6px 4px;font-size:13px}
+  .panel-root .rpt-range-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:4px}
   .panel-root .rpt-range-form input[type="date"]{width:100%;min-width:0;font-size:16px}
-  .panel-root .rpt-range-form button{grid-column:1/-1;width:100%}
+  .panel-root .rpt-range-form>button{grid-column:1/-1;width:100%}
   .rpt-widgets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .rpt-widget{min-height:128px;padding:14px;border-radius:20px}
   .rpt-widget:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
@@ -225,7 +222,7 @@ html[data-theme="dark"] .rpt-trend-bars .is-lead,html[data-theme="dark"] .rpt-le
 
 @media(prefers-reduced-motion:reduce){
   .rpt-meter i,.rpt-funnel-track i,.rpt-share-bar i,.rpt-trend-bars i,.rpt-lost-track i{animation:none}
-  .rpt-segment a{transition:none}
+  .rpt-segment a,.rpt-segment button{transition:none}
 }
 
 /* ---------- Yazdırma / PDF ----------
@@ -547,10 +544,10 @@ html[data-theme="dark"] .rpt-trend-bars .is-lead,html[data-theme="dark"] .rpt-le
    (rapor tabloları 680 pikselde okunmuyor) ama aynı kalıpta:
    .panel-root'a portal, perde + odak tuzağı.
    ---------------------------------------------------------------- */
-.rpt-merkez{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.rpt-merkez{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
 .rapor-kart{
-  position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;
-  border:1px solid var(--line);border-radius:20px;background:var(--surface);
+  position:relative;display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 12px 12px 14px;
+  border:1px solid var(--line);border-radius:var(--os5-kontrol-radius,10px);background:var(--surface);
   box-shadow:var(--shadow-sm);text-decoration:none;color:inherit;overflow:hidden;
   transition:transform var(--ctl-spring,.22s cubic-bezier(.2,.8,.2,1)),box-shadow .22s ease,border-color .22s ease
 }
@@ -560,11 +557,14 @@ html[data-theme="dark"] .rpt-trend-bars .is-lead,html[data-theme="dark"] .rpt-le
 .rapor-kart:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:color-mix(in srgb,var(--brand-500) 32%,var(--line))}
 .rapor-kart:active{transform:translateY(0)}
 .rapor-kart:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
-.rapor-kart-ikon{display:grid;place-items:center;width:38px;height:38px;margin-bottom:4px;border-radius:12px;background:color-mix(in srgb,var(--brand-500) 14%,transparent);color:var(--brand-600)}
-.rapor-kart b{font-size:15px;line-height:1.25;color:var(--ink)}
-.rapor-kart p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
-.rapor-kart-alt{margin-top:auto;padding-top:8px;font-size:12px;font-weight:600;color:var(--brand-600)}
-.rapor-kart-alt i{font-style:normal}
+.rapor-kart-ikon{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--brand-500) 14%,transparent);color:var(--brand-600)}
+.rapor-kart-metin{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
+.rapor-kart-metin .panel-kicker{font-size:11px;line-height:1.2}
+.rapor-kart b{font-size:14px;line-height:1.3;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rapor-kart-aciklama{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.rapor-kart-alt{flex:0 0 auto;font-size:18px;line-height:1;font-weight:600;color:var(--muted);transition:transform .2s ease,color .2s ease}
+.rapor-kart:hover .rapor-kart-alt{color:var(--brand-600);transform:translateX(2px)}
+.rapor-kart.is-bekliyor .rapor-kart-alt{font-size:11.5px}
 /* Gövdesi yazılmamış rapor: kart duruyor (kurumun hangi raporlara
    sahip olduğunu gösteriyor) ama bağlantı değil ve bunu SÖYLÜYOR. */
 .rapor-kart.is-bekliyor{box-shadow:none;background:var(--surface-2);cursor:default}

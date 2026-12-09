@@ -1,6 +1,6 @@
 import { PanelDrawer } from "../../components/panel-drawer";
-import { GonderDugmesi } from "../../components/gonder-dugmesi";
-import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
+import { Girdi, Secim, DugmeBaglanti, TarihAlani } from "../../components/ui";
+import { FormEylemi } from "../fn/form-eylemi";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { maliyetAnahtari, type MaliyetVerisi } from "@/lib/finans/maliyet-verisi";
@@ -9,6 +9,7 @@ import { CekmeceAdresi } from "../fn/istemci";
 import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
 import { maliyetEkle } from "../fn/actions";
 import { MALIYETLER } from "../fn/adresler";
+import { GiderSekmeleri } from "../fn/bolum-sekmeleri";
 import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { MALIYET_LISTE_DEGISKENLERI, maliyetListesiBaglami, maliyetParametreleri, maliyetSatirlari } from "../fn/liste/maliyet-listesi";
 import { maliyetleriYukle } from "../fn/liste/liste-actions";
@@ -32,7 +33,7 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
   const parametreler = maliyetParametreleri(q);
   const b = await maliyetListesiBaglami(parametreler);
   if (!b.yetkili) {
-    return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>İş Maliyetleri</h1></div></header><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
+    return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>Giderler</h1></div></header><GiderSekmeleri secili="maliyetler" maliyet={false} /><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
   }
   const { v, cariYonetir, kapsam, ara, mevcut, siralama } = b;
   const ilkGrup = v ? maliyetSatirlari(b, 0, q.maliyet ? maliyetAnahtari(q.maliyet) : null) : { satirlar: [], devam: false };
@@ -43,12 +44,13 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
       <header className="talep-bas">
         <div className="talep-bas-metin">
           <small className="panel-kicker">FİNANS</small>
-          <h1 id="fn-ma-baslik">İş Maliyetleri</h1>
+          <h1 id="fn-ma-baslik">Giderler</h1>
         </div>
         <div className="talep-bas-eylem">
           <DugmeBaglanti href={adresKur(MALIYETLER, mevcut, { yeni: "maliyet" })} tur="birincil">Maliyet ekle</DugmeBaglanti>
         </div>
       </header>
+      <GiderSekmeleri secili="maliyetler" maliyet />
 
       <div className="talep-izgara ekip-izgara liste-tek">
         <section className="panel-card talep-bilgi" aria-label="Maliyet listesi">
@@ -116,8 +118,8 @@ function YeniMaliyet({ v, kapsam }: { v: MaliyetVerisi; kapsam: "is" | "genel" }
           </Secim>
           <Girdi etiket="Tedarikçi adı (kayıtlı değilse)" name="tedarikci_adi" maxLength={180} />
           <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
-          <Girdi etiket="Tarih / vade" name="tarih" type="date" required defaultValue={v.bugun} />
-          <div className="panel-form-actions kayit-formu-eylem"><GonderDugmesi>Maliyeti kaydet</GonderDugmesi></div>
+          <TarihAlani etiket="Tarih / vade" name="tarih" required defaultValue={v.bugun} />
+          <FormEylemi>Maliyeti kaydet</FormEylemi>
         </form>
       </div>
     </PanelDrawer>

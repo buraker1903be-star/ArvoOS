@@ -20,6 +20,7 @@ import { operasyonVerisi } from "../operasyon-raporu";
 import { personelVerisi } from "../personel-raporu";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { organizationBrandName } from "@/lib/kurum-adi";
+import { DOKUM_SIRA_ANAHTARLARI, degerliMusteriler, dokumSirala } from "@/lib/rapor-dokum-sirasi";
 
 /*
   RAPORU EXCEL OLARAK İNDİRME (2026-10-24).
@@ -80,6 +81,13 @@ export async function GET(istek: Request) {
   );
   const donemEtiket = donemEtiketi(donem);
   const girdi = { supabase, organizationId: membership.organization_id, donem };
+  /* DOSYA EKRANDAKİ SIRAYLA (09.12.2026): pencerede bir döküm sütununa
+     göre dizilmişse bağlantı dokum_sirala/dokum_yon'u taşıyor ve döküm
+     ekranla aynı işlevden geçiyor. Eskiden dosya hep varsayılan sırayla
+     iniyordu; ekranda "Müşteri A→Z" görülen liste dosyada tutara göre
+     çıkıyordu. Küme değişmiyor, yalnızca sıra. */
+  const sirala = adres.searchParams.get("dokum_sirala");
+  const yon = adres.searchParams.get("dokum_yon");
 
   let sayfalar: Sayfa[];
   switch (rapor.anahtar) {
@@ -88,19 +96,22 @@ export async function GET(istek: Request) {
        TRY sayfaları yalnızca TRY, döviz ayrı sekmede ve kura çevrilmeden. */
     case "satis":
       {
-        const model = await satisVerisi(girdi);
+        const ham = await satisVerisi(girdi);
+        const model = { ...ham, enBuyuk: dokumSirala("rapor_satis_buyuk", ham.enBuyuk, DOKUM_SIRA_ANAHTARLARI.rapor_satis_buyuk, sirala, yon) };
         sayfalar = dovizSekmesiyle(satisSayfalari({ model, donemEtiket }), model.doviz);
       }
       break;
     case "tahsilat":
       {
-        const model = await tahsilatVerisi(girdi);
+        const ham = await tahsilatVerisi(girdi);
+        const model = { ...ham, musteriler: dokumSirala("rapor_tahsilat_musteri", ham.musteriler, DOKUM_SIRA_ANAHTARLARI.rapor_tahsilat_musteri, sirala, yon) };
         sayfalar = dovizSekmesiyle(tahsilatSayfalari({ model, donemEtiket }), model.doviz);
       }
       break;
     case "teklif":
       {
-        const model = await teklifVerisi(girdi);
+        const ham = await teklifVerisi(girdi);
+        const model = { ...ham, bekleyenler: dokumSirala("rapor_teklif_bekleyen", ham.bekleyenler, DOKUM_SIRA_ANAHTARLARI.rapor_teklif_bekleyen, sirala, yon) };
         sayfalar = dovizSekmesiyle(teklifSayfalari({ model, donemEtiket }), model.doviz);
       }
       break;
@@ -113,12 +124,17 @@ export async function GET(istek: Request) {
       break;
     case "crm":
       {
-        const model = await crmVerisi(girdi);
+        const ham = await crmVerisi(girdi);
+        const model = { ...ham, enDegerli: dokumSirala("rapor_crm_degerli", degerliMusteriler(ham.enDegerli), DOKUM_SIRA_ANAHTARLARI.rapor_crm_degerli, sirala, yon) };
         sayfalar = dovizSekmesiyle(crmSayfalari({ model, donemEtiket }), model.doviz);
       }
       break;
     case "operasyon":
-      sayfalar = operasyonSayfalari({ model: await operasyonVerisi(girdi), donemEtiket });
+      {
+        const ham = await operasyonVerisi(girdi);
+        const model = { ...ham, gecikenler: dokumSirala("rapor_operasyon_geciken", ham.gecikenler, DOKUM_SIRA_ANAHTARLARI.rapor_operasyon_geciken, sirala, yon) };
+        sayfalar = operasyonSayfalari({ model, donemEtiket });
+      }
       break;
     case "personel":
       {

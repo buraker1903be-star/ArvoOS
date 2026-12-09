@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aramayaUyar, birimToplamlari, finansGrubu, finansSirala } from "../../lib/finans/liste-motoru";
+import { KISA_LISTE_SATIRI, aramayaUyar, birimToplamlari, finansGrubu, finansSirala, kisaListeMi } from "../../lib/finans/liste-motoru";
 import { TABLO_SUTUNLARI, siralamaCoz } from "../../lib/tablo-tercihleri";
 
 /*
@@ -94,4 +94,12 @@ test("Finans ve rapor tabloları: varsayılan gizli sıralanabilir sütun açıl
       assert.equal(siralamaCoz(sutunlar, s.anahtar, "azalan")?.artan, false, `${tablo}.${s.anahtar}`);
     }
   }
+});
+
+test("kısa liste: bütün küme yüklü ve en çok on satırsa toplam son satırın altında; devam varsa ya da on birden çoksa kartın dibinde", () => {
+    assert.equal(KISA_LISTE_SATIRI, 10);
+    assert.equal(kisaListeMi({ satirlar: [1, 2, 3], devam: false }), true);
+    assert.equal(kisaListeMi({ satirlar: Array(10).fill(0), devam: false }), true);
+    assert.equal(kisaListeMi({ satirlar: Array(11).fill(0), devam: false }), false);
+    assert.equal(kisaListeMi({ satirlar: Array(5).fill(0), devam: true }), false);
 });

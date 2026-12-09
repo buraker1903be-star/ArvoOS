@@ -1,3 +1,4 @@
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import Link from "next/link";
 import { RaporPencereKabugu } from "./rapor-pencere-kabugu";
 import { PrintReportButton } from "./print-report-button";
@@ -74,7 +75,7 @@ export function RaporPenceresi({
                İstemcide üretmek, raporun sayılarını ikinci bir yerde
                yeniden hesaplamak olurdu — ekranla çıktının ayrışması
                için en kısa yol. */
-            <a className="panel-secondary rapor-indir" href={indirmeAdresi} download>
+            <a className={dugmeSinifi({ tur: "ikincil", ek: "rapor-indir" })} href={indirmeAdresi} download>
               <Icon name="indir" size={16} />
               <span>Excel</span>
             </a>

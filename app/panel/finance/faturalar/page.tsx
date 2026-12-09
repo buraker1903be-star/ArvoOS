@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PanelDrawer } from "../../components/panel-drawer";
-import { GonderDugmesi } from "../../components/gonder-dugmesi";
-import { Girdi, Secim, MetinAlani, DugmeBaglanti } from "../../components/ui";
+import { Girdi, Secim, MetinAlani, DugmeBaglanti, TarihAlani } from "../../components/ui";
+import { FormEylemi } from "../fn/form-eylemi";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { todayInIstanbul } from "@/lib/istanbul-date";
@@ -9,6 +11,8 @@ import { FnKartHatasi, IstekAnahtari, adresKur, gunYaz, tl } from "../fn/ortak";
 import { CekmeceAdresi } from "../fn/istemci";
 import { faturaKaydet } from "../fn/actions";
 import { FATURALAR } from "../fn/adresler";
+import { GiderSekmeleri, TahsilatSekmeleri } from "../fn/bolum-sekmeleri";
+import { maliyetGorur } from "../../os/os-bolumler";
 import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { FATURA_LISTE_DEGISKENLERI, faturaListesiBaglami, faturaParametreleri, faturaSatirlari } from "../fn/liste/fatura-listesi";
 import { faturalariYukle } from "../fn/liste/liste-actions";
@@ -27,6 +31,14 @@ import { faturalariYukle } from "../fn/liste/liste-actions";
   sütun tercihleri (ara toplam, KDV, açıklama eklenebilir), sıralama,
   kaydırdıkça yükleme, dişli ve sağ tık menüsü, para birimi başına toplam.
   "yon" adreste fatura TÜRÜ (eski bağlantılar); sıralama yönü "sira_yon".
+
+  09.12.2026 (Finans menüsü beş satır): menüde "Faturalar" yok. Satış
+  faturaları Tahsilatlar'ın, alış faturaları (?yon=alis) Giderler'in
+  sekmesi; sayfa başlığı ve sekmeleri türe göre o bölümünki. Eskiden
+  Satış/Alış süzgeç satırındaki iki sekmeydi. Alış faturası ?yon olmadan
+  açılırsa (eski bağlantı, müşteri çekmecesindeki fatura satırı) adres
+  ?yon=alis'e tamamlanır: yoksa çekmece doğru faturayı açar ama arkadaki
+  liste ve menü satış tarafında kalırdı.
 */
 type Sorgu = { yon?: string; ara?: string; sirala?: string; sira_yon?: string; fatura?: string; yeni?: string };
 
@@ -37,6 +49,8 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
   const { v, kayitYonetir, yon, ara, mevcut, siralama, ad, kaynak } = b;
   const soz = new Map((v?.sozlesmeler ?? []).map((s) => [s.id, s]));
   const secili = v && q.fatura ? v.faturalar.find((f) => f.id === q.fatura) ?? null : null;
+  if (secili && secili.yon !== yon) redirect(adresKur(FATURALAR, { ...q }, { yon: secili.yon === "alis" ? "alis" : null }));
+  const alis = yon === "alis";
   const ilkGrup = v ? faturaSatirlari(b, 0, q.fatura) : { satirlar: [], devam: false };
   const siralamaAdresi = (anahtar: string) => { const x = sonrakiSiralama(siralama, anahtar); return adresKur(FATURALAR, mevcut, { sirala: x.sirala, sira_yon: x.yon }); };
 
@@ -45,21 +59,19 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
       <header className="talep-bas">
         <div className="talep-bas-metin">
           <small className="panel-kicker">FİNANS</small>
-          <h1 id="fn-fa-baslik">Faturalar</h1>
+          <h1 id="fn-fa-baslik">{alis ? "Giderler" : "Tahsilatlar"}</h1>
         </div>
         <div className="talep-bas-eylem">
-          {kayitYonetir ? <DugmeBaglanti href={adresKur(FATURALAR, mevcut, { yeni: "fatura" })} tur="birincil">Fatura ekle</DugmeBaglanti> : null}
+          {kayitYonetir ? <DugmeBaglanti href={adresKur(FATURALAR, mevcut, { yeni: "fatura" })} tur="birincil">{alis ? "Alış faturası ekle" : "Satış faturası ekle"}</DugmeBaglanti> : null}
         </div>
       </header>
+      {alis ? <GiderSekmeleri secili="alis-faturalari" maliyet={maliyetGorur(b.ctx)} /> : <TahsilatSekmeleri secili="satis-faturalari" />}
 
       <div className="talep-izgara ekip-izgara liste-tek">
-        <section className="panel-card talep-bilgi" aria-label="Fatura listesi">
+        <section className="panel-card talep-bilgi" aria-label={alis ? "Alış faturaları" : "Satış faturaları"}>
           <ListeSuzgeci
             eylem={FATURALAR}
-            sekmeler={[
-              { etiket: "Satış", sayi: b.sayilar.satis, href: adresKur(FATURALAR, mevcut, { yon: null }), aktif: yon === "satis" },
-              { etiket: "Alış", sayi: b.sayilar.alis, href: adresKur(FATURALAR, mevcut, { yon: "alis" }), aktif: yon === "alis" },
-            ]}
+            sekmeler={[{ etiket: "Tümü", sayi: alis ? b.sayilar.alis : b.sayilar.satis, href: adresKur(FATURALAR, { yon: mevcut.yon }, {}), aktif: true }]}
             gizli={[
               ...(yon === "alis" ? [["yon", "alis"] as [string, string]] : []),
               ...(siralama ? [["sirala", siralama.anahtar], ["sira_yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
@@ -82,8 +94,8 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
             />
           ) : (
             <div className="crm-empty-state talep-bos-kutu">
-              <h2>{ara ? "Aramaya uyan fatura yok" : "Bu türde fatura yok"}</h2>
-              <p>{ara ? "Aramayı değiştirip yeniden deneyin." : "Satış ve alış faturaları burada listelenir; fatura bakiyeyi değiştirmez."}</p>
+              <h2>{ara ? "Aramaya uyan fatura yok" : alis ? "Alış faturası yok" : "Satış faturası yok"}</h2>
+              <p>{ara ? "Aramayı değiştirip yeniden deneyin." : alis ? "Tedarikçilerden gelen faturalar burada listelenir." : "Müşterilere kesilen faturalar burada listelenir; fatura bakiyeyi değiştirmez."}</p>
               {ara ? <div className="crm-empty-actions"><DugmeBaglanti tur="ikincil" href={adresKur(FATURALAR, { yon: mevcut.yon }, {})}>Aramayı temizle</DugmeBaglanti></div> : null}
             </div>
           )}
@@ -111,8 +123,8 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
                 </div>
                 <p className="fn-not">Fatura belge kaydıdır; müşterinin bakiyesini değiştirmez.</p>
               </section>
-              <div className="fn-cekmece-eylem">
-                {secili.pdf_yolu ? <a className="os5-dugme os5-dugme--ikincil" href={`/panel/finance/faturalar/${secili.id}/pdf`} target="_blank" rel="noopener">PDF’i aç</a> : <span className="fn-not">PDF eklenmemiş.</span>}
+              <div className="panel-form-actions kayit-formu-eylem">
+                {secili.pdf_yolu ? <a className={dugmeSinifi({ tur: "ikincil" })} href={`/panel/finance/faturalar/${secili.id}/pdf`} target="_blank" rel="noopener">PDF’i aç</a> : <span className="fn-not">PDF eklenmemiş.</span>}
               </div>
             </div>
           )}
@@ -140,8 +152,8 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
                     {v.giderler.map((g) => <option key={g.id} value={`gider:${g.id}`}>Genel gider · {g.title}</option>)}
                   </>}
               </Secim>
-              <Girdi etiket="Belge tarihi" name="belge_tarihi" type="date" required defaultValue={todayInIstanbul()} />
-              <Girdi etiket="Vade tarihi" name="vade_tarihi" type="date" />
+              <TarihAlani etiket="Belge tarihi" name="belge_tarihi" required defaultValue={todayInIstanbul()} />
+              <TarihAlani etiket="Vade tarihi" name="vade_tarihi" />
               <Girdi etiket="Ara toplam (₺, KDV hariç)" name="ara_toplam" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
               <Secim etiket="KDV oranı" name="kdv_orani" defaultValue="20">
                 {["0", "1", "10", "20"].map((o) => <option key={o} value={o}>%{o}</option>)}
@@ -149,7 +161,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
               <Girdi etiket="PDF (en çok 10 MB)" name="pdf" type="file" accept="application/pdf" />
               <MetinAlani etiket="Açıklama" name="aciklama" rows={2} maxLength={500} />
               <p className="fn-not">Fatura bakiyeyi değiştirmez; borç sözleşme ve ek hizmetten gelir.</p>
-              <div className="panel-form-actions kayit-formu-eylem"><GonderDugmesi>Faturayı kaydet</GonderDugmesi></div>
+              <FormEylemi>Faturayı kaydet</FormEylemi>
             </form>
           </div>
         </PanelDrawer>

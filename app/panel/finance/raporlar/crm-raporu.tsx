@@ -7,6 +7,7 @@ import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCar
 import { crmTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { DOKUM_SIRA_ANAHTARLARI, degerliMusteriler } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, type DovizliModel } from "@/lib/rapor-para-birimi";
 
@@ -260,8 +261,8 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         <RaporDokumu
           tablo="rapor_crm_degerli"
           girdi={girdi}
-          kayitlar={m.enDegerli.map((x) => ({ ...x, id: x.anahtar }))}
-          siraAnahtarlari={{ musteri: (x) => x.ad, adet: (x) => x.sozlesmeAdet, ilk: (x) => x.ilkIs, son: (x) => x.sonIs, toplam: (x) => x.tutar }}
+          kayitlar={degerliMusteriler(m.enDegerli)}
+          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_crm_degerli}
           aciklama={m.kimliksizSozlesme ? <>
             {m.kimliksizSozlesme} imzalı sözleşmenin cari kaydı yok; o müşteriler
             ADINDAN gruplandı. Aynı müşteri farklı yazımlarla girildiyse iki satır

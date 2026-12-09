@@ -7,6 +7,7 @@ import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCar
 import { teklifTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { DurumEtiketi } from "../../components/ui";
 import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
@@ -259,7 +260,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
           tablo="rapor_teklif_bekleyen"
           girdi={girdi}
           kayitlar={m.bekleyenler}
-          siraAnahtarlari={{ sozlesme: (b) => b.no, musteri: (b) => b.musteri, gonderim: (b) => b.gonderimGun, bekleme: (b) => b.beklemeGun, tutar: (b) => b.tutar }}
+          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_teklif_bekleyen}
           aciklama={<>
             “Müşteri açtı mı” sözleşme bağlantısının açılıp açılmadığını gösterir ve kararı değiştirir:
             açılmamış bir sözleşme için hatırlatma, açılıp imzalanmamış için telefon gerekir.

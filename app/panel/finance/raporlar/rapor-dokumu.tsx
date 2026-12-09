@@ -3,8 +3,9 @@ import { TabloBasligi } from "../../crm/tablo/tablo-basligi";
 import { TabloSutunlari } from "../../crm/tablo/tablo-sutunlari";
 import { tabloTercihiOku } from "../../crm/tablo/tablo-tercih-sunucu";
 import { SatirTiklama } from "../../crm/satir-tiklama";
-import { BOS_TERCIH, gorunurSutunlar, kullaniciKatalogu, siralamaCoz, sonrakiSiralama, type Sutun, type TabloAnahtari } from "@/lib/tablo-tercihleri";
-import { finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
+import { BOS_TERCIH, gorunurSutunlar, kullaniciKatalogu, sonrakiSiralama, type Sutun, type TabloAnahtari } from "@/lib/tablo-tercihleri";
+import type { SiraAnahtarlari } from "@/lib/finans/liste-motoru";
+import { dokumSirala, dokumSiralamasi } from "@/lib/rapor-dokum-sirasi";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { FinansSatiri } from "../fn/liste/finans-tablosu";
 import { MobilSatir } from "../../crm/table-cells";
@@ -35,13 +36,14 @@ import "../../crm/kayit-detay/kayit-detay.css";
   almaz, aynı yirmiyi yeniden dizer).
 
   EKRAN = EXCEL = YAZDIRMA (09.12.2026): üçü de aynı model işlevinden
-  (satisVerisi → enBuyuk …) aynı KÜMEYİ alır; yazdırma ekranın kendisi
-  olduğu için ekrandaki sırayı da korur. Excel raporun VARSAYILAN
-  sırasıyla iner (dokum_sirala dosyaya taşınmıyor): dosya kâğıttaki
-  "ilk 10 = en büyük on" tanımını taşıyan belge, kullanıcı onu Excel'de
-  istediği gibi yeniden sıralayabilir. Sınırdaki eşitlikler model
-  işlevlerinde kimlikle bozuluyor; eskiden satış ve teklifte bozucu
-  yoktu ve iki ayrı istek sınırdaki farklı kaydı listeye alabiliyordu.
+  (satisVerisi → enBuyuk …) aynı KÜMEYİ alır ve AYNI SIRAYLA çıkar.
+  Yazdırma ekranın kendisi; Excel bağlantısı dokum_sirala/dokum_yon'u
+  taşır ve rota dökümü buradakiyle aynı işlevden (dokumSirala) geçirir.
+  Eskiden Excel bilerek varsayılan sırayla iniyordu; kurum sahibinin
+  kararıyla (09.12.2026) dosya artık kullanıcının seçtiği sırayı
+  izliyor. Sınırdaki eşitlikler model işlevlerinde kimlikle bozuluyor;
+  eskiden satış ve teklifte bozucu yoktu ve iki ayrı istek sınırdaki
+  farklı kaydı listeye alabiliyordu.
 
   Dönem/kategori özet tabloları (aylık tahsilat, hizmet türü kırılımı,
   defterler) ve cari ekstre bu bileşene ALINMADI: dönem sırası, toplam
@@ -70,14 +72,13 @@ export async function RaporDokumu<T extends DokumSatiri>({
 }) {
   const katalog = kullaniciKatalogu(tablo, null, () => true);
   const params = girdi.params ?? {};
-  const siralama = siralamaCoz(katalog, params.dokum_sirala, params.dokum_yon);
+  const siralama = dokumSiralamasi(tablo, params.dokum_sirala, params.dokum_yon);
   const tercih = girdi.tercihBaglami
     ? await tabloTercihiOku(girdi.tercihBaglami, tablo, katalog)
     : BOS_TERCIH;
   const gorunen = gorunurSutunlar(katalog, tercih);
-  /* Varsayılan sıra raporun verdiği sıra: dizideki konum. */
-  const konum = new Map(kayitlar.map((k, i) => [k.id, i]));
-  const liste = finansSirala(kayitlar, siralama, siraAnahtarlari, (a, b) => (konum.get(a.id) ?? 0) - (konum.get(b.id) ?? 0));
+  /* Varsayılan sıra raporun verdiği sıra; Excel aynı işlevden geçiyor (lib/rapor-dokum-sirasi). */
+  const liste = dokumSirala(tablo, kayitlar, siraAnahtarlari, params.dokum_sirala, params.dokum_yon);
 
   const siralamaAdresi = (anahtar: string) => {
     const p = new URLSearchParams();

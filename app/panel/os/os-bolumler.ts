@@ -77,26 +77,35 @@ export function operasyonBolumleri(): Bolum[] {
 
 export function finansBolumleri(e: BolumErisimi): Bolum[] {
   /*
-    FİNANS MENÜSÜ (08.12.2026, Finans yenilemesi): Genel Bakış,
-    Müşteriler, Tahsilatlar, İş Maliyetleri, Ödemeler, Faturalar,
-    Raporlar, Abonelik. Eskiden İş Maliyetleri Müşteriler sayfasının
-    ?gorunum=maliyet hâliydi; eski adres yeni sayfaya yönlenir.
-    Ödemeler tedarikçi tarafı olduğu için maliyet yetkisiyle görünür.
+    FİNANS MENÜSÜ (09.12.2026, CRM ve Operasyon kullanım standardı):
+    Genel Bakış, Müşteriler, Tahsilatlar, Giderler, Raporlar.
+
+    Eskiden sekiz satırdı (İş Maliyetleri, Ödemeler, Faturalar ve Abonelik
+    ayrı). Şimdi:
+     - Satış faturaları Tahsilatlar'ın sekmesi, alış faturaları Giderler'in
+       (aynı /panel/finance/faturalar sayfası; tür ?yon=alis ile). Hangi
+       bölümün etkin olduğu altYollar'daki sorguyla seçiliyor.
+     - İş Maliyetleri ve Ödemeler Giderler'in iki sekmesi; adresleri
+       (/maliyetler, /odemeler) DEĞİŞMEDİ, kayıtlı bağlantılar çalışıyor.
+     - Abonelik ve faturalama yalnızca profil menüsünde (os-user-menu,
+       aynı abonelikGorur kuralı) — kurumun Arvo'ya ödemesi, Finans'ın
+       müşteri parası değil.
+    Maliyet yetkisi olmayan kullanıcı Giderler'de yalnızca alış
+    faturalarını görür (eskiden Faturalar herkese açıktı; kural aynı).
   */
+  const maliyet = maliyetGorur(e);
   return [
     { key: "genel-bakis", href: "/panel/finance/genel-bakis", label: "Genel Bakış" },
     /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu. Anahtar aynı kaldı. */
     { key: "cari", href: "/panel/finance", label: "Müşteriler", altYollar: ["/panel/finance/musteri"] },
-    { key: "tahsilatlar", href: "/panel/finance/tahsilatlar", label: "Tahsilatlar" },
-    ...(maliyetGorur(e) ? [
-      { key: "maliyet", href: "/panel/finance/maliyetler", label: "İş Maliyetleri" },
-      { key: "odemeler", href: "/panel/finance/odemeler", label: "Ödemeler" },
-    ] : []),
-    { key: "faturalar", href: "/panel/finance/faturalar", label: "Faturalar" },
+    { key: "tahsilatlar", href: "/panel/finance/tahsilatlar", label: "Tahsilatlar", altYollar: ["/panel/finance/faturalar"] },
+    {
+      key: "giderler",
+      href: maliyet ? "/panel/finance/maliyetler" : "/panel/finance/faturalar?yon=alis",
+      label: "Giderler",
+      altYollar: ["/panel/finance/giderler", ...(maliyet ? ["/panel/finance/maliyetler", "/panel/finance/odemeler"] : []), "/panel/finance/faturalar?yon=alis"],
+    },
     ...(finansRaporGorur(e) ? [{ key: "raporlar", href: "/panel/finance/raporlar", label: "Raporlar" }] : []),
-    /* Abonelik ve faturalama (29.10.2026): ödeme yapabilen
-       (finance.lisans.yonet) görür; kullanıcı menüsünde de aynı kuralla. */
-    ...(abonelikGorur(e) ? [{ key: "abonelik", href: "/panel/billing", label: "Abonelik" }] : []),
   ];
 }
 
@@ -175,17 +184,27 @@ export function etkinBolum(bolumler: Bolum[], yol: string, sorgu = ""): Bolum | 
   const parametreler = new URLSearchParams(sorgu);
   let enIyi: Bolum | null = null;
   let puan = -1;
+  /*
+    Aday: bölümün kendi adresi ve altYolları. altYol da sorgu taşıyabilir
+    (09.12.2026: "/panel/finance/faturalar?yon=alis" Giderler'i,
+    sorgusuz "/panel/finance/faturalar" Tahsilatlar'ı etkin yapar).
+    Puan EŞLEŞEN adaydan: uzun yol önce, aynı yolda sorgu koşulu fazla
+    olan önce. Eskiden puan bölümün kendi adresinden hesaplanıyordu ve
+    altYol'a sorgu yazılamıyordu.
+  */
   for (const bolum of bolumler) {
-    const [bYol, bSorgu = ""] = bolum.href.split("?");
-    const bParam = new URLSearchParams(bSorgu);
-    const sorguTutar = [...bParam.entries()].every(([k, v]) => parametreler.get(k) === v);
-    if (!sorguTutar) continue;
+    const [bYol] = bolum.href.split("?");
     const kokYol = bolumler.some((d) => d !== bolum && d.href.split("?")[0].startsWith(`${bYol}/`));
-    const yolTutar = yol === bYol || (!kokYol && yol.startsWith(`${bYol}/`)) || Boolean(bolum.altYollar?.some((alt) => yol === alt || yol.startsWith(`${alt}/`)));
-    if (!yolTutar) continue;
-    // Sorgu koşulu olan bölüm, aynı yoldaki koşulsuz bölümden önce gelir.
-    const p = bYol.length * 10 + [...bParam.keys()].length;
-    if (p > puan) { enIyi = bolum; puan = p; }
+    const adaylar = [{ adres: bolum.href, kendi: true }, ...(bolum.altYollar ?? []).map((adres) => ({ adres, kendi: false }))];
+    for (const { adres, kendi } of adaylar) {
+      const [aYol, aSorgu = ""] = adres.split("?");
+      const aParam = new URLSearchParams(aSorgu);
+      if (![...aParam.entries()].every(([k, v]) => parametreler.get(k) === v)) continue;
+      const yolTutar = yol === aYol || ((kendi ? !kokYol : true) && yol.startsWith(`${aYol}/`));
+      if (!yolTutar) continue;
+      const p = aYol.length * 10 + [...aParam.keys()].length;
+      if (p > puan) { enIyi = bolum; puan = p; }
+    }
   }
   return enIyi;
 }

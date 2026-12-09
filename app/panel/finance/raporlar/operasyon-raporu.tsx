@@ -10,6 +10,7 @@ import { cssVar, Icon, percent, TutarlilikUyarisi, WidgetCard, type Tone, type W
 import { operasyonTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { DurumEtiketi } from "../../components/ui";
 
@@ -224,7 +225,7 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
           tablo="rapor_operasyon_geciken"
           girdi={girdi}
           kayitlar={m.gecikenler}
-          siraAnahtarlari={{ is: (g) => g.baslik, sorumlu: (g) => g.sorumlu, bekleyen: (g) => g.bekleyenTaraf, termin: (g) => g.termin, gecikme: (g) => g.gecikmeGun }}
+          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_operasyon_geciken}
           aciklama={<>
             “Kim bekleniyor” sütunu kararı değiştirir: bizde bekleyen iş için plan,
             müşteride bekleyen iş için hatırlatma gerekir.

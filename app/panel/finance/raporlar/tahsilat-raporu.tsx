@@ -8,6 +8,7 @@ import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCar
 import { tahsilatTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { TutarHucresi } from "../fn/liste/finans-tablosu";
 import { DurumEtiketi } from "../../components/ui";
 import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, paraBirimi, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
@@ -324,7 +325,7 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
           tablo="rapor_tahsilat_musteri"
           girdi={girdi}
           kayitlar={m.musteriler}
-          siraAnahtarlari={{ musteri: (x) => x.ad, acik: (x) => x.bakiye, geciken: (x) => x.gecikmis || null, yaklasan: (x) => x.yaklasan || null }}
+          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_tahsilat_musteri}
           satir={(x, gorunen) => {
             /* Rapordan Finans'ın müşteri çekmecesine (Müşteriler ekranıyla aynı
                detay): hangi müşteri olduğunu ayrıca aramak raporu yarım bırakmaktı. */

@@ -5,6 +5,7 @@ import { maliyetAnahtari } from "@/lib/finans/maliyet-verisi";
 import { FnKartHatasi, adresKur } from "../fn/ortak";
 import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
 import { ODEMELER } from "../fn/adresler";
+import { GiderSekmeleri } from "../fn/bolum-sekmeleri";
 import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { ODEME_LISTE_DEGISKENLERI, ODEME_SEKMELERI, odemeListesiBaglami, odemeParametreleri, odemeSatirlari } from "../fn/liste/maliyet-listesi";
 import { odemeleriYukle } from "../fn/liste/liste-actions";
@@ -30,7 +31,7 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
   const parametreler = odemeParametreleri(q);
   const b = await odemeListesiBaglami(parametreler);
   if (!b.yetkili) {
-    return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>Ödemeler</h1></div></header><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
+    return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>Giderler</h1></div></header><GiderSekmeleri secili="odemeler" maliyet={false} /><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
   }
   const { v, cariYonetir, sekme, ara, mevcut, siralama } = b;
   const seciliAnahtar = q.maliyet ? maliyetAnahtari(q.maliyet) : null;
@@ -42,9 +43,10 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
       <header className="talep-bas">
         <div className="talep-bas-metin">
           <small className="panel-kicker">FİNANS</small>
-          <h1 id="fn-od-baslik">Ödemeler</h1>
+          <h1 id="fn-od-baslik">Giderler</h1>
         </div>
       </header>
+      <GiderSekmeleri secili="odemeler" maliyet />
 
       <div className="talep-izgara ekip-izgara liste-tek">
         <section className="panel-card talep-bilgi" aria-label="Ödeme listesi">

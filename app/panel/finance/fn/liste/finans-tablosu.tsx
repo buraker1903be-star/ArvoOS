@@ -9,7 +9,7 @@ import { EkHucre } from "../../../crm/tablo/ek-hucreler";
 import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
 import type { KayitOzeti } from "../../../crm/kayit-menusu/tipler";
 import type { Siralama, Sutun, TabloAnahtari, Tercih } from "@/lib/tablo-tercihleri";
-import type { BirimToplami } from "@/lib/finans/liste-motoru";
+import { kisaListeMi, type BirimToplami } from "@/lib/finans/liste-motoru";
 import { tl, type Ton } from "../ortak";
 import "../../../crm/crm.css";
 import "../../../crm/crm-liste.css";
@@ -39,6 +39,7 @@ import "./fn-liste.css";
 */
 
 export type FinansGrubu = { satirlar: [string, ReactNode][]; devam: boolean };
+
 /** Alt toplam: etiket + sütun anahtarı → para birimi başına toplamlar. */
 export type FinansToplami = { etiket: string; sutunlar: Record<string, BirimToplami[]> };
 
@@ -59,9 +60,10 @@ export function FinansTablosu({
   /** Alt toplam: etiket + sütun anahtarı → para birimi başına toplamlar. */
   toplam?: { etiket: string; sutunlar: Record<string, BirimToplami[]> } | null;
 }) {
+  const kisa = kisaListeMi(ilkGrup);
   return (
     <>
-    <div className="talep-tablo fn-ortak-tablo">
+    <div className="talep-tablo fn-ortak-tablo" data-kisa={kisa ? "" : undefined}>
       <table className="crm-data-table" data-tablo={tablo}>
         <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={siralamaAdresi} />
         <tbody>
@@ -69,10 +71,11 @@ export function FinansTablosu({
           <SonsuzSatirlar key={listeAnahtari} yukle={yukle} baslangicIdleri={ilkGrup.satirlar.map(([id]) => id)} devam={ilkGrup.devam} sutunSayisi={gorunen.length + 2} birim={birim} />
         </tbody>
       </table>
+      {toplam && kisa ? <ToplamSeridi gorunen={gorunen} toplam={toplam} yer="satir" /> : null}
       <SatirTiklama />
       <TabloSutunlari tablo={tablo} katalog={katalog} baslangic={tercih} />
     </div>
-    {toplam ? <ToplamSeridi gorunen={gorunen} toplam={toplam} /> : null}
+    {toplam && !kisa ? <ToplamSeridi gorunen={gorunen} toplam={toplam} yer="alt" /> : null}
     </>
   );
 }
@@ -83,11 +86,11 @@ export function BirimliTutar({ toplamlar }: { toplamlar: BirimToplami[] }) {
   return <>{toplamlar.map((t, i) => <span key={t.birim} className="fn-birimli" data-birim={t.birim}>{i ? <br /> : null}{tl(t.tutar, t.birim)}</span>)}</>;
 }
 
-function ToplamSeridi({ gorunen, toplam }: { gorunen: Sutun[]; toplam: { etiket: string; sutunlar: Record<string, BirimToplami[]> } }) {
+function ToplamSeridi({ gorunen, toplam, yer }: { gorunen: Sutun[]; toplam: { etiket: string; sutunlar: Record<string, BirimToplami[]> }; yer: "satir" | "alt" }) {
   /* Yalnızca GÖRÜNEN tutar sütunlarının toplamı, tablodaki sırasıyla: kullanıcının gizlediği sütunun toplamı da kalkar. */
   const sutunlar = gorunen.filter((s) => toplam.sutunlar[s.anahtar]);
   return (
-    <div className="fn-toplam-serit" role="status" aria-label="Süzgece uyan kayıtların toplamı">
+    <div className="fn-toplam-serit" data-yer={yer} role="status" aria-label="Süzgece uyan kayıtların toplamı">
       <b>{toplam.etiket}</b>
       {sutunlar.map((s) => (
         <span key={s.anahtar} data-sutun={s.anahtar}>

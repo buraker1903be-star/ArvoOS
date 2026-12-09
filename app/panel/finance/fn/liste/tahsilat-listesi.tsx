@@ -44,6 +44,20 @@ const TAHSILAT_SIRA: SiraAnahtarlari<TahsilatSatiri> = {
   aciklama: (t) => t.description, tutar: (t) => Number(t.amount), kayit: (t) => t.created_at,
 };
 
+/*
+  VARSAYILAN SIRA tek yerde (09.12.2026): liste ve Genel Bakış kartları
+  aynı işlevle sıralıyor. Kartın "ilk üç"ü ile "Tümünü gör"ün açtığı
+  listenin ilk üç satırı AYNI olmalı; eskiden kart alacaklariKur'un
+  dizi sırasına güveniyordu, aynı vadedeki kalemlerde sıra ayrışabilirdi.
+  Eşitlikte son söz kimlik (finansSirala).
+*/
+const ALACAK_VARSAYILAN = (a: AlacakSatiri, b: AlacakSatiri) => (a.vade ?? "9999").localeCompare(b.vade ?? "9999") || a.musteriAdi.localeCompare(b.musteriAdi, "tr");
+const TAHSILAT_VARSAYILAN = (a: TahsilatSatiri, b: TahsilatSatiri) => b.transaction_date.localeCompare(a.transaction_date) || b.created_at.localeCompare(a.created_at);
+/** Alacakları listenin varsayılan sırasıyla dizer (Genel Bakış kartları). */
+export const alacakVarsayilanSirasi = (l: readonly AlacakSatiri[]) => finansSirala(l, null, ALACAK_SIRA, ALACAK_VARSAYILAN);
+/** Tahsilatları listenin varsayılan sırasıyla dizer (Genel Bakış "Son tahsilatlar"). */
+export const tahsilatVarsayilanSirasi = (l: readonly TahsilatSatiri[]) => finansSirala(l, null, TAHSILAT_SIRA, TAHSILAT_VARSAYILAN);
+
 export async function tahsilatListesiBaglami(p: TahsilatListeParametreleri) {
   const ctx = await finansBaglami();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
@@ -69,10 +83,8 @@ export async function tahsilatListesiBaglami(p: TahsilatListeParametreleri) {
     .filter((a) => musteriUyar(a.partyId) && vadeUyar(a.vade, vade, bugun) && aramayaUyar(ara, [a.musteriAdi, a.aciklama, a.sozlesmeNo]));
   const tahsilKumesi = tahsilatlar.filter((t) => musteriUyar(t.party_id) && tahsilatDonemde(t, donem, bugun) && aramayaUyar(ara, [t.musteriAdi, t.sozlesmeNo, t.description, t.reference_no]));
   const sayilar = Object.fromEntries(TAHSILAT_SEKMELERI.map((s) => [s.kod, s.kod === "tahsil-edildi" ? tahsilKumesi.length : kume(s.kod).length])) as Record<TahsilatSekmesi, number>;
-  const alacakListesi = tahsilSekmesi ? [] : finansSirala(kume(sekme), siralama, ALACAK_SIRA,
-    (a, b) => (a.vade ?? "9999").localeCompare(b.vade ?? "9999") || a.musteriAdi.localeCompare(b.musteriAdi, "tr"));
-  const tahsilListesi = tahsilSekmesi ? finansSirala(tahsilKumesi, siralama, TAHSILAT_SIRA,
-    (a, b) => b.transaction_date.localeCompare(a.transaction_date) || b.created_at.localeCompare(a.created_at)) : [];
+  const alacakListesi = tahsilSekmesi ? [] : finansSirala(kume(sekme), siralama, ALACAK_SIRA, ALACAK_VARSAYILAN);
+  const tahsilListesi = tahsilSekmesi ? finansSirala(tahsilKumesi, siralama, TAHSILAT_SIRA, TAHSILAT_VARSAYILAN) : [];
   const toplam: FinansToplami = tahsilSekmesi
     ? { etiket: `Toplam · ${tahsilListesi.length} tahsilat`, sutunlar: { tutar: birimToplamlari(tahsilListesi, (t) => t.currency, (t) => Number(t.amount)) } }
     : {

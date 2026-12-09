@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { PanelDrawer } from "../../components/panel-drawer";
-import { GonderDugmesi } from "../../components/gonder-dugmesi";
-import { Girdi, Secim, MetinAlani } from "../../components/ui";
+import { DurumEtiketi, Girdi, Secim, MetinAlani, TarihAlani } from "../../components/ui";
+import { FormEylemi } from "./form-eylemi";
+import { durumEtiketTonu } from "./liste/finans-tablosu";
 import { MALIYET_DURUM_ADI, type MaliyetDurumu, type MaliyetSatiri } from "@/lib/finans/maliyet-verisi";
 import { ODEME_YONTEMLERI, ODEME_YONTEMI_ADI, odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnDurum, IstekAnahtari, gunYaz, tl, type Ton } from "./ortak";
+import { IstekAnahtari, gunYaz, tl, type Ton } from "./ortak";
 import { CekmeceAdresi } from "./istemci";
 import { maliyetiYansit, maliyetOdemesiKaydet } from "./actions";
 import { tahsilatAdresi } from "./adresler";
@@ -19,7 +20,7 @@ import { tahsilatAdresi } from "./adresler";
 */
 export const maliyetTonu = (d: MaliyetDurumu): Ton => (d === "vadesi_gecen" ? "tehlike" : d === "kismi" ? "uyari" : d === "odendi" ? "basari" : "bilgi");
 export function MaliyetDurumRozeti({ durum }: { durum: MaliyetDurumu }) {
-  return <FnDurum ton={maliyetTonu(durum)}>{MALIYET_DURUM_ADI[durum]}</FnDurum>;
+  return <DurumEtiketi ton={durumEtiketTonu(maliyetTonu(durum))}>{MALIYET_DURUM_ADI[durum]}</DurumEtiketi>;
 }
 
 export function MaliyetCekmecesi({ satir, olay, degiskenler, bugun, cariYonetir }: { satir: MaliyetSatiri | null; olay: string; degiskenler: string[]; bugun: string; cariYonetir: boolean }) {
@@ -75,9 +76,9 @@ export function MaliyetCekmecesi({ satir, olay, degiskenler, bugun, cariYonetir 
                     <IstekAnahtari />
                     <input type="hidden" name="kalem_id" value={satir.id} />
                     <Girdi etiket="Yansıtılacak tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
-                    <Girdi etiket="Müşteri için vade" name="vade" type="date" required defaultValue={bugun} />
+                    <TarihAlani etiket="Müşteri için vade" name="vade" required defaultValue={bugun} />
                     <p className="fn-not">Müşterinin cari hesabına aynı sözleşmeye bağlı ayrı bir alacak kalemi yazılır; imzalı plan değişmez.</p>
-                    <div className="kayit-formu-eylem"><GonderDugmesi>Müşteriye yansıt</GonderDugmesi></div>
+                    <FormEylemi vazgec={false}>Müşteriye yansıt</FormEylemi>
                   </form>
                 )}
             </section>
@@ -95,12 +96,12 @@ export function OdemeFormu({ satir, bugun }: { satir: MaliyetSatiri; bugun: stri
       <IstekAnahtari />
       <input type="hidden" name="kaynak" value={satir.kaynak} />
       <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" aciklama={`Kalan ${tl(satir.kalan)}; kısmi ödeme girilebilir.`} />
-      <Girdi etiket="Ödeme tarihi" name="tarih" type="date" required defaultValue={bugun} />
+      <TarihAlani etiket="Ödeme tarihi" name="tarih" required defaultValue={bugun} />
       <Secim etiket="Ödeme yöntemi" name="odeme_yontemi" required defaultValue="havale_eft">
         {ODEME_YONTEMLERI.map((y) => <option key={y} value={y}>{ODEME_YONTEMI_ADI[y]}</option>)}
       </Secim>
       <MetinAlani etiket="Açıklama" name="aciklama" rows={2} maxLength={500} />
-      <div className="kayit-formu-eylem"><GonderDugmesi>Ödemeyi kaydet</GonderDugmesi></div>
+      <FormEylemi vazgec={false}>Ödemeyi kaydet</FormEylemi>
     </form>
   );
 }

@@ -66,24 +66,13 @@ export function FnKartHatasi({ ad }: { ad: string }) {
   );
 }
 
-export function FnSekmeler({ etiket, sekmeler }: { etiket: string; sekmeler: { ad: string; href: string; secili: boolean; sayi?: number | null }[] }) {
-  return (
-    <nav className="fn-sekmeler" aria-label={etiket}>
-      {sekmeler.map((s) => (
-        <Link key={s.href} href={s.href} className="fn-sekme" aria-current={s.secili ? "page" : undefined} scroll={false}>
-          {s.ad}{typeof s.sayi === "number" ? ` (${s.sayi})` : ""}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+/* FnSekmeler ve FnDurum 09.12.2026'da kaldırıldı: sekmeler ortak
+   SekmeBaglantilari (os5-sekme), durum ortak DurumEtiketi (status-pill).
+   Eskiden ikisi de Finans'a özel stilde çiziliyordu (hap biçimli durum,
+   kutulu sekme) ve CRM ile Operasyon'dan farklı görünüyordu. */
 
 /** Alacak durumunun rozet tonu; listeler ve çekmeceler aynı renkle. */
 export const durumTonu = (d: "tahsil_edildi" | "kismi" | "bekleyen" | "vadesi_gecen"): Ton => (d === "vadesi_gecen" ? "tehlike" : d === "kismi" ? "uyari" : d === "tahsil_edildi" ? "basari" : "bilgi");
-
-export function FnDurum({ ton, children }: { ton?: Ton; children: ReactNode }) {
-  return <span className="fn-durum" data-ton={ton}>{children}</span>;
-}
 
 export function FnTumu({ href, children = "Tümünü gör" }: { href: string; children?: ReactNode }) {
   return <Link className="fn-tumu" href={href}>{children} <Simge ad="ok" boyut={14} /></Link>;

@@ -103,3 +103,15 @@ export function aramayaUyar(terim: string, alanlar: readonly (string | null | un
   const t = aramaMetni(terim);
   return !t || alanlar.some((a) => aramaMetni(a).includes(t));
 }
+
+/*
+  KISA LİSTE (09.12.2026): bütün küme ilk grupta ve en çok bu kadar satır
+  → toplam son satırın HEMEN ALTINDA (tablonun içinde, akışta). Eskiden
+  toplam her zaman kartın dibindeydi: üç satırlık bir listede satırlarla
+  toplam arasında ekranın yarısı kadar boşluk kalıyordu. Uzun listede
+  (kaydırdıkça yükleme ya da görünür alandan uzun) şerit kartın dibinde
+  kalır; kaydırma ortak davranışla, toplam hep görünür. On satır 1440×1000
+  ekranda liste alanının sığdırdığı kadar (57px satır).
+*/
+export const KISA_LISTE_SATIRI = 10;
+export const kisaListeMi = (g: { satirlar: readonly unknown[]; devam: boolean }) => !g.devam && g.satirlar.length <= KISA_LISTE_SATIRI;
