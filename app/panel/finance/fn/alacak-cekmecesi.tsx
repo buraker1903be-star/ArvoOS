@@ -57,7 +57,13 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
   const acikKalemler = kalemler.filter((a) => a.kalan > 0);
   const birim = s?.currency || "TRY";
   const imzali = !!s && ["signed", "completed"].includes(s.status);
-  const tahsilEder = cariYonetir && imzali && !!musteri && acikKalemler.length > 0;
+  /* Tahsilat TRY olarak yazılıyor (formlar.tsx): yalnızca döviz kalemi açıksa
+     birincil düğme gösterilmez, kalemler sekmesinde döviz notu yazar. Eskiden
+     not detayın içindeki form yerindeydi; düğme forma götürüp orada "kaydedilmiyor"
+     demesin. */
+  const tryAcik = acikKalemler.some((a) => a.paraBirimi === "TRY");
+  const dovizBirimleri = [...new Set(acikKalemler.filter((a) => a.paraBirimi !== "TRY").map((a) => a.paraBirimi))];
+  const tahsilEder = cariYonetir && imzali && !!musteri && tryAcik;
   const ekEkler = cariYonetir && imzali && !!musteri;
   const bolum = q.bolum === "gecmis" ? "gecmis" : "kalemler";
   const islem = q.islem === "tahsilat" && tahsilEder ? "tahsilat" : q.islem === "ekhizmet" && ekEkler ? "ekhizmet" : null;
@@ -137,6 +143,9 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
                     <KalemGrubu baslik="Taksit planı" satirlar={taksitler} bos="Sözleşmenin ödeme planı yok." secili={secili} />
                     <KalemGrubu baslik="Ek hizmetler" satirlar={ekler} bos="Ek hizmet yok." secili={secili} />
                   </table>
+                  {cariYonetir && imzali && !tryAcik && dovizBirimleri.length ? (
+                    <p className="fn-not" data-doviz="">Açık kalemler TRY dışında ({dovizBirimleri.join(", ")}); döviz tahsilatı bu ekrandan kaydedilmiyor.</p>
+                  ) : null}
                   {ekEkler ? (
                     <p className="fn-al-ek-eylem"><Link className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={adres({ islem: "ekhizmet" })} scroll={false}>Ek hizmet ekle</Link></p>
                   ) : null}
