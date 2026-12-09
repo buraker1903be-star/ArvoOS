@@ -53,33 +53,11 @@ export function CekmeceAdresi({ olay, degiskenler }: { olay: string; degiskenler
   görünümün metniyle gelince önceki sekmeye `replace` ile dönülür; panel
   içinde sunucu redirect() kullanılmaz (yonlendir.tsx).
 */
-/*
-  GEÇ GELEN SUNUCU ÇİZİMİ (09.12.2026, WebKit kabulü, gider ödemesi).
-  Başarı olayı çerezden okunuyor; sunucu işleminin yanıtı (yenilenmiş
-  sayfa) bazen dönüşten SONRA geliyor ve form görünümünü (?islem=…)
-  adresiyle birlikte geri çiziyordu: ödeme kaydediliyor, tutarlar
-  güncelleniyor ama çekmece formda kalıyordu (Chromium'da görülmedi).
-  Dönüşten sonra adres 0,5 / 1,5 / 3 sn'de yeniden okunur; hedefte
-  değilse dönüş tekrarlanır. Ölçüt bileşenin bağlı olması değil ADRES:
-  geç çizim formu yeniden kurarsa bu bileşen de yeniden kurulur ve
-  bekleyen olay kaybolurdu.
-*/
-const adresAnahtari = (a: string) => { const u = new URL(a, window.location.href); u.searchParams.sort(); return `${u.pathname}?${u.searchParams.toString()}`; };
-function hedefteMi(hedef: string) {
-  const u = new URL(window.location.href);
-  const kayit = u.searchParams.get("kayit_ac");
-  return adresAnahtari(kayit ?? `${u.pathname}${u.search}`) === adresAnahtari(hedef);
-}
 export function BasaridaDon({ hedef, metin }: { hedef: string; metin: string }) {
   const router = useRouter();
   useEffect(() => {
     /* Kayıt çekmecesinin içindeyse hedef (ör. alacak detayı) aynı çekmecede kalır. */
-    const don = () => { if (!kayittaAc(router, hedef, null, { replace: true })) router.replace(hedef, { scroll: false }); };
-    const basari = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== metin) return;
-      don();
-      for (const ms of [500, 1500, 3000]) window.setTimeout(() => { if (!hedefteMi(hedef)) don(); }, ms);
-    };
+    const basari = (e: Event) => { if ((e as CustomEvent<string>).detail === metin && !kayittaAc(router, hedef, null, { replace: true })) router.replace(hedef, { scroll: false }); };
     window.addEventListener("arvo:action-success", basari);
     return () => window.removeEventListener("arvo:action-success", basari);
   }, [router, hedef, metin]);
