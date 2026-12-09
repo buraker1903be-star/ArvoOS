@@ -34,12 +34,12 @@
 /* Formun asıl alanı: görünmez ama yerinde — zorunlu alan uyarısı kutunun üstünde çıksın.
    min-height:0: genel form kuralı (42 px alt sınır) onu kabuğun dışına taşırıyordu. */
 .panel-root .tsc .tsc-yerel{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
-/* Sıkı satır (tablo satırı, süzgeç çubuğu, satır içi termin): aynı kutu,
-   yalnızca boy --os5-kontrol-h-sik ve dar genişlik. Köşe, kenarlık, yazı
-   ve ikon standart kutuyla aynı. */
+/* Dar yerler (süzgeç çubuğu, tablo satırı, açılır termin): yalnızca
+   genişlik daralır; boy, köşe, yazı ve ikon standart kutuyla aynı.
+   Eskiden 34 px ve 10 px köşeliydi: Raporlar'ın özel dönem satırında
+   yanındaki 40 px'lik Uygula düğmesinden kısa duruyordu. Satırın kendi
+   ortak boyu olan yerler (iş detayı, --ff-boy) boyu orada yazar. */
 .panel-root .tsc.tsc-kucuk{min-width:132px}
-.panel-root .tsc.tsc-kucuk .tsc-kutu{height:var(--os5-kontrol-h-sik,34px);min-height:var(--os5-kontrol-h-sik,34px);padding-right:34px}
-.panel-root .tsc.tsc-kucuk .tsc-dugme{right:2px;width:28px;height:28px}
 /* Telefonda ve dokunmatik ekranda dokunma hedefi (Girdi ile aynı kural). */
 @media (max-width: 760px), (pointer: coarse) {
   .panel-root.os-yanli .panel-content .tsc .tsc-kutu{height:auto;min-height:var(--os5-kontrol-h-dokunma,44px)}

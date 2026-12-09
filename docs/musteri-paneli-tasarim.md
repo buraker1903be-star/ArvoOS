@@ -174,13 +174,13 @@ onaylanan kutuyu kullanır. Kaynak tek: `components/tarih-secici.tsx` +
 | Tarih ve saat | `TarihSaatAlani` (`components/ui/tarih-saat-alani.tsx`) | tarih kutusu + saat kutusu (`os5-girdi`, `type="time"`); form alanı `YYYY-MM-DDTHH:MM` (`datetime-local` ile aynı biçim) |
 | Ayrı saat alanı olan formlar | `TarihSecici` + `Girdi type="time"` | Takip hatırlatıcısı, Talep Girişi takip saati |
 
-Kutu: yükseklik `--os5-kontrol-h` (40 px; sıkı satırda `.tsc-kucuk` →
-`--os5-kontrol-h-sik` 32 px; telefon/dokunmatik 44 px), köşe
+Kutu: yükseklik `--os5-kontrol-h` (40 px; telefon/dokunmatik 44 px;
+`.tsc-kucuk` yalnızca genişliği daraltır, boyu değiştirmez), köşe
 `--os5-kontrol-r` (4 px), kenarlık `--os5-kontrol-kenarlik` (üzerine
 gelince `-hover`), iç boşluk `--os5-kontrol-dolgu` (12 px; sağda ikon için
 40 px), yazı `--os5-fs-govde` (14 px, 500, tabular rakam), zemin
 `--os5-kontrol-zemin`, odak kenarlık `--os5-kontrol-odak` + `--os5-odak-halka`
-(takvim açıkken de). Takvim ikonu 17 px, sağda 32 px düğmede (sıkıda 28 px),
+(takvim açıkken de). Takvim ikonu 17 px, sağda 4 px içeride 32 px düğmede,
 dikeyde ortalı. Boş kutuda **gg.aa.yyyy**. Kutunun içinde yalnızca tarih
 yazar: eskiden değerin yanında "Bugün", "Yarın", "Perşembe" gibi bir ek
 vardı ve dar kutuda tarihin üstüne biniyordu (Cari Ekstre); gün adı
