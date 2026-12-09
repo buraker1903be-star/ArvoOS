@@ -1,24 +1,24 @@
 import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleAccess } from "@/lib/role-permissions";
 import { KAYIT_DEGISKENI, hedefMetni, kayitCoz, type KayitHedefi } from "@/lib/arayuz/kayit-acilisi";
-import { KayitBaglami, KayitCekmecesi } from "../../components/kayit-cekmecesi";
-import RequestDetailPage from "../../crm/requests/[id]/page";
-import ProposalDetailPage from "../../crm/proposals/[id]/page";
-import ContractDetailPage from "../../crm/contracts/[id]/page";
-import OperationDetailPage from "../../operations/[id]/page";
-import { MusteriDetayi } from "../../musteri/musteri-detayi";
-import { MusteriCekmecesi } from "../../finance/fn/musteri-cekmecesi";
-import { AlacakCekmecesi } from "../../finance/fn/alacak-cekmecesi";
-import { FaturaCekmecesi } from "../../finance/fn/fatura-cekmecesi";
-import { musteriListesiBaglami } from "../../finance/fn/liste/musteri-listesi";
-import { tahsilatListesiBaglami } from "../../finance/fn/liste/tahsilat-listesi";
-import { faturaListesiBaglami } from "../../finance/fn/liste/fatura-listesi";
-import "../../crm/crm.css";
-import "../../crm/kayit-detay/kayit-detay.css";
+import { KayitBaglami, KayitCekmecesi } from "../components/kayit-cekmecesi";
+import RequestDetailPage from "../crm/requests/[id]/page";
+import ProposalDetailPage from "../crm/proposals/[id]/page";
+import ContractDetailPage from "../crm/contracts/[id]/page";
+import OperationDetailPage from "../operations/[id]/page";
+import { MusteriDetayi } from "../musteri/musteri-detayi";
+import { MusteriCekmecesi } from "../finance/fn/musteri-cekmecesi";
+import { AlacakCekmecesi } from "../finance/fn/alacak-cekmecesi";
+import { FaturaCekmecesi } from "../finance/fn/fatura-cekmecesi";
+import { musteriListesiBaglami } from "../finance/fn/liste/musteri-listesi";
+import { tahsilatListesiBaglami } from "../finance/fn/liste/tahsilat-listesi";
+import { faturaListesiBaglami } from "../finance/fn/liste/fatura-listesi";
+import "../crm/crm.css";
+import "../crm/kayit-detay/kayit-detay.css";
 
 /*
   KAYIT YUVASI (09.12.2026, panel içi kayıt açılışı; lib/arayuz/kayit-acilisi.ts).
-  Panelin her adresinde eşleşir (isteğe bağlı her şeyi yakalayan segment)
+  Panelin her adresinde eşleşir (yuvanın page.tsx = /panel, [...yol] = alt yollar)
   ve yalnızca `?kayit_ac=<kaydın kendi adresi>` varken bir şey çizer.
 
   İçerik detayın MEVCUT bileşeni: CRM ve Operasyon için detay sayfasının
@@ -47,7 +47,7 @@ const BASLIK: Record<KayitHedefi["tur"], { baslik: string; yol: string }> = {
   fatura: { baslik: "Fatura", yol: "/panel/finance" },
 };
 
-export default async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
+export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
   const ham = typeof q[KAYIT_DEGISKENI] === "string" ? (q[KAYIT_DEGISKENI] as string) : "";
   const k = ham ? kayitCoz(ham) : null;
