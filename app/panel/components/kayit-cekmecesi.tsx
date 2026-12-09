@@ -21,7 +21,12 @@ import "./kayit-cekmecesi.css";
 */
 export { KAYIT_OLAYI };
 
-export function KayitCekmecesi({ baslik, kicker, tamSayfa, children }: { baslik: string; kicker?: string; tamSayfa?: string; children: ReactNode }) {
+/*
+  `baslikDetayda` (09.12.2026, Sözleşme): detay kendi başlığını çekmecenin
+  başlığı olarak çizer (ad, kod · durum, birincil eylem, Önizle, dişli);
+  "Tam sayfada aç" dişli menüsünde. Çekmecenin "Sözleşme" şeridi gizli.
+*/
+export function KayitCekmecesi({ baslik, kicker, tamSayfa, baslikDetayda = false, children }: { baslik: string; kicker?: string; tamSayfa?: string; baslikDetayda?: boolean; children: ReactNode }) {
   const router = useRouter();
   useEffect(() => {
     const kapandi = (e: Event) => { if ((e as CustomEvent<{ olay: string | null }>).detail?.olay === KAYIT_OLAYI) kayitKapat(router); };
@@ -31,8 +36,8 @@ export function KayitCekmecesi({ baslik, kicker, tamSayfa, children }: { baslik:
   return (
     <KayitIciSaglayici>
       <PanelDrawer triggerLabel="" tetikleyicisiz baslangicAcik islemiKoru yerlesim="sag" genis kompakt basaridaAcikKal acmaOlayi={KAYIT_OLAYI}
-        kicker={kicker} title={baslik}
-        baslikEylemi={tamSayfa ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={tamSayfa} data-tam-sayfa="">Tam sayfada aç</a> : undefined}>
+        kicker={kicker} title={baslik} basliksiz={baslikDetayda}
+        baslikEylemi={tamSayfa && !baslikDetayda ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={tamSayfa} data-tam-sayfa="">Tam sayfada aç</a> : undefined}>
         <div className="kayit-cekmecesi-icerik">{children}</div>
       </PanelDrawer>
     </KayitIciSaglayici>

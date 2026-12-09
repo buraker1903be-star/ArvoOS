@@ -61,7 +61,8 @@ import { liraYazisi } from "@/lib/turkish-amount";
 import { DetayKabugu } from "../../kayit-detay/detay/detay-kabugu";
 import { Bolum, Satirlar } from "../../kayit-detay/detay/bolum";
 import { BolumCekmecesi } from "../../kayit-detay/detay/bolum-cekmecesi";
-import { YanKart, YanMusteri, YanTakip } from "../../kayit-detay/detay/yan-panel";
+import { BilgiSeridi, YanKart, YanMusteri, YanTakip } from "../../kayit-detay/detay/yan-panel";
+import { CEKMECE_ISARETI } from "@/lib/arayuz/kayit-acilisi";
 import { KayitMenusu } from "../../kayit-menusu/kayit-menusu";
 import { KayitIslemleri } from "../../kayit-menusu/kayit-islemleri";
 import { kayitIslemOlayi, SOZLESME_GONDER_OLAYI, type KayitOzeti } from "../../kayit-menusu/tipler";
@@ -87,7 +88,7 @@ import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
   geçmişi sayfanın en altındaydı.
 */
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ islem?: string; sekme?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ islem?: string; sekme?: string; _kayit_cekmece?: string }> };
 const money = (value: number, currency: string) => new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(value / 100);
 // dilim-tamam: due_date bir GÜN (date sütunu), an değil — dilim eklense de aynı günü yazar.
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("tr-TR") : "—";
@@ -107,7 +108,10 @@ const TAKSIT_ADLARI: Record<TaksitDurumu, string> = { odendi: "Ödendi", kismi: 
 export default async function ContractDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
   /* Listenin dişli menüsündeki "Düzenle": müşteri ve fatura bilgileri çekmecesi açık gelir. */
-  const { islem, sekme } = await searchParams;
+  const sorgu = await searchParams;
+  const { islem, sekme } = sorgu;
+  /* Panel içi kayıt açılışı (app/panel/@kayit): sayfa geniş çekmecede, başlık çekmecenin başlığı (DetayKabugu `cekmecede`). Doğrudan adres tam sayfadır. */
+  const cekmecede = sorgu[CEKMECE_ISARETI] === "1";
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
@@ -364,6 +368,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     talepId: data.opportunity_id, isId: data.workflow_id,
   };
   const eylemler = sozlesmeEylemleri({ status: data.status, isVar: Boolean(isBaglantisi), baglantiVar: Boolean(data.share_token) }, izinFn);
+  /* Çekmecede "Tam sayfada aç" dişlide (09.12.2026); eskiden çekmece şeridinde ayrı bir düğmeydi ve başlık iki kez yazıyordu. Yetkiye bağlı değil: sayfayı açabilen herkes görüyor. */
+  const menuEylemleri = cekmecede ? [{ anahtar: "tam-sayfa", etiket: "Tam sayfada aç", ton: "normal" as const, href: `/panel/crm/contracts/${data.id}`, tamSayfa: true }, ...eylemler] : eylemler;
   const cekmece = (bolum: SozlesmeBolumu, aciklama: string, alanlar: React.ReactNode) =>
     sozlesmeBolumuDuzenlenebilir(bolum, data, izinFn) ? (
       <BolumCekmecesi bolumId={bolum} baslik={SOZLESME_BOLUMLERI[bolum].baslik} kicker={`SÖZLEŞME · ${no}`} aciklama={aciklama} action={sozlesmeBolumunuKaydet} kayitId={data.id} bolum={bolum} surum={surum}>
@@ -410,9 +416,13 @@ export default async function ContractDetailPage({ params, searchParams }: Props
       ))}>
         {paymentRows.length ? (
           <div className="detay-tablo-kap">
-            <table className="detay-tablo">
-              {/* 03.12.2026: Taksit → Açıklama → Tarih → Tutar (eskiden Taksit adı · Tutar · Vade). Açıklaması boş eski kayıtta "—". */}
-              <thead><tr><th className="sayi">Taksit</th><th>Açıklama</th><th>Tarih</th><th className="sayi">Tutar</th>{installments.length ? <th>Durum</th> : null}</tr></thead>
+            <table className="detay-tablo detay-plan-tablo">
+              {/*
+                03.12.2026: Taksit → Açıklama → Vade → Tutar → Durum (eskiden Taksit adı · Tutar · Vade). Açıklaması boş eski kayıtta "—".
+                09.12.2026: sütun genişlikleri sabit (colgroup); eskiden her satırın uzunluğuna göre kayıyor, tutar ile durum birbirine yapışıyordu.
+              */}
+              <colgroup><col className="plan-taksit" /><col /><col className="plan-vade" /><col className="plan-tutar" />{installments.length ? <col className="plan-durum" /> : null}</colgroup>
+              <thead><tr><th className="sayi">Taksit</th><th>Açıklama</th><th>Vade</th><th className="sayi">Tutar</th>{installments.length ? <th>Durum</th> : null}</tr></thead>
               <tbody>
                 {paymentRows.map((row) => (
                   <tr key={row.sequence}><td className="sayi">{row.sequence}</td><td>{aciklamaGoster(row.label)}</td><td>{row.when}</td><td className="sayi">{money(row.amount, data.currency)}</td>{installments.length ? <td>{row.status}</td> : null}</tr>
@@ -593,9 +603,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
     </div>
   );
 
-  const imzaKarti = (
-    <YanKart baslik="İmza bağlantısı" simge="baglanti">
-      {shareUrl ? (
+  /* İmza bağlantısı ve takip kodu ayrı parçalar: tam sayfada sağ panelde tek kartta, çekmecede Özet'in altında kendi başlıklarıyla. */
+  const imzaBaglantisi = shareUrl ? (
         <div className="sozlesme-yan-baglanti">
           <p className="teklif-baglanti" title={shareUrl}>{shareUrl.replace(/^https:\/\//, "")}</p>
           {/* Belge müşteriye bu karttan gidiyor; eksik resmi bilgi belgede yer tutucuya düşüyor (gerekçe bileşende). */}
@@ -624,8 +633,8 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           </div>
           {data.status === "draft" ? <p className="detay-bos">Bağlantı hazır, müşteriye henüz gönderilmedi. Durum gönderimden sonra İmza bekliyor olur.</p> : null}
         </div>
-      ) : <p className="detay-bos">{locked ? "Bu sözleşme için bağlantı oluşturulmamış." : "İmza bağlantısı henüz yok. Taslağı inceleyip “Sözleşme linki oluştur”a basın; bağlantı müşteriye “Müşteriye gönder” ile gider."}</p>}
-      {data.tracking_code ? (
+      ) : <p className="detay-bos">{locked ? "Bu sözleşme için bağlantı oluşturulmamış." : "İmza bağlantısı henüz yok. Taslağı inceleyip “Sözleşme linki oluştur”a basın; bağlantı müşteriye “Müşteriye gönder” ile gider."}</p>;
+  const takipKodu = data.tracking_code ? (
         <div className="sozlesme-yan-takip">
           <p className="talep-gecmis-ozet kd-takip-satir"><span className="sozlesme-takip-kod">{data.tracking_code}</span>{trackingOpen ? "Müşteri takip ekranına girebilir." : "Takip ekranı imzadan sonra açılır."}</p>
           <p className="detay-bos">Müşteri portalı: <PortalZiyareti contractId={data.id} /></p>
@@ -668,9 +677,9 @@ export default async function ContractDetailPage({ params, searchParams }: Props
             </PanelDrawer>
           </div>
         </div>
-      ) : null}
-    </YanKart>
-  );
+      ) : null;
+  const imzaKarti = <YanKart baslik="İmza bağlantısı" simge="baglanti">{imzaBaglantisi}{takipKodu}</YanKart>;
+  const takipBaslik = `${musteri} · ${no}`;
 
   /*
     GÖNDERİM KONTROLLERİ (gonderim-kontrolleri.tsx). Satırlar ve eksikler
@@ -750,7 +759,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}
           <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
         </>}
-        menu={<KayitMenusu kayit={kayitOzeti} eylemler={eylemler} detayda />}
+        menu={<KayitMenusu kayit={kayitOzeti} eylemler={menuEylemleri} detayda />}
         uyari={<>
           {pendingAddendum ? <p className="teklif-kilit">Ek Protokol {pendingAddendum.addendum_no} müşterinin onayını bekliyor.</p> : null}
           {devirBekliyor ? (
@@ -781,9 +790,17 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         yorumSayisi={yorumSayisi ?? undefined}
         etkinlik={etkinlik}
         bagli={bagli}
+        cekmecede={cekmecede}
+        kicker="SÖZLEŞME"
+        bilgi={<BilgiSeridi ad={customer?.customer_name ?? musteri} sorumlu={representative} eposta={customer?.contact_email} telefon={customer?.contact_phone} musteriSayfasi={`/panel/crm/musteri/${data.opportunity_id}`} />}
+        alt={<>
+          <YanTakip takipler={acikTakipler} simdi={takipAni} tur="sozlesme" kayitId={data.id} baslik={takipBaslik} />
+          <YanKart baslik="İmza bağlantısı" simge="baglanti">{imzaBaglantisi}</YanKart>
+          {takipKodu ? <YanKart baslik="Müşteri takip kodu" simge="kisi">{takipKodu}</YanKart> : null}
+        </>}
         yan={<>
           <YanMusteri ad={customer?.customer_name ?? musteri} alt={String(customer?.request_details?.university ?? "") || null} sorumlu={representative} eposta={customer?.contact_email} telefon={customer?.contact_phone} musteriSayfasi={`/panel/crm/musteri/${data.opportunity_id}`} />
-          <YanTakip takipler={acikTakipler} simdi={takipAni} tur="sozlesme" kayitId={data.id} baslik={`${musteri} · ${no}`} />
+          <YanTakip takipler={acikTakipler} simdi={takipAni} tur="sozlesme" kayitId={data.id} baslik={takipBaslik} />
           {imzaKarti}
         </>}
       />

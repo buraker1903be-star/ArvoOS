@@ -201,3 +201,9 @@
   /* Telefonda ad kesilmez: kaydın tam adı başka yerde yazmıyor. */
   .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit h2{display:block;-webkit-line-clamp:unset;overflow:visible}
 }
+
+/* Başlıksız çekmece (PanelDrawer basliksiz, 09.12.2026): başlığı içerik çiziyor (Sözleşme detayı); şeritten yalnızca kapat düğmesi kalır, içeriğin yapışık başlığının üstünde. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-basliksiz{position:absolute!important;top:0;left:0;z-index:8;width:100%;height:0;min-height:0!important;padding:0!important;border:0!important;background:transparent}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-basliksiz::before{content:none}
+.panel-root .panel-drawer-root .panel-drawer:has(.panel-drawer-header.is-basliksiz) .panel-drawer-body{padding-top:26px}
+.panel-drawer-gizli-baslik{position:absolute!important;width:1px;height:1px;margin:-1px!important;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

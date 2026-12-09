@@ -17,8 +17,20 @@ import "./detay.css";
       alanına veriyor;
     • sağda müşterinin tam adı, sorumlu, iletişim ve sonraki takip.
   Telefonda tek sütun: başlık, aşama, sekmeler, sonra sağ panel.
+
+  ÇEKMECE GÖRÜNÜMÜ (09.12.2026, `cekmecede`; şimdilik Sözleşme). Kayıt
+  bulunulan sayfanın geniş sağ çekmecesinde (panel içi kayıt açılışı)
+  açıldığında, Alacak detayının çekmece standardı: başlık çekmecenin
+  başlığıdır (kicker, ad, altında kod · durum, sağda birincil eylem +
+  Önizle + dişli; çekmecenin kendi şeridi gizli), sağ sütun yoktur.
+  Müşteri ve sorumlu Özet'in başında kompakt bir şerit (`bilgi`), sağ
+  paneldeki işlemler (hatırlatıcı, imza bağlantısı, takip kodu) Özet'in
+  altında kendi başlıklarıyla (`alt`). Eskiden çekmecede tam sayfa düzeni
+  880 px'e sığdırılıyordu: 360 px'lik müşteri sütunu Özet'i daraltıyor,
+  süreç adımlarının etiketleri ikiye bölünüyor, "Sözleşme" şeridinin
+  altında sayfanın başlığı ikinci kez yazıyordu.
 */
-export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asamalar, ozet, yorumlar, yorumSayisi, etkinlik, bagli, yan, sekme }: {
+export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asamalar, ozet, yorumlar, yorumSayisi, etkinlik, bagli, yan, sekme, cekmecede = false, kicker, bilgi, alt }: {
   tur: "talep" | "teklif" | "sozlesme";
   baslik: string;
   no: ReactNode;
@@ -36,11 +48,21 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
   yan: ReactNode;
   /** Adresteki ?sekme= (sunucu ilk çizimde doğru sekmeyi açsın). */
   sekme?: string;
+  /** Çekmece görünümü (yukarıdaki not). */
+  cekmecede?: boolean;
+  /** Çekmece başlığının üst satırı (ör. "SÖZLEŞME"). */
+  kicker?: string;
+  /** Çekmecede Özet'in başındaki bilgi şeridi (müşteri, sorumlu, iletişim). */
+  bilgi?: ReactNode;
+  /** Çekmecede Özet'in altındaki bölümler (sağ panelin işlemleri). */
+  alt?: ReactNode;
 }) {
+  const ozetIcerik = cekmecede ? <>{bilgi}{ozet}{alt ? <div className="detay-alt">{alt}</div> : null}</> : ozet;
   return (
-    <main className="crm-page-stack detay-sayfa" data-detay={tur}>
+    <main className="crm-page-stack detay-sayfa" data-detay={tur} data-cekmece={cekmecede ? "" : undefined}>
       <header className="detay-bas">
         <div className="detay-bas-metin">
+          {cekmecede && kicker ? <small className="panel-kicker detay-kicker">{kicker}</small> : null}
           <h1>{baslik}</h1>
           <p className="detay-meta">
             <span className="detay-no">{no}</span>
@@ -61,14 +83,14 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
             acmaOlayi="crm:sekme-ac"
             baslangic={sekme}
             sekmeler={[
-              { kimlik: "ozet", etiket: "Özet", icerik: ozet },
+              { kimlik: "ozet", etiket: "Özet", icerik: ozetIcerik },
               ...(yorumlar ? [{ kimlik: "yorumlar", etiket: <>Yorumlar{yorumSayisi ? <span className="detay-sekme-sayi">{yorumSayisi}</span> : null}</>, icerik: yorumlar }] : []),
               { kimlik: "etkinlik", etiket: "Etkinlik", icerik: etkinlik },
               { kimlik: "bagli", etiket: "Bağlı kayıtlar", icerik: bagli },
             ]}
           />
         </div>
-        <aside className="detay-yan" aria-label="Müşteri ve takip">{yan}</aside>
+        {cekmecede ? null : <aside className="detay-yan" aria-label="Müşteri ve takip">{yan}</aside>}
       </div>
     </main>
   );

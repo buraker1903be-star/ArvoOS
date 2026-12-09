@@ -62,3 +62,23 @@ export function YanKart({ baslik, simge, children }: { baslik: string; simge: st
     </section>
   );
 }
+
+/*
+  BİLGİ ŞERİDİ (09.12.2026, çekmece görünümü): sağ paneldeki müşteri
+  kartının kompakt hâli, Özet'in başında tek satır. Çekmecede sağ sütun
+  yok; eskiden 360 px'lik müşteri sütunu 880 px'lik çekmecede Özet'i
+  yarıya indiriyordu.
+*/
+export function BilgiSeridi({ ad, sorumlu, eposta, telefon, musteriSayfasi }: {
+  ad: string; sorumlu?: string | null; eposta?: string | null; telefon?: string | null; musteriSayfasi?: string;
+}) {
+  const tamAd = formatPersonName(ad) || ad;
+  return (
+    <dl className="detay-bilgi-serit" aria-label="Müşteri ve sorumlu">
+      <div><dt><DetaySimgesi ad="kisi" />Müşteri</dt><dd>{musteriSayfasi ? <a href={musteriSayfasi}>{tamAd}</a> : tamAd}</dd></div>
+      <div><dt><DetaySimgesi ad="kisi" />Sorumlu</dt><dd>{sorumlu ? formatPersonName(sorumlu) : <em>Atanmamış</em>}</dd></div>
+      <div><dt><DetaySimgesi ad="telefon" />Telefon</dt><dd>{telefon ? <a href={`tel:${telefon}`}>{formatPhone(telefon)}</a> : <em>Yok</em>}</dd></div>
+      <div><dt><DetaySimgesi ad="eposta" />E-posta</dt><dd>{eposta ? <a href={`mailto:${eposta}`}>{eposta}</a> : <em>Yok</em>}</dd></div>
+    </dl>
+  );
+}

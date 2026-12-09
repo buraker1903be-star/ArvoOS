@@ -151,6 +151,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
     /* İşte "Düzenle" listedeki düzenleme çekmecesini açar (termin + durum, operations/isler/is-islemleri.tsx); iş detayında ayrı bir düzenleme ekranı yok. */
     /* Adres taşıyan işlem (Finans): aynı sayfadaki çekmece kaydırmayı bozmadan açılır (satir-tiklama.tsx ile aynı kural). */
     if (eylem.href && eylem.yeniSekme) { kapat(); window.open(eylem.href, "_blank", "noopener"); return; }
+    /* "Tam sayfada aç" (sözleşme çekmecesi): kayıt açılışını atlar; yoksa aynı kaydı yine çekmecede açardı. */
+    if (eylem.href && eylem.tamSayfa) { kapat(false); router.push(eylem.href); return; }
     if (eylem.href) {
       kapat(false);
       const ayniSayfa = new URL(eylem.href, window.location.href).pathname === window.location.pathname;

@@ -109,6 +109,14 @@ type PanelDrawerProps = {
     (adres yeniden çizilir) form kayboluyor, girilen tutar gidiyordu.
   */
   islemiKoru?: boolean;
+  /*
+    BAŞLIK İÇERİKTE (09.12.2026, Sözleşme detay çekmecesi). İçerik kendi
+    başlığını çekmecenin başlığı olarak çiziyorsa (kayıt adı, kod, durum,
+    eylemler) çekmecenin başlık şeridi görünmez; başlık metni ekran
+    okuyucu için kalır, Kapat düğmesi köşede. Eskiden sözleşme çekmecesinde
+    "Sözleşme" şeridinin altında sayfanın kendi başlığı ikinci kez vardı.
+  */
+  basliksiz?: boolean;
   children: ReactNode;
 };
 
@@ -142,7 +150,7 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, islemiKoru = false, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, islemiKoru = false, basliksiz = false, children }: PanelDrawerProps) {
   const kayitIci = useKayitIci();
   const yiginKimligi = useId();
   const [open, setOpen] = useState(baslangicAcik);
@@ -369,10 +377,12 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
       {/* tabIndex -1: açılışta odak buraya alınır, ilk Tab pencerenin
           kendi ilk alanına geçer. */}
       <aside ref={pencereRef} tabIndex={-1} className={`panel-drawer${genis ? " is-genis" : ""}${kompakt ? " is-kompakt" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open || !ustte}>
-        <header className={baslikOnu || baslikEylemi ? "panel-drawer-header is-kayit" : "panel-drawer-header"}>
+        <header className={basliksiz ? "panel-drawer-header is-basliksiz" : baslikOnu || baslikEylemi ? "panel-drawer-header is-kayit" : "panel-drawer-header"}>
+          {basliksiz ? <h2 id={titleId} className="panel-drawer-gizli-baslik">{ozelBaslik?.title ?? title}</h2> : <>
           {baslikOnu ? <span className="panel-drawer-baslik-onu">{baslikOnu}</span> : null}
           <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{baslikEki ? <span className="panel-drawer-baslik-eki">{baslikEki}</span> : null}{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
           {baslikEylemi ? <span className="panel-drawer-baslik-eylemi">{baslikEylemi}</span> : null}
+          </>}
           {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>

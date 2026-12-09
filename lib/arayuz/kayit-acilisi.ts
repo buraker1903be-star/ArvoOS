@@ -27,6 +27,8 @@
 */
 
 export const KAYIT_DEGISKENI = "kayit_ac";
+/** Yuvanın detay sayfasına verdiği işaret (adreste yok): sayfa çekmece görünümünü çizer (sözleşme detayı, 09.12.2026). */
+export const CEKMECE_ISARETI = "_kayit_cekmece";
 
 export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is" | "crm-musteri" | "musteri" | "alacak" | "fatura";
 export type KayitHedefi = { tur: KayitTuru; id: string; yol: string; sorgu: Record<string, string> };

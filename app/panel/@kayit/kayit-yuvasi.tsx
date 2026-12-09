@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleAccess } from "@/lib/role-permissions";
-import { KAYIT_DEGISKENI, hedefMetni, kayitCoz, type KayitHedefi } from "@/lib/arayuz/kayit-acilisi";
+import { CEKMECE_ISARETI, KAYIT_DEGISKENI, hedefMetni, kayitCoz, type KayitHedefi } from "@/lib/arayuz/kayit-acilisi";
 import { KayitBaglami, KayitCekmecesi } from "../components/kayit-cekmecesi";
 import RequestDetailPage from "../crm/requests/[id]/page";
 import ProposalDetailPage from "../crm/proposals/[id]/page";
@@ -93,7 +93,8 @@ export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorg
   switch (k.tur) {
     case "talep": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => RequestDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
     case "teklif": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => ProposalDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
-    case "sozlesme": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => ContractDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
+    /* Sözleşme çekmece görünümünü çizer (başlık, bilgi şeridi, alt bölümler; contracts/[id]/page.tsx): işaret adreste değil, yalnızca burada. */
+    case "sozlesme": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa} baslikDetayda>{await guvenliCiz(() => ContractDetailPage({ params, searchParams: Promise.resolve({ ...k.sorgu, [CEKMECE_ISARETI]: "1" }) }))}</KayitCekmecesi>;
     case "is": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => OperationDetailPage({ params, searchParams: sorgu }))}</KayitCekmecesi>;
     case "crm-musteri": return <KayitCekmecesi key={anahtar} baslik={baslik} tamSayfa={tamSayfa}>{await guvenliCiz(() => MusteriDetayi({ talepId: k.id, pencere: k.sorgu.pencere, kayit: k.sorgu.kayit, adres: k.yol }))}</KayitCekmecesi>;
     case "musteri": {

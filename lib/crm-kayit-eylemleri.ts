@@ -34,6 +34,8 @@ export type KayitEylemi = {
   href?: string;
   /** Adres yeni sekmede açılır (fatura PDF'i: sayfa değil, belge). */
   yeniSekme?: boolean;
+  /** Kaydın tam sayfası (çekmecedeki "Tam sayfada aç"): panel içi kayıt açılışına girmeden sayfaya gider. */
+  tamSayfa?: boolean;
   /** Finans: sunucu işlemine gidecek alanlar (işlem menüye `sunucuIslemleri` ile verilir). */
   alanlar?: Record<string, string>;
   /** Finans: sunucu işleminden önce sorulacak onay. */
