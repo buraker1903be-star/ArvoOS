@@ -3,6 +3,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { tumSatirlar } from "@/lib/rapor-okuma";
+import { birimToplamlari, type BirimToplami } from "./liste-motoru";
 import { alacaklariDagit, buHaftaninSonu, ekHizmetMi, type AlacakKalemi, type DagitilmisAlacak, type DagitimHareketi } from "./alacak";
 
 /*
@@ -175,6 +176,16 @@ export const acikAlacaklar = (a: AlacakSatiri[]) => a.filter((x) => x.kalan > 0)
 export const bekleyenAlacaklar = (a: AlacakSatiri[]) => a.filter((x) => x.kalan > 0 && x.durum !== "vadesi_gecen");
 export const gecikenAlacaklar = (a: AlacakSatiri[]) => a.filter((x) => x.kalan > 0 && x.durum === "vadesi_gecen");
 export const kalanToplami = (a: AlacakSatiri[]) => a.filter(TRY).reduce((t, x) => t + x.kalan, 0);
+/*
+  BİRİM BAŞINA TOPLAM (09.12.2026, Genel Bakış kartları). Kartlar
+  kalanToplami/tahsilatToplami ile yalnızca TRY topluyordu, açtıkları
+  liste ise toplam şeridinde birim başına (₺… ve ayrıca … USD) yazıyordu:
+  USD alacak kartta hiç görünmüyor, "Bu ay tahsil edilen ₺3.150 · 2
+  tahsilat" sayısı USD tahsilatı da sayıp tutarına katmıyordu. Artık kart
+  listeyle AYNI işlevden (birimToplamlari) geçiyor; birimler toplanmaz,
+  kur çevrimi yok.
+*/
+export const kalanBirimleri = (a: AlacakSatiri[]): BirimToplami[] => birimToplamlari(a, (x) => x.paraBirimi, (x) => x.kalan);
 
 export type TahsilatSatiri = Kayit & { musteriAdi: string; sozlesmeNo: string | null };
 /** Tahsil edilenler: credit kayıtları (iade ayrı satır olarak değil, tahsilattan düşülmeden — brüt tahsilat). */
@@ -203,6 +214,7 @@ export const tahsilatDonemde = (t: { transaction_date: string }, d: TahsilatDone
   return !r || (t.transaction_date >= r[0] && t.transaction_date <= r[1]);
 };
 export const tahsilatToplami = (t: TahsilatSatiri[]) => t.filter((x) => (x.currency || "TRY") === "TRY").reduce((s, x) => s + Number(x.amount), 0);
+export const tahsilatBirimleri = (t: TahsilatSatiri[]): BirimToplami[] => birimToplamlari(t, (x) => x.currency, (x) => Number(x.amount));
 
 /** Müşteri başına açık bakiye ve son hareket (Müşteriler listesi). */
 export function musteriOzetleri(v: FinansVerisi, alacaklar: AlacakSatiri[]) {

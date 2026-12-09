@@ -39,7 +39,13 @@ export function FnBaslik({ baslik, aciklama, children }: { baslik: string; acikl
 }
 
 export type Ton = "tehlike" | "uyari" | "basari" | "bilgi";
-export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc: Okuma<number>; href: string; ton?: Ton; simge: SimgeAdi; alt?: string }) {
+/*
+  Kart tutarı birim başına (09.12.2026): TRY büyük rakam, diğer birimler
+  altında ayrı satır ("+ 2.500,00 USD"), listenin toplam şeridiyle aynı
+  küme. Eskiden kart yalnızca TRY'yi gösteriyordu; USD alacağı olan kurumda
+  kart listeden küçük, sayısı (kalem/tahsilat) tutarından büyüktü.
+*/
+export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc: Okuma<readonly { birim: string; tutar: number }[]>; href: string; ton?: Ton; simge: SimgeAdi; alt?: string }) {
   if (sonuc.hata) {
     return (
       <div className="fn-sayi" data-hata="" data-ton={ton}>
@@ -49,10 +55,18 @@ export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc
       </div>
     );
   }
+  const ana = sonuc.veri.find((x) => x.birim === "TRY") ?? { birim: "TRY", tutar: 0 };
+  const doviz = sonuc.veri.filter((x) => x.birim !== "TRY");
+  const yazi = [tl(ana.tutar), ...doviz.map((x) => tl(x.tutar, x.birim))].join(" + ");
   return (
-    <Link href={href} className="fn-sayi" data-ton={ton} aria-label={`${ad}: ${tl(sonuc.veri)}`}>
+    <Link href={href} className="fn-sayi" data-ton={ton} aria-label={`${ad}: ${yazi}`}>
       <span className="fn-sayi-simge"><Simge ad={simge} /></span>
-      <span className="fn-sayi-metin"><span>{ad}</span><strong>{tl(sonuc.veri)}</strong>{alt ? <small>{alt}</small> : null}</span>
+      <span className="fn-sayi-metin">
+        <span>{ad}</span>
+        <strong data-birim="TRY">{tl(ana.tutar)}</strong>
+        {doviz.map((x) => <em key={x.birim} className="fn-sayi-doviz" data-birim={x.birim}>+ {tl(x.tutar, x.birim)}</em>)}
+        {alt ? <small>{alt}</small> : null}
+      </span>
     </Link>
   );
 }

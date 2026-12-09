@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { DurumEtiketi } from "../../components/ui";
 import type { Sutun } from "@/lib/tablo-tercihleri";
+import type { BirimToplami } from "@/lib/finans/liste-motoru";
 import { alacakEylemleri, tahsilatKaydiEylemleri } from "@/lib/finans/satir-eylemleri";
 import { OzetTablosu, type OzetSutunu } from "../fn/liste/ozet-tablosu";
 import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, mobilTon } from "../fn/liste/finans-tablosu";
 import { alacakVarsayilanSirasi, tahsilatVarsayilanSirasi } from "../fn/liste/tahsilat-listesi";
-import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanToplami, tahsilatDonemde, tahsilatlariKur, tahsilatToplami, vadeUyar } from "@/lib/finans/veri";
+import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanBirimleri, tahsilatDonemde, tahsilatlariKur, tahsilatBirimleri, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
 import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type Okuma } from "../fn/ortak";
@@ -20,7 +21,9 @@ import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn
   süzgecinden (lib/finans/veri.ts) hesaplanır; "açık alacak" kartı
   sekme=acik'i (bekleyen + vadesi geçen) açar, "bu hafta beklenen"
   bekleyen sekmesinde vade=bu-hafta'yı. Satırlar ve "Tümünü gör" de aynı
-  süzgeçle. TRY dışı kalemler toplamlara girmez (dönüşüm kuralı yok).
+  süzgeçle. Tutarlar birim başına (₺ ve ayrıca USD), listenin toplam
+  şeridiyle aynı işlevden; kur çevrimi yok. Eskiden TRY dışı kalemler
+  kart toplamına girmiyordu ama kalem/tahsilat sayısına giriyordu.
 
   Okuma düşerse kartlar "Yüklenemedi · Tekrar dene" gösterir; boş cümle
   yalnızca başarılı ve boş okumadan sonra.
@@ -42,7 +45,7 @@ export default async function FinansGenelBakis() {
   const alacaklar = v ? alacaklariKur(v) : [];
   const tahsilatlar = v ? tahsilatlariKur(v) : [];
   const bugun = v?.bugun ?? "";
-  const sonuc = (n: () => number): Okuma<number> => (v ? { veri: n(), hata: false } : { veri: null, hata: true });
+  const sonuc = (n: () => BirimToplami[]): Okuma<BirimToplami[]> => (v ? { veri: n(), hata: false } : { veri: null, hata: true });
 
   const bekleyen = alacakVarsayilanSirasi(bekleyenAlacaklar(alacaklar));
   const geciken = alacakVarsayilanSirasi(gecikenAlacaklar(alacaklar));
@@ -57,10 +60,10 @@ export default async function FinansGenelBakis() {
       <FnBaslik baslik="Genel Bakış" aciklama="Açık alacaklar, vadeler ve tahsilatlar" />
       <h2 id="fn-gb-baslik" className="fn-gizli">Finans özeti</h2>
       <section className="fn-ozet" aria-label="Özet">
-        <FnSayi ad="Açık alacak" simge="alacak" sonuc={sonuc(() => kalanToplami(acikAlacaklar(alacaklar)))} href={tahsilatAdresi({ sekme: "acik" })} alt={v ? `${new Set(acikAlacaklar(alacaklar).map((a) => a.partyId)).size} müşteri` : undefined} />
-        <FnSayi ad="Vadesi geçen" simge="uyari" ton="tehlike" sonuc={sonuc(() => kalanToplami(geciken))} href={tahsilatAdresi({ sekme: "vadesi-gecen" })} alt={v ? `${geciken.length} kalem` : undefined} />
-        <FnSayi ad="Bu hafta beklenen" simge="takvim" ton="uyari" sonuc={sonuc(() => kalanToplami(buHafta))} href={tahsilatAdresi({ sekme: "bekleyen", vade: "bu-hafta" })} alt={v ? `${buHafta.length} kalem · pazara kadar` : undefined} />
-        <FnSayi ad="Bu ay tahsil edilen" simge="tamam" ton="basari" sonuc={sonuc(() => tahsilatToplami(buAy))} href={tahsilatAdresi({ sekme: "tahsil-edildi", donem: "bu-ay" })} alt={v ? `${buAy.length} tahsilat` : undefined} />
+        <FnSayi ad="Açık alacak" simge="alacak" sonuc={sonuc(() => kalanBirimleri(acikAlacaklar(alacaklar)))} href={tahsilatAdresi({ sekme: "acik" })} alt={v ? `${new Set(acikAlacaklar(alacaklar).map((a) => a.partyId)).size} müşteri` : undefined} />
+        <FnSayi ad="Vadesi geçen" simge="uyari" ton="tehlike" sonuc={sonuc(() => kalanBirimleri(geciken))} href={tahsilatAdresi({ sekme: "vadesi-gecen" })} alt={v ? `${geciken.length} kalem` : undefined} />
+        <FnSayi ad="Bu hafta beklenen" simge="takvim" ton="uyari" sonuc={sonuc(() => kalanBirimleri(buHafta))} href={tahsilatAdresi({ sekme: "bekleyen", vade: "bu-hafta" })} alt={v ? `${buHafta.length} kalem · pazara kadar` : undefined} />
+        <FnSayi ad="Bu ay tahsil edilen" simge="tamam" ton="basari" sonuc={sonuc(() => tahsilatBirimleri(buAy))} href={tahsilatAdresi({ sekme: "tahsil-edildi", donem: "bu-ay" })} alt={v ? `${buAy.length} tahsilat` : undefined} />
       </section>
 
       <div className="fn-izgara">

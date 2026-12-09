@@ -58,11 +58,16 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Sekmeler (bağlantı) ve süzgeç çubuğu */
+/*
+  ÇEKMECE İÇİ SÜZGEÇ SATIRI YALNIZCA DÜZEN (09.12.2026). İçindeki alanlar
+  artık ortak bileşen (Secim, Girdi, TarihAlani, Dugme); boy, kenarlık ve
+  etiket onlardan geliyor. Eskiden burada `label{display:flex;
+  flex-direction:column}` ve elle select/input stili vardı: ortak
+  etiketin içindeki zorunluluk yıldızı ayrı satıra düşüyordu ("Müşteri"
+  altında "*", tahsilat çekmecesi) ve seçim kutusu ortak boydan sapıyordu.
+*/
 .fn-suzgec{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-.fn-suzgec label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:500}
-.fn-suzgec input,.fn-suzgec select{min-height:36px;min-width:180px;padding:0 10px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,6px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--os5-fs-govde,14px)}
-.fn-suzgec input[type="search"]{min-width:260px}
-.fn-suzgec button{min-height:36px}
+.fn-suzgec > .os5-alan{flex:1 1 200px;min-width:0}
 
 /* Tablo */
 .fn-tablo-kap{min-width:0;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface);overflow:hidden}
@@ -110,8 +115,7 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
   .fn-sayi-metin strong{font-size:17px}
   .fn-sayi-metin > span{font-size:12px}
   .fn-kart{padding:16px 14px}
-  .fn-suzgec input,.fn-suzgec select,.fn-suzgec input[type="search"]{min-width:0;width:100%}
-  .fn-suzgec label{flex:1 1 140px}
+  .fn-suzgec > .os5-alan{flex-basis:100%}
   .fn-tablo-kap{border:0;background:transparent}
   /* panel-premium.css 900px altında her panel tablosuna min-width:680px veriyor
      (yana kayan listeler için). Finans tabloları telefonda karta dönüyor; o kural
@@ -156,3 +160,5 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-form-eylemi{justify-content:flex-end}
 /* Müşteri çekmecesinin işlem satırı (Müşteri sayfası · Tahsilat kaydet · Arşivle): ortak kayit-formu-eylem, düğmeler solda. */
 .fn-cekmece-islem{justify-content:flex-start}
+/* Kartta TRY dışı birim (09.12.2026): ana rakamın altında ayrı satır, birimler toplanmaz. */
+.fn-sayi-metin .fn-sayi-doviz{color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);font-style:normal;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
