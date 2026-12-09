@@ -44,8 +44,9 @@ export async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }:
   const temel = { ...mevcut, musteri: ozet?.id };
   const sekmeAdresi = (s: string, ek: Record<string, string | null> = {}) => adresKur(MUSTERILER, temel, { sekme: s === "bilgiler" ? null : s, islem: null, ...ek });
   const cari: Cari | null = ozet ? { id: ozet.id, name: ozet.name, phone: ozet.phone, email: ozet.email, tax_number: ozet.tax_number, tax_office: ozet.tax_office, address: ozet.address } : null;
-  /* İletişim verisi (CRM geçmişi, mesajlar) yalnızca onu gösteren sekmede okunur; ekstre beklemez. */
-  const iletisim = cari && sekme !== "ekstre" ? await oku("müşteri iletişimi", () => musteriIletisimiOku(ctx, cari)) : null;
+  /* İletişim verisi her sekmede okunur: başlıktaki "Bilgileri düzenle" yetkisi (en son talep + CRM/cari
+     yetkisi) ona bağlı. Eskiden ekstre sekmesinde okunmuyordu ve başlıktaki eylem o sekmede kayboluyordu. */
+  const iletisim = cari ? await oku("müşteri iletişimi", () => musteriIletisimiOku(ctx, cari)) : null;
   const baslik = islem === "duzenle" ? "Müşteri bilgilerini düzenle" : islem === "mesajlar" ? "Müşteri mesajları" : ozet?.name ?? "Müşteri";
   const duzenler = !!iletisim?.veri && (iletisim.veri.talepDuzenler || iletisim.veri.cariDuzenler);
   /* TEK BAŞLIK (09.12.2026): avatar, ad, müşteri tipi ve durum çekmecenin

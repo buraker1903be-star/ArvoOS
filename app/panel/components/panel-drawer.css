@@ -198,4 +198,6 @@
 @media (max-width:620px){
   .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit{align-items:flex-start}
   .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit .panel-drawer-baslik-eylemi{flex-basis:100%}
+  /* Telefonda ad kesilmez: kaydın tam adı başka yerde yazmıyor. */
+  .panel-root .panel-drawer-root .panel-drawer .panel-drawer-header.is-kayit h2{display:block;-webkit-line-clamp:unset;overflow:visible}
 }
