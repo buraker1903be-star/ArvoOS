@@ -125,7 +125,8 @@
 */
 .panel-drawer-body > .kayit-cekmecesi-icerik > .detay-sayfa[data-cekmece] { gap: 14px; }
 .detay-sayfa[data-cekmece] > .detay-bas {
-  position: sticky; top: 0; z-index: 5;
+  /* Yapışma kaydırma alanının iç boşluğuna göre ölçülüyor: top:0 başlığı 26 px aşağıda bırakıyordu (Chromium ölçümü). */
+  position: sticky; top: -26px; z-index: 5;
   margin: -26px calc(var(--drawer-gutter, 30px) * -1) 0;
   padding: 24px 82px 18px var(--drawer-gutter, 30px);
   border-bottom: 1px solid var(--line-soft); background: var(--surface);
