@@ -757,3 +757,24 @@ geçirir; sayfa `DetayKabugu cekmecede` ile çizilir:
 PanelDrawer'ın odak tuzağı bu menüyü inert yapmaz (`kendiniYonetenler`).
 Eskiden yapıyordu: menü açılıyor ama öğeleri tıklanmıyordu, Esc de menü
 yerine çekmeceyi kapatıyordu.
+
+### Yönetici Kokpiti (RPR-00, 10.12.2026)
+
+Kokpit ilk bakışta dört soruya cevap verir: ne kadar sattık, ne kadar
+kazandık, ne kadar tahsil ettik, nakit ne durumda. Düzen:
+tek başlık (sağda Rapor seç + Yazdır / PDF) → tek satır dönem seçici
+(Özel aralık ortak `TarihSecici` ile aynı satırda açılır; dönem
+ekranda BİR KEZ, hapta tarih aralığıyla) → dört eşit gösterge
+(İmzalanan sözleşme tutarı · Brüt iş kârı + brüt marj · Tahsilat ·
+Net nakit hareketi) → iki panel (Satış hunisi: bu dönemde gelen
+adayların aşamaları, adet ve geçiş oranı; Nakit hareketi: tahsilat →
+ödenen iş maliyeti → ödenen genel gider → net nakit şelalesi) →
+Dikkat gerektiren kayıtlar (gecikmiş alacak, vadesi geçmiş gider,
+imza bekleyen sözleşme; bugünün durumu, kayıt rapor üzerinde ortak
+çekmecede açılır) → döviz kırılımı (para birimi başına tek satır).
+1440×900'de başlıktan iki panelin altına kadar kaydırma yok.
+"Satış" iki kapsamda sayılır ve etiket bunu söyler: huni yalnızca bu
+dönemin adaylarından satışa dönenleri, alt not dönemde kazanılan tüm
+satışları gösterir. Hesap `lib/rapor-kokpit.ts`'te, değişmedi. Künye
+(kurum, kod, dönem, alındığı an) yalnızca baskıda; baskıda panel kabuğu
+ve önizleme rozeti yok, kâğıt koyu temada da beyaz.

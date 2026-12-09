@@ -134,6 +134,11 @@
      çıktının üstünde arama kutusu ve saat, solunda ikon rayı basılıyordu. */
   .panel-root:has(.rapor-sayfa--kokpit) :is(.os-bar,.os-yan,.os-bolumler){display:none!important}
   .panel-root:has(.rapor-sayfa--kokpit) :is(.os-workspace,.panel-content){margin:0!important;padding:0!important;inset:auto!important}
+  /* Koyu temada da kâğıt beyaz: kartlar baskı tonlarına iniyordu ama sayfa
+     zemini koyu kalıyor, başlık ve künye zeminde kayboluyordu. */
+  html:has(.rapor-sayfa--kokpit),html:has(.rapor-sayfa--kokpit) body,
+  .panel-root:has(.rapor-sayfa--kokpit),.panel-root:has(.rapor-sayfa--kokpit) :is(.panel-frame,.os-workspace,.panel-content){background:var(--n-0)!important;color:var(--n-900)}
+  .panel-root .rapor-sayfa--kokpit h1{color:var(--n-900)}
   .rapor-kunye.rapor-kunye--baski{display:flex}
   .panel-root .rapor-sayfa--kokpit .rapor-sayfa-arac{display:none!important}
   .rpk{gap:10px}
