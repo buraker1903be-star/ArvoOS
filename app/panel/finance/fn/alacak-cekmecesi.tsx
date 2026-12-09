@@ -100,7 +100,7 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
       <CekmeceAdresi olay={ALACAK_OLAYI} degiskenler={["alacak", "kalem", "bolum", "islem"]} />
       {!s ? <p className="fn-bos">Sözleşme bulunamadı ya da bu kuruma ait değil.</p> : (
         <div className="fn-cekmece fn-al">
-          <AlacakOzeti kalemler={kalemler} />
+          <AlacakOzeti kalemler={kalemler} birim={birim} />
           {islem === "tahsilat" && musteri ? (
             <section className="fn-bolum fn-al-form" aria-labelledby="fn-al-tf">
               <BasaridaDon hedef={geri} metin={TAHSILAT_BASARI} />
@@ -190,7 +190,8 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
 }
 
 /* Dört tutar aynı kalem kümesinden; para birimi başına ayrı satır. */
-function AlacakOzeti({ kalemler }: { kalemler: AlacakSatiri[] }) {
+/* Boş toplam sözleşmenin biriminde yazılır: USD sözleşmede "Tahsil edilen ₺0,00" yazmasın. */
+function AlacakOzeti({ kalemler, birim }: { kalemler: AlacakSatiri[]; birim: string }) {
   const topla = (l: AlacakSatiri[], f: (a: AlacakSatiri) => number) => birimToplamlari(l, (a) => a.paraBirimi, f);
   const toplam = topla(kalemler, (a) => a.tutar);
   const tahsil = topla(kalemler, (a) => a.odenen);
@@ -198,7 +199,7 @@ function AlacakOzeti({ kalemler }: { kalemler: AlacakSatiri[] }) {
   const gecikmis = topla(kalemler.filter((a) => a.durum === "vadesi_gecen"), (a) => a.kalan);
   const sozlesme = topla(kalemler.filter((a) => a.tur !== "ek_hizmet"), (a) => a.tutar);
   const ek = topla(kalemler.filter((a) => a.tur === "ek_hizmet"), (a) => a.tutar);
-  const yaz = (l: ReturnType<typeof topla>, bos = tl(0)) => (l.length ? l.map((x) => <strong key={x.birim} data-birim={x.birim}>{tl(x.tutar, x.birim)}</strong>) : <strong>{bos}</strong>);
+  const yaz = (l: ReturnType<typeof topla>, bos = tl(0, birim)) => (l.length ? l.map((x) => <strong key={x.birim} data-birim={x.birim}>{tl(x.tutar, x.birim)}</strong>) : <strong>{bos}</strong>);
   return (
     <section className="fn-al-ozet" aria-label="Alacak özeti">
       <div className="fn-al-ozet-kutu" data-kalem="toplam">
