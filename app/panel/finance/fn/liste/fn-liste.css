@@ -116,6 +116,9 @@
    (max-width:0 + width:100%: otomatik tablo düzeninde esneyen sütun). */
 @media (min-width: 761px) {
   .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] { width: 100%; max-width: 0; min-width: 0; }
+  /* Esneyen sütun Müşteri; ötekiler içerikleri kadar ve tek satır
+     (yoksa "Banka havalesi / EFT" iki satıra kırılıp satırı 66px yapıyordu). */
+  .fn-ozet-tablo .crm-data-table td:not([data-label="Müşteri"]) { white-space: nowrap; }
   .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] :is(.crm-table-title, .crm-table-sub) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Ortak kural td.crm-table-actions'a display:flex veriyor; hücre tablo
      düzeninden çıkıyor, %100 genişlikli tabloda sütun içeriğinden geniş
