@@ -160,10 +160,11 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr01" />
 
     {/* KPI tanımı EKRANDA: "satış" ile "tahsilat" aynı şey sanılırsa
         rapor doğru sayıyı yanlış soruya cevap olarak verir. */}
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
+
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
       <span>
@@ -171,8 +172,6 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
         Kasaya giren para <b>Tahsilat ve Alacak</b> raporunda; muhasebesel gelir <b>Finansal Performans</b>’ta.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <section className="rapor-blok">
       <div className="rapor-blok-bas"><h3>Aylara göre satış</h3><span>Dönem bitişinden geriye altı ay</span></div>
@@ -229,6 +228,9 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
         />
       ) : <p className="rpt-empty-note">Bu dönemde imzalanmış sözleşme yok.</p>}
     </section>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr01" />
   </>;
 }
 

@@ -25,12 +25,15 @@ export function DonemSecici({
   baslangic,
   bitis,
   rapor,
+  gizli = [],
   adres,
 }: {
   secili: string;
   baslangic: string;
   bitis: string;
   rapor?: string;
+  /** Özel aralık gönderilirken korunacak öteki değişkenler (ör. Finansal Performans'ın Aylık/Yıllık'ı). */
+  gizli?: [string, string][];
   adres: Record<"bu_ay" | "gecen_ay" | "bu_yil", string>;
 }) {
   const ozel = secili === "ozel";
@@ -55,6 +58,7 @@ export function DonemSecici({
         <form id="rpt-ozel-aralik" className="rpt-range-form" method="get">
           <input type="hidden" name="aralik" value="ozel" />
           {rapor ? <input type="hidden" name="rapor" value={rapor} /> : null}
+          {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
           <TarihSecici className="tsc-kucuk" name="baslangic" defaultValue={ozel ? baslangic : undefined} required aria-label="Başlangıç tarihi" />
           <span className="rpt-range-sep" aria-hidden="true">–</span>
           <TarihSecici className="tsc-kucuk" name="bitis" defaultValue={ozel ? bitis : undefined} required aria-label="Bitiş tarihi" />

@@ -108,7 +108,7 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
 
   const kutular: Widget[] = [
     {
-      label: "Devam eden iş", value: String(m.devamEden), note: "Şu anki durum — dönemden bağımsız",
+      label: "Devam eden iş", kapsam: "simdi", value: String(m.devamEden), note: "Şu anki durum — dönemden bağımsız",
       icon: "briefcase", tone: "brand",
       grafik: { tur: "cubuk", bicim: "sayi", seri: m.aylik.map((a) => ({ ad: a.etiket, eksen: a.etiket, deger: a.acilan, etiket: String(a.acilan) })) },
     },
@@ -119,19 +119,19 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
       grafik: { tur: "cubuk", bicim: "sayi", seri: m.aylik.map((a) => ({ ad: a.etiket, eksen: a.etiket, deger: a.tamamlanan, etiket: String(a.tamamlanan) })) },
     },
     {
-      label: "Termini geçmiş", value: String(m.geciken),
+      label: "Termini geçmiş", kapsam: "simdi", value: String(m.geciken),
       note: m.geciken ? `Devam eden ${m.devamEden} işin ${m.geciken} tanesi` : "Gecikmiş iş yok",
       icon: "alert", tone: m.geciken ? "danger" : "success", toned: true,
       grafik: { tur: "halka", oran: m.devamEden ? (m.geciken / m.devamEden) * 100 : null, altyazi: "açık işin payı" },
     },
     {
-      label: "Görev tamamlanma", value: gorevOrani === null ? "—" : percent(gorevOrani),
+      label: "Görev tamamlanma", kapsam: "simdi", value: gorevOrani === null ? "—" : percent(gorevOrani),
       note: m.adimToplam ? `${m.adimTamamlanan}/${m.adimToplam} görev · ${m.adimGeciken} görevin termini geçmiş` : "Açık işlerde görev yok",
       icon: "chart", tone: "gold",
       grafik: { tur: "gosterge", oran: gorevOrani ?? 0 },
     },
     {
-      label: "Bizde olmayan iş", value: String(m.bizdeOlmayan),
+      label: "Bizde olmayan iş", kapsam: "simdi", value: String(m.bizdeOlmayan),
       note: "Müşteri ya da üçüncü taraf bekleniyor",
       icon: "chat", tone: m.bizdeOlmayan ? "warning" : "info",
       grafik: { tur: "yigin", bicim: "sayi", parcalar: m.bekleyenTarafDagilimi.map((d) => ({
@@ -143,6 +143,8 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
 
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
+
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
       <span>
@@ -151,8 +153,6 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
         Ekip yükü işin <b>asıl sorumlusuna</b> yazılır; ek sorumlular işi görür ama yük iki kişiye sayılmaz.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <div className="rapor-ikili">
       <DagilimBloku

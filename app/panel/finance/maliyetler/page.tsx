@@ -1,13 +1,13 @@
 import { PanelDrawer } from "../../components/panel-drawer";
-import { Girdi, Secim, DugmeBaglanti, TarihAlani } from "../../components/ui";
-import { FormEylemi } from "../fn/form-eylemi";
+import { DugmeBaglanti } from "../../components/ui";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { maliyetAnahtari, type MaliyetVerisi } from "@/lib/finans/maliyet-verisi";
-import { FnKartHatasi, IstekAnahtari, adresKur } from "../fn/ortak";
+import { FnKartHatasi, adresKur } from "../fn/ortak";
 import { CekmeceAdresi } from "../fn/istemci";
 import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
-import { maliyetEkle } from "../fn/actions";
+import { YeniMaliyetFormu } from "../fn/yeni-maliyet-formu";
+import { randomUUID } from "node:crypto";
 import { MALIYETLER } from "../fn/adresler";
 import { GiderSekmeleri } from "../fn/bolum-sekmeleri";
 import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
@@ -98,29 +98,10 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
 
 function YeniMaliyet({ v, kapsam }: { v: MaliyetVerisi; kapsam: "is" | "genel" }) {
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" acmaOlayi="fn-maliyet-yeni" baslangicAcik kompakt title="Maliyet ekle">
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" acmaOlayi="fn-maliyet-yeni" baslangicAcik kompakt kicker="GİDERLER" title="Maliyet ekle">
       <CekmeceAdresi olay="fn-maliyet-yeni" degiskenler={["yeni"]} />
       <div className="fn-cekmece">
-        <form action={maliyetEkle} className="panel-form kayit-formu">
-          <IstekAnahtari />
-          <Secim etiket="Kapsam" name="kapsam" required defaultValue={kapsam} aciklama="Genel gider (kira, iletişim, kırtasiye) hiçbir işe yüklenmez.">
-            <option value="is">İşe bağlı maliyet</option><option value="genel">Genel gider</option>
-          </Secim>
-          <Secim etiket="Bağlı iş (işe bağlı maliyet için)" name="contract_id" defaultValue="">
-            <option value="">Seçin</option>
-            {v.isler.map((s) => <option key={s.id} value={s.id}>{s.contract_no} · {s.musteriAdi ?? s.title}</option>)}
-          </Secim>
-          <Girdi etiket="Açıklama" name="aciklama" required minLength={2} maxLength={300} />
-          <Girdi etiket="Kategori" name="kategori" maxLength={80} placeholder="Dış hizmet, Baskı, Kira…" />
-          <Secim etiket="Tedarikçi" name="tedarikci_id" defaultValue="">
-            <option value="">Kayıtlı tedarikçi yok / aşağıya yazın</option>
-            {v.tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </Secim>
-          <Girdi etiket="Tedarikçi adı (kayıtlı değilse)" name="tedarikci_adi" maxLength={180} />
-          <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
-          <TarihAlani etiket="Tarih / vade" name="tarih" required defaultValue={v.bugun} />
-          <FormEylemi>Maliyeti kaydet</FormEylemi>
-        </form>
+        <YeniMaliyetFormu isler={v.isler} tedarikciler={v.tedarikciler} bugun={v.bugun} kapsam={kapsam} istekAnahtari={randomUUID()} />
       </div>
     </PanelDrawer>
   );

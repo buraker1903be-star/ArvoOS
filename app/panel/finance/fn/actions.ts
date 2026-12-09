@@ -143,6 +143,29 @@ async function musteriKaydet__impl(f: FormData) {
   yenile();
 }
 
+/* Yeni müşteri öncesi arama (09.12.2026, ortak müşteri araması:
+   components/musteri-arama.tsx). Müşteriler listesinin arama kuralıyla
+   aynı: ad ve e-posta içerir, telefon on haneli yerel anahtarla
+   (lib/liste-arama). Yetki musteriKaydet ile aynı (finance.cari.yonet):
+   arama yeni kayıt açmanın ilk adımı. Eskiden çekmecede ayrı bir "Ara"
+   formu vardı, her aramada sayfa sunucudan yeniden çiziliyordu. */
+export async function musteriAra(ham: string): Promise<{ ok: true; kartlar: { id: string; ad: string; telefon: string | null; eposta: string | null; etiket: string | null }[]; kesik: boolean } | { ok: false; message: string }> {
+  try {
+    const c = await baglam("finance.cari.yonet");
+    const n = String(ham ?? "").toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (n.length < 2) return { ok: true, kartlar: [], kesik: false };
+    const tel = telefonAnahtari(n);
+    // Liste ve musteriKaydet'in yinelenme denetimi de kurumun bütün müşterilerini okuyor; sayfalanmış okuma burada eksik sonuç verirdi.
+    const { data, error } = await c.supabase.from("account_parties").select("id,name,phone,email,arsivlendi_at").eq("organization_id", c.membership.organization_id).neq("party_type", "supplier").order("name");
+    if (error) throw new Error(error.message);
+    const eslesen = (data ?? []).filter((m) => m.name.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").includes(n) || (m.email ?? "").toLowerCase().includes(n) || Boolean(tel && m.phone && (telefonAnahtari(m.phone) ?? "").includes(tel)));
+    return { ok: true, kesik: eslesen.length > 8, kartlar: eslesen.slice(0, 8).map((m) => ({ id: m.id, ad: m.name, telefon: m.phone, eposta: m.email, etiket: m.arsivlendi_at ? "Arşivde" : null })) };
+  } catch (hata) {
+    console.error("[finans] müşteri araması:", hata);
+    return { ok: false, message: "Arama şu an yapılamadı. Bağlantınızı ya da yetkinizi kontrol edip tekrar deneyin." };
+  }
+}
+
 /* Arşiv: geçmişi olan müşteri silinmez, arşivlenir; açık bakiyesi olan arşivlenemez (borç gözden kaybolmasın). */
 async function musteriArsiv__impl(f: FormData) {
   const c = await baglam("finance.cari.yonet");
@@ -203,7 +226,11 @@ async function maliyetEkle__impl(f: FormData) {
   if (aciklama.length < 2) throw new Error("Açıklama en az 2 karakter olmalı.");
   const tutar = kurusOku(f.get("tutar"));
   if (!Number.isSafeInteger(tutar) || tutar <= 0) throw new Error("Geçerli bir tutar girin.");
-  const tedarikciId = metin(f, "tedarikci_id", 40);
+  /* "Yeni tedarikçi" seçiliyse kayıtlı tedarikçi yok; ad serbest alandan ve zorunlu (fn/yeni-maliyet-formu.tsx). */
+  const tedarikciSecimi = metin(f, "tedarikci_id", 40);
+  const yeniTedarikci = tedarikciSecimi === "__yeni";
+  const tedarikciId = yeniTedarikci ? "" : tedarikciSecimi;
+  if (yeniTedarikci && metin(f, "tedarikci_adi", 180).length < 2) throw new Error("Yeni tedarikçinin adını yazın.");
   const org = c.membership.organization_id;
   let tedarikci: { id: string; name: string } | null = null;
   if (tedarikciId) {

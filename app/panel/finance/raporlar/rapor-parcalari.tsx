@@ -80,7 +80,13 @@ export type Grafik =
     okunuyor.
   */
   | { tur: "durum"; noktalar: { ad: string; ton: Tone }[] };
-export type Widget = { label: string; value: string; note: string; icon: IkonAdi; tone: Tone; toned?: boolean; grafik: Grafik };
+/* kapsam (09.12.2026): göstergenin seçilen DÖNEMİ mi yoksa ŞU ANKİ durumu mu
+   (ya da tüm zamanları) ölçtüğü kartın başlığında yazar. Eskiden yalnızca
+   bazı notlarda "dönemden bağımsız" yazıyordu; "Açık alacak" ile "Dönem
+   tahsilatı" yan yana aynı türden sayı gibi okunuyordu. Varsayılan dönem. */
+export type GostergeKapsami = "donem" | "simdi" | "tum";
+export const KAPSAM_ADI: Record<GostergeKapsami, string> = { donem: "Dönem", simdi: "Şu an", tum: "Tüm zamanlar" };
+export type Widget = { label: string; value: string; note: string; icon: IkonAdi; tone: Tone; toned?: boolean; grafik: Grafik; kapsam?: GostergeKapsami };
 export type LedgerRow = { label: string; hint: string; amount: string; share: number | null; tone: Tone };
 
 /* Record<IkonAdi, …>: eksik bir çizim ya da listede olmayan bir ad
@@ -420,6 +426,7 @@ export function WidgetCard({ widget }: { widget: Widget }) {
       <header className="rpt-widget-bas">
         <span className="rpt-widget-icon"><Icon name={widget.icon} /></span>
         <small>{widget.label}</small>
+        <span className="rpt-kapsam" data-kapsam={widget.kapsam ?? "donem"}>{KAPSAM_ADI[widget.kapsam ?? "donem"]}</span>
       </header>
       <strong className={widget.toned ? "is-toned" : undefined}>{widget.value}</strong>
       <MiniGrafik grafik={widget.grafik} />

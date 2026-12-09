@@ -30,12 +30,20 @@ import "./fn-liste.css";
   satırlarından alıyordu; sütun gizleme/taşıma, sağ tık menüsü ve
   dişli yoktu.
 
-  Toplam şeridi süzgece uyan BÜTÜN kümeden ve para birimi başına
+  Toplam süzgece uyan BÜTÜN kümeden ve para birimi başına
   (lib/finans/liste-motoru.ts → birimToplamlari): yüklenmiş satırlardan
-  hesaplanan toplam "ilk elli satırın toplamı" olurdu. Şerit kaydırma
-  alanının DIŞINDA, kartın altında: tablonun sonuna (tfoot) konan toplam
-  ancak bütün gruplar yüklenince görünüyordu; yapışkan tfoot ise
-  Chromium'da tablo düzeninden çıkıp sola kayıyordu (ölçüldü).
+  hesaplanan toplam "ilk elli satırın toplamı" olurdu.
+
+  TOPLAM SATIRI TABLONUN KENDİ ALT SATIRI (tfoot, 09.12.2026). Kayıt adedi
+  ve "KDV dahil" solda, her tutar kendi sütununun altında sağa hizalı,
+  TRY ve döviz alt alta. Aynı tablonun satırı olduğu için sütun genişliği
+  (th) ve sırası (tercih → sunucuda yeniden çizim) değişince birlikte
+  hizalanır. Uzun listede hücreler kaydırma alanının dibine yapışık
+  (position:sticky HÜCREDE; tfoot'a verilen sticky Chromium'da satırı
+  tablo düzeninden çıkarıp sola kaydırıyordu), kısa listede son satırın
+  hemen altında. Eskiden toplam kartın altında ayrı bir şeritti: tutarlar
+  sütunlarla hizasızdı ve "N kayıt · listenin sonu" satırı aynı sayıyı
+  ikinci kez yazıyordu (o satır artık toplamlı listede görünmez).
 */
 
 export type FinansGrubu = { satirlar: [string, ReactNode][]; devam: boolean };
@@ -62,21 +70,18 @@ export function FinansTablosu({
 }) {
   const kisa = kisaListeMi(ilkGrup);
   return (
-    <>
-    <div className="talep-tablo fn-ortak-tablo" data-kisa={kisa ? "" : undefined}>
+    <div className="talep-tablo fn-ortak-tablo" data-kisa={kisa ? "" : undefined} data-toplamli={toplam ? "" : undefined}>
       <table className="crm-data-table" data-tablo={tablo}>
         <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={siralamaAdresi} />
         <tbody>
           {ilkGrup.satirlar.map(([id, satir]) => <Fragment key={id}>{satir}</Fragment>)}
           <SonsuzSatirlar key={listeAnahtari} yukle={yukle} baslangicIdleri={ilkGrup.satirlar.map(([id]) => id)} devam={ilkGrup.devam} sutunSayisi={gorunen.length + 2} birim={birim} />
         </tbody>
+        {toplam ? <ToplamSatiri gorunen={gorunen} toplam={toplam} /> : null}
       </table>
-      {toplam && kisa ? <ToplamSeridi gorunen={gorunen} toplam={toplam} yer="satir" /> : null}
       <SatirTiklama />
       <TabloSutunlari tablo={tablo} katalog={katalog} baslangic={tercih} />
     </div>
-    {toplam && !kisa ? <ToplamSeridi gorunen={gorunen} toplam={toplam} yer="alt" /> : null}
-    </>
   );
 }
 
@@ -86,19 +91,27 @@ export function BirimliTutar({ toplamlar }: { toplamlar: BirimToplami[] }) {
   return <>{toplamlar.map((t, i) => <span key={t.birim} className="fn-birimli" data-birim={t.birim}>{i ? <br /> : null}{tl(t.tutar, t.birim)}</span>)}</>;
 }
 
-function ToplamSeridi({ gorunen, toplam, yer }: { gorunen: Sutun[]; toplam: { etiket: string; sutunlar: Record<string, BirimToplami[]> }; yer: "satir" | "alt" }) {
-  /* Yalnızca GÖRÜNEN tutar sütunlarının toplamı, tablodaki sırasıyla: kullanıcının gizlediği sütunun toplamı da kalkar. */
-  const sutunlar = gorunen.filter((s) => toplam.sutunlar[s.anahtar]);
+function ToplamSatiri({ gorunen, toplam }: { gorunen: Sutun[]; toplam: FinansToplami }) {
+  /* Yalnızca GÖRÜNEN tutar sütunlarının toplamı, tablodaki sırasıyla: kullanıcının gizlediği sütunun toplamı da kalkar.
+     Etiket hücresi ilk tutar sütununa kadar olan sütunları kaplar. */
+  const ilkTutar = gorunen.findIndex((s) => toplam.sutunlar[s.anahtar]);
+  const etiketGenisligi = Math.max(1, ilkTutar);
+  const tutar = (s: Sutun) => (toplam.sutunlar[s.anahtar].length ? toplam.sutunlar[s.anahtar] : [{ birim: "TRY", tutar: 0 }])
+    .map((x) => <span key={x.birim} className="fn-birimli" data-birim={x.birim}>{tl(x.tutar, x.birim)}</span>);
   return (
-    <div className="fn-toplam-serit" data-yer={yer} role="status" aria-label="Süzgece uyan kayıtların toplamı">
-      <b>{toplam.etiket}</b>
-      {sutunlar.map((s) => (
-        <span key={s.anahtar} data-sutun={s.anahtar}>
-          <small>{s.ad}</small>
-          <strong>{toplam.sutunlar[s.anahtar].length ? toplam.sutunlar[s.anahtar].map((x) => <span key={x.birim} className="fn-birimli" data-birim={x.birim}>{tl(x.tutar, x.birim)}</span>) : tl(0)}</strong>
-        </span>
-      ))}
-    </div>
+    <tfoot className="fn-toplam-satiri" aria-label="Süzgece uyan kayıtların toplamı">
+      <tr>
+        <td colSpan={etiketGenisligi} className="fn-toplam-etiket">
+          <b>{toplam.etiket}</b>
+          {ilkTutar === 0 ? <span className="fn-toplam-tutar" data-label={gorunen[0].ad}>{tutar(gorunen[0])}</span> : null}
+        </td>
+        {gorunen.slice(etiketGenisligi).map((s) => toplam.sutunlar[s.anahtar]
+          ? <td key={s.anahtar} className="crm-col-amount fn-toplam-tutar" data-sutun={s.anahtar} data-label={s.ad}>{tutar(s)}</td>
+          : <td key={s.anahtar} data-bos="" />)}
+        <td className="crm-table-actions" data-bos="" />
+        <td className="mobil-satir" data-bos="" />
+      </tr>
+    </tfoot>
   );
 }
 

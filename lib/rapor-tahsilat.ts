@@ -243,7 +243,7 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
         ["Dönem net tahsilat", para(model.donemNet)],
         ["Tahsilat kaydı adedi", sayi(model.donemAdet)],
         ["Açık alacak (şu an)", para(model.acikBakiye)],
-        ["Vadesi geçmiş kalan", para(model.gecikmisKalan)],
+        ["Vadesi geçmiş taksitler (kalan)", para(model.gecikmisKalan)],
         ["Vadesi geçmiş taksit adedi", sayi(model.gecikmisAdet)],
         ["Ödeme planına bağlı kalan", para(model.planliKalan)],
         ["Planı olmayan kalan", para(model.plansizKalan)],
@@ -272,7 +272,7 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
       sutunlar: [
         { baslik: "Müşteri", genislik: 30 },
         { baslik: "Açık bakiye", bicim: "para" as const, genislik: 18 },
-        { baslik: "Vadesi geçmiş", bicim: "para" as const, genislik: 18 },
+        { baslik: "Vadesi geçmiş taksit", bicim: "para" as const, genislik: 18 },
         { baslik: `Yaklaşan (${YAKLASAN_GUN} gün)`, bicim: "para" as const, genislik: 20 },
         { baslik: "En eski geçmiş vade", bicim: "tarih" as const, genislik: 18 },
       ],

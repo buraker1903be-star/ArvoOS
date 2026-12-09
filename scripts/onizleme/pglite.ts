@@ -1720,12 +1720,14 @@ begin
     '${AKADEMIK_YONETICI}', 'havale_eft', v_taksit, (bugun - 2)::timestamp + interval '11 hours');
   insert into public.finans_faturalari (organization_id, yon, fatura_no, party_id, contract_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, para_birimi, created_by)
   values ('${AKADEMIK}', 'satis', 'SF-USD-0001', musteri, sozlesme, imza, bugun + 14, 250000, 0, 0, 250000, 'USD', '${AKADEMIK_YONETICI}');
+  -- contract_cost_items para birimi sütunu taşımıyor: iş maliyeti her ekranda TRY okunur. Eskiden açıklama (USD) diyordu,
+  -- listede ₺600,00 görünüyordu; kaynak TRY olduğu için açıklama düzeltildi (09.12.2026).
   insert into public.contract_cost_items (id, organization_id, contract_id, category, description, supplier, amount, cost_date, status,
     created_by, created_at, updated_at, tedarikci_id)
-  values (kalem, '${AKADEMIK}', sozlesme, 'Dış hizmet', 'Anadil editör kontrolü (USD)', 'Atlas Çeviri Hizmetleri', 60000, imza + 1, 'planned',
+  values (kalem, '${AKADEMIK}', sozlesme, 'Dış hizmet', 'Anadil editör kontrolü (USD işe TRY maliyet)', 'Atlas Çeviri Hizmetleri', 60000, imza + 1, 'planned',
     '${AKADEMIK_YONETICI}', (imza + 1)::timestamp, (imza + 1)::timestamp, 'abab8a00-0000-4000-8000-000000000011');
   insert into public.tedarikci_odemeleri (organization_id, maliyet_kalemi_id, tutar, odeme_tarihi, odeme_yontemi, aciklama, created_by)
-  values ('${AKADEMIK}', kalem, 60000, imza + 2, 'havale_eft', 'USD ödeme', '${AKADEMIK_YONETICI}');
+  values ('${AKADEMIK}', kalem, 60000, imza + 2, 'havale_eft', 'TRY ödeme', '${AKADEMIK_YONETICI}');
   insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
     due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
   values (gider, '${AKADEMIK}', 'expense', 'planned', 'Dil kontrol yazılımı aboneliği (USD)', 'Bulut İletişim A.Ş.', 'Yazılım', 15000, 'USD',

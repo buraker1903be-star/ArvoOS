@@ -140,7 +140,7 @@ export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporG
       { olcut: "Dönem tahsilatı", adet: m.donemAdet, tutar: m.donemTahsilat },
       { olcut: "Dönem iadesi", adet: null, tutar: m.donemIade },
       { olcut: "Açık alacak", adet: m.musteriler.length, tutar: m.acikBakiye },
-      { olcut: "Vadesi geçmiş", adet: m.gecikmisAdet, tutar: m.gecikmisKalan },
+      { olcut: "Vadesi geçmiş taksitler", adet: m.gecikmisAdet, tutar: m.gecikmisKalan },
     ],
   );
   if (karisik.length) {
@@ -176,27 +176,33 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
       grafik: { tur: "cubuk", bicim: "para", seri: m.aylikTahsilat.map((a) => ({ ad: a.etiket, eksen: a.etiket.slice(0, 3), deger: a.tutar, etiket: money(a.tutar) })) },
     },
     {
-      label: "Açık alacak", value: money(m.acikBakiye), note: "Şu anki toplam — dönemden bağımsız",
+      label: "Açık alacak", kapsam: "simdi", value: money(m.acikBakiye), note: "Şu anki toplam — dönemden bağımsız",
       icon: "briefcase", tone: "brand",
       grafik: { tur: "yigin", bicim: "para", parcalar: [
         { ad: "Planlı", deger: m.planliKalan, ton: "brand" },
         { ad: "Plansız", deger: m.plansizKalan, ton: "warning" },
       ] },
     },
+    /* KAPSAM: yalnızca ödeme planındaki vadesi geçmiş TAKSİTLERİN kalanı
+       (09.12.2026). Genel Bakış'taki "Vadesi geçen" ise planı olmayan
+       sözleşme ve defter borcunun vadesi geçenlerini de kapsıyor
+       (lib/finans/veri → gecikenAlacaklar); iki sayı ayrı soru. Eskiden
+       ikisi de "Vadesi geçmiş/geçen" diye okunuyor, ₺6.300 ile ₺233.520
+       aynı ölçü sanılıyordu. */
     {
-      label: "Vadesi geçmiş", value: money(m.gecikmisKalan),
+      label: "Vadesi geçmiş taksitler", kapsam: "simdi", value: money(m.gecikmisKalan),
       note: m.gecikmisAdet ? `${m.gecikmisAdet} taksit · açık alacağın ${percent(m.acikBakiye ? (m.gecikmisKalan / m.acikBakiye) * 100 : 0)}` : "Gecikmiş taksit yok",
       icon: "alert", tone: m.gecikmisKalan ? "danger" : "success", toned: true,
       grafik: { tur: "halka", oran: m.acikBakiye ? (m.gecikmisKalan / m.acikBakiye) * 100 : null, altyazi: "alacağın payı" },
     },
     {
-      label: "Önümüzdeki ay beklenen", value: money(m.onumuzdekiAy?.tutar ?? 0),
+      label: "Önümüzdeki ay beklenen", kapsam: "simdi", value: money(m.onumuzdekiAy?.tutar ?? 0),
       note: m.onumuzdekiAy ? `${m.onumuzdekiAy.etiket} · ${m.onumuzdekiAy.adet} taksit` : "Takvim kurulamadı",
       icon: "flow", tone: "gold",
       grafik: { tur: "cubuk", bicim: "para", seri: aylar.slice(0, 6).map((a) => ({ ad: a.etiket, eksen: a.etiket.slice(0, 3), deger: a.tutar, etiket: money(a.tutar) })) },
     },
     {
-      label: "Planı olmayan alacak", value: money(m.plansizKalan),
+      label: "Planı olmayan alacak", kapsam: "simdi", value: money(m.plansizKalan),
       note: "Ödeme planı bulunmayan sözleşme ve defter borcu",
       icon: "doc", tone: m.plansizKalan ? "warning" : "info",
       grafik: { tur: "gosterge", oran: m.acikBakiye ? (m.plansizKalan / m.acikBakiye) * 100 : 0 },
@@ -205,7 +211,8 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr03" />
+
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
@@ -217,8 +224,6 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
         en eski vadeden başlayarak dağıtılıp öyle hesaplanıyor.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <section className="rapor-blok">
       <div className="rapor-blok-bas">
@@ -337,12 +342,15 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
               hucreler={{
                 musteri: <td data-label="Müşteri"><Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link>{eski ? <span className="crm-table-sub">{eski}</span> : null}</td>,
                 acik: <TutarHucresi etiket="Açık bakiye" guclu>{money(x.bakiye)}</TutarHucresi>,
-                geciken: <TutarHucresi etiket="Vadesi geçmiş">{x.gecikmis ? <DurumEtiketi ton="danger">{money(x.gecikmis)}</DurumEtiketi> : "—"}</TutarHucresi>,
+                geciken: <TutarHucresi etiket="Vadesi geçmiş taksit">{x.gecikmis ? <DurumEtiketi ton="danger">{money(x.gecikmis)}</DurumEtiketi> : "—"}</TutarHucresi>,
                 yaklasan: <TutarHucresi etiket={`Yaklaşan (${YAKLASAN_GUN} gün)`}>{x.yaklasan ? money(x.yaklasan) : "—"}</TutarHucresi>,
               }} />;
           }}
         />
       ) : <p className="rpt-empty-note">Açık alacağı olan müşteri yok.</p>}
     </section>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr03" />
   </>;
 }

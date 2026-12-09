@@ -158,7 +158,7 @@ export async function PersonelRaporu({ supabase, organizationId, donem }: RaporG
 
   const kutular: Widget[] = [
     {
-      label: "Aktif personel", value: String(m.aktifPersonel),
+      label: "Aktif personel", kapsam: "simdi", value: String(m.aktifPersonel),
       note: m.atamasizPersonel ? `${m.atamasizPersonel} kişiye kayıt atanmamış` : "Hepsine kayıt atanmış",
       icon: "users", tone: "brand",
       grafik: { tur: "yigin", bicim: "sayi", parcalar: [
@@ -207,7 +207,8 @@ export async function PersonelRaporu({ supabase, organizationId, donem }: RaporG
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr05" />
+
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
@@ -219,8 +220,6 @@ export async function PersonelRaporu({ supabase, organizationId, donem }: RaporG
         hedefi konmamış kişinin hücresi boş kalır — sıfır değil.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <section className="rapor-blok">
       <div className="rapor-blok-bas">
@@ -398,5 +397,8 @@ export async function PersonelRaporu({ supabase, organizationId, donem }: RaporG
         )}
       </section>
     </div>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr05" />
   </>;
 }

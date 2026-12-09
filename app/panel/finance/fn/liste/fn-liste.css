@@ -24,31 +24,37 @@
 .fn-ortak-tablo .crm-data-table tbody td:has(> a.crm-row-link) { min-width: 180px; }
 .fn-satir-eylem { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
-/* Toplam şeridi: kartın altında, kaydırma alanının dışında (finans-tablosu.tsx). */
-.fn-toplam-serit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: var(--sp-2) var(--sp-5);
-  flex: none;
-  padding: var(--sp-3) var(--sp-5);
+/* Toplam satırı (finans-tablosu.tsx → ToplamSatiri): tablonun kendi alt
+   satırı. Hücreler kaydırma alanının dibine yapışık (sticky HÜCREDE, tfoot'ta
+   değil); kısa listede son satırın hemen altında. TRY ve döviz alt alta. */
+.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 10px 16px;
   border-top: 1px solid var(--line);
+  border-bottom: 0;
   background: var(--surface-2);
   color: var(--ink);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
+  vertical-align: top;
 }
-.fn-toplam-serit > b { margin-right: var(--sp-2); color: var(--ink-soft); font-weight: var(--fw-semibold); }
-.fn-toplam-serit > span { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
-.fn-toplam-serit small { color: var(--muted); font-size: 12px; }
-.fn-toplam-serit strong { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-weight: var(--fw-semibold); }
-.fn-toplam-serit .fn-birimli { white-space: nowrap; }
-/* Kısa listede şerit tablonun hemen altında, satır çizgisine yapışık (kaydırma alanının içinde, akışta). */
-.fn-toplam-serit[data-yer="satir"] { border-top: 0; border-bottom: 1px solid var(--line); }
+.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.mobil-satir { display: none; }
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-etiket b { color: var(--ink-soft); font-weight: var(--fw-semibold); white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli { display: block; font-weight: var(--fw-semibold); white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli + .fn-birimli { margin-top: 2px; }
+/* Toplamı olan listede "N kayıt · listenin sonu" satırı gizli: sayı toplam satırında. Yükleniyor/hata durumu görünür kalır. */
+.talep-tablo.fn-ortak-tablo[data-toplamli] tr.sonsuz-gozcu[data-durum="bitti"] { display: none; }
 @media (max-width: 760px) {
-  .fn-toplam-serit { justify-content: flex-start; padding: var(--sp-3) var(--sp-4); }
-  .fn-toplam-serit > b { flex-basis: 100%; }
+  /* Telefonda toplam etiketli kart: her tutar kendi sütun adıyla. */
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri,
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri tr { display: block; width: 100%; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri tr { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td { position: static; display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; background: transparent; text-align: right; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td[data-bos] { display: none; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.fn-toplam-etiket { display: block; padding-bottom: 6px; text-align: left; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.fn-toplam-tutar::before { content: attr(data-label); color: var(--muted); font-size: 12px; text-align: left; }
 }
 
 /*
@@ -73,7 +79,7 @@
   Baskıda dişli ve telefon kartı yok — kâğıtta tıklanacak bir şey yok.
 */
 .rapor-dokum { overflow: visible; }
-.rapor-pencere .rapor-dokum .crm-data-table tbody td:first-child { min-width: 260px; }
+.rapor-sayfa .rapor-dokum .crm-data-table tbody td:first-child { min-width: 260px; }
 .rapor-dokum .crm-data-table caption.rapor-dokum-aciklama {
   caption-side: top;
   padding: 0 var(--sp-1) var(--sp-3);
@@ -93,10 +99,10 @@
    genel telefon tablosu kuralları (her satır ayrı yuvarlak kutu, hücreler
    "etiket … değer" sağa yaslı) devreye giriyordu. */
 @media (max-width: 760px) {
-  .os-root .rapor-pencere .rapor-dokum .crm-data-table tbody tr:has(> td.mobil-satir) { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-  .os-root .rapor-pencere .rapor-dokum .crm-data-table tbody tr > td.mobil-satir,
-  .os-root .rapor-pencere .rapor-dokum .crm-data-table tbody tr > td.mobil-satir .ms-baslik { padding: 0; text-align: left; }
-  .os-root .rapor-pencere .rapor-dokum .crm-data-table caption.rapor-dokum-aciklama { display: block; }
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr:has(> td.mobil-satir) { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr > td.mobil-satir,
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr > td.mobil-satir .ms-baslik { padding: 0; text-align: left; }
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table caption.rapor-dokum-aciklama { display: block; }
 }
 
 /*

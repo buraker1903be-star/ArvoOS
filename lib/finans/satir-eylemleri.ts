@@ -31,7 +31,6 @@ export function musteriEylemleri(g: MusteriMenuGirdisi): KayitEylemi[] {
     e("ac", "Müşteriyi aç", { href: g.cekmece() }),
     e("ekstre", "Cari ekstre", { href: g.cekmece("ekstre") }),
     e("kaynak", "Bağlı kayıtlar", { href: g.cekmece("kayitlar") }),
-    e("musteri", "Müşteri sayfası", { href: `/panel/finance/musteri/${g.partyId}` }),
   ];
   if (g.cariYonetir && !g.arsivde && g.acikBakiye > 0) l.push(e("tahsilat", "Tahsilat kaydet", { href: g.tahsilatAdresi }));
   if (g.cariYonetir) {

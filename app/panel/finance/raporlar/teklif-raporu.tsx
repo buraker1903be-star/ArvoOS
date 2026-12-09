@@ -169,7 +169,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
       ] },
     },
     {
-      label: "İmza bekleyen", value: money(m.bekleyenTutar),
+      label: "İmza bekleyen", kapsam: "simdi", value: money(m.bekleyenTutar),
       note: m.bekleyenler.length ? `${m.bekleyenler.length} sözleşme · şu anki durum` : "Bekleyen imza yok",
       icon: "doc", tone: m.bekleyenTutar ? "warning" : "success", toned: true,
       grafik: { tur: "cubuk", bicim: "para", seri: m.bekleyenler.slice(0, 6).map((b) => ({ ad: b.no, deger: b.tutar, etiket: money(b.tutar) })) },
@@ -178,19 +178,18 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr07" />
+
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
       <span>
         Teklif <b>süreç</b> olarak sayılır: aynı işin revizyonları tek teklif.
-        Durum <b>archive_reason</b>’dan okunur — kabul edilen teklifin <code>status</code>’ü
-        {" "}<code>archived</code> oluyor. <b>İmza bekleyen</b> satırı dönemden bağımsızdır:
+        Durum <b>arşivlenme sebebinden</b> okunur — kabul edilen teklif de arşive
+        alınır ve durumu “Arşivlendi” görünür. <b>İmza bekleyen</b> satırı dönemden bağımsızdır:
         iki ay önce gönderilmiş bir sözleşme de buraya girer.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <div className="rapor-ikili">
       <section className="rapor-blok">
@@ -294,5 +293,8 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
         <p>Gönderilmiş her sözleşme yanıtlanmış durumda.</p>
       </div>}
     </section>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr07" />
   </>;
 }

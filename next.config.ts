@@ -91,6 +91,14 @@ const nextConfig: NextConfig = {
          Adım şablonları'na taşındı. Aynı sebeple burada (307); ?tur= sorgusu
          Next tarafından hedefe ekleniyor. Sayfadaki redirect yedek. */
       { source: "/panel/operations/sablon", destination: "/panel/settings?bolum=adim-sablonlari", permanent: false },
+      /* Finans müşteri sayfası (09.12.2026): müşteri detayı Finans →
+         Müşteriler'in geniş çekmecesinde (fn/musteri-cekmecesi.tsx). Eski
+         adresler doğru kaydın çekmecesini açar; eski cari adresi
+         (?pencere=cari ve /panel/accounts/[id]) Cari ekstre sekmesini.
+         Aynı sebeple burada (307); sayfalardaki yönlendirme yedek. */
+      { source: "/panel/finance/musteri/:id", has: [{ type: "query", key: "pencere", value: "cari" }], destination: "/panel/finance?musteri=:id&sekme=ekstre", permanent: false },
+      { source: "/panel/finance/musteri/:id", destination: "/panel/finance?musteri=:id", permanent: false },
+      { source: "/panel/accounts/:id", destination: "/panel/finance?musteri=:id&sekme=ekstre", permanent: false },
     ];
   },
   async headers() {

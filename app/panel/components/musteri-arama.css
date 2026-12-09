@@ -1,0 +1,8 @@
+/* ORTAK MÜŞTERİ ARAMASI (musteri-arama.tsx). Görünümün tamamı CRM'in
+   musteri-sorgu.css'inden; burada yalnızca Finans'ın eki: kartın sağında
+   para birimi bazında bakiye ve "Arşivde" etiketi. */
+.panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.panel-root .musteri-arama-ek { display: grid; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-root .musteri-arama-ek b { color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.panel-root .musteri-arama-etiket { color: var(--muted); font-weight: var(--fw-semibold); }
+.panel-root .musteri-arama .os5-alan { gap: 6px; }

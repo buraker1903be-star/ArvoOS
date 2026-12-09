@@ -210,7 +210,6 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={doviz} kimlik="rpr00" />
 
 
     <section className="rpt-group" aria-labelledby="rpt-sales-title">
@@ -363,5 +362,8 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
         </div>}
       </OzetKart>
     </div>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={doviz} kimlik="rpr00" />
   </>;
 }

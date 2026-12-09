@@ -58,7 +58,7 @@ export function MaliyetCekmecesi({ satir, olay, degiskenler, bugun, cariYonetir 
             {satir.odemeler.length === 0 ? <p className="fn-bos">{satir.odenen > 0 ? "Eski kayıt: ödendi olarak işaretli, ödeme satırı yok." : "Henüz ödeme yok."}</p> : (
               <table className="fn-mini"><tbody>
                 {satir.odemeler.map((o) => (
-                  <tr key={o.id}><td>{gunYaz(o.odeme_tarihi)}</td><td>{odemeYontemiAdi(o.odeme_yontemi)}{o.aciklama ? <><br /><span className="fn-not">{o.aciklama}</span></> : null}</td><td className="fn-sag">{tl(o.tutar)}</td></tr>
+                  <tr key={o.id}><td>{gunYaz(o.odeme_tarihi)}</td><td>{odemeYontemiAdi(o.odeme_yontemi)}{o.aciklama ? <><br /><span className="fn-not">{o.aciklama}</span></> : null}</td><td className="fn-sag">{tl(o.tutar, satir.paraBirimi)}</td></tr>
                 ))}
               </tbody></table>
             )}
@@ -75,7 +75,7 @@ export function MaliyetCekmecesi({ satir, olay, degiskenler, bugun, cariYonetir 
                   <form action={maliyetiYansit} className="panel-form kayit-formu">
                     <IstekAnahtari />
                     <input type="hidden" name="kalem_id" value={satir.id} />
-                    <Girdi etiket="Yansıtılacak tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
+                    <Girdi etiket="Yansıtılacak tutar (TRY, ₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
                     <TarihAlani etiket="Müşteri için vade" name="vade" required defaultValue={bugun} />
                     <p className="fn-not">Müşterinin cari hesabına aynı sözleşmeye bağlı ayrı bir alacak kalemi yazılır; imzalı plan değişmez.</p>
                     <FormEylemi vazgec={false}>Müşteriye yansıt</FormEylemi>
@@ -95,7 +95,8 @@ export function OdemeFormu({ satir, bugun }: { satir: MaliyetSatiri; bugun: stri
     <form action={maliyetOdemesiKaydet} className="panel-form kayit-formu">
       <IstekAnahtari />
       <input type="hidden" name="kaynak" value={satir.kaynak} />
-      <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" aciklama={`Kalan ${tl(satir.kalan)}; kısmi ödeme girilebilir.`} />
+      {/* Tutar maliyetin kendi biriminde (09.12.2026): eskiden USD genel giderde de "Tutar (₺)" ve "Kalan ₺…" yazıyordu. */}
+      <Girdi etiket={`Tutar (${satir.paraBirimi === "TRY" ? "TRY, ₺" : satir.paraBirimi})`} name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" aciklama={`Kalan ${tl(satir.kalan, satir.paraBirimi)}; kısmi ödeme girilebilir.`} />
       <TarihAlani etiket="Ödeme tarihi" name="tarih" required defaultValue={bugun} />
       <Secim etiket="Ödeme yöntemi" name="odeme_yontemi" required defaultValue="havale_eft">
         {ODEME_YONTEMLERI.map((y) => <option key={y} value={y}>{ODEME_YONTEMI_ADI[y]}</option>)}

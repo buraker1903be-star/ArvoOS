@@ -1,12 +1,14 @@
-import { redirect } from "next/navigation";
+import { Yonlendir } from "../../finance/fn/yonlendir";
+import { musteriAdresi } from "../../finance/fn/adresler";
 
 /*
-  ESKİ CARİ HESAP ADRESİ. Cari artık müşteri sayfasında ortada açılan bir
-  pencere (app/panel/accounts/cari-hesap.tsx); bu adres oraya, pencere
-  açık olarak yönleniyor. Paylaşılmış ve yer imine eklenmiş bağlantılar
-  çalışmaya devam etsin diye duruyor.
+  ESKİ CARİ HESAP ADRESİ. Cari ekstre Finans → Müşteriler'in geniş müşteri
+  çekmecesinde (09.12.2026); asıl yönlendirme next.config.ts'te, bu sayfa
+  yedek. Eskiden /panel/finance/musteri/[id]?pencere=cari'ye sunucuda
+  redirect() ediyordu; o sayfa da artık çekmeceye yönleniyor ve panel içi
+  redirect() React #310 bırakıyordu.
 */
 export default async function EskiCariAdresi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(`/panel/finance/musteri/${id}?pencere=cari`);
+  return <Yonlendir hedef={musteriAdresi(id, "ekstre")} metin="Cari ekstre açılıyor…" />;
 }

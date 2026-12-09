@@ -1,12 +1,18 @@
-import { MusteriDetayi } from "../../../musteri/musteri-detayi";
+import { Yonlendir } from "../../fn/yonlendir";
+import { musteriAdresi } from "../../fn/adresler";
 
 /*
-  FİNANS → MÜŞTERİLER DETAYI (2026-10), cariden açılan adres. İçerik CRM'in
-  müşteri sayfasıyla ortak (app/panel/musteri/musteri-detayi.tsx). Cari
-  hesap burada ortada açılan bir pencere; ?pencere=cari açık başlatır.
+  ESKİ FİNANS MÜŞTERİ SAYFASI (09.12.2026). Müşteri detayı artık Finans →
+  Müşteriler'in geniş çekmecesinde: Müşteri bilgileri (iletişim, satış
+  temsilcisi, Ara · WhatsApp · E-posta · Mesajlar · Bilgileri düzenle),
+  Cari ekstre ve Bağlı kayıtlar. Asıl yönlendirme next.config.ts'te
+  (sunucuda, 307); bu sayfa yalnızca yedek. Eskiden burada CRM müşteri
+  sayfasının (musteri-detayi.tsx) ikinci adresi vardı ve Finans
+  çekmecesindeki "Müşteri sayfası" düğmesi buraya gidiyordu. Panel içi
+  redirect() React #310 bıraktığı için yedek istemcide (fn/yonlendir.tsx).
 */
-export default async function FinansMusteriPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pencere?: string; kayit?: string }> }) {
+export default async function EskiFinansMusteriAdresi({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pencere?: string }> }) {
   const { id } = await params;
-  const { pencere, kayit } = await searchParams;
-  return <MusteriDetayi cariId={id} pencere={pencere} kayit={kayit} adres={`/panel/finance/musteri/${id}`} />;
+  const { pencere } = await searchParams;
+  return <Yonlendir hedef={musteriAdresi(id, pencere === "cari" ? "ekstre" : "bilgiler")} metin="Müşteri kaydı açılıyor…" />;
 }

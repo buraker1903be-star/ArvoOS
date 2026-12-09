@@ -94,6 +94,11 @@
     transform: translateX(24px);
   }
   .panel-root .panel-drawer-root[data-yerlesim="sag"].open .panel-drawer { transform: none; }
+  /* Geniş sağ çekmece (09.12.2026, Finans müşteri detayı: üç sekme, ekstre
+     tablosu). Eskiden sağ çekmecenin genişliği is-genis'i eziyordu; geniş
+     varyant yalnızca ortadaki pencerede çalışıyordu. Sol menü ve listenin
+     kenarı görünür kalır. */
+  .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer.is-genis { width: min(880px, calc(100vw - 96px)); }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
   .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer .panel-drawer-body .panel-form-actions {
     position: sticky;

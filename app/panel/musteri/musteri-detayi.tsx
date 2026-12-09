@@ -8,7 +8,7 @@ import { formatPhone } from "@/lib/format-phone";
 import { formatPersonName } from "@/lib/format-name";
 import { waMeAdresi } from "@/lib/wa-me";
 import { postaDurumu } from "@/lib/posta-hesabi";
-import { ILETISIM_ALANLARI, KUNYE_ALANLARI, KUNYE_EN_UZUN, doluAlanlar, type Kunye } from "@/lib/musteri-kunyesi";
+import { doluAlanlar, type Kunye } from "@/lib/musteri-kunyesi";
 import { PostaAkisi, WhatsappAkisi, musteriPostalari, musteriWhatsapp, type PostaKonusmasi } from "../crm/musteri-yazismalari";
 import { findCustomerHistory, LOOKUP_MAX_ITEMS, formatHistoryDate, type CustomerHistoryResult, type HistoryKind } from "../crm/customer-history-query";
 import { buildAccountBalances, hareketToplamlari } from "../finance/account-balances";
@@ -18,7 +18,7 @@ import { getWhatsappStatus } from "@/lib/whatsapp-status";
 import { PanelModal } from "../components/panel-modal";
 import { PanelDrawer } from "../components/panel-drawer";
 import { CariHesapIcerigi } from "../accounts/cari-hesap";
-import { musteriBilgileriniKaydet } from "./actions";
+import { MusteriBilgiFormu } from "./musteri-iletisim";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import "../crm/crm.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -228,66 +228,8 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
         <div className="talep-bas-eylem">
           {talepDuzenler || cariDuzenler ? (
             <PanelDrawer triggerLabel="Bilgileri düzenle" triggerClassName="panel-secondary" kicker={`MÜŞTERİ · ${musteri}`} title="Müşteri bilgilerini düzenle" description="İletişim bilgileri CRM ile Finans arasında ortak; tek yerden değişir.">
-              {/* DÜZEN (2026-10): talep, teklif ve sözleşme formlarıyla aynı
-                  ortak düzen (components/kayit-formu.css). Eskiden bölüm
-                  başlıkları h3, girilen metin kalın ve zorunlu alan belirsizdi. */}
-              <form className="panel-form kayit-formu" action={musteriBilgileriniKaydet}>
-                {talepDuzenler && enSonTalep ? <input type="hidden" name="opportunity_id" value={enSonTalep} /> : null}
-                {cariDuzenler && cariKimligi ? <input type="hidden" name="party_id" value={cariKimligi} /> : null}
-                {talepDuzenler ? (
-                  <>
-                    <p className="wide kayit-formu-bolum">İletişim</p>
-                    {ILETISIM_ALANLARI.map((alan) => (
-                      <label key={alan.anahtar} className={alan.anahtar === "customer_name" ? "wide" : undefined}>
-                        <span>{alan.etiket}{alan.zorunlu ? <b className="req" aria-hidden="true">*</b> : null}</span>
-                        <input
-                          name={alan.anahtar}
-                          type={alan.tur ?? "text"}
-                          required={alan.zorunlu}
-                          maxLength={KUNYE_EN_UZUN}
-                          defaultValue={(alan.anahtar === "customer_name" ? hamAd : alan.anahtar === "contact_phone" ? telefon : eposta) ?? ""}
-                          placeholder={alan.ornek}
-                        />
-                      </label>
-                    ))}
-                    <p className="wide kayit-formu-bolum">Künye</p>
-                    <p className="wide kayit-formu-not">En son talebe yazılır; müşterinin eski talepleri olduğu gibi kalır.</p>
-                    {KUNYE_ALANLARI.map((alan) => (
-                      <label key={alan.anahtar}>
-                        {alan.etiket}
-                        <input name={alan.anahtar} maxLength={KUNYE_EN_UZUN} defaultValue={kunye[alan.anahtar] ?? ""} placeholder={alan.ornek} />
-                      </label>
-                    ))}
-                  </>
-                ) : null}
-                {cariDuzenler ? (
-                  <>
-                    {/* Ad, telefon ve e-posta talep ile cari arasında SENKRON
-                        (20261009082529): talep yetkisi varsa yukarıdaki alanlar
-                        cariye de yansır, burada yalnızca cariye özgü bilgiler.
-                        Talep yetkisi yoksa bu üç alan cariden düzenlenir ve
-                        taleplere yansır. */}
-                    <p className="wide kayit-formu-bolum">Fatura bilgileri</p>
-                    {!talepDuzenler ? (
-                      <>
-                        <label className="wide"><span>Ad soyad / unvan<b className="req" aria-hidden="true">*</b></span><input name="cari_ad" required minLength={2} maxLength={180} defaultValue={cariKaydi?.name ?? ""} /></label>
-                        <label>Telefon<input name="cari_telefon" type="tel" maxLength={80} defaultValue={cariKaydi?.phone ?? ""} /></label>
-                        <label>E-posta<input name="cari_eposta" type="email" maxLength={240} defaultValue={cariKaydi?.email ?? ""} /></label>
-                      </>
-                    ) : null}
-                    <label>Vergi no<input name="tax_number" maxLength={40} placeholder="VKN / TCKN" defaultValue={cariKaydi?.tax_number ?? ""} /></label>
-                    <label>Vergi dairesi<input name="tax_office" maxLength={120} defaultValue={cariKaydi?.tax_office ?? ""} /></label>
-                    <label className="wide">Adres<textarea name="address" rows={2} maxLength={500} placeholder="Fatura adresi" defaultValue={cariKaydi?.address ?? ""} /></label>
-                  </>
-                ) : null}
-                <p className="wide kayit-formu-not">
-                  {talepDuzenler ? "Ad, telefon ve e-posta müşterinin taleplerinde, işlerinde ve carisinde birlikte güncellenir." : "Ad, telefon ve e-posta müşterinin taleplerinde ve işlerinde de güncellenir."}
-                </p>
-                <div className="wide panel-form-actions kayit-formu-eylem">
-                  <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
-                  <button className="panel-primary">Değişiklikleri kaydet</button>
-                </div>
-              </form>
+              {/* Form ortak (musteri-iletisim.tsx): Finans müşteri çekmecesi de aynısını açıyor. */}
+              <MusteriBilgiFormu talepDuzenler={talepDuzenler} cariDuzenler={cariDuzenler} enSonTalep={enSonTalep} cari={cariKaydi} hamAd={hamAd} telefon={telefon} eposta={eposta} kunye={kunye} />
             </PanelDrawer>
           ) : null}
           {talepId ? <Link className="panel-secondary" href={`/panel/crm/requests/${talepId}`}>Talebe dön</Link> : null}

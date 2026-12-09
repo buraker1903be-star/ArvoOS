@@ -143,7 +143,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
       ] },
     },
     {
-      label: "Müşteri başına", value: money(m.musteriBasina),
+      label: "Müşteri başına", kapsam: "tum", value: money(m.musteriBasina),
       note: "Ömür boyu ortalama sözleşme tutarı",
       icon: "chart", tone: "info",
       grafik: { tur: "cubuk", bicim: "para", seri: m.enDegerli.slice(0, 6).map((x) => ({ ad: x.ad, deger: x.tutar, etiket: money(x.tutar) })) },
@@ -152,19 +152,18 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr02" />
+
+    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
       <span>
-        Huni basamakları <b>aşama eşlemesinden</b> geliyor (<code>lib/talep-asamalari</code>),
+        Huni basamakları <b>talep aşamalarının eşlemesinden</b> geliyor,
         elle sayılan bir aşama listesinden değil: akademik kurumların ayrıntılı aşamaları da kapsanıyor.
         <b> Tekrar eden müşteri</b> ömür boyu bakılarak belirlenir — dönemde imzalayan müşterinin
         daha önce de sözleşmesi varsa tekrar eden.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((k) => <WidgetCard key={k.label} widget={k} />)}</div>
 
     <div className="rapor-ikili">
       <section className="rapor-blok">
@@ -287,5 +286,8 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         />
       ) : <p className="rpt-empty-note">Henüz imzalanmış sözleşme yok.</p>}
     </section>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr02" />
   </>;
 }

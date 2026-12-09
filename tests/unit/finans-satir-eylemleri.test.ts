@@ -13,10 +13,10 @@ const musteri = (ek: Partial<Parameters<typeof musteriEylemleri>[0]> = {}) => mu
 });
 
 test("müşteri: cari yetkisi yoksa yazan işlem yok", () => {
-  assert.deepEqual(anahtar(musteri({ cariYonetir: false, acikBakiye: 500 })), ["ac", "ekstre", "kaynak", "musteri"]);
+  assert.deepEqual(anahtar(musteri({ cariYonetir: false, acikBakiye: 500 })), ["ac", "ekstre", "kaynak"]);
 });
 test("müşteri: açık bakiyede tahsilat var, arşiv yok; bakiye sıfırsa arşiv onaylı", () => {
-  assert.deepEqual(anahtar(musteri({ acikBakiye: 500 })), ["ac", "ekstre", "kaynak", "musteri", "tahsilat"]);
+  assert.deepEqual(anahtar(musteri({ acikBakiye: 500 })), ["ac", "ekstre", "kaynak", "tahsilat"]);
   const sifir = musteri();
   const ars = sifir.find((e) => e.anahtar === "arsivle");
   assert.ok(ars?.onay && ars.ton === "tehlike");

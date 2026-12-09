@@ -237,7 +237,7 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
       ] },
     },
     {
-      label: "Vadesi geçmiş gider", value: money(m.gecikenGider.tutar),
+      label: "Vadesi geçmiş gider", kapsam: "simdi", value: money(m.gecikenGider.tutar),
       note: m.gecikenGider.adet ? `${m.gecikenGider.adet} planlı kayıt · şu anki durum` : "Vadesi geçmiş planlı gider yok",
       icon: "alert", tone: m.gecikenGider.tutar ? "danger" : "success", toned: true,
       grafik: { tur: "halka", oran: m.bekleyenGider.tutar + m.gecikenGider.tutar
@@ -248,7 +248,6 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
-    <DovizBolumu satirlar={m.doviz} kimlik="rpr04" />
 
     {/*
       GELİR DEFTERİ BOŞKEN UYARI. Rapor doğru çalışıyor ama rakam
@@ -285,16 +284,16 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
       </p>
     ) : null}
 
+    <div className="rpt-widgets">{kutular.map((w) => <WidgetCard key={w.label} widget={w} />)}</div>
+
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />
       <span>
-        Bu rapor <b>gelir/gider defterine</b> bakar (<code>finance_transactions</code> + iş maliyeti kalemleri):
+        Bu rapor <b>gelir/gider defterine</b> bakar (gelir-gider kayıtları + iş maliyeti kalemleri):
         muhasebesel sonuç. Kasaya giren para <b>Tahsilat ve Alacak</b>, imzalanan sözleşme tutarı <b>Satış Analitiği</b> raporunda.
         Üçü ayrı kavramdır; toplanmaz.
       </span>
     </p>
-
-    <div className="rpt-widgets">{kutular.map((w) => <WidgetCard key={w.label} widget={w} />)}</div>
 
     {/*
       AYRI ÖLÇÜTLER (08.12.2026, Finans talimatı): satış faturası, fiilî
@@ -318,10 +317,8 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
     <section className="rapor-blok" aria-labelledby="rpr04-karsilastirma">
       <div className="rapor-blok-bas">
         <h3 id="rpr04-karsilastirma">{k.gorunum === "yillik" ? `Yıllık görünüm · ${k.yil}` : `Aylık görünüm · ${k.etiket}`}</h3>
-        <nav className="rpt-segment" aria-label="Görünüm">
-          <Link className={k.gorunum === "aylik" ? "is-active" : undefined} aria-current={k.gorunum === "aylik" ? "page" : undefined} href={adres("finans", { gorunum: "aylik" })} scroll={false}>Aylık</Link>
-          <Link className={k.gorunum === "yillik" ? "is-active" : undefined} aria-current={k.gorunum === "yillik" ? "page" : undefined} href={adres("finans", { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
-        </nav>
+        {/* Aylık / Yıllık geçişi sayfa başlığında (rapor-sayfasi.tsx, 09.12.2026); eskiden yalnızca bu bölümün içindeydi ve raporun yarısı kaydırılmadan görünmüyordu. */}
+        <span>{k.gorunum === "yillik" ? "Önceki yılla" : "Önceki ayla"} karşılaştırma</span>
       </div>
       {k.gorunum === "yillik" ? <>
         <p className="rpt-empty-note">{k.devamEden ? `Devam eden yıl: ${k.yil - 1} yılı ${k.oncekiBitis.slice(8, 10)}.${k.oncekiBitis.slice(5, 7)}'e kadar karşılaştırılıyor.` : `${k.yil - 1} yılının tamamıyla karşılaştırılıyor.`}</p>
@@ -425,6 +422,9 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
         </ul>
       </section>
     </div>
+
+    {/* Döviz dökümü en sonda (09.12.2026): yerleşim göstergeler → grafik ve tablolar → döviz. Eskiden göstergelerin üstündeydi. */}
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr04" />
   </>;
 }
 

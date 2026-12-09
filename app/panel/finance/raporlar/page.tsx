@@ -7,7 +7,7 @@ import { donemCoz, donemEtiketi } from "@/lib/rapor-donemi";
 import { gorulebilenRaporlar, raporAdresi, raporBul, type RaporAnahtari } from "@/lib/rapor-tanimlari";
 import { organizationBrandName } from "@/lib/kurum-adi";
 import { Icon } from "./rapor-parcalari";
-import { RaporPenceresi } from "./rapor-penceresi";
+import { RaporSayfasi } from "./rapor-sayfasi";
 import { KokpitRaporu } from "./kokpit-raporu";
 import { SatisRaporu } from "./satis-raporu";
 import { TahsilatRaporu } from "./tahsilat-raporu";
@@ -145,6 +145,32 @@ export default async function ReportingPage({
     return `${TABAN}/indir?${p.toString()}`;
   };
 
+  /* Rapor seçiliyse TAM SAYFA (rapor-sayfasi.tsx); merkez kartları yalnızca seçim yokken. */
+  if (acik) {
+    return (
+      <RaporSayfasi
+        rapor={acik}
+        donem={{ key, startKey, endKey }}
+        donemEtiket={donemEtiket}
+        taban={TABAN}
+        params={params}
+        kurum={markaAdi}
+        raporlar={acilabilir.filter((r) => HAZIR.has(r.anahtar))}
+        gorunum={gorunum}
+        indirmeAdresi={INDIRILEBILIR.has(acik.anahtar) && izin("rapor.disa_aktar") ? indirmeAdresi(acik.anahtar) : undefined}
+      >
+        {acik.anahtar === "kokpit" ? <KokpitRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
+        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+      </RaporSayfasi>
+    );
+  }
+
   return <div className="rpt rpt-tonlar">
     <header className="talep-bas rpt-bas">
       <div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>Raporlar</h1></div>
@@ -194,25 +220,5 @@ export default async function ReportingPage({
       ) : null}
     </section>
 
-    {acik ? (
-      <RaporPenceresi
-        rapor={acik}
-        donemEtiket={donemEtiket}
-        taban={TABAN}
-        params={params}
-        kurum={markaAdi}
-        komsular={acilabilir.filter((r) => HAZIR.has(r.anahtar))}
-        indirmeAdresi={INDIRILEBILIR.has(acik.anahtar) && izin("rapor.disa_aktar") ? indirmeAdresi(acik.anahtar) : undefined}
-      >
-        {acik.anahtar === "kokpit" ? <KokpitRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
-        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-      </RaporPenceresi>
-    ) : null}
   </div>;
 }

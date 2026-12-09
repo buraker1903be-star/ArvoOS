@@ -272,7 +272,7 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
   rapor_tahsilat_musteri: [
     { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("musteri") },
     { anahtar: "acik", ad: "Açık bakiye", sira: s("acik"), sag: true },
-    { anahtar: "geciken", ad: "Vadesi geçmiş", sira: s("geciken"), sag: true },
+    { anahtar: "geciken", ad: "Vadesi geçmiş taksit", sira: s("geciken"), sag: true },
     { anahtar: "yaklasan", ad: "Yaklaşan", sira: s("yaklasan"), sag: true },
   ],
   rapor_operasyon_geciken: [

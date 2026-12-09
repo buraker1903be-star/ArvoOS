@@ -1,0 +1,60 @@
+/* FİNANS MÜŞTERİ ÇEKMECESİ — GENİŞ (09.12.2026, fn/musteri-cekmecesi.tsx).
+   Ortak sağ çekmecenin geniş varyantında üç sekme. Renk, köşe ve boşluk
+   panel token'larından; kontrol boyları --os5-kontrol-*'dan (ortak bileşenler). */
+.fn-mc{gap:20px}
+.fn-mc-geri{margin:0}
+.fn-mc-kimlik{display:flex;align-items:center;gap:14px}
+.fn-mc-avatar{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--ink);font-weight:650;font-size:15px}
+.fn-mc-kimlik-metin{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fn-mc-kimlik-metin strong{color:var(--ink);font-size:17px;font-weight:650;overflow-wrap:anywhere}
+.fn-mc-kimlik-metin span{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+.fn-mc-eylemler{display:flex;flex-wrap:wrap;gap:8px}
+.fn-mc-rozet{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--danger);color:var(--surface);font-size:11px;font-weight:650;line-height:1}
+.fn-mc-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.fn-mc-bakiye{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;font-variant-numeric:tabular-nums}
+.fn-mc-mesajlar{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.fn-mc-mesajlar li{border-bottom:1px solid var(--line)}
+.fn-mc-mesajlar li > a,.fn-mc-mesajlar li > div{display:flex;flex-direction:column;gap:4px;padding:10px 2px;color:var(--ink);text-decoration:none}
+.fn-mc-mesajlar li > a:hover{background:var(--surface-2)}
+.fn-mc-mesajlar li > a:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.fn-mc-mesajlar b{display:flex;align-items:center;gap:6px;font-weight:600}
+.fn-mc-mesajlar span{white-space:pre-line;overflow-wrap:anywhere}
+.fn-mc-mesajlar small{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+/* Ekstre: tarih ve uygula tek satır; açıklamaya kalan genişlik. */
+.fn-mc-aralik{flex-wrap:nowrap}
+.fn-mc-aralik > .os5-alan{flex:0 1 220px}
+.fn-mc-ozet{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fn-mc-ekstre{table-layout:fixed}
+.fn-mc-ekstre .fn-mc-k-tarih{width:104px}
+.fn-mc-ekstre .fn-mc-k-tutar{width:128px}
+.fn-mc-ekstre td:nth-child(2){overflow-wrap:anywhere}
+.fn-mc-ekstre tfoot td{border-top:1px solid var(--line);border-bottom:0;background:var(--surface-2);font-weight:600}
+/* Bağlı kayıtlar */
+.fn-mc-kayitlar{display:flex;flex-direction:column;gap:20px}
+.fn-mc-sayi{margin-left:4px;color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:500}
+.fn-mc-kayit td{vertical-align:middle}
+.fn-mc-no{width:1%;white-space:nowrap}
+.fn-mc-baglanti{width:1%;white-space:nowrap;text-align:right}
+.fn-mini-alt{display:block;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+/* Düzenleme formu geniş çekmecede iki sütun (fn-cekmece tek sütun kuralının istisnası). */
+.panel-root .fn-mc-form .panel-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel-root .fn-mc-form .panel-form .wide{grid-column:1 / -1}
+@media (max-width:760px){
+  .fn-mc-izgara{grid-template-columns:minmax(0,1fr)}
+  .fn-mc-aralik{flex-wrap:wrap}
+  .fn-mc-aralik > .os5-alan{flex:1 1 100%}
+  .fn-mc-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-mc-ekstre .fn-mc-k-tarih{width:0}
+  .fn-mc-ekstre .fn-mc-k-tutar{width:84px}
+  .fn-mc-eylemler > *{flex:1 1 auto}
+  .panel-root .fn-mc-form .panel-form{grid-template-columns:minmax(0,1fr)}
+  .fn-mc-kayit td:nth-child(3){display:none}
+}
+/* Yeni müşteri kompakt formu: iki sütun; ad, e-posta, adres ve notlar tam satır. */
+.panel-root .fn-ym-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel-root .fn-ym-form > .wide,
+.panel-root .fn-ym-form > .os5-alan:has(> [name="ad"]),
+.panel-root .fn-ym-form > .os5-alan:has(> [name="eposta"]),
+.panel-root .fn-ym-form > .os5-alan:has(> [name="adres"]),
+.panel-root .fn-ym-form > .panel-form-actions{grid-column:1 / -1}
+@media (max-width:760px){.panel-root .fn-ym-form{grid-template-columns:minmax(0,1fr)}}
