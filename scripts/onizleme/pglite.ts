@@ -80,6 +80,9 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1") await db.exec(ISLER_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
+  /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
+     KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" || process.env.ARVOOS_ONIZLEME_FINANS_KALABALIK === "1")) await db.exec(FINANS_KALABALIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -1412,6 +1415,27 @@ on conflict do nothing;
   Kimlikler: cari abab8a00-…, talep abab8b00-…, teklif abab8c00-…,
   sözleşme abab8d00-… (geçmiş ay sırası), plan/taksit üretilen.
 */
+/*
+  KALABALIK FİNANS (09.12.2026) — FINANS + KALABALIK birlikte. Finans
+  listeleri kaydırdıkça yükleniyor (grup 50); birden çok grubun aynı
+  sırada geldiğini görmek için 130 cari: "Liste Carisi 001…130", tekler
+  kurumsal, çiftler bireysel (Tip süzgeciyle 65'er — iki grup), her
+  birinde farklı tutarda elle borç (sözleşmesiz müşterinin bakiyesi
+  defter borcundan gelir, alacaklariKur). Her üç cariden biri vadesi
+  geçmiş. Kimlikler abab8f00-…-000000000001…130.
+*/
+const FINANS_KALABALIK_TOHUMU = `
+insert into public.account_parties (id, organization_id, party_type, name, email, phone, is_active, created_by, created_at, updated_at, musteri_tipi)
+select ('abab8f00-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, '${AKADEMIK}', 'customer', 'Liste Carisi ' || lpad(i::text, 3, '0'),
+  'cari' || i || '@liste.test', '0539' || lpad((1000000 + i)::text, 7, '0'), true, '${AKADEMIK_YONETICI}', now() - (i || ' days')::interval, now(),
+  case when i % 2 = 1 then 'kurumsal' else 'bireysel' end
+from generate_series(1, 130) i;
+insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no, transaction_date, due_date, created_by)
+select '${AKADEMIK}', ('abab8f00-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'debit', 'manual', ((i * 7919) % 997 + 1) * 1000, 'TRY',
+  'Hizmet bedeli · liste örneği', 'LST-' || i, current_date - (i % 40), case when i % 3 = 0 then current_date - 5 else current_date + 20 end, '${AKADEMIK_YONETICI}'
+from generate_series(1, 130) i;
+`;
+
 const FINANS_TOHUMU = `
 insert into public.arvo_modules (code, name, description, sort_order, is_active) values
   ('accounts', 'Cari Hesaplar', 'Cari ve tahsilat', 35, true),

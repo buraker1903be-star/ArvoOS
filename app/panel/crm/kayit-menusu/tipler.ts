@@ -7,7 +7,8 @@ import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
   mevcut temsilci, teklif varsayılanı) burada.
 */
 /** "is": Operasyon → İşler (03.12.2026); menü ve çekmeceler aynı kalıpla (operations/isler/is-islemleri.tsx). */
-export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is";
+/** "finans": Finans listeleri (09.12.2026); işlemler adres ya da sunucu işlemi taşıyor (lib/finans/satir-eylemleri.ts). */
+export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is" | "finans";
 
 export type KayitOzeti = {
   tur: KayitTuru;

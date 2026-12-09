@@ -21,8 +21,20 @@
       sunucuda).
 */
 
-export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler" | "operasyon_gorev_ozeti";
-export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler", "operasyon_gorev_ozeti"];
+/*
+  Finans tabloları (09.12.2026): Müşteriler, Tahsilatlar (açık alacaklar ve
+  tahsil edilenler ayrı tablo: sütunları farklı), İş Maliyetleri, Ödemeler
+  (planlanan/geciken ve ödenenler ayrı), Faturalar ve Raporlar'ın kayıt
+  dökümleri. Tercih satırının tablo adı yalnızca biçimle denetleniyor
+  (panel_tablo_tercihleri_tablo_check: ^[a-z_]{2,40}$); yeni anahtar
+  migration istemiyor, buradaki listeye girmesi yetiyor.
+*/
+export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler" | "operasyon_gorev_ozeti"
+  | "finans_musteriler" | "finans_alacaklar" | "finans_tahsilatlar" | "finans_maliyetler" | "finans_odemeler" | "finans_odeme_kayitlari" | "finans_faturalar"
+  | "rapor_satis_buyuk" | "rapor_crm_degerli" | "rapor_teklif_bekleyen" | "rapor_tahsilat_musteri" | "rapor_operasyon_geciken";
+export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler", "operasyon_gorev_ozeti",
+  "finans_musteriler", "finans_alacaklar", "finans_tahsilatlar", "finans_maliyetler", "finans_odemeler", "finans_odeme_kayitlari", "finans_faturalar",
+  "rapor_satis_buyuk", "rapor_crm_degerli", "rapor_teklif_bekleyen", "rapor_tahsilat_musteri", "rapor_operasyon_geciken"];
 
 export type VeriTuru = "metin" | "tarih" | "sayi";
 
@@ -37,6 +49,8 @@ export type Sutun = {
   sira?: { kolon: string; tur: VeriTuru };
   /** Bu sütunu görmek için gereken yetenek (yoksa katalogda yer almaz). */
   yetki?: string;
+  /** Sağa hizalı sayı/para sütunu (başlık ve hücre crm-col-amount). Finans tutarları. */
+  sag?: boolean;
 };
 
 export type Tercih = {
@@ -145,6 +159,128 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "sorumlu", ad: "Sorumlu", sabit: true },
     { anahtar: "termin", ad: "Termin", sabit: true },
     { anahtar: "durum", ad: "Durum", sabit: true },
+  ],
+  /*
+    FİNANS (09.12.2026). Sıralama anahtarı (`sira.kolon`) burada bir
+    veritabanı sütunu DEĞİL, satırın hesaplanmış alanı: açık bakiye,
+    kalan ve durum alacak dağıtımından geliyor. Sıra yine sunucuda ve
+    süzgece uyan BÜTÜN küme üzerinde (lib/finans/liste-motoru.ts), gruplar
+    ondan sonra kesiliyor — kural 4 aynen geçerli. Varsayılan sütunlar
+    eski Finans tablolarının sütunları; eklenebilirler varsayılan gizli.
+  */
+  finans_musteriler: [
+    { anahtar: "ad", ad: "Ad / unvan", sabit: true, sira: m("ad") },
+    { anahtar: "tip", ad: "Tip", sira: m("tip") },
+    { anahtar: "iletisim", ad: "İletişim", sira: m("iletisim") },
+    { anahtar: "bakiye", ad: "Açık bakiye", sira: s("bakiye"), sag: true },
+    { anahtar: "sonHareket", ad: "Son hareket", sira: t("sonHareket") },
+    { anahtar: "geciken", ad: "Gecikmiş", varsayilanGizli: true, sira: s("geciken"), sag: true },
+    { anahtar: "eposta", ad: "E-posta", varsayilanGizli: true, sira: m("eposta") },
+    { anahtar: "vergi", ad: "Vergi no", varsayilanGizli: true, sira: m("vergi") },
+    { anahtar: "kayit", ad: "Kayıt tarihi", varsayilanGizli: true, sira: t("kayit") },
+  ],
+  finans_alacaklar: [
+    { anahtar: "vade", ad: "Vade", sira: t("vade") },
+    { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("musteri") },
+    { anahtar: "kalem", ad: "Kalem", sabit: true, sira: m("kalem") },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+    { anahtar: "odenen", ad: "Tahsil edilen", sira: s("odenen"), sag: true },
+    { anahtar: "kalan", ad: "Kalan", sira: s("kalan"), sag: true },
+    { anahtar: "durum", ad: "Durum", sira: m("durum") },
+    { anahtar: "sozlesme", ad: "Sözleşme", varsayilanGizli: true, sira: m("sozlesme") },
+    { anahtar: "birim", ad: "Para birimi", varsayilanGizli: true, sira: m("birim") },
+  ],
+  finans_tahsilatlar: [
+    { anahtar: "tarih", ad: "Tarih", sira: t("tarih") },
+    { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("musteri") },
+    { anahtar: "kaynak", ad: "Kaynak", sira: m("kaynak") },
+    { anahtar: "yontem", ad: "Yöntem", sira: m("yontem") },
+    { anahtar: "aciklama", ad: "Açıklama", sira: m("aciklama") },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+    { anahtar: "kayit", ad: "Kayıt zamanı", varsayilanGizli: true, sira: t("kayit") },
+  ],
+  finans_maliyetler: [
+    { anahtar: "tarih", ad: "Tarih", sira: t("tarih") },
+    { anahtar: "aciklama", ad: "Açıklama", sabit: true, sira: m("aciklama") },
+    { anahtar: "is", ad: "Bağlı iş", sira: m("is") },
+    { anahtar: "tedarikci", ad: "Tedarikçi", sira: m("tedarikci") },
+    { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
+    { anahtar: "odenen", ad: "Ödenen", sira: s("odenen"), sag: true },
+    { anahtar: "kalan", ad: "Kalan", sira: s("kalan"), sag: true },
+    { anahtar: "yansitilan", ad: "Yansıtılan", sira: s("yansitilan"), sag: true },
+    { anahtar: "durum", ad: "Durum", sira: m("durum") },
+    { anahtar: "kategori", ad: "Kategori", varsayilanGizli: true, sira: m("kategori") },
+    { anahtar: "kapsam", ad: "Kapsam", varsayilanGizli: true, sira: m("kapsam") },
+  ],
+  finans_odemeler: [
+    { anahtar: "vade", ad: "Vade", sira: t("vade") },
+    { anahtar: "maliyet", ad: "Maliyet", sabit: true, sira: m("maliyet") },
+    { anahtar: "tedarikci", ad: "Tedarikçi", sira: m("tedarikci") },
+    { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
+    { anahtar: "odenen", ad: "Ödenen", sira: s("odenen"), sag: true },
+    { anahtar: "kalan", ad: "Kalan", sira: s("kalan"), sag: true },
+    { anahtar: "durum", ad: "Durum", sira: m("durum") },
+    { anahtar: "is", ad: "Bağlı iş", varsayilanGizli: true, sira: m("is") },
+  ],
+  finans_odeme_kayitlari: [
+    { anahtar: "tarih", ad: "Ödeme tarihi", sira: t("tarih") },
+    { anahtar: "maliyet", ad: "Maliyet", sabit: true, sira: m("maliyet") },
+    { anahtar: "tedarikci", ad: "Tedarikçi", sira: m("tedarikci") },
+    { anahtar: "yontem", ad: "Yöntem", sira: m("yontem") },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+    { anahtar: "is", ad: "Bağlı iş", varsayilanGizli: true, sira: m("is") },
+  ],
+  finans_faturalar: [
+    { anahtar: "no", ad: "Fatura no", sabit: true, sira: m("no") },
+    { anahtar: "cari", ad: "Cari", sira: m("cari") },
+    { anahtar: "belge", ad: "Belge tarihi", sira: t("belge") },
+    { anahtar: "vade", ad: "Vade", sira: t("vade") },
+    { anahtar: "kaynak", ad: "Bağlı kaynak", sira: m("kaynak") },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+    { anahtar: "pdf", ad: "PDF" },
+    { anahtar: "ara", ad: "Ara toplam", varsayilanGizli: true, sira: s("ara"), sag: true },
+    { anahtar: "kdv", ad: "KDV", varsayilanGizli: true, sira: s("kdv"), sag: true },
+    { anahtar: "aciklama", ad: "Açıklama", varsayilanGizli: true, sira: m("aciklama") },
+  ],
+  /*
+    RAPOR DÖKÜMLERİ (09.12.2026). Raporların KAYIT listeleri (ilk on satış,
+    en değerli müşteriler, imza bekleyen sözleşmeler, açık bakiyeli
+    müşteriler, termini geçmiş işler) ortak tabloda: sütun tercihleri ve
+    sıralama burada. Dönem/kategori özet tabloları ortak tabloya ALINMADI:
+    dönem sırası ve toplam satırı o tabloların anlamı.
+  */
+  rapor_satis_buyuk: [
+    { anahtar: "sozlesme", ad: "Sözleşme", sabit: true, sira: m("sozlesme") },
+    { anahtar: "musteri", ad: "Müşteri", sira: m("musteri") },
+    { anahtar: "imza", ad: "İmza", sira: t("imza") },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+  ],
+  rapor_crm_degerli: [
+    { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("musteri") },
+    { anahtar: "adet", ad: "Sözleşme", sira: s("adet"), sag: true },
+    { anahtar: "ilk", ad: "İlk iş", sira: t("ilk") },
+    { anahtar: "son", ad: "Son iş", sira: t("son") },
+    { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
+  ],
+  rapor_teklif_bekleyen: [
+    { anahtar: "sozlesme", ad: "Sözleşme", sabit: true, sira: m("sozlesme") },
+    { anahtar: "musteri", ad: "Müşteri", sira: m("musteri") },
+    { anahtar: "gonderim", ad: "Gönderim", sira: t("gonderim") },
+    { anahtar: "bekleme", ad: "Bekleme", sira: s("bekleme"), sag: true },
+    { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
+  ],
+  rapor_tahsilat_musteri: [
+    { anahtar: "musteri", ad: "Müşteri", sabit: true, sira: m("musteri") },
+    { anahtar: "acik", ad: "Açık bakiye", sira: s("acik"), sag: true },
+    { anahtar: "geciken", ad: "Vadesi geçmiş", sira: s("geciken"), sag: true },
+    { anahtar: "yaklasan", ad: "Yaklaşan", sira: s("yaklasan"), sag: true },
+  ],
+  rapor_operasyon_geciken: [
+    { anahtar: "is", ad: "İş", sabit: true, sira: m("is") },
+    { anahtar: "sorumlu", ad: "Sorumlu", sira: m("sorumlu") },
+    { anahtar: "bekleyen", ad: "Kim bekleniyor", sira: m("bekleyen") },
+    { anahtar: "termin", ad: "Termin", sira: t("termin") },
+    { anahtar: "gecikme", ad: "Gecikme", sira: s("gecikme"), sag: true },
   ],
 };
 

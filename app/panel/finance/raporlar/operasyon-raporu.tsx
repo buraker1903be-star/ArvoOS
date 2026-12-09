@@ -9,6 +9,9 @@ import {
 import { cssVar, Icon, percent, TutarlilikUyarisi, WidgetCard, type Tone, type Widget } from "./rapor-parcalari";
 import { operasyonTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
+import { DurumEtiketi } from "../../components/ui";
 
 /*
   OPERASYON VE İŞ AKIŞI (RPR-06) — sorgular.
@@ -91,7 +94,8 @@ export async function operasyonVerisi({ supabase, organizationId, donem }: Rapor
 const TARAF_TONU: Record<string, Tone> = { us: "brand", customer: "warning", third_party: "info" };
 const ONCELIK_TONU: Record<string, Tone> = { urgent: "danger", high: "warning", normal: "brand", low: "info" };
 
-export async function OperasyonRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
+export async function OperasyonRaporu(girdi: RaporGirdisi) {
+  const { supabase, organizationId, donem } = girdi;
   const m = await operasyonVerisi({ supabase, organizationId, donem });
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
@@ -216,33 +220,38 @@ export async function OperasyonRaporu({ supabase, organizationId, donem }: Rapor
         <span>Şu anki durum · en çok geciken üstte, ilk 25</span>
       </div>
       {m.gecikenler.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            <caption>
-              “Kim bekleniyor” sütunu kararı değiştirir: bizde bekleyen iş için plan,
-              müşteride bekleyen iş için hatırlatma gerekir.
-            </caption>
-            <thead><tr><th>İş</th><th>Sorumlu</th><th>Kim bekleniyor</th><th>Termin</th><th className="rpt-money">Gecikme</th></tr></thead>
-            <tbody>
-              {m.gecikenler.map((g) => <tr key={g.id} data-tone={g.gecikmeGun > 14 ? "danger" : "warning"}>
-                <th scope="row">
-                  {/* Rapordan işin kendisine geçiş. */}
-                  <Link href={`/panel/operations/${g.id}`} className="rapor-kayit-link"><b>{g.baslik}</b></Link>
-                  <small>{g.musteri} · {g.durum} · {g.oncelik}</small>
-                </th>
-                <td>{g.sorumlu}</td>
-                <td>{g.bekleyenTaraf}</td>
-                <td>{gunYazisi(g.termin)}</td>
-                <td className="rpt-money">
-                  <div className="rapor-bekleme">
-                    <span>{g.gecikmeGun} gün</span>
-                    <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(4, (g.gecikmeGun / enUzunGecikme) * 100)}%`)} /></div>
-                  </div>
-                </td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
+        <RaporDokumu
+          tablo="rapor_operasyon_geciken"
+          girdi={girdi}
+          kayitlar={m.gecikenler}
+          siraAnahtarlari={{ is: (g) => g.baslik, sorumlu: (g) => g.sorumlu, bekleyen: (g) => g.bekleyenTaraf, termin: (g) => g.termin, gecikme: (g) => g.gecikmeGun }}
+          aciklama={<>
+            “Kim bekleniyor” sütunu kararı değiştirir: bizde bekleyen iş için plan,
+            müşteride bekleyen iş için hatırlatma gerekir.
+          </>}
+          satir={(g, gorunen) => {
+            /* Rapordan işin kendisine geçiş. */
+            const ac = { etiket: "İşi aç", href: `/panel/operations/${g.id}` };
+            const ton = g.gecikmeGun > 14 ? "danger" : "warning";
+            return <DokumSatiri id={g.id} gorunen={gorunen} ac={ac} baslik={g.baslik} konu={g.musteri}
+              alt={[g.musteri, g.sorumlu, g.bekleyenTaraf]} durum={{ etiket: `${g.gecikmeGun} gün gecikme`, ton }}
+              isaretler={[{ metin: `Termin ${gunYazisi(g.termin)}`, ton: "sessiz" }]}
+              hucreler={{
+                is: <td data-label="İş"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{g.baslik}</span></Link><span className="crm-table-sub">{g.musteri} · {g.durum} · {g.oncelik}</span></td>,
+                sorumlu: <MetinHucresi etiket="Sorumlu">{g.sorumlu}</MetinHucresi>,
+                bekleyen: <MetinHucresi etiket="Kim bekleniyor">{g.bekleyenTaraf}</MetinHucresi>,
+                termin: <MetinHucresi etiket="Termin">{gunYazisi(g.termin)}</MetinHucresi>,
+                gecikme: (
+                  <TutarHucresi etiket="Gecikme">
+                    <div className="rapor-bekleme">
+                      <DurumEtiketi ton={ton}>{g.gecikmeGun} gün</DurumEtiketi>
+                      <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(4, (g.gecikmeGun / enUzunGecikme) * 100)}%`)} /></div>
+                    </div>
+                  </TutarHucresi>
+                ),
+              }} />;
+          }}
+        />
       ) : <div className="rpt-empty" data-tone="success">
         <span className="rpt-insight-icon"><Icon name="heart" size={20} /></span>
         <b>Termini geçmiş iş yok</b>

@@ -149,8 +149,14 @@ export function LastContactCell({ contact }: { contact?: LastContact | null }) {
 */
 export type MobilIsaret = { metin: string; ton?: "sessiz" | "guclu" | "uyari" | "tehlike" | "basari" | "bilgi" };
 
-export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar }: {
+export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar, yerinde = false }: {
   href?: string | null;
+  /*
+    Bağlantı aynı sayfanın çekmecesini açıyorsa (Finans, ?musteri=…)
+    sayfa üste kaymasın: kişi kapattığında kaldığı satırı arıyordu.
+    Masaüstündeki satır tıklaması bunu zaten yapıyor (satir-tiklama.tsx).
+  */
+  yerinde?: boolean;
   /*
     CANLI UYARILAR (08.12.2026, İşler: okunmamış mesaj/yorum). `isaretler`
     sunucuda sabit yazılıyor; okundu bilgisi tarayıcıda değişen bir
@@ -185,7 +191,7 @@ export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok =
           kutusuna kırpılıyordu.
         */}
         {href
-          ? <Link className="ms-baslik" href={href}><span className="ms-baslik-metin">{baslik}</span></Link>
+          ? <Link className="ms-baslik" href={href} scroll={yerinde ? false : undefined}><span className="ms-baslik-metin">{baslik}</span></Link>
           : <span className="ms-baslik"><span className="ms-baslik-metin">{baslik}</span></span>}
         {durum ? <span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span> : null}
       </div>

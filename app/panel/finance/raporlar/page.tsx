@@ -79,10 +79,11 @@ const INDIRILEBILIR = new Set<RaporAnahtari>([
 export default async function ReportingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string }>;
+  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string; dokum_sirala?: string; dokum_yon?: string }>;
 }) {
   const params = await searchParams;
-  const { membership, organization, modules, yetkiler, izin, supabase } = await getPanelContext();
+  const { membership, organization, modules, yetkiler, izin, supabase, userId } = await getPanelContext();
+  const tercihBaglami = { supabase, membership, userId };
   // Finans kapısı (sahip/yönetici) layout'ta; burada Raporlar modülü ve rol yetkisi
   const access = { modules, yetkiler };
   /* Kapı iki parçalı: Raporlama modülü kurumda açık mı, rolde rapor
@@ -202,12 +203,12 @@ export default async function ReportingPage({
         indirmeAdresi={INDIRILEBILIR.has(acik.anahtar) && izin("rapor.disa_aktar") ? indirmeAdresi(acik.anahtar) : undefined}
       >
         {acik.anahtar === "kokpit" ? <KokpitRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
         {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
-        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
         {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
       </RaporPenceresi>
     ) : null}

@@ -31,6 +31,7 @@ export function ListeSuzgeci({
   durumEtiketi,
   gizli,
   temsilci,
+  ekSecimler = [],
   arama,
 }: {
   /** Formun gönderildiği liste adresi. */
@@ -41,7 +42,13 @@ export function ListeSuzgeci({
   /** Form gönderilirken korunan süzgeçler (durum, sıralama). */
   gizli: [string, string][];
   /** Kişi süzgeci; ad/etiket verilmezse CRM'deki temsilci süzgeci (İşler: name="sorumlu", "Sorumlu"). */
-  temsilci: { deger: string; secenekler: SeciciSecenek[]; ad?: string; etiket?: string };
+  temsilci?: { deger: string; secenekler: SeciciSecenek[]; ad?: string; etiket?: string };
+  /*
+    Ek seçiciler (09.12.2026, Finans: Tahsilatlar'da Müşteri + Vade/Dönem,
+    Faturalar'da yön sekmesinin yanında ikinci süzgeç yok). Temsilci
+    seçicisiyle aynı bileşen ve boy, aynı satırda; seçilince form gönderilir.
+  */
+  ekSecimler?: { ad: string; etiket: string; deger: string; secenekler: SeciciSecenek[] }[];
   arama: { ad: string; deger: string; ipucu: string; etiket: string };
 }) {
   return (
@@ -54,7 +61,8 @@ export function ListeSuzgeci({
       {durumEtiketi ? <span className="talep-suzgec-etiket">{durumEtiketi}</span> : null}
       <form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
-        <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" />
+        {ekSecimler.map((x) => <Secici key={x.ad} name={x.ad} deger={x.deger} secenekler={x.secenekler} etiket={x.etiket} otomatikGonder className="liste-suzgec-temsilci" />)}
+        {temsilci ? <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" /> : null}
         <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" />
       </form>
     </div>

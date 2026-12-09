@@ -28,6 +28,9 @@ const SINIF: Record<string, string> = {
   gecerlilik: "crm-col-date",
   takip: "crm-col-contact crm-col-takip",
 };
+/* Katalogda `sag` işaretli sütun (Finans tutarları, 09.12.2026) sağa hizalı:
+   eskiden hiza yalnızca "tutar" anahtarına bağlıydı ve Finans'ın "Kalan",
+   "Açık bakiye" gibi para sütunları başlıkta sola yaslanıyordu. */
 
 export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
   sutunlar: readonly Sutun[];
@@ -44,7 +47,7 @@ export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
           return (
             <th
               key={s.anahtar}
-              className={["sutun-basligi", SINIF[s.anahtar]].filter(Boolean).join(" ")}
+              className={["sutun-basligi", SINIF[s.anahtar] ?? (s.sag ? "crm-col-amount" : null)].filter(Boolean).join(" ")}
               data-sutun={s.anahtar}
               tabIndex={siralanir ? undefined : 0}
               aria-haspopup="menu"

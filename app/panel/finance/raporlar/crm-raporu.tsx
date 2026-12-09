@@ -6,6 +6,8 @@ import { crmModeli, type CrmModeli, type CrmSozlesmesi, type CrmTalebi } from "@
 import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { crmTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
@@ -88,7 +90,8 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
   return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, doviz };
 }
 
-export async function CrmRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
+export async function CrmRaporu(girdi: RaporGirdisi) {
+  const { supabase, organizationId, donem } = girdi;
   const m = await crmVerisi({ supabase, organizationId, donem });
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
@@ -254,35 +257,33 @@ export async function CrmRaporu({ supabase, organizationId, donem }: RaporGirdis
         <span>Ömür boyu sözleşme tutarına göre · ilk 20</span>
       </div>
       {m.enDegerli.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            {m.kimliksizSozlesme ? (
-              <caption>
-                {m.kimliksizSozlesme} imzalı sözleşmenin cari kaydı yok; o müşteriler
-                ADINDAN gruplandı. Aynı müşteri farklı yazımlarla girildiyse iki satır
-                görünebilir — cari kaydı açıldığında birleşir.
-              </caption>
-            ) : null}
-            <thead><tr><th>Müşteri</th><th className="rpt-money">Sözleşme</th><th>İlk iş</th><th>Son iş</th><th className="rpt-money">Toplam</th></tr></thead>
-            <tbody>
-              {m.enDegerli.map((musteri) => <tr key={musteri.anahtar}>
-                <th scope="row">
-                  {musteri.cariId ? (
-                    /* Cari kaydı varsa cari hesabına geçiş; yoksa
-                       bağlantı YOK — tıklanıp boş sayfa açmak,
-                       kaydın olmadığını hata gibi göstermek olurdu. */
-                    <Link href={`/panel/finance/musteri/${musteri.cariId}`} className="rapor-kayit-link"><b>{musteri.ad}</b></Link>
-                  ) : <b>{musteri.ad}</b>}
-                  {musteri.sozlesmeAdet > 1 ? <small>Tekrar eden müşteri</small> : <small>{musteri.cariId ? "Cari hesabı var" : "Cari kaydı yok"}</small>}
-                </th>
-                <td className="rpt-money">{musteri.sozlesmeAdet}</td>
-                <td>{gunYazisi(musteri.ilkIs)}</td>
-                <td>{gunYazisi(musteri.sonIs)}</td>
-                <td className="rpt-money">{money(musteri.tutar)}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
+        <RaporDokumu
+          tablo="rapor_crm_degerli"
+          girdi={girdi}
+          kayitlar={m.enDegerli.map((x) => ({ ...x, id: x.anahtar }))}
+          siraAnahtarlari={{ musteri: (x) => x.ad, adet: (x) => x.sozlesmeAdet, ilk: (x) => x.ilkIs, son: (x) => x.sonIs, toplam: (x) => x.tutar }}
+          aciklama={m.kimliksizSozlesme ? <>
+            {m.kimliksizSozlesme} imzalı sözleşmenin cari kaydı yok; o müşteriler
+            ADINDAN gruplandı. Aynı müşteri farklı yazımlarla girildiyse iki satır
+            görünebilir — cari kaydı açıldığında birleşir.
+          </> : null}
+          satir={(x, gorunen) => {
+            /* Cari kaydı varsa Finans'ın müşteri çekmecesi; yoksa satır
+               bağlantısız (menüde "Cari ekstre" de yok) — tıklanıp boş sayfa
+               açmak, kaydın olmadığını hata gibi göstermek olurdu. */
+            const ac = x.cariId ? { etiket: "Müşteriyi aç", href: `/panel/finance?musteri=${x.cariId}` } : null;
+            const alt = x.sozlesmeAdet > 1 ? "Tekrar eden müşteri" : x.cariId ? "Cari hesabı var" : "Cari kaydı yok";
+            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac ?? { etiket: "Sözleşmeleri gör", href: `/panel/crm/contracts?search=${encodeURIComponent(x.ad)}` }}
+              baslik={x.ad} konu={alt} cariId={x.cariId} alt={[alt, `${x.sozlesmeAdet} sözleşme`]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
+              hucreler={{
+                musteri: <td data-label="Müşteri">{ac ? <Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link> : <span className="crm-table-title">{x.ad}</span>}<span className="crm-table-sub">{alt}</span></td>,
+                adet: <TutarHucresi etiket="Sözleşme">{x.sozlesmeAdet}</TutarHucresi>,
+                ilk: <MetinHucresi etiket="İlk iş">{gunYazisi(x.ilkIs)}</MetinHucresi>,
+                son: <MetinHucresi etiket="Son iş">{gunYazisi(x.sonIs)}</MetinHucresi>,
+                toplam: <TutarHucresi etiket="Toplam" guclu>{money(x.tutar)}</TutarHucresi>,
+              }} />;
+          }}
+        />
       ) : <p className="rpt-empty-note">Henüz imzalanmış sözleşme yok.</p>}
     </section>
   </>;

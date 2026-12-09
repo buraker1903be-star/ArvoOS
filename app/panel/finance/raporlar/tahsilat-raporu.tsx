@@ -7,6 +7,9 @@ import { buildAccountBalances, netTahsilatToplamdan, type CariToplam } from "../
 import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { tahsilatTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { TutarHucresi } from "../fn/liste/finans-tablosu";
+import { DurumEtiketi } from "../../components/ui";
 import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, paraBirimi, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 import type { DagitilacakTaksit } from "@/lib/taksit-dagitimi";
 
@@ -148,7 +151,8 @@ export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporG
   return { ...kur(ESAS_PARA_BIRIMI), doviz };
 }
 
-export async function TahsilatRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
+export async function TahsilatRaporu(girdi: RaporGirdisi) {
+  const { supabase, organizationId, donem } = girdi;
   const m = await tahsilatVerisi({ supabase, organizationId, donem });
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
@@ -316,25 +320,27 @@ export async function TahsilatRaporu({ supabase, organizationId, donem }: RaporG
         <span>En çok geciken üstte · ilk 20 müşteri</span>
       </div>
       {m.musteriler.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            <thead><tr><th>Müşteri</th><th className="rpt-money">Açık bakiye</th><th className="rpt-money">Vadesi geçmiş</th><th className="rpt-money">Yaklaşan ({YAKLASAN_GUN} gün)</th></tr></thead>
-            <tbody>
-              {m.musteriler.map((musteri) => <tr key={musteri.id} data-tone={musteri.gecikmis ? "danger" : undefined}>
-                <th scope="row">
-                  {/* Rapordan cari hesabına geçiş: hangi müşteri
-                      olduğunu ayrıca aramak zorunda kalmak raporu
-                      yarım bırakmaktı. */}
-                  <Link href={`/panel/finance/musteri/${musteri.id}`} className="rapor-kayit-link"><b>{musteri.ad}</b></Link>
-                  {musteri.enEskiVade ? <small>En eski geçmiş vade {gunYazisi(musteri.enEskiVade)}</small> : null}
-                </th>
-                <td className="rpt-money">{money(musteri.bakiye)}</td>
-                <td className="rpt-money">{musteri.gecikmis ? money(musteri.gecikmis) : "—"}</td>
-                <td className="rpt-money">{musteri.yaklasan ? money(musteri.yaklasan) : "—"}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
+        <RaporDokumu
+          tablo="rapor_tahsilat_musteri"
+          girdi={girdi}
+          kayitlar={m.musteriler}
+          siraAnahtarlari={{ musteri: (x) => x.ad, acik: (x) => x.bakiye, geciken: (x) => x.gecikmis || null, yaklasan: (x) => x.yaklasan || null }}
+          satir={(x, gorunen) => {
+            /* Rapordan Finans'ın müşteri çekmecesine (Müşteriler ekranıyla aynı
+               detay): hangi müşteri olduğunu ayrıca aramak raporu yarım bırakmaktı. */
+            const ac = { etiket: "Müşteriyi aç", href: `/panel/finance?musteri=${x.id}` };
+            const eski = x.enEskiVade ? `En eski geçmiş vade ${gunYazisi(x.enEskiVade)}` : null;
+            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.ad} konu="Açık bakiye" cariId={x.id}
+              alt={[eski]} durum={x.gecikmis ? { etiket: "Gecikmiş", ton: "danger" } : null}
+              isaretler={[{ metin: `Bakiye ${money(x.bakiye)}`, ton: "guclu" }, x.gecikmis ? { metin: `${money(x.gecikmis)} gecikmiş`, ton: "tehlike" } : null, x.yaklasan ? { metin: `${money(x.yaklasan)} yaklaşan`, ton: "sessiz" } : null]}
+              hucreler={{
+                musteri: <td data-label="Müşteri"><Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link>{eski ? <span className="crm-table-sub">{eski}</span> : null}</td>,
+                acik: <TutarHucresi etiket="Açık bakiye" guclu>{money(x.bakiye)}</TutarHucresi>,
+                geciken: <TutarHucresi etiket="Vadesi geçmiş">{x.gecikmis ? <DurumEtiketi ton="danger">{money(x.gecikmis)}</DurumEtiketi> : "—"}</TutarHucresi>,
+                yaklasan: <TutarHucresi etiket={`Yaklaşan (${YAKLASAN_GUN} gün)`}>{x.yaklasan ? money(x.yaklasan) : "—"}</TutarHucresi>,
+              }} />;
+          }}
+        />
       ) : <p className="rpt-empty-note">Açık alacağı olan müşteri yok.</p>}
     </section>
   </>;

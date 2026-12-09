@@ -6,6 +6,8 @@ import { satisModeli, type SatisModeli, type SatisSozlesmesi, type SatisTalebi, 
 import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { satisTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
@@ -110,7 +112,8 @@ export async function satisVerisi({ supabase, organizationId, donem }: RaporGird
   return { ...kur("TRY"), doviz };
 }
 
-export async function SatisRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
+export async function SatisRaporu(girdi: RaporGirdisi) {
+  const { supabase, organizationId, donem } = girdi;
   const m = await satisVerisi({ supabase, organizationId, donem });
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
@@ -204,25 +207,25 @@ export async function SatisRaporu({ supabase, organizationId, donem }: RaporGird
     <section className="rapor-blok">
       <div className="rapor-blok-bas"><h3>En büyük satışlar</h3><span>Dönemin ilk on sözleşmesi</span></div>
       {m.enBuyuk.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            <thead><tr><th>Sözleşme</th><th>Müşteri</th><th>İmza</th><th className="rpt-money">Tutar</th></tr></thead>
-            <tbody>
-              {m.enBuyuk.map((s) => <tr key={s.id}>
-                <th scope="row">
-                  {/* Rapordan KAYDA geçiş: sözleşme detayına gidiyor.
-                      Rakamı görüp "hangi sözleşmeydi" diye aramak
-                      zorunda kalmak, raporu yarım bırakmaktı. */}
-                  <Link href={`/panel/crm/contracts/${s.id}`} className="rapor-kayit-link"><b>{s.no}</b></Link>
-                  <small>{s.baslik}</small>
-                </th>
-                <td>{s.musteri}</td>
-                <td>{gunYazisi(s.gun)}</td>
-                <td className="rpt-money">{money(s.tutar)}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
+        <RaporDokumu
+          tablo="rapor_satis_buyuk"
+          girdi={girdi}
+          kayitlar={m.enBuyuk}
+          siraAnahtarlari={{ sozlesme: (x) => x.no, musteri: (x) => x.musteri, imza: (x) => x.gun, tutar: (x) => x.tutar }}
+          satir={(x, gorunen) => {
+            /* Rapordan KAYDA geçiş: sözleşme detayına gidiyor. Rakamı görüp
+               "hangi sözleşmeydi" diye aramak zorunda kalmak, raporu yarım bırakmaktı. */
+            const ac = { etiket: "Sözleşmeyi aç", href: `/panel/crm/contracts/${x.id}` };
+            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.no} konu={x.baslik}
+              alt={[x.musteri, gunYazisi(x.gun)]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
+              hucreler={{
+                sozlesme: <td data-label="Sözleşme"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{x.no}</span></Link><span className="crm-table-sub">{x.baslik}</span></td>,
+                musteri: <MetinHucresi etiket="Müşteri">{x.musteri}</MetinHucresi>,
+                imza: <MetinHucresi etiket="İmza">{gunYazisi(x.gun)}</MetinHucresi>,
+                tutar: <TutarHucresi etiket="Tutar" guclu>{money(x.tutar)}</TutarHucresi>,
+              }} />;
+          }}
+        />
       ) : <p className="rpt-empty-note">Bu dönemde imzalanmış sözleşme yok.</p>}
     </section>
   </>;

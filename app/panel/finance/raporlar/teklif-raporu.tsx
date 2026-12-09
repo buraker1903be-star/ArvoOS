@@ -6,6 +6,9 @@ import { teklifModeli, type TeklifModeli, type TeklifSatiri, type TeklifSozlesme
 import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Tone, type Widget } from "./rapor-parcalari";
 import { teklifTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
+import { DurumEtiketi } from "../../components/ui";
 import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
@@ -125,7 +128,8 @@ const DURUM_TONU: Record<string, Tone> = {
   sent: "gold", draft: "info", archived: "info",
 };
 
-export async function TeklifRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
+export async function TeklifRaporu(girdi: RaporGirdisi) {
+  const { supabase, organizationId, donem } = girdi;
   const m = await teklifVerisi({ supabase, organizationId, donem });
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
      Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
@@ -251,32 +255,38 @@ export async function TeklifRaporu({ supabase, organizationId, donem }: RaporGir
         <span>Şu anki durum · en uzun bekleyen üstte</span>
       </div>
       {m.bekleyenler.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            <caption>
-              “Müşteri açtı mı” sözleşme bağlantısının açılıp açılmadığını gösterir ve kararı değiştirir:
-              açılmamış bir sözleşme için hatırlatma, açılıp imzalanmamış için telefon gerekir.
-            </caption>
-            <thead><tr><th>Sözleşme</th><th>Müşteri</th><th>Gönderim</th><th className="rpt-money">Bekleme</th><th className="rpt-money">Tutar</th></tr></thead>
-            <tbody>
-              {m.bekleyenler.map((b) => <tr key={b.id} data-tone={(b.beklemeGun ?? 0) > 14 ? "danger" : undefined}>
-                <th scope="row">
-                  <Link href={`/panel/crm/contracts/${b.id}`} className="rapor-kayit-link"><b>{b.no}</b></Link>
-                  <small>{b.goruldu ? `Müşteri açtı · ${b.goruntuleme} görüntüleme` : "Müşteri henüz açmadı"}</small>
-                </th>
-                <td>{b.musteri}</td>
-                <td>{b.gonderimGun ? gunYazisi(b.gonderimGun) : "—"}</td>
-                <td className="rpt-money">
-                  <div className="rapor-bekleme">
-                    <span>{b.beklemeGun === null ? "—" : `${b.beklemeGun} gün`}</span>
-                    <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(4, ((b.beklemeGun ?? 0) / enUzunBekleme) * 100)}%`)} /></div>
-                  </div>
-                </td>
-                <td className="rpt-money">{money(b.tutar)}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
+        <RaporDokumu
+          tablo="rapor_teklif_bekleyen"
+          girdi={girdi}
+          kayitlar={m.bekleyenler}
+          siraAnahtarlari={{ sozlesme: (b) => b.no, musteri: (b) => b.musteri, gonderim: (b) => b.gonderimGun, bekleme: (b) => b.beklemeGun, tutar: (b) => b.tutar }}
+          aciklama={<>
+            “Müşteri açtı mı” sözleşme bağlantısının açılıp açılmadığını gösterir ve kararı değiştirir:
+            açılmamış bir sözleşme için hatırlatma, açılıp imzalanmamış için telefon gerekir.
+          </>}
+          satir={(b, gorunen) => {
+            const ac = { etiket: "Sözleşmeyi aç", href: `/panel/crm/contracts/${b.id}` };
+            const gorulme = b.goruldu ? `Müşteri açtı · ${b.goruntuleme} görüntüleme` : "Müşteri henüz açmadı";
+            const uzun = (b.beklemeGun ?? 0) > 14;
+            return <DokumSatiri id={b.id} gorunen={gorunen} ac={ac} baslik={b.no} konu={gorulme}
+              alt={[b.musteri, gorulme]} durum={uzun ? { etiket: `${b.beklemeGun} gün`, ton: "danger" } : null}
+              isaretler={[{ metin: money(b.tutar), ton: "guclu" }, b.beklemeGun !== null && !uzun ? { metin: `${b.beklemeGun} gün bekliyor`, ton: "sessiz" } : null]}
+              hucreler={{
+                sozlesme: <td data-label="Sözleşme"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{b.no}</span></Link><span className="crm-table-sub">{gorulme}</span></td>,
+                musteri: <MetinHucresi etiket="Müşteri">{b.musteri}</MetinHucresi>,
+                gonderim: <MetinHucresi etiket="Gönderim">{b.gonderimGun ? gunYazisi(b.gonderimGun) : null}</MetinHucresi>,
+                bekleme: (
+                  <TutarHucresi etiket="Bekleme">
+                    <div className="rapor-bekleme">
+                      {b.beklemeGun === null ? <span>—</span> : uzun ? <DurumEtiketi ton="danger">{b.beklemeGun} gün</DurumEtiketi> : <span>{b.beklemeGun} gün</span>}
+                      <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(4, ((b.beklemeGun ?? 0) / enUzunBekleme) * 100)}%`)} /></div>
+                    </div>
+                  </TutarHucresi>
+                ),
+                tutar: <TutarHucresi etiket="Tutar" guclu>{money(b.tutar)}</TutarHucresi>,
+              }} />;
+          }}
+        />
       ) : <div className="rpt-empty" data-tone="success">
         <span className="rpt-insight-icon"><Icon name="heart" size={20} /></span>
         <b>İmza bekleyen sözleşme yok</b>

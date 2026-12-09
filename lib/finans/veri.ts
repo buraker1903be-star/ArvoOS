@@ -208,8 +208,17 @@ export const tahsilatToplami = (t: TahsilatSatiri[]) => t.filter((x) => (x.curre
 export function musteriOzetleri(v: FinansVerisi, alacaklar: AlacakSatiri[]) {
   const acik = new Map<string, number>();
   const geciken = new Map<string, number>();
+  /* TRY dışı açık bakiye ayrı tutulur (09.12.2026): eskiden yalnızca TRY sayılıyor, USD alacağı olan müşteri listede ₺0 görünüyordu. Birimler toplanmaz. */
+  const doviz = new Map<string, Map<string, number>>();
   for (const a of alacaklar) {
-    if (!TRY(a)) continue;
+    if (!TRY(a)) {
+      if (a.kalan > 0) {
+        const m = doviz.get(a.partyId) ?? new Map<string, number>();
+        m.set(a.paraBirimi, (m.get(a.paraBirimi) ?? 0) + a.kalan);
+        doviz.set(a.partyId, m);
+      }
+      continue;
+    }
     acik.set(a.partyId, (acik.get(a.partyId) ?? 0) + a.kalan);
     if (a.durum === "vadesi_gecen") geciken.set(a.partyId, (geciken.get(a.partyId) ?? 0) + a.kalan);
   }
@@ -222,6 +231,7 @@ export function musteriOzetleri(v: FinansVerisi, alacaklar: AlacakSatiri[]) {
   return v.musteriler.filter((m) => m.party_type !== "supplier").map((m) => ({
     ...m,
     acikBakiye: acik.get(m.id) ?? 0,
+    dovizBakiye: [...(doviz.get(m.id) ?? new Map<string, number>()).entries()].sort(([a], [b]) => a.localeCompare(b)).map(([birim, tutar]) => ({ birim, tutar })),
     geciken: geciken.get(m.id) ?? 0,
     sonHareket: son.get(m.id) ?? null,
     gecmisiVar: gecmisi.has(m.id),

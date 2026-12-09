@@ -27,6 +27,15 @@ const YOLLAR: Record<string, string[]> = {
   arsivle: ["M3 4h18v4H3z", "M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8", "M10 12h4"],
   kapat: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M15 9l-6 6", "M9 9l6 6"],
   sil: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14H6L5 6", "M10 11v6", "M14 11v6"],
+  /* Finans satırları (09.12.2026): cari ekstre (liste belgesi), tahsilat ve ödeme (kart), müşteri (kişi), arşivden çıkar (geri ok), PDF (belge), bağlı kaynak (ok). */
+  ekstre: ["M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z", "M14 3v6h6", "M8 13h8", "M8 17h5"],
+  tahsilat: ["M2 7h20v12H2z", "M2 11h20", "M6 15h4"],
+  odeme: ["M2 7h20v12H2z", "M2 11h20", "M6 15h4"],
+  musteri: ["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", "M12 7a4 4 0 1 0 0 .01"],
+  geri: ["M9 14 4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3"],
+  pdf: ["M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z", "M14 3v6h6", "M9 15h6"],
+  kaynak: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
+  yansit: ["M3 12h13", "M12 7l5 5-5 5", "M21 4v16"],
 };
 
 export function EylemSimgesi({ anahtar }: { anahtar: string }) {

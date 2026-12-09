@@ -25,6 +25,19 @@ export type KayitEylemi = {
   anahtar: string;
   etiket: string;
   ton: EylemTonu;
+  /*
+    Finans (09.12.2026): işlemin gideceği adres. Finans satırlarının
+    işlemleri çoğunlukla aynı sayfanın sağ çekmecesini açıyor (?musteri=,
+    ?alacak=, ?maliyet=…); adres sayfada kuruluyor, menü yalnızca gidiyor.
+    Aynı sayfadaki adres kaydırmayı korur.
+  */
+  href?: string;
+  /** Adres yeni sekmede açılır (fatura PDF'i: sayfa değil, belge). */
+  yeniSekme?: boolean;
+  /** Finans: sunucu işlemine gidecek alanlar (işlem menüye `sunucuIslemleri` ile verilir). */
+  alanlar?: Record<string, string>;
+  /** Finans: sunucu işleminden önce sorulacak onay. */
+  onay?: { baslik: string; metin: string };
 };
 
 /** Sayfanın `izin()` işlevinin daraltılmış hâli: testte düz bir küme yetiyor. */

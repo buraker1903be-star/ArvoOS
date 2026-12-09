@@ -28,14 +28,12 @@ const LISTE_SAYFALARI = [
   "app/panel/crm/proposals/teklif-listesi.tsx",
   "app/panel/operations/isler/page.tsx",
   "app/panel/hr/page.tsx",
-  "app/panel/finance/page.tsx",
+  /* 09.12.2026: Finans listeleri ve rapor dökümleri ortak tabloda; satır
+     tıklamasını o bileşen kuruyor (sayfalar onu kullanıyor, aşağıdaki test). */
+  "app/panel/finance/fn/liste/finans-tablosu.tsx",
+  "app/panel/finance/raporlar/rapor-dokumu.tsx",
   // Detay tabloları (09.10.2026): müşteri kayıtları, maliyet kalemleri, cari ödeme takvimi.
   "app/panel/musteri/musteri-detayi.tsx",
-  /* 08.12.2026: maliyet detayı İş Maliyetleri sayfasına taşındı. */
-  "app/panel/finance/maliyetler/page.tsx",
-  "app/panel/finance/tahsilatlar/page.tsx",
-  "app/panel/finance/odemeler/page.tsx",
-  "app/panel/finance/faturalar/page.tsx",
   "app/panel/accounts/cari-hesap.tsx",
 ];
 
@@ -65,6 +63,14 @@ test("liste ve detay tablolarının hepsi satır tıklamasını kuruyor", () => 
     const metin = oku(sayfa);
     assert.match(metin, /<SatirTiklama \/>/, `${sayfa}: <SatirTiklama /> yok`);
     assert.match(metin, /import \{ SatirTiklama \}/, `${sayfa}: SatirTiklama içe aktarılmamış`);
+  }
+});
+
+test("Finans listeleri ortak tabloyu kullanıyor (satır tıklaması oradan)", () => {
+  /* Eskiden her Finans sayfası <SatirTiklama />'yı kendisi kuruyordu; artık
+     FinansTablosu kuruyor. Sayfa ortak tablodan çıkarsa satır tıklaması da gider. */
+  for (const sayfa of ["app/panel/finance/page.tsx", "app/panel/finance/tahsilatlar/page.tsx", "app/panel/finance/maliyetler/page.tsx", "app/panel/finance/odemeler/page.tsx", "app/panel/finance/faturalar/page.tsx"]) {
+    assert.match(oku(sayfa), /<FinansTablosu\b/, `${sayfa}: FinansTablosu yok`);
   }
 });
 

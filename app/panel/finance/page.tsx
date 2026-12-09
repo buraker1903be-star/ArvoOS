@@ -1,17 +1,21 @@
 import Link from "next/link";
-import { SatirTiklama } from "../crm/satir-tiklama";
 import { redirect } from "next/navigation";
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { Girdi, Secim, MetinAlani, DugmeBaglanti } from "../components/ui";
+import { ListeSuzgeci } from "../crm/liste-suzgeci";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { telefonAnahtari } from "@/lib/liste-arama";
-import { alacaklariKur, finansBaglami, finansVerisi, musteriOzetleri, type FinansVerisi } from "@/lib/finans/veri";
+import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { finansBaglami, musteriOzetleri, type FinansVerisi } from "@/lib/finans/veri";
 import { bakiyeYonu, cariHareketleri, ekstreKur } from "@/lib/finans/ekstre";
-import { FnBaslik, FnDurum, FnKartHatasi, FnSekmeler, IstekAnahtari, Simge, adresKur, gunYaz, oku, tl } from "./fn/ortak";
+import { FnDurum, FnKartHatasi, IstekAnahtari, adresKur, gunYaz, oku, tl } from "./fn/ortak";
 import { CekmeceAdresi } from "./fn/istemci";
 import { musteriArsiv, musteriKaydet } from "./fn/actions";
 import { MUSTERILER, musteriAdresi, tahsilatAdresi } from "./fn/adresler";
+import { FinansTablosu } from "./fn/liste/finans-tablosu";
+import { MUSTERI_LISTE_DEGISKENLERI, musteriListesiBaglami, musteriParametreleri, musteriSatirlari } from "./fn/liste/musteri-listesi";
+import { musterileriYukle } from "./fn/liste/liste-actions";
 
 /*
   FİNANS → MÜŞTERİLER (08.12.2026, Finans yenilemesi). CRM ile AYNI kayıt
@@ -25,76 +29,79 @@ import { MUSTERILER, musteriAdresi, tahsilatAdresi } from "./fn/adresler";
   (lib/finans/veri.ts → alacaklariKur); bakiyesi sıfır müşteri de
   kaydedilir. Geçmişi olan müşteri silinmez, arşivlenir (Aktif/Arşiv).
   Detay ?musteri=<id>&sekme=bilgiler|ekstre|kayitlar ile sağ çekmecede.
+
+  09.12.2026: liste CRM ve İşler'in ORTAK TABLOSUNDA (fn/liste/*):
+  liste kartı + ortak süzgeç satırı (sekmeler, sayılar, Tip seçicisi,
+  arama), sütun gösterme/gizleme, taşıma, genişlik ve sıralama (tercih
+  kullanıcı + kurum başına, "finans_musteriler"), kaydırdıkça yükleme,
+  satıra tıklama sağ çekmeceyi açar, dişli ve sağ tık aynı işlem menüsü,
+  telefonda tek kart. Eskiden kendi .fn-tablo'su vardı: bütün satırlar
+  tek seferde, sütunlar sabit, toplam yalnızca TRY.
 */
-type Sorgu = { ara?: string; tip?: string; durum?: string; musteri?: string; sekme?: string; bas?: string; bit?: string; yeni?: string; bul?: string; gorunum?: string; maliyet?: string };
+type Sorgu = { ara?: string; tip?: string; durum?: string; sirala?: string; yon?: string; musteri?: string; sekme?: string; bas?: string; bit?: string; yeni?: string; bul?: string; gorunum?: string; maliyet?: string };
 const normal = (s: string) => s.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
 
 export default async function MusterilerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
   // Eski "İş Maliyetleri" görünümü kendi sayfasında; paylaşılmış bağlantılar çalışsın.
   if (q.gorunum === "maliyet") redirect(q.maliyet ? `/panel/finance/maliyetler?maliyet=${encodeURIComponent(q.maliyet)}` : "/panel/finance/maliyetler");
-  const ctx = await finansBaglami();
-  const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
-  const ara = (q.ara ?? "").trim().slice(0, 80);
-  const tip = q.tip === "bireysel" || q.tip === "kurumsal" ? q.tip : "";
-  const durum = q.durum === "arsiv" ? "arsiv" : "aktif";
-  const mevcut: Record<string, string | undefined> = { ara: ara || undefined, tip: tip || undefined, durum: durum === "arsiv" ? "arsiv" : undefined };
-
-  const veri = await oku("müşteri verisi", () => finansVerisi(ctx));
-  const v = veri.hata ? null : veri.veri;
-  const alacaklar = v ? alacaklariKur(v) : [];
-  const ozetler = v ? musteriOzetleri(v, alacaklar) : [];
-  const araN = normal(ara);
-  const araTel = telefonAnahtari(ara);
-  const uyar = (m: (typeof ozetler)[number]) =>
-    (!tip || m.musteri_tipi === tip) &&
-    (!araN || normal(m.name).includes(araN) || (m.email ?? "").toLowerCase().includes(araN) || (araTel && m.phone && (telefonAnahtari(m.phone) ?? "").includes(araTel)));
-  const aktifler = ozetler.filter((m) => !m.arsivlendi_at && uyar(m));
-  const arsiv = ozetler.filter((m) => m.arsivlendi_at && uyar(m));
-  const liste = durum === "arsiv" ? arsiv : aktifler;
-  const toplam = liste.reduce((t, m) => t + m.acikBakiye, 0);
+  const parametreler = musteriParametreleri(q);
+  const b = await musteriListesiBaglami(parametreler);
+  const { ctx, v, ozetler, cariYonetir, ara, tip, durum, mevcut, siralama } = b;
+  const ilkGrup = v ? musteriSatirlari(b, 0, q.musteri) : { satirlar: [], devam: false };
+  const listeAnahtari = MUSTERI_LISTE_DEGISKENLERI.map((ad) => `${ad}=${parametreler[ad] ?? ""}`).join("&");
+  const suzgecli = Boolean(ara || tip);
 
   return (
-    <main className="fn" aria-labelledby="fn-mu-baslik">
-      <FnBaslik baslik="Müşteriler" aciklama="CRM ile ortak müşteri kaydı, açık bakiye ve cari ekstre">
-        {cariYonetir ? <DugmeBaglanti href={adresKur(MUSTERILER, mevcut, { yeni: "musteri" })} tur="birincil">Yeni müşteri</DugmeBaglanti> : null}
-      </FnBaslik>
-      <h2 id="fn-mu-baslik" className="fn-gizli">Müşteri listesi</h2>
-      <FnSekmeler etiket="Müşteri durumu" sekmeler={[
-        { ad: "Aktif", href: adresKur(MUSTERILER, mevcut, { durum: null }), secili: durum === "aktif", sayi: v ? aktifler.length : null },
-        { ad: "Arşiv", href: adresKur(MUSTERILER, mevcut, { durum: "arsiv" }), secili: durum === "arsiv", sayi: v ? arsiv.length : null },
-      ]} />
-      <form className="fn-suzgec" action={MUSTERILER} method="get" role="search" aria-label="Müşteri ara">
-        {durum === "arsiv" ? <input type="hidden" name="durum" value="arsiv" /> : null}
-        <Girdi etiket="Ara" name="ara" type="search" defaultValue={ara} placeholder="Ad, unvan, telefon, e-posta" />
-        <Secim etiket="Tip" name="tip" defaultValue={tip} otomatikGonder>
-          <option value="">Tümü</option><option value="bireysel">Bireysel</option><option value="kurumsal">Kurumsal</option>
-        </Secim>
-        <button type="submit" className="os5-dugme os5-dugme--ikincil">Ara</button>
-      </form>
+    <main className="talep cari ekip talepler teklifler liste-sayfa fn-liste" aria-labelledby="fn-mu-baslik">
+      <header className="talep-bas">
+        <div className="talep-bas-metin">
+          <small className="panel-kicker">FİNANS</small>
+          <h1 id="fn-mu-baslik">Müşteriler</h1>
+        </div>
+        <div className="talep-bas-eylem">
+          {cariYonetir ? <DugmeBaglanti href={adresKur(MUSTERILER, mevcut, { yeni: "musteri" })} tur="birincil">Yeni müşteri</DugmeBaglanti> : null}
+        </div>
+      </header>
 
-      <section className="fn-kart fn-kart--genis" aria-label="Liste">
-        {!v ? <FnKartHatasi ad="Müşteriler" /> : liste.length === 0 ? <p className="fn-bos">{ara || tip ? "Aramaya uyan müşteri yok." : durum === "arsiv" ? "Arşivde müşteri yok." : "Henüz müşteri yok."}</p> : (
-          <div className="fn-tablo-kap">
-              <SatirTiklama />
-            <table className="fn-tablo">
-              <thead><tr><th>Ad / unvan</th><th>Tip</th><th>İletişim</th><th className="fn-sag">Açık bakiye</th><th>Son hareket</th></tr></thead>
-              <tbody>
-                {liste.map((m) => (
-                  <tr key={m.id} data-secili={q.musteri === m.id ? "" : undefined}>
-                    <td data-etiket="Ad / unvan"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(MUSTERILER, mevcut, { musteri: m.id })} scroll={false}>{m.name}</Link></td>
-                    <td data-etiket="Tip"><span className="fn-not"><Simge ad={m.musteri_tipi === "kurumsal" ? "kurum" : "kisi"} boyut={14} /> {m.musteri_tipi === "kurumsal" ? "Kurumsal" : "Bireysel"}</span></td>
-                    <td data-etiket="İletişim">{m.phone || m.email ? <>{m.phone ?? ""}{m.phone && m.email ? <br /> : null}<span className="fn-not">{m.email ?? ""}</span></> : "—"}</td>
-                    <td data-etiket="Açık bakiye" className="fn-sag">{m.acikBakiye > 0 ? <b>{tl(m.acikBakiye)}</b> : tl(0)}{m.geciken > 0 ? <><br /><FnDurum ton="tehlike">{tl(m.geciken)} gecikmiş</FnDurum></> : null}</td>
-                    <td data-etiket="Son hareket">{m.sonHareket ? gunYaz(m.sonHareket) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><td colSpan={3}>Açık bakiye toplamı (TRY)</td><td className="fn-sag">{tl(toplam)}</td><td /></tr></tfoot>
-            </table>
-          </div>
-        )}
-      </section>
+      <div className="talep-izgara ekip-izgara liste-tek">
+        <section className="panel-card talep-bilgi" aria-label="Müşteri listesi">
+          <ListeSuzgeci
+            eylem={MUSTERILER}
+            sekmeler={[
+              { etiket: "Aktif", sayi: b.aktifSayi, href: adresKur(MUSTERILER, mevcut, { durum: null }), aktif: durum === "aktif" },
+              { etiket: "Arşiv", sayi: b.arsivSayi, href: adresKur(MUSTERILER, mevcut, { durum: "arsiv" }), aktif: durum === "arsiv" },
+            ]}
+            gizli={[
+              ...(durum === "arsiv" ? [["durum", "arsiv"] as [string, string]] : []),
+              ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+            ]}
+            temsilci={{ ad: "tip", etiket: "Tip", deger: tip, secenekler: [{ deger: "", etiket: "Tip: Tümü" }, { deger: "bireysel", etiket: "Bireysel" }, { deger: "kurumsal", etiket: "Kurumsal" }] }}
+            arama={{ ad: "ara", deger: ara, ipucu: "Ad, unvan, telefon, e-posta", etiket: "Müşteri ara" }}
+          />
+          {!v ? <FnKartHatasi ad="Müşteriler" /> : ilkGrup.satirlar.length ? (
+            <FinansTablosu
+              tablo="finans_musteriler"
+              katalog={b.katalog}
+              tercih={b.tercih}
+              gorunen={b.gorunen}
+              siralama={siralama}
+              siralamaAdresi={(anahtar) => adresKur(MUSTERILER, mevcut, sonrakiSiralama(siralama, anahtar))}
+              ilkGrup={ilkGrup}
+              yukle={musterileriYukle.bind(null, parametreler)}
+              listeAnahtari={listeAnahtari}
+              birim="müşteri"
+              toplam={b.toplam}
+            />
+          ) : (
+            <div className="crm-empty-state talep-bos-kutu">
+              <h2>{suzgecli ? "Eşleşen müşteri yok" : durum === "arsiv" ? "Arşivde müşteri yok" : "Henüz müşteri yok"}</h2>
+              <p>{suzgecli ? "Aramayı veya süzgeci değiştirip yeniden deneyin." : durum === "arsiv" ? "Arşivlenen müşteriler burada görünür." : "CRM'de açılan müşteriler de burada listelenir."}</p>
+              {suzgecli ? <div className="crm-empty-actions"><DugmeBaglanti tur="ikincil" href={adresKur(MUSTERILER, { durum: mevcut.durum }, {})}>Süzgeci temizle</DugmeBaglanti></div> : null}
+            </div>
+          )}
+        </section>
+      </div>
 
       {v && q.musteri ? <MusteriCekmecesi v={v} ozet={ozetler.find((m) => m.id === q.musteri) ?? null} q={q} mevcut={mevcut} cariYonetir={cariYonetir} ctx={ctx} /> : null}
       {v && cariYonetir && q.yeni === "musteri" ? <YeniMusteriCekmecesi ozetler={ozetler} bul={(q.bul ?? "").trim().slice(0, 80)} mevcut={mevcut} /> : null}

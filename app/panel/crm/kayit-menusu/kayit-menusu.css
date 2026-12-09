@@ -147,5 +147,5 @@
 
 /* Telefonda dişli: eylem hücresinin ortak düğme dolgusu (mobil-satir.css, 0 14px) simgeyi 6 px'e eziyordu. */
 @media (max-width: 760px) {
-  .os-root .panel-content .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions button.kayit-disli.kayit-disli { width: 40px; min-width: 40px; height: 40px; padding: 0; }
+  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions button.kayit-disli.kayit-disli { width: 40px; min-width: 40px; height: 40px; padding: 0; }
 }

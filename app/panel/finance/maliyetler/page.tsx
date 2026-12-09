@@ -1,15 +1,17 @@
-import Link from "next/link";
-import { SatirTiklama } from "../../crm/satir-tiklama";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
-import { finansBaglami } from "@/lib/finans/veri";
-import { maliyetAnahtari, maliyetVerisi, tryToplam, type MaliyetVerisi } from "@/lib/finans/maliyet-verisi";
-import { FnBaslik, FnKartHatasi, FnSekmeler, IstekAnahtari, adresKur, gunYaz, oku, tl } from "../fn/ortak";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
+import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { maliyetAnahtari, type MaliyetVerisi } from "@/lib/finans/maliyet-verisi";
+import { FnKartHatasi, IstekAnahtari, adresKur } from "../fn/ortak";
 import { CekmeceAdresi } from "../fn/istemci";
-import { MaliyetCekmecesi, MaliyetDurumRozeti } from "../fn/maliyet-cekmecesi";
+import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
 import { maliyetEkle } from "../fn/actions";
 import { MALIYETLER } from "../fn/adresler";
+import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
+import { MALIYET_LISTE_DEGISKENLERI, maliyetListesiBaglami, maliyetParametreleri, maliyetSatirlari } from "../fn/liste/maliyet-listesi";
+import { maliyetleriYukle } from "../fn/liste/liste-actions";
 
 /*
   İŞ MALİYETLERİ (08.12.2026, Finans yenilemesi). Eskiden Müşteriler
@@ -18,69 +20,74 @@ import { MALIYETLER } from "../fn/adresler";
   İşe bağlı (sözleşme kalemi) ve Genel gider (işe yüklenmez). Detayda
   ödeme ve müşteriye yansıtma. Yetki: finance.maliyet.yonet (menüdeki
   maliyetGorur ile aynı anahtar); yetkisiz kullanıcı tutar görmez.
+
+  09.12.2026: liste CRM ve İşler'in ORTAK TABLOSUNDA ("finans_maliyetler";
+  fn/liste/*): ortak süzgeç satırı, sütun tercihleri, sıralama,
+  kaydırdıkça yükleme, dişli ve sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { kapsam?: string; ara?: string; maliyet?: string; yeni?: string };
+type Sorgu = { kapsam?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string };
 
 export default async function MaliyetlerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
-  const ctx = await finansBaglami();
-  if (!ctx.isPlatformOwner && !ctx.izin("finance.maliyet.yonet")) {
-    return <main className="fn"><FnBaslik baslik="İş Maliyetleri" /><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
+  const parametreler = maliyetParametreleri(q);
+  const b = await maliyetListesiBaglami(parametreler);
+  if (!b.yetkili) {
+    return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>İş Maliyetleri</h1></div></header><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
   }
-  const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
-  const kapsam = q.kapsam === "is" || q.kapsam === "genel" ? q.kapsam : "";
-  const ara = (q.ara ?? "").trim().slice(0, 80);
-  const mevcut = { kapsam: kapsam || undefined, ara: ara || undefined };
-  const veri = await oku("maliyet verisi", () => maliyetVerisi(ctx));
-  const v = veri.hata ? null : veri.veri;
-  const araN = ara.toLocaleLowerCase("tr-TR");
-  const aramaUyar = (s: MaliyetVerisi["satirlar"][number]) => !araN || [s.aciklama, s.tedarikci ?? "", s.sozlesme?.contract_no ?? "", s.musteriAdi ?? "", s.kategori].some((x) => x.toLocaleLowerCase("tr-TR").includes(araN));
-  const tumu = v ? v.satirlar.filter(aramaUyar) : [];
-  const liste = tumu.filter((s) => !kapsam || s.kapsam === kapsam);
+  const { v, cariYonetir, kapsam, ara, mevcut, siralama } = b;
+  const ilkGrup = v ? maliyetSatirlari(b, 0, q.maliyet ? maliyetAnahtari(q.maliyet) : null) : { satirlar: [], devam: false };
   const secili = v && q.maliyet ? v.satirlar.find((s) => s.kaynak === maliyetAnahtari(q.maliyet!)) ?? null : null;
 
   return (
-    <main className="fn" aria-labelledby="fn-ma-baslik">
-      <FnBaslik baslik="İş Maliyetleri" aciklama="İşe bağlı maliyetler ve genel giderler; ödenen, kalan ve müşteriye yansıtılan">
-        <DugmeBaglanti href={adresKur(MALIYETLER, mevcut, { yeni: "maliyet" })} tur="birincil">Maliyet ekle</DugmeBaglanti>
-      </FnBaslik>
-      <h2 id="fn-ma-baslik" className="fn-gizli">Maliyet listesi</h2>
-      <FnSekmeler etiket="Maliyet kapsamı" sekmeler={[
-        { ad: "Tümü", href: adresKur(MALIYETLER, mevcut, { kapsam: null }), secili: !kapsam, sayi: v ? tumu.length : null },
-        { ad: "İşe bağlı", href: adresKur(MALIYETLER, mevcut, { kapsam: "is" }), secili: kapsam === "is", sayi: v ? tumu.filter((s) => s.kapsam === "is").length : null },
-        { ad: "Genel gider", href: adresKur(MALIYETLER, mevcut, { kapsam: "genel" }), secili: kapsam === "genel", sayi: v ? tumu.filter((s) => s.kapsam === "genel").length : null },
-      ]} />
-      <form className="fn-suzgec" action={MALIYETLER} method="get" role="search" aria-label="Maliyet ara">
-        {kapsam ? <input type="hidden" name="kapsam" value={kapsam} /> : null}
-        <Girdi etiket="Ara" name="ara" type="search" defaultValue={ara} placeholder="Açıklama, tedarikçi, sözleşme, müşteri" />
-        <button type="submit" className="os5-dugme os5-dugme--ikincil">Ara</button>
-      </form>
-      <section className="fn-kart fn-kart--genis" aria-label="Liste">
-        {!v ? <FnKartHatasi ad="Maliyetler" /> : liste.length === 0 ? <p className="fn-bos">{ara ? "Aramaya uyan maliyet yok." : "Bu kapsamda maliyet yok."}</p> : (
-          <div className="fn-tablo-kap">
-              <SatirTiklama />
-            <table className="fn-tablo">
-              <thead><tr><th>Tarih</th><th>Açıklama</th><th>Bağlı iş</th><th>Tedarikçi</th><th className="fn-sag">Toplam</th><th className="fn-sag">Ödenen</th><th className="fn-sag">Kalan</th><th className="fn-sag">Yansıtılan</th><th>Durum</th></tr></thead>
-              <tbody>
-                {liste.map((s) => (
-                  <tr key={s.kaynak} data-secili={secili?.kaynak === s.kaynak ? "" : undefined}>
-                    <td data-etiket="Tarih">{gunYaz(s.vade)}</td>
-                    <td data-etiket="Açıklama"><Link className="fn-satir-baglanti crm-row-link" href={adresKur(MALIYETLER, mevcut, { maliyet: s.kaynak })} scroll={false}>{s.aciklama}</Link><br /><span className="fn-not">{s.kategori}</span></td>
-                    <td data-etiket="Bağlı iş">{s.sozlesme ? <>{s.sozlesme.contract_no}<br /><span className="fn-not">{s.musteriAdi ?? ""}</span></> : <span className="fn-not">Genel gider</span>}</td>
-                    <td data-etiket="Tedarikçi">{s.tedarikci ?? "—"}</td>
-                    <td data-etiket="Toplam" className="fn-sag">{tl(s.toplam, s.paraBirimi)}</td>
-                    <td data-etiket="Ödenen" className="fn-sag">{tl(s.odenen, s.paraBirimi)}</td>
-                    <td data-etiket="Kalan" className="fn-sag"><b>{tl(s.kalan, s.paraBirimi)}</b></td>
-                    <td data-etiket="Yansıtılan" className="fn-sag">{s.kapsam === "is" ? tl(s.yansitilan) : "—"}</td>
-                    <td data-etiket="Durum"><MaliyetDurumRozeti durum={s.durum} /></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><td colSpan={4}>Toplam (TRY)</td><td className="fn-sag" data-etiket="Toplam">{tl(tryToplam(liste, (x) => x.toplam))}</td><td className="fn-sag" data-etiket="Ödenen">{tl(tryToplam(liste, (x) => x.odenen))}</td><td className="fn-sag" data-etiket="Kalan">{tl(tryToplam(liste, (x) => x.kalan))}</td><td className="fn-sag" data-etiket="Yansıtılan">{tl(tryToplam(liste, (x) => x.yansitilan))}</td><td /></tr></tfoot>
-            </table>
-          </div>
-        )}
-      </section>
+    <main className="talep cari ekip talepler teklifler liste-sayfa fn-liste" aria-labelledby="fn-ma-baslik">
+      <header className="talep-bas">
+        <div className="talep-bas-metin">
+          <small className="panel-kicker">FİNANS</small>
+          <h1 id="fn-ma-baslik">İş Maliyetleri</h1>
+        </div>
+        <div className="talep-bas-eylem">
+          <DugmeBaglanti href={adresKur(MALIYETLER, mevcut, { yeni: "maliyet" })} tur="birincil">Maliyet ekle</DugmeBaglanti>
+        </div>
+      </header>
+
+      <div className="talep-izgara ekip-izgara liste-tek">
+        <section className="panel-card talep-bilgi" aria-label="Maliyet listesi">
+          <ListeSuzgeci
+            eylem={MALIYETLER}
+            sekmeler={[
+              { etiket: "Tümü", sayi: b.sayilar.tumu, href: adresKur(MALIYETLER, mevcut, { kapsam: null }), aktif: !kapsam },
+              { etiket: "İşe bağlı", sayi: b.sayilar.is, href: adresKur(MALIYETLER, mevcut, { kapsam: "is" }), aktif: kapsam === "is" },
+              { etiket: "Genel gider", sayi: b.sayilar.genel, href: adresKur(MALIYETLER, mevcut, { kapsam: "genel" }), aktif: kapsam === "genel" },
+            ]}
+            gizli={[
+              ...(kapsam ? [["kapsam", kapsam] as [string, string]] : []),
+              ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+            ]}
+            arama={{ ad: "ara", deger: ara, ipucu: "Açıklama, tedarikçi, sözleşme, müşteri", etiket: "Maliyet ara" }}
+          />
+          {!v ? <FnKartHatasi ad="Maliyetler" /> : ilkGrup.satirlar.length ? (
+            <FinansTablosu
+              tablo="finans_maliyetler"
+              katalog={b.katalog}
+              tercih={b.tercih}
+              gorunen={b.gorunen}
+              siralama={siralama}
+              siralamaAdresi={(anahtar) => adresKur(MALIYETLER, mevcut, sonrakiSiralama(siralama, anahtar))}
+              ilkGrup={ilkGrup}
+              yukle={maliyetleriYukle.bind(null, parametreler)}
+              listeAnahtari={listeAnahtari(parametreler, MALIYET_LISTE_DEGISKENLERI)}
+              birim="maliyet"
+              toplam={b.toplam}
+            />
+          ) : (
+            <div className="crm-empty-state talep-bos-kutu">
+              <h2>{ara ? "Aramaya uyan maliyet yok" : "Bu kapsamda maliyet yok"}</h2>
+              <p>{ara ? "Aramayı değiştirip yeniden deneyin." : "İşe bağlı maliyetler ve genel giderler burada listelenir."}</p>
+              {ara ? <div className="crm-empty-actions"><DugmeBaglanti tur="ikincil" href={adresKur(MALIYETLER, { kapsam: mevcut.kapsam }, {})}>Aramayı temizle</DugmeBaglanti></div> : null}
+            </div>
+          )}
+        </section>
+      </div>
       {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-maliyet-ac" degiskenler={["maliyet"]} bugun={v.bugun} cariYonetir={cariYonetir} /> : null}
       {v && q.yeni === "maliyet" ? <YeniMaliyet v={v} kapsam={kapsam === "genel" ? "genel" : "is"} /> : null}
     </main>

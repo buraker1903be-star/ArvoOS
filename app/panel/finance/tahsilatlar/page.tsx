@@ -1,19 +1,20 @@
 import Link from "next/link";
-import { SatirTiklama } from "../../crm/satir-tiklama";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { Girdi, Secim, DugmeBaglanti } from "../../components/ui";
-import {
-  acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanToplami,
-  tahsilatDonemde, tahsilatlariKur, tahsilatToplami, vadeUyar, type AlacakSatiri, type FinansVerisi, type TahsilatDonemi, type VadeSuzgeci,
-} from "@/lib/finans/veri";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
+import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { type AlacakSatiri, type FinansVerisi } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnBaslik, FnDurum, FnKartHatasi, FnSekmeler, IstekAnahtari, adresKur, durumTonu, gunYaz, oku, tl } from "../fn/ortak";
+import { FnDurum, FnKartHatasi, IstekAnahtari, adresKur, durumTonu, gunYaz, tl } from "../fn/ortak";
 import { TahsilatFormu } from "../fn/formlar";
 import { CekmeceAdresi } from "../fn/istemci";
 import { ekHizmetEkle } from "../fn/actions";
-import { musteriAdresi, TAHSILATLAR, type TahsilatSekmesi } from "../fn/adresler";
+import { musteriAdresi, TAHSILATLAR } from "../fn/adresler";
+import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
+import { DONEM_ADI, TAHSILAT_LISTE_DEGISKENLERI, TAHSILAT_SEKMELERI, VADE_ADI, tahsilatListesiBaglami, tahsilatParametreleri, tahsilatSatirlari } from "../fn/liste/tahsilat-listesi";
+import { tahsilatlariYukle } from "../fn/liste/liste-actions";
 
 /*
   TAHSİLATLAR (08.12.2026, Finans yenilemesi). Eskiden ayrı bir tahsilat
@@ -28,109 +29,80 @@ import { musteriAdresi, TAHSILATLAR, type TahsilatSekmesi } from "../fn/adresler
   hizmetler, geçmiş ve kalan; tahsilat ve ek hizmet formları orada.
   İmzalı sözleşmenin planına dokunulmaz: ek hizmet aynı sözleşmeye bağlı
   AYRI alacak kalemi olarak yazılır.
+
+  09.12.2026: liste CRM ve İşler'in ORTAK TABLOSUNDA (fn/liste/*; tablo
+  "finans_alacaklar" ve "finans_tahsilatlar"): ortak süzgeç satırı
+  (sekmeler + sayılar, Müşteri ve Vade/Dönem seçicileri, arama), sütun
+  tercihleri, sıralama, kaydırdıkça yükleme, dişli ve sağ tık menüsü,
+  para birimi başına toplam. Eskiden .fn-tablo + .fn-suzgec formu.
 */
-type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; alacak?: string; yeni?: string; secilen?: string };
-const SEKMELER: { kod: TahsilatSekmesi; ad: string }[] = [
-  { kod: "acik", ad: "Açık" }, { kod: "bekleyen", ad: "Bekleyen" }, { kod: "vadesi-gecen", ad: "Vadesi geçen" }, { kod: "tahsil-edildi", ad: "Tahsil edilen" },
-];
-const VADE_ADI: Record<VadeSuzgeci, string> = { tumu: "Tüm vadeler", "bu-hafta": "Bu hafta (pazara kadar)", "bu-ay": "Bu ay", gelecek: "Gelecek aylar" };
-const DONEM_ADI: Record<TahsilatDonemi, string> = { tumu: "Tüm zamanlar", "bu-ay": "Bu ay", "gecen-ay": "Geçen ay", "bu-yil": "Bu yıl" };
+type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; ara?: string; sirala?: string; yon?: string; alacak?: string; yeni?: string; secilen?: string };
 
 export default async function TahsilatlarSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
-  const ctx = await finansBaglami();
-  const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
-  const sekme: TahsilatSekmesi = SEKMELER.some((s) => s.kod === q.sekme) ? (q.sekme as TahsilatSekmesi) : "acik";
-  const vade: VadeSuzgeci = q.vade && q.vade in VADE_ADI ? (q.vade as VadeSuzgeci) : "tumu";
-  const donem: TahsilatDonemi = q.donem && q.donem in DONEM_ADI ? (q.donem as TahsilatDonemi) : "tumu";
-  const musteri = q.musteri ?? "";
-  const mevcut: Record<string, string | undefined> = { sekme: sekme === "acik" ? undefined : sekme, vade: vade === "tumu" ? undefined : vade, donem: donem === "tumu" ? undefined : donem, musteri: musteri || undefined };
-
-  const veri = await oku("tahsilat verisi", () => finansVerisi(ctx));
-  const v = veri.hata ? null : veri.veri;
-  const alacaklar = v ? alacaklariKur(v) : [];
-  const tahsilatlar = v ? tahsilatlariKur(v) : [];
-  const bugun = v?.bugun ?? "";
-  const musteriUyar = (p: string) => !musteri || p === musteri;
-  const kume = (s: TahsilatSekmesi) => (s === "acik" ? acikAlacaklar(alacaklar) : s === "bekleyen" ? bekleyenAlacaklar(alacaklar) : gecikenAlacaklar(alacaklar))
-    .filter((a) => musteriUyar(a.partyId) && vadeUyar(a.vade, vade, bugun));
-  const tahsilKumesi = tahsilatlar.filter((t) => musteriUyar(t.party_id) && tahsilatDonemde(t, donem, bugun));
-  const musteriSecenekleri = v ? v.musteriler.filter((m) => m.party_type !== "supplier").sort((a, b) => a.name.localeCompare(b.name, "tr")) : [];
+  const parametreler = tahsilatParametreleri(q);
+  const b = await tahsilatListesiBaglami(parametreler);
+  const { v, alacaklar, cariYonetir, sekme, vade, donem, musteri, ara, mevcut, siralama, sayilar } = b;
+  const ilkGrup = v ? tahsilatSatirlari(b, 0, q.alacak) : { satirlar: [], devam: false };
+  const suzgecli = Boolean(musteri || ara || (b.tahsilSekmesi ? donem !== "tumu" : vade !== "tumu"));
+  const musteriSecenekleri = [{ deger: "", etiket: "Müşteri: Tümü" }, ...b.musteriSecenekleri.map((m) => ({ deger: m.id, etiket: m.name }))];
 
   return (
-    <main className="fn" aria-labelledby="fn-th-baslik">
-      <FnBaslik baslik="Tahsilatlar" aciklama="Bekleyen, vadesi geçen ve tahsil edilen alacaklar">
-        {cariYonetir ? <DugmeBaglanti href={adresKur(TAHSILATLAR, mevcut, { yeni: "tahsilat" })} tur="birincil">Tahsilat kaydet</DugmeBaglanti> : null}
-      </FnBaslik>
-      <h2 id="fn-th-baslik" className="fn-gizli">Tahsilat listesi</h2>
-      <FnSekmeler etiket="Tahsilat durumu" sekmeler={SEKMELER.map((s) => ({
-        ad: s.ad, href: adresKur(TAHSILATLAR, mevcut, { sekme: s.kod === "acik" ? null : s.kod }), secili: s.kod === sekme,
-        sayi: v ? (s.kod === "tahsil-edildi" ? tahsilKumesi.length : kume(s.kod).length) : null,
-      }))} />
-      <form className="fn-suzgec" action={TAHSILATLAR} method="get" aria-label="Süzgeçler">
-        {sekme !== "acik" ? <input type="hidden" name="sekme" value={sekme} /> : null}
-        <Secim etiket="Müşteri" name="musteri" defaultValue={musteri} otomatikGonder>
-          <option value="">Tüm müşteriler</option>
-          {musteriSecenekleri.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </Secim>
-        {sekme === "tahsil-edildi" ? (
-          <Secim etiket="Dönem" name="donem" defaultValue={donem} otomatikGonder>
-            {Object.entries(DONEM_ADI).map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
-          </Secim>
-        ) : (
-          <Secim etiket="Vade" name="vade" defaultValue={vade} otomatikGonder>
-            {Object.entries(VADE_ADI).map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
-          </Secim>
-        )}
-        <noscript><button type="submit">Uygula</button></noscript>
-      </form>
+    <main className="talep cari ekip talepler teklifler liste-sayfa fn-liste" aria-labelledby="fn-th-baslik">
+      <header className="talep-bas">
+        <div className="talep-bas-metin">
+          <small className="panel-kicker">FİNANS</small>
+          <h1 id="fn-th-baslik">Tahsilatlar</h1>
+        </div>
+        <div className="talep-bas-eylem">
+          {cariYonetir ? <DugmeBaglanti href={adresKur(TAHSILATLAR, mevcut, { yeni: "tahsilat" })} tur="birincil">Tahsilat kaydet</DugmeBaglanti> : null}
+        </div>
+      </header>
 
-      <section className="fn-kart fn-kart--genis" aria-label="Liste">
-        {!v ? <FnKartHatasi ad="Tahsilatlar" /> : sekme === "tahsil-edildi" ? (
-          tahsilKumesi.length === 0 ? <p className="fn-bos">Bu süzgeçte tahsilat yok.</p> : (
-            <div className="fn-tablo-kap">
-              <SatirTiklama />
-              <table className="fn-tablo">
-                <thead><tr><th>Tarih</th><th>Müşteri</th><th>Kaynak</th><th>Yöntem</th><th>Açıklama</th><th className="fn-sag">Tutar</th></tr></thead>
-                <tbody>
-                  {tahsilKumesi.map((t) => (
-                    <tr key={t.id}>
-                      <td data-etiket="Tarih">{gunYaz(t.transaction_date)}</td>
-                      <td data-etiket="Müşteri"><Link className="fn-satir-baglanti crm-row-link" href={musteriAdresi(t.party_id, "ekstre")}>{t.musteriAdi}</Link></td>
-                      <td data-etiket="Kaynak">{t.contract_id ? <Link className="fn-kaynak" href={adresKur(TAHSILATLAR, mevcut, { alacak: t.contract_id })} scroll={false}>{t.sozlesmeNo ?? "Sözleşme"}</Link> : <span className="fn-not">Cari</span>}</td>
-                      <td data-etiket="Yöntem">{odemeYontemiAdi(t.odeme_yontemi)}</td>
-                      <td data-etiket="Açıklama">{t.description ?? "—"}</td>
-                      <td data-etiket="Tutar" className="fn-sag">{tl(t.amount, t.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot><tr><td colSpan={5}>Toplam (TRY)</td><td className="fn-sag">{tl(tahsilatToplami(tahsilKumesi))}</td></tr></tfoot>
-              </table>
+      <div className="talep-izgara ekip-izgara liste-tek">
+        <section className="panel-card talep-bilgi" aria-label="Tahsilat listesi">
+          <ListeSuzgeci
+            eylem={TAHSILATLAR}
+            sekmeler={TAHSILAT_SEKMELERI.map((s) => ({
+              etiket: s.ad, sayi: sayilar[s.kod], aktif: s.kod === sekme,
+              /* Alacak sekmeleriyle Tahsil edilen arasında sütunlar farklı: sıralama yeni tabloda kalmaz. */
+              href: adresKur(TAHSILATLAR, mevcut, { sekme: s.kod === "acik" ? null : s.kod, ...((s.kod === "tahsil-edildi") !== b.tahsilSekmesi ? { sirala: null, yon: null } : {}) }),
+            }))}
+            gizli={[
+              ...(sekme !== "acik" ? [["sekme", sekme] as [string, string]] : []),
+              ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+            ]}
+            ekSecimler={[
+              { ad: "musteri", etiket: "Müşteri", deger: musteri, secenekler: musteriSecenekleri },
+              b.tahsilSekmesi
+                ? { ad: "donem", etiket: "Dönem", deger: donem === "tumu" ? "" : donem, secenekler: Object.entries(DONEM_ADI).map(([k, ad]) => ({ deger: k === "tumu" ? "" : k, etiket: ad })) }
+                : { ad: "vade", etiket: "Vade", deger: vade === "tumu" ? "" : vade, secenekler: Object.entries(VADE_ADI).map(([k, ad]) => ({ deger: k === "tumu" ? "" : k, etiket: ad })) },
+            ]}
+            arama={{ ad: "ara", deger: ara, ipucu: b.tahsilSekmesi ? "Müşteri, sözleşme, açıklama" : "Müşteri, kalem, sözleşme", etiket: "Tahsilat ara" }}
+          />
+          {!v ? <FnKartHatasi ad="Tahsilatlar" /> : ilkGrup.satirlar.length ? (
+            <FinansTablosu
+              tablo={b.tablo}
+              katalog={b.katalog}
+              tercih={b.tercih}
+              gorunen={b.gorunen}
+              siralama={siralama}
+              siralamaAdresi={(anahtar) => adresKur(TAHSILATLAR, mevcut, sonrakiSiralama(siralama, anahtar))}
+              ilkGrup={ilkGrup}
+              yukle={tahsilatlariYukle.bind(null, parametreler)}
+              listeAnahtari={listeAnahtari(parametreler, TAHSILAT_LISTE_DEGISKENLERI)}
+              birim={b.tahsilSekmesi ? "tahsilat" : "kalem"}
+              toplam={b.toplam}
+            />
+          ) : (
+            <div className="crm-empty-state talep-bos-kutu">
+              <h2>{suzgecli ? "Eşleşen kayıt yok" : b.tahsilSekmesi ? "Henüz tahsilat yok" : "Açık alacak yok"}</h2>
+              <p>{suzgecli ? "Aramayı veya süzgeci değiştirip yeniden deneyin." : b.tahsilSekmesi ? "Kaydedilen tahsilatlar burada listelenir." : "İmzalı sözleşmelerin taksitleri ve ek hizmetler burada görünür."}</p>
+              {suzgecli ? <div className="crm-empty-actions"><DugmeBaglanti tur="ikincil" href={adresKur(TAHSILATLAR, { sekme: mevcut.sekme }, {})}>Süzgeci temizle</DugmeBaglanti></div> : null}
             </div>
-          )
-        ) : kume(sekme).length === 0 ? <p className="fn-bos">Bu süzgeçte açık alacak yok.</p> : (
-          <div className="fn-tablo-kap">
-              <SatirTiklama />
-            <table className="fn-tablo">
-              <thead><tr><th>Vade</th><th>Müşteri</th><th>Kalem</th><th className="fn-sag">Tutar</th><th className="fn-sag">Tahsil edilen</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
-              <tbody>
-                {kume(sekme).map((a) => (
-                  <tr key={a.id} data-secili={q.alacak && a.contractId === q.alacak ? "" : undefined}>
-                    <td data-etiket="Vade">{gunYaz(a.vade)}</td>
-                    <td data-etiket="Müşteri"><Link className="fn-satir-baglanti" href={musteriAdresi(a.partyId, "ekstre")}>{a.musteriAdi}</Link></td>
-                    <td data-etiket="Kalem">{a.contractId ? <Link className="fn-kaynak crm-row-link" href={adresKur(TAHSILATLAR, mevcut, { alacak: a.contractId })} scroll={false}>{a.aciklama}</Link> : a.aciklama}</td>
-                    <td data-etiket="Tutar" className="fn-sag">{tl(a.tutar, a.paraBirimi)}</td>
-                    <td data-etiket="Tahsil edilen" className="fn-sag">{tl(a.odenen, a.paraBirimi)}</td>
-                    <td data-etiket="Kalan" className="fn-sag"><b>{tl(a.kalan, a.paraBirimi)}</b></td>
-                    <td data-etiket="Durum"><FnDurum ton={durumTonu(a.durum)}>{ALACAK_DURUM_ADI[a.durum]}</FnDurum></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><td colSpan={5}>Kalan toplam (TRY)</td><td className="fn-sag">{tl(kalanToplami(kume(sekme)))}</td><td /></tr></tfoot>
-            </table>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
 
       {v && q.alacak ? <AlacakCekmecesi v={v} alacaklar={alacaklar} sozlesmeId={q.alacak} cariYonetir={cariYonetir} /> : null}
       {v && cariYonetir && q.yeni === "tahsilat" ? <YeniTahsilatCekmecesi v={v} alacaklar={alacaklar} secilen={q.secilen ?? musteri} mevcut={mevcut} /> : null}

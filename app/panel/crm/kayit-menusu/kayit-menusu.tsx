@@ -41,11 +41,21 @@ const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
 };
 
 /* "… numaralı teklifi silinecek": iyelik eki, cümle edilgen. */
-const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi", is: "işi" } as const;
+const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi", is: "işi", finans: "kaydı" } as const;
 
 const hicbirSey = () => () => undefined;
 
-export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: { kayit: KayitOzeti; eylemler: KayitEylemi[]; detayda?: boolean }) {
+export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sunucuIslemleri }: {
+  kayit: KayitOzeti; eylemler: KayitEylemi[]; detayda?: boolean;
+  /*
+    Finans satırları (09.12.2026): eylem anahtarı → sunucu işlemi (ör.
+    arsivle → musteriArsiv). Alanlar eylemin `alanlar`ından, varsa önce
+    `onay` sorulur. Yetki yine sunucu işleminde (runPanelAction +
+    baglam("finance.cari.yonet")); menü yalnızca yetkisiz kullanıcıya
+    işlemi göstermiyor.
+  */
+  sunucuIslemleri?: Record<string, (veri: FormData) => Promise<unknown>>;
+}) {
   /*
     DETAY SAYFASINDA aynı menü (02.12.2026): işlemler ve yetki kuralları
     listedekiyle aynı kaynaktan (lib/crm-kayit-eylemleri.ts). Yalnızca
@@ -56,6 +66,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
   const eylemler = detayda ? tumEylemler.filter((x) => x.anahtar !== "ac") : tumEylemler;
   const [acik, setAcik] = useState(false);
   const [onay, setOnay] = useState<OnayIstegi | null>(null);
+  /* Onay bekleyen Finans sunucu işlemi (silme dışındaki onaylı işlem). */
+  const [bekleyen, setBekleyen] = useState<KayitEylemi | null>(null);
   const [calisiyor, baslat] = useTransition();
   const dugme = useRef<HTMLButtonElement>(null);
   const liste = useRef<HTMLDivElement>(null);
@@ -136,7 +148,24 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
       return;
     }
     /* İşte "Düzenle" listedeki düzenleme çekmecesini açar (termin + durum, operations/isler/is-islemleri.tsx); iş detayında ayrı bir düzenleme ekranı yok. */
-    const adres = (detayda || kayit.tur === "is") && eylem.anahtar === "duzenle" ? null : GEZINME[eylem.anahtar]?.(kayit);
+    /* Adres taşıyan işlem (Finans): aynı sayfadaki çekmece kaydırmayı bozmadan açılır (satir-tiklama.tsx ile aynı kural). */
+    if (eylem.href && eylem.yeniSekme) { kapat(); window.open(eylem.href, "_blank", "noopener"); return; }
+    if (eylem.href) {
+      kapat(false);
+      const ayniSayfa = new URL(eylem.href, window.location.href).pathname === window.location.pathname;
+      router.push(eylem.href, ayniSayfa ? { scroll: false } : undefined);
+      return;
+    }
+    const sunucuIslemi = sunucuIslemleri?.[eylem.anahtar];
+    if (sunucuIslemi) {
+      kapat();
+      if (eylem.onay) {
+        setBekleyen(eylem);
+        setOnay({ ust: `${kayit.musteri} · ${kayit.no}`, baslik: eylem.onay.baslik, metin: eylem.onay.metin, onayEtiketi: eylem.etiket, tehlike: eylem.ton === "tehlike" });
+      } else sunucuya(sunucuIslemi, eylem.alanlar ?? {});
+      return;
+    }
+    const adres = (detayda || kayit.tur === "is" || kayit.tur === "finans") && eylem.anahtar === "duzenle" ? null : kayit.tur === "finans" ? null : GEZINME[eylem.anahtar]?.(kayit);
     if (adres) { kapat(false); router.push(adres); return; }
     /*
       SÖZLEŞME: LİNK VE GÖNDERİM AYRI (02.12.2026, lib/sozlesme-gonderim.ts).
@@ -187,6 +216,13 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
   };
 
   const silmeyiOnayla = () => {
+    const finansIslemi = bekleyen ? sunucuIslemleri?.[bekleyen.anahtar] : undefined;
+    if (bekleyen && finansIslemi) {
+      const veri = new FormData();
+      for (const [ad, deger] of Object.entries(bekleyen.alanlar ?? {})) veri.set(ad, deger);
+      baslat(async () => { await finansIslemi(veri); setOnay(null); setBekleyen(null); router.refresh(); });
+      return;
+    }
     const islem = kayit.tur === "teklif" ? deleteProposal : deleteContract;
     const alan = kayit.tur === "teklif" ? "proposal_id" : "contract_id";
     const veri = new FormData();
@@ -226,7 +262,7 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false }: {
         {tehlikeli.length ? <hr className="kayit-menu-ayirici" /> : null}
         {tehlikeli.map(oge)}
       </div>
-      {onay ? <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { setOnay(null); /* Pencere kapanınca tarayıcı odağı açılıştaki (artık olmayan) menü öğesine döndürmeye çalışıp gövdeye düşürüyordu; dişliye bir kare sonra. */ requestAnimationFrame(() => dugme.current?.focus()); }} onOnay={silmeyiOnayla} /> : null}
+      {onay ? <OnayPenceresi istek={onay} calisiyor={calisiyor} onIptal={() => { setOnay(null); setBekleyen(null); /* Pencere kapanınca tarayıcı odağı açılıştaki (artık olmayan) menü öğesine döndürmeye çalışıp gövdeye düşürüyordu; dişliye bir kare sonra. */ requestAnimationFrame(() => dugme.current?.focus()); }} onOnay={silmeyiOnayla} /> : null}
       </>, kok) : null}
     </>
   );
