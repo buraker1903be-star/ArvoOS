@@ -1,40 +1,77 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /*
-  TIKLANAN SATIR LİSTEYİ KAYDIRMAZ (09.12.2026, Tahsilatlar → alacak detayı).
-  Satırın bağlantısına fareyle/parmakla basınca bağlantı odak alıyor ve
-  tarayıcı (Chromium) satır zaten görünür olduğu hâlde kaydırma kutusunu
-  odak için yeniden konumluyordu: ölçüldü — 300 px'deki liste 2357 px'e,
-  yani en alta atlıyor, sonsuz yükleme ikinci grubu çekiyor, telefonda
-  sayfa 4669 px'e iniyordu. Çekmece açılınca kişi tıkladığı satırı
-  göremiyor, Vazgeç'te de "liste konumu" bu yanlış konum oluyordu.
+  ÇEKMECE AÇILIP KAPANIRKEN LİSTE YERİNDE KALIR (09.12.2026, Tahsilatlar →
+  alacak detayı). Detay çekmecesi adresle açılıyor (?alacak=…), sekmesi ve
+  formu da (?bolum=, ?islem=) — her biri aynı sayfanın yeni bir çizimi.
+  Arkadaki liste bu sırada iki yoldan kayıyordu (Chromium'da ölçüldü):
+    • satırın bağlantısına basınca bağlantı odak alıyor ve tarayıcı satır
+      zaten görünürken kaydırma kutusunu en alta (300 → 2357 px) itiyordu;
+      sonsuz yükleme ikinci grubu çekiyordu, telefonda sayfa 4669 px'e
+      iniyordu;
+    • panelin yükleme sınırı (app/panel/loading.tsx) geçiş sırasında
+      içeriği bir an gizliyor, gizlenen kutunun kaydırması sıfırlanıyor.
+  Kişi tıkladığı satırı göremiyor, Vazgeç'te "liste konumu" bu yanlış
+  konum oluyordu.
 
-  Basış anındaki konum (kutu + sayfa) saklanıyor; hemen ardından gelen
-  odak kaydırırsa bir sonraki karede eski yerine yazılıyor. Klavyeyle
-  gezinmeye dokunulmuyor (basış yoksa odak kaydırması olağan). Kap,
-  bileşenin ebeveyni (SatirTiklama ile aynı kalıp).
+  Aynı sayfada kalan bir bağlantıya basıldığı an listenin konumu (kutu +
+  sayfa) saklanıyor; ardından gelen kısa pencerede kullanıcının kendisi
+  kaydırmadığı her değişiklik (odak, gizle-göster, yeniden çizim) o konuma
+  geri yazılıyor. Tekerlek, dokunma ya da tuşla kaydırma pencereyi hemen
+  kapatır. Kap, bileşenin ebeveyni (SatirTiklama ile aynı kalıp).
 */
+const PENCERE_MS = 4000;
+type Kayit = { kutu: number; sayfa: number; bitis: number };
+
 export function OdakKaydirmaKoruyucu() {
   const isaret = useRef<HTMLSpanElement>(null);
+  const kayit = useRef<Kayit | null>(null);
+
+  const geriYaz = () => {
+    const k = kayit.current;
+    const kap = isaret.current?.parentElement;
+    if (!k || !kap) return;
+    if (performance.now() > k.bitis) { kayit.current = null; return; }
+    if (kap.clientHeight > 0 && kap.scrollHeight > kap.clientHeight && kap.scrollTop !== k.kutu) kap.scrollTop = k.kutu;
+    if (window.scrollY !== k.sayfa && document.documentElement.scrollHeight - window.innerHeight >= k.sayfa) window.scrollTo({ top: k.sayfa });
+  };
+
+  /* Her çizimde (yükleme sınırı içeriği yeniden gösterdiğinde de) konum geri yazılır. */
+  useLayoutEffect(() => { geriYaz(); });
+
   useEffect(() => {
     const kap = isaret.current?.parentElement;
     if (!kap) return;
-    let son: { kutu: number; sayfa: number; an: number } | null = null;
-    const basti = () => { son = { kutu: kap.scrollTop, sayfa: window.scrollY, an: performance.now() }; };
-    const odak = (olay: FocusEvent) => {
-      const kayit = son;
-      if (!kayit || performance.now() - kayit.an > 1500 || !(olay.target as HTMLElement | null)?.closest("a")) return;
-      son = null;
-      requestAnimationFrame(() => {
-        if (kap.scrollTop !== kayit.kutu) kap.scrollTop = kayit.kutu;
-        if (window.scrollY !== kayit.sayfa) window.scrollTo({ top: kayit.sayfa });
-      });
+    const basti = (olay: PointerEvent) => {
+      const a = (olay.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank") return;
+      const hedef = new URL(a.href, window.location.href);
+      if (hedef.origin !== window.location.origin || hedef.pathname !== window.location.pathname) return;
+      /* Pencere zaten açıksa ilk konum korunur (ardışık sekme/form geçişleri). */
+      if (kayit.current && performance.now() <= kayit.current.bitis) { kayit.current.bitis = performance.now() + PENCERE_MS; return; }
+      kayit.current = { kutu: kap.scrollTop, sayfa: window.scrollY, bitis: performance.now() + PENCERE_MS };
     };
-    kap.addEventListener("pointerdown", basti, true);
-    kap.addEventListener("focusin", odak);
-    return () => { kap.removeEventListener("pointerdown", basti, true); kap.removeEventListener("focusin", odak); };
+    const kaydirdi = () => { if (kayit.current) requestAnimationFrame(geriYaz); };
+    const kullanici = () => { kayit.current = null; };
+    const tus = (olay: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(olay.key)) kayit.current = null; };
+    document.addEventListener("pointerdown", basti, true);
+    kap.addEventListener("scroll", kaydirdi, { passive: true });
+    window.addEventListener("scroll", kaydirdi, { passive: true });
+    kap.addEventListener("focusin", kaydirdi);
+    window.addEventListener("wheel", kullanici, { passive: true });
+    window.addEventListener("touchmove", kullanici, { passive: true });
+    window.addEventListener("keydown", tus);
+    return () => {
+      document.removeEventListener("pointerdown", basti, true);
+      kap.removeEventListener("scroll", kaydirdi);
+      window.removeEventListener("scroll", kaydirdi);
+      kap.removeEventListener("focusin", kaydirdi);
+      window.removeEventListener("wheel", kullanici);
+      window.removeEventListener("touchmove", kullanici);
+      window.removeEventListener("keydown", tus);
+    };
   }, []);
   return <span ref={isaret} hidden />;
 }

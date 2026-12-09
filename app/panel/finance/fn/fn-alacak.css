@@ -49,19 +49,17 @@
 .panel-root .fn-al-form .panel-form>.os5-alan:has([name="aciklama"]),
 .panel-root .fn-al-form .panel-form>.os5-alan:has([name="ad"]),
 .panel-root .fn-al-form .panel-form .wide{grid-column:1 / -1}
-/* Tarih alanı yanındaki Tutar ile aynı hizada: ortak tarih seçicinin etiketi
-   bu formda 26 px, kutusu 5 px aşağıdan başlıyordu (ölçüldü: Tutar kutusu
-   455, Tarih kutusu 471 px). Etiket ve kutu öteki alanların ölçüsüne
-   çekiliyor; ortak bileşen değişmiyor. */
-.panel-root .fn-al-form .os5-alan:has(> .tsc) > .os5-etiket{display:block;height:16px;line-height:16px}
-.panel-root .fn-al-form .os5-alan:has(> .tsc) > .tsc{height:40px;min-height:40px}
-.panel-root .fn-al-form .os5-alan:has(> .tsc) .tsc-kutu{height:40px;min-height:40px}
+/* Yan yana alanlar üstten hizalı: alan, satırdaki en uzun alanın (Tutar +
+   açıklaması) boyuna geriliyor ve boşluk etiketle kutu arasına
+   dağılıyordu — Tarih kutusu Tutar'dan 12–16 px aşağıda duruyordu. */
+.panel-root .fn-al-form .panel-form{align-items:start}
+.panel-root .fn-al-form .panel-form>.os5-alan{align-content:start}
 
 @media (min-width:761px){
   .fn-al-ozet{position:sticky;top:0;z-index:3;margin-top:-4px;padding-top:4px;padding-bottom:6px}
 }
 @media (max-width:760px){
-  .fn-al-ozet{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fn-al-ozet{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
   .fn-al-ozet .fn-mc-tutarlar strong{font-size:16px}
   .fn-al-kalemler,.fn-al-gecmis{table-layout:auto}
   .fn-al-kalemler col,.fn-al-gecmis col{width:auto!important}
