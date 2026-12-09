@@ -1,0 +1,65 @@
+/* ALACAK DETAYI — GENİŞ (09.12.2026, fn/alacak-cekmecesi.tsx).
+   Müşteri çekmecesinin iskeleti: başlık, sekme, düğme ve tutar dizgisi
+   ortak (fn-musteri.css: fn-mc-tutarlar, fn-mc-sayi). Renk, köşe ve
+   boşluk panel token'larından. */
+.fn-al{gap:16px}
+.fn-al-kod{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* Özet: dört kutu aynı ölçü; masaüstünde kaydırırken üstte kalır (başlıkla birlikte "sabit"). */
+.fn-al-ozet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--surface)}
+.fn-al-ozet-kutu{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+.fn-al-ozet-kutu>span:first-child{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-al-ozet-kutu small{color:var(--muted);font-size:11.5px;line-height:1.35}
+.fn-al-ozet-kutu[data-kalem="kalan"] strong{color:var(--ink)}
+.fn-al-ozet-kutu[data-ton="danger"] strong{color:var(--danger)}
+.fn-al-ozet .fn-mc-tutarlar strong{font-size:17px}
+
+/* Sekmeler özetin hemen altında. */
+.fn-al>.fn-al-sekmeler{margin-top:-2px}
+
+/* Kalemler: taksit planı ve ek hizmetler TEK tabloda iki grup; sütunlar ortak. */
+.fn-al-kalemler,.fn-al-gecmis{table-layout:fixed}
+.fn-al-kalemler .fn-al-k-vade,.fn-al-gecmis .fn-al-k-vade{width:104px}
+.fn-al-kalemler .fn-al-k-tutar,.fn-al-gecmis .fn-al-k-tutar{width:124px}
+.fn-al-kalemler .fn-al-k-durum{width:128px}
+.fn-al-kalemler td:first-child,.fn-al-gecmis td:nth-child(2){overflow-wrap:anywhere}
+.fn-al-kalemler td b{font-weight:650}
+.fn-al-grup-bas th{padding-top:14px!important;border-bottom:1px solid var(--line);color:var(--ink)!important;font-size:13px;font-weight:650}
+.fn-al-grup:first-of-type .fn-al-grup-bas th{padding-top:8px!important}
+.fn-al-kalemler td.fn-bos{color:var(--muted)}
+/* Listeden açılan kalem belirgin: sol çizgi + hafif zemin. */
+.fn-al-kalemler tr[data-secili] td{background:color-mix(in srgb,var(--primary) 9%,transparent)}
+.fn-al-kalemler tr[data-secili] td:first-child{box-shadow:inset 3px 0 0 var(--primary);font-weight:600}
+.fn-al-ek-eylem{display:flex;justify-content:flex-end;margin:4px 0 0}
+.fn-al-gecmis td[data-yon="alacak"]{color:var(--success,var(--ink))}
+
+/* Sözleşme bilgileri: kompakt, dört alan tek sıra. */
+.fn-al-sozlesme dl{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:10px 16px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px)}
+.fn-al-sozlesme dl>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fn-al-sozlesme dt{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-al-sozlesme dd{margin:0;overflow-wrap:anywhere}
+
+/* Form görünümü: seçili müşteri tek satır, form iki sütun; alt çubuk ortak (panel-form-actions, yapışık). */
+.fn-al-musteri{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+.fn-al-musteri>span{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-al-musteri>b{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.panel-root .fn-al-form .panel-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel-root .fn-al-form .panel-form>.os5-alan:has([name="kalem"]),
+.panel-root .fn-al-form .panel-form>.os5-alan:has([name="aciklama"]),
+.panel-root .fn-al-form .panel-form>.os5-alan:has([name="ad"]),
+.panel-root .fn-al-form .panel-form .wide{grid-column:1 / -1}
+
+@media (min-width:761px){
+  .fn-al-ozet{position:sticky;top:0;z-index:3;margin-top:-4px;padding-top:4px;padding-bottom:6px}
+}
+@media (max-width:760px){
+  .fn-al-ozet{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fn-al-ozet .fn-mc-tutarlar strong{font-size:16px}
+  .fn-al-kalemler,.fn-al-gecmis{table-layout:auto}
+  .fn-al-kalemler col,.fn-al-gecmis col{width:auto!important}
+  .fn-al-kalemler td:nth-child(2),.fn-al-gecmis td:first-child{white-space:nowrap}
+  .fn-al-sozlesme dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-al-sozlesme dl>div:first-child{grid-column:1 / -1}
+  .panel-root .fn-al-form .panel-form{grid-template-columns:minmax(0,1fr)}
+  .fn-al-ek-eylem>*{flex:1 1 auto}
+}

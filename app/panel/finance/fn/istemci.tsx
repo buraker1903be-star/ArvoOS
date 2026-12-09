@@ -40,3 +40,21 @@ export function CekmeceAdresi({ olay, degiskenler }: { olay: string; degiskenler
   }, [olay, anahtar, router]);
   return null;
 }
+
+/*
+  BAŞARIDA GÖRÜNÜME DÖN (09.12.2026, alacak detayı). Tahsilat ve ek hizmet
+  formu detay çekmecesinin içinde bir görünüm (?islem=…); çekmece başarıda
+  açık kalıyor (basaridaAcikKal) ve adres değişmediği için form yerinde
+  duruyordu. Başarı bildirimi (FlashToast "arvo:action-success") bu
+  görünümün metniyle gelince önceki sekmeye `replace` ile dönülür; panel
+  içinde sunucu redirect() kullanılmaz (yonlendir.tsx).
+*/
+export function BasaridaDon({ hedef, metin }: { hedef: string; metin: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    const basari = (e: Event) => { if ((e as CustomEvent<string>).detail === metin) router.replace(hedef, { scroll: false }); };
+    window.addEventListener("arvo:action-success", basari);
+    return () => window.removeEventListener("arvo:action-success", basari);
+  }, [router, hedef, metin]);
+  return null;
+}

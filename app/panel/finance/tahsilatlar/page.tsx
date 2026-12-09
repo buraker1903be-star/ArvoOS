@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { PanelDrawer } from "../../components/panel-drawer";
-import { DurumEtiketi, Girdi, DugmeBaglanti, TarihAlani } from "../../components/ui";
-import { FormEylemi } from "../fn/form-eylemi";
+import { DugmeBaglanti } from "../../components/ui";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { type AlacakSatiri, type FinansVerisi } from "@/lib/finans/veri";
-import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
-import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnKartHatasi, IstekAnahtari, adresKur, durumTonu, gunYaz, tl } from "../fn/ortak";
+import { FnKartHatasi, adresKur, tl } from "../fn/ortak";
 import { TahsilatFormu } from "../fn/formlar";
 import { MusteriArama, type MusteriKarti } from "../../components/musteri-arama";
 import { birimToplamlari } from "@/lib/finans/liste-motoru";
 import { formatPhone } from "@/lib/format-phone";
 import { CekmeceAdresi } from "../fn/istemci";
-import { ekHizmetEkle } from "../fn/actions";
-import { musteriAdresi, TAHSILATLAR } from "../fn/adresler";
+import { TAHSILATLAR } from "../fn/adresler";
 import { TahsilatSekmeleri } from "../fn/bolum-sekmeleri";
-import { FinansTablosu, durumEtiketTonu, listeAnahtari } from "../fn/liste/finans-tablosu";
+import { AlacakCekmecesi } from "../fn/alacak-cekmecesi";
+import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { DONEM_ADI, TAHSILAT_LISTE_DEGISKENLERI, TAHSILAT_SEKMELERI, VADE_ADI, tahsilatListesiBaglami, tahsilatParametreleri, tahsilatSatirlari } from "../fn/liste/tahsilat-listesi";
 import { tahsilatlariYukle } from "../fn/liste/liste-actions";
 
@@ -29,8 +26,8 @@ import { tahsilatlariYukle } from "../fn/liste/liste-actions";
   kartı burayı açar), Bekleyen, Vadesi geçen, Tahsil edilen. Süzgeçler
   adreste; sayılar ve toplamlar listenin kendi süzgecinden.
 
-  Alacak detayı ?alacak=<sözleşme> ile sağ çekmecede: taksit planı, ek
-  hizmetler, geçmiş ve kalan; tahsilat ve ek hizmet formları orada.
+  Alacak detayı ?alacak=<sözleşme> ile sağ çekmecede (fn/alacak-cekmecesi.tsx):
+  özet, kalemler ve geçmiş sekmeleri; tahsilat ve ek hizmet formları orada.
   İmzalı sözleşmenin planına dokunulmaz: ek hizmet aynı sözleşmeye bağlı
   AYRI alacak kalemi olarak yazılır.
 
@@ -40,7 +37,7 @@ import { tahsilatlariYukle } from "../fn/liste/liste-actions";
   tercihleri, sıralama, kaydırdıkça yükleme, dişli ve sağ tık menüsü,
   para birimi başına toplam. Eskiden .fn-tablo + .fn-suzgec formu.
 */
-type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; ara?: string; sirala?: string; yon?: string; alacak?: string; yeni?: string; secilen?: string };
+type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; ara?: string; sirala?: string; yon?: string; alacak?: string; kalem?: string; bolum?: string; islem?: string; yeni?: string; secilen?: string };
 
 export default async function TahsilatlarSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -109,112 +106,9 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
         </section>
       </div>
 
-      {v && q.alacak ? <AlacakCekmecesi v={v} alacaklar={alacaklar} sozlesmeId={q.alacak} cariYonetir={cariYonetir} /> : null}
+      {v && q.alacak ? <AlacakCekmecesi v={v} alacaklar={alacaklar} q={q} mevcut={mevcut} cariYonetir={cariYonetir} /> : null}
       {v && cariYonetir && q.yeni === "tahsilat" ? <YeniTahsilatCekmecesi v={v} alacaklar={alacaklar} secilen={q.secilen ?? musteri} mevcut={mevcut} /> : null}
     </main>
-  );
-}
-
-const ALACAK_OLAYI = "fn-alacak-ac";
-function AlacakCekmecesi({ v, alacaklar, sozlesmeId, cariYonetir }: { v: FinansVerisi; alacaklar: AlacakSatiri[]; sozlesmeId: string; cariYonetir: boolean }) {
-  const s = v.sozlesmeler.find((x) => x.id === sozlesmeId);
-  const musteri = s ? v.musteriler.find((m) => m.id === s.party_id) : null;
-  const kalemler = alacaklar.filter((a) => a.contractId === sozlesmeId);
-  const taksitler = kalemler.filter((a) => a.tur === "taksit" || a.tur === "plansiz");
-  const ekler = kalemler.filter((a) => a.tur === "ek_hizmet");
-  const kalan = kalemler.reduce((t, a) => t + a.kalan, 0);
-  const birim = s?.currency || "TRY";
-  const taksitKimlikleri = new Set(v.taksitler.filter((t) => t.payment_plans?.contract_id === sozlesmeId).map((t) => t.id));
-  const gecmis = v.kayitlar.filter((k) => k.contract_id === sozlesmeId || (k.uygulanan_taksit_id && taksitKimlikleri.has(k.uygulanan_taksit_id)))
-    .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date) || b.created_at.localeCompare(a.created_at));
-  const imzali = s && ["signed", "completed"].includes(s.status);
-  return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" acmaOlayi={ALACAK_OLAYI} baslangicAcik kompakt basaridaAcikKal title={s ? `Alacak · ${s.contract_no}` : "Alacak detayı"}>
-      <CekmeceAdresi olay={ALACAK_OLAYI} degiskenler={["alacak"]} />
-      {!s ? <p className="fn-bos">Sözleşme bulunamadı ya da bu kuruma ait değil.</p> : (
-        <div className="fn-cekmece">
-          <section className="fn-bolum" aria-label="Sözleşme">
-            <dl className="fn-bilgi">
-              <dt>Müşteri</dt><dd>{musteri ? <Link className="fn-kaynak" href={musteriAdresi(musteri.id, "ekstre")}>{musteri.name}</Link> : "—"}</dd>
-              <dt>Sözleşme</dt><dd><Link className="fn-kaynak" href={`/panel/crm/contracts/${s.id}`}>{s.contract_no} · {s.title}</Link></dd>
-              <dt>İmza</dt><dd>{gunYaz(s.signed_at)}</dd>
-              <dt>Sözleşme tutarı</dt><dd>{tl(s.amount, birim)}</dd>
-              {s.workflow_id ? <><dt>Bağlı iş</dt><dd><Link className="fn-kaynak" href={`/panel/operations/${s.workflow_id}`}>İş detayı</Link></dd></> : null}
-            </dl>
-            <p className="fn-toplam">Kalan <strong>{tl(kalan, birim)}</strong></p>
-          </section>
-          <section className="fn-bolum" aria-labelledby="fn-al-plan">
-            <h3 id="fn-al-plan">Taksit planı</h3>
-            <KalemTablosu satirlar={taksitler} bos="Sözleşmenin ödeme planı yok." />
-          </section>
-          <section className="fn-bolum" aria-labelledby="fn-al-ek">
-            <h3 id="fn-al-ek">Ek hizmetler</h3>
-            <KalemTablosu satirlar={ekler} bos="Ek hizmet yok." />
-          </section>
-          <section className="fn-bolum" aria-labelledby="fn-al-gecmis">
-            <h3 id="fn-al-gecmis">Geçmiş</h3>
-            {gecmis.length === 0 ? <p className="fn-bos">Bu sözleşmeye bağlı hareket yok.</p> : (
-              <table className="fn-mini"><tbody>
-                {gecmis.map((k) => (
-                  <tr key={k.id}>
-                    <td>{gunYaz(k.transaction_date)}</td>
-                    <td>{k.entry_type === "credit" ? `Tahsilat · ${odemeYontemiAdi(k.odeme_yontemi)}` : k.source_type === "adjustment" ? "İade" : k.description ?? "Borç"}</td>
-                    <td className="fn-sag">{k.entry_type === "credit" ? "−" : "+"}{tl(k.amount, k.currency)}</td>
-                  </tr>
-                ))}
-              </tbody></table>
-            )}
-            <p className="fn-not">Kaleme bağlanmadan girilen tahsilatlar müşterinin açık kalemlerine vade sırasıyla dağıtılır.</p>
-          </section>
-          {cariYonetir && imzali && musteri ? (
-            <>
-              <section className="fn-bolum" aria-labelledby="fn-al-tahsil">
-                <h3 id="fn-al-tahsil">Tahsilat kaydet</h3>
-                {kalan <= 0 ? <p className="fn-bos">Bu sözleşmede kalan alacak yok.</p> : (
-                  <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={kalemler.filter((a) => a.kalan > 0)} />
-                )}
-              </section>
-              <section className="fn-bolum" aria-labelledby="fn-al-ekh">
-                <h3 id="fn-al-ekh">Ek hizmet ekle</h3>
-                {birim !== "TRY" ? <p className="fn-not">Sözleşme TRY dışında; ek hizmet eklenemiyor.</p> : (
-                  <form action={ekHizmetEkle} className="panel-form kayit-formu">
-                    <IstekAnahtari />
-                    <input type="hidden" name="contract_id" value={s.id} />
-                    <Girdi etiket="Hizmet adı" name="ad" required minLength={2} maxLength={200} />
-                    <Girdi etiket="Tutar (₺)" name="tutar" required inputMode="decimal" autoComplete="off" placeholder="0,00" />
-                    <TarihAlani etiket="Vade" name="vade" required defaultValue={v.bugun} />
-                    <p className="fn-not">Ek hizmet imzalı planı değiştirmez; aynı sözleşmeye bağlı ayrı alacak olarak eklenir.</p>
-                    <FormEylemi vazgec={false}>Ek hizmeti ekle</FormEylemi>
-                  </form>
-                )}
-              </section>
-            </>
-          ) : null}
-        </div>
-      )}
-    </PanelDrawer>
-  );
-}
-
-function KalemTablosu({ satirlar, bos }: { satirlar: AlacakSatiri[]; bos: string }) {
-  if (satirlar.length === 0) return <p className="fn-bos">{bos}</p>;
-  return (
-    <table className="fn-mini">
-      <thead><tr><th>Kalem</th><th>Vade</th><th className="fn-sag fn-mini-tutar">Tutar</th><th className="fn-sag">Kalan</th><th>Durum</th></tr></thead>
-      <tbody>
-        {satirlar.map((a) => (
-          <tr key={a.id}>
-            <td>{a.tur === "taksit" ? `${a.taksitNo}. taksit` : a.tur === "plansiz" ? "Plana girmemiş" : a.aciklama.replace(/^Ek hizmet · /, "")}</td>
-            <td>{gunYaz(a.vade)}</td>
-            <td className="fn-sag fn-mini-tutar">{tl(a.tutar, a.paraBirimi)}</td>
-            {/* Telefonda Tutar sütunu gizlenir, tutar Kalan'ın altında küçük yazılır:
-                Eskiden beş sütun 390px çekmeceye sığmıyor, Durum kesiliyordu. */}
-            <td className="fn-sag">{tl(a.kalan, a.paraBirimi)}<span className="fn-mini-ek">/ {tl(a.tutar, a.paraBirimi)}</span></td>
-            <td><DurumEtiketi ton={durumEtiketTonu(durumTonu(a.durum))}>{ALACAK_DURUM_ADI[a.durum]}</DurumEtiketi></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 

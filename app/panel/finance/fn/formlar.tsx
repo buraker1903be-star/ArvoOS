@@ -8,7 +8,7 @@ import { tahsilatKaydet } from "./actions";
 /* Finans formları: aynı form birden çok çekmecede (alacak detayı, yeni tahsilat, müşteri ekstresi) kullanılır. */
 
 /** Tahsilat formu: kalem seçilirse tahsilat o kaleme gider; seçilmezse vade sırasıyla dağıtılır. Kısmi tutar serbest. */
-export function TahsilatFormu({ partyId, kalemler, bugun, vazgec = false }: { partyId: string; kalemler: AlacakSatiri[]; bugun: string; vazgec?: boolean }) {
+export function TahsilatFormu({ partyId, kalemler, bugun, vazgec = false, vazgecAdresi, secili }: { partyId: string; kalemler: AlacakSatiri[]; bugun: string; vazgec?: boolean; vazgecAdresi?: string; secili?: string | null }) {
   const tryKalemler = kalemler.filter((a) => a.paraBirimi === "TRY");
   /* Yalnızca döviz kalemi olan müşteride form AÇILMAZ (09.12.2026): tahsilat
      TRY olarak yazılıyor ve "Otomatik" yalnızca TRY kalemlere dağıtıyor.
@@ -22,7 +22,8 @@ export function TahsilatFormu({ partyId, kalemler, bugun, vazgec = false }: { pa
     <form action={tahsilatKaydet} className="panel-form kayit-formu">
       <IstekAnahtari />
       <input type="hidden" name="party_id" value={partyId} />
-      <Secim etiket="Alacak kalemi" name="kalem" defaultValue={tryKalemler[0]?.id ?? ""}>
+      {/* Hazır kalem: çağıran seçtiyse o (alacak detayında listeden açılan taksit), yoksa ilk açık kalem. */}
+      <Secim etiket="Alacak kalemi" name="kalem" defaultValue={(secili && tryKalemler.some((a) => a.id === secili) ? secili : tryKalemler[0]?.id) ?? ""}>
         <option value="">Otomatik — en eski vadeden başlayarak</option>
         {tryKalemler.map((a) => <option key={a.id} value={a.id}>{a.aciklama} · vade {gunYaz(a.vade)} · kalan {tl(a.kalan)}</option>)}
       </Secim>
@@ -32,7 +33,7 @@ export function TahsilatFormu({ partyId, kalemler, bugun, vazgec = false }: { pa
         {ODEME_YONTEMLERI.map((y) => <option key={y} value={y}>{ODEME_YONTEMI_ADI[y]}</option>)}
       </Secim>
       <MetinAlani etiket="Açıklama" name="aciklama" rows={2} maxLength={500} />
-      <FormEylemi vazgec={vazgec}>Tahsilatı kaydet</FormEylemi>
+      <FormEylemi vazgec={vazgec} vazgecAdresi={vazgecAdresi}>Tahsilatı kaydet</FormEylemi>
     </form>
   );
 }

@@ -120,7 +120,8 @@ export function tahsilatSatirlari(b: TahsilatListesiBaglami, baslangic: number, 
 const yeniTahsilat = (b: TahsilatListesiBaglami, partyId: string) => adresKur(TAHSILATLAR, b.mevcut, { yeni: "tahsilat", secilen: partyId });
 
 function AlacakSatiriCizimi({ a, b, secili }: { a: AlacakSatiri; b: TahsilatListesiBaglami; secili: boolean }) {
-  const alacakAdresi = a.contractId ? adresKur(TAHSILATLAR, b.mevcut, { alacak: a.contractId }) : null;
+  /* Kalem de adreste (?kalem=): alacak detayı listeden açılan taksiti belirginleştirir ve tahsilat formunda hazır getirir. */
+  const alacakAdresi = a.contractId ? adresKur(TAHSILATLAR, b.mevcut, { alacak: a.contractId, kalem: a.id }) : null;
   /* Sözleşmesi olmayan kalemin (elle borç) detayı müşterinin cari ekstresi. */
   const satirAdresi = alacakAdresi ?? musteriAdresi(a.partyId, "ekstre");
   const ton = durumTonu(a.durum);
