@@ -26,15 +26,13 @@ export function TahsilatMusterisi({ musteri, alacaklar, degistirAdresi }: {
   const bakiye = birimToplamlari(acik, (a) => a.paraBirimi, (a) => a.kalan).map((x) => tl(x.tutar, x.birim));
   const ikincil = dugmeSinifi({ tur: "ikincil", boyut: "sik" });
   return (
-    <div className="os5-alan">
-      <span className="os5-etiket">Müşteri</span>
-      <SeciliMusteriKarti
+    <SeciliMusteriKarti
+        zorunlu
         kart={{ id: musteri.id, ad: musteri.name, telefon: musteri.phone ? formatPhone(musteri.phone) : null, eposta: musteri.email, ek: bakiye }}
         eylemler={<>
           <Link className={ikincil} href={musteriAdresi(musteri.id, "ekstre")} scroll={false}>Cari ekstre</Link>
           {degistirAdresi ? <Link className={ikincil} href={degistirAdresi} scroll={false} replace>Değiştir</Link> : null}
         </>}
       />
-    </div>
   );
 }

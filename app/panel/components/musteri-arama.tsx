@@ -215,9 +215,11 @@ export function MusteriArama({ etiket, zorunlu, ipucu, bosBaslik, bosMetin, kart
   Eskiden üst düğmede elle yazılmış bir kopya, alacak detayında tek
   satırlık ayrı bir şerit vardı; iki giriş farklı görünüyordu.
 */
-export function SeciliMusteriKarti({ kart, eylemler }: { kart: MusteriKarti; eylemler?: ReactNode }) {
+export function SeciliMusteriKarti({ kart, eylemler, etiket = "Müşteri", zorunlu = false }: { kart: MusteriKarti; eylemler?: ReactNode; etiket?: string; zorunlu?: boolean }) {
+  /* Etiket aramadaki gibi ("Müşteri *"): seçimden önce ve sonra aynı alan. */
   return (
-    <div className="musteri-arama musteri-secili">
+    <div className="musteri-arama musteri-secili os5-alan">
+      <span className="os5-etiket">{etiket}{zorunlu ? <span className="os5-zorunlu" aria-hidden="true">*</span> : null}</span>
       <div className="musteri-kart is-secili is-sabit">
         <span className="musteri-avatar" aria-hidden="true">{basHarfler(kart.ad)}</span>
         <span className="musteri-kart-govde">
