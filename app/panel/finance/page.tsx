@@ -9,7 +9,8 @@ import { ListeSuzgeci } from "../crm/liste-suzgeci";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { telefonAnahtari } from "@/lib/liste-arama";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
-import { finansBaglami, musteriOzetleri, type FinansVerisi } from "@/lib/finans/veri";
+import { alacaklariKur, finansBaglami, musteriOzetleri, type FinansVerisi } from "@/lib/finans/veri";
+import { birimToplamlari } from "@/lib/finans/liste-motoru";
 import { bakiyeYonu, cariHareketleri, ekstreKur } from "@/lib/finans/ekstre";
 import { FnKartHatasi, IstekAnahtari, adresKur, gunYaz, oku, tl } from "./fn/ortak";
 import { CekmeceAdresi } from "./fn/istemci";
@@ -179,6 +180,12 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: S
     .map((s) => ({ ...s, tarih: s.signed_at ? todayInIstanbul(new Date(s.signed_at)) : todayInIstanbul(new Date(s.created_at)) }));
   const kayitlar = v.kayitlar.filter((k) => k.party_id === ozet.id && (k.currency || "TRY") === "TRY");
   const e = ekstreKur(cariHareketleri({ sozlesmeler, kayitlar }), bas, bit);
+  /* TRY DIŞI AÇIK ALACAK EKSTREDE SÖYLENİR (09.12.2026). Ekstre kur
+     çevrimi olmadığı için yalnızca TRY; eskiden yalnızca USD alacağı olan
+     müşteride "Kapanış ₺0,00 kapalı" yazıyor, açık 1.500 USD hiçbir yerde
+     görünmüyordu. Döviz kalanı Tahsilatlar listesinin toplamıyla aynı
+     işlevden (birimToplamlari). */
+  const dovizAcik = birimToplamlari(alacaklariKur(v).filter((a) => a.partyId === ozet.id && a.paraBirimi !== "TRY" && a.kalan > 0), (a) => a.paraBirimi, (a) => a.kalan);
   const kaynakAdresi = (h: (typeof e.satirlar)[number]) =>
     h.kaynak.contractId ? tahsilatAdresi({ sekme: "acik", alacak: h.kaynak.contractId }) : null;
   return (
@@ -196,6 +203,13 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: S
         <div><span>Dönem alacak</span><strong>{tl(e.donemAlacak)}</strong></div>
         <div><span>Kapanış</span><strong>{tl(Math.abs(e.kapanis))} {bakiyeYonu(e.kapanis)}</strong></div>
       </div>
+      {dovizAcik.length ? (
+        <p className="fn-not" data-doviz="">
+          Ekstre yalnızca TRY hareketlerini gösterir (kur çevrimi yok). Bu müşterinin ayrıca{" "}
+          <b>{dovizAcik.map((x) => tl(x.tutar, x.birim)).join(" + ")}</b> açık alacağı var:{" "}
+          <Link href={tahsilatAdresi({ sekme: "acik", musteri: ozet.id })}>Tahsilatlar’da gör</Link>.
+        </p>
+      ) : null}
       <table className="fn-mini">
         <thead><tr><th className="fn-mini-tarih">Tarih</th><th>Açıklama</th><th className="fn-sag">Borç</th><th className="fn-sag">Alacak</th><th className="fn-sag">Bakiye</th></tr></thead>
         <tbody>

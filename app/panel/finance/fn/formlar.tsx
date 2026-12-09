@@ -10,6 +10,14 @@ import { tahsilatKaydet } from "./actions";
 /** Tahsilat formu: kalem seçilirse tahsilat o kaleme gider; seçilmezse vade sırasıyla dağıtılır. Kısmi tutar serbest. */
 export function TahsilatFormu({ partyId, kalemler, bugun, vazgec = false }: { partyId: string; kalemler: AlacakSatiri[]; bugun: string; vazgec?: boolean }) {
   const tryKalemler = kalemler.filter((a) => a.paraBirimi === "TRY");
+  /* Yalnızca döviz kalemi olan müşteride form AÇILMAZ (09.12.2026): tahsilat
+     TRY olarak yazılıyor ve "Otomatik" yalnızca TRY kalemlere dağıtıyor.
+     Eskiden form açılıyor, gönderince "açık bakiyeyi aşamaz" diyordu —
+     kullanıcı sorunun tutarda olduğunu sanıyordu. Ek hizmetteki
+     "Sözleşme TRY dışında" notuyla aynı dil. */
+  if (kalemler.length > 0 && tryKalemler.length === 0) {
+    return <p className="fn-not" data-doviz="">Açık kalemler TRY dışında ({[...new Set(kalemler.map((a) => a.paraBirimi))].join(", ")}); döviz tahsilatı bu ekrandan kaydedilmiyor.</p>;
+  }
   return (
     <form action={tahsilatKaydet} className="panel-form kayit-formu">
       <IstekAnahtari />

@@ -73,6 +73,9 @@ async function tahsilatKaydet__impl(f: FormData) {
   const alacaklar = alacaklariKur(await finansVerisi(c as FinansBaglami)).filter((a) => a.partyId === partyId);
   const kalem = kalemId ? alacaklar.find((a) => a.id === kalemId) : null;
   if (kalemId && !kalem) throw new Error("Seçilen alacak kalemi bu müşteriye ait değil.");
+  /* Tahsilat TRY yazılıyor: döviz kalemine bağlanırsa USD taksitten ₺ düşülmüş
+     olurdu. Form döviz kalemini sunmuyor; bu kontrol elle gönderilen isteğe karşı. */
+  if (kalem && kalem.paraBirimi !== "TRY") throw new Error("Döviz kalemine tahsilat bu ekrandan kaydedilmiyor.");
   const sinir = kalem ? kalem.kalan : alacaklar.filter((a) => a.paraBirimi === "TRY").reduce((t, a) => t + a.kalan, 0);
   if (tutar > sinir) throw new Error(kalem ? "Tahsilat seçilen kalemin kalan tutarını aşamaz." : "Tahsilat açık bakiyeyi aşamaz.");
   const [tur, id] = kalemId.split(":");
