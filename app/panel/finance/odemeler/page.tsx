@@ -24,7 +24,7 @@ import { odemeleriYukle } from "../fn/liste/liste-actions";
   (arama yeni), sütun tercihleri, sıralama, kaydırdıkça yükleme, dişli ve
   sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { sekme?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string };
+type Sorgu = { sekme?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; bolum?: string; islem?: string };
 
 export default async function OdemelerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -85,7 +85,7 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
           )}
         </section>
       </div>
-      {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-odeme-ac" degiskenler={["maliyet"]} bugun={v.bugun} cariYonetir={cariYonetir} /> : null}
+      {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-odeme-ac" bugun={v.bugun} cariYonetir={cariYonetir} q={q} taban={ODEMELER} mevcut={mevcut} /> : null}
     </main>
   );
 }

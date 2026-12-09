@@ -26,7 +26,7 @@ import { maliyetleriYukle } from "../fn/liste/liste-actions";
   fn/liste/*): ortak süzgeç satırı, sütun tercihleri, sıralama,
   kaydırdıkça yükleme, dişli ve sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { kapsam?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string };
+type Sorgu = { kapsam?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string; bolum?: string; islem?: string };
 
 export default async function MaliyetlerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -90,15 +90,16 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
           )}
         </section>
       </div>
-      {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-maliyet-ac" degiskenler={["maliyet"]} bugun={v.bugun} cariYonetir={cariYonetir} /> : null}
+      {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-maliyet-ac" bugun={v.bugun} cariYonetir={cariYonetir} q={q} taban={MALIYETLER} mevcut={mevcut} /> : null}
       {v && q.yeni === "maliyet" ? <YeniMaliyet v={v} kapsam={kapsam === "genel" ? "genel" : "is"} /> : null}
     </main>
   );
 }
 
 function YeniMaliyet({ v, kapsam }: { v: MaliyetVerisi; kapsam: "is" | "genel" }) {
+  /* Geniş sağ çekmece (09.12.2026): Tahsilat kaydet ve fatura ekleme ile aynı; ilişkili alanlar ikili satırda (fn-gider.css). */
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" acmaOlayi="fn-maliyet-yeni" baslangicAcik kompakt kicker="GİDERLER" title="Maliyet ekle">
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi="fn-maliyet-yeni" baslangicAcik kicker="GİDERLER" title="Maliyet ekle">
       <CekmeceAdresi olay="fn-maliyet-yeni" degiskenler={["yeni"]} />
       <div className="fn-cekmece">
         <YeniMaliyetFormu isler={v.isler} tedarikciler={v.tedarikciler} bugun={v.bugun} kapsam={kapsam} istekAnahtari={randomUUID()} />

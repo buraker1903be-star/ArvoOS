@@ -71,8 +71,9 @@ export function FaturaCekmecesi({ secili, ad, kaynak }: { secili: Fatura | null;
 
 export function YeniFaturaCekmecesi({ v, yon, ad }: { v: NonNullable<Baglam["v"]>; yon: Baglam["yon"]; ad: Baglam["ad"] }) {
   const soz = new Map(v.sozlesmeler.map((s) => [s.id, s]));
+  /* Başlık detayla aynı biçimde (09.12.2026): bölümün adı kicker'da; eskiden kompakt şerit yalnızca başlığı yazıyordu. */
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi="fn-fatura-yeni" baslangicAcik kompakt title={yon === "satis" ? "Satış faturası ekle" : "Alış faturası ekle"}>
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi="fn-fatura-yeni" baslangicAcik kicker={yon === "satis" ? "TAHSİLATLAR" : "GİDERLER"} title={yon === "satis" ? "Satış faturası ekle" : "Alış faturası ekle"}>
       <CekmeceAdresi olay="fn-fatura-yeni" degiskenler={["yeni"]} />
       <form action={faturaKaydet} className="panel-form kayit-formu fn-fa-form" encType="multipart/form-data">
         <IstekAnahtari />

@@ -11,6 +11,9 @@ import { MusteriDetayi } from "../musteri/musteri-detayi";
 import { MusteriCekmecesi } from "../finance/fn/musteri-cekmecesi";
 import { AlacakCekmecesi } from "../finance/fn/alacak-cekmecesi";
 import { FaturaCekmecesi } from "../finance/fn/fatura-cekmecesi";
+import { MALIYET_OLAYI, MaliyetCekmecesi } from "../finance/fn/maliyet-cekmecesi";
+import { maliyetListesiBaglami } from "../finance/fn/liste/maliyet-listesi";
+import { maliyetAnahtari } from "@/lib/finans/maliyet-verisi";
 import { musteriListesiBaglami } from "../finance/fn/liste/musteri-listesi";
 import { tahsilatListesiBaglami } from "../finance/fn/liste/tahsilat-listesi";
 import { faturaListesiBaglami } from "../finance/fn/liste/fatura-listesi";
@@ -68,6 +71,7 @@ const BASLIK: Record<KayitHedefi["tur"], { baslik: string; yol: string }> = {
   musteri: { baslik: "Müşteri", yol: "/panel/finance" },
   alacak: { baslik: "Alacak", yol: "/panel/finance" },
   fatura: { baslik: "Fatura", yol: "/panel/finance" },
+  maliyet: { baslik: "Maliyet", yol: "/panel/finance" },
 };
 
 export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
@@ -111,6 +115,14 @@ export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorg
       const b = await faturaListesiBaglami({});
       const secili = b.v?.faturalar.find((f) => f.id === k.id) ?? null;
       return <KayitBaglami key={anahtar}><FaturaCekmecesi secili={secili} ad={b.ad} kaynak={b.kaynak} /></KayitBaglami>;
+    }
+    /* Maliyet (09.12.2026): alış faturasının bağlı kaynağı ya da başka bir finans sayfasından; yetki maliyet ekranlarıyla aynı (finance.maliyet.yonet). */
+    case "maliyet": {
+      const b = await maliyetListesiBaglami({});
+      if (!b.yetkili) return <KayitCekmecesi key={anahtar} baslik={baslik}><div className="panel-card panel-empty">Bu kayıt için maliyet yetkisi gerekli.</div></KayitCekmecesi>;
+      if (!b.v) return <KayitCekmecesi key={anahtar} baslik={baslik}><div className="panel-card panel-empty">Maliyet bilgileri yüklenemedi.</div></KayitCekmecesi>;
+      const kaynak = maliyetAnahtari(k.sorgu.maliyet ?? k.id);
+      return <KayitBaglami key={anahtar}><MaliyetCekmecesi satir={b.v.satirlar.find((s) => s.kaynak === kaynak) ?? null} olay={MALIYET_OLAYI} bugun={b.v.bugun} cariYonetir={b.cariYonetir} q={{ ...k.sorgu, maliyet: kaynak }} taban={k.yol} mevcut={{}} /></KayitBaglami>;
     }
   }
 }

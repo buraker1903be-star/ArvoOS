@@ -215,7 +215,8 @@ export function MusteriArama({ etiket, zorunlu, ipucu, bosBaslik, bosMetin, kart
   Eskiden üst düğmede elle yazılmış bir kopya, alacak detayında tek
   satırlık ayrı bir şerit vardı; iki giriş farklı görünüyordu.
 */
-export function SeciliMusteriKarti({ kart, eylemler, etiket = "Müşteri", zorunlu = false }: { kart: MusteriKarti; eylemler?: ReactNode; etiket?: string; zorunlu?: boolean }) {
+/* `altBilgi` (09.12.2026, gider ödemesi): iletişim satırı yerine kaydın kendi bilgisi (tedarikçi · kategori); kart müşteri dışı bir kaydı da taşır. */
+export function SeciliMusteriKarti({ kart, eylemler, etiket = "Müşteri", zorunlu = false, altBilgi }: { kart: MusteriKarti; eylemler?: ReactNode; etiket?: string; zorunlu?: boolean; altBilgi?: string[] }) {
   /* Etiket aramadaki gibi ("Müşteri *"): seçimden önce ve sonra aynı alan. */
   return (
     <div className="musteri-arama musteri-secili os5-alan">
@@ -225,9 +226,10 @@ export function SeciliMusteriKarti({ kart, eylemler, etiket = "Müşteri", zorun
         <span className="musteri-kart-govde">
           <b>{kart.ad}</b>
           <small>
-            {kart.telefon ? <span><TelefonSimgesi />{kart.telefon}</span> : null}
-            {kart.eposta ? <span><EpostaSimgesi />{kart.eposta}</span> : null}
-            {!kart.telefon && !kart.eposta ? <span>İletişim bilgisi yok</span> : null}
+            {altBilgi ? altBilgi.map((x) => <span key={x}>{x}</span>) : null}
+            {altBilgi ? null : kart.telefon ? <span><TelefonSimgesi />{kart.telefon}</span> : null}
+            {altBilgi ? null : kart.eposta ? <span><EpostaSimgesi />{kart.eposta}</span> : null}
+            {altBilgi ? null : !kart.telefon && !kart.eposta ? <span>İletişim bilgisi yok</span> : null}
           </small>
         </span>
         {kart.ek?.length ? <span className="musteri-arama-ek" aria-label="Açık bakiye">{kart.ek.map((x) => <b key={x}>{x}</b>)}</span> : null}

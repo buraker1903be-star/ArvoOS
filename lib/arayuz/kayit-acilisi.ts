@@ -30,7 +30,7 @@ export const KAYIT_DEGISKENI = "kayit_ac";
 /** Yuvanın detay sayfasına verdiği işaret (adreste yok): sayfa çekmece görünümünü çizer (sözleşme detayı, 09.12.2026). */
 export const CEKMECE_ISARETI = "_kayit_cekmece";
 
-export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is" | "crm-musteri" | "musteri" | "alacak" | "fatura";
+export type KayitTuru = "talep" | "teklif" | "sozlesme" | "is" | "crm-musteri" | "musteri" | "alacak" | "fatura" | "maliyet";
 export type KayitHedefi = { tur: KayitTuru; id: string; yol: string; sorgu: Record<string, string> };
 
 const KIMLIK = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -42,10 +42,14 @@ const YOL_KAYITLARI: [RegExp, KayitTuru][] = [
   [new RegExp(`^/panel/crm/musteri/(${KIMLIK})$`, "i"), "crm-musteri"],
 ];
 /* Sorgu değişkeniyle açılan çekmeceler: liste sayfasının kendi çekmecesi. */
-const SORGU_KAYITLARI: { yol: string; degisken: string; tur: KayitTuru }[] = [
+const MALIYET_DEGERI = new RegExp(`^(?:(?:kalem|gider):)?${KIMLIK}$`, "i");
+const SORGU_KAYITLARI: { yol: string; degisken: string; tur: KayitTuru; deger?: RegExp }[] = [
   { yol: "/panel/finance", degisken: "musteri", tur: "musteri" },
   { yol: "/panel/finance/tahsilatlar", degisken: "alacak", tur: "alacak" },
   { yol: "/panel/finance/faturalar", degisken: "fatura", tur: "fatura" },
+  /* Maliyet (09.12.2026): değer "kalem:<id>" ya da "gider:<id>" (çıplak kimlik eski bağlantılarda kalem demek). İki liste aynı detayı açar. */
+  { yol: "/panel/finance/maliyetler", degisken: "maliyet", tur: "maliyet", deger: MALIYET_DEGERI },
+  { yol: "/panel/finance/odemeler", degisken: "maliyet", tur: "maliyet", deger: MALIYET_DEGERI },
 ];
 const kimlikMi = (s: string | null | undefined): s is string => !!s && new RegExp(`^${KIMLIK}$`, "i").test(s);
 
@@ -61,7 +65,7 @@ export function kayitCoz(hedef: string): KayitHedefi | null {
   }
   for (const s of SORGU_KAYITLARI) {
     const id = u.searchParams.get(s.degisken);
-    if (u.pathname === s.yol && kimlikMi(id)) return { tur: s.tur, id: id.toLowerCase(), yol: u.pathname, sorgu };
+    if (u.pathname === s.yol && id && (s.deger ? s.deger.test(id) : kimlikMi(id))) return { tur: s.tur, id: id.toLowerCase(), yol: u.pathname, sorgu };
   }
   return null;
 }

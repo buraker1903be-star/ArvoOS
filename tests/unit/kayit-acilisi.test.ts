@@ -18,6 +18,11 @@ test("kayıt adresleri tanınır", () => {
   assert.equal(kayitCoz(`/panel/finance?musteri=${ID}&sekme=ekstre`)?.tur, "musteri");
   assert.equal(kayitCoz(`/panel/finance/tahsilatlar?sekme=acik&alacak=${ID}`)?.tur, "alacak");
   assert.equal(kayitCoz(`/panel/finance/faturalar?fatura=${ID}`)?.tur, "fatura");
+  /* Maliyet: kaynak önekli değer; iki liste aynı detayı açar. */
+  assert.deepEqual(kayitCoz(`/panel/finance/maliyetler?maliyet=gider:${ID}`), { tur: "maliyet", id: `gider:${ID}`, yol: "/panel/finance/maliyetler", sorgu: { maliyet: `gider:${ID}` } });
+  assert.equal(kayitCoz(`/panel/finance/odemeler?sekme=odendi&maliyet=kalem:${ID}`)?.id, `kalem:${ID}`);
+  assert.equal(kayitCoz(`/panel/finance/maliyetler?maliyet=${ID}`)?.tur, "maliyet");
+  for (const bozuk of [`/panel/finance/maliyetler?maliyet=fatura:${ID}`, "/panel/finance/maliyetler?maliyet=kalem:1", "/panel/finance/maliyetler?yeni=maliyet"]) assert.equal(kayitCoz(bozuk), null, bozuk);
 });
 
 test("liste ve gezinme adresleri kayıt sayılmaz (sayfaya gidilir)", () => {

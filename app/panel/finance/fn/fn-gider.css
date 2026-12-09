@@ -1,0 +1,46 @@
+/* GİDERLER — GENİŞ ÇEKMECELER (09.12.2026, fn/maliyet-cekmecesi.tsx, fn/yeni-maliyet-formu.tsx).
+   Alacak detayı ve fatura çekmecesinin parçaları ortak (fn-alacak.css: başlık eki, özet kartları,
+   sekmeler; fn-fatura.css: bilgi alanı; fn-tahsilat.css: ödeme formunun ızgarası); burada yalnızca
+   giderlere özgü sütunlar. Renk, köşe ve boşluk panel token'larından. */
+.fn-gd{gap:16px}
+
+/* Bilgi alanı: kapsam, kategori, tedarikçi, vade tek sıra; bağlı iş varsa iki sütun genişliğinde beşinci alan. */
+.fn-gd-bilgi[data-bagli]{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2fr)}
+.fn-gd-bilgi .fn-gd-musteri{display:block;margin-top:2px}
+
+/* Ödeme geçmişi: Tarih · Yöntem · Açıklama · Tutar; sütunlar sabit, tutar sağda. */
+.fn-gd-odemeler{table-layout:fixed}
+.fn-gd-odemeler .fn-gd-o-tarih{width:112px}
+.fn-gd-odemeler .fn-gd-o-yontem{width:152px}
+.fn-gd-odemeler .fn-gd-o-tutar{width:132px}
+.fn-gd-odemeler td:nth-child(3){overflow-wrap:anywhere}
+
+/* Müşteriye yansıtma formu: tutar | vade yan yana. */
+.panel-root .fn-cekmece.fn-gd .fn-gd-yansit{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.panel-root .fn-cekmece.fn-gd .fn-gd-yansit>.os5-alan{align-content:start}
+
+/* Maliyet ekle: bölümlerin içinde ikili satır; Açıklama ve Tutar her zaman yeni satırın başında
+   (Bağlı iş / Yeni tedarikçi adı kapsama göre görünüp kaybolurken sütunlar kaymasın). */
+.fn-gd-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 16px;min-width:0}
+.fn-gd-izgara>*{min-width:0}
+.fn-gd-izgara>.os5-alan{align-content:start}
+.fn-gd-izgara select{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.fn-gd-izgara>.os5-alan:has([name="aciklama"]),
+.fn-gd-izgara>.os5-alan:has([name="tutar"]),
+.fn-gd-izgara>.os5-alan:has([name="kapsam"]),
+.fn-gd-izgara>.os5-alan:has([name="tedarikci_id"]){grid-column:1}
+
+/* Form çekmecenin kalan yüksekliğini doldurur, alt çubuk (ortak, yapışık) en altta. */
+.panel-root .panel-drawer-body:has(form.fn-maliyet-formu){display:flex;flex-direction:column}
+.panel-root .panel-drawer-body .fn-cekmece:has(form.fn-maliyet-formu){display:flex;flex:1 0 auto;flex-direction:column}
+.panel-root .panel-drawer-body form.fn-maliyet-formu{display:flex;flex:1 0 auto;flex-direction:column;gap:var(--sp-5)}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.fn-maliyet-formu>.panel-form-actions{margin-top:auto}
+
+@media (max-width:760px){
+  .fn-gd-bilgi[data-bagli]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-gd-bilgi .fn-gd-is{grid-column:1 / -1}
+  .fn-gd-odemeler{table-layout:auto}
+  .fn-gd-odemeler col{width:auto!important}
+  .panel-root .fn-cekmece.fn-gd .fn-gd-yansit,.fn-gd-izgara{grid-template-columns:minmax(0,1fr)}
+  .fn-gd-izgara>.os5-alan{grid-column:auto!important}
+}
