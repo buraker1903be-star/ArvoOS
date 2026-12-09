@@ -15,3 +15,12 @@
   .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > .fn-kaynak { grid-column: 3; grid-row: 1 / span 2; }
   .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) .musteri-avatar { grid-row: 1 / span 2; }
 }
+
+/* Seçili müşteri kartı (SeciliMusteriKarti): aramadaki kartın ölçüleri; tıklanmaz, sağda eylemler. */
+.panel-root .musteri-secili { min-width: 0; }
+.panel-root .musteri-kart.is-sabit { cursor: default; }
+.panel-root .musteri-kart.is-sabit:hover { border-color: var(--os5-dugme-birincil, var(--primary)); }
+.panel-root .musteri-secili-eylem { display: inline-flex; align-items: center; gap: var(--sp-2); }
+@media (max-width: 560px) {
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > .musteri-secili-eylem { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+}

@@ -207,6 +207,34 @@ export function MusteriArama({ etiket, zorunlu, ipucu, bosBaslik, bosMetin, kart
   );
 }
 
+/*
+  SEÇİLİ MÜŞTERİ KARTI (09.12.2026, Tahsilat kaydet). Aramadaki kartın
+  AYNISI (avatar · ad · telefon/e-posta · bakiye) ama seçim değil bilgi:
+  radyo yerine kartın eylemleri (Cari ekstre, Değiştir). Tahsilatlar'ın üst
+  düğmesinden ve Alacak detayından açılan tahsilat formu bunu paylaşır.
+  Eskiden üst düğmede elle yazılmış bir kopya, alacak detayında tek
+  satırlık ayrı bir şerit vardı; iki giriş farklı görünüyordu.
+*/
+export function SeciliMusteriKarti({ kart, eylemler }: { kart: MusteriKarti; eylemler?: ReactNode }) {
+  return (
+    <div className="musteri-arama musteri-secili">
+      <div className="musteri-kart is-secili is-sabit">
+        <span className="musteri-avatar" aria-hidden="true">{basHarfler(kart.ad)}</span>
+        <span className="musteri-kart-govde">
+          <b>{kart.ad}</b>
+          <small>
+            {kart.telefon ? <span><TelefonSimgesi />{kart.telefon}</span> : null}
+            {kart.eposta ? <span><EpostaSimgesi />{kart.eposta}</span> : null}
+            {!kart.telefon && !kart.eposta ? <span>İletişim bilgisi yok</span> : null}
+          </small>
+        </span>
+        {kart.ek?.length ? <span className="musteri-arama-ek" aria-label="Açık bakiye">{kart.ek.map((x) => <b key={x}>{x}</b>)}</span> : null}
+        {eylemler ? <span className="musteri-secili-eylem">{eylemler}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
 function AramaSimgesi() { return <svg {...svg}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>; }
 function TelefonSimgesi() { return <svg {...svg}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>; }

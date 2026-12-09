@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { DugmeBaglanti } from "../../components/ui";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
@@ -6,6 +5,7 @@ import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { type AlacakSatiri, type FinansVerisi } from "@/lib/finans/veri";
 import { FnKartHatasi, adresKur, tl } from "../fn/ortak";
 import { TahsilatFormu } from "../fn/formlar";
+import { TahsilatMusterisi } from "../fn/tahsilat-musterisi";
 import { MusteriArama, type MusteriKarti } from "../../components/musteri-arama";
 import { birimToplamlari } from "@/lib/finans/liste-motoru";
 import { formatPhone } from "@/lib/format-phone";
@@ -107,7 +107,7 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
       </div>
 
       {v && q.alacak ? <AlacakCekmecesi v={v} alacaklar={alacaklar} q={q} mevcut={mevcut} cariYonetir={cariYonetir} /> : null}
-      {v && cariYonetir && q.yeni === "tahsilat" ? <YeniTahsilatCekmecesi v={v} alacaklar={alacaklar} secilen={q.secilen ?? musteri} mevcut={mevcut} /> : null}
+      {v && cariYonetir && q.yeni === "tahsilat" ? <YeniTahsilatCekmecesi v={v} alacaklar={alacaklar} secilen={q.secilen ?? musteri} kalem={q.alacak ? undefined : q.kalem} mevcut={mevcut} /> : null}
     </main>
   );
 }
@@ -123,34 +123,35 @@ const YENI_OLAYI = "fn-tahsilat-yeni";
   para birimi kontrolü (tahsilatKaydet) geçerli. Eskiden uzun bir yerel
   <select> vardı ve yalnızca TRY bakiyeli müşteriler, yalnızca TRY
   bakiyesiyle listeleniyordu.
+
+  Aynı gün, ikinci düzen: çekmece Alacak detayıyla aynı GENİŞ sağ
+  çekmece; form, müşteri kartı ve alt çubuk alacak detayındaki tahsilat
+  görünümüyle ortak (TahsilatFormu + TahsilatMusterisi). Satır menüsünden
+  açılınca (?secilen=<müşteri>&kalem=<kalem>) müşteri ve o satırın kalemi
+  hazır gelir; üst düğmede (?yeni=tahsilat) önce müşteri seçilir.
+  Eskiden 520 px'lik dar çekmecede alanlar alt alta diziliyor, müşteri
+  kartı elle yazılmış bir kopyaydı ve satır menüsü kalemi taşımıyordu
+  (form her zaman müşterinin ilk açık kalemiyle açılıyordu).
 */
-function YeniTahsilatCekmecesi({ v, alacaklar, secilen, mevcut }: { v: FinansVerisi; alacaklar: AlacakSatiri[]; secilen: string; mevcut: Record<string, string | undefined> }) {
+function YeniTahsilatCekmecesi({ v, alacaklar, secilen, kalem, mevcut }: { v: FinansVerisi; alacaklar: AlacakSatiri[]; secilen: string; kalem?: string; mevcut: Record<string, string | undefined> }) {
   const acik = alacaklar.filter((a) => a.kalan > 0);
   const bakiyeler = new Map<string, ReturnType<typeof birimToplamlari>>();
   for (const id of new Set(acik.map((a) => a.partyId))) bakiyeler.set(id, birimToplamlari(acik.filter((a) => a.partyId === id), (a) => a.paraBirimi, (a) => a.kalan));
   const adaylar = v.musteriler.filter((m) => bakiyeler.has(m.id)).sort((a, b) => a.name.localeCompare(b.name, "tr"));
   const kart = (m: (typeof adaylar)[number]): MusteriKarti => ({ id: m.id, ad: m.name, telefon: m.phone ? formatPhone(m.phone) : null, eposta: m.email, ek: (bakiyeler.get(m.id) ?? []).map((x) => tl(x.tutar, x.birim)) });
   const musteri = adaylar.find((m) => m.id === secilen);
-  const temel = adresKur(TAHSILATLAR, mevcut, { yeni: "tahsilat", secilen: null });
+  const temel = adresKur(TAHSILATLAR, mevcut, { yeni: "tahsilat", secilen: null, kalem: null });
+  const kalemleri = musteri ? acik.filter((a) => a.partyId === musteri.id) : [];
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" acmaOlayi={YENI_OLAYI} baslangicAcik kompakt title="Tahsilat kaydet">
-      <CekmeceAdresi olay={YENI_OLAYI} degiskenler={["yeni", "secilen"]} />
-      <div className="fn-cekmece">
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={YENI_OLAYI} baslangicAcik
+      kicker="TAHSİLATLAR" title="Tahsilat kaydet">
+      <CekmeceAdresi olay={YENI_OLAYI} degiskenler={["yeni", "secilen", "kalem"]} />
+      <div className="fn-cekmece fn-al">
         {musteri ? (
-          <>
-            <section className="musteri-sorgu musteri-arama" aria-label="Seçili müşteri">
-              <div className="os5-alan">
-                <span className="os5-etiket">Müşteri<span className="os5-zorunlu" aria-hidden="true">*</span></span>
-                <div className="musteri-kart is-secili">
-                  <span className="musteri-avatar" aria-hidden="true">{musteri.name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr")).join("")}</span>
-                  <span className="musteri-kart-govde"><b>{musteri.name}</b><small>{kart(musteri).telefon ? <span>{kart(musteri).telefon}</span> : null}{musteri.email ? <span>{musteri.email}</span> : null}</small></span>
-                  <span className="musteri-arama-ek">{kart(musteri).ek?.map((x) => <b key={x}>{x}</b>)}</span>
-                  <Link className="fn-kaynak" href={temel}>Değiştir</Link>
-                </div>
-              </div>
-            </section>
-            <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={acik.filter((a) => a.partyId === musteri.id)} vazgec />
-          </>
+          <section className="fn-bolum fn-al-form" aria-label="Tahsilat kaydet">
+            <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={kalemleri} secili={kalem ?? null} vazgec
+              musteri={<TahsilatMusterisi musteri={musteri} alacaklar={alacaklar} degistirAdresi={temel} />} />
+          </section>
         ) : (
           <MusteriArama
             etiket="Müşteri"

@@ -1,0 +1,31 @@
+/* TAHSİLAT FORMU — ORTAK YERLEŞİM (09.12.2026, fn/formlar.tsx → TahsilatFormu).
+   Üst düğmeden / satır menüsünden açılan Tahsilat kaydet ile Alacak
+   detayındaki tahsilat görünümü aynı ızgarayı kullanır. Ölçüler fatura
+   ekleme formuyla (fn-fatura.css) aynı: 14/16 px aralık, iki eşit sütun. */
+.fn-tf-govde{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 16px}
+.fn-tf-govde>*{min-width:0}
+/* Yan yana alanlar üstten hizalı: Tutar'ın açıklaması Tarih kutusunu aşağı itmez. */
+.fn-tf-govde>.os5-alan{align-content:start}
+/* Uzun kalem metni (kalem · vade · kalan) seçiciyi ve formu taşırmaz (WebKit). */
+.fn-tf-govde select{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.fn-tf-govde>.fn-tf-genis,
+.fn-tf-govde>.os5-alan:has([name="kalem"]),
+.fn-tf-govde>.os5-alan:has([name="aciklama"]){grid-column:1 / -1}
+/* Ödeme yöntemi Tutar | Tarih çiftinin altında, kendi satırında (sol sütun). */
+.fn-tf-govde>.os5-alan:has([name="odeme_yontemi"]){grid-column:1}
+.fn-tf-govde>.fn-not{margin:0}
+
+/* Form çekmecenin kalan yüksekliğini doldurur, alt çubuk (ortak, yapışık
+   panel-form-actions) en altta: form kısayken de çekmecenin dibinde,
+   uzunsa kaydırırken yapışık. Eskiden çubuk son alanın hemen altında,
+   çekmecenin ortasında duruyordu. */
+.panel-root .panel-drawer-body:has(form.fn-tf){display:flex;flex-direction:column}
+.panel-root .panel-drawer-body .fn-cekmece:has(form.fn-tf),
+.panel-root .panel-drawer-body .fn-al-form:has(form.fn-tf){display:flex;flex:1 0 auto;flex-direction:column}
+.panel-root .panel-drawer-body form.fn-tf{display:flex;flex:1 0 auto;flex-direction:column;gap:var(--sp-4)}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.fn-tf>.panel-form-actions{margin-top:auto}
+
+@media (max-width:760px){
+  .fn-tf-govde{grid-template-columns:minmax(0,1fr)}
+  .fn-tf-govde>.os5-alan:has([name="odeme_yontemi"]){grid-column:auto}
+}

@@ -149,7 +149,7 @@ function AlacakListesi({ etiket, satirlar, cariYonetir }: { etiket: string; sati
               kayit: { tur: "finans", id: a.id, no: a.aciklama, musteri: a.musteriAdi, konu: ALACAK_DURUM_ADI[a.durum], detay: adres, talepId: "" },
               eylemler: alacakEylemleri({
                 alacakAdresi: a.contractId ? adres : null, ekstreAdresi: ekstre, sozlesmeId: a.contractId,
-                tahsilatAdresi: adresKur(TAHSILATLAR, { sekme: "acik" }, { yeni: "tahsilat", secilen: a.partyId }),
+                tahsilatAdresi: adresKur(TAHSILATLAR, { sekme: "acik" }, { yeni: "tahsilat", secilen: a.partyId, kalem: a.id }),
                 cariYonetir, kalan: a.kalan, paraBirimi: a.paraBirimi,
               }),
             }}

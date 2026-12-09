@@ -9,10 +9,11 @@ import { birimToplamlari } from "@/lib/finans/liste-motoru";
 import { IstekAnahtari, adresKur, durumTonu, gunYaz, tl } from "./ortak";
 import { durumEtiketTonu } from "./liste/finans-tablosu";
 import { TahsilatFormu } from "./formlar";
+import { TahsilatMusterisi } from "./tahsilat-musterisi";
 import { FormEylemi } from "./form-eylemi";
 import { BasaridaDon, CekmeceAdresi } from "./istemci";
 import { ekHizmetEkle } from "./actions";
-import { musteriAdresi, TAHSILATLAR } from "./adresler";
+import { TAHSILATLAR } from "./adresler";
 import "./fn-musteri.css";
 import "./fn-alacak.css";
 
@@ -102,11 +103,11 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
         <div className="fn-cekmece fn-al">
           <AlacakOzeti kalemler={kalemler} birim={birim} />
           {islem === "tahsilat" && musteri ? (
-            <section className="fn-bolum fn-al-form" aria-labelledby="fn-al-tf">
+            <section className="fn-bolum fn-al-form" aria-label="Tahsilat kaydet">
               <BasaridaDon hedef={geri} metin={TAHSILAT_BASARI} />
-              <h3 id="fn-al-tf">Tahsilat kaydet</h3>
-              <p className="fn-al-musteri"><span>Müşteri</span><b>{musteri.name}</b><Link className="fn-kaynak" href={musteriAdresi(musteri.id, "ekstre")}>Cari ekstre</Link></p>
-              <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={acikKalemler} secili={secili} vazgecAdresi={geri} />
+              {/* Form ve müşteri kartı Tahsilatlar'ın üst düğmesindekiyle aynı (fn/tahsilat-musterisi.tsx, formlar.tsx). */}
+              <TahsilatFormu partyId={musteri.id} bugun={v.bugun} kalemler={acikKalemler} secili={secili} vazgecAdresi={geri}
+                musteri={<TahsilatMusterisi musteri={musteri} alacaklar={alacaklar} />} />
             </section>
           ) : islem === "ekhizmet" ? (
             <section className="fn-bolum fn-al-form" aria-labelledby="fn-al-ef">

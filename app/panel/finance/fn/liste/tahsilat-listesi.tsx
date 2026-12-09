@@ -117,7 +117,8 @@ export function tahsilatSatirlari(b: TahsilatListesiBaglami, baslangic: number, 
   return { satirlar: grup.satirlar.map((a) => [a.id, <AlacakSatiriCizimi key={a.id} a={a} b={b} secili={Boolean(seciliAlacak && a.contractId === seciliAlacak)} />]), devam: grup.devam };
 }
 
-const yeniTahsilat = (b: TahsilatListesiBaglami, partyId: string) => adresKur(TAHSILATLAR, b.mevcut, { yeni: "tahsilat", secilen: partyId });
+/* Satır menüsünün Tahsilat kaydet'i satırın kalemini de taşır (?kalem=): form o kalemle hazır açılır. Eskiden yalnızca müşteri geçiyordu, form müşterinin ilk açık kalemiyle açılıyordu. */
+const yeniTahsilat = (b: TahsilatListesiBaglami, partyId: string, kalem?: string) => adresKur(TAHSILATLAR, b.mevcut, { yeni: "tahsilat", secilen: partyId, kalem: kalem ?? null });
 
 function AlacakSatiriCizimi({ a, b, secili }: { a: AlacakSatiri; b: TahsilatListesiBaglami; secili: boolean }) {
   /* Kalem de adreste (?kalem=): alacak detayı listeden açılan taksiti belirginleştirir ve tahsilat formunda hazır getirir. */
@@ -151,7 +152,7 @@ function AlacakSatiriCizimi({ a, b, secili }: { a: AlacakSatiri; b: TahsilatList
       menu={{
         kayit: { tur: "finans", id: a.id, no: a.aciklama, musteri: a.musteriAdi, konu: ALACAK_DURUM_ADI[a.durum], detay: satirAdresi, talepId: "" },
         eylemler: alacakEylemleri({
-          alacakAdresi, ekstreAdresi: musteriAdresi(a.partyId, "ekstre"), sozlesmeId: a.contractId, tahsilatAdresi: yeniTahsilat(b, a.partyId),
+          alacakAdresi, ekstreAdresi: musteriAdresi(a.partyId, "ekstre"), sozlesmeId: a.contractId, tahsilatAdresi: yeniTahsilat(b, a.partyId, a.id),
           cariYonetir: b.cariYonetir, kalan: a.kalan, paraBirimi: a.paraBirimi,
         }),
       }}
