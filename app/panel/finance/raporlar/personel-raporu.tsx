@@ -7,9 +7,10 @@ import {
   type PersonelIsi, type PersonelKaydi, type PersonelModeli, type PersonelPrimi,
   type PersonelSozlesmesi, type PersonelTalebi,
 } from "@/lib/rapor-personel";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { personelTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
   PERSONEL PERFORMANSI (RPR-05) — sorgular.
@@ -25,7 +26,7 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   toplanmıyor. Şartnamenin kuralı da operasyon personelini satış
   rakamıyla değerlendirmemek.
 */
-export async function personelVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<PersonelModeli> {
+export async function personelVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<PersonelModeli>> {
   const bugun = todayInIstanbul();
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
   const seriBasi = monthStartKey(sonYil, sonAy - 5);
@@ -67,9 +68,9 @@ export async function personelVerisi({ supabase, organizationId, donem }: RaporG
         .or(`created_at.gte.${pencereBasi},updated_at.gte.${pencereBasi}`)
         .order("id")
         .range(bas, son)),
-    tumSatirlar<PersonelSozlesmesi>("sözleşmeler", (bas, son) =>
+    tumSatirlar<PersonelSozlesmesi & { currency: string | null }>("sözleşmeler", (bas, son) =>
       supabase.from("crm_contracts")
-        .select("opportunity_id,amount,status,signed_at,created_at")
+        .select("opportunity_id,amount,currency,status,signed_at,created_at")
         .eq("organization_id", organizationId)
         .in("status", ["signed", "completed"])
         .or(`signed_at.gte.${pencereBasi},created_at.gte.${pencereBasi}`)
@@ -111,10 +112,21 @@ export async function personelVerisi({ supabase, organizationId, donem }: RaporG
       : Promise.resolve([] as HedefKaydi[]),
   ]);
 
-  return personelModeli({
-    donem, bugun, personel, talepler, sozlesmeler, isler, satisPrimleri, operasyonPrimleri, hedefler,
-    departmanAdi: new Map(departmanlar.map((d) => [d.id, d.name])),
+  /* Para birimi (09.12.2026, lib/rapor-para-birimi): satış bölümü (sözleşme adedi,
+     tutarı, hedef gerçekleşmesi) TRY sözleşmeleriyle; hedefler TRY. Döviz sözleşmeleri
+     kişi bazında ayrı bölümde. Eskiden USD sözleşme kişinin satışına ve hedefine ₺
+     olarak giriyordu. Primler İK tablolarından ve TRY. */
+  const departmanAdi = new Map(departmanlar.map((d) => [d.id, d.name]));
+  const kur = (birim: string) => personelModeli({
+    donem, bugun, personel, talepler, isler, satisPrimleri, operasyonPrimleri, hedefler, departmanAdi,
+    sozlesmeler: birimde(sozlesmeler, (c) => c.currency, birim),
   });
+  const doviz = dovizKirilimi(
+    dovizBirimleri(sozlesmeler.map((c) => ({ pb: c.currency }))),
+    kur,
+    (m) => m.satis.filter((x) => x.sozlesmeAdet > 0).map((x) => ({ olcut: `Satış · ${x.ad}`, adet: x.sozlesmeAdet, tutar: x.sozlesmeTutari })),
+  );
+  return { ...kur(ESAS_PARA_BIRIMI), doviz };
 }
 
 export async function PersonelRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
@@ -195,6 +207,7 @@ export async function PersonelRaporu({ supabase, organizationId, donem }: RaporG
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr05" />
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />

@@ -10,6 +10,7 @@ import { crmSayfalari } from "@/lib/rapor-crm";
 import { operasyonSayfalari } from "@/lib/rapor-operasyon";
 import { personelSayfalari } from "@/lib/rapor-personel";
 import { xlsxBasliklari, xlsxUret, type Sayfa } from "@/lib/xlsx";
+import { dovizSekmesiyle } from "@/lib/rapor-para-birimi";
 import { satisVerisi } from "../satis-raporu";
 import { tahsilatVerisi } from "../tahsilat-raporu";
 import { teklifVerisi } from "../teklif-raporu";
@@ -82,29 +83,48 @@ export async function GET(istek: Request) {
 
   let sayfalar: Sayfa[];
   switch (rapor.anahtar) {
+    /* Döviz sekmesi (09.12.2026): ekrandaki "Döviz işlemleri" bölümüyle aynı
+       satırlar. Eskiden döviz tutarları TRY sayfalarına karışıyordu; artık
+       TRY sayfaları yalnızca TRY, döviz ayrı sekmede ve kura çevrilmeden. */
     case "satis":
-      sayfalar = satisSayfalari({ model: await satisVerisi(girdi), donemEtiket });
+      {
+        const model = await satisVerisi(girdi);
+        sayfalar = dovizSekmesiyle(satisSayfalari({ model, donemEtiket }), model.doviz);
+      }
       break;
     case "tahsilat":
-      sayfalar = tahsilatSayfalari({ model: await tahsilatVerisi(girdi), donemEtiket });
+      {
+        const model = await tahsilatVerisi(girdi);
+        sayfalar = dovizSekmesiyle(tahsilatSayfalari({ model, donemEtiket }), model.doviz);
+      }
       break;
     case "teklif":
-      sayfalar = teklifSayfalari({ model: await teklifVerisi(girdi), donemEtiket });
+      {
+        const model = await teklifVerisi(girdi);
+        sayfalar = dovizSekmesiyle(teklifSayfalari({ model, donemEtiket }), model.doviz);
+      }
       break;
     case "finans":
       {
         const g = adres.searchParams.get("gorunum");
-        sayfalar = finansSayfalari({ model: await finansVerisi({ ...girdi, gorunum: g === "aylik" || g === "yillik" ? g : undefined }), donemEtiket });
+        const model = await finansVerisi({ ...girdi, gorunum: g === "aylik" || g === "yillik" ? g : undefined });
+        sayfalar = dovizSekmesiyle(finansSayfalari({ model, donemEtiket }), model.doviz);
       }
       break;
     case "crm":
-      sayfalar = crmSayfalari({ model: await crmVerisi(girdi), donemEtiket });
+      {
+        const model = await crmVerisi(girdi);
+        sayfalar = dovizSekmesiyle(crmSayfalari({ model, donemEtiket }), model.doviz);
+      }
       break;
     case "operasyon":
       sayfalar = operasyonSayfalari({ model: await operasyonVerisi(girdi), donemEtiket });
       break;
     case "personel":
-      sayfalar = personelSayfalari({ model: await personelVerisi(girdi), donemEtiket });
+      {
+        const model = await personelVerisi(girdi);
+        sayfalar = dovizSekmesiyle(personelSayfalari({ model, donemEtiket }), model.doviz);
+      }
       break;
     default:
       /*

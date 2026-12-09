@@ -3,9 +3,10 @@ import { istanbulMidnight, monthStartKey } from "@/lib/istanbul-date";
 import { gunYazisi } from "@/lib/rapor-donemi";
 import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
 import { crmModeli, type CrmModeli, type CrmSozlesmesi, type CrmTalebi } from "@/lib/rapor-crm";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { crmTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
   CRM VE MÜŞTERİ ANALİTİĞİ (RPR-02) — sorgular.
@@ -19,7 +20,7 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   ("Her sınırsız okuma hata değil") — gerekçesi burada yazılı.
   Okuma yine sayfalanıyor.
 */
-export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<CrmModeli> {
+export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<CrmModeli>> {
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
   const seriBasi = monthStartKey(sonYil, sonAy - 5);
   const pencereGunu = donem.startKey < seriBasi ? donem.startKey : seriBasi;
@@ -35,9 +36,9 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
         .or(`created_at.gte.${pencereBasi},updated_at.gte.${pencereBasi}`)
         .order("id")
         .range(bas, son)),
-    tumSatirlar<CrmSozlesmesi>("imzalı sözleşmeler", (bas, son) =>
+    tumSatirlar<CrmSozlesmesi & { currency: string | null }>("imzalı sözleşmeler", (bas, son) =>
       supabase.from("crm_contracts")
-        .select("id,opportunity_id,party_id,amount,status,signed_at,created_at")
+        .select("id,opportunity_id,party_id,amount,currency,status,signed_at,created_at")
         .eq("organization_id", organizationId)
         .in("status", ["signed", "completed"])
         .order("id")
@@ -61,13 +62,30 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
     ),
   ]);
 
-  return crmModeli({
-    donem,
-    talepler,
-    sozlesmeler,
-    musteriAdi: new Map(musteriler.map((o) => [o.id, o.customer_name])),
-    cariAdi: new Map(cariler.map((c) => [c.id, c.name])),
+  const musteriAdi = new Map(musteriler.map((o) => [o.id, o.customer_name]));
+  const cariAdi = new Map(cariler.map((c) => [c.id, c.name]));
+  /* Para birimi (09.12.2026, lib/rapor-para-birimi). Bu raporda ADETLER para
+     değil: huni, kazanım ve tekrar eden müşteri bütün kayıtlardan (USD sözleşmesi
+     olan müşteri de "tekrar eden" sayılır). TUTARLAR (tahmini talep değeri, en
+     değerli müşteriler, müşteri başına ortalama) yalnız TRY kayıtlarından; döviz
+     tutarları ayrı bölümde. Eskiden hepsi tek toplamda karışıyordu.
+     Talebin para birimi sütunu YOK (crm_opportunities): tahmini değer TRY
+     kabul edilir ve TRY modelinde kalır; döviz ayrımı sözleşmeden. */
+  const kur = (birim: string | null) => crmModeli({
+    donem, musteriAdi, cariAdi,
+    talepler: birim && birim !== ESAS_PARA_BIRIMI ? [] : talepler,
+    sozlesmeler: birim ? birimde(sozlesmeler, (c) => c.currency, birim) : sozlesmeler,
   });
+  const tam = kur(null);
+  const tl = kur(ESAS_PARA_BIRIMI);
+  const doviz = dovizKirilimi(
+    dovizBirimleri(sozlesmeler.map((c) => ({ pb: c.currency }))),
+    (birim) => ({ imzali: birimde(sozlesmeler, (c) => c.currency, birim) }),
+    ({ imzali }) => [
+      { olcut: "İmzalı sözleşme tutarı (ömür boyu)", adet: imzali.length, tutar: imzali.reduce((t, c) => t + Number(c.amount), 0) },
+    ],
+  );
+  return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, doviz };
 }
 
 export async function CrmRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
@@ -130,6 +148,7 @@ export async function CrmRaporu({ supabase, organizationId, donem }: RaporGirdis
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr02" />
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />

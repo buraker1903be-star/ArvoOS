@@ -229,5 +229,34 @@
         "sutun": "tedarikci_id"
       }
     ]
+  },
+  {
+    "migration": "20261209035723_cari_hareket_okuma_yetkisi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_yetenek_acik"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_okur"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_kurumlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_toplamlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.sozlesme_cari_hareket_ozeti"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_tahsilat_hareketleri"
+      }
+    ]
   }
 ]

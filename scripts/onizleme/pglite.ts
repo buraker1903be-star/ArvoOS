@@ -1618,4 +1618,96 @@ begin
     'IADE:tohum-1', bugun - 40, '${AKADEMIK_YONETICI}');
 end
 $tohum$;
+
+/*
+  KURUM YÖNETİCİSİ (admin) PERSONASI (09.12.2026, cari hareket RLS'i
+  20261209035723). Finans yetkisi rolün varsayılanından gelen, kurum
+  sahibi OLMAYAN biri: ekstre ve tahsilatın owner'a özel kalmadığını
+  bununla görüyoruz. Personel kaydı bilerek yok — İK ve prim sayıları
+  değişmesin; panel adı rolden düşer.
+*/
+insert into auth.users (id, email) values ('abab0000-0000-4000-8000-000000000015', 'kerem.tan@akademikmerkez.test')
+on conflict do nothing;
+insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${AKADEMIK}', 'abab0000-0000-4000-8000-000000000015', 'admin', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+insert into public.sozlesme_onaylari (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('abab0000-0000-4000-8000-000000000015', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+on conflict do nothing;
+
+/*
+  DÖVİZ ÖRNEĞİ (09.12.2026, raporlarda para birimi). Bu ay imzalanmış bir
+  USD sözleşme ($2.500), teklifi, planı ve cari borcu; $1.000 kısmi
+  tahsilat, $600 ödenmiş dış hizmet, $150 ödenmiş USD gider ve USD satış
+  faturası. Raporların TRY toplamları bunları İÇERMEMELİ; her biri
+  "Döviz işlemleri" bölümünde ve Excel'in Döviz sekmesinde görünmeli.
+*/
+insert into public.account_parties (id, organization_id, party_type, name, tax_number, tax_office, email, phone, address, is_active, created_by, created_at, updated_at, musteri_tipi, arsivlendi_at)
+values ('abab8a00-0000-4000-8000-000000000009', '${AKADEMIK}', 'customer', 'Northbridge Research Ltd.', null, null, 'accounts@northbridge.test', '+442070000000', 'London, UK', true,
+  '${AKADEMIK_YONETICI}', now() - interval '30 days', now() - interval '2 days', 'kurumsal', null)
+on conflict (id) do nothing;
+do $doviz$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  imza date := bugun - 6;
+  v_plan uuid := 'abab8f00-0000-4000-8000-000000000001';
+  v_taksit uuid := 'abab8f00-0000-4000-8000-000000000002';
+  kalem uuid := 'abab8f00-0000-4000-8000-000000000003';
+  gider uuid := 'abab8f00-0000-4000-8000-000000000004';
+  musteri uuid := 'abab8a00-0000-4000-8000-000000000009';
+  talep uuid := 'abab8b00-0000-4000-8000-000000000099';
+  teklif uuid := 'abab8c00-0000-4000-8000-000000000099';
+  sozlesme uuid := 'abab8d00-0000-4000-8000-000000000099';
+begin
+  insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+    assigned_employee_id, created_by, created_at, updated_at, request_details)
+  values (talep, '${AKADEMIK}', 'Yurt dışı hizmet · Northbridge Research Ltd.', 'Northbridge Research Ltd.', 'won', 0, 100, 'Web sitesi',
+    'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', (imza - 20)::timestamp, imza::timestamp,
+    jsonb_build_object('service_type', 'Makale dil düzenleme', 'customer_type', 'Kurumsal'))
+  on conflict (id) do nothing;
+  insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+    created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no, sent_at)
+  values (teklif, '${AKADEMIK}', talep, 'TKL-USD01', 'Makale dil düzenleme teklifi (USD)', 250000, 'USD', 'accepted',
+    md5('fteklif-usd') || md5('ft-usd'), '${AKADEMIK_YONETICI}', (imza - 5)::timestamp, (imza - 2)::timestamp, 1,
+    'excluded', 0, 250000, 0, 250000, 'cash', '[]'::jsonb, 0, (imza - 5)::timestamp)
+  on conflict (id) do nothing;
+  insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+    access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date,
+    signed_name, signed_at, sent_at)
+  values (sozlesme, '${AKADEMIK}', talep, teklif, 'SZL-USD01', 'Makale dil düzenleme sözleşmesi (USD)', 'Yurt dışı hizmet.', 250000, 'USD', 'signed',
+    md5('fsozlesme-usd') || md5('fs-usd'), '${AKADEMIK_YONETICI}', (imza - 1)::timestamp, imza::timestamp, 1, 'cash', 'Peşin', '[]'::jsonb, bugun + 14,
+    'Northbridge Research Ltd.', imza::timestamp + interval '10 hours', (imza - 1)::timestamp)
+  on conflict (id) do nothing;
+  insert into public.payment_plans (id, organization_id, contract_id, party_id, total_amount, currency, status, created_by)
+  values (v_plan, '${AKADEMIK}', sozlesme, musteri, 250000, 'USD', 'active', '${AKADEMIK_YONETICI}');
+  update public.crm_contracts set party_id = musteri, payment_plan_id = v_plan where id = sozlesme;
+  insert into public.payment_installments (id, organization_id, payment_plan_id, installment_no, due_date, amount, status)
+  values (v_taksit, '${AKADEMIK}', v_plan, 1, bugun + 14, 250000, 'pending');
+  insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, notes, created_by, party_id, payment_installment_id, created_at, updated_at)
+  values ('${AKADEMIK}', 'income', 'planned', 'Makale dil düzenleme sözleşmesi (USD)', 'Northbridge Research Ltd.', 'Sözleşme Tahsilatı',
+    250000, 'USD', bugun + 14, 'Sözleşme SZL-USD01 · 1. taksit', '${AKADEMIK_YONETICI}', musteri, v_taksit, imza::timestamp, imza::timestamp);
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, due_date, created_by, contract_id)
+  values ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 250000, 'USD', 'Makale dil düzenleme sözleşmesi (USD)', 'SZL-USD01', imza, bugun + 14, '${AKADEMIK_YONETICI}', sozlesme);
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, created_by, odeme_yontemi, uygulanan_taksit_id, created_at)
+  values ('${AKADEMIK}', musteri, 'credit', 'payment', 100000, 'USD', 'Tahsilat · SZL-USD01 (kısmi)', 'TAH:tohum-usd-1', bugun - 2,
+    '${AKADEMIK_YONETICI}', 'havale_eft', v_taksit, (bugun - 2)::timestamp + interval '11 hours');
+  insert into public.finans_faturalari (organization_id, yon, fatura_no, party_id, contract_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, para_birimi, created_by)
+  values ('${AKADEMIK}', 'satis', 'SF-USD-0001', musteri, sozlesme, imza, bugun + 14, 250000, 0, 0, 250000, 'USD', '${AKADEMIK_YONETICI}');
+  insert into public.contract_cost_items (id, organization_id, contract_id, category, description, supplier, amount, cost_date, status,
+    created_by, created_at, updated_at, tedarikci_id)
+  values (kalem, '${AKADEMIK}', sozlesme, 'Dış hizmet', 'Anadil editör kontrolü (USD)', 'Atlas Çeviri Hizmetleri', 60000, imza + 1, 'planned',
+    '${AKADEMIK_YONETICI}', (imza + 1)::timestamp, (imza + 1)::timestamp, 'abab8a00-0000-4000-8000-000000000011');
+  insert into public.tedarikci_odemeleri (organization_id, maliyet_kalemi_id, tutar, odeme_tarihi, odeme_yontemi, aciklama, created_by)
+  values ('${AKADEMIK}', kalem, 60000, imza + 2, 'havale_eft', 'USD ödeme', '${AKADEMIK_YONETICI}');
+  insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+  values (gider, '${AKADEMIK}', 'expense', 'planned', 'Dil kontrol yazılımı aboneliği (USD)', 'Bulut İletişim A.Ş.', 'Yazılım', 15000, 'USD',
+    bugun - 3, '${AKADEMIK_YONETICI}', (bugun - 4)::timestamp, (bugun - 4)::timestamp, 'abab8a00-0000-4000-8000-000000000014', 'abab8a00-0000-4000-8000-000000000014');
+  insert into public.tedarikci_odemeleri (organization_id, gider_id, tutar, odeme_tarihi, odeme_yontemi, created_by)
+  values ('${AKADEMIK}', gider, 15000, bugun - 3, 'kredi_karti', '${AKADEMIK_YONETICI}');
+end
+$doviz$;
 `;

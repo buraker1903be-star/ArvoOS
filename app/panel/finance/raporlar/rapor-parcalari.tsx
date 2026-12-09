@@ -3,6 +3,7 @@ import type { IkonAdi } from "@/lib/rapor-ikonlari";
 import type { Tutarsizlik } from "@/lib/rapor-tutarlilik";
 import { money, percent } from "@/lib/rapor-bicim";
 import { seriOzeti, type SeriBicimi, type SeriNoktasi } from "@/lib/rapor-seri";
+import { dovizYaz, type DovizSatiri } from "@/lib/rapor-para-birimi";
 import { PanelDrawer } from "../../components/panel-drawer";
 
 /*
@@ -511,5 +512,36 @@ export function TutarlilikUyarisi({ bulgular }: { bulgular: Tutarsizlik[] }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/*
+  DÖVİZ BÖLÜMÜ (09.12.2026, lib/rapor-para-birimi). Raporun kutuları ve
+  tabloları yalnızca TRY işlemleridir; TRY dışı her para birimi burada
+  ayrı satırda ve KENDİ birimiyle yazılır, kura çevrilmez. Eskiden döviz
+  tutarı TRY toplamına "₺" olarak karışıyordu. Döviz yoksa bölüm de yok;
+  yazdırma aynı DOM, Excel'in "Döviz" sekmesi aynı satırlar.
+*/
+export function DovizBolumu({ satirlar, kimlik }: { satirlar: readonly DovizSatiri[] | undefined; kimlik: string }) {
+  if (!satirlar?.length) return null;
+  return (
+    <section className="rapor-blok" aria-labelledby={`${kimlik}-doviz`} data-doviz>
+      <div className="rapor-blok-bas"><h3 id={`${kimlik}-doviz`}>Döviz işlemleri</h3><span>TRY toplamlarına katılmaz · kura çevrilmedi</span></div>
+      <div className="rpt-table-wrap">
+        <table className="rpt-table" data-olcut="doviz">
+          <thead><tr><th>Ölçüt</th><th>Para birimi</th><th className="rpt-money">Adet</th><th className="rpt-money">Tutar</th></tr></thead>
+          <tbody>
+            {satirlar.map((s) => (
+              <tr key={`${s.olcut}-${s.paraBirimi}`} data-olcut-adi={s.olcut} data-para-birimi={s.paraBirimi}>
+                <th scope="row">{s.olcut}</th>
+                <td>{s.paraBirimi}</td>
+                <td className="rpt-money">{s.adet ?? "—"}</td>
+                <td className="rpt-money" data-tutar={s.tutar ?? ""}>{dovizYaz(s.tutar, s.paraBirimi)}{s.not ? <small className="rpt-doviz-not">{s.not}</small> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

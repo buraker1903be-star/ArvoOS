@@ -766,3 +766,5 @@ body.rapor-kilit{overflow:hidden}
 /* Karşılaştırma tablosunda ilk sütun dönem adı, kalanı tutar: tutarlar sağa
    yaslı ve eşit genişlikli rakamla yazılır ki aylar alt alta okunabilsin. */
 .rpt-karsilastirma td:not(:first-child),.rpt-karsilastirma th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+/* Döviz bölümünde ayrıştırılamayan satırın açıklaması tutarın altında, sola akan düz metin. */
+.rpt-doviz-not{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:400;text-align:left;white-space:normal}

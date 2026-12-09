@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { monthStartKey, istanbulMidnight } from "@/lib/istanbul-date";
 import {
-  Icon, Ledger, OzetKart, TutarlilikUyarisi, WidgetCard,
+  DovizBolumu, Icon, Ledger, OzetKart, TutarlilikUyarisi, WidgetCard,
   clampPercent, cssVar, deduction, money, percent, shareOf,
   type LedgerRow, type Tone, type Widget,
 } from "./rapor-parcalari";
 import { kokpitImzaliSozlesmeler, kokpitModeli } from "@/lib/rapor-kokpit";
 import { kokpitTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, paraBirimi } from "@/lib/rapor-para-birimi";
+import { kimliklerle } from "@/lib/rapor-okuma";
 
 /*
   YÖNETİCİ KOKPİTİ (RPR-00).
@@ -18,12 +20,13 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   "iyileştirmek", raporun daha önce doğrulanmış rakamını sessizce
   değiştirmek olurdu.
 */
+type PB = { currency: string | null };
 type Opportunity = { id: string; stage: string; estimated_value: number; source: string | null; lost_reason: string | null; created_at: string; updated_at: string };
-type Proposal = { id: string; opportunity_id: string; amount: number; status: string; superseded_by: string | null; created_at: string };
-type Contract = { id: string; opportunity_id: string | null; amount: number; status: string; signed_at: string | null; created_at: string };
-type Transaction = { transaction_type: "income" | "expense"; status: string; amount: number; category:string|null;paid_at: string | null; created_at: string };
+type Proposal = PB & { id: string; opportunity_id: string; amount: number; status: string; superseded_by: string | null; created_at: string };
+type Contract = PB & { id: string; opportunity_id: string | null; amount: number; status: string; signed_at: string | null; created_at: string };
+type Transaction = PB & { transaction_type: "income" | "expense"; status: string; amount: number; category:string|null;paid_at: string | null; created_at: string };
 type CostItem={contract_id:string;amount:number;status:string;cost_date:string};
-type AccountEntry={entry_type:"debit"|"credit";source_type:string;amount:number;transaction_date:string};
+type AccountEntry=PB&{entry_type:"debit"|"credit";source_type:string;amount:number;transaction_date:string};
 
 export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
   const { startKey, endKey } = donem;
@@ -64,12 +67,12 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
   const [opportunityResult, proposalResult, contractResult, transactionResult,costResult,entryResult] = await Promise.all([
     supabase.from("crm_opportunities").select("id,stage,estimated_value,source,lost_reason,created_at,updated_at").eq("organization_id", organizationId)
       .or(`created_at.gte.${pencereBasi},updated_at.gte.${pencereBasi}`),
-    supabase.from("crm_proposals").select("id,opportunity_id,amount,status,superseded_by,created_at").eq("organization_id", organizationId).gte("created_at", pencereBasi),
-    supabase.from("crm_contracts").select("id,opportunity_id,amount,status,signed_at,created_at").eq("organization_id", organizationId)
+    supabase.from("crm_proposals").select("id,opportunity_id,amount,currency,status,superseded_by,created_at").eq("organization_id", organizationId).gte("created_at", pencereBasi),
+    supabase.from("crm_contracts").select("id,opportunity_id,amount,currency,status,signed_at,created_at").eq("organization_id", organizationId)
       .or(`signed_at.gte.${pencereBasi},created_at.gte.${pencereBasi}`),
-    supabase.from("finance_transactions").select("transaction_type,status,amount,category,paid_at,created_at").eq("organization_id", organizationId).gte("created_at", pencereBasi),
+    supabase.from("finance_transactions").select("transaction_type,status,amount,currency,category,paid_at,created_at").eq("organization_id", organizationId).gte("created_at", pencereBasi),
     supabase.from("contract_cost_items").select("contract_id,amount,status,cost_date").eq("organization_id",organizationId).gte("cost_date",queryStartKey),
-    supabase.from("account_entries").select("entry_type,source_type,amount,transaction_date").eq("organization_id",organizationId).gte("transaction_date",queryStartKey),
+    supabase.from("account_entries").select("entry_type,source_type,amount,currency,transaction_date").eq("organization_id",organizationId).gte("transaction_date",queryStartKey),
   ]);
   if (opportunityResult.error) throw new Error(`CRM raporu okunamadı: ${opportunityResult.error.message}`);
   if(proposalResult.error||contractResult.error||transactionResult.error||costResult.error||entryResult.error)throw new Error("Finansal rapor verileri eksiksiz okunamadı.");
@@ -97,23 +100,81 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     : { data: [], error: null };
   if (maliyetHatasi) throw new Error("Sözleşme maliyetleri okunamadı: " + maliyetHatasi.message);
 
+  const maliyetSatirlari = (sozlesmeMaliyetleri ?? []) as { contract_id: string; amount: number }[];
+  /*
+    PARA BİRİMİ (09.12.2026, lib/rapor-para-birimi). Eskiden USD sözleşme,
+    teklif, tahsilat ve gider tutarları ₺ toplamlarına doğrudan
+    ekleniyordu: 1.000 USD'lik sözleşme "₺1.000 satış" sayılıyordu.
+    Artık iki model koşuyor: ADETLER (lead, huni, dönüşüm, kayıp, trend)
+    bütün kayıtlardan — para birimi bir adayı aday olmaktan çıkarmaz;
+    TUTARLAR yalnızca TRY kayıtlarından. Her döviz kendi modeliyle ayrı
+    bölümde, kura çevrilmeden. Maliyet kaleminin birimi bağlı olduğu
+    sözleşmeden (kalemin kendi para birimi sütunu yok); pencere dışında
+    kalan sözleşmelerin birimi ayrıca okunuyor.
+  */
+  const sozlesmeBirimi = new Map(contracts.map((c) => [c.id, paraBirimi(c.currency)]));
+  const eksikSozlesmeler = costItems.map((c) => c.contract_id).filter((id) => id && !sozlesmeBirimi.has(id));
+  for (const c of await kimliklerle<{ id: string; currency: string | null }>("Maliyet sözleşmeleri", eksikSozlesmeler, (parca) =>
+    supabase.from("crm_contracts").select("id,currency").eq("organization_id", organizationId).in("id", parca))) {
+    sozlesmeBirimi.set(c.id, paraBirimi(c.currency));
+  }
+  const talepBirimi = new Map(contracts.filter((c) => c.opportunity_id).map((c) => [c.opportunity_id as string, paraBirimi(c.currency)]));
+  const maliyetBirimi = (id: string) => sozlesmeBirimi.get(id) ?? ESAS_PARA_BIRIMI;
+  const kur = (birim: string) => kokpitModeli({
+    donem,
+    // Talepler de birime süzülür: sözleşmesiz kazanılmış talep satış ADEDİNE
+    // giriyor ve yalnızca tutarı sıfırlamak USD işleri TRY satış adedine
+    // katıyordu. Talepte para birimi sütunu yok: birimi sözleşmesinden,
+    // sözleşmesi yoksa TRY. Aday ve huni adetleri bu modelden değil, bütün
+    // kayıtlarla kurulan modelden okunur.
+    opportunities: opportunities.filter((o) => (talepBirimi.get(o.id) ?? ESAS_PARA_BIRIMI) === birim),
+    proposals: birimde(proposals, (p) => p.currency, birim),
+    contracts: birimde(contracts, (c) => c.currency, birim),
+    transactions: birimde(transactions, (t) => t.currency, birim),
+    costItems: costItems.filter((c) => maliyetBirimi(c.contract_id) === birim),
+    accountEntries: birimde(accountEntries, (e) => e.currency, birim),
+    sozlesmeMaliyetleri: maliyetSatirlari.filter((c) => maliyetBirimi(c.contract_id) === birim),
+  });
   const model = kokpitModeli({
     donem, opportunities, proposals, contracts, transactions, costItems, accountEntries,
-    sozlesmeMaliyetleri: (sozlesmeMaliyetleri ?? []) as { contract_id: string; amount: number }[],
+    sozlesmeMaliyetleri: maliyetSatirlari,
   });
+  const tl = kur(ESAS_PARA_BIRIMI);
+  const doviz = dovizKirilimi(
+    dovizBirimleri(
+      contracts.map((c) => ({ pb: c.currency })), proposals.map((p) => ({ pb: p.currency })),
+      transactions.map((t) => ({ pb: t.currency })), accountEntries.map((e) => ({ pb: e.currency })),
+      costItems.map((c) => ({ pb: maliyetBirimi(c.contract_id) })),
+    ),
+    kur,
+    (m) => [
+      { olcut: "Satış (imzalı sözleşme)", adet: m.sales, tutar: m.salesValue },
+      { olcut: "İş maliyeti (imzalanan işler)", adet: null, tutar: m.contractedCost },
+      { olcut: "Brüt iş kârı", adet: null, tutar: m.grossProfit },
+      { olcut: "Tahsilat", adet: null, tutar: m.collections },
+      { olcut: "Ödenmiş iş maliyeti", adet: null, tutar: m.paidJobCost },
+      { olcut: "Genel gider", adet: null, tutar: m.operatingExpense },
+      { olcut: "Net nakit hareketi", adet: null, tutar: m.realizedProfit },
+    ],
+  );
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
-     Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. */
-  const bulgular = kokpitTutarliligi(model);
+     Normal şartlarda boş; dolduğu gün ekran bunu söylüyor. TRY modeli
+     üzerinde: tutar denetimleri karışık birimle anlamsız. */
+  const bulgular = kokpitTutarliligi(tl);
   const {
     incoming, reached, qualified,
-    sales, salesValue, huniTeklif, huniSatis, conversion, averageSale,
-    contractedCost, grossProfit, grossMargin,
-    collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin,
+    sales, huniTeklif, huniSatis, conversion,
     lost, lostReasons, maxLostReason,
     funnel, maxFunnel, transitionRates, weakestStep,
-    months, maxTrend, leadSerisi, satisSerisi, maliyetSerisi, tahsilatSerisi,
+    months, maxTrend, leadSerisi, satisSerisi,
     referralLeads, referralSales,
   } = model;
+  const {
+    salesValue, averageSale, sales: tlSatis,
+    contractedCost, grossProfit, grossMargin,
+    collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin,
+    maliyetSerisi, tahsilatSerisi,
+  } = tl;
 
   // --- Sunum: yukarıda hesaplanan değerlerden türetilir, yeni sorgu yok ---
   const oranOf = (pay: number, payda: number) => (payda ? (pay / payda) * 100 : null);
@@ -122,7 +183,7 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     { label: "Ulaşılan", value: String(reached.length), note: "Gelen adayların görüşülen kısmı", icon: "chat", tone: "info", grafik: { tur: "halka", oran: oranOf(reached.length, incoming.length), altyazi: "erişim oranı" } },
     { label: "Nitelikli lead", value: String(qualified.length), note: "Görüşülenlerin gerçek aday kısmı", icon: "badge", tone: "info", grafik: { tur: "halka", oran: oranOf(qualified.length, reached.length), altyazi: "nitelikli oranı" } },
     { label: "Teklif", value: String(huniTeklif.length), note: "Bu dönemin adaylarından teklif verilen", icon: "doc", tone: "gold", grafik: { tur: "halka", oran: oranOf(huniTeklif.length, qualified.length), altyazi: "nitelikliye teklif" } },
-    { label: "Satış", value: String(sales), note: `${money(salesValue)} imzalı sözleşme`, icon: "seal", tone: "success", grafik: { tur: "cubuk", bicim: "sayi", seri: satisSerisi } },
+    { label: "Satış", value: String(sales), note: sales === tlSatis ? `${money(salesValue)} imzalı sözleşme` : `${money(salesValue)} · ${tlSatis} TRY sözleşme, döviz ayrı`, icon: "seal", tone: "success", grafik: { tur: "cubuk", bicim: "sayi", seri: satisSerisi } },
   ];
   const financeWidgets: Widget[] = [
     { label: "Dönüşüm", value: percent(conversion), note: `Görüşülen ${reached.length} adaydan ${huniSatis.length} satış`, icon: "spark", tone: "gold", grafik: { tur: "gosterge", oran: conversion } },
@@ -133,7 +194,7 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
   ];
   const hasLeads = incoming.length > 0;
   const contractRows: LedgerRow[] = [
-    { label: "İmzalı satış değeri", hint: `${sales} satış · ortalama ${money(averageSale)}`, amount: money(salesValue), share: salesValue ? 100 : null, tone: "brand" },
+    { label: "İmzalı satış değeri", hint: `${tlSatis} TRY satış · ortalama ${money(averageSale)}`, amount: money(salesValue), share: salesValue ? 100 : null, tone: "brand" },
     { label: "İş maliyeti", hint: "İmzalı işlere bağlı maliyet kalemleri", amount: deduction(contractedCost), share: shareOf(contractedCost, salesValue), tone: "warning" },
   ];
   const contractTotal: LedgerRow = { label: "Brüt iş kârı", hint: "Satış değeri − iş maliyeti", amount: money(grossProfit), share: salesValue ? grossMargin : null, tone: grossProfit >= 0 ? "success" : "danger" };
@@ -149,6 +210,7 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={doviz} kimlik="rpr00" />
 
 
     <section className="rpt-group" aria-labelledby="rpt-sales-title">

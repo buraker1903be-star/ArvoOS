@@ -184,6 +184,7 @@ export function finansModeli({
   faturalar = [],
   tedarikciOdemeleri = [],
   gorunum,
+  paraBirimi = "TRY",
 }: {
   donem: Donem;
   bugun: string;
@@ -194,6 +195,9 @@ export function finansModeli({
   aySayisi?: number;
   faturalar?: readonly SatisFaturasi[];
   tedarikciOdemeleri?: readonly TedarikciOdemesi[];
+  /** Modelin para birimi (09.12.2026): diğer girdiler bu birime süzülmüş gelir;
+      faturalar burada da süzülür. Döviz bölümü aynı modeli USD vb. ile kurar. */
+  paraBirimi?: string;
   /** Verilmezse dönem "bu yıl" ise yıllık, değilse aylık. */
   gorunum?: Gorunum;
 }): FinansModeli {
@@ -317,8 +321,8 @@ export function finansModeli({
   let satisFaturasi = 0;
   let satisFaturasiAdet = 0;
   for (const f of faturalar) {
-    // TRY dışı fatura toplama girmez (dönüşüm kuralı yok).
-    if ((f.para_birimi || "TRY") !== "TRY") continue;
+    // Modelin para birimi dışındaki fatura toplama girmez (dönüşüm kuralı yok).
+    if ((f.para_birimi || "TRY").toUpperCase() !== paraBirimi) continue;
     kayit.satisFaturasi.push({ tarih: f.belge_tarihi, tutar: Number(f.toplam) });
     if (aralikta(f.belge_tarihi)) { satisFaturasi += Number(f.toplam); satisFaturasiAdet += 1; }
   }

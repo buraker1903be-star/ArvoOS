@@ -24,16 +24,23 @@ export type TaksitSonucu = Map<number, { odenen: number; kalan: number; durum: T
 export async function cariTaksitSonuclari(
   supabase: SupabaseClient,
   organizationId: string,
-  sozlesme: { party_id: string | null; payment_plan_id: string | null },
+  sozlesme: { id: string; party_id: string | null; payment_plan_id: string | null },
   bugun: string,
 ): Promise<TaksitSonucu | null> {
   if (!sozlesme.party_id || !sozlesme.payment_plan_id) return null;
-  const [{ data: hareketler }, { data: cariSozlesmeler }] = await Promise.all([
-    supabase.from("account_entries").select("entry_type,source_type,amount").eq("organization_id", organizationId).eq("party_id", sozlesme.party_id),
+  /* Hareketler tablodan değil sozlesme_cari_hareket_ozeti'nden (09.12.2026,
+     20261209035723): cari hareketleri artık yalnız finans yetkilisi okuyor.
+     Eskiden ham tabloyu okuyorduk; RLS daralınca satış tarafında boş liste
+     dönecek ve her taksit "ödenmedi/gecikti" görünecekti. İşlev sözleşmeyi
+     çağıranın yetkisiyle okur ve carinin hareketlerini tür toplamı olarak
+     verir — netTahsilat toplamla aynı sonucu üretir. */
+  const [{ data: hareketler, error: hareketHatasi }, { data: cariSozlesmeler }] = await Promise.all([
+    supabase.rpc("sozlesme_cari_hareket_ozeti", { p_contract: sozlesme.id }),
     supabase.from("crm_contracts").select("payment_plan_id").eq("organization_id", organizationId).eq("party_id", sozlesme.party_id).in("status", ["signed", "completed"]),
   ]);
   const planIds = [...new Set([sozlesme.payment_plan_id, ...((cariSozlesmeler ?? []) as { payment_plan_id: string | null }[]).map((c) => c.payment_plan_id).filter((v): v is string => Boolean(v))])];
   const { data: tumTaksitler } = await supabase.from("payment_installments").select("id,payment_plan_id,installment_no,due_date,amount,status").eq("organization_id", organizationId).in("payment_plan_id", planIds);
+  if (hareketHatasi) throw new Error("Sözleşmenin tahsilatları okunamadı: " + hareketHatasi.message);
   if (!hareketler || !tumTaksitler) return null;
   const dagilim = taksitleriDagit(
     tumTaksitler as { id: string; payment_plan_id: string; installment_no: number; due_date: string | null; amount: number; status: string }[],

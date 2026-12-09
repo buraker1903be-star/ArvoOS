@@ -71,6 +71,11 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
   const org = membership.organization_id;
   const crmVar = modules.some((m) => m.code === "crm");
   const cariModulu = modules.some((m) => m.code === "accounts");
+  /* Cari tutarları (bakiye, borç, tahsilat) finans yetkisiyle (09.12.2026, 20261209035723):
+     cari hareketleri artık yalnız finans yetkilisi okuyor. Eskiden bu kart herkese bakiye
+     gösteriyordu; RLS daralınca yetkisiz kişide hareketler boş gelecek ve bakiye sözleşme
+     borcunun TAMAMI görünecekti — tahsilat hiç düşülmeden, emin emin yanlış. */
+  const cariTutarGorur = izin("finance.gor");
 
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur (lib/kimlik). Bu bileşen eskiden
      okuma hatasını yutup notFound veriyordu, yani bozuk kimlik tesadüfen
@@ -147,7 +152,7 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
   let cariler: { id: string; name: string }[] = [];
   if (cariModulu && cariIdleri.length) {
     const [{ data: partyData }, { data: partyContracts }] = await Promise.all([
-      supabase.from("account_parties").select("id,name,phone,email,tax_number,tax_office,address,account_entries(id,entry_type,amount,source_type,transaction_date,description)").eq("organization_id", org).in("id", cariIdleri),
+      supabase.from("account_parties").select(cariTutarGorur ? "id,name,phone,email,tax_number,tax_office,address,account_entries(id,entry_type,amount,source_type,transaction_date,description)" : "id,name,phone,email,tax_number,tax_office,address").eq("organization_id", org).in("id", cariIdleri),
       supabase.from("crm_contracts").select("party_id,amount").eq("organization_id", org).in("party_id", cariIdleri).in("status", ["signed", "completed"]),
     ]);
     // Açılan cari önce; sonra müşterinin diğer carileri.
@@ -155,6 +160,8 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
     if (partiler.length) {
       cariKaydi ??= partiler[0];
       cariler = partiler.map((p) => ({ id: p.id, name: p.name }));
+    }
+    if (partiler.length && cariTutarGorur) {
       /* Bakiye işlevi artık toplam alıyor; bu ekran hareketleri zaten
          okuyor (ayrıntı penceresinde gösteriliyor), toplamı aynı
          kuraldan çıkarıyor. */
@@ -427,7 +434,9 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
         {/* CARİ HESAP: eskiden başlıktaki birincil düğmeydi; bakiye ve hesap aynı kartta. */}
         <section className="panel-card opd-kart kd-alt-sol" aria-label="Cari hesap">
           <h3 className="opd-kanal-grup">Cari hesap</h3>
-          {cariKimligi ? (
+          {cariKimligi && !cariTutarGorur ? (
+            <p className="talep-bos">Cari tutarları finans yetkisiyle görünür.</p>
+          ) : cariKimligi ? (
             <>
               <p className="kd-buyuk-rakam" data-tone={bakiye !== null && bakiye > 0 ? "warning" : "success"}>
                 {bakiye !== null ? money(bakiye) : "—"}

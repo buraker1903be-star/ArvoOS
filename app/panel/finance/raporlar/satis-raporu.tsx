@@ -3,9 +3,10 @@ import { istanbulMidnight, monthStartKey } from "@/lib/istanbul-date";
 import { gunYazisi } from "@/lib/rapor-donemi";
 import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
 import { satisModeli, type SatisModeli, type SatisSozlesmesi, type SatisTalebi, type SatisTeklifi } from "@/lib/rapor-satis";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { satisTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
   SATIŞ ANALİTİĞİ (RPR-01) — sorgular.
@@ -26,7 +27,7 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   eksilirdi (AGENTS.md "Rakam denetimi"). Okuma yine sayfalanıyor —
   pencere içinde bile bin satır aşılabilir.
 */
-export async function satisVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<SatisModeli> {
+export async function satisVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<SatisModeli>> {
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
   const egilimBasi = monthStartKey(sonYil, sonAy - 5);
   const pencereGunu = donem.startKey < egilimBasi ? donem.startKey : egilimBasi;
@@ -34,20 +35,20 @@ export async function satisVerisi({ supabase, organizationId, donem }: RaporGird
   const donemBasi = istanbulMidnight(donem.startKey).toISOString();
 
   const [sozlesmeler, teklifler] = await Promise.all([
-    tumSatirlar<SatisSozlesmesi>("sözleşmeler", (bas, son) =>
+    tumSatirlar<SatisSozlesmesi & { currency: string | null }>("sözleşmeler", (bas, son) =>
       supabase.from("crm_contracts")
-        .select("id,contract_no,title,amount,status,signed_at,created_at,opportunity_id")
+        .select("id,contract_no,title,amount,currency,status,signed_at,created_at,opportunity_id")
         .eq("organization_id", organizationId)
         /* İmza anı ya da oluşturulma anı pencerede: ikisi de
            pencereden eski olan bir sözleşme hiçbir hesaba giremez. */
         .or(`signed_at.gte.${pencereBasi},created_at.gte.${pencereBasi}`)
         .order("id")
         .range(bas, son)),
-    tumSatirlar<SatisTeklifi>("teklifler", (bas, son) =>
+    tumSatirlar<SatisTeklifi & { currency: string | null }>("teklifler", (bas, son) =>
       supabase.from("crm_proposals")
         /* `archive_reason` ŞART: kabul edilen teklifin status'ü
            'archived' oluyor, gerçek durum burada (lib/teklif-durumu). */
-        .select("id,root_proposal_id,amount,status,archive_reason,sent_at")
+        .select("id,root_proposal_id,amount,currency,status,archive_reason,sent_at")
         .eq("organization_id", organizationId)
         /* Teklif yalnızca DÖNEM için sayılıyor (eğilim serisi satıştan
            çiziliyor), o yüzden pencere dönemin başı. */
@@ -90,7 +91,23 @@ export async function satisVerisi({ supabase, organizationId, donem }: RaporGird
   );
   const personelAdi = new Map(personelSatirlari.map((p) => [p.id, p.full_name]));
 
-  return satisModeli({ donem, sozlesmeler, teklifler, talepler, personelAdi });
+  /* Para birimi (09.12.2026, lib/rapor-para-birimi): model TRY kayıtlarıyla;
+     her döviz için aynı model ayrıca kurulur, tutarlar "Döviz" bölümünde.
+     Eskiden USD sözleşme satış tutarına ₺ olarak karışıyordu. */
+  const kur = (birim: string) => satisModeli({
+    donem, talepler, personelAdi,
+    sozlesmeler: birimde(sozlesmeler, (s) => s.currency, birim),
+    teklifler: birimde(teklifler, (t) => t.currency, birim),
+  });
+  const doviz = dovizKirilimi(
+    dovizBirimleri(sozlesmeler.map((s) => ({ pb: s.currency })), teklifler.map((t) => ({ pb: t.currency }))),
+    kur,
+    (m) => [
+      { olcut: "Satış tutarı", adet: m.adet, tutar: m.toplam },
+      { olcut: "Verilen teklif", adet: m.teklifAdet, tutar: m.teklifTutari },
+    ],
+  );
+  return { ...kur("TRY"), doviz };
 }
 
 export async function SatisRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
@@ -139,6 +156,7 @@ export async function SatisRaporu({ supabase, organizationId, donem }: RaporGird
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr01" />
 
     {/* KPI tanımı EKRANDA: "satış" ile "tahsilat" aynı şey sanılırsa
         rapor doğru sayıyı yanlış soruya cevap olarak verir. */}

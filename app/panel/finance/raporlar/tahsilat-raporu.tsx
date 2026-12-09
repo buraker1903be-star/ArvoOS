@@ -4,9 +4,10 @@ import { gunYazisi } from "@/lib/rapor-donemi";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { tahsilatModeli, YAKLASAN_GUN, type TahsilatCarisi, type TahsilatHareketi, type TahsilatModeli } from "@/lib/rapor-tahsilat";
 import { buildAccountBalances, netTahsilatToplamdan, type CariToplam } from "../account-balances";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { tahsilatTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, paraBirimi, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 import type { DagitilacakTaksit } from "@/lib/taksit-dagitimi";
 
 /*
@@ -24,10 +25,10 @@ import type { DagitilacakTaksit } from "@/lib/taksit-dagitimi";
 const IMZALI = ["signed", "completed"] as const;
 
 type CariSatiri = { id: string; name: string } & CariToplam;
-type SozlesmeSatiri = { id: string; party_id: string | null; amount: number; payment_plan_id: string | null };
+type SozlesmeSatiri = { id: string; party_id: string | null; amount: number; currency: string | null; payment_plan_id: string | null };
 type TaksitSatiri = DagitilacakTaksit & { payment_plan_id: string; installment_no: number };
 
-export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<TahsilatModeli> {
+export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<TahsilatModeli>> {
   const bugun = todayInIstanbul();
   /*
     HAREKET PENCERESİ: dönem ya da altı aylık seri, hangisi eskiyse.
@@ -52,7 +53,7 @@ export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporG
         .range(bas, son)),
     tumSatirlar<SozlesmeSatiri>("sözleşmeler", (bas, son) =>
       supabase.from("crm_contracts")
-        .select("id,party_id,amount,payment_plan_id")
+        .select("id,party_id,amount,currency,payment_plan_id")
         .eq("organization_id", organizationId)
         .in("status", [...IMZALI])
         .order("id")
@@ -69,40 +70,82 @@ export async function tahsilatVerisi({ supabase, organizationId, donem }: RaporG
         .eq("organization_id", organizationId)
         .order("id")
         .range(bas, son)),
-    tumSatirlar<TahsilatHareketi>("cari hareketleri", (bas, son) =>
+    tumSatirlar<TahsilatHareketi & { currency: string | null }>("cari hareketleri", (bas, son) =>
       supabase.from("account_entries")
-        .select("entry_type,source_type,amount,transaction_date")
+        .select("entry_type,source_type,amount,currency,transaction_date")
         .eq("organization_id", organizationId)
         .gte("transaction_date", pencereGunu)
         .order("id")
         .range(bas, son)),
   ]);
 
-  const { accounts } = buildAccountBalances(cariSatirlari, sozlesmeler);
-
-  /* Taksit yalnızca İMZALI sözleşmenin planından sayılıyor: taslak
-     sözleşmenin planı henüz bir alacak değil. */
-  const planinCarisi = new Map<string, string>();
-  for (const s of sozlesmeler) if (s.payment_plan_id && s.party_id) planinCarisi.set(s.payment_plan_id, s.party_id);
-
-  const cariTaksitleri = new Map<string, DagitilacakTaksit[]>();
-  for (const t of taksitler) {
-    const cariId = planinCarisi.get(t.payment_plan_id);
-    if (!cariId) continue;
-    const liste = cariTaksitleri.get(cariId);
-    if (liste) liste.push(t);
-    else cariTaksitleri.set(cariId, [t]);
+  /* Para birimi (09.12.2026, lib/rapor-para-birimi). Carinin para birimi İMZALI
+     sözleşmelerinden: sözleşmesi yoksa TRY (ek hizmet ve düzeltme varsayılanı),
+     tek para birimindeyse o. Bakiyeler cari_liste toplamlarından geldiği ve görünüm
+     para birimini ayırmadığı için BİRDEN ÇOK para biriminde sözleşmesi olan cari
+     ayrıştırılamaz: hiçbir toplama katılmaz, döviz bölümünde adıyla sayılır.
+     Hareketler (dönem tahsilatı, iade, seri) kendi para birimiyle. Eskiden USD
+     sözleşmenin borcu ve tahsilatı TRY açık alacağına ₺ olarak karışıyordu. */
+  const sozlesmeBirimleri = new Map<string, Set<string>>();
+  for (const s of sozlesmeler) {
+    if (!s.party_id) continue;
+    const set = sozlesmeBirimleri.get(s.party_id) ?? new Set<string>();
+    set.add(paraBirimi(s.currency));
+    sozlesmeBirimleri.set(s.party_id, set);
   }
+  const cariBirimi = (id: string): string | null => {
+    const set = sozlesmeBirimleri.get(id);
+    if (!set || set.size === 0) return ESAS_PARA_BIRIMI;
+    return set.size === 1 ? [...set][0] : null;
+  };
+  const karisik = cariSatirlari.filter((c) => cariBirimi(c.id) === null);
 
-  const cariler: TahsilatCarisi[] = accounts.map((a) => ({
-    id: a.id,
-    ad: a.name?.trim() || "Adsız müşteri",
-    bakiye: a.balance,
-    netTahsilat: netTahsilatToplamdan(a),
-    taksitler: cariTaksitleri.get(a.id) ?? [],
-  }));
+  const kur = (birim: string) => {
+    const soz = birimde(sozlesmeler, (s) => s.currency, birim);
+    const { accounts } = buildAccountBalances(cariSatirlari.filter((c) => cariBirimi(c.id) === birim), soz);
 
-  return tahsilatModeli({ donem, bugun, hareketler, cariler });
+    /* Taksit yalnızca İMZALI sözleşmenin planından sayılıyor: taslak
+       sözleşmenin planı henüz bir alacak değil. */
+    const planinCarisi = new Map<string, string>();
+    for (const s of soz) if (s.payment_plan_id && s.party_id) planinCarisi.set(s.payment_plan_id, s.party_id);
+
+    const cariTaksitleri = new Map<string, DagitilacakTaksit[]>();
+    for (const t of taksitler) {
+      const cariId = planinCarisi.get(t.payment_plan_id);
+      if (!cariId) continue;
+      const liste = cariTaksitleri.get(cariId);
+      if (liste) liste.push(t);
+      else cariTaksitleri.set(cariId, [t]);
+    }
+
+    const cariler: TahsilatCarisi[] = accounts.map((a) => ({
+      id: a.id,
+      ad: a.name?.trim() || "Adsız müşteri",
+      bakiye: a.balance,
+      netTahsilat: netTahsilatToplamdan(a),
+      taksitler: cariTaksitleri.get(a.id) ?? [],
+    }));
+
+    return tahsilatModeli({ donem, bugun, hareketler: birimde(hareketler, (h) => h.currency, birim), cariler });
+  };
+
+  const doviz: DovizSatiri[] = dovizKirilimi(
+    dovizBirimleri(sozlesmeler.map((s) => ({ pb: s.currency })), hareketler.map((h) => ({ pb: h.currency }))),
+    kur,
+    (m) => [
+      { olcut: "Dönem tahsilatı", adet: m.donemAdet, tutar: m.donemTahsilat },
+      { olcut: "Dönem iadesi", adet: null, tutar: m.donemIade },
+      { olcut: "Açık alacak", adet: m.musteriler.length, tutar: m.acikBakiye },
+      { olcut: "Vadesi geçmiş", adet: m.gecikmisAdet, tutar: m.gecikmisKalan },
+    ],
+  );
+  if (karisik.length) {
+    doviz.push({
+      olcut: "Ayrıştırılamayan cari", paraBirimi: "Karışık", adet: karisik.length, tutar: null,
+      not: `Birden çok para biriminde sözleşmesi var; bakiyesi hiçbir toplama katılmadı: ${karisik.map((c) => c.name).join(", ")}`,
+    });
+  }
+  return { ...kur(ESAS_PARA_BIRIMI), doviz };
 }
 
 export async function TahsilatRaporu({ supabase, organizationId, donem }: RaporGirdisi) {
@@ -157,6 +200,7 @@ export async function TahsilatRaporu({ supabase, organizationId, donem }: RaporG
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr03" />
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />

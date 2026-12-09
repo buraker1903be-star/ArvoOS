@@ -3,9 +3,10 @@ import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
 import { gunYazisi } from "@/lib/rapor-donemi";
 import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
 import { teklifModeli, type TeklifModeli, type TeklifSatiri, type TeklifSozlesmesi } from "@/lib/rapor-teklif";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Tone, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Tone, type Widget } from "./rapor-parcalari";
 import { teklifTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
   TEKLİF VE SÖZLEŞME (RPR-07) — sorgular.
@@ -21,15 +22,15 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   kökler → zincirin kalanı.
 */
 
-type TeklifHam = TeklifSatiri;
-type SozlesmeHam = TeklifSozlesmesi;
+type TeklifHam = TeklifSatiri & { currency: string | null };
+type SozlesmeHam = TeklifSozlesmesi & { currency: string | null };
 
 const TEKLIF_ALANLARI =
-  "id,proposal_no,title,root_proposal_id,revision_no,amount,status,archive_reason,sent_at,responded_at,customer_responded_at,opportunity_id";
+  "id,proposal_no,title,root_proposal_id,revision_no,amount,currency,status,archive_reason,sent_at,responded_at,customer_responded_at,opportunity_id";
 const SOZLESME_ALANLARI =
-  "id,contract_no,title,amount,status,sent_at,signed_at,created_at,first_viewed_at,view_count,opportunity_id";
+  "id,contract_no,title,amount,currency,status,sent_at,signed_at,created_at,first_viewed_at,view_count,opportunity_id";
 
-export async function teklifVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<TeklifModeli> {
+export async function teklifVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<TeklifModeli>> {
   const bugun = todayInIstanbul();
   const donemBasi = istanbulMidnight(donem.startKey).toISOString();
 
@@ -98,7 +99,24 @@ export async function teklifVerisi({ supabase, organizationId, donem }: RaporGir
   );
   const musteriAdi = new Map(musteriSatirlari.map((o) => [o.id, o.customer_name]));
 
-  return teklifModeli({ donem, bugun, teklifler, sozlesmeler, musteriAdi });
+  /* Para birimi (09.12.2026, lib/rapor-para-birimi): model TRY kayıtlarıyla, döviz ayrı. */
+  const kur = (birim: string) => teklifModeli({
+    donem, bugun, musteriAdi,
+    teklifler: birimde(teklifler, (t) => t.currency, birim),
+    sozlesmeler: birimde(sozlesmeler, (c) => c.currency, birim),
+  });
+  const doviz = dovizKirilimi(
+    dovizBirimleri(teklifler.map((t) => ({ pb: t.currency })), sozlesmeler.map((c) => ({ pb: c.currency }))),
+    kur,
+    (m) => [
+      { olcut: "Teklif süreçleri", adet: m.surecAdet, tutar: m.surecTutar },
+      { olcut: "Kabul edilen teklif", adet: m.kabul, tutar: m.kabulTutar },
+      { olcut: "İmzalanan sözleşme", adet: m.imzalananSozlesme, tutar: m.imzalananTutar },
+      { olcut: "İmza bekleyen sözleşme", adet: m.bekleyenler.length, tutar: m.bekleyenTutar },
+      { olcut: "Aktif sözleşme", adet: m.aktifAdet, tutar: m.aktifTutar },
+    ],
+  );
+  return { ...kur("TRY"), doviz };
 }
 
 /** Durum rengi: kabul yeşil, ret/süre kırmızı, bekleyen altın. */
@@ -155,6 +173,7 @@ export async function TeklifRaporu({ supabase, organizationId, donem }: RaporGir
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr07" />
 
     <p className="rapor-tanim">
       <Icon name="alert" size={15} />

@@ -1,12 +1,13 @@
 import { istanbulMidnight, monthStartKey, todayInIstanbul } from "@/lib/istanbul-date";
-import { tumSatirlar } from "@/lib/rapor-okuma";
+import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
 import { finansModeli, type FinansHareketi, type FinansModeli, type KasaHareketi, type Kirilim, type MaliyetKalemi, type SatisFaturasi, type TedarikciOdemesi } from "@/lib/rapor-finans";
 import { raporAdresi } from "@/lib/rapor-tanimlari";
 import { AY_ADLARI } from "@/lib/finans/donem-karsilastirma";
 import Link from "next/link";
-import { cssVar, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
+import { cssVar, DovizBolumu, Icon, money, percent, TutarlilikUyarisi, WidgetCard, type Widget } from "./rapor-parcalari";
 import { finansTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { birimde, dovizBirimleri, dovizKirilimi, ESAS_PARA_BIRIMI, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
   FİNANSAL PERFORMANS (RPR-04) — sorgular.
@@ -18,7 +19,7 @@ import type { RaporGirdisi } from "./rapor-girdisi";
   ödemesinin aktivasyon ikizi ve toplanınca her ödemeyi iki kez
   sayıyor (AGENTS.md "Rakam denetimi").
 */
-export async function finansVerisi({ supabase, organizationId, donem, gorunum }: RaporGirdisi): Promise<FinansModeli> {
+export async function finansVerisi({ supabase, organizationId, donem, gorunum }: RaporGirdisi): Promise<DovizliModel<FinansModeli>> {
   const bugun = todayInIstanbul();
   /*
     PENCERE: dönem ya da altı aylık seri, hangisi eskiyse. Finans
@@ -42,10 +43,10 @@ export async function finansVerisi({ supabase, organizationId, donem, gorunum }:
   const pencereGunu = enEski;
   const pencereBasi = istanbulMidnight(pencereGunu).toISOString();
 
-  const ALANLAR = "transaction_type,status,amount,category,title,counterparty,due_date,paid_at,created_at";
+  const ALANLAR = "id,transaction_type,status,amount,currency,category,title,counterparty,due_date,paid_at,created_at";
 
   const [odenmisler, planlilar, maliyetler, kasaHareketleri, faturalar, tedarikciOdemeleri] = await Promise.all([
-    tumSatirlar<FinansHareketi>("finans hareketleri", (bas, son) =>
+    tumSatirlar<FinansHareketi & PB & { id: string }>("finans hareketleri", (bas, son) =>
       supabase.from("finance_transactions")
         .select(ALANLAR)
         .eq("organization_id", organizationId)
@@ -58,16 +59,16 @@ export async function finansVerisi({ supabase, organizationId, donem, gorunum }:
     /* Planlı kayıtlar TÜM ZAMANLAR: sayıları azdır (ödenince
        "paid" oluyorlar) ve vadesi geçmiş olanı dönemle daraltmak
        raporun en çok işe yarayan satırını gizlerdi. */
-    tumSatirlar<FinansHareketi>("planlı hareketler", (bas, son) =>
+    tumSatirlar<FinansHareketi & PB & { id: string }>("planlı hareketler", (bas, son) =>
       supabase.from("finance_transactions")
         .select(ALANLAR)
         .eq("organization_id", organizationId)
         .eq("status", "planned")
         .order("id")
         .range(bas, son)),
-    tumSatirlar<MaliyetKalemi>("iş maliyeti kalemleri", (bas, son) =>
+    tumSatirlar<MaliyetKalemi & { id: string; contract_id: string | null }>("iş maliyeti kalemleri", (bas, son) =>
       supabase.from("contract_cost_items")
-        .select("amount,status,cost_date,category")
+        .select("id,contract_id,amount,status,cost_date,category")
         .eq("organization_id", organizationId)
         .gte("cost_date", pencereGunu)
         .order("id")
@@ -80,9 +81,9 @@ export async function finansVerisi({ supabase, organizationId, donem, gorunum }:
       kullanıcıya parasının NEREDE göründüğünü söylüyor.
       Pencere yalnızca DÖNEM: referans rakamı dönemseldir.
     */
-    tumSatirlar<KasaHareketi>("cari hareketleri", (bas, son) =>
+    tumSatirlar<KasaHareketi & PB>("cari hareketleri", (bas, son) =>
       supabase.from("account_entries")
-        .select("entry_type,source_type,amount,transaction_date")
+        .select("entry_type,source_type,amount,currency,transaction_date")
         .eq("organization_id", organizationId)
         .gte("transaction_date", pencereGunu)
         .order("id")
@@ -96,17 +97,79 @@ export async function finansVerisi({ supabase, organizationId, donem, gorunum }:
         .gte("belge_tarihi", pencereGunu)
         .order("id")
         .range(bas, son)),
-    tumSatirlar<TedarikciOdemesi>("tedarikçi ödemeleri", (bas, son) =>
+    tumSatirlar<TedarikciOdemesi & { maliyet_kalemi_id: string | null; gider_id: string | null }>("tedarikçi ödemeleri", (bas, son) =>
       supabase.from("tedarikci_odemeleri")
-        .select("odeme_tarihi,tutar")
+        .select("odeme_tarihi,tutar,maliyet_kalemi_id,gider_id")
         .eq("organization_id", organizationId)
         .gte("odeme_tarihi", pencereGunu)
         .order("id")
         .range(bas, son)),
   ]);
 
-  return finansModeli({ donem, bugun, hareketler: [...odenmisler, ...planlilar], maliyetler, kasaHareketleri, faturalar, tedarikciOdemeleri, gorunum });
+  /*
+    PARA BİRİMİ (09.12.2026, lib/rapor-para-birimi). Ciro, gider, iş maliyeti,
+    tahsilat ve tedarikçi ödemesi eskiden para birimine bakılmadan toplanıyordu.
+    Maliyet kaleminin kendi para birimi sütunu yok: bağlı SÖZLEŞMENİN para birimi
+    (sözleşmesiz kalem TRY). Tedarikçi ödemesi maliyet kaleminin ya da genel
+    giderin para birimiyle. Kimlikler pencerenin dışında kalabildiği için ayrıca
+    okunuyor (ödeme bu ay, kalem iki ay önce).
+  */
+  const sozlesmeKimlikleri = new Set(maliyetler.map((k) => k.contract_id).filter((id): id is string => Boolean(id)));
+  const eksikKalemler = [...new Set(tedarikciOdemeleri.map((o) => o.maliyet_kalemi_id).filter((id): id is string => Boolean(id)))]
+    .filter((id) => !maliyetler.some((k) => k.id === id));
+  const ekKalemler = await kimliklerle<{ id: string; contract_id: string | null }>("ödemelerin maliyet kalemleri", eksikKalemler, (parca) =>
+    supabase.from("contract_cost_items").select("id,contract_id").eq("organization_id", organizationId).in("id", parca));
+  for (const k of ekKalemler) if (k.contract_id) sozlesmeKimlikleri.add(k.contract_id);
+  const giderKimlikleri = [...new Set(tedarikciOdemeleri.map((o) => o.gider_id).filter((id): id is string => Boolean(id)))];
+  const [sozlesmeBirimleri, giderBirimleri] = await Promise.all([
+    kimliklerle<{ id: string; currency: string | null }>("maliyet sözleşmeleri", [...sozlesmeKimlikleri], (parca) =>
+      supabase.from("crm_contracts").select("id,currency").eq("organization_id", organizationId).in("id", parca)),
+    kimliklerle<{ id: string; currency: string | null }>("ödenen giderler", giderKimlikleri, (parca) =>
+      supabase.from("finance_transactions").select("id,currency").eq("organization_id", organizationId).in("id", parca)),
+  ]);
+  const sozlesmeBirimi = new Map(sozlesmeBirimleri.map((c) => [c.id, c.currency]));
+  const giderBirimi = new Map(giderBirimleri.map((g) => [g.id, g.currency]));
+  const kalemSozlesmesi = new Map([...maliyetler, ...ekKalemler].map((k) => [k.id, k.contract_id]));
+  const kalemBirimi = (kalemId: string | null) => {
+    const sozlesme = kalemId ? kalemSozlesmesi.get(kalemId) : null;
+    return sozlesme ? sozlesmeBirimi.get(sozlesme) ?? null : null;
+  };
+  const maliyetPb = (k: { contract_id: string | null }) => (k.contract_id ? sozlesmeBirimi.get(k.contract_id) ?? null : null);
+  const odemePb = (o: { maliyet_kalemi_id: string | null; gider_id: string | null }) =>
+    o.gider_id ? giderBirimi.get(o.gider_id) ?? null : kalemBirimi(o.maliyet_kalemi_id);
+  const hareketler = [...odenmisler, ...planlilar];
+
+  const kur = (birim: string) => finansModeli({
+    donem, bugun, gorunum, paraBirimi: birim,
+    hareketler: birimde(hareketler, (h) => h.currency, birim),
+    maliyetler: birimde(maliyetler, maliyetPb, birim),
+    kasaHareketleri: birimde(kasaHareketleri, (h) => h.currency, birim),
+    faturalar,
+    tedarikciOdemeleri: birimde(tedarikciOdemeleri, odemePb, birim),
+  });
+  const doviz = dovizKirilimi(
+    dovizBirimleri(
+      hareketler.map((h) => ({ pb: h.currency })),
+      maliyetler.map((k) => ({ pb: maliyetPb(k) })),
+      kasaHareketleri.map((h) => ({ pb: h.currency })),
+      faturalar.map((f) => ({ pb: f.para_birimi })),
+      tedarikciOdemeleri.map((o) => ({ pb: odemePb(o) })),
+    ),
+    kur,
+    (m) => [
+      { olcut: "Gelir (ciro)", adet: m.gelirAdet, tutar: m.gelir },
+      { olcut: "Genel gider", adet: m.giderAdet, tutar: m.gider },
+      { olcut: "İş maliyeti (ödenen)", adet: null, tutar: m.isMaliyeti },
+      { olcut: "Net sonuç", adet: null, tutar: m.netSonuc },
+      { olcut: "Satış faturası", adet: m.satisFaturasiAdet, tutar: m.satisFaturasi },
+      { olcut: "Fiilî tahsilat", adet: null, tutar: m.tahsilatReferansi },
+      { olcut: "Tedarikçiye ödeme", adet: null, tutar: m.tedarikciOdemesi },
+    ],
+  );
+  return { ...kur(ESAS_PARA_BIRIMI), doviz };
 }
+
+type PB = { currency: string | null };
 
 export async function FinansRaporu({ supabase, organizationId, donem, gorunum, params = {} }: RaporGirdisi) {
   const m = await finansVerisi({ supabase, organizationId, donem, gorunum });
@@ -185,6 +248,7 @@ export async function FinansRaporu({ supabase, organizationId, donem, gorunum, p
 
   return <>
     <TutarlilikUyarisi bulgular={bulgular} />
+    <DovizBolumu satirlar={m.doviz} kimlik="rpr04" />
 
     {/*
       GELİR DEFTERİ BOŞKEN UYARI. Rapor doğru çalışıyor ama rakam

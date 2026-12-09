@@ -125,6 +125,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261208151500_satis_temsilcisi_is_takibi.sql",
   // 08.12.2026: Finans yenilemesi (müşteri tipi/arşiv, tahsilat yöntemi ve hedef kalemi, ek hizmetin sözleşmesi, tedarikçi ödemeleri, yansıtma, finans_faturalari). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261208201407_finans_kayitlari.sql",
+  // 09.12.2026: cari hareketleri yalnız finans/rapor yetkilisi okur (RLS); CRM taksit durumu ve İK primi daraltılmış işlevlerden. Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261209035723_cari_hareket_okuma_yetkisi.sql",
 ];
 
 /*
