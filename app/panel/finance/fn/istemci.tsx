@@ -3,6 +3,7 @@
 import { useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dugme } from "../../components/ui";
+import { kayitKapat, kayittaAc, useKayitIci } from "../../components/kayit-gezinme";
 
 /* Kartın okuması düştüğünde yalnızca sayfayı sunucudan yeniden ister; adres yerinde kalır. */
 export function TekrarDene({ etiket }: { etiket: string }) {
@@ -25,9 +26,12 @@ export function TekrarDene({ etiket }: { etiket: string }) {
 export function CekmeceAdresi({ olay, degiskenler }: { olay: string; degiskenler: string[] }) {
   const router = useRouter();
   const anahtar = degiskenler.join(",");
+  /* Başka bir sayfanın üstünde açıldıysa (panel içi kayıt açılışı, ?kayit_ac=) kapanış kayit_ac'ı düşürür / geri döner. */
+  const kayitIci = useKayitIci();
   useEffect(() => {
     const kapandi = (e: Event) => {
       if ((e as CustomEvent<{ olay: string | null }>).detail?.olay !== olay) return;
+      if (kayitIci) { kayitKapat(router); return; }
       const url = new URL(window.location.href);
       for (const d of anahtar.split(",")) url.searchParams.delete(d);
       const q = url.searchParams.toString();
@@ -37,7 +41,7 @@ export function CekmeceAdresi({ olay, degiskenler }: { olay: string; degiskenler
     };
     window.addEventListener("panel-drawer-kapandi", kapandi);
     return () => window.removeEventListener("panel-drawer-kapandi", kapandi);
-  }, [olay, anahtar, router]);
+  }, [olay, anahtar, router, kayitIci]);
   return null;
 }
 
@@ -52,7 +56,8 @@ export function CekmeceAdresi({ olay, degiskenler }: { olay: string; degiskenler
 export function BasaridaDon({ hedef, metin }: { hedef: string; metin: string }) {
   const router = useRouter();
   useEffect(() => {
-    const basari = (e: Event) => { if ((e as CustomEvent<string>).detail === metin) router.replace(hedef, { scroll: false }); };
+    /* Kayıt çekmecesinin içindeyse hedef (ör. alacak detayı) aynı çekmecede kalır. */
+    const basari = (e: Event) => { if ((e as CustomEvent<string>).detail === metin && !kayittaAc(router, hedef, null, { replace: true })) router.replace(hedef, { scroll: false }); };
     window.addEventListener("arvo:action-success", basari);
     return () => window.removeEventListener("arvo:action-success", basari);
   }, [router, hedef, metin]);

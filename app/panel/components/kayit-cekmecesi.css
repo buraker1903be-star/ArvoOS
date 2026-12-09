@@ -1,0 +1,8 @@
+/*
+  KAYIT ÇEKMECESİ (kayit-cekmecesi.tsx, 09.12.2026). İçerik detay sayfasının
+  kendisi; sayfa düzeni çekmecenin genişliğine sığsın diye sayfanın üst
+  boşlukları ve tam yükseklik kuralları burada sıfırlanır. Renk, köşe ve
+  boşluk panel değişkenlerinden.
+*/
+.panel-root .kayit-cekmecesi-icerik{min-width:0}
+.panel-root .kayit-cekmecesi-icerik>main{width:auto;max-width:none;min-height:0;height:auto;margin:0;padding:0}

@@ -1,4 +1,5 @@
 import { sureOlcer } from "@/lib/sure-olcumu";
+import { KayitYakalayici } from "./components/kayit-gezinme";
 import { uygulamalariSuz } from "@/lib/konsol-alanlari";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
@@ -151,7 +152,12 @@ const DEFAULT_APP_HOST = "app.arvo-os.com";
 /** Çevrimiçi sayılmak için son görülme sınırı (PresenceHeartbeat dakikada bir yazar). */
 const cevrimiciEsigi = () => new Date(Date.now() - 3 * 60_000).toISOString();
 
-export default async function PanelLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/*
+  `kayit` YUVASI (09.12.2026, panel içi kayıt açılışı): bulunulan sayfanın
+  üstünde ?kayit_ac= ile açılan kayıt çekmecesi (app/panel/@kayit). Yalnızca
+  kiracı panelinde çizilir; kurucu konsolu kapsam dışı.
+*/
+export default async function PanelLayout({ children, kayit }: Readonly<{ children: React.ReactNode; kayit?: React.ReactNode }>) {
   /* Okuma başına süre (lib/sure-olcumu): kabuk her panel sayfasını sarıyor;
      yavaşlık buradaysa günlükte "[süre] kabuk …" satırı söylüyor. */
   const sure = sureOlcer("kabuk");
@@ -496,7 +502,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       <section className="os-workspace">
         {/* Açık modülün bölümleri içeriğin üstünde (os/os-bolum-menusu.tsx). */}
         <OsBolumMenusu uygulamalar={uygulamalar} />
-        <div className="panel-content">{agreementBanner}{children}</div>
+        <div className="panel-content">{agreementBanner}{children}{kayit}<KayitYakalayici /></div>
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
       {/*

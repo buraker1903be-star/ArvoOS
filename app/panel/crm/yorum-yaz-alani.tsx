@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Dugme } from "../components/ui";
+import { icAdresOku, icAdresYaz, useKayitIci } from "../components/kayit-gezinme";
 import { yorumGonder } from "./actions";
 import "./yorum-yaz-alani.css";
 
@@ -28,6 +29,7 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
   const [gonderiliyor, baslat] = useTransition();
   const alan = useRef<HTMLTextAreaElement>(null);
 
+  const kayitIci = useKayitIci();
   useEffect(() => {
     /*
       Odak birkaç kez denenir: listeden gelişte Next gezinmesi bitince odağı
@@ -45,15 +47,14 @@ export function YorumYazAlani({ opportunityId, contextType, contextId, yazar, ba
         }, gecikme);
       }
     };
-    const adres = new URL(window.location.href);
-    if (adres.searchParams.get("yorum") === "1") {
+    /* Kayıt çekmecesinde ?yorum=1 kaydın kendi adresinde (kayit_ac). */
+    if (icAdresOku(kayitIci).searchParams.get("yorum") === "1") {
       odakla();
-      adres.searchParams.delete("yorum");
-      window.history.replaceState(window.history.state, "", adres.pathname + adres.search + adres.hash);
+      icAdresYaz(kayitIci, (adres) => adres.searchParams.delete("yorum"));
     }
     window.addEventListener("crm:yorum-odak", odakla);
     return () => window.removeEventListener("crm:yorum-odak", odakla);
-  }, []);
+  }, [kayitIci]);
 
   return (
     <form

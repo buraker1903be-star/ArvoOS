@@ -86,7 +86,7 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
     : undefined;
 
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={ALACAK_OLAYI} baslangicAcik basaridaAcikKal
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={ALACAK_OLAYI} baslangicAcik basaridaAcikKal islemiKoru
       kicker={islem === "tahsilat" ? "ALACAK · TAHSİLAT KAYDET" : islem === "ekhizmet" ? "ALACAK · EK HİZMET EKLE" : "ALACAK"}
       title={musteri?.name ?? (s ? `Alacak · ${s.contract_no}` : "Alacak detayı")}
       baslikEki={s ? (

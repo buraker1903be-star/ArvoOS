@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { kayittaAc } from "../components/kayit-gezinme";
 import { aramaAnahtari, MUSTERI_SORGU_OLAYI, osSayfalari, type OsUygulama } from "./os-apps";
 import { OsSimge, type OsIkonAdi } from "./os-icons";
 
@@ -102,7 +103,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
   const calistir = (oge: Oge) => {
     if (oge.tur === "cikis") { cikisFormu.current?.requestSubmit(); return; }
     kapat();
-    if (oge.tur === "git") { router.push(oge.href); return; }
+    if (oge.tur === "git") { if (!kayittaAc(router, oge.href)) router.push(oge.href); return; }
     if (oge.tur === "musteri") { window.dispatchEvent(new CustomEvent(MUSTERI_SORGU_OLAYI, { detail: { sorgu: oge.sorgu } })); return; }
     const sonraki = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", sonraki);

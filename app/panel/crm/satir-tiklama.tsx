@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { satirTiklamaKipi } from "@/lib/satir-tiklama";
+import { kayittaAc } from "../components/kayit-gezinme";
 
 /*
   SATIRIN TAMAMI TIKLANABİLİR.
@@ -61,7 +62,8 @@ export function SatirTiklama() {
       /* Aynı sayfada kalan adres (ör. ?maliyet=… penceresi) listeyi en
          üste kaydırmasın: pencere kapanınca kişi kaldığı satırı arıyordu. */
       const ayniSayfa = new URL(adres, window.location.href).pathname === window.location.pathname;
-      if (kip === "ayni-sekme") router.push(adres, ayniSayfa ? { scroll: false } : undefined);
+      /* Kayıt detayı bulunulan sayfada çekmecede açılır (components/kayit-gezinme.tsx); odak kapanınca satırın bağlantısına döner. */
+      if (kip === "ayni-sekme") { if (!kayittaAc(router, adres, satir?.querySelector<HTMLAnchorElement>("a.crm-row-link"))) router.push(adres, ayniSayfa ? { scroll: false } : undefined); }
       else window.open(adres, "_blank", kip === "yeni-pencere" ? "noopener,popup" : "noopener");
     };
 

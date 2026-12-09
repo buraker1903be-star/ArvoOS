@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { kayittaAc } from "../../components/kayit-gezinme";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAcilirKonum } from "@/app/panel/components/acilir-konum";
@@ -153,7 +154,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
     if (eylem.href) {
       kapat(false);
       const ayniSayfa = new URL(eylem.href, window.location.href).pathname === window.location.pathname;
-      router.push(eylem.href, ayniSayfa ? { scroll: false } : undefined);
+      /* Kayıt (Sözleşmeyi aç, Cari ekstre…) bulunulan sayfada çekmecede; odak kapanınca dişliye. */
+      if (!kayittaAc(router, eylem.href, dugme.current)) router.push(eylem.href, ayniSayfa ? { scroll: false } : undefined);
       return;
     }
     const sunucuIslemi = sunucuIslemleri?.[eylem.anahtar];
@@ -166,7 +168,7 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
       return;
     }
     const adres = (detayda || kayit.tur === "is" || kayit.tur === "finans") && eylem.anahtar === "duzenle" ? null : kayit.tur === "finans" ? null : GEZINME[eylem.anahtar]?.(kayit);
-    if (adres) { kapat(false); router.push(adres); return; }
+    if (adres) { kapat(false); if (!kayittaAc(router, adres, dugme.current)) router.push(adres); return; }
     /*
       SÖZLEŞME: LİNK VE GÖNDERİM AYRI (02.12.2026, lib/sozlesme-gonderim.ts).
       "Sözleşme linki oluştur" yalnızca bağlantıyı üretir, satır yerinde
@@ -187,7 +189,7 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
         requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(SOZLESME_GONDER_OLAYI)));
       } else {
         kapat(false);
-        router.push(`${kayit.detay}?islem=gonder`);
+        if (!kayittaAc(router, `${kayit.detay}?islem=gonder`, dugme.current)) router.push(`${kayit.detay}?islem=gonder`);
       }
       return;
     }

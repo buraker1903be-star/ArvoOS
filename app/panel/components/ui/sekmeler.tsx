@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { icAdresYaz, useKayitIci } from "../kayit-gezinme";
 import "./os5-bilesenler.css";
 
 /*
@@ -41,14 +42,16 @@ export function Sekmeler({ sekmeler, etiket, baslangic, adresAnahtari, acmaOlayi
   const dugmeler = useRef<(HTMLButtonElement | null)[]>([]);
   const sira = Math.max(0, sekmeler.findIndex((s) => s.kimlik === secili));
 
+  /* Kayıt çekmecesinin içindeyse sekme kaydın kendi adresine (kayit_ac) yazılır; arkadaki listenin ?sekme='si ona ait (kayit-gezinme.tsx). */
+  const kayitIci = useKayitIci();
   useEffect(() => {
     if (!adresAnahtari || !secili) return;
-    const adres = new URL(window.location.href);
     const varsayilan = sekmeler[0]?.kimlik;
-    if (secili === varsayilan) adres.searchParams.delete(adresAnahtari);
-    else adres.searchParams.set(adresAnahtari, secili);
-    if (adres.href !== window.location.href) window.history.replaceState(window.history.state, "", adres.pathname + adres.search + adres.hash);
-  }, [adresAnahtari, secili, sekmeler]);
+    icAdresYaz(kayitIci, (adres) => {
+      if (secili === varsayilan) adres.searchParams.delete(adresAnahtari);
+      else adres.searchParams.set(adresAnahtari, secili);
+    });
+  }, [adresAnahtari, secili, sekmeler, kayitIci]);
 
   useEffect(() => {
     if (!acmaOlayi) return;

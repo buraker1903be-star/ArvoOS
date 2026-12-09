@@ -56,7 +56,7 @@ export async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }:
      görünümde (düzenle, mesajlar) başlık görünümün adı, müşteri üst etikette. */
   const kayitBasligi = ozet && !islem;
   return (
-    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={MUSTERI_OLAYI} baslangicAcik basaridaAcikKal
+    <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={MUSTERI_OLAYI} baslangicAcik basaridaAcikKal islemiKoru
       kicker={islem && ozet ? `MÜŞTERİ · ${ozet.name}` : "MÜŞTERİ"} title={baslik}
       baslikOnu={kayitBasligi ? <span className="fn-mc-avatar" aria-hidden="true">{basHarf(ozet.name)}</span> : undefined}
       baslikEki={kayitBasligi ? (

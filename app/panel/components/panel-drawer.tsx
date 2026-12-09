@@ -4,7 +4,22 @@ import { createContext, useContext, useEffect, useId, useRef, useState, useSyncE
 import { createPortal } from "react-dom";
 import { useOdakTuzagi } from "./odak-tuzagi";
 import { basaridaKapanir } from "@/lib/cekmece-basari";
+import { KAYIT_DEGISKENI } from "@/lib/arayuz/kayit-acilisi";
+import { useKayitIci } from "./kayit-gezinme";
 import "./panel-drawer.css";
+
+/*
+  AÇIK ÇEKMECE YIĞINI (09.12.2026, panel içi kayıt açılışı). Bir çekmecenin
+  içinden başka bir kayıt açılabiliyor (Tahsilat formundan Cari ekstre,
+  sözleşme çekmecesinden talep). Eskiden iki çekmece birden açıkken Esc
+  ikisini birden kapatıyor, klavye alttakine de geçebiliyordu. Yalnızca EN
+  ÜSTTEKİ çekmece Esc'e yanıt verir ve etkileşimlidir; alttaki inert kalır,
+  üstteki kapanınca olduğu gibi (girilen değerlerle) geri gelir.
+*/
+const acikYigin: string[] = [];
+const yiginDinleyicileri = new Set<() => void>();
+const yiginYayinla = () => { for (const f of yiginDinleyicileri) f(); };
+const yiginaAbone = (f: () => void) => { yiginDinleyicileri.add(f); return () => { yiginDinleyicileri.delete(f); }; };
 
 type PanelDrawerProps = {
   triggerLabel: string;
@@ -87,6 +102,13 @@ type PanelDrawerProps = {
   */
   baslikOnu?: ReactNode;
   baslikEylemi?: ReactNode;
+  /*
+    ADRESTEKİ GÖRÜNÜMÜ KORU (09.12.2026). `islem` bazı çekmecelerde "açık
+    gel" değil, çekmecenin GÖRÜNÜMÜ (alacak detayında ?islem=tahsilat formu).
+    Eskiden açılışta siliniyordu; ardından aynı sayfada bir kayıt açılınca
+    (adres yeniden çizilir) form kayboluyor, girilen tutar gidiyordu.
+  */
+  islemiKoru?: boolean;
   children: ReactNode;
 };
 
@@ -120,7 +142,9 @@ function kaydirmaOku() {
 // tema değişkenleri orada) çizilir. Düğmenin üst öğelerinden biri transform,
 // filter ya da backdrop-filter taşıyınca position:fixed o öğeye hapsoluyor
 // ve pencere görünmez oluyordu ("+ Yeni talep" açılmıyordu).
-export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, children }: PanelDrawerProps) {
+export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, islemiKoru = false, children }: PanelDrawerProps) {
+  const kayitIci = useKayitIci();
+  const yiginKimligi = useId();
   const [open, setOpen] = useState(baslangicAcik);
   const [acilis, setAcilis] = useState<{ sira: number; detay: unknown }>({ sira: 0, detay: null });
   const [ozelBaslik, setOzelBaslik] = useState<{ title: string; description?: string } | null>(null);
@@ -248,6 +272,19 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     };
   }, [open, yerlesim]);
 
+  /* Yığın (yukarıdaki not). Odak tuzağından ÖNCE: kapanışta alttaki çekmece önce üste geçsin. */
+  useEffect(() => {
+    if (!open) return;
+    acikYigin.push(yiginKimligi);
+    yiginYayinla();
+    return () => {
+      const i = acikYigin.lastIndexOf(yiginKimligi);
+      if (i >= 0) acikYigin.splice(i, 1);
+      yiginYayinla();
+    };
+  }, [open, yiginKimligi]);
+  const ustte = useSyncExternalStore(yiginaAbone, () => !acikYigin.length || acikYigin[acikYigin.length - 1] === yiginKimligi, () => true);
+
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   useOdakTuzagi(open, pencereRef, "panel-drawer-root", [], acanRef);
 
@@ -278,14 +315,25 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     };
   }, [open, yerlesim]);
 
-  /* Adresle açıldıysa `islem` değişkeni bir kez silinir (yukarıdaki not). */
+  /* Adresle açıldıysa `islem` değişkeni bir kez silinir (yukarıdaki not).
+     Kayıt çekmecesinin içindeki çekmece kendi `islem`ini kayit_ac'ın
+     İÇİNDEN siler; arkadaki sayfanın `islem`i (ör. tahsilat formu) ona ait değil. */
   useEffect(() => {
-    if (!baslangicAcik) return;
+    if (!baslangicAcik || islemiKoru) return;
     const adres = new URL(window.location.href);
-    if (!adres.searchParams.has("islem")) return;
-    adres.searchParams.delete("islem");
+    if (kayitIci) {
+      const hedef = adres.searchParams.get(KAYIT_DEGISKENI);
+      if (!hedef) return;
+      const ic = new URL(hedef, adres.origin);
+      if (!ic.searchParams.has("islem")) return;
+      ic.searchParams.delete("islem");
+      adres.searchParams.set(KAYIT_DEGISKENI, ic.pathname + ic.search);
+    } else {
+      if (!adres.searchParams.has("islem")) return;
+      adres.searchParams.delete("islem");
+    }
     window.history.replaceState(window.history.state, "", adres.pathname + adres.search + adres.hash);
-  }, [baslangicAcik]);
+  }, [baslangicAcik, islemiKoru, kayitIci]);
 
   /* Dışarıdan açılış: olay adı verilmişse dinlenir (yukarıdaki not). */
   useEffect(() => {
@@ -301,22 +349,26 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       // Açık bir tarih seçicinin Escape'i yalnızca onu kapatır (tarih-secici.tsx).
-      if (event.key === "Escape" && !event.defaultPrevented) setOpen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Yalnızca en üstteki çekmece (yığın notu).
+      if (acikYigin.length && acikYigin[acikYigin.length - 1] !== yiginKimligi) return;
+      event.preventDefault();
+      setOpen(false);
     };
     document.addEventListener("keydown", onKeyDown);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
+      if (!acikYigin.length) document.body.style.overflow = "";
     };
-  }, [open]);
+  }, [open, yiginKimligi]);
 
   const drawer = (
     <div ref={kokRef} className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
       <button className="panel-drawer-backdrop" type="button" aria-label="Pencereyi kapat" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
       {/* tabIndex -1: açılışta odak buraya alınır, ilk Tab pencerenin
           kendi ilk alanına geçer. */}
-      <aside ref={pencereRef} tabIndex={-1} className={`panel-drawer${genis ? " is-genis" : ""}${kompakt ? " is-kompakt" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
+      <aside ref={pencereRef} tabIndex={-1} className={`panel-drawer${genis ? " is-genis" : ""}${kompakt ? " is-kompakt" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open || !ustte}>
         <header className={baslikOnu || baslikEylemi ? "panel-drawer-header is-kayit" : "panel-drawer-header"}>
           {baslikOnu ? <span className="panel-drawer-baslik-onu">{baslikOnu}</span> : null}
           <div>{kicker ? <small className="panel-kicker">{kicker}</small> : null}<h2 id={titleId}>{ozelBaslik?.title ?? title}</h2>{baslikEki ? <span className="panel-drawer-baslik-eki">{baslikEki}</span> : null}{(ozelBaslik ? ozelBaslik.description : description) ? <p>{ozelBaslik ? ozelBaslik.description : description}</p> : null}</div>
