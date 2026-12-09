@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { Yonlendir } from "../fn/yonlendir";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { Girdi, Secim, MetinAlani, DugmeBaglanti, TarihAlani } from "../../components/ui";
 import { FormEylemi } from "../fn/form-eylemi";
@@ -49,7 +49,8 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
   const { v, kayitYonetir, yon, ara, mevcut, siralama, ad, kaynak } = b;
   const soz = new Map((v?.sozlesmeler ?? []).map((s) => [s.id, s]));
   const secili = v && q.fatura ? v.faturalar.find((f) => f.id === q.fatura) ?? null : null;
-  if (secili && secili.yon !== yon) redirect(adresKur(FATURALAR, { ...q }, { yon: secili.yon === "alis" ? "alis" : null }));
+  /* Yön düzeltmesi istemcide: sayfadaki redirect() panelin Suspense sınırında React #310 bırakıyordu (fn/yonlendir.tsx). */
+  if (secili && secili.yon !== yon) return <Yonlendir hedef={adresKur(FATURALAR, { ...q }, { yon: secili.yon === "alis" ? "alis" : null })} metin="Fatura açılıyor…" />;
   const alis = yon === "alis";
   const ilkGrup = v ? faturaSatirlari(b, 0, q.fatura) : { satirlar: [], devam: false };
   const siralamaAdresi = (anahtar: string) => { const x = sonrakiSiralama(siralama, anahtar); return adresKur(FATURALAR, mevcut, { sirala: x.sirala, sira_yon: x.yon }); };

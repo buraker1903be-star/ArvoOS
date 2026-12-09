@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { Yonlendir } from "../fn/yonlendir";
 import { getPanelContext } from "@/lib/panel-context";
 import { maliyetGorur } from "../../os/os-bolumler";
 import { FATURALAR, MALIYETLER } from "../fn/adresler";
@@ -12,5 +12,6 @@ import { FATURALAR, MALIYETLER } from "../fn/adresler";
 */
 export default async function GiderlerSayfasi() {
   const { yetkiler } = await getPanelContext();
-  redirect(maliyetGorur({ modules: [], yetkiler }) ? MALIYETLER : `${FATURALAR}?yon=alis`);
+  /* redirect() değil: panelin Suspense sınırında geç yönlendiriyor ve React #310 bırakıyordu (fn/yonlendir.tsx). */
+  return <Yonlendir hedef={maliyetGorur({ modules: [], yetkiler }) ? MALIYETLER : `${FATURALAR}?yon=alis`} metin="Giderler açılıyor…" />;
 }

@@ -127,3 +127,9 @@
      kalınca satır çizgisi dişliden önce bitiyordu. Burada gerçek hücre. */
   .fn-ozet-tablo .crm-data-table td.crm-table-actions { display: table-cell; width: 1%; white-space: nowrap; text-align: right; }
 }
+
+/* Kısa listede (tamamı yüklü, ≤10 satır) "N kayıt · listenin sonu" satırı
+   gizli: toplam şeridi aynı sayıyı zaten yazıyor ve o satır toplamı son
+   kayıttan 33px aşağı itiyordu (09.12.2026 aday kabulü). Uzun listede
+   gözcü satırı yerinde: kaydırdıkça yüklemenin durumu orada. */
+.talep-tablo.fn-ortak-tablo[data-kisa] tr.sonsuz-gozcu{display:none}
