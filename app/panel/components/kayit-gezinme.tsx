@@ -64,15 +64,30 @@ export function kayitKapat(router: Router) {
   if (ust && ust.adres === su) { yigin.pop(); router.back(); }
   else { yigin.length = 0; router.replace(kayitsizAdres(bulunulan()), { scroll: false }); }
   /* Açan öğe arkadaki sayfada duruyor (sayfa yeniden kurulmuyor); geri dönüş çizildikten sonra odak. */
-  if (acan) {
-    let deneme = 0;
-    const odakla = () => {
-      if (acan.isConnected && acan.offsetParent !== null && !acan.closest("[inert]")) { acan.focus({ preventScroll: true }); return; }
-      if (++deneme < 20) setTimeout(odakla, 50);
-    };
-    setTimeout(odakla, 50);
-  }
+  if (acan) odakDondur(acan);
 }
+
+function odakDondur(acan: HTMLElement) {
+  let deneme = 0;
+  const odakla = () => {
+    if (acan.isConnected && acan.offsetParent !== null && !acan.closest("[inert]")) { acan.focus({ preventScroll: true }); return; }
+    if (++deneme < 20) setTimeout(odakla, 50);
+  };
+  setTimeout(odakla, 50);
+}
+
+/*
+  AYNI SAYFANIN ÇEKMECESİNİ AÇAN (09.12.2026, Tahsilat kaydet). Adresle
+  açılan sayfa çekmeceleri (?yeni=tahsilat, ?alacak=…) kayıt çekmecesi
+  değil; kapanınca odak gövdeye düşüyordu: üst düğmeden ya da satırın
+  dişli menüsünden açılan Tahsilat kaydet kapanınca klavye kullanıcısı
+  sayfanın başına dönüyordu (kabulde ölçüldü). Açılışı yapan bağlantı
+  (yakalayıcıda) ya da kendini kapatan menünün dişlisi
+  (cekmeceAcaniBildir) burada tutulur; çekmece kapanınca odak ona döner.
+*/
+export const KAYIT_OLAYI = "panel-kayit-ac";
+let cekmeceAcani: HTMLElement | null = null;
+export function cekmeceAcaniBildir(oge: HTMLElement | null) { cekmeceAcani = oge; }
 
 /** Menü gibi kendini kapatan açıcılar (dişli) odağın döneceği öğeyi önceden bildirir. */
 export function kayitAcaniBildir(oge: HTMLElement | null) { bekleyenAcan = oge; }
@@ -127,7 +142,9 @@ export function KayitYakalayici() {
       const a = (olay.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.hasAttribute("download") || a.dataset.tamSayfa !== undefined || (a.target && a.target !== "_self")) return;
       if (!a.closest(".panel-root")) return;
-      if (kayittaAc(router, a.href, a)) olay.preventDefault();
+      if (kayittaAc(router, a.href, a)) { olay.preventDefault(); return; }
+      /* Aynı sayfada adres değiştiren bağlantı (çekmece açar): çekmecenin İÇİNDEKİ değilse açan budur. */
+      if (!a.closest(".panel-drawer") && new URL(a.href, window.location.href).pathname === window.location.pathname) cekmeceAcani = a;
     };
     /* GET formu (ekstre tarih aralığı) kayıt adresine gönderiyorsa: aynı çekmecede, aynı kayıt. */
     const gonder = (olay: SubmitEvent) => {
@@ -144,10 +161,23 @@ export function KayitYakalayici() {
       const su = window.location.pathname + window.location.search;
       while (yigin.length && yigin[yigin.length - 1].adres !== su) yigin.pop();
     };
+    const kapandi = (e: Event) => {
+      if ((e as CustomEvent<{ olay: string | null }>).detail?.olay === KAYIT_OLAYI || !cekmeceAcani) return;
+      const acan = cekmeceAcani; cekmeceAcani = null;
+      /* Kapanan çekmece `.open`'ı bir sonraki çizimde bırakır; açık çekmece kalmayınca odak açana.
+         Üstte başka bir çekmece açık kalırsa odak onda kalır (deneme süresi dolar). */
+      let deneme = 0;
+      const bak = () => {
+        if (!document.querySelector(".panel-drawer-root.open")) { odakDondur(acan); return; }
+        if (++deneme < 20) setTimeout(bak, 50);
+      };
+      setTimeout(bak, 0);
+    };
+    window.addEventListener("panel-drawer-kapandi", kapandi);
     document.addEventListener("click", tik, true);
     document.addEventListener("submit", gonder, true);
     window.addEventListener("popstate", geri);
-    return () => { document.removeEventListener("click", tik, true); document.removeEventListener("submit", gonder, true); window.removeEventListener("popstate", geri); };
+    return () => { document.removeEventListener("click", tik, true); document.removeEventListener("submit", gonder, true); window.removeEventListener("popstate", geri); window.removeEventListener("panel-drawer-kapandi", kapandi); };
   }, [router]);
   return null;
 }

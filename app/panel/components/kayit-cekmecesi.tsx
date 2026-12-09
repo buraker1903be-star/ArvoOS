@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PanelDrawer } from "./panel-drawer";
-import { KayitIciSaglayici, kayitKapat } from "./kayit-gezinme";
+import { KAYIT_OLAYI, KayitIciSaglayici, kayitKapat } from "./kayit-gezinme";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "./kayit-cekmecesi.css";
 
@@ -19,7 +19,7 @@ import "./kayit-cekmecesi.css";
   Başarıda açık kalır: detaydaki işlemler (yorum, aşama, ödeme planı)
   çekmeceyi kapatmamalı; detay kendi alt çekmecelerini zaten kapatıyor.
 */
-export const KAYIT_OLAYI = "panel-kayit-ac";
+export { KAYIT_OLAYI };
 
 export function KayitCekmecesi({ baslik, kicker, tamSayfa, children }: { baslik: string; kicker?: string; tamSayfa?: string; children: ReactNode }) {
   const router = useRouter();

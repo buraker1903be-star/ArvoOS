@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { kayittaAc } from "../../components/kayit-gezinme";
+import { cekmeceAcaniBildir, kayittaAc } from "../../components/kayit-gezinme";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAcilirKonum } from "@/app/panel/components/acilir-konum";
@@ -155,7 +155,11 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
       kapat(false);
       const ayniSayfa = new URL(eylem.href, window.location.href).pathname === window.location.pathname;
       /* Kayıt (Sözleşmeyi aç, Cari ekstre…) bulunulan sayfada çekmecede; odak kapanınca dişliye. */
-      if (!kayittaAc(router, eylem.href, dugme.current)) router.push(eylem.href, ayniSayfa ? { scroll: false } : undefined);
+      if (!kayittaAc(router, eylem.href, dugme.current)) {
+        /* Aynı sayfanın çekmecesi (Tahsilat kaydet): menü kapanıyor, odak çekmece kapanınca dişliye. */
+        if (ayniSayfa) cekmeceAcaniBildir(dugme.current);
+        router.push(eylem.href, ayniSayfa ? { scroll: false } : undefined);
+      }
       return;
     }
     const sunucuIslemi = sunucuIslemleri?.[eylem.anahtar];
