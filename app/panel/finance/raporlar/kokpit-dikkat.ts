@@ -59,7 +59,7 @@ async function imzaBekleyenler(supabase: RaporGirdisi["supabase"], organizationI
     ad: s.customer_name || s.title || "Sözleşme",
     alt: [s.contract_no, (s.view_count ?? 0) > 0 ? "Müşteri görüntüledi" : "Henüz açılmadı"].filter(Boolean).join(" · "),
     tutar: tutarYaz(Number(s.amount ?? 0), s.currency || ESAS_PARA_BIRIMI),
-    tarih: s.sent_at ? `Gönderim ${gun(s.sent_at)}` : "Gönderim —",
+    tarih: s.sent_at ? `Gönderim ${gun(s.sent_at)}` : "Gönderim tarihi yok",
     adres: `/panel/crm/contracts/${s.id}`,
   }));
   return { durum: "tamam", satirlar, toplam: sayi.count ?? satirlar.length };
@@ -80,7 +80,8 @@ async function finansListeleri(): Promise<{ alacaklar: DikkatListesi; giderler: 
         satirlar: l.slice(0, ILK).map((a) => ({
           anahtar: a.id,
           ad: a.musteriAdi,
-          alt: [a.sozlesmeNo, a.aciklama].filter(Boolean).join(" · "),
+          /* Taksit açıklaması sözleşme numarasıyla başlıyorsa numara iki kez yazılmaz ("SZL-1049 · SZL-1049 · 1. taksit"). */
+          alt: a.sozlesmeNo && !a.aciklama.includes(a.sozlesmeNo) ? `${a.sozlesmeNo} · ${a.aciklama}` : a.aciklama,
           tutar: tutarYaz(a.kalan, a.paraBirimi),
           tarih: `Vade ${gun(a.vade)}`,
           /* Kalem de adreste: alacak detayı taksiti belirginleştirir (Tahsilatlar satırıyla aynı). */
