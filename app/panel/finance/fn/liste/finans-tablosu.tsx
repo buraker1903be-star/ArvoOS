@@ -3,6 +3,7 @@ import { TabloBasligi } from "../../../crm/tablo/tablo-basligi";
 import { TabloSutunlari } from "../../../crm/tablo/tablo-sutunlari";
 import { SonsuzSatirlar, type SonsuzSonuc } from "../../../crm/tablo/sonsuz-satirlar";
 import { SatirTiklama } from "../../../crm/satir-tiklama";
+import { OdakKaydirmaKoruyucu } from "./odak-kaydirma";
 import { KayitMenusu } from "../../../crm/kayit-menusu/kayit-menusu";
 import { MobilSatir } from "../../../crm/table-cells";
 import { EkHucre } from "../../../crm/tablo/ek-hucreler";
@@ -80,6 +81,7 @@ export function FinansTablosu({
         {toplam ? <ToplamSatiri gorunen={gorunen} toplam={toplam} /> : null}
       </table>
       <SatirTiklama />
+      <OdakKaydirmaKoruyucu />
       <TabloSutunlari tablo={tablo} katalog={katalog} baslangic={tercih} />
     </div>
   );

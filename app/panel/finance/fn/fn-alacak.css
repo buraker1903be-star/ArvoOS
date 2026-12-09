@@ -3,6 +3,7 @@
    ortak (fn-musteri.css: fn-mc-tutarlar, fn-mc-sayi). Renk, köşe ve
    boşluk panel token'larından. */
 .fn-al{gap:16px}
+.fn-al-baslik-eki{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
 .fn-al-kod{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 
 /* Özet: dört kutu aynı ölçü; masaüstünde kaydırırken üstte kalır (başlıkla birlikte "sabit"). */
@@ -48,6 +49,13 @@
 .panel-root .fn-al-form .panel-form>.os5-alan:has([name="aciklama"]),
 .panel-root .fn-al-form .panel-form>.os5-alan:has([name="ad"]),
 .panel-root .fn-al-form .panel-form .wide{grid-column:1 / -1}
+/* Tarih alanı yanındaki Tutar ile aynı hizada: ortak tarih seçicinin etiketi
+   bu formda 26 px, kutusu 5 px aşağıdan başlıyordu (ölçüldü: Tutar kutusu
+   455, Tarih kutusu 471 px). Etiket ve kutu öteki alanların ölçüsüne
+   çekiliyor; ortak bileşen değişmiyor. */
+.panel-root .fn-al-form .os5-alan:has(> .tsc) > .os5-etiket{display:block;height:16px;line-height:16px}
+.panel-root .fn-al-form .os5-alan:has(> .tsc) > .tsc{height:40px;min-height:40px}
+.panel-root .fn-al-form .os5-alan:has(> .tsc) .tsc-kutu{height:40px;min-height:40px}
 
 @media (min-width:761px){
   .fn-al-ozet{position:sticky;top:0;z-index:3;margin-top:-4px;padding-top:4px;padding-bottom:6px}

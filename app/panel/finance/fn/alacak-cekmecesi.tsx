@@ -84,10 +84,11 @@ export function AlacakCekmecesi({ v, alacaklar, q, mevcut, cariYonetir }: { v: F
       kicker={islem === "tahsilat" ? "ALACAK · TAHSİLAT KAYDET" : islem === "ekhizmet" ? "ALACAK · EK HİZMET EKLE" : "ALACAK"}
       title={musteri?.name ?? (s ? `Alacak · ${s.contract_no}` : "Alacak detayı")}
       baslikEki={s ? (
-        <>
+        /* Kod ve durum kendi satırında: başlık eylemi yokken (form görünümü) ortak başlığın aralığı yok, ikisi bitişiyordu. */
+        <span className="fn-al-baslik-eki">
           <span className="fn-al-kod">{s.contract_no}</span>
           <DurumEtiketi ton={durumEtiketTonu(durumTonu(genelDurum))}>{ALACAK_DURUM_ADI[genelDurum]}</DurumEtiketi>
-        </>
+        </span>
       ) : undefined}
       baslikEylemi={baslikEylemi}>
       <CekmeceAdresi olay={ALACAK_OLAYI} degiskenler={["alacak", "kalem", "bolum", "islem"]} />
