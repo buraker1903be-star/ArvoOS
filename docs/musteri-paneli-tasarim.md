@@ -690,3 +690,45 @@ Kararlar:
 - Satış temsilcisi kendi görebildiği işlerin sayılarını ve listelerini görür
   (RLS), "Sorumlu ata" ve atama çekmecesi ona çizilmez; sunucu da reddeder.
 
+
+## Panel içi kayıt açılışı (09.12.2026)
+
+Mevcut bir kaydın detayını, önizlemesini ya da ilişkili kaydını açan her
+eylem (satır, satır menüsü, sağ tık, çekmece içi bağlantı, komut paleti)
+kullanıcının bulunduğu sayfada sağ geniş çekmecede açılır. Kapsam: talep,
+teklif, sözleşme, iş, CRM müşteri kartı, Finans müşterisi (cari ekstre
+dahil), alacak, fatura. Kural tek yerde ve saf:
+`lib/arayuz/kayit-acilisi.ts` (testi `tests/unit/kayit-acilisi.test.ts`).
+
+- **Adres:** `?kayit_ac=<kaydın kendi yolu+sorgusu>` alttaki sayfanın
+  adresine eklenir. Next sayfa anahtarına sorgu değişkenlerini katmadığı
+  için alttaki liste yeniden kurulmaz: sekme, süzgeç, arama, sıralama,
+  kaydırma ve formda yazılmış değerler yerinde kalır. Ad `kayit_ac`,
+  çünkü `kayit` müşteri kartında başka anlamda kullanılıyor.
+- **Çizim:** paralel yuva `app/panel/@kayit`. CRM ve Operasyon için
+  detay SAYFASININ kendisi, Finans için Müşteriler/Tahsilatlar/Faturalar
+  sayfasının çekmecesi ve bağlam işlevi çizilir; okuma, işlem ve tutar
+  kuralları ikinci kez yazılmaz. Intercepting route kullanılmadı:
+  `(.)operations/[id]` `/panel/operations/isler`'i de yakalıyordu.
+- **Yetki:** segment düzenleri yuvada çalışmadığından modül kapısı
+  (`assertModuleAccess`) ve finansta `finance.gor` yuvada yeniden
+  sorulur; geçemeyen çekmecede açıklamayı görür, kayıt okunmaz. Bulunamayan
+  ya da yetkisiz kayıt (notFound) çekmecede açıklamaya döner: Eskiden
+  yuvadaki notFound panelin 404'üne çıkıp alttaki listeyi de götürüyordu.
+- **Yakalama:** `KayitYakalayici` (kayit-gezinme.tsx) `.panel-root`
+  içindeki kayıt bağlantılarını yakalar. Ana menü, "Tümünü gör" ve
+  zaten o kaydın sayfasındaysa bağlantı normal gezinir; `data-tam-sayfa`
+  (çekmecedeki "Tam sayfada aç") ve yeni sekme/değiştirici tuşlar da
+  dokunulmadan geçer. Doğrudan kayıt adresi tam sayfa açılmaya devam eder.
+- **Geri dönüş:** kapanış önceki adrese döner (geri), odak açan
+  denetime iner. Çekmece üstüne çekmece açılabilir: Esc yalnızca
+  üsttekini kapatır, alttaki `inert` olur ve değerlerini korur
+  (`islemiKoru`). Çekmece içindeki sekme ve `?yorum=1` gibi değişkenler
+  alttaki sayfanın değil `kayit_ac`'ın içine yazılır (`icAdresYaz`).
+- **Satış faturaları:** detay ve "Satış faturası ekle" geniş sağ
+  çekmecede (`finance/fn/fatura-cekmecesi.tsx`): başlıkta fatura no ve
+  müşteri, belge tarihi · vade · bağlı kaynak · PDF tek bilgi şeridinde,
+  Ara toplam · KDV · Toplam tek satırda, tutarlar faturanın para
+  biriminde. Formda tarih ve tutar alanları ikili, eylemler alt çubukta.
+  Yeni faturanın para birimi ve cariye etkisi değişmedi (veritabanı
+  varsayılanı TRY).
