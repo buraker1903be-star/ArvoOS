@@ -50,7 +50,9 @@ const SIRA: SiraAnahtarlari<Ozet> = {
   tip: (m) => (m.musteri_tipi === "kurumsal" ? "Kurumsal" : "Bireysel"),
   iletisim: (m) => m.phone ?? m.email,
   bakiye: (m) => m.acikBakiye,
-  geciken: (m) => m.geciken,
+  /* Gecikmesi olmayan hücre "—" yazıyor: anahtar da boş (sona gider). Eskiden 0 dönüyordu ve artan
+     sırada ilk sayfayı "—" satırları dolduruyordu, gecikmiş müşteriler en sona kalıyordu. */
+  geciken: (m) => (m.geciken > 0 ? m.geciken : null),
   sonHareket: (m) => m.sonHareket,
   eposta: (m) => m.email,
   vergi: (m) => m.tax_number,
