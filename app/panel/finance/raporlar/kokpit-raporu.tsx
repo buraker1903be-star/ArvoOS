@@ -205,15 +205,15 @@ function AnaGostergeler({ tl, dovizler }: { tl: KokpitModeli; dovizler: Doviz[] 
   /* Satış tutarının kuralı modelde: imzalı sözleşme yoksa kazanılan
      taleplerin tahmini değeri. Etiket bu durumu söylüyor; aynı rakama
      "imzalanan sözleşme" demek yanlış olurdu. */
-  const satisAlt = imzaAdedi ? `${imzaAdedi} sözleşme imzalandı (TRY)` : tl.salesValue ? "İmzalı sözleşme yok · kazanılan taleplerin tahmini değeri" : "Bu dönemde imzalanan sözleşme yok";
+  const satisAlt = imzaAdedi ? `Dönemde imzalanan ${imzaAdedi} sözleşme (TRY)` : tl.salesValue ? "İmzalı sözleşme yok · kazanılan taleplerin tahmini değeri" : "Bu dönemde imzalanan sözleşme yok";
   return (
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
       <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="brand" deger={money(tl.salesValue)} alt={satisAlt} doviz={dovizSatiri(dovizler, (m) => m.salesValue)} />
       <Gosterge ad="Brüt iş kârı" ikon="chart" ton={tl.grossProfit >= 0 ? "success" : "danger"} deger={money(tl.grossProfit)}
         ek={<p className="rpk-marj">Brüt marj <b>{tl.salesValue ? percent(tl.grossMargin) : "—"}</b></p>}
-        alt={`Sözleşme tutarı − iş maliyeti (${money(tl.contractedCost)})`} doviz={dovizSatiri(dovizler, (m) => m.grossProfit)} />
-      <Gosterge ad="Tahsilat" ikon="wallet" ton="info" deger={money(tl.collections)} alt="Cari hesaplara giren müşteri ödemeleri" doviz={dovizSatiri(dovizler, (m) => m.collections)} />
-      <Gosterge ad="Net nakit hareketi" ikon="flow" ton={tl.realizedProfit >= 0 ? "success" : "danger"} deger={money(tl.realizedProfit)} alt="Tahsilat − ödenen iş maliyeti − ödenen genel gider" doviz={dovizSatiri(dovizler, (m) => m.realizedProfit)} />
+        alt={`Bu sözleşmelerin tutarı − iş maliyeti (${money(tl.contractedCost)})`} doviz={dovizSatiri(dovizler, (m) => m.grossProfit)} />
+      <Gosterge ad="Tahsilat" ikon="wallet" ton="info" deger={money(tl.collections)} alt="Dönemde cari hesaplara giren müşteri ödemesi (TRY)" doviz={dovizSatiri(dovizler, (m) => m.collections)} />
+      <Gosterge ad="Net nakit hareketi" ikon="flow" ton={tl.realizedProfit >= 0 ? "success" : "danger"} deger={money(tl.realizedProfit)} alt="Dönemde tahsilat − ödenen iş maliyeti − ödenen genel gider (TRY)" doviz={dovizSatiri(dovizler, (m) => m.realizedProfit)} />
     </section>
   );
 }
@@ -232,9 +232,9 @@ function SatisHunisi({ model }: { model: KokpitModeli }) {
   return (
     <section className="rpk-panel" aria-labelledby="rpk-huni">
       <header className="rpk-panel-bas">
-        <div><h2 id="rpk-huni">Satış hunisi</h2><p>Bu dönemde gelen {incoming.length} adayın aşamaları</p></div>
-        {/* Oranın paydası görüşülen adaylar (Ulaşılan); eskiden yalnızca "dönüşüm" yazıyordu ve teklif dönüşümüyle karışıyordu. */}
-        <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>görüşmeden satışa dönüşüm</span></div>
+        <div><h2 id="rpk-huni">Satış hunisi</h2><p>Dönemde açılan {incoming.length} talebin bugünkü aşaması</p></div>
+        {/* Oranın paydası "Temas kurulan" basamağı (huniSatis ÷ reached). Eskiden "görüşmeden satışa dönüşüm" yazıyordu; basamağın adı "Ulaşılan"dı, iki ad aynı kümeyi anlatıyordu. */}
+        <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>temas kurulan talepten satışa</span></div>
       </header>
       <ol className="rpk-huni">
         {funnel.map((row, i) => {
@@ -254,8 +254,9 @@ function SatisHunisi({ model }: { model: KokpitModeli }) {
         })}
       </ol>
       <p className="rpk-panel-not">
-        {bos ? "Bu dönemde yeni aday yok; huni ilk kayıtlarla oluşur." : `Görüşülen ${reached.length} adaydan ${huniSatis.length} tanesi satışa döndü.`}
-        {" "}Dönemde kazanılan tüm satışlar (önceki dönemlerde gelen adaylar dahil): <b>{sales}</b>.
+        {/* "Satışa dönen" iki kapsamda: huni yalnızca dönemde AÇILAN talepleri, alttaki sayı dönemde satışa dönen BÜTÜN talepleri (önceki dönemlerde açılanlar dahil) sayar. Sözleşme adedi değil talep adedi: aynı talebe iki sözleşme bir sayılır. */}
+        {bos ? "Bu dönemde yeni talep yok; huni ilk kayıtlarla oluşur." : <>Temas kurulan {reached.length} talepten satışa dönen: <b>{huniSatis.length}</b>.</>}
+        {" "}Dönemde satışa dönen tüm talepler (önceki dönemlerde açılanlar dahil): <b>{sales}</b>.
       </p>
     </section>
   );
@@ -283,7 +284,7 @@ function NakitHareketi({ tl }: { tl: KokpitModeli }) {
   return (
     <section className="rpk-panel" aria-labelledby="rpk-nakit">
       <header className="rpk-panel-bas">
-        <div><h2 id="rpk-nakit">Nakit hareketi</h2><p>Tahsilattan ödemeler düşüldükten sonra kalan (TRY)</p></div>
+        <div><h2 id="rpk-nakit">Nakit hareketi</h2><p>Dönemde tahsil edilen ve ödenen · ödeme tarihine göre (TRY)</p></div>
         <div className="rpk-panel-ozet" data-tone={realizedProfit >= 0 ? "success" : "danger"}><b>{collections ? percent(realizedMargin) : "—"}</b><span>tahsilattan kalan</span></div>
       </header>
       <ol className="rpk-selale" role="img" aria-label={adimlar.map((a) => `${a.ad} ${a.yazi}`).join(", ")} style={{ ["--sifir" as string]: `${yuzde(0)}%` }}>
@@ -332,7 +333,8 @@ function DikkatSutunu({ baslik, liste, tumu, bosMetin }: { baslik: string; liste
 function DikkatBolumu({ dikkat }: { dikkat: Awaited<ReturnType<typeof kokpitDikkat>> }) {
   return (
     <section className="rpk-dikkat" aria-labelledby="rpk-dikkat-baslik">
-      <header className="rpk-bolum-bas"><h2 id="rpk-dikkat-baslik">Dikkat gerektiren kayıtlar</h2><span>Bugün itibarıyla · dönemden bağımsız</span></header>
+      {/* Kapsam bir etiketle: bu bölüm dönem seçimiyle DEĞİŞMEZ (bugünün durumu). Eskiden yalnızca sağda soluk bir yazıydı. */}
+      <header className="rpk-bolum-bas"><h2 id="rpk-dikkat-baslik">Dikkat gerektiren kayıtlar <span className="rpk-kapsam">Bugünkü durum</span></h2><span>Dönem filtresinden bağımsız</span></header>
       <div className="rpk-dikkat-izgara">
         <DikkatSutunu baslik="Gecikmiş alacaklar" liste={dikkat.alacaklar} tumu="/panel/finance/tahsilatlar?sekme=vadesi-gecen" bosMetin="Vadesi geçmiş alacak yok." />
         <DikkatSutunu baslik="Vadesi geçmiş giderler" liste={dikkat.giderler} tumu="/panel/finance/odemeler?sekme=vadesi-gecen" bosMetin="Vadesi geçmiş gider yok." />

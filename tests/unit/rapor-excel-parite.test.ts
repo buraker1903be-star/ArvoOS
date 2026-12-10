@@ -77,9 +77,9 @@ describe("Excel ↔ ekran paritesi", () => {
         personelAdi: new Map([["e1", "Ayşe"]]),
       });
       const s = satisSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Satış tutarı (imzalanan sözleşme)"), sutunToplami(s[2], 1), `tohum ${tohum} personel`);
-      yakin(ozet(s, "Satış tutarı (imzalanan sözleşme)"), sutunToplami(s[3], 1), `tohum ${tohum} hizmet`);
-      yakin(ozet(s, "Satış adedi"), sutunToplami(s[2], 2), `tohum ${tohum} personel adedi`);
+      yakin(ozet(s, "İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), sutunToplami(s[2], 1), `tohum ${tohum} personel`);
+      yakin(ozet(s, "İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), sutunToplami(s[3], 1), `tohum ${tohum} hizmet`);
+      yakin(ozet(s, "İmzalanan sözleşme adedi (dönemde imzalanan, TRY)"), sutunToplami(s[2], 2), `tohum ${tohum} personel adedi`);
     }
   });
 
@@ -123,7 +123,7 @@ describe("Excel ↔ ekran paritesi", () => {
       });
       const s = crmSayfalari({ model: m, donemEtiket: "Bu ay" });
       yakin(ozet(s, "Yeni talep"), sutunToplami(s[1], 1), `tohum ${tohum} kaynak talep`);
-      yakin(ozet(s, "Kazanılan"), sutunToplami(s[1], 2), `tohum ${tohum} kaynak kazanım`);
+      yakin(ozet(s, "Kazanılan talep (dönemde açılanlardan)"), sutunToplami(s[1], 2), `tohum ${tohum} kaynak kazanım`);
       yakin(ozet(s, "Kaybedilen"), sutunToplami(s[2], 1), `tohum ${tohum} kayıp sebebi`);
     }
   });

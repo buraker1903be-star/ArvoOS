@@ -100,6 +100,8 @@ export type CrmModeli = {
   musteriBasina: number;
   /** Ömür boyu imzalı sözleşmesi olan müşteri (ortalamanın paydası). */
   musteriSayisi: number;
+  /** Ömür boyu imzalı sözleşme toplamı (ortalamanın payı). */
+  musteriToplam: number;
   /** Cari kaydı olmayan imzalı sözleşme: kimlik addan türetildi. */
   kimliksizSozlesme: number;
   aylik: AyKazanimi[];
@@ -286,6 +288,7 @@ export function crmModeli({
     enDegerli,
     musteriBasina: musteriler.size ? Math.round(toplamTutar / musteriler.size) : 0,
     musteriSayisi: musteriler.size,
+    musteriToplam: toplamTutar,
     kimliksizSozlesme,
     aylik: [...aylar.values()],
   };
@@ -309,14 +312,14 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
         ["Temas kurulan", sayi(model.temas)],
         ["Nitelikli aday", sayi(model.nitelikli)],
         ["Teklif aşamasına geçen (talep aşamasına göre)", sayi(model.teklifli)],
-        ["Teklif kaydı olan nitelikli talep (Yönetici Kokpiti kapsamı)", model.teklifKaydiOlan === null ? "—" : sayi(model.teklifKaydiOlan)],
-        ["Kazanılan", sayi(model.kazanilan)],
+        ["Teklif kaydı olan nitelikli talep (teklif kaydına göre)", model.teklifKaydiOlan === null ? "—" : sayi(model.teklifKaydiOlan)],
+        ["Kazanılan talep (dönemde açılanlardan)", sayi(model.kazanilan)],
         ["Kaybedilen", sayi(model.kayip)],
-        ["Talep → kazanım dönüşümü", oran(model.donusum)],
+        ["Kazanım oranı (kazanılan ÷ dönemde açılan)", oran(model.donusum)],
         ["Dönemde ilk kez sözleşme imzalayan", sayi(model.yeniMusteri)],
         ["Tekrar eden müşteri", sayi(model.tekrarEden)],
         ["Tekrar oranı", oran(model.tekrarOrani)],
-        ["Müşteri başına ortalama (ömür boyu)", para(model.musteriBasina)],
+        ["Müşteri başına ortalama toplam sözleşme değeri (tüm zamanlar, TRY)", para(model.musteriBasina)],
         ["Cari kaydı olmayan imzalı sözleşme", sayi(model.kimliksizSozlesme)],
       ] as Hucre[][],
     },
@@ -336,7 +339,7 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
       sutunlar: [
         { baslik: "Sebep", genislik: 32 },
         { baslik: "Talep", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Pay", bicim: "yuzde" as const, genislik: 10 },
+        { baslik: "Adet payı", bicim: "yuzde" as const, genislik: 12 },
       ],
       satirlar: model.kayipSebepleri.map((s) => [s.ad, s.adet, s.pay === null ? null : s.pay / 100]),
     },
@@ -344,8 +347,8 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
       ad: "Aylara göre",
       sutunlar: [
         { baslik: "Ay", genislik: 12 },
-        { baslik: "Yeni talep", bicim: "sayi" as const, genislik: 12 },
-        { baslik: "Kazanılan", bicim: "sayi" as const, genislik: 12 },
+        { baslik: "Açılan talep (açılış ayı)", bicim: "sayi" as const, genislik: 22 },
+        { baslik: "Kazanılan talep (son güncelleme ayı)", bicim: "sayi" as const, genislik: 30 },
       ],
       satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, a.talep, a.kazanilan]),
     },
@@ -354,9 +357,9 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
       sutunlar: [
         { baslik: "Müşteri", genislik: 30 },
         { baslik: "Sözleşme", bicim: "sayi" as const, genislik: 12 },
-        { baslik: "Toplam tutar", bicim: "para" as const, genislik: 18 },
-        { baslik: "İlk iş", bicim: "tarih" as const, genislik: 14 },
-        { baslik: "Son iş", bicim: "tarih" as const, genislik: 14 },
+        { baslik: "Toplam sözleşme değeri (tüm zamanlar, TRY)", bicim: "para" as const, genislik: 30 },
+        { baslik: "İlk imza", bicim: "tarih" as const, genislik: 14 },
+        { baslik: "Son imza", bicim: "tarih" as const, genislik: 14 },
       ],
       satirlar: model.enDegerli.map((m) => [m.ad, m.sozlesmeAdet, lira(m.tutar), m.ilkIs, m.sonIs]),
     },

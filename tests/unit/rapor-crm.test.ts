@@ -273,8 +273,8 @@ describe("CRM analitiği — aylık seri ve Excel", () => {
     assert.equal(musteriSayfasi.sutunlar[3].bicim, "tarih");
     assert.equal(musteriSayfasi.satirlar[0][3], "2026-10-10");
     const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]) === ad)?.[1];
-    assert.deepEqual(oku("Müşteri başına ortalama (ömür boyu)"), { deger: 4000, bicim: "para" });
-    assert.deepEqual(oku("Talep → kazanım dönüşümü"), { deger: 1, bicim: "yuzde" });
+    assert.deepEqual(oku("Müşteri başına ortalama toplam sözleşme değeri (tüm zamanlar, TRY)"), { deger: 4000, bicim: "para" });
+    assert.deepEqual(oku("Kazanım oranı (kazanılan ÷ dönemde açılan)"), { deger: 1, bicim: "yuzde" });
   });
 
   it("boş kurumda sıfır döner, çökmez", () => {

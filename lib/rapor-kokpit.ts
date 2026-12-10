@@ -155,13 +155,17 @@ export function kokpitModeli({
   const lostReasons = [...lostReasonMap.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
   const maxLostReason = Math.max(1, ...lostReasons.map((row) => row.count));
   const funnel = [
-    { label: "Gelen lead", value: incoming.length, detail: "Yeni müşteri adayı" },
-    { label: "Ulaşılan", value: reached.length, detail: incoming.length ? `${percent((reached.length / incoming.length) * 100)} erişim` : "—" },
-    { label: "Nitelikli lead", value: qualified.length, detail: reached.length ? `${percent((qualified.length / reached.length) * 100)} nitelikli` : "—" },
-    /* "Teklif verilen" (10.12.2026): teklif KAYDINA göre. CRM raporunun hunisi
-       talebin AŞAMASINA göre "Teklif aşamasında" sayıyor; eskiden ikisi de
-       "Teklif" diyordu ve 4 ile 2 çelişki gibi görünüyordu. */
-    { label: "Teklif verilen", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
+    { label: "Yeni talep", value: incoming.length, detail: "Yeni müşteri adayı" },
+    { label: "Temas kurulan", value: reached.length, detail: incoming.length ? `${percent((reached.length / incoming.length) * 100)} erişim` : "—" },
+    { label: "Nitelikli aday", value: qualified.length, detail: reached.length ? `${percent((qualified.length / reached.length) * 100)} nitelikli` : "—" },
+    /* BASAMAK ADLARI CRM RAPORUYLA AYNI (10.12.2026, etiket denetimi): ilk üç
+       basamak CRM hunisindeki "Yeni talep · Temas kurulan · Nitelikli aday" ile
+       aynı yüklemlerden; eskiden burada "Gelen lead · Ulaşılan · Nitelikli lead"
+       diye başka adlarla anılıyordu. Son iki basamak FARKLI ölçüt ve adları
+       farkı söylüyor: "Teklif kaydı olan" teklif KAYDINA bakar (CRM'deki
+       "Teklif aşamasında" talebin AŞAMASINA); "Satışa dönen" imzalı sözleşmeyi
+       de sayar (CRM'deki "Kazanılan" yalnızca aşamayı). */
+    { label: "Teklif kaydı olan", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
     { label: "Satışa dönen", value: huniSatis.length, detail: reached.length ? `${percent(conversion)} dönüşüm` : "—" },
   ];
   const maxFunnel = Math.max(1, ...funnel.map((row) => row.value));

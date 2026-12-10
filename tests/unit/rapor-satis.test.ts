@@ -261,25 +261,25 @@ describe("satış analitiği Excel sayfaları", () => {
   it("tutarı liraya çevirir — kuruş yazmaz", () => {
     /* Kuruşu olduğu gibi yazmak tutarı yüz katına çıkarır ve hücre
        yine geçerli görünür. */
-    assert.deepEqual(ozetSatiri("Satış tutarı (imzalanan sözleşme)"), { deger: 1500, bicim: "para" });
-    assert.deepEqual(ozetSatiri("Ortalama sözleşme"), { deger: 1500, bicim: "para" });
+    assert.deepEqual(ozetSatiri("İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), { deger: 1500, bicim: "para" });
+    assert.deepEqual(ozetSatiri("Sözleşme başına ortalama tutar (TRY)"), { deger: 1500, bicim: "para" });
   });
 
   it("özet sütununda biçim hücre hücre verilir", () => {
     /* Tek sütunda tutar, adet ve oran birden var: sütuna tek biçim
        vermek adedi "2,00 ₺" yapardı. */
-    assert.deepEqual(ozetSatiri("Satış adedi"), { deger: 1, bicim: "sayi" });
+    assert.deepEqual(ozetSatiri("İmzalanan sözleşme adedi (dönemde imzalanan, TRY)"), { deger: 1, bicim: "sayi" });
     assert.equal(sayfalar[0].sutunlar[1].bicim, undefined);
   });
 
   it("yüzdeyi oran olarak yazar", () => {
-    assert.deepEqual(ozetSatiri("Teklif → satış dönüşümü"), { deger: 1, bicim: "yuzde" });
+    assert.deepEqual(ozetSatiri("Teklif kabul oranı (kabul ÷ gönderilen)"), { deger: 1, bicim: "yuzde" });
     assert.equal(sayfalar[2].satirlar[0][3], 1);
   });
 
   it("dönüşüm yoksa hücreyi boş bırakır", () => {
     const bos = satisSayfalari({ model: calistir({}), donemEtiket: "Bu ay" });
-    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Teklif → satış dönüşümü");
+    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Teklif kabul oranı (kabul ÷ gönderilen)");
     assert.deepEqual(satir?.[1], { deger: null, bicim: "yuzde" });
   });
 

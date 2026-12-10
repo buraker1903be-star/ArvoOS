@@ -223,12 +223,12 @@ export function kokpitTutarliligi(m: KokpitModeli): Tutarsizlik[] {
        basamak bir öncekinin alt kümesi, huni hiç genişlemez. Eskiden
        "Teklif" dönemin bütün tekliflerini sayıyordu ve huni teklifte
        4'ken satışta 11'e çıkıyor, dönüşüm %275 veriyordu. */
-    ...enCok(R, "Ulaşılan ≤ gelen lead", m.incoming.length, m.reached.length),
-    ...enCok(R, "Nitelikli ≤ ulaşılan", m.reached.length, m.qualified.length),
-    ...enCok(R, "Teklif ≤ nitelikli", m.qualified.length, m.huniTeklif.length),
-    ...enCok(R, "Satışa dönen ≤ teklif", m.huniTeklif.length, m.huniSatis.length),
+    ...enCok(R, "Temas kurulan ≤ yeni talep", m.incoming.length, m.reached.length),
+    ...enCok(R, "Nitelikli aday ≤ temas kurulan", m.reached.length, m.qualified.length),
+    ...enCok(R, "Teklif kaydı olan ≤ nitelikli aday", m.qualified.length, m.huniTeklif.length),
+    ...enCok(R, "Satışa dönen ≤ teklif kaydı olan", m.huniTeklif.length, m.huniSatis.length),
     ...esit(R, "Huni beş basamak", 5, m.funnel.length),
-    ...esit(R, "Huni ilk basamağı = gelen lead", m.incoming.length, m.funnel[0]?.value ?? -1),
+    ...esit(R, "Huni ilk basamağı = yeni talep", m.incoming.length, m.funnel[0]?.value ?? -1),
     ...esit(R, "Huni son basamağı = satışa dönen", m.huniSatis.length, m.funnel[4]?.value ?? -1),
     ...esit(R, "Brüt kâr = satış değeri − iş maliyeti", m.salesValue - m.contractedCost, m.grossProfit),
     ...esit(R, "Net nakit = tahsilat − maliyet − gider",
@@ -236,7 +236,7 @@ export function kokpitTutarliligi(m: KokpitModeli): Tutarsizlik[] {
     ...oranEsit(R, "Brüt marj = kâr ÷ satış", m.salesValue ? (m.grossProfit / m.salesValue) * 100 : 0, m.grossMargin),
     ...oranEsit(R, "Net marj = net nakit ÷ tahsilat",
       m.collections ? (m.realizedProfit / m.collections) * 100 : 0, m.realizedMargin),
-    ...oranEsit(R, "Dönüşüm = satışa dönen ÷ ulaşılan",
+    ...oranEsit(R, "Dönüşüm = satışa dönen ÷ temas kurulan",
       m.reached.length ? (m.huniSatis.length / m.reached.length) * 100 : 0, m.conversion),
     ...esit(R, "Kayıp sebepleri = kaybedilen", m.lost.length, m.lostReasons.reduce((t, x) => t + x.count, 0)),
     ...enCok(R, "Referans satışı ≤ referans lead", m.referralLeads.length, m.referralSales),

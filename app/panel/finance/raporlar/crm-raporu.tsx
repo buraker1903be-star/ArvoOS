@@ -97,10 +97,10 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
     dovizBirimleri(sozlesmeler.map((c) => ({ pb: c.currency }))),
     (birim) => ({ imzali: birimde(sozlesmeler, (c) => c.currency, birim) }),
     ({ imzali }) => [
-      { olcut: "İmzalı sözleşme tutarı (ömür boyu)", adet: imzali.length, tutar: imzali.reduce((t, c) => t + Number(c.amount), 0) },
+      { olcut: "İmzalı sözleşme tutarı (tüm zamanlar)", adet: imzali.length, tutar: imzali.reduce((t, c) => t + Number(c.amount), 0) },
     ],
   );
-  return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, musteriSayisi: tl.musteriSayisi, doviz };
+  return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, musteriSayisi: tl.musteriSayisi, musteriToplam: tl.musteriToplam, doviz };
 }
 
 export async function CrmRaporu(girdi: RaporGirdisi) {
@@ -131,12 +131,12 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         alt={!m.yeniTalep ? "Dönemde açılan talep yok" : m.yeniTalepDegeri ? `${money(m.yeniTalepDegeri)} tahmini değer (TRY)` : "Tahmini değer girilmemiş"} doviz={null} />
       <Gosterge ad="Kazanılan talep" ikon="seal" ton="success" deger={String(m.kazanilan)}
         ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b></p>}
-        alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten` : "Dönemde açılan talep yok"} doviz={null} />
+        alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten (açılış tarihine göre)` : "Dönemde açılan talep yok"} doviz={null} />
       <Gosterge ad="Kaybedilen talep" ikon="alert" ton={m.kayip ? "warning" : "success"} deger={String(m.kayip)}
         alt={m.kayipSebepleri[0] ? `Kayıp kararı bu dönemde · en sık: ${m.kayipSebepleri[0].ad}` : "Dönemde kaybedilen talep yok"} doviz={null} />
       <Gosterge ad="Tekrar eden müşteri" ikon="users" ton="gold" deger={String(m.tekrarEden)}
         ek={<p className="rpk-marj">İlk kez imzalayan <b>{m.yeniMusteri}</b> müşteri</p>}
-        alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `Tekrar oranı ${percent(m.tekrarOrani)} · birden fazla sözleşmesi olan`} doviz={null} />
+        alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `Tekrar oranı ${percent(m.tekrarOrani)} · tüm zamanlarda birden fazla sözleşmesi olan`} doviz={null} />
     </section>
 
     <div className="rpk-analiz">
@@ -146,7 +146,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
 
     <div className="rapor-ikili rps-ikili">
       <section className="rapor-blok">
-        <div className="rapor-blok-bas"><h3>Neden kaybedildi?</h3><span>Kayıp kararı bu dönemde verilen talepler</span></div>
+        <div className="rapor-blok-bas"><h3>Neden kaybedildi?</h3><span>Kayıp kararı dönemde verilen talepler (son güncelleme tarihine göre)</span></div>
         {m.kayipSebepleri.length ? (
           <ul className="rpt-lost">
             {m.kayipSebepleri.map((s) => <li key={s.ad}>
@@ -158,30 +158,35 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
       </section>
 
       <section className="rapor-blok">
-        <div className="rapor-blok-bas"><h3>Aylara göre talep ve kazanım</h3><span>{ayAraligi} · dönem bitişinden geriye altı ay</span></div>
+        {/* İKİ KAZANIM KAPSAMI (10.12.2026): üstteki "Kazanılan talep" kartı dönemde AÇILAN talepleri sayar (Aralık: 1);
+            bu grafiğin kazanım sütunu talebin açıldığı aydan bağımsız, kazanıldı aşamasındaki talebin SON GÜNCELLENDİĞİ
+            aya düşer (Aralık: 2 — Kasım'da açılan bir talep de). Eskiden ikisi de yalnızca "kazanım" diyordu. */}
+        <div className="rapor-blok-bas"><h3>Aylara göre açılan ve kazanılan talep</h3><span>{ayAraligi} · dönem bitişinden geriye altı ay</span></div>
         {m.aylik.some((a) => a.talep || a.kazanilan) ? <>
-          <div className="rapor-aylik rpc-aylik" role="img" aria-label={`Aylık: ${m.aylik.map((a) => `${ayYazisi(a.ay)} ${a.talep} talep, ${a.kazanilan} kazanım`).join("; ")}`}>
+          <div className="rapor-aylik rpc-aylik" role="img" aria-label={`Aylık: ${m.aylik.map((a) => `${ayYazisi(a.ay)} ${a.talep} açılan, ${a.kazanilan} kazanılan talep`).join("; ")}`}>
             {m.aylik.map((a, i) => <div key={a.ay} className={`rapor-aylik-sutun${i === m.aylik.length - 1 ? " is-current" : ""}`}>
               <div className="rapor-aylik-cubuk is-ikili">
-                <i className="is-gelir" style={cssVar("--h", `${a.talep ? Math.max(3, (a.talep / enYuksekAy) * 100) : 0}%`)} title={`${a.talep} talep`} />
-                <i className="is-cikis" style={cssVar("--h", `${a.kazanilan ? Math.max(3, (a.kazanilan / enYuksekAy) * 100) : 0}%`)} title={`${a.kazanilan} kazanım`} />
+                <i className="is-gelir" style={cssVar("--h", `${a.talep ? Math.max(3, (a.talep / enYuksekAy) * 100) : 0}%`)} title={`${a.talep} açılan talep`} />
+                <i className="is-cikis" style={cssVar("--h", `${a.kazanilan ? Math.max(3, (a.kazanilan / enYuksekAy) * 100) : 0}%`)} title={`${a.kazanilan} kazanılan talep`} />
               </div>
               <b>{a.etiket} {a.ay.slice(0, 4)}</b>
               <span>{a.talep} · {a.kazanilan}</span>
             </div>)}
           </div>
           {/* Açıklama renkleri çubuklarla aynı (kokpit.css → .rpc-aylik). Eskiden açıklama mavi/yeşil, çubuklar yeşil/turuncuydu. */}
-          <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Talep</span><span><i className="is-kazanim" />Kazanım</span></div>
+          <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Açılan talep (açılış ayı)</span><span><i className="is-kazanim" />Kazanılan talep (son güncelleme ayı)</span></div>
+          <p className="rpk-panel-not">Kazanılan sütunu talebin açıldığı aydan bağımsızdır; üstteki kart yalnızca dönemde açılan talepleri sayar.</p>
         </> : <p className="rpt-empty-note">{ayAraligi} arasında talep ya da kazanım kaydı yok.</p>}
       </section>
     </div>
 
     <section className="rapor-blok rpc-deger" aria-labelledby="rpc-deger">
       <header className="rpk-panel-bas">
-        <div><h2 id="rpc-deger">Müşteri değeri <span className="rpc-kapsam">Tüm zamanlar</span></h2><p>Dönem seçiminden bağımsız · ömür boyu imzalı sözleşmeler (TRY) · ilk 20 müşteri</p></div>
+        {/* Ad ölçütü söylüyor (10.12.2026): müşterinin TÜM ZAMANLARDAKİ imzalı TRY sözleşmelerinin toplamı, müşteri sayısına bölünür. Eskiden başlık yalnızca "Müşteri değeri"ydi. */}
+        <div><h2 id="rpc-deger">Müşteri başına ortalama toplam sözleşme değeri <span className="rpk-kapsam">Tüm zamanlar</span> <span className="rpk-kapsam">TRY</span></h2><p>Dönem seçiminden bağımsız · imzalı sözleşmeler · tabloda en değerli 20 müşteri</p></div>
         <div className="rpk-panel-ozet">
           <b>{m.musteriSayisi ? money(m.musteriBasina) : "—"}</b>
-          <span>müşteri başına ortalama sözleşme tutarı{m.musteriSayisi ? ` · ${m.musteriSayisi} müşteri` : ""}</span>
+          <span>{m.musteriSayisi ? `${money(m.musteriToplam)} ÷ ${m.musteriSayisi} müşteri` : "İmzalı TRY sözleşmesi olan müşteri yok"}</span>
         </div>
       </header>
       {m.enDegerli.length ? (
@@ -206,9 +211,9 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
               hucreler={{
                 musteri: <td data-label="Müşteri">{ac ? <Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link> : <span className="crm-table-title">{x.ad}</span>}<span className="crm-table-sub">{alt}</span></td>,
                 adet: <TutarHucresi etiket="Sözleşme">{x.sozlesmeAdet}</TutarHucresi>,
-                ilk: <MetinHucresi etiket="İlk iş">{gunYazisi(x.ilkIs)}</MetinHucresi>,
-                son: <MetinHucresi etiket="Son iş">{gunYazisi(x.sonIs)}</MetinHucresi>,
-                toplam: <TutarHucresi etiket="Toplam" guclu>{money(x.tutar)}</TutarHucresi>,
+                ilk: <MetinHucresi etiket="İlk imza">{gunYazisi(x.ilkIs)}</MetinHucresi>,
+                son: <MetinHucresi etiket="Son imza">{gunYazisi(x.sonIs)}</MetinHucresi>,
+                toplam: <TutarHucresi etiket="Toplam sözleşme değeri" guclu>{money(x.tutar)}</TutarHucresi>,
               }} />;
           }}
         />
@@ -225,7 +230,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
   (kokpitle aynı bileşen sınıfları). Eskiden oran basamağın altında ayrı bir
   "↓ %50 bir sonraki basamağa geçti" satırıydı ve huni iki kat yer tutuyordu.
 
-  "Teklif aşamasında" talebin AŞAMASINA göre; kokpitin "Teklif verilen"i
+  "Teklif aşamasında" talebin AŞAMASINA göre; kokpitin "Teklif kaydı olan"ı
   teklif KAYDINA göre (lib/rapor-crm → teklifKaydiOlan). Eskiden ikisi de
   yalnızca "Teklif" diyordu ve 2 ile 4 yan yana çelişki gibi görünüyordu.
 */
@@ -262,7 +267,7 @@ function TalepHunisi({ m }: { m: DovizliModel<CrmModeli> }) {
       ) : <p className="rpt-empty-note">Bu dönemde yeni talep kaydı yok; huni ilk kayıtlarla oluşur.</p>}
       <p className="rpk-panel-not">
         Basamaklar talebin aşamasından. <b>Teklif aşamasında</b>: aşaması Teklif ve sonrası.
-        {m.teklifKaydiOlan !== null ? <> Teklif kaydı olan nitelikli talep: <b>{m.teklifKaydiOlan}</b> (Yönetici Kokpiti&apos;ndeki &quot;Teklif verilen&quot;){fark ? "; aşaması henüz Teklif'e ilerletilmemiş olanlar farkı oluşturur." : "."}</> : null}
+        {m.teklifKaydiOlan !== null ? <> Teklif kaydı olan nitelikli talep: <b>{m.teklifKaydiOlan}</b> (Yönetici Kokpiti hunisinde de bu ad){fark ? "; aşaması henüz Teklif'e ilerletilmemiş olanlar farkı oluşturur." : "."}</> : null}
       </p>
     </section>
   );

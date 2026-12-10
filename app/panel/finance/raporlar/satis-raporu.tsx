@@ -32,6 +32,10 @@ import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, type DovizliModel, ty
   eksilirdi (AGENTS.md "Rakam denetimi"). Okuma yine sayfalanıyor —
   pencere içinde bile bin satır aşılabilir.
 */
+/* Döviz satırlarının ölçüt adları (Excel "Döviz" sekmesi + ekrandaki tablo): kartlarla AYNI ad. Eskiden "Satış tutarı" / "Verilen teklif"ti. */
+const DOVIZ_SATIS = "İmzalanan sözleşme tutarı";
+const DOVIZ_TEKLIF = "Gönderilen teklif";
+
 export async function satisVerisi({ supabase, organizationId, donem }: RaporGirdisi): Promise<DovizliModel<SatisModeli>> {
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
   const egilimBasi = monthStartKey(sonYil, sonAy - 5);
@@ -108,8 +112,8 @@ export async function satisVerisi({ supabase, organizationId, donem }: RaporGird
     dovizBirimleri(sozlesmeler.map((s) => ({ pb: s.currency })), teklifler.map((t) => ({ pb: t.currency }))),
     kur,
     (m) => [
-      { olcut: "Satış tutarı", adet: m.adet, tutar: m.toplam },
-      { olcut: "Verilen teklif", adet: m.teklifAdet, tutar: m.teklifTutari },
+      { olcut: DOVIZ_SATIS, adet: m.adet, tutar: m.toplam },
+      { olcut: DOVIZ_TEKLIF, adet: m.teklifAdet, tutar: m.teklifTutari },
     ],
   );
   return { ...kur("TRY"), doviz };
@@ -143,17 +147,20 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
     <TutarlilikUyarisi bulgular={bulgular} />
 
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
-      <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="success" deger={money(m.toplam)} alt="İmza anındaki tutar (TRY) · tahsilat değil" doviz={dovizSatis} />
-      <Gosterge ad="İmzalanan sözleşme adedi" ikon="doc" ton="brand" deger={String(m.adet)} alt="Dönemde imzalanan TRY sözleşme" doviz={dovizAdet} />
-      <Gosterge ad="Ortalama sözleşme tutarı" ikon="chart" ton="gold" deger={m.adet ? money(m.ortalama) : "—"} alt={m.adet ? `${money(m.toplam)} ÷ ${m.adet} sözleşme (aynı TRY kümesi)` : "Dönemde imzalanan TRY sözleşme yok"} doviz={null} />
-      <Gosterge ad="Tekliften satışa dönüşüm" ikon="spark" ton="info" deger={m.donusum === null ? "—" : percent(m.donusum)}
-        ek={<p className="rpk-marj">Verilen <b>{m.teklifAdet}</b> teklif · kabul edilen <b>{m.kabulAdet}</b></p>}
-        alt={m.donusum === null ? "Dönemde müşteriye teklif gönderilmedi" : "Revizyonlar tek teklif sayılır (TRY)"} doviz={null} />
+      {/* ETİKET DENETİMİ (10.12.2026): üç kart aynı kayıt kümesi — dönemde İMZA tarihi düşen TRY sözleşmeler (satisModeli → satislar).
+          "Ortalama sözleşme tutarı" → "Sözleşme başına ortalama tutar"; "Tekliften satışa dönüşüm" yalnızca kabul edilen teklifi
+          ölçüyordu (kabul ÷ dönemde gönderilen; sözleşme imzasına bakmaz), adı "Teklif kabul oranı" oldu. */}
+      <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="success" deger={money(m.toplam)} alt="Dönemde imzalanan · TRY · tahsilat değil" doviz={dovizSatis} />
+      <Gosterge ad="İmzalanan sözleşme adedi" ikon="doc" ton="brand" deger={String(m.adet)} alt="Dönemde imzalanan · TRY" doviz={dovizAdet} />
+      <Gosterge ad="Sözleşme başına ortalama tutar" ikon="chart" ton="gold" deger={m.adet ? money(m.ortalama) : "—"} alt={m.adet ? `${money(m.toplam)} ÷ ${m.adet} sözleşme (aynı TRY kümesi)` : "Dönemde imzalanan TRY sözleşme yok"} doviz={null} />
+      <Gosterge ad="Teklif kabul oranı" ikon="spark" ton="info" deger={m.donusum === null ? "—" : percent(m.donusum)}
+        ek={<p className="rpk-marj">Gönderilen <b>{m.teklifAdet}</b> teklif · kabul edilen <b>{m.kabulAdet}</b></p>}
+        alt={m.donusum === null ? "Dönemde müşteriye teklif gönderilmedi" : "Payda: dönemde gönderilen · revizyonlar tek (TRY)"} doviz={null} />
     </section>
 
     <section className="rpk-panel" aria-labelledby="rps-aylik">
       <header className="rpk-panel-bas">
-        <div><h2 id="rps-aylik">Aylara göre satış</h2><p>{ilkAy && sonAy ? `${ayYazisi(ilkAy)} – ${ayYazisi(sonAy)} · dönem bitişinden geriye altı ay (TRY)` : "Son altı ay"}</p></div>
+        <div><h2 id="rps-aylik">Aylara göre satış</h2><p>{ilkAy && sonAy ? `${ayYazisi(ilkAy)} – ${ayYazisi(sonAy)} · dönem bitişinden geriye altı ay · imza tarihine göre (TRY)` : "Son altı ay"}</p></div>
         <div className="rpk-panel-ozet"><b>{money(m.aylik.reduce((t, a) => t + a.tutar, 0))}</b><span>{m.aylik.reduce((t, a) => t + a.adet, 0)} sözleşme · 6 ay</span></div>
       </header>
       {m.aylik.some((a) => a.tutar > 0) ? (
@@ -202,7 +209,7 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
               hucreler={{
                 sozlesme: <td data-label="Sözleşme"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{x.no}</span></Link><span className="crm-table-sub">{x.baslik}</span></td>,
                 musteri: <MetinHucresi etiket="Müşteri">{x.musteri}</MetinHucresi>,
-                imza: <MetinHucresi etiket="İmza">{gunYazisi(x.gun)}</MetinHucresi>,
+                imza: <MetinHucresi etiket="İmza tarihi">{gunYazisi(x.gun)}</MetinHucresi>,
                 tutar: <TutarHucresi etiket="Tutar" guclu>{money(x.tutar)}</TutarHucresi>,
               }} />;
           }}
@@ -230,8 +237,8 @@ function dovizOzeti(satirlar: readonly DovizSatiri[] | undefined): DovizOzeti[] 
   const harita = new Map<string, DovizOzeti>();
   for (const s of satirlar ?? []) {
     const d = harita.get(s.paraBirimi) ?? { birim: s.paraBirimi, tutar: 0, adet: 0, teklifAdet: 0, teklifTutari: 0 };
-    if (s.olcut === "Satış tutarı") { d.tutar = s.tutar ?? 0; d.adet = s.adet ?? 0; }
-    if (s.olcut === "Verilen teklif") { d.teklifTutari = s.tutar ?? 0; d.teklifAdet = s.adet ?? 0; }
+    if (s.olcut === DOVIZ_SATIS) { d.tutar = s.tutar ?? 0; d.adet = s.adet ?? 0; }
+    if (s.olcut === DOVIZ_TEKLIF) { d.teklifTutari = s.tutar ?? 0; d.teklifAdet = s.adet ?? 0; }
     harita.set(s.paraBirimi, d);
   }
   return [...harita.values()];
@@ -247,7 +254,7 @@ function DovizTablosu({ dovizler }: { dovizler: DovizOzeti[] }) {
         <table className="rpk-tablo">
           <thead><tr>
             <th scope="col">Para birimi</th><th scope="col" className="rpk-sag">İmzalanan sözleşme tutarı</th><th scope="col" className="rpk-sag">Adet</th>
-            <th scope="col" className="rpk-sag">Ortalama</th><th scope="col" className="rpk-sag">Verilen teklif</th><th scope="col" className="rpk-sag">Teklif tutarı</th>
+            <th scope="col" className="rpk-sag">Sözleşme başına ortalama</th><th scope="col" className="rpk-sag">Gönderilen teklif</th><th scope="col" className="rpk-sag">Gönderilen teklif tutarı</th>
           </tr></thead>
           <tbody>
             {dovizler.map((d) => (
@@ -283,7 +290,8 @@ function Kirilim({
       {satirlar.length ? (
         <div className="rpt-table-wrap">
           <table className="rpt-table">
-            <thead><tr><th>{birimBasligi}</th><th className="rpt-money">Tutar</th><th className="rpt-money">Adet</th><th>Pay</th></tr></thead>
+            {/* "Pay" TUTAR payıdır (satır tutarı ÷ dönem toplamı); eskiden başlık adet mi tutar mı söylemiyordu. */}
+            <thead><tr><th>{birimBasligi}</th><th className="rpt-money">Tutar</th><th className="rpt-money">Adet</th><th>Tutar payı</th></tr></thead>
             <tbody>
               {satirlar.map((k) => <tr key={k.ad}>
                 <th scope="row"><b>{k.ad}</b></th>

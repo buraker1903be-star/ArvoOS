@@ -280,22 +280,23 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       */
       satirlar: [
         ["Dönem", donemEtiket],
-        ["Satış tutarı (imzalanan sözleşme)", para(model.toplam)],
-        ["Satış adedi", { deger: model.adet, bicim: "sayi" as const }],
-        ["Ortalama sözleşme", para(model.ortalama)],
-        ["Verilen teklif (süreç)", { deger: model.teklifAdet, bicim: "sayi" as const }],
-        ["Verilen teklif tutarı", para(model.teklifTutari)],
+        /* Adlar ekrandaki kartlarla aynı (10.12.2026 etiket denetimi). Hepsi TRY; döviz "Döviz" sekmesinde. */
+        ["İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)", para(model.toplam)],
+        ["İmzalanan sözleşme adedi (dönemde imzalanan, TRY)", { deger: model.adet, bicim: "sayi" as const }],
+        ["Sözleşme başına ortalama tutar (TRY)", para(model.ortalama)],
+        ["Gönderilen teklif (dönemde, revizyonlar tek, TRY)", { deger: model.teklifAdet, bicim: "sayi" as const }],
+        ["Gönderilen teklif tutarı (TRY)", para(model.teklifTutari)],
         ["Kabul edilen teklif", { deger: model.kabulAdet, bicim: "sayi" as const }],
         /* Dönüşüm yoksa boş bırakılıyor: 0 yazmak "hiç kabul
            edilmedi" demek olurdu, oysa hiç teklif verilmemiş. */
-        ["Teklif → satış dönüşümü", { deger: oran(model.donusum), bicim: "yuzde" as const }],
+        ["Teklif kabul oranı (kabul ÷ gönderilen)", { deger: oran(model.donusum), bicim: "yuzde" as const }],
       ] as Hucre[][],
     },
     {
       ad: "Aylara göre",
       sutunlar: [
-        { baslik: "Ay", genislik: 12 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "Ay (imza tarihine göre)", genislik: 20 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
       ],
       satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, lira(a.tutar), a.adet]),
@@ -304,9 +305,9 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       ad: "Personel",
       sutunlar: [
         { baslik: "Personel", genislik: 28 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Pay", bicim: "yuzde" as const, genislik: 10 },
+        { baslik: "Tutar payı", bicim: "yuzde" as const, genislik: 12 },
       ],
       satirlar: model.personel.map((k) => [k.ad, lira(k.tutar), k.adet, oran(k.pay)]),
     },
@@ -314,9 +315,9 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       ad: "Hizmet türü",
       sutunlar: [
         { baslik: "Hizmet türü", genislik: 28 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Pay", bicim: "yuzde" as const, genislik: 10 },
+        { baslik: "Tutar payı", bicim: "yuzde" as const, genislik: 12 },
       ],
       satirlar: model.hizmet.map((k) => [k.ad, lira(k.tutar), k.adet, oran(k.pay)]),
     },
