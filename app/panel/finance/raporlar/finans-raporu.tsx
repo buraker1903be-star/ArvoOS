@@ -201,6 +201,10 @@ export async function FinansRaporu(girdi: RaporGirdisi) {
      defterin boş olduğunun işareti. Rapor bunu söylemek zorunda. */
   const defterEksik = m.gelirDefteriBos && m.toplamCikis > 0;
   const doviz = (olcut: string) => (m.doviz ?? []).filter((d) => d.olcut === olcut && d.tutar).map((d) => dovizYaz(d.tutar ?? 0, d.paraBirimi)).join(" · ") || null;
+  /* Dönem giderinin döviz notu birim başına TEK tutar (genel gider + ödenmiş iş maliyeti); eskiden iki etiketsiz tutar yan yana yazılabilirdi. */
+  const donemGideriDoviz = [...new Set((m.doviz ?? []).map((d) => d.paraBirimi))]
+    .map((b) => ({ b, t: (m.doviz ?? []).filter((d) => d.paraBirimi === b && (d.olcut === DOVIZ_OLCUT.gider || d.olcut === DOVIZ_OLCUT.isMaliyeti)).reduce((t, d) => t + (d.tutar ?? 0), 0) }))
+    .filter((x) => x.t).map((x) => dovizYaz(x.t, x.b)).join(" · ") || null;
   /* Oranın paydası AÇIKÇA (10.12.2026): vadesi geçmiş ÷ ödenmemiş planlı giderin tamamı (lib/rapor-finans → acikPlanliGider). */
   const gecikmisPay = m.acikPlanliGider.tutar ? (m.gecikenGider.tutar / m.acikPlanliGider.tutar) * 100 : null;
 
@@ -225,7 +229,7 @@ export async function FinansRaporu(girdi: RaporGirdisi) {
         alt="Seçili dönem · gelir defteri · ödeme günü (TRY)" doviz={doviz(DOVIZ_OLCUT.gelir)} />
       <Gosterge ad="Dönem gideri" ikon="briefcase" ton="warning" deger={money(m.toplamCikis)}
         ek={<p className="rpk-marj">Genel gider <b>{money(m.gider)}</b> · ödenmiş iş maliyeti <b>{money(m.isMaliyeti)}</b></p>}
-        alt="Seçili dönem · ödeme / maliyet tarihi (TRY)" doviz={[doviz(DOVIZ_OLCUT.gider), doviz(DOVIZ_OLCUT.isMaliyeti)].filter(Boolean).join(" · ") || null} />
+        alt="Seçili dönem · ödeme / maliyet tarihi (TRY)" doviz={donemGideriDoviz} />
       <Gosterge ad="Dönem net sonucu" ikon="chart" ton={m.netSonuc >= 0 ? "success" : "danger"} deger={money(m.netSonuc)}
         ek={<p className="rpk-marj">{m.marj === null ? "Net marj yok · dönemde gelir kaydı yok" : <>Net marj <b>{percent(m.marj)}</b> = net ÷ gelir ({money(m.gelir)})</>}</p>}
         alt={defterEksik ? "Gelir defteri boş · yalnızca çıkışlar · zarar değil" : "Dönem geliri − dönem gideri (TRY)"} doviz={doviz(DOVIZ_OLCUT.net)} />

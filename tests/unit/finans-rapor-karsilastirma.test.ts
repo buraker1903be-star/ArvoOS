@@ -72,7 +72,7 @@ describe("RPR-04 ayrı ölçütler", () => {
     const s = finansSayfalari({ model: m, donemEtiket: "Bu ay" });
     const k = s[s.length - 1];
     assert.equal(k.ad, "Aylık Aralık 2026");
-    const ciro = k.satirlar.find((r) => r[0] === "Ciro (ödenmiş gelir)")!;
+    const ciro = k.satirlar.find((r) => r[0] === "Dönem geliri (ödenmiş gelir)")!;
     assert.deepEqual(ciro.slice(1, 3).concat([ciro[4]]), [1000, 700, 400]);
   });
 });

@@ -93,13 +93,15 @@ export type TedarikciOdemesi = { odeme_tarihi: string; tutar: number };
   yılın aynı ayı (devam eden ayda aynı gün sayısına kadar).
 */
 export type KarsilastirmaOlcutu = "ciro" | "satisFaturasi" | "tahsilat" | "isMaliyeti" | "odeme" | "genelGider";
+/* Adlar kartlar ve "Ayrı ölçütler" tablosuyla aynı (10.12.2026). Eskiden bu tablodaki "İş maliyeti"
+   gerçekleşen (ödenmemiş dahil) maliyetti, karttaki "İş maliyeti" ödenmiş; aynı ad iki ayrı rakamı gösteriyordu. */
 export const KARSILASTIRMA_OLCUTLERI: { anahtar: KarsilastirmaOlcutu; ad: string }[] = [
-  { anahtar: "ciro", ad: "Ciro (ödenmiş gelir)" },
+  { anahtar: "ciro", ad: "Dönem geliri (ödenmiş gelir)" },
   { anahtar: "satisFaturasi", ad: "Satış faturası" },
-  { anahtar: "tahsilat", ad: "Fiilî tahsilat" },
-  { anahtar: "isMaliyeti", ad: "İş maliyeti" },
+  { anahtar: "tahsilat", ad: "Fiilî tahsilat (net)" },
+  { anahtar: "isMaliyeti", ad: "Gerçekleşen iş maliyeti" },
   { anahtar: "odeme", ad: "Tedarikçiye ödeme" },
-  { anahtar: "genelGider", ad: "Genel gider" },
+  { anahtar: "genelGider", ad: "Genel gider (ödenmiş)" },
 ];
 export type Gorunum = "aylik" | "yillik";
 export type Karsilastirma =
