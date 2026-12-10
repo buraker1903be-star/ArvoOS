@@ -137,6 +137,9 @@ export async function teklifVerisi({ supabase, organizationId, donem }: RaporGir
 type DurumTonu = "success" | "warning" | "danger" | undefined;
 const DURUM_TONU: Record<string, DurumTonu> = { accepted: "success", rejected: "danger", expired: "warning" };
 
+/* Ondalık gün Türkçe virgülle (10.12.2026): eskiden "3.5 gün" yazıyordu. */
+const gunSayisi = (gun: number) => `${gun.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} gün`;
+
 /** Bir ölçütün döviz karşılıkları kartın altında: "2.500,00 USD (1)". */
 function dovizNotu(satirlar: readonly DovizSatiri[], olcut: string) {
   const l = satirlar.filter((s) => s.olcut === olcut);
@@ -175,7 +178,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
           {m.gonderimsizKabul ? <p className="rpk-marj">{m.gonderimsizKabul} kabul gönderim tarihsiz · orana girmedi</p> : null}
         </>}
         alt="Seçili dönem · gönderim dönemine göre" doviz={dovizNotu(m.doviz, "Kabul edilen teklif")} />
-      <Gosterge ad="Ortalama teklif yanıt süresi" ikon="chat" ton="info" deger={m.ortYanitGun === null ? "—" : `${m.ortYanitGun} gün`}
+      <Gosterge ad="Ortalama teklif yanıt süresi" ikon="chat" ton="info" deger={m.ortYanitGun === null ? "—" : gunSayisi(m.ortYanitGun)}
         ek={<>
           <p className="rpk-marj">{m.yanitOlculen
             ? <><b>{m.yanitOlculen}</b> yanıttan · gönderim → kabul/ret{m.yanitTarihsiz ? ` · ${m.yanitTarihsiz} yanıt tarihsiz` : ""}</>
@@ -226,7 +229,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
             <tbody>
               <tr data-satir="gonderilen"><th scope="row">Dönemde gönderilen<small>Gönderim tarihine göre</small></th><td>Seçili dönem</td><td className="rpk-sag">{m.gonderilenSozlesme}</td><td className="rpk-sag">{money(m.gonderilenSozlesmeTutar)}</td></tr>
               <tr data-satir="imzalanan"><th scope="row">Dönemde imzalanan<small>İmza tarihine göre{m.imzaTarihsiz ? ` · ${m.imzaTarihsiz} kayıtta imza tarihi boş, oluşturma tarihi` : ""}</small></th><td>Seçili dönem</td><td className="rpk-sag">{m.imzalananSozlesme}</td><td className="rpk-sag">{money(m.imzalananTutar)}</td></tr>
-              <tr data-satir="sure"><th scope="row">İmza süresi<small>{m.imzaOlculen ? `Gönderim → imza · ${m.imzaOlculen} sözleşmeden` : "Gönderim ve imza tarihi birlikte olan sözleşme yok"}</small></th><td>Seçili dönem</td><td className="rpk-sag" colSpan={2}>{m.ortImzaGun === null ? "Ölçülemedi" : `Ortalama ${m.ortImzaGun} gün`}</td></tr>
+              <tr data-satir="sure"><th scope="row">İmza süresi<small>{m.imzaOlculen ? `Gönderim → imza · ${m.imzaOlculen} sözleşmeden` : "Gönderim ve imza tarihi birlikte olan sözleşme yok"}</small></th><td>Seçili dönem</td><td className="rpk-sag" colSpan={2}>{m.ortImzaGun === null ? "Ölçülemedi" : `Ortalama ${gunSayisi(m.ortImzaGun)}`}</td></tr>
               <tr data-satir="bekleyen" data-tone={m.bekleyenAdet ? "warning" : undefined}><th scope="row">Güncel imza bekleyen<small>Gönderildi, imzalanmadı</small></th><td>Bugün</td><td className="rpk-sag">{m.bekleyenAdet}</td><td className="rpk-sag">{money(m.bekleyenTutar)}</td></tr>
               <tr data-satir="aktif"><th scope="row">İmzalı, işi tamamlanmamış<small>Sözleşme durumu “İmzalandı”</small></th><td>Bugün</td><td className="rpk-sag">{m.aktifAdet}</td><td className="rpk-sag">{money(m.aktifTutar)}</td></tr>
             </tbody>
