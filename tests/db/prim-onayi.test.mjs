@@ -139,6 +139,9 @@ describe("onay işlevi", () => {
     assert.deepEqual([ilk.yeni_satir, ilk.duzeltme, ilk.hakedis], [1, 0, 1]);
     const tekrar = await onayla([satir()]);
     assert.deepEqual([tekrar.yeni_satir, tekrar.duzeltme, tekrar.hakedis], [0, 0, 0], "aynı yük ikinci kez hiçbir şey yazmamalı");
+    // Onay kaydı da kalmamalı (eskiden 0 satırlı bir hr_prim_hesaplari kaydı bırakıyordu).
+    assert.equal(tekrar.hesap_id, null);
+    assert.equal((await db.query(`select count(*)::int n from public.hr_prim_hesaplari where organization_id=$1`, [KURUM])).rows[0].n, 1);
     // Sözleşme tutarı değişti: hedef ₺1.500 → +₺500 düzeltme, ilk hakedişe bağlı.
     const degisen = await onayla([satir({ tutar: 150000 })]);
     assert.deepEqual([degisen.yeni_satir, degisen.duzeltme, degisen.hakedis], [0, 1, 0]);

@@ -40,7 +40,9 @@
     drop trigger if exists arvo_operasyon_atama_gecmisi on public.operation_workflows;
     drop function if exists private.arvo_operasyon_atama_gecmisi();
     drop table if exists public.operasyon_atama_gecmisi;
-    -- prim_tahsilat_hareketleri'nin önceki imzası 20261209035723'teki tanımla yeniden kurulur.
+    drop function if exists public.prim_tahsilat_hareketleri(uuid);
+    -- ardından 20261209035723 yeniden uygulanır: prim_tahsilat_hareketleri'nin önceki dönüş tipi oradaki tanımla kurulur
+    -- (dönüş tipi değiştiği için drop'suz "create or replace" düşüyor; gerçek PG17'de ölçüldü).
 */
 
 -- ─── 1. Operasyon atama geçmişi ────────────────────────────────────────────
@@ -507,6 +509,13 @@ begin
         and s.employee_id = v_grup.employee_id and s.ekip = v_grup.ekip and s.para_birimi = v_grup.para_birimi;
     v_hakedis_sayisi := v_hakedis_sayisi + 1;
   end loop;
+
+  /* Hiçbir şey yazılmadıysa onay kaydı da kalmaz: "tekrar onay hiçbir şey yazmaz". Eskiden eşzamanlı ikinci onay
+     (kilitte bekleyip birincinin yazdığını gören) 0 satırlı bir onay kaydı bırakıyordu (gerçek PG17'de ölçüldü). */
+  if v_yeni = 0 and v_duzeltme = 0 and v_hakedis_sayisi = 0 then
+    delete from public.hr_prim_hesaplari where id = v_hesap;
+    return jsonb_build_object('hesap_id', null, 'yeni_satir', 0, 'duzeltme', 0, 'hakedis', 0);
+  end if;
 
   update public.hr_prim_hesaplari
     set yeni_satir = v_yeni, duzeltme = v_duzeltme, hakedis_sayisi = v_hakedis_sayisi
