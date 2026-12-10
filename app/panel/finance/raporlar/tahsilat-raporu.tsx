@@ -265,7 +265,7 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
       <Gosterge ad="Brüt tahsilat" ikon="wallet" ton="success" deger={money(m.donemTahsilat)}
         ek={<p className="rpk-marj" data-tahsilat="net">İade <b>{money(m.donemIade)}</b> · Net tahsilat <b>{money(m.donemNet)}</b></p>}
-        alt={`Seçili dönemde gerçekleşen · ${m.donemAdet} kayıt · TRY`} doviz={dovizYazisi((d) => d.tahsilat)} />
+        alt={`Seçili dönem · ${m.donemAdet} kayıt · TRY`} doviz={dovizYazisi((d) => d.tahsilat)} />
       <Gosterge ad="Güncel açık alacak" ikon="briefcase" ton="brand" deger={money(m.acikBakiye)}
         ek={<p className="rpk-marj">Planlı <b>{money(m.planliKalan)}</b> · Plansız <b>{money(m.plansizKalan)}</b></p>}
         alt="Bugünkü durum · dönemden bağımsız" doviz={dovizYazisi((d) => d.acik)} />

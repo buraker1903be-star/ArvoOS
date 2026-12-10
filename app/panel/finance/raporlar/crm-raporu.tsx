@@ -215,7 +215,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
       <Gosterge ad="Yeni talep" ikon="inbox" ton="brand" deger={String(m.yeniTalep)}
         alt={!m.yeniTalep ? "Dönemde açılan talep yok" : m.yeniTalepDegeri ? `${money(m.yeniTalepDegeri)} tahmini değer (TRY)` : "Tahmini değer girilmemiş"} doviz={null} />
       <Gosterge ad="Kazanılan talep" ikon="seal" ton="success" deger={String(m.kazanilan)}
-        ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b> · kazanım tarihine göre dönemde <b data-crm="donem-kazanim">{m.donemKazanim}</b></p>}
+        ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b></p>}
         alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten (açılış tarihine göre)` : "Dönemde açılan talep yok"} doviz={null} />
       <Gosterge ad="Kaybedilen talep" ikon="alert" ton={m.kayip ? "warning" : "success"} deger={String(m.kayip)}
         ek={m.kayipTarihsiz ? <p className="rpk-marj">Tarihi doğrulanamayan <b>{m.kayipTarihsiz}</b> kayıp ayrıca</p> : undefined}
@@ -280,7 +280,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
           </div>
           {/* Açıklama renkleri çubuklarla aynı (kokpit.css → .rpc-aylik). Eskiden açıklama mavi/yeşil, çubuklar yeşil/turuncuydu. */}
           <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Açılan talep (açılış ayı)</span><span><i className="is-kazanim" />Kazanılan talep (ilk imza ayı)</span></div>
-          <p className="rpk-panel-not">Kazanılan sütunu talebin ilk sözleşmesinin imzalandığı aya göredir, açılış ayından bağımsızdır; üstteki kart yalnızca dönemde açılan talepleri sayar.{m.kazanimTarihsiz ? ` İmza tarihli sözleşmesi olmayan ${m.kazanimTarihsiz} kazanılmış talep hiçbir aya yazılmadı.` : ""}</p>
+          <p className="rpk-panel-not">{/* 10.12.2026: dönem kazanımı kartta değil burada (kart kompakt kalsın); kokpitin dönem kazanımıyla aynı sayı. */}Kazanım tarihine göre seçili dönemde kazanılan: <b data-crm="donem-kazanim">{m.donemKazanim}</b> talep. Kazanılan sütunu talebin ilk sözleşmesinin imzalandığı aya göredir, açılış ayından bağımsızdır; üstteki kart yalnızca dönemde açılan talepleri sayar.{m.kazanimTarihsiz ? ` İmza tarihli sözleşmesi olmayan ${m.kazanimTarihsiz} kazanılmış talep hiçbir aya yazılmadı.` : ""}</p>
         </> : <p className="rpt-empty-note">{ayAraligi} arasında talep ya da kazanım kaydı yok.</p>}
       </section>
     </div>
