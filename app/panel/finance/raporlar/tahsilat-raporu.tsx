@@ -234,18 +234,18 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
       <Gosterge ad="Dönem tahsilatı" ikon="wallet" ton="success" deger={money(m.donemTahsilat)}
         ek={<p className="rpk-marj">{m.donemIade ? <>İade <b>{money(m.donemIade)}</b> · net <b>{money(m.donemNet)}</b></> : <><b>{m.donemAdet}</b> tahsilat kaydı</>}</p>}
-        alt="Seçili dönemde gerçekleşen ödemeler (TRY)" doviz={dovizYazisi((d) => d.tahsilat)} />
+        alt="Seçili dönemde gerçekleşen · TRY" doviz={dovizYazisi((d) => d.tahsilat)} />
       <Gosterge ad="Güncel açık alacak" ikon="briefcase" ton="brand" deger={money(m.acikBakiye)}
         ek={<p className="rpk-marj">Planlı <b>{money(m.planliKalan)}</b> · Plansız <b>{money(m.plansizKalan)}</b></p>}
-        alt="Bugünkü durum · dönemden bağımsız (TRY)" doviz={dovizYazisi((d) => d.acik)} />
+        alt="Bugünkü durum · dönemden bağımsız" doviz={dovizYazisi((d) => d.acik)} />
       {/* KAPSAM (09.12.2026): yalnızca ödeme planındaki vadesi geçmiş TAKSİTLERİN kalanı. Tahsilatlar → Vadesi geçen
           daha geniş (plansız sözleşme tutarı, ek hizmet, defter borcu da); fark aşağıdaki kırılım panelinde kalem türüyle. */}
       <Gosterge ad="Vadesi geçmiş taksitler" ikon="alert" ton={m.gecikmisKalan ? "danger" : "success"} deger={money(m.gecikmisKalan)}
-        ek={<p className="rpk-marj">{m.gecikmisAdet ? <><b>{m.gecikmisAdet}</b> taksit · ödeme planına bağlı</> : "Gecikmiş taksit yok"}</p>}
-        alt="Bugünkü durum · yalnız ödeme planı taksitleri (TRY)" doviz={dovizYazisi((d) => d.gecikmis)} />
+        ek={<p className="rpk-marj">{m.gecikmisAdet ? <><b>{m.gecikmisAdet}</b> taksit</> : "Gecikmiş taksit yok"}</p>}
+        alt="Bugünkü durum · ödeme planı taksitleri" doviz={dovizYazisi((d) => d.gecikmis)} />
       <Gosterge ad="Gelecek ay beklenen tahsilat" ikon="flow" ton="gold" deger={money(m.onumuzdekiAy?.tutar ?? 0)}
         ek={<p className="rpk-marj"><b>{m.onumuzdekiAy?.adet ?? 0}</b> taksit · {sonrakiAy}</p>}
-        alt="Bugüne göre sonraki takvim ayı · kalan taksit (TRY)" doviz={dovizYazisi((d) => d.gelecek)} />
+        alt="Bugüne göre sonraki takvim ayı" doviz={dovizYazisi((d) => d.gelecek)} />
     </section>
 
     <div className="rpk-analiz rpt-tahsilat-analiz">
@@ -266,9 +266,9 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
           {/* Takvim dışı kalanlar ayrı satırda: gecikmiş taksit gelecek aylara dağıtılmıyor, vadesiz olan bir aya uydurulmuyor. */}
           {gecmis || vadesiz || m.ufkunOtesi.adet ? (
             <ul className="rpt-takvim-disi">
-              {gecmis ? <li data-tone="danger"><span>{takvimEtiketi(gecmis)}</span><b>{money(gecmis.tutar)}</b><small>{gecmis.adet} taksit</small></li> : null}
-              {vadesiz ? <li data-tone="warning"><span>{takvimEtiketi(vadesiz)}</span><b>{money(vadesiz.tutar)}</b><small>{vadesiz.adet} taksit</small></li> : null}
-              {m.ufkunOtesi.adet ? <li><span>{ayYazisi(m.takvimSonAy)} sonrası</span><b>{money(m.ufkunOtesi.tutar)}</b><small>{m.ufkunOtesi.adet} taksit</small></li> : null}
+              {gecmis ? <li data-tone="danger"><span>{takvimEtiketi(gecmis)}</span> <b>{money(gecmis.tutar)}</b> <small>{gecmis.adet} taksit</small></li> : null}
+              {vadesiz ? <li data-tone="warning"><span>{takvimEtiketi(vadesiz)}</span> <b>{money(vadesiz.tutar)}</b> <small>{vadesiz.adet} taksit</small></li> : null}
+              {m.ufkunOtesi.adet ? <li><span>{ayYazisi(m.takvimSonAy)} sonrası</span> <b>{money(m.ufkunOtesi.tutar)}</b> <small>{m.ufkunOtesi.adet} taksit</small></li> : null}
             </ul>
           ) : null}
         </> : <p className="rpt-empty-note">Ödeme planına bağlı kalan taksit yok; açık alacağın tamamı ({money(m.acikBakiye)}) plansız.</p>}

@@ -1,4 +1,4 @@
-import { AYLAR, aralikYuklemi, type Donem } from "@/lib/rapor-donemi";
+import { AYLAR, aralikYuklemi, ayYazisi, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { bakiyeyeSigdir, taksitleriDagit, type DagitilacakTaksit } from "@/lib/taksit-dagitimi";
 import type { Hucre } from "@/lib/xlsx";
@@ -289,7 +289,7 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
         ["Plansız (ödeme planı yok)", para(model.plansizKalan)],
         ["Vadesi geçmiş taksitler (bugün, ödeme planına bağlı)", para(model.gecikmisKalan)],
         ["Vadesi geçmiş taksit adedi", sayi(model.gecikmisAdet)],
-        [`Gelecek ay beklenen tahsilat (${model.onumuzdekiAy?.etiket ?? "sonraki ay"}, bugüne göre)`, para(model.onumuzdekiAy?.tutar ?? 0)],
+        [`Gelecek ay beklenen tahsilat (${model.onumuzdekiAy ? ayYazisi(model.onumuzdekiAy.ay) : "sonraki ay"}, bugüne göre)`, para(model.onumuzdekiAy?.tutar ?? 0)],
         ["Gelecek ay taksit adedi", sayi(model.onumuzdekiAy?.adet ?? 0)],
         ...(model.listeVadesiGecen ? [
           ["Tahsilatlar → Vadesi geçen (tüm alacak kalemleri, TRY)", para(model.listeVadesiGecen.tutar)],
