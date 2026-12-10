@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { monthStartKey, istanbulMidnight } from "@/lib/istanbul-date";
 import { Icon, TutarlilikUyarisi, money, percent, type Tone } from "./rapor-parcalari";
+import type { IkonAdi } from "@/lib/rapor-ikonlari";
 import { kokpitImzaliSozlesmeler, kokpitModeli, type KokpitModeli } from "@/lib/rapor-kokpit";
 import { kokpitTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
@@ -186,7 +187,8 @@ function dovizSatiri(dovizler: Doviz[], al: (m: KokpitModeli) => number) {
   return l.length ? l.map((x) => dovizYaz(x.t, x.birim)).join(" · ") : null;
 }
 
-function Gosterge({ ad, deger, ton, alt, ek, doviz, ikon }: { ad: string; deger: string; ton: Tone; alt: string; ek?: React.ReactNode; doviz: string | null; ikon: "seal" | "chart" | "wallet" | "flow" }) {
+/** Kompakt gösterge kartı; Satış Analitiği (RPR-01) de aynı kartı kullanır. */
+export function Gosterge({ ad, deger, ton, alt, ek, doviz, ikon }: { ad: string; deger: string; ton: Tone; alt: string; ek?: React.ReactNode; doviz: string | null; ikon: IkonAdi }) {
   return (
     <article className="rpk-gosterge" data-tone={ton}>
       <header><span className="rpk-gosterge-ikon" aria-hidden="true"><Icon name={ikon} size={16} /></span><h2>{ad}</h2></header>
@@ -231,7 +233,8 @@ function SatisHunisi({ model }: { model: KokpitModeli }) {
     <section className="rpk-panel" aria-labelledby="rpk-huni">
       <header className="rpk-panel-bas">
         <div><h2 id="rpk-huni">Satış hunisi</h2><p>Bu dönemde gelen {incoming.length} adayın aşamaları</p></div>
-        <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>dönüşüm</span></div>
+        {/* Oranın paydası görüşülen adaylar (Ulaşılan); eskiden yalnızca "dönüşüm" yazıyordu ve teklif dönüşümüyle karışıyordu. */}
+        <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>görüşmeden satışa dönüşüm</span></div>
       </header>
       <ol className="rpk-huni">
         {funnel.map((row, i) => {

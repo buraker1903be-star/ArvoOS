@@ -1,0 +1,42 @@
+/*
+  YALIN RAPOR SAYFASI (10.12.2026; Yönetici Kokpiti RPR-00 ve Satış
+  Analitiği RPR-01, rapor-sayfasi.tsx → "rapor-sayfa--yalin").
+
+  İçerik doğrudan rapor başlığıyla başlar: üst çubukta zaten
+  "Finans › Raporlar" var, içerikteki ikinci "Raporlar › …" satırı
+  aynı yolu ikinci kez yazıyordu ve kaldırıldı. Başlıkta ikon, kod ve
+  açıklama yok (kod künyede); dönem ekranda bir kez, filtre satırının
+  sonundaki hapta tarih aralığıyla. Künye yalnızca baskıda.
+*/
+/* Başlık ve filtre satırı sıkı. */
+.panel-root .rapor-sayfa--yalin{gap:12px}
+.panel-root .rapor-sayfa--yalin .rapor-sayfa-bas{align-items:center;margin:0}
+.panel-root .rapor-sayfa--yalin .rapor-sayfa-bas h1{margin:0}
+.panel-root .rapor-sayfa--yalin .rpt-toolbar{padding:4px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
+.panel-root .rapor-sayfa--yalin .rpt-range-pill{font-variant-numeric:tabular-nums}
+/* Özel aralık açıkken tarih kutuları dar (yalnızca genişlik; görünüm ortak
+   TarihSecici'den): geniş kutularla satır taştı ve dönem hapı ikinci satıra
+   düşüyordu. */
+.panel-root .rapor-sayfa--yalin .rpt-range-form .tsc{width:150px}
+/* Künye yalnızca baskıda (aşağıda @media print). */
+.rapor-kunye.rapor-kunye--baski{display:none}
+
+
+/*
+  BASKI / PDF (yalın raporlar). Künye kâğıdın başlığı; dönem satırı,
+  kontroller ve panel kabuğu basılmaz.
+*/
+@media print{
+  /* Panel kabuğu (üst çubuk, sol ray, bölüm sekmeleri) kâğıtta yok: eskiden
+     çıktının üstünde arama kutusu ve saat, solunda ikon rayı basılıyordu. */
+  .panel-root:has(.rapor-sayfa--yalin) :is(.os-bar,.os-yan,.os-bolumler){display:none!important}
+  .panel-root:has(.rapor-sayfa--yalin) :is(.os-workspace,.panel-content){margin:0!important;padding:0!important;inset:auto!important}
+  /* Koyu temada da kâğıt beyaz: kartlar baskı tonlarına iniyordu ama sayfa
+     zemini koyu kalıyor, başlık ve künye zeminde kayboluyordu. */
+  /* html/body panel token'larının (.panel-root) dışında: orada var(--n-0) tanımsız kalıyor, adıyla beyaz. */
+  html:has(.rapor-sayfa--yalin),html:has(.rapor-sayfa--yalin) body{background:white!important}
+  .panel-root:has(.rapor-sayfa--yalin),.panel-root:has(.rapor-sayfa--yalin) :is(.panel-frame,.os-workspace,.panel-content){background:var(--n-0)!important;color:var(--n-900)}
+  .panel-root .rapor-sayfa--yalin h1{color:var(--n-900)}
+  .rapor-kunye.rapor-kunye--baski{display:flex}
+  .panel-root .rapor-sayfa--yalin .rapor-sayfa-arac{display:none!important}
+}

@@ -8,19 +8,6 @@
   .rpt-tonlar tonlarından (--tone-fg / --tone-bg), koyu tema kendiliğinden.
 */
 
-/* Başlık ve filtre satırı sıkı (yalnızca kokpitte). */
-.panel-root .rapor-sayfa--kokpit{gap:12px}
-.panel-root .rapor-sayfa--kokpit .rapor-sayfa-bas{align-items:center;margin:0}
-.panel-root .rapor-sayfa--kokpit .rapor-sayfa-bas h1{margin:0}
-.panel-root .rapor-sayfa--kokpit .rpt-toolbar{padding:4px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
-.panel-root .rapor-sayfa--kokpit .rpt-range-pill{font-variant-numeric:tabular-nums}
-/* Özel aralık açıkken tarih kutuları dar (yalnızca genişlik; görünüm ortak
-   TarihSecici'den): geniş kutularla satır taştı ve dönem hapı ikinci satıra
-   düşüyordu. */
-.panel-root .rapor-sayfa--kokpit .rpt-range-form .tsc{width:150px}
-/* Künye yalnızca baskıda (aşağıda @media print). */
-.rapor-kunye.rapor-kunye--baski{display:none}
-
 .rpk{display:flex;flex-direction:column;gap:12px;min-width:0}
 
 /* ── Dört ana gösterge ─────────────────────────────────────── */
@@ -114,6 +101,19 @@
 .rpk-tablo tr:last-child > *{border-bottom:0}
 .rpk-tablo .rpk-sag{text-align:right}
 
+/* ── Satış Analitiği (RPR-01) aynı kartları ve paneli kullanır ──
+   Aylık grafik tek panelde, tutar çubuğun üstünde, ay adı yılıyla;
+   kırılım tabloları altında yan yana ve aynı boyda. Eski rapor-blok
+   (20px köşe, gölge) burada kokpit kartının diline iner. */
+.rpk .rapor-blok{gap:10px;padding:14px 16px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
+.rpk .rapor-blok-bas h3{font-size:15px;font-weight:600}
+.rps-ikili{align-items:stretch;gap:12px}
+.rps-aylik{min-height:0;gap:12px}
+.rps-aylik .rapor-aylik-cubuk{height:110px}
+.rps-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.rps-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rps-aylik-tutar{color:var(--ink);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
 @media (max-width:1100px){
   .rpk-gostergeler{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rpk-analiz{grid-template-columns:minmax(0,1fr)}
@@ -130,18 +130,6 @@
   ekrandaki dizilişle (4 + 2), kayıt bağlantıları düz metin.
 */
 @media print{
-  /* Panel kabuğu (üst çubuk, sol ray, bölüm sekmeleri) kâğıtta yok: eskiden
-     çıktının üstünde arama kutusu ve saat, solunda ikon rayı basılıyordu. */
-  .panel-root:has(.rapor-sayfa--kokpit) :is(.os-bar,.os-yan,.os-bolumler){display:none!important}
-  .panel-root:has(.rapor-sayfa--kokpit) :is(.os-workspace,.panel-content){margin:0!important;padding:0!important;inset:auto!important}
-  /* Koyu temada da kâğıt beyaz: kartlar baskı tonlarına iniyordu ama sayfa
-     zemini koyu kalıyor, başlık ve künye zeminde kayboluyordu. */
-  /* html/body panel token'larının (.panel-root) dışında: orada var(--n-0) tanımsız kalıyor, adıyla beyaz. */
-  html:has(.rapor-sayfa--kokpit),html:has(.rapor-sayfa--kokpit) body{background:white!important}
-  .panel-root:has(.rapor-sayfa--kokpit),.panel-root:has(.rapor-sayfa--kokpit) :is(.panel-frame,.os-workspace,.panel-content){background:var(--n-0)!important;color:var(--n-900)}
-  .panel-root .rapor-sayfa--kokpit h1{color:var(--n-900)}
-  .rapor-kunye.rapor-kunye--baski{display:flex}
-  .panel-root .rapor-sayfa--kokpit .rapor-sayfa-arac{display:none!important}
   .rpk{gap:10px}
   .rpk-gostergeler{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   .rpk-analiz{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

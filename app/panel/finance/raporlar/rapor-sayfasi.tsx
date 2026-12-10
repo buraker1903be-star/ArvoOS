@@ -7,6 +7,7 @@ import { DonemSecici } from "./donem-secici";
 import { kapatmaAdresi, raporAdresi, type RaporTanimi } from "@/lib/rapor-tanimlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { donemAraligiYazisi } from "@/lib/rapor-donemi";
+import "./rapor-yalin.css";
 
 /*
   RAPOR DETAYI TAM SAYFA (09.12.2026, Finans son düzenlemeleri).
@@ -62,28 +63,31 @@ export function RaporSayfasi({
   const tasinan = (["aralik", "baslangic", "bitis", "personel", "musteri"] as const).filter((ad) => params[ad]);
   const gorunumKalanGizli: [string, string][] = rapor.anahtar === "finans" && gorunum ? [["gorunum", gorunum]] : [];
   /*
-    YÖNETİCİ KOKPİTİ TEK BAŞLIK (10.12.2026, RPR-00 yeniden tasarımı).
-    Kokpitte başlık yalnızca rapor adı (ikon, kod ve açıklama yok; kod
-    künyede), dönem ekranda BİR KEZ, filtre satırının sonundaki hapta ve
-    tarih aralığıyla. Künye (kurum, kod, dönem, alındığı an) yalnızca
-    baskıda/PDF'te. Eskiden dönem hapta, künyede ve on kutunun her
-    birinde "Dönem" rozetiyle yazıyordu. Öteki raporlar değişmedi.
+    YALIN BAŞLIK (10.12.2026; RPR-00 Yönetici Kokpiti ve RPR-01 Satış
+    Analitiği). Başlık yalnızca rapor adı (ikon, kod ve açıklama yok; kod
+    künyede), içerikteki "Raporlar › …" konum satırı yok (üst çubukta
+    Finans › Raporlar zaten yazıyor), dönem ekranda BİR KEZ, filtre
+    satırının sonundaki hapta tarih aralığıyla; künye yalnızca baskıda.
+    Eskiden dönem hapta, künyede ve her göstergenin "Dönem" rozetinde
+    yazıyordu. Öteki raporlar değişmedi.
   */
-  const kokpit = rapor.anahtar === "kokpit";
+  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis";
   return (
-    <div className={`rpt rpt-tonlar rapor-sayfa${kokpit ? " rapor-sayfa--kokpit" : ""}`}>
-      <nav className="rapor-sayfa-iz" aria-label="Konum">
-        <Link href={geri}>Raporlar</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{rapor.baslik}</span>
-      </nav>
+    <div className={`rpt rpt-tonlar rapor-sayfa${yalin ? " rapor-sayfa--yalin" : ""}`}>
+      {yalin ? null : (
+        <nav className="rapor-sayfa-iz" aria-label="Konum">
+          <Link href={geri}>Raporlar</Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{rapor.baslik}</span>
+        </nav>
+      )}
       <header className="talep-bas rapor-sayfa-bas">
         <div className="rapor-sayfa-kimlik">
-          {kokpit ? null : <span className="rapor-pencere-ikon" data-tone="brand" aria-hidden="true"><Icon name={rapor.ikon} size={20} /></span>}
+          {yalin ? null : <span className="rapor-pencere-ikon" data-tone="brand" aria-hidden="true"><Icon name={rapor.ikon} size={20} /></span>}
           <div className="talep-bas-metin">
-            {kokpit ? null : <small className="panel-kicker">FİNANS · {rapor.kod}</small>}
+            {yalin ? null : <small className="panel-kicker">FİNANS · {rapor.kod}</small>}
             <h1>{rapor.baslik}</h1>
-            {kokpit ? null : <p>{rapor.aciklama}</p>}
+            {yalin ? null : <p>{rapor.aciklama}</p>}
           </div>
         </div>
         <div className="talep-bas-eylem rapor-sayfa-eylem">
@@ -119,11 +123,11 @@ export function RaporSayfasi({
             <Link className={gorunum === "yillik" ? "is-active" : undefined} aria-current={gorunum === "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
           </nav>
         ) : null}
-        <span className="status-pill rpt-range-pill" data-tone="gold">{kokpit ? donemAraligiYazisi(donemEtiket, donem) : donemEtiket}</span>
+        <span className="status-pill rpt-range-pill" data-tone="gold">{yalin ? donemAraligiYazisi(donemEtiket, donem) : donemEtiket}</span>
       </div>
 
       {/* Künye yalnızca baskıda genişliyor; ekranda tek satır. */}
-      <p className={`rapor-kunye${kokpit ? " rapor-kunye--baski" : ""}`}>
+      <p className={`rapor-kunye${yalin ? " rapor-kunye--baski" : ""}`}>
         <b>{kurum}</b>
         <span>{rapor.kod} · {rapor.baslik}</span>
         <span>Dönem: {donemEtiket}</span>
