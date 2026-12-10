@@ -91,6 +91,8 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_DEMO_RAPOR === "1") await db.exec(DEMO_RAPOR_TOHUMU);
   /* Personel kalabalığı (RPR-05 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda; satış/operasyon sayılarını değiştirir. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_PERSONEL_KALABALIK === "1") await db.exec(PERSONEL_KALABALIK_TOHUMU);
+  /* İK prim kabulü (10.12.2026): kural, atama geçmişi, imzalı sözleşme, tahsilat/iade, hedef. FINANS'ın müşteri kayıtlarını kullanır. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_PRIM === "1") await db.exec(PRIM_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -1935,4 +1937,146 @@ const DEMO_RAPOR_TOHUMU = `
 insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
 select '${MUSTERI}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr', 'reporting')
 on conflict (organization_id, module_code) do update set is_enabled = true;
+`;
+
+/*
+  İK PRİM KABULÜ (10.12.2026, ARVOOS_ONIZLEME_PRIM=1; AKADEMIK + ISLER + FINANS ile). Bütün tarihler BU AYA göre
+  (ay_basi + n gün), tohum hangi gün kurulursa kurulsun senaryo aynı:
+
+  OPERASYON (departman "Operasyon", kural: asıl sorumlu atanan işin bağlı sözleşme tutarının %5'i):
+   • Kerem Usta: İŞ-P1 ₺20.000, İŞ-P2 ₺30.000, İŞ-P3 ₺50.000 → ₺5.000 (talimattaki kabul örneği).
+   • İŞ-P4 ₺40.000: önce Kerem (ay+1), sonra Tuna Saha (ay+5) — yeniden atama aynı işe ikinci %5 doğurmamalı.
+   • İŞ-P5 ₺10.000 iptal (prim yok), İŞ-P6 sözleşmesiz (doğrulanamayan), İŞ-P7 USD 1.000 (ayrı toplam).
+  SATIŞ (Aylin Demir, Bora Güler):
+   • %3 imzalı sözleşme + %2 tahsilat + yeni müşteri ₺1.000 + hedef ₺2.500 (Aylin, hedef ₺150.000) + Bora'ya kademeli
+     (₺100.000'e kadar %1, üstü %2, aşan kısma; %3 kuralıyla birlikte uygulanmaz → öncelik).
+   • SZL-P1 ₺120.000 (KDV dahil, net ₺100.000) Aylin, yeni müşteri; imzadan SONRA fırsat Bora'ya geçiyor (prim Aylin'de kalmalı).
+     Kısmi tahsilat ₺50.000 (ay+4) ve ona bağlı ₺10.000 iade (ay+7).
+   • SZL-P2 ₺60.000 Aylin (eski müşteri) → hedef ₺180.000 ≥ ₺150.000.
+   • İŞ-P1'in sözleşmesi Aylin'in: aynı sözleşmeden hem satış hem operasyon primi.
+   • SZL-P3 ₺150.000 Bora; SZL-P4 temsilcisiz (imza anındaki temsilci doğrulanamadı → doğrulama formu).
+  Kerem'in panel kullanıcısı var (üye): yetkisizken yalnız kendi onaylı primini görmeli.
+*/
+const PRIM_TOHUMU = `
+insert into auth.users (id, email) values ('abab7f00-0000-4000-8000-000000000001', 'kerem.usta@akademikmerkez.test') on conflict do nothing;
+insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${AKADEMIK}', 'abab7f00-0000-4000-8000-000000000001', 'member', '{}'::jsonb, true, now(), false) on conflict do nothing;
+insert into public.hr_departments (id, organization_id, name, code, is_active) values
+  ('abab7d00-0000-4000-8000-000000000001', '${AKADEMIK}', 'Operasyon', 'OPR', true),
+  ('abab7d00-0000-4000-8000-000000000002', '${AKADEMIK}', 'Satış', 'SAT', true)
+on conflict (id) do nothing;
+insert into public.hr_employees (id, organization_id, user_id, department_id, full_name, job_title, email, employment_type, employment_status,
+  can_receive_sales_requests, created_at, updated_at, commission_rate, operation_commission_rate) values
+  ('abab7e00-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab7f00-0000-4000-8000-000000000001', 'abab7d00-0000-4000-8000-000000000001', 'Kerem Usta', 'Saha Teknisyeni', 'kerem.usta@akademikmerkez.test', 'full_time', 'active', false, now(), now(), 0, 0),
+  ('abab7e00-0000-4000-8000-000000000002', '${AKADEMIK}', null, 'abab7d00-0000-4000-8000-000000000001', 'Tuna Saha', 'Saha Teknisyeni', 'tuna.saha@akademikmerkez.test', 'full_time', 'active', false, now(), now(), 0, 0),
+  ('abab7e00-0000-4000-8000-000000000003', '${AKADEMIK}', null, 'abab7d00-0000-4000-8000-000000000002', 'Aylin Demir', 'Satış Uzmanı', 'aylin.demir@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0),
+  ('abab7e00-0000-4000-8000-000000000004', '${AKADEMIK}', null, 'abab7d00-0000-4000-8000-000000000002', 'Bora Güler', 'Satış Uzmanı', 'bora.guler@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+on conflict (id) do nothing;
+insert into public.account_parties (id, organization_id, party_type, name, email, is_active, created_by, created_at, updated_at, musteri_tipi)
+values ('abab7a00-0000-4000-8000-000000000001', '${AKADEMIK}', 'customer', 'Yeni Ufuk Eğitim Ltd. Şti.', 'muhasebe@yeniufuk.test', true, '${AKADEMIK_YONETICI}', now() - interval '20 days', now(), 'kurumsal')
+on conflict (id) do nothing;
+
+/* Fırsat + teklif + imzalı sözleşme. Temsilci fırsattan: imza tetikleyicisi imza_temsilcisi_id'yi oradan yazar. */
+create or replace function pg_temp.prim_sozlesme(p_no text, p_temsilci uuid, p_party uuid, p_brut bigint, p_net bigint, p_para text, p_imza timestamptz)
+returns uuid language plpgsql as $f$
+declare
+  v_firsat uuid := gen_random_uuid(); v_teklif uuid := gen_random_uuid(); v_sozlesme uuid := gen_random_uuid();
+begin
+  insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+    assigned_employee_id, created_by, created_at, updated_at)
+  values (v_firsat, '${AKADEMIK}', p_no || ' talebi', (select name from public.account_parties where id = p_party), 'won', p_brut, 100, 'Referans',
+    p_temsilci, '${AKADEMIK_YONETICI}', p_imza - interval '10 days', p_imza);
+  insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+    created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no)
+  values (v_teklif, '${AKADEMIK}', v_firsat, replace(p_no, 'SZL', 'TKL'), p_no || ' teklifi', p_brut, p_para, 'accepted', md5(p_no || 'tk'),
+    '${AKADEMIK_YONETICI}', p_imza - interval '8 days', p_imza, 1,
+    case when p_net = p_brut then 'excluded' else 'included' end, case when p_net = p_brut then 0 else 20 end, p_net, p_brut - p_net, p_brut, 'cash', '[]'::jsonb, 0);
+  insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+    access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date, signed_name, signed_at, sent_at, party_id)
+  values (v_sozlesme, '${AKADEMIK}', v_firsat, v_teklif, p_no, p_no || ' hizmet sözleşmesi', 'Prim kabulü örnek kapsamı.', p_brut, p_para, 'signed',
+    md5(p_no || 'sz'), '${AKADEMIK_YONETICI}', p_imza - interval '3 days', p_imza, 1, 'cash', 'Peşin', '[]'::jsonb, (p_imza + interval '30 days')::date,
+    (select name from public.account_parties where id = p_party), p_imza, p_imza - interval '2 days', p_party);
+  return v_sozlesme;
+end $f$;
+
+/* İş + atama geçmişi (tetikleyicinin "şimdi" kaydı yerine senaryonun tarihleri). */
+create or replace function pg_temp.prim_is(p_id uuid, p_baslik text, p_sozlesme uuid, p_durum text, p_atamalar uuid[], p_gunler timestamptz[])
+returns void language plpgsql as $f$
+declare i int; n int := coalesce(array_length(p_atamalar, 1), 0);
+begin
+  insert into public.operation_workflows (id, organization_id, title, customer_name, status, priority, start_date, due_date,
+    assigned_employee_id, created_by, waiting_party, contract_id, created_at, updated_at)
+  values (p_id, '${AKADEMIK}', p_baslik, 'Prim kabulü', p_durum, 'normal', p_gunler[1]::date, (p_gunler[1] + interval '20 days')::date,
+    case when n > 0 then p_atamalar[n] else null end, '${AKADEMIK_YONETICI}', 'us', p_sozlesme, p_gunler[1], now());
+  delete from public.operasyon_atama_gecmisi where workflow_id = p_id;
+  for i in 1 .. n loop
+    insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, bitti)
+    values ('${AKADEMIK}', p_id, p_atamalar[i], p_gunler[i], case when i < n then p_gunler[i + 1] else null end);
+  end loop;
+  if p_sozlesme is not null then update public.crm_contracts set workflow_id = p_id where id = p_sozlesme; end if;
+end $f$;
+
+do $primtohum$
+declare
+  ay timestamptz := (date_trunc('month', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul') + interval '10 hours';
+  kerem uuid := 'abab7e00-0000-4000-8000-000000000001'; tuna uuid := 'abab7e00-0000-4000-8000-000000000002';
+  aylin uuid := 'abab7e00-0000-4000-8000-000000000003'; bora uuid := 'abab7e00-0000-4000-8000-000000000004';
+  eski uuid := 'abab8a00-0000-4000-8000-000000000003'; yeni uuid := 'abab7a00-0000-4000-8000-000000000001';
+  s1 uuid; s2 uuid; s3 uuid; s4 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; j7 uuid; tahsilat uuid := gen_random_uuid();
+  opr uuid := 'abab7d00-0000-4000-8000-000000000001'; k_yuzde uuid := 'abab7c00-0000-4000-8000-000000000003';
+begin
+  /* Operasyon sözleşmeleri (İŞ-P1'inki Aylin'in; diğerleri Bora'nın — aynı sözleşmeden satış + operasyon primi). */
+  j1 := pg_temp.prim_sozlesme('SZL-P11', aylin, eski, 2000000, 2000000, 'TRY', ay);
+  j2 := pg_temp.prim_sozlesme('SZL-P12', bora, eski, 3000000, 3000000, 'TRY', ay);
+  j3 := pg_temp.prim_sozlesme('SZL-P13', bora, eski, 5000000, 5000000, 'TRY', ay);
+  j4 := pg_temp.prim_sozlesme('SZL-P14', bora, eski, 4000000, 4000000, 'TRY', ay);
+  j5 := pg_temp.prim_sozlesme('SZL-P15', bora, eski, 1000000, 1000000, 'TRY', ay);
+  j7 := pg_temp.prim_sozlesme('SZL-P17', bora, eski, 100000, 100000, 'USD', ay);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000001', 'Kurulum · İŞ-P1', j1, 'in_progress', array[kerem], array[ay + interval '1 day']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000002', 'Kurulum · İŞ-P2', j2, 'in_progress', array[kerem], array[ay + interval '2 days']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000003', 'Kurulum · İŞ-P3', j3, 'completed', array[kerem], array[ay + interval '3 days']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000004', 'Bakım · İŞ-P4 (yeniden atandı)', j4, 'in_progress', array[kerem, tuna], array[ay + interval '1 day', ay + interval '5 days']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000005', 'Bakım · İŞ-P5 (iptal)', j5, 'cancelled', array[tuna], array[ay + interval '2 days']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000006', 'Keşif · İŞ-P6 (sözleşmesiz)', null, 'planned', array[tuna], array[ay + interval '4 days']);
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000007', 'Yurt dışı kurulum · İŞ-P7 (USD)', j7, 'in_progress', array[tuna], array[ay + interval '6 days']);
+
+  /* Satış sözleşmeleri. */
+  s1 := pg_temp.prim_sozlesme('SZL-P01', aylin, yeni, 12000000, 10000000, 'TRY', ay + interval '2 days');
+  s2 := pg_temp.prim_sozlesme('SZL-P02', aylin, eski, 6000000, 6000000, 'TRY', ay + interval '6 days');
+  s3 := pg_temp.prim_sozlesme('SZL-P03', bora, eski, 15000000, 15000000, 'TRY', ay + interval '3 days');
+  s4 := pg_temp.prim_sozlesme('SZL-P04', null, eski, 2500000, 2500000, 'TRY', ay + interval '4 days');
+  /* İmzadan sonra temsilci değişti: prim imza anındaki temsilcide (Aylin) kalmalı. */
+  update public.crm_opportunities set assigned_employee_id = bora where id = (select opportunity_id from public.crm_contracts where id = s1);
+
+  /* Kısmi tahsilat ve ona bağlı iade. */
+  insert into public.account_entries (id, organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, created_by, contract_id, odeme_yontemi, created_at)
+  values (tahsilat, '${AKADEMIK}', yeni, 'credit', 'payment', 5000000, 'TRY', 'SZL-P01 kısmi tahsilat', 'TAH:P01-1', (ay + interval '4 days')::date,
+    '${AKADEMIK_YONETICI}', s1, 'havale_eft', ay + interval '4 days');
+  insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+    transaction_date, created_by, contract_id, iade_kaynak_id, created_at)
+  values ('${AKADEMIK}', yeni, 'debit', 'adjustment', 1000000, 'TRY', 'SZL-P01 kısmi iade', 'IADE:P01-1', (ay + interval '7 days')::date,
+    '${AKADEMIK_YONETICI}', s1, tahsilat, ay + interval '7 days');
+
+  insert into public.hr_personel_hedefleri (organization_id, employee_id, donem, tutar, olusturan)
+  values ('${AKADEMIK}', aylin, date_trunc('month', now() at time zone 'Europe/Istanbul')::date, 15000000, '${AKADEMIK_YONETICI}')
+  on conflict do nothing;
+
+  insert into public.hr_prim_kurallari (id, organization_id, ad, ekip, tur, olay, kapsam_personel, kapsam_departman, gecerli_bas, matrah,
+    oran, sabit_tutar, para_birimi, kademeler, kademe_yontemi, hedef_esigi, birlikte_kurallar, oncelik, aciklama, olusturan) values
+  ('abab7c00-0000-4000-8000-000000000001', '${AKADEMIK}', 'Operasyon asıl sorumlu %5', 'operasyon', 'atama_yuzde', 'atama', '{}', array[opr], '2026-01-01', 'kdv_dahil',
+    5, null, 'TRY', '[]', null, 100, '{}', 10, 'Varsayılan operasyon kuralı', '${AKADEMIK_YONETICI}'),
+  ('abab7c00-0000-4000-8000-000000000002', '${AKADEMIK}', 'Satış tahsilat %2', 'satis', 'tahsilat_yuzde', 'tahsilat', array[aylin, bora], '{}', '2026-01-01', 'kdv_dahil',
+    2, null, 'TRY', '[]', null, 100, '{}', 20, null, '${AKADEMIK_YONETICI}'),
+  (k_yuzde, '${AKADEMIK}', 'İmzalı sözleşme %3', 'satis', 'sozlesme_yuzde', 'imza', array[aylin, bora], '{}', '2026-01-01', 'kdv_dahil',
+    3, null, 'TRY', '[]', null, 100, array['abab7c00-0000-4000-8000-000000000005']::uuid[], 30, null, '${AKADEMIK_YONETICI}'),
+  ('abab7c00-0000-4000-8000-000000000004', '${AKADEMIK}', 'Bora kademeli satış', 'satis', 'satis_kademeli', 'imza', array[bora], '{}', '2026-01-01', 'kdv_dahil',
+    null, null, 'TRY', '[{"esik":0,"oran":1},{"esik":10000000,"oran":2}]', 'asan_kisim', 100, '{}', 25, 'Eşiği aşan kısma', '${AKADEMIK_YONETICI}'),
+  ('abab7c00-0000-4000-8000-000000000005', '${AKADEMIK}', 'Yeni müşteri primi', 'satis', 'yeni_musteri', 'imza', array[aylin, bora], '{}', '2026-01-01', 'kdv_dahil',
+    null, 100000, 'TRY', '[]', null, 100, array[k_yuzde]::uuid[], 40, 'İlk imzalı sözleşme', '${AKADEMIK_YONETICI}'),
+  ('abab7c00-0000-4000-8000-000000000006', '${AKADEMIK}', 'Aylık satış hedefi primi', 'satis', 'satis_hedef', 'donem', array[aylin], '{}', '2026-01-01', 'kdv_dahil',
+    null, 250000, 'TRY', '[]', null, 100, '{}', 50, null, '${AKADEMIK_YONETICI}')
+  on conflict (id) do nothing;
+end
+$primtohum$;
 `;
