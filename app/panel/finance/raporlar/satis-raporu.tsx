@@ -124,7 +124,7 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
   const enYuksekAy = Math.max(1, ...m.aylik.map((a) => a.tutar));
   const dovizler = dovizOzeti(m.doviz);
   const dovizSatis = dovizler.filter((d) => d.tutar).map((d) => dovizYaz(d.tutar, d.birim)).join(" · ") || null;
-  const dovizAdet = dovizler.filter((d) => d.adet).map((d) => `${d.adet} ${d.birim}`).join(" · ") || null;
+  const dovizAdet = dovizler.filter((d) => d.adet).map((d) => `${d.adet} ${d.birim} sözleşme`).join(" · ") || null;
   const ilkAy = m.aylik[0]?.ay, sonAy = m.aylik[m.aylik.length - 1]?.ay;
 
   /*

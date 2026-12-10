@@ -108,8 +108,14 @@
 .rpk .rapor-blok{gap:10px;padding:14px 16px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
 .rpk .rapor-blok-bas h3{font-size:15px;font-weight:600}
 .rps-ikili{align-items:stretch;gap:12px}
+/* Başlık ve alt yazı alt alta: yan yanayken uzun alt yazı ikinci satıra
+   iniyor ve iki tablonun başlık satırı farklı yükseklikte kalıyordu. */
+.rps-ikili .rapor-blok-bas{flex-direction:column;align-items:flex-start;gap:2px}
 .rps-aylik{min-height:0;gap:12px}
 .rps-aylik .rapor-aylik-cubuk{height:110px}
+/* Çubuk bilgi tonunda (kokpit hunisiyle aynı): marka laciverti koyu temada zeminle birleşiyordu; içinde bulunulan ay tam ton. */
+.rps-aylik .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--info) 55%,transparent)}
+.rps-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--info)}
 .rps-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
 .rps-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
 .rps-aylik-tutar{color:var(--ink);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
