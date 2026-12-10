@@ -83,6 +83,9 @@ async function kur(): Promise<Pg> {
   /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
      KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" || process.env.ARVOOS_ONIZLEME_FINANS_KALABALIK === "1")) await db.exec(FINANS_KALABALIK_TOHUMU);
+  /* Teklif/sözleşme kenar durumları (RPR-07 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda açılır, yayındaki
+     önizlemede yok — başka raporların sayılarını (RPR-00/01) değiştirir. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_TEKLIF_KALABALIK === "1") await db.exec(TEKLIF_KALABALIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -1793,4 +1796,67 @@ begin
     ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 320000, 'USD', 'Uluslararası dergi gönderim desteği (USD)', 'SZL-UBY02', bugun - 16, bugun + 20, '${AKADEMIK_YONETICI}', sozlesme_usd);
 end
 $cokbirim$;
+`;
+
+/*
+  RPR-07 KENAR DURUMLARI (10.12.2026, ARVOOS_ONIZLEME_TEKLIF_KALABALIK=1): örnek veride revizyon zinciri, dönemler arası
+  kabul/imza, tarihli yanıt ve 5'ten fazla imza bekleyen sözleşme yok; Teklif ve Sözleşme raporunun bu kuralları ekranda
+  sınanamıyordu. Kimlikler abab8e00-… (başka tohumla çakışmaz). Yalnız yerel kabul sunucusunda kullanılır.
+    - Revizyon zinciri TKL-R01: 1. revizyon geçen ay gönderildi ve yenisiyle değiştirildi, 2. revizyon bu ay gönderildi ve
+      kabul edildi (yanıt tarihli).
+    - TKL-K01: geçen ay gönderildi, bu ay kabul edildi (dönemler arası kabul).
+    - TKL-D01: bu ay gönderildi, müşteri reddetti (yanıt tarihli).
+    - SZL-K01: geçen ay gönderildi, bu ay imzalandı (dönemler arası imza).
+    - SZL-B01…B06: imza bekleyen altı sözleşme (Tümünü gör).
+*/
+const TEKLIF_KALABALIK_TOHUMU = `
+do $teklifkalabalik$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  talep uuid := 'abab8b00-0000-4000-8000-000000000001';
+  i int;
+begin
+  insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, archive_reason, access_token_hash,
+    created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule,
+    revision_no, root_proposal_id, previous_revision_id, sent_at, responded_at, customer_responded_at)
+  values
+    ('abab8e00-0000-4000-8000-000000000001', '${AKADEMIK}', talep, 'TKL-R01', 'Revizyonlu teklif (1. revizyon)', 1200000, 'TRY', 'archived', 'superseded',
+      md5('tk-r01a'), '${AKADEMIK_YONETICI}', (bugun - 25)::timestamp, (bugun - 5)::timestamp, 1, 'excluded', 0, 1200000, 0, 1200000, 'cash', '[]'::jsonb,
+      1, null, null, (bugun - 25)::timestamp + interval '9 hours', null, null),
+    ('abab8e00-0000-4000-8000-000000000002', '${AKADEMIK}', talep, 'TKL-R01-2', 'Revizyonlu teklif (2. revizyon)', 1350000, 'TRY', 'accepted', null,
+      md5('tk-r01b'), '${AKADEMIK_YONETICI}', (bugun - 5)::timestamp, (bugun - 2)::timestamp, 1, 'excluded', 0, 1350000, 0, 1350000, 'cash', '[]'::jsonb,
+      2, 'abab8e00-0000-4000-8000-000000000001', 'abab8e00-0000-4000-8000-000000000001', (bugun - 5)::timestamp + interval '9 hours', (bugun - 2)::timestamp + interval '9 hours', null),
+    ('abab8e00-0000-4000-8000-000000000003', '${AKADEMIK}', talep, 'TKL-K01', 'Geçen ay gönderilip bu ay kabul edilen', 800000, 'TRY', 'accepted', null,
+      md5('tk-k01'), '${AKADEMIK_YONETICI}', (bugun - 14)::timestamp, (bugun - 6)::timestamp, 1, 'excluded', 0, 800000, 0, 800000, 'cash', '[]'::jsonb,
+      1, null, null, (bugun - 14)::timestamp + interval '9 hours', (bugun - 6)::timestamp + interval '9 hours', null),
+    ('abab8e00-0000-4000-8000-000000000004', '${AKADEMIK}', talep, 'TKL-D01', 'Bu ay gönderilip reddedilen', 600000, 'TRY', 'rejected', null,
+      md5('tk-d01'), '${AKADEMIK_YONETICI}', (bugun - 8)::timestamp, (bugun - 4)::timestamp, 1, 'excluded', 0, 600000, 0, 600000, 'cash', '[]'::jsonb,
+      1, null, null, (bugun - 8)::timestamp + interval '9 hours', (bugun - 4)::timestamp + interval '9 hours', (bugun - 4)::timestamp + interval '9 hours')
+  on conflict (id) do nothing;
+
+  insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+    access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date, signed_name, signed_at, sent_at)
+  values ('abab8e00-0000-4000-8000-000000000010', '${AKADEMIK}', talep, 'abab8e00-0000-4000-8000-000000000003', 'SZL-K01', 'Geçen ay gönderilip bu ay imzalanan', 'Kenar durumu.', 900000, 'TRY', 'signed',
+    md5('sz-k01'), '${AKADEMIK_YONETICI}', (bugun - 15)::timestamp, (bugun - 3)::timestamp, 1, 'cash', 'Peşin', '[]'::jsonb, bugun + 30,
+    'Kenar Müşteri', (bugun - 3)::timestamp + interval '10 hours', (bugun - 15)::timestamp + interval '9 hours')
+  on conflict (id) do nothing;
+
+  for i in 1..6 loop
+    /* Her sözleşmenin kendi teklifi (proposal_id tekil); TASLAK: süreç sayılmaz, teklif sayılarını değiştirmez. */
+    insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+      created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no)
+    values (('abab8e00-0000-4000-8000-0000000000' || (30 + i))::uuid, '${AKADEMIK}', talep, 'TKL-B0' || i, 'İmza bekleyen sözleşmenin teklifi ' || i,
+      (300000 + i * 50000), 'TRY', 'draft', md5('tk-b0' || i), '${AKADEMIK_YONETICI}', (bugun - i * 7 - 2)::timestamp, (bugun - i * 7 - 2)::timestamp, 0,
+      'excluded', 0, (300000 + i * 50000), 0, (300000 + i * 50000), 'cash', '[]'::jsonb, 1)
+    on conflict (id) do nothing;
+    insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+      access_token_hash, created_by, created_at, updated_at, view_count, first_viewed_at, payment_plan_type, payment_plan, payment_schedule, due_date, sent_at)
+    values (('abab8e00-0000-4000-8000-0000000000' || (20 + i))::uuid, '${AKADEMIK}', talep, ('abab8e00-0000-4000-8000-0000000000' || (30 + i))::uuid, 'SZL-B0' || i, 'İmza bekleyen sözleşme ' || i, 'Kenar durumu.',
+      (300000 + i * 50000), 'TRY', 'sent', md5('sz-b0' || i), '${AKADEMIK_YONETICI}', (bugun - i * 7)::timestamp, (bugun - i * 7)::timestamp,
+      case when i % 2 = 0 then i else 0 end, case when i % 2 = 0 then (bugun - i * 7 + 1)::timestamp end, 'cash', 'Peşin', '[]'::jsonb, bugun + 30,
+      (bugun - i * 7)::timestamp + interval '9 hours')
+    on conflict (id) do nothing;
+  end loop;
+end
+$teklifkalabalik$;
 `;
