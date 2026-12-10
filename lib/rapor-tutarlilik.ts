@@ -210,6 +210,11 @@ export function teklifTutarliligi(m: TeklifModeli): Tutarsizlik[] {
     ...enCok(R, "Kararı müşteri veren ≤ süreç", m.surecAdet, m.musteriKarari),
     ...enCok(R, "Listelenen bekleyen tutarı ≤ toplam bekleyen", m.bekleyenTutar, topla(m.bekleyenler, (b) => b.tutar)),
     ...enCok(R, "Bekleyen listesi ≤ 20", 20, m.bekleyenler.length),
+    ...enCok(R, "Bekleyen listesi ≤ bekleyen adedi", m.bekleyenAdet, m.bekleyenler.length),
+    ...enCok(R, "Gönderimsiz bekleyen ≤ bekleyen adedi", m.bekleyenAdet, m.bekleyenGonderimsiz),
+    ...enCok(R, "Süreç ≤ gönderilen revizyon", m.gonderilenRevizyon, m.surecAdet),
+    ...esit(R, "Yanıt ölçülen + tarihsiz = kabul + ret", m.kabul + m.red, m.yanitOlculen + m.yanitTarihsiz),
+    ...enCok(R, "İmza süresi ölçülen ≤ imzalanan", m.imzalananSozlesme, m.imzaOlculen),
     ...oranEsit(R, "Dönüşüm = kabul ÷ süreç", oran(m.kabul, m.surecAdet), m.donusum),
     ...esit(R, "Durum dağılımı tutarı = süreç tutarı", m.surecTutar, topla(m.dagilim, (d) => d.tutar)),
   ];

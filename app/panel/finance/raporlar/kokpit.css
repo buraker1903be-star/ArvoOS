@@ -265,3 +265,13 @@
 .rpo-tarih th small,.rpo-tablo th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
 .rpo-tarih td:last-child{color:var(--ink-soft)}
 .rpo-tablo td[data-tone="danger"]{color:var(--danger,#c53030);font-weight:600}
+
+/* RPR-07 Teklif ve Sözleşme (10.12.2026): durum tablosu ve sözleşme akışı. */
+.rpq-durum th small,.rpq-akis th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
+.rpq-durum .rapor-pay{min-width:120px}
+.rpq-durum tr[data-tone="success"] th{color:var(--success,#2f855a)}
+.rpq-durum tr[data-tone="warning"] th{color:var(--warning,#b7791f)}
+.rpq-durum tr[data-tone="danger"] th{color:var(--danger,#c53030)}
+.rpq-akis th{white-space:normal}
+.rpq-akis td:nth-child(2){color:var(--muted)}
+.rpq-akis tr[data-tone="warning"] td:nth-child(n+3){color:var(--warning,#b7791f);font-weight:600}

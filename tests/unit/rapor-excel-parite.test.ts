@@ -144,8 +144,8 @@ describe("Excel ↔ ekran paritesi", () => {
         sozlesmeler: [], musteriAdi: new Map(),
       });
       const s = teklifSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Gönderilen teklif süreci"), sutunToplami(s[1], 1), `tohum ${tohum} durum adedi`);
-      yakin(ozet(s, "Gönderilen teklif tutarı"), sutunToplami(s[1], 2), `tohum ${tohum} durum tutarı`);
+      yakin(ozet(s, "Gönderilen teklif süreci (dönemde gönderilen, revizyonlar tek süreç)"), sutunToplami(s[1], 1), `tohum ${tohum} durum adedi`);
+      yakin(ozet(s, "Gönderilen teklif tutarı (dönemde en son gönderilen revizyon)"), sutunToplami(s[1], 2), `tohum ${tohum} durum tutarı`);
     }
   });
 

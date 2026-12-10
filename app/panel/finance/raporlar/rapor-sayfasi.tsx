@@ -73,7 +73,7 @@ export function RaporSayfasi({
     Performans da yalın (RPR-04'te Aylık / Yıllık aynı araç çubuğunda);
     RPR-05 Personel Performansı ve RPR-06 Operasyon ve İş Akışı da.
   */
-  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat" || rapor.anahtar === "finans" || rapor.anahtar === "personel" || rapor.anahtar === "operasyon";
+  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat" || rapor.anahtar === "finans" || rapor.anahtar === "personel" || rapor.anahtar === "operasyon" || rapor.anahtar === "teklif";
   return (
     <div className={`rpt rpt-tonlar rapor-sayfa${yalin ? " rapor-sayfa--yalin" : ""}`}>
       {yalin ? null : (
