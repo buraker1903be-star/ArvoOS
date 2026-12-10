@@ -107,6 +107,10 @@
    (20px köşe, gölge) burada kokpit kartının diline iner. */
 .rpk .rapor-blok{gap:10px;padding:14px 16px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
 .rpk .rapor-blok-bas h3{font-size:15px;font-weight:600}
+/* Kayıt dökümü kart kenarına kadar uzanır ama TAŞMAZ: ortak tablonun
+   -20px payı 20px dolgulu kart içindi; burada dolgu 16/14 ve tablo kartın
+   dışına 3–5 px taşıyordu (Satış Analitiği, En büyük satışlar). */
+.rpk .rapor-blok .rapor-dokum{margin:0 -16px -14px}
 .rps-ikili{align-items:stretch;gap:12px}
 /* Başlık ve alt yazı alt alta: yan yanayken uzun alt yazı ikinci satıra
    iniyor ve iki tablonun başlık satırı farklı yükseklikte kalıyordu. */
