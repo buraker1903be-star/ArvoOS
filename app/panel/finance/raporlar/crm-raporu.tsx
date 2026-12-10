@@ -246,7 +246,7 @@ function TalepHunisi({ m }: { m: DovizliModel<CrmModeli> }) {
         <div className="rpk-panel-ozet"><b>{m.donusum === null ? "—" : percent(m.donusum)}</b><span>talepten kazanıma</span></div>
       </header>
       {m.yeniTalep ? (
-        <ol className="rpk-huni">
+        <ol className="rpk-huni rpc-huni">
           {huni.map((b, i) => {
             const onceki = i > 0 ? huni[i - 1].deger : 0;
             return <li key={b.ad}>

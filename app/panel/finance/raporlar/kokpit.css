@@ -166,3 +166,5 @@
 .rpc-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis,.rpc-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-cikis{background:var(--success)}
 .rpc-legend .is-talep{background:var(--info)}
 .rpc-legend .is-kazanim{background:var(--success)}
+/* "Teklif aşamasında" kokpitin 118px ad sütununa sığmıyor; baskıda "Teklif aşama…" diye kesiliyordu. */
+.rpc-huni li{grid-template-columns:136px minmax(0,1fr) 40px 92px}
