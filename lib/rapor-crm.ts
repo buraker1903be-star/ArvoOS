@@ -162,7 +162,7 @@ export const musteriAnahtari = gruplamaAnahtari;
 */
 
 /** Talep → kazanım anı: imzalı sözleşmelerin en erkeni (imza tarihi boşsa yok). */
-export function kazanimTarihleri(sozlesmeler: readonly CrmSozlesmesi[]): Map<string, string> {
+export function kazanimTarihleri(sozlesmeler: readonly Pick<CrmSozlesmesi, "status" | "opportunity_id" | "signed_at">[]): Map<string, string> {
   const harita = new Map<string, string>();
   for (const c of sozlesmeler) {
     if (!IMZALI.has(c.status) || !c.opportunity_id || !c.signed_at) continue;

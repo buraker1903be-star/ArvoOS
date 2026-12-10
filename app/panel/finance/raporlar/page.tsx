@@ -166,7 +166,7 @@ export default async function ReportingPage({
         {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
         {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
         {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
-        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} /> : null}
       </RaporSayfasi>
     );
   }
