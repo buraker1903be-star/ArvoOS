@@ -71,9 +71,9 @@ export function RaporSayfasi({
     Eskiden dönem hapta, künyede ve her göstergenin "Dönem" rozetinde
     yazıyordu. 10.12.2026: RPR-02 CRM, RPR-03 Tahsilat ve RPR-04 Finansal
     Performans da yalın (RPR-04'te Aylık / Yıllık aynı araç çubuğunda);
-    RPR-05 Personel Performansı da.
+    RPR-05 Personel Performansı ve RPR-06 Operasyon ve İş Akışı da.
   */
-  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat" || rapor.anahtar === "finans" || rapor.anahtar === "personel";
+  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat" || rapor.anahtar === "finans" || rapor.anahtar === "personel" || rapor.anahtar === "operasyon";
   return (
     <div className={`rpt rpt-tonlar rapor-sayfa${yalin ? " rapor-sayfa--yalin" : ""}`}>
       {yalin ? null : (

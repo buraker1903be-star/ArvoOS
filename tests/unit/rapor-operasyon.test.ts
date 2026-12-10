@@ -221,10 +221,10 @@ describe("operasyon Excel sayfaları", () => {
   });
   const sayfalar = operasyonSayfalari({ model, donemEtiket: "Bu ay" });
 
-  it("yedi sekme üretir", () => {
+  it("sekiz sekme, ekran sırasıyla", () => {
     assert.deepEqual(sayfalar.map((s) => s.ad), [
-      "Özet", "Durumlar", "Öncelikler", "Bekleyen taraf", "Ekip yükü",
-      "Termini geçmiş işler", "Aylara göre",
+      "Özet", "Aylara göre", "Durumlar", "Öncelikler", "Bekleyen taraf", "Bekleyen işler", "Ekip yükü",
+      "Termini geçmiş işler",
     ]);
   });
 
@@ -241,12 +241,12 @@ describe("operasyon Excel sayfaları", () => {
   });
 
   it("görev tamamlanma oranını oran olarak yazar", () => {
-    const satir = sayfalar[0].satirlar.find((r) => String(r[0]) === "Görev tamamlanma oranı");
+    const satir = sayfalar[0].satirlar.find((r) => String(r[0]).startsWith("Görev tamamlanma oranı"));
     assert.deepEqual(satir?.[1], { deger: 0.5, bicim: "yuzde" });
   });
 
   it("termini geçmiş işlerde termin tarih biçiminde", () => {
-    const sayfa = sayfalar[5];
+    const sayfa = sayfalar.find((x) => x.ad === "Termini geçmiş işler")!;
     assert.equal(sayfa.sutunlar[6].bicim, "tarih");
     assert.equal(sayfa.satirlar[0][6], "2026-10-01");
   });
@@ -261,8 +261,85 @@ describe("operasyon Excel sayfaları", () => {
 
   it("boş kurumda çökmez", () => {
     const bos = operasyonSayfalari({ model: calistir({}), donemEtiket: "Bu ay" });
-    const oran = bos[0].satirlar.find((r) => String(r[0]) === "Görev tamamlanma oranı");
+    const oran = bos[0].satirlar.find((r) => String(r[0]).startsWith("Görev tamamlanma oranı"));
     assert.deepEqual(oran?.[1], { deger: null, bicim: "yuzde" });
-    assert.equal(bos[0].satirlar.find((r) => String(r[0]) === "Ortalama tamamlanma süresi (gün)")?.[1], null);
+    assert.equal(bos[0].satirlar.find((r) => String(r[0]).startsWith("Ortalama tamamlanma süresi (gün"))?.[1], null);
+  });
+});
+
+/* 10.12.2026 — RPR-06 kompakt: esas tarihler ve kapsamlar (lib/rapor-operasyon → ESAS TARİHLER). */
+describe("RPR-06 kapsam ve esas tarihler", () => {
+  it("İş durumları = bugün açık + dönemde KAPANAN; dönem dışında kapanan girmez", () => {
+    const m = calistir({ isler: [
+      is({ id: "a", status: "in_progress" }),
+      is({ id: "b", status: "planned", created_at: "2025-01-01T09:00:00Z" }),
+      is({ id: "c", status: "completed", delivered_at: "2026-10-11T09:00:00Z" }),
+      is({ id: "d", status: "completed", delivered_at: "2026-09-11T09:00:00Z", updated_at: "2026-10-02T09:00:00Z" }),
+      is({ id: "e", status: "cancelled", updated_at: "2026-10-15T09:00:00Z" }),
+      is({ id: "f", status: "archived", archived_at: "2026-08-01T09:00:00Z", updated_at: "2026-10-15T09:00:00Z" }),
+    ] });
+    const toplam = m.durumDagilimi.reduce((t, d) => t + d.adet, 0);
+    assert.equal(toplam, 4, "a, b (açık) + c (ekimde teslim) + e (ekimde iptal); d eylülde teslim, f ağustosta arşiv");
+    assert.equal(m.iptalDonem, 1);
+    assert.equal(m.arsivDonem, 0, "arşiv anı archived_at, son hareket değil");
+    assert.equal(m.durumDagilimi.find((d) => d.anahtar === "completed")?.adet, 1);
+  });
+
+  it("teslim tarihi boş tamamlanmış iş son hareketle dönemlenir ve ayrıca sayılır", () => {
+    const m = calistir({ isler: [
+      is({ id: "a", status: "completed", delivered_at: null, updated_at: "2026-10-12T09:00:00Z" }),
+      is({ id: "b", status: "completed", delivered_at: "2026-10-13T09:00:00Z", assigned_employee_id: null }),
+    ] });
+    assert.equal(m.tamamlanan, 2);
+    assert.equal(m.tamamlananTeslimsiz, 1);
+    assert.equal(m.tamamlananAtanmis, 1, "Personel raporu yalnızca asıl sorumlusu olanı sayar");
+  });
+
+  it("ortalama süre yalnızca başlangıç tarihi olan işlerden; ölçülen adet yazılır", () => {
+    const m = calistir({ isler: [
+      is({ id: "a", status: "completed", start_date: "2026-10-01", delivered_at: "2026-10-11T09:00:00Z" }),
+      is({ id: "b", status: "completed", start_date: null, delivered_at: "2026-10-12T09:00:00Z" }),
+    ] });
+    assert.equal(m.ortSureGun, 10);
+    assert.equal(m.sureOlculen, 1);
+  });
+
+  it("termini girilmemiş görev gecikmiş SAYILMAZ, ayrıca sayılır", () => {
+    const m = calistir({
+      isler: [is({ id: "a" })],
+      adimlar: [adim({ workflow_id: "a", due_date: null }), adim({ workflow_id: "a", due_date: "2026-10-01" }), adim({ workflow_id: "a", is_completed: true, due_date: null })],
+    });
+    assert.equal(m.adimToplam, 3);
+    assert.equal(m.adimGeciken, 1);
+    assert.equal(m.adimTerminsiz, 1, "tamamlanmış görevin termini sorulmaz");
+  });
+
+  it("termini geçmiş payı: pay termini geçmiş açık iş, payda bütün açık işler", () => {
+    const m = calistir({ isler: [
+      is({ id: "a", due_date: "2026-10-01" }), is({ id: "b", due_date: "2026-11-01" }),
+      is({ id: "c", due_date: null }), is({ id: "d", status: "completed", due_date: "2026-09-01", delivered_at: "2026-10-05T09:00:00Z" }),
+    ] });
+    assert.equal(m.geciken, 1);
+    assert.equal(m.devamEden, 3);
+    assert.equal(m.terminsizAcik, 1);
+  });
+
+  it("ekip yükü işi ASIL sorumluya yazar; ek sorumlu yükü şişirmez", () => {
+    /* Ek sorumlular (operation_workflow_assignees) model girdisinde YOK: yük yalnızca assigned_employee_id'den. */
+    const m = calistir({ isler: [is({ id: "a", assigned_employee_id: "e1" }), is({ id: "b", assigned_employee_id: null })] });
+    assert.equal(m.kisiYuku.reduce((t, k) => t + k.aktif, 0), 2, "iş sayısı kadar, kişi sayısı kadar değil");
+    assert.ok(m.kisiYuku.some((k) => k.id === null && k.ad === "Atanmamış"));
+  });
+
+  it("Kim bekleniyor: yalnız müşteride / üçüncü tarafta bekleyen AÇIK işler, en uzun bekleyen üstte", () => {
+    const m = calistir({ isler: [
+      is({ id: "a", waiting_party: "customer", waiting_since: "2026-10-10T09:00:00Z" }),
+      is({ id: "b", waiting_party: "third_party", waiting_since: "2026-10-02T09:00:00Z" }),
+      is({ id: "c", waiting_party: "us" }),
+      is({ id: "d", waiting_party: "customer", status: "completed", delivered_at: "2026-10-05T09:00:00Z" }),
+    ] });
+    assert.deepEqual(m.bekleyenIsler.map((x) => x.id), ["b", "a"]);
+    assert.equal(m.bizdeOlmayan, 2);
+    assert.equal(m.bekleyenIsler[0].taraf, "Üçüncü tarafta");
   });
 });

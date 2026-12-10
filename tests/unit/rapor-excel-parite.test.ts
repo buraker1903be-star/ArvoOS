@@ -165,11 +165,17 @@ describe("Excel ↔ ekran paritesi", () => {
         adimlar: [], personelAdi: new Map([["e1", "Ayşe"], ["e2", "Mehmet"]]),
       });
       const s = operasyonSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[4], 1), `tohum ${tohum} ekip aktif`);
-      yakin(ozet(s, "Termini geçmiş iş (şu an)"), sutunToplami(s[4], 2), `tohum ${tohum} ekip geciken`);
-      yakin(ozet(s, "Dönemde tamamlanan iş"), sutunToplami(s[4], 3), `tohum ${tohum} ekip tamamlanan`);
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[2], 1), `tohum ${tohum} öncelik`);
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[3], 1), `tohum ${tohum} bekleyen taraf`);
+      /* Sekmeler ADIYLA (10.12.2026: sıra ekranı izliyor). */
+      const sk = (ad: string) => s.find((x) => x.ad === ad)!;
+      const ACIK = "Güncel açık iş (bugün: planlandı + devam ediyor + beklemede)";
+      yakin(ozet(s, ACIK), sutunToplami(sk("Ekip yükü"), 1), `tohum ${tohum} ekip aktif`);
+      yakin(ozet(s, "Termini geçmiş açık iş (bugün, termine göre)"), sutunToplami(sk("Ekip yükü"), 2), `tohum ${tohum} ekip geciken`);
+      yakin(ozet(s, "Dönemde tamamlanan iş (teslim tarihi)"), sutunToplami(sk("Ekip yükü"), 3), `tohum ${tohum} ekip tamamlanan`);
+      yakin(ozet(s, ACIK), sutunToplami(sk("Öncelikler"), 1), `tohum ${tohum} öncelik`);
+      yakin(ozet(s, ACIK), sutunToplami(sk("Bekleyen taraf"), 1), `tohum ${tohum} bekleyen taraf`);
+      /* Durumlar = bugün açık + dönemde kapanan (tamamlanan + iptal + arşiv). */
+      yakin(ozet(s, ACIK) + ozet(s, "Dönemde tamamlanan iş (teslim tarihi)") + m.iptalDonem + m.arsivDonem, sutunToplami(sk("Durumlar"), 1), `tohum ${tohum} durumlar`);
+      yakin(ozet(s, "Müşteride / üçüncü tarafta bekleyen açık iş (bugün)"), sk("Bekleyen işler").satirlar.length, `tohum ${tohum} bekleyen işler`);
     }
   });
 
