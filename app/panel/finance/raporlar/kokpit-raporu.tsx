@@ -211,9 +211,9 @@ function AnaGostergeler({ tl, dovizler }: { tl: KokpitModeli; dovizler: Doviz[] 
       <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="brand" deger={money(tl.salesValue)} alt={satisAlt} doviz={dovizSatiri(dovizler, (m) => m.salesValue)} />
       <Gosterge ad="Brüt iş kârı" ikon="chart" ton={tl.grossProfit >= 0 ? "success" : "danger"} deger={money(tl.grossProfit)}
         ek={<p className="rpk-marj">Brüt marj <b>{tl.salesValue ? percent(tl.grossMargin) : "—"}</b></p>}
-        alt={`Bu sözleşmelerin tutarı − iş maliyeti (${money(tl.contractedCost)})`} doviz={dovizSatiri(dovizler, (m) => m.grossProfit)} />
-      <Gosterge ad="Tahsilat" ikon="wallet" ton="info" deger={money(tl.collections)} alt="Dönemde cari hesaplara giren müşteri ödemesi (TRY)" doviz={dovizSatiri(dovizler, (m) => m.collections)} />
-      <Gosterge ad="Net nakit hareketi" ikon="flow" ton={tl.realizedProfit >= 0 ? "success" : "danger"} deger={money(tl.realizedProfit)} alt="Dönemde tahsilat − ödenen iş maliyeti − ödenen genel gider (TRY)" doviz={dovizSatiri(dovizler, (m) => m.realizedProfit)} />
+        alt={`Bu sözleşmeler − iş maliyeti (${money(tl.contractedCost)})`} doviz={dovizSatiri(dovizler, (m) => m.grossProfit)} />
+      <Gosterge ad="Tahsilat" ikon="wallet" ton="info" deger={money(tl.collections)} alt="Dönemde cari hesaplara giren ödeme (TRY)" doviz={dovizSatiri(dovizler, (m) => m.collections)} />
+      <Gosterge ad="Net nakit hareketi" ikon="flow" ton={tl.realizedProfit >= 0 ? "success" : "danger"} deger={money(tl.realizedProfit)} alt="Tahsilat − dönemde ödenen maliyet ve gider (TRY)" doviz={dovizSatiri(dovizler, (m) => m.realizedProfit)} />
     </section>
   );
 }

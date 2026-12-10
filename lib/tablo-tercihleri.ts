@@ -204,7 +204,7 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "aciklama", ad: "Açıklama", sabit: true, sira: m("aciklama") },
     { anahtar: "is", ad: "Bağlı iş", sira: m("is") },
     { anahtar: "tedarikci", ad: "Tedarikçi", sira: m("tedarikci") },
-    { anahtar: "toplam", ad: "Toplam sözleşme değeri", sira: s("toplam"), sag: true },
+    { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
     { anahtar: "odenen", ad: "Ödenen", sira: s("odenen"), sag: true },
     { anahtar: "kalan", ad: "Kalan", sira: s("kalan"), sag: true },
     { anahtar: "yansitilan", ad: "Yansıtılan", sira: s("yansitilan"), sag: true },
@@ -260,7 +260,7 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "adet", ad: "Sözleşme", sira: s("adet"), sag: true },
     { anahtar: "ilk", ad: "İlk imza", sira: t("ilk") },
     { anahtar: "son", ad: "Son imza", sira: t("son") },
-    { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
+    { anahtar: "toplam", ad: "Toplam sözleşme değeri", sira: s("toplam"), sag: true },
   ],
   rapor_teklif_bekleyen: [
     { anahtar: "sozlesme", ad: "Sözleşme", sabit: true, sira: m("sozlesme") },
