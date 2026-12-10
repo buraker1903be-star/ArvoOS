@@ -128,7 +128,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
 
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
       <Gosterge ad="Yeni talep" ikon="inbox" ton="brand" deger={String(m.yeniTalep)}
-        alt={m.yeniTalep ? `${money(m.yeniTalepDegeri)} tahmini değer (TRY)` : "Dönemde açılan talep yok"} doviz={null} />
+        alt={!m.yeniTalep ? "Dönemde açılan talep yok" : m.yeniTalepDegeri ? `${money(m.yeniTalepDegeri)} tahmini değer (TRY)` : "Tahmini değer girilmemiş"} doviz={null} />
       <Gosterge ad="Kazanılan talep" ikon="seal" ton="success" deger={String(m.kazanilan)}
         ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b></p>}
         alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten` : "Dönemde açılan talep yok"} doviz={null} />
@@ -136,7 +136,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         alt={m.kayipSebepleri[0] ? `Kayıp kararı bu dönemde · en sık: ${m.kayipSebepleri[0].ad}` : "Dönemde kaybedilen talep yok"} doviz={null} />
       <Gosterge ad="Tekrar eden müşteri" ikon="users" ton="gold" deger={String(m.tekrarEden)}
         ek={<p className="rpk-marj">İlk kez imzalayan <b>{m.yeniMusteri}</b> müşteri</p>}
-        alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `İmzalayanların ${percent(m.tekrarOrani)}'i · birden fazla sözleşmesi var`} doviz={null} />
+        alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `Tekrar oranı ${percent(m.tekrarOrani)} · birden fazla sözleşmesi olan`} doviz={null} />
     </section>
 
     <div className="rpk-analiz">
@@ -170,7 +170,8 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
               <span>{a.talep} · {a.kazanilan}</span>
             </div>)}
           </div>
-          <div className="rpt-legend"><span><i className="is-lead" />Talep</span><span><i className="is-sale" />Kazanım</span></div>
+          {/* Açıklama renkleri çubuklarla aynı (kokpit.css → .rpc-aylik). Eskiden açıklama mavi/yeşil, çubuklar yeşil/turuncuydu. */}
+          <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Talep</span><span><i className="is-kazanim" />Kazanım</span></div>
         </> : <p className="rpt-empty-note">{ayAraligi} arasında talep ya da kazanım kaydı yok.</p>}
       </section>
     </div>

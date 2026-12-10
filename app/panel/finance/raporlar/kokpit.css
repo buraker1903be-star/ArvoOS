@@ -161,3 +161,8 @@
 .rpc-aylik .rapor-aylik-cubuk{height:110px}
 .rpc-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
 .rpc-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+/* Talep ve kazanım çubukları açıklamayla aynı iki ton: bilgi ve başarı. */
+.rpc-aylik .rapor-aylik-cubuk.is-ikili i.is-gelir,.rpc-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-gelir{background:var(--info)}
+.rpc-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis,.rpc-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-cikis{background:var(--success)}
+.rpc-legend .is-talep{background:var(--info)}
+.rpc-legend .is-kazanim{background:var(--success)}
