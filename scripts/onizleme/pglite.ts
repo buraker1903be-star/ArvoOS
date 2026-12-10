@@ -86,6 +86,9 @@ async function kur(): Promise<Pg> {
   /* Teklif/sözleşme kenar durumları (RPR-07 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda açılır, yayındaki
      önizlemede yok — başka raporların sayılarını (RPR-00/01) değiştirir. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_TEKLIF_KALABALIK === "1") await db.exec(TEKLIF_KALABALIK_TOHUMU);
+  /* Demo kurumda raporlar (imza tarihi eksik kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda; yayındaki önizlemede
+     demo kurumun paketi değişmesin. */
+  if (process.env.ARVOOS_ONIZLEME_DEMO_RAPOR === "1") await db.exec(DEMO_RAPOR_TOHUMU);
   /* Personel kalabalığı (RPR-05 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda; satış/operasyon sayılarını değiştirir. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_PERSONEL_KALABALIK === "1") await db.exec(PERSONEL_KALABALIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
@@ -1921,4 +1924,15 @@ begin
   on conflict (id) do nothing;
 end
 $personelkalabalik$;
+`;
+
+/*
+  DEMO KURUMDA RAPORLAR (10.12.2026, ARVOOS_ONIZLEME_DEMO_RAPOR=1): demo kurumda (11111111-…) imza tarihi boş iki imzalı
+  sözleşme var (Kasım 2026, ₺12.000 + 2.400 USD) ama paketinde raporlama yok; rapor adresi "modül kapalı"ya
+  yönleniyordu. Ortak imza kuralının ekran/Excel/PDF kabulü için modüller yalnız yerel sunucuda açılıyor.
+*/
+const DEMO_RAPOR_TOHUMU = `
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+select '${MUSTERI}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr', 'reporting')
+on conflict (organization_id, module_code) do update set is_enabled = true;
 `;
