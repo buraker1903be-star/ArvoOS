@@ -32,10 +32,11 @@ const GUN = /^\d{4}-\d{2}-\d{2}$/;
 const YONTEMLER = new Set(["havale", "nakit", "diger"]);
 const metin = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 
-async function baglam() {
+/* Maaş ve hakediş ayrı yetkiler (10.12.2026, Ücret ve Hakediş sekmeleri); eskiden ikisi de hr.maas.yonet'ti. */
+async function baglam(yetki: "hr.maas.yonet" | "hr.hakedis.yonet" = "hr.maas.yonet") {
   const context = await getPanelContext();
   if (!context.modules.some((m) => m.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
-  assertYetki(context.yetkiler, "hr.maas.yonet");
+  assertYetki(context.yetkiler, yetki);
   assertModuleKeyAccess(context.membership.role, "hr", context.hiddenModuleKeys);
   return context;
 }
@@ -188,7 +189,7 @@ async function maasOdemesiGeriAl__impl(f: FormData) {
 // ---------------------------------------------------------------- Hakediş
 
 async function hakedisKaydet__impl(f: FormData) {
-  const { supabase, membership, userId } = await baglam();
+  const { supabase, membership, userId } = await baglam("hr.hakedis.yonet");
   const org = membership.organization_id;
   const kisi = metin(f, "employee_id", 40);
   const aciklama = metin(f, "aciklama", 200);
@@ -214,7 +215,7 @@ async function hakedisKaydet__impl(f: FormData) {
 }
 
 async function hakedisOde__impl(f: FormData) {
-  const { supabase, membership, userId } = await baglam();
+  const { supabase, membership, userId } = await baglam("hr.hakedis.yonet");
   const org = membership.organization_id;
   const id = metin(f, "id", 40);
   const tarih = metin(f, "tarih", 10) || todayInIstanbul();
@@ -222,7 +223,7 @@ async function hakedisOde__impl(f: FormData) {
   if (!UUID.test(id)) throw new Error("Hakediş bulunamadı.");
   if (!GUN.test(tarih) || !YONTEMLER.has(yontem)) throw new Error("Ödeme bilgisi geçersiz.");
   const { data: h, error } = await supabase.from("hr_hakedisler")
-    .select("id,aciklama,tutar,stopaj,durum,hr_employees(full_name)").eq("id", id).eq("organization_id", org).maybeSingle();
+    .select("id,aciklama,tutar,stopaj,durum,para_birimi,hr_employees(full_name)").eq("id", id).eq("organization_id", org).maybeSingle();
   if (error) throw new Error("Hakediş okunamadı: " + error.message);
   if (!h) throw new Error("Hakediş bulunamadı.");
   if (h.durum !== "bekliyor") throw new Error("Yalnızca ödeme bekleyen hakediş ödenir.");
@@ -232,7 +233,8 @@ async function hakedisOde__impl(f: FormData) {
   const { data: gider, error: giderHatasi } = await supabase.from("finance_transactions").insert({
     organization_id: org, transaction_type: "expense", status: "paid",
     title: `Hakediş · ${ad} · ${h.aciklama}`.slice(0, 180), counterparty: ad, category: "Serbest Çalışan Hakedişi",
-    amount: net, currency: "TRY", due_date: tarih, paid_at: tarih, created_by: userId,
+    /* Dövizli prim hakedişi kendi para biriminde gider olur (10.12.2026); eskiden hepsi TRY yazılıyordu. */
+    amount: net, currency: (h as { para_birimi?: string }).para_birimi || "TRY", due_date: tarih, paid_at: tarih, created_by: userId,
   }).select("id").single();
   if (giderHatasi) throw new Error("Finans gideri yazılamadı: " + giderHatasi.message);
   const { data: guncellenen, error: hata } = await supabase.from("hr_hakedisler")
@@ -246,7 +248,7 @@ async function hakedisOde__impl(f: FormData) {
 }
 
 async function hakedisGeriAl__impl(f: FormData) {
-  const { supabase, membership } = await baglam();
+  const { supabase, membership } = await baglam("hr.hakedis.yonet");
   const org = membership.organization_id;
   const id = metin(f, "id", 40);
   if (!UUID.test(id)) throw new Error("Hakediş bulunamadı.");
@@ -261,7 +263,7 @@ async function hakedisGeriAl__impl(f: FormData) {
 }
 
 async function hakedisSil__impl(f: FormData) {
-  const { supabase, membership } = await baglam();
+  const { supabase, membership } = await baglam("hr.hakedis.yonet");
   const id = metin(f, "id", 40);
   if (!UUID.test(id)) throw new Error("Hakediş bulunamadı.");
   /* Ödenmiş hakediş silinmiyor (RLS de reddediyor): gideri ve müşavire

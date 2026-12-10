@@ -258,5 +258,96 @@
         "ad": "public.prim_tahsilat_hareketleri"
       }
     ]
+  },
+  {
+    "migration": "20261210203332_prim_kurallari_ve_hakedis_onayi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_atama_gecmisi"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_kurallari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_hesaplari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_satirlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_operasyon_atama_gecmisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_imza_temsilcisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_iade_kaynagi_tutarli"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_tahsilat_hareketleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_hesabini_onayla"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_operasyon_atama_gecmisi",
+        "tablo": "public.operation_workflows"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_imza_temsilcisi",
+        "tablo": "public.crm_contracts"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_iade_kaynagi_tutarli",
+        "tablo": "public.account_entries"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_contracts",
+        "sutun": "imza_temsilcisi_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "iade_kaynak_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "kaynak"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_ekip"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_donem"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_hesap_id"
+      }
+    ]
   }
 ]

@@ -1,0 +1,493 @@
+/*
+  İK PRİM KURALLARI VE HAKEDİŞ ONAYI (10.12.2026, #346 · önizleme).
+
+  Eskiden prim iki sabit oranla hesaplanıyordu (personel kartındaki satış
+  ve operasyon oranı): satış primi tahsilattan, fırsatın BUGÜNKÜ
+  temsilcisine; operasyon primi işin tamamlandığı anda asıl sorumluya
+  (accrue_operation_commission). Kural yoktu, dönem onayı yoktu, prim
+  Hakedişler'e hiç girmiyordu. Bu migration kural tabanlı hesabın
+  veritabanı tarafını kurar; hesabın kendisi saf modülde
+  (lib/prim-motoru.ts), çünkü taslak döküm sayfada üretilip yetkili
+  onaylayınca yazılıyor.
+
+  Eski oran tabanlı yapı (hr_operation_commissions, hr_commission_payments,
+  personel detayındaki prim penceresi) DOKUNULMADAN kalıyor: mevcut kayıtlar
+  ve ödemeler bozulmasın. Yeni yol kural → taslak → onay → hakediş.
+
+  Kaynak verideki dört boşluk da burada kapanıyor:
+  1. Operasyon atama geçmişi yoktu (yalnızca adla yazılan, bazı yollarda
+     hiç yazılmayan etkinlik kaydı). "Ay içinde asıl sorumlu olarak atanan
+     iş" için atama anı gerekiyor → operasyon_atama_gecmisi, tetikleyiciyle.
+  2. Sözleşme imzalandığı andaki satış temsilcisi tutulmuyordu; fırsatın
+     temsilcisi sonradan değişince prim de kayıyordu → imza_temsilcisi_id.
+  3. İade, iade ettiği tahsilata bağlı değildi → account_entries.iade_kaynak_id.
+  4. Hakediş tek para birimliydi (TL) ve kaynağı belli değildi → para_birimi,
+     kaynak, prim_* sütunları.
+
+  GERİ ALMA (önizleme dışına çıkmadan önce gerekirse; bu dosya canlıya
+  UYGULANMADI):
+    drop function if exists public.prim_hesabini_onayla(uuid, date, jsonb, jsonb, text);
+    drop table if exists public.hr_prim_satirlari, public.hr_prim_hesaplari, public.hr_prim_kurallari;
+    alter table public.hr_hakedisler drop column if exists prim_hesap_id, drop column if exists prim_donem,
+      drop column if exists prim_ekip, drop column if exists kaynak, drop column if exists para_birimi;
+    drop trigger if exists arvo_iade_kaynagi_tutarli on public.account_entries;
+    drop function if exists private.arvo_iade_kaynagi_tutarli();
+    alter table public.account_entries drop column if exists iade_kaynak_id;
+    drop trigger if exists arvo_imza_temsilcisi on public.crm_contracts;
+    drop function if exists private.arvo_imza_temsilcisi();
+    alter table public.crm_contracts drop column if exists imza_temsilcisi_id;
+    drop trigger if exists arvo_operasyon_atama_gecmisi on public.operation_workflows;
+    drop function if exists private.arvo_operasyon_atama_gecmisi();
+    drop table if exists public.operasyon_atama_gecmisi;
+    -- prim_tahsilat_hareketleri'nin önceki imzası 20261209035723'teki tanımla yeniden kurulur.
+*/
+
+-- ─── 1. Operasyon atama geçmişi ────────────────────────────────────────────
+create table if not exists public.operasyon_atama_gecmisi (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  workflow_id uuid not null references public.operation_workflows(id) on delete cascade,
+  employee_id uuid not null references public.hr_employees(id) on delete cascade,
+  basladi timestamptz not null default now(),
+  bitti timestamptz,
+  check (bitti is null or bitti >= basladi)
+);
+create index if not exists operasyon_atama_gecmisi_is_idx on public.operasyon_atama_gecmisi (organization_id, workflow_id, basladi);
+create unique index if not exists operasyon_atama_gecmisi_acik_tek on public.operasyon_atama_gecmisi (workflow_id) where bitti is null;
+
+create or replace function private.arvo_operasyon_atama_gecmisi()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.assigned_employee_id is not distinct from old.assigned_employee_id then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' then
+    update public.operasyon_atama_gecmisi set bitti = now()
+      where workflow_id = new.id and bitti is null;
+  end if;
+  if new.assigned_employee_id is not null then
+    insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id)
+      values (new.organization_id, new.id, new.assigned_employee_id);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.arvo_operasyon_atama_gecmisi() from public, anon, authenticated;
+
+drop trigger if exists arvo_operasyon_atama_gecmisi on public.operation_workflows;
+create trigger arvo_operasyon_atama_gecmisi
+  after insert or update of assigned_employee_id on public.operation_workflows
+  for each row execute function private.arvo_operasyon_atama_gecmisi();
+
+-- Geçmişi olmayan eski işler: esas an işin açıldığı an (gerçek atama anı bilinmiyor; raporda yazılı).
+insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi)
+select w.organization_id, w.id, w.assigned_employee_id, w.created_at
+from public.operation_workflows w
+where w.assigned_employee_id is not null
+  and not exists (select 1 from public.operasyon_atama_gecmisi g where g.workflow_id = w.id);
+
+alter table public.operasyon_atama_gecmisi enable row level security;
+drop policy if exists operasyon_atama_gecmisi_oku on public.operasyon_atama_gecmisi;
+create policy operasyon_atama_gecmisi_oku on public.operasyon_atama_gecmisi
+  for select to authenticated
+  using (private.arvo_is_privileged_member(organization_id)
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager']));
+revoke all on table public.operasyon_atama_gecmisi from public, anon, authenticated;
+grant select on table public.operasyon_atama_gecmisi to authenticated;
+grant all on table public.operasyon_atama_gecmisi to service_role;
+
+-- ─── 2. İmza anındaki satış temsilcisi ─────────────────────────────────────
+alter table public.crm_contracts
+  add column if not exists imza_temsilcisi_id uuid references public.hr_employees(id) on delete set null;
+
+/*
+  İmza anında fırsatın temsilcisi yazılır; sonra değişmez. Yalnızca BOŞ
+  değer (imza anında temsilci yoktu) yetkili tarafından doğrulanabilir —
+  dolu değeri panelden değiştirmek primi başkasına taşımak demek.
+  İmza işlevleri security definer olduğu için (current_user ≠ authenticated)
+  kural onları engellemez.
+*/
+/* security INVOKER: kural çağıranın rolüne (current_user) bakıyor; definer
+   olsaydı içeride current_user hep sahip olur ve koruma hiç çalışmazdı
+   (AGENTS.md, arvo_guard_contract_signature'daki aynı kural). Fırsat
+   okuması imza işlevlerinin (definer) bağlamında yapılıyor. */
+create or replace function private.arvo_imza_temsilcisi()
+returns trigger
+language plpgsql
+security invoker
+set search_path to ''
+as $$
+begin
+  if new.status in ('signed', 'completed') and new.imza_temsilcisi_id is null
+     and (tg_op = 'INSERT' or old.status not in ('signed', 'completed')) then
+    select o.assigned_employee_id into new.imza_temsilcisi_id
+      from public.crm_opportunities o
+      where o.id = new.opportunity_id and o.organization_id = new.organization_id;
+  end if;
+  if tg_op = 'UPDATE' and current_user in ('authenticated', 'anon')
+     and new.imza_temsilcisi_id is distinct from old.imza_temsilcisi_id then
+    if old.imza_temsilcisi_id is not null then
+      raise exception 'İmza anındaki satış temsilcisi değiştirilemez.' using errcode = '42501';
+    end if;
+    if not private.arvo_yetenek_acik(new.organization_id, 'hr.prim.onayla', 'hr', array['admin']) then
+      raise exception 'Satış temsilcisini doğrulama yetkiniz yok.' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.arvo_imza_temsilcisi() from public, anon, authenticated;
+
+drop trigger if exists arvo_imza_temsilcisi on public.crm_contracts;
+create trigger arvo_imza_temsilcisi
+  before insert or update on public.crm_contracts
+  for each row execute function private.arvo_imza_temsilcisi();
+
+-- Eski imzalı sözleşmeler: imza anındaki temsilci bilinmiyor, bugünkü temsilci yazılır (raporda yazılı).
+update public.crm_contracts c set imza_temsilcisi_id = o.assigned_employee_id
+from public.crm_opportunities o
+where o.id = c.opportunity_id and c.status in ('signed', 'completed')
+  and c.imza_temsilcisi_id is null and o.assigned_employee_id is not null;
+
+-- ─── 3. İadenin kaynak tahsilatı ───────────────────────────────────────────
+alter table public.account_entries
+  add column if not exists iade_kaynak_id uuid references public.account_entries(id) on delete set null;
+
+create or replace function private.arvo_iade_kaynagi_tutarli()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if new.iade_kaynak_id is null then return new; end if;
+  if not (new.entry_type = 'debit' and new.source_type = 'adjustment') then
+    raise exception 'Kaynak tahsilat yalnızca iade satırına yazılır.' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.account_entries k
+    where k.id = new.iade_kaynak_id and k.organization_id = new.organization_id
+      and k.entry_type = 'credit' and k.source_type = 'payment'
+      and k.party_id is not distinct from new.party_id
+  ) then
+    raise exception 'İadenin kaynağı aynı müşterinin bir tahsilatı olmalı.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.arvo_iade_kaynagi_tutarli() from public, anon, authenticated;
+drop trigger if exists arvo_iade_kaynagi_tutarli on public.account_entries;
+create trigger arvo_iade_kaynagi_tutarli
+  before insert or update of iade_kaynak_id on public.account_entries
+  for each row execute function private.arvo_iade_kaynagi_tutarli();
+
+-- Prim matrahı işlevi sözleşme, para birimi ve iade kaynağını da verir (dönüş tipi değiştiği için yeniden kuruluyor).
+drop function if exists public.prim_tahsilat_hareketleri(uuid);
+create function public.prim_tahsilat_hareketleri(p_org uuid)
+returns table (id uuid, party_id uuid, entry_type text, amount bigint, transaction_date date, contract_id uuid, currency text, iade_kaynak_id uuid)
+language plpgsql
+stable security definer
+set search_path to ''
+as $$
+begin
+  if not private.arvo_yetenek_acik(p_org, 'hr.prim.gor', 'hr', array['admin', 'manager']) then
+    raise exception 'Prim hesaplarını görme yetkiniz yok.' using errcode = '42501';
+  end if;
+  return query
+    select e.id, e.party_id, e.entry_type::text, e.amount::bigint, e.transaction_date::date,
+           e.contract_id, coalesce(e.currency, 'TRY')::text, e.iade_kaynak_id
+    from public.account_entries e
+    where e.organization_id = p_org
+      and ((e.entry_type = 'credit' and e.source_type = 'payment')
+        or (e.entry_type = 'debit' and e.source_type = 'adjustment'));
+end;
+$$;
+revoke all on function public.prim_tahsilat_hareketleri(uuid) from public, anon;
+grant execute on function public.prim_tahsilat_hareketleri(uuid) to authenticated;
+
+-- ─── 4. Prim kuralları ─────────────────────────────────────────────────────
+create table if not exists public.hr_prim_kurallari (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  ad text not null check (char_length(btrim(ad)) between 2 and 120),
+  ekip text not null check (ekip in ('satis', 'operasyon')),
+  tur text not null check (tur in (
+    'sozlesme_yuzde', 'satis_sabit', 'tahsilat_yuzde', 'satis_kademeli', 'satis_hedef', 'yeni_musteri',
+    'atama_yuzde', 'is_sabit', 'tamamlanan_is', 'is_kademeli', 'operasyon_hedef')),
+  olay text not null check (olay in ('imza', 'tahsilat', 'atama', 'tamamlanma', 'donem')),
+  kapsam_personel uuid[] not null default '{}',
+  kapsam_departman uuid[] not null default '{}',
+  gecerli_bas date not null,
+  gecerli_bit date check (gecerli_bit is null or gecerli_bit >= gecerli_bas),
+  matrah text not null default 'kdv_dahil' check (matrah in ('kdv_dahil', 'kdv_haric')),
+  oran numeric(6,3) check (oran is null or (oran >= 0 and oran <= 100)),
+  sabit_tutar bigint check (sabit_tutar is null or sabit_tutar >= 0),
+  para_birimi text not null default 'TRY' check (para_birimi ~ '^[A-Z]{3}$'),
+  kademeler jsonb not null default '[]'::jsonb check (jsonb_typeof(kademeler) = 'array'),
+  kademe_yontemi text check (kademe_yontemi is null or kademe_yontemi in ('asan_kisim', 'toplam')),
+  hedef_esigi numeric(6,2) not null default 100 check (hedef_esigi > 0 and hedef_esigi <= 1000),
+  hedef_idleri uuid[] not null default '{}',
+  birlikte_kurallar uuid[] not null default '{}',
+  oncelik integer not null default 100 check (oncelik between 1 and 1000),
+  aktif boolean not null default true,
+  aciklama text check (aciklama is null or char_length(aciklama) <= 500),
+  olusturan uuid,
+  olusturuldu timestamptz not null default now(),
+  guncellendi timestamptz not null default now(),
+  check (oran is not null or sabit_tutar is not null or jsonb_array_length(kademeler) > 0)
+);
+create index if not exists hr_prim_kurallari_kurum_idx on public.hr_prim_kurallari (organization_id, ekip, aktif);
+
+alter table public.hr_prim_kurallari enable row level security;
+drop policy if exists hr_prim_kurallari_oku on public.hr_prim_kurallari;
+create policy hr_prim_kurallari_oku on public.hr_prim_kurallari
+  for select to authenticated
+  using (private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager'])
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.kural.yonet', 'hr', array['admin']));
+drop policy if exists hr_prim_kurallari_ekle on public.hr_prim_kurallari;
+create policy hr_prim_kurallari_ekle on public.hr_prim_kurallari
+  for insert to authenticated
+  with check (private.arvo_yetenek_acik(organization_id, 'hr.prim.kural.yonet', 'hr', array['admin']));
+drop policy if exists hr_prim_kurallari_guncelle on public.hr_prim_kurallari;
+create policy hr_prim_kurallari_guncelle on public.hr_prim_kurallari
+  for update to authenticated
+  using (private.arvo_yetenek_acik(organization_id, 'hr.prim.kural.yonet', 'hr', array['admin']))
+  with check (private.arvo_yetenek_acik(organization_id, 'hr.prim.kural.yonet', 'hr', array['admin']));
+drop policy if exists hr_prim_kurallari_sil on public.hr_prim_kurallari;
+create policy hr_prim_kurallari_sil on public.hr_prim_kurallari
+  for delete to authenticated
+  using (private.arvo_yetenek_acik(organization_id, 'hr.prim.kural.yonet', 'hr', array['admin']));
+revoke all on table public.hr_prim_kurallari from public, anon, authenticated;
+grant select, insert, update, delete on table public.hr_prim_kurallari to authenticated;
+grant all on table public.hr_prim_kurallari to service_role;
+
+-- ─── 5. Onaylanan prim satırları ve onay kayıtları ─────────────────────────
+alter table public.hr_hakedisler
+  add column if not exists para_birimi text not null default 'TRY' check (para_birimi ~ '^[A-Z]{3}$'),
+  add column if not exists kaynak text not null default 'manuel' check (kaynak in ('manuel', 'prim')),
+  add column if not exists prim_ekip text check (prim_ekip is null or prim_ekip in ('satis', 'operasyon')),
+  add column if not exists prim_donem date,
+  add column if not exists prim_hesap_id uuid;
+
+create table if not exists public.hr_prim_hesaplari (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  donem date not null check (donem = date_trunc('month', donem)::date),
+  filtre jsonb not null default '{}'::jsonb,
+  onaylayan uuid,
+  onaylandi timestamptz not null default now(),
+  yeni_satir integer not null default 0,
+  duzeltme integer not null default 0,
+  hakedis_sayisi integer not null default 0
+);
+create index if not exists hr_prim_hesaplari_kurum_idx on public.hr_prim_hesaplari (organization_id, donem desc);
+
+create table if not exists public.hr_prim_satirlari (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  employee_id uuid not null references public.hr_employees(id) on delete restrict,
+  donem date not null check (donem = date_trunc('month', donem)::date),
+  islenen_donem date not null check (islenen_donem = date_trunc('month', islenen_donem)::date),
+  ekip text not null check (ekip in ('satis', 'operasyon')),
+  kural_id uuid references public.hr_prim_kurallari(id) on delete restrict,
+  kural_ozeti jsonb not null check (jsonb_typeof(kural_ozeti) = 'object'),
+  kaynak_turu text not null check (kaynak_turu in ('sozlesme', 'is', 'tahsilat', 'iade', 'hedef', 'donem', 'musteri')),
+  kaynak_id uuid,
+  kaynak_ref text check (kaynak_ref is null or char_length(kaynak_ref) <= 200),
+  olay_tarihi date,
+  matrah bigint not null default 0,
+  oran numeric(6,3),
+  sabit_tutar bigint,
+  tutar bigint not null,
+  para_birimi text not null default 'TRY' check (para_birimi ~ '^[A-Z]{3}$'),
+  bilesenler jsonb not null default '{}'::jsonb check (jsonb_typeof(bilesenler) = 'object'),
+  anahtar text not null check (char_length(anahtar) between 3 and 300),
+  surum integer not null default 0 check (surum >= 0),
+  duzeltilen_satir_id uuid references public.hr_prim_satirlari(id) on delete restrict,
+  hesap_id uuid not null references public.hr_prim_hesaplari(id) on delete restrict,
+  hakedis_id uuid references public.hr_hakedisler(id) on delete set null,
+  olusturan uuid,
+  olusturuldu timestamptz not null default now(),
+  unique (organization_id, anahtar, surum),
+  check ((surum = 0) = (duzeltilen_satir_id is null))
+);
+create index if not exists hr_prim_satirlari_kisi_idx on public.hr_prim_satirlari (organization_id, employee_id, donem);
+create index if not exists hr_prim_satirlari_hakedis_idx on public.hr_prim_satirlari (hakedis_id) where hakedis_id is not null;
+
+alter table public.hr_prim_hesaplari enable row level security;
+drop policy if exists hr_prim_hesaplari_oku on public.hr_prim_hesaplari;
+create policy hr_prim_hesaplari_oku on public.hr_prim_hesaplari
+  for select to authenticated
+  using (private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager']));
+revoke all on table public.hr_prim_hesaplari from public, anon, authenticated;
+grant select on table public.hr_prim_hesaplari to authenticated;
+grant all on table public.hr_prim_hesaplari to service_role;
+
+-- Satırları prim yetkilisi okur; kişi YALNIZCA kendi satırlarını görür. Yazma yalnızca onay işleviyle.
+alter table public.hr_prim_satirlari enable row level security;
+drop policy if exists hr_prim_satirlari_oku on public.hr_prim_satirlari;
+create policy hr_prim_satirlari_oku on public.hr_prim_satirlari
+  for select to authenticated
+  using (private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager'])
+    or exists (select 1 from public.hr_employees e
+      where e.id = hr_prim_satirlari.employee_id and e.organization_id = hr_prim_satirlari.organization_id
+        and e.user_id = (select auth.uid())));
+revoke all on table public.hr_prim_satirlari from public, anon, authenticated;
+grant select on table public.hr_prim_satirlari to authenticated;
+grant all on table public.hr_prim_satirlari to service_role;
+
+-- ─── 6. Onay: taslağı yazar, hakedişe aktarır ─────────────────────────────
+/*
+  p_satirlar her prim ANAHTARI için HEDEF toplamı taşır (kural + kaynak +
+  personel). İşlev kilit altında mevcut toplamla kıyaslar:
+    - anahtar yoksa ilk satır (sürüm 0),
+    - varsa ve toplam farklıysa fark kadar DÜZELTME satırı (ilk satırın
+      hakedişine bağlı),
+    - toplam aynıysa hiçbir şey.
+  Tekrar onay, tekrar hesaplama ve eşzamanlı iki onay bu yüzden aynı primi
+  iki kez yazamaz: ikinci çağrı kilidi bekler, sonra farkı sıfır bulur.
+  (organization_id, anahtar, surum) tekilliği son savunma.
+  Kapsam dışı bırakılan anahtar SIFIR sayılmaz: süzgeçli bir onay, görünmeyen
+  primleri iptal etmesin diye kaynağı kaybolan anahtarı hesap tarafı açıkça
+  0 hedefiyle gönderir.
+*/
+create or replace function public.prim_hesabini_onayla(p_org uuid, p_donem date, p_satirlar jsonb, p_filtre jsonb default '{}'::jsonb, p_donem_adi text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_hesap uuid;
+  v_satir jsonb;
+  v_emp uuid;
+  v_kural uuid;
+  v_hedef bigint;
+  v_toplam bigint;
+  v_max integer;
+  v_ilk record;
+  v_grup record;
+  v_hakedis uuid;
+  v_yeni integer := 0;
+  v_duzeltme integer := 0;
+  v_hakedis_sayisi integer := 0;
+  v_ad text := coalesce(nullif(btrim(p_donem_adi), ''), to_char(p_donem, 'YYYY-MM'));
+begin
+  if not private.arvo_yetenek_acik(p_org, 'hr.prim.onayla', 'hr', array['admin']) then
+    raise exception 'Prim onaylama yetkiniz yok.' using errcode = '42501';
+  end if;
+  if p_donem is null or p_donem <> date_trunc('month', p_donem)::date then
+    raise exception 'Dönem ayın ilk günü olmalı.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_satirlar) <> 'array' or jsonb_array_length(p_satirlar) > 5000 then
+    raise exception 'Prim satırları okunamadı.' using errcode = '22023';
+  end if;
+  if char_length(v_ad) > 40 then v_ad := left(v_ad, 40); end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('hr_prim:' || p_org::text, 0));
+
+  insert into public.hr_prim_hesaplari (organization_id, donem, filtre, onaylayan)
+    values (p_org, p_donem, coalesce(p_filtre, '{}'::jsonb), v_uid)
+    returning id into v_hesap;
+
+  for v_satir in select value from jsonb_array_elements(p_satirlar) loop
+    v_emp := (v_satir->>'employee_id')::uuid;
+    v_kural := nullif(v_satir->>'kural_id', '')::uuid;
+    v_hedef := (v_satir->>'tutar')::bigint;
+    if not exists (select 1 from public.hr_employees e where e.id = v_emp and e.organization_id = p_org) then
+      raise exception 'Personel bu kuruma ait değil.' using errcode = '42501';
+    end if;
+    if v_kural is not null and not exists (select 1 from public.hr_prim_kurallari k where k.id = v_kural and k.organization_id = p_org) then
+      raise exception 'Prim kuralı bu kuruma ait değil.' using errcode = '42501';
+    end if;
+    if abs(v_hedef) > 100000000000 then
+      raise exception 'Prim tutarı geçersiz.' using errcode = '22023';
+    end if;
+
+    select coalesce(sum(s.tutar), 0), coalesce(max(s.surum), -1) into v_toplam, v_max
+      from public.hr_prim_satirlari s
+      where s.organization_id = p_org and s.anahtar = v_satir->>'anahtar';
+
+    if v_max = -1 then
+      if v_hedef <> 0 then
+        insert into public.hr_prim_satirlari (
+          organization_id, employee_id, donem, islenen_donem, ekip, kural_id, kural_ozeti, kaynak_turu, kaynak_id,
+          kaynak_ref, olay_tarihi, matrah, oran, sabit_tutar, tutar, para_birimi, bilesenler, anahtar, surum,
+          hesap_id, olusturan)
+        values (
+          p_org, v_emp, (v_satir->>'donem')::date, p_donem, v_satir->>'ekip', v_kural,
+          coalesce(v_satir->'kural_ozeti', '{}'::jsonb), v_satir->>'kaynak_turu', nullif(v_satir->>'kaynak_id', '')::uuid,
+          left(v_satir->>'kaynak_ref', 200), nullif(v_satir->>'olay_tarihi', '')::date,
+          coalesce((v_satir->>'matrah')::bigint, 0), nullif(v_satir->>'oran', '')::numeric, nullif(v_satir->>'sabit_tutar', '')::bigint,
+          v_hedef, coalesce(nullif(v_satir->>'para_birimi', ''), 'TRY'), coalesce(v_satir->'bilesenler', '{}'::jsonb),
+          v_satir->>'anahtar', 0, v_hesap, v_uid);
+        v_yeni := v_yeni + 1;
+      end if;
+    elsif v_hedef <> v_toplam then
+      select s.id, s.employee_id, s.hakedis_id into v_ilk
+        from public.hr_prim_satirlari s
+        where s.organization_id = p_org and s.anahtar = v_satir->>'anahtar' and s.surum = 0;
+      if v_ilk.employee_id <> v_emp then
+        raise exception 'Prim anahtarı başka bir personele ait.' using errcode = '22023';
+      end if;
+      insert into public.hr_prim_satirlari (
+        organization_id, employee_id, donem, islenen_donem, ekip, kural_id, kural_ozeti, kaynak_turu, kaynak_id,
+        kaynak_ref, olay_tarihi, matrah, oran, sabit_tutar, tutar, para_birimi, bilesenler, anahtar, surum,
+        duzeltilen_satir_id, hesap_id, hakedis_id, olusturan)
+      values (
+        p_org, v_emp, (v_satir->>'donem')::date, p_donem, v_satir->>'ekip', v_kural,
+        coalesce(v_satir->'kural_ozeti', '{}'::jsonb), v_satir->>'kaynak_turu', nullif(v_satir->>'kaynak_id', '')::uuid,
+        left(v_satir->>'kaynak_ref', 200), nullif(v_satir->>'olay_tarihi', '')::date,
+        coalesce((v_satir->>'matrah')::bigint, 0), nullif(v_satir->>'oran', '')::numeric, nullif(v_satir->>'sabit_tutar', '')::bigint,
+        v_hedef - v_toplam, coalesce(nullif(v_satir->>'para_birimi', ''), 'TRY'),
+        coalesce(v_satir->'bilesenler', '{}'::jsonb) || jsonb_build_object('onceki_toplam', v_toplam, 'yeni_toplam', v_hedef),
+        v_satir->>'anahtar', v_max + 1, v_ilk.id, v_hesap, v_ilk.hakedis_id, v_uid);
+      v_duzeltme := v_duzeltme + 1;
+    end if;
+  end loop;
+
+  /* Hakediş: bu onayda dokunulan (personel, ekip, para birimi) grupları için
+     hakedişe bağlanmamış satırlar (önceki dönemden mahsup bekleyenler dahil)
+     toplanır; toplam pozitifse tek hakediş açılır. Negatif toplam (iade
+     tahsilattan büyük) hakediş olamaz (tutar > 0): satırlar bekler, bir
+     sonraki pozitif onayda mahsup edilir. */
+  for v_grup in
+    select s.employee_id, s.ekip, s.para_birimi, sum(s.tutar) as toplam
+    from public.hr_prim_satirlari s
+    where s.organization_id = p_org and s.hakedis_id is null
+      and (s.employee_id, s.ekip, s.para_birimi) in (
+        select y.employee_id, y.ekip, y.para_birimi from public.hr_prim_satirlari y
+        where y.organization_id = p_org and y.hesap_id = v_hesap)
+    group by s.employee_id, s.ekip, s.para_birimi
+    having sum(s.tutar) > 0
+  loop
+    insert into public.hr_hakedisler (
+      organization_id, employee_id, aciklama, tarih, tutar, stopaj, belge_turu, durum,
+      kaynak, para_birimi, prim_ekip, prim_donem, prim_hesap_id, olusturan)
+    values (
+      p_org, v_grup.employee_id,
+      (case v_grup.ekip when 'satis' then 'Satış primi' else 'Operasyon primi' end) || ' · ' || v_ad
+        || case when v_grup.para_birimi <> 'TRY' then ' · ' || v_grup.para_birimi else '' end,
+      (p_donem + interval '1 month' - interval '1 day')::date, v_grup.toplam, 0, 'yok', 'bekliyor',
+      'prim', v_grup.para_birimi, v_grup.ekip, p_donem, v_hesap, v_uid)
+    returning id into v_hakedis;
+    update public.hr_prim_satirlari s set hakedis_id = v_hakedis
+      where s.organization_id = p_org and s.hakedis_id is null
+        and s.employee_id = v_grup.employee_id and s.ekip = v_grup.ekip and s.para_birimi = v_grup.para_birimi;
+    v_hakedis_sayisi := v_hakedis_sayisi + 1;
+  end loop;
+
+  update public.hr_prim_hesaplari
+    set yeni_satir = v_yeni, duzeltme = v_duzeltme, hakedis_sayisi = v_hakedis_sayisi
+    where id = v_hesap;
+
+  return jsonb_build_object('hesap_id', v_hesap, 'yeni_satir', v_yeni, 'duzeltme', v_duzeltme, 'hakedis', v_hakedis_sayisi);
+end;
+$$;
+revoke all on function public.prim_hesabini_onayla(uuid, date, jsonb, jsonb, text) from public, anon;
+grant execute on function public.prim_hesabini_onayla(uuid, date, jsonb, jsonb, text) to authenticated;

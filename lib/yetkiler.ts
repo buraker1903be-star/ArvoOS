@@ -174,9 +174,16 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "hr.hedef.yonet", modul: "hr", label: "Satış hedefleri", aciklama: "Personelin aylık satış hedefini koyar ve değiştirir", varsayilan: YONETIM, rlsBagli: true },
       /* Maaş ve hakediş (30.10.2026): maaş kurumdaki en hassas veri; RLS de
          yalnızca owner/admin'e açık (20261030065444), varsayılan aynı küme. */
-      { key: "hr.maas.yonet", modul: "hr", label: "Maaş ve hakediş", aciklama: "Kadrolu personelin maaşını ve serbest çalışanların hakedişini görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
+      { key: "hr.maas.yonet", modul: "hr", label: "Maaşlar", aciklama: "Kadrolu personelin maaşını görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
+      /* Ücret ve Hakediş'in her sekmesi kendi yetkisiyle (10.12.2026). Hakediş
+         eskiden maaş yetkisine bağlıydı; RLS'i aynı küme (owner/admin), varsayılan da. */
+      { key: "hr.hakedis.yonet", modul: "hr", label: "Hakedişler", aciklama: "Serbest çalışan ve prim hakedişlerini görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
       { key: "hr.prim.gor", modul: "hr", label: "Prim hesaplarını görme", aciklama: "Personel prim hesaplarını görüntüler", varsayilan: YONETIM_VE_SEF },
       { key: "hr.prim.yonet", modul: "hr", label: "Prim ödemesi", aciklama: "Prim ödemesi kaydeder", varsayilan: YONETIM, rlsBagli: true },
+      /* Prim kuralları ve dönem onayı (10.12.2026, 20261210203332): yazma RLS'te
+         ve onay işlevinde aynı anahtarla, varsayılan YONETIM. */
+      { key: "hr.prim.kural.yonet", modul: "hr", label: "Prim kuralları", aciklama: "Satış ve operasyon prim kurallarını tanımlar, değiştirir", varsayilan: YONETIM },
+      { key: "hr.prim.onayla", modul: "hr", label: "Prim onayı", aciklama: "Aylık prim dökümünü onaylar ve Hakedişler'e aktarır", varsayilan: YONETIM },
       { key: "hr.hareket.gor", modul: "hr", label: "Personel hareketleri", aciklama: "Personelin panel hareket geçmişini görür", varsayilan: YONETIM_VE_SEF },
       { key: "hr.gizlilik.gor", modul: "hr", label: "Gizlilik arşivi", aciklama: "İmzalı gizlilik sözleşmelerini görür", varsayilan: YONETIM_VE_SEF },
     ],
