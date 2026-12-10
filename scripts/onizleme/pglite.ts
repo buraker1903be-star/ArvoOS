@@ -1961,6 +1961,9 @@ const PRIM_TOHUMU = `
 insert into auth.users (id, email) values ('abab7f00-0000-4000-8000-000000000001', 'kerem.usta@akademikmerkez.test') on conflict do nothing;
 insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
 values ('${AKADEMIK}', 'abab7f00-0000-4000-8000-000000000001', 'member', '{}'::jsonb, true, now(), false) on conflict do nothing;
+/* Kullanım sözleşmesi onayı: yoksa Kerem'in her oturumu onay penceresinde açılıyor ve "kendi primim" ekranına tıklanamıyordu (İK kabulü). */
+insert into public.sozlesme_onaylari (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('abab7f00-0000-4000-8000-000000000001', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()) on conflict do nothing;
 insert into public.hr_departments (id, organization_id, name, code, is_active) values
   ('abab7d00-0000-4000-8000-000000000001', '${AKADEMIK}', 'Operasyon', 'OPR', true),
   ('abab7d00-0000-4000-8000-000000000002', '${AKADEMIK}', 'Satış', 'SAT', true)
