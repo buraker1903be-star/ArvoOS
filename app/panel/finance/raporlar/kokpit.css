@@ -173,14 +173,14 @@
 /* ── Tahsilat ve Alacak (RPR-03) · 10.12.2026 ───────── */
 /* Takvim geniş, kırılım dar: 12 ay okunaklı sığsın (1440'ta sütun ~70 px). */
 .rpt-tahsilat-analiz{grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr)}
-.rpt-takvim-aylik{min-height:0;gap:6px}
+.rpt-takvim-aylik{min-height:0;gap:4px}
 .rpt-takvim-aylik .rapor-aylik-cubuk{height:104px}
 .rpt-takvim-aylik .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--warning,#b7791f) 55%,transparent)}
 .rpt-takvim-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--warning,#b7791f)}
 .rpt-takvim-aylik.is-gerceklesen .rapor-aylik-cubuk{height:80px}
 .rpt-takvim-aylik.is-gerceklesen .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--success,#2f855a) 55%,transparent)}
 .rpt-takvim-aylik.is-gerceklesen .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--success,#2f855a)}
-.rpt-takvim-aylik .rapor-aylik-sutun b{font-size:12px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.rpt-takvim-aylik .rapor-aylik-sutun b{font-size:11.5px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
 .rpt-takvim-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
 .rpt-takvim-aylik .rapor-aylik-sutun small{white-space:nowrap}
 .rpt-takvim-tutar{color:var(--ink);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
