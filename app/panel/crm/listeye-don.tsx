@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useKayitIci } from "../components/kayit-gezinme";
 import { listeDonusu } from "./liste-donusu";
 import "./listeye-don.css";
@@ -23,6 +24,7 @@ import "./listeye-don.css";
 */
 export function ListeyeDon({ adres, etiket }: { adres: string; etiket: string }) {
   const cekmecede = useKayitIci();
+  const router = useRouter();
   const [hedef, setHedef] = useState(adres);
   useEffect(() => {
     const k = listeDonusu();
@@ -31,5 +33,13 @@ export function ListeyeDon({ adres, etiket }: { adres: string; etiket: string })
     if (k && new URL(k.adres, window.location.href).pathname === adres) setHedef(k.adres);
   }, [adres]);
   if (cekmecede) return null;
-  return <Link className="listeye-don" href={hedef} data-liste-don=""><span aria-hidden="true">←</span>{etiket}</Link>;
+  /* Hedef tıklama anında da okunur: yavaş cihazda (WebKit öykünmesinde ölçüldü) kişi etkiden önce dokunursa yalın liste adresine gitmesin. */
+  const tikla = (olay: MouseEvent<HTMLAnchorElement>) => {
+    if (olay.defaultPrevented || olay.button !== 0 || olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey) return;
+    const k = listeDonusu();
+    if (!k || new URL(k.adres, window.location.href).pathname !== adres) return;
+    olay.preventDefault();
+    router.push(k.adres);
+  };
+  return <Link className="listeye-don" href={hedef} onClick={tikla} data-liste-don=""><span aria-hidden="true">←</span>{etiket}</Link>;
 }
