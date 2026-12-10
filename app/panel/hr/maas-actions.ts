@@ -51,8 +51,8 @@ function tutarOku(f: FormData, k: string, ad: string): number | null {
 }
 
 const yenile = () => {
-  revalidatePath("/panel/hr/maaslar");
-  revalidatePath("/panel/hr/hakedisler");
+  // 10.12.2026: Maaşlar ve Hakedişler Ücret ve Hakediş'in sekmeleri; eski adresler yalnızca yönlendirme.
+  revalidatePath("/panel/hr/ucret");
   revalidatePath("/panel/hr/[id]", "page");
   revalidatePath("/panel/finance");
 };

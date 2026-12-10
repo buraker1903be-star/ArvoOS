@@ -6,6 +6,8 @@ import { relativeTime } from "../../crm/last-contact";
 import { gunlukSeri } from "@/lib/gunluk-seri";
 import { GENEL_BAKIS_SATIR, GenelBakis, ListeIzgarasi, ListeKarti, ListeSatiri, SeriKarti, seriBaslangici, simdi } from "../../os/genel-bakis";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { OzetKarti, OzetKartlari, OzetSimge } from "../../components/ozet-karti";
+import { DugmeBaglanti } from "../../components/ui";
 
 // İK genel bakış: ekip durumunun özeti. Ana ekranla aynı şablon
 // (os/genel-bakis.tsx, 2026-10): son 14 günde panele giren kişi grafiği ve
@@ -18,6 +20,13 @@ import { modulGerek } from "@/lib/modul-kapisi";
 // 2026-10: Hareketler ve Gizlilik ayrı sayfa olmaktan çıktı, personel
 // detayına taşındı; satırlar artık o kişinin detayını açıyor (hareket
 // satırı "Hareketler" sekmesini). Eskiden hepsi kurum geneli listeye gidiyordu.
+//
+// 10.12.2026 (İK sadeleştirme): üstte dört özet kartı (aktif personel,
+// çevrimiçi, panel erişimi olmayan, gizlilik sözleşmesi eksik — Operasyon
+// Genel Bakış'ın ortak kartı), ortada dikkat gerektiren kayıtlar,
+// departman dağılımı ve son görülenler; 14 günlük giriş grafiği EN ALTTA.
+// Başlıkta tek düğme: "Personeli görüntüle". Her kart yine kendi
+// sayfasının yetkisiyle; okunamayan kartın sayısı "—", sıfır değil.
 
 type Employee = { id: string; user_id: string | null; department_id: string | null; full_name: string; job_title: string | null; email: string | null; employment_status: string; can_receive_sales_requests: boolean };
 type Department = { id: string; name: string; is_active: boolean };
@@ -112,6 +121,8 @@ export default async function HrOverviewPage() {
 
   // ---- Panel erişimi (sahip/yönetici)
   const memberActive = new Map(((memberData ?? []) as Member[]).map((row) => [row.user_id, row.is_active]));
+  /* Kullanıcısı olup erişimi KAPATILMIŞ personel de "panel erişimi olmayan" kartına sayılır (personel listesindeki "Erişim kapalı"). */
+  const erisimiKapali = working.filter((row) => row.user_id && memberActive.get(row.user_id) === false);
   /*
     "Davet edildi" yalnızca GERÇEKTEN yolda olan davet için. Daveti
     gönderilemeyen ya da süresi dolan kişi "davet edildi" görünürse
@@ -123,7 +134,6 @@ export default async function HrOverviewPage() {
     davetleriAyir((invitationData ?? []) as Invitation[], time.now);
   const invitedEmails = new Set(invitations.map((row) => row.email.toLowerCase()));
   const sorunluEmails = new Map(sorunluDavetler.map((row) => [row.email.toLowerCase(), row.sebep]));
-  const withAccess = working.filter((row) => row.user_id && memberActive.get(row.user_id));
   const withoutAccess = working
     .filter((row) => !row.user_id)
     .map((row) => {
@@ -175,16 +185,50 @@ export default async function HrOverviewPage() {
     invited: { tone: "info", label: "Davet gönderildi" },
   };
 
+  /* Dikkat gerektiren: ulaşmayan davet, davet edilmemiş erişimsiz personel ve sözleşmesiz personel tek listede, yapılacak işe göre. */
+  const dikkat = [
+    ...(canManageTeam && !uyelikHatasi && !davetHatasi ? withoutAccess.filter((row) => row.state !== "invited").map((row) => ({ row, ton: stateLabel[row.state].tone, etiket: stateLabel[row.state].label, alt: row.sebep ?? `${roleOf(row)} · panel erişimi yok`, sira: row.state === "invite-failed" ? 0 : 1 })) : []),
+    ...(canSeeRecords && !sozlesmeHatasi ? unsigned.map((row) => ({ row, ton: (pendingIds.has(row.id) ? "info" : "warning") as Tone, etiket: pendingIds.has(row.id) ? "İmza bekliyor" : "Sözleşme yok", alt: `${roleOf(row)} · gizlilik sözleşmesi`, sira: pendingIds.has(row.id) ? 3 : 2 })) : []),
+  ].sort((a, b) => a.sira - b.sira || a.row.full_name.localeCompare(b.row.full_name, "tr"));
+
   return (
     <GenelBakis
-      gizliBaslik="İnsan Kaynakları genel bakış"
+      baslik="İnsan Kaynakları"
+      ust="GENEL BAKIŞ"
+      eylem={<DugmeBaglanti href="/panel/hr">Personeli görüntüle</DugmeBaglanti>}
       uyari={okunamayan.map(([ad]) => ad)}
     >
-      {canSeeActivity ? <SeriKarti baslik="Panele giren kişi" alt="Son 14 gün · günde farklı kişi" seri={seri} adet="kişi" /> : null}
+      <OzetKartlari etiket="Ekip özeti">
+        <OzetKarti ad="Aktif personel" simge={<OzetSimge ad="ekip" />} deger={active.length} href="/panel/hr?durum=active" />
+        {canSeeRecords ? <OzetKarti ad="Çevrimiçi personel" simge={<OzetSimge ad="sinyal" />} deger={varlikHatasi ? null : online.length} href="/panel/hr" /> : null}
+        {canManageTeam ? <OzetKarti ad="Panel erişimi olmayan" simge={<OzetSimge ad="kilit" />} deger={uyelikHatasi || davetHatasi ? null : withoutAccess.length + erisimiKapali.length} href="/panel/hr" ton="tehlike" /> : null}
+        {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : unsigned.length} href="/panel/hr" ton="tehlike" /> : null}
+      </OzetKartlari>
 
       <ListeIzgarasi etiket="Ekip durumu">
+        {canManageTeam || canSeeRecords ? (
+          <ListeKarti baslik="Dikkat gerektiren kayıtlar" alt={dikkat.length ? `${dikkat.length} kayıt işlem bekliyor` : "İşlem bekleyen kayıt yok"} bos="Panel erişimi ve gizlilik sözleşmeleri tamam." hata={Boolean(uyelikHatasi || davetHatasi || sozlesmeHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={dikkat.length}>
+            {dikkat.slice(0, GENEL_BAKIS_SATIR).map(({ row, ton, etiket, alt }) => (
+              <ListeSatiri key={`${row.id}-${etiket}`} href={`/panel/hr/${row.id}`} baslik={formatPersonName(row.full_name)} alt={alt}
+                sag={<span className="status-pill" data-tone={ton}>{etiket}</span>} />
+            ))}
+          </ListeKarti>
+        ) : null}
+
+        <ListeKarti baslik="Departmanlar" alt={`${active.length} aktif${onLeave.length ? ` · ${onLeave.length} izinli` : ""} personel`} bos="Henüz personel kaydı yok. Personel sayfasından “Yeni personel” ile ekleyin." href="/panel/hr?sekme=departmanlar" hrefEtiket="Departmanları görüntüle" sayi={departmentCounts.length}>
+          {departmentCounts.slice(0, GENEL_BAKIS_SATIR).map((row) => (
+            <ListeSatiri
+              key={row.id}
+              href={row.id === "none" ? "/panel/hr?sekme=departmanlar" : `/panel/hr?departman=${row.id}`}
+              baslik={row.name}
+              alt={`%${Math.round((row.count / Math.max(1, working.length)) * 100)} · ekibin payı`}
+              sag={<span className="status-pill" data-tone="neutral">{row.count} kişi</span>}
+            />
+          ))}
+        </ListeKarti>
+
         {canSeeRecords ? (
-          <ListeKarti baslik="Son görülenler" alt={online.length ? `${online.length} kişi şu an çevrimiçi` : "Şu an çevrimiçi kimse yok"} bos="Henüz panele giriş yapan personel yok." href="/panel/hr" hrefEtiket="Personele git" sayi={recent.length}>
+          <ListeKarti baslik="Son görülenler" alt={online.length ? `${online.length} kişi şu an çevrimiçi` : "Şu an çevrimiçi kimse yok"} bos="Henüz panele giriş yapan personel yok." hata={Boolean(varlikHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={recent.length}>
             {recent.slice(0, GENEL_BAKIS_SATIR).map((row) => {
               const seen = lastSeen.get(row.user_id!)!;
               const isOnline = Date.parse(seen) >= time.onlineCutoff;
@@ -200,50 +244,10 @@ export default async function HrOverviewPage() {
             })}
           </ListeKarti>
         ) : null}
-
-        {canManageTeam ? (
-          <ListeKarti baslik="Panel erişimi olmayanlar" alt={withoutAccess.length ? `${withAccess.length} kişi giriş yapabiliyor · ${withoutAccess.length} erişimsiz` : "Tüm personel panele giriş yapabiliyor"} bos="Tüm personel panele giriş yapabiliyor." href="/panel/hr" hrefEtiket="Personele git" sayi={withoutAccess.length}>
-            {withoutAccess.slice(0, GENEL_BAKIS_SATIR).map((row) => (
-              <ListeSatiri
-                key={row.id}
-                href={`/panel/hr/${row.id}`}
-                baslik={formatPersonName(row.full_name)}
-                /* Davet ulaşmadıysa SEBEP satırda: "davet ulaşmadı"
-                   rozetini görüp ne yapacağını bilmek için yöneticinin
-                   başka bir ekrana gitmesi gerekmesin. */
-                alt={row.sebep ?? `${roleOf(row)}${row.email ? ` · ${row.email}` : ""}`}
-                sag={<span className="status-pill" data-tone={stateLabel[row.state].tone}>{stateLabel[row.state].label}</span>}
-              />
-            ))}
-          </ListeKarti>
-        ) : null}
-
-        {canSeeRecords ? (
-          <ListeKarti baslik="Gizlilik sözleşmesi eksik" alt={unsigned.length ? `${working.length - unsigned.length}/${working.length} personel imzaladı` : "Tüm personel imzaladı"} bos="Tüm personelin gizlilik sözleşmesi imzalı." href="/panel/hr" hrefEtiket="Personele git" sayi={unsigned.length}>
-            {unsigned.slice(0, GENEL_BAKIS_SATIR).map((row) => (
-              <ListeSatiri
-                key={row.id}
-                href={`/panel/hr/${row.id}`}
-                baslik={formatPersonName(row.full_name)}
-                alt={roleOf(row)}
-                sag={<span className="status-pill" data-tone={pendingIds.has(row.id) ? "info" : "warning"}>{pendingIds.has(row.id) ? "İmza bekliyor" : "Sözleşme yok"}</span>}
-              />
-            ))}
-          </ListeKarti>
-        ) : null}
-
-        <ListeKarti baslik="Departmanlar" alt={`${active.length} aktif${onLeave.length ? ` · ${onLeave.length} izinli` : ""} personel`} bos="Henüz personel kaydı yok. Personel sekmesinden “+ Yeni Personel” ile ekleyin." href="/panel/hr" hrefEtiket="Personele git" sayi={departmentCounts.length}>
-          {departmentCounts.slice(0, GENEL_BAKIS_SATIR).map((row) => (
-            <ListeSatiri
-              key={row.id}
-              href="/panel/hr"
-              baslik={row.name}
-              alt={`%${Math.round((row.count / Math.max(1, working.length)) * 100)} · ekibin payı`}
-              sag={<span className="status-pill" data-tone="neutral">{row.count} kişi</span>}
-            />
-          ))}
-        </ListeKarti>
       </ListeIzgarasi>
+
+      {/* Giriş grafiği en altta (talimat): özet ve yapılacaklar önce. */}
+      {canSeeActivity ? <SeriKarti baslik="Panele giren kişi" alt="Son 14 gün · günde farklı kişi" seri={seri} adet="kişi" hata={Boolean(girisError)} /> : null}
     </GenelBakis>
   );
 }

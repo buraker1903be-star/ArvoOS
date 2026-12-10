@@ -296,6 +296,10 @@
       },
       {
         "tur": "islev",
+        "ad": "public.kendi_prim_satirlarim"
+      },
+      {
+        "tur": "islev",
         "ad": "public.prim_hesabini_onayla"
       },
       {

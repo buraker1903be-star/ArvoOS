@@ -1,0 +1,3 @@
+/* İK sayfa sekmeleri (10.12.2026): başlık ile özet şeridi arasında, ortak sekme bileşeni. Görünüm os5-bilesenler.css'ten; burada yalnızca yerleşim. */
+.ik-sekmeler { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; min-width: 0; }
+.ik-sekmeler .os5-sekme-listesi { max-width: 100%; }

@@ -27,6 +27,7 @@
   GERİ ALMA (önizleme dışına çıkmadan önce gerekirse; bu dosya canlıya
   UYGULANMADI):
     drop function if exists public.prim_hesabini_onayla(uuid, date, jsonb, jsonb, text);
+    drop function if exists public.kendi_prim_satirlarim(uuid, date);
     drop table if exists public.hr_prim_satirlari, public.hr_prim_hesaplari, public.hr_prim_kurallari;
     alter table public.hr_hakedisler drop column if exists prim_hesap_id, drop column if exists prim_donem,
       drop column if exists prim_ekip, drop column if exists kaynak, drop column if exists para_birimi;
@@ -327,18 +328,43 @@ revoke all on table public.hr_prim_hesaplari from public, anon, authenticated;
 grant select on table public.hr_prim_hesaplari to authenticated;
 grant all on table public.hr_prim_hesaplari to service_role;
 
--- Satırları prim yetkilisi okur; kişi YALNIZCA kendi satırlarını görür. Yazma yalnızca onay işleviyle.
+/* Satırları YALNIZCA prim yetkilisi okur. Yazma yalnızca onay işleviyle.
+   Personel kendi satırlarını tablodan değil kendi_prim_satirlarim()'dan
+   okur: satırda prim matrahı (sözleşme tutarı) ve hesap bileşenleri var,
+   RLS satırı süzer ama sütunu gizleyemez — kişiye kendi satırını açan bir
+   politika, matrahı API'den doğrudan okutuyordu (talimat: matrah sunucu
+   tarafında korunur; teknik/operasyon personeli yalnızca SONUCU görür). */
 alter table public.hr_prim_satirlari enable row level security;
 drop policy if exists hr_prim_satirlari_oku on public.hr_prim_satirlari;
 create policy hr_prim_satirlari_oku on public.hr_prim_satirlari
   for select to authenticated
   using (private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager'])
-    or exists (select 1 from public.hr_employees e
-      where e.id = hr_prim_satirlari.employee_id and e.organization_id = hr_prim_satirlari.organization_id
-        and e.user_id = (select auth.uid())));
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.onayla', 'hr', array['admin']));
 revoke all on table public.hr_prim_satirlari from public, anon, authenticated;
 grant select on table public.hr_prim_satirlari to authenticated;
 grant all on table public.hr_prim_satirlari to service_role;
+
+-- Kişinin kendi onaylı prim sonuçları (matrahsız). Kimlik auth.uid()'den; başkasının satırı istenemez.
+create or replace function public.kendi_prim_satirlarim(p_org uuid, p_donem date)
+returns table (
+  donem date, islenen_donem date, ekip text, kural_adi text, kaynak_turu text, kaynak_ref text,
+  olay_tarihi date, oran numeric, sabit_tutar bigint, tutar bigint, para_birimi text, surum integer, hakedis_durumu text
+)
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select s.donem, s.islenen_donem, s.ekip, s.kural_ozeti->>'ad', s.kaynak_turu, s.kaynak_ref,
+         s.olay_tarihi, s.oran, s.sabit_tutar, s.tutar, s.para_birimi, s.surum, h.durum
+  from public.hr_prim_satirlari s
+  join public.hr_employees e on e.id = s.employee_id and e.organization_id = s.organization_id
+  left join public.hr_hakedisler h on h.id = s.hakedis_id
+  where s.organization_id = p_org and e.user_id = (select auth.uid())
+    and exists (select 1 from public.organization_memberships m
+      where m.organization_id = p_org and m.user_id = (select auth.uid()) and m.is_active)
+    and (p_donem is null or s.donem = p_donem or s.islenen_donem = p_donem)
+  order by s.donem desc, s.olay_tarihi nulls last, s.surum;
+$$;
+revoke all on function public.kendi_prim_satirlarim(uuid, date) from public, anon;
+grant execute on function public.kendi_prim_satirlarim(uuid, date) to authenticated;
 
 -- ─── 6. Onay: taslağı yazar, hakedişe aktarır ─────────────────────────────
 /*

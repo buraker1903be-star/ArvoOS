@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ListeyeDon } from "@/app/panel/crm/listeye-don";
 import { TALEP_ACIK_ASAMALARI, TALEP_SERIT_ADI } from "@/lib/talep-asamalari";
 import { kimlikMi } from "@/lib/kimlik";
 import { notFound } from "next/navigation";
@@ -294,6 +295,8 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
     <main className="talep cari personel kd-tek-sayfa">
       <header className="talep-bas">
         <div className="talep-bas-metin">
+          {/* Personel listesine dönüş (10.12.2026, crm/listeye-don.tsx): liste satırı tam sayfa açıyor; arama, süzgeç, sıralama ve kaydırma geri gelir. */}
+          <ListeyeDon adres="/panel/hr" etiket="Personel" />
           <small className="panel-kicker">{employee.employee_no ? `PERSONEL · NO ${employee.employee_no}` : "PERSONEL"}</small>
           <h1>{employee.full_name}</h1>
         </div>
@@ -906,7 +909,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
               </Link>
             ) : null}
             {maasGorur ? (
-              <Link className="kd-kutu" href={hakedisli ? "/panel/hr/hakedisler" : "/panel/hr/maaslar"}>
+              <Link className="kd-kutu" href={hakedisli ? "/panel/hr/ucret?sekme=hakedisler" : "/panel/hr/ucret?sekme=maaslar"}>
                 {hakedisli ? (
                   <>
                     <span className="kd-kutu-ust"><span className="kd-kutu-etiket">Hakediş</span><span className="kd-kutu-cip" data-tone={bekleyenHakedis?.length ? "warning" : undefined}>{bekleyenHakedis === null ? "okunamadı" : bekleyenHakedis.length ? `${bekleyenHakedis.length} bekliyor` : "bekleyen yok"}</span></span>

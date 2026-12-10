@@ -353,6 +353,38 @@ async function hedefleriKaydet__impl(formData: FormData) {
   revalidatePath("/panel/finance/raporlar");
 }
 
+/*
+  TEK HEDEF (10.12.2026, İK sadeleştirme): sağ çekmecedeki "Hedef tanımla"
+  formu. Toplu tablo ay başında bütün kadro için duruyor; bu, aynı tabloya
+  tek kişi × ay yazar (aynı satır kuralı: kişi × ay başına bir hedef).
+  Kişi sunucuda kurumdan doğrulanıyor; tetikleyici de aynı kuralı uyguluyor.
+*/
+async function hedefTanimla__impl(formData: FormData) {
+  const context = await getPanelContext();
+  if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
+  assertYetki(context.yetkiler, "hr.hedef.yonet");
+  assertModuleKeyAccess(context.membership.role, "hr", context.hiddenModuleKeys);
+  const { supabase, membership } = context;
+  const ay = text(formData, "ay", 10);
+  const kisi = text(formData, "employee_id", 40);
+  if (!/^\d{4}-\d{2}-01$/.test(ay)) throw new Error("Hedef ayını seçin.");
+  const { data: personel, error: pHata } = await supabase.from("hr_employees").select("id").eq("id", kisi).eq("organization_id", membership.organization_id).maybeSingle();
+  if (pHata) throw new Error("Personel okunamadı: " + pHata.message);
+  if (!personel) throw new Error("Personeli seçin.");
+  const tutar = kurusOku(text(formData, "tutar", 30));
+  if (!Number.isFinite(tutar) || tutar < 0) throw new Error("Hedef tutarı geçersiz.");
+  const { error } = await supabase.from("hr_personel_hedefleri")
+    .upsert({ organization_id: membership.organization_id, employee_id: kisi, donem: ay, tutar, olusturan: context.userId }, { onConflict: "organization_id,employee_id,donem" });
+  if (error) throw new Error("Hedef kaydedilemedi: " + error.message);
+  revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
+  revalidatePath("/panel/finance/raporlar");
+}
+
+export async function hedefTanimla(...args: Parameters<typeof hedefTanimla__impl>) {
+  return runPanelAction(() => hedefTanimla__impl(...args), "Hedef kaydedildi");
+}
+
 export async function hedefleriKaydet(...args: Parameters<typeof hedefleriKaydet__impl>) {
   return runPanelAction(() => hedefleriKaydet__impl(...args), "Hedefler kaydedildi");
 }

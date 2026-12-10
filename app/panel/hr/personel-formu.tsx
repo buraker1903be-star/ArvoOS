@@ -1,4 +1,5 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
 import "../components/kayit-formu.css";
 import "./hr.css";
 
@@ -79,10 +80,8 @@ export function PersonelFormu({ action, departmanlar, personel }: {
       {p ? <p className="wide kayit-formu-not">Oran değişikliği geçmiş primleri değiştirmez: o güne kadarki tahsilatlar eski oranla hesaplanmaya devam eder.</p> : null}
       <label className="wide hr-check"><input name="can_receive_sales_requests" type="checkbox" defaultChecked={p?.can_receive_sales_requests ?? false} /><span><b>Satış talepleri atanabilir</b><small>Yeni satış talepleri bu personele atanabilir.</small></span></label>
       {p ? null : <p className="wide kayit-formu-not">Kayıttan sonra gizlilik sözleşmesi kendiliğinden hazırlanır; panel erişimi personel sayfasından verilir.</p>}
-      <div className="wide panel-form-actions kayit-formu-eylem">
-        <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
-        <button className="panel-primary" type="submit">{p ? "Değişiklikleri kaydet" : "Personeli kaydet"}</button>
-      </div>
+      {/* Panelin ortak çekmece eylem satırı (10.12.2026): Vazgeç + bekleme etiketli gönder; eskiden yalnızca düz kaydet düğmesi. */}
+      <CekmeceFormEylemi not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>{p ? "Değişiklikleri kaydet" : "Personeli kaydet"}</CekmeceFormEylemi>
     </form>
   );
 }

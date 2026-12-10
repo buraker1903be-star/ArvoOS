@@ -1,0 +1,18 @@
+/* Ücret ve Hakediş sekmeleri (10.12.2026). Düzen hedefler/maaşlar iskeletinden; burada yalnızca prim ekranlarına özgü küçük parçalar. */
+.ucret-duzeltme { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.ucret-uyari { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--warning); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); color: var(--ink); font-size: var(--fs-sm); }
+.ucret-sabit-deger { display: flex; align-items: center; min-height: var(--os5-kontrol-h); color: var(--ink); }
+.ucret-kademe { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ucret-kademe-satirlar { display: grid; gap: 8px; }
+.ucret-kademe-satir { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+.ucret-yontem { display: grid; gap: 6px; font-size: var(--fs-sm); }
+.ucret-yontem label { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 640px) { .ucret-kademe-satir { grid-template-columns: 1fr; } }
+.ucret-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ucret-onay { padding: 12px 16px; border-top: 1px solid var(--line); }
+.ucret-ek-kart { display: grid; gap: 10px; padding: 16px; }
+.ucret-ek-kart h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.ucret-ek-kart h2 small { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: normal; }
+.ucret-liste { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ucret-dogrula { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.ucret-dogrula .kayit-formu-eylem { margin: 0; padding: 0; border: 0; }

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { money } from "@/lib/rapor-bicim";
+import { tl } from "@/app/panel/finance/fn/ortak";
+import { BirimliTutar } from "@/app/panel/finance/fn/liste/finans-tablosu";
+import { DurumEtiketi } from "@/app/panel/components/ui";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { csvTutar } from "@/lib/csv";
 import { BELGE_ADI, hakedisNeti, kadroluMu } from "@/lib/maas";
@@ -19,8 +20,7 @@ import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../hedefler/hedefler.css";
 import "../maaslar/maaslar.css";
-
-export const metadata: Metadata = { title: "Hakedişler" };
+import "./ucret.css";
 
 /*
   HAKEDİŞLER (30.10.2026). Sözleşmeli (freelance) çalışan bordroya
@@ -32,37 +32,56 @@ export const metadata: Metadata = { title: "Hakedişler" };
   Liste tek kurumun hakedişleri; yine de sayfalı okunuyor
   (tumSatirlar): şeritteki toplamlar listeden hesaplanıyor ve
   PostgREST'in satır tavanı sessizce keserdi.
+
+  10.12.2026: Ücret ve Hakediş'in "Hakedişler" sekmesi oldu (eski adres
+  yönlendiriyor) ve kendi yetkisini kullanıyor (hr.hakedis.yonet; eskiden
+  maaş yetkisine bağlıydı). Onaylanan primler buraya kaynak "prim" olarak
+  düşüyor: para birimi satırda, toplamlar birim başına AYRI (Finans'ın
+  BirimliTutar'ı; ₺ ile USD'yi toplamak anlamsız bir sayı verirdi).
+  Onaydan sonra gelen düzeltme (sorumlu değişti, iş iptal, iade) hakedişin
+  tutarını DEĞİŞTİRMEZ — ödenmiş olabilir; hakedişe bağlı düzeltme
+  hareketi olarak satırın altında görünür ve "düzeltilmiş" toplam yazılır.
 */
 
 type Hakedis = {
   id: string; employee_id: string; aciklama: string; tarih: string; tutar: number; stopaj: number;
   belge_turu: string; belge_no: string | null; notlar: string | null; durum: string; odendi_on: string | null;
-  odeme_yontemi: string | null;
+  odeme_yontemi: string | null; para_birimi: string; kaynak: string; prim_ekip: string | null; prim_donem: string | null;
 };
+type Duzeltme = { hakedis_id: string; tutar: number; surum: number; kaynak_ref: string | null; kural_ozeti: string | null };
 type Kisi = { id: string; full_name: string; employment_type: string; employment_status: string };
 
 const DURUMLAR: [string, string][] = [["bekliyor", "Ödeme bekleyen"], ["odendi", "Ödenen"], ["tumu", "Tümü"]];
 const YONTEM_ADI: Record<string, string> = { havale: "Havale/EFT", nakit: "Nakit", diger: "Diğer" };
 const gunYazisi = (g: string) => `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
 
-export default async function HakedislerSayfasi({ searchParams }: { searchParams: Promise<{ durum?: string }> }) {
-  const { durum: istenen } = await searchParams;
+export async function HakedislerBolumu({ durum: istenen, sekmeler }: { durum?: string; sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
-  if (!izin("hr.maas.yonet")) notFound();
+  if (!izin("hr.hakedis.yonet")) notFound();
   const org = membership.organization_id;
   const durum = DURUMLAR.some(([k]) => k === istenen) ? istenen! : "bekliyor";
   const bugun = todayInIstanbul();
 
-  const [{ data: kVeri, error: kHata }, hakedisler] = await Promise.all([
+  const primGorur = izin("hr.prim.gor") || izin("hr.prim.onayla");
+  const [{ data: kVeri, error: kHata }, hakedisler, duzeltmeler] = await Promise.all([
     supabase.from("hr_employees").select("id,full_name,employment_type,employment_status").eq("organization_id", org).order("full_name"),
     tumSatirlar<Hakedis>("hakedişler", (bas, son) =>
       supabase.from("hr_hakedisler")
-        .select("id,employee_id,aciklama,tarih,tutar,stopaj,belge_turu,belge_no,notlar,durum,odendi_on,odeme_yontemi")
+        .select("id,employee_id,aciklama,tarih,tutar,stopaj,belge_turu,belge_no,notlar,durum,odendi_on,odeme_yontemi,para_birimi,kaynak,prim_ekip,prim_donem")
         .eq("organization_id", org).neq("durum", "iptal")
         .order("tarih", { ascending: false }).order("id")
         .range(bas, son)),
+    /* Onay sonrası düzeltmeler (sürüm > 0). Prim dökümünü görme yetkisi
+       yoksa okunmuyor; RLS de yalnızca kişinin kendi satırını verirdi. */
+    primGorur
+      ? tumSatirlar<Duzeltme>("prim düzeltmeleri", (bas, son) =>
+          supabase.from("hr_prim_satirlari").select("hakedis_id,tutar,surum,kaynak_ref,kural_ozeti")
+            .eq("organization_id", org).gt("surum", 0).not("hakedis_id", "is", null).order("olusturuldu").order("id").range(bas, son))
+      : Promise.resolve([] as Duzeltme[]),
   ]);
+  const duzeltmeMap = new Map<string, Duzeltme[]>();
+  for (const d of duzeltmeler) duzeltmeMap.set(d.hakedis_id, [...(duzeltmeMap.get(d.hakedis_id) ?? []), d]);
   if (kHata) throw new Error("Personel okunamadı: " + kHata.message);
   const kisiler = (kVeri ?? []) as Kisi[];
   const ad = new Map(kisiler.map((k) => [k.id, k.full_name]));
@@ -77,30 +96,35 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
   const bekleyen = hakedisler.filter((h) => h.durum === "bekliyor");
   const odenen = hakedisler.filter((h) => h.durum === "odendi");
   const buAy = bugun.slice(0, 7);
-  const toplam = (liste: Hakedis[]) => liste.reduce((t, h) => t + hakedisNeti(h), 0);
+  const birimli = (liste: Hakedis[], f: (h: Hakedis) => number) => {
+    const t = new Map<string, number>();
+    for (const h of liste) t.set(h.para_birimi || "TRY", (t.get(h.para_birimi || "TRY") ?? 0) + f(h));
+    return ["TRY", "USD"].filter((b) => t.has(b)).map((b) => ({ birim: b, tutar: t.get(b)! }));
+  };
+  const toplam = (liste: Hakedis[]) => <BirimliTutar toplamlar={birimli(liste, hakedisNeti)} />;
   const buAyOdenen = odenen.filter((h) => h.odendi_on?.slice(0, 7) === buAy);
-  const stopajBuAy = buAyOdenen.reduce((t, h) => t + Number(h.stopaj), 0);
+  const stopajBuAy = buAyOdenen.reduce((t, h) => t + (h.para_birimi === "USD" ? 0 : Number(h.stopaj)), 0);
   const gosterilen = durum === "tumu" ? hakedisler : durum === "odendi" ? odenen : bekleyen;
 
   const csvSatirlari = gosterilen.map((h) => [
     ad.get(h.employee_id) ?? "", h.aciklama, h.tarih, BELGE_ADI[h.belge_turu] ?? h.belge_turu, h.belge_no ?? "",
-    csvTutar(h.tutar), csvTutar(h.stopaj), csvTutar(hakedisNeti(h)), h.durum === "odendi" ? "Ödendi" : "Bekliyor", h.odendi_on ?? "",
+    csvTutar(h.tutar), csvTutar(h.stopaj), csvTutar(hakedisNeti(h)), h.para_birimi || "TRY", h.kaynak === "prim" ? "Prim" : "Manuel", h.durum === "odendi" ? "Ödendi" : "Bekliyor", h.odendi_on ?? "",
   ]);
 
   return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">İNSAN KAYNAKLARI</small>
-        <h1>Hakedişler</h1>
+        <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
-          Sözleşmeli (serbest) çalışanların iş başına ödemeleri; bordroya girmez. Stopajı mali müşaviriniz
-          söyler, ödenecek tutar anlaşılan tutardan düşülerek bulunur. Kadrolu personel{" "}
-          <Link href="/panel/hr/maaslar">Maaşlar</Link>&apos;da.
+          Sözleşmeli (serbest) çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez. Stopajı
+          mali müşaviriniz söyler, ödenecek tutar anlaşılan tutardan düşülerek bulunur. Primler{" "}
+          <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim Hesaplama</Link>&apos;da onaylanınca buraya gelir.
         </p>
       </div>
       <div className="talep-bas-eylem">
         <MusavirDosyasi
-          basliklar={["Çalışan", "İş", "Tarih", "Belge", "Belge no", "Tutar", "Stopaj", "Ödenecek", "Durum", "Ödeme tarihi"]}
+          basliklar={["Çalışan", "İş", "Tarih", "Belge", "Belge no", "Tutar", "Stopaj", "Ödenecek", "Para birimi", "Kaynak", "Durum", "Ödeme tarihi"]}
           satirlar={csvSatirlari}
           dosyaAdi={`hakedisler-${bugun}.csv`}
         />
@@ -137,19 +161,21 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
       </div>
     </header>
 
+    {sekmeler}
+
     <nav className="kayit-serit talep-serit" aria-label="Hakediş özeti">
       <dl>
-        <div><dt>Ödeme bekleyen</dt><dd className={bekleyen.length ? "talep-uyari" : "talep-bos"}>{bekleyen.length ? money(toplam(bekleyen)) : "—"}</dd><small>{bekleyen.length} hakediş</small></div>
-        <div><dt>Bu ay ödenen</dt><dd className={buAyOdenen.length ? "cari-arti" : "talep-bos"}>{buAyOdenen.length ? money(toplam(buAyOdenen)) : "—"}</dd><small>{buAyOdenen.length} hakediş</small></div>
+        <div><dt>Ödeme bekleyen</dt><dd className={bekleyen.length ? "talep-uyari" : "talep-bos"}>{bekleyen.length ? toplam(bekleyen) : "—"}</dd><small>{bekleyen.length} hakediş</small></div>
+        <div><dt>Bu ay ödenen</dt><dd className={buAyOdenen.length ? "cari-arti" : "talep-bos"}>{buAyOdenen.length ? toplam(buAyOdenen) : "—"}</dd><small>{buAyOdenen.length} hakediş</small></div>
         {/* Müşavirin muhtasar beyannamesine giren rakam: bu ay ödenenlerin stopajı. */}
-        <div><dt>Bu ayın stopajı</dt><dd className={stopajBuAy ? undefined : "talep-bos"}>{stopajBuAy ? money(stopajBuAy) : "—"}</dd><small>müşavire bildirilecek</small></div>
-        <div><dt>Sözleşmeli çalışan</dt><dd>{sozlesmeli.length}</dd><small>personel kaydında</small></div>
+        <div><dt>Bu ayın stopajı</dt><dd className={stopajBuAy ? undefined : "talep-bos"}>{stopajBuAy ? tl(stopajBuAy) : "—"}</dd><small>müşavire bildirilecek</small></div>
+        <div><dt>Prim hakedişi</dt><dd>{hakedisler.filter((h) => h.kaynak === "prim" && h.durum === "bekliyor").length}</dd><small>ödeme bekleyen · {sozlesmeli.length} sözleşmeli çalışan</small></div>
       </dl>
     </nav>
 
     <div className="ek-arac hedefler-arac">
       {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
-      <SekmeBaglantilari etiket="Hakediş durumu" sekmeler={DURUMLAR.map(([k, v]) => ({ kimlik: k, etiket: v, href: `/panel/hr/hakedisler?durum=${k}`, secili: k === durum }))} />
+      <SekmeBaglantilari etiket="Hakediş durumu" sekmeler={DURUMLAR.map(([k, v]) => ({ kimlik: k, etiket: v, href: `/panel/hr/ucret?sekme=hakedisler&durum=${k}`, secili: k === durum }))} />
     </div>
 
     <section className="panel-card talep-bilgi hedefler-kart" aria-label="Hakedişler">
@@ -159,7 +185,7 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
           <p>Serbest çalışanın tamamladığı işi &quot;Yeni hakediş&quot; ile girin; ödeyince finansa gider olarak yazılır.</p>
         </div>
       ) : (
-        <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal">
+        <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal fn-ortak-tablo">
           <table className="crm-data-table hakedisler-tablo">
             <thead>
               <tr>
@@ -177,14 +203,27 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
                 <tr key={h.id}>
                   <td><Link href={`/panel/hr/${h.employee_id}`}>{ad.get(h.employee_id) ?? "—"}</Link></td>
                   <td data-label="İş">
-                    <span className="maaslar-deger">{h.aciklama}<small>{gunYazisi(h.tarih)}{h.notlar ? ` · ${h.notlar}` : ""}</small></span>
+                    <span className="maaslar-deger">
+                      <span>{h.aciklama} {h.kaynak === "prim" ? <DurumEtiketi ton="info">Prim</DurumEtiketi> : null}</span>
+                      <small>{gunYazisi(h.tarih)}{h.notlar ? ` · ${h.notlar}` : ""}</small>
+                      {(duzeltmeMap.get(h.id) ?? []).length ? (
+                        <span className="ucret-duzeltme">
+                          {(duzeltmeMap.get(h.id) ?? []).map((d, i) => (
+                            <small key={i} className={d.tutar < 0 ? "talep-uyari" : undefined}>
+                              Düzeltme {d.tutar > 0 ? "+" : ""}{tl(d.tutar, h.para_birimi)} · {d.kaynak_ref ?? d.kural_ozeti ?? "prim"}
+                            </small>
+                          ))}
+                          <small><b>Düzeltilmiş: {tl(Number(h.tutar) + (duzeltmeMap.get(h.id) ?? []).reduce((t, d) => t + Number(d.tutar), 0), h.para_birimi)}</b></small>
+                        </span>
+                      ) : null}
+                    </span>
                   </td>
                   <td data-label="Belge">
                     <span className="maaslar-deger">{BELGE_ADI[h.belge_turu] ?? h.belge_turu}{h.belge_no ? <small>{h.belge_no}</small> : null}</span>
                   </td>
-                  <td className="crm-col-amount" data-label="Tutar">{money(h.tutar)}</td>
-                  <td className="crm-col-amount" data-label="Stopaj">{h.stopaj ? money(h.stopaj) : <span className="talep-bos">—</span>}</td>
-                  <td className="crm-col-amount" data-label="Ödenecek"><b>{money(hakedisNeti(h))}</b></td>
+                  <td className="crm-col-amount" data-label="Tutar"><span className="fn-birimli">{tl(h.tutar, h.para_birimi)}</span></td>
+                  <td className="crm-col-amount" data-label="Stopaj">{h.stopaj ? tl(h.stopaj, h.para_birimi) : <span className="talep-bos">—</span>}</td>
+                  <td className="crm-col-amount" data-label="Ödenecek"><b className="fn-birimli">{tl(hakedisNeti(h), h.para_birimi)}</b></td>
                   <td data-label="Durum">
                     {h.durum === "odendi" ? (
                       <span className="maaslar-durum">
@@ -201,7 +240,7 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
                           title={`${ad.get(h.employee_id) ?? "Hakediş"} · ${h.aciklama}`} boy="dar" basaridaKapan>
                           <form action={hakedisOde} className="panel-form kayit-formu">
                             <input type="hidden" name="id" value={h.id} />
-                            <p className="maaslar-odeme-tutar">Ödenecek: <b>{money(hakedisNeti(h))}</b></p>
+                            <p className="maaslar-odeme-tutar">Ödenecek: <b>{tl(hakedisNeti(h), h.para_birimi)}</b></p>
                             <label>Ödeme tarihi<TarihSecici name="tarih" defaultValue={bugun} required /></label>
                             <label>Yöntem
                               <select name="yontem" defaultValue="havale">

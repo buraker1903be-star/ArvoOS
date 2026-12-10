@@ -1,17 +1,15 @@
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { departmanTipi } from "@/lib/departman-kurali";
-import { PanelDrawer } from "../../components/panel-drawer";
-import { ConfirmDeleteButton } from "../../accounts/confirm-delete-button";
-import { createDepartment, deleteDepartment, updateDepartment } from "../actions";
-import "../../components/kayit-formu.css";
-import "../../crm/kayit-detay/kayit-detay.css";
-import "../hr.css";
-import "./departmanlar.css";
-
-export const metadata: Metadata = { title: "Departmanlar" };
+import { PanelDrawer } from "../components/panel-drawer";
+import { ConfirmDeleteButton } from "../accounts/confirm-delete-button";
+import { createDepartment, deleteDepartment, updateDepartment } from "./actions";
+import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
+import "../components/kayit-formu.css";
+import "../crm/kayit-detay/kayit-detay.css";
+import "./hr.css";
+import "./departmanlar/departmanlar.css";
 
 /*
   DEPARTMANLAR (29.10.2026, kurum sahibinin isteği). Eskiden departman
@@ -27,6 +25,11 @@ export const metadata: Metadata = { title: "Departmanlar" };
 
   Okuma herkese açık (RLS: kurum üyesi okur); düzenleme hr.personel.yonet,
   işlem tarafında da (actions.ts → hrContext) soruluyor.
+
+  10.12.2026: ayrı menü öğesi olmaktan çıkıp Personel sayfasının
+  "Departmanlar" sekmesi oldu (/panel/hr?sekme=departmanlar; eski adres
+  yönlendiriyor). Ekleme ve düzenleme sağ işlem çekmecesinde, panelin
+  ortak eylem satırıyla (Vazgeç + Kaydet).
 */
 
 type Departman = { id: string; name: string; code: string | null; is_active: boolean };
@@ -35,7 +38,7 @@ type Personel = { id: string; full_name: string; department_id: string | null; e
 const CALISAN = ["active", "on_leave"];
 const basHarf = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
 
-export default async function DepartmanlarSayfasi() {
+export async function DepartmanlarBolumu({ sekmeler }: { sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   const duzenler = izin("hr.personel.yonet");
@@ -68,10 +71,7 @@ export default async function DepartmanlarSayfasi() {
         </div>
       </> : null}
       <p className="wide kayit-formu-not">Adı yetki taşır: “Satış” ya da “Operasyon” geçen departmana o alanın müdür profili uygulanabilir; “Yönetim” ile başlayan departmandaki aktif personel Kurum Sahibi yetkisiyle çalışır.{d ? " Pasif departman yeni personel formunda listelenmez; içindeki personel yerinde kalır." : ""}</p>
-      <div className="wide panel-form-actions kayit-formu-eylem">
-        <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
-        <button className="panel-primary" type="submit">{d ? "Değişiklikleri kaydet" : "Departmanı kaydet"}</button>
-      </div>
+      <CekmeceFormEylemi not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>{d ? "Değişiklikleri kaydet" : "Departmanı kaydet"}</CekmeceFormEylemi>
     </form>
   );
 
@@ -90,14 +90,15 @@ export default async function DepartmanlarSayfasi() {
       <header className="talep-bas">
         <div className="talep-bas-metin">
           <small className="panel-kicker">İNSAN KAYNAKLARI</small>
-          <h1>Departmanlar</h1>
+          <h1>Personel</h1>
           <p className="ek-alt">{aktifDepartman} aktif departman · {calisanlar.length} çalışan personel{departmansiz.length ? ` · ${departmansiz.length} departmansız` : ""}</p>
         </div>
         <div className="talep-bas-eylem">
-          <Link className="panel-secondary" href="/panel/hr">Personel listesi</Link>
-          {duzenler ? <PanelDrawer triggerLabel="Yeni departman" kicker="ORGANİZASYON" title="Yeni departman" description="Ad ve isteğe bağlı kısa kod. Personel, personel formundan departmana atanır.">{formu()}</PanelDrawer> : null}
+          {duzenler ? <PanelDrawer triggerLabel="Yeni departman" yerlesim="sag" kicker="ORGANİZASYON" title="Yeni departman" description="Ad ve isteğe bağlı kısa kod. Personel, personel formundan departmana atanır.">{formu()}</PanelDrawer> : null}
         </div>
       </header>
+
+      {sekmeler}
 
       <nav className="kayit-serit talep-serit" aria-label="Departman özeti">
         <dl>
@@ -139,7 +140,7 @@ export default async function DepartmanlarSayfasi() {
                 </div>
                 {duzenler ? (
                   <footer className="dp-eylem">
-                    <PanelDrawer triggerLabel="Düzenle" triggerClassName="panel-secondary" kicker="ORGANİZASYON" title={`${d.name} departmanını düzenle`} description="Ad, kod ve durum.">{formu(d)}</PanelDrawer>
+                    <PanelDrawer triggerLabel="Düzenle" triggerClassName="panel-secondary" yerlesim="sag" kicker="ORGANİZASYON" title={`${d.name} departmanını düzenle`} description="Ad, kod ve durum.">{formu(d)}</PanelDrawer>
                     {hepsi.length ? null : (
                       <form action={deleteDepartment}>
                         <input type="hidden" name="department_id" value={d.id} />

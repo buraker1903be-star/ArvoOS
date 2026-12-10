@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import { formatPersonName } from "@/lib/format-name";
 import { musteriMesajGondereni } from "@/lib/musteri-mesaji";
@@ -17,6 +17,7 @@ import { IsCekmeceYonlendirici } from "./isler/cekmece-yonlendirici";
 import { IsIslemleri } from "./isler/is-islemleri";
 import { isPenceresiMi } from "./isler/is-pencereleri";
 import { Ok, SorumluAtaDugmesi, TekrarDene, TerminSekmeleri } from "./genel-bakis-istemci";
+import { OzetKarti as OrtakOzetKarti, OzetSimge } from "../components/ozet-karti";
 import "./genel-bakis.css";
 
 /*
@@ -295,22 +296,9 @@ export default async function OperationsOverviewPage({ searchParams }: { searchP
   );
 }
 
+/* Kart ortak bileşenden (10.12.2026, components/ozet-karti.tsx); burada yalnızca okuma sonucunu ve "Tekrar dene"yi bağlıyor. */
 function OzetKarti({ ad, simge, sonuc, href, ton }: { ad: string; simge: SimgeAdi; sonuc: Okuma<number>; href: string; ton?: "tehlike" }) {
-  if (sonuc.hata) {
-    return (
-      <div className="ogb-sayi" data-hata="">
-        <span className="ogb-sayi-simge"><Simge ad={simge} /></span>
-        <span className="ogb-sayi-metin"><span>{ad}</span><strong>—</strong></span>
-        <span className="ogb-sayi-hata"><small role="status">Yüklenemedi</small><TekrarDene etiket={ad} /></span>
-      </div>
-    );
-  }
-  return (
-    <Link href={href} className="ogb-sayi" data-ton={ton && sonuc.veri > 0 ? ton : undefined} aria-label={`${ad}: ${sonuc.veri}`}>
-      <span className="ogb-sayi-simge"><Simge ad={simge} /></span>
-      <span className="ogb-sayi-metin"><span>{ad}</span><strong>{sonuc.veri}</strong></span>
-    </Link>
-  );
+  return <OrtakOzetKarti ad={ad} simge={<OzetSimge ad={simge} />} deger={sonuc.hata ? null : sonuc.veri} href={href} ton={ton} hataEylemi={<TekrarDene etiket={ad} />} />;
 }
 
 function KartHatasi({ ad }: { ad: string }) {
@@ -323,15 +311,6 @@ function KartHatasi({ ad }: { ad: string }) {
 }
 
 type SimgeAdi = "saat" | "takvim" | "kisi" | "zarf";
-function Simge({ ad }: { ad: SimgeAdi }): ReactNode {
-  const yol = {
-    saat: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-    takvim: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
-    kisi: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>,
-    zarf: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>,
-  }[ad];
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{yol}</svg>;
-}
 
 const SimgeDis = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>

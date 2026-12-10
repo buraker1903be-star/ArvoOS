@@ -12,25 +12,7 @@
 .ogb-baslik h1{margin:0;color:var(--ink);font-size:22px;font-weight:var(--fw-semibold,600);line-height:1.25;letter-spacing:-.01em}
 .ogb-baslik svg{flex:none}
 
-/* ── Özet kartları ───────────────────────────────────────────── */
-.ogb-ozet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.ogb-sayi{position:relative;display:flex;align-items:flex-start;gap:14px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color var(--os5-sure-hizli,120ms) ease,background-color var(--os5-sure-hizli,120ms) ease}
-a.ogb-sayi:hover{border-color:var(--os5-kontrol-kenarlik-hover,var(--muted))}
-a.ogb-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
-.ogb-sayi-simge{display:grid;place-items:center;flex:none;color:var(--muted);padding-top:2px}
-/* Başlık sarabilir ("Okunmamış mesajı olan işler" 1100–1440 px'te tek
-   satıra sığmıyor). Eskiden tek satırdı ve üç noktayla kesiliyordu; sayı
-   artık kartın altına yaslı, başlığı iki satır olan kartta da dört sayı
-   aynı hizada kalıyor. */
-.ogb-sayi-metin{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;align-self:stretch}
-.ogb-sayi-metin > span{color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);font-weight:600;line-height:1.3;text-wrap:balance}
-.ogb-sayi-metin strong{color:var(--ink);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.ogb-sayi[data-ton="tehlike"]{border-color:color-mix(in srgb,var(--danger) 55%,var(--line));background:var(--danger-soft)}
-.ogb-sayi[data-ton="tehlike"] :is(.ogb-sayi-simge,.ogb-sayi-metin > span,.ogb-sayi-metin strong){color:var(--danger)}
-.ogb-sayi[data-hata]{flex-wrap:wrap}
-.ogb-sayi[data-hata] .ogb-sayi-metin strong{color:var(--dim)}
-.ogb-sayi-hata{display:flex;align-items:center;gap:10px;margin-left:auto;align-self:center}
-.ogb-sayi-hata small{color:var(--danger);font-size:var(--os5-fs-meta,12px);font-weight:600}
+/* Özet kartları 10.12.2026'dan beri ortak bileşen: components/ozet-karti.css (İK Genel Bakış da kullanıyor). */
 
 /* ── Kart ızgarası ───────────────────────────────────────────── */
 .ogb-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
@@ -109,19 +91,12 @@ a.ogb-tablo-satir:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--os
 .ogb-cubuk small{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-variant-numeric:tabular-nums}
 
 /* ── Telefon ve dar ekran ─────────────────────────────────────── */
-@media (max-width:1100px){
-  .ogb-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media (max-width:900px){
   .ogb-izgara{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){
   .ogb{gap:16px}
   .ogb-baslik h1{font-size:19px}
-  .ogb-ozet{gap:10px}
-  .ogb-sayi{padding:14px;gap:10px}
-  .ogb-sayi-metin strong{font-size:24px}
-  .ogb-sayi-metin > span{font-size:13px}
   .ogb-kart{padding:16px 14px}
   .ogb-tablo-bas,.ogb-tablo-satir{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 4px}
   .ogb-tablo-bas > :nth-child(2){display:none}

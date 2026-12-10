@@ -194,12 +194,20 @@ describe("onay işlevi", () => {
     await reddedilir(db, `select public.prim_hesabini_onayla($1, '2026-12-15', $2::jsonb)`, [KURUM, JSON.stringify([satir()])], /ilk günü/);
   }));
 
-  test("personel yalnızca kendi satırını görür; şef hepsini; başka kurum hiçbirini; satırı panelden yazamaz", () => islem(db, async () => {
+  test("tabloyu yalnız prim yetkilisi okur; personel kendi SONUCUNU matrahsız işlevden görür; başka kurum hiçbirini; satırı panelden yazamaz", () => islem(db, async () => {
     await tohum();
     await rol(db, "authenticated", YONETICI);
     await onayla([satir(), satir({ anahtar: `k:${KURAL}:is:w9:${SATISCI}`, employee_id: SATISCI })]);
     const say = async (kim) => { await rol(db, "authenticated", kim); return (await db.query(`select employee_id from public.hr_prim_satirlari`)).rows.map((r) => r.employee_id); };
-    assert.deepEqual(await say(CALISAN), [OPERASYONCU]);
+    // Eskiden çalışan kendi satırını tablodan okuyordu: matrah (sözleşme tutarı) API'de açıktı.
+    assert.deepEqual(await say(CALISAN), [], "çalışan tabloyu doğrudan okuyamamalı");
+    await rol(db, "authenticated", CALISAN);
+    const kendi = (await db.query(`select * from public.kendi_prim_satirlarim($1, null)`, [KURUM])).rows;
+    assert.equal(kendi.length, 1, "kendi tek satırı");
+    assert.equal(Number(kendi[0].tutar), 100000);
+    assert.ok(!("matrah" in kendi[0]) && !("bilesenler" in kendi[0]), "sonuçta matrah ve bileşen yok");
+    await rol(db, "authenticated", OTEKI_SAHIP);
+    assert.equal((await db.query(`select * from public.kendi_prim_satirlarim($1, null)`, [KURUM])).rows.length, 0, "başka kurumun üyesi kendi kimliğiyle de satır alamaz");
     assert.equal((await say(SEF)).length, 2);
     assert.equal((await say(OTEKI_SAHIP)).length, 0);
     await rol(db, "authenticated", YONETICI);

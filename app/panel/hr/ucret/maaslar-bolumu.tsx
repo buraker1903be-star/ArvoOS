@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { money } from "@/lib/rapor-bicim";
+import { tl as money } from "@/app/panel/finance/fn/ortak";
 import { ayEtiketi, aySecenekleri } from "@/lib/personel-hedefi";
 import { liraYazisi } from "@/lib/turkish-amount";
 import { csvTutar } from "@/lib/csv";
@@ -13,15 +12,13 @@ import { IZIN_ADI, ayinIzinleri, ayinSonu, eksikGun, kadroluMu, odenecekTutar, t
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { PanelModal } from "../../components/panel-modal";
 import { maaslariKaydet, maasOde, maasOdemesiGeriAl, maasOncekiAydanKopyala } from "../maas-actions";
-import { MusavirDosyasi } from "./musavir-dosyasi";
+import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../hedefler/hedefler.css";
-import "./maaslar.css";
-
-export const metadata: Metadata = { title: "Maaşlar" };
+import "../maaslar/maaslar.css";
 
 /*
   MAAŞ TAKİBİ (30.10.2026, müşteri isteği: "bordro").
@@ -36,6 +33,10 @@ export const metadata: Metadata = { title: "Maaşlar" };
 
   YALNIZCA KADROLU personel (lib/maas KADROLU_TIPLER). Sözleşmeli
   (freelance) çalışan bordroya girmiyor, Hakedişler ekranında.
+
+  10.12.2026: /panel/hr/maaslar sayfası Ücret ve Hakediş'in "Maaşlar"
+  sekmesi oldu (eski adres yönlendiriyor); para gösterimi Finans'ın
+  biçiminden (tl: kuruşlu, eskiden yuvarlanmış lira yazıyordu).
 
   DÜZEN Satış hedefleri ekranının (hedefler/page.tsx) iskeleti; ay
   seçici, şerit ve kart aynı sınıflarla.
@@ -58,8 +59,7 @@ const FORM = "maas-kaydet";
 const kutuDegeri = (k: number | null | undefined) => (k === null || k === undefined || k === 0 ? "" : liraYazisi(k));
 const gunYazisi = (g: string) => `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
 
-export default async function MaaslarSayfasi({ searchParams }: { searchParams: Promise<{ ay?: string }> }) {
-  const { ay: istenenAy } = await searchParams;
+export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   /* Maaş kurumdaki en hassas veri: yetkisi olmayana ekran hiç yok
@@ -136,11 +136,11 @@ export default async function MaaslarSayfasi({ searchParams }: { searchParams: P
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">İNSAN KAYNAKLARI</small>
-        <h1>Maaşlar</h1>
+        <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
           Kadrolu personelin aylık maaş listesi. SGK ve vergiyi mali müşaviriniz hesaplar; burada anlaşılan
           net, müşavirin bildirdiği net ve ödemenin kendisi tutulur. Sözleşmeli çalışanlar{" "}
-          <Link href="/panel/hr/hakedisler">Hakedişler</Link>&apos;de.
+          <Link href="/panel/hr/ucret?sekme=hakedisler">Hakedişler</Link>&apos;de.
         </p>
       </div>
       <div className="talep-bas-eylem">
@@ -163,6 +163,8 @@ export default async function MaaslarSayfasi({ searchParams }: { searchParams: P
       </div>
     </header>
 
+    {sekmeler}
+
     <nav className="kayit-serit talep-serit" aria-label="Maaş özeti">
       <dl>
         <div><dt>Seçili ay</dt><dd>{ayEtiketi(ay)}</dd><small>{personel.length} kadrolu personel</small></div>
@@ -176,7 +178,7 @@ export default async function MaaslarSayfasi({ searchParams }: { searchParams: P
 
     <div className="ek-arac hedefler-arac">
       {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
-      <SekmeBaglantilari etiket="Maaş ayı" sekmeler={secenekler.map((s) => ({ kimlik: s, etiket: ayEtiketi(s), href: `/panel/hr/maaslar?ay=${s}`, secili: s === ay }))} />
+      <SekmeBaglantilari etiket="Maaş ayı" sekmeler={secenekler.map((s) => ({ kimlik: s, etiket: ayEtiketi(s), href: `/panel/hr/ucret?sekme=maaslar&ay=${s}`, secili: s === ay }))} />
     </div>
 
     <section className="panel-card talep-bilgi hedefler-kart" aria-label={`${ayEtiketi(ay)} maaşları`}>

@@ -19,6 +19,14 @@ import "../components/kayit-formu.css";
 import "../crm/crm.css";
 import "../crm/kayit-detay/kayit-detay.css";
 import { SatirTiklama } from "@/app/panel/crm/satir-tiklama";
+import { TabloBasligi } from "@/app/panel/crm/tablo/tablo-basligi";
+import { KayitMenusu } from "@/app/panel/crm/kayit-menusu/kayit-menusu";
+import { siralamaCoz, sonrakiSiralama, type Sutun } from "@/lib/tablo-tercihleri";
+import { tl } from "@/app/panel/finance/fn/ortak";
+import { PersonelSekmeleri } from "./ik-sekmeleri";
+import { DepartmanlarBolumu } from "./departmanlar-bolumu";
+import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
+import "../crm/tablo/tablo-sutunlari.css";
 import { ledgerTotals } from "@/lib/commission-ledger";
 import { primVerisi } from "./prim-verisi";
 import { DAVET_DURUM_ADLARI, davetleriAyir, OKUNAN_DAVET_DURUMLARI } from "./davet-durumu";
@@ -53,13 +61,23 @@ import { TalepAkis } from "../crm/kayit-detay/kayit-akis";
   Sorunlu). Eskiden bekleyen ve sorunlu davetler istatistiklerin altına
   ayrı kartlar olarak diziliyordu ve sorunlu davet sağ sütunun dibinde
   gözden kaçıyordu; artık sekme adında sayısıyla duruyor.
+
+  10.12.2026 (İK sadeleştirme): sayfa "Personel" oldu, iki sekmesi var —
+  Personel Listesi ve Departmanlar (eski /panel/hr/departmanlar buraya
+  ?sekme=departmanlar ile yönleniyor). Liste CRM/Operasyon düzeninde:
+  sıralanabilir başlık (?sirala=&yon=), satır sonunda kayıt menüsü
+  ("Detayı aç"), satıra ilk tıklama personelin TAM SAYFA detayı; detaydaki
+  "← Personel" ve tarayıcının geri düğmesi sekmeyi, aramayı, süzgeci,
+  sıralamayı ve kaydırmayı geri getirir (crm/liste-donusu). Yeni personel
+  ve yeni departman panelin sağ işlem çekmecesinde.
 */
 
 type Department = { id: string; name: string; code: string | null; is_active: boolean };
 type Employee = { id: string; user_id: string | null; department_id: string | null; employee_no: string | null; full_name: string; job_title: string | null; email: string | null; phone: string | null; employment_type: string; employment_status: string; start_date: string | null; can_receive_sales_requests: boolean };
 type Member = { user_id: string; role: string; is_active: boolean };
 type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string; error_message: string | null };
-const money = (kurus: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(kurus / 100);
+// Para gösterimi Finans'ınkiyle aynı (tl); eskiden sayfanın kendi biçimlendiricisiydi.
+const money = (kurus: number) => tl(kurus);
 const GIZLILIK: Record<string, [string, string]> = { signed: ["İmzalı", "success"], pending: ["İmza bekliyor", "info"] };
 
 const TZ = "Europe/Istanbul";
@@ -80,8 +98,9 @@ const basHarfler = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).m
 // Çevrimiçi sınırı: son 2 dakikada görülen (personel hareketleriyle aynı).
 const cevrimiciSiniri = () => Date.now() - 2 * 60 * 1000;
 
-export default async function HrPage({ searchParams }: { searchParams: Promise<{ durum?: string; departman?: string; arama?: string }> }) {
-  const { durum = "", departman = "", arama = "" } = await searchParams;
+export default async function HrPage({ searchParams }: { searchParams: Promise<{ durum?: string; departman?: string; arama?: string; sekme?: string; sirala?: string; yon?: string }> }) {
+  const { durum = "", departman = "", arama = "", sekme, sirala, yon } = await searchParams;
+  if (sekme === "departmanlar") return <DepartmanlarBolumu sekmeler={<PersonelSekmeleri secili="departmanlar" />} />;
   const aranan = arama.trim().toLocaleLowerCase("tr-TR");
   const { supabase, membership, modules, organization, izin, isPlatformOwner } = await getPanelContext();
   const organizationName = organization.display_name || organization.name;
@@ -155,13 +174,36 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
     (!departman || item.department_id === departman) &&
     (!aranan || [item.full_name, item.job_title, item.email, item.phone, item.employee_no].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR").includes(aranan)),
   );
-  const adres = (ek: { durum?: string; departman?: string }) => {
+  /* Sütunlar CRM tablo kataloğu biçiminde; sıralama adreste (?sirala=&yon=), süzgeç ve aramayla birlikte korunur. */
+  const sutunlar: Sutun[] = [
+    { anahtar: "personel", ad: "Personel", sira: { kolon: "full_name", tur: "metin" } },
+    { anahtar: "departman", ad: "Departman", sira: { kolon: "departman", tur: "metin" } },
+    { anahtar: "iletisim", ad: "İletişim" },
+    { anahtar: "teslim", ad: "İşe giriş", sira: { kolon: "start_date", tur: "tarih" } },
+    ...(canManageTeam ? [{ anahtar: "erisim", ad: "Panel erişimi" }] : []),
+    ...(gizlilikGorur ? [{ anahtar: "gizlilik", ad: "Gizlilik" }] : []),
+    ...(prim ? [{ anahtar: "tutar", ad: "Prim bakiyesi", sira: { kolon: "prim", tur: "sayi" as const } }] : []),
+    { anahtar: "durum", ad: "Durum", sira: { kolon: "employment_status", tur: "metin" } },
+  ];
+  const siralama = siralamaCoz(sutunlar, sirala, yon);
+  if (siralama) {
+    const deger = (e: Employee): string | number => siralama.kolon === "departman" ? (e.department_id ? departmentMap.get(e.department_id) ?? "" : "")
+      : siralama.kolon === "prim" ? primBakiyesi.get(e.id) ?? 0 : siralama.kolon === "start_date" ? e.start_date ?? "" : siralama.kolon === "employment_status" ? statusNames[e.employment_status] ?? "" : e.full_name;
+    gorunen.sort((a, b) => {
+      const x = deger(a), y = deger(b);
+      const k = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "tr");
+      return siralama.artan ? k : -k;
+    });
+  }
+  const adres = (ek: { durum?: string; departman?: string; sirala?: string; yon?: string }) => {
     const q = new URLSearchParams();
     const d = ek.durum ?? durum;
     const dep = ek.departman ?? departman;
     if (d) q.set("durum", d);
     if (dep) q.set("departman", dep);
     if (arama) q.set("arama", arama);
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { q.set("sirala", sr); q.set("yon", ek.yon ?? (siralama?.artan === false ? "azalan" : "artan")); }
     const s = q.toString();
     return s ? `/panel/hr?${s}` : "/panel/hr";
   };
@@ -192,24 +234,26 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">İNSAN KAYNAKLARI</small>
-        <h1>Ekip ve personel</h1>
+        <h1>Personel</h1>
         <p className="ek-alt">{activeCount} aktif personel{departments.length ? ` · ${departments.filter((d) => d.is_active).length} departman` : ""}{hareketGorur ? ` · ${cevrimiciPersonel} çevrimiçi` : ""}</p>
       </div>
       <div className="talep-bas-eylem">
-        {canManageTeam ? <PanelDrawer triggerLabel="Yeni personel" kicker="YENİ KAYIT" title="Yeni personel" description="Kimlik, görev ve iletişim bilgileri. Panel erişimi kayıttan sonra personel sayfasından verilir.">{employeeForm}</PanelDrawer> : null}
+        {canManageTeam ? <PanelDrawer triggerLabel="Yeni personel" yerlesim="sag" kicker="YENİ KAYIT" title="Yeni personel" description="Kimlik, görev ve iletişim bilgileri. Panel erişimi kayıttan sonra personel sayfasından verilir.">{employeeForm}</PanelDrawer> : null}
         {canManageTeam ? <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
-            <Link className="os-menu-item" href="/panel/hr/departmanlar" role="menuitem">Departmanları yönet</Link>
+            <Link className="os-menu-item" href="/panel/hr?sekme=departmanlar" role="menuitem">Departmanları yönet</Link>
             {canManageTeam ? (
-              <PanelDrawer triggerLabel="Yeni departman" triggerClassName="os-menu-item" kicker="ORGANİZASYON" title="Yeni departman" description="Adında “Satış” ya da “Operasyon” geçen departmana o alanın müdür profili atanabilir.">
-                <form className="panel-form kayit-formu" action={createDepartment}><label className="wide"><span>Departman adı<b className="req" aria-hidden="true">*</b></span><input name="name" required placeholder="Örn. Satış" /></label><label className="wide">Kısa kod<input name="code" maxLength={30} placeholder="Örn. SAT" /></label><div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p><button className="panel-primary" type="submit">Departmanı kaydet</button></div></form>
+              <PanelDrawer triggerLabel="Yeni departman" triggerClassName="os-menu-item" yerlesim="sag" kicker="ORGANİZASYON" title="Yeni departman" description="Adında “Satış” ya da “Operasyon” geçen departmana o alanın müdür profili atanabilir.">
+                <form className="panel-form kayit-formu" action={createDepartment}><label className="wide"><span>Departman adı<b className="req" aria-hidden="true">*</b></span><input name="name" required placeholder="Örn. Satış" /></label><label className="wide">Kısa kod<input name="code" maxLength={30} placeholder="Örn. SAT" /></label><CekmeceFormEylemi not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>Departmanı kaydet</CekmeceFormEylemi></form>
               </PanelDrawer>
             ) : null}
           </div>
         </details> : null}
       </div>
     </header>
+
+    <PersonelSekmeleri secili="liste" />
 
     {/* ÖZET ŞERİDİ: diğer listelerdeki gibi; durum sayıları süzer. */}
     <nav className="kayit-serit talep-serit" aria-label="Ekip özeti">
@@ -236,6 +280,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
               yerini istatistikler aldı, süzgeç buraya geldi. */}
           <form action="/panel/hr" className="talep-ara talep-ara--secimli" role="search">
             {durum ? <input type="hidden" name="durum" value={durum} /> : null}
+            {siralama ? <><input type="hidden" name="sirala" value={siralama.anahtar} /><input type="hidden" name="yon" value={siralama.artan ? "artan" : "azalan"} /></> : null}
             <OtomatikSecim name="departman" defaultValue={departman} className="talep-temsilci-sec" label="Departman">
               <option value="">Tüm departmanlar</option>
               {departments.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_active ? "" : " (pasif)"}</option>)}
@@ -247,19 +292,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
         {gorunen.length ? (
           <div className="talep-tablo">
             <table className="crm-data-table" data-cols="team">
-              <thead>
-                <tr>
-                  <th>Personel</th>
-                  <th>Departman</th>
-                  <th>İletişim</th>
-                  <th className="crm-col-date">İşe giriş</th>
-                  {canManageTeam ? <th>Panel erişimi</th> : null}
-                  {gizlilikGorur ? <th>Gizlilik</th> : null}
-                  {prim ? <th className="crm-col-amount">Prim bakiyesi</th> : null}
-                  <th>Durum</th>
-                  <th></th>
-                </tr>
-              </thead>
+              <TabloBasligi sutunlar={sutunlar} siralama={siralama} siralamaAdresi={(k) => adres(sonrakiSiralama(siralama, k))} />
               <tbody>
                 {gorunen.map((employee) => {
                   const member = employee.user_id ? memberMap.get(employee.user_id) : undefined;
@@ -271,7 +304,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
                   return (
                     <tr key={employee.id} className={pasifMi(employee) ? "is-pasif" : undefined}>
                       <td data-label="Personel">
-                        <Link className="crm-row-link ek-kisi" href={`/panel/hr/${employee.id}`} aria-label={`${employee.full_name} detayını aç`}>
+                        <Link className="crm-row-link ek-kisi" href={`/panel/hr/${employee.id}`} data-tam-sayfa="" aria-label={`${employee.full_name} detayını aç`}>
                           <span className="ek-avatar" aria-hidden="true">
                             {basHarfler(employee.full_name)}
                             {employee.user_id && cevrimici.has(employee.user_id) ? <i className="ek-nokta" /> : null}
@@ -301,9 +334,19 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
                         return <td className="crm-col-amount" data-label="Prim bakiyesi"><span className={bakiye > 0 ? "ek-prim" : bakiye < 0 ? "cari-eksi" : "crm-table-sub"}>{bakiye ? money(bakiye) : "—"}</span></td>;
                       })() : null}
                       <td data-label="Durum"><span className="status-pill" data-tone={statusTones[employee.employment_status] ?? "neutral"}>{statusNames[employee.employment_status] ?? employee.employment_status}</span></td>
-                      <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
+                      <td className="crm-table-actions">
+                        {/* Kayıt menüsü CRM/Operasyon'daki dişli: "Detayı aç" satır tıklamasıyla aynı tam sayfaya, dönüş kaydını yazarak. */}
+                        <KayitMenusu
+                          kayit={{ tur: "finans", id: employee.id, no: employee.full_name, musteri: employee.full_name, konu: employee.job_title ?? "", detay: `/panel/hr/${employee.id}`, talepId: "" }}
+                          eylemler={[
+                            { anahtar: "ac", etiket: "Detayı aç", ton: "normal", tamSayfa: true },
+                            ...(prim ? [{ anahtar: "prim", etiket: "Prim hesabı", ton: "normal" as const, href: `/panel/hr/${employee.id}?pencere=prim`, tamSayfa: true }] : []),
+                          ]}
+                        />
+                      </td>
                       <MobilSatir
                         href={`/panel/hr/${employee.id}`}
+                        tamSayfa
                         baslik={employee.full_name}
                         /* "Aktif" çoğunlukta; telefonda yalnızca farklı durum yazılır. */
                         durum={employee.employment_status === "active" ? null : { etiket: statusNames[employee.employment_status] ?? employee.employment_status, ton: statusTones[employee.employment_status] ?? "neutral" }}
@@ -319,7 +362,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
                 })}
               </tbody>
             </table>
-            <SatirTiklama />
+            <SatirTiklama tamSayfa />
           </div>
         ) : (
           <div className="crm-empty-state talep-bos-kutu ek-bos">

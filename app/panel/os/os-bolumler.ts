@@ -112,24 +112,25 @@ export function finansBolumleri(e: BolumErisimi): Bolum[] {
 /** Maaş ve hakediş (30.10.2026): yalnızca yetkisi olana; RLS de aynı kümeye açık. */
 export const maasGorur = (e: BolumErisimi) => e.yetkiler.has("hr.maas.yonet");
 
-export function ikBolumleri(e?: BolumErisimi): Bolum[] {
+/*
+  İK MENÜSÜ DÖRT BÖLÜM (10.12.2026): Genel Bakış, Personel, Hedefler,
+  Ücret ve Hakediş. Eskiden Departmanlar, Maaşlar ve Hakedişler ayrı
+  öğelerdi; artık Personel ve Ücret ve Hakediş sayfalarının sekmeleri
+  (lib/ik-sekmeleri), eski adresler yönleniyor. Ücret ve Hakediş herkese
+  görünür: maaş/hakediş/kural sekmeleri kendi yetkisiyle, Prim Hesaplama
+  yetkisi olmayana yalnızca KENDİ onaylı primini gösteriyor.
+*/
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- imza diğer bölüm işlevleriyle aynı kalsın (uygulamaBolumleri hepsine erişimi geçiriyor)
+export function ikBolumleri(_e?: BolumErisimi): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/hr/genel-bakis", label: "Genel Bakış" },
     /* Prim, gizlilik sözleşmesi ve personel hareketleri 2026-10'dan beri
-       personel detayında (finanstaki Müşteriler düzeni); ayrı bölüm değiller.
-       Görünürlükleri yine primGorur / ikKayitGorur ile, detay sayfasında. */
-    { key: "personel", href: "/panel/hr", label: "Personel" },
-    // Departmanlar 29.10.2026'da kendi sayfasına çıktı (eskiden yalnızca "⋯" menüsünden açılabiliyordu).
-    { key: "departmanlar", href: "/panel/hr/departmanlar", label: "Departmanlar" },
+       personel detayında (finanstaki Müşteriler düzeni). */
+    { key: "personel", href: "/panel/hr", label: "Personel", altYollar: ["/panel/hr/departmanlar"] },
     /* Hedefler 29.10.2026'da eklendi: Personel Performansı raporu
        "hedef verisi yok" diyordu ve hedefi girecek hiçbir yer yoktu. */
     { key: "hedefler", href: "/panel/hr/hedefler", label: "Hedefler" },
-    /* Maaşlar (kadrolu) ve Hakedişler (serbest çalışan) 30.10.2026: bordroyu
-       müşavir hesaplıyor, ArvoOS veriyi topluyor ve ödemeyi kaydediyor. */
-    ...(e && maasGorur(e) ? [
-      { key: "maaslar", href: "/panel/hr/maaslar", label: "Maaşlar" },
-      { key: "hakedisler", href: "/panel/hr/hakedisler", label: "Hakedişler" },
-    ] : []),
+    { key: "ucret", href: "/panel/hr/ucret", label: "Ücret ve Hakediş", altYollar: ["/panel/hr/maaslar", "/panel/hr/hakedisler"] },
   ];
 }
 

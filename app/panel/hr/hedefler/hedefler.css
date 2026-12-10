@@ -127,3 +127,5 @@
   .hedefler-tutar input{max-width:none;width:100%;min-width:120px}
   .hedefler-eylem,.hedefler-not{padding:var(--sp-4)}
 }
+/* Hedefe bağlı prim kuralları satırı (10.12.2026). */
+.hedefler-prim { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface); color: var(--ink-soft); font-size: var(--fs-sm); }

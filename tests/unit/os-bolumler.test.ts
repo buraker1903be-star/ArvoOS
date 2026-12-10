@@ -23,20 +23,18 @@ test("Finans: maliyet ve raporlar yalnızca yetkiyle (raporlar modülle birlikte
   assert.ok(!finansBolumleri({ modules: [], yetkiler: new Set(["finance.rapor.gor"]) }).some((b) => b.key === "raporlar"));
 });
 
-test("İK: prim, gizlilik ve hareketler personel detayında; bölüm değil", () => {
-  // 2026-10: dört ayrı sayfa personelin içine taşındı (finanstaki Müşteriler gibi).
-  // 29.10.2026: Hedefler bölüm olarak eklendi — aylık satış hedefi kadro
-  // genelinde tek ekranda konuyor, personel detayına sığmıyor.
-  const beklenen = ["genel-bakis", "personel", "departmanlar", "hedefler"];
+test("İK menüsü dört bölüm: departman, maaş ve hakediş sekmelere taşındı", () => {
+  // 10.12.2026: Departmanlar Personel'in, Maaşlar/Hakedişler Ücret ve Hakediş'in sekmesi (lib/ik-sekmeleri).
+  const beklenen = ["genel-bakis", "personel", "hedefler", "ucret"];
   assert.deepEqual(ikBolumleri().map((b) => b.key), beklenen);
   assert.deepEqual(uygulamaBolumleri("hr", { modules: [], yetkiler: new Set(["hr.prim.gor", "hr.gizlilik.gor", "hr.hareket.gor"]), isPlatformOwner: true }).map((b) => b.key), beklenen);
+  assert.deepEqual(ikBolumleri({ modules: [], yetkiler: new Set(["hr.maas.yonet"]) }).map((b) => b.key), beklenen);
 });
 
-test("İK: Maaşlar ve Hakedişler yalnızca maaş yetkisiyle", () => {
-  // 30.10.2026: maaş kurumdaki en hassas veri; yetkisi olmayana sekme bile görünmez.
-  assert.ok(!ikBolumleri(bos).some((b) => b.key === "maaslar" || b.key === "hakedisler"));
-  const yetkili = { modules: [], yetkiler: new Set(["hr.maas.yonet"]) };
-  assert.deepEqual(ikBolumleri(yetkili).map((b) => b.key).slice(-2), ["maaslar", "hakedisler"]);
+test("İK: eski adresler yeni bölümü etkin gösterir", () => {
+  const ucret = ikBolumleri().find((b) => b.key === "ucret")!;
+  assert.ok(ucret.altYollar?.includes("/panel/hr/maaslar") && ucret.altYollar.includes("/panel/hr/hakedisler"));
+  assert.ok(ikBolumleri().find((b) => b.key === "personel")!.altYollar?.includes("/panel/hr/departmanlar"));
 });
 
 test("bölümü olmayan uygulama boş", () => {

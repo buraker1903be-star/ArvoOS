@@ -10,7 +10,11 @@ import { sozlesmeleriBagla, type PersonelSozlesmesi } from "@/lib/rapor-personel
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { ayEtiketi, aySecenekleri, gerceklesme, type HedefKaydi } from "@/lib/personel-hedefi";
 import { liraYazisi } from "@/lib/turkish-amount";
-import { hedefleriKaydet, hedefleriOncekiAydanKopyala } from "../actions";
+import { hedefleriKaydet, hedefleriOncekiAydanKopyala, hedefTanimla } from "../actions";
+import { PanelDrawer } from "../../components/panel-drawer";
+import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
+import { Girdi, Secim } from "../../components/ui";
+import { TUR_ADI, type PrimTur } from "@/lib/prim-motoru";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
@@ -48,6 +52,11 @@ export const metadata: Metadata = { title: "Satış hedefleri" };
 
   GEÇMİŞ AY KAPATILMIYOR: ilk kurulumda geçmiş aylar da doldurulur ve
   rapor zaten hangi ayı ölçtüğünü yazıyor.
+
+  10.12.2026 (İK sadeleştirme): tek kişiye hedef "Hedef tanımla" sağ
+  çekmecesiyle de konuyor; hedef primi kuralları (Ücret ve Hakediş →
+  Prim Kuralları) bu kayıtlara bağlanabiliyor ve bağlı kurallar burada
+  listeleniyor — hedefi değiştiren, hangi primin buna baktığını görsün.
 */
 
 type Personel = { id: string; full_name: string; job_title: string | null; department_id: string | null; employment_status: string };
@@ -80,7 +89,7 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
 
   const [{ data: pVeri, error: pHata }, { data: hVeri, error: hHata }, { data: dVeri }, { data: oVeri }] = await Promise.all([
     supabase.from("hr_employees").select("id,full_name,job_title,department_id,employment_status").eq("organization_id", org).order("full_name"),
-    supabase.from("hr_personel_hedefleri").select("employee_id,donem,tutar").eq("organization_id", org).eq("donem", ay),
+    supabase.from("hr_personel_hedefleri").select("id,employee_id,donem,tutar").eq("organization_id", org).eq("donem", ay),
     supabase.from("hr_departments").select("id,name").eq("organization_id", org),
     /* Önceki ay yalnızca "kopyala" teklifini göstermek için okunuyor:
        hedefi olmayan bir aydan kopyalama teklif etmek, basınca hiçbir
@@ -91,6 +100,15 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
   ]);
   if (pHata) throw new Error("Personel okunamadı: " + pHata.message);
   if (hHata) throw new Error("Hedefler okunamadı: " + hHata.message);
+  /* Hedefe bağlı prim kuralları: kuralları görme yetkisi olana (Prim Kuralları sekmesiyle aynı). */
+  const kuralGorur = izin("hr.prim.gor") || izin("hr.prim.kural.yonet");
+  const { data: kVeri, error: kHata } = kuralGorur
+    ? await supabase.from("hr_prim_kurallari").select("id,ad,tur,hedef_esigi,hedef_idleri,gecerli_bas,gecerli_bit").eq("organization_id", org).in("tur", ["satis_hedef", "operasyon_hedef"]).order("oncelik")
+    : { data: [], error: null };
+  if (kHata) throw new Error("Hedef primi kuralları okunamadı: " + kHata.message);
+  const ayIdleri = new Set(((hVeri ?? []) as { id?: string }[]).map((h) => h.id).filter(Boolean));
+  const hedefKurallari = ((kVeri ?? []) as { id: string; ad: string; tur: PrimTur; hedef_esigi: number; hedef_idleri: string[]; gecerli_bas: string; gecerli_bit: string | null }[])
+    .filter((k) => k.gecerli_bas <= ayinSonGunu(Number(ay.slice(0, 4)), Number(ay.slice(5, 7))) && (!k.gecerli_bit || k.gecerli_bit >= ay));
 
   /*
     GERÇEKLEŞEN, RAPORLA AYNI YERDEN HESAPLANIYOR
@@ -176,6 +194,21 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
           </form>
         ) : null}
         <Link className="panel-secondary" href="/panel/finance/raporlar?rapor=personel">Personel raporu</Link>
+        {yonetir ? (
+          <PanelDrawer triggerLabel="Hedef tanımla" yerlesim="sag" kicker="SATIŞ HEDEFİ" title="Hedef tanımla" description="Kişi ve ay başına bir hedef; varsa üzerine yazılır. Hedef primi kuralları bu kayda bağlanabilir.">
+            <form action={hedefTanimla} className="panel-form kayit-formu">
+              <Secim etiket="Personel" name="employee_id" required defaultValue="">
+                <option value="" disabled>Seçin</option>
+                {personel.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              </Secim>
+              <Secim etiket="Ay" name="ay" required defaultValue={ay}>
+                {secenekler.map((s) => <option key={s} value={s}>{ayEtiketi(s)}</option>)}
+              </Secim>
+              <Girdi etiket="Aylık hedef (₺)" name="tutar" type="text" inputMode="decimal" autoComplete="off" required placeholder="250.000,00" />
+              <CekmeceFormEylemi>Hedefi kaydet</CekmeceFormEylemi>
+            </form>
+          </PanelDrawer>
+        ) : null}
       </div>
     </header>
 
@@ -198,6 +231,16 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
         <div><dt>Hedefsiz personel</dt><dd className={hedefsiz ? "talep-uyari" : undefined}>{hedefsiz}</dd><small>{personel.length} kişilik kadro</small></div>
       </dl>
     </nav>
+
+    {hedefKurallari.length ? (
+      <p className="hedefler-prim" aria-label="Hedefe bağlı prim kuralları">
+        <b>Bağlı prim kuralları ({ayEtiketi(ay)}):</b>{" "}
+        {hedefKurallari.map((k, i) => {
+          const bagli = k.hedef_idleri.filter((id) => ayIdleri.has(id)).length;
+          return <span key={k.id}>{i ? " · " : ""}<Link href="/panel/hr/ucret?sekme=prim-kurallari">{k.ad}</Link> — {TUR_ADI[k.tur]}, eşik %{Number(k.hedef_esigi).toLocaleString("tr-TR")}, {k.hedef_idleri.length ? `${bagli} hedefe bağlı` : "kişinin aylık hedefi"}</span>;
+        })}
+      </p>
+    ) : null}
 
     {/* Ay seçici: panelin ortak sekme bileşeni (10.12.2026, SekmeBaglantilari); eskiden `.ek-arac .ek-segment a` stiliydi. */}
     <div className="ek-arac hedefler-arac">
