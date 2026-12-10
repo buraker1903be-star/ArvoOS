@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { goreliYonlendirme } from "@/lib/goreli-yonlendirme";
 import { eskiIkAdresi } from "@/lib/ik-sekmeleri";
 
 /*
@@ -10,6 +11,6 @@ import { eskiIkAdresi } from "@/lib/ik-sekmeleri";
   (prim-hesabi/route.ts'teki notun aynısı). Yetki hedef sayfada.
 */
 export function GET(request: NextRequest) {
-  const hedef = new URL(eskiIkAdresi("departmanlar", Object.fromEntries(request.nextUrl.searchParams)), request.nextUrl);
-  return NextResponse.redirect(hedef, 307);
+  // Göreli: önizleme vekili arkasında request.nextUrl'in adı yanlış (lib/goreli-yonlendirme).
+  return goreliYonlendirme(eskiIkAdresi("departmanlar", Object.fromEntries(request.nextUrl.searchParams)));
 }
