@@ -126,6 +126,8 @@ export type CrmModeli = {
    * altı ayına düşebilecek talep. Aylık seriye yazılmıyor; sayısı ekranda.
    */
   kazanimTarihsiz: number;
+  /** Seçili dönemde İLK İMZASI atılan kazanılmış talep (açılış tarihinden bağımsız; kokpitin dönem kazanımıyla aynı). */
+  donemKazanim: number;
 };
 
 const BELIRTILMEMIS = "Belirtilmemiş";
@@ -352,13 +354,19 @@ export function crmModeli({
   const kazanimAni = kazanimTarihleri(sozlesmeler);
   const seriIlk = `${[...aylar.keys()][0]}-01`;
   let kazanimTarihsiz = 0;
+  /* Dönem kazanımı (10.12.2026, son kabul): kokpitin "kazanım tarihine göre
+     dönemde kazanılan" sayısıyla aynı kural. Kart huniyi (açılış tarihi)
+     söylüyor; bu sayı onun yanında ayrı adla. */
+  let donemKazanim = 0;
   for (const t of talepler) {
     const acilis = aylar.get(gunAnahtari(t.created_at).slice(0, 7));
     if (acilis) acilis.talep += 1;
     if (!kazanildi(t.stage)) continue;
     const an = kazanimAni.get(t.id);
     if (an) {
-      const kazanim = aylar.get(gunAnahtari(an).slice(0, 7));
+      const gun = gunAnahtari(an);
+      if (gun >= donem.startKey && gun <= donem.endKey) donemKazanim += 1;
+      const kazanim = aylar.get(gun.slice(0, 7));
       if (kazanim) kazanim.kazanilan += 1;
     } else if (gunAnahtari(t.created_at) <= donem.endKey && gunAnahtari(t.updated_at) >= seriIlk) {
       kazanimTarihsiz += 1;
@@ -389,6 +397,7 @@ export function crmModeli({
     kimliksizSozlesme,
     aylik: [...aylar.values()],
     kazanimTarihsiz,
+    donemKazanim,
   };
 }
 

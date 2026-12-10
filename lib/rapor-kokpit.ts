@@ -3,6 +3,7 @@ import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donem
 import { money, percent } from "@/lib/rapor-bicim";
 import { kazanildi, nitelikliAday, temasKuruldu } from "@/lib/talep-asamalari";
 import type { SeriNoktasi } from "@/lib/rapor-seri";
+import { kazanimTarihleri } from "@/lib/rapor-crm";
 
 /*
   YÖNETİCİ KOKPİTİ — KARAR (RPR-00).
@@ -57,6 +58,8 @@ export function kokpitModeli({
   costItems,
   accountEntries,
   sozlesmeMaliyetleri,
+  kazanimAni: verilenKazanim,
+  kayipAni = new Map(),
 }: {
   donem: Donem;
   opportunities: readonly KokpitTalebi[];
@@ -67,6 +70,10 @@ export function kokpitModeli({
   accountEntries: readonly KokpitHareketi[];
   /** İmzalı sözleşmelerin maliyet kalemleri (kalem tarihinden bağımsız). */
   sozlesmeMaliyetleri: readonly { contract_id: string; amount: number }[];
+  /** Talep → kazanım anı (ilk imzalı sözleşmenin signed_at'i, RPR-02 `kazanimTarihleri`). Verilmezse sözleşmelerden kurulur. */
+  kazanimAni?: ReadonlyMap<string, string>;
+  /** Talep → doğrulanmış kayıp anı (müşterinin son reddi, RPR-02 `kayipTarihleri`). Verilmeyen kayıp tarihsiz sayılır. */
+  kayipAni?: ReadonlyMap<string, string>;
 }) {
   const inRange = aralikYuklemi(donem);
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
@@ -99,8 +106,26 @@ export function kokpitModeli({
      `completed` oluyor. `stage === "won"` o kurumlarda hiç
      eşleşmiyordu; satış sayısı yalnızca imzalı sözleşmeden
      geliyordu ve sözleşmesiz kazanılmış talep görünmüyordu. */
-  const wonOpportunities = opportunities.filter((row) => kazanildi(row.stage) && inRange(row.updated_at));
-  const saleOpportunityIds = new Set([...wonOpportunities.map((row) => row.id), ...signedOpportunityIds]);
+  /*
+    KAZANIM VE KAYIP OLAY TARİHİYLE (10.12.2026, son kabul turu; RPR-02 ile
+    aynı kural, lib/rapor-crm GEÇİŞ TARİHLERİ). Eskiden ikisi de talebin
+    `updated_at`'ine bakıyordu: kazanılmış talebin notu ya da cari adı
+    sonradan düzenlenince kazanım ve kayıp düzenlemenin ayına kayıyordu.
+    Kazanım = ilk imzalı sözleşmenin imza tarihi; kayıp = müşterinin son
+    reddi. Tarihi doğrulanamayan kazanım/kayıp hiçbir döneme yazılmıyor,
+    "dönemde olmuş olabilir" olanlar ayrıca sayılıyor.
+  */
+  const kazanimAni = verilenKazanim ?? kazanimTarihleri(contracts);
+  const olasiDonemde = (row: KokpitTalebi) => gunAnahtari(row.created_at) <= donem.endKey && gunAnahtari(row.updated_at) >= donem.startKey;
+  const wonOpportunities = opportunities.filter((row) => { const an = kazanimAni.get(row.id); return kazanildi(row.stage) && an !== undefined && inRange(an); });
+  const kazanimTarihsiz = opportunities.filter((row) => kazanildi(row.stage) && !kazanimAni.has(row.id) && olasiDonemde(row)).length;
+  /* Dönemde sözleşme imzalayan ama ilk kazanımı daha önce olan talep (dönemsel/tekrar sözleşme): satış tutarına girer, kazanım sayısına girmez. */
+  const tekrarImzaTalep = [...signedOpportunityIds].filter((id) => { const an = kazanimAni.get(id); return an !== undefined && !inRange(an); }).length;
+  /* Dönem kazanımı = kazanım anı dönemde olan talepler. Eskiden dönemde
+     sözleşme imzalayan her talep de katılıyordu: ilk kazanımı 2025'te olan
+     dönemsel müşterinin Aralık sözleşmesi Aralık "satışa dönen" sayısını
+     büyütüyordu (Bu Ay 3; ilk imza tarihine göre 2, CRM aylık serisiyle aynı). */
+  const saleOpportunityIds = new Set(wonOpportunities.map((row) => row.id));
   const sales = saleOpportunityIds.size;
   const salesValue = signedContracts.length ? signedContracts.reduce((sum, row) => sum + Number(row.amount), 0) : wonOpportunities.reduce((sum, row) => sum + Number(row.estimated_value), 0);
   /*
@@ -146,7 +171,8 @@ export function kokpitModeli({
   const operatingExpense=paidTransactions.filter(row=>row.transaction_type==="expense"&&row.category!=="Hizmet maliyeti").reduce((sum,row)=>sum+Number(row.amount),0);
   const realizedProfit=collections-paidJobCost-operatingExpense;
   const realizedMargin=collections?realizedProfit/collections*100:0;
-  const lost = opportunities.filter((row) => row.stage === "lost" && inRange(row.updated_at));
+  const lost = opportunities.filter((row) => { const an = kayipAni.get(row.id); return row.stage === "lost" && an !== undefined && inRange(an); });
+  const kayipTarihsiz = opportunities.filter((row) => row.stage === "lost" && !kayipAni.has(row.id) && olasiDonemde(row)).length;
   const referralLeads = incoming.filter((row) => (row.source ?? "").toLocaleLowerCase("tr-TR").includes("referans"));
   const referralSales = referralLeads.filter((row) => saleOpportunityIds.has(row.id)).length;
 
@@ -173,7 +199,8 @@ export function kokpitModeli({
   const weakestStep = [...transitionRates].sort((a, b) => a.rate - b.rate)[0];
   const months = Array.from({ length: 6 }, (_, index) => { const ayKey = monthStartKey(sonYil, sonAy - (5 - index)).slice(0, 7); return { key: ayKey, label: AYLAR[Number(ayKey.slice(5, 7)) - 1], leads: 0, sales: 0 }; });
   for (const row of opportunities) { const bucket = months.find((month) => month.key === gunAnahtari(row.created_at).slice(0, 7)); if (bucket) bucket.leads += 1; }
-  for (const row of opportunities.filter((item) => kazanildi(item.stage))) { const bucket = months.find((month) => month.key === gunAnahtari(row.updated_at).slice(0, 7)); if (bucket) bucket.sales += 1; }
+  /* Aylık kazanım ilk imza ayına göre (eskiden updated_at ayı). */
+  for (const row of opportunities.filter((item) => kazanildi(item.stage))) { const an = kazanimAni.get(row.id); const bucket = an ? months.find((month) => month.key === gunAnahtari(an).slice(0, 7)) : undefined; if (bucket) bucket.sales += 1; }
   const maxTrend = Math.max(1, ...months.map((row) => row.leads));
   /* Kart grafikleri için aylık seriler (yukarıdaki months dilimleriyle).
      Satış imzalı sözleşmeden (imza tarihi), maliyet kalem tarihinden,
@@ -194,7 +221,7 @@ export function kokpitModeli({
     sales, salesValue, huniTeklif, huniSatis, conversion, averageSale,
     contractedCost, grossProfit, grossMargin,
     collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin,
-    lost, lostReasons, maxLostReason,
+    lost, lostReasons, maxLostReason, kayipTarihsiz, kazanimTarihsiz, tekrarImzaTalep,
     funnel, maxFunnel, transitionRates, weakestStep,
     months, maxTrend, leadSerisi, satisSerisi, maliyetSerisi, tahsilatSerisi,
     referralLeads, referralSales,

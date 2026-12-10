@@ -93,6 +93,8 @@ export type SatisSatiri = {
   departman: string;
   talep: number;
   kazanilan: number;
+  /** Dönemde AÇILAN talepten bugün kazanılmış olan — dönüşümün payı (paydayla aynı küme). */
+  talepKazanilan: number;
   donusum: number | null;
   sozlesmeAdet: number;
   sozlesmeTutari: number;
@@ -185,6 +187,8 @@ export type PersonelModeli = {
   kazanimTarihsiz: number;
   /** Dönemde teslim edilen (tamamlanan) iş. */
   tamamlananToplam: number;
+  /** İçinde: teslim tarihi boş eski kayıt, son güncelleme tarihiyle sayılan. */
+  teslimTarihsiz: number;
   /** Bugün devam eden ve termini geçmiş iş (dönemden bağımsız). */
   aktifIsToplam: number;
   gecikenToplam: number;
@@ -249,11 +253,21 @@ export function personelModeli({
   };
 
   /* --- Satış tarafı: kişiye ATANAN talepler --- */
-  const talepSahibi = new Map<string, { talep: number; kazanilan: number }>();
+  const talepSahibi = new Map<string, { talep: number; kazanilan: number; talepKazanilan: number }>();
   for (const t of talepler) {
     if (!t.assigned_employee_id) continue;
-    const mevcut = talepSahibi.get(t.assigned_employee_id) ?? { talep: 0, kazanilan: 0 };
-    if (aralikta(t.created_at)) mevcut.talep += 1;
+    const mevcut = talepSahibi.get(t.assigned_employee_id) ?? { talep: 0, kazanilan: 0, talepKazanilan: 0 };
+    /* DÖNÜŞÜMÜN PAYI PAYDAYLA AYNI KÜMEDEN (10.12.2026, son kabul). Eskiden
+       pay "dönemde kazanılan" (ilk imza dönemde), payda "dönemde açılan"
+       talepti: önceki dönem açılıp bu dönem kazanılan talep paya girip
+       paydaya girmiyordu (0 açılan, 1 kazanılan → oran yok ya da %100+).
+       Şimdi dönüşüm = dönemde açılan talepten bugün kazanılmış olan ÷
+       dönemde açılan talep (RPR-02 hunisiyle aynı kohort). "Kazanılan"
+       sütunu dönem toplamı olarak kalıyor (ilk imza tarihi). */
+    if (aralikta(t.created_at)) {
+      mevcut.talep += 1;
+      if (kazanildi(t.stage)) mevcut.talepKazanilan += 1;
+    }
     /* Kazanım İLK İMZANIN anına göre (yukarıdaki ESAS TARİHLER): talep
        eski olabilir, kazanıldığı ay bu dönem olabilir. */
     if (kazanildi(t.stage)) {
@@ -297,6 +311,9 @@ export function personelModeli({
   /* --- Operasyon tarafı: kişiye ATANAN işler --- */
   const isSahibi = new Map<string, { aktif: number; tamamlanan: number; geciken: number; sureler: number[] }>();
   const tamamlanmaAni = (i: PersonelIsi) => i.delivered_at ?? i.updated_at;
+  /* Teslim tarihi boş tamamlanmış iş (tetikleyiciden önceki eski kayıt) son
+     güncellemesiyle sayılıyor; kaç tane olduğu ayrıca söyleniyor (10.12.2026). */
+  let teslimTarihsiz = 0;
   for (const i of isler) {
     if (!i.assigned_employee_id) continue;
     const mevcut = isSahibi.get(i.assigned_employee_id)
@@ -308,6 +325,7 @@ export function personelModeli({
     }
     if (i.status === "completed" && aralikta(tamamlanmaAni(i))) {
       mevcut.tamamlanan += 1;
+      if (!i.delivered_at) teslimTarihsiz += 1;
       if (i.start_date) mevcut.sureler.push(Math.max(0, gunFarki(i.start_date, gunAnahtari(tamamlanmaAni(i)))));
     }
     isSahibi.set(i.assigned_employee_id, mevcut);
@@ -323,7 +341,7 @@ export function personelModeli({
   const satisKimlikleri = new Set<string>([...talepSahibi.keys(), ...hedefHarita.keys()]);
   const satis: SatisSatiri[] = [...satisKimlikleri]
     .map((id) => {
-      const v = talepSahibi.get(id) ?? { talep: 0, kazanilan: 0 };
+      const v = talepSahibi.get(id) ?? { talep: 0, kazanilan: 0, talepKazanilan: 0 };
       const sozlesme = sozlesmeSahibi.get(id) ?? { adet: 0, tutar: 0 };
       const prim = satisPrim.get(id) ?? { tahakkuk: 0, odenen: 0 };
       const hedef = hedefHarita.get(id) ?? null;
@@ -331,7 +349,8 @@ export function personelModeli({
         id, ...kimlik(id),
         talep: v.talep,
         kazanilan: v.kazanilan,
-        donusum: payi(v.kazanilan, v.talep),
+        talepKazanilan: v.talepKazanilan,
+        donusum: payi(v.talepKazanilan, v.talep),
         sozlesmeAdet: sozlesme.adet,
         sozlesmeTutari: sozlesme.tutar,
         primTahakkuk: prim.tahakkuk,
@@ -405,6 +424,7 @@ export function personelModeli({
     kazanilanToplam: satis.reduce((t, s) => t + s.kazanilan, 0),
     kazanimTarihsiz,
     tamamlananToplam: operasyon.reduce((t, o) => t + o.tamamlanan, 0),
+    teslimTarihsiz,
     aktifIsToplam: operasyon.reduce((t, o) => t + o.aktifIs, 0),
     gecikenToplam: operasyon.reduce((t, o) => t + o.geciken, 0),
     sozlesmeAdetToplam: satis.reduce((t, s) => t + s.sozlesmeAdet, 0),
@@ -462,6 +482,7 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         ["Kazanılan talep (ilk sözleşmenin imza tarihi)", sayi(model.kazanilanToplam)],
         ...(model.kazanimTarihsiz ? [["Kazanılmış · imza tarihli sözleşmesi yok (döneme yazılmadı)", sayi(model.kazanimTarihsiz)]] : []),
         ["Tamamlanan iş (teslim tarihi)", sayi(model.tamamlananToplam)],
+        ...(model.teslimTarihsiz ? [["İçinde: teslim tarihi boş eski kayıt (son güncelleme tarihiyle)", sayi(model.teslimTarihsiz)]] : []),
         ["Devam eden iş (bugün, dönemden bağımsız)", sayi(model.aktifIsToplam)],
         ["Termini geçmiş iş (bugün, dönemden bağımsız)", sayi(model.gecikenToplam)],
         ["Tahakkuk eden prim (tahakkuk tarihi)", para(model.primTahakkuk)],
@@ -504,9 +525,10 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         { baslik: "Personel", genislik: 26 },
         { baslik: "Unvan", genislik: 20 },
         { baslik: "Departman", genislik: 18 },
-        { baslik: "Talep (açılış)", bicim: "sayi" as const, genislik: 14 },
-        { baslik: "Kazanılan (imza tarihi)", bicim: "sayi" as const, genislik: 20 },
-        { baslik: "Dönüşüm", bicim: "yuzde" as const, genislik: 11 },
+        { baslik: "Açılan talep (açılış tarihi)", bicim: "sayi" as const, genislik: 18 },
+        { baslik: "Kazanılan (ilk imza tarihi)", bicim: "sayi" as const, genislik: 20 },
+        { baslik: "Açılandan kazanılan (bugün)", bicim: "sayi" as const, genislik: 20 },
+        { baslik: "Dönüşüm (açılandan kazanılan ÷ açılan)", bicim: "yuzde" as const, genislik: 22 },
         { baslik: "Sözleşme", bicim: "sayi" as const, genislik: 11 },
         { baslik: "Sözleşme tutarı (imza tarihi)", bicim: "para" as const, genislik: 24 },
         /* Hedef sütunları yalnızca hedef hesaplanabilen dönemde var:
@@ -522,7 +544,7 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         { baslik: "Prim (ödenen)", bicim: "para" as const, genislik: 16 },
       ],
       satirlar: model.satis.map((s) => [
-        s.ad, s.unvan, s.departman, s.talep, s.kazanilan,
+        s.ad, s.unvan, s.departman, s.talep, s.kazanilan, s.talepKazanilan,
         s.donusum === null ? null : s.donusum / 100,
         s.sozlesmeAdet, lira(s.sozlesmeTutari),
         ...(model.hedefDonemUygun

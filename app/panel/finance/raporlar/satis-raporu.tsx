@@ -175,7 +175,9 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
           "Ortalama sözleşme tutarı" → "Sözleşme başına ortalama tutar"; "Tekliften satışa dönüşüm" yalnızca kabul edilen teklifi
           ölçüyordu (kabul ÷ dönemde gönderilen; sözleşme imzasına bakmaz), adı "Teklif kabul oranı" oldu. */}
       <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="success" deger={money(m.toplam)} alt="Dönemde imzalanan · TRY · tahsilat değil" doviz={dovizSatis} />
-      <Gosterge ad="İmzalanan sözleşme adedi" ikon="doc" ton="brand" deger={String(m.adet)} alt="Dönemde imzalanan · TRY" doviz={dovizAdet} />
+      <Gosterge ad="İmzalanan sözleşme adedi" ikon="doc" ton="brand" deger={String(m.adet)}
+        ek={m.imzaTarihsizAdet ? <p className="rpk-marj">İçinde imza tarihi boş <b>{m.imzaTarihsizAdet}</b> sözleşme ({money(m.imzaTarihsizTutar)}) · oluşturma tarihiyle</p> : null}
+        alt="Dönemde imzalanan · TRY" doviz={dovizAdet} />
       <Gosterge ad="Sözleşme başına ortalama tutar" ikon="chart" ton="gold" deger={m.adet ? money(m.ortalama) : "—"} alt={m.adet ? `${money(m.toplam)} ÷ ${m.adet} sözleşme (aynı TRY kümesi)` : "Dönemde imzalanan TRY sözleşme yok"} doviz={null} />
       <Gosterge ad="Teklif kabul oranı" ikon="spark" ton="info" deger={m.donusum === null ? "—" : percent(m.donusum)}
         ek={<p className="rpk-marj">Gönderilen <b>{m.teklifAdet}</b> teklif · kabul edilen <b>{m.kabulAdet}</b></p>}

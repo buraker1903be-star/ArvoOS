@@ -114,6 +114,7 @@ export type TeklifModeli = {
   imzalananTutar: number;
   /** İmzalı ama imza tarihi boş: oluşturma tarihiyle dönemlendi (RPR-01 ile aynı). */
   imzaTarihsiz: number;
+  imzaTarihsizTutar: number;
   /** Gönderimden imzaya ortalama gün. */
   ortImzaGun: number | null;
   /** İmza süresine giren sözleşme sayısı (gönderim ve imza tarihi ikisi de dolu). */
@@ -340,6 +341,7 @@ export function teklifModeli({
     imzalananSozlesme: imzalananlar.length,
     imzalananTutar: imzalananlar.reduce((t, c) => t + Number(c.amount), 0),
     imzaTarihsiz: imzalananlar.filter((c) => !c.signed_at).length,
+    imzaTarihsizTutar: imzalananlar.filter((c) => !c.signed_at).reduce((t, c) => t + Number(c.amount), 0),
     ortImzaGun: ortalama(imzaGunleri),
     imzaOlculen: imzaGunleri.length,
     bekleyenler: bekleyenler.slice(0, 20),
@@ -393,6 +395,7 @@ export function teklifSayfalari({ model, donemEtiket }: { model: TeklifModeli; d
         ["Dönemde imzalanan sözleşme (imza tarihi)", sayi(model.imzalananSozlesme)],
         ["Dönemde imzalanan sözleşme tutarı", para(model.imzalananTutar)],
         ["İmza tarihi boş, oluşturma tarihiyle sayılan", sayi(model.imzaTarihsiz)],
+        ["İmza tarihi boş, oluşturma tarihiyle sayılan tutar", para(model.imzaTarihsizTutar)],
         ["Ortalama imza süresi (gün, gönderim → imza)", sayiVeya(model.ortImzaGun)],
         ["İmza süresi ölçülen sözleşme", sayi(model.imzaOlculen)],
         ["Güncel imza bekleyen sözleşme (bugün, dönemden bağımsız)", sayi(model.bekleyenAdet)],

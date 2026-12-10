@@ -399,8 +399,8 @@ describe("personel raporu — kadro ve Excel", () => {
         assert.equal(satir.length, sayfa.sutunlar.length, `${sayfa.ad} sayfasında satır/sütun uyuşmuyor`);
       }
     }
-    assert.equal(sayfalar[2].satirlar[0][7], 5000, "sözleşme tutarı lira");
-    assert.equal(sayfalar[2].satirlar[0][5], 1, "dönüşüm oran");
+    assert.equal(sayfalar[2].satirlar[0][8], 5000, "sözleşme tutarı lira");
+    assert.equal(sayfalar[2].satirlar[0][6], 1, "dönüşüm oran");
   });
 
   it("boş kurumda çökmez", () => {
@@ -448,5 +448,43 @@ describe("sözleşme-personel eşlemesi", () => {
       donem: EKIM,
     });
     assert.deepEqual(sonuc.get("e1"), { adet: 2, tutar: 350_000 });
+  });
+});
+
+/*
+  SON KABUL (10.12.2026): dönüşümün payı paydayla aynı talep kümesinden.
+  Önceki dönem (Eylül) açılıp bu dönem (Ekim) kazanılan talep Kazanılan
+  sütununa girer, dönüşüme girmez.
+*/
+describe("personel raporu — dönüşüm kohortu ve teslim tarihi boş kayıt", () => {
+  it("önceki dönem açılıp bu dönem kazanılan talep dönüşümün payına girmez", () => {
+    const m = calistir({ talepler: [
+      talep({ id: "eski", stage: "won", created_at: "2026-09-20T09:00:00Z", updated_at: "2026-10-12T09:00:00Z" }),
+      talep({ id: "yeni1", stage: "lead" }),
+      talep({ id: "yeni2", stage: "lead" }),
+    ], sozlesmeler: [sozlesme({ opportunity_id: "eski", signed_at: "2026-10-12T09:00:00Z" })] });
+    const s = m.satis[0];
+    assert.equal(s.talep, 2, "payda: Ekim'de açılan 2 talep");
+    assert.equal(s.kazanilan, 1, "dönem toplamı: Ekim'de ilk imza");
+    assert.equal(s.talepKazanilan, 0, "pay: Ekim'de açılandan kazanılan yok");
+    assert.equal(s.donusum, 0, "eskiden 1 ÷ 2 = %50 yazıyordu");
+  });
+
+  it("yalnız önceki dönem talebi kazanıldıysa dönüşüm yok (eskiden 1 ÷ 0)", () => {
+    const m = calistir({ talepler: [
+      talep({ stage: "won", created_at: "2026-09-20T09:00:00Z", updated_at: "2026-10-12T09:00:00Z" }),
+    ], sozlesmeler: [sozlesme({ signed_at: "2026-10-12T09:00:00Z" })] });
+    assert.equal(m.satis[0].kazanilan, 1);
+    assert.equal(m.satis[0].donusum, null);
+  });
+
+  it("teslim tarihi boş tamamlanmış iş son güncellemeyle sayılır ve ayrıca söylenir", () => {
+    const m = calistir({ isler: [
+      is({ status: "completed", delivered_at: null, updated_at: "2026-10-15T09:00:00Z" }),
+      is({ status: "completed", delivered_at: "2026-10-16T09:00:00Z", updated_at: "2026-10-16T09:00:00Z" }),
+      is({ status: "completed", delivered_at: null, updated_at: "2026-09-15T09:00:00Z" }),
+    ] });
+    assert.equal(m.tamamlananToplam, 2);
+    assert.equal(m.teslimTarihsiz, 1);
   });
 });

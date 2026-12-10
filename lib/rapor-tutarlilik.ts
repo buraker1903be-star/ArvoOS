@@ -159,7 +159,7 @@ export function personelTutarliligi(m: PersonelModeli): Tutarsizlik[] {
     ...enCok(R, "Satırlardaki prim ≤ toplam tahakkuk", m.primTahakkuk, satirPrimi),
     ...enCok(R, "Satırlardaki ödenen ≤ toplam ödenen", m.primOdenen, satirOdenen),
     ...m.satis.flatMap((s) =>
-      oranEsit(R, `${s.ad}: dönüşüm = kazanılan ÷ talep`, oran(s.kazanilan, s.talep), s.donusum)),
+      oranEsit(R, `${s.ad}: dönüşüm = açılandan kazanılan ÷ açılan talep`, oran(s.talepKazanilan, s.talep), s.donusum)),
     /* Kişinin kazanımı talebini AŞABİLİR: talep temmuzda açılmış,
        kazanım bu dönemde olmuş olabilir. Geçerli bir üst sınır yok,
        o yüzden burada bir ölçüt de yok. */

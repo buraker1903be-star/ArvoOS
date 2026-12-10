@@ -30,7 +30,7 @@ import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, typ
 */
 export const DOVIZ_OLCUT = {
   gelir: "Dönem geliri", gider: "Genel gider", isMaliyeti: "Ödenmiş iş maliyeti", net: "Dönem net sonucu",
-  geciken: "Güncel vadesi geçmiş gider", fatura: "Satış faturası", tahsilat: "Fiilî tahsilat (net)",
+  geciken: "Güncel vadesi geçmiş gider", fatura: "Satış faturası", tahsilat: "Net tahsilat",
   gerceklesen: "Gerçekleşen iş maliyeti", odeme: "Tedarikçiye ödeme",
 } as const;
 
@@ -254,7 +254,7 @@ export async function FinansRaporu(girdi: RaporGirdisi) {
             <thead><tr><th scope="col">Ölçüt</th><th scope="col" className="rpk-sag">Tutar</th><th scope="col">Esas tarih</th></tr></thead>
             <tbody>
               <tr><th scope="row">Satış faturası<small>KDV dahil · {m.satisFaturasiAdet} fatura · belge kaydı</small></th><td className="rpk-sag" data-anahtar="satisFaturasi">{money(m.satisFaturasi)}</td><td>Belge tarihi</td></tr>
-              <tr><th scope="row">Fiilî tahsilat (net)<small>Tahsilat − iade · <Link href={adres("tahsilat")} className="rapor-kayit-link">Tahsilat ve Alacak</Link> “dönem net tahsilatı”</small></th><td className="rpk-sag" data-anahtar="tahsilat">{money(m.tahsilatReferansi)}</td><td>Tahsilat tarihi</td></tr>
+              <tr><th scope="row">Net tahsilat<small>Brüt tahsilat − iade · <Link href={adres("tahsilat")} className="rapor-kayit-link">Tahsilat ve Alacak</Link> ile aynı</small></th><td className="rpk-sag" data-anahtar="tahsilat">{money(m.tahsilatReferansi)}</td><td>Tahsilat tarihi</td></tr>
               <tr><th scope="row">Gerçekleşen iş maliyeti<small>Ödenip ödenmediğinden bağımsız · ödenmiş kısmı {money(m.isMaliyeti)} (dönem giderinde)</small></th><td className="rpk-sag" data-anahtar="isMaliyetiGerceklesen">{money(m.isMaliyetiGerceklesen)}</td><td>Maliyet tarihi</td></tr>
               <tr><th scope="row">Tedarikçiye ödeme<small>Maliyet ve giderin ödemesi · dönem giderine ayrıca eklenmez</small></th><td className="rpk-sag" data-anahtar="tedarikciOdemesi">{money(m.tedarikciOdemesi)}</td><td>Ödeme tarihi</td></tr>
             </tbody>

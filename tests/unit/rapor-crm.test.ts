@@ -390,3 +390,29 @@ describe("CRM analitiği — geçiş tarihleri", () => {
     assert.match(String(ay.satirlar.at(-1)?.[0]), /doğrulanamayan: 1 talep/);
   });
 });
+
+/*
+  SON KABUL (10.12.2026): kart huniyi (dönemde açılan) söyler, yanında
+  kazanım tarihine göre dönem kazanımı ayrı sayı. Eylül'de açılıp Ekim'de
+  ilk imzası atılan talep huniye girmez, dönem kazanımına girer; sonradan
+  yeni sözleşme (tekrar imza) kazanımı taşımaz.
+*/
+describe("CRM analitiği — huni ile dönem kazanımı ayrı", () => {
+  it("açılış tarihi huni, ilk imza tarihi dönem kazanımı", () => {
+    const m = calistir({
+      talepler: [
+        talep({ id: "eski", stage: "won", created_at: "2026-09-10T09:00:00Z", updated_at: "2026-10-12T09:00:00Z" }),
+        talep({ id: "yeni", stage: "won", created_at: "2026-10-03T09:00:00Z", updated_at: "2026-10-20T09:00:00Z" }),
+        talep({ id: "tekrar", stage: "won", created_at: "2026-03-03T09:00:00Z", updated_at: "2026-10-22T09:00:00Z" }),
+      ],
+      sozlesmeler: [
+        sozlesme({ id: "s1", opportunity_id: "eski", signed_at: "2026-10-12T09:00:00Z" }),
+        sozlesme({ id: "s2", opportunity_id: "yeni", signed_at: "2026-10-20T09:00:00Z" }),
+        sozlesme({ id: "s3", opportunity_id: "tekrar", signed_at: "2026-04-01T09:00:00Z" }),
+        sozlesme({ id: "s4", opportunity_id: "tekrar", signed_at: "2026-10-22T09:00:00Z" }),
+      ],
+    });
+    assert.equal(m.kazanilan, 1, "huni: Ekim'de açılan kazanılmış talep");
+    assert.equal(m.donemKazanim, 2, "dönem kazanımı: Ekim'de ilk imza (eski + yeni), tekrar imza değil");
+  });
+});

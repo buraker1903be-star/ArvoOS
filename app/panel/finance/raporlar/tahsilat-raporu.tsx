@@ -38,8 +38,10 @@ type SozlesmeSatiri = { id: string; party_id: string | null; amount: number; cur
 
 /* Döviz bölümünün ölçüt adları: ekran tablosu bu adlarla eşleşiyor, Excel'in Döviz sekmesi de aynı adları yazıyor. */
 export const DOVIZ_OLCUT = {
-  tahsilat: "Dönem tahsilatı",
-  iade: "Dönem iadesi",
+  /* 10.12.2026 (son kabul): üç ad ekranda, Excel'de ve RPR-04'te aynı: Brüt tahsilat − İade = Net tahsilat.
+     Eskiden kart "Dönem tahsilatı", Excel "Dönem net tahsilatı", RPR-04 "Fiilî tahsilat (net)" diyordu; aynı rakama üç ad. */
+  tahsilat: "Brüt tahsilat",
+  iade: "İade",
   acik: "Güncel açık alacak",
   gecikmis: "Vadesi geçmiş taksitler",
   gelecek: "Gelecek ay beklenen tahsilat",
@@ -261,9 +263,9 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
     <TutarlilikUyarisi bulgular={bulgular} />
 
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
-      <Gosterge ad="Dönem tahsilatı" ikon="wallet" ton="success" deger={money(m.donemTahsilat)}
-        ek={<p className="rpk-marj">{m.donemIade ? <>İade <b>{money(m.donemIade)}</b> · net <b>{money(m.donemNet)}</b></> : <><b>{m.donemAdet}</b> tahsilat kaydı</>}</p>}
-        alt="Seçili dönemde gerçekleşen · TRY" doviz={dovizYazisi((d) => d.tahsilat)} />
+      <Gosterge ad="Brüt tahsilat" ikon="wallet" ton="success" deger={money(m.donemTahsilat)}
+        ek={<p className="rpk-marj" data-tahsilat="net">İade <b>{money(m.donemIade)}</b> · Net tahsilat <b>{money(m.donemNet)}</b></p>}
+        alt={`Seçili dönemde gerçekleşen · ${m.donemAdet} kayıt · TRY`} doviz={dovizYazisi((d) => d.tahsilat)} />
       <Gosterge ad="Güncel açık alacak" ikon="briefcase" ton="brand" deger={money(m.acikBakiye)}
         ek={<p className="rpk-marj">Planlı <b>{money(m.planliKalan)}</b> · Plansız <b>{money(m.plansizKalan)}</b></p>}
         alt="Bugünkü durum · dönemden bağımsız" doviz={dovizYazisi((d) => d.acik)} />
@@ -280,8 +282,8 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
     <div className="rpk-analiz rpt-tahsilat-analiz">
       <section className="rpk-panel" aria-labelledby="rpt-takvim">
         <header className="rpk-panel-bas">
-          <div><h2 id="rpt-takvim">Aylara göre beklenen tahsilat</h2><p>{ayYazisi(m.takvimIlkAy)} – {ayYazisi(m.takvimSonAy)} · ödeme planı taksitlerinin kalanı · bugüne göre (TRY)</p></div>
-          <div className="rpk-panel-ozet"><b>{money(takvim12)}</b><span>{takvimAdet} taksit · 12 ay</span></div>
+          <div><h2 id="rpt-takvim">Aylara göre beklenen tahsilat</h2><p>Bu ay dahil 12 ay ({ayYazisi(m.takvimIlkAy)} – {ayYazisi(m.takvimSonAy)}) · ödeme planı taksitlerinin kalanı · bugüne göre (TRY)</p></div>
+          <div className="rpk-panel-ozet"><b>{money(takvim12)}</b><span>{takvimAdet} taksit · bu ay dahil 12 ay</span></div>
         </header>
         {m.planliKalan ? <>
           <div className="rapor-aylik rpt-takvim-aylik" role="img" aria-label={`Beklenen tahsilat: ${aylar.map((a) => `${ayYazisi(a.ay)} ${money(a.tutar)}, ${a.adet} taksit`).join("; ")}`}>
@@ -311,8 +313,10 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
           <tbody>
             <tr><th scope="row">Planlı <small>ödeme planına bağlı</small></th><td className="rpk-sag">{money(m.planliKalan)}</td></tr>
             <tr className="rpt-kirilim-alt"><th scope="row">vadesi geçmiş</th><td className="rpk-sag" data-tone={m.gecikmisKalan ? "danger" : undefined}>{money(m.gecikmisKalan)}</td></tr>
-            <tr className="rpt-kirilim-alt"><th scope="row">gelecek 12 ay</th><td className="rpk-sag">{money(takvim12)}</td></tr>
-            {m.ufkunOtesi.tutar || vadesiz ? <tr className="rpt-kirilim-alt"><th scope="row">12 ay sonrası / vadesiz</th><td className="rpk-sag">{money(m.ufkunOtesi.tutar + (vadesiz?.tutar ?? 0))}</td></tr> : null}
+            <tr className="rpt-kirilim-alt"><th scope="row">bu ay dahil 12 ay <small>{ayYazisi(m.takvimIlkAy)} – {ayYazisi(m.takvimSonAy)}</small></th><td className="rpk-sag">{money(takvim12)}</td></tr>
+            {/* 10.12.2026: ufkun ötesi ile vadesiz ayrı satır (eskiden tek satırda toplanıyordu; hangisinin ne kadar olduğu görünmüyordu). */}
+            {m.ufkunOtesi.adet ? <tr className="rpt-kirilim-alt" data-kirilim="ufuk-otesi"><th scope="row">{ayYazisi(m.takvimSonAy)} sonrası vade <small>{m.ufkunOtesi.adet} taksit</small></th><td className="rpk-sag">{money(m.ufkunOtesi.tutar)}</td></tr> : null}
+            {vadesiz ? <tr className="rpt-kirilim-alt"><th scope="row">vadesiz <small>{vadesiz.adet} taksit</small></th><td className="rpk-sag">{money(vadesiz.tutar)}</td></tr> : null}
             <tr><th scope="row">Plansız <small>ödeme planı yok</small></th><td className="rpk-sag">{money(m.plansizKalan)}</td></tr>
             <tr className="rpt-kirilim-toplam"><th scope="row">Güncel açık alacak</th><td className="rpk-sag">{money(m.acikBakiye)}</td></tr>
           </tbody>

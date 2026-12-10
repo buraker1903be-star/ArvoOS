@@ -175,7 +175,10 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
      çubukla listelemek "hedefini tutturamadı" gibi okunurdu. */
   const hedefliler = m.satis.filter((s) => s.hedef !== null)
     .sort((a, b) => (b.hedefGerceklesme ?? 0) - (a.hedefGerceklesme ?? 0));
-  const atananTalep = m.satis.reduce((t, s) => t + s.talep, 0);
+  /* "Açılan": sorgu talebin açılış tarihine (created_at) bakıyor, atanma tarihine değil (atama tarihi tutulmuyor).
+     Eskiden kartta "Dönemde atanan" yazıyordu; 10.12.2026'dan beri tarih alanıyla aynı söz. */
+  const acilanTalep = m.satis.reduce((t, s) => t + s.talep, 0);
+  const acilanKazanilan = m.satis.reduce((t, s) => t + s.talepKazanilan, 0);
   /* İki işi de yapan kişi kadro notunda ayrıca: dilimler ayrık olmalı
      (eskiden yığın grafikte iki dilimde birden sayılıyordu). */
   const satisKimlikleri = new Set(m.satis.map((s) => s.id));
@@ -206,7 +209,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
           : !m.hedefDonemUygun ? "Hedef yok · dönem tam aylara oturmuyor" : "Hedef yok · bu döneme hedef konmamış"}</p>}
         alt={`${m.sozlesmeAdetToplam} sözleşme · imza tarihi · talebin temsilcisine (TRY)`} doviz={sozlesmeDoviz} />
       <Gosterge ad="Kazanılan talep" ikon="flow" ton="success" deger={String(m.kazanilanToplam)}
-        ek={<p className="rpk-marj">Dönemde atanan <b>{atananTalep}</b> talep{m.kazanimTarihsiz ? <> · <b>{m.kazanimTarihsiz}</b> kazanım tarihsiz</> : null}</p>}
+        ek={<p className="rpk-marj">Dönemde açılan <b>{acilanTalep}</b> talepten <b>{acilanKazanilan}</b> kazanıldı{m.kazanimTarihsiz ? <> · <b>{m.kazanimTarihsiz}</b> kazanım tarihsiz</> : null}</p>}
         alt="Seçili dönem · ilk sözleşmenin imza tarihi" doviz={null} />
       <Gosterge ad="Tamamlanan iş" ikon="briefcase" ton="info" deger={String(m.tamamlananToplam)}
         ek={<p className="rpk-marj">Bugün devam eden <b>{m.aktifIsToplam}</b> · termini geçmiş <b>{m.gecikenToplam}</b></p>}
@@ -281,10 +284,11 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
           <table className="rpk-tablo rpp-tarih" data-olcut="tarih">
             <thead><tr><th scope="col">Ölçüt</th><th scope="col" className="rpk-sag">Dönem</th><th scope="col">Esas tarih</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Talep<small>Kişiye atanmış, dönemde açılan talep</small></th><td className="rpk-sag">{atananTalep}</td><td>Açılış tarihi</td></tr>
+              <tr><th scope="row">Açılan talep<small>Dönemde açılmış, bugün bir kişiye atanmış talep</small></th><td className="rpk-sag">{acilanTalep}</td><td>Açılış tarihi</td></tr>
+              <tr><th scope="row">Dönüşüm<small>Dönemde açılan talepten bugün kazanılmış olan ÷ açılan talep · önceki dönem açılıp bu dönem kazanılan paya girmez</small></th><td className="rpk-sag" data-anahtar="donusum">{acilanKazanilan} ÷ {acilanTalep}</td><td>Açılış tarihi</td></tr>
               <tr><th scope="row">Kazanılan talep<small>Talebin ilk sözleşmesinin imzası · sonraki düzenleme kazanımı taşımaz</small></th><td className="rpk-sag" data-anahtar="kazanilan">{m.kazanilanToplam}</td><td>İmza tarihi</td></tr>
               <tr><th scope="row">Sözleşme tutarı<small>Talebi kişiye atanmış imzalı sözleşme (TRY)</small></th><td className="rpk-sag">{money(m.sozlesmeTutarToplam)}</td><td>İmza tarihi</td></tr>
-              <tr><th scope="row">Tamamlanan iş<small>İşin teslimi · tamamlanınca sistem yazar</small></th><td className="rpk-sag" data-anahtar="tamamlanan">{m.tamamlananToplam}</td><td>Teslim tarihi</td></tr>
+              <tr><th scope="row">Tamamlanan iş<small>İşin teslimi · tamamlanınca sistem yazar{m.teslimTarihsiz ? ` · içinde teslim tarihi boş ${m.teslimTarihsiz} eski kayıt, son güncelleme tarihiyle` : " · teslim tarihi boş eski kayıt yok"}</small></th><td className="rpk-sag" data-anahtar="tamamlanan">{m.tamamlananToplam}</td><td>Teslim tarihi</td></tr>
               <tr><th scope="row">Devam eden · termini geçmiş<small>Dönemden bağımsız, bugünkü durum</small></th><td className="rpk-sag">{m.aktifIsToplam} · {m.gecikenToplam}</td><td>Bugün</td></tr>
               <tr><th scope="row">Prim (tahakkuk · ödenen)<small>İptal edilen prim girmez</small></th><td className="rpk-sag">{money(m.primTahakkuk)} · {money(m.primOdenen)}</td><td>Tahakkuk · ödeme tarihi</td></tr>
             </tbody>
@@ -351,16 +355,16 @@ function satisTablosu(m: PersonelModeli, enYuksekTutar: number, ozet: boolean) {
     <div className="rpt-table-wrap">
       <table className="rpt-table rpp-tablo" data-tablo="satis">
         <caption>
-          Dönüşüm, kişiye bu dönemde atanan talepten kazanıma geçiştir. Sözleşme tutarı, talebi o kişiye atanmış ve bu dönemde
+          Dönüşüm, kişiye atanmış ve bu dönemde açılmış talepten bugün kazanılmış olanların oranıdır; önceki dönemde açılıp bu dönemde kazanılan talep Kazanılan sütununda sayılır, dönüşüme girmez. Sözleşme tutarı, talebi o kişiye atanmış ve bu dönemde
           imzalanmış sözleşmelerin toplamıdır (sözleşmede personel alanı yok; onu yazan kişi satışı yapan olmak zorunda değil).
         </caption>
         {/* Hedef sütunu yalnızca hesaplanabilen dönemde: boş bir sütun, hedefin konmadığını değil tutturulmadığını
             düşündürürdü. Excel çıktısı da aynı koşula bakıyor (lib/rapor-personel, personelSayfalari). */}
         <thead><tr>
           <th>Personel</th>
-          <th className="rpt-money">Talep<small>açılış</small></th>
-          <th className="rpt-money">Kazanılan<small>imza tarihi</small></th>
-          <th>Dönüşüm</th>
+          <th className="rpt-money">Açılan talep<small>açılış tarihi</small></th>
+          <th className="rpt-money">Kazanılan<small>ilk imza tarihi</small></th>
+          <th>Dönüşüm<small>açılandan kazanılan</small></th>
           <th className="rpt-money">Sözleşme<small>imza tarihi</small></th>
           {m.hedefDonemUygun ? <th className="rpt-money">Hedef</th> : null}
           <th className="rpt-money">Prim<small>tahakkuk</small></th>

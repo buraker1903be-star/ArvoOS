@@ -146,6 +146,8 @@ export type OperasyonModeli = {
   tamamlananAtanmis: number;
   /** Teslim anı boş olduğu için son hareketle dönemlenen tamamlanmış iş. */
   tamamlananTeslimsiz: number;
+  /** Seçili dönemde kapanan iş (tamamlanan + iptal + arşiv); İş durumları = devamEden + kapananDonem. */
+  kapananDonem: number;
   /** Dönemde iptal edilen / arşivlenen iş (durum dağılımına girer). */
   iptalDonem: number;
   arsivDonem: number;
@@ -325,6 +327,7 @@ export function operasyonModeli({
     sureOlculen: sureler.length,
     tamamlananAtanmis: tamamlananlar.filter((i) => i.assigned_employee_id).length,
     tamamlananTeslimsiz: tamamlananlar.filter((i) => !i.delivered_at).length,
+    kapananDonem: donemdeKapanan.length,
     iptalDonem: donemdeKapanan.filter((i) => i.status === "cancelled").length,
     arsivDonem: donemdeKapanan.filter((i) => i.status === "archived").length,
     gecikenAtanmis: gecikenIsler.filter((i) => i.assigned_employee_id).length,

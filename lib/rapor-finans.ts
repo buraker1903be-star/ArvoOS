@@ -98,7 +98,7 @@ export type KarsilastirmaOlcutu = "ciro" | "satisFaturasi" | "tahsilat" | "isMal
 export const KARSILASTIRMA_OLCUTLERI: { anahtar: KarsilastirmaOlcutu; ad: string }[] = [
   { anahtar: "ciro", ad: "Dönem geliri (ödenmiş gelir)" },
   { anahtar: "satisFaturasi", ad: "Satış faturası" },
-  { anahtar: "tahsilat", ad: "Fiilî tahsilat (net)" },
+  { anahtar: "tahsilat", ad: "Net tahsilat" },
   { anahtar: "isMaliyeti", ad: "Gerçekleşen iş maliyeti" },
   { anahtar: "odeme", ad: "Tedarikçiye ödeme" },
   { anahtar: "genelGider", ad: "Genel gider (ödenmiş)" },
@@ -456,7 +456,7 @@ export function finansSayfalari({ model, donemEtiket }: { model: FinansModeli; d
         ["Ödendi işaretlenmemiş planlı gelir", para(model.planliGelir.tutar)],
         /* Ayrı ölçütler: gelire ve net sonuca EKLENMEZ; her biri kendi tarihine göre. */
         ["Satış faturası (KDV dahil, belge tarihi — toplama girmez)", para(model.satisFaturasi)],
-        ["Fiilî tahsilat (net: tahsilat − iade, tahsilat tarihi — gelir değil)", para(model.tahsilatReferansi)],
+        ["Net tahsilat (brüt tahsilat − iade, tahsilat tarihi — gelir değil)", para(model.tahsilatReferansi)],
         ["Gerçekleşen iş maliyeti (maliyet tarihi, ödenip ödenmediğinden bağımsız — toplama girmez)", para(model.isMaliyetiGerceklesen)],
         ["Tedarikçiye ödeme (ödeme tarihi — toplama girmez)", para(model.tedarikciOdemesi)],
       ] as Hucre[][],

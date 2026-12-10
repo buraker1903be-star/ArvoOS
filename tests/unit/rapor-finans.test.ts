@@ -289,7 +289,7 @@ describe("gelir defteri boşken tahsilat referansı", () => {
   it("Excel özetinde referans satırı adıyla duruyor", () => {
     const m = calistirKasa({ kasa: [kasa({ amount: 700_000 })] });
     const satir = finansSayfalari({ model: m, donemEtiket: "Bu ay" })[0]
-      .satirlar.find((r) => String(r[0]).startsWith("Fiilî tahsilat"));
+      .satirlar.find((r) => String(r[0]).startsWith("Net tahsilat (brüt"));
     assert.ok(satir, "referans satırı yok");
     assert.ok(String(satir?.[0]).includes("gelir değil"), "başlık gelir olmadığını söylemeli");
     assert.deepEqual(satir?.[1], { deger: 7000, bicim: "para" });

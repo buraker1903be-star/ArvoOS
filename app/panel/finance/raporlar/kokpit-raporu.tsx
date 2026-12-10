@@ -8,6 +8,8 @@ import type { RaporGirdisi } from "./rapor-girdisi";
 import { birimde, dovizBirimleri, dovizYaz, ESAS_PARA_BIRIMI, paraBirimi } from "@/lib/rapor-para-birimi";
 import { kimliklerle } from "@/lib/rapor-okuma";
 import { kokpitDikkat, type DikkatListesi } from "./kokpit-dikkat";
+import { kazanimTarihleri, kayipTarihleri, type CrmTeklifKarari } from "@/lib/rapor-crm";
+import { kazanildi } from "@/lib/talep-asamalari";
 import "./kokpit.css";
 
 /*
@@ -47,7 +49,8 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     izlendi:
 
     - Talepler: `incoming` created_at'e, `wonOpportunities`/`lost`
-      updated_at'e, trend dilimleri son altı aya bakıyor. İki tarihi de
+      olay tarihine (ilk imza / son ret, 10.12.2026; aşağıda ayrı okunuyor) ya da
+      son hareketine (tarihsiz sayımı), trend dilimleri son altı aya bakıyor. İki tarihi de
       pencereden ESKİ olan bir kayıt hiçbirine giremez — `or` süzgeci
       tam olarak bunu söylüyor. "Satışa dönen" kümesi tüm zamanların
       kazanılmış taleplerinden kuruluyordu ama yalnızca aralık
@@ -117,6 +120,26 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     supabase.from("crm_contracts").select("id,currency").eq("organization_id", organizationId).in("id", parca))) {
     sozlesmeBirimi.set(c.id, paraBirimi(c.currency));
   }
+  /*
+    OLAY TARİHLERİ (10.12.2026, son kabul turu): kazanım ilk imzalı sözleşmenin
+    signed_at'i, kayıp müşterinin son reddi (RPR-02 ile aynı, lib/rapor-crm).
+    Pencere okuması yetmiyor: ilk imza pencereden eski olabilir (dönemsel
+    müşterinin yeni sözleşmesi kazanım sayılmamalı), ret teklifin açılışından
+    sonra gelir. İkisi de talep kimliğiyle, tarihsiz okunuyor.
+  */
+  const kazanilanKimlikler = [...new Set([
+    ...opportunities.filter((o) => kazanildi(o.stage)).map((o) => o.id),
+    ...contracts.map((c) => c.opportunity_id).filter((id): id is string => Boolean(id)),
+  ])];
+  const kayipKimlikler = opportunities.filter((o) => o.stage === "lost").map((o) => o.id);
+  const [imzaGecmisi, retKararlari] = await Promise.all([
+    kimliklerle<{ opportunity_id: string | null; status: string; signed_at: string | null }>("Kazanım sözleşmeleri", kazanilanKimlikler, (parca) =>
+      supabase.from("crm_contracts").select("opportunity_id,status,signed_at").eq("organization_id", organizationId).in("opportunity_id", parca)),
+    kimliklerle<CrmTeklifKarari>("Kayıp kararları", kayipKimlikler, (parca) =>
+      supabase.from("crm_proposals").select("opportunity_id,status,archive_reason,customer_responded_at,created_at").eq("organization_id", organizationId).in("opportunity_id", parca)),
+  ]);
+  const kazanimAni = kazanimTarihleri(imzaGecmisi);
+  const kayipAni = kayipTarihleri(retKararlari);
   const talepBirimi = new Map(contracts.filter((c) => c.opportunity_id).map((c) => [c.opportunity_id as string, paraBirimi(c.currency)]));
   const maliyetBirimi = (id: string) => sozlesmeBirimi.get(id) ?? ESAS_PARA_BIRIMI;
   const kur = (birim: string) => kokpitModeli({
@@ -133,10 +156,11 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
     costItems: costItems.filter((c) => maliyetBirimi(c.contract_id) === birim),
     accountEntries: birimde(accountEntries, (e) => e.currency, birim),
     sozlesmeMaliyetleri: maliyetSatirlari.filter((c) => maliyetBirimi(c.contract_id) === birim),
+    kazanimAni, kayipAni,
   });
   const model = kokpitModeli({
     donem, opportunities, proposals, contracts, transactions, costItems, accountEntries,
-    sozlesmeMaliyetleri: maliyetSatirlari,
+    sozlesmeMaliyetleri: maliyetSatirlari, kazanimAni, kayipAni,
   });
   const tl = kur(ESAS_PARA_BIRIMI);
   /* Raporun kendi toplamları birbirini tutuyor mu (lib/rapor-tutarlilik).
@@ -227,12 +251,12 @@ function AnaGostergeler({ tl, dovizler }: { tl: KokpitModeli; dovizler: Doviz[] 
   kapsamı söylüyor; iki sayı da modelden, değişmeden.
 */
 function SatisHunisi({ model }: { model: KokpitModeli }) {
-  const { funnel, maxFunnel, transitionRates, weakestStep, incoming, reached, huniSatis, conversion, sales } = model;
+  const { funnel, maxFunnel, transitionRates, weakestStep, incoming, reached, huniSatis, conversion, sales, kazanimTarihsiz, tekrarImzaTalep } = model;
   const bos = incoming.length === 0;
   return (
     <section className="rpk-panel" aria-labelledby="rpk-huni">
       <header className="rpk-panel-bas">
-        <div><h2 id="rpk-huni">Satış hunisi</h2><p>Dönemde açılan {incoming.length} talebin bugünkü aşaması</p></div>
+        <div><h2 id="rpk-huni">Satış hunisi</h2><p>Talebin açılış tarihine göre: dönemde açılan {incoming.length} talebin bugünkü aşaması</p></div>
         {/* Oranın paydası "Temas kurulan" basamağı (huniSatis ÷ reached). Eskiden "görüşmeden satışa dönüşüm" yazıyordu; basamağın adı "Ulaşılan"dı, iki ad aynı kümeyi anlatıyordu. */}
         <div className="rpk-panel-ozet"><b>{reached.length ? percent(conversion) : "—"}</b><span>temas kurulan talepten satışa</span></div>
       </header>
@@ -255,8 +279,11 @@ function SatisHunisi({ model }: { model: KokpitModeli }) {
       </ol>
       <p className="rpk-panel-not">
         {/* "Satışa dönen" iki kapsamda: huni yalnızca dönemde AÇILAN talepleri, alttaki sayı dönemde satışa dönen BÜTÜN talepleri (önceki dönemlerde açılanlar dahil) sayar. Sözleşme adedi değil talep adedi: aynı talebe iki sözleşme bir sayılır. */}
+        {/* İKİ KAPSAM (10.12.2026, son kabul turu): huni talebin AÇILIŞINA göre, dönem kazanımı KAZANIM TARİHİNE (ilk imza) göre. Eskiden ikinci sayı dönemde sözleşme imzalayan her talebi sayıyordu (dönemsel müşterinin tekrar sözleşmesi dahil) ve kazanım updated_at'ten okunuyordu. */}
         {bos ? "Bu dönemde yeni talep yok; huni ilk kayıtlarla oluşur." : <>Temas kurulan {reached.length} talepten satışa dönen: <b>{huniSatis.length}</b>.</>}
-        {" "}Dönemde satışa dönen tüm talepler (önceki dönemlerde açılanlar dahil): <b>{sales}</b>.
+        {" "}Kazanım tarihine göre dönemde kazanılan talep (ilk imza tarihi, açılış tarihinden bağımsız): <b data-kokpit="donem-kazanim">{sales}</b>.
+        {tekrarImzaTalep ? <> İlk kazanımı önceki dönemde olan {tekrarImzaTalep} talep bu dönemde yeniden sözleşme imzaladı; satış tutarında var, kazanımda yok.</> : null}
+        {kazanimTarihsiz ? <> Kazanım tarihi doğrulanamayan {kazanimTarihsiz} talep (imza tarihli sözleşmesi yok) hiçbir döneme yazılmadı.</> : null}
       </p>
     </section>
   );

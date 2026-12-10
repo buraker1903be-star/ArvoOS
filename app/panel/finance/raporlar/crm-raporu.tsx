@@ -215,7 +215,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
       <Gosterge ad="Yeni talep" ikon="inbox" ton="brand" deger={String(m.yeniTalep)}
         alt={!m.yeniTalep ? "Dönemde açılan talep yok" : m.yeniTalepDegeri ? `${money(m.yeniTalepDegeri)} tahmini değer (TRY)` : "Tahmini değer girilmemiş"} doviz={null} />
       <Gosterge ad="Kazanılan talep" ikon="seal" ton="success" deger={String(m.kazanilan)}
-        ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b></p>}
+        ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b> · kazanım tarihine göre dönemde <b data-crm="donem-kazanim">{m.donemKazanim}</b></p>}
         alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten (açılış tarihine göre)` : "Dönemde açılan talep yok"} doviz={null} />
       <Gosterge ad="Kaybedilen talep" ikon="alert" ton={m.kayip ? "warning" : "success"} deger={String(m.kayip)}
         ek={m.kayipTarihsiz ? <p className="rpk-marj">Tarihi doğrulanamayan <b>{m.kayipTarihsiz}</b> kayıp ayrıca</p> : undefined}

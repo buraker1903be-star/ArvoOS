@@ -248,7 +248,7 @@ describe("tahsilat Excel sayfaları", () => {
   it("tutarları liraya çevirir", () => {
     /* Etiketler ekranla aynı (10.12.2026, RPR-03 düzeni): kart adı + kapsamı. */
     const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]).startsWith(ad))?.[1];
-    assert.deepEqual(oku("Dönem tahsilatı (seçili dönemde gerçekleşen, TRY)"), { deger: 3000, bicim: "para" });
+    assert.deepEqual(oku("Brüt tahsilat (seçili dönemde gerçekleşen, TRY)"), { deger: 3000, bicim: "para" });
     assert.deepEqual(oku("Güncel açık alacak (bugün, dönemden bağımsız)"), { deger: 2000, bicim: "para" });
     assert.deepEqual(oku("Gelecek ay beklenen tahsilat ("), { deger: 2000, bicim: "para" });
   });
@@ -292,5 +292,38 @@ describe("tahsilat — takvim kapsamı ve güncel durum", () => {
     const a = calistir(girdi);
     const b = calistir({ ...girdi, donem: { startKey: "2026-01-01", endKey: "2026-12-31", key: "bu_yil" } });
     assert.deepEqual([b.acikBakiye, b.gecikmisKalan, b.planliKalan, b.plansizKalan, b.onumuzdekiAy], [a.acikBakiye, a.gecikmisKalan, a.planliKalan, a.plansizKalan, a.onumuzdekiAy]);
+  });
+});
+
+/*
+  SON KABUL (10.12.2026): Brüt tahsilat − İade = Net tahsilat adları Excel'de
+  ekranla aynı; önizlemedeki iadeli dönem (Bu yıl 2026: ₺126.350 − ₺500 =
+  ₺125.850) burada aynı tutarlarla. Ufkun ötesindeki taksit Excel takviminde
+  ayrı satır ve takvim + ufuk ötesi = planlı alacak.
+*/
+describe("tahsilat — brüt/iade/net adları ve ufuk ötesi satırı", () => {
+  const YIL: Donem = { startKey: "2026-01-01", endKey: "2026-12-31", key: "bu_yil" };
+  it("₺126.350 − ₺500 = ₺125.850 Excel Özet'te üç adla", () => {
+    const model = calistir({ donem: YIL, hareketler: [
+      hareket({ amount: 12_635_000, transaction_date: "2026-06-10" }),
+      hareket({ entry_type: "debit", source_type: "adjustment", amount: 50_000, transaction_date: "2026-10-31" }),
+    ] });
+    const oku = (ad: string) => tahsilatSayfalari({ model, donemEtiket: "Bu yıl" })[0].satirlar.find((r) => String(r[0]).startsWith(ad))?.[1];
+    assert.deepEqual(oku("Brüt tahsilat ("), { deger: 126_350, bicim: "para" });
+    assert.deepEqual(oku("İade ("), { deger: 500, bicim: "para" });
+    assert.deepEqual(oku("Net tahsilat (brüt tahsilat − iade"), { deger: 125_850, bicim: "para" });
+  });
+
+  it("bu ay dahil 12 ayın ötesindeki taksit Excel takviminde ayrı satır", () => {
+    const model = calistir({ cariler: [cari({ bakiye: 300_000, taksitler: [
+      taksit({ id: "a", amount: 100_000, due_date: "2026-11-20" }),
+      taksit({ id: "b", amount: 200_000, due_date: "2028-03-01" }),
+    ] })] });
+    const takvim = tahsilatSayfalari({ model, donemEtiket: "Bu ay" })[1].satirlar;
+    const ufuk = takvim.find((r) => String(r[0]).includes("sonrası vade"));
+    assert.equal(ufuk?.[0], "Eylül 2027 sonrası vade (bu ay dahil 12 ayın ötesi)");
+    assert.equal(ufuk?.[2], 1);
+    const toplam = takvim.reduce((t, r) => t + Number(r[1]), 0);
+    assert.equal(toplam, model.planliKalan / 100);
   });
 });

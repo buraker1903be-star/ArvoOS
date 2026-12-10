@@ -150,7 +150,7 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
     <AnaGrafik m={m} />
 
     <div className="rapor-ikili">
-      <DagilimBloku kimlik="rpr06-durum" baslik="İş durumları" altyazi={`Bugün açık işler + seçili dönemde kapanan işler (tamamlanan${m.iptalDonem ? ", iptal" : ""}${m.arsivDonem ? ", arşiv" : ""})`}
+      <DagilimBloku kimlik="rpr06-durum" baslik="İş durumları" altyazi={`${m.devamEden} güncel açık + ${m.kapananDonem} dönemde kapanan (tamamlanan ${m.kapananDonem - m.iptalDonem - m.arsivDonem}${m.iptalDonem ? `, iptal ${m.iptalDonem} · son hareket tarihiyle` : ""}${m.arsivDonem ? `, arşiv ${m.arsivDonem}` : ""})`}
         satirlar={m.durumDagilimi} bos="Açık ya da dönemde kapanan iş yok." tonlar={DURUM_TONU} />
       <DagilimBloku kimlik="rpr06-oncelik" baslik="Açık işlerin önceliği" altyazi="Yalnız açık işler · bugünkü durum"
         satirlar={m.oncelikDagilimi} bos="Açık iş yok." tonlar={ONCELIK_TONU} />
@@ -194,7 +194,7 @@ export async function OperasyonRaporu(girdi: RaporGirdisi) {
             <tbody>
               <tr><th scope="row">Açılan iş<small>Grafikte</small></th><td>Seçili dönem</td><td>Açılış tarihi</td></tr>
               <tr><th scope="row">Tamamlanan iş<small>Teslim tarihi boşsa son hareket{m.tamamlananTeslimsiz ? ` (${m.tamamlananTeslimsiz} iş)` : " (dönemde yok)"}</small></th><td>Seçili dönem</td><td>Teslim tarihi</td></tr>
-              <tr><th scope="row">Kapanan iş (İş durumları)<small>İptal tarihi tutulmuyor: iptalde son hareket; arşivde arşiv tarihi</small></th><td>Seçili dönem</td><td>Teslim · son hareket · arşiv</td></tr>
+              <tr><th scope="row">Kapanan iş (İş durumları)<small>İptal tarihi tutulmuyor, doğrulanamıyor: iptal edilen iş son hareket tarihine göre döneme yazılır — iptal tarihi doğrulanamayan kayıtlar için kural budur. Arşivde arşiv tarihi.</small></th><td>Seçili dönem</td><td>Teslim · son hareket · arşiv</td></tr>
               <tr><th scope="row">Güncel açık iş · öncelik · kim bekleniyor<small>Kapanmamış her iş, ne zaman açıldığından bağımsız</small></th><td>Bugün</td><td>—</td></tr>
               <tr><th scope="row">Termini geçmiş açık iş<small>Termini bugünden önce; termini olmayan iş gecikmeye girmez</small></th><td>Bugün</td><td>İş termini</td></tr>
               <tr><th scope="row">Görev tamamlanma · termini geçmiş görev<small>Açık işlerin görevleri; termini olmayan görev gecikmeye girmez</small></th><td>Bugün</td><td>Görev termini</td></tr>
@@ -239,7 +239,8 @@ function AnaGrafik({ m }: { m: OperasyonModeli }) {
           <h2 id="rpo-grafik">Aylara göre açılan ve tamamlanan işler</h2>
           <p>{ilk && son ? `${ayYazisi(ilk)} – ${ayYazisi(son)}` : ""} · açılan (açılış tarihi) ve tamamlanan (teslim tarihi) · atanmamış işler dahil{son === buAy ? <> · <b className="rpf-kapsam">{ayYazisi(buAy)} devam ediyor</b></> : null}</p>
         </div>
-        <div className="rpk-panel-ozet" data-tone="success"><b>{m.aylik.reduce((t, a) => t + a.acilan, 0)} · {m.aylik.reduce((t, a) => t + a.tamamlanan, 0)}</b><span>{m.aylik.length} ay açılan · tamamlanan</span></div>
+        <div className="rpk-panel-ozet" data-tone="success">{/* 10.12.2026: "66 · 7" çıplak sayıydı; adlar sayının yanında. */}
+          <b>{m.aylik.reduce((t, a) => t + a.acilan, 0)} açılan · {m.aylik.reduce((t, a) => t + a.tamamlanan, 0)} tamamlanan</b><span>{m.aylik.length} ay · açılış / teslim tarihi</span></div>
       </header>
       {m.aylik.some((a) => a.acilan || a.tamamlanan) ? <>
         <div className="rapor-aylik rpo-aylik" role="img" aria-label={`Aylık: ${m.aylik.map((a) => `${ayYazisi(a.ay)} ${a.acilan} açılan, ${a.tamamlanan} tamamlanan iş`).join("; ")}`}>

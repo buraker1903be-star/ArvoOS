@@ -280,9 +280,9 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
       satirlar: [
         /* Etiketler ekranla aynı (10.12.2026, RPR-03 düzeni): kart adı + kapsamı. */
         ["Dönem", donemEtiket],
-        ["Dönem tahsilatı (seçili dönemde gerçekleşen, TRY)", para(model.donemTahsilat)],
-        ["Dönem iadesi", para(model.donemIade)],
-        ["Dönem net tahsilatı", para(model.donemNet)],
+        ["Brüt tahsilat (seçili dönemde gerçekleşen, TRY)", para(model.donemTahsilat)],
+        ["İade (seçili dönemde, TRY)", para(model.donemIade)],
+        ["Net tahsilat (brüt tahsilat − iade, TRY)", para(model.donemNet)],
         ["Tahsilat kaydı adedi", sayi(model.donemAdet)],
         ["Güncel açık alacak (bugün, dönemden bağımsız)", para(model.acikBakiye)],
         ["Planlı (ödeme planına bağlı)", para(model.planliKalan)],
@@ -309,7 +309,7 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
       ],
       satirlar: [
         ...model.takvim.map((a) => [takvimEtiketi(a), lira(a.tutar), a.adet]),
-        ...(model.ufkunOtesi.adet ? [["Takvim ufkunun ötesi (12 aydan uzak vade)", lira(model.ufkunOtesi.tutar), model.ufkunOtesi.adet]] : []),
+        ...(model.ufkunOtesi.adet ? [[`${ayYazisi(model.takvimSonAy)} sonrası vade (bu ay dahil 12 ayın ötesi)`, lira(model.ufkunOtesi.tutar), model.ufkunOtesi.adet]] : []),
       ] as Hucre[][],
     },
     {

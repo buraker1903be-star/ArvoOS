@@ -86,6 +86,8 @@ async function kur(): Promise<Pg> {
   /* Teklif/sözleşme kenar durumları (RPR-07 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda açılır, yayındaki
      önizlemede yok — başka raporların sayılarını (RPR-00/01) değiştirir. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_TEKLIF_KALABALIK === "1") await db.exec(TEKLIF_KALABALIK_TOHUMU);
+  /* Personel kalabalığı (RPR-05 kabulü, 10.12.2026): YALNIZ yerel kabul sunucusunda; satış/operasyon sayılarını değiştirir. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_PERSONEL_KALABALIK === "1") await db.exec(PERSONEL_KALABALIK_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -1859,4 +1861,57 @@ begin
   end loop;
 end
 $teklifkalabalik$;
+`;
+
+/*
+  RPR-05 KENAR DURUMLARI (10.12.2026, ARVOOS_ONIZLEME_PERSONEL_KALABALIK=1): örnek veride satış/operasyon kaydı olan
+  personel 5'i aşmıyor; Personel raporunun "Tümünü gör"ü ekranda sınanamıyordu. Kimlikler abab9e00-… (başka tohumla
+  çakışmaz). Yalnız yerel kabul sunucusunda kullanılır.
+    - Yedi ek personel; her birine bu ay açılmış birer talep ve birer devam eden iş.
+    - TLP-P01: geçen ay açıldı, bu ay ilk sözleşmesi imzalandı → Kazanılan sütununda var, dönüşümün payında yok.
+*/
+const PERSONEL_KALABALIK_TOHUMU = `
+do $personelkalabalik$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  ay_basi date := date_trunc('month', (now() at time zone 'Europe/Istanbul'))::date;
+  adlar text[] := array['Ahmet Çelik', 'Burcu Şahin', 'Cem Doğan', 'Dilek Koç', 'Erkan Aksoy', 'Fulya Polat', 'Gökhan Tekin'];
+  i int;
+  kisi uuid;
+begin
+  for i in 1..7 loop
+    kisi := ('abab9e00-0000-4000-8000-00000000000' || i)::uuid;
+    insert into public.hr_employees (id, organization_id, full_name, job_title, email, employment_type, employment_status,
+      can_receive_sales_requests, created_at, updated_at, commission_rate, operation_commission_rate)
+    values (kisi, '${AKADEMIK}', adlar[i], case when i % 2 = 0 then 'Proje Uzmanı' else 'Satış Uzmanı' end,
+      'kenar' || i || '@akademikmerkez.test', 'full_time', 'active', true, now(), now(), 0, 0)
+    on conflict (id) do nothing;
+    insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+      assigned_employee_id, created_by, created_at, updated_at)
+    values (('abab9e00-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'))::uuid, '${AKADEMIK}', 'Kenar talep ' || i, 'Kenar Müşteri ' || i,
+      'lead', 0, 10, 'Web', kisi, '${AKADEMIK_YONETICI}', ay_basi::timestamp + interval '9 hours', ay_basi::timestamp + interval '9 hours')
+    on conflict (id) do nothing;
+    insert into public.operation_workflows (organization_id, title, customer_name, status, priority, due_date, created_by, waiting_party, assigned_employee_id)
+    values ('${AKADEMIK}', 'Kenar iş ' || i, 'Kenar Müşteri ' || i, 'in_progress', 'normal', bugun + 10 + i, '${AKADEMIK_YONETICI}', 'us', kisi);
+  end loop;
+
+  /* Geçen ay açılıp bu ay kazanılan talep: ilk imza bu ay. */
+  insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+    assigned_employee_id, created_by, created_at, updated_at)
+  values ('abab9e00-0000-4000-8000-000000000201', '${AKADEMIK}', 'TLP-P01 geçen ay açılan, bu ay kazanılan', 'Kenar Müşteri P', 'won', 600000, 100, 'Web',
+    'abab9e00-0000-4000-8000-000000000001', '${AKADEMIK_YONETICI}', (ay_basi - 10)::timestamp + interval '9 hours', ay_basi::timestamp + interval '11 hours')
+  on conflict (id) do nothing;
+  insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+    created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no)
+  values ('abab9e00-0000-4000-8000-000000000301', '${AKADEMIK}', 'abab9e00-0000-4000-8000-000000000201', 'TKL-P01', 'Kenar teklif P', 600000, 'TRY', 'accepted',
+    md5('tk-p01'), '${AKADEMIK_YONETICI}', (ay_basi - 9)::timestamp, ay_basi::timestamp, 1, 'excluded', 0, 600000, 0, 600000, 'cash', '[]'::jsonb, 1)
+  on conflict (id) do nothing;
+  insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+    access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date, signed_name, signed_at, sent_at)
+  values ('abab9e00-0000-4000-8000-000000000401', '${AKADEMIK}', 'abab9e00-0000-4000-8000-000000000201', 'abab9e00-0000-4000-8000-000000000301', 'SZL-P01',
+    'Kenar sözleşme P', 'Kenar durumu.', 600000, 'TRY', 'signed', md5('sz-p01'), '${AKADEMIK_YONETICI}', (ay_basi - 8)::timestamp, ay_basi::timestamp + interval '10 hours',
+    1, 'cash', 'Peşin', '[]'::jsonb, bugun + 30, 'Kenar Müşteri P', ay_basi::timestamp + interval '10 hours', (ay_basi - 8)::timestamp + interval '9 hours')
+  on conflict (id) do nothing;
+end
+$personelkalabalik$;
 `;

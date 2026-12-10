@@ -343,3 +343,26 @@ describe("RPR-06 kapsam ve esas tarihler", () => {
     assert.equal(m.bekleyenIsler[0].taraf, "Üçüncü tarafta");
   });
 });
+
+/*
+  SON KABUL (10.12.2026): İş durumları = güncel açık + dönemde kapanan;
+  iptal tarihi tutulmadığı için iptal son hareketle (updated_at) dönemlenir.
+*/
+describe("operasyon raporu — İş durumları kapsamı ve iptal kuralı", () => {
+  it("toplam = güncel açık + dönemde kapanan; iptal son hareket tarihiyle", () => {
+    const m = calistir({ isler: [
+      is({ id: "a" }),
+      is({ id: "b", status: "planned" }),
+      is({ id: "c", status: "completed", delivered_at: "2026-10-20T09:00:00Z" }),
+      is({ id: "d", status: "cancelled", updated_at: "2026-10-15T09:00:00Z" }),
+      /* Eylül'de açılmış, Ekim'de son hareketi olan iptal: Ekim'e yazılır. */
+      is({ id: "e", status: "cancelled", created_at: "2026-09-02T09:00:00Z", updated_at: "2026-10-02T09:00:00Z" }),
+      /* Ekim'den önce son hareketi olan iptal: Ekim'e yazılmaz. */
+      is({ id: "f", status: "cancelled", updated_at: "2026-09-28T09:00:00Z" }),
+    ] });
+    assert.equal(m.devamEden, 2);
+    assert.equal(m.kapananDonem, 3);
+    assert.equal(m.iptalDonem, 2);
+    assert.equal(m.durumDagilimi.reduce((t, s) => t + s.adet, 0), m.devamEden + m.kapananDonem);
+  });
+});
