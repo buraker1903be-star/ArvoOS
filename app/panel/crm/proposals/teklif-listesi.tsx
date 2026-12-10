@@ -424,7 +424,7 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
   const yanit = grup === "accepted" ? "Kabul etti" : grup === "rejected" ? "Reddetti" : grup === "expired" ? "Süresi doldu" : grup === "sent" ? "Yanıt bekleniyor" : null;
   const hucreler: Record<string, React.ReactNode> = {
     no: (<td className="crm-table-mono" data-label="Teklif No">
-        <Link className="crm-row-link" href={`/panel/crm/proposals/${row.id}`}>{row.proposal_no}</Link>
+        <Link className="crm-row-link" data-tam-sayfa="" href={`/panel/crm/proposals/${row.id}`}>{row.proposal_no}</Link>
         {row.revision_no > 0 ? <span className="status-pill talep-revizyon" data-tone="gold">R{row.revision_no}</span> : null}
       </td>),
     musteri: <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/proposals/${row.id}`} baglanti="kayit" />,
@@ -451,6 +451,7 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
       {gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar]}</Fragment>)}
       <td className="crm-table-actions"><KayitMenusu {...menuler.get(row.id)!} /></td>
       <MobilSatir
+        tamSayfa
         href={`/panel/crm/proposals/${row.id}`}
         baslik={formatPersonName(row.customer_name) || "—"}
         durum={{ etiket: TEKLIF_GRUP_ADLARI[grup], ton: GRUP_TONU[grup] ?? statusTone(row.status) }}
@@ -559,7 +560,7 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
                   />
                 </tbody>
               </table>
-              <SatirTiklama />
+              <SatirTiklama tamSayfa />
               <TabloSutunlari tablo="crm_teklifler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
               {/* Çekmeceler bütün işlemler için: kaydırdıkça gelen satırlar ilk grupta olmayan bir işlem taşıyabilir. Görünürlüğü menü, son sözü sunucu söylüyor. */}
               <KayitIslemleri tur="teklif" varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={TUM_KAYIT_EYLEMLERI} />

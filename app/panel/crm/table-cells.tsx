@@ -149,8 +149,10 @@ export function LastContactCell({ contact }: { contact?: LastContact | null }) {
 */
 export type MobilIsaret = { metin: string; ton?: "sessiz" | "guclu" | "uyari" | "tehlike" | "basari" | "bilgi" };
 
-export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar, yerinde = false }: {
+export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar, yerinde = false, tamSayfa = false }: {
   href?: string | null;
+  /** Kaydın tam sayfasına gider, panel içi çekmeceye girmez (Talepler, Teklifler, Sözleşmeler, İşler; ../crm/liste-donusu.ts). */
+  tamSayfa?: boolean;
   /*
     Bağlantı aynı sayfanın çekmecesini açıyorsa (Finans, ?musteri=…)
     sayfa üste kaymasın: kişi kapattığında kaldığı satırı arıyordu.
@@ -191,7 +193,7 @@ export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok =
           kutusuna kırpılıyordu.
         */}
         {href
-          ? <Link className="ms-baslik" href={href} scroll={yerinde ? false : undefined}><span className="ms-baslik-metin">{baslik}</span></Link>
+          ? <Link className="ms-baslik" href={href} scroll={yerinde ? false : undefined} data-tam-sayfa={tamSayfa ? "" : undefined}><span className="ms-baslik-metin">{baslik}</span></Link>
           : <span className="ms-baslik"><span className="ms-baslik-metin">{baslik}</span></span>}
         {durum ? <span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span> : null}
       </div>

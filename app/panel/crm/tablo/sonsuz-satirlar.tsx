@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Dugme } from "../../components/ui/dugme";
 import { yeniSatirlar } from "@/lib/sonsuz-liste";
+import { LISTE_DONUS_HAZIR, bekleyenDonus } from "../liste-donusu";
 import "./sonsuz-satirlar.css";
 
 /*
@@ -93,6 +94,30 @@ export function SonsuzSatirlar({
   }, [devam, durum, ekler.length, getir]);
 
   const gorunenSayi = baslangicIdleri.length + ekler.length;
+
+  /*
+    LİSTEYE DÖNÜŞ (10.12.2026, ../liste-donusu.ts). Tam sayfa detaydan bu
+    adrese dönülüyorsa ve kişi listeyi kaydırarak daha fazla satır
+    yüklemişse, aynı sayıya ulaşana (ya da liste bitene) kadar gruplar
+    art arda yüklenir; bitince SatirTiklama kaydırmayı geri yazar.
+    Eskiden dönüşte yalnızca ilk grup geliyordu ve kişi kaldığı satırı
+    yeniden kaydırarak arıyordu.
+  */
+  const donusHedefi = useRef<number | null>(null);
+  useEffect(() => {
+    const k = bekleyenDonus();
+    if (k && k.satir > baslangicIdleri.length) donusHedefi.current = k.satir;
+    // Yalnızca ilk kurulumda: sonraki yüklemeler kişinin kendi kaydırması.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const hedef = donusHedefi.current;
+    if (hedef === null || durum === "yukleniyor") return;
+    if (gorunenSayi < hedef && devam && durum === "bekliyor") { void getir(); return; }
+    donusHedefi.current = null;
+    window.dispatchEvent(new CustomEvent(LISTE_DONUS_HAZIR));
+  }, [devam, durum, getir, gorunenSayi]);
+
   return (
     <>
       {ekler.map(([id, satir]) => <Fragment key={id}>{satir}</Fragment>)}

@@ -418,7 +418,7 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
   const imzaDurumu = ["signed", "completed"].includes(row.status) ? "İmzalandı" : row.status === "rejected" ? "Reddedildi" : row.status === "cancelled" ? "İptal edildi" : row.status === "sent" ? (row.view_count ? "Görüldü" : "İmzaya gönderildi") : "Gönderilmedi";
   const hucreler: Record<string, React.ReactNode> = {
     no: (<td className="crm-table-mono" data-label="Sözleşme No">
-        <Link className="crm-row-link" href={`/panel/crm/contracts/${row.id}`} aria-label={`${row.contract_no} sözleşmesini aç`}>{row.contract_no}</Link>
+        <Link className="crm-row-link" data-tam-sayfa="" href={`/panel/crm/contracts/${row.id}`} aria-label={`${row.contract_no} sözleşmesini aç`}>{row.contract_no}</Link>
       </td>),
     musteri: <CustomerCell name={row.customer_name ?? undefined} phone={row.contact_phone} email={row.contact_email} href={`/panel/crm/contracts/${row.id}`} baglanti="kayit" />,
     hizmet: <ServiceCell service={String(row.request_details?.service_type ?? "")} />,
@@ -443,6 +443,7 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
       {gorunen.map((sutun) => <Fragment key={sutun.anahtar}>{hucreler[sutun.anahtar]}</Fragment>)}
       <td className="crm-table-actions"><KayitMenusu {...menuler.get(row.id)!} /></td>
       <MobilSatir
+        tamSayfa
         href={`/panel/crm/contracts/${row.id}`}
         baslik={formatPersonName(row.customer_name) || "—"}
         durum={{ etiket: SOZLESME_GRUP_ADLARI[grup], ton: GRUP_TONU[grup] }}
@@ -556,7 +557,7 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
                   />
                 </tbody>
               </table>
-              <SatirTiklama />
+              <SatirTiklama tamSayfa />
               <TabloSutunlari tablo="crm_sozlesmeler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
               {/* Çekmeceler bütün işlemler için: kaydırdıkça gelen satırlar ilk grupta olmayan bir işlem taşıyabilir. Görünürlüğü menü, son sözü sunucu söylüyor. */}
               <KayitIslemleri tur="sozlesme" varsayilanTarih={gunEkle(todayInIstanbul(takipAni), 1)} eylemler={TUM_KAYIT_EYLEMLERI} />

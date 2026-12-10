@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Sekmeler } from "@/app/panel/components/ui";
+import { ListeyeDon } from "../../listeye-don";
 import "./detay.css";
 
 /*
@@ -30,6 +31,9 @@ import "./detay.css";
   süreç adımlarının etiketleri ikiye bölünüyor, "Sözleşme" şeridinin
   altında sayfanın başlığı ikinci kez yazıyordu.
 */
+/* Tam sayfada başlığın üstündeki "← liste" bağlantısı (10.12.2026, listeye-don.tsx); çekmecede çizilmez. */
+const LISTELER = { talep: { adres: "/panel/crm", etiket: "Talepler" }, teklif: { adres: "/panel/crm/proposals", etiket: "Teklifler" }, sozlesme: { adres: "/panel/crm/contracts", etiket: "Sözleşmeler" } } as const;
+
 export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asamalar, ozet, yorumlar, yorumSayisi, etkinlik, bagli, yan, sekme, cekmecede = false, kicker, bilgi, alt }: {
   tur: "talep" | "teklif" | "sozlesme";
   baslik: string;
@@ -62,6 +66,7 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
     <main className="crm-page-stack detay-sayfa" data-detay={tur} data-cekmece={cekmecede ? "" : undefined}>
       <header className="detay-bas">
         <div className="detay-bas-metin">
+          {cekmecede ? null : <ListeyeDon {...LISTELER[tur]} />}
           {cekmecede && kicker ? <small className="panel-kicker detay-kicker">{kicker}</small> : null}
           <h1>{baslik}</h1>
           <p className="detay-meta">

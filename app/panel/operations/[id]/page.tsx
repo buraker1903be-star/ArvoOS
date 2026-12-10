@@ -1,4 +1,5 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { ListeyeDon } from "../../crm/listeye-don";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { Suspense, type CSSProperties } from "react";
@@ -454,6 +455,8 @@ export default async function OperationDetailPage({
       */}
       <header className="talep-bas opd-bas5">
         <div className="talep-bas-metin">
+          {/* İşler listesine dönüş (10.12.2026, crm/listeye-don.tsx): satır tam sayfa açıyor; çekmecede çizilmez. */}
+          <ListeyeDon adres="/panel/operations/isler" etiket="İşler" />
           {satisGorunur && contract?.contract_no ? <small className="panel-kicker">{contract.contract_no} · İŞ</small> : null}
           <h1>{formatSubject(workflow.title)}</h1>
           <p className="opd-bas-meta" id="termin">

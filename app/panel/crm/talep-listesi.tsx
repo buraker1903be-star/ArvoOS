@@ -440,7 +440,7 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
     : null;
   const hucreler: Record<string, React.ReactNode> = {
       no: (<td className="crm-table-mono" data-label="No">
-        <Link className="crm-row-link" href={`/panel/crm/requests/${item.id}`} aria-label={`${formatPersonName(item.customer_name)} talebini aç`}>
+        <Link className="crm-row-link" data-tam-sayfa="" href={`/panel/crm/requests/${item.id}`} aria-label={`${formatPersonName(item.customer_name)} talebini aç`}>
           TLP-{item.id.slice(0, 8).toUpperCase()}
         </Link>
       </td>),
@@ -483,6 +483,7 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
         <KayitMenusu {...menuler.get(item.id)!} />
       </td>
       <MobilSatir
+        tamSayfa
         href={`/panel/crm/requests/${item.id}`}
         baslik={formatPersonName(item.customer_name) || "—"}
         durum={{ etiket: asamaAdi(item.stage), ton: statusTone(item.stage) }}
@@ -654,7 +655,7 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
                   />
                 </tbody>
               </table>
-              <SatirTiklama />
+              <SatirTiklama tamSayfa />
               <TabloSutunlari tablo="crm_talepler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
               <KayitIslemleri
                 tur="talep"

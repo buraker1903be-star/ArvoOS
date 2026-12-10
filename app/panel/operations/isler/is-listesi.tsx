@@ -383,7 +383,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir,
   const uyariOzellikleri = { isId: workflow.id, mesajlar, yorumlar: yorum?.baskalari ?? [], sonYorumum: yorum?.sonum ?? "" };
   const hucreler: Record<string, ReactNode> = {
     /* Satıra tıklama bu bağlantıyı açar (satir-tiklama.tsx); klavyeyle de bu bağlantı (Tab + Enter). */
-    is: <td data-label="İş"><Link className="crm-row-link" href={`/panel/operations/${workflow.id}`} aria-label={`${workflow.title} işini aç`}><span className="crm-table-title" title={workflow.title}>{formatSubject(workflow.title)}</span>{takip ? <DurumEtiketi ton="neutral" className="is-takip-cip" title="Sizin satışınızdan açılan iş: salt okunur takip.">Takip</DurumEtiketi> : null}<IsSatirUyarilari {...uyariOzellikleri} /></Link></td>,
+    is: <td data-label="İş"><Link className="crm-row-link" data-tam-sayfa="" href={`/panel/operations/${workflow.id}`} aria-label={`${workflow.title} işini aç`}><span className="crm-table-title" title={workflow.title}>{formatSubject(workflow.title)}</span>{takip ? <DurumEtiketi ton="neutral" className="is-takip-cip" title="Sizin satışınızdan açılan iş: salt okunur takip.">Takip</DurumEtiketi> : null}<IsSatirUyarilari {...uyariOzellikleri} /></Link></td>,
     /* Müşteri adı bağlantı DEĞİL (08.12.2026): satırın tamamı iş detayını açıyor. Eskiden ad, yetkiye göre müşteri
        sayfasına gidiyordu ve aynı satırda iki farklı hedef vardı; müşteri sayfasına iş detayından gidiliyor. */
     musteri: <CustomerCell name={workflow.customer_name || "Kurum içi iş"} phone={workflow.contact_phone} email={workflow.contact_email} href={null} />,
@@ -423,6 +423,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir,
       </td>
       {/* Telefondaki tek görünüm (table-cells.tsx → MobilSatir). */}
       <MobilSatir
+        tamSayfa
         href={`/panel/operations/${workflow.id}`}
         baslik={formatSubject(workflow.title)}
         /* "Devam ediyor" işlerin çoğunda aynı: telefonda yalnızca farklı durum yazılır. */

@@ -97,3 +97,34 @@ test("iş: arşivdeki işte yalnızca okuma işlemleri (aç, görüşmeler, yoru
   assert.ok(!anahtarlar(isEylemleri({ status: "completed", yonetirVeyaSorumlu: false, adimVar: true }, izinler())).includes("arsivle"));
   assert.ok(!anahtarlar(isEylemleri({ status: "in_progress", yonetirVeyaSorumlu: true, adimVar: true }, izinler())).includes("arsivle"));
 });
+
+/*
+  DETAYI AÇ (10.12.2026): dört listede satır menüsünün ilk işlemi tek
+  etiket ve kaydın tam sayfası; satır tıklaması da aynı adrese gidiyor
+  (satır bağlantısı data-tam-sayfa, SatirTiklama tamSayfa). Eskiden
+  "Talebi aç / Teklifi aç / Sözleşmeyi aç / İşi aç" kaydı çekmecede açıyordu.
+*/
+test("dört türde ilk işlem 'Detayı aç' ve tam sayfa", () => {
+  const ilkler = [
+    talepEylemleri({ stage: "lead", atanmisMi: false, birakabilir: false }, YONETICI)[0],
+    teklifEylemleri({ status: "draft", degisti: false, sozlesmeVar: false, gonderildi: false, revizyonVar: false }, YONETICI)[0],
+    sozlesmeEylemleri({ status: "draft", isVar: false, baglantiVar: false }, YONETICI)[0],
+    isEylemleri({ status: "in_progress", yonetirVeyaSorumlu: false, adimVar: false }, izinler())[0],
+  ];
+  for (const e of ilkler) assert.deepEqual([e.anahtar, e.etiket, e.tamSayfa], ["ac", "Detayı aç", true]);
+});
+
+test("dört liste satırı tam sayfaya bağlı (çekmece yok)", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const kok = path.resolve(import.meta.dirname, "../..");
+  const oku = (g: string) => fs.readFileSync(path.join(kok, g), "utf8");
+  for (const f of ["app/panel/crm/talep-listesi.tsx", "app/panel/crm/proposals/teklif-listesi.tsx", "app/panel/crm/contracts/sozlesme-listesi.tsx", "app/panel/operations/isler/is-listesi.tsx"]) {
+    const s = oku(f);
+    assert.match(s, /className="crm-row-link" data-tam-sayfa=""/, `${f}: satır bağlantısı`);
+    assert.match(s, /<MobilSatir\s+tamSayfa/, `${f}: telefon satırı`);
+  }
+  for (const f of ["app/panel/crm/talep-listesi.tsx", "app/panel/crm/proposals/teklif-listesi.tsx", "app/panel/crm/contracts/sozlesme-listesi.tsx", "app/panel/operations/isler/page.tsx"]) {
+    assert.match(oku(f), /<SatirTiklama tamSayfa \/>/, `${f}: satır tıklaması`);
+  }
+});

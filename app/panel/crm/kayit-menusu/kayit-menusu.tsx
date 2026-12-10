@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { cekmeceAcaniBildir, kayittaAc } from "../../components/kayit-gezinme";
+import { listeDonusunuKaydet } from "../liste-donusu";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAcilirKonum } from "@/app/panel/components/acilir-konum";
@@ -151,6 +152,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
     /* İşte "Düzenle" listedeki düzenleme çekmecesini açar (termin + durum, operations/isler/is-islemleri.tsx); iş detayında ayrı bir düzenleme ekranı yok. */
     /* Adres taşıyan işlem (Finans): aynı sayfadaki çekmece kaydırmayı bozmadan açılır (satir-tiklama.tsx ile aynı kural). */
     if (eylem.href && eylem.yeniSekme) { kapat(); window.open(eylem.href, "_blank", "noopener"); return; }
+    /* Detayı aç (listelerde): kaydın tam sayfası, satır tıklamasıyla aynı yer; listeye dönüş kaydedilir (liste-donusu.ts). */
+    if (eylem.anahtar === "ac" && eylem.tamSayfa && kayit.detay) { kapat(false); listeDonusunuKaydet(kayit.detay); router.push(kayit.detay); return; }
     /* "Tam sayfada aç" (sözleşme çekmecesi): kayıt açılışını atlar; yoksa aynı kaydı yine çekmecede açardı. */
     if (eylem.href && eylem.tamSayfa) { kapat(false); router.push(eylem.href); return; }
     if (eylem.href) {

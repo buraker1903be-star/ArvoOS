@@ -190,7 +190,7 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
                 />
               </tbody>
             </table>
-            <SatirTiklama />
+            <SatirTiklama tamSayfa />
             <TabloSutunlari tablo="operasyon_isler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
             {/* Çekmeceler yetkiye göre bir kez kuruluyor: sonradan yüklenen satırlar da aynı çekmeceleri açıyor. "İşi düzenle" sorumluya da açık, sunucu satır başına denetliyor. */}
             <IsIslemleri duzenleyebilir atayabilir={izin("operations.gorev.ata")} personeller={employees} />

@@ -62,7 +62,7 @@ test("liste ve detay tablolarının hepsi satır tıklamasını kuruyor", () => 
      o listede satır tıklaması sessizce kaybolur — görünür bir hata vermez. */
   for (const sayfa of LISTE_SAYFALARI) {
     const metin = oku(sayfa);
-    assert.match(metin, /<SatirTiklama \/>/, `${sayfa}: <SatirTiklama /> yok`);
+    assert.match(metin, /<SatirTiklama( tamSayfa)? \/>/, `${sayfa}: <SatirTiklama /> yok`);
     assert.match(metin, /import \{ SatirTiklama \}/, `${sayfa}: SatirTiklama içe aktarılmamış`);
   }
 });

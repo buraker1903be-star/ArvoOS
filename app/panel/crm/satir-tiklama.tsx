@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { satirTiklamaKipi } from "@/lib/satir-tiklama";
 import { kayittaAc } from "../components/kayit-gezinme";
+import { LISTE_DONUS_HAZIR, bekleyenDonus, kaydirmayiGeriYaz, listeDonusunuKaydet, listeDonusunuTuket, listeKabiniBildir } from "./liste-donusu";
 
 /*
   SATIRIN TAMAMI TIKLANABİLİR.
@@ -28,7 +29,15 @@ import { kayittaAc } from "../components/kayit-gezinme";
 /** Kendi işini yapan öğeler: onlara yapılan tıklama satıra sayılmaz. */
 const KENDI_ISI = "a,button,input,select,textarea,label,summary,details,form,[role='button']";
 
-export function SatirTiklama() {
+/*
+  TAM SAYFA KİPİ (`tamSayfa`, 10.12.2026; Talepler, Teklifler, Sözleşmeler,
+  İşler): satırın bağlantısı `data-tam-sayfa` taşıyor ve tıklama kaydın
+  kendi sayfasına gider; arada çekmece yok (liste-donusu.ts). Gitmeden
+  önce listenin adresi, yüklü satır sayısı ve kaydırması yazılır; liste
+  aynı adresle yeniden kurulunca kaydırma geri gelir. Satırdaki menü,
+  düğme ve işlem çekmeceleri (Yeni talep, Yeni iş…) bu kipten etkilenmez.
+*/
+export function SatirTiklama({ tamSayfa = false }: { tamSayfa?: boolean }) {
   const isaret = useRef<HTMLSpanElement>(null);
   const router = useRouter();
 
@@ -44,6 +53,9 @@ export function SatirTiklama() {
       // Ctrl/Cmd yeni sekme, Shift yeni pencere: bağlantının kendisi gibi.
       const kip = satirTiklamaKipi(olay);
       if (kip === "yoksay") return;
+      /* Tam sayfa bağlantısının kendisine (ilk hücre, telefon satırının başlığı) tıklandı: gidişi bağlantı yapar, biz yalnızca dönüşü kaydederiz. */
+      const tamBag = tamSayfa && kip === "ayni-sekme" ? hedef.closest<HTMLAnchorElement>("a[data-tam-sayfa]") : null;
+      if (tamBag) { listeDonusunuKaydet(tamBag.href, kap); return; }
       // Hücredeki kendi bağlantısı/düğmesi varsa o çalışsın.
       if (hedef.closest(KENDI_ISI)) return;
       // Metin seçiyorsa gitmeyelim: seçim bitince tıklama da düşüyor.
@@ -52,7 +64,8 @@ export function SatirTiklama() {
       /* Tablo satırı ya da .satir-tiklanir listesinin öğesi (cari
          penceresindeki ödeme takvimi tablo değil liste). */
       const satir = hedef.closest("tbody tr, .satir-tiklanir > li");
-      const adres = satir?.querySelector<HTMLAnchorElement>("a.crm-row-link")?.getAttribute("href");
+      const bag = satir?.querySelector<HTMLAnchorElement>("a.crm-row-link");
+      const adres = bag?.getAttribute("href");
       /* Gidilecek sayfası olmayan satır (ör. maliyet kalemi): satırın
          penceresini açan düğme .satir-ac ile işaretlenir, ona basılır. */
       if (!adres) {
@@ -63,6 +76,7 @@ export function SatirTiklama() {
          üste kaydırmasın: pencere kapanınca kişi kaldığı satırı arıyordu. */
       const ayniSayfa = new URL(adres, window.location.href).pathname === window.location.pathname;
       /* Kayıt detayı bulunulan sayfada çekmecede açılır (components/kayit-gezinme.tsx); odak kapanınca satırın bağlantısına döner. */
+      if (kip === "ayni-sekme" && bag?.dataset.tamSayfa !== undefined) { listeDonusunuKaydet(adres, kap); router.push(adres); return; }
       if (kip === "ayni-sekme") { if (!kayittaAc(router, adres, satir?.querySelector<HTMLAnchorElement>("a.crm-row-link"))) router.push(adres, ayniSayfa ? { scroll: false } : undefined); }
       else window.open(adres, "_blank", kip === "yeni-pencere" ? "noopener,popup" : "noopener");
     };
@@ -88,7 +102,35 @@ export function SatirTiklama() {
     kap.addEventListener("click", tiklandi);
     kap.addEventListener("contextmenu", sagTik);
     return () => { kap.removeEventListener("click", tiklandi); kap.removeEventListener("contextmenu", sagTik); };
-  }, [router]);
+  }, [router, tamSayfa]);
+
+  /*
+    LİSTEYE DÖNÜŞ (tam sayfa kipi). Kayıt bu adresinse: satırlar kayıttaki
+    sayıya ulaştıysa hemen, ulaşmadıysa SonsuzSatirlar eksik grupları
+    yükleyip haber verince kaydırma geri yazılır. Next yeni adımda sayfayı
+    başa kaydırabildiği için birkaç kez (çizimden sonra) yazılıyor.
+  */
+  useEffect(() => {
+    if (!tamSayfa) return;
+    const kap = isaret.current?.parentElement ?? null;
+    listeKabiniBildir(kap);
+    const k = kap ? bekleyenDonus() : null;
+    if (!kap || !k) return () => listeKabiniBildir(null);
+    const zamanlar: number[] = [];
+    let bitti = false;
+    const uygula = () => {
+      if (bitti) return;
+      bitti = true;
+      listeDonusunuTuket();
+      for (const ms of [0, 60, 200, 450]) zamanlar.push(window.setTimeout(() => kaydirmayiGeriYaz(kap, k), ms));
+    };
+    const satirSayisi = () => kap.querySelectorAll("tbody tr:not(.sonsuz-gozcu)").length;
+    if (satirSayisi() >= k.satir) uygula();
+    window.addEventListener(LISTE_DONUS_HAZIR, uygula);
+    /* Yükleme takılırsa (hata, liste kısaldı) eldeki satırlarla yine de dön. */
+    zamanlar.push(window.setTimeout(uygula, 8000));
+    return () => { window.removeEventListener(LISTE_DONUS_HAZIR, uygula); zamanlar.forEach((z) => window.clearTimeout(z)); listeKabiniBildir(null); };
+  }, [tamSayfa]);
 
   return <span ref={isaret} hidden />;
 }

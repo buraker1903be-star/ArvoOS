@@ -47,6 +47,16 @@ export type Izin = (anahtar: string) => boolean;
 
 const e = (anahtar: string, etiket: string, ton: EylemTonu = "normal"): KayitEylemi => ({ anahtar, etiket, ton });
 
+/*
+  DETAYI AÇ (10.12.2026). Dört listede satır menüsünün ilk işlemi; satıra
+  tıklamakla aynı yere, kaydın tam sayfa adresine gider (çekmeceye girmez,
+  app/panel/crm/liste-donusu.ts). Eskiden türüne göre "Talebi aç",
+  "Teklifi aç", "Sözleşmeyi aç", "İşi aç" yazıyordu ve kaydı bulunulan
+  sayfanın çekmecesinde açıyordu; satır tıklaması da öyleydi. Detay
+  sayfasının kendi menüsünde bu işlem yok (KayitMenusu detayda "ac"ı düşürür).
+*/
+const DETAYI_AC: KayitEylemi = { anahtar: "ac", etiket: "Detayı aç", ton: "normal", tamSayfa: true };
+
 /* ── Talep ─────────────────────────────────────────────────────────── */
 
 export type TalepMenuGirdisi = {
@@ -63,7 +73,7 @@ const TEKLIF_SONRASI = new Set(["contract", "won", "completed"]);
 
 export function talepEylemleri(talep: TalepMenuGirdisi, izin: Izin): KayitEylemi[] {
   const arsivde = talep.stage === "lost";
-  const liste: KayitEylemi[] = [e("ac", "Talebi aç"), e("duzenle", "Düzenle"), e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle")];
+  const liste: KayitEylemi[] = [DETAYI_AC, e("duzenle", "Düzenle"), e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle")];
   /* Atama: arşivdeki talep dışında hepsi — kaynağı (web sitesi, Instagram, WhatsApp…) fark etmez. */
   if (izin("crm.kayit.ata") && !arsivde) liste.push(e("ata", talep.atanmisMi ? "Temsilciyi değiştir" : "Temsilci ata"));
   if (!arsivde && talep.stage !== "proposal") {
@@ -102,7 +112,7 @@ export const TEKLIF_KILITLI = new Set(["accepted", "rejected", "archived"]);
 export function teklifEylemleri(teklif: TeklifMenuGirdisi, izin: Izin): KayitEylemi[] {
   const kilitli = TEKLIF_KILITLI.has(teklif.status);
   const yonetir = izin("crm.teklif.yonet");
-  const liste: KayitEylemi[] = [e("ac", "Teklifi aç")];
+  const liste: KayitEylemi[] = [DETAYI_AC];
   if (!kilitli) liste.push(e("duzenle", "Düzenle"));
   liste.push(e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle"));
   /* Detay sayfasıyla aynı: gönderilmemiş teklifte "Müşteriye gönder", her iki hâlde de (müşteri sözlü onay verdiyse) "Sözleşmeye dönüştür". */
@@ -136,7 +146,7 @@ export const SOZLESME_KILITLI = new Set(["signed", "completed", "rejected", "can
 export function sozlesmeEylemleri(sozlesme: SozlesmeMenuGirdisi, izin: Izin): KayitEylemi[] {
   const kilitli = SOZLESME_KILITLI.has(sozlesme.status);
   const yonetir = izin("crm.sozlesme.yonet");
-  const liste: KayitEylemi[] = [e("ac", "Sözleşmeyi aç")];
+  const liste: KayitEylemi[] = [DETAYI_AC];
   if (!kilitli) liste.push(e("duzenle", "Düzenle"));
   liste.push(e("yorum", "Yorum yap"), e("hatirlatici", "Hatırlatıcı ekle"));
   /*
@@ -206,7 +216,7 @@ export type IsMenuGirdisi = {
 
 export function isEylemleri(is: IsMenuGirdisi, izin: Izin): KayitEylemi[] {
   const arsivde = is.status === "archived";
-  const liste: KayitEylemi[] = [e("ac", "İşi aç")];
+  const liste: KayitEylemi[] = [DETAYI_AC];
   if (!arsivde && is.yonetirVeyaSorumlu) liste.push(e("duzenle", "İşi düzenle"));
   if (!arsivde && izin("operations.gorev.ata")) liste.push(e("sorumlu", is.atanmisMi === false ? "Sorumlu ata" : "Sorumlu değiştir"));
   if (!arsivde && is.yonetirVeyaSorumlu && is.adimVar) liste.push(e("asama", "Aşamayı güncelle"));
