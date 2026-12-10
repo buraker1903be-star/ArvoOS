@@ -146,13 +146,14 @@ describe("rapor tutarlılığı — rastgele girdilerle", () => {
   it("RPR-02 CRM: huni monoton, kırılımlar tutuyor", () => {
     for (let tohum = 1; tohum <= TUR; tohum += 1) {
       const r = uretec(tohum);
+      const talepler = Array.from({ length: adet(r, 20) }, (_, i) => ({
+        id: `t${i}`, stage: sec(r, ASAMALAR), source: sec(r, KAYNAKLAR),
+        lost_reason: sec(r, ["Fiyat", "fiyat", null, "  "]),
+        estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
+      }));
       const m = crmModeli({
-        donem: EKIM,
-        talepler: Array.from({ length: adet(r, 20) }, (_, i) => ({
-          id: `t${i}`, stage: sec(r, ASAMALAR), source: sec(r, KAYNAKLAR),
-          lost_reason: sec(r, ["Fiyat", "fiyat", null, "  "]),
-          estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
-        })),
+        donem: EKIM, talepler,
+        kayipTarihi: new Map(talepler.filter((t, i) => t.stage === "lost" && i % 2 === 0).map((t) => [t.id, t.updated_at])),
         sozlesmeler: Array.from({ length: adet(r, 14) }, (_, i) => ({
           id: `s${i}`, opportunity_id: belki(r, `t${adet(r, 20)}`, 0.3),
           party_id: belki(r, sec(r, ["c1", "c2", "c3"]), 0.3),

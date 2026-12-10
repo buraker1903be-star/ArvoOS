@@ -2,7 +2,7 @@ import Link from "next/link";
 import { istanbulMidnight, monthStartKey } from "@/lib/istanbul-date";
 import { aralikYuklemi, ayYazisi, gunYazisi } from "@/lib/rapor-donemi";
 import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
-import { crmModeli, type CrmModeli, type CrmSozlesmesi, type CrmTalebi } from "@/lib/rapor-crm";
+import { crmModeli, kayipTarihleri, type CrmModeli, type CrmSozlesmesi, type CrmTalebi, type CrmTeklifKarari } from "@/lib/rapor-crm";
 import { cssVar, money, percent, TutarlilikUyarisi } from "./rapor-parcalari";
 import { Gosterge } from "./kokpit-raporu";
 import "./kokpit.css";
@@ -31,10 +31,11 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
   const pencereGunu = donem.startKey < seriBasi ? donem.startKey : seriBasi;
   const pencereBasi = istanbulMidnight(pencereGunu).toISOString();
 
-  const [talepler, sozlesmeler] = await Promise.all([
+  const TALEP_SUTUNLARI = "id,stage,source,lost_reason,estimated_value,created_at,updated_at";
+  const [pencereTalepleri, sozlesmeler, pencereRetleri] = await Promise.all([
     tumSatirlar<CrmTalebi>("talepler", (bas, son) =>
       supabase.from("crm_opportunities")
-        .select("id,stage,source,lost_reason,estimated_value,created_at,updated_at")
+        .select(TALEP_SUTUNLARI)
         .eq("organization_id", organizationId)
         /* Açılış ya da son hareket pencerede: kayıp kararı
            `updated_at`'te ve talep eski olabilir. */
@@ -48,12 +49,43 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
         .in("status", ["signed", "completed"])
         .order("id")
         .range(bas, son)),
+    /* Pencerede müşteri reddi gelen teklifler: talebin kendisi pencere
+       dışında kalmış olabilir (aşağıda kimlikle tamamlanıyor). */
+    tumSatirlar<{ opportunity_id: string }>("reddedilen teklifler", (bas, son) =>
+      supabase.from("crm_proposals")
+        .select("opportunity_id")
+        .eq("organization_id", organizationId)
+        .gte("customer_responded_at", pencereBasi)
+        .in("status", ["rejected", "archived"])
+        .order("id")
+        .range(bas, son)),
   ]);
+
+  /*
+    GEÇİŞ TARİHİ PENCEREDE, TALEP DEĞİL (10.12.2026, Faz 19). Kazanım ilk
+    imza, kayıp müşteri reddi anına bağlandı (lib/rapor-crm → GEÇİŞ
+    TARİHLERİ). Talep okuması açılışa ve son harekete bakıyor; Eskiden
+    kazanımın ayı `updated_at` olduğu için bu yeterliydi. Şimdi imzası ya da
+    reddi pencerede olup son hareketi daha eski görünen talep (örn. tohumdaki
+    "Dönemsel hizmet" talepleri: updated_at 2025, imzalar 2026) eksik
+    kalmasın diye kimlikle tamamlanıyor.
+  */
+  const okunan = new Set(pencereTalepleri.map((t) => t.id));
+  const eksik = [
+    ...sozlesmeler.filter((c) => c.signed_at && c.signed_at >= pencereBasi).map((c) => c.opportunity_id),
+    ...pencereRetleri.map((p) => p.opportunity_id),
+  ].filter((id): id is string => Boolean(id) && !okunan.has(id as string));
+  const talepler = [
+    ...pencereTalepleri,
+    ...await kimliklerle<CrmTalebi>("geçişi pencerede olan talepler", eksik, (parca) =>
+      supabase.from("crm_opportunities").select(TALEP_SUTUNLARI)
+        .eq("organization_id", organizationId).in("id", parca)),
+  ];
 
   /* Kokpitin "Teklif" kapsamı için dönemde açılan taleplerin geçerli
      teklifleri (lib/rapor-crm → teklifKaydiOlan). Yalnız kimlik okunuyor. */
   const aralikta = aralikYuklemi(donem);
-  const [cariler, musteriler, teklifler] = await Promise.all([
+  const [cariler, musteriler, teklifler, kararlar] = await Promise.all([
     kimliklerle<{ id: string; name: string }>(
       "cari hesaplar",
       sozlesmeler.map((c) => c.party_id).filter((id): id is string => Boolean(id)),
@@ -74,7 +106,19 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
       (parca) => supabase.from("crm_proposals")
         .select("opportunity_id").eq("organization_id", organizationId).is("superseded_by", null).in("opportunity_id", parca),
     ),
+    /* Kaybedilen taleplerin BÜTÜN teklifleri: son ret ve ondan sonra açılan
+       teklif var mı (lib/rapor-crm → kayipTarihleri). Parça küçük, çünkü bir
+       talebin birden çok teklifi olabilir ve parça sayfalanmıyor. */
+    kimliklerle<CrmTeklifKarari>(
+      "kaybedilen taleplerin teklifleri",
+      talepler.filter((t) => t.stage === "lost").map((t) => t.id),
+      (parca) => supabase.from("crm_proposals")
+        .select("opportunity_id,status,archive_reason,customer_responded_at,created_at")
+        .eq("organization_id", organizationId).in("opportunity_id", parca),
+      50,
+    ),
   ]);
+  const kayipTarihi = kayipTarihleri(kararlar);
   const teklifKayitli = new Set(teklifler.map((p) => p.opportunity_id));
 
   const musteriAdi = new Map(musteriler.map((o) => [o.id, o.customer_name]));
@@ -87,7 +131,7 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
      Talebin para birimi sütunu YOK (crm_opportunities): tahmini değer TRY
      kabul edilir ve TRY modelinde kalır; döviz ayrımı sözleşmeden. */
   const kur = (birim: string | null) => crmModeli({
-    donem, musteriAdi, cariAdi, teklifKayitli,
+    donem, musteriAdi, cariAdi, teklifKayitli, kayipTarihi,
     talepler: birim && birim !== ESAS_PARA_BIRIMI ? [] : talepler,
     sozlesmeler: birim ? birimde(sozlesmeler, (c) => c.currency, birim) : sozlesmeler,
   });
@@ -133,7 +177,8 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         ek={<p className="rpk-marj">Kazanım oranı <b>{m.donusum === null ? "—" : percent(m.donusum)}</b></p>}
         alt={m.yeniTalep ? `Dönemde açılan ${m.yeniTalep} talepten (açılış tarihine göre)` : "Dönemde açılan talep yok"} doviz={null} />
       <Gosterge ad="Kaybedilen talep" ikon="alert" ton={m.kayip ? "warning" : "success"} deger={String(m.kayip)}
-        alt={m.kayipSebepleri[0] ? `Kayıp kararı bu dönemde · en sık: ${m.kayipSebepleri[0].ad}` : "Dönemde kaybedilen talep yok"} doviz={null} />
+        ek={m.kayipTarihsiz ? <p className="rpk-marj">Tarihi doğrulanamayan <b>{m.kayipTarihsiz}</b> kayıp ayrıca</p> : undefined}
+        alt={m.kayipSebepleri[0] ? `Müşteri reddi bu dönemde · en sık: ${m.kayipSebepleri[0].ad}` : m.kayipTarihsiz ? "Tarihi doğrulanan kayıp yok" : "Dönemde kaybedilen talep yok"} doviz={null} />
       <Gosterge ad="Tekrar eden müşteri" ikon="users" ton="gold" deger={String(m.tekrarEden)}
         ek={<p className="rpk-marj">İlk kez imzalayan <b>{m.yeniMusteri}</b> müşteri</p>}
         alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `Tekrar oranı ${percent(m.tekrarOrani)} · tüm zamanlarda birden fazla sözleşmesi olan`} doviz={null} />
@@ -146,7 +191,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
 
     <div className="rapor-ikili rps-ikili">
       <section className="rapor-blok">
-        <div className="rapor-blok-bas"><h3>Neden kaybedildi?</h3><span>Kayıp kararı dönemde verilen talepler (son güncelleme tarihine göre)</span></div>
+        <div className="rapor-blok-bas"><h3>Neden kaybedildi?</h3><span>Müşterinin teklifi dönemde reddettiği talepler (ret tarihine göre)</span></div>
         {m.kayipSebepleri.length ? (
           <ul className="rpt-lost">
             {m.kayipSebepleri.map((s) => <li key={s.ad}>
@@ -154,13 +199,15 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
               <div className="rpt-lost-track"><i style={cssVar("--w", `${(s.adet / enYuksekSebep) * 100}%`)} /></div>
             </li>)}
           </ul>
-        ) : <p className="rpt-empty-note">Bu dönemde kaybedildi olarak işaretlenen talep yok.</p>}
+        ) : <p className="rpt-empty-note">{m.kayipTarihsiz ? "Bu dönemde tarihi doğrulanan kayıp yok." : "Bu dönemde kaybedildi olarak işaretlenen talep yok."}</p>}
+        {/* Tarih tahmin edilmiyor (Faz 19, lib/rapor-crm → GEÇİŞ TARİHLERİ): elle kaybedildi'ye alınan talebin anı korumalı bir yerde yok. */}
+        {m.kayipTarihsiz ? <p className="rpk-panel-not">Ayrıca {m.kayipTarihsiz} talep panelden elle “Kaybedildi”ye alınmış; geçiş tarihi kayıtlı olmadığı için hiçbir döneme yazılmadı.</p> : null}
       </section>
 
       <section className="rapor-blok">
         {/* İKİ KAZANIM KAPSAMI (10.12.2026): üstteki "Kazanılan talep" kartı dönemde AÇILAN talepleri sayar (Aralık: 1);
-            bu grafiğin kazanım sütunu talebin açıldığı aydan bağımsız, kazanıldı aşamasındaki talebin SON GÜNCELLENDİĞİ
-            aya düşer (Aralık: 2 — Kasım'da açılan bir talep de). Eskiden ikisi de yalnızca "kazanım" diyordu. */}
+            bu grafiğin kazanım sütunu talebin açıldığı aydan bağımsız, talebin İLK SÖZLEŞMESİNİN İMZALANDIĞI aya düşer
+            (Aralık: 2 — Kasım'da açılan bir talep de). Faz 19'a kadar son güncelleme ayıydı ve düzenleme kazanımı taşıyordu. */}
         <div className="rapor-blok-bas"><h3>Aylara göre açılan ve kazanılan talep</h3><span>{ayAraligi} · dönem bitişinden geriye altı ay</span></div>
         {m.aylik.some((a) => a.talep || a.kazanilan) ? <>
           <div className="rapor-aylik rpc-aylik" role="img" aria-label={`Aylık: ${m.aylik.map((a) => `${ayYazisi(a.ay)} ${a.talep} açılan, ${a.kazanilan} kazanılan talep`).join("; ")}`}>
@@ -174,8 +221,8 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
             </div>)}
           </div>
           {/* Açıklama renkleri çubuklarla aynı (kokpit.css → .rpc-aylik). Eskiden açıklama mavi/yeşil, çubuklar yeşil/turuncuydu. */}
-          <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Açılan talep (açılış ayı)</span><span><i className="is-kazanim" />Kazanılan talep (son güncelleme ayı)</span></div>
-          <p className="rpk-panel-not">Kazanılan sütunu talebin açıldığı aydan bağımsızdır; üstteki kart yalnızca dönemde açılan talepleri sayar.</p>
+          <div className="rpt-legend rpc-legend"><span><i className="is-talep" />Açılan talep (açılış ayı)</span><span><i className="is-kazanim" />Kazanılan talep (ilk imza ayı)</span></div>
+          <p className="rpk-panel-not">Kazanılan sütunu talebin ilk sözleşmesinin imzalandığı aya göredir, açılış ayından bağımsızdır; üstteki kart yalnızca dönemde açılan talepleri sayar.{m.kazanimTarihsiz ? ` İmza tarihli sözleşmesi olmayan ${m.kazanimTarihsiz} kazanılmış talep hiçbir aya yazılmadı.` : ""}</p>
         </> : <p className="rpt-empty-note">{ayAraligi} arasında talep ya da kazanım kaydı yok.</p>}
       </section>
     </div>

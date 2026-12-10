@@ -49,6 +49,15 @@ export type CrmSozlesmesi = {
   created_at: string;
 };
 
+/** Talebin teklifleri: kayıp tarihinin doğrulanabildiği tek kaynak. */
+export type CrmTeklifKarari = {
+  opportunity_id: string;
+  status: string;
+  archive_reason: string | null;
+  customer_responded_at: string | null;
+  created_at: string;
+};
+
 export type KaynakSatiri = {
   ad: string;
   adet: number;
@@ -83,7 +92,14 @@ export type CrmModeli = {
    */
   teklifKaydiOlan: number | null;
   kazanilan: number;
+  /** Kayıp tarihi doğrulanan (müşteri reddi) ve o tarihi dönemde olan talep. */
   kayip: number;
+  /**
+   * Aşaması "Kaybedildi" olup kayıp tarihi DOĞRULANAMAYAN ve dönemde
+   * kaybedilmiş OLABİLECEK talep (dönem bitmeden açılmış, dönem başladıktan
+   * sonra güncellenmiş). Hiçbir aya yazılmıyor; sayısı ekranda.
+   */
+  kayipTarihsiz: number;
   /** Kazanılan / yeni talep; talep yoksa null. */
   donusum: number | null;
   kaynaklar: KaynakSatiri[];
@@ -105,6 +121,11 @@ export type CrmModeli = {
   /** Cari kaydı olmayan imzalı sözleşme: kimlik addan türetildi. */
   kimliksizSozlesme: number;
   aylik: AyKazanimi[];
+  /**
+   * Aşaması kazanılmış olup imza tarihli sözleşmesi OLMAYAN ve serinin
+   * altı ayına düşebilecek talep. Aylık seriye yazılmıyor; sayısı ekranda.
+   */
+  kazanimTarihsiz: number;
 };
 
 const BELIRTILMEMIS = "Belirtilmemiş";
@@ -118,6 +139,60 @@ const payi = (deger: number, taban: number) => (taban ? (deger / taban) * 100 : 
 */
 export const musteriAnahtari = gruplamaAnahtari;
 
+/*
+  GEÇİŞ TARİHLERİ (10.12.2026, Faz 19). Eskiden aylık kazanım ve dönemsel
+  kayıp talebin `updated_at`'ine bakıyordu: kazanılmış bir talebin notu,
+  telefonu ya da cari adı sonradan düzenlenince (cari adı tetikleyiciyle
+  talebe de yansıyor) kazanım ve kayıp düzenlemenin ayına KAYIYORDU.
+  Aşama geçmişi tutan bir tablo yok; `activity_logs` istemciden yazılabilen,
+  hatası yutulan bir günlük ve imza/müşteri yanıtı işlevleri oraya hiç
+  yazmıyor. Doğrulanabilen iki an var, ikisi de tetikleyiciyle korunuyor:
+
+  - KAZANIM = talebin imzalı sözleşmelerinin EN ERKEN `signed_at`'i. Bu
+    sütunu yalnızca imza işlevleri yazar (private.arvo_guard_contract_signature).
+    Aynı talebe sonradan imzalanan dönemsel sözleşmeler talebi yeniden
+    kazandırmaz; talep ilk imzada kazanıldı.
+  - KAYIP = müşterinin teklifi reddettiği an (`customer_responded_at`;
+    istemci değiştiremez, private.arvo_freeze_accepted_proposal). Aynı işlev
+    talebi "Kaybedildi"ye alıyor.
+
+  Panelden elle "Kaybedildi"/"Kazanıldı"ya alınan talebin geçiş anı hiçbir
+  korumalı yerde yok: tarih TAHMİN EDİLMİYOR, talep hiçbir aya yazılmıyor ve
+  sayısı ayrıca gösteriliyor.
+*/
+
+/** Talep → kazanım anı: imzalı sözleşmelerin en erkeni (imza tarihi boşsa yok). */
+export function kazanimTarihleri(sozlesmeler: readonly CrmSozlesmesi[]): Map<string, string> {
+  const harita = new Map<string, string>();
+  for (const c of sozlesmeler) {
+    if (!IMZALI.has(c.status) || !c.opportunity_id || !c.signed_at) continue;
+    const mevcut = harita.get(c.opportunity_id);
+    if (!mevcut || Date.parse(c.signed_at) < Date.parse(mevcut)) harita.set(c.opportunity_id, c.signed_at);
+  }
+  return harita;
+}
+
+const REDDEDILDI = (t: CrmTeklifKarari) => t.status === "rejected" || (t.status === "archived" && t.archive_reason === "rejected");
+
+/**
+ * Talep → doğrulanmış kayıp anı: müşterinin SON reddi. O retten sonra talebe
+ * yeni teklif açıldıysa talep yeniden canlanmış demektir; bugünkü kaybın anı
+ * artık o ret değil, bilinmiyor → haritaya girmez.
+ */
+export function kayipTarihleri(teklifler: readonly CrmTeklifKarari[]): Map<string, string> {
+  const sonRet = new Map<string, string>();
+  for (const t of teklifler) {
+    if (!REDDEDILDI(t) || !t.customer_responded_at) continue;
+    const mevcut = sonRet.get(t.opportunity_id);
+    if (!mevcut || Date.parse(t.customer_responded_at) > Date.parse(mevcut)) sonRet.set(t.opportunity_id, t.customer_responded_at);
+  }
+  for (const t of teklifler) {
+    const ret = sonRet.get(t.opportunity_id);
+    if (ret && Date.parse(t.created_at) > Date.parse(ret)) sonRet.delete(t.opportunity_id);
+  }
+  return sonRet;
+}
+
 export function crmModeli({
   donem,
   talepler,
@@ -125,6 +200,7 @@ export function crmModeli({
   musteriAdi,
   cariAdi,
   teklifKayitli,
+  kayipTarihi,
   aySayisi = 6,
 }: {
   donem: Donem;
@@ -137,6 +213,8 @@ export function crmModeli({
   cariAdi: ReadonlyMap<string, string>;
   /** Geçerli (yerine yenisi gelmemiş) teklifi olan talep kimlikleri. */
   teklifKayitli?: ReadonlySet<string>;
+  /** Talep → doğrulanmış kayıp anı (`kayipTarihleri`). Verilmeyen talebin kaybı tarihsiz sayılır. */
+  kayipTarihi: ReadonlyMap<string, string>;
   aySayisi?: number;
 }): CrmModeli {
   const aralikta = aralikYuklemi(donem);
@@ -160,9 +238,18 @@ export function crmModeli({
   const teklifKaydiOlan = teklifKayitli
     ? yeniler.filter((t) => nitelikliAday(t.stage) && (teklifKayitli.has(t.id) || imzaliTalep.has(t.id) || kazanildi(t.stage))).length
     : null;
-  /* Kayıp DÖNEMDE KAYBEDİLENLER: talep eski olabilir, kayıp kararı
-     bu dönemde verilmiş olabilir. `updated_at` o kararın anı. */
-  const kayipTalepler = talepler.filter((t) => t.stage === "lost" && aralikta(t.updated_at));
+  /* Kayıp DÖNEMDE KAYBEDİLENLER: talep eski olabilir, kayıp kararı bu
+     dönemde verilmiş olabilir. Kararın anı doğrulanmış ret tarihi (yukarıdaki
+     GEÇİŞ TARİHLERİ). Eskiden `updated_at`'ti ve her düzenleme kaybı taşıyordu. */
+  const kayiplar = talepler.filter((t) => t.stage === "lost");
+  const kayipTalepler = kayiplar.filter((t) => {
+    const an = kayipTarihi.get(t.id);
+    return an !== undefined && aralikta(an);
+  });
+  /* Tarihsiz kayıp dönemde OLMUŞ OLABİLİR mi: dönem bitmeden açılmış ve son
+     hareketi dönem başladıktan sonra (kayıp ikisinin arasında bir an). */
+  const kayipTarihsiz = kayiplar.filter((t) => !kayipTarihi.has(t.id)
+    && gunAnahtari(t.created_at) <= donem.endKey && gunAnahtari(t.updated_at) >= donem.startKey).length;
 
   // --- Kaynak dağılımı ---
   const kaynakHarita = new Map<string, { ad: string; adet: number; kazanilan: number; tahminiDeger: number }>();
@@ -260,12 +347,21 @@ export function crmModeli({
     const ay = monthStartKey(sonYil, sonAy - i).slice(0, 7);
     aylar.set(ay, { ay, etiket: AYLAR[Number(ay.slice(5, 7)) - 1], talep: 0, kazanilan: 0 });
   }
+  /* Kazanılan sütunu ilk imza ayına göre (GEÇİŞ TARİHLERİ). Eskiden
+     `updated_at` ayıydı: kazanılmış talebi düzenlemek onu o aya taşıyordu. */
+  const kazanimAni = kazanimTarihleri(sozlesmeler);
+  const seriIlk = `${[...aylar.keys()][0]}-01`;
+  let kazanimTarihsiz = 0;
   for (const t of talepler) {
     const acilis = aylar.get(gunAnahtari(t.created_at).slice(0, 7));
     if (acilis) acilis.talep += 1;
-    if (kazanildi(t.stage)) {
-      const kazanim = aylar.get(gunAnahtari(t.updated_at).slice(0, 7));
+    if (!kazanildi(t.stage)) continue;
+    const an = kazanimAni.get(t.id);
+    if (an) {
+      const kazanim = aylar.get(gunAnahtari(an).slice(0, 7));
       if (kazanim) kazanim.kazanilan += 1;
+    } else if (gunAnahtari(t.created_at) <= donem.endKey && gunAnahtari(t.updated_at) >= seriIlk) {
+      kazanimTarihsiz += 1;
     }
   }
 
@@ -278,6 +374,7 @@ export function crmModeli({
     teklifKaydiOlan,
     kazanilan,
     kayip: kayipTalepler.length,
+    kayipTarihsiz,
     donusum: yeniler.length ? (kazanilan / yeniler.length) * 100 : null,
     kaynaklar,
     kaynakBelirtilmemis,
@@ -291,6 +388,7 @@ export function crmModeli({
     musteriToplam: toplamTutar,
     kimliksizSozlesme,
     aylik: [...aylar.values()],
+    kazanimTarihsiz,
   };
 }
 
@@ -314,7 +412,8 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
         ["Teklif aşamasına geçen (talep aşamasına göre)", sayi(model.teklifli)],
         ["Teklif kaydı olan nitelikli talep (teklif kaydına göre)", model.teklifKaydiOlan === null ? "—" : sayi(model.teklifKaydiOlan)],
         ["Kazanılan talep (dönemde açılanlardan)", sayi(model.kazanilan)],
-        ["Kaybedilen", sayi(model.kayip)],
+        ["Kaybedilen (müşteri reddi tarihine göre)", sayi(model.kayip)],
+        ["Kayıp tarihi doğrulanamayan (hiçbir döneme yazılmadı)", sayi(model.kayipTarihsiz)],
         ["Kazanım oranı (kazanılan ÷ dönemde açılan)", oran(model.donusum)],
         ["Dönemde ilk kez sözleşme imzalayan", sayi(model.yeniMusteri)],
         ["Tekrar eden müşteri", sayi(model.tekrarEden)],
@@ -348,9 +447,14 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
       sutunlar: [
         { baslik: "Ay", genislik: 12 },
         { baslik: "Açılan talep (açılış ayı)", bicim: "sayi" as const, genislik: 22 },
-        { baslik: "Kazanılan talep (son güncelleme ayı)", bicim: "sayi" as const, genislik: 30 },
+        { baslik: "Kazanılan talep (ilk imza ayı)", bicim: "sayi" as const, genislik: 30 },
       ],
-      satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, a.talep, a.kazanilan]),
+      satirlar: [
+        ...model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, a.talep, a.kazanilan]),
+        ...(model.kazanimTarihsiz
+          ? [[`Kazanım tarihi doğrulanamayan: ${model.kazanimTarihsiz} talep (imza tarihli sözleşmesi yok, hiçbir aya yazılmadı)`, null, null]]
+          : []),
+      ] as Hucre[][],
     },
     {
       ad: "En değerli müşteriler",

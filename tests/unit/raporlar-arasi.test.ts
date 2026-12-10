@@ -145,7 +145,7 @@ describe("raporlar arası tutarlılık", () => {
       donem: EKIM, talepler,
       sozlesmeler: [{ id: "a", opportunity_id: "t1", party_id: "c1", amount: 500_000,
         status: "signed", signed_at: "2026-10-14T09:00:00Z", created_at: "2026-10-14T09:00:00Z" }],
-      musteriAdi: new Map(), cariAdi: new Map([["c1", "Akademik"]]),
+      musteriAdi: new Map(), cariAdi: new Map([["c1", "Akademik"]]), kayipTarihi: new Map(),
     });
     const satis = satisModeli({
       donem: EKIM,

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { crmModeli, crmSayfalari, musteriAnahtari, type CrmSozlesmesi, type CrmTalebi } from "../../lib/rapor-crm";
+import { crmModeli, crmSayfalari, kayipTarihleri, kazanimTarihleri, musteriAnahtari, type CrmSozlesmesi, type CrmTalebi, type CrmTeklifKarari } from "../../lib/rapor-crm";
 import type { Donem } from "../../lib/rapor-donemi";
 
 const EKIM: Donem = { startKey: "2026-10-01", endKey: "2026-10-31", key: "bu_ay" };
@@ -20,12 +20,14 @@ const calistir = (girdi: {
   donem?: Donem;
   musteriler?: [string, string][];
   cariler?: [string, string][];
+  kayipTarihi?: [string, string][];
 }) => crmModeli({
   donem: girdi.donem ?? EKIM,
   talepler: girdi.talepler ?? [],
   sozlesmeler: girdi.sozlesmeler ?? [],
   musteriAdi: new Map(girdi.musteriler ?? [["t1", "Akademik Merkez"]]),
   cariAdi: new Map(girdi.cariler ?? [["c1", "Akademik Merkez"]]),
+  kayipTarihi: new Map(girdi.kayipTarihi ?? []),
 });
 
 describe("CRM analitiği — huni", () => {
@@ -65,7 +67,7 @@ describe("CRM analitiği — huni", () => {
     ];
     const m = crmModeli({
       donem: EKIM, talepler, sozlesmeler: [sozlesme({ opportunity_id: "a" })],
-      musteriAdi: new Map(), cariAdi: new Map(),
+      musteriAdi: new Map(), cariAdi: new Map(), kayipTarihi: new Map(),
       /* "e" nitelikli değil, "f" arşivde: teklifleri olsa da kokpit saymaz. */
       teklifKayitli: new Set(["b", "c", "d", "e", "f"]),
     });
@@ -80,19 +82,21 @@ describe("CRM analitiği — huni", () => {
     assert.equal(m.donusum, null);
   });
 
-  it("kaybı KARARIN anına göre sayar", () => {
-    /* Talep eski olabilir, kayıp kararı bu dönemde verilmiş
-       olabilir; `updated_at` o kararın anı. */
-    const m = calistir({ talepler: [
-      talep({ id: "a", stage: "lost", created_at: "2026-07-01T09:00:00Z", updated_at: "2026-10-12T09:00:00Z", lost_reason: "Fiyat" }),
-    ] });
+  it("kaybı doğrulanmış RET anına göre sayar", () => {
+    /* Talep eski olabilir, kayıp kararı bu dönemde verilmiş olabilir.
+       Kararın anı müşterinin reddi (Faz 19); eskiden `updated_at`'ti. */
+    const m = calistir({
+      talepler: [talep({ id: "a", stage: "lost", created_at: "2026-07-01T09:00:00Z", updated_at: "2026-10-12T09:00:00Z", lost_reason: "Fiyat" })],
+      kayipTarihi: [["a", "2026-10-12T09:00:00Z"]],
+    });
     assert.equal(m.yeniTalep, 0, "talep bu dönemde açılmadı");
     assert.equal(m.kayip, 1);
+    assert.equal(m.kayipTarihsiz, 0);
     assert.equal(m.kayipSebepleri[0].ad, "Fiyat");
   });
 
   it("kayıp sebebi boşsa Belirtilmemiş grubuna düşer", () => {
-    const m = calistir({ talepler: [talep({ stage: "lost", lost_reason: "  " })] });
+    const m = calistir({ talepler: [talep({ stage: "lost", lost_reason: "  " })], kayipTarihi: [["t1", "2026-10-05T09:00:00Z"]] });
     assert.equal(m.kayipSebepleri[0].ad, "Belirtilmemiş");
     assert.equal(m.kayipSebepleri[0].pay, 100);
   });
@@ -257,7 +261,8 @@ describe("CRM analitiği — aylık seri ve Excel", () => {
     assert.equal(m.aylik.length, 6);
     assert.equal(m.aylik.find((a) => a.ay === "2026-08")?.talep, 1);
     assert.equal(m.aylik.find((a) => a.ay === "2026-07")?.talep, 1);
-    assert.equal(m.aylik.find((a) => a.ay === "2026-09")?.kazanilan, 1, "kazanım kararın ayına");
+    assert.equal(m.aylik.find((a) => a.ay === "2026-09")?.kazanilan, 0, "imza tarihli sözleşmesi yok: hiçbir aya yazılmaz");
+    assert.equal(m.kazanimTarihsiz, 1, "ama sayısı biliniyor");
   });
 
   it("beş sekme üretir ve tarihleri tarih biçiminde yazar", () => {
@@ -290,5 +295,98 @@ describe("CRM analitiği — aylık seri ve Excel", () => {
 
   it("müşteri anahtarı Türkçe küçültmeyle çalışır", () => {
     assert.equal(musteriAnahtari("  AKADEMİK   MERKEZ "), "akademik merkez");
+  });
+});
+
+/*
+  GEÇİŞ TARİHLERİ (10.12.2026, Faz 19). Eskiden aylık kazanım ve dönemsel
+  kayıp `updated_at`'e bakıyordu; kazanılmış ya da kaybedilmiş talebin notu,
+  telefonu veya (tetikleyiciyle yansıyan) cari adı düzenlenince kazanım/kayıp
+  düzenlemenin ayına kayıyordu. Artık ilk imza ve müşteri reddi anı.
+*/
+describe("CRM analitiği — geçiş tarihleri", () => {
+  const ARALIK: Donem = { startKey: "2026-12-01", endKey: "2026-12-31", key: "bu_ay" };
+  const KASIM: Donem = { startKey: "2026-11-01", endKey: "2026-11-30", key: "gecen_ay" };
+  const ret = (o: Partial<CrmTeklifKarari>): CrmTeklifKarari => ({
+    opportunity_id: "k", status: "rejected", archive_reason: null,
+    customer_responded_at: "2026-11-15T09:00:00Z", created_at: "2026-11-01T09:00:00Z", ...o,
+  });
+
+  it("talep sonradan düzenlenince kazanım ve kayıp ayı DEĞİŞMEZ", () => {
+    const kazanilan = talep({ id: "w", stage: "won", created_at: "2026-10-20T09:00:00Z", updated_at: "2026-11-05T09:00:00Z" });
+    const kaybedilen = talep({ id: "k", stage: "lost", created_at: "2026-10-20T09:00:00Z", updated_at: "2026-11-15T09:00:00Z", lost_reason: "Fiyat" });
+    const sozlesmeler = [sozlesme({ opportunity_id: "w", signed_at: "2026-11-05T09:00:00Z" })];
+    const kayipTarihi = kayipTarihleri([ret({})]);
+    const hesapla = (talepler: CrmTalebi[], donem: Donem) => crmModeli({
+      donem, talepler, sozlesmeler, musteriAdi: new Map(), cariAdi: new Map(), kayipTarihi,
+    });
+    const once = hesapla([kazanilan, kaybedilen], ARALIK);
+    const onceKasim = hesapla([kazanilan, kaybedilen], KASIM);
+    // Aralık'ta iki talebin notu düzenlendi: yalnızca updated_at ilerledi.
+    const duzenli = [
+      { ...kazanilan, updated_at: "2026-12-09T09:00:00Z" },
+      { ...kaybedilen, updated_at: "2026-12-09T09:00:00Z" },
+    ];
+    const sonra = hesapla(duzenli, ARALIK);
+    const sonraKasim = hesapla(duzenli, KASIM);
+
+    assert.deepEqual(sonra.aylik, once.aylik, "aylık seri düzenlemeden etkilenmez");
+    assert.equal(sonra.aylik.find((a) => a.ay === "2026-11")?.kazanilan, 1, "kazanım imza ayında (Kasım)");
+    assert.equal(sonra.aylik.find((a) => a.ay === "2026-12")?.kazanilan, 0, "düzenleme ayına (Aralık) kaymaz");
+    assert.equal(onceKasim.kayip, 1);
+    assert.equal(sonraKasim.kayip, 1, "kayıp ret ayında (Kasım) kalır");
+    assert.equal(sonra.kayip, 0, "düzenleme ayına (Aralık) kaymaz");
+    assert.equal(sonra.kayipTarihsiz, 0, "tarihi bilinen kayıp tarihsiz sayılmaz");
+  });
+
+  it("kazanım = imzalı sözleşmelerin EN ERKEN imzası; imzasız ve iptal sayılmaz", () => {
+    const harita = kazanimTarihleri([
+      sozlesme({ id: "a", opportunity_id: "t1", signed_at: "2026-12-06T08:00:00Z" }),
+      sozlesme({ id: "b", opportunity_id: "t1", signed_at: "2026-12-10T05:00:00Z" }),
+      sozlesme({ id: "c", opportunity_id: "t2", status: "completed", signed_at: "2025-04-03T10:00:00Z" }),
+      sozlesme({ id: "d", opportunity_id: "t3", signed_at: null }),
+      sozlesme({ id: "e", opportunity_id: "t4", status: "cancelled", signed_at: "2026-12-01T10:00:00Z" }),
+    ]);
+    assert.equal(harita.get("t1"), "2026-12-06T08:00:00Z");
+    assert.equal(harita.get("t2"), "2025-04-03T10:00:00Z", "dönemsel yeni sözleşme talebi yeniden kazandırmaz");
+    assert.equal(harita.has("t3"), false, "imza tarihi boş: tahmin edilmez");
+    assert.equal(harita.has("t4"), false);
+  });
+
+  it("kayıp = müşterinin SON reddi; sonra yeni teklif açıldıysa bilinmiyor", () => {
+    const harita = kayipTarihleri([
+      ret({ opportunity_id: "a", customer_responded_at: "2026-10-01T09:00:00Z" }),
+      ret({ opportunity_id: "a", customer_responded_at: "2026-11-20T09:00:00Z", status: "archived", archive_reason: "rejected" }),
+      ret({ opportunity_id: "b", customer_responded_at: "2026-10-01T09:00:00Z" }),
+      ret({ opportunity_id: "b", status: "sent", customer_responded_at: null, created_at: "2026-10-05T09:00:00Z" }),
+      ret({ opportunity_id: "c", customer_responded_at: null }),
+      ret({ opportunity_id: "d", status: "archived", archive_reason: "accepted" }),
+    ]);
+    assert.equal(harita.get("a"), "2026-11-20T09:00:00Z");
+    assert.equal(harita.has("b"), false, "retten sonra yeni teklif: talep yeniden canlandı");
+    assert.equal(harita.has("c"), false, "personelin işaretlediği ret (müşteri yanıtı yok) doğrulanamaz");
+    assert.equal(harita.has("d"), false);
+  });
+
+  it("tarihi doğrulanamayan kayıp ve kazanım hiçbir aya yazılmaz, sayısı verilir", () => {
+    const m = crmModeli({
+      donem: ARALIK,
+      talepler: [
+        // Elle kaybedildi'ye alınmış, Aralık'ta güncellenmiş: Aralık'ta kaybedilmiş olabilir.
+        talep({ id: "k1", stage: "lost", created_at: "2026-11-20T09:00:00Z", updated_at: "2026-12-10T09:00:00Z" }),
+        // Son hareketi Ekim: Aralık'ta kaybedilmiş olamaz.
+        talep({ id: "k2", stage: "lost", created_at: "2026-09-20T09:00:00Z", updated_at: "2026-10-10T09:00:00Z" }),
+        // İmza tarihi boş sözleşmeli kazanım.
+        talep({ id: "w1", stage: "won", created_at: "2026-11-20T09:00:00Z", updated_at: "2026-12-10T09:00:00Z" }),
+      ],
+      sozlesmeler: [sozlesme({ opportunity_id: "w1", signed_at: null })],
+      musteriAdi: new Map(), cariAdi: new Map(), kayipTarihi: new Map(),
+    });
+    assert.equal(m.kayip, 0, "tarih tahmin edilmez");
+    assert.equal(m.kayipTarihsiz, 1, "yalnız dönemde olmuş olabilecek k1");
+    assert.equal(m.aylik.reduce((t, a) => t + a.kazanilan, 0), 0);
+    assert.equal(m.kazanimTarihsiz, 1);
+    const ay = crmSayfalari({ model: m, donemEtiket: "Bu ay" })[3];
+    assert.match(String(ay.satirlar.at(-1)?.[0]), /doğrulanamayan: 1 talep/);
   });
 });

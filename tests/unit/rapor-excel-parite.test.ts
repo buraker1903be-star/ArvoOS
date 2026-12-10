@@ -112,19 +112,21 @@ describe("Excel ↔ ekran paritesi", () => {
   it("RPR-02 CRM: kaynak sayfası özetteki talep sayısını tutuyor", () => {
     for (let tohum = 1; tohum <= TUR; tohum += 1) {
       const r = uretec(tohum);
+      const talepler = Array.from({ length: adet(r, 12) }, (_, i) => ({
+        id: `t${i}`, stage: sec(r, ["lead", "won", "lost", "work_opened", "proposal_ready"]),
+        source: sec(r, ["Google", "Referans", null]), lost_reason: "Fiyat",
+        estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
+      }));
       const m = crmModeli({
-        donem: EKIM,
-        talepler: Array.from({ length: adet(r, 12) }, (_, i) => ({
-          id: `t${i}`, stage: sec(r, ["lead", "won", "lost", "work_opened", "proposal_ready"]),
-          source: sec(r, ["Google", "Referans", null]), lost_reason: "Fiyat",
-          estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
-        })),
+        donem: EKIM, talepler,
         sozlesmeler: [], musteriAdi: new Map(), cariAdi: new Map(),
+        /* Kayıpların yarısının ret tarihi biliniyor: sebep sayfası yalnız onları saymalı. */
+        kayipTarihi: new Map(talepler.filter((t, i) => t.stage === "lost" && i % 2 === 0).map((t) => [t.id, t.updated_at])),
       });
       const s = crmSayfalari({ model: m, donemEtiket: "Bu ay" });
       yakin(ozet(s, "Yeni talep"), sutunToplami(s[1], 1), `tohum ${tohum} kaynak talep`);
       yakin(ozet(s, "Kazanılan talep (dönemde açılanlardan)"), sutunToplami(s[1], 2), `tohum ${tohum} kaynak kazanım`);
-      yakin(ozet(s, "Kaybedilen"), sutunToplami(s[2], 1), `tohum ${tohum} kayıp sebebi`);
+      yakin(ozet(s, "Kaybedilen (müşteri reddi tarihine göre)"), sutunToplami(s[2], 1), `tohum ${tohum} kayıp sebebi`);
     }
   });
 
