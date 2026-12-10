@@ -1,3 +1,4 @@
+import { imzaDonemde, imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { etkinTeklifDurumu, TEKLIF_DURUM_ADI, type TeklifDurumu } from "@/lib/teklif-durumu";
 import type { Hucre } from "@/lib/xlsx";
@@ -112,9 +113,8 @@ export type TeklifModeli = {
   gonderilenSozlesmeTutar: number;
   imzalananSozlesme: number;
   imzalananTutar: number;
-  /** İmzalı ama imza tarihi boş: oluşturma tarihiyle dönemlendi (RPR-01 ile aynı). */
-  imzaTarihsiz: number;
-  imzaTarihsizTutar: number;
+  /** İmza tarihi eksik imzalı sözleşmeler (toplamların DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
   /** Gönderimden imzaya ortalama gün. */
   ortImzaGun: number | null;
   /** İmza süresine giren sözleşme sayısı (gönderim ve imza tarihi ikisi de dolu). */
@@ -283,7 +283,8 @@ export function teklifModeli({
   const gonderilenler = sozlesmeler.filter((c) => c.sent_at && aralikta(c.sent_at));
   /* İMZA GÜNÜ signed_at; boşsa created_at — Satış Analitiği (RPR-01) ile
      aynı küme. Boş imza tarihi ayrıca sayılıyor ve ekranda yazıyor. */
-  const imzalananlar = sozlesmeler.filter((c) => ["signed", "completed"].includes(c.status) && aralikta(c.signed_at ?? c.created_at));
+  /* 10.12.2026 (son kabul): YALNIZ imza tarihiyle (lib/imza-olcutu). Eskiden boşsa created_at'e düşüyordu. */
+  const imzalananlar = sozlesmeler.filter((c) => imzaDonemde(c, aralikta));
   const imzaGunleri = imzalananlar
     .filter((c) => c.sent_at && c.signed_at)
     .map((c) => Math.max(0, gunFarki(gunAnahtari(c.sent_at!), gunAnahtari(c.signed_at!))));
@@ -340,8 +341,6 @@ export function teklifModeli({
     gonderilenSozlesmeTutar: gonderilenler.reduce((t, c) => t + Number(c.amount), 0),
     imzalananSozlesme: imzalananlar.length,
     imzalananTutar: imzalananlar.reduce((t, c) => t + Number(c.amount), 0),
-    imzaTarihsiz: imzalananlar.filter((c) => !c.signed_at).length,
-    imzaTarihsizTutar: imzalananlar.filter((c) => !c.signed_at).reduce((t, c) => t + Number(c.amount), 0),
     ortImzaGun: ortalama(imzaGunleri),
     imzaOlculen: imzaGunleri.length,
     bekleyenler: bekleyenler.slice(0, 20),
@@ -394,8 +393,7 @@ export function teklifSayfalari({ model, donemEtiket }: { model: TeklifModeli; d
         ["Dönemde gönderilen sözleşme tutarı", para(model.gonderilenSozlesmeTutar)],
         ["Dönemde imzalanan sözleşme (imza tarihi)", sayi(model.imzalananSozlesme)],
         ["Dönemde imzalanan sözleşme tutarı", para(model.imzalananTutar)],
-        ["İmza tarihi boş, oluşturma tarihiyle sayılan", sayi(model.imzaTarihsiz)],
-        ["İmza tarihi boş, oluşturma tarihiyle sayılan tutar", para(model.imzaTarihsizTutar)],
+        ...imzaEksikSatirlari(model.imzaEksik),
         ["Ortalama imza süresi (gün, gönderim → imza)", sayiVeya(model.ortImzaGun)],
         ["İmza süresi ölçülen sözleşme", sayi(model.imzaOlculen)],
         ["Güncel imza bekleyen sözleşme (bugün, dönemden bağımsız)", sayi(model.bekleyenAdet)],

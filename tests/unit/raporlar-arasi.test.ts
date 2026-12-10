@@ -1,3 +1,4 @@
+import { imzaTarihiEksik } from "../../lib/imza-olcutu";
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import { satisModeli } from "../../lib/rapor-satis";
@@ -60,7 +61,11 @@ describe("raporlar arası tutarlılık", () => {
     });
     assert.equal(kokpit.salesValue, satis.toplam, "imzalı tutar kokpit ile satış raporunda farklı");
     assert.equal(kokpit.signedContracts.length, satis.adet, "imzalı adet farklı");
-    assert.equal(kokpit.salesValue, 3_050_000);
+    /* 10.12.2026: imza tarihi eksik ₺4.500 artık dönem toplamında değil (lib/imza-olcutu); eskiden 3_050_000.
+       Mutabakat: dönem toplamı + imza tarihi eksik = eski toplam. */
+    assert.equal(kokpit.salesValue, 2_600_000);
+    const eksik = imzaTarihiEksik(SOZLESMELER.map((c) => ({ ...c, currency: "TRY" })), EKIM);
+    assert.equal(kokpit.salesValue + (eksik.satirlar[0]?.tutar ?? 0), 3_050_000);
   });
 
   it("Kokpit ile Tahsilat aynı dönem tahsilatını söylüyor", () => {
@@ -104,7 +109,7 @@ describe("raporlar arası tutarlılık", () => {
     });
     assert.equal(satis.toplam, teklif.imzalananTutar, "imzalı tutar iki raporda farklı");
     assert.equal(satis.adet, teklif.imzalananSozlesme, "imzalı adet iki raporda farklı");
-    assert.equal(satis.toplam, 3_050_000);
+    assert.equal(satis.toplam, 2_600_000);
   });
 
   it("Tahsilat ile Finans aynı dönem net tahsilatını söylüyor", () => {

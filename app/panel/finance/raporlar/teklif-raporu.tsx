@@ -13,6 +13,8 @@ import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
 import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { DurumEtiketi } from "../../components/ui";
+import { ImzaEksikSatiri } from "./imza-eksik";
+import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, type DovizSatiri, type DovizliModel } from "@/lib/rapor-para-birimi";
 
 /*
@@ -127,7 +129,8 @@ export async function teklifVerisi({ supabase, organizationId, donem }: RaporGir
       { olcut: "İmzalı, tamamlanmamış sözleşme", adet: m.aktifAdet, tutar: m.aktifTutar },
     ],
   );
-  return { ...kur("TRY"), doviz };
+  /* İmza tarihi eksik olanlar tüm para birimlerinden, toplamların dışında (lib/imza-olcutu). */
+  return { ...kur("TRY"), doviz, imzaEksik: imzaTarihiEksik(sozlesmeler, donem) };
 }
 
 /*
@@ -191,6 +194,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
         ek={<p className="rpk-marj">{m.bekleyenAdet ? <><b>{money(m.bekleyenTutar)}</b>{m.bekleyenGonderimsiz ? ` · ${m.bekleyenGonderimsiz} gönderim tarihsiz` : ""}</> : "İmza bekleyen sözleşme yok"}</p>}
         alt="Bugünkü durum · dönemden bağımsız" doviz={dovizNotu(m.doviz, "İmza bekleyen sözleşme")} />
     </section>
+    <ImzaEksikSatiri eksik={m.imzaEksik} />
 
     <div className="rapor-ikili">
       <section className="rapor-blok" aria-labelledby="rpr07-durum">
@@ -228,7 +232,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
             <thead><tr><th scope="col">Satır</th><th scope="col">Kapsam</th><th scope="col" className="rpk-sag">Adet</th><th scope="col" className="rpk-sag">Tutar</th></tr></thead>
             <tbody>
               <tr data-satir="gonderilen"><th scope="row">Dönemde gönderilen<small>Gönderim tarihine göre</small></th><td>Seçili dönem</td><td className="rpk-sag">{m.gonderilenSozlesme}</td><td className="rpk-sag">{money(m.gonderilenSozlesmeTutar)}</td></tr>
-              <tr data-satir="imzalanan"><th scope="row">Dönemde imzalanan<small>İmza tarihine göre{m.imzaTarihsiz ? ` · ${m.imzaTarihsiz} kayıtta (${money(m.imzaTarihsizTutar)}) imza tarihi boş, oluşturma tarihi` : ""}</small></th><td>Seçili dönem</td><td className="rpk-sag">{m.imzalananSozlesme}</td><td className="rpk-sag">{money(m.imzalananTutar)}</td></tr>
+              <tr data-satir="imzalanan"><th scope="row">Dönemde imzalanan<small>İmza tarihine göre{m.imzaEksik?.adet ? ` · imza tarihi eksik ${m.imzaEksik.adet} sözleşme dahil değil` : ""}</small></th><td>Seçili dönem</td><td className="rpk-sag">{m.imzalananSozlesme}</td><td className="rpk-sag">{money(m.imzalananTutar)}</td></tr>
               <tr data-satir="sure"><th scope="row">İmza süresi<small>{m.imzaOlculen ? `Gönderim → imza · ${m.imzaOlculen} sözleşmeden` : "Gönderim ve imza tarihi birlikte olan sözleşme yok"}</small></th><td>Seçili dönem</td><td className="rpk-sag" colSpan={2}>{m.ortImzaGun === null ? "Ölçülemedi" : `Ortalama ${gunSayisi(m.ortImzaGun)}`}</td></tr>
               <tr data-satir="bekleyen" data-tone={m.bekleyenAdet ? "warning" : undefined}><th scope="row">Güncel imza bekleyen<small>Gönderildi, imzalanmadı</small></th><td>Bugün</td><td className="rpk-sag">{m.bekleyenAdet}</td><td className="rpk-sag">{money(m.bekleyenTutar)}</td></tr>
               <tr data-satir="aktif"><th scope="row">İmzalı, işi tamamlanmamış<small>Sözleşme durumu “İmzalandı”</small></th><td>Bugün</td><td className="rpk-sag">{m.aktifAdet}</td><td className="rpk-sag">{money(m.aktifTutar)}</td></tr>
@@ -261,7 +265,7 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
               <tr><th scope="row">Teklif süreci<small>Revizyonlar tek süreç; tutar dönemde en son gönderilen revizyondan · Satış Analitiği ile aynı kural</small></th><td>Seçili dönem</td><td>Gönderim tarihi</td></tr>
               <tr data-olcut-satir="donemler-arasi"><th scope="row">Teklif kabulü<small>Önceki dönemde gönderilip bu dönemde kabul edilen gönderildiği dönemde sayılır ({m.oncekiGonderimKabul ? `bu dönemde ${m.oncekiGonderimKabul}` : "bu dönemde yok"}){m.gonderimsizKabul ? ` · gönderim tarihi olmayan ${m.gonderimsizKabul} kabul orana girmez` : ""}</small></th><td>Seçili dönem</td><td>Gönderim tarihi</td></tr>
               <tr><th scope="row">Teklif yanıt süresi<small>Yalnız kabul ve ret; süresi dolan ve elle arşivlenen yanıt değil{m.yanitTarihsiz ? ` · ${m.yanitTarihsiz} yanıtın tarihi yok, ortalamaya girmedi` : ""}</small></th><td>Seçili dönem</td><td>Gönderim → yanıt</td></tr>
-              <tr><th scope="row">Sözleşme imzası<small>İmza tarihi boşsa oluşturma tarihi{m.imzaTarihsiz ? ` (${m.imzaTarihsiz} sözleşme)` : " (dönemde yok)"}</small></th><td>Seçili dönem</td><td>İmza tarihi</td></tr>
+              <tr><th scope="row">Sözleşme imzası<small>İmza tarihi boşsa hiçbir döneme yazılmaz, “İmza tarihi eksik” olarak ayrı gösterilir{m.imzaEksik?.adet ? ` (${m.imzaEksik.adet} sözleşme)` : " (dönemde yok)"}</small></th><td>Seçili dönem</td><td>İmza tarihi</td></tr>
               <tr><th scope="row">İmza bekleyen · imzalı tamamlanmamış<small>Gönderim tarihi boşsa bekleme süresi “Gönderim tarihi yok”{m.bekleyenGonderimsiz ? ` (${m.bekleyenGonderimsiz} sözleşme)` : ""}</small></th><td>Bugün</td><td>—</td></tr>
             </tbody>
           </table>

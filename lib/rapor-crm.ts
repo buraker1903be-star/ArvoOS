@@ -1,3 +1,4 @@
+import { imzaDonemde, imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { kazanildi, nitelikliAday, teklifeGecti, temasKuruldu } from "@/lib/talep-asamalari";
@@ -80,6 +81,8 @@ export type MusteriSatiri = {
 export type AyKazanimi = { ay: string; etiket: string; talep: number; kazanilan: number };
 
 export type CrmModeli = {
+  /** İmza tarihi eksik imzalı sözleşmeler (dönem ölçütlerinin DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
   yeniTalep: number;
   yeniTalepDegeri: number;
   temas: number;
@@ -300,7 +303,9 @@ export function crmModeli({
        TAVİZ ve sayısı raporda yazıyor. */
     const anahtar = cariId ?? `ad:${musteriAnahtari(ad)}`;
     const mevcut = musteriler.get(anahtar);
-    const donemde = aralikta(c.signed_at ?? c.created_at);
+    /* Dönemde imzalayan müşteri YALNIZ imza tarihiyle (lib/imza-olcutu, 10.12.2026). Eskiden boşsa created_at'e
+       düşüyordu. Ömür boyu adet/tutar (dönemsiz) imza tarihi eksik sözleşmeyi de sayar. */
+    const donemde = imzaDonemde(c, aralikta);
     musteriler.set(anahtar, {
       anahtar,
       ad: mevcut?.ad ?? ad,
@@ -414,6 +419,7 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
       sutunlar: [{ baslik: "Ölçüt", genislik: 36 }, { baslik: "Değer", genislik: 18 }],
       satirlar: [
         ["Dönem", donemEtiket],
+        ...imzaEksikSatirlari(model.imzaEksik),
         ["Yeni talep", sayi(model.yeniTalep)],
         ["Yeni talep tahmini değeri", para(model.yeniTalepDegeri)],
         ["Temas kurulan", sayi(model.temas)],

@@ -12,6 +12,8 @@ import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
 import { TumunuGor, ozetDisi } from "./dokum-ozeti";
 import { DOKUM_SIRA_ANAHTARLARI, degerliMusteriler } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
+import { ImzaEksikSatiri } from "./imza-eksik";
+import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 
 /*
@@ -145,7 +147,7 @@ export async function crmVerisi({ supabase, organizationId, donem }: RaporGirdis
       { olcut: "İmzalı sözleşme tutarı (tüm zamanlar)", adet: imzali.length, tutar: imzali.reduce((t, c) => t + Number(c.amount), 0) },
     ],
   );
-  return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, musteriSayisi: tl.musteriSayisi, musteriToplam: tl.musteriToplam, doviz };
+  return { ...tam, yeniTalepDegeri: tl.yeniTalepDegeri, enDegerli: tl.enDegerli, musteriBasina: tl.musteriBasina, musteriSayisi: tl.musteriSayisi, musteriToplam: tl.musteriToplam, doviz, imzaEksik: imzaTarihiEksik(sozlesmeler, donem) };
 }
 
 export async function CrmRaporu(girdi: RaporGirdisi) {
@@ -224,6 +226,7 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
         ek={<p className="rpk-marj">İlk kez imzalayan <b>{m.yeniMusteri}</b> müşteri</p>}
         alt={m.tekrarOrani === null ? "Dönemde sözleşme imzalayan müşteri yok" : `Tekrar oranı ${percent(m.tekrarOrani)} · tüm zamanlarda birden fazla sözleşmesi olan`} doviz={null} />
     </section>
+    <ImzaEksikSatiri eksik={m.imzaEksik} />
 
     <div className="rpk-analiz">
       <TalepHunisi m={m} />

@@ -1,3 +1,5 @@
+import { ImzaEksikSatiri } from "./imza-eksik";
+import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import Link from "next/link";
 import { monthStartKey, istanbulMidnight } from "@/lib/istanbul-date";
 import { Icon, TutarlilikUyarisi, money, percent, type Tone } from "./rapor-parcalari";
@@ -178,6 +180,8 @@ export async function KokpitRaporu({ supabase, organizationId, donem }: RaporGir
   return <div className="rpk">
     <TutarlilikUyarisi bulgular={bulgular} />
     <AnaGostergeler tl={tl} dovizler={dovizler} />
+    {/* İmza tarihi eksik sözleşmeler satış tutarına girmiyor (lib/imza-olcutu); RPR-01/07 ile aynı satır. */}
+    <ImzaEksikSatiri eksik={imzaTarihiEksik(contracts, donem)} />
     <div className="rpk-analiz">
       <SatisHunisi model={model} />
       <NakitHareketi tl={tl} />

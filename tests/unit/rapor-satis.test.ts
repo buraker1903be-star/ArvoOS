@@ -68,11 +68,12 @@ describe("satış analitiği", () => {
     assert.equal(m.aylik.at(-1)?.adet, 1);
   });
 
-  it("imza anı boş kalan imzalı sözleşmeyi oluşturulma gününden sayar", () => {
-    // Yoksa satış hiçbir aya düşmez ve toplamdan sessizce eksilir.
+  it("imza tarihi eksik sözleşme dönem toplamına ve aylık seriye girmez (10.12.2026)", () => {
+    /* Eskiden oluşturma gününe düşüp Ekim satışı sayılıyordu; artık "İmza tarihi eksik" (lib/imza-olcutu). */
     const m = calistir({ sozlesmeler: [sozlesme({ signed_at: null, created_at: "2026-10-12T09:00:00Z" })] });
-    assert.equal(m.adet, 1);
-    assert.equal(m.toplam, 100_000);
+    assert.equal(m.adet, 0);
+    assert.equal(m.toplam, 0);
+    assert.equal(m.aylik.reduce((t, a) => t + a.adet, 0), 0);
   });
 
   it("teklif revizyonlarını tek süreç sayar", () => {

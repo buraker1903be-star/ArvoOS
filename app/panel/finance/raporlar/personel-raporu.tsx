@@ -14,6 +14,8 @@ import { ayYazisi } from "@/lib/rapor-donemi";
 import "./kokpit.css";
 import { personelTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { ImzaEksikSatiri } from "./imza-eksik";
+import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 
 /*
@@ -135,7 +137,7 @@ export async function personelVerisi({ supabase, organizationId, donem }: RaporG
   */
   const okunan = new Set(pencereTalepleri.map((t) => t.id));
   const eksik = sozlesmeler
-    .filter((c) => (c.signed_at ?? c.created_at) >= pencereBasi)
+    .filter((c) => Boolean(c.signed_at) && (c.signed_at as string) >= pencereBasi)
     .map((c) => c.opportunity_id)
     .filter((id): id is string => Boolean(id) && !okunan.has(id as string));
   const talepler = [
@@ -157,7 +159,7 @@ export async function personelVerisi({ supabase, organizationId, donem }: RaporG
     kur,
     (m) => m.satis.filter((x) => x.sozlesmeAdet > 0).map((x) => ({ olcut: `Satış · ${x.ad}`, adet: x.sozlesmeAdet, tutar: x.sozlesmeTutari })),
   );
-  return { ...kur(ESAS_PARA_BIRIMI), doviz };
+  return { ...kur(ESAS_PARA_BIRIMI), doviz, imzaEksik: imzaTarihiEksik(sozlesmeler, donem) };
 }
 
 export async function PersonelRaporu(girdi: RaporGirdisi) {
@@ -218,6 +220,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
         ek={<p className="rpk-marj">Dönemde ödenen <b>{money(m.primOdenen)}</b> · ödeme tarihi</p>}
         alt="Seçili dönem · tahakkuk tarihi (TRY)" doviz={null} />
     </section>
+    <ImzaEksikSatiri eksik={m.imzaEksik} />
 
     <AnaGrafik m={m} />
 

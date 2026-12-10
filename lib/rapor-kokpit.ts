@@ -1,3 +1,4 @@
+import { imzaDonemde } from "@/lib/imza-olcutu";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { money, percent } from "@/lib/rapor-bicim";
@@ -46,7 +47,8 @@ const IMZALI = ["signed", "completed"];
  */
 export function kokpitImzaliSozlesmeler(sozlesmeler: readonly KokpitSozlesmesi[], donem: Donem) {
   const aralikta = aralikYuklemi(donem);
-  return sozlesmeler.filter((row) => IMZALI.includes(row.status) && aralikta(row.signed_at ?? row.created_at));
+  /* YALNIZ imza tarihiyle (lib/imza-olcutu, 10.12.2026); eskiden boşsa created_at'e düşüyordu. */
+  return sozlesmeler.filter((row) => IMZALI.includes(row.status) && imzaDonemde(row, aralikta));
 }
 
 export function kokpitModeli({
@@ -99,7 +101,7 @@ export function kokpitModeli({
   */
   const reached = incoming.filter((row) => temasKuruldu(row.stage));
   const qualified = incoming.filter((row) => nitelikliAday(row.stage));
-  const signedContracts = contracts.filter((row) => ["signed","completed"].includes(row.status) && inRange(row.signed_at ?? row.created_at));
+  const signedContracts = contracts.filter((row) => imzaDonemde(row, inRange));
   const signedOpportunityIds = new Set(signedContracts.map((row) => row.opportunity_id).filter((value): value is string => Boolean(value)));
   /* KAZANILMA da eşlemeden: akademik kurumda kazanılan talep "won"
      değil `work_opened` / `expert_assigned` / `delivery` /
@@ -212,8 +214,9 @@ export function kokpitModeli({
     });
   const adet = (n: number) => String(n);
   const leadSerisi = aylikSeri(opportunities.map((o) => ({ tarih: o.created_at, tutar: 1 })), adet);
-  const imzaliTumu = contracts.filter((c) => ["signed", "completed"].includes(c.status));
-  const satisSerisi = aylikSeri(imzaliTumu.map((c) => ({ tarih: c.signed_at ?? c.created_at, tutar: 1 })), adet);
+  /* Aylık satış serisi de yalnız imza tarihli sözleşmelerden (imza tarihi eksik olan hiçbir aya yazılmaz). */
+  const imzaliTumu = contracts.filter((c) => ["signed", "completed"].includes(c.status) && c.signed_at);
+  const satisSerisi = aylikSeri(imzaliTumu.map((c) => ({ tarih: c.signed_at, tutar: 1 })), adet);
   const maliyetSerisi = aylikSeri(costItems.map((c) => ({ tarih: c.cost_date, tutar: Number(c.amount) })), money);
   const tahsilatSerisi = aylikSeri(accountEntries.filter((e) => e.entry_type === "credit").map((e) => ({ tarih: e.transaction_date, tutar: Number(e.amount) })), money);
   return {

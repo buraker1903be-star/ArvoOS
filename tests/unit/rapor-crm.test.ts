@@ -243,12 +243,13 @@ describe("CRM analitiği — müşteriler ve tekrar satış", () => {
     assert.equal(m.musteriBasina, 325_000);
   });
 
-  it("imza anı boş kalan imzalı sözleşmeyi oluşturulma gününden sayar", () => {
+  it("imza tarihi eksik sözleşme ömür boyu müşteri listesinde, dönemde imzalayan sayısında yok (10.12.2026)", () => {
+    /* Eskiden oluşturma gününe düşüp Ekim'in yeni müşterisi sayılıyordu (lib/imza-olcutu). */
     const m = calistir({ sozlesmeler: [
       sozlesme({ signed_at: null, created_at: "2026-10-09T09:00:00Z" }),
     ] });
-    assert.equal(m.enDegerli[0].ilkIs, "2026-10-09");
-    assert.equal(m.yeniMusteri, 1);
+    assert.equal(m.enDegerli[0].sozlesmeAdet, 1);
+    assert.equal(m.yeniMusteri, 0);
   });
 });
 

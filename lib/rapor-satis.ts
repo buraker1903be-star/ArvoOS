@@ -1,5 +1,6 @@
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import type { Hucre } from "@/lib/xlsx";
+import { imzaDonemde, imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { etkinTeklifDurumu } from "@/lib/teklif-durumu";
 import { gruplamaAnahtari } from "@/lib/metin-anahtari";
 import { monthStartKey } from "@/lib/istanbul-date";
@@ -86,9 +87,8 @@ export type SatisModeli = {
   enBuyuk: BuyukSatis[];
   /** Talebi okunamayan/atanmamış satış var mı — kırılımın altına not. */
   atanmamisAdet: number;
-  /** İmzalı ama imza tarihi boş (oluşturma tarihiyle sayılan) sözleşme; toplamın içinde. */
-  imzaTarihsizAdet: number;
-  imzaTarihsizTutar: number;
+  /** İmza tarihi eksik imzalı sözleşmeler (toplamların DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
 };
 
 /*
@@ -126,12 +126,13 @@ export function satisModeli({
 }): SatisModeli {
   const aralikta = aralikYuklemi(donem);
   /*
-    SATIŞ GÜNÜ `signed_at`; yoksa `created_at`. Durumu "signed" olup
-    imza anı boş kalmış kayıt (eski veri, elle işaretleme) hiçbir aya
-    düşmezse satış toplamdan sessizce eksilirdi.
+    SATIŞ GÜNÜ YALNIZ `signed_at` (lib/imza-olcutu, ortak kural). Eskiden imza
+    tarihi boşsa `created_at` kullanılıyordu: imzalandığı ay bilinmeyen
+    sözleşme oluşturulduğu aya satış diye yazılıyordu. Artık hiçbir aya
+    yazılmıyor, "İmza tarihi eksik" olarak ayrı gösteriliyor.
   */
-  const satisGunu = (s: SatisSozlesmesi) => gunAnahtari(s.signed_at ?? s.created_at);
-  const satislar = sozlesmeler.filter((s) => SATIS_DURUMU.has(s.status) && aralikta(s.signed_at ?? s.created_at));
+  const satisGunu = (s: SatisSozlesmesi) => gunAnahtari(s.signed_at as string);
+  const satislar = sozlesmeler.filter((s) => SATIS_DURUMU.has(s.status) && imzaDonemde(s, aralikta));
 
   const toplam = satislar.reduce((t, s) => t + Number(s.amount), 0);
   const adet = satislar.length;
@@ -185,7 +186,7 @@ export function satisModeli({
      değişmiyor, yalnızca bitiş ayına göre kayıyor. O yüzden aralık
      süzgeci değil ay eşlemesi kullanılıyor. */
   for (const s of sozlesmeler) {
-    if (!SATIS_DURUMU.has(s.status)) continue;
+    if (!SATIS_DURUMU.has(s.status) || !s.signed_at) continue;
     const satir = aylar.get(satisGunu(s).slice(0, 7));
     if (!satir) continue;
     satir.tutar += Number(s.amount);
@@ -249,13 +250,6 @@ export function satisModeli({
     hizmet: siralaKirilim(hizmet, toplam),
     enBuyuk,
     atanmamisAdet,
-    /* İMZA TARİHİ BOŞ İMZALI SÖZLEŞME (10.12.2026, son kabul turu): oluşturma
-       tarihiyle döneme yazılıyor (RPR-00 ve RPR-07 ile aynı kural); toplamı
-       değiştirmeden adedi ve tutarı ayrıca gösteriliyor. 18.09.2026'dan beri
-       imza yalnızca imza işlevleriyle atılabiliyor; boş imza tarihi eski ya da
-       içe aktarılmış kayıt. */
-    imzaTarihsizAdet: satislar.filter((s) => !s.signed_at).length,
-    imzaTarihsizTutar: satislar.filter((s) => !s.signed_at).reduce((t, s) => t + Number(s.amount), 0),
   };
 }
 
@@ -294,8 +288,7 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
         ["İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)", para(model.toplam)],
         ["İmzalanan sözleşme adedi (dönemde imzalanan, TRY)", { deger: model.adet, bicim: "sayi" as const }],
         ["Sözleşme başına ortalama tutar (TRY)", para(model.ortalama)],
-        ["İçinde: imza tarihi boş, oluşturma tarihiyle sayılan (adet)", { deger: model.imzaTarihsizAdet, bicim: "sayi" as const }],
-        ["İçinde: imza tarihi boş, oluşturma tarihiyle sayılan (tutar)", para(model.imzaTarihsizTutar)],
+        ...imzaEksikSatirlari(model.imzaEksik),
         ["Gönderilen teklif (dönemde, revizyonlar tek, TRY)", { deger: model.teklifAdet, bicim: "sayi" as const }],
         ["Gönderilen teklif tutarı (TRY)", para(model.teklifTutari)],
         ["Kabul edilen teklif", { deger: model.kabulAdet, bicim: "sayi" as const }],

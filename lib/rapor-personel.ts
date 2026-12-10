@@ -1,3 +1,4 @@
+import { imzaDonemde, imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { kazanildi } from "@/lib/talep-asamalari";
@@ -146,6 +147,8 @@ export type OperasyonSatiri = {
 export type AyPersoneli = { ay: string; etiket: string; kazanilan: number; tamamlanan: number };
 
 export type PersonelModeli = {
+  /** İmza tarihi eksik imzalı sözleşmeler (sözleşme tutarının DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
   /** Kadrodaki aktif personel sayısı. */
   aktifPersonel: number;
   satis: SatisSatiri[];
@@ -455,7 +458,8 @@ export function sozlesmeleriBagla({
   const sonuc = new Map<string, { adet: number; tutar: number }>();
   for (const c of sozlesmeler) {
     if (!["signed", "completed"].includes(c.status)) continue;
-    if (!aralikta(c.signed_at ?? c.created_at)) continue;
+    /* YALNIZ imza tarihiyle (lib/imza-olcutu, 10.12.2026); eskiden boşsa created_at'e düşüyordu. */
+    if (!imzaDonemde(c, aralikta)) continue;
     const personelId = c.opportunity_id ? talebinPersoneli.get(c.opportunity_id) : undefined;
     if (!personelId) continue;
     const mevcut = sonuc.get(personelId) ?? { adet: 0, tutar: 0 };
@@ -479,6 +483,7 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         /* Ekranın dört kartıyla aynı sıra ve aynı tarih esası (10.12.2026). */
         ["İmzalanan sözleşme tutarı (imza tarihi, talebin temsilcisine)", para(model.sozlesmeTutarToplam)],
         ["İmzalanan sözleşme adedi", sayi(model.sozlesmeAdetToplam)],
+        ...imzaEksikSatirlari(model.imzaEksik),
         ["Kazanılan talep (ilk sözleşmenin imza tarihi)", sayi(model.kazanilanToplam)],
         ...(model.kazanimTarihsiz ? [["Kazanılmış · imza tarihli sözleşmesi yok (döneme yazılmadı)", sayi(model.kazanimTarihsiz)]] : []),
         ["Tamamlanan iş (teslim tarihi)", sayi(model.tamamlananToplam)],

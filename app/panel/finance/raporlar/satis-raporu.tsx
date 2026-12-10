@@ -12,6 +12,8 @@ import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
 import { TumunuGor, ozetDisi } from "./dokum-ozeti";
 import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
+import { ImzaEksikSatiri } from "./imza-eksik";
+import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 
 /*
@@ -117,7 +119,8 @@ export async function satisVerisi({ supabase, organizationId, donem }: RaporGird
       { olcut: DOVIZ_TEKLIF, adet: m.teklifAdet, tutar: m.teklifTutari },
     ],
   );
-  return { ...kur("TRY"), doviz };
+  /* İmza tarihi eksik olanlar tüm para birimlerinden, toplamların dışında (lib/imza-olcutu). */
+  return { ...kur("TRY"), doviz, imzaEksik: imzaTarihiEksik(sozlesmeler, donem) };
 }
 
 export async function SatisRaporu(girdi: RaporGirdisi) {
@@ -176,13 +179,13 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
           ölçüyordu (kabul ÷ dönemde gönderilen; sözleşme imzasına bakmaz), adı "Teklif kabul oranı" oldu. */}
       <Gosterge ad="İmzalanan sözleşme tutarı" ikon="seal" ton="success" deger={money(m.toplam)} alt="Dönemde imzalanan · TRY · tahsilat değil" doviz={dovizSatis} />
       <Gosterge ad="İmzalanan sözleşme adedi" ikon="doc" ton="brand" deger={String(m.adet)}
-        ek={m.imzaTarihsizAdet ? <p className="rpk-marj">İçinde imza tarihi boş <b>{m.imzaTarihsizAdet}</b> sözleşme ({money(m.imzaTarihsizTutar)}) · oluşturma tarihiyle</p> : null}
         alt="Dönemde imzalanan · TRY" doviz={dovizAdet} />
       <Gosterge ad="Sözleşme başına ortalama tutar" ikon="chart" ton="gold" deger={m.adet ? money(m.ortalama) : "—"} alt={m.adet ? `${money(m.toplam)} ÷ ${m.adet} sözleşme (aynı TRY kümesi)` : "Dönemde imzalanan TRY sözleşme yok"} doviz={null} />
       <Gosterge ad="Teklif kabul oranı" ikon="spark" ton="info" deger={m.donusum === null ? "—" : percent(m.donusum)}
         ek={<p className="rpk-marj">Gönderilen <b>{m.teklifAdet}</b> teklif · kabul edilen <b>{m.kabulAdet}</b></p>}
         alt={m.donusum === null ? "Dönemde müşteriye teklif gönderilmedi" : "Payda: dönemde gönderilen · revizyonlar tek (TRY)"} doviz={null} />
     </section>
+    <ImzaEksikSatiri eksik={m.imzaEksik} />
 
     <section className="rpk-panel" aria-labelledby="rps-aylik">
       <header className="rpk-panel-bas">

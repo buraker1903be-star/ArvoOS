@@ -1,0 +1,25 @@
+import { money } from "@/lib/rapor-bicim";
+import { ESAS_PARA_BIRIMI, dovizYaz } from "@/lib/rapor-para-birimi";
+import type { ImzaEksik } from "@/lib/imza-olcutu";
+import "./imza-eksik.css";
+
+/*
+  İMZA TARİHİ EKSİK (10.12.2026, son kabul; kural lib/imza-olcutu). İmzalı ama
+  imza tarihi boş sözleşmeler imza tarihine göre dönemlenen toplamlara GİRMİYOR;
+  burada adet ve para birimine göre tutarla ayrıca yazıyor. Eskiden oluşturma
+  tarihiyle toplama katılıyordu. Kayıt yoksa satır da yok. Baskıda/PDF'te de
+  görünür (ekran satırı aynen basılıyor).
+*/
+export function ImzaEksikSatiri({ eksik }: { eksik: ImzaEksik | undefined }) {
+  if (!eksik?.adet) return null;
+  return (
+    <p className="rapor-imza-eksik" data-imza-eksik={eksik.adet}>
+      <strong>İmza tarihi eksik</strong>
+      <span><b>{eksik.adet}</b> sözleşme</span>
+      {eksik.satirlar.map((s) => <span key={s.paraBirimi} data-pb={s.paraBirimi}>
+        <b>{s.paraBirimi === ESAS_PARA_BIRIMI ? money(s.tutar) : dovizYaz(s.tutar, s.paraBirimi)}</b> · {s.adet} sözleşme
+      </span>)}
+      <span>İmza tarihine göre dönem toplamlarına girmedi · oluşturma tarihi bu dönemde</span>
+    </p>
+  );
+}

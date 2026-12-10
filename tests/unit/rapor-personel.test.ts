@@ -429,13 +429,13 @@ describe("sözleşme-personel eşlemesi", () => {
     assert.equal(sonuc.size, 0);
   });
 
-  it("imza anı boşsa oluşturulma gününe bakar", () => {
+  it("imza tarihi eksikse hiçbir döneme yazılmaz (10.12.2026; eskiden oluşturma gününe bakıyordu)", () => {
     const sonuc = sozlesmeleriBagla({
       sozlesmeler: [sozlesme({ signed_at: null, created_at: "2026-10-09T09:00:00Z" })],
       talebinPersoneli: new Map([["t1", "e1"]]),
       donem: EKIM,
     });
-    assert.equal(sonuc.get("e1")?.tutar, 200_000);
+    assert.equal(sonuc.get("e1"), undefined);
   });
 
   it("aynı kişinin iki sözleşmesini toplar", () => {

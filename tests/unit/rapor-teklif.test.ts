@@ -359,9 +359,9 @@ describe("RPR-07 kapsam ve esas tarihler (10.12.2026)", () => {
     assert.deepEqual([kasim.gonderilenSozlesme, kasim.imzalananSozlesme, kasim.imzalananTutar, kasim.ortImzaGun, kasim.imzaOlculen], [0, 1, 300_000, 10, 1]);
   });
 
-  it("imza tarihi boş imzalı sözleşme oluşturma tarihiyle sayılır ve ayrıca belirtilir", () => {
+  it("imza tarihi eksik imzalı sözleşme dönemde imzalanana girmez (10.12.2026)", () => {
     const m = calistir({ sozlesmeler: [sozlesme({ status: "completed", signed_at: null, created_at: "2026-10-03T09:00:00Z" })] });
-    assert.deepEqual([m.imzalananSozlesme, m.imzaTarihsiz, m.imzaOlculen], [1, 1, 0]);
+    assert.deepEqual([m.imzalananSozlesme, m.imzalananTutar, m.imzaOlculen], [0, 0, 0]);
   });
 });
 
@@ -391,6 +391,7 @@ describe("RPR-07 ↔ RPR-01 aynı kural (10.12.2026)", () => {
     } as never);
     assert.deepEqual([t.surecAdet, t.surecTutar, t.kabul, t.donusum], [s.teklifAdet, s.teklifTutari, s.kabulAdet, s.donusum]);
     assert.deepEqual([t.imzalananSozlesme, t.imzalananTutar], [s.adet, s.toplam]);
-    assert.deepEqual([t.surecAdet, t.kabul, t.imzalananSozlesme], [3, 1, 2]);
+    /* b (imza tarihi eksik) iki raporda da dışarıda (10.12.2026). */
+    assert.deepEqual([t.surecAdet, t.kabul, t.imzalananSozlesme], [3, 1, 1]);
   });
 });
