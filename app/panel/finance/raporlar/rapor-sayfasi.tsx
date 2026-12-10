@@ -69,9 +69,10 @@ export function RaporSayfasi({
     Finans › Raporlar zaten yazıyor), dönem ekranda BİR KEZ, filtre
     satırının sonundaki hapta tarih aralığıyla; künye yalnızca baskıda.
     Eskiden dönem hapta, künyede ve her göstergenin "Dönem" rozetinde
-    yazıyordu. Öteki raporlar değişmedi.
+    yazıyordu. 10.12.2026: RPR-02 CRM, RPR-03 Tahsilat ve RPR-04 Finansal
+    Performans da yalın (RPR-04'te Aylık / Yıllık aynı araç çubuğunda).
   */
-  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat";
+  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat" || rapor.anahtar === "finans";
   return (
     <div className={`rpt rpt-tonlar rapor-sayfa${yalin ? " rapor-sayfa--yalin" : ""}`}>
       {yalin ? null : (

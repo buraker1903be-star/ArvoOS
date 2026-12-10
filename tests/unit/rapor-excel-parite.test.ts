@@ -99,9 +99,9 @@ describe("Excel ↔ ekran paritesi", () => {
         })),
       });
       const s = finansSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Gelir (muhasebesel, ödenmiş)"), sutunToplami(s[2], 1), `tohum ${tohum} gelir`);
-      yakin(ozet(s, "Genel gider (ödenmiş)"), sutunToplami(s[3], 1), `tohum ${tohum} gider`);
-      yakin(ozet(s, "İş maliyeti (ödenmiş)"), sutunToplami(s[4], 1), `tohum ${tohum} maliyet`);
+      yakin(ozet(s, "Dönem geliri (ödenmiş gelir kaydı, ödeme günü)"), sutunToplami(s[2], 1), `tohum ${tohum} gelir`);
+      yakin(ozet(s, "  Genel gider (ödenmiş, ödeme günü)"), sutunToplami(s[3], 1), `tohum ${tohum} gider`);
+      yakin(ozet(s, "  Ödenmiş iş maliyeti (maliyet tarihi)"), sutunToplami(s[4], 1), `tohum ${tohum} maliyet`);
       // Aylık sayfanın net sütunu = gelir − gider − maliyet
       for (const satir of s[1].satirlar) {
         yakin(sayi(satir[1]) - sayi(satir[2]) - sayi(satir[3]), sayi(satir[4]), `tohum ${tohum} aylık net`);

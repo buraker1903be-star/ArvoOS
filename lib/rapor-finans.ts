@@ -127,6 +127,15 @@ export type FinansModeli = {
   bekleyenGider: Bekleyen;
   gecikenGelir: Bekleyen;
   gecikenGider: Bekleyen;
+  /*
+    ÖDENMEMİŞ PLANLI GİDERİN TAMAMI (10.12.2026, RPR-04 kartı): vadesi girilmiş,
+    iptal olmayan, "Hizmet maliyeti" özeti olmayan bütün planlı gider kayıtları,
+    dönemsiz. "Vadesi geçmiş payı"nın PAYDASI bu. Eskiden kart oranı
+    geciken ÷ (dönemde vadesi gelen + geciken) ile çiziyordu ("%47 planlının
+    payı"): ayın 5'inde vadesi geçmiş kira iki terimde birden sayılıyor,
+    payda şişiyor ve oran hiçbir kümenin payı olmuyordu.
+  */
+  acikPlanliGider: Bekleyen;
   /** Planlı ama vadesi girilmemiş: hiçbir döneme düşmüyor. */
   vadesizPlan: Bekleyen;
   /** Dönemde kasaya giren net para — REFERANS; gelire eklenmiyor. */
@@ -204,9 +213,18 @@ export function finansModeli({
   const aralikta = aralikYuklemi(donem);
 
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
+  const secilenGorunum: Gorunum = gorunum ?? (donem.key === "bu_yil" ? "yillik" : "aylik");
+  /*
+    SERİ GÖRÜNÜMLE (10.12.2026, RPR-04 ana grafiği): Yıllık görünümde bitiş
+    yılının Ocak–Aralık on iki ayı, Aylık görünümde bitiş ayından geriye
+    `aySayisi` ay. Eskiden seri her görünümde altı aydı ve "Yıllık" seçilince
+    grafik yılın yarısını gösteriyordu.
+  */
+  const seriUcu = secilenGorunum === "yillik" ? 12 : sonAy;
+  const seriBoyu = secilenGorunum === "yillik" ? 12 : aySayisi;
   const aylar = new Map<string, AyFinansi>();
-  for (let i = aySayisi - 1; i >= 0; i -= 1) {
-    const ay = monthStartKey(sonYil, sonAy - i).slice(0, 7);
+  for (let i = seriBoyu - 1; i >= 0; i -= 1) {
+    const ay = monthStartKey(sonYil, seriUcu - i).slice(0, 7);
     aylar.set(ay, { ay, etiket: AYLAR[Number(ay.slice(5, 7)) - 1], gelir: 0, gider: 0, maliyet: 0 });
   }
 
@@ -218,6 +236,7 @@ export function finansModeli({
   const bekleyenGider = { tutar: 0, adet: 0 };
   const gecikenGelir = { tutar: 0, adet: 0 };
   const gecikenGider = { tutar: 0, adet: 0 };
+  const acikPlanliGider = { tutar: 0, adet: 0 };
   const vadesizPlan = { tutar: 0, adet: 0 };
   const planliGelir = { tutar: 0, adet: 0 };
   const gelirKat = new Map<string, { adet: number; tutar: number }>();
@@ -271,6 +290,7 @@ export function finansModeli({
       vadesizPlan.adet += 1;
       continue;
     }
+    if (giderMi) { acikPlanliGider.tutar += tutar; acikPlanliGider.adet += 1; }
     const hedef = gelirMi ? bekleyenGelir : bekleyenGider;
     if (aralikta(h.due_date)) { hedef.tutar += tutar; hedef.adet += 1; }
     /* VADESİ GEÇMİŞ PLAN DÖNEMDEN BAĞIMSIZ: geçen ayın ödenmemiş
@@ -340,7 +360,6 @@ export function finansModeli({
     if (h.entry_type === "credit") kayit.tahsilat.push({ tarih: h.transaction_date, tutar: Number(h.amount) });
     else if (h.entry_type === "debit" && h.source_type === "adjustment") kayit.tahsilat.push({ tarih: h.transaction_date, tutar: -Number(h.amount) });
   }
-  const secilenGorunum: Gorunum = gorunum ?? (donem.key === "bu_yil" ? "yillik" : "aylik");
   const karsilastirma: Karsilastirma = secilenGorunum === "yillik"
     ? (() => {
       const satirlar = KARSILASTIRMA_OLCUTLERI.map((o) => {
@@ -378,6 +397,7 @@ export function finansModeli({
     bekleyenGider,
     gecikenGelir,
     gecikenGider,
+    acikPlanliGider,
     vadesizPlan,
     gelirKategorileri: siralaKirilim(gelirKat, gelir),
     giderKategorileri: siralaKirilim(giderKat, gider),
@@ -414,27 +434,29 @@ export function finansSayfalari({ model, donemEtiket }: { model: FinansModeli; d
       ad: "Özet",
       sutunlar: [{ baslik: "Ölçüt", genislik: 38 }, { baslik: "Değer", genislik: 18 }],
       satirlar: [
+        /* Etiketler ekrandaki kartların ve tablonun adlarıyla (10.12.2026, RPR-04 kompakt düzen); kapsam parantezde. */
         ["Dönem", donemEtiket],
-        ["Gelir (muhasebesel, ödenmiş)", para(model.gelir)],
+        ["Dönem geliri (ödenmiş gelir kaydı, ödeme günü)", para(model.gelir)],
         ["Gelir kaydı adedi", sayi(model.gelirAdet)],
-        ["Genel gider (ödenmiş)", para(model.gider)],
-        ["İş maliyeti (ödenmiş)", para(model.isMaliyeti)],
-        ["Toplam çıkış", para(model.toplamCikis)],
-        ["Net sonuç", para(model.netSonuc)],
-        ["Net marj", oran(model.marj)],
+        ["Dönem gideri (genel gider + ödenmiş iş maliyeti)", para(model.toplamCikis)],
+        ["  Genel gider (ödenmiş, ödeme günü)", para(model.gider)],
+        ["  Ödenmiş iş maliyeti (maliyet tarihi)", para(model.isMaliyeti)],
+        ["Dönem net sonucu (gelir − dönem gideri)", para(model.netSonuc)],
+        ["Net marj (net sonuç ÷ dönem geliri)", oran(model.marj)],
+        ["Güncel vadesi geçmiş gider (bugün, dönemden bağımsız)", para(model.gecikenGider.tutar)],
+        ["Vadesi geçmiş gider adedi", sayi(model.gecikenGider.adet)],
+        ["Ödenmemiş planlı gider (vadeli, tüm zamanlar)", para(model.acikPlanliGider.tutar)],
+        ["Vadesi geçmiş payı (vadesi geçmiş ÷ ödenmemiş planlı gider)", oran(model.acikPlanliGider.tutar ? (model.gecikenGider.tutar / model.acikPlanliGider.tutar) * 100 : null)],
         ["Dönemde vadesi gelen planlı gelir", para(model.bekleyenGelir.tutar)],
         ["Dönemde vadesi gelen planlı gider", para(model.bekleyenGider.tutar)],
-        ["Vadesi geçmiş planlı gelir", para(model.gecikenGelir.tutar)],
-        ["Vadesi geçmiş planlı gider", para(model.gecikenGider.tutar)],
+        ["Vadesi geçmiş planlı gelir (bugün)", para(model.gecikenGelir.tutar)],
         ["Vadesi girilmemiş plan", para(model.vadesizPlan.tutar)],
-        /* Referans satırı: gelire EKLENMİYOR, nerede göründüğünü
-           söylüyor. Başlığı da bunu yazıyor. */
-        ["Dönemde kasaya giren (referans — gelir değil)", para(model.tahsilatReferansi)],
         ["Ödendi işaretlenmemiş planlı gelir", para(model.planliGelir.tutar)],
-        ["Satış faturası (KDV dahil, belge günü — toplama girmez)", para(model.satisFaturasi)],
-        ["Fiilî tahsilat (cari alacak − iade)", para(model.tahsilatReferansi)],
-        ["İş maliyeti — dönemde gerçekleşen (toplama girmez)", para(model.isMaliyetiGerceklesen)],
-        ["Tedarikçiye gerçekleşen ödeme (toplama girmez)", para(model.tedarikciOdemesi)],
+        /* Ayrı ölçütler: gelire ve net sonuca EKLENMEZ; her biri kendi tarihine göre. */
+        ["Satış faturası (KDV dahil, belge tarihi — toplama girmez)", para(model.satisFaturasi)],
+        ["Fiilî tahsilat (net: tahsilat − iade, tahsilat tarihi — gelir değil)", para(model.tahsilatReferansi)],
+        ["Gerçekleşen iş maliyeti (maliyet tarihi, ödenip ödenmediğinden bağımsız — toplama girmez)", para(model.isMaliyetiGerceklesen)],
+        ["Tedarikçiye ödeme (ödeme tarihi — toplama girmez)", para(model.tedarikciOdemesi)],
       ] as Hucre[][],
     },
     {
@@ -443,7 +465,7 @@ export function finansSayfalari({ model, donemEtiket }: { model: FinansModeli; d
         { baslik: "Ay", genislik: 12 },
         { baslik: "Gelir", bicim: "para" as const, genislik: 16 },
         { baslik: "Genel gider", bicim: "para" as const, genislik: 16 },
-        { baslik: "İş maliyeti", bicim: "para" as const, genislik: 16 },
+        { baslik: "Ödenmiş iş maliyeti", bicim: "para" as const, genislik: 18 },
         { baslik: "Net", bicim: "para" as const, genislik: 16 },
       ],
       satirlar: model.aylik.map((a) => [
