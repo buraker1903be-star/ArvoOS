@@ -368,14 +368,17 @@ export function personelModeli({
     const ay = monthStartKey(sonYil, sonAy - i).slice(0, 7);
     aylar.set(ay, { ay, etiket: AYLAR[Number(ay.slice(5, 7)) - 1], kazanilan: 0, tamamlanan: 0 });
   }
+  /* Seri kartlarla AYNI kapsamda: yalnızca kişiye atanmış kayıtlar
+     (10.12.2026). Eskiden atanmamış iş ve talep de sayılıyordu; Aralık
+     sütunu 7 tamamlanan iş, kart ve tablo 6 diyordu. */
   for (const t of talepler) {
-    if (!kazanildi(t.stage)) continue;
+    if (!t.assigned_employee_id || !kazanildi(t.stage)) continue;
     const an = kazanimAni.get(t.id);
     const satir = an === undefined ? undefined : aylar.get(gunAnahtari(an).slice(0, 7));
     if (satir) satir.kazanilan += 1;
   }
   for (const i of isler) {
-    if (i.status !== "completed") continue;
+    if (!i.assigned_employee_id || i.status !== "completed") continue;
     const satir = aylar.get(gunAnahtari(tamamlanmaAni(i)).slice(0, 7));
     if (satir) satir.tamamlanan += 1;
   }

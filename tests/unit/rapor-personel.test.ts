@@ -213,6 +213,18 @@ describe("personel raporu — satış tarafı", () => {
     assert.ok(ozet.satirlar.some((r) => String(r[0]).startsWith("Kazanılmış · imza tarihli sözleşmesi yok")));
   });
 
+  it("aylık seri kartlarla aynı kapsamda: atanmamış iş ve talep sayılmaz", () => {
+    const m = calistir({
+      talepler: [talep({ stage: "won" }), talep({ id: "t2", stage: "won", assigned_employee_id: null })],
+      sozlesmeler: [sozlesme({}), sozlesme({ opportunity_id: "t2" })],
+      isler: [is({ status: "completed", delivered_at: "2026-10-20T09:00:00Z" }), is({ assigned_employee_id: null, status: "completed", delivered_at: "2026-10-21T09:00:00Z" })],
+    });
+    const ekim = m.aylik.find((a) => a.ay === "2026-10");
+    assert.equal(ekim?.kazanilan, m.kazanilanToplam);
+    assert.equal(ekim?.tamamlanan, m.tamamlananToplam);
+    assert.deepEqual([ekim?.kazanilan, ekim?.tamamlanan], [1, 1]);
+  });
+
   it("döviz sözleşmeyle kazanılan talep TRY modelinde de kazanılmıştır (tutar girmez)", () => {
     const usd = sozlesme({ signed_at: "2026-10-08T09:00:00Z" });
     const m = calistir({ talepler: [talep({ stage: "won" })], sozlesmeler: [], kazanimSozlesmeleri: [usd] });
