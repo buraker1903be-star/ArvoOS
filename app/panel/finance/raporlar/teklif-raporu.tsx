@@ -165,16 +165,16 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
     <section className="rpk-gostergeler" aria-label="Ana göstergeler">
       <Gosterge ad="Gönderilen teklif süreci" ikon="inbox" ton="brand" deger={String(m.surecAdet)}
         ek={<>
-          <p className="rpk-marj"><b>{money(m.surecTutar)}</b> · dönemde en son gönderilen revizyonun tutarı</p>
-          <p className="rpk-marj">{m.surecAdet ? <>{m.gonderilenRevizyon} gönderilen revizyon → <b>{m.surecAdet}</b> süreç · revizyonlar tek süreç</> : "Dönemde müşteriye gönderilen teklif yok"}</p>
+          <p className="rpk-marj"><b>{money(m.surecTutar)}</b> · son gönderilen revizyonun tutarı</p>
+          <p className="rpk-marj">{m.surecAdet ? <>{m.gonderilenRevizyon} gönderilen revizyon → <b>{m.surecAdet}</b> süreç</> : "Dönemde müşteriye gönderilen teklif yok"}</p>
         </>}
         alt="Seçili dönem · gönderim tarihi" doviz={dovizNotu(m.doviz, "Teklif süreçleri")} />
       <Gosterge ad="Teklif kabul oranı" ikon="seal" ton="success" deger={m.donusum === null ? "—" : percent(m.donusum)}
         ek={<>
-          <p className="rpk-marj">{m.surecAdet ? <><b>{m.kabul}</b> kabul ÷ <b>{m.surecAdet}</b> gönderilen süreç · {money(m.kabulTutar)}</> : <b>Gönderilen teklif yok</b>}</p>
-          {m.gonderimsizKabul ? <p className="rpk-marj">{m.gonderimsizKabul} kabulün gönderim tarihi yok · orana girmedi</p> : null}
+          <p className="rpk-marj">{m.surecAdet ? <><b>{m.kabul}</b> kabul ÷ <b>{m.surecAdet}</b> gönderilen süreç</> : <b>Gönderilen teklif yok</b>}</p>
+          {m.gonderimsizKabul ? <p className="rpk-marj">{m.gonderimsizKabul} kabul gönderim tarihsiz · orana girmedi</p> : null}
         </>}
-        alt="Seçili dönem · gönderildiği dönemin kabulü" doviz={dovizNotu(m.doviz, "Kabul edilen teklif")} />
+        alt="Seçili dönem · gönderim dönemine göre" doviz={dovizNotu(m.doviz, "Kabul edilen teklif")} />
       <Gosterge ad="Ortalama teklif yanıt süresi" ikon="chat" ton="info" deger={m.ortYanitGun === null ? "—" : `${m.ortYanitGun} gün`}
         ek={<>
           <p className="rpk-marj">{m.yanitOlculen
@@ -183,9 +183,9 @@ export async function TeklifRaporu(girdi: RaporGirdisi) {
             : <b>Yanıtlanan teklif yok</b>}</p>
           <p className="rpk-marj">Kabul {m.kabul} · ret {m.red} · süresi doldu {m.sureGecti} · bekliyor {m.yanitBekleyen}</p>
         </>}
-        alt="Seçili dönem · süresi dolan ve arşivlenen yanıt sayılmaz" doviz={null} />
+        alt="Seçili dönem · yalnız kabul ve ret" doviz={null} />
       <Gosterge ad="Güncel imza bekleyen sözleşme" ikon="doc" ton={m.bekleyenAdet ? "warning" : "success"} deger={String(m.bekleyenAdet)}
-        ek={<p className="rpk-marj">{m.bekleyenAdet ? <><b>{money(m.bekleyenTutar)}</b>{m.bekleyenGonderimsiz ? ` · ${m.bekleyenGonderimsiz} sözleşmede gönderim tarihi yok` : ""}</> : "İmza bekleyen sözleşme yok"}</p>}
+        ek={<p className="rpk-marj">{m.bekleyenAdet ? <><b>{money(m.bekleyenTutar)}</b>{m.bekleyenGonderimsiz ? ` · ${m.bekleyenGonderimsiz} gönderim tarihsiz` : ""}</> : "İmza bekleyen sözleşme yok"}</p>}
         alt="Bugünkü durum · dönemden bağımsız" doviz={dovizNotu(m.doviz, "İmza bekleyen sözleşme")} />
     </section>
 
