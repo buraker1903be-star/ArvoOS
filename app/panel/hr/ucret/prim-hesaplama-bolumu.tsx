@@ -78,10 +78,10 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
   const a: Arama = { donem, personel: suzgec.personel || undefined, departman: suzgec.departman || undefined, ekip: suzgec.ekip || undefined };
   const [kaynak, hesapS] = await Promise.all([
     primKaynaklari(supabase, org),
-    supabase.from("hr_prim_hesaplari").select("id,donem,olusturuldu,olusturan,yeni_satir,duzeltme,hakedis_sayisi").eq("organization_id", org).order("olusturuldu", { ascending: false }).limit(5),
+    supabase.from("hr_prim_hesaplari").select("id,donem,onaylandi,yeni_satir,duzeltme,hakedis_sayisi").eq("organization_id", org).order("onaylandi", { ascending: false }).limit(5),
   ]);
   // hata-tamam: son onaylar yalnızca bilgi; okunamazsa liste "okunamadı" der, döküm etkilenmez.
-  const sonOnaylar = hesapS.error ? null : (hesapS.data ?? []) as { id: string; donem: string; olusturuldu: string; yeni_satir: number; duzeltme: number; hakedis_sayisi: number }[];
+  const sonOnaylar = hesapS.error ? null : (hesapS.data ?? []) as { id: string; donem: string; onaylandi: string; yeni_satir: number; duzeltme: number; hakedis_sayisi: number }[];
   const sonuc = primHesapla(kaynak, donem);
   const satirlar = dokumSuz(sonuc.satirlar, suzgec, kaynak.personel);
   const eksikler = sonuc.eksikler.filter((e) => (!suzgec.ekip || e.ekip === suzgec.ekip) && (!suzgec.personel || !e.personelId || e.personelId === suzgec.personel));
@@ -93,7 +93,10 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
   const bekleyen = satirlar.filter((s) => s.durum !== "onayli");
   const kisiSecenek = [{ deger: "", etiket: "Tüm personel" }, ...kaynak.personel.map((p) => ({ deger: p.id, etiket: p.ad }))];
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
+  /* liste-sayfa YOK: bu ekran dökümün altında onay, doğrulanamayanlar ve son onaylar kartlarını da taşıyor. Sabit yükseklikli
+     liste düzeninde (kaydırmayı kart yapar) döküm kartı 45 px'e eziliyor, onay düğmesinin üstüne alttaki kartlar biniyordu
+     (İK kabulü, 10.12.2026). Sayfa akışta uzuyor. */
+  return <main className="talep cari ekip talepler teklifler hedefler-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">İNSAN KAYNAKLARI</small>
@@ -243,7 +246,7 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
       <h2>Son onaylar</h2>
       {sonOnaylar === null ? <p className="talep-bos">Onay geçmişi okunamadı.</p> : sonOnaylar.length === 0 ? <p className="talep-bos">Henüz onaylanmış prim yok.</p> : (
         <ul className="ucret-liste">
-          {sonOnaylar.map((o) => <li key={o.id}>{ayEtiketi(o.donem)} · {new Date(o.olusturuldu).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" })} · {o.yeni_satir} yeni, {o.duzeltme} düzeltme, {o.hakedis_sayisi} hakediş</li>)}
+          {sonOnaylar.map((o) => <li key={o.id}>{ayEtiketi(o.donem)} · {new Date(o.onaylandi).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" })} · {o.yeni_satir} yeni, {o.duzeltme} düzeltme, {o.hakedis_sayisi} hakediş</li>)}
         </ul>
       )}
     </section>
