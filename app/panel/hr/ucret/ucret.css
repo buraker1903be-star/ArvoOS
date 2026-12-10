@@ -16,3 +16,7 @@
 .ucret-liste { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ucret-dogrula { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .ucret-dogrula .kayit-formu-eylem { margin: 0; padding: 0; border: 0; }
+
+/* Telefonda tablo kart olur ve hücre içeriği satır içine iner (mobil-uygulama.css: td>*{display:inline}); değerin altındaki
+   açıklama ("Operasyon", "Atanan iş · sözleşme yüzdesi") değere bitişik okunuyordu ("Kerem UstaOperasyon"). İK kabulü, 10.12.2026. */
+@media (max-width: 760px) { .os-root .panel-content .talep-tablo .crm-data-table tbody td .maaslar-deger small { display: block; } }

@@ -150,7 +150,7 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                 const kural = String(s.kuralOzeti.ad ?? "—");
                 return (
                   <tr key={s.anahtar} data-durum={s.durum}>
-                    <td><span className="maaslar-deger">{ad(s.personelId)}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.donem.slice(0, 7) !== donem ? ` · ${ayEtiketi(s.donem)} dönemi` : ""}</small></span></td>
+                    <td data-label="Personel"><span className="maaslar-deger">{ad(s.personelId)}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.donem.slice(0, 7) !== donem ? ` · ${ayEtiketi(s.donem)} dönemi` : ""}</small></span></td>
                     <td data-label="Kaynak işlem">{adres ? <Link href={adres}>{s.kaynakRef}</Link> : s.kaynakRef}</td>
                     <td data-label="Olay tarihi">{gun(s.olayTarihi)}</td>
                     <td data-label="Kural"><span className="maaslar-deger">{kural}<small>{TUR_ADI[s.kuralOzeti.tur as PrimTur] ?? ""}{s.bilesenler.aciklama ? ` · ${s.bilesenler.aciklama}` : ""}</small></span></td>
@@ -296,7 +296,7 @@ async function KendiPrimlerim({ donem, secenekler, sekmeler }: { donem: string; 
             <tbody>
               {satirlar.map((s, i) => (
                 <tr key={i}>
-                  <td><span className="maaslar-deger">{s.kaynak_ref ?? "—"}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.surum > 0 ? " · düzeltme" : ""}</small></span></td>
+                  <td data-label="Kayıt"><span className="maaslar-deger">{s.kaynak_ref ?? "—"}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.surum > 0 ? " · düzeltme" : ""}</small></span></td>
                   <td data-label="Olay tarihi">{gun(s.olay_tarihi)}</td>
                   <td data-label="Kural">{s.kural_adi ?? "—"}</td>
                   <td data-label="Oran / sabit">{s.oran != null ? `%${Number(s.oran).toLocaleString("tr-TR")}` : s.sabit_tutar != null ? tl(s.sabit_tutar, s.para_birimi) : "—"}</td>
