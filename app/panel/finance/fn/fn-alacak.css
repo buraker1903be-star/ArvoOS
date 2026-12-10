@@ -16,7 +16,7 @@
 .fn-al-ozet .fn-mc-tutarlar strong{font-size:17px}
 
 /* Sekmeler özetin hemen altında. */
-.fn-al>.fn-al-sekmeler{margin-top:-2px}
+.fn-al>.fn-al-sekmeler{margin-top:0}
 
 /* Kalemler: taksit planı ve ek hizmetler TEK tabloda iki grup; sütunlar ortak. */
 .fn-al-kalemler,.fn-al-gecmis{table-layout:fixed}

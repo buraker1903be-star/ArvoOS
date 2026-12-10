@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { Dugme } from "@/app/panel/components/ui";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import "./reporting.css";
 
 /*
@@ -45,12 +46,12 @@ export function DonemSecici({
   ];
   return (
     <section className="rpt-toolbar" aria-label="Rapor dönemi">
-      <nav className="rpt-segment" aria-label="Dönem">
+      <nav className="os5-sekme-listesi" aria-label="Dönem">
         {hazir.map(({ k, ad }) => {
           const aktif = secili === k && !acik;
-          return <Link key={k} className={aktif ? "is-active" : undefined} aria-current={secili === k ? "page" : undefined} href={adres[k]}>{ad}</Link>;
+          return <Link key={k} className="os5-sekme" data-secili={aktif ? "true" : "false"} aria-current={secili === k ? "page" : undefined} href={adres[k]}>{ad}</Link>;
         })}
-        <button type="button" className={acik ? "is-active" : undefined} aria-expanded={acik} aria-controls="rpt-ozel-aralik" onClick={() => setAcik((a) => !a)}>
+        <button type="button" className="os5-sekme" data-secili={acik ? "true" : "false"} aria-expanded={acik} aria-controls="rpt-ozel-aralik" onClick={() => setAcik((a) => !a)}>
           Özel aralık
         </button>
       </nav>

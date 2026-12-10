@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { getPanelContext } from "@/lib/panel-context";
 import { PanelDrawer } from "../components/panel-drawer";
 import { PanelModal } from "../components/panel-modal";
@@ -199,13 +200,16 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <div className="talep-izgara ekip-izgara ntf-izgara">
     <section className="panel-card talep-bilgi ntf-card" aria-label="Bildirim listesi">
       <div className="ekip-suzgec talep-suzgec ntf-suzgec">
-        <Link className={!selectedFilter ? "is-active" : undefined} href={adres({ kategori: null })} aria-current={!selectedFilter ? "page" : undefined}>Tümü <small>{ozet.toplam}</small></Link>
-        {filters.map((filter) => {
-          const count = ozet.basliklar[filter.key]?.adet ?? 0;
-          const active = selectedFilter?.key === filter.key;
-          if (!count && !active) return null; // boş başlık gösterilmez (çekmeceyle aynı)
-          return <Link className={active ? "is-active" : undefined} href={adres({ kategori: filter.key })} key={filter.key} aria-current={active ? "page" : undefined}>{filter.label} <small>{count}</small></Link>;
-        })}
+        {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
+        <SekmeBaglantilari etiket="Bildirim başlıkları" sekmeler={[
+          { kimlik: "tumu", etiket: "Tümü", href: adres({ kategori: null }), secili: !selectedFilter, sayi: ozet.toplam },
+          // Boş başlık gösterilmez (çekmeceyle aynı).
+          ...filters.flatMap((filter) => {
+            const count = ozet.basliklar[filter.key]?.adet ?? 0;
+            const active = selectedFilter?.key === filter.key;
+            return !count && !active ? [] : [{ kimlik: filter.key, etiket: filter.label, href: adres({ kategori: filter.key }), secili: active, sayi: count }];
+          }),
+        ]} />
         <Link className={`ekip-suzgec-dep${yalnizOkunmamis ? " is-active" : ""}`} href={adres({ okunmamis: !yalnizOkunmamis })} aria-current={yalnizOkunmamis ? "true" : undefined}>Yalnızca okunmamış</Link>
         {selectedFilter && visibleUnread > 0 ? <form action={markAllNotificationsRead} className="ntf-baslik-oku"><input type="hidden" name="kategori" value={selectedFilter.key} /><button className="ntf-link" type="submit">Bu başlığı okundu işaretle</button></form> : null}
       </div>

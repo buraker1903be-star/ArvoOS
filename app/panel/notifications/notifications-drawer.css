@@ -61,21 +61,10 @@ html[data-theme="dark"] .ntd [data-tone="brand"]{--tone-fg:var(--brand-200)}
    ayarlar), seçilen çip ortaya kayar. */
 @property --ntd-fade-s{syntax:"<length>";inherits:false;initial-value:0px}
 @property --ntd-fade-e{syntax:"<length>";inherits:false;initial-value:0px}
-.ntd-chips{flex:none;position:relative;display:flex;flex-wrap:wrap;gap:7px;padding:4px 16px 12px}
-.ntd-chip{
-  flex:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 6px 0 12px;white-space:nowrap;
-  border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);
-  font:inherit;font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation;
-  transition:background-color .25s var(--ntd-ease),border-color .25s ease,color .2s ease,transform .3s var(--ntd-ease)
-}
-.ntd-chip:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
-.ntd-chip:active{transform:scale(.95)}
-.ntd-chip.is-active{border-color:transparent;background:var(--primary);color:var(--n-0);box-shadow:0 6px 16px rgba(11,27,46,.16)}
-.ntd-chip b{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
-/* Okunmamış varsa sayısı mavi (listedeki okunmamış noktasıyla aynı renk) */
-.ntd-chip[data-unread] b{background:var(--info-soft);color:var(--info)}
-.ntd-chip.is-active b{background:color-mix(in srgb,var(--n-0) 18%,transparent);color:var(--n-0)}
-html[data-theme="dark"] .ntd-chip.is-active{background:linear-gradient(180deg,var(--brand-400),var(--brand-600))}
+/* Süzgeç çipleri (10.12.2026): panelin ortak sekme standardı (os5-bilesenler.css); eskiden gölgeli dolgulu haplardı. Burada çekmecedeki yeri ve okunmamış sayısının rengi. */
+.os5-sekme-listesi.ntd-chips{flex:none;align-self:flex-start;max-width:calc(100% - 32px);margin:4px 16px 12px}
+.ntd-chip{touch-action:manipulation}
+.ntd-chip[data-unread] .os5-sekme-sayi{color:var(--info)}
 
 /* ---------- Rozet: yeni bildirim gelince "pop" ----------
    Rozetler (üst çubuk, mobil alt menü, menü çekmecesi) yeni bildirimde
@@ -166,21 +155,8 @@ html[data-theme="dark"] .ntd-chip.is-active{background:linear-gradient(180deg,va
   .ntd-head h2{font-size:30px}
   .ntd-icon-btn{width:44px;height:44px}
   .ntd-link{min-height:44px}
-  .ntd-chips{
-    flex-wrap:nowrap;overflow-x:auto;padding:2px 16px 12px;
-    scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch;
-    --ntd-fade-s:0px;--ntd-fade-e:0px;
-    -webkit-mask-image:linear-gradient(90deg,transparent,black var(--ntd-fade-s),black calc(100% - var(--ntd-fade-e)),transparent);
-    mask-image:linear-gradient(90deg,transparent,black var(--ntd-fade-s),black calc(100% - var(--ntd-fade-e)),transparent);
-    transition:--ntd-fade-s .25s ease,--ntd-fade-e .25s ease
-  }
-  .ntd-chips::-webkit-scrollbar{display:none}
-  .ntd-chips[data-fade-start]{--ntd-fade-s:36px}
-  .ntd-chips[data-fade-end]{--ntd-fade-e:36px}
-  /* 44: bu bloğun kendi kuralı (ntd-icon-btn, ntd-link) ve konsolun
-     süzgeç çipleri telefonda bu boyda. Çipler burada yatay KAYAN bir
-     şeritte; kısa hedef kaydırmayla dokunmayı karıştırıyor. */
-  .ntd-chip{min-height:44px;font-size:14px;scroll-snap-align:start}
+  /* Telefonda şerit satırı doldurur ve kendi içinde kayar; dokunma boyu ortak standartta (pointer: coarse → 44 px). */
+  .os5-sekme-listesi.ntd-chips{align-self:stretch;width:auto;max-width:none}
   .ntd-scroll{padding:0 6px 10px}
   .ntd-item{grid-template-columns:minmax(0,1fr) 44px}
   .ntd-main{min-height:64px;padding:14px 2px 14px 10px}

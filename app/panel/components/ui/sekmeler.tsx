@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { icAdresYaz, useKayitIci } from "../kayit-gezinme";
+import { SekmeKaydirici } from "./sekme-kaydirici";
 import "./os5-bilesenler.css";
 
 /*
@@ -92,6 +93,7 @@ export function Sekmeler({ sekmeler, etiket, baslangic, adresAnahtari, acmaOlayi
             {s.etiket}
           </button>
         ))}
+        <SekmeKaydirici />
       </div>
       {sekmeler.map((s, i) => (
         <div

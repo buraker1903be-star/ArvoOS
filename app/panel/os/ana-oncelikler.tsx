@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import { useState, type ReactNode } from "react";
 import type { OncelikSekmesi } from "@/lib/crm-takip";
 import "./ana-oncelikler.css";
@@ -65,10 +66,10 @@ export function Oncelikler({ veri, href }: { veri: OncelikVerisi | null; href: s
       </header>
       {veri ? (
         <>
-          <div className="ana-oncelik-sekmeler" role="tablist" aria-label="Öncelikleri süz">
+          <div className="os5-sekme-listesi ana-oncelik-sekmeler" role="tablist" aria-label="Öncelikleri süz">
             {SEKMELER.map((s) => (
               <button key={s.anahtar} type="button" role="tab" id={`ana-oncelik-sekme-${s.anahtar}`} aria-controls="ana-oncelik-liste"
-                aria-selected={secili === s.anahtar} tabIndex={secili === s.anahtar ? 0 : -1}
+                aria-selected={secili === s.anahtar} tabIndex={secili === s.anahtar ? 0 : -1} className="os5-sekme"
                 data-ton={s.anahtar === "geciken" && veri.geciken.toplam ? "danger" : undefined}
                 onClick={() => setSecili(s.anahtar)}
                 onKeyDown={(e) => {
@@ -78,7 +79,7 @@ export function Oncelikler({ veri, href }: { veri: OncelikVerisi | null; href: s
                   setSecili(yeni);
                   document.getElementById(`ana-oncelik-sekme-${yeni}`)?.focus();
                 }}>
-                {s.ad} <small>{veri[s.anahtar].toplam}</small>
+                {s.ad} <small className="os5-sekme-sayi">{veri[s.anahtar].toplam}</small>
               </button>
             ))}
           </div>

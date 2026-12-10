@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Children, useState, type ReactNode } from "react";
+import "../../components/ui/os5-bilesenler.css";
 import "./kayit-akis.css";
 
 /*
@@ -23,6 +24,7 @@ export function TalepAkis({
   kimlik = "talep",
   darSecici = false,
   sinif,
+  standart = false,
   etiket = "Talep akışı",
   children,
 }: {
@@ -43,6 +45,15 @@ export function TalepAkis({
   kimlik?: string;
   /** Karta eklenecek sınıf (sütuna özgü düzen için). */
   sinif?: string;
+  /*
+    MÜŞTERİ PANELİNİN SEKME STANDARDI (10.12.2026). Şerit ortak sekme
+    sınıflarıyla (os5-sekme-listesi / os5-sekme) çizilir: kenarlıklı
+    kapsayıcı, seçili sekme dolu. Bilerek isteğe bağlı: bu bileşen konsol
+    ve platformda on beş kadar sayfada kullanılıyor ve kapsam yalnızca
+    müşteri paneli; onlarda alt çizgili şerit (talep-akis-sekmeler) sürüyor.
+    Rol, seçim, ok tuşları ve adres davranışı iki kipte aynı.
+  */
+  standart?: boolean;
   etiket?: string;
   /**
    * Açılışta seçili sekme (adresten gelen derin bağlantı için).
@@ -104,7 +115,7 @@ export function TalepAkis({
           </select>
         </label>
       ) : null}
-      <div className="talep-akis-sekmeler" role="tablist" aria-label={etiket}>
+      <div className={standart ? "os5-sekme-listesi talep-akis-standart" : "talep-akis-sekmeler"} role="tablist" aria-label={etiket}>
         {sekmeler.map((ad, sira) => {
           const ortak = {
             id: `${kimlik}-sekme-${sira}`,
@@ -112,7 +123,7 @@ export function TalepAkis({
             "aria-selected": sira === secili,
             "aria-controls": `${kimlik}-panel-${sira}`,
             tabIndex: sira === secili ? 0 : -1,
-            className: sira === secili ? "is-active" : undefined,
+            className: standart ? "os5-sekme" : sira === secili ? "is-active" : undefined,
             /* Ok tuşları: odağı komşu sekmeye taşır. Düğme modunda
                seçim de hemen değişir (tek Tab durağı kalıbı); adresli
                modda SEÇİM DEĞİŞMEZ, çünkü her ok tuşu bir gezinme

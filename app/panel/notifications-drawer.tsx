@@ -18,6 +18,7 @@ import {
   useNotificationArrivals,
   useNotificationUnread,
 } from "./notifications/unread-store";
+import "./components/ui/os5-bilesenler.css";
 import "./notifications/notifications-drawer.css";
 
 // Üst çubuktaki "Bildirimler" düğmesi ve sağdan açılan bildirim çekmecesi
@@ -87,7 +88,7 @@ function ChipRail({ active, signature, children }: { active: string; signature: 
     rail.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
   }, [active]);
 
-  return <div ref={ref} className="ntd-chips" role="group" aria-label="Bildirim filtreleri">{children}</div>;
+  return <div ref={ref} className="os5-sekme-listesi ntd-chips" role="group" aria-label="Bildirim filtreleri">{children}</div>;
 }
 
 export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
@@ -253,13 +254,13 @@ export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
     <button
       key={key}
       type="button"
-      className={`ntd-chip${filter === key ? " is-active" : ""}`}
+      className="os5-sekme ntd-chip"
       data-unread={highlight && count > 0 ? "" : undefined}
       aria-pressed={filter === key}
       aria-label={`${text}, ${count} bildirim`}
       onClick={() => setFilter(key)}
     >
-      {text}<b aria-hidden="true">{count}</b>
+      {text}<small className="os5-sekme-sayi" aria-hidden="true">{count}</small>
     </button>
   );
 

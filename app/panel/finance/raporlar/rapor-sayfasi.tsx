@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import { Secici } from "../../components/ui";
 import { PrintReportButton } from "./print-report-button";
 import { Icon } from "./rapor-parcalari";
@@ -120,9 +121,9 @@ export function RaporSayfasi({
           adres={{ bu_ay: donemAdresi("bu_ay"), gecen_ay: donemAdresi("gecen_ay"), bu_yil: donemAdresi("bu_yil") }}
         />
         {rapor.anahtar === "finans" ? (
-          <nav className="rpt-segment rapor-gorunum" aria-label="Görünüm">
-            <Link className={gorunum !== "yillik" ? "is-active" : undefined} aria-current={gorunum !== "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "aylik" })} scroll={false}>Aylık</Link>
-            <Link className={gorunum === "yillik" ? "is-active" : undefined} aria-current={gorunum === "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
+          <nav className="os5-sekme-listesi rapor-gorunum" aria-label="Görünüm">
+            <Link className="os5-sekme" aria-current={gorunum !== "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "aylik" })} scroll={false}>Aylık</Link>
+            <Link className="os5-sekme" aria-current={gorunum === "yillik" ? "page" : undefined} href={raporAdresi(taban, "finans", params, { gorunum: "yillik" })} scroll={false}>Yıllık</Link>
           </nav>
         ) : null}
         <span className="status-pill rpt-range-pill" data-tone="gold">{yalin ? donemAraligiYazisi(donemEtiket, donem) : donemEtiket}</span>

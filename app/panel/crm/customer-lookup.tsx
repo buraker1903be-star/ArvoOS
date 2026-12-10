@@ -15,6 +15,7 @@ import type { HistoryKind } from "./customer-history-query";
 import { CustomerHistoryList, historyCountLine, historyNotes } from "./customer-history";
 import { formatPhone } from "@/lib/format-phone";
 import { MUSTERI_SORGU_OLAYI } from "../os/os-apps";
+import "../components/ui/os5-bilesenler.css";
 import "./customer-lookup.css";
 
 /* Künye etiketleri: sorgulama penceresi operasyonun künye kartıyla aynı
@@ -698,7 +699,7 @@ function CustomerDetail({
         </div>
       ) : (
         <>
-          <nav className="crm-lookup-tabs" aria-label="Kayıt türü">
+          <nav className="os5-sekme-listesi crm-lookup-tabs" aria-label="Kayıt türü">
             {([
               ["all", "Tümü", result.total],
               ["request", "Talepler", result.counts.request],
@@ -709,14 +710,14 @@ function CustomerDetail({
               <button
                 key={deger}
                 type="button"
-                data-active={sekme === deger || undefined}
+                className="os5-sekme"
                 aria-pressed={sekme === deger}
                 /* Boş sekme tıklanabilir ama sayısı sıfır görünüyor:
                    gizlemek "bu müşteride sözleşme var mı" sorusunu
                    cevapsız bırakırdı. */
                 onClick={() => setSekme(deger)}
               >
-                {etiket}<span>{adet}</span>
+                {etiket}<small className="os5-sekme-sayi">{adet}</small>
               </button>
             ))}
           </nav>

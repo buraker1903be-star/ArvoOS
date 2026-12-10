@@ -6,7 +6,7 @@
 /* Tek başlık: avatar çekmece başlığında (PanelDrawer baslikOnu). */
 .fn-mc-avatar{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--ink);font-weight:650;font-size:15px}
 /* Sekmeler başlığın hemen altında: gövdenin üst boşluğu sekme çizgisine kadar daralır. */
-.fn-mc>.fn-mc-sekmeler{margin-top:-10px}
+.fn-mc>.fn-mc-sekmeler{margin-top:0}
 .fn-mc-rozet{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--danger);color:var(--surface);font-size:11px;font-weight:650;line-height:1}
 
 /* Müşteri bilgileri: iki kart aynı hizada (başlık, satır aralığı ve etiket sütunu aynı). */

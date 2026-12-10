@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { MobilSatir } from "../crm/table-cells";
 import { notFound } from "next/navigation";
 import { modulGerekKosullu } from "@/lib/modul-kapisi";
@@ -442,11 +443,14 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
           </div>
           {kayitlar.length ? (
             <div className="ekip-suzgec talep-suzgec">
-              <Link href={turAdresi(null)} scroll={false} className={!seciliTur ? "is-active" : undefined}>Tümü <small>{kayitlar.length}</small></Link>
-              {TUR_SIRASI.map((tur) => {
-                const adet = kayitlar.filter((k) => k.kind === tur).length;
-                return adet ? <Link key={tur} href={turAdresi(tur)} scroll={false} className={seciliTur === tur ? "is-active" : undefined}>{TUR_ADLARI[tur]} <small>{adet}</small></Link> : null;
-              })}
+              {/* Ortak sekme bileşeni (10.12.2026); eskiden seçili sekmede aria-current yoktu, yalnızca sınıf vardı. */}
+              <SekmeBaglantilari etiket="Kayıt türü" kaydirmasiz sekmeler={[
+                { kimlik: "tumu", etiket: "Tümü", href: turAdresi(null), secili: !seciliTur, sayi: kayitlar.length },
+                ...TUR_SIRASI.flatMap((tur) => {
+                  const adet = kayitlar.filter((k) => k.kind === tur).length;
+                  return adet ? [{ kimlik: tur, etiket: TUR_ADLARI[tur], href: turAdresi(tur), secili: seciliTur === tur, sayi: adet }] : [];
+                }),
+              ]} />
             </div>
           ) : null}
           {gorunenKayitlar.length ? (

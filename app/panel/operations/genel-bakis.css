@@ -51,11 +51,8 @@ a.ogb-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .ogb-hata b{color:var(--danger)}
 
 /* ── Termin sekmeleri ─────────────────────────────────────────── */
-.ogb-sekmeler{display:flex;gap:4px}
-.ogb-sekme{min-height:32px;padding:0 16px;border:0;border-radius:var(--os5-kontrol-r,4px);background:transparent;color:var(--ink-soft);font:inherit;font-size:var(--os5-fs-govde,14px);font-weight:500;cursor:pointer}
-.ogb-sekme:hover{background:var(--surface-2);color:var(--ink)}
-.ogb-sekme[aria-selected="true"]{background:var(--primary-soft);color:var(--primary-ink,var(--primary));font-weight:600}
-.ogb-sekme:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+/* Termin sekmeleri: panelin ortak sekme standardı (os5-bilesenler.css, 10.12.2026); eskiden açık dolgulu kendi sekmesiydi. */
+.ogb-sekmeler{align-self:flex-start}
 .ogb-sekme-panel[hidden]{display:none}
 
 /* ── Tablo benzeri satırlar (satırın tamamı bağlantı) ─────────── */

@@ -1,4 +1,4 @@
-import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
+import { SekmeBaglantilari } from "../components/ui/sekme-baglantilari";
 import { Girdi, Secici, type SeciciSecenek } from "../components/ui";
 import "../components/ui/os5-bilesenler.css";
 import "./crm-liste.css";
@@ -53,11 +53,8 @@ export function ListeSuzgeci({
 }) {
   return (
     <div className="ekip-suzgec talep-suzgec liste-suzgec">
-      {sekmeler.map((s) => (
-        <Link key={s.etiket} href={s.href} className={s.aktif ? "is-active" : undefined} aria-current={s.aktif ? "page" : undefined}>
-          {s.etiket} <small>{s.sayi}</small>
-        </Link>
-      ))}
+      {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); eskiden bu satırın kendi alt çizgili bağlantılarıydı. Adresler ve davranış aynı. */}
+      {sekmeler.length ? <SekmeBaglantilari etiket="Liste görünümü" className="liste-suzgec-sekmeler" sekmeler={sekmeler.map((s) => ({ kimlik: s.etiket, etiket: s.etiket, href: s.href, secili: s.aktif, sayi: s.sayi }))} /> : null}
       {durumEtiketi ? <span className="talep-suzgec-etiket">{durumEtiketi}</span> : null}
       <form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}

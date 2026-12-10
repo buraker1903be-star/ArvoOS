@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
 import { panelSayfaAdi } from "@/lib/panel-sayfa-adi";
@@ -128,11 +129,8 @@ export async function PersonelHareketleri({ supabase, orgId, userId, temelAdres,
 
       <header className="phr-bas">
         <h2>Giriş ve çıkış kayıtları</h2>
-        <nav className="phr-aralik" aria-label="Tarih aralığı">
-          {HAREKET_ARALIKLARI.map((item) => (
-            <Link key={item.value} href={adres({ hareket: item.value })} scroll={false} className={secilen.value === item.value ? "is-active" : undefined} aria-current={secilen.value === item.value ? "page" : undefined}>{item.label}</Link>
-          ))}
-        </nav>
+        {/* Panelin ortak sekme bileşeni (10.12.2026); eskiden phr-aralik. */}
+        <SekmeBaglantilari etiket="Tarih aralığı" kaydirmasiz sekmeler={HAREKET_ARALIKLARI.map((item) => ({ kimlik: item.value, etiket: item.label, href: adres({ hareket: item.value }), secili: secilen.value === item.value }))} />
       </header>
 
       {gruplar.length ? (

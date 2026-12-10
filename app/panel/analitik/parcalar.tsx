@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import type { CSSProperties, ReactNode } from "react";
 import type { Site } from "./veri";
 import { sayiYaz } from "./veri";
@@ -79,18 +80,11 @@ export function SeciciSeridi({ siteler, secili, yol, gun, gunler }: {
   return (
     <nav className="an-secici" aria-label="Site ve tarih aralığı">
       {siteler.length > 1 ? (
-        <div className="an-hap-grubu" role="group" aria-label="Site">
-          {siteler.map((site) => (
-            <Link key={site.id} className="an-hap" aria-current={site.id === secili.id ? "true" : undefined} href={adres(site.id, gun)}>{site.ad}</Link>
-          ))}
-        </div>
+        /* Panelin ortak sekme bileşeni (10.12.2026); eskiden an-hap hapları. */
+        <SekmeBaglantilari etiket="Site" sekmeler={siteler.map((site) => ({ kimlik: site.id, etiket: site.ad, href: adres(site.id, gun), secili: site.id === secili.id }))} />
       ) : <span className="an-site-adi">{secili.ad} <small>{secili.alan_adi}</small></span>}
       {gunler && gun ? (
-        <div className="an-hap-grubu" role="group" aria-label="Tarih aralığı">
-          {gunler.map((g) => (
-            <Link key={g} className="an-hap" aria-current={g === gun ? "true" : undefined} href={adres(secili.id, g)}>Son {g} gün</Link>
-          ))}
-        </div>
+        <SekmeBaglantilari etiket="Tarih aralığı" sekmeler={gunler.map((g) => ({ kimlik: String(g), etiket: `Son ${g} gün`, href: adres(secili.id, g), secili: g === gun }))} />
       ) : null}
     </nav>
   );

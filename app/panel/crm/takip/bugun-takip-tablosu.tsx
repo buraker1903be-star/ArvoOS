@@ -5,6 +5,7 @@ import { basHarfler } from "../../os/os-apps";
 import { SatirTiklama } from "../satir-tiklama";
 import { TakipEylemleri } from "./takip-bilesenleri";
 import type { GenelBakisTakibi } from "./takip-sunucu";
+import { SekmeBaglantilari } from "../../components/ui/sekme-baglantilari";
 import "./takip.css";
 import "./bugun-takip.css";
 
@@ -50,13 +51,12 @@ export function BugunTakipTablosu({ takipler, toplam, gecikmis, suzgec, simdi, h
       <header className="bugun-takip-bas">
         <h2 id="bugun-takip-baslik">Bugün ve geciken takipler</h2>
         {hata ? null : (
-          <nav className="bugun-takip-sekmeler" aria-label="Takipleri süz">
-            {SEKMELER.map((s) => (
-              <Link key={s.anahtar} href={sekmeAdresi(s.anahtar)} scroll={false} aria-current={suzgec === s.anahtar ? "page" : undefined} data-ton={s.anahtar === "geciken" && sayilar.geciken ? "danger" : undefined}>
-                {s.ad} <small>{sayilar[s.anahtar]}</small>
-              </Link>
-            ))}
-          </nav>
+          /* Panelin sekme standardının görsel referansı (10.12.2026): görünüm artık ortak bileşende (SekmeBaglantilari, os5-bilesenler.css); eskiden bu kartın kendi stiliydi. */
+          <SekmeBaglantilari
+            etiket="Takipleri süz"
+            kaydirmasiz
+            sekmeler={SEKMELER.map((s) => ({ kimlik: s.anahtar, etiket: s.ad, href: sekmeAdresi(s.anahtar), secili: suzgec === s.anahtar, sayi: sayilar[s.anahtar], ton: s.anahtar === "geciken" && sayilar.geciken ? "danger" : undefined }))}
+          />
         )}
       </header>
       {hata ? (

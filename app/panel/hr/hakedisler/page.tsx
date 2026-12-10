@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
@@ -147,11 +148,8 @@ export default async function HakedislerSayfasi({ searchParams }: { searchParams
     </nav>
 
     <div className="ek-arac hedefler-arac">
-      <nav className="ek-segment" aria-label="Hakediş durumu">
-        {DURUMLAR.map(([k, v]) => (
-          <Link key={k} href={`/panel/hr/hakedisler?durum=${k}`} className={k === durum ? "is-active" : undefined} aria-current={k === durum ? "page" : undefined}>{v}</Link>
-        ))}
-      </nav>
+      {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
+      <SekmeBaglantilari etiket="Hakediş durumu" sekmeler={DURUMLAR.map(([k, v]) => ({ kimlik: k, etiket: v, href: `/panel/hr/hakedisler?durum=${k}`, secili: k === durum }))} />
     </div>
 
     <section className="panel-card talep-bilgi hedefler-kart" aria-label="Hakedişler">

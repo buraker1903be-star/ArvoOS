@@ -360,3 +360,6 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac .os5-girdi { order: -1; width: 100%; }
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { width: 100%; min-width: 0; }
 }
+
+/* Liste süzgecinin sekmeleri (10.12.2026): görünüm ortak sekme bileşeninde (os5-bilesenler.css); burada yalnızca satırdaki yeri. */
+.liste-suzgec > .liste-suzgec-sekmeler { flex: 0 1 auto; }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import { useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Dugme } from "../components/ui";
@@ -66,11 +67,11 @@ export function TerminSekmeleri({ sekmeler }: { sekmeler: TerminSekmesi[] }) {
         <h2 id="ogb-termin-baslik">Termin takibi</h2>
         {aktif ? <Link className="ogb-tumu" href={aktif.href}>Tümünü gör <Ok /></Link> : null}
       </header>
-      <div className="ogb-sekmeler" role="tablist" aria-labelledby="ogb-termin-baslik">
+      <div className="os5-sekme-listesi ogb-sekmeler" role="tablist" aria-labelledby="ogb-termin-baslik">
         {sekmeler.map((s, sira) => (
           <button key={s.kimlik} ref={(el) => { dugmeler.current[sira] = el; }} type="button" role="tab" id={`ogb-sekme-${s.kimlik}`}
             aria-selected={s.kimlik === aktif?.kimlik} aria-controls={`ogb-panel-${s.kimlik}`} tabIndex={s.kimlik === aktif?.kimlik ? 0 : -1}
-            className="ogb-sekme" onClick={() => setSecili(s.kimlik)} onKeyDown={(o) => tus(o, sira)}>
+            className="os5-sekme" onClick={() => setSecili(s.kimlik)} onKeyDown={(o) => tus(o, sira)}>
             {s.etiket}
           </button>
         ))}

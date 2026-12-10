@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
@@ -174,13 +175,8 @@ export default async function MaaslarSayfasi({ searchParams }: { searchParams: P
     </nav>
 
     <div className="ek-arac hedefler-arac">
-      <nav className="ek-segment hedefler-aylar" aria-label="Maaş ayı">
-        {secenekler.map((s) => (
-          <Link key={s} href={`/panel/hr/maaslar?ay=${s}`} className={s === ay ? "is-active" : undefined} aria-current={s === ay ? "page" : undefined}>
-            {ayEtiketi(s)}
-          </Link>
-        ))}
-      </nav>
+      {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
+      <SekmeBaglantilari etiket="Maaş ayı" sekmeler={secenekler.map((s) => ({ kimlik: s, etiket: ayEtiketi(s), href: `/panel/hr/maaslar?ay=${s}`, secili: s === ay }))} />
     </div>
 
     <section className="panel-card talep-bilgi hedefler-kart" aria-label={`${ayEtiketi(ay)} maaşları`}>

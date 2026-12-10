@@ -1,7 +1,6 @@
 /* Ayarlar → Belge metinleri (belge-metinleri.tsx). */
-.bm-sekme{display:flex;gap:var(--sp-1);padding:4px;margin:0 0 var(--sp-3);border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-2);width:max-content;max-width:100%}
-.bm-sekme a{padding:7px 14px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none}
-.bm-sekme a.is-active{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 10%,transparent)}
+/* Belge türü sekmeleri: ortak sekme standardı (10.12.2026); burada yalnızca alt boşluk. */
+.bm-sekme{margin:0 0 var(--sp-3)}
 .bm-not{margin:0 0 var(--sp-3);color:var(--muted);font-size:13px;line-height:1.5}
 .bm-not a{font-weight:600}
 .bm-liste{display:grid;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line-soft);border-radius:14px;overflow:hidden}

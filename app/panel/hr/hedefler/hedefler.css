@@ -14,8 +14,6 @@
 
 .hedefler-sayfa{display:flex;flex-direction:column;gap:var(--sp-3)}
 .hedefler-arac{margin-top:calc(var(--sp-1) * -1)}
-.hedefler-aylar{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
-.hedefler-aylar a{white-space:nowrap}
 .talep-bas-eylem form{margin:0}
 
 /*

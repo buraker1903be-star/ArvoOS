@@ -89,7 +89,7 @@ export function DetayKabugu({ tur, baslik, no, durum, anaIslem, menu, uyari, asa
             baslangic={sekme}
             sekmeler={[
               { kimlik: "ozet", etiket: "Özet", icerik: ozetIcerik },
-              ...(yorumlar ? [{ kimlik: "yorumlar", etiket: <>Yorumlar{yorumSayisi ? <span className="detay-sekme-sayi">{yorumSayisi}</span> : null}</>, icerik: yorumlar }] : []),
+              ...(yorumlar ? [{ kimlik: "yorumlar", etiket: <>Yorumlar {yorumSayisi ? <small className="os5-sekme-sayi">{yorumSayisi}</small> : null}</>, icerik: yorumlar }] : []),
               { kimlik: "etkinlik", etiket: "Etkinlik", icerik: etkinlik },
               { kimlik: "bagli", etiket: "Bağlı kayıtlar", icerik: bagli },
             ]}

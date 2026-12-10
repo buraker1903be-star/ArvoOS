@@ -143,29 +143,60 @@
   .panel-root.os-yanli .os5-dugme-donen { animation-duration: 2s; }
 }
 
-/* ---------- Sekmeler (ArvoLab os5-bilesenler.css, d9ffc05c) ---------- */
-.os5-sekme-listesi { display: flex; gap: 4px; border-bottom: 1px solid var(--os5-yuzey-cizgi); overflow-x: auto; scrollbar-width: none; }
-.os5-sekme-listesi::-webkit-scrollbar { display: none; }
-.os5-sekme {
-  position: relative; flex: none;
-  min-height: var(--os5-kontrol-h-dokunma); padding: 0 12px;
-  border: 0; background: transparent;
-  font: inherit; font-size: var(--os5-fs-govde); font-weight: 500;
-  color: var(--os5-kontrol-ipucu); cursor: pointer;
-  transition: color var(--os5-sure-hizli) var(--os5-egri);
+/* ---------- Sekmeler: müşteri paneli standardı (10.12.2026) ----------
+   Görsel referans CRM → Genel Bakış → "Bugün ve geciken takipler"in
+   Tümü / Geciken / Bugün sekmeleri: kenarlıklı ortak kapsayıcı, seçili
+   sekme dolu (birincil), diğerleri sade; sayaç etiketin yanında küçük.
+   Eskiden panelde ~20 ayrı sekme stili vardı: alt çizgili (detay
+   sekmeleri, liste süzgeçleri, TalepAkis), hap biçimli (bildirimler,
+   müşteri sorgulama, pano), gölgeli segment (İK, raporlar, belge
+   metinleri) — her biri kendi boyu (30–44 px), köşesi ve seçili
+   işaretiyle. Artık hepsi bu sınıflardan:
+     • istemci sekmesi + panel: Sekmeler (sekmeler.tsx)
+     • adres taşıyan sekme: SekmeBaglantilari (sekme-baglantilari.tsx)
+     • kendi mantığını taşıyan şeritler (TalepAkis, Öncelikler, Termin…)
+       aynı sınıfları yazar; seçili durumu ARIA'dan okunur:
+       aria-selected / aria-current / aria-pressed. Görsel seçim ARIA'dan
+       ayrışıyorsa (rapor dönemi: "Özel aralık" açıkken "Bu Ay" hâlâ
+       aria-current) `data-secili="true|false"` görünümü belirler.
+   Sayfa CSS'i yalnızca KONUM yazar (kenar boşluğu, hizalama); sekmenin
+   kendisini yeniden boyamaz. */
+.os5-sekme-listesi {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-width: 0;
+  padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; vertical-align: middle;
+  /* Flex/grid ebeveynde satıra yayılmaz (referanstaki gibi içerik kadar). */
+  align-self: flex-start; justify-self: start;
 }
-.os5-sekme:hover { color: var(--os5-kontrol-yazi); }
-.os5-sekme[aria-selected="true"] { color: var(--os5-kontrol-yazi); font-weight: 600; }
-.os5-sekme[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--os5-dugme-birincil); }
-.os5-sekme:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--os5-kontrol-odak); border-radius: var(--os5-kontrol-r); }
+.os5-sekme-listesi::-webkit-scrollbar { display: none; }
+.os5-sekme-listesi .os5-sekme {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-sizing: border-box; min-height: 32px; margin: 0; padding: 0 14px;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.2;
+  color: var(--ink-soft); text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--os5-sure-hizli) var(--os5-egri), color var(--os5-sure-hizli) var(--os5-egri);
+}
+.os5-sekme-listesi .os5-sekme:hover { background: var(--surface-2); color: var(--ink); }
+.os5-sekme-listesi .os5-sekme:is([aria-selected="true"], [aria-current="page"], [aria-current="true"], [aria-pressed="true"], [data-secili="true"]):not([data-secili="false"]) {
+  background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); font-weight: var(--fw-medium);
+}
+.os5-sekme-listesi .os5-sekme:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; box-shadow: none; }
+.os5-sekme-listesi .os5-sekme::after { content: none; }
+/* Sayaç: etiketle aynı satırda, tabular; seçili sekmede yazı rengini alır. */
+.os5-sekme-listesi .os5-sekme-sayi { margin: 0; color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; line-height: 1; opacity: 1; }
+.os5-sekme-listesi .os5-sekme[data-ton="danger"] .os5-sekme-sayi { color: var(--danger); }
+.os5-sekme-listesi .os5-sekme:is([aria-selected="true"], [aria-current="page"], [aria-current="true"], [aria-pressed="true"], [data-secili="true"]):not([data-secili="false"]) .os5-sekme-sayi { color: inherit; opacity: .8; }
 .os5-sekme-paneli { padding-top: var(--os5-alan-aralik); }
-/* Bağlantı sekmeleri (sekme-baglantilari.tsx): aynı görünüm, seçili sekme aria-current. */
-a.os5-sekme { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.os5-sekme[aria-current="page"] { color: var(--os5-kontrol-yazi); font-weight: 600; }
-.os5-sekme[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--os5-dugme-birincil); }
-.os5-sekme-sayi { color: var(--os5-kontrol-ipucu); font-size: var(--os5-fs-meta, 12px); font-weight: 500; font-variant-numeric: tabular-nums; }
 .os5-sekme-paneli:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); border-radius: var(--os5-kontrol-r); }
-@media (prefers-reduced-motion: reduce) { .os5-sekme { transition: none; } }
+/* Dar ekran: şerit satırı doldurur; sekmeler sığıyorsa eşit genişler, sığmıyorsa şerit kendi içinde yatay kayar (sayfa taşmaz). */
+@media (max-width: 760px) {
+  .os5-sekme-listesi { display: flex; width: 100%; align-self: stretch; justify-self: stretch; }
+  .os5-sekme-listesi .os5-sekme { flex: 1 0 auto; padding-inline: 10px; }
+}
+/* Dokunmatik ekranda hedef panelin dokunma boyunda (44 px): şerit yatay kaydığında kısa hedef kaydırmayla dokunmayı karıştırıyordu (bildirim çekmecesinde ölçülmüştü). */
+@media (pointer: coarse) { .os5-sekme-listesi .os5-sekme { min-height: var(--os5-kontrol-h-dokunma, 44px); } }
+@media (prefers-reduced-motion: reduce) { .os5-sekme-listesi .os5-sekme { transition: none; } }
 
 /*
   ---------- Bölüm düzenleme düğmesi (02.12.2026, CRM detay standardı) ----------

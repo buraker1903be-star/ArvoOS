@@ -1,4 +1,5 @@
 import { ADIM_SABLONLARI } from "@/lib/adim-sablonlari-adresi";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
 import {
@@ -290,13 +291,8 @@ export default async function OperationsPanoPage({
       </header>
 
       {doluTurler.length > 1 || (seciliTur && !doluTurler.some((t) => t.code === seciliTur)) ? (
-        <nav className="pano-turler" aria-label="Çalışma türleri">
-          {doluTurler.map((tur) => (
-            <Link key={tur.code} href={adres({ tur: tur.code })} className={`pano-tur${tur.code === seciliTur ? " is-active" : ""}`} aria-current={tur.code === seciliTur ? "page" : undefined}>
-              {tur.name}<small>{turIsSayisi.get(tur.code) ?? 0}</small>
-            </Link>
-          ))}
-        </nav>
+        /* Panelin ortak sekme bileşeni (10.12.2026); eskiden dolgulu koyu haplar (pano-tur). */
+        <SekmeBaglantilari etiket="Çalışma türleri" className="pano-turler" sekmeler={doluTurler.map((tur) => ({ kimlik: tur.code, etiket: tur.name, href: adres({ tur: tur.code }), secili: tur.code === seciliTur, sayi: turIsSayisi.get(tur.code) ?? 0 }))} />
       ) : null}
 
       {/* Özet ve süzgeç tek satırda: solda sayılar, sağda süzgeçler.

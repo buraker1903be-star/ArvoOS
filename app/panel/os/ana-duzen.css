@@ -99,8 +99,6 @@
   .dash-v2.dash-ana > .dash-hero :is(.dash-yeni-talep, .dash-kurulum-devam) { height: var(--os5-kontrol-h-sik, 32px); min-height: var(--os5-kontrol-h-sik, 32px); padding-inline: var(--sp-3); justify-content: center; }
   .ana-izgara { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   /* Sekmeler alçak (dokunma hedefi 30 px; satırın kendisi 44 px'in üstünde). */
-  .ana-izgara .ana-oncelik-sekmeler { padding: 2px; }
-  .ana-izgara .ana-oncelik-sekmeler button { min-height: 30px; }
   /* Grafik başlığı tek satır: toplam ve değişim başlığın sağında yan yana. */
   .ana-izgara > .dash-chart .dash-card-head { align-items: center; }
   .ana-izgara > .dash-chart .dash-stat { display: flex; align-items: baseline; gap: 8px; }

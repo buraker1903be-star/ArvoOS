@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { MobilSatir } from "../crm/table-cells";
 import { getPanelContext } from "@/lib/panel-context";
 import { statusTone } from "@/lib/status-tone";
@@ -229,13 +230,8 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
     <div className="talep-izgara personel-iki ekip-izgara">
       <section className="panel-card talep-bilgi" aria-label="Ekip listesi">
         <div className="ekip-suzgec talep-suzgec ek-arac">
-          <nav className="ek-segment" aria-label="Durum">
-            {DURUM_SUZGECLERI.map(([kod, ad]) => (
-              <Link key={kod || "tumu"} href={adres({ durum: kod })} className={durum === kod ? "is-active" : undefined} aria-current={durum === kod ? "page" : undefined}>
-                {ad} <small>{durumSayisi(kod)}</small>
-              </Link>
-            ))}
-          </nav>
+          {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
+          <SekmeBaglantilari etiket="Durum" sekmeler={DURUM_SUZGECLERI.map(([kod, ad]) => ({ kimlik: kod || "tumu", etiket: ad, href: adres({ durum: kod }), secili: durum === kod, sayi: durumSayisi(kod) }))} />
           {/* Departman süzgeci eskiden sağdaki departman kartındaydı; o kartın
               yerini istatistikler aldı, süzgeç buraya geldi. */}
           <form action="/panel/hr" className="talep-ara talep-ara--secimli" role="search">
@@ -341,7 +337,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
           Sorunlu davet sekmesi yalnızca sorun varken çıkıyor; sekme adındaki
           sayı onu ilk bakışta gösteriyor. */}
       <div className="liste-sag">
-        <TalepAkis kimlik="ekip-sag" sinif="ek-sag" etiket="Ekip istatistikleri ve davetler" sekmeler={["İstatistikler", ...(canManageTeam ? [invitations.length ? `Davetler · ${invitations.length}` : "Davetler"] : []), ...(canManageTeam && sorunluDavetler.length ? [`Sorunlu · ${sorunluDavetler.length}`] : [])]}>
+        <TalepAkis kimlik="ekip-sag" sinif="ek-sag" standart etiket="Ekip istatistikleri ve davetler" sekmeler={["İstatistikler", ...(canManageTeam ? [invitations.length ? `Davetler · ${invitations.length}` : "Davetler"] : []), ...(canManageTeam && sorunluDavetler.length ? [`Sorunlu · ${sorunluDavetler.length}`] : [])]}>
           <IstatistikKarti
             kapsam="çalışan personel"
             kutular={[

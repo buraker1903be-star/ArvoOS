@@ -9,15 +9,7 @@
 .bugun-takip-bas { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .bugun-takip-bas h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
 
-/* Sekmeler: ArvoLab bölümlü kontrolü (seçili = koyu dolgu). */
-.bugun-takip-sekmeler { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; background: var(--surface); }
-.bugun-takip-sekmeler a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 8px; color: var(--ink-soft); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; white-space: nowrap; }
-.bugun-takip-sekmeler a small { font-size: var(--fs-micro); color: var(--muted); font-variant-numeric: tabular-nums; }
-.bugun-takip-sekmeler a[data-ton="danger"] small { color: var(--danger); }
-.bugun-takip-sekmeler a:hover { background: var(--surface-2); }
-.bugun-takip-sekmeler a[aria-current="page"] { background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
-.bugun-takip-sekmeler a[aria-current="page"] small { color: inherit; opacity: .8; }
-.bugun-takip-sekmeler a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Sekmeler (Tümü / Geciken / Bugün): panelin sekme standardının referansı; görünüm ortak bileşende (components/ui/os5-bilesenler.css, 10.12.2026). */
 
 .bugun-takip-kap { max-height: min(42dvh, 420px); overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
 /* Ertele menüsü açıkken kap kaymıyor: kayan kutu mutlak konumlu menüyü kesiyordu (takip.css'teki eski listeyle aynı ders). */
@@ -72,8 +64,6 @@ a.bugun-takip-ad:hover { text-decoration: underline; }
 */
 @media (max-width: 760px) {
   .bugun-takip { padding: 14px 16px; }
-  .bugun-takip-sekmeler { align-self: stretch; }
-  .bugun-takip-sekmeler a { flex: 1 1 0; justify-content: center; padding-inline: 8px; }
   .bugun-takip-kap { max-height: none; overflow: visible; }
   .bugun-takip-tablo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .bugun-takip-tablo, .bugun-takip-tablo tbody { display: block; }

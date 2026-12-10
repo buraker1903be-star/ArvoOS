@@ -328,7 +328,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {subscriptions.some((p) => p.code === "arvolab") ? <p className="ek-not">ArvoLab asistan kredisi ArvoLab&apos;daki Abonelik ve kredi ekranından alınır; kredi ödemeleri burada, Ödemeler sekmesinde görünür.</p> : null}
       </section>
 
-      <TalepAkis kimlik="abonelik" sinif="abk-sekmeler" etiket="Faturalama" sekmeler={sekmeler} baslangic={baslangicSekmesi}>
+      <TalepAkis kimlik="abonelik" sinif="abk-sekmeler" standart etiket="Faturalama" sekmeler={sekmeler} baslangic={baslangicSekmesi}>
         {belgeler ? (
           <div className="abk-panel">
             {belgeler.proformalar.length || belgeler.faturalar.length ? <ul className="pu-liste abk-belgeler">

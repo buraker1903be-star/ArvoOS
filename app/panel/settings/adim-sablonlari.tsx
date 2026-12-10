@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { getPanelContext } from "@/lib/panel-context";
 import { OpsIcon } from "../operations/ops-shared";
@@ -129,19 +129,8 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
         </header>
 
         {turler.length ? (
-          <nav className="sablon-tur-seritleri" aria-label="Çalışma türleri">
-            {turler.map((t) => (
-              <Link
-                key={t.code}
-                href={adimSablonlariAdresi(t.code)}
-                className={`sablon-tur${t.code === seciliTur?.code ? " is-active" : ""}`}
-                aria-current={t.code === seciliTur?.code ? "page" : undefined}
-              >
-                {t.name}
-                {t.is_default ? <small>öntanımlı</small> : null}
-              </Link>
-            ))}
-          </nav>
+          /* Panelin ortak sekme bileşeni (10.12.2026); eskiden dolgulu koyu haplar (sablon-tur). "öntanımlı" sayaç yerinde. */
+          <SekmeBaglantilari etiket="Çalışma türleri" className="sablon-tur-seritleri" sekmeler={turler.map((t) => ({ kimlik: t.code, etiket: t.name, href: adimSablonlariAdresi(t.code), secili: t.code === seciliTur?.code, sayi: t.is_default ? "öntanımlı" : null }))} />
         ) : (
           <p className="sablon-hint">
             Henüz çalışma türü yok; işler varsayılan sekiz adımla açılıyor. İlk türü ekleyince kendi listenizi

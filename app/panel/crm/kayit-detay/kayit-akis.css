@@ -11,3 +11,7 @@
   düzenine göre belirlediği genişlikte açar.
 */
 .talep-akis-sec{display:none}
+
+/* Standart kipte şerit (10.12.2026, `standart`): görünüm ortak sekme sınıflarında; burada yalnızca kartın içindeki yeri. */
+.talep-akis>.talep-akis-standart{display:flex;width:fit-content;max-width:calc(100% - var(--sp-3) * 2);margin:var(--sp-3) var(--sp-3) 0}
+@media (max-width:760px){.talep-akis>.talep-akis-standart{width:auto}}

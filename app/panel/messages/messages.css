@@ -196,9 +196,8 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
 .msg-sheet h3{margin:0;font-size:18px;font-weight:700;letter-spacing:-.015em}
 .msg-sheet-title{margin:0;font-size:16px;font-weight:650}
 .msg-sheet .msg-search--sheet{margin:0}
-.msg-segment{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--n-300) 42%,transparent)}
-.msg-segment button{min-height:32px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background-color .25s var(--msg-ease),box-shadow .25s var(--msg-ease)}
-.msg-segment button.is-active{background:var(--surface);box-shadow:0 1px 3px rgba(11,27,46,.12),0 0 0 .5px rgba(11,27,46,.06)}
+/* Kişi / Grup: panelin ortak sekme standardı (os5-bilesenler.css, 10.12.2026); iki eşit sütun korunuyor. */
+.os5-sekme-listesi.msg-segment{display:grid;grid-template-columns:1fr 1fr;width:100%}
 .msg-field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px;font-weight:600}
 .msg-field input{height:42px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;outline:none}
 .msg-field input:focus{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}

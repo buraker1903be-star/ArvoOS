@@ -33,17 +33,8 @@
 /* Sekmeler: mockup'taki bölünmüş düğme; seçili sekme koyu zemin. */
 /* Hafif köşeli parçalı seçim (07.12.2026): panelin öteki denetimleriyle aynı
    köşe değişkeni. Eskiden hap biçimindeydi; aynı ekrandaki düğmeler 4px. */
-.ana-oncelik-sekmeler { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r, var(--r-pill)); background: var(--surface-sunken); }
-.ana-oncelik-sekmeler button {
-  display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 14px;
-  border: 0; border-radius: calc(var(--os5-kontrol-r, 999px) - 1px); background: transparent; color: var(--ink-soft);
-  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); cursor: pointer;
-}
-.ana-oncelik-sekmeler button small { color: var(--muted); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
-.ana-oncelik-sekmeler button[data-ton="danger"] small { color: var(--danger); font-weight: var(--fw-semibold); }
-.ana-oncelik-sekmeler button[aria-selected="true"] { background: var(--primary); color: var(--primary-on); font-weight: var(--fw-semibold); }
-.ana-oncelik-sekmeler button[aria-selected="true"] small { color: var(--primary-on); }
-.ana-oncelik-sekmeler button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Sekmeler (Tümü / Geciken / Bugün): panelin ortak sekme standardı (os5-bilesenler.css, 10.12.2026); burada yalnızca konum. Eskiden 3 px iç boşluklu, 4 px köşeli kendi segmentiydi. */
+.ana-oncelik-sekmeler { align-self: flex-start; }
 
 .ana-oncelik-liste, .ana-teslim-liste { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 .ana-oncelik-liste > li + li, .ana-teslim-liste > li + li { border-top: 1px solid var(--line-soft); }
@@ -111,7 +102,7 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
   .ana-oncelikler > .ana-bolum-bas .ana-bolum-tumu { grid-column: 3; grid-row: 1; align-self: center; }
   .ana-oncelikler > .ana-oncelik-sekmeler { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; }
   .ana-oncelikler > .ana-bolum-govde, .ana-oncelikler > .ana-bolum-bos { grid-column: 1 / -1; grid-row: 2; }
-  .ana-oncelikler > .ana-bolum-bas h2, .ana-oncelikler > .ana-oncelik-sekmeler { min-height: var(--ana-bas); box-sizing: border-box; }
+  .ana-oncelikler > .ana-bolum-bas h2 { min-height: var(--ana-bas); box-sizing: border-box; }
   .ana-oncelikler > .ana-bolum-bas h2 { display: flex; align-items: center; }
 }
 /* Kısa dizüstü (1440×760): satırlar biraz alçak, üç satır yine sığar. */
@@ -137,7 +128,6 @@ a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2
   .ana-teslimler .ana-bolum-govde { height: auto; }
   .ana-oncelikler .ana-bolum-bos { justify-content: flex-start; height: 54px; min-height: 0; padding-block: 0; }
   .ana-oncelik-sekmeler { align-self: stretch; }
-  .ana-oncelik-sekmeler button { flex: 1 1 0; justify-content: center; min-height: 30px; padding: 0 8px; }
   .ana-oncelik-satir, .ana-teslim-satir { gap: 10px; padding: 6px 4px; }
   /* Zaman kendi genişliğini alır ve kısalmaz; dar kalırsa durum etiketi kısalır
      ("2 Ara 21:18 · 1 gün gecikti" uzun bir durumun altında kalıyordu, ölçüldü). */

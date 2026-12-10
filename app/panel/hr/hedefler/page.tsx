@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -198,21 +199,9 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
       </dl>
     </nav>
 
-    {/* Ay seçici: listelerdeki segment şeridiyle aynı. Bağlantıların
-        stili `.ek-arac .ek-segment a` ile geliyor, sarmalayıcı şart. */}
+    {/* Ay seçici: panelin ortak sekme bileşeni (10.12.2026, SekmeBaglantilari); eskiden `.ek-arac .ek-segment a` stiliydi. */}
     <div className="ek-arac hedefler-arac">
-      <nav className="ek-segment hedefler-aylar" aria-label="Hedef ayı">
-        {secenekler.map((secenek) => (
-          <Link
-            key={secenek}
-            href={`/panel/hr/hedefler?ay=${secenek}`}
-            className={secenek === ay ? "is-active" : undefined}
-            aria-current={secenek === ay ? "page" : undefined}
-          >
-            {ayEtiketi(secenek)}
-          </Link>
-        ))}
-      </nav>
+      <SekmeBaglantilari etiket="Hedef ayı" sekmeler={secenekler.map((secenek) => ({ kimlik: secenek, etiket: ayEtiketi(secenek), href: `/panel/hr/hedefler?ay=${secenek}`, secili: secenek === ay }))} />
     </div>
 
     {/*
