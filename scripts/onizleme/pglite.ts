@@ -859,6 +859,13 @@ values
   ('${MUSTERI}', 'aaaa0000-0000-4000-8000-000000000001', 'owner', '{}'::jsonb, true, now(), false)
 on conflict do nothing;
 
+/* Demo kurum sahibinin kullanım sözleşmesi onayı (10.12.2026): imza tarihi eksik sözleşmelerin kabulü bu
+   kurumun Kasım 2026 verisiyle yapılıyor; onaysız oturum tam ekran onay penceresine düşüp rapora varamıyordu. */
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('aaaa0000-0000-4000-8000-000000000001', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+on conflict do nothing;
+
 insert into public.organization_licenses
   (organization_id, plan_code, license_status, trial_started_at, current_period_start, current_period_end,
    user_limit, storage_limit_mb, ai_credit_limit, ai_credits_used, module_limits,
