@@ -71,7 +71,7 @@ export function RaporSayfasi({
     Eskiden dönem hapta, künyede ve her göstergenin "Dönem" rozetinde
     yazıyordu. Öteki raporlar değişmedi.
   */
-  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm";
+  const yalin = rapor.anahtar === "kokpit" || rapor.anahtar === "satis" || rapor.anahtar === "crm" || rapor.anahtar === "tahsilat";
   return (
     <div className={`rpt rpt-tonlar rapor-sayfa${yalin ? " rapor-sayfa--yalin" : ""}`}>
       {yalin ? null : (

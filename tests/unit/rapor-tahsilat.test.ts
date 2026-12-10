@@ -246,10 +246,11 @@ describe("tahsilat Excel sayfaları", () => {
   });
 
   it("tutarları liraya çevirir", () => {
-    const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]) === ad)?.[1];
-    assert.deepEqual(oku("Dönemde tahsil edilen"), { deger: 3000, bicim: "para" });
-    assert.deepEqual(oku("Açık alacak (şu an)"), { deger: 2000, bicim: "para" });
-    assert.deepEqual(oku("Önümüzdeki ay beklenen"), { deger: 2000, bicim: "para" });
+    /* Etiketler ekranla aynı (10.12.2026, RPR-03 düzeni): kart adı + kapsamı. */
+    const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]).startsWith(ad))?.[1];
+    assert.deepEqual(oku("Dönem tahsilatı (seçili dönemde gerçekleşen, TRY)"), { deger: 3000, bicim: "para" });
+    assert.deepEqual(oku("Güncel açık alacak (bugün, dönemden bağımsız)"), { deger: 2000, bicim: "para" });
+    assert.deepEqual(oku("Gelecek ay beklenen tahsilat ("), { deger: 2000, bicim: "para" });
   });
 
   it("her sayfada satır uzunluğu sütun sayısına eşit", () => {
@@ -265,6 +266,31 @@ describe("tahsilat Excel sayfaları", () => {
       model: calistir({ cariler: [cari({ bakiye: 100_000, taksitler: [taksit({ amount: 100_000, due_date: "2026-08-01" })] }) ] }),
       donemEtiket: "Bu ay",
     });
-    assert.equal(gecmisli[1].satirlar[0][0], "Vadesi geçmiş");
+    assert.equal(gecmisli[1].satirlar[0][0], "Vadesi geçmiş (aylara dağıtılmadı)");
+  });
+});
+
+/*
+  RPR-03 DÜZENİ (10.12.2026): takvim kapsamı ilk/son ayla, ufkun ötesi
+  ayrı, güncel durum kartları dönemden bağımsız.
+*/
+describe("tahsilat — takvim kapsamı ve güncel durum", () => {
+  it("takvimin ilk ve son ayı bugüne göre; 12 aydan uzak vade ayrı sayılır, aya yazılmaz", () => {
+    const m = calistir({ cariler: [cari({ bakiye: 300_000, taksitler: [
+      taksit({ id: "a", amount: 100_000, due_date: "2026-11-20" }),
+      taksit({ id: "b", amount: 200_000, due_date: "2028-03-01" }),
+    ] })] });
+    assert.equal(m.takvimIlkAy, m.takvim.find((a) => a.tur === "ay")?.ay);
+    assert.equal(m.takvim.filter((a) => a.tur === "ay").length, 12);
+    assert.equal(m.takvimSonAy, m.takvim.filter((a) => a.tur === "ay").at(-1)?.ay);
+    assert.deepEqual(m.ufkunOtesi, { tutar: 200_000, adet: 1 });
+    assert.equal(m.takvim.reduce((t, a) => t + a.tutar, 0) + m.ufkunOtesi.tutar, m.planliKalan);
+  });
+
+  it("dönem değişince güncel durum (açık alacak, gecikmiş, gelecek ay) değişmez; yalnız dönem tahsilatı değişir", () => {
+    const girdi = { cariler: [cari({ bakiye: 200_000, taksitler: [taksit({ amount: 120_000, due_date: "2026-08-01" }), taksit({ id: "y", amount: 80_000, due_date: "2026-11-15" })] })] };
+    const a = calistir(girdi);
+    const b = calistir({ ...girdi, donem: { startKey: "2026-01-01", endKey: "2026-12-31", key: "bu_yil" } });
+    assert.deepEqual([b.acikBakiye, b.gecikmisKalan, b.planliKalan, b.plansizKalan, b.onumuzdekiAy], [a.acikBakiye, a.gecikmisKalan, a.planliKalan, a.plansizKalan, a.onumuzdekiAy]);
   });
 });

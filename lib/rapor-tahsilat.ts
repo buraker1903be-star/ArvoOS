@@ -48,6 +48,8 @@ export type TahsilatCarisi = {
   bakiye: number;
   netTahsilat: number;
   taksitler: DagitilacakTaksit[];
+  /** Tek imzalı sözleşmesi varsa kimliği (alacak detayı bağlantısı). */
+  sozlesmeId?: string | null;
 };
 
 /*
@@ -60,7 +62,28 @@ export type TahsilatCarisi = {
 export type AyTuru = "ay" | "gecmis" | "vadesiz";
 export type AyBeklentisi = { tur: AyTuru; ay: string; etiket: string; tutar: number; adet: number };
 export type AyTahsilati = { ay: string; etiket: string; tutar: number };
-export type MusteriAlacagi = { id: string; ad: string; bakiye: number; gecikmis: number; yaklasan: number; enEskiVade: string | null };
+export type MusteriAlacagi = {
+  id: string; ad: string; bakiye: number; gecikmis: number; yaklasan: number; enEskiVade: string | null;
+  /** Müşterinin tek imzalı sözleşmesi varsa onun kimliği: satır alacak detayını açar; yoksa müşteri ekstresi. */
+  sozlesmeId?: string | null;
+};
+
+/*
+  TAHSİLATLAR LİSTESİNİN "VADESİ GEÇEN"İ (10.12.2026, RPR-03 düzeni).
+  Rapordaki "Vadesi geçmiş taksitler" yalnızca ÖDEME PLANI taksitlerinin
+  gecikmiş kalanı. Finans → Tahsilatlar → Vadesi geçen ise alacak
+  KALEMLERİNİ sayıyor (lib/finans/veri → alacaklariKur): taksitlerin
+  yanında plana girmemiş sözleşme tutarı, ek hizmet ve sözleşmesiz defter
+  borcu da var. İki sayı ayrı soru; fark kalem türüyle ekranda yazıyor.
+  Yalnız TRY (listenin kartı da TRY topluyor).
+*/
+export type ListeVadesiGecen = {
+  tutar: number; adet: number;
+  taksit: { tutar: number; adet: number };
+  plansiz: { tutar: number; adet: number };
+  ekHizmet: { tutar: number; adet: number };
+  borc: { tutar: number; adet: number };
+};
 
 export type TahsilatModeli = {
   /** Dönemde kasaya giren (credit). */
@@ -80,6 +103,13 @@ export type TahsilatModeli = {
   /** Vadesi geçmiş + gelecek 12 ay. */
   takvim: AyBeklentisi[];
   onumuzdekiAy: AyBeklentisi | null;
+  /** Takvimin ilk ve son ayı ("2026-12", "2027-11"): kapsam ekranda yazıyor. */
+  takvimIlkAy: string;
+  takvimSonAy: string;
+  /** Vadesi takvim ufkunun (12 ay) ötesinde kalan planlı taksitler. */
+  ufkunOtesi: { tutar: number; adet: number };
+  /** Tahsilatlar listesinin Vadesi geçen toplamı (karşılaştırma); verilmediyse null. */
+  listeVadesiGecen: ListeVadesiGecen | null;
   /** Dönemin aylık gerçekleşen tahsilatı (seri). */
   aylikTahsilat: AyTahsilati[];
   musteriler: MusteriAlacagi[];
@@ -104,6 +134,7 @@ export function tahsilatModeli({
   bugun,
   hareketler,
   cariler,
+  listeVadesiGecen = null,
   ayIleri = 12,
   aySeri = 6,
 }: {
@@ -112,6 +143,7 @@ export function tahsilatModeli({
   bugun: string;
   hareketler: readonly TahsilatHareketi[];
   cariler: readonly TahsilatCarisi[];
+  listeVadesiGecen?: ListeVadesiGecen | null;
   ayIleri?: number;
   aySeri?: number;
 }): TahsilatModeli {
@@ -164,6 +196,7 @@ export function tahsilatModeli({
   let planliKalan = 0;
   let gecikmisKalan = 0;
   let gecikmisAdet = 0;
+  const ufkunOtesi = { tutar: 0, adet: 0 };
   const musteriler: MusteriAlacagi[] = [];
 
   for (const cari of cariler) {
@@ -191,12 +224,12 @@ export function tahsilatModeli({
          düşürülmüyor; son ayın kovasına eklemek de onu yanlış aya
          yazmak olurdu — bu yüzden takvimde yok ama `planliKalan`'a
          giriyor ve ikisi arasındaki fark raporda yazılı. */
-      if (kova) { kova.tutar += t.kalan; kova.adet += 1; }
+      if (kova) { kova.tutar += t.kalan; kova.adet += 1; } else { ufkunOtesi.tutar += t.kalan; ufkunOtesi.adet += 1; }
       if (gunFarki(bugun, t.due_date) <= YAKLASAN_GUN) cariYaklasan += t.kalan;
     }
 
     if (cari.bakiye > 0 || cariGecikmis > 0) {
-      musteriler.push({ id: cari.id, ad: cari.ad, bakiye: cari.bakiye, gecikmis: cariGecikmis, yaklasan: cariYaklasan, enEskiVade });
+      musteriler.push({ id: cari.id, ad: cari.ad, bakiye: cari.bakiye, gecikmis: cariGecikmis, yaklasan: cariYaklasan, enEskiVade, sozlesmeId: cari.sozlesmeId ?? null });
     }
   }
 
@@ -219,12 +252,20 @@ export function tahsilatModeli({
     plansizKalan: Math.max(0, acikBakiye - planliKalan),
     takvim,
     onumuzdekiAy: ileriAylar.get(sonrakiAy) ?? null,
+    takvimIlkAy: [...ileriAylar.keys()][0],
+    takvimSonAy: [...ileriAylar.keys()][ileriAylar.size - 1],
+    ufkunOtesi,
+    listeVadesiGecen,
     aylikTahsilat: [...seri.values()],
     musteriler: musteriler
       .sort((a, b) => b.gecikmis - a.gecikmis || b.bakiye - a.bakiye || a.ad.localeCompare(b.ad, "tr"))
       .slice(0, 20),
   };
 }
+
+/** Takvim satırının ekrandaki adı: geçmiş ve vadesiz satırlar aylara karışmıyor. */
+export const takvimEtiketi = (a: AyBeklentisi) =>
+  a.tur === "gecmis" ? "Vadesi geçmiş (aylara dağıtılmadı)" : a.tur === "vadesiz" ? "Vadesi girilmemiş" : a.etiket;
 
 /* ---------- Excel ---------- */
 const lira = (kurus: number) => kurus / 100;
@@ -237,33 +278,45 @@ export function tahsilatSayfalari({ model, donemEtiket }: { model: TahsilatModel
       ad: "Özet",
       sutunlar: [{ baslik: "Ölçüt", genislik: 36 }, { baslik: "Değer", genislik: 18 }],
       satirlar: [
+        /* Etiketler ekranla aynı (10.12.2026, RPR-03 düzeni): kart adı + kapsamı. */
         ["Dönem", donemEtiket],
-        ["Dönemde tahsil edilen", para(model.donemTahsilat)],
-        ["Dönemde iade", para(model.donemIade)],
-        ["Dönem net tahsilat", para(model.donemNet)],
+        ["Dönem tahsilatı (seçili dönemde gerçekleşen, TRY)", para(model.donemTahsilat)],
+        ["Dönem iadesi", para(model.donemIade)],
+        ["Dönem net tahsilatı", para(model.donemNet)],
         ["Tahsilat kaydı adedi", sayi(model.donemAdet)],
-        ["Açık alacak (şu an)", para(model.acikBakiye)],
-        ["Vadesi geçmiş taksitler (kalan)", para(model.gecikmisKalan)],
+        ["Güncel açık alacak (bugün, dönemden bağımsız)", para(model.acikBakiye)],
+        ["Planlı (ödeme planına bağlı)", para(model.planliKalan)],
+        ["Plansız (ödeme planı yok)", para(model.plansizKalan)],
+        ["Vadesi geçmiş taksitler (bugün, ödeme planına bağlı)", para(model.gecikmisKalan)],
         ["Vadesi geçmiş taksit adedi", sayi(model.gecikmisAdet)],
-        ["Ödeme planına bağlı kalan", para(model.planliKalan)],
-        ["Planı olmayan kalan", para(model.plansizKalan)],
-        ["Önümüzdeki ay beklenen", para(model.onumuzdekiAy?.tutar ?? 0)],
+        [`Gelecek ay beklenen tahsilat (${model.onumuzdekiAy?.etiket ?? "sonraki ay"}, bugüne göre)`, para(model.onumuzdekiAy?.tutar ?? 0)],
+        ["Gelecek ay taksit adedi", sayi(model.onumuzdekiAy?.adet ?? 0)],
+        ...(model.listeVadesiGecen ? [
+          ["Tahsilatlar → Vadesi geçen (tüm alacak kalemleri, TRY)", para(model.listeVadesiGecen.tutar)],
+          ["  · ödeme planı taksitleri", para(model.listeVadesiGecen.taksit.tutar)],
+          ["  · plana girmemiş sözleşme tutarı", para(model.listeVadesiGecen.plansiz.tutar)],
+          ["  · ek hizmet", para(model.listeVadesiGecen.ekHizmet.tutar)],
+          ["  · sözleşmesiz defter borcu", para(model.listeVadesiGecen.borc.tutar)],
+        ] : []),
       ] as Hucre[][],
     },
     {
       ad: "Beklenen tahsilat",
       sutunlar: [
-        { baslik: "Dönem", genislik: 20 },
-        { baslik: "Beklenen", bicim: "para" as const, genislik: 18 },
+        { baslik: "Ay", genislik: 34 },
+        { baslik: "Kalan taksit tutarı", bicim: "para" as const, genislik: 20 },
         { baslik: "Taksit adedi", bicim: "sayi" as const, genislik: 13 },
       ],
-      satirlar: model.takvim.map((a) => [a.etiket, lira(a.tutar), a.adet]),
+      satirlar: [
+        ...model.takvim.map((a) => [takvimEtiketi(a), lira(a.tutar), a.adet]),
+        ...(model.ufkunOtesi.adet ? [["Takvim ufkunun ötesi (12 aydan uzak vade)", lira(model.ufkunOtesi.tutar), model.ufkunOtesi.adet]] : []),
+      ] as Hucre[][],
     },
     {
       ad: "Gerçekleşen tahsilat",
       sutunlar: [
         { baslik: "Ay", genislik: 16 },
-        { baslik: "Tahsil edilen", bicim: "para" as const, genislik: 18 },
+        { baslik: "Gerçekleşen tahsilat", bicim: "para" as const, genislik: 20 },
       ],
       satirlar: model.aylikTahsilat.map((a) => [a.etiket, lira(a.tutar)]),
     },

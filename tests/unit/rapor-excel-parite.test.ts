@@ -191,9 +191,10 @@ describe("Excel ↔ ekran paritesi", () => {
       });
       const s = tahsilatSayfalari({ model: m, donemEtiket: "Bu ay" });
       const takvim = sutunToplami(s[1], 1);
-      const planli = ozet(s, "Ödeme planına bağlı kalan");
-      assert.ok(takvim <= planli + 0.005, `tohum ${tohum}: takvim ${takvim} > planlı ${planli}`);
-      yakin(ozet(s, "Açık alacak (şu an)"), planli + ozet(s, "Planı olmayan kalan"), `tohum ${tohum} bakiye`);
+      const planli = ozet(s, "Planlı (ödeme planına bağlı)");
+      /* Takvim sekmesi ufkun ötesini de ayrı satırda yazıyor (10.12.2026): toplamı planlı kalanın TAMAMI. */
+      yakin(takvim, planli, `tohum ${tohum}: takvim sekmesi ${takvim} ≠ planlı ${planli}`);
+      yakin(ozet(s, "Güncel açık alacak (bugün, dönemden bağımsız)"), planli + ozet(s, "Plansız (ödeme planı yok)"), `tohum ${tohum} bakiye`);
     }
   });
 });

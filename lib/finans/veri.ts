@@ -56,8 +56,12 @@ const SOZLESME_ALACAK_DURUMLARI = new Set(["signed", "completed"]);
 
 export const kalemKimligi = { taksit: (id: string) => `taksit:${id}`, hareket: (id: string) => `hareket:${id}`, plansiz: (id: string) => `plansiz:${id}` };
 
-/** Müşteriler, sözleşmeler, defter ve taksitler — tek okuma; hepsi sayfalı (satır tavanı sessizce kırpmasın). */
-export async function finansVerisi(ctx: FinansBaglami) {
+/**
+ * Müşteriler, sözleşmeler, defter ve taksitler — tek okuma; hepsi sayfalı (satır tavanı sessizce kırpmasın).
+ * Yalnız istemci ve kurum kimliği gerekiyor: Tahsilat ve Alacak raporu (RPR-03) kendi yetki denetimli
+ * istemcisiyle aynı alacak kalemlerini kuruyor (Tahsilatlar → Vadesi geçen karşılaştırması).
+ */
+export async function finansVerisi(ctx: { supabase: FinansBaglami["supabase"]; membership: { organization_id: string } }) {
   const { supabase, membership } = ctx;
   const org = membership.organization_id;
   const [musteriler, sozlesmeler, kayitlar, taksitlerHam] = await Promise.all([
