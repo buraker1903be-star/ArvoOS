@@ -49,6 +49,31 @@ describe("CRM analitiği — huni", () => {
     assert.equal(m.donusum, 25);
   });
 
+  it("teklif KAYDI olan nitelikli talebi ayrıca sayar (kokpit kapsamı), huniye dokunmaz", () => {
+    /*
+      10.12.2026: CRM hunisinde "Teklife geçen 2", kokpitte "Teklif 4"
+      görünüyordu. Huni talebin aşamasına bakıyor; kokpit teklif kaydına.
+      Önizleme verisindeki durum: iki talep "İnceleme"de ama teklifi var.
+    */
+    const talepler = [
+      talep({ id: "a", stage: "won" }),
+      talep({ id: "b", stage: "pre_review" }),
+      talep({ id: "c", stage: "proposal" }),
+      talep({ id: "d", stage: "academic_review" }),
+      talep({ id: "e", stage: "lead" }),
+      talep({ id: "f", stage: "lost" }),
+    ];
+    const m = crmModeli({
+      donem: EKIM, talepler, sozlesmeler: [sozlesme({ opportunity_id: "a" })],
+      musteriAdi: new Map(), cariAdi: new Map(),
+      /* "e" nitelikli değil, "f" arşivde: teklifleri olsa da kokpit saymaz. */
+      teklifKayitli: new Set(["b", "c", "d", "e", "f"]),
+    });
+    assert.equal(m.teklifli, 2, "aşamaya göre: won + proposal");
+    assert.equal(m.teklifKaydiOlan, 4, "kayda göre: a (imzalı) + b + c + d");
+    assert.equal(calistir({ talepler }).teklifKaydiOlan, null, "teklif kayıtları verilmediyse bilinmiyor");
+  });
+
   it("dönem dışındaki talebi saymaz", () => {
     const m = calistir({ talepler: [talep({ created_at: "2026-09-25T09:00:00Z" })] });
     assert.equal(m.yeniTalep, 0);

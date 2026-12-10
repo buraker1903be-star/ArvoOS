@@ -151,3 +151,13 @@
   .rpk-dikkat-tumu{display:none}
   .rpk-dikkat-kayit{padding:3px 0;margin:0}
 }
+
+/* ── CRM ve Müşteri Analitiği (RPR-02) · 10.12.2026 ───────── */
+/* Kapsam etiketi: dönem kartlarından ayrı duran tüm zamanlar ölçütü. */
+.rpc-kapsam{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink-soft);font-size:11.5px;font-weight:600;vertical-align:2px}
+.rpc-deger .rpk-panel-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.rpc-kaynak th:first-child{width:55%;white-space:normal}
+.rpc-aylik{min-height:0;gap:12px}
+.rpc-aylik .rapor-aylik-cubuk{height:110px}
+.rpc-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.rpc-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}

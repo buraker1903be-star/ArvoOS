@@ -75,7 +75,13 @@ export type CrmModeli = {
   yeniTalepDegeri: number;
   temas: number;
   nitelikli: number;
+  /** Talebin AŞAMASI Teklif ve sonrası (huni basamağı). */
   teklifli: number;
+  /**
+   * Yönetici Kokpiti'nin "Teklif" kapsamı: nitelikli yeni talep içinde geçerli
+   * teklif kaydı ya da imzalı sözleşmesi olan. Teklif kayıtları verilmediyse null.
+   */
+  teklifKaydiOlan: number | null;
   kazanilan: number;
   kayip: number;
   /** Kazanılan / yeni talep; talep yoksa null. */
@@ -92,6 +98,8 @@ export type CrmModeli = {
   enDegerli: MusteriSatiri[];
   /** Ömür boyu müşteri başına ortalama sözleşme tutarı. */
   musteriBasina: number;
+  /** Ömür boyu imzalı sözleşmesi olan müşteri (ortalamanın paydası). */
+  musteriSayisi: number;
   /** Cari kaydı olmayan imzalı sözleşme: kimlik addan türetildi. */
   kimliksizSozlesme: number;
   aylik: AyKazanimi[];
@@ -114,6 +122,7 @@ export function crmModeli({
   sozlesmeler,
   musteriAdi,
   cariAdi,
+  teklifKayitli,
   aySayisi = 6,
 }: {
   donem: Donem;
@@ -124,6 +133,8 @@ export function crmModeli({
   musteriAdi: ReadonlyMap<string, string>;
   /** Cari kimliği → cari adı (gerçek kimlik). */
   cariAdi: ReadonlyMap<string, string>;
+  /** Geçerli (yerine yenisi gelmemiş) teklifi olan talep kimlikleri. */
+  teklifKayitli?: ReadonlySet<string>;
   aySayisi?: number;
 }): CrmModeli {
   const aralikta = aralikYuklemi(donem);
@@ -134,6 +145,19 @@ export function crmModeli({
   const nitelikli = yeniler.filter((t) => nitelikliAday(t.stage)).length;
   const teklifli = yeniler.filter((t) => teklifeGecti(t.stage)).length;
   const kazanilan = yeniler.filter((t) => kazanildi(t.stage)).length;
+  /*
+    İKİ "TEKLİF" SAYISI (10.12.2026, kurum sahibinin sorusu: CRM hunisinde
+    "Teklife geçen 2", kokpitte "Teklif 4"). İkisi de doğru, kapsamları farklı:
+    huni talebin AŞAMASINA bakıyor; kokpit (lib/rapor-kokpit.ts → huniTeklif)
+    nitelikli talepler içinde geçerli teklif KAYDI ya da imzalı sözleşmesi
+    olanları sayıyor. Aşaması "Ön inceleme"de kalmış ama teklifi gönderilmiş
+    talep ikincisine girer, birincisine girmez. Huni hesabı değişmedi; kokpit
+    kapsamı burada da sayılıyor ki ekran farkı rakamla söyleyebilsin.
+  */
+  const imzaliTalep = new Set(sozlesmeler.filter((c) => IMZALI.has(c.status)).map((c) => c.opportunity_id).filter((v): v is string => Boolean(v)));
+  const teklifKaydiOlan = teklifKayitli
+    ? yeniler.filter((t) => nitelikliAday(t.stage) && (teklifKayitli.has(t.id) || imzaliTalep.has(t.id) || kazanildi(t.stage))).length
+    : null;
   /* Kayıp DÖNEMDE KAYBEDİLENLER: talep eski olabilir, kayıp kararı
      bu dönemde verilmiş olabilir. `updated_at` o kararın anı. */
   const kayipTalepler = talepler.filter((t) => t.stage === "lost" && aralikta(t.updated_at));
@@ -249,6 +273,7 @@ export function crmModeli({
     temas,
     nitelikli,
     teklifli,
+    teklifKaydiOlan,
     kazanilan,
     kayip: kayipTalepler.length,
     donusum: yeniler.length ? (kazanilan / yeniler.length) * 100 : null,
@@ -260,6 +285,7 @@ export function crmModeli({
     tekrarOrani: donemdeImzalayan.length ? (tekrarEden / donemdeImzalayan.length) * 100 : null,
     enDegerli,
     musteriBasina: musteriler.size ? Math.round(toplamTutar / musteriler.size) : 0,
+    musteriSayisi: musteriler.size,
     kimliksizSozlesme,
     aylik: [...aylar.values()],
   };
@@ -282,7 +308,8 @@ export function crmSayfalari({ model, donemEtiket }: { model: CrmModeli; donemEt
         ["Yeni talep tahmini değeri", para(model.yeniTalepDegeri)],
         ["Temas kurulan", sayi(model.temas)],
         ["Nitelikli aday", sayi(model.nitelikli)],
-        ["Teklife geçen", sayi(model.teklifli)],
+        ["Teklif aşamasına geçen (talep aşamasına göre)", sayi(model.teklifli)],
+        ["Teklif kaydı olan nitelikli talep (Yönetici Kokpiti kapsamı)", model.teklifKaydiOlan === null ? "—" : sayi(model.teklifKaydiOlan)],
         ["Kazanılan", sayi(model.kazanilan)],
         ["Kaybedilen", sayi(model.kayip)],
         ["Talep → kazanım dönüşümü", oran(model.donusum)],

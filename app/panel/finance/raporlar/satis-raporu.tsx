@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { istanbulMidnight, monthStartKey } from "@/lib/istanbul-date";
-import { gunYazisi } from "@/lib/rapor-donemi";
+import { ayYazisi, gunYazisi } from "@/lib/rapor-donemi";
 import { kimliklerle, tumSatirlar } from "@/lib/rapor-okuma";
 import { satisModeli, type SatisModeli, type SatisSozlesmesi, type SatisTalebi, type SatisTeklifi } from "@/lib/rapor-satis";
 import { cssVar, Icon, money, percent, TutarlilikUyarisi } from "./rapor-parcalari";
@@ -223,9 +223,6 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
   </div>;
 }
 
-const AY_ADI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-/** "2026-07" → "Temmuz 2026" */
-const ayYazisi = (ay: string) => `${AY_ADI[Number(ay.slice(5, 7)) - 1]} ${ay.slice(0, 4)}`;
 
 type DovizOzeti = { birim: string; tutar: number; adet: number; teklifAdet: number; teklifTutari: number };
 /* Excel'in "Döviz" sekmesi satırlarından (ölçüt × birim) ekranın birim başına tek satırı. */

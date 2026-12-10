@@ -158,7 +158,10 @@ export function kokpitModeli({
     { label: "Gelen lead", value: incoming.length, detail: "Yeni müşteri adayı" },
     { label: "Ulaşılan", value: reached.length, detail: incoming.length ? `${percent((reached.length / incoming.length) * 100)} erişim` : "—" },
     { label: "Nitelikli lead", value: qualified.length, detail: reached.length ? `${percent((qualified.length / reached.length) * 100)} nitelikli` : "—" },
-    { label: "Teklif", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
+    /* "Teklif verilen" (10.12.2026): teklif KAYDINA göre. CRM raporunun hunisi
+       talebin AŞAMASINA göre "Teklif aşamasında" sayıyor; eskiden ikisi de
+       "Teklif" diyordu ve 4 ile 2 çelişki gibi görünüyordu. */
+    { label: "Teklif verilen", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
     { label: "Satışa dönen", value: huniSatis.length, detail: reached.length ? `${percent(conversion)} dönüşüm` : "—" },
   ];
   const maxFunnel = Math.max(1, ...funnel.map((row) => row.value));

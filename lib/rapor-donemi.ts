@@ -75,3 +75,7 @@ export const aralikYuklemi = ({ startKey, endKey }: Donem) => (deger: string | n
   const gun = gunAnahtari(deger);
   return gun >= startKey && gun <= endKey;
 };
+
+const AY_TAM_ADI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+/** "2026-07" → "Temmuz 2026". Grafiklerin kapsadığı ayları yazmak için (RPR-01, RPR-02). */
+export const ayYazisi = (ay: string) => `${AY_TAM_ADI[Number(ay.slice(5, 7)) - 1]} ${ay.slice(0, 4)}`;
