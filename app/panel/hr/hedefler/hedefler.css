@@ -20,6 +20,12 @@
 .hedefler-sayfa{display:flex;flex-direction:column;gap:var(--sp-3)}
 .talep-bas-eylem form{margin:0}
 
+/* Hedef ve sorumlu sütunları tablo görünümünde daralmasın: "Aylık satış hedefi" üç satıra kırılıp kesiliyordu (İK kabulü, 10.12.2026). */
+@media (min-width:761px){
+  .hedefler-tablo :is(th,td):nth-child(1){min-width:170px}
+  .hedefler-tablo :is(th,td):nth-child(2){min-width:200px}
+}
+
 /* Sorumlu hücresi: baş harf rozeti + ad + departman, tek satırda kalıp taşarsa üç nokta. */
 .hedefler-kisi>i{width:26px;height:26px;font-size:11px}
 .hedefler-kisi>span{display:flex;flex-direction:column;gap:0;min-width:0;line-height:1.3}
@@ -61,6 +67,8 @@
 */
 .hedefler-arac{margin-top:calc(var(--sp-1) * -1)}
 .hedefler-kart{padding:0}
+/* Kartın dolgusu 0 (tablo kenardan kenara); ortak süzgeç satırı kenara yapışıyordu. */
+.hedefler-kart>.liste-suzgec{padding:var(--sp-4) var(--sp-5) 0}
 .hedefler-tablo-sarmal{margin:0}
 .hedefler-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:0}
 .hedefler-eylem{flex:0 0 auto;margin:0;padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--line-soft)}

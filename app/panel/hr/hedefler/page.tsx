@@ -3,6 +3,7 @@ import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { TabloBasligi } from "../../crm/tablo/tablo-basligi";
 import { siralamaCoz, sonrakiSiralama, type Sutun } from "@/lib/tablo-tercihleri";
 import { DurumEtiketi } from "../../components/ui";
+import { MobilSatir } from "../../crm/table-cells";
 import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -345,6 +346,11 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
                       </details>
                     ) : null}
                   </td>
+                  {/* Telefonda ortak liste kartı (Personel ve CRM listeleriyle aynı); eskiden hücreler satır içine dizilip durum etiketi başa düşüyordu. */}
+                  <MobilSatir href={`/panel/hr/${r.p.id}`} baslik={`${r.p.full_name} · Aylık satış hedefi`}
+                    durum={{ etiket: DURUM[r.durum][0], ton: DURUM[r.durum][1] }}
+                    alt={[ayEtiketi(ay), `${money(r.gerceklesen)} / ${money(r.tutar)} · %${r.yuzde.toLocaleString("tr-TR")}`]}
+                    isaretler={[r.adet ? { metin: `${r.adet} sözleşme`, ton: "sessiz" } : null]} />
                 </tr>
               ))}
             </tbody>
