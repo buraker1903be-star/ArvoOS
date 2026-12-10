@@ -10,6 +10,8 @@ import type { RaporGirdisi } from "./rapor-girdisi";
 import { FinansSatiri } from "../fn/liste/finans-tablosu";
 import { MobilSatir } from "../../crm/table-cells";
 import { raporSatiriEylemleri } from "@/lib/finans/satir-eylemleri";
+import { OZET_SATIR } from "./dokum-ozeti";
+import "./dokum-ozeti.css";
 import "../fn/liste/fn-liste.css";
 import "../../crm/crm.css";
 import "../../crm/crm-liste.css";
@@ -59,7 +61,7 @@ export const DOKUM_DEGISKENLERI = ["dokum_sirala", "dokum_yon"] as const;
 export type DokumSatiri = { id: string };
 
 export async function RaporDokumu<T extends DokumSatiri>({
-  tablo, girdi, kayitlar, siraAnahtarlari, satir, aciklama,
+  tablo, girdi, kayitlar, siraAnahtarlari, satir, aciklama, ozet = false,
 }: {
   tablo: TabloAnahtari;
   girdi: RaporGirdisi;
@@ -69,6 +71,12 @@ export async function RaporDokumu<T extends DokumSatiri>({
   satir: (kayit: T, gorunen: Sutun[]) => ReactNode;
   /** Tablonun altyazısı (eski caption): sütunun kararı nasıl değiştirdiği. */
   aciklama?: ReactNode;
+  /*
+    Ekran özeti (10.12.2026, dokum-ozeti.tsx): sıralamadan SONRA ilk 5 satır
+    görünür, kalanı ikinci gövdede ekranda gizli, baskıda açık. Sıralama
+    tüm kümeye uygulandığı için "ilk 5" seçili sıranın ilk beşi.
+  */
+  ozet?: boolean;
 }) {
   const katalog = kullaniciKatalogu(tablo, null, () => true);
   const params = girdi.params ?? {};
@@ -95,8 +103,11 @@ export async function RaporDokumu<T extends DokumSatiri>({
         {aciklama ? <caption className="rapor-dokum-aciklama">{aciklama}</caption> : null}
         <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={siralamaAdresi} />
         <tbody>
-          {liste.map((k) => <Fragment key={k.id}>{satir(k, gorunen)}</Fragment>)}
+          {(ozet ? liste.slice(0, OZET_SATIR) : liste).map((k) => <Fragment key={k.id}>{satir(k, gorunen)}</Fragment>)}
         </tbody>
+        {ozet && liste.length > OZET_SATIR ? <tbody className="rapor-ozet-disi">
+          {liste.slice(OZET_SATIR).map((k) => <Fragment key={k.id}>{satir(k, gorunen)}</Fragment>)}
+        </tbody> : null}
       </table>
       <SatirTiklama />
       <TabloSutunlari tablo={tablo} katalog={katalog} baslangic={tercih} />

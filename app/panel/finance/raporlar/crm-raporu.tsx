@@ -9,6 +9,7 @@ import "./kokpit.css";
 import { crmTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { TumunuGor, ozetDisi } from "./dokum-ozeti";
 import { DOKUM_SIRA_ANAHTARLARI, degerliMusteriler } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
@@ -167,6 +168,46 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
     "Müşteri değeri" bölümünde, kapsamı başlığında yazılı. Ölçüt tanımları
     ilgili bölümün altında kısa notta. Hesaplar değişmedi.
   */
+  /* Aynı döküm iki yerde (10.12.2026, dokum-ozeti.tsx): ekranda ilk 5, çekmecede tamamı. */
+  const degerliDokumu = (ozet: boolean) => (
+    <RaporDokumu
+      ozet={ozet}
+      tablo="rapor_crm_degerli"
+      girdi={girdi}
+      kayitlar={degerliMusteriler(m.enDegerli)}
+      siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_crm_degerli}
+      aciklama={m.kimliksizSozlesme ? <>
+        {m.kimliksizSozlesme} imzalı sözleşmenin cari kaydı yok; o müşteriler
+        ADINDAN gruplandı. Aynı müşteri farklı yazımlarla girildiyse iki satır
+        görünebilir — cari kaydı açıldığında birleşir.
+      </> : null}
+      satir={(x, gorunen) => {
+        /* Cari kaydı varsa Finans'ın müşteri çekmecesi; yoksa satır
+           bağlantısız (menüde "Cari ekstre" de yok) — tıklanıp boş sayfa
+           açmak, kaydın olmadığını hata gibi göstermek olurdu. */
+        const ac = x.cariId ? { etiket: "Müşteriyi aç", href: `/panel/finance?musteri=${x.cariId}` } : null;
+        const alt = x.sozlesmeAdet > 1 ? "Tekrar eden müşteri" : x.cariId ? "Cari hesabı var" : "Cari kaydı yok";
+        return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac ?? { etiket: "Sözleşmeleri gör", href: `/panel/crm/contracts?search=${encodeURIComponent(x.ad)}` }}
+          baslik={x.ad} konu={alt} cariId={x.cariId} alt={[alt, `${x.sozlesmeAdet} sözleşme`]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
+          hucreler={{
+            musteri: <td data-label="Müşteri">{ac ? <Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link> : <span className="crm-table-title">{x.ad}</span>}<span className="crm-table-sub">{alt}</span></td>,
+            adet: <TutarHucresi etiket="Sözleşme">{x.sozlesmeAdet}</TutarHucresi>,
+            ilk: <MetinHucresi etiket="İlk imza">{gunYazisi(x.ilkIs)}</MetinHucresi>,
+            son: <MetinHucresi etiket="Son imza">{gunYazisi(x.sonIs)}</MetinHucresi>,
+            toplam: <TutarHucresi etiket="Toplam sözleşme değeri" guclu>{money(x.tutar)}</TutarHucresi>,
+          }} />;
+      }}
+    />
+  );
+  /* Kayıp nedenleri uzunsa ekranda ilk 5 (en sık üstte), tamamı çekmecede ve baskıda. */
+  const kayipListesi = (ozet: boolean) => (
+    <ul className="rpt-lost">
+      {m.kayipSebepleri.map((s, i) => <li key={s.ad} className={ozet ? ozetDisi(i) : undefined}>
+        <div className="rpt-lost-top"><b>{s.ad}</b><span>{s.adet} talep</span></div>
+        <div className="rpt-lost-track"><i style={cssVar("--w", `${(s.adet / enYuksekSebep) * 100}%`)} /></div>
+      </li>)}
+    </ul>
+  );
   return <div className="rpk">
     <TutarlilikUyarisi bulgular={bulgular} />
 
@@ -186,19 +227,36 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
 
     <div className="rpk-analiz">
       <TalepHunisi m={m} />
-      <TalepKaynaklari m={m} />
+      <TalepKaynaklari m={m} girdi={girdi} />
     </div>
 
+    {/* SIRA (10.12.2026, ilk dört raporun kompakt düzeni): müşteri başına ortalama toplam sözleşme değeri ve kapsamı
+        (Tüm zamanlar · TRY) huni ve kaynakların hemen altında, ilk ekranda; tablosu ilk 5 müşteri. Eskiden bölüm kayıp
+        nedenleri ve aylık grafiğin altında, 1.000 px'in ötesinde başlıyordu. */}
+    <section className="rapor-blok rpc-deger" aria-labelledby="rpc-deger">
+      <header className="rpk-panel-bas">
+        {/* Ad ölçütü söylüyor (10.12.2026): müşterinin TÜM ZAMANLARDAKİ imzalı TRY sözleşmelerinin toplamı, müşteri sayısına bölünür. Eskiden başlık yalnızca "Müşteri değeri"ydi. */}
+        <div><h2 id="rpc-deger">Müşteri başına ortalama toplam sözleşme değeri <span className="rpk-kapsam">Tüm zamanlar</span> <span className="rpk-kapsam">TRY</span></h2><p>Dönem seçiminden bağımsız · imzalı sözleşmeler · tabloda en değerli 20 müşteri</p></div>
+        <div className="rpk-panel-ozet">
+          <b>{m.musteriSayisi ? money(m.musteriBasina) : "—"}</b>
+          <span>{m.musteriSayisi ? `${money(m.musteriToplam)} ÷ ${m.musteriSayisi} müşteri` : "İmzalı TRY sözleşmesi olan müşteri yok"}</span>
+        </div>
+      </header>
+      {m.enDegerli.length ? (
+        <>
+          {degerliDokumu(true)}
+          <TumunuGor girdi={girdi} anahtar="crm_degerli" adet={m.enDegerli.length} baslik="En değerli müşteriler" birim="müşteri" tam={() => degerliDokumu(false)} />
+        </>
+      ) : <p className="rpt-empty-note">Henüz imzalanmış sözleşme yok.</p>}
+    </section>
     <div className="rapor-ikili rps-ikili">
       <section className="rapor-blok">
         <div className="rapor-blok-bas"><h3>Neden kaybedildi?</h3><span>Müşterinin teklifi dönemde reddettiği talepler (ret tarihine göre)</span></div>
         {m.kayipSebepleri.length ? (
-          <ul className="rpt-lost">
-            {m.kayipSebepleri.map((s) => <li key={s.ad}>
-              <div className="rpt-lost-top"><b>{s.ad}</b><span>{s.adet} talep</span></div>
-              <div className="rpt-lost-track"><i style={cssVar("--w", `${(s.adet / enYuksekSebep) * 100}%`)} /></div>
-            </li>)}
-          </ul>
+          <>
+            {kayipListesi(true)}
+            <TumunuGor girdi={girdi} anahtar="crm_kayip" adet={m.kayipSebepleri.length} baslik="Neden kaybedildi?" birim="neden" tam={() => kayipListesi(false)} />
+          </>
         ) : <p className="rpt-empty-note">{m.kayipTarihsiz ? "Bu dönemde tarihi doğrulanan kayıp yok." : "Bu dönemde kaybedildi olarak işaretlenen talep yok."}</p>}
         {/* Tarih tahmin edilmiyor (Faz 19, lib/rapor-crm → GEÇİŞ TARİHLERİ): elle kaybedildi'ye alınan talebin anı korumalı bir yerde yok. */}
         {m.kayipTarihsiz ? <p className="rpk-panel-not">Ayrıca {m.kayipTarihsiz} talep panelden elle “Kaybedildi”ye alınmış; geçiş tarihi kayıtlı olmadığı için hiçbir döneme yazılmadı.</p> : null}
@@ -227,45 +285,6 @@ export async function CrmRaporu(girdi: RaporGirdisi) {
       </section>
     </div>
 
-    <section className="rapor-blok rpc-deger" aria-labelledby="rpc-deger">
-      <header className="rpk-panel-bas">
-        {/* Ad ölçütü söylüyor (10.12.2026): müşterinin TÜM ZAMANLARDAKİ imzalı TRY sözleşmelerinin toplamı, müşteri sayısına bölünür. Eskiden başlık yalnızca "Müşteri değeri"ydi. */}
-        <div><h2 id="rpc-deger">Müşteri başına ortalama toplam sözleşme değeri <span className="rpk-kapsam">Tüm zamanlar</span> <span className="rpk-kapsam">TRY</span></h2><p>Dönem seçiminden bağımsız · imzalı sözleşmeler · tabloda en değerli 20 müşteri</p></div>
-        <div className="rpk-panel-ozet">
-          <b>{m.musteriSayisi ? money(m.musteriBasina) : "—"}</b>
-          <span>{m.musteriSayisi ? `${money(m.musteriToplam)} ÷ ${m.musteriSayisi} müşteri` : "İmzalı TRY sözleşmesi olan müşteri yok"}</span>
-        </div>
-      </header>
-      {m.enDegerli.length ? (
-        <RaporDokumu
-          tablo="rapor_crm_degerli"
-          girdi={girdi}
-          kayitlar={degerliMusteriler(m.enDegerli)}
-          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_crm_degerli}
-          aciklama={m.kimliksizSozlesme ? <>
-            {m.kimliksizSozlesme} imzalı sözleşmenin cari kaydı yok; o müşteriler
-            ADINDAN gruplandı. Aynı müşteri farklı yazımlarla girildiyse iki satır
-            görünebilir — cari kaydı açıldığında birleşir.
-          </> : null}
-          satir={(x, gorunen) => {
-            /* Cari kaydı varsa Finans'ın müşteri çekmecesi; yoksa satır
-               bağlantısız (menüde "Cari ekstre" de yok) — tıklanıp boş sayfa
-               açmak, kaydın olmadığını hata gibi göstermek olurdu. */
-            const ac = x.cariId ? { etiket: "Müşteriyi aç", href: `/panel/finance?musteri=${x.cariId}` } : null;
-            const alt = x.sozlesmeAdet > 1 ? "Tekrar eden müşteri" : x.cariId ? "Cari hesabı var" : "Cari kaydı yok";
-            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac ?? { etiket: "Sözleşmeleri gör", href: `/panel/crm/contracts?search=${encodeURIComponent(x.ad)}` }}
-              baslik={x.ad} konu={alt} cariId={x.cariId} alt={[alt, `${x.sozlesmeAdet} sözleşme`]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
-              hucreler={{
-                musteri: <td data-label="Müşteri">{ac ? <Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link> : <span className="crm-table-title">{x.ad}</span>}<span className="crm-table-sub">{alt}</span></td>,
-                adet: <TutarHucresi etiket="Sözleşme">{x.sozlesmeAdet}</TutarHucresi>,
-                ilk: <MetinHucresi etiket="İlk imza">{gunYazisi(x.ilkIs)}</MetinHucresi>,
-                son: <MetinHucresi etiket="Son imza">{gunYazisi(x.sonIs)}</MetinHucresi>,
-                toplam: <TutarHucresi etiket="Toplam sözleşme değeri" guclu>{money(x.tutar)}</TutarHucresi>,
-              }} />;
-          }}
-        />
-      ) : <p className="rpt-empty-note">Henüz imzalanmış sözleşme yok.</p>}
-    </section>
 
     {/* Döviz en sonda: TRY toplamlarına katılmaz, kura çevrilmez (09.12.2026 kuralı). */}
     <DovizTablosu satirlar={m.doviz} />
@@ -320,27 +339,32 @@ function TalepHunisi({ m }: { m: DovizliModel<CrmModeli> }) {
   );
 }
 
-function TalepKaynaklari({ m }: { m: DovizliModel<CrmModeli> }) {
+function TalepKaynaklari({ m, girdi }: { m: DovizliModel<CrmModeli>; girdi: RaporGirdisi }) {
+  /* Uzun kaynak listesi ekranda ilk 5 (dokum-ozeti.tsx); sıra modelin sırası, tamamı çekmecede ve baskıda. */
+  const tablo = (ozet: boolean) => (
+    <div className="rpk-tablo-kap">
+      <table className="rpk-tablo rpc-kaynak">
+        <thead><tr><th scope="col">Kaynak</th><th scope="col" className="rpk-sag">Talep</th><th scope="col" className="rpk-sag">Kazanılan</th><th scope="col" className="rpk-sag">Dönüşüm</th></tr></thead>
+        <tbody>
+          {m.kaynaklar.map((k, i) => <tr key={k.ad} className={ozet ? ozetDisi(i) : undefined}>
+            <th scope="row">{k.ad}</th>
+            <td className="rpk-sag">{k.adet}</td>
+            <td className="rpk-sag">{k.kazanilan}</td>
+            <td className="rpk-sag">{percent(k.donusum)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
   return (
     <section className="rpk-panel" aria-labelledby="rpc-kaynak">
       <header className="rpk-panel-bas">
         <div><h2 id="rpc-kaynak">Talep kaynakları</h2><p>Dönemde açılan talepler · kaynak başına dönüşüm</p></div>
       </header>
-      {m.kaynaklar.length ? (
-        <div className="rpk-tablo-kap">
-          <table className="rpk-tablo rpc-kaynak">
-            <thead><tr><th scope="col">Kaynak</th><th scope="col" className="rpk-sag">Talep</th><th scope="col" className="rpk-sag">Kazanılan</th><th scope="col" className="rpk-sag">Dönüşüm</th></tr></thead>
-            <tbody>
-              {m.kaynaklar.map((k) => <tr key={k.ad}>
-                <th scope="row">{k.ad}</th>
-                <td className="rpk-sag">{k.adet}</td>
-                <td className="rpk-sag">{k.kazanilan}</td>
-                <td className="rpk-sag">{percent(k.donusum)}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
-      ) : <p className="rpt-empty-note">Bu dönemde yeni talep kaydı yok.</p>}
+      {m.kaynaklar.length ? <>
+        {tablo(true)}
+        <TumunuGor girdi={girdi} anahtar="crm_kaynak" adet={m.kaynaklar.length} baslik="Talep kaynakları" birim="kaynak" tam={() => tablo(false)} />
+      </> : <p className="rpt-empty-note">Bu dönemde yeni talep kaydı yok.</p>}
       <p className="rpk-panel-not">
         Dönüşüm: kaynaktan gelen talebin kazanılan payı. Kaynak serbest metin; yazım farkları birleştirilir.
         {m.kaynakBelirtilmemis ? <> {m.kaynakBelirtilmemis} talebin kaynağı girilmemiş.</> : null}

@@ -12,6 +12,7 @@ import { musteriAdresi, tahsilatAdresi } from "../fn/adresler";
 import { tahsilatTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { TumunuGor } from "./dokum-ozeti";
 import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { TutarHucresi } from "../fn/liste/finans-tablosu";
 import { DurumEtiketi } from "../../components/ui";
@@ -228,6 +229,34 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
     bugüne göre sonraki takvim ayı; dönem değişince değişmezler ve bunu
     kendi alt metinleri söylüyor. Hesaplar değişmedi (lib/rapor-tahsilat).
   */
+  /* Aynı döküm iki yerde: ekranda ilk 5 (ozet), çekmecede 20'nin tamamı. Satır, bağlantı ve dişli ikisinde de aynı. */
+  const musteriDokumu = (ozet: boolean) => (
+    <RaporDokumu
+      ozet={ozet}
+      tablo="rapor_tahsilat_musteri"
+      girdi={girdi}
+      kayitlar={m.musteriler}
+      siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_tahsilat_musteri}
+      satir={(x, gorunen) => {
+        /* KAYIT AÇILIŞI (10.12.2026): müşteri ve alacak detayı BU SAYFADA ortak çekmecede açılır (lib/arayuz/kayit-acilisi →
+           kayit_ac; panelin kayıt gezinmesi bağlantıyı yakalıyor). Kapanınca dönem, kaydırma ve odak yerinde kalır.
+           Eskiden Finans → Müşteriler sayfasına gidiliyordu. Tek imzalı sözleşmesi olan müşteride satır alacak detayını açar. */
+        const ac = x.sozlesmeId
+          ? { etiket: "Alacağı aç", href: tahsilatAdresi({ sekme: "acik", alacak: x.sozlesmeId }) }
+          : { etiket: "Müşteriyi aç", href: musteriAdresi(x.id, "ekstre") };
+        const eski = x.enEskiVade ? `En eski geçmiş vade ${gunYazisi(x.enEskiVade)}` : null;
+        return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.ad} konu="Açık bakiye" cariId={x.id}
+          alt={[eski]} durum={x.gecikmis ? { etiket: "Gecikmiş", ton: "danger" } : null}
+          isaretler={[{ metin: `Bakiye ${money(x.bakiye)}`, ton: "guclu" }, x.gecikmis ? { metin: `${money(x.gecikmis)} gecikmiş`, ton: "tehlike" } : null, x.yaklasan ? { metin: `${money(x.yaklasan)} yaklaşan`, ton: "sessiz" } : null]}
+          hucreler={{
+            musteri: <td data-label="Müşteri"><Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link>{eski ? <span className="crm-table-sub">{eski}</span> : null}</td>,
+            acik: <TutarHucresi etiket="Açık bakiye" guclu>{money(x.bakiye)}</TutarHucresi>,
+            geciken: <TutarHucresi etiket="Vadesi geçmiş taksit">{x.gecikmis ? <DurumEtiketi ton="danger">{money(x.gecikmis)}</DurumEtiketi> : "—"}</TutarHucresi>,
+            yaklasan: <TutarHucresi etiket={`Yaklaşan (${YAKLASAN_GUN} gün)`}>{x.yaklasan ? money(x.yaklasan) : "—"}</TutarHucresi>,
+          }} />;
+      }}
+    />
+  );
   return <div className="rpk">
     <TutarlilikUyarisi bulgular={bulgular} />
 
@@ -300,39 +329,9 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
       </section>
     </div>
 
-    <section className="rapor-blok">
-      <div className="rapor-blok-bas">
-        <h3>Müşteri alacakları</h3>
-        <span>Bugünkü durum · en çok geciken üstte · ilk 20 müşteri</span>
-      </div>
-      {m.musteriler.length ? (
-        <RaporDokumu
-          tablo="rapor_tahsilat_musteri"
-          girdi={girdi}
-          kayitlar={m.musteriler}
-          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_tahsilat_musteri}
-          satir={(x, gorunen) => {
-            /* KAYIT AÇILIŞI (10.12.2026): müşteri ve alacak detayı BU SAYFADA ortak çekmecede açılır (lib/arayuz/kayit-acilisi →
-               kayit_ac; panelin kayıt gezinmesi bağlantıyı yakalıyor). Kapanınca dönem, kaydırma ve odak yerinde kalır.
-               Eskiden Finans → Müşteriler sayfasına gidiliyordu. Tek imzalı sözleşmesi olan müşteride satır alacak detayını açar. */
-            const ac = x.sozlesmeId
-              ? { etiket: "Alacağı aç", href: tahsilatAdresi({ sekme: "acik", alacak: x.sozlesmeId }) }
-              : { etiket: "Müşteriyi aç", href: musteriAdresi(x.id, "ekstre") };
-            const eski = x.enEskiVade ? `En eski geçmiş vade ${gunYazisi(x.enEskiVade)}` : null;
-            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.ad} konu="Açık bakiye" cariId={x.id}
-              alt={[eski]} durum={x.gecikmis ? { etiket: "Gecikmiş", ton: "danger" } : null}
-              isaretler={[{ metin: `Bakiye ${money(x.bakiye)}`, ton: "guclu" }, x.gecikmis ? { metin: `${money(x.gecikmis)} gecikmiş`, ton: "tehlike" } : null, x.yaklasan ? { metin: `${money(x.yaklasan)} yaklaşan`, ton: "sessiz" } : null]}
-              hucreler={{
-                musteri: <td data-label="Müşteri"><Link className="crm-row-link" href={ac.href} scroll={false}><span className="crm-table-title">{x.ad}</span></Link>{eski ? <span className="crm-table-sub">{eski}</span> : null}</td>,
-                acik: <TutarHucresi etiket="Açık bakiye" guclu>{money(x.bakiye)}</TutarHucresi>,
-                geciken: <TutarHucresi etiket="Vadesi geçmiş taksit">{x.gecikmis ? <DurumEtiketi ton="danger">{money(x.gecikmis)}</DurumEtiketi> : "—"}</TutarHucresi>,
-                yaklasan: <TutarHucresi etiket={`Yaklaşan (${YAKLASAN_GUN} gün)`}>{x.yaklasan ? money(x.yaklasan) : "—"}</TutarHucresi>,
-              }} />;
-          }}
-        />
-      ) : <p className="rpt-empty-note">Açık alacağı olan müşteri yok.</p>}
-    </section>
-
+    {/* SIRA (10.12.2026, ilk dört raporun kompakt düzeni): gerçekleşen tahsilat grafiği müşteri listesinin ÜSTÜNDE;
+        liste ekranda ilk 5 müşteri, 20'lik liste "Tümünü gör" çekmecesinde (dokum-ozeti.tsx). Eskiden grafiğe
+        ulaşmak için 20 satırlık tabloyu (~1.200 px) geçmek gerekiyordu. */}
     <section className="rpk-panel" aria-labelledby="rpt-gerceklesen">
       <header className="rpk-panel-bas">
         <div><h2 id="rpt-gerceklesen">Gerçekleşen tahsilat</h2><p>{ayYazisi(m.aylikTahsilat[0]?.ay ?? m.takvimIlkAy)} – {ayYazisi(m.aylikTahsilat[m.aylikTahsilat.length - 1]?.ay ?? m.takvimIlkAy)} · dönem bitişinden geriye altı ay (TRY)</p></div>
@@ -348,6 +347,20 @@ export async function TahsilatRaporu(girdi: RaporGirdisi) {
         </div>
       ) : <p className="rpt-empty-note">Bu altı ayda tahsilat kaydı yok.</p>}
     </section>
+
+    <section className="rapor-blok">
+      <div className="rapor-blok-bas">
+        <h3>Müşteri alacakları</h3>
+        <span>Bugünkü durum · en çok geciken üstte · ilk 20 müşteri</span>
+      </div>
+      {m.musteriler.length ? (
+        <>
+          {musteriDokumu(true)}
+          <TumunuGor girdi={girdi} anahtar="tahsilat_musteri" adet={m.musteriler.length} baslik="Müşteri alacakları" birim="müşteri" tam={() => musteriDokumu(false)} />
+        </>
+      ) : <p className="rpt-empty-note">Açık alacağı olan müşteri yok.</p>}
+    </section>
+
 
     <DovizTablosu dovizler={dovizler} karisik={m.doviz?.find((d) => d.paraBirimi === "Karışık") ?? null} />
 

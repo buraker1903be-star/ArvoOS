@@ -9,6 +9,7 @@ import "./kokpit.css";
 import { satisTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
 import { DokumSatiri, RaporDokumu } from "./rapor-dokumu";
+import { TumunuGor, ozetDisi } from "./dokum-ozeti";
 import { DOKUM_SIRA_ANAHTARLARI } from "@/lib/rapor-dokum-sirasi";
 import { MetinHucresi, TutarHucresi } from "../fn/liste/finans-tablosu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
@@ -143,6 +144,29 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
     TRY adedine de tutarına da girmez; her döviz kendi tutarı ve adediyle
     aşağıdaki tabloda, ortalaması kendi biriminde.
   */
+  /* Aynı döküm iki yerde (10.12.2026, dokum-ozeti.tsx): ekranda ilk 5, çekmecede dönemin ilk onu. */
+  const buyukDokumu = (ozet: boolean) => (
+    <RaporDokumu
+      ozet={ozet}
+      tablo="rapor_satis_buyuk"
+      girdi={girdi}
+      kayitlar={m.enBuyuk}
+      siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_satis_buyuk}
+      satir={(x, gorunen) => {
+        /* Rapordan KAYDA geçiş: sözleşme detayına gidiyor. Rakamı görüp
+           "hangi sözleşmeydi" diye aramak zorunda kalmak, raporu yarım bırakmaktı. */
+        const ac = { etiket: "Sözleşmeyi aç", href: `/panel/crm/contracts/${x.id}` };
+        return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.no} konu={x.baslik}
+          alt={[x.musteri, gunYazisi(x.gun)]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
+          hucreler={{
+            sozlesme: <td data-label="Sözleşme"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{x.no}</span></Link><span className="crm-table-sub">{x.baslik}</span></td>,
+            musteri: <MetinHucresi etiket="Müşteri">{x.musteri}</MetinHucresi>,
+            imza: <MetinHucresi etiket="İmza tarihi">{gunYazisi(x.gun)}</MetinHucresi>,
+            tutar: <TutarHucresi etiket="Tutar" guclu>{money(x.tutar)}</TutarHucresi>,
+          }} />;
+      }}
+    />
+  );
   return <div className="rpk">
     <TutarlilikUyarisi bulgular={bulgular} />
 
@@ -177,6 +201,8 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
 
     <div className="rapor-ikili rps-ikili">
       <Kirilim
+        girdi={girdi}
+        anahtar="satis_personel"
         baslik="Personele göre satış"
         altyazi={m.atanmamisAdet ? `${m.atanmamisAdet} satışın talebi bir personele atanmamış` : "Satış, talebin atandığı personele yazılır"}
         birimBasligi="Personel"
@@ -184,6 +210,8 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
         bos="Dönemde satış yok."
       />
       <Kirilim
+        girdi={girdi}
+        anahtar="satis_hizmet"
         baslik="Hizmet türüne göre satış"
         altyazi="Tür talep kaydındaki serbest metinden; yazım farkları birleştirilir"
         birimBasligi="Hizmet türü"
@@ -195,25 +223,10 @@ export async function SatisRaporu(girdi: RaporGirdisi) {
     <section className="rapor-blok">
       <div className="rapor-blok-bas"><h3>En büyük satışlar</h3><span>Dönemin ilk on sözleşmesi</span></div>
       {m.enBuyuk.length ? (
-        <RaporDokumu
-          tablo="rapor_satis_buyuk"
-          girdi={girdi}
-          kayitlar={m.enBuyuk}
-          siraAnahtarlari={DOKUM_SIRA_ANAHTARLARI.rapor_satis_buyuk}
-          satir={(x, gorunen) => {
-            /* Rapordan KAYDA geçiş: sözleşme detayına gidiyor. Rakamı görüp
-               "hangi sözleşmeydi" diye aramak zorunda kalmak, raporu yarım bırakmaktı. */
-            const ac = { etiket: "Sözleşmeyi aç", href: `/panel/crm/contracts/${x.id}` };
-            return <DokumSatiri id={x.id} gorunen={gorunen} ac={ac} baslik={x.no} konu={x.baslik}
-              alt={[x.musteri, gunYazisi(x.gun)]} isaretler={[{ metin: money(x.tutar), ton: "guclu" }]}
-              hucreler={{
-                sozlesme: <td data-label="Sözleşme"><Link className="crm-row-link" href={ac.href}><span className="crm-table-title">{x.no}</span></Link><span className="crm-table-sub">{x.baslik}</span></td>,
-                musteri: <MetinHucresi etiket="Müşteri">{x.musteri}</MetinHucresi>,
-                imza: <MetinHucresi etiket="İmza tarihi">{gunYazisi(x.gun)}</MetinHucresi>,
-                tutar: <TutarHucresi etiket="Tutar" guclu>{money(x.tutar)}</TutarHucresi>,
-              }} />;
-          }}
-        />
+        <>
+          {buyukDokumu(true)}
+          <TumunuGor girdi={girdi} anahtar="satis_buyuk" adet={m.enBuyuk.length} baslik="En büyük satışlar" birim="sözleşme" tam={() => buyukDokumu(false)} />
+        </>
       ) : <p className="rpt-empty-note">Bu dönemde imzalanmış sözleşme yok.</p>}
     </section>
 
@@ -274,38 +287,44 @@ function DovizTablosu({ dovizler }: { dovizler: DovizOzeti[] }) {
   );
 }
 
-/** Pay çubuklu kırılım tablosu; iki kırılım da aynı biçimde. */
+/** Pay çubuklu kırılım tablosu; iki kırılım da aynı biçimde. Uzunsa ekranda ilk 5 (dokum-ozeti.tsx), tamamı çekmecede ve baskıda. */
 function Kirilim({
-  baslik, altyazi, birimBasligi, satirlar, bos,
+  girdi, anahtar, baslik, altyazi, birimBasligi, satirlar, bos,
 }: {
+  girdi: RaporGirdisi;
+  anahtar: string;
   baslik: string;
   altyazi: string;
   birimBasligi: string;
   satirlar: { ad: string; adet: number; tutar: number; pay: number | null }[];
   bos: string;
 }) {
+  const tablo = (ozet: boolean) => (
+    <div className="rpt-table-wrap">
+      <table className="rpt-table">
+        {/* "Pay" TUTAR payıdır (satır tutarı ÷ dönem toplamı); eskiden başlık adet mi tutar mı söylemiyordu. */}
+        <thead><tr><th>{birimBasligi}</th><th className="rpt-money">Tutar</th><th className="rpt-money">Adet</th><th>Tutar payı</th></tr></thead>
+        <tbody>
+          {satirlar.map((k, i) => <tr key={k.ad} className={ozet ? ozetDisi(i) : undefined}>
+            <th scope="row"><b>{k.ad}</b></th>
+            <td className="rpt-money">{money(k.tutar)}</td>
+            <td className="rpt-money">{k.adet}</td>
+            <td className="rapor-pay">
+              <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(2, k.pay ?? 0)}%`)} /></div>
+              <span>{k.pay === null ? "—" : percent(k.pay)}</span>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
   return (
     <section className="rapor-blok">
       <div className="rapor-blok-bas"><h3>{baslik}</h3><span>{altyazi}</span></div>
-      {satirlar.length ? (
-        <div className="rpt-table-wrap">
-          <table className="rpt-table">
-            {/* "Pay" TUTAR payıdır (satır tutarı ÷ dönem toplamı); eskiden başlık adet mi tutar mı söylemiyordu. */}
-            <thead><tr><th>{birimBasligi}</th><th className="rpt-money">Tutar</th><th className="rpt-money">Adet</th><th>Tutar payı</th></tr></thead>
-            <tbody>
-              {satirlar.map((k) => <tr key={k.ad}>
-                <th scope="row"><b>{k.ad}</b></th>
-                <td className="rpt-money">{money(k.tutar)}</td>
-                <td className="rpt-money">{k.adet}</td>
-                <td className="rapor-pay">
-                  <div className="rapor-pay-cubuk"><i style={cssVar("--w", `${Math.max(2, k.pay ?? 0)}%`)} /></div>
-                  <span>{k.pay === null ? "—" : percent(k.pay)}</span>
-                </td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
-      ) : <p className="rpt-empty-note">{bos}</p>}
+      {satirlar.length ? <>
+        {tablo(true)}
+        <TumunuGor girdi={girdi} anahtar={anahtar} adet={satirlar.length} baslik={baslik} birim="satır" tam={() => tablo(false)} />
+      </> : <p className="rpt-empty-note">{bos}</p>}
     </section>
   );
 }
