@@ -31,6 +31,18 @@ export function ucretSekmeleri(yetkiler: ReadonlySet<string>): UcretSekmesi[] {
 /** Prim dökümünün tamamını (herkesin satırını) görür mü; görmüyorsa yalnızca kendi onaylı satırları. */
 export const primTumunuGorur = (yetkiler: ReadonlySet<string>) => yetkiler.has("hr.prim.gor") || yetkiler.has("hr.prim.onayla");
 
+/*
+  Prim matrahını (hesaplama esası: sözleşme/tahsilat/iş tutarı) görür mü
+  (10.12.2026, İK mockup'ı: "maaş, sözleşme bedeli ve prim matrahı yalnız
+  ilgili finansal erişim yetkisine sahip rollere"). Dökümü görmek
+  (hr.prim.gor, şef dahil) matrahı görmek demek değil: primi onaylayan
+  ya da hakediş/maaş yöneten finansal roldür. Eskiden dökümü gören herkes
+  esas sütununu, satır açıklamasındaki "₺… × %…" çarpımını ve CSV'deki
+  esası görüyordu.
+*/
+export const primMatrahiGorur = (yetkiler: ReadonlySet<string>) =>
+  yetkiler.has("hr.prim.onayla") || yetkiler.has("hr.hakedis.yonet") || yetkiler.has("hr.maas.yonet");
+
 /**
  * İstenen sekmeyi çözer. Hiç istenmediyse görünen ilk sekme; istenip
  * yetkisi yoksa `null` (sayfa notFound verir — eskiden /panel/hr/maaslar

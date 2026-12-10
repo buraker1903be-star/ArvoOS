@@ -77,5 +77,8 @@ test("müşteri panelinde eski sekme sınıfları yok", () => {
 test("liste süzgeci ve referans ortak bileşenden; TalepAkis müşteri panelinde standart kipte", () => {
   assert.match(oku("app/panel/crm/liste-suzgeci.tsx"), /<SekmeBaglantilari /);
   assert.match(oku("app/panel/crm/takip/bugun-takip-tablosu.tsx"), /<SekmeBaglantilari/);
-  for (const f of ["app/panel/hr/page.tsx", "app/panel/billing/page.tsx"]) assert.match(oku(f), /<TalepAkis [^>]*\bstandart\b/, f);
+  assert.match(oku("app/panel/billing/page.tsx"), /<TalepAkis [^>]*\bstandart\b/);
+  /* Personel listesi 10.12.2026'da (İK mockup'ı) sağ sekmeli kartı bıraktı; TalepAkis geri gelirse yine standart kipte olmalı. */
+  const ik = oku("app/panel/hr/page.tsx");
+  for (const m of ik.match(/<TalepAkis [^>]*>/g) ?? []) assert.match(m, /\bstandart\b/, "app/panel/hr/page.tsx");
 });

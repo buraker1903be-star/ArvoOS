@@ -361,5 +361,17 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { width: 100%; min-width: 0; }
 }
 
+/*
+  BİRDEN ÇOK SEÇİCİLİ SATIR (10.12.2026, İK: Personel iki seçici + arama,
+  Hedefler ve Prim Hesaplama üç seçici). Araç kutusunun esas boyu 520 px;
+  200 px'lik üç seçici oraya sığmıyor ve satırın dışına taşıyordu. İkinci
+  seçici varsa kutu içeriği kadar genişler, arama kalan yeri alır.
+*/
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) { flex: 1 1 auto; }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .os5-girdi { min-width: 180px; }
+
 /* Liste süzgecinin sekmeleri (10.12.2026): görünüm ortak sekme bileşeninde (os5-bilesenler.css); burada yalnızca satırdaki yeri. */
 .liste-suzgec > .liste-suzgec-sekmeler { flex: 0 1 auto; }
+
+/* "Filtreleri temizle" (10.12.2026, İK mockup'ı): süzgeç seçiliyken satırın sonunda, daralmadan. */
+.liste-suzgec .liste-suzgec-temizle { flex: 0 0 auto; white-space: nowrap; }

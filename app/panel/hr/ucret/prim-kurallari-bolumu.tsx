@@ -9,6 +9,7 @@ import { OLAY_ADI, TUR_ADI, type PrimKurali } from "@/lib/prim-motoru";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { DurumEtiketi } from "@/app/panel/components/ui";
 import { PanelDrawer } from "../../components/panel-drawer";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { KURAL_SUTUNLARI, kuralCoz } from "./prim-kaynaklari";
 import { PrimKuralFormu, type KuralFormuDegeri } from "./prim-kural-formu";
 import { primKuraliKaldir } from "./prim-actions";
@@ -65,7 +66,16 @@ function formDegeri(k: PrimKurali, aciklama: string | null): KuralFormuDegeri {
   };
 }
 
-export async function PrimKurallariBolumu({ sekmeler }: { sekmeler: React.ReactNode }) {
+/*
+  10.12.2026 (İK mockup'ı): Satış ve Operasyon kuralları görsel olarak
+  ayrışıyor — ekip sütunu renkli durum etiketi (Satış bilgi mavisi,
+  Operasyon altın) ve tablonun üstünde sayılı Tümü / Satış / Operasyon
+  sekmeleri (?ekip=). Eskiden ekip düz metindi ve sayılar üstteki özet
+  şeridindeydi; geçerli kural sayısı başlığın altına indi.
+*/
+const EKIP_TONU = { satis: "info", operasyon: "gold" } as const;
+
+export async function PrimKurallariBolumu({ sekmeler, ekip: istenenEkip }: { sekmeler: React.ReactNode; ekip?: string }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   const yonetir = izin("hr.prim.kural.yonet");
@@ -105,12 +115,18 @@ export async function PrimKurallariBolumu({ sekmeler }: { sekmeler: React.ReactN
   };
   const durum = (k: PrimKurali) => (k.gecerliBit && k.gecerliBit < bugun ? { ton: "neutral", ad: "Sona erdi" } : k.gecerliBas > bugun ? { ton: "info", ad: "Başlamadı" } : { ton: "success", ad: "Geçerli" });
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
+  const ekip = istenenEkip === "satis" || istenenEkip === "operasyon" ? istenenEkip : "";
+  const gorunen = ekip ? kurallar.filter(({ k }) => k.ekip === ekip) : kurallar;
+  const ekipSekmesi = (kod: "" | "satis" | "operasyon", etiket: string) => ({
+    etiket, aktif: ekip === kod, href: kod ? `/panel/hr/ucret?sekme=prim-kurallari&ekip=${kod}` : "/panel/hr/ucret?sekme=prim-kurallari",
+    sayi: kod ? kurallar.filter(({ k }) => k.ekip === kod).length : kurallar.length,
+  });
+
+  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">İNSAN KAYNAKLARI</small>
         <h1>Ücret ve Hakediş</h1>
-        <p className="ek-alt">Satış ve operasyon primlerinin kuralları. Prim, kaynak kayıttan (imzalı sözleşme, tahsilat, iş ataması) bu kurallarla hesaplanır; Prim Hesaplama&apos;da onaylanınca Hakedişler&apos;e aktarılır.</p>
+        <p className="ek-alt">{kurallar.filter(({ k }) => durum(k).ad === "Geçerli").length} geçerli kural · prim kaynak kayıttan (imzalı sözleşme, tahsilat, iş ataması) bu kurallarla hesaplanır, Prim Hesaplama&apos;da onaylanınca Hakedişler&apos;e aktarılır.</p>
       </div>
       <div className="talep-bas-eylem">
         {yonetir ? (
@@ -123,15 +139,6 @@ export async function PrimKurallariBolumu({ sekmeler }: { sekmeler: React.ReactN
 
     {sekmeler}
 
-    <nav className="kayit-serit talep-serit" aria-label="Prim kuralı özeti">
-      <dl>
-        <div><dt>Geçerli kural</dt><dd>{kurallar.filter(({ k }) => durum(k).ad === "Geçerli").length}</dd><small>{kurallar.length} kural toplam</small></div>
-        <div><dt>Satış</dt><dd>{kurallar.filter(({ k }) => k.ekip === "satis").length}</dd><small>kural</small></div>
-        <div><dt>Operasyon</dt><dd>{kurallar.filter(({ k }) => k.ekip === "operasyon").length}</dd><small>kural</small></div>
-        <div><dt>Eski oranlı personel</dt><dd className={eskiOranli.length ? "talep-uyari" : undefined}>{eskiOranli.length}</dd><small>personel kartında oran var</small></div>
-      </dl>
-    </nav>
-
     {eskiOranli.length ? (
       <p className="ucret-uyari">
         {eskiOranli.length} personelin kartında eski oran tabanlı prim tanımlı ({eskiOranli.slice(0, 3).map((k) => k.full_name).join(", ")}{eskiOranli.length > 3 ? "…" : ""}).
@@ -140,7 +147,10 @@ export async function PrimKurallariBolumu({ sekmeler }: { sekmeler: React.ReactN
     ) : null}
 
     <section className="panel-card talep-bilgi hedefler-kart" aria-label="Prim kuralları">
-      {kurallar.length === 0 ? (
+      <ListeSuzgeci eylem="/panel/hr/ucret" sekmeler={[ekipSekmesi("", "Tümü"), ekipSekmesi("satis", "Satış"), ekipSekmesi("operasyon", "Operasyon")]} gizli={[]} />
+      {gorunen.length === 0 && kurallar.length ? (
+        <div className="panel-empty hedefler-bos"><b>Bu ekipte kural yok</b><p>“Tümü” sekmesinden bütün kuralları görebilirsiniz.</p></div>
+      ) : kurallar.length === 0 ? (
         <div className="panel-empty hedefler-bos">
           <b>Prim kuralı yok</b>
           <p>{yonetir ? "“Yeni prim kuralı” ile başlayın; varsayılan operasyon kuralı hazır gelir." : "Prim kurallarını yöneticiniz tanımlar."}</p>
@@ -152,13 +162,13 @@ export async function PrimKurallariBolumu({ sekmeler }: { sekmeler: React.ReactN
               <tr><th>Kural</th><th>Ekip</th><th>Olay</th><th>Hesap</th><th>Kapsam</th><th>Geçerlilik</th><th>Durum</th>{yonetir ? <th><span className="os5-gizli">İşlemler</span></th> : null}</tr>
             </thead>
             <tbody>
-              {kurallar.map(({ k, aciklama }) => {
+              {gorunen.map(({ k, aciklama }) => {
                 const d = durum(k);
                 const kilitli = (onayli.get(k.id) ?? 0) > 0;
                 return (
                   <tr key={k.id}>
                     <td><span className="maaslar-deger">{k.ad}<small>{TUR_ADI[k.tur]}{aciklama ? ` · ${aciklama}` : ""}</small></span></td>
-                    <td data-label="Ekip">{k.ekip === "satis" ? "Satış" : "Operasyon"}</td>
+                    <td data-label="Ekip"><DurumEtiketi ton={EKIP_TONU[k.ekip]}>{k.ekip === "satis" ? "Satış" : "Operasyon"}</DurumEtiketi></td>
                     <td data-label="Olay">{OLAY_ADI[k.olay]}</td>
                     <td data-label="Hesap"><span className="maaslar-deger">{hesapYazisi(k)}<small>Öncelik {k.oncelik}{k.birlikte.length ? ` · ${k.birlikte.length} kuralla birlikte` : ""}{k.paraBirimi !== "TRY" ? ` · ${k.paraBirimi}` : ""}</small></span></td>
                     <td data-label="Kapsam">{kapsamYazisi(k)}</td>

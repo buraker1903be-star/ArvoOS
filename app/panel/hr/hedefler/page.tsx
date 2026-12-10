@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
+import { TabloBasligi } from "../../crm/tablo/tablo-basligi";
+import { siralamaCoz, sonrakiSiralama, type Sutun } from "@/lib/tablo-tercihleri";
+import { DurumEtiketi } from "../../components/ui";
 import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -19,9 +22,10 @@ import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
+import "../../crm/tablo/tablo-sutunlari.css";
 import "./hedefler.css";
 
-export const metadata: Metadata = { title: "Satış hedefleri" };
+export const metadata: Metadata = { title: "Hedefler" };
 
 /*
   AYLIK SATIŞ HEDEFLERİ (29.10.2026).
@@ -57,6 +61,19 @@ export const metadata: Metadata = { title: "Satış hedefleri" };
   çekmecesiyle de konuyor; hedef primi kuralları (Ücret ve Hakediş →
   Prim Kuralları) bu kayıtlara bağlanabiliyor ve bağlı kurallar burada
   listeleniyor — hedefi değiştiren, hangi primin buna baktığını görsün.
+
+  10.12.2026 (İK mockup'ı): ekran HEDEF KAYITLARININ listesi oldu —
+  Hedef, Sorumlu, Dönem, Gerçekleşme (değer + yüzde çubuğu), Durum ve
+  satır menüsü; üstte ortak süzgeç satırı (Dönem, Ekip, Sorumlu).
+  "Yeni hedef" ve satırdaki "Düzenle" panelin sağ çekmecesi
+  (hedefTanimla, mevcut model: kişi + ay + tutar). Eskiden ana ekran
+  bütün kadronun satır içi tutar kutularıydı; o toplu giriş kaldırılmadı,
+  ⋯ menüsündeki "Toplu hedef girişi" çekmecesinde aynı formla duruyor
+  (boş kutu hedefi kaldırır kuralı dahil), önceki aydan kopyalama da
+  aynı menüde. Özet şeridinin sayıları başlığın altındaki tek satıra
+  indi. Hedef modeli yalnızca satış tutarı (₺) tutuyor: mockup'taki
+  "hedef adı/ölçüt" alanları modele eklenmedi, satır "Aylık satış
+  hedefi" diye yazıyor.
 */
 
 type Personel = { id: string; full_name: string; job_title: string | null; department_id: string | null; employment_status: string };
@@ -68,8 +85,8 @@ const CALISAN = ["active", "on_leave"];
 const basHarf = (ad: string) =>
   ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
 
-export default async function HedeflerSayfasi({ searchParams }: { searchParams: Promise<{ ay?: string }> }) {
-  const { ay: istenenAy } = await searchParams;
+export default async function HedeflerSayfasi({ searchParams }: { searchParams: Promise<{ ay?: string; ekip?: string; sorumlu?: string; sirala?: string; yon?: string }> }) {
+  const { ay: istenenAy, ekip: istenenEkip = "", sorumlu: istenenSorumlu = "", sirala, yon } = await searchParams;
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   const yonetir = izin("hr.hedef.yonet");
@@ -164,73 +181,112 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
     return h === undefined ? t : t + Math.max(0, h - (gerceklesenHarita.get(p.id)?.tutar ?? 0));
   }, 0);
   const gecmisAy = ay < buAy;
+  const depListe = ((dVeri ?? []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const ekip = depListe.some((d) => d.id === istenenEkip) ? istenenEkip : "";
+  const sorumlu = personel.some((p) => p.id === istenenSorumlu) ? istenenSorumlu : "";
+  const kisi = new Map(personel.map((p) => [p.id, p]));
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
+  /* Hedef kaydı satırları: seçili ayın hedefleri, kadroda çalışanlardan; ekip ve sorumlu süzgeci bellekte (kayıt sayısı kadro kadar). */
+  type Satir = { id: string; p: Personel; tutar: number; gerceklesen: number; adet: number; yuzde: number; durum: "tamam" | "suruyor" | "kacti" };
+  const satirlar: Satir[] = hedefler.flatMap((h) => {
+    const p = kisi.get(h.employee_id);
+    if (!p || (ekip && p.department_id !== ekip) || (sorumlu && p.id !== sorumlu)) return [];
+    const g = gerceklesenHarita.get(p.id);
+    const gerceklesen = g?.tutar ?? 0;
+    const yuzde = gerceklesme(gerceklesen, h.tutar) ?? (gerceklesen > 0 ? 100 : 0);
+    const durum = h.tutar <= gerceklesen ? "tamam" : gecmisAy ? "kacti" : "suruyor";
+    return [{ id: (h as HedefKaydi & { id?: string }).id ?? p.id, p, tutar: h.tutar, gerceklesen, adet: g?.adet ?? 0, yuzde, durum }];
+  });
+  const DURUM: Record<Satir["durum"], [string, string]> = { tamam: ["Gerçekleşti", "success"], suruyor: [ay > buAy ? "Başlamadı" : "Devam ediyor", "info"], kacti: ["Gerçekleşmedi", "danger"] };
+  const sutunlar: Sutun[] = [
+    { anahtar: "hedef", ad: "Hedef" },
+    { anahtar: "sorumlu", ad: "Sorumlu", sira: { kolon: "sorumlu", tur: "metin" } },
+    { anahtar: "donem", ad: "Dönem" },
+    { anahtar: "gerceklesme", ad: "Gerçekleşme", sira: { kolon: "yuzde", tur: "sayi" } },
+    { anahtar: "durum", ad: "Durum", sira: { kolon: "durum", tur: "metin" } },
+  ];
+  const siralama = siralamaCoz(sutunlar, sirala, yon);
+  satirlar.sort((a, b) => {
+    if (!siralama) return a.p.full_name.localeCompare(b.p.full_name, "tr");
+    const k = siralama.kolon === "yuzde" ? a.yuzde - b.yuzde : siralama.kolon === "durum" ? DURUM[a.durum][0].localeCompare(DURUM[b.durum][0], "tr") : a.p.full_name.localeCompare(b.p.full_name, "tr");
+    return (siralama.artan ? k : -k) || a.p.full_name.localeCompare(b.p.full_name, "tr");
+  });
+  const adres = (ek: { sirala?: string; yon?: string } = {}) => {
+    const u = new URLSearchParams();
+    if (ay !== buAy) u.set("ay", ay);
+    if (ekip) u.set("ekip", ekip);
+    if (sorumlu) u.set("sorumlu", sorumlu);
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { u.set("sirala", sr); u.set("yon", ek.yon ?? (siralama?.artan === false ? "azalan" : "artan")); }
+    const q = u.toString();
+    return q ? `/panel/hr/hedefler?${q}` : "/panel/hr/hedefler";
+  };
+  const suzgecli = Boolean(ekip || sorumlu || ay !== buAy);
+
+  /* Hedef formu: yeni kayıt ve satırdaki "Düzenle" aynı form (hedefTanimla upsert eder: kişi + ay başına bir hedef). */
+  const hedefFormu = (varsayilan?: { kisi: Personel; tutar: number }) => (
+    <form action={hedefTanimla} className="panel-form kayit-formu">
+      {varsayilan ? <>
+        <input type="hidden" name="employee_id" value={varsayilan.kisi.id} />
+        <Girdi etiket="Sorumlu" name="sorumlu_adi" defaultValue={varsayilan.kisi.full_name} readOnly />
+      </> : (
+        <Secim etiket="Sorumlu" name="employee_id" required defaultValue={sorumlu}>
+          <option value="" disabled>Seçin</option>
+          {personel.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+        </Secim>
+      )}
+      <Secim etiket="Dönem" name="ay" required defaultValue={ay}>
+        {secenekler.map((s) => <option key={s} value={s}>{ayEtiketi(s)}</option>)}
+      </Secim>
+      <Girdi etiket="Hedef değer (₺)" name="tutar" type="text" inputMode="decimal" autoComplete="off" required placeholder="250.000,00" defaultValue={varsayilan ? liraYazisi(varsayilan.tutar) : undefined} />
+      <p className="hedefler-olcut wide">Ölçüt: dönem içinde imzalanan sözleşme tutarı (talebin satış temsilcisine). Personel Performansı raporu ve hedef primi kuralları aynı rakama bakar. Kişi ve dönem başına bir hedef; varsa üzerine yazılır.</p>
+      <CekmeceFormEylemi>Hedefi kaydet</CekmeceFormEylemi>
+    </form>
+  );
+
+  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">İNSAN KAYNAKLARI</small>
-        <h1>Satış hedefleri</h1>
+        <h1>Hedefler</h1>
         <p className="ek-alt">
-          Aylık hedef kişi başına konur; Personel Performansı raporu gerçekleşmeyi bu rakama göre
-          hesaplar. Hedef konmayan kişinin raporda hedef hücresi boş kalır — sıfır değil.
+          {ayEtiketi(ay)} · {konan} kişiye hedef · toplam {toplam ? money(toplam) : "—"} · gerçekleşen {gerceklesenToplam ? money(gerceklesenToplam) : "—"}{toplam ? ` (%${(gerceklesme(gerceklesenToplam, toplam) ?? 0).toLocaleString("tr-TR")})` : ""}{toplam && kalanToplam ? ` · kalan ${money(kalanToplam)}` : ""}{hedefsiz ? ` · ${hedefsiz} kişi hedefsiz` : ""}
         </p>
       </div>
       <div className="talep-bas-eylem">
-        {/*
-          KOPYALAMA BAŞLIKTA, AYRI BİR FORM. Tablonun altında kendi
-          kartındaydı ve sabit yükseklikli liste sayfasında dikey yer
-          yiyordu. Ayrı form olması şart: aynı formun içindeki ikinci
-          düğme, Enter'a basan kullanıcının yazdığı rakamların üstüne
-          geçen ayı kopyalardı. Yalnızca bu ayda BOŞ olan satırlar
-          doldurulur.
-        */}
-        {yonetir && oncekiSayi > 0 && hedefsiz > 0 ? (
-          <form action={hedefleriOncekiAydanKopyala}>
-            <input type="hidden" name="ay" value={ay} />
-            <input type="hidden" name="kaynak" value={oncekiAy} />
-            <button className="panel-secondary" type="submit" title={`${ayEtiketi(oncekiAy)} ayında ${oncekiSayi} kişiye hedef konmuştu`}>
-              {ayEtiketi(oncekiAy)} hedeflerini kopyala
-            </button>
-          </form>
-        ) : null}
-        <Link className="panel-secondary" href="/panel/finance/raporlar?rapor=personel">Personel raporu</Link>
-        {yonetir ? (
-          <PanelDrawer triggerLabel="Hedef tanımla" yerlesim="sag" kicker="SATIŞ HEDEFİ" title="Hedef tanımla" description="Kişi ve ay başına bir hedef; varsa üzerine yazılır. Hedef primi kuralları bu kayda bağlanabilir.">
-            <form action={hedefTanimla} className="panel-form kayit-formu">
-              <Secim etiket="Personel" name="employee_id" required defaultValue="">
-                <option value="" disabled>Seçin</option>
-                {personel.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-              </Secim>
-              <Secim etiket="Ay" name="ay" required defaultValue={ay}>
-                {secenekler.map((s) => <option key={s} value={s}>{ayEtiketi(s)}</option>)}
-              </Secim>
-              <Girdi etiket="Aylık hedef (₺)" name="tutar" type="text" inputMode="decimal" autoComplete="off" required placeholder="250.000,00" />
-              <CekmeceFormEylemi>Hedefi kaydet</CekmeceFormEylemi>
-            </form>
-          </PanelDrawer>
-        ) : null}
+        {yonetir ? <PanelDrawer triggerLabel="Yeni hedef" yerlesim="sag" kicker="SATIŞ HEDEFİ" title="Yeni hedef" description="Sorumlu, dönem ve hedef değer. Hedef primi kuralları bu kayda bağlanabilir.">{hedefFormu()}</PanelDrawer> : null}
+        <details className="os-menu talep-menu">
+          <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
+          <div className="os-menu-list" role="menu">
+            {yonetir && personel.length ? (
+              <PanelDrawer triggerLabel="Toplu hedef girişi" triggerClassName="os-menu-item" yerlesim="sag" kicker="SATIŞ HEDEFİ" title={`${ayEtiketi(ay)} hedefleri`} description="Bütün kadro tek formda. Tutarı boş bırakmak hedefi kaldırır; sıfır hedef için 0 yazın. Binlik ayırıcı nokta, kuruş virgül: 30.000,00">
+                {/* Eski ana ekranın formu: kadronun TAMAMI gönderiliyor, çünkü işlem formda olmayan kişinin hedefini "boşaltıldı" sayıp siliyor. */}
+                <form action={hedefleriKaydet} className="panel-form kayit-formu">
+                  <input type="hidden" name="ay" value={ay} />
+                  {personel.map((p) => {
+                    const t = hedef.get(p.id) ?? null;
+                    return <Girdi key={p.id} etiket={p.full_name} name={`hedef_${p.id}`} type="text" inputMode="decimal" autoComplete="off" maxLength={18} defaultValue={t === null ? "" : liraYazisi(t)} placeholder="Hedef yok" />;
+                  })}
+                  <CekmeceFormEylemi>Hedefleri kaydet</CekmeceFormEylemi>
+                </form>
+              </PanelDrawer>
+            ) : null}
+            {/*
+              KOPYALAMA AYRI BİR FORM: aynı formun içindeki ikinci düğme,
+              Enter'a basan kullanıcının yazdığı rakamların üstüne geçen
+              ayı kopyalardı. Yalnızca bu ayda BOŞ olan satırlar doldurulur.
+            */}
+            {yonetir && oncekiSayi > 0 && hedefsiz > 0 ? (
+              <form action={hedefleriOncekiAydanKopyala}>
+                <input type="hidden" name="ay" value={ay} />
+                <input type="hidden" name="kaynak" value={oncekiAy} />
+                <button className="os-menu-item" type="submit" role="menuitem" title={`${ayEtiketi(oncekiAy)} ayında ${oncekiSayi} kişiye hedef konmuştu`}>{ayEtiketi(oncekiAy)} hedeflerini kopyala</button>
+              </form>
+            ) : null}
+            <Link className="os-menu-item" href="/panel/finance/raporlar?rapor=personel" role="menuitem">Personel raporu</Link>
+          </div>
+        </details>
       </div>
     </header>
-
-    <nav className="kayit-serit talep-serit" aria-label="Hedef özeti">
-      <dl>
-        <div><dt>Seçili ay</dt><dd>{ayEtiketi(ay)}</dd><small>{ay === buAy ? "ay sürüyor" : gecmisAy ? "geçmiş ay" : "gelecek ay"}</small></div>
-        <div><dt>Toplam hedef</dt><dd className={toplam ? "cari-arti" : "talep-bos"}>{toplam ? money(toplam) : "—"}</dd><small>{konan} kişiye konmuş</small></div>
-        {/* Gerçekleşen ve kalan yalnızca hedefi olanlardan; oran da
-            aynı tabandan, yoksa "hedefin %140'ı" gibi bir sayı çıkar. */}
-        <div>
-          <dt>Gerçekleşen</dt>
-          <dd className={gerceklesenToplam ? "cari-arti" : "talep-bos"}>{gerceklesenToplam ? money(gerceklesenToplam) : "—"}</dd>
-          <small>{toplam ? `hedefin %${(gerceklesme(gerceklesenToplam, toplam) ?? 0).toLocaleString("tr-TR")}'i` : "hedef konmamış"}</small>
-        </div>
-        <div>
-          <dt>Kalan</dt>
-          <dd className={kalanToplam ? "talep-uyari" : toplam ? "cari-arti" : "talep-bos"}>{toplam ? money(kalanToplam) : "—"}</dd>
-          <small>{toplam ? (kalanToplam ? (buAy === ay ? "ay sonuna kadar" : "tutturulamadı") : "hedefe ulaşıldı") : "—"}</small>
-        </div>
-        <div><dt>Hedefsiz personel</dt><dd className={hedefsiz ? "talep-uyari" : undefined}>{hedefsiz}</dd><small>{personel.length} kişilik kadro</small></div>
-      </dl>
-    </nav>
 
     {hedefKurallari.length ? (
       <p className="hedefler-prim" aria-label="Hedefe bağlı prim kuralları">
@@ -242,129 +298,65 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
       </p>
     ) : null}
 
-    {/* Ay seçici: panelin ortak sekme bileşeni (10.12.2026, SekmeBaglantilari); eskiden `.ek-arac .ek-segment a` stiliydi. */}
-    <div className="ek-arac hedefler-arac">
-      <SekmeBaglantilari etiket="Hedef ayı" sekmeler={secenekler.map((secenek) => ({ kimlik: secenek, etiket: ayEtiketi(secenek), href: `/panel/hr/hedefler?ay=${secenek}`, secili: secenek === ay }))} />
-    </div>
+    <section className="panel-card talep-bilgi" aria-label={`${ayEtiketi(ay)} hedefleri`}>
+      <ListeSuzgeci
+        eylem="/panel/hr/hedefler"
+        sekmeler={[]}
+        gizli={siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] : []}
+        ekSecimler={[
+          { ad: "ay", etiket: "Dönem", deger: ay, secenekler: secenekler.map((s) => ({ deger: s, etiket: ayEtiketi(s) + (s === buAy ? " (bu ay)" : "") })) },
+          { ad: "ekip", etiket: "Ekip", deger: ekip, secenekler: [{ deger: "", etiket: "Tüm ekipler" }, ...depListe.map((d) => ({ deger: d.id, etiket: d.name }))] },
+          { ad: "sorumlu", etiket: "Sorumlu", deger: sorumlu, secenekler: [{ deger: "", etiket: "Tüm sorumlular" }, ...personel.map((p) => ({ deger: p.id, etiket: p.full_name }))] },
+        ]}
+        temizle={suzgecli ? "/panel/hr/hedefler" : null}
+      />
 
-    {/*
-      KABUK PANELİN KENDİ KABUĞU: `talep-bilgi` kartı sabit yükseklikli
-      liste sayfasında esneyen bir flex sütunu yapıyor, `talep-tablo`
-      da içindeki asıl kaydırma alanı (os-shell.css). Önce kendi
-      kurallarımı yazmıştım: formun kaydet satırı kartı taşırıp
-      overflow:hidden ile kırpılıyordu, sonra da kendi "flex:1"
-      kuralım panelin `>:not(.talep-izgara):not(.talep-bilgi)
-      {flex:0 0 auto}` kuralına özgüllükte yeniliyordu — tablo sayfayı
-      taşırıyor, başlık üst çubuğun altına kayıyordu.
-    */}
-    <section className="panel-card talep-bilgi hedefler-kart" aria-label={`${ayEtiketi(ay)} hedefleri`}>
-      {personel.length === 0 ? (
-        <div className="panel-empty hedefler-bos">
-          <b>Kadroda çalışan personel yok</b>
-          <p>Hedef koymadan önce <Link href="/panel/hr">personel kaydı</Link> açın.</p>
+      {satirlar.length ? (
+        <div className="talep-tablo">
+          <table className="crm-data-table hedefler-tablo">
+            <TabloBasligi sutunlar={sutunlar} siralama={siralama} siralamaAdresi={(k) => adres(sonrakiSiralama(siralama, k))} />
+            <tbody>
+              {satirlar.map((r) => (
+                <tr key={r.id}>
+                  <td data-label="Hedef"><span className="crm-table-title">Aylık satış hedefi</span><span className="crm-table-sub">{r.adet ? `${r.adet} sözleşme` : "Henüz sözleşme yok"}</span></td>
+                  <td data-label="Sorumlu">
+                    <span className="crm-rep hedefler-kisi">
+                      <i aria-hidden="true">{basHarf(r.p.full_name)}</i>
+                      <span><Link href={`/panel/hr/${r.p.id}`}>{r.p.full_name}</Link><small>{(r.p.department_id && departman.get(r.p.department_id)) || r.p.job_title?.trim() || "—"}</small></span>
+                    </span>
+                  </td>
+                  <td data-label="Dönem">{ayEtiketi(ay)}</td>
+                  <td data-label="Gerçekleşme">
+                    <span className="hedefler-gerceklesme">
+                      <span className="hedefler-deger">{money(r.gerceklesen)} <small>/ {money(r.tutar)}</small></span>
+                      <span className="hedefler-cubuk" aria-hidden="true"><i data-durum={r.durum} style={{ width: `${Math.min(100, Math.max(0, r.yuzde))}%` }} /></span>
+                      <b>%{r.yuzde.toLocaleString("tr-TR")}</b>
+                    </span>
+                  </td>
+                  <td data-label="Durum"><DurumEtiketi ton={DURUM[r.durum][1]}>{DURUM[r.durum][0]}</DurumEtiketi></td>
+                  <td className="crm-table-actions">
+                    {yonetir ? (
+                      <details className="os-menu talep-menu">
+                        <summary className="panel-secondary" aria-label={`${r.p.full_name} hedefi için işlemler`}>⋯</summary>
+                        <div className="os-menu-list" role="menu">
+                          <PanelDrawer triggerLabel="Düzenle" triggerClassName="os-menu-item" yerlesim="sag" kicker="SATIŞ HEDEFİ" title="Hedefi düzenle" description={`${r.p.full_name} · ${ayEtiketi(ay)}`}>{hedefFormu({ kisi: r.p, tutar: r.tutar })}</PanelDrawer>
+                          <Link className="os-menu-item" href={`/panel/hr/${r.p.id}`} role="menuitem">Personeli aç</Link>
+                        </div>
+                      </details>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
-        <form action={hedefleriKaydet} className="panel-form kayit-formu hedefler-form">
-          <input type="hidden" name="ay" value={ay} />
-          {/* Sarmal `crm-table-wrap`: panelin kendi mobil kart
-              görünümü (≤760px) ona bağlı. Kendi sarmalımı yazdığımda
-              tablo min-width'iyle kalıyordu ve telefonda hücreler
-              ekranın dışına taşıyordu. */}
-          {/* `talep-tablo` kaydırma alanı, `crm-table-wrap` telefon
-              kart görünümü; ikisi birden gerekiyor. */}
-          <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal">
-            <table className="crm-data-table hedefler-tablo">
-              <thead>
-                <tr>
-                  <th>Personel</th>
-                  <th>Departman</th>
-                  <th className="crm-col-amount">Aylık hedef (₺)</th>
-                  <th className="crm-col-amount">Gerçekleşen</th>
-                  <th className="crm-col-amount">Kalan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {personel.map((p) => {
-                  const tutar = hedef.get(p.id) ?? null;
-                  const gerceklesen = gerceklesenHarita.get(p.id)?.tutar ?? 0;
-                  const adet = gerceklesenHarita.get(p.id)?.adet ?? 0;
-                  const kalan = tutar === null ? null : Math.max(0, tutar - gerceklesen);
-                  return (
-                    <tr key={p.id}>
-                      <td>
-                        <span className="crm-rep hedefler-kisi">
-                          <i aria-hidden="true">{basHarf(p.full_name)}</i>
-                          <span>
-                            <Link href={`/panel/hr/${p.id}`}>{p.full_name}</Link>
-                            <small>{p.job_title?.trim() || "—"}</small>
-                          </span>
-                        </span>
-                      </td>
-                      <td className="hedefler-dep" data-label="Departman">{(p.department_id && departman.get(p.department_id)) || "—"}</td>
-                      <td className="crm-col-amount hedefler-tutar" data-label="Aylık hedef">
-                        <input
-                          name={`hedef_${p.id}`}
-                          type="text"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          maxLength={18}
-                          defaultValue={tutar === null ? "" : liraYazisi(tutar)}
-                          placeholder="Hedef yok"
-                          disabled={!yonetir}
-                          aria-label={`${p.full_name} için ${ayEtiketi(ay)} hedefi`}
-                        />
-                      </td>
-                      {/*
-                        GERÇEKLEŞEN HEDEFTEN BAĞIMSIZ GÖSTERİLİYOR:
-                        hedefi konmamış kişinin de satışı var ve onu
-                        gizlemek "bu kişi hiç satmadı" gibi okunurdu.
-                        KALAN ise hedefsiz satırda yok — hedefi
-                        olmayanın "kalanı" tanımsız, sıfır değil.
-                      */}
-                      <td className="crm-col-amount" data-label="Gerçekleşen">
-                        {gerceklesen ? (
-                          /* Rakam ve altındaki bağlam TEK öğede: telefonda
-                             hücre etiketli bir satıra dönüşüyor ve iki ayrı
-                             çocuk, etiketle rakamı alt alta düşürüyordu. */
-                          <span className="hedefler-deger">
-                            {money(gerceklesen)}
-                            {adet ? <small>{adet} sözleşme</small> : null}
-                          </span>
-                        ) : <span className="talep-bos">—</span>}
-                      </td>
-                      <td className="crm-col-amount" data-label="Kalan">
-                        {tutar === null || kalan === null ? <span className="talep-bos">—</span>
-                          : kalan === 0 ? <span className="hedefler-tuttu">Tamam</span>
-                          : (
-                            <span className="hedefler-deger">
-                              {money(kalan)}
-                              <small>%{(gerceklesme(gerceklesen, tutar) ?? 0).toLocaleString("tr-TR")}</small>
-                            </span>
-                          )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {yonetir ? (
-            <div className="wide panel-form-actions kayit-formu-eylem hedefler-eylem">
-              <p>
-                Tutarı boş bırakmak hedefi <b>kaldırır</b>; sıfır hedef için <b>0</b> yazın.
-                Binlik ayırıcı nokta, kuruş virgül: <b>30.000,00</b>
-              </p>
-              <button className="panel-primary" type="submit">Hedefleri kaydet</button>
-            </div>
-          ) : (
-            <p className="hedefler-not">
-              Hedefleri yalnızca Kurum Sahibi ve Yönetici değiştirebilir; bu ekranı görüntüleyebilirsiniz.
-            </p>
-          )}
-        </form>
+        <div className="crm-empty-state talep-bos-kutu ek-bos">
+          <h2>{personel.length === 0 ? "Kadroda çalışan personel yok" : hedefler.length ? "Eşleşen hedef yok" : `${ayEtiketi(ay)} için hedef konmamış`}</h2>
+          <p>{personel.length === 0 ? <>Hedef koymadan önce <Link href="/panel/hr">personel kaydı</Link> açın.</> : hedefler.length ? "Ekip veya sorumlu süzgecini değiştirin." : yonetir ? "“Yeni hedef” ile tek kişiye ya da ⋯ → “Toplu hedef girişi” ile bütün kadroya hedef koyun." : "Hedefleri Kurum Sahibi ve Yönetici koyar."}</p>
+          {suzgecli && hedefler.length ? <div className="crm-empty-actions"><Link className="panel-secondary" href="/panel/hr/hedefler">Süzgeci temizle</Link></div> : null}
+        </div>
       )}
     </section>
-
   </main>;
 }

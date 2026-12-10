@@ -9,7 +9,20 @@
 .ucret-yontem label { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 640px) { .ucret-kademe-satir { grid-template-columns: 1fr; } }
 .ucret-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ucret-onay { padding: 12px 16px; border-top: 1px solid var(--line); }
+/* Başlıktaki onay formu: yalnızca düğmeyi taşıyor, kendi boşluğu yok. */
+.ucret-onay-formu { display: contents; }
+/*
+  TASLAK PRİM PANELİ (mockup, 10.12.2026): dökümün altında, kartın içinde.
+  Para birimine göre ayrı toplamlar (BirimliTutar); renkler panel
+  değişkenlerinden, açık/koyu tema aynı kuraldan.
+*/
+.ucret-taslak { display: grid; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.ucret-taslak dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
+.ucret-taslak dl > div { display: grid; gap: 2px; min-width: 0; }
+.ucret-taslak dt { color: var(--muted); font-size: var(--fs-sm); }
+.ucret-taslak dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.ucret-taslak small { color: var(--muted); font-size: 12px; }
+.ucret-taslak p { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); }
 .ucret-ek-kart { display: grid; gap: 10px; padding: 16px; }
 .ucret-ek-kart h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .ucret-ek-kart h2 small { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: normal; }

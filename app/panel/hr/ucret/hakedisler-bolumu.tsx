@@ -111,10 +111,9 @@ export async function HakedislerBolumu({ durum: istenen, sekmeler }: { durum?: s
     csvTutar(h.tutar), csvTutar(h.stopaj), csvTutar(hakedisNeti(h)), h.para_birimi || "TRY", h.kaynak === "prim" ? "Prim" : "Manuel", h.durum === "odendi" ? "Ödendi" : "Bekliyor", h.odendi_on ?? "",
   ]);
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
+  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">İNSAN KAYNAKLARI</small>
         <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
           Sözleşmeli (serbest) çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez. Stopajı

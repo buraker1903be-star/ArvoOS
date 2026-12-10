@@ -487,3 +487,16 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .panel-root .pf-secenek input:checked+span{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-strong);font-weight:600}
 .panel-root .pf-secenek input:focus-visible+span{box-shadow:0 0 0 3px var(--focus)}
 @media (max-width:640px){.panel-root .pf-secenek{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/*
+  İK SAYFA BAŞLIĞI (10.12.2026, mockup: "ana eylem sağda"). Ortak
+  `.talep-bas` sarıyor (flex-wrap): açıklaması uzun bir İK sayfasında
+  "Yeni personel" / "Hakedişi onayla" başlığın ALTINA düşüyordu. Masaüstünde
+  başlık metni kalan yeri alıp kısalıyor, eylemler sağda tek satırda;
+  telefonda ortak davranış (alt alta) geçerli.
+*/
+@media (min-width:761px){
+  .ik-sayfa>.talep-bas{flex-wrap:nowrap}
+  .ik-sayfa>.talep-bas>.talep-bas-metin{flex:1 1 auto;min-width:0}
+  .ik-sayfa>.talep-bas>.talep-bas-eylem{flex:0 0 auto}
+}

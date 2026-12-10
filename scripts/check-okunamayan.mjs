@@ -64,6 +64,7 @@ const EKRANLAR = [
   "app/panel/finance/page.tsx",
   "app/panel/finance/raporlar/page.tsx",
   "app/panel/hr/page.tsx",
+  "app/panel/hr/personel-listesi.tsx",
   // 30.10.2026: maaş ve hakediş — okunamayan sorgu "maaş yok" diye çizilip müşavire eksik dosya gitmesin.
   // 10.12.2026: Maaşlar/Hakedişler Ücret ve Hakediş sekmesi oldu; prim ekranları da özet.
   "app/panel/hr/ucret/maaslar-bolumu.tsx",

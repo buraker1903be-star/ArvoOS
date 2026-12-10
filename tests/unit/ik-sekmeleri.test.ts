@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eskiIkAdresi, primTumunuGorur, ucretSekmeleri, ucretSekmesiCoz } from "../../lib/ik-sekmeleri";
+import { eskiIkAdresi, primMatrahiGorur, primTumunuGorur, ucretSekmeleri, ucretSekmesiCoz } from "../../lib/ik-sekmeleri";
 
 test("her ücret sekmesi kendi yetkisiyle görünür; prim hesaplama herkese (kendi satırları)", () => {
   assert.deepEqual(ucretSekmeleri(new Set()), ["prim-hesaplama"]);
@@ -8,6 +8,14 @@ test("her ücret sekmesi kendi yetkisiyle görünür; prim hesaplama herkese (ke
   assert.deepEqual(ucretSekmeleri(new Set(["hr.maas.yonet", "hr.hakedis.yonet", "hr.prim.kural.yonet"])), ["maaslar", "hakedisler", "prim-kurallari", "prim-hesaplama"]);
   assert.equal(primTumunuGorur(new Set()), false);
   assert.equal(primTumunuGorur(new Set(["hr.prim.gor"])), true);
+});
+
+test("prim matrahı yalnızca finansal role: dökümü görmek yetmez", () => {
+  assert.equal(primMatrahiGorur(new Set(["hr.prim.gor"])), false);
+  assert.equal(primMatrahiGorur(new Set()), false);
+  assert.equal(primMatrahiGorur(new Set(["hr.prim.gor", "hr.prim.onayla"])), true);
+  assert.equal(primMatrahiGorur(new Set(["hr.hakedis.yonet"])), true);
+  assert.equal(primMatrahiGorur(new Set(["hr.maas.yonet"])), true);
 });
 
 test("yetkisiz sekme istenirse null (404), istenmezse ilk görünen", () => {

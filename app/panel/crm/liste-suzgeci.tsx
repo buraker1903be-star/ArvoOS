@@ -1,5 +1,5 @@
 import { SekmeBaglantilari } from "../components/ui/sekme-baglantilari";
-import { Girdi, Secici, type SeciciSecenek } from "../components/ui";
+import { DugmeBaglanti, Girdi, Secici, type SeciciSecenek } from "../components/ui";
 import "../components/ui/os5-bilesenler.css";
 import "./crm-liste.css";
 
@@ -33,6 +33,7 @@ export function ListeSuzgeci({
   temsilci,
   ekSecimler = [],
   arama,
+  temizle,
 }: {
   /** Formun gönderildiği liste adresi. */
   eylem: string;
@@ -49,7 +50,10 @@ export function ListeSuzgeci({
     seçicisiyle aynı bileşen ve boy, aynı satırda; seçilince form gönderilir.
   */
   ekSecimler?: { ad: string; etiket: string; deger: string; secenekler: SeciciSecenek[] }[];
-  arama: { ad: string; deger: string; ipucu: string; etiket: string };
+  /* İsteğe bağlı (10.12.2026, İK Hedefler ve Prim Hesaplama): aranacak metni olmayan listelerde arama kutusu çizilmez. */
+  arama?: { ad: string; deger: string; ipucu: string; etiket: string };
+  /** Süzgeç seçiliyken "Filtreleri temizle" bağlantısı (İK Personel mockup'ı); verilmezse çizilmez. */
+  temizle?: string | null;
 }) {
   return (
     <div className="ekip-suzgec talep-suzgec liste-suzgec">
@@ -60,7 +64,8 @@ export function ListeSuzgeci({
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
         {ekSecimler.map((x) => <Secici key={x.ad} name={x.ad} deger={x.deger} secenekler={x.secenekler} etiket={x.etiket} otomatikGonder className="liste-suzgec-temsilci" />)}
         {temsilci ? <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" /> : null}
-        <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" />
+        {arama ? <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" /> : null}
+        {temizle ? <DugmeBaglanti tur="ikincil" href={temizle} className="liste-suzgec-temizle">Filtreleri temizle</DugmeBaglanti> : null}
       </form>
     </div>
   );

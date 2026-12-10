@@ -86,10 +86,9 @@ export async function DepartmanlarBolumu({ sekmeler }: { sekmeler: React.ReactNo
   };
 
   return (
-    <main className="talep cari liste-sayfa dp">
+    <main className="talep cari liste-sayfa dp ik-sayfa">
       <header className="talep-bas">
         <div className="talep-bas-metin">
-          <small className="panel-kicker">İNSAN KAYNAKLARI</small>
           <h1>Personel</h1>
           <p className="ek-alt">{aktifDepartman} aktif departman · {calisanlar.length} çalışan personel{departmansiz.length ? ` · ${departmansiz.length} departmansız` : ""}</p>
         </div>

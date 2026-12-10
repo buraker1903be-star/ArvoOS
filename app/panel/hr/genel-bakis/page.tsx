@@ -187,35 +187,39 @@ export default async function HrOverviewPage() {
 
   /* Dikkat gerektiren: ulaşmayan davet, davet edilmemiş erişimsiz personel ve sözleşmesiz personel tek listede, yapılacak işe göre. */
   const dikkat = [
-    ...(canManageTeam && !uyelikHatasi && !davetHatasi ? withoutAccess.filter((row) => row.state !== "invited").map((row) => ({ row, ton: stateLabel[row.state].tone, etiket: stateLabel[row.state].label, alt: row.sebep ?? `${roleOf(row)} · panel erişimi yok`, sira: row.state === "invite-failed" ? 0 : 1 })) : []),
-    ...(canSeeRecords && !sozlesmeHatasi ? unsigned.map((row) => ({ row, ton: (pendingIds.has(row.id) ? "info" : "warning") as Tone, etiket: pendingIds.has(row.id) ? "İmza bekliyor" : "Sözleşme yok", alt: `${roleOf(row)} · gizlilik sözleşmesi`, sira: pendingIds.has(row.id) ? 3 : 2 })) : []),
+    ...(canManageTeam && !uyelikHatasi && !davetHatasi ? withoutAccess.filter((row) => row.state !== "invited").map((row) => ({ row, grup: "erisim", ton: stateLabel[row.state].tone, etiket: stateLabel[row.state].label, alt: row.sebep ?? `${roleOf(row)} · panel erişimi yok`, sira: row.state === "invite-failed" ? 0 : 1 })) : []),
+    ...(canSeeRecords && !sozlesmeHatasi ? unsigned.map((row) => ({ row, grup: "sozlesme", ton: (pendingIds.has(row.id) ? "info" : "warning") as Tone, etiket: pendingIds.has(row.id) ? "İmza bekliyor" : "Sözleşme yok", alt: `${roleOf(row)} · gizlilik sözleşmesi`, sira: pendingIds.has(row.id) ? 3 : 2 })) : []),
   ].sort((a, b) => a.sira - b.sira || a.row.full_name.localeCompare(b.row.full_name, "tr"));
 
   return (
     <GenelBakis
-      baslik="İnsan Kaynakları"
-      ust="GENEL BAKIŞ"
+      baslik="Genel Bakış"
+      ust="İNSAN KAYNAKLARI"
       eylem={<DugmeBaglanti href="/panel/hr">Personeli görüntüle</DugmeBaglanti>}
       uyari={okunamayan.map(([ad]) => ad)}
     >
       <OzetKartlari etiket="Ekip özeti">
         <OzetKarti ad="Aktif personel" simge={<OzetSimge ad="ekip" />} deger={active.length} href="/panel/hr?durum=active" />
-        {canSeeRecords ? <OzetKarti ad="Çevrimiçi personel" simge={<OzetSimge ad="sinyal" />} deger={varlikHatasi ? null : online.length} href="/panel/hr" /> : null}
+        {canSeeRecords ? <OzetKarti ad="Çevrimiçi" simge={<OzetSimge ad="sinyal" />} deger={varlikHatasi ? null : online.length} href="/panel/hr" /> : null}
         {canManageTeam ? <OzetKarti ad="Panel erişimi olmayan" simge={<OzetSimge ad="kilit" />} deger={uyelikHatasi || davetHatasi ? null : withoutAccess.length + erisimiKapali.length} href="/panel/hr" ton="tehlike" /> : null}
         {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : unsigned.length} href="/panel/hr" ton="tehlike" /> : null}
       </OzetKartlari>
 
       <ListeIzgarasi etiket="Ekip durumu">
         {canManageTeam || canSeeRecords ? (
-          <ListeKarti baslik="Dikkat gerektiren kayıtlar" alt={dikkat.length ? `${dikkat.length} kayıt işlem bekliyor` : "İşlem bekleyen kayıt yok"} bos="Panel erişimi ve gizlilik sözleşmeleri tamam." hata={Boolean(uyelikHatasi || davetHatasi || sozlesmeHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={dikkat.length}>
-            {dikkat.slice(0, GENEL_BAKIS_SATIR).map(({ row, ton, etiket, alt }) => (
-              <ListeSatiri key={`${row.id}-${etiket}`} href={`/panel/hr/${row.id}`} baslik={formatPersonName(row.full_name)} alt={alt}
-                sag={<span className="status-pill" data-tone={ton}>{etiket}</span>} />
-            ))}
+          <ListeKarti baslik="Dikkat gerektiren kayıtlar" alt={dikkat.length ? `${dikkat.length} kayıt işlem bekliyor` : "İşlem bekleyen kayıt yok"} bos="Panel erişimi ve gizlilik sözleşmeleri tamam." hata={Boolean(uyelikHatasi || davetHatasi || sozlesmeHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={dikkat.length}
+            /* Mockup (10.12.2026): erişim ve sözleşme ayrı başlıkta; eskiden tek karışık listeydi ve hangi işin kime düştüğü satır satır okunuyordu. */
+            gruplar={([["erisim", "Panel erişimi"], ["sozlesme", "Gizlilik sözleşmesi"]] as const).map(([anahtar, ad]) => ({
+              anahtar, baslik: ad, ton: anahtar === "erisim" && dikkat.some((d) => d.sira === 0) ? "danger" as const : "neutral" as const,
+              satirlar: dikkat.filter((d) => d.grup === anahtar).slice(0, GENEL_BAKIS_SATIR).map(({ row, ton, etiket, alt }) => (
+                <ListeSatiri key={`${row.id}-${etiket}`} href={`/panel/hr/${row.id}`} baslik={formatPersonName(row.full_name)} alt={alt}
+                  sag={<span className="status-pill" data-tone={ton}>{etiket}</span>} />
+              )),
+            }))}>
           </ListeKarti>
         ) : null}
 
-        <ListeKarti baslik="Departmanlar" alt={`${active.length} aktif${onLeave.length ? ` · ${onLeave.length} izinli` : ""} personel`} bos="Henüz personel kaydı yok. Personel sayfasından “Yeni personel” ile ekleyin." href="/panel/hr?sekme=departmanlar" hrefEtiket="Departmanları görüntüle" sayi={departmentCounts.length}>
+        <ListeKarti baslik="Departman dağılımı" alt={`${active.length} aktif${onLeave.length ? ` · ${onLeave.length} izinli` : ""} personel`} bos="Henüz personel kaydı yok. Personel sayfasından “Yeni personel” ile ekleyin." href="/panel/hr?sekme=departmanlar" hrefEtiket="Departmanları görüntüle" sayi={departmentCounts.length}>
           {departmentCounts.slice(0, GENEL_BAKIS_SATIR).map((row) => (
             <ListeSatiri
               key={row.id}
@@ -247,7 +251,7 @@ export default async function HrOverviewPage() {
       </ListeIzgarasi>
 
       {/* Giriş grafiği en altta (talimat): özet ve yapılacaklar önce. */}
-      {canSeeActivity ? <SeriKarti baslik="Panele giren kişi" alt="Son 14 gün · günde farklı kişi" seri={seri} adet="kişi" hata={Boolean(girisError)} /> : null}
+      {canSeeActivity ? <SeriKarti baslik="Panel etkinliği" alt="Son 14 gün · günde panele giren farklı kişi" seri={seri} adet="kişi" hata={Boolean(girisError)} /> : null}
     </GenelBakis>
   );
 }

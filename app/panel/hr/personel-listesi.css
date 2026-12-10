@@ -1,0 +1,8 @@
+/*
+  PERSONEL LİSTESİ (10.12.2026, İK mockup'ı). Liste CRM/Operasyon'un ortak
+  düzeninde (crm-liste.css, kayit-detay.css), ad hücresinin rozeti hr.css'te.
+  Burada yalnızca Davetler çekmecesinin bölüm başlıkları; süzgeç
+  satırındaki "Filtreleri temizle" ortak bileşenin CSS'inde (crm-liste.css).
+*/
+.os-root .ek-panel-baslik { margin: 0 0 var(--sp-2); font-size: var(--fs-small, 13px); font-weight: var(--fw-semibold, 600); }
+.os-root .ek-panel + .ek-panel { margin-top: var(--sp-4); }

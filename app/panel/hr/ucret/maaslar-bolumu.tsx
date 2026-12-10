@@ -132,10 +132,9 @@ export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; 
     csvTutar(s.odenecek.tutar), s.m?.odendi_on ?? "", s.m?.notlar ?? "",
   ]);
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa">
+  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">İNSAN KAYNAKLARI</small>
         <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
           Kadrolu personelin aylık maaş listesi. SGK ve vergiyi mali müşaviriniz hesaplar; burada anlaşılan

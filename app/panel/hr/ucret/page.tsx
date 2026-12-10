@@ -29,6 +29,6 @@ export default async function UcretSayfasi({ searchParams }: { searchParams: Pro
   const sekmeler = <UcretSekmeleri gorunen={gorunen} secili={sekme} />;
   if (sekme === "maaslar") return <MaaslarBolumu ay={q.ay} sekmeler={sekmeler} />;
   if (sekme === "hakedisler") return <HakedislerBolumu durum={q.durum} sekmeler={sekmeler} />;
-  if (sekme === "prim-kurallari") return <PrimKurallariBolumu sekmeler={sekmeler} />;
+  if (sekme === "prim-kurallari") return <PrimKurallariBolumu sekmeler={sekmeler} ekip={q.ekip} />;
   return <PrimHesaplamaBolumu arama={{ donem: q.donem, personel: q.personel, departman: q.departman, ekip: q.ekip }} sekmeler={sekmeler} />;
 }

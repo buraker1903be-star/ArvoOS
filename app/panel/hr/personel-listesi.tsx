@@ -1,0 +1,154 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { getPanelContext } from "@/lib/panel-context";
+import { modulGerek } from "@/lib/modul-kapisi";
+import { siralamaCoz, type Siralama, type Sutun } from "@/lib/tablo-tercihleri";
+import { grupAraligi, devamVarMi } from "@/lib/sonsuz-liste";
+import { MobilSatir } from "../crm/table-cells";
+import { KayitMenusu } from "@/app/panel/crm/kayit-menusu/kayit-menusu";
+import { DurumEtiketi } from "../components/ui";
+import { davetleriAyir, OKUNAN_DAVET_DURUMLARI } from "./davet-durumu";
+import { roleNames } from "./role-names";
+import { simdi } from "../os/genel-bakis";
+
+/*
+  PERSONEL LİSTESİ: VERİ VE SATIR (10.12.2026, İK mockup'ı).
+
+  Sayfa (page.tsx) ilk grubu, kaydırdıkça yükleme işlemi
+  (personel-liste-actions.ts) sonraki grupları AYNI işlevlerle çiziyor —
+  İşler'in is-listesi.tsx düzeni. Sütunlar mockup'taki gibi: Personel
+  (baş harf, ad, e-posta), Departman, Görev, Panel erişimi, Durum ve satır
+  menüsü. Eskiden listede iletişim, işe giriş, gizlilik ve prim bakiyesi
+  sütunları, üstte özet şeridi, sağda istatistik kartı vardı; bunlar
+  Genel Bakış'ta ve personel detayında duruyor. Prim bakiyesi para
+  bilgisi olduğu için listeden kalktı (detayın Prim penceresinde, prim
+  yetkisiyle).
+
+  Süzgeç adreste (?arama=&departman=&durum=&sirala=&yon=); kurumun
+  personel sayısı küçük olduğu için süzme bellekte, satırlar 50'şer.
+*/
+
+export type PersonelParametreleri = { durum: string; departman: string; arama: string; sirala?: string; yon?: string };
+
+type Department = { id: string; name: string; is_active: boolean };
+type Employee = { id: string; user_id: string | null; department_id: string | null; employee_no: string | null; full_name: string; job_title: string | null; email: string | null; phone: string | null; employment_status: string };
+type Member = { user_id: string; role: string; is_active: boolean };
+type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string; error_message: string | null };
+
+export const DURUM_ADI: Record<string, string> = { active: "Aktif", on_leave: "İzinli", inactive: "Pasif", terminated: "İşten ayrıldı" };
+const DURUM_TONU: Record<string, "success" | "warning" | "neutral" | "danger"> = { active: "success", on_leave: "warning", inactive: "neutral", terminated: "danger" };
+export const DURUM_SECENEKLERI = [
+  { deger: "", etiket: "Tüm durumlar" },
+  { deger: "active", etiket: "Aktif" },
+  { deger: "on_leave", etiket: "İzinli" },
+  { deger: "pasif", etiket: "Ayrılan / pasif" },
+];
+const basHarfler = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
+const pasifMi = (e: Employee) => e.employment_status === "inactive" || e.employment_status === "terminated";
+
+export function personelParametreleri(q: Record<string, string | undefined>): PersonelParametreleri {
+  const durum = DURUM_SECENEKLERI.some((d) => d.deger === q.durum) ? q.durum ?? "" : "";
+  return { durum, departman: /^[0-9a-f-]{36}$/i.test(q.departman ?? "") ? q.departman! : "", arama: (q.arama ?? "").slice(0, 120), sirala: q.sirala, yon: q.yon };
+}
+
+export async function personelListesiBaglami(p: PersonelParametreleri) {
+  const { supabase, membership, modules, izin, isPlatformOwner } = await getPanelContext();
+  modulGerek(modules, "hr");
+  const org = membership.organization_id;
+  const canManageTeam = izin("hr.ekip.yonet");
+  const hareketGorur = izin("hr.hareket.gor");
+  const primGorur = isPlatformOwner || izin("hr.prim.gor");
+  const bos = Promise.resolve({ data: [] as never[], error: null });
+  const [eR, dR, mR, iR, vR] = await Promise.all([
+    supabase.from("hr_employees").select("id,user_id,department_id,employee_no,full_name,job_title,email,phone,employment_status").eq("organization_id", org).order("full_name").order("id"),
+    supabase.from("hr_departments").select("id,name,is_active").eq("organization_id", org).order("name"),
+    canManageTeam ? supabase.from("organization_memberships").select("user_id,role,is_active").eq("organization_id", org) : bos,
+    canManageTeam ? supabase.from("organization_invitations").select("id,email,role,status,created_at,expires_at,error_message").eq("organization_id", org).in("status", [...OKUNAN_DAVET_DURUMLARI]) : bos,
+    hareketGorur ? supabase.from("user_presence").select("user_id,last_seen_at").eq("organization_id", org) : bos,
+  ]);
+  if (eR.error) throw new Error("Personeller okunamadı: " + eR.error.message);
+  if (dR.error) throw new Error("Departmanlar okunamadı: " + dR.error.message);
+  /* Üyelik/davet okunamazsa herkes "erişimsiz" görünür ve yönetici ikinci daveti gönderir: fırlat (eski sayfanın kuralı). */
+  const yan = mR.error ?? iR.error ?? vR.error;
+  if (yan) throw new Error("Ekip bilgileri okunamadı: " + yan.message);
+
+  const employees = (eR.data ?? []) as Employee[];
+  const departments = (dR.data ?? []) as Department[];
+  const depAdi = new Map(departments.map((d) => [d.id, d.name]));
+  const uye = new Map(((mR.data ?? []) as Member[]).map((m) => [m.user_id, m]));
+  const davetler = davetleriAyir((iR.data ?? []) as Invitation[], simdi());
+  const davetEposta = new Map(davetler.bekleyen.map((d) => [d.email.toLowerCase(), d]));
+  const sinir = Date.now() - 2 * 60 * 1000;
+  const cevrimici = new Set(((vR.data ?? []) as { user_id: string; last_seen_at: string }[]).filter((v) => Date.parse(v.last_seen_at) >= sinir).map((v) => v.user_id));
+
+  const sutunlar: Sutun[] = [
+    { anahtar: "personel", ad: "Personel", sira: { kolon: "full_name", tur: "metin" } },
+    { anahtar: "departman", ad: "Departman", sira: { kolon: "departman", tur: "metin" } },
+    { anahtar: "gorev", ad: "Görev", sira: { kolon: "job_title", tur: "metin" } },
+    ...(canManageTeam ? [{ anahtar: "erisim", ad: "Panel erişimi" } as Sutun] : []),
+    { anahtar: "durum", ad: "Durum", sira: { kolon: "employment_status", tur: "metin" } },
+  ];
+  const siralama: Siralama | null = siralamaCoz(sutunlar, p.sirala, p.yon);
+  const aranan = p.arama.trim().toLocaleLowerCase("tr-TR");
+  const gorunen = employees.filter((e) =>
+    (!p.durum || (p.durum === "pasif" ? pasifMi(e) : e.employment_status === p.durum)) &&
+    (!p.departman || e.department_id === p.departman) &&
+    (!aranan || [e.full_name, e.job_title, e.email, e.phone, e.employee_no].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR").includes(aranan)));
+  if (siralama) {
+    const deger = (e: Employee) => siralama.kolon === "departman" ? (e.department_id ? depAdi.get(e.department_id) ?? "" : "")
+      : siralama.kolon === "job_title" ? e.job_title ?? "" : siralama.kolon === "employment_status" ? DURUM_ADI[e.employment_status] ?? "" : e.full_name;
+    gorunen.sort((a, b) => { const k = deger(a).localeCompare(deger(b), "tr") || a.id.localeCompare(b.id); return siralama.artan ? k : -k; });
+  }
+
+  const erisim = (e: Employee): { ad: string; ton: "info" | "neutral" | "warning"; ipucu?: string } => {
+    const m = e.user_id ? uye.get(e.user_id) : undefined;
+    if (m) return m.is_active ? { ad: "Var", ton: "info", ipucu: roleNames[m.role] ?? m.role } : { ad: "Kapalı", ton: "neutral" };
+    if (e.email && davetEposta.has(e.email.toLowerCase())) return { ad: "Davet bekliyor", ton: "warning" };
+    return { ad: "Yok", ton: "neutral" };
+  };
+
+  function satir(e: Employee): ReactNode {
+    const dep = e.department_id ? depAdi.get(e.department_id) ?? null : null;
+    const er = canManageTeam ? erisim(e) : null;
+    const online = !!e.user_id && cevrimici.has(e.user_id);
+    return (
+      <tr key={e.id} className={pasifMi(e) ? "is-pasif" : undefined}>
+        <td data-label="Personel">
+          <Link className="crm-row-link ek-kisi" href={`/panel/hr/${e.id}`} data-tam-sayfa="" aria-label={`${e.full_name} detayını aç`}>
+            <span className="ek-avatar" aria-hidden="true">{basHarfler(e.full_name)}{online ? <i className="ek-nokta" /> : null}</span>
+            <span className="ek-kisi-metin">
+              <span className="crm-table-title" title={e.full_name}>{e.full_name}{online ? <span className="ek-gizli"> · çevrimiçi</span> : null}</span>
+              <span className="crm-table-sub" title={e.email ?? undefined}>{e.email || "E-posta yok"}</span>
+            </span>
+          </Link>
+        </td>
+        <td data-label="Departman">{dep ? <span className="crm-table-title">{dep}</span> : <span className="crm-table-sub">Departmansız</span>}</td>
+        <td data-label="Görev">{e.job_title ? <span className="crm-table-title">{e.job_title}</span> : <span className="crm-table-sub">—</span>}</td>
+        {er ? <td data-label="Panel erişimi"><span title={er.ipucu}><DurumEtiketi ton={er.ton}>{er.ad}</DurumEtiketi></span></td> : null}
+        <td data-label="Durum"><DurumEtiketi ton={DURUM_TONU[e.employment_status] ?? "neutral"}>{DURUM_ADI[e.employment_status] ?? e.employment_status}</DurumEtiketi></td>
+        <td className="crm-table-actions">
+          {/* CRM/Operasyon'daki satır menüsü: "Detayı aç" satır tıklamasıyla aynı tam sayfaya, dönüş kaydını yazarak. */}
+          <KayitMenusu kayit={{ tur: "finans", id: e.id, no: e.full_name, musteri: e.full_name, konu: e.job_title ?? "", detay: `/panel/hr/${e.id}`, talepId: "" }}
+            eylemler={[
+              { anahtar: "ac", etiket: "Detayı aç", ton: "normal", tamSayfa: true },
+              ...(primGorur ? [{ anahtar: "prim", etiket: "Prim hesabı", ton: "normal" as const, href: `/panel/hr/${e.id}?pencere=prim`, tamSayfa: true }] : []),
+            ]} />
+        </td>
+        <MobilSatir href={`/panel/hr/${e.id}`} tamSayfa baslik={e.full_name}
+          durum={e.employment_status === "active" ? null : { etiket: DURUM_ADI[e.employment_status] ?? e.employment_status, ton: DURUM_TONU[e.employment_status] ?? "neutral" }}
+          alt={[e.job_title || "Görev belirtilmedi", dep]}
+          isaretler={[online ? { metin: "Çevrimiçi", ton: "basari" } : null, er ? { metin: `Panel erişimi: ${er.ad}`, ton: er.ton === "warning" ? "uyari" : er.ton === "info" ? "bilgi" : "sessiz" } : null]} />
+      </tr>
+    );
+  }
+
+  return { canManageTeam, hareketGorur, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
+}
+
+export type PersonelBaglami = Awaited<ReturnType<typeof personelListesiBaglami>>;
+
+export function personelGrubu(b: PersonelBaglami, baslangic: number) {
+  const [bas, son] = grupAraligi(baslangic);
+  const dilim = b.gorunen.slice(bas, son + 1);
+  return { satirlar: dilim.map((e) => ({ id: e.id, satir: b.satir(e) })), devam: devamVarMi(b.gorunen.length, bas, dilim.length) };
+}
