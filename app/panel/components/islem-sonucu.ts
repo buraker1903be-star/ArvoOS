@@ -58,7 +58,7 @@ const bekleyenler = new WeakMap<HTMLFormElement, Promise<IslemSonucu>>();
   kalkıyor, açık kalan çekmecede ikinci tıklama ikinci kaydı açıyordu.
 */
 const ISLEM_CEREZI = "arvo_islem";
-function islemCereziniAl(): { sonuc: Exclude<IslemSonucu, null>; kapanir: boolean } | null {
+export function islemCereziniAl(): { sonuc: Exclude<IslemSonucu, null>; kapanir: boolean } | null {
   const kayit = document.cookie.split("; ").find((x) => x.startsWith(`${ISLEM_CEREZI}=`));
   if (!kayit) return null;
   islemCereziniSil();
@@ -67,7 +67,7 @@ function islemCereziniAl(): { sonuc: Exclude<IslemSonucu, null>; kapanir: boolea
   if (deger === "b1" || deger === "b0") return { sonuc: "basari", kapanir: deger === "b1" };
   return null;
 }
-function islemCereziniSil() {
+export function islemCereziniSil() {
   document.cookie = `${ISLEM_CEREZI}=; Max-Age=0; path=/`;
 }
 

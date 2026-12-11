@@ -1,6 +1,6 @@
 "use server";
 
-import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -47,7 +47,7 @@ async function extractFunctionErrorMessage(error: unknown, fallback: string): Pr
   return (error as { message?: string })?.message || fallback;
 }
 
-export async function inviteTeamMember(
+async function inviteTeamMember__impl(
   _previousState: InviteTeamMemberState,
   formData: FormData,
 ): Promise<InviteTeamMemberState> {
@@ -307,4 +307,9 @@ async function erisimDegistir__impl(formData: FormData) {
 
 export async function erisimDegistir(formData: FormData) {
   return runPanelAction(() => erisimDegistir__impl(formData), formData.get("ac") === "1" ? "Panel erişimi açıldı" : "Panel erişimi kapatıldı");
+}
+
+/* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */
+export async function inviteTeamMember(...args: Parameters<typeof inviteTeamMember__impl>) {
+  return runFormStateAction(() => inviteTeamMember__impl(...args), (durum) => Boolean(durum.error));
 }

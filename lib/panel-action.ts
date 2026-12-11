@@ -81,6 +81,33 @@ export async function flashSuccess(message: string) {
   (await cookies()).set(FLASH_OK_COOKIE, encodeURIComponent(message.slice(0, 200)), cookieOptions());
 }
 
+/*
+  DURUM DÖNDÜREN FORM İŞLEMLERİ (useActionState) İÇİN SONUÇ ÇEREZİ
+  (11.12.2026). Bu işlemler hatayı fırlatmıyor, `{ error }` döndürüyor;
+  runPanelAction'dan geçmedikleri için sonuç çerezi yazılmıyordu.
+  Çekmece kilidi sonucu göremeyince 2,5 sn bekleyip kilidi kaldırıyordu:
+  hatada formdaki değerler geri yazılmıyor (React formu sıfırlamıştı;
+  Teklif oluştur çekmecesinde başlık ve kapsam boşalıyordu), başarıda
+  bildirim kaybolursa çekmece açık ve kilitsiz kalıyordu (Panele davet
+  et: ikinci tıklama ikinci daveti gönderiyordu). Dönüş değeri ve
+  bildirim değişmez; yalnızca sonuç çerezi yazılır.
+*/
+export async function runFormStateAction<S>(action: () => Promise<S>, hataMi: (durum: S) => boolean): Promise<S> {
+  try {
+    const durum = await action();
+    await islemSonucunuYaz(hataMi(durum) ? "h" : (await basariMesajiYazildi()) ? "b1" : "b0");
+    return durum;
+  } catch (error) {
+    if (isRedirectSignal(error)) {
+      const kilit = String((error as { digest?: unknown }).digest ?? "").includes(ERISIM_KAPALI_ADRESI);
+      await islemSonucunuYaz(kilit ? "h" : (await basariMesajiYazildi()) ? "b1" : "b0");
+    } else if (!isControlFlowSignal(error)) {
+      await islemSonucunuYaz("h");
+    }
+    throw error;
+  }
+}
+
 export async function runPanelAction<T>(action: () => Promise<T>, successMessage?: string): Promise<T | undefined> {
   try {
     const result = await action();

@@ -816,7 +816,7 @@ function revalidateCommentChain(opportunityId: string, contextType: string, cont
  * "authors edit own crm internal comments" politikası created_by
  * eşleşmeyen satırı hiç döndürmüyor.
  */
-export async function updateInternalComment(formData: FormData) {
+async function updateInternalComment__impl(formData: FormData): Promise<true> {
   const contextType = text(formData, "context_type", 20);
   const { supabase, membership, userId } = await yorumContext(contextType);
   const commentId = text(formData, "comment_id", 80);
@@ -838,6 +838,17 @@ export async function updateInternalComment(formData: FormData) {
   if (!data) throw new Error("Yorum bulunamadı veya yalnızca kendi yorumunuzu düzenleyebilirsiniz.");
 
   revalidateCommentChain(opportunityId, contextType, contextId);
+  return true;
+}
+
+/*
+  Eskiden sarılı değildi: hata (ör. "Yorum metni boş bırakılamaz") formdan
+  fırlıyor ve sayfanın hata ekranını açıyordu; sonuç çerezi de yazılmadığı
+  için çekmecedeki düzenleme formu hatada geri yazılmıyordu. Mesajsız
+  başarı: yorum düzenlemek bulunduğu çekmeceyi kapatmaz (silme gibi).
+*/
+export async function updateInternalComment(...args: Parameters<typeof updateInternalComment__impl>) {
+  return runPanelAction(() => updateInternalComment__impl(...args));
 }
 
 /**

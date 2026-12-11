@@ -5,7 +5,7 @@ import { kapsamHatasi } from "@/lib/teklif-kapsami";
 import { revalidatePath } from "next/cache";
 import { gelenPlaniDogrula } from "@/lib/odeme-plani";
 import { redirect } from "next/navigation";
-import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 import { diffFields, logActivity } from "@/lib/activity-log";
 import { contractStatusLabel } from "./status-labels";
 import {
@@ -32,7 +32,7 @@ import { updateContractWorkPlan } from "./contract-plan-actions";
 // planı yine teklif kaydı olarak tutulur (iç kayıt, raporlama için), ama
 // müşterinin online onaylamasını beklemeden aynı işlemde sözleşmeye
 // dönüştürülür.
-export async function createContractDirectly(
+async function createContractDirectly__impl(
   _previousState: CreateProposalState,
   formData: FormData,
 ): Promise<CreateProposalState> {
@@ -831,4 +831,9 @@ export async function sozlesmeBolumunuKaydet(formData: FormData) {
   const bolum = String(formData.get("bolum") ?? "");
   const baslik = sozlesmeBolumuMu(bolum) ? SOZLESME_BOLUMLERI[bolum].baslik : "Bölüm";
   return runPanelAction(() => sozlesmeBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}
+
+/* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */
+export async function createContractDirectly(...args: Parameters<typeof createContractDirectly__impl>) {
+  return runFormStateAction(() => createContractDirectly__impl(...args), (durum) => Boolean(durum.error));
 }

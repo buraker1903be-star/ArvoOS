@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
-import { runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 import { getPanelContext as getBasePanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { addendumErrorMessage, isIsoDate, workPlanIssue } from "@/lib/work-plan";
@@ -79,7 +79,7 @@ export async function updateContractWorkPlan(_previousState: ContractPlanState, 
 }
 
 /** İmzalı sözleşme için ek protokol oluşturur ve müşterinin onayına sunar. */
-export async function createContractAddendum(_previousState: ContractPlanState, formData: FormData): Promise<ContractPlanState> {
+async function createContractAddendum__impl(_previousState: ContractPlanState, formData: FormData): Promise<ContractPlanState> {
   const contractId = text(formData, "contract_id", 80);
   const plan = parseJson(text(formData, "work_plan", 20000));
   const dates = parseJson(text(formData, "payment_dates", 5000));
@@ -125,7 +125,11 @@ export async function createContractAddendum(_previousState: ContractPlanState, 
   }
   revalidatePath(`/panel/crm/contracts/${contractId}`);
   const label = addendum ? `Ek Protokol ${addendum.addendum_no}` : "Ek protokol";
-  return { error: null, success: `${label} müşterinin onayına sunuldu. Sözleşme bağlantısını müşteriye iletin; onay sözleşme sayfasından verilir.` };
+  const basari = `${label} müşterinin onayına sunuldu. Sözleşme bağlantısını müşteriye iletin; onay sözleşme sayfasından verilir.`;
+  /* Eskiden yalnızca formun içinde yazıyordu ve bildirim çıkmıyordu: yenilenen sayfa çekmeceyi kaldırınca
+     mesaj da gidiyordu. Bildirim, çekmece kilidine "mesajlı başarı" da söylüyor (çekmece kapanır, ikinci gönderim yok). */
+  await flashSuccess(basari);
+  return { error: null, success: basari };
 }
 
 /**
@@ -228,4 +232,9 @@ export async function cancelContractAddendum(formData: FormData) {
       revalidatePath(`/panel/crm/contracts/${addendum.contract_id}`);
     }
   }, "Ek protokol geri çekildi");
+}
+
+/* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */
+export async function createContractAddendum(...args: Parameters<typeof createContractAddendum__impl>) {
+  return runFormStateAction(() => createContractAddendum__impl(...args), (durum) => Boolean(durum.error));
 }

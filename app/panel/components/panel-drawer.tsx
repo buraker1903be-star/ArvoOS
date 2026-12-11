@@ -404,7 +404,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
           {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>
-        <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false), basaridaKapaniyor: () => basaridaKapaniyor.current }}>
+        <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false), basaridaKapaniyor: () => basaridaKapaniyor.current, basariylaKapat }}>
           <div className="panel-drawer-body">{icerikAcikkenCiz && !open ? null : children}</div>
         </CekmeceBaglami.Provider>
       </aside>

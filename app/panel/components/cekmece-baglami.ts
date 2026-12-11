@@ -25,6 +25,12 @@ export type PanelCekmeceBaglami = {
    * (setOpen) ise bir sonraki çizimde. Gönder düğmesi aradaki süre için sorar.
    */
   basaridaKapaniyor: () => boolean;
+  /**
+   * Mesajlı başarıda çekmeceyi bildirimi beklemeden kapatır (aynı kurallarla:
+   * `basaridaAcikKal`, başka gönderimin geç başarısı). Kapandıysa ya da zaten
+   * kapanıyorsa true. Kendi gönderimini yapan formlar (kendi-gonderimi.ts) kullanır.
+   */
+  basariylaKapat?: () => boolean;
 };
 
 export const CekmeceBaglami = createContext<PanelCekmeceBaglami | null>(null);

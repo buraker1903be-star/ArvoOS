@@ -55,8 +55,8 @@ export function InternalCommentItem({
       <form
         className="crm-internal-comment-edit"
         action={async (formData: FormData) => {
-          await updateInternalComment(formData);
-          setEditing(false);
+          /* Hata bildirimle çıkar ve düzenleme açık kalır (eskiden hata sayfanın hata ekranını açıyordu). */
+          if (await updateInternalComment(formData)) setEditing(false);
         }}
       >
         {hidden}
@@ -137,8 +137,7 @@ export function YorumSatiri({
         <form
           className="ic-cekmece-duzenle"
           action={async (formData: FormData) => {
-            await updateInternalComment(formData);
-            setEditing(false);
+            if (await updateInternalComment(formData)) setEditing(false);
           }}
         >
           {hidden}

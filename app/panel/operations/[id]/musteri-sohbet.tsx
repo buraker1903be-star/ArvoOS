@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { deleteCustomerFileMessage, editCustomerFileMessage, replyCustomerFileMessage } from "../actions";
+import { formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuOku, formSonucunuUnut, type FormGoruntusu } from "../../components/islem-sonucu";
 import { SimgeBalon, SimgeUcNokta } from "../../components/konsol-simgeler";
 import { AcilirMenu } from "../../components/acilir-menu";
 import { HAZIR_YANITLAR, yanitaEkle } from "@/lib/hazir-yanitlar";
@@ -222,7 +223,21 @@ export function MusteriSohbeti({
      kilit takılı kalmasın) açılır. */
   const kilit = useRef(false);
   const kilitZamani = useRef(0);
-  const kilidiAc = useCallback(() => { kilit.current = false; }, []);
+  /*
+    HATADA MESAJ KORUNUR (11.12.2026). React işlem formunu her sonuçta
+    sıfırlıyor; runPanelAction hatayı yakalayıp normal döndüğü için
+    sunucu yanıtı reddettiğinde de ("Müşteri dosyası bulunamadı", bağlantı
+    kesildi…) yazılan mesaj kutudan siliniyordu. Gönderimde kutunun
+    görüntüsü alınır; işlem bitince sonuç çerezi "hata" diyorsa geri yazılır.
+  */
+  const goruntu = useRef<FormGoruntusu | null>(null);
+  const kilidiAc = useCallback(() => {
+    kilit.current = false;
+    const form = formRef.current;
+    const onceki = goruntu.current;
+    goruntu.current = null;
+    if (form && onceki && formSonucunuOku(form) === "hata") formGoruntusunuGeriYaz(onceki);
+  }, []);
 
   // Hazır yanıt: cümleyi alana koyar, GÖNDERMEZ (lib/hazir-yanitlar.ts).
   const hazirEkle = (metin: string) => {
@@ -243,6 +258,8 @@ export function MusteriSohbeti({
     }
     kilit.current = true;
     kilitZamani.current = Date.now();
+    formSonucunuUnut(olay.currentTarget);
+    goruntu.current = formGoruntusuAl(olay.currentTarget);
     // React 19 eylemden sonra formu sıfırlıyor; yükseklik elle geri alınır.
     requestAnimationFrame(() => {
       if (alanRef.current) alanRef.current.style.height = "auto";

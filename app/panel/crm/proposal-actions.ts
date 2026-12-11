@@ -5,7 +5,7 @@ import { kapsamHatasi } from "@/lib/teklif-kapsami";
 import { revalidatePath } from "next/cache";
 import { gelenPlaniDogrula } from "@/lib/odeme-plani";
 import { redirect } from "next/navigation";
-import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 import { diffFields, logActivity } from "@/lib/activity-log";
 import { proposalStatusLabel } from "./status-labels";
 import {
@@ -23,7 +23,7 @@ import { TEKLIF_BOLUMLERI, teklifBolumuDuzenlenebilir, teklifBolumuMu } from "@/
 import { liraYazisi } from "@/lib/turkish-amount";
 
 
-export async function createProposal(
+async function createProposal__impl(
   _previousState: CreateProposalState,
   formData: FormData,
 ): Promise<CreateProposalState> {
@@ -707,4 +707,9 @@ export async function teklifBolumunuKaydet(formData: FormData) {
   const bolum = String(formData.get("bolum") ?? "");
   const baslik = teklifBolumuMu(bolum) ? TEKLIF_BOLUMLERI[bolum].baslik : "Bölüm";
   return runPanelAction(() => teklifBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}
+
+/* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */
+export async function createProposal(...args: Parameters<typeof createProposal__impl>) {
+  return runFormStateAction(() => createProposal__impl(...args), (durum) => Boolean(durum.error));
 }

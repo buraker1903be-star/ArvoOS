@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useTransition, type ReactNode } from "react";
 import { PanelDrawer } from "@/app/panel/components/panel-drawer";
+import { useKendiGonderimi } from "@/app/panel/components/kendi-gonderimi";
 import { Dugme } from "@/app/panel/components/ui";
 import { DetaySimgesi } from "./simgeler";
 import "../../../components/kayit-formu.css";
@@ -53,7 +54,6 @@ export function BolumCekmecesi({ bolumId, baslik, kicker, aciklama, action, kayi
   children: ReactNode;
 }) {
   const gonderildi = useRef(false);
-  const [kaydediliyor, baslat] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -88,25 +88,53 @@ export function BolumCekmecesi({ bolumId, baslik, kicker, aciklama, action, kayi
       title={baslik}
       description={aciklama}
     >
-      <form
-        key={surum}
-        ref={formRef}
-        className="panel-form kayit-formu bolum-formu"
-        onSubmit={(olay) => {
-          olay.preventDefault();
-          const veri = new FormData(olay.currentTarget);
-          gonderildi.current = true;
-          baslat(async () => { await action(veri); });
-        }}
-      >
-        <input type="hidden" name="kayit_id" value={kayitId} />
-        <input type="hidden" name="bolum" value={bolum} />
+      <BolumFormu key={surum} formRef={formRef} action={action} kayitId={kayitId} bolum={bolum} gonderildiRef={gonderildi} vazgec={vazgec}>
         {children}
-        <div className="wide panel-form-actions kayit-formu-eylem bolum-formu-eylem">
-          <Dugme tur="ikincil" onClick={vazgec}>Vazgeç</Dugme>
-          <Dugme type="submit" yukleniyor={kaydediliyor} disabled={kaydediliyor}>{kaydediliyor ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</Dugme>
-        </div>
-      </form>
+      </BolumFormu>
     </PanelDrawer>
+  );
+}
+
+/*
+  Form çekmecenin İÇİNDE ayrı bileşen: çekmece bağlamına (kapatma kuralları)
+  yalnızca içerik erişebiliyor. Gönderim useKendiGonderimi'nden geçer
+  (components/kendi-gonderimi.ts): eskiden çekmece yalnızca başarı
+  bildirimiyle kapanıyordu; bildirim kaybolunca ya da gecikince kayıt
+  yapılmış olduğu hâlde çekmece açık ve düğme etkin kalıyordu, ikinci
+  tıklama ya da Enter aynı bölümü yeniden kaydediyordu (her biri ayrı bir
+  etkinlik satırı). Hata durumunda form sıfırlanmaz, yazılanlar yerinde kalır.
+*/
+function BolumFormu({ formRef, action, kayitId, bolum, gonderildiRef, vazgec, children }: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+  action: (veri: FormData) => Promise<unknown>;
+  kayitId: string;
+  bolum: string;
+  gonderildiRef: React.RefObject<boolean>;
+  vazgec: (olay: React.MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
+}) {
+  const [kaydediliyor, baslat] = useTransition();
+  const { gonder, kilitli } = useKendiGonderimi();
+  return (
+    <form
+      ref={formRef}
+      className="panel-form kayit-formu bolum-formu"
+      aria-busy={kaydediliyor || undefined}
+      onSubmit={(olay) => {
+        olay.preventDefault();
+        if (kilitli()) return;
+        const veri = new FormData(olay.currentTarget);
+        gonderildiRef.current = true;
+        baslat(async () => { await gonder(() => action(veri)); });
+      }}
+    >
+      <input type="hidden" name="kayit_id" value={kayitId} />
+      <input type="hidden" name="bolum" value={bolum} />
+      {children}
+      <div className="wide panel-form-actions kayit-formu-eylem bolum-formu-eylem">
+        <Dugme tur="ikincil" onClick={vazgec}>Vazgeç</Dugme>
+        <Dugme type="submit" yukleniyor={kaydediliyor} disabled={kaydediliyor}>{kaydediliyor ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</Dugme>
+      </div>
+    </form>
   );
 }
