@@ -313,7 +313,10 @@ export function MusteriSohbeti({
       </div>
 
       {canReply ? (
-        <form className="opd-sohbet-yaz" action={replyCustomerFileMessage} onSubmit={gonderildi} ref={formRef}>
+        <form className="opd-sohbet-yaz" action={replyCustomerFileMessage} onSubmit={gonderildi} ref={formRef} data-gonderim-kilidi="kendi">
+          {/* data-gonderim-kilidi="kendi": kendi kilidi var (gonderildi boş mesajı ve 20 sn içindeki ikinci
+              gönderimi durdurur); durdurulan gönderimde React sıfırlama yapmadığı için çekmece kilidine girmez
+              (cekmece-gonderim-kilidi.ts). */}
           <input type="hidden" name="workflow_id" value={workflowId} />
           {/*
             TEK SATIR (07.12.2026): hazır yanıtlar menüsü · mesaj kutusu ·

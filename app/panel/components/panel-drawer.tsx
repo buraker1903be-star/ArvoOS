@@ -1,12 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOdakTuzagi } from "./odak-tuzagi";
 import { basaridaKapanir } from "@/lib/cekmece-basari";
 import { KAYIT_DEGISKENI } from "@/lib/arayuz/kayit-acilisi";
 import { useKayitIci } from "./kayit-gezinme";
+import { CekmeceBaglami } from "./cekmece-baglami";
+import { useCekmeceGonderimKilidi } from "./cekmece-gonderim-kilidi";
 import "./panel-drawer.css";
+
+export { usePanelCekmece } from "./cekmece-baglami";
 
 /*
   AÇIK ÇEKMECE YIĞINI (09.12.2026, panel içi kayıt açılışı). Bir çekmecenin
@@ -120,22 +124,7 @@ type PanelDrawerProps = {
   children: ReactNode;
 };
 
-/*
-  İÇERİKLE KONUŞMA: başlık ve açıklamayı içerik değiştirebilir (aynı
-  çekmece "Müşteri sorgula" ↔ "Talep Girişi" görünümleri), kapatabilir ve
-  hangi yoldan açıldığını öğrenir. Bağlamı kullanmayan pencerelerde hiçbir
-  şey değişmez.
-*/
-type PanelCekmeceBaglami = {
-  acilis: { sira: number; detay: unknown };
-  baslikAyarla: (baslik: { title: string; description?: string } | null) => void;
-  kapat: () => void;
-};
-const CekmeceBaglami = createContext<PanelCekmeceBaglami | null>(null);
-export function usePanelCekmece() {
-  return useContext(CekmeceBaglami);
-}
-
+/* İçerikle konuşma bağlamı: cekmece-baglami.ts. */
 const subscribeNothing = () => () => undefined;
 
 /** İçerikte kaydırılmış alanlar ve sayfa konumu (sağ çekmece kapanınca geri yazılır). */
@@ -166,15 +155,22 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     setAcilis((onceki) => ({ sira: onceki.sira + 1, detay }));
     /* Açılmadan önce gönderilmiş ve sonucu henüz gelmemiş bir form var mı (aşağıdaki not). */
     gonderim.current = { oncekiBekliyor: gonderim.current.son > gonderim.current.sonBasari, buAcilista: false, son: gonderim.current.son, sonBasari: gonderim.current.sonBasari };
+    basaridaKapaniyor.current = false;
+    kapanisKilitleriniKaldir();
     setOpen(true);
   };
   const gonderim = useRef({ son: 0, sonBasari: 0, oncekiBekliyor: false, buAcilista: false });
+  /* Başarı bu açılışta kapatma kararı verdi mi (cekmece-baglami.ts → basaridaKapaniyor). */
+  const basaridaKapaniyor = useRef(false);
   const titleId = useId();
   const pencereRef = useRef<HTMLElement>(null);
   const acilisKaydirmasi = useRef<ReturnType<typeof kaydirmaOku> | null>(null);
   const acanRef = useRef<HTMLElement | null>(null);
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const portalTarget = isClient ? (document.querySelector(".panel-root") ?? document.body) : null;
+  /* Çift kayıt kilidi, düğme türünden bağımsız (cekmece-gonderim-kilidi.ts). Pencere portalla
+     yalnızca istemcide çiziliyor; dinleyiciler pencere DOM'a girince kurulur. */
+  const kapanisKilitleriniKaldir = useCekmeceGonderimKilidi(pencereRef, () => basaridaKapaniyor.current, portalTarget !== null);
 
   /*
     İşlem başarıyla bitince (FlashToast "arvo:action-success" yayar) pencere kapanır.
@@ -212,6 +208,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
       g.sonBasari = performance.now();
       if (!open || basaridaAcikKal) return;
       if (!basaridaKapanir(g)) { g.oncekiBekliyor = false; return; }
+      basaridaKapaniyor.current = true;
       setOpen(false);
     };
     window.addEventListener("arvo:action-success", onSuccess);
@@ -396,7 +393,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
           {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
           <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>
-        <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false) }}>
+        <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false), basaridaKapaniyor: () => basaridaKapaniyor.current }}>
           <div className="panel-drawer-body">{icerikAcikkenCiz && !open ? null : children}</div>
         </CekmeceBaglami.Provider>
       </aside>
