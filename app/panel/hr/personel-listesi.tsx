@@ -24,6 +24,10 @@ import { simdi } from "../os/genel-bakis";
   bilgisi olduğu için listeden kalktı (detayın Prim penceresinde, prim
   yetkisiyle).
 
+  11.12.2026: sütun adları "Pozisyon" ve "Çalışma durumu" (eskiden
+  "Görev" ve "Durum"; "Durum" panel erişimiyle karışıyordu — ikisi ayrı
+  sütun ve ayrı bilgi).
+
   Süzgeç adreste (?arama=&departman=&durum=&sirala=&yon=); kurumun
   personel sayısı küçük olduğu için süzme bellekte, satırlar 50'şer.
 */
@@ -43,12 +47,16 @@ export const DURUM_SECENEKLERI = [
   { deger: "on_leave", etiket: "İzinli" },
   { deger: "pasif", etiket: "Ayrılan / pasif" },
 ];
+/** Süzgeçte departmanı olmayan (ya da silinmiş departmana bağlı) personel. */
+export const DEPARTMANSIZ = "yok";
 const basHarfler = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
 const pasifMi = (e: Employee) => e.employment_status === "inactive" || e.employment_status === "terminated";
 
 export function personelParametreleri(q: Record<string, string | undefined>): PersonelParametreleri {
   const durum = DURUM_SECENEKLERI.some((d) => d.deger === q.durum) ? q.durum ?? "" : "";
-  return { durum, departman: /^[0-9a-f-]{36}$/i.test(q.departman ?? "") ? q.departman! : "", arama: (q.arama ?? "").slice(0, 120), sirala: q.sirala, yon: q.yon };
+  /* "yok": departmansız personel (Departmanlar sekmesindeki sayının bağlantısı, 11.12.2026). */
+  const departman = q.departman === DEPARTMANSIZ || /^[0-9a-f-]{36}$/i.test(q.departman ?? "") ? q.departman! : "";
+  return { durum, departman, arama: (q.arama ?? "").slice(0, 120), sirala: q.sirala, yon: q.yon };
 }
 
 export async function personelListesiBaglami(p: PersonelParametreleri) {
@@ -84,15 +92,15 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const sutunlar: Sutun[] = [
     { anahtar: "personel", ad: "Personel", sira: { kolon: "full_name", tur: "metin" } },
     { anahtar: "departman", ad: "Departman", sira: { kolon: "departman", tur: "metin" } },
-    { anahtar: "gorev", ad: "Görev", sira: { kolon: "job_title", tur: "metin" } },
+    { anahtar: "gorev", ad: "Pozisyon", sira: { kolon: "job_title", tur: "metin" } },
     ...(canManageTeam ? [{ anahtar: "erisim", ad: "Panel erişimi" } as Sutun] : []),
-    { anahtar: "durum", ad: "Durum", sira: { kolon: "employment_status", tur: "metin" } },
+    { anahtar: "durum", ad: "Çalışma durumu", sira: { kolon: "employment_status", tur: "metin" } },
   ];
   const siralama: Siralama | null = siralamaCoz(sutunlar, p.sirala, p.yon);
   const aranan = p.arama.trim().toLocaleLowerCase("tr-TR");
   const gorunen = employees.filter((e) =>
     (!p.durum || (p.durum === "pasif" ? pasifMi(e) : e.employment_status === p.durum)) &&
-    (!p.departman || e.department_id === p.departman) &&
+    (!p.departman || (p.departman === DEPARTMANSIZ ? !e.department_id || !depAdi.has(e.department_id) : e.department_id === p.departman)) &&
     (!aranan || [e.full_name, e.job_title, e.email, e.phone, e.employee_no].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR").includes(aranan)));
   if (siralama) {
     const deger = (e: Employee) => siralama.kolon === "departman" ? (e.department_id ? depAdi.get(e.department_id) ?? "" : "")
@@ -123,9 +131,9 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
           </Link>
         </td>
         <td data-label="Departman">{dep ? <span className="crm-table-title">{dep}</span> : <span className="crm-table-sub">Departmansız</span>}</td>
-        <td data-label="Görev">{e.job_title ? <span className="crm-table-title">{e.job_title}</span> : <span className="crm-table-sub">—</span>}</td>
+        <td data-label="Pozisyon">{e.job_title ? <span className="crm-table-title">{e.job_title}</span> : <span className="crm-table-sub">—</span>}</td>
         {er ? <td data-label="Panel erişimi"><span title={er.ipucu}><DurumEtiketi ton={er.ton}>{er.ad}</DurumEtiketi></span></td> : null}
-        <td data-label="Durum"><DurumEtiketi ton={DURUM_TONU[e.employment_status] ?? "neutral"}>{DURUM_ADI[e.employment_status] ?? e.employment_status}</DurumEtiketi></td>
+        <td data-label="Çalışma durumu"><DurumEtiketi ton={DURUM_TONU[e.employment_status] ?? "neutral"}>{DURUM_ADI[e.employment_status] ?? e.employment_status}</DurumEtiketi></td>
         <td className="crm-table-actions">
           {/* CRM/Operasyon'daki satır menüsü: "Detayı aç" satır tıklamasıyla aynı tam sayfaya, dönüş kaydını yazarak. */}
           <KayitMenusu kayit={{ tur: "finans", id: e.id, no: e.full_name, musteri: e.full_name, konu: e.job_title ?? "", detay: `/panel/hr/${e.id}`, talepId: "" }}
@@ -136,7 +144,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
         </td>
         <MobilSatir href={`/panel/hr/${e.id}`} tamSayfa baslik={e.full_name}
           durum={e.employment_status === "active" ? null : { etiket: DURUM_ADI[e.employment_status] ?? e.employment_status, ton: DURUM_TONU[e.employment_status] ?? "neutral" }}
-          alt={[e.job_title || "Görev belirtilmedi", dep]}
+          alt={[e.job_title || "Pozisyon belirtilmedi", dep ?? "Departmansız"]}
           isaretler={[online ? { metin: "Çevrimiçi", ton: "basari" } : null, er ? { metin: `Panel erişimi: ${er.ad}`, ton: er.ton === "warning" ? "uyari" : er.ton === "info" ? "bilgi" : "sessiz" } : null]} />
       </tr>
     );

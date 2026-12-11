@@ -1,0 +1,74 @@
+/*
+  PERSONEL DETAYI — SEKMELİ TAM SAYFA (11.12.2026). Başlık, ortak sekmeler
+  ve sekme içerikleri. Bölüm kartı (ik-bolum) Finans/CRM kartlarının
+  ölçüleriyle: başlık satırı + gövde; tablolar crm-data-table, telefonda
+  ortak liste kartı (MobilSatir). Eskiden bu sayfa kd-duzen-v4 kutu
+  düzenini ve ortada açılan pencereleri kullanıyordu.
+*/
+.os-root .ik-iz{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 var(--sp-2);color:var(--muted);font-size:var(--fs-sm)}
+.os-root .ik-iz .listeye-don{margin:0}
+.os-root .ik-iz [aria-current="page"]{color:var(--ink);font-weight:var(--fw-medium)}
+.os-root .ik-detay-kimlik{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.os-root .ik-detay-kimlik>div{min-width:0}
+.os-root .ik-detay-kimlik h1{margin:0}
+.os-root .ik-detay-alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 0;color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .ik-detay>.os5-sekme-listesi{margin-bottom:var(--sp-4)}
+
+.os-root .ik-detay-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--sp-4);align-items:start}
+.os-root .ik-detay-yigin{display:flex;flex-direction:column;gap:var(--sp-4)}
+.os-root .ik-bolum{margin:0;padding:var(--sp-4) var(--sp-5);min-width:0}
+.os-root .ik-bolum-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.os-root .ik-bolum-bas>div{min-width:0}
+.os-root .ik-bolum-bas h2{display:flex;align-items:center;gap:var(--sp-2);margin:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.os-root .ik-bolum-bas p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .ik-bolum-sayi{padding:0 7px;border-radius:999px;background:var(--surface-2);color:var(--ink-soft);font-size:var(--fs-micro);font-weight:var(--fw-semibold);line-height:20px}
+.os-root .ik-bolum-eylem{display:flex;flex:none;align-items:center;gap:var(--sp-2)}
+.os-root .ik-bos{margin:0;padding:var(--sp-4) var(--sp-3);border:1px dashed var(--line);border-radius:var(--r-md);color:var(--muted);font-size:var(--fs-sm);text-align:center}
+.os-root .ik-not{margin:var(--sp-2) 0 0;color:var(--ink-soft);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .ik-not[data-tone="danger"]{color:var(--danger)}
+.os-root .ik-not[data-tone="warning"]{color:var(--warning)}
+
+/* Tanım listesi: etiket solda, değer sağda; dar kartta alt alta. */
+.os-root .ik-dl{display:grid;gap:0;margin:0}
+.os-root .ik-dl>div{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--line-soft)}
+.os-root .ik-dl>div:first-child{border-top:0}
+.os-root .ik-dl dt{color:var(--muted);font-size:var(--fs-sm)}
+.os-root .ik-dl dd{margin:0;min-width:0;color:var(--ink);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.os-root .ik-dl-ek{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .ik-dl-ek[data-tone="danger"]{color:var(--danger)}
+
+.os-root .ik-kanallar{display:grid;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--line-soft)}
+.os-root .ik-kanal{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.os-root .ik-kanal>span{display:flex;flex-direction:column;min-width:0}
+.os-root .ik-kanal small{color:var(--muted);font-size:var(--fs-micro)}
+
+.os-root .ik-hedef{display:inline-flex;flex-direction:column;gap:4px;min-width:min(220px,100%)}
+.os-root .ik-hedef small{color:var(--muted)}
+.os-root .ik-hedef-cubuk{display:block;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.os-root .ik-hedef-cubuk i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+
+.os-root .ik-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:0 0 var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--surface-2);overflow:hidden}
+.os-root .ik-ozet>div{display:flex;flex-direction:column;gap:2px;padding:var(--sp-2) var(--sp-3);border-left:1px solid var(--line-soft)}
+.os-root .ik-ozet>div:first-child{border-left:0}
+.os-root .ik-ozet dt{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .ik-ozet dd{margin:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+
+.os-root .ik-tablo-sarmal{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r-md)}
+.os-root .ik-mini-tablo{width:100%;margin:0}
+.os-root .ik-mini-tablo :is(th,td).ik-sayi{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.os-root .ik-mini-tablo td [data-tone="danger"]{color:var(--danger)}
+
+.os-root .ik-erisim{display:flex;flex-direction:column;gap:var(--sp-3)}
+.os-root .ik-erisim .hr-access-form label{display:flex;flex:1 1 260px;flex-direction:column;gap:4px;color:var(--muted);font-size:var(--fs-sm)}
+.os-root .ik-eylemler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.os-root .ik-eylemler form{margin:0}
+.os-root .ik-alt-bolum{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line-soft)}
+.os-root .ik-alt-bolum h3{margin:0 0 var(--sp-3);color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+
+@media (max-width:760px){
+  .os-root .ik-bolum{padding:var(--sp-3) var(--sp-4)}
+  .os-root .ik-bolum-bas{flex-direction:column}
+  .os-root .ik-tablo-sarmal{border:0;overflow:visible}
+  .os-root .ik-dl>div{grid-template-columns:1fr;gap:2px}
+  .os-root .ik-detay-kimlik .talep-avatar{width:36px;height:36px;font-size:var(--fs-sm)}
+}

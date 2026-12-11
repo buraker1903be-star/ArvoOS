@@ -16,6 +16,18 @@ const CALISMA_TIPLERI=["full_time","part_time","contractor","intern"];
 const CALISMA_DURUMLARI=["active","on_leave","inactive","terminated"];
 const number=(formData:FormData,key:string)=>Number(String(formData.get(key)??"0").replace(",","."))||0;
 
+/** Yalnızca formda BULUNAN oran alanlarını okur; yoksa boş nesne (sütun yazılmaz). */
+function oranlariOku(formData:FormData):{commission_rate?:number;operation_commission_rate?:number}{
+  const sonuc:{commission_rate?:number;operation_commission_rate?:number}={};
+  for(const ad of ["commission_rate","operation_commission_rate"] as const){
+    if(!formData.has(ad)) continue;
+    const deger=number(formData,ad);
+    if(deger<0||deger>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+    sonuc[ad]=deger;
+  }
+  return sonuc;
+}
+
 // Bu dosyadaki işlemlerin hepsi (departman, personel ekleme/düzenleme, prim
 // oranları) yönetim işlemi. Eskiden yalnızca modülün açık olmasına
 // bakılıyordu; herhangi bir çalışan kendi prim oranını %100 yapabiliyordu.
@@ -98,10 +110,9 @@ async function deleteDepartment__impl(formData:FormData){
 async function createEmployee__impl(formData:FormData){
   const {supabase,membership,userId}=await hrContext();
   const fullName=text(formData,"full_name",180);
-  const commissionRate=number(formData,"commission_rate");
-  const operationCommissionRate=number(formData,"operation_commission_rate");
   if(fullName.length<2) throw new Error("Personel adı en az 2 karakter olmalıdır.");
-  if(commissionRate<0||commissionRate>100||operationCommissionRate<0||operationCommissionRate>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+  // Yeni personel 0 oranla açılır; oranlar profilin Ücret ve Prim sekmesinden girilir.
+  const oranlar=oranlariOku(formData);
   // Düzenlemeyle aynı doğrulama (updateEmployee): kısıt hatası İngilizce düşmesin.
   const employmentType=text(formData,"employment_type",30)||"full_time";
   if(!CALISMA_TIPLERI.includes(employmentType)) throw new Error("Çalışma tipi tanınmadı.");
@@ -119,8 +130,9 @@ async function createEmployee__impl(formData:FormData){
     employment_type:employmentType,
     employment_status:"active",
     can_receive_sales_requests:formData.get("can_receive_sales_requests")==="on",
-    commission_rate:commissionRate,
-    operation_commission_rate:operationCommissionRate,
+    commission_rate:0,
+    operation_commission_rate:0,
+    ...oranlar,
     created_by:userId,
   }).select("id").single();
   if(error) throw new Error("Personel oluşturulamadı: "+error.message);
@@ -141,9 +153,16 @@ async function createEmployee__impl(formData:FormData){
 async function updateEmployee__impl(formData:FormData){
   const {supabase,membership}=await hrContext();
   const employeeId=text(formData,"employee_id",80);
-  const commissionRate=number(formData,"commission_rate");
-  const operationCommissionRate=number(formData,"operation_commission_rate");
-  if(commissionRate<0||commissionRate>100||operationCommissionRate<0||operationCommissionRate>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+  /*
+    Prim oranları 11.12.2026'dan beri personel formunda DEĞİL, profilin
+    "Ücret ve Prim" sekmesinde ayrı bir çekmecede (primOranlariniGuncelle).
+    Eskiden form her kayıtta iki oranı da yazıyordu; alanlar formdan
+    kalktığında number() boş alanı 0 okuyacak ve her düzenleme oranları
+    sessizce SIFIRLAYACAKTI — operasyon primi tetikleyicisi
+    (accrue_operation_commission) ve eski prim kütüğü bu oranları hâlâ
+    kullanıyor. Alan formda yoksa oranlar olduğu gibi kalır.
+  */
+  const oranlar=oranlariOku(formData);
   /*
     Personel no, işe giriş ve çalışma tipi 29.10.2026'dan beri düzenleme
     formunda da var. Değerler kısıtla sabit (hr_employees_employment_type_check);
@@ -167,8 +186,7 @@ async function updateEmployee__impl(formData:FormData){
     department_id:text(formData,"department_id",80)||null,
     employment_status:employmentStatus,
     can_receive_sales_requests:formData.get("can_receive_sales_requests")==="on",
-    commission_rate:commissionRate,
-    operation_commission_rate:operationCommissionRate,
+    ...oranlar,
     updated_at:new Date().toISOString(),
   }).eq("id",employeeId).eq("organization_id",membership.organization_id).select("id").maybeSingle();
   if(error) throw new Error("Personel güncellenemedi: "+error.message);
@@ -189,6 +207,29 @@ export async function deleteDepartment(...args: Parameters<typeof deleteDepartme
 }
 export async function createEmployee(...args: Parameters<typeof createEmployee__impl>) {
   return runPanelAction(() => createEmployee__impl(...args), "Personel eklendi");
+}
+/*
+  PRİM ORANLARI (11.12.2026). Personel formundan ayrıldı: oranlar kimlik
+  bilgisi değil, para ayarı; profilin "Ücret ve Prim" sekmesinde, ne işe
+  yaradıkları yazılı olarak duruyor. Yetki eskisiyle aynı
+  (hr.personel.yonet, hrContext) — yalnızca yeri değişti. Değişikliğin
+  geçmişi veritabanında tutulur (hr_employee_commission_rates tetikleyicisi),
+  geçmiş tahsilatlar eski oranla kalır.
+*/
+async function primOranlariniGuncelle__impl(formData:FormData){
+  const {supabase,membership}=await hrContext();
+  const employeeId=text(formData,"employee_id",80);
+  if(!employeeId) throw new Error("Personel seçilmedi.");
+  if(!formData.has("commission_rate")||!formData.has("operation_commission_rate")) throw new Error("İki oran da girilmeli.");
+  const oranlar=oranlariOku(formData);
+  const {data,error}=await supabase.from("hr_employees").update({...oranlar,updated_at:new Date().toISOString()})
+    .eq("id",employeeId).eq("organization_id",membership.organization_id).select("id").maybeSingle();
+  if(error) throw new Error("Prim oranları kaydedilemedi: "+error.message);
+  if(!data) throw new Error("Personel bulunamadı.");
+  revalidatePath("/panel/hr", "layout");
+}
+export async function primOranlariniGuncelle(...args: Parameters<typeof primOranlariniGuncelle__impl>) {
+  return runPanelAction(() => primOranlariniGuncelle__impl(...args), "Prim oranları kaydedildi");
 }
 export async function updateEmployee(...args: Parameters<typeof updateEmployee__impl>) {
   return runPanelAction(() => updateEmployee__impl(...args), "Personel bilgileri güncellendi");

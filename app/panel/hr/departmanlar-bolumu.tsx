@@ -6,6 +6,10 @@ import { PanelDrawer } from "../components/panel-drawer";
 import { ConfirmDeleteButton } from "../accounts/confirm-delete-button";
 import { createDepartment, deleteDepartment, updateDepartment } from "./actions";
 import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
+import { DurumEtiketi } from "../components/ui";
+import { MobilSatir } from "../crm/table-cells";
+import { DEPARTMANSIZ } from "./personel-listesi";
+import "../crm/crm.css";
 import "../components/kayit-formu.css";
 import "../crm/kayit-detay/kayit-detay.css";
 import "./hr.css";
@@ -30,13 +34,19 @@ import "./departmanlar/departmanlar.css";
   "Departmanlar" sekmesi oldu (/panel/hr?sekme=departmanlar; eski adres
   yönlendiriyor). Ekleme ve düzenleme sağ işlem çekmecesinde, panelin
   ortak eylem satırıyla (Vazgeç + Kaydet).
+
+  11.12.2026: kartlar kompakt tabloya döndü (Departman, Kod, Durum,
+  Aktif, İzinli, Ayrılan + satır menüsü). Eskiden her departman bir
+  karttı; on departmanda ekran üç kat uzuyordu ve sayılar karşılaştırma
+  yapılamayacak kadar dağınıktı. "Personeli gör" listeyi o departmanın
+  süzgeciyle açar; Departmansız satırı da kendi süzgecine
+  (?departman=yok) gider — eskiden süzgeçsiz listeye gidiyordu.
 */
 
 type Departman = { id: string; name: string; code: string | null; is_active: boolean };
 type Personel = { id: string; full_name: string; department_id: string | null; employment_status: string };
 
 const CALISAN = ["active", "on_leave"];
-const basHarf = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
 
 export async function DepartmanlarBolumu({ sekmeler }: { sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
@@ -75,16 +85,6 @@ export async function DepartmanlarBolumu({ sekmeler }: { sekmeler: React.ReactNo
     </form>
   );
 
-  const kisiler = (liste: Personel[]) => {
-    const gorunen = liste.slice(0, 5);
-    return (
-      <span className="dp-kisiler" aria-label={`${liste.length} kişi`}>
-        {gorunen.map((p) => <span key={p.id} className="dp-avatar" title={p.full_name}>{basHarf(p.full_name)}</span>)}
-        {liste.length > gorunen.length ? <span className="dp-avatar dp-fazla">+{liste.length - gorunen.length}</span> : null}
-      </span>
-    );
-  };
-
   return (
     <main className="talep cari liste-sayfa dp ik-sayfa">
       <header className="talep-bas">
@@ -99,82 +99,84 @@ export async function DepartmanlarBolumu({ sekmeler }: { sekmeler: React.ReactNo
 
       {sekmeler}
 
-      <nav className="kayit-serit talep-serit" aria-label="Departman özeti">
-        <dl>
-          <div><dt>Departman</dt><dd>{departmanlar.length}</dd></div>
-          <div><dt>Aktif</dt><dd className="cari-arti">{aktifDepartman}</dd></div>
-          <div><dt>Pasif</dt><dd>{departmanlar.length - aktifDepartman}</dd></div>
-          <div><dt>Çalışan personel</dt><dd>{calisanlar.length}</dd></div>
-          <div><dt>Departmansız</dt><dd className={departmansiz.length ? "talep-uyari" : undefined}>{departmansiz.length}</dd></div>
-        </dl>
-      </nav>
-
-      {departmanlar.length ? (
-        <section className="dp-izgara" aria-label="Departmanlar">
-          {departmanlar.map((d) => {
-            const hepsi = uyeler(d.id);
-            const aktif = hepsi.filter((p) => p.employment_status === "active");
-            const izinli = hepsi.filter((p) => p.employment_status === "on_leave");
-            const ayrilan = hepsi.length - aktif.length - izinli.length;
-            const tip = departmanTipi(d.name);
-            return (
-              <article key={d.id} className="panel-card dp-kart" data-tur={tip.tur} data-pasif={d.is_active ? undefined : "evet"}>
-                <header className="dp-kart-bas">
-                  <span className="dp-simge" aria-hidden="true">{d.code ? d.code.slice(0, 3).toLocaleUpperCase("tr-TR") : basHarf(d.name)}</span>
-                  <div>
-                    <h2>{d.name}</h2>
-                    <small>{d.code ? `Kod ${d.code} · ` : ""}{tip.etiket}</small>
-                  </div>
-                  <span className="status-pill" data-tone={d.is_active ? "success" : "neutral"}>{d.is_active ? "Aktif" : "Pasif"}</span>
-                </header>
-                <p className="dp-tip">{tip.aciklama}</p>
-                <dl className="dp-sayilar">
-                  <div><dt>Aktif</dt><dd>{aktif.length}</dd></div>
-                  <div><dt>İzinli</dt><dd>{izinli.length}</dd></div>
-                  <div><dt title="Ayrılan ya da pasif">Ayrılan</dt><dd>{ayrilan}</dd></div>
-                </dl>
-                <div className="dp-alt">
-                  {hepsi.length ? kisiler([...aktif, ...izinli]) : <span className="dp-bos">Henüz personel yok</span>}
-                  <Link className="pu-tumu" href={`/panel/hr?departman=${d.id}`}>Personeli gör →</Link>
-                </div>
-                {duzenler ? (
-                  <footer className="dp-eylem">
-                    <PanelDrawer triggerLabel="Düzenle" triggerClassName="panel-secondary" yerlesim="sag" kicker="ORGANİZASYON" title={`${d.name} departmanını düzenle`} description="Ad, kod ve durum.">{formu(d)}</PanelDrawer>
-                    {hepsi.length ? null : (
-                      <form action={deleteDepartment}>
-                        <input type="hidden" name="department_id" value={d.id} />
-                        <ConfirmDeleteButton label="Sil" confirmMessage={`${d.name} departmanını silmek istediğinize emin misiniz?`} />
-                      </form>
-                    )}
-                  </footer>
+      <section className="panel-card talep-bilgi" aria-label="Departmanlar">
+        {departmanlar.length || departmansiz.length ? (
+          <div className="talep-tablo">
+            <table className="crm-data-table dp-tablo">
+              <thead>
+                <tr>
+                  <th scope="col">Departman</th>
+                  <th scope="col">Kod</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col" className="dp-sayi">Aktif</th>
+                  <th scope="col" className="dp-sayi">İzinli</th>
+                  <th scope="col" className="dp-sayi" title="Ayrılan ya da pasif">Ayrılan</th>
+                  <th scope="col" className="crm-table-actions"><span className="sr-only">İşlemler</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {departmanlar.map((d) => {
+                  const hepsi = uyeler(d.id);
+                  const aktif = hepsi.filter((p) => p.employment_status === "active").length;
+                  const izinli = hepsi.filter((p) => p.employment_status === "on_leave").length;
+                  const ayrilan = hepsi.length - aktif - izinli;
+                  const tip = departmanTipi(d.name);
+                  const liste = `/panel/hr?departman=${d.id}`;
+                  return (
+                    <tr key={d.id} className={d.is_active ? undefined : "is-pasif"}>
+                      <td data-label="Departman"><Link className="crm-row-link" href={liste}><span className="crm-table-title">{d.name}</span><span className="crm-table-sub">{tip.etiket}</span></Link></td>
+                      <td data-label="Kod">{d.code ? <span className="crm-table-title">{d.code}</span> : <span className="crm-table-sub">—</span>}</td>
+                      <td data-label="Durum"><DurumEtiketi ton={d.is_active ? "success" : "neutral"}>{d.is_active ? "Aktif" : "Pasif"}</DurumEtiketi></td>
+                      <td data-label="Aktif" className="dp-sayi">{aktif}</td>
+                      <td data-label="İzinli" className="dp-sayi">{izinli}</td>
+                      <td data-label="Ayrılan" className="dp-sayi">{ayrilan}</td>
+                      <td className="crm-table-actions">
+                        <details className="os-menu talep-menu">
+                          <summary className="panel-secondary" aria-label={`${d.name} için işlemler`}>⋯</summary>
+                          <div className="os-menu-list" role="menu">
+                            <Link className="os-menu-item" href={liste} role="menuitem">Personeli gör</Link>
+                            {duzenler ? <PanelDrawer triggerLabel="Düzenle" triggerClassName="os-menu-item" yerlesim="sag" kicker="ORGANİZASYON" title={`${d.name} departmanını düzenle`} description="Ad, kod ve durum.">{formu(d)}</PanelDrawer> : null}
+                            {duzenler && !hepsi.length ? (
+                              <form action={deleteDepartment}>
+                                <input type="hidden" name="department_id" value={d.id} />
+                                <ConfirmDeleteButton label="Departmanı sil" confirmMessage={`${d.name} departmanını silmek istediğinize emin misiniz?`} />
+                              </form>
+                            ) : null}
+                          </div>
+                        </details>
+                      </td>
+                      <MobilSatir href={liste} baslik={d.name} durum={d.is_active ? null : { etiket: "Pasif", ton: "neutral" }}
+                        alt={[d.code ? `Kod ${d.code}` : null, tip.etiket]}
+                        isaretler={[{ metin: `${aktif} aktif`, ton: "basari" }, izinli ? { metin: `${izinli} izinli`, ton: "uyari" } : null, ayrilan ? { metin: `${ayrilan} ayrılan`, ton: "sessiz" } : null]} />
+                    </tr>
+                  );
+                })}
+                {departmansiz.length ? (
+                  <tr className="dp-departmansiz">
+                    <td data-label="Departman"><Link className="crm-row-link" href={`/panel/hr?departman=${DEPARTMANSIZ}`}><span className="crm-table-title">Departmansız</span><span className="crm-table-sub">Müdür profili uygulanamaz; personel formundan departman seçin</span></Link></td>
+                    <td data-label="Kod"><span className="crm-table-sub">—</span></td>
+                    <td data-label="Durum"><DurumEtiketi ton="warning">Atanmamış</DurumEtiketi></td>
+                    <td data-label="Aktif" className="dp-sayi">{departmansiz.filter((p) => p.employment_status === "active").length}</td>
+                    <td data-label="İzinli" className="dp-sayi">{departmansiz.filter((p) => p.employment_status === "on_leave").length}</td>
+                    <td data-label="Ayrılan" className="dp-sayi">—</td>
+                    <td className="crm-table-actions"><Link className="panel-secondary" href={`/panel/hr?departman=${DEPARTMANSIZ}`} aria-label="Departmansız personeli gör">Gör</Link></td>
+                    <MobilSatir href={`/panel/hr?departman=${DEPARTMANSIZ}`} baslik="Departmansız" durum={{ etiket: `${departmansiz.length} kişi`, ton: "warning" }}
+                      alt={["Personel formundan departman seçin"]} />
+                  </tr>
                 ) : null}
-              </article>
-            );
-          })}
-          {departmansiz.length ? (
-            <article className="panel-card dp-kart dp-departmansiz">
-              <header className="dp-kart-bas">
-                <span className="dp-simge" aria-hidden="true">?</span>
-                <div><h2>Departmansız</h2><small>departmana atanmamış çalışan personel</small></div>
-                <span className="status-pill" data-tone="warning">{departmansiz.length}</span>
-              </header>
-              <p className="dp-tip">Bu kişilere müdür profilleri uygulanamaz ve departman raporlarında görünmezler. Personel formundan departman seçin.</p>
-              <div className="dp-alt">
-                {kisiler(departmansiz)}
-                <Link className="pu-tumu" href="/panel/hr">Personel listesi →</Link>
-              </div>
-            </article>
-          ) : null}
-        </section>
-      ) : (
-        <div className="crm-empty-state talep-bos-kutu ek-bos">
-          <span className="ek-bos-simge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-          </span>
-          <h2>Henüz departman yok</h2>
-          <p>{duzenler ? "“Yeni departman” ile ilk departmanı açın; örneğin Satış, Operasyon, Yönetim." : "Yöneticiniz departman açtıkça burada görünecek."}</p>
-        </div>
-      )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="crm-empty-state talep-bos-kutu ek-bos">
+            <span className="ek-bos-simge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+            </span>
+            <h2>Henüz departman yok</h2>
+            <p>{duzenler ? "“Yeni departman” ile ilk departmanı açın; örneğin Satış, Operasyon, Yönetim." : "Yöneticiniz departman açtıkça burada görünecek."}</p>
+          </div>
+        )}
+      </section>
     </main>
   );
 }

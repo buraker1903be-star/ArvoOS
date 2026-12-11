@@ -10,7 +10,7 @@ import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { money } from "@/lib/rapor-bicim";
 import { ayinSonGunu } from "@/lib/rapor-donemi";
-import { sozlesmeleriBagla, type PersonelSozlesmesi } from "@/lib/rapor-personel";
+import { hedefGerceklesmesi, type HedefSozlesmesi } from "@/lib/hedef-gerceklesmesi";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { ayEtiketi, aySecenekleri, gerceklesme, type HedefKaydi } from "@/lib/personel-hedefi";
 import { liraYazisi } from "@/lib/turkish-amount";
@@ -129,41 +129,29 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
     .filter((k) => k.gecerli_bas <= ayinSonGunu(Number(ay.slice(0, 4)), Number(ay.slice(5, 7))) && (!k.gecerli_bit || k.gecerli_bit >= ay));
 
   /*
-    GERÇEKLEŞEN, RAPORLA AYNI YERDEN HESAPLANIYOR
-    (lib/rapor-personel → sozlesmeleriBagla). Burada kendi toplamımı
-    yazsaydım aynı kişi için bu ekranda bir rakam, Personel
-    Performansı raporunda başka bir rakam çıkardı: sözleşmenin
-    personele TALEP ÜZERİNDEN bağlandığı, yalnızca imzalı/tamamlanmış
-    sayıldığı ve imza anı boşsa oluşturulma gününe düşüldüğü kuralların
-    hepsi o işlevde ve testli.
+    GERÇEKLEŞEN, SATIŞ HEDEF PRİMİYLE AYNI KURALDAN (lib/hedef-gerceklesmesi,
+    11.12.2026): imza tarihi bu ay olan imzalı TL sözleşmeler, İMZA ANINDAKİ
+    temsilciye. Eskiden talebin bugünkü sorumlusuna bağlanıyordu
+    (sozlesmeleriBagla); imzadan sonra devredilen talepte bu ekran bir
+    rakam, prim önizlemesi başka bir rakam gösteriyordu.
 
-    Sözleşmeler önce okunuyor, talepler SONRA ve yalnızca o
-    sözleşmelerin fırsat kimlikleriyle: talep eski olabilir, dönemle
-    süzmek satışı sahipsiz bırakırdı.
+    Sorgu imza tarihiyle süzülüyor (created_at'e düşmek yok,
+    lib/imza-olcutu); ay sınırı Türkiye saatiyle işlevin içinde, sorgu
+    bir gün geniş tutuluyor.
   */
   const ayDonemi = { startKey: ay, endKey: ayinSonGunu(Number(ay.slice(0, 4)), Number(ay.slice(5, 7))), key: "ay" };
-  const sozlesmeler = await tumSatirlar<PersonelSozlesmesi & { opportunity_id: string | null }>("sözleşmeler", (bas, son) =>
+  const genisBas = new Date(Date.parse(`${ayDonemi.startKey}T00:00:00Z`) - 86_400_000).toISOString();
+  const sozlesmeler = await tumSatirlar<HedefSozlesmesi & { id: string }>("sözleşmeler", (bas, son) =>
     supabase.from("crm_contracts")
-      .select("opportunity_id,amount,status,signed_at,created_at")
+      .select("id,amount,currency,status,signed_at,imza_temsilcisi_id")
       .eq("organization_id", org)
       .in("status", ["signed", "completed"])
-      .or(`signed_at.gte.${ayDonemi.startKey},created_at.gte.${ayDonemi.startKey}`)
-      .lte("created_at", `${ayDonemi.endKey}T23:59:59.999Z`)
-      .order("opportunity_id")
+      .gte("signed_at", genisBas)
+      .lte("signed_at", `${ayDonemi.endKey}T23:59:59.999Z`)
+      .order("id")
       .range(bas, son));
-  const firsatKimlikleri = [...new Set(sozlesmeler.map((c) => c.opportunity_id).filter((id): id is string => Boolean(id)))];
-  const talepler = firsatKimlikleri.length
-    ? await tumSatirlar<{ id: string; assigned_employee_id: string | null }>("talepler", (bas, son) =>
-        supabase.from("crm_opportunities")
-          .select("id,assigned_employee_id")
-          .eq("organization_id", org)
-          .in("id", firsatKimlikleri)
-          .order("id")
-          .range(bas, son))
-    : [];
-  const talebinPersoneli = new Map<string, string>();
-  for (const t of talepler) if (t.assigned_employee_id) talebinPersoneli.set(t.id, t.assigned_employee_id);
-  const gerceklesenHarita = sozlesmeleriBagla({ sozlesmeler, talebinPersoneli, donem: ayDonemi });
+  const gerceklesme_ = hedefGerceklesmesi(sozlesmeler, ayDonemi);
+  const gerceklesenHarita = gerceklesme_.kisi;
 
   const personel = ((pVeri ?? []) as Personel[]).filter((p) => CALISAN.includes(p.employment_status));
   const hedefler = (hVeri ?? []) as HedefKaydi[];
@@ -240,7 +228,7 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
         {secenekler.map((s) => <option key={s} value={s}>{ayEtiketi(s)}</option>)}
       </Secim>
       <Girdi etiket="Hedef değer (₺)" name="tutar" type="text" inputMode="decimal" autoComplete="off" required placeholder="250.000,00" defaultValue={varsayilan ? liraYazisi(varsayilan.tutar) : undefined} />
-      <p className="hedefler-olcut wide">Ölçüt: dönem içinde imzalanan sözleşme tutarı (talebin satış temsilcisine). Personel Performansı raporu ve hedef primi kuralları aynı rakama bakar. Kişi ve dönem başına bir hedef; varsa üzerine yazılır.</p>
+      <p className="hedefler-olcut wide">Ölçüt: dönem içinde imzalanan TL sözleşme tutarı, imza anındaki satış temsilcisine yazılır. Personel profili ve satış hedef primi aynı rakama bakar. Kişi ve dönem başına bir hedef; varsa üzerine yazılır.</p>
       <CekmeceFormEylemi>Hedefi kaydet</CekmeceFormEylemi>
     </form>
   );
@@ -296,6 +284,14 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
           const bagli = k.hedef_idleri.filter((id) => ayIdleri.has(id)).length;
           return <span key={k.id}>{i ? " · " : ""}<Link href="/panel/hr/ucret?sekme=prim-kurallari">{k.ad}</Link> — {TUR_ADI[k.tur]}, eşik %{Number(k.hedef_esigi).toLocaleString("tr-TR")}, {k.hedef_idleri.length ? `${bagli} hedefe bağlı` : "kişinin aylık hedefi"}</span>;
         })}
+      </p>
+    ) : null}
+
+    {gerceklesme_.dogrulanamayan.adet || gerceklesme_.dovizli ? (
+      <p className="hedefler-prim" role="note">
+        {gerceklesme_.dogrulanamayan.adet ? <>Bu ay imzalanan {gerceklesme_.dogrulanamayan.adet} sözleşmenin ({money(gerceklesme_.dogrulanamayan.tutar)}) imza anındaki temsilcisi kayıtlı değil; hiçbir hedefe yazılmadı. <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim hesaplamada eşleştir</Link>.</> : null}
+        {gerceklesme_.dogrulanamayan.adet && gerceklesme_.dovizli ? " " : null}
+        {gerceklesme_.dovizli ? <>{gerceklesme_.dovizli} dövizli sözleşme TL hedefe sayılmadı.</> : null}
       </p>
     ) : null}
 

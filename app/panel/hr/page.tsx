@@ -22,7 +22,7 @@ import { DepartmanlarBolumu } from "./departmanlar-bolumu";
 import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
 import "../crm/tablo/tablo-sutunlari.css";
 import { DAVET_DURUM_ADLARI } from "./davet-durumu";
-import { DURUM_SECENEKLERI, personelGrubu, personelListesiBaglami, personelParametreleri } from "./personel-listesi";
+import { DEPARTMANSIZ, DURUM_SECENEKLERI, personelGrubu, personelListesiBaglami, personelParametreleri } from "./personel-listesi";
 import { personelleriYukle } from "./personel-liste-actions";
 
 /*
@@ -69,7 +69,7 @@ import { personelleriYukle } from "./personel-liste-actions";
   Satırlar 50'şer, kaydırdıkça yükleniyor (crm/tablo/sonsuz-satirlar).
   Eskiden üstte on hücrelik özet şeridi ve sağda istatistik kartı vardı:
   sayıların hepsi Genel Bakış'ta duruyor, liste ekranın tamamını alıyor.
-  Bekleyen ve sorunlu davetler ⋯ menüsündeki "Davetler" çekmecesine taşındı
+  Bekleyen ve sorunlu davetler "Davetler" çekmecesine taşındı (11.12.2026'dan beri başlıkta)
   (sayısıyla); işlevleri (bağlantı, iptal) aynı.
 */
 
@@ -118,46 +118,48 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
       </div>
       <div className="talep-bas-eylem">
         {canManageTeam ? <PanelDrawer triggerLabel="Yeni personel" yerlesim="sag" kicker="YENİ KAYIT" title="Yeni personel" description="Kimlik, görev ve iletişim bilgileri. Panel erişimi kayıttan sonra personel sayfasından verilir.">{employeeForm}</PanelDrawer> : null}
+        {/* Davetler 11.12.2026'dan beri başlıkta görünür düğme; eskiden ⋯ menüsünün içindeydi ve ulaşmayan davet gözden kaçıyordu. */}
+        {canManageTeam ? <PanelDrawer triggerLabel={davetSayisi ? `Davetler (${davetSayisi})` : "Davetler"} triggerClassName="panel-secondary" yerlesim="sag" kicker="PANEL ERİŞİMİ" title="Davetler" description="Bekleyen ve ulaşmayan panel davetleri. Personele panel erişimi personel sayfasından verilir.">
+          {davetSayisi ? null : <p className="ek-bos-kucuk">Bekleyen ya da ulaşmayan davet yok. Personele panel erişimi, personel sayfasının “Erişim ve Yetkiler” sekmesinden verilir.</p>}
+          {invitations.length ? <section className="ek-panel" aria-label="Bekleyen davetler">
+            <h3 className="ek-panel-baslik">Bekleyen</h3>
+            {invitations.length ? <>
+              <p className="ek-not">Davet e-postası ulaşmadıysa giriş bağlantısını WhatsApp ya da e-postayla kendiniz gönderin.</p>
+              <ul className="cari-hareketler ek-liste">
+                {invitations.map((invite) => (
+                  <li key={invite.id}>
+                    <span className="cari-hareket-metin"><b title={invite.email}>{invite.email}</b><small>{roleNames[invite.role] ?? invite.role} · son gün {shortDate(invite.expires_at)}</small></span>
+                    <span className="status-pill" data-tone={statusTone(invite.status)}>{DAVET_DURUM_ADLARI[invite.status] ?? invite.status}</span>
+                    <PanelDrawer triggerLabel="Bağlantı" triggerClassName="panel-secondary ekip-baglanti" kicker="PANEL ERİŞİMİ" title={`${invite.email} için giriş bağlantısı`} description="Davet e-postası ulaşmadıysa bağlantıyı WhatsApp veya e-postayla kendiniz gönderin.">
+                      <TeamInviteLink invitationId={invite.id} organizationName={organizationName} personName={null} email={invite.email} />
+                    </PanelDrawer>
+                  </li>
+                ))}
+              </ul>
+            </> : null}
+          </section> : null}
+          {sorunluDavetler.length ? (
+            <section className="ek-panel" aria-label="Sorunlu davetler">
+              <h3 className="ek-panel-baslik">Ulaşmayan</h3>
+              <p className="ek-not" data-tone="danger">Bu davetler kişiye ULAŞMADI. Adresi personel kartından düzeltip yeniden davet edin; gerekmiyorsa daveti iptal edin.</p>
+              <ul className="cari-hareketler ek-liste">
+                {sorunluDavetler.map((invite) => (
+                  <li key={invite.id}>
+                    <span className="cari-hareket-metin"><b title={invite.email}>{invite.email}</b><small title={invite.sebep}>{roleNames[invite.role] ?? invite.role} · {invite.sebep}</small></span>
+                    <span className="status-pill" data-tone={inviteStatusTone[invite.status] ?? "warning"}>{DAVET_DURUM_ADLARI[invite.status] ?? invite.status}</span>
+                    <form action={cancelInvitation}><input type="hidden" name="invitation_id" value={invite.id} /><button className="panel-secondary ekip-baglanti" type="submit">İptal et</button></form>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </PanelDrawer> : null}
         {canManageTeam ? <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
             <Link className="os-menu-item" href="/panel/hr?sekme=departmanlar" role="menuitem">Departmanları yönet</Link>
             <PanelDrawer triggerLabel="Yeni departman" triggerClassName="os-menu-item" yerlesim="sag" kicker="ORGANİZASYON" title="Yeni departman" description="Adında “Satış” ya da “Operasyon” geçen departmana o alanın müdür profili atanabilir.">
               <form className="panel-form kayit-formu" action={createDepartment}><label className="wide"><span>Departman adı<b className="req" aria-hidden="true">*</b></span><input name="name" required placeholder="Örn. Satış" /></label><label className="wide">Kısa kod<input name="code" maxLength={30} placeholder="Örn. SAT" /></label><CekmeceFormEylemi not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>Departmanı kaydet</CekmeceFormEylemi></form>
-            </PanelDrawer>
-            <PanelDrawer triggerLabel={davetSayisi ? `Davetler (${davetSayisi})` : "Davetler"} triggerClassName="os-menu-item" yerlesim="sag" kicker="PANEL ERİŞİMİ" title="Davetler" description="Bekleyen ve ulaşmayan panel davetleri. Personele panel erişimi personel sayfasından verilir.">
-              <section className="ek-panel" aria-label="Bekleyen davetler">
-                <h3 className="ek-panel-baslik">Bekleyen</h3>
-                {invitations.length ? <>
-                  <p className="ek-not">Davet e-postası ulaşmadıysa giriş bağlantısını WhatsApp ya da e-postayla kendiniz gönderin.</p>
-                  <ul className="cari-hareketler ek-liste">
-                    {invitations.map((invite) => (
-                      <li key={invite.id}>
-                        <span className="cari-hareket-metin"><b title={invite.email}>{invite.email}</b><small>{roleNames[invite.role] ?? invite.role} · son gün {shortDate(invite.expires_at)}</small></span>
-                        <span className="status-pill" data-tone={statusTone(invite.status)}>{DAVET_DURUM_ADLARI[invite.status] ?? invite.status}</span>
-                        <PanelDrawer triggerLabel="Bağlantı" triggerClassName="panel-secondary ekip-baglanti" kicker="PANEL ERİŞİMİ" title={`${invite.email} için giriş bağlantısı`} description="Davet e-postası ulaşmadıysa bağlantıyı WhatsApp veya e-postayla kendiniz gönderin.">
-                          <TeamInviteLink invitationId={invite.id} organizationName={organizationName} personName={null} email={invite.email} />
-                        </PanelDrawer>
-                      </li>
-                    ))}
-                  </ul>
-                </> : <p className="ek-bos-kucuk">Bekleyen davet yok.</p>}
-              </section>
-              {sorunluDavetler.length ? (
-                <section className="ek-panel" aria-label="Sorunlu davetler">
-                  <h3 className="ek-panel-baslik">Ulaşmayan</h3>
-                  <p className="ek-not" data-tone="danger">Bu davetler kişiye ULAŞMADI. Adresi personel kartından düzeltip yeniden davet edin; gerekmiyorsa daveti iptal edin.</p>
-                  <ul className="cari-hareketler ek-liste">
-                    {sorunluDavetler.map((invite) => (
-                      <li key={invite.id}>
-                        <span className="cari-hareket-metin"><b title={invite.email}>{invite.email}</b><small title={invite.sebep}>{roleNames[invite.role] ?? invite.role} · {invite.sebep}</small></span>
-                        <span className="status-pill" data-tone={inviteStatusTone[invite.status] ?? "warning"}>{DAVET_DURUM_ADLARI[invite.status] ?? invite.status}</span>
-                        <form action={cancelInvitation}><input type="hidden" name="invitation_id" value={invite.id} /><button className="panel-secondary ekip-baglanti" type="submit">İptal et</button></form>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
             </PanelDrawer>
           </div>
         </details> : null}
@@ -172,10 +174,10 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
         sekmeler={[]}
         gizli={gizli}
         ekSecimler={[
-          { ad: "departman", etiket: "Departman", deger: departman, secenekler: [{ deger: "", etiket: "Tüm departmanlar" }, ...departments.map((d) => ({ deger: d.id, etiket: d.is_active ? d.name : `${d.name} (pasif)` }))] },
-          { ad: "durum", etiket: "Durum", deger: durum, secenekler: DURUM_SECENEKLERI },
+          { ad: "departman", etiket: "Departman", deger: departman, secenekler: [{ deger: "", etiket: "Tüm departmanlar" }, ...departments.map((d) => ({ deger: d.id, etiket: d.is_active ? d.name : `${d.name} (pasif)` })), { deger: DEPARTMANSIZ, etiket: "Departmansız" }] },
+          { ad: "durum", etiket: "Çalışma durumu", deger: durum, secenekler: DURUM_SECENEKLERI },
         ]}
-        arama={{ ad: "arama", deger: arama, ipucu: "Ad, görev, e-posta ara", etiket: "Personel ara" }}
+        arama={{ ad: "arama", deger: arama, ipucu: "Ad, pozisyon, e-posta ara", etiket: "Personel ara" }}
         temizle={suzgecli ? (siralama ? `/panel/hr?sirala=${siralama.anahtar}&yon=${siralama.artan ? "artan" : "azalan"}` : "/panel/hr") : null}
       />
 
