@@ -34,6 +34,18 @@ export const FLASH_OK_COOKIE = "arvo_flash_ok";
 */
 export const ISLEM_COOKIE = "arvo_islem";
 
+/*
+  "Mesajlı başarı" parametreden değil, işlem boyunca başarı mesajı YAZILDI
+  MI'dan: bazı işlemler mesajı sonucuna göre kendisi yazıyor
+  (createOpportunity → flashSuccess, "hatırlatıcı eklendi mi"). İlk sürüm
+  parametreye bakıyordu; bildirim kaybolunca CRM "Yeni talep" çekmecesi
+  "mesajsız başarı" sanılıp açık ve kilitsiz kalıyordu (gerçek uygulamada
+  ölçüldü). Sunucu işleminde cookies() yazılanı da okuyor.
+*/
+async function basariMesajiYazildi() {
+  return Boolean((await cookies()).get(FLASH_OK_COOKIE)?.value);
+}
+
 async function islemSonucunuYaz(sonuc: "b1" | "b0" | "h") {
   (await cookies()).set(ISLEM_COOKIE, sonuc, cookieOptions());
 }
@@ -73,7 +85,7 @@ export async function runPanelAction<T>(action: () => Promise<T>, successMessage
   try {
     const result = await action();
     if (successMessage) await flashSuccess(successMessage);
-    await islemSonucunuYaz(successMessage ? "b1" : "b0");
+    await islemSonucunuYaz((await basariMesajiYazildi()) ? "b1" : "b0");
     return result;
   } catch (error) {
     if (isControlFlowSignal(error)) {
@@ -82,7 +94,7 @@ export async function runPanelAction<T>(action: () => Promise<T>, successMessage
          işlem hiç yapılmadı (lib/panel-context getPanelContext). */
       const kilit = String((error as { digest?: unknown }).digest ?? "").includes(ERISIM_KAPALI_ADRESI);
       if (successMessage && isRedirectSignal(error) && !kilit) await flashSuccess(successMessage);
-      if (isRedirectSignal(error)) await islemSonucunuYaz(kilit ? "h" : successMessage ? "b1" : "b0");
+      if (isRedirectSignal(error)) await islemSonucunuYaz(kilit ? "h" : (await basariMesajiYazildi()) ? "b1" : "b0");
       throw error;
     }
     console.error("[panel-action]", error);
