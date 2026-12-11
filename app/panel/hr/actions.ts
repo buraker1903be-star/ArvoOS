@@ -10,19 +10,20 @@ import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { CONFIDENTIALITY_AGREEMENT_TEXT, CONFIDENTIALITY_AGREEMENT_VERSION, confidentialityAgreementNumber } from "@/lib/confidentiality-agreement";
 import { assertYetki } from "@/lib/yetkiler";
 import { kurusOku } from "@/lib/turkish-amount";
+import { primOraniOku } from "@/lib/prim-orani";
 
 const text=(formData:FormData,key:string,max=300)=>String(formData.get(key)??"").trim().slice(0,max);
 const CALISMA_TIPLERI=["full_time","part_time","contractor","intern"];
 const CALISMA_DURUMLARI=["active","on_leave","inactive","terminated"];
-const number=(formData:FormData,key:string)=>Number(String(formData.get(key)??"0").replace(",","."))||0;
 
 /** Yalnızca formda BULUNAN oran alanlarını okur; yoksa boş nesne (sütun yazılmaz). */
 function oranlariOku(formData:FormData):{commission_rate?:number;operation_commission_rate?:number}{
   const sonuc:{commission_rate?:number;operation_commission_rate?:number}={};
   for(const ad of ["commission_rate","operation_commission_rate"] as const){
     if(!formData.has(ad)) continue;
-    const deger=number(formData,ad);
-    if(deger<0||deger>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+    /* Sıkı okuma (lib/prim-orani): number() geçersiz yazıyı 0'a çeviriyordu — "abc" yazanın oranı sessizce sıfırlanırdı. */
+    const deger=primOraniOku(formData.get(ad));
+    if(deger===null) throw new Error("Prim oranı 0 ile 100 arasında bir sayı olmalı (en fazla iki ondalık, örn. 2,5).");
     sonuc[ad]=deger;
   }
   return sonuc;
