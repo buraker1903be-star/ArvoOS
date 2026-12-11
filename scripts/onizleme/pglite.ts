@@ -2073,9 +2073,9 @@ begin
   insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, kaynak)
     select '${AKADEMIK}', opportunity_id, bora, now(), 'baslangic' from public.crm_contracts where id = s6;
   insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, bitti)
-    select '${AKADEMIK}', c.opportunity_id, aylin, c.signed_at - interval '10 days', c.signed_at + interval '5 days' from public.crm_contracts c where c.id = s7
+    select '${AKADEMIK}'::uuid, c.opportunity_id, aylin, c.signed_at - interval '10 days', c.signed_at + interval '5 days' from public.crm_contracts c where c.id = s7
     union all
-    select '${AKADEMIK}', c.opportunity_id, bora, c.signed_at + interval '5 days', null from public.crm_contracts c where c.id = s7;
+    select '${AKADEMIK}'::uuid, c.opportunity_id, bora, c.signed_at + interval '5 days', null::timestamptz from public.crm_contracts c where c.id = s7;
   perform private.imza_temsilcilerini_gecmisten_yaz();
   /* İmzadan sonra temsilci değişti: prim imza anındaki temsilcide (Aylin) kalmalı. */
   update public.crm_opportunities set assigned_employee_id = bora where id = (select opportunity_id from public.crm_contracts where id = s1);
