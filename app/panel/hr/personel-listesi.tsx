@@ -139,7 +139,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
           <KayitMenusu kayit={{ tur: "finans", id: e.id, no: e.full_name, musteri: e.full_name, konu: e.job_title ?? "", detay: `/panel/hr/${e.id}`, talepId: "" }}
             eylemler={[
               { anahtar: "ac", etiket: "Detayı aç", ton: "normal", tamSayfa: true },
-              ...(primGorur ? [{ anahtar: "prim", etiket: "Prim hesabı", ton: "normal" as const, href: `/panel/hr/${e.id}?pencere=prim`, tamSayfa: true }] : []),
+              ...(primGorur ? [{ anahtar: "prim", etiket: "Prim hesabı", ton: "normal" as const, href: `/panel/hr/${e.id}?sekme=ucret`, tamSayfa: true }] : []),
             ]} />
         </td>
         <MobilSatir href={`/panel/hr/${e.id}`} tamSayfa baslik={e.full_name}
