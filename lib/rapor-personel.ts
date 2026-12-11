@@ -192,6 +192,8 @@ export type PersonelModeli = {
   hedefGerceklesenToplam: number;
   /** Dönemde kazanılan talep (ilk imza tarihine göre), kişiye atanmış olanlar. */
   kazanilanToplam: number;
+  /** Dönemde kazanılmış (ilk imza dönemde) ama kimseye atanmamış talep: kişiye yazılmadı, kazanılan toplamının DIŞINDA. */
+  kazanilanAtanmamis: number;
   /** Kazanılmış ama imza tarihli sözleşmesi olmayan, dönemi bilinemeyen talep (atanmış). */
   kazanimTarihsiz: number;
   /** Dönemde teslim edilen (tamamlanan) iş. */
@@ -273,8 +275,16 @@ export function personelModeli({
 
   /* --- Satış tarafı: kişiye ATANAN talepler --- */
   const talepSahibi = new Map<string, { talep: number; kazanilan: number; talepKazanilan: number }>();
+  /* Kimseye atanmamış talebin kazanımı kişi tablosuna yazılamaz; ama
+     sessizce düşerse kart RPR-02'den eksik çıkıyor ve sebebi hiçbir
+     yerde yazmıyordu (11.12.2026: 11 ↔ 12). Ayrıca sayılıyor. */
+  let kazanilanAtanmamis = 0;
   for (const t of talepler) {
-    if (!t.assigned_employee_id) continue;
+    if (!t.assigned_employee_id) {
+      const an = kazanildi(t.stage) ? kazanimAni.get(t.id) : undefined;
+      if (an !== undefined && aralikta(an)) kazanilanAtanmamis += 1;
+      continue;
+    }
     const mevcut = talepSahibi.get(t.assigned_employee_id) ?? { talep: 0, kazanilan: 0, talepKazanilan: 0 };
     /* DÖNÜŞÜMÜN PAYI PAYDAYLA AYNI KÜMEDEN (10.12.2026, son kabul). Eskiden
        pay "dönemde kazanılan" (ilk imza dönemde), payda "dönemde açılan"
@@ -446,6 +456,7 @@ export function personelModeli({
       : `${ayEtiketi(hedefKapsami.aylar[0])} – ${ayEtiketi(hedefKapsami.aylar[hedefKapsami.aylar.length - 1])}`,
     hedefGerceklesenToplam: satis.reduce((t, s) => t + (s.hedef !== null ? s.sozlesmeTutari : 0), 0),
     kazanilanToplam: satis.reduce((t, s) => t + s.kazanilan, 0),
+    kazanilanAtanmamis,
     kazanimTarihsiz,
     tamamlananToplam: operasyon.reduce((t, o) => t + o.tamamlanan, 0),
     teslimTarihsiz,
@@ -480,6 +491,7 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
           : []),
         ...imzaEksikSatirlari(model.imzaEksik),
         ["Kazanılan talep (ilk sözleşmenin imza tarihi)", sayi(model.kazanilanToplam)],
+        ...(model.kazanilanAtanmamis ? [["Kazanılan · talebi kimseye atanmamış (kişiye yazılmadı)", sayi(model.kazanilanAtanmamis)]] : []),
         ...(model.kazanimTarihsiz ? [["Kazanılmış · imza tarihli sözleşmesi yok (döneme yazılmadı)", sayi(model.kazanimTarihsiz)]] : []),
         ["Tamamlanan iş (teslim tarihi)", sayi(model.tamamlananToplam)],
         ...(model.teslimTarihsiz ? [["İçinde: teslim tarihi boş eski kayıt (son güncelleme tarihiyle)", sayi(model.teslimTarihsiz)]] : []),

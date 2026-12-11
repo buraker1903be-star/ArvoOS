@@ -304,6 +304,16 @@ describe("personel raporu — satış tarafı", () => {
     assert.deepEqual(m.temsilcisizSozlesme, { adet: 0, tutar: 0 });
   });
 
+  it("kimseye atanmamış talebin dönemdeki kazanımı kişiye yazılmaz, ayrıca sayılır (kart RPR-02'den sebepsiz eksik kalmasın)", () => {
+    const m = calistir({
+      talepler: [talep({ stage: "won" }), talep({ id: "t2", stage: "won", assigned_employee_id: null })],
+      sozlesmeler: [sozlesme({}), sozlesme({ opportunity_id: "t2", imza_temsilcisi_id: null })],
+    });
+    assert.deepEqual([m.kazanilanToplam, m.kazanilanAtanmamis], [1, 1]);
+    const ozet = sekme(personelSayfalari({ model: m, donemEtiket: "Ekim 2026" }), "Özet");
+    assert.ok(ozet.satirlar.some((r) => r[0] === "Kazanılan · talebi kimseye atanmamış (kişiye yazılmadı)" && (r[1] as { deger: number }).deger === 1));
+  });
+
   it("Excel sütun ve özet etiketleri tarih ve temsilci esasını söylüyor", () => {
     const sayfalar = personelSayfalari({ model: calistir({ sozlesmeler: [sozlesme({})] }), donemEtiket: "Ekim 2026" });
     const ozet = sekme(sayfalar, "Özet");

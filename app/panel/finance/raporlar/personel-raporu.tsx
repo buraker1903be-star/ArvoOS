@@ -211,7 +211,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
           : !m.hedefDonemUygun ? "Hedef yok · dönem tam aylara oturmuyor" : "Hedef yok · bu döneme hedef konmamış"}</p>}
         alt={`${m.sozlesmeAdetToplam} sözleşme · imza tarihi · imza anındaki temsilci (TRY)`} doviz={sozlesmeDoviz} />
       <Gosterge ad="Kazanılan talep" ikon="flow" ton="success" deger={String(m.kazanilanToplam)}
-        ek={<p className="rpk-marj">Dönemde açılan <b>{acilanTalep}</b> talepten <b>{acilanKazanilan}</b> kazanıldı{m.kazanimTarihsiz ? <> · <b>{m.kazanimTarihsiz}</b> kazanım tarihsiz</> : null}</p>}
+        ek={<p className="rpk-marj">Dönemde açılan <b>{acilanTalep}</b> talepten <b>{acilanKazanilan}</b> kazanıldı{m.kazanimTarihsiz ? <> · <b>{m.kazanimTarihsiz}</b> kazanım tarihsiz</> : null}{m.kazanilanAtanmamis ? <> · atanmamış <b data-anahtar="kazanilan-atanmamis">{m.kazanilanAtanmamis}</b> talep kişiye yazılmadı</> : null}</p>}
         alt="Seçili dönem · ilk sözleşmenin imza tarihi" doviz={null} />
       <Gosterge ad="Tamamlanan iş" ikon="briefcase" ton="info" deger={String(m.tamamlananToplam)}
         ek={<p className="rpk-marj">Bugün devam eden <b>{m.aktifIsToplam}</b> · termini geçmiş <b>{m.gecikenToplam}</b></p>}
@@ -290,7 +290,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
             <tbody>
               <tr><th scope="row">Açılan talep<small>Dönemde açılmış, bugün bir kişiye atanmış talep</small></th><td className="rpk-sag">{acilanTalep}</td><td>Açılış tarihi</td></tr>
               <tr><th scope="row">Dönüşüm<small>Dönemde açılan talepten bugün kazanılmış olan ÷ açılan talep · önceki dönem açılıp bu dönem kazanılan paya girmez</small></th><td className="rpk-sag" data-anahtar="donusum">{acilanKazanilan} ÷ {acilanTalep}</td><td>Açılış tarihi</td></tr>
-              <tr><th scope="row">Kazanılan talep<small>Talebin ilk sözleşmesinin imzası · sonraki düzenleme kazanımı taşımaz</small></th><td className="rpk-sag" data-anahtar="kazanilan">{m.kazanilanToplam}</td><td>İmza tarihi</td></tr>
+              <tr><th scope="row">Kazanılan talep<small>Talebin ilk sözleşmesinin imzası · sonraki düzenleme kazanımı taşımaz · bugün bir kişiye atanmış talep{m.kazanilanAtanmamis ? ` · kimseye atanmamış ${m.kazanilanAtanmamis} kazanım kişiye yazılmadı` : ""}</small></th><td className="rpk-sag" data-anahtar="kazanilan">{m.kazanilanToplam}</td><td>İmza tarihi</td></tr>
               <tr><th scope="row">Sözleşme adedi · tutarı<small>İmza anındaki temsilciye yazılır; talep sonradan devredilse de kişisi değişmez · İK Hedefler ve satış primiyle aynı kural (TRY){m.temsilcisizSozlesme.adet ? ` · imza anındaki temsilcisi doğrulanamayan ${m.temsilcisizSozlesme.adet} sözleşme kişiye yazılmadı` : ""}</small></th><td className="rpk-sag" data-anahtar="sozlesme">{m.sozlesmeAdetToplam} · {money(m.sozlesmeTutarToplam)}</td><td>İmza tarihi · imza anındaki temsilci</td></tr>
               <tr><th scope="row">Tamamlanan iş<small>İşin teslimi · tamamlanınca sistem yazar{m.teslimTarihsiz ? ` · içinde teslim tarihi boş ${m.teslimTarihsiz} eski kayıt, son güncelleme tarihiyle` : " · teslim tarihi boş eski kayıt yok"}</small></th><td className="rpk-sag" data-anahtar="tamamlanan">{m.tamamlananToplam}</td><td>Teslim tarihi</td></tr>
               <tr><th scope="row">Devam eden · termini geçmiş<small>Dönemden bağımsız, bugünkü durum</small></th><td className="rpk-sag">{m.aktifIsToplam} · {m.gecikenToplam}</td><td>Bugün</td></tr>
