@@ -371,7 +371,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
         <Bolum baslik="Açık talepler" sayi={acikTalep} aciklama={`Talebin şu anki sorumlusu · teklif kabul oranı ${kabulOrani === null ? "—" : `%${kabulOrani}`}`}
           eylem={acikTalep ? <Link className="pu-tumu" href={`/panel/crm?temsilci=${employee.id}`}>{acikTalep > talepler.length ? `Tümünü gör (${acikTalep})` : "Listede aç"} →</Link> : null}>
           {talepler.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">Talep</th><th scope="col">Aşama</th><th scope="col">Açılış</th></tr></thead>
               <tbody>{talepler.map((t) => {
                 const asama = TALEP_SERIT_ADI[t.stage ?? ""] ?? requestStageNames[t.stage ?? ""] ?? t.stage ?? "—";
@@ -391,7 +391,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
       {crmVar ? (
         <Bolum baslik="İmzaladığı sözleşmeler" sayi={imzalananlar.length} aciklama={`İmza anındaki satış temsilcisi · son 90 günde ${son90Imza.length}`}>
           {imzalananlar.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">Sözleşme</th><th scope="col">Müşteri</th><th scope="col">İmza</th><th scope="col" className="ik-sayi">Tutar</th></tr></thead>
               <tbody>{imzalananlar.slice(0, 12).map((c) => (
                 <tr key={c.id}>
@@ -411,7 +411,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
         <Bolum baslik="Açık işler" sayi={acikIs} aciklama={gecikenIs ? `${gecikenIs} iş gecikti` : "Asıl sorumlusu olduğu işler"}
           eylem={acikIs ? <Link className="pu-tumu" href={`/panel/operations/isler?sorumlu=${employee.id}`}>{acikIs > isler.length ? `Tümünü gör (${acikIs})` : "Listede aç"} →</Link> : null}>
           {isler.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">İş</th><th scope="col">Termin</th><th scope="col">Durum</th></tr></thead>
               <tbody>{isler.map((is) => {
                 const gecikti = Boolean(is.due_date && is.due_date.slice(0, 10) < bugun);
@@ -432,7 +432,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
       {opsVar ? (
         <Bolum baslik="Son teslimler" aciklama="Teslim ettiği en yeni işler">
           {teslimler.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">İş</th><th scope="col">Teslim</th><th scope="col">Termin</th></tr></thead>
               <tbody>{teslimler.map((t) => {
                 const gec = Boolean(t.due_date && gunAnahtari(t.delivered_at) > t.due_date.slice(0, 10));
@@ -458,7 +458,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
       {gizlilikGorur ? (
         <Bolum baslik="Gizlilik sözleşmesi" sayi={gizlilikler.length} aciklama="Yeni personel kaydında kendiliğinden hazırlanır.">
           {gizlilikler.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">Sözleşme no</th><th scope="col">Durum</th><th scope="col">Tarih</th></tr></thead>
               <tbody>{gizlilikler.map((g) => {
                 const [ad, ton] = GIZLILIK_DURUMU[g.status] ?? ["İmza bekliyor", "warning"];
@@ -486,7 +486,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
             </form>
           </PanelDrawer>}>
           {docs.length ? (
-            <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+            <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
               <thead><tr><th scope="col">Dosya</th><th scope="col">Boyut</th><th scope="col">Yüklendi</th><th scope="col" className="crm-table-actions"><span className="sr-only">İşlemler</span></th></tr></thead>
               <tbody>{docs.map((d) => (
                 <tr key={d.id}>
@@ -633,7 +633,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
               <div><dt>Doğrulanamayan kayıt</dt><dd>{kisiEksik.length}</dd></div>
             </dl>
             {kisiSatirlari.length ? (
-              <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+              <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
                 <thead><tr><th scope="col">Kaynak</th><th scope="col">Kural</th><th scope="col">Durum</th><th scope="col" className="ik-sayi">Prim</th></tr></thead>
                 <tbody>{kisiSatirlari.map((s) => {
                   const [ad, ton] = PRIM_DURUMU[s.durum];
@@ -656,7 +656,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
         {primDokumu ? (
           <Bolum baslik="Onaylanan primler" aciklama="Tahakkuk eden primler dönem ve para birimine göre; ödeme durumu bağlı hakedişten.">
             {onayliSonuc.error ? <Bos>Onaylanan primler okunamadı.</Bos> : donemler.size ? (
-              <div className="ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
+              <div className="talep-tablo ik-tablo-sarmal"><table className="crm-data-table ik-mini-tablo">
                 <thead><tr><th scope="col">Dönem</th><th scope="col">Satır</th><th scope="col">Ödeme</th><th scope="col" className="ik-sayi">Tahakkuk</th></tr></thead>
                 <tbody>{[...donemler.values()].map((g) => {
                   const [ad, ton] = odemeEtiketi(g);

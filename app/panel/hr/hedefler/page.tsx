@@ -8,7 +8,8 @@ import type { Metadata } from "next";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { money } from "@/lib/rapor-bicim";
+/* Tutar Finans gösterimiyle (₺1.234,00): profil ve Prim Hesaplama da böyle yazıyor; eskiden burada kuruşsuz rapor biçimi vardı ve aynı rakam üç ekranda iki biçimde görünüyordu (11.12.2026). */
+import { tl as money } from "@/app/panel/finance/fn/ortak";
 import { ayinSonGunu } from "@/lib/rapor-donemi";
 import { hedefGerceklesmesi, type HedefSozlesmesi } from "@/lib/hedef-gerceklesmesi";
 import { tumSatirlar } from "@/lib/rapor-okuma";

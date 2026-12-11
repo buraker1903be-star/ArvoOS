@@ -53,8 +53,13 @@
 .os-root .ik-ozet dt{color:var(--muted);font-size:var(--fs-micro)}
 .os-root .ik-ozet dd{margin:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 
-.os-root .ik-tablo-sarmal{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r-md)}
-.os-root .ik-mini-tablo{width:100%;margin:0}
+/* talep-tablo: telefonda ortak liste kartı (mobil-satir.css) bu sarmalı arıyor; kayıt detayındaki kenara taşan payı burada yok. */
+.os-root .ik-bolum .talep-tablo.ik-tablo-sarmal{margin:0;overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r-md)}
+/* Sabit yerleşim: tablet genişliğinde tutar sütunu kartın dışına taşmasın (ad ve açıklama üç noktayla kısalır). */
+.os-root .ik-mini-tablo{width:100%;min-width:0;margin:0;table-layout:fixed}
+.os-root .ik-mini-tablo :is(th,td){overflow:hidden;text-overflow:ellipsis}
+.os-root .ik-mini-tablo :is(th,td).ik-sayi{width:150px}
+.os-root .ik-mini-tablo :is(th,td).crm-table-actions{width:120px}
 .os-root .ik-mini-tablo :is(th,td).ik-sayi{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .os-root .ik-mini-tablo td [data-tone="danger"]{color:var(--danger)}
 
@@ -68,7 +73,9 @@
 @media (max-width:760px){
   .os-root .ik-bolum{padding:var(--sp-3) var(--sp-4)}
   .os-root .ik-bolum-bas{flex-direction:column}
-  .os-root .ik-tablo-sarmal{border:0;overflow:visible}
+  .os-root .ik-bolum .talep-tablo.ik-tablo-sarmal{overflow:visible}
+  .os-root .ik-mini-tablo thead{display:none}
+  .os-root .ik-mini-tablo{table-layout:auto}
   .os-root .ik-dl>div{grid-template-columns:1fr;gap:2px}
   .os-root .ik-detay-kimlik .talep-avatar{width:36px;height:36px;font-size:var(--fs-sm)}
 }
