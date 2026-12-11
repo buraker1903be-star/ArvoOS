@@ -7,7 +7,10 @@ import { onayYuku, paraToplamlari, primHesapla, TUR_ADI, type PrimSatiri, type P
 import { primMatrahiGorur, primTumunuGorur } from "@/lib/ik-sekmeleri";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { BirimliTutar } from "@/app/panel/finance/fn/liste/finans-tablosu";
-import { Dugme, DugmeBaglanti, DurumEtiketi, Secici, Secim } from "@/app/panel/components/ui";
+import { Dugme, DugmeBaglanti, DurumEtiketi, MetinAlani, Secici, Secim } from "@/app/panel/components/ui";
+import { PanelDrawer } from "@/app/panel/components/panel-drawer";
+import { kisiAdlari } from "@/lib/kisi-adlari";
+import { istanbulDateTime } from "@/lib/istanbul-date";
 import { ListeSuzgeci } from "@/app/panel/crm/liste-suzgeci";
 import { primKaynaklari } from "./prim-kaynaklari";
 import { dokumSuz, yukParmakIzi, type DokumSuzgeci } from "./prim-suzgec";
@@ -101,6 +104,34 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
   const iz = yukParmakIzi(yuk);
   const ad = (id: string | null) => (id ? kaynak.kisiAdi.get(id) ?? "—" : "—");
   const onaylar = izin("hr.prim.onayla");
+
+  /*
+    İMZA ANINDAKİ TEMSİLCİ DOĞRULAMASI (11.12.2026). Doğrulanamayan
+    sözleşmenin talebinin BUGÜNKÜ sorumlusu yalnızca bilgi olarak
+    gösteriliyor: imzadan sonra devredilmiş olabilir, seçim kutusu onunla
+    dolmaz. Son doğrulamalar dayanaklarıyla listelenir (kayıt veritabanında,
+    crm_imza_temsilcisi_dogrulamalari; panel yazamaz).
+  */
+  const dogrulanacak = eksikler.filter((e) => e.gerekce === "İmza anındaki satış temsilcisi doğrulanamadı" && e.kaynakTuru === "sozlesme" && e.kaynakId).map((e) => e.kaynakId as string);
+  const bugunkuSorumlu = new Map<string, string | null>();
+  if (dogrulanacak.length) {
+    const { data: sz, error: szH } = await supabase.from("crm_contracts").select("id,opportunity_id").eq("organization_id", org).in("id", dogrulanacak);
+    if (szH) throw new Error("Doğrulanacak sözleşmeler okunamadı: " + szH.message);
+    const firsatIdleri = [...new Set((sz ?? []).map((x) => x.opportunity_id as string | null).filter((x): x is string => Boolean(x)))];
+    const { data: fr, error: frH } = firsatIdleri.length
+      ? await supabase.from("crm_opportunities").select("id,assigned_employee_id").eq("organization_id", org).in("id", firsatIdleri)
+      : { data: [], error: null };
+    if (frH) throw new Error("Taleplerin sorumlusu okunamadı: " + frH.message);
+    const sorumlu = new Map((fr ?? []).map((f) => [f.id as string, (f.assigned_employee_id as string | null) ?? null]));
+    for (const x of sz ?? []) bugunkuSorumlu.set(x.id as string, x.opportunity_id ? sorumlu.get(x.opportunity_id as string) ?? null : null);
+  }
+  const { data: dgVeri, error: dgH } = await supabase.from("crm_imza_temsilcisi_dogrulamalari")
+    .select("id,contract_id,employee_adi,talebin_temsilcisi_id,dayanak,dogrulayan,dogrulandi")
+    .eq("organization_id", org).order("dogrulandi", { ascending: false }).limit(10);
+  if (dgH) throw new Error("Temsilci doğrulama kayıtları okunamadı: " + dgH.message);
+  const dogrulamalar = (dgVeri ?? []) as { id: string; contract_id: string; employee_adi: string; talebin_temsilcisi_id: string | null; dayanak: string; dogrulayan: string | null; dogrulandi: string }[];
+  const dogrulayanAdi = await kisiAdlari(supabase, org, dogrulamalar.map((d) => d.dogrulayan));
+  const sozlesmeNo = new Map(kaynak.sozlesmeler.map((x) => [x.id, x.no]));
   const bekleyen = satirlar.filter((s) => s.durum !== "onayli");
   const kisiSecenek = [{ deger: "", etiket: "Tüm personel" }, ...kaynak.personel.map((p) => ({ deger: p.id, etiket: p.ad }))];
   const matrahGorur = primMatrahiGorur(yetkiler);
@@ -227,15 +258,23 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                     <td data-label="Personel">{ad(e.personelId)}</td>
                     <td data-label="Gerekçe">
                       <span className="maaslar-deger">{e.gerekce}
-                        {onaylar && e.gerekce === "İmza anındaki satış temsilcisi doğrulanamadı" && e.kaynakTuru === "sozlesme" ? (
-                          <form action={imzaTemsilcisiDogrula} className="ucret-dogrula">
-                            <input type="hidden" name="sozlesme" value={e.kaynakId} />
-                            <Secim etiket="İmzadaki temsilci" etiketGizli name="personel" required defaultValue="">
-                              <option value="" disabled>İmzadaki temsilciyi seçin</option>
-                              {kaynak.personel.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
-                            </Secim>
-                            <CekmeceFormEylemi bekleyen="Doğrulanıyor…">Doğrula</CekmeceFormEylemi>
-                          </form>
+                        {onaylar && e.gerekce === "İmza anındaki satış temsilcisi doğrulanamadı" && e.kaynakTuru === "sozlesme" && e.kaynakId ? (
+                          <span className="ucret-dogrula">
+                            <PanelDrawer triggerLabel="Doğrula" triggerClassName="panel-secondary" yerlesim="sag" kicker={`İMZA ANINDAKİ TEMSİLCİ · ${e.kaynakRef}`} title="Temsilciyi dayanakla doğrula"
+                              description="Atama geçmişi imza anını kapsamıyor. Seçtiğiniz kişi bu sözleşmenin satışını ve primini alır; kayıt dayanağıyla saklanır ve sonradan değiştirilemez.">
+                              <form action={imzaTemsilcisiDogrula} className="panel-form kayit-formu">
+                                <input type="hidden" name="sozlesme" value={e.kaynakId} />
+                                <p className="wide kayit-formu-not">İmza tarihi <b>{gun(e.olayTarihi)}</b> · talebin bugünkü sorumlusu <b>{ad(bugunkuSorumlu.get(e.kaynakId) ?? null)}</b> (imzadan sonra devredilmiş olabilir; seçim onunla dolmaz).</p>
+                                <Secim etiket="İmza anındaki temsilci" name="personel" required defaultValue="">
+                                  <option value="" disabled>Kişi seçin</option>
+                                  {kaynak.personel.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+                                </Secim>
+                                <MetinAlani etiket="Dayanak" name="dayanak" required minLength={10} maxLength={1000} rows={4}
+                                  aciklama="Neye dayanarak seçtiğinizi yazın: imzalı teklifteki temsilci, müşteri yazışması (tarih), satış yöneticisi onayı…" />
+                                <CekmeceFormEylemi bekleyen="Doğrulanıyor…" not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>Doğrula ve kaydet</CekmeceFormEylemi>
+                              </form>
+                            </PanelDrawer>
+                          </span>
                         ) : null}
                       </span>
                     </td>
@@ -244,6 +283,29 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : null}
+
+    {dogrulamalar.length ? (
+      <section className="panel-card ucret-ek-kart" aria-label="Temsilci doğrulama kaydı">
+        <h2>Temsilci doğrulama kaydı <small>son 10 · dayanakla, sonradan değiştirilemez</small></h2>
+        <div className="talep-tablo crm-table-wrap">
+          <table className="crm-data-table" data-tablo="temsilci-dogrulama">
+            <thead><tr><th>Sözleşme</th><th>İmza anındaki temsilci</th><th>Talebin o günkü sorumlusu</th><th>Dayanak</th><th>Doğrulayan</th><th>Zaman</th></tr></thead>
+            <tbody>
+              {dogrulamalar.map((d) => (
+                <tr key={d.id}>
+                  <td><Link href={`/panel/crm/contracts/${d.contract_id}`}>{sozlesmeNo.get(d.contract_id) || "Sözleşme"}</Link></td>
+                  <td data-label="İmza anındaki temsilci">{d.employee_adi}</td>
+                  <td data-label="Talebin o günkü sorumlusu">{ad(d.talebin_temsilcisi_id)}</td>
+                  <td data-label="Dayanak">{d.dayanak}</td>
+                  <td data-label="Doğrulayan">{(d.dogrulayan && dogrulayanAdi.get(d.dogrulayan)) || "—"}</td>
+                  <td data-label="Zaman">{istanbulDateTime(d.dogrulandi)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

@@ -268,6 +268,14 @@
       },
       {
         "tur": "tablo",
+        "ad": "public.crm_talep_atama_gecmisi"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.crm_imza_temsilcisi_dogrulamalari"
+      },
+      {
+        "tur": "tablo",
         "ad": "public.hr_prim_kurallari"
       },
       {
@@ -285,6 +293,18 @@
       {
         "tur": "islev",
         "ad": "private.arvo_imza_temsilcisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_talep_atama_gecmisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.imza_temsilcilerini_gecmisten_yaz"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.imza_temsilcisini_dogrula"
       },
       {
         "tur": "islev",
@@ -311,6 +331,11 @@
         "tur": "tetikleyici",
         "ad": "arvo_imza_temsilcisi",
         "tablo": "public.crm_contracts"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_talep_atama_gecmisi",
+        "tablo": "public.crm_opportunities"
       },
       {
         "tur": "tetikleyici",

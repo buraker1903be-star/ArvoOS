@@ -201,12 +201,13 @@ export type PersonelModeli = {
   /** Bugün devam eden ve termini geçmiş iş (dönemden bağımsız). */
   aktifIsToplam: number;
   gecikenToplam: number;
-  /** Dönemde imzalanan ve imza anındaki temsilcisi kayıtlı sözleşmeler (modelin para biriminde). */
+  /** Dönemde imzalanan ve imza anındaki temsilcisi doğrulanmış sözleşmeler (modelin para biriminde). */
   sozlesmeAdetToplam: number;
   sozlesmeTutarToplam: number;
   /*
-    İmzası dönemde ama imza anındaki temsilcisi kayıtlı olmayan (alan
-    eklenmeden önce imzalanmış) sözleşmeler. Hiçbir kişiye yazılmaz —
+    İmzası dönemde ama imza anındaki temsilcisi DOĞRULANAMAYAN sözleşmeler
+    (alan eklenmeden önce imzalanmış ve atama geçmişi imza anını
+    kapsamayan, ya da imzada talep kimseye atanmamış). Hiçbir kişiye yazılmaz —
     talebin bugünkü sorumlusuna yazmak, devredilmiş talepte satışı
     yanlış kişiye verirdi — ama sessizce düşmesin diye ayrıca sayılır.
     Prim motoru aynı kayıtları "İmza anındaki satış temsilcisi
@@ -473,8 +474,8 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         ["İmzalanan sözleşme adedi (imza tarihi · imza anındaki temsilci)", sayi(model.sozlesmeAdetToplam)],
         ...(model.temsilcisizSozlesme.adet
           ? [
-              ["İmza anındaki temsilcisi kayıtlı değil · adet (kişiye yazılmadı)", sayi(model.temsilcisizSozlesme.adet)],
-              ["İmza anındaki temsilcisi kayıtlı değil · tutar (kişiye yazılmadı)", para(model.temsilcisizSozlesme.tutar)],
+              ["İmza anındaki temsilci doğrulanamadı · adet (kişiye yazılmadı)", sayi(model.temsilcisizSozlesme.adet)],
+              ["İmza anındaki temsilci doğrulanamadı · tutar (kişiye yazılmadı)", para(model.temsilcisizSozlesme.tutar)],
             ]
           : []),
         ...imzaEksikSatirlari(model.imzaEksik),

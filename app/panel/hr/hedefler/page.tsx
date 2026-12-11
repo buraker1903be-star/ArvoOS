@@ -290,7 +290,7 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
 
     {gerceklesme_.dogrulanamayan.adet || gerceklesme_.dovizli ? (
       <p className="hedefler-prim" role="note">
-        {gerceklesme_.dogrulanamayan.adet ? <>Bu ay imzalanan {gerceklesme_.dogrulanamayan.adet} sözleşmenin ({money(gerceklesme_.dogrulanamayan.tutar)}) imza anındaki temsilcisi kayıtlı değil; hiçbir hedefe yazılmadı. <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim hesaplamada eşleştir</Link>.</> : null}
+        {gerceklesme_.dogrulanamayan.adet ? <>Bu ay imzalanan {gerceklesme_.dogrulanamayan.adet} sözleşmenin ({money(gerceklesme_.dogrulanamayan.tutar)}) imza anındaki temsilcisi doğrulanamadı; hiçbir hedefe yazılmadı. <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim hesaplamada dayanakla doğrula</Link>.</> : null}
         {gerceklesme_.dogrulanamayan.adet && gerceklesme_.dovizli ? " " : null}
         {gerceklesme_.dovizli ? <>{gerceklesme_.dovizli} dövizli sözleşme TL hedefe sayılmadı.</> : null}
       </p>

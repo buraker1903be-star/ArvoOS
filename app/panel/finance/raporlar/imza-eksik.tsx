@@ -25,8 +25,10 @@ export function ImzaEksikSatiri({ eksik }: { eksik: ImzaEksik | undefined }) {
 }
 
 /*
-  İMZA ANINDAKİ TEMSİLCİSİ KAYITLI OLMAYAN SÖZLEŞME (11.12.2026).
-  `imza_temsilcisi_id` alanından önce imzalanmış eski kayıtlarda boş.
+  İMZA ANINDAKİ TEMSİLCİSİ DOĞRULANAMAYAN SÖZLEŞME (11.12.2026).
+  `imza_temsilcisi_id` boş: alan eklenmeden önce imzalanmış ve talep
+  atama geçmişi imza anını kapsamayan kayıt (migration 20261210203332
+  bugünkü sorumluyu YAZMIYOR) ya da imza anında talep kimseye atanmamıştı.
   Bu sözleşmeler hiçbir kişinin satışına yazılmaz (talebin bugünkü
   sorumlusuna yazmak, devredilmiş talepte satışı yanlış kişiye verirdi);
   dönem toplamından da çıkar, burada ayrıca söylenir ki rapor sessizce
@@ -37,9 +39,9 @@ export function TemsilciEksikSatiri({ eksik }: { eksik: { adet: number; tutar: n
   if (!eksik?.adet) return null;
   return (
     <p className="rapor-imza-eksik" data-temsilci-eksik={eksik.adet}>
-      <strong>İmza anındaki temsilci kayıtlı değil</strong>
+      <strong>İmza anındaki temsilci doğrulanamadı</strong>
       <span><b>{money(eksik.tutar)}</b> · {eksik.adet} sözleşme</span>
-      <span>İmza tarihi bu dönemde · hiçbir kişiye yazılmadı, toplamlara girmedi · Prim Hesaplama&apos;da eşleştirilir</span>
+      <span>İmza tarihi bu dönemde · hiçbir kişiye yazılmadı, toplamlara girmedi · Prim Hesaplama&apos;da dayanakla doğrulanır</span>
     </p>
   );
 }

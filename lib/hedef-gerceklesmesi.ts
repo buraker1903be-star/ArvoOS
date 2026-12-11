@@ -32,7 +32,7 @@ export type HedefSozlesmesi = {
 export type HedefGerceklesmesi = {
   /** Personel kimliği → imzalı TL sözleşme adedi ve tutarı (kuruş). */
   kisi: Map<string, { adet: number; tutar: number }>;
-  /** İmzası dönemde ama temsilcisi kayıtlı değil: hiçbir hedefe yazılmadı. */
+  /** İmzası dönemde ama imza anındaki temsilcisi doğrulanamadı: hiçbir hedefe yazılmadı. */
   dogrulanamayan: { adet: number; tutar: number };
   /** Dönemde imzalanan dövizli sözleşme adedi: hedefe sayılmadı. */
   dovizli: number;

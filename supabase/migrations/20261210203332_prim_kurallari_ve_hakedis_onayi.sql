@@ -20,6 +20,9 @@
      iş" için atama anı gerekiyor → operasyon_atama_gecmisi, tetikleyiciyle.
   2. Sözleşme imzalandığı andaki satış temsilcisi tutulmuyordu; fırsatın
      temsilcisi sonradan değişince prim de kayıyordu → imza_temsilcisi_id.
+     Talebin atama geçmişi de yoktu → crm_talep_atama_gecmisi (tetikleyiciyle).
+     Elle doğrulama dayanakla ve kayıtla → imza_temsilcisini_dogrula +
+     crm_imza_temsilcisi_dogrulamalari.
   3. İade, iade ettiği tahsilata bağlı değildi → account_entries.iade_kaynak_id.
   4. Hakediş tek para birimliydi (TL) ve kaynağı belli değildi → para_birimi,
      kaynak, prim_* sütunları.
@@ -34,6 +37,12 @@
     drop trigger if exists arvo_iade_kaynagi_tutarli on public.account_entries;
     drop function if exists private.arvo_iade_kaynagi_tutarli();
     alter table public.account_entries drop column if exists iade_kaynak_id;
+    drop function if exists public.imza_temsilcisini_dogrula(uuid, uuid, text);
+    drop table if exists public.crm_imza_temsilcisi_dogrulamalari;
+    drop function if exists private.imza_temsilcilerini_gecmisten_yaz();
+    drop trigger if exists arvo_talep_atama_gecmisi on public.crm_opportunities;
+    drop function if exists private.arvo_talep_atama_gecmisi();
+    drop table if exists public.crm_talep_atama_gecmisi;
     drop trigger if exists arvo_imza_temsilcisi on public.crm_contracts;
     drop function if exists private.arvo_imza_temsilcisi();
     alter table public.crm_contracts drop column if exists imza_temsilcisi_id;
@@ -108,11 +117,13 @@ alter table public.crm_contracts
   add column if not exists imza_temsilcisi_id uuid references public.hr_employees(id) on delete set null;
 
 /*
-  İmza anında fırsatın temsilcisi yazılır; sonra değişmez. Yalnızca BOŞ
-  değer (imza anında temsilci yoktu) yetkili tarafından doğrulanabilir —
-  dolu değeri panelden değiştirmek primi başkasına taşımak demek.
-  İmza işlevleri security definer olduğu için (current_user ≠ authenticated)
-  kural onları engellemez.
+  İmza anında fırsatın temsilcisi yazılır; sonra değişmez. Panelden
+  (authenticated/anon) bu sütun HİÇ yazılamaz: boş değeri doldurmanın tek
+  yolu dayanak isteyen ve kayıt tutan `imza_temsilcisini_dogrula` işlevi
+  (11.12.2026). Eskiden yetkili, boş değeri doğrudan UPDATE ile
+  doldurabiliyordu; kim, neye dayanarak doldurdu hiçbir yerde kalmıyordu.
+  İmza işlevleri ve doğrulama işlevi security definer olduğu için
+  (current_user ≠ authenticated) kural onları engellemez.
 */
 /* security INVOKER: kural çağıranın rolüne (current_user) bakıyor; definer
    olsaydı içeride current_user hep sahip olur ve koruma hiç çalışmazdı
@@ -136,9 +147,7 @@ begin
     if old.imza_temsilcisi_id is not null then
       raise exception 'İmza anındaki satış temsilcisi değiştirilemez.' using errcode = '42501';
     end if;
-    if not private.arvo_yetenek_acik(new.organization_id, 'hr.prim.onayla', 'hr', array['admin']) then
-      raise exception 'Satış temsilcisini doğrulama yetkiniz yok.' using errcode = '42501';
-    end if;
+    raise exception 'İmza anındaki satış temsilcisi yalnızca dayanakla doğrulanır (Prim Hesaplama → Doğrula).' using errcode = '42501';
   end if;
   return new;
 end;
@@ -150,11 +159,198 @@ create trigger arvo_imza_temsilcisi
   before insert or update on public.crm_contracts
   for each row execute function private.arvo_imza_temsilcisi();
 
--- Eski imzalı sözleşmeler: imza anındaki temsilci bilinmiyor, bugünkü temsilci yazılır (raporda yazılı).
-update public.crm_contracts c set imza_temsilcisi_id = o.assigned_employee_id
+/*
+  TALEP ATAMA GEÇMİŞİ (11.12.2026) — imza anındaki temsilcinin GÜVENİLİR
+  tek kaynağı. Satırı yalnız tetikleyici yazar (security definer);
+  panelin yazma hakkı yok, yani sonradan uydurulamaz ve silinemez.
+
+  Bu migration'dan önce güvenilir bir atama geçmişi YOKTU:
+  - activity_logs istemciden yazılabiliyor (INSERT politikası üyeye açık),
+    hatası yutuluyor ve imza işlevleri oraya yazmıyor;
+  - atama bildirimi (notify_crm_assignment) kişinin kendine aldığı
+    talepte, panel kullanıcısı olmayan ya da pasif personelde YAZILMIYOR —
+    "sonraki bildirim yok" "sonraki atama yok" demek değil.
+  Kapsam bu yüzden migration anında BAŞLIYOR: her talebe o anki atamayla
+  bir "başlangıç" satırı (basladi = now()) yazılır; daha öncesi için satır
+  yok ve hiçbir şey tahmin edilmez.
+*/
+create table if not exists public.crm_talep_atama_gecmisi (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  opportunity_id uuid not null references public.crm_opportunities(id) on delete cascade,
+  -- Boş = talep o aralıkta kimseye atanmamıştı. Personel silinirse satır gider: kapsamda boşluk = doğrulanamaz (güvenli yön).
+  employee_id uuid references public.hr_employees(id) on delete cascade,
+  basladi timestamptz not null default now(),
+  bitti timestamptz,
+  kaynak text not null default 'tetikleyici' check (kaynak in ('tetikleyici', 'baslangic')),
+  check (bitti is null or bitti >= basladi)
+);
+create index if not exists crm_talep_atama_gecmisi_talep_idx on public.crm_talep_atama_gecmisi (organization_id, opportunity_id, basladi);
+create unique index if not exists crm_talep_atama_gecmisi_acik_tek on public.crm_talep_atama_gecmisi (opportunity_id) where bitti is null;
+
+create or replace function private.arvo_talep_atama_gecmisi()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.assigned_employee_id is not distinct from old.assigned_employee_id then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' then
+    update public.crm_talep_atama_gecmisi set bitti = now()
+      where opportunity_id = new.id and bitti is null;
+  end if;
+  -- Atanmamış aralık da yazılır: "imza anında kimse yoktu" de bir bilgi.
+  insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id)
+    values (new.organization_id, new.id, new.assigned_employee_id);
+  return new;
+end;
+$$;
+revoke all on function private.arvo_talep_atama_gecmisi() from public, anon, authenticated;
+
+drop trigger if exists arvo_talep_atama_gecmisi on public.crm_opportunities;
+create trigger arvo_talep_atama_gecmisi
+  after insert or update of assigned_employee_id on public.crm_opportunities
+  for each row execute function private.arvo_talep_atama_gecmisi();
+
+-- Kapsam başlangıcı: mevcut talepler o anki atamayla, ŞİMDİDEN başlar (öncesi bilinmiyor).
+insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, kaynak)
+select o.organization_id, o.id, o.assigned_employee_id, now(), 'baslangic'
 from public.crm_opportunities o
-where o.id = c.opportunity_id and c.status in ('signed', 'completed')
-  and c.imza_temsilcisi_id is null and o.assigned_employee_id is not null;
+where not exists (select 1 from public.crm_talep_atama_gecmisi g where g.opportunity_id = o.id and g.bitti is null);
+
+alter table public.crm_talep_atama_gecmisi enable row level security;
+drop policy if exists crm_talep_atama_gecmisi_oku on public.crm_talep_atama_gecmisi;
+create policy crm_talep_atama_gecmisi_oku on public.crm_talep_atama_gecmisi
+  for select to authenticated
+  using (private.arvo_is_privileged_member(organization_id)
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager']));
+revoke all on table public.crm_talep_atama_gecmisi from public, anon, authenticated;
+grant select on table public.crm_talep_atama_gecmisi to authenticated;
+grant all on table public.crm_talep_atama_gecmisi to service_role;
+
+/*
+  ESKİ İMZALI SÖZLEŞMELER (11.12.2026). Eskiden burada imza anındaki
+  temsilci bilinmediği hâlde talebin BUGÜNKÜ sorumlusu yazılıyordu:
+  imzadan sonra devredilmiş bir talebin satışı ve primi yeni sorumluya
+  "doğrulanmış" gibi geçiyordu ve sonradan ayırt etmek imkânsızdı.
+
+  Şimdi yalnızca atama geçmişi İMZA ANINI kapsıyorsa yazılır (imza anında
+  açık olan aralığın kişisi). Kapsam migration anında başladığı için bu
+  migration'ı çalıştırırken eski sözleşmelerin hiçbiri bu koşulu
+  sağlamaz; hepsi boş kalır ve "İmza anındaki temsilci doğrulanamadı"
+  olarak Prim Hesaplama'nın eşleştirme akışına düşer. İşlev ayrı duruyor
+  çünkü kural testli (tests/db/prim-onayi) ve önizleme tohumu da aynı
+  kuralla çalışıyor.
+*/
+create or replace function private.imza_temsilcilerini_gecmisten_yaz()
+returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_sayi integer;
+begin
+  update public.crm_contracts c set imza_temsilcisi_id = g.employee_id
+  from public.crm_talep_atama_gecmisi g
+  where c.status in ('signed', 'completed')
+    and c.imza_temsilcisi_id is null
+    and c.signed_at is not null
+    and g.organization_id = c.organization_id
+    and g.opportunity_id = c.opportunity_id
+    and g.employee_id is not null
+    and g.basladi <= c.signed_at
+    and (g.bitti is null or g.bitti > c.signed_at);
+  get diagnostics v_sayi = row_count;
+  return v_sayi;
+end;
+$$;
+revoke all on function private.imza_temsilcilerini_gecmisten_yaz() from public, anon, authenticated;
+select private.imza_temsilcilerini_gecmisten_yaz();
+
+/*
+  ELLE DOĞRULAMA: DAYANAK + KAYIT (11.12.2026). Geçmişle doğrulanamayan
+  sözleşmenin temsilcisini prim onay yetkilisi seçer; neye dayandığını
+  yazmak zorunda (en az 10 karakter) ve işlem bu tabloya kim/ne zaman/
+  neye dayanarak diye düşer. Tablonun panelden yazma hakkı yok; tek
+  yazan işlev. Kişi adı da saklanır: personel kaydı sonradan silinse de
+  kaydın kime yazıldığı okunabilsin.
+*/
+create table if not exists public.crm_imza_temsilcisi_dogrulamalari (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  contract_id uuid not null references public.crm_contracts(id) on delete cascade,
+  employee_id uuid references public.hr_employees(id) on delete set null,
+  employee_adi text not null,
+  -- Doğrulama anında talebin bugünkü sorumlusu: devredilmiş talepte seçimin neden farklı olduğunu okumak için.
+  talebin_temsilcisi_id uuid references public.hr_employees(id) on delete set null,
+  dayanak text not null check (char_length(btrim(dayanak)) between 10 and 1000),
+  dogrulayan uuid references auth.users(id) on delete set null,
+  dogrulandi timestamptz not null default now(),
+  unique (contract_id)
+);
+create index if not exists crm_imza_temsilcisi_dogrulamalari_kurum_idx on public.crm_imza_temsilcisi_dogrulamalari (organization_id, dogrulandi desc);
+alter table public.crm_imza_temsilcisi_dogrulamalari enable row level security;
+drop policy if exists crm_imza_temsilcisi_dogrulamalari_oku on public.crm_imza_temsilcisi_dogrulamalari;
+create policy crm_imza_temsilcisi_dogrulamalari_oku on public.crm_imza_temsilcisi_dogrulamalari
+  for select to authenticated
+  using (private.arvo_is_privileged_member(organization_id)
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager']));
+revoke all on table public.crm_imza_temsilcisi_dogrulamalari from public, anon, authenticated;
+grant select on table public.crm_imza_temsilcisi_dogrulamalari to authenticated;
+grant all on table public.crm_imza_temsilcisi_dogrulamalari to service_role;
+
+create or replace function public.imza_temsilcisini_dogrula(p_sozlesme uuid, p_personel uuid, p_dayanak text)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_soz record;
+  v_adi text;
+  v_dayanak text := btrim(coalesce(p_dayanak, ''));
+begin
+  if v_uid is null then
+    raise exception 'Oturum yok.' using errcode = '42501';
+  end if;
+  select c.id, c.organization_id, c.status, c.signed_at, c.imza_temsilcisi_id, c.opportunity_id
+    into v_soz from public.crm_contracts c where c.id = p_sozlesme for update;
+  if not found then
+    raise exception 'Sözleşme bulunamadı.' using errcode = 'P0002';
+  end if;
+  if not private.arvo_yetenek_acik(v_soz.organization_id, 'hr.prim.onayla', 'hr', array['admin']) then
+    raise exception 'Satış temsilcisini doğrulama yetkiniz yok.' using errcode = '42501';
+  end if;
+  if v_soz.status not in ('signed', 'completed') then
+    raise exception 'Yalnızca imzalı sözleşmenin temsilcisi doğrulanır.' using errcode = '22023';
+  end if;
+  if v_soz.imza_temsilcisi_id is not null then
+    raise exception 'Sözleşmenin imza anındaki temsilcisi zaten kayıtlı.' using errcode = '23505';
+  end if;
+  if char_length(v_dayanak) < 10 or char_length(v_dayanak) > 1000 then
+    raise exception 'Dayanak 10–1000 karakter olmalı: neye dayanarak bu kişiyi seçtiğinizi yazın.' using errcode = '22023';
+  end if;
+  select e.full_name into v_adi from public.hr_employees e
+    where e.id = p_personel and e.organization_id = v_soz.organization_id;
+  if v_adi is null then
+    raise exception 'Personel bu kuruma ait değil.' using errcode = '22023';
+  end if;
+
+  update public.crm_contracts set imza_temsilcisi_id = p_personel where id = v_soz.id;
+  insert into public.crm_imza_temsilcisi_dogrulamalari
+    (organization_id, contract_id, employee_id, employee_adi, talebin_temsilcisi_id, dayanak, dogrulayan)
+  values (v_soz.organization_id, v_soz.id, p_personel, v_adi,
+    (select o.assigned_employee_id from public.crm_opportunities o where o.id = v_soz.opportunity_id),
+    v_dayanak, v_uid);
+end;
+$$;
+revoke all on function public.imza_temsilcisini_dogrula(uuid, uuid, text) from public, anon;
+grant execute on function public.imza_temsilcisini_dogrula(uuid, uuid, text) to authenticated;
 
 -- ─── 3. İadenin kaynak tahsilatı ───────────────────────────────────────────
 alter table public.account_entries

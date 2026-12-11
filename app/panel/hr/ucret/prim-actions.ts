@@ -115,19 +115,21 @@ async function primOnayla__impl(f: FormData) {
   revalidatePath("/panel/hr");
 }
 
-/** İmza anında temsilcisi olmayan sözleşmenin satış temsilcisini doğrular (veritabanı yalnız boş değeri kabul eder). */
+/*
+  İmza anında temsilcisi doğrulanamayan sözleşmenin temsilcisini DAYANAKLA
+  doğrular (11.12.2026). Yazma veritabanı işlevinde: yetki, dayanak (10–1000
+  karakter), "yalnız boşsa" ve kayıt satırı tek işlemde. Eskiden burada
+  sütuna doğrudan UPDATE yazılıyordu; kim, neye dayanarak seçti kalmıyordu.
+*/
 async function imzaTemsilcisiDogrula__impl(f: FormData) {
-  const { supabase, membership } = await baglam("hr.prim.onayla");
-  const org = membership.organization_id;
+  const { supabase } = await baglam("hr.prim.onayla");
   const sozlesme = String(f.get("sozlesme") ?? "");
   const personel = String(f.get("personel") ?? "");
+  const dayanak = String(f.get("dayanak") ?? "").trim();
   if (!UUID.test(sozlesme) || !UUID.test(personel)) throw new Error("Sözleşme ya da personel seçilmedi.");
-  const { data: kisi, error: kHata } = await supabase.from("hr_employees").select("id").eq("id", personel).eq("organization_id", org).maybeSingle();
-  if (kHata || !kisi) throw new Error("Personel bu kuruma ait değil.");
-  const { data, error } = await supabase.from("crm_contracts").update({ imza_temsilcisi_id: personel })
-    .eq("id", sozlesme).eq("organization_id", org).is("imza_temsilcisi_id", null).select("id");
+  if (dayanak.length < 10 || dayanak.length > 1000) throw new Error("Dayanak 10–1000 karakter olmalı: neye dayanarak bu kişiyi seçtiğinizi yazın.");
+  const { error } = await supabase.rpc("imza_temsilcisini_dogrula", { p_sozlesme: sozlesme, p_personel: personel, p_dayanak: dayanak });
   if (error) throw new Error("Temsilci doğrulanamadı: " + error.message);
-  if (!data?.length) throw new Error("Sözleşmenin temsilcisi zaten kayıtlı ya da sözleşme bulunamadı.");
   yenile();
 }
 

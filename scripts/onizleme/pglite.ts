@@ -1956,6 +1956,7 @@ on conflict (organization_id, module_code) do update set is_enabled = true;
    • İŞ-P1'in sözleşmesi Aylin'in: aynı sözleşmeden hem satış hem operasyon primi.
    • SZL-P3 ₺150.000 Bora; SZL-P4 temsilcisiz (imza anındaki temsilci doğrulanamadı → doğrulama formu).
    • SZL-P5 ₺40.000 Aylin, GEÇEN AY imzalı: talep devri sonrası geçmiş ay raporu ve primi (İK kabulü).
+   • SZL-P6 ₺30.000 / SZL-P7 ₺50.000: migration öncesi imzalı + devredilmiş; geçmiş yok → doğrulanamadı / geçmiş var → Aylin.
   Kerem'in panel kullanıcısı var (üye): yetkisizken yalnız kendi onaylı primini görmeli.
 */
 const PRIM_TOHUMU = `
@@ -2026,7 +2027,7 @@ declare
   kerem uuid := 'abab7e00-0000-4000-8000-000000000001'; tuna uuid := 'abab7e00-0000-4000-8000-000000000002';
   aylin uuid := 'abab7e00-0000-4000-8000-000000000003'; bora uuid := 'abab7e00-0000-4000-8000-000000000004';
   eski uuid := 'abab8a00-0000-4000-8000-000000000003'; yeni uuid := 'abab7a00-0000-4000-8000-000000000001';
-  s1 uuid; s2 uuid; s3 uuid; s4 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; j7 uuid; tahsilat uuid := gen_random_uuid();
+  s1 uuid; s2 uuid; s3 uuid; s4 uuid; s6 uuid; s7 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; j7 uuid; tahsilat uuid := gen_random_uuid();
   opr uuid := 'abab7d00-0000-4000-8000-000000000001'; k_yuzde uuid := 'abab7c00-0000-4000-8000-000000000003';
 begin
   /* Operasyon sözleşmeleri (İŞ-P1'inki Aylin'in; diğerleri Bora'nın — aynı sözleşmeden satış + operasyon primi). */
@@ -2052,6 +2053,30 @@ begin
   /* Geçen ay imzalanmış Aylin sözleşmesi (11.12.2026): İK kabulü talebi arayüzden Bora'ya devredip geçen ayın
      Personel Performansı raporunda ve prim hesabında satışın Aylin'de kaldığını, sonra geri alıyor. */
   perform pg_temp.prim_sozlesme('SZL-P05', aylin, eski, 4000000, 4000000, 'TRY', ay - interval '1 month' + interval '5 days');
+  /*
+    MIGRATION ÖNCESİ İMZALANMIŞ, SONRADAN DEVREDİLMİŞ İKİ SÖZLEŞME (11.12.2026). İkisi de geçen ay Aylin'in
+    imzası, talep sonra Bora'ya geçti; migration 20261210203332'nin eski kayıtları bulacağı hâl kuruluyor
+    (temsilci boş, kapsam migration anında başlıyor) ve aynı geri doldurma işlevi çağrılıyor:
+      • SZL-P06 ₺30.000 — atama geçmişi YOK (yalnız "başlangıç" satırı, şimdiden) → kimseye yazılmaz,
+        "İmza anındaki temsilci doğrulanamadı" (rapor şeridi, Excel, prim doğrulama formu).
+      • SZL-P07 ₺50.000 — güvenilir geçmiş imza anını KAPSIYOR (Aylin imzadan önce, Bora sonra) → Aylin.
+        Canlıda migration anında böyle bir sözleşme olamaz (geçmiş tablosu o anda kuruluyor); burada
+        kuralın iki dalını da ekranda sınamak için geçmiş elle yazılıyor.
+  */
+  s6 := pg_temp.prim_sozlesme('SZL-P06', aylin, eski, 3000000, 3000000, 'TRY', ay - interval '1 month' + interval '8 days');
+  s7 := pg_temp.prim_sozlesme('SZL-P07', aylin, eski, 5000000, 5000000, 'TRY', ay - interval '1 month' + interval '9 days');
+  update public.crm_contracts set imza_temsilcisi_id = null where id in (s6, s7);
+  update public.crm_opportunities set assigned_employee_id = bora
+    where id in (select opportunity_id from public.crm_contracts where id in (s6, s7));
+  delete from public.crm_talep_atama_gecmisi
+    where opportunity_id in (select opportunity_id from public.crm_contracts where id in (s6, s7));
+  insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, kaynak)
+    select '${AKADEMIK}', opportunity_id, bora, now(), 'baslangic' from public.crm_contracts where id = s6;
+  insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, bitti)
+    select '${AKADEMIK}', c.opportunity_id, aylin, c.signed_at - interval '10 days', c.signed_at + interval '5 days' from public.crm_contracts c where c.id = s7
+    union all
+    select '${AKADEMIK}', c.opportunity_id, bora, c.signed_at + interval '5 days', null from public.crm_contracts c where c.id = s7;
+  perform private.imza_temsilcilerini_gecmisten_yaz();
   /* İmzadan sonra temsilci değişti: prim imza anındaki temsilcide (Aylin) kalmalı. */
   update public.crm_opportunities set assigned_employee_id = bora where id = (select opportunity_id from public.crm_contracts where id = s1);
 

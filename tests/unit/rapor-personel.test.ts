@@ -279,7 +279,7 @@ describe("personel raporu — satış tarafı", () => {
     assert.deepEqual([m.satis[0].id, m.satis[0].sozlesmeTutari, m.satis[0].talep], ["e1", 200_000, 0]);
   });
 
-  it("imza anındaki temsilcisi kayıtlı olmayan eski sözleşme kimseye yazılmaz, ayrıca sayılır", () => {
+  it("imza anındaki temsilcisi doğrulanamayan eski sözleşme kimseye yazılmaz (bugünkü sorumluya da), ayrıca sayılır", () => {
     const m = calistir({
       talepler: [talep({ id: "t1", assigned_employee_id: "e1" })],
       sozlesmeler: [sozlesme({ opportunity_id: "t1", amount: 25_000, imza_temsilcisi_id: null })],
@@ -288,7 +288,7 @@ describe("personel raporu — satış tarafı", () => {
     assert.equal(m.satis[0].sozlesmeTutari, 0, "talebin bugünkü sorumlusuna da yazılmaz");
     assert.deepEqual(m.temsilcisizSozlesme, { adet: 1, tutar: 25_000 });
     const ozet = sekme(personelSayfalari({ model: m, donemEtiket: "Ekim 2026" }), "Özet");
-    assert.ok(ozet.satirlar.some((r) => String(r[0]).startsWith("İmza anındaki temsilcisi kayıtlı değil · tutar")));
+    assert.ok(ozet.satirlar.some((r) => String(r[0]).startsWith("İmza anındaki temsilci doğrulanamadı · tutar")));
   });
 
   it("imzasız, dönem dışı ve imza tarihi eksik sözleşme yazılmaz; aynı kişinin iki sözleşmesi toplanır", () => {

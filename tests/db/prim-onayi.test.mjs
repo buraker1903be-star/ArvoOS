@@ -5,7 +5,10 @@
    - operasyon atama geçmişi tetikleyiciyle tutulur (yeniden atama eski
      satırı kapatır, yenisini açar);
    - imza anındaki satış temsilcisi sözleşmeye yazılır ve panelden
-     değiştirilemez; boşsa yalnız prim onay yetkilisi doğrular;
+     değiştirilemez; boşsa yalnız prim onay yetkilisi, DAYANAKLA ve kayıt
+     tutan işlevle doğrular (11.12.2026);
+   - talep atama geçmişi tetikleyiciyle tutulur; eski imzalı sözleşmeye
+     temsilci yalnız geçmiş imza anını kapsıyorsa yazılır;
    - iadenin kaynağı aynı müşterinin bir tahsilatı olmalı;
    - onay işlevi: ilk onay satır + hakediş yazar; AYNI yük tekrar
      gönderilince hiçbir şey yazmaz; tutar değişince fark kadar düzeltme
@@ -107,16 +110,88 @@ describe("kaynak veri", () => {
     assert.equal(s.imza_temsilcisi_id, SATISCI);
     await rol(db, "authenticated", YONETICI);
     await reddedilir(db, `update public.crm_contracts set imza_temsilcisi_id=$1 where id=$2`, [IKINCI_SATISCI, SOZLESME], /değiştirilemez/);
-    // Boş imza temsilcisi: çalışan doğrulayamaz, yönetici doğrular.
-    await rol(db, "postgres");
+  }));
+
+  /* Sözleşmeyi imzalı ama temsilcisi BOŞ hâle getirir: migration öncesi imzalanmış kaydın durumu. */
+  async function eskiImzali({ imza = "2026-11-10T10:00:00Z" } = {}) {
+    await db.query(`insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, access_token_hash, created_by, status, amount)
+      values ($1, $2, $3, 'TKL-P-1', 'Tez', 'y', $4, 'accepted', 2000000)`, [TEKLIF, KURUM, FIRSAT, SAHIP]);
+    await db.query(`insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, access_token_hash, amount, status, start_date, created_by, tracking_code, signed_at)
+      values ($1, $2, $3, $5, 'SOZ-P-1', 'Tez', 'x', 2000000, 'signed', current_date, $4, 'PRM001', $6)`, [SOZLESME, KURUM, FIRSAT, SAHIP, TEKLIF, imza]);
     await db.query(`alter table public.crm_contracts disable trigger arvo_imza_temsilcisi`);
     await db.query(`update public.crm_contracts set imza_temsilcisi_id=null where id=$1`, [SOZLESME]);
     await db.query(`alter table public.crm_contracts enable trigger arvo_imza_temsilcisi`);
+    // İmzadan SONRA talep ikinci satışçıya devredildi.
+    await db.query(`update public.crm_opportunities set assigned_employee_id=$1 where id=$2`, [IKINCI_SATISCI, FIRSAT]);
+  }
+  const temsilci = () => db.query(`select imza_temsilcisi_id from public.crm_contracts where id=$1`, [SOZLESME]).then((r) => r.rows[0].imza_temsilcisi_id);
+
+  test("talep atama geçmişi tetikleyiciyle tutulur; panel yazamaz", () => islem(db, async () => {
+    await tohum();
+    await db.query(`update public.crm_opportunities set assigned_employee_id=$1 where id=$2`, [IKINCI_SATISCI, FIRSAT]);
+    await db.query(`update public.crm_opportunities set assigned_employee_id=null where id=$1`, [FIRSAT]);
+    const { rows } = await db.query(`select employee_id, bitti is not null as kapali from public.crm_talep_atama_gecmisi where opportunity_id=$1 order by basladi, kapali desc, employee_id nulls last`, [FIRSAT]);
+    assert.deepEqual(rows.map((r) => [r.employee_id, r.kapali]), [[SATISCI, true], [IKINCI_SATISCI, true], [null, false]]);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi) values ($1, $2, $3, '2026-01-01')`, [KURUM, FIRSAT, SATISCI], /permission denied/);
+    await reddedilir(db, `update public.crm_talep_atama_gecmisi set employee_id=$1`, [SATISCI], /permission denied/);
+  }));
+
+  test("migration öncesi imzalı + sonradan devredilmiş, GEÇMİŞ YOK: kimseye yazılmaz (bugünkü sorumluya da)", () => islem(db, async () => {
+    await tohum();
+    await eskiImzali();
+    // Kapsam migration anında başlar: başlangıç satırı şimdiden, imza ondan önce.
+    await db.query(`delete from public.crm_talep_atama_gecmisi where opportunity_id=$1`, [FIRSAT]);
+    await db.query(`insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, kaynak) values ($1, $2, $3, now(), 'baslangic')`, [KURUM, FIRSAT, IKINCI_SATISCI]);
+    const { rows: [{ n }] } = await db.query(`select private.imza_temsilcilerini_gecmisten_yaz() as n`);
+    assert.equal(n, 0);
+    assert.equal(await temsilci(), null);
+  }));
+
+  test("migration öncesi imzalı + sonradan devredilmiş, GEÇMİŞ İMZA ANINI KAPSIYOR: imzadaki temsilciye yazılır", () => islem(db, async () => {
+    await tohum();
+    await eskiImzali();
+    await db.query(`delete from public.crm_talep_atama_gecmisi where opportunity_id=$1`, [FIRSAT]);
+    await db.query(`insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, bitti) values
+      ($1, $2, $3, '2026-11-01T09:00:00Z', '2026-11-15T09:00:00Z'), ($1, $2, $4, '2026-11-15T09:00:00Z', null)`, [KURUM, FIRSAT, SATISCI, IKINCI_SATISCI]);
+    const { rows: [{ n }] } = await db.query(`select private.imza_temsilcilerini_gecmisten_yaz() as n`);
+    assert.equal(n, 1);
+    assert.equal(await temsilci(), SATISCI, "bugünkü sorumlu (ikinci satışçı) değil, imza anındaki");
+  }));
+
+  test("imza anında talep atanmamışsa geçmiş kapsasa da yazılmaz", () => islem(db, async () => {
+    await tohum();
+    await eskiImzali();
+    await db.query(`delete from public.crm_talep_atama_gecmisi where opportunity_id=$1`, [FIRSAT]);
+    await db.query(`insert into public.crm_talep_atama_gecmisi (organization_id, opportunity_id, employee_id, basladi, bitti) values
+      ($1, $2, null, '2026-11-01T09:00:00Z', '2026-11-15T09:00:00Z'), ($1, $2, $3, '2026-11-15T09:00:00Z', null)`, [KURUM, FIRSAT, IKINCI_SATISCI]);
+    await db.query(`select private.imza_temsilcilerini_gecmisten_yaz()`);
+    assert.equal(await temsilci(), null);
+  }));
+
+  test("elle doğrulama: doğrudan yazma kapalı; yetki, dayanak ve kayıt zorunlu; ikinci kez yapılamaz", () => islem(db, async () => {
+    await tohum();
+    await eskiImzali();
+    const dogrula = (personel, dayanak) => db.query(`select public.imza_temsilcisini_dogrula($1, $2, $3)`, [SOZLESME, personel, dayanak]);
     await rol(db, "authenticated", YONETICI);
-    await db.query(`update public.crm_contracts set imza_temsilcisi_id=$1 where id=$2`, [IKINCI_SATISCI, SOZLESME]);
+    await reddedilir(db, `update public.crm_contracts set imza_temsilcisi_id=$1 where id=$2`, [SATISCI, SOZLESME], /dayanakla/);
+    await rol(db, "authenticated", CALISAN);
+    await reddedilir(db, `select public.imza_temsilcisini_dogrula($1, $2, $3)`, [SOZLESME, SATISCI, "İmzalı teklif e-postası 08.11"], /yetkiniz yok/);
+    await rol(db, "authenticated", YONETICI);
+    await reddedilir(db, `select public.imza_temsilcisini_dogrula($1, $2, $3)`, [SOZLESME, SATISCI, "kısa"], /Dayanak/);
+    await reddedilir(db, `select public.imza_temsilcisini_dogrula($1, $2, $3)`, [SOZLESME, DISARIDAN, "İmzalı teklif e-postası 08.11"], /bu kuruma ait değil/);
+    await dogrula(SATISCI, "  İmzalı teklif e-postası 08.11, satış müdürü onayı  ");
     await rol(db, "postgres");
-    ({ rows: [s] } = await db.query(`select imza_temsilcisi_id from public.crm_contracts where id=$1`, [SOZLESME]));
-    assert.equal(s.imza_temsilcisi_id, IKINCI_SATISCI);
+    assert.equal(await temsilci(), SATISCI);
+    const { rows: [k] } = await db.query(`select employee_id, employee_adi, talebin_temsilcisi_id, dayanak, dogrulayan from public.crm_imza_temsilcisi_dogrulamalari where contract_id=$1`, [SOZLESME]);
+    assert.deepEqual(k, { employee_id: SATISCI, employee_adi: "Satışçı", talebin_temsilcisi_id: IKINCI_SATISCI, dayanak: "İmzalı teklif e-postası 08.11, satış müdürü onayı", dogrulayan: YONETICI });
+    await rol(db, "authenticated", YONETICI);
+    await reddedilir(db, `select public.imza_temsilcisini_dogrula($1, $2, $3)`, [SOZLESME, IKINCI_SATISCI, "İkinci deneme, başka kişi"], /zaten kayıtlı/);
+    await reddedilir(db, `insert into public.crm_imza_temsilcisi_dogrulamalari (organization_id, contract_id, employee_adi, dayanak) values ($1, $2, 'x', 'uydurma kayıt yazılamaz')`, [KURUM, SOZLESME], /permission denied/);
+    // Başka kurumun sahibi kaydı göremez.
+    await rol(db, "authenticated", OTEKI_SAHIP);
+    const { rows: gorunen } = await db.query(`select 1 from public.crm_imza_temsilcisi_dogrulamalari`);
+    assert.equal(gorunen.length, 0);
   }));
 
   test("iadenin kaynağı aynı müşterinin tahsilatı olmalı", () => islem(db, async () => {
