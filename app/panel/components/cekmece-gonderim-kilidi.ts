@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuBekle, formSonucunuUnut, type FormGoruntusu, type IslemSonucu } from "./islem-sonucu";
+import { formBasaridaKapanir, formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuBekle, formSonucunuUnut, type FormGoruntusu, type IslemSonucu } from "./islem-sonucu";
 
 /*
   ÇEKMECEDE ÇİFT KAYIT KİLİDİ — DÜĞMEDEN BAĞIMSIZ (11.12.2026).
@@ -19,7 +19,12 @@ import { formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuBekle, formSonucun
   güvenilir "bitti" işareti. Sonuç o anda okunur (islem-sonucu.ts):
     - hata → kilit kalkar, formdaki değerler geri yazılır;
     - başarı ve çekmece kapanıyor → kilit, çekmece yeniden açılana kadar kalır;
-    - sonuç yok / çekmece açık kalıyor → kilit kalkar.
+    - mesajlı başarı ama bildirim YOK ya da gecikiyor → çekmeceyi kilit
+      kapatır (aynı kurallarla: `basaridaAcikKal`, başka gönderimin geç
+      başarısı), kilit kalır. Eskiden 2,5 sn bekleyip kilidi kaldırıyordu:
+      kayıt oluştuğu hâlde çekmece açık ve kilitsiz kalıyor, ikinci tıklama
+      ikinci kaydı açıyordu;
+    - mesajsız başarı (çekmece bilerek açık kalır) / sonuç yok → kilit kalkar.
 
   Yalnızca React işlem formlarına uygulanır (istemcide çizilen işlem
   formunun `action` özniteliği React'in "javascript:throw …" işaretidir;
@@ -41,10 +46,11 @@ export function gonderimKilidiUygulanirMi(form: HTMLFormElement, gonderen: HTMLE
   return hedef.startsWith(REACT_ISLEM_ISARETI);
 }
 
-export function useCekmeceGonderimKilidi(pencereRef: RefObject<HTMLElement | null>, basaridaKapaniyor: () => boolean, pencereCizili: boolean) {
+export function useCekmeceGonderimKilidi(pencereRef: RefObject<HTMLElement | null>, basaridaKapaniyor: () => boolean, pencereCizili: boolean, basariylaKapat: () => boolean) {
   const durumlar = useRef(new Map<HTMLFormElement, Durum>());
   const kapaniyorRef = useRef(basaridaKapaniyor);
-  useEffect(() => { kapaniyorRef.current = basaridaKapaniyor; });
+  const kapatRef = useRef(basariylaKapat);
+  useEffect(() => { kapaniyorRef.current = basaridaKapaniyor; kapatRef.current = basariylaKapat; });
 
   useEffect(() => {
     const pencere = pencereRef.current;
@@ -80,6 +86,7 @@ export function useCekmeceGonderimKilidi(pencereRef: RefObject<HTMLElement | nul
         if (durumlar.current.get(form) !== durum) return;
         if (sonuc === "hata") { formGoruntusunuGeriYaz(durum.goruntu); kaldir(form); return; }
         if (sonuc === "basari" && kapaniyorRef.current()) { durum.tur = "kapaniyor"; return; }
+        if (sonuc === "basari" && formBasaridaKapanir(form) && kapatRef.current()) { durum.tur = "kapaniyor"; return; }
         kaldir(form);
       };
       /* Sonuç hemen okunamıyorsa kilit, bildirim gelene ya da bekleme süresi dolana kadar kalır (islem-sonucu.ts). */

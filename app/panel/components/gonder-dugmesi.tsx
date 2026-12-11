@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { usePanelCekmece } from "./cekmece-baglami";
-import { formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuBekle, formSonucunuOku, formSonucunuUnut, islemSonucunuOku, type FormGoruntusu, type IslemSonucu } from "./islem-sonucu";
+import { formBasaridaKapanir, formGoruntusuAl, formGoruntusunuGeriYaz, formSonucunuBekle, formSonucunuOku, formSonucunuUnut, islemSonucunuOku, type FormGoruntusu, type IslemSonucu } from "./islem-sonucu";
 import "./gonder-dugmesi.css";
 
 /*
@@ -96,7 +96,8 @@ export function GonderDugmesi({ children, className = "panel-primary", bekleyenE
     const uygula = (sonuc: IslemSonucu) => {
       if (sonuc === "hata") { if (alanlar) formGoruntusunuGeriYaz(alanlar); return; }
       const c = cekmeceRef.current;
-      if (sonuc === "basari" && c?.basaridaKapaniyor()) setKilitAcilisi(c.acilis.sira);
+      /* Mesajlı başarı: bildirim gecikse ya da kaybolsa da çekmece kapanacak (çekmece kilidi kapatır). */
+      if (sonuc === "basari" && c && (c.basaridaKapaniyor() || (form && formBasaridaKapanir(form)))) setKilitAcilisi(c.acilis.sira);
     };
     if (!form) { uygula(islemSonucunuOku()); return; }
     const sonuc = formSonucunuOku(form);

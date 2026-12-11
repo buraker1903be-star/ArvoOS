@@ -32,6 +32,13 @@
        nesnesi her çizimde yeni): kilit kalkar, değerler geri yazılır. İlk
        sürümde etki bağlama bağlıydı ve yeniden çizim bekleyen sonucu iptal
        ediyordu: düğme hiç açılmıyordu (gerçek uygulamada ölçüldü).
+    15–16. (11.12.2026) Kayıt başarılı, bildirim HİÇ GELMİYOR ya da 2,5 sn'lik
+       beklemeden SONRA (4 sn) geliyor: sonuç çerezi ("b1", lib/panel-action.ts)
+       yanıtla gelir; 3 sn'de çift tıklama ve Enter ikinci işlem başlatmaz,
+       çekmeceyi kilit kapatır. Eskiden kilit 2,5 sn'de kalkıyor, ikinci
+       tıklama ikinci kaydı açıyordu.
+    17. Mesajsız başarı ("b0"): çekmece bilerek açık kalır, kilit hemen kalkar.
+  Sonuç çerezi için sayfa http'den sunulur (file:// çerez tutmuyor).
   Sonuç bildirimi (FlashToast) burada taklit: `arvo:islem-sonuclandi`
   olayına ayardaki sonucu yazan bir dinleyici.
 
@@ -39,6 +46,7 @@
   Gereksinim: npm ci; Playwright ve Chromium (bu depoda kurulu).
 */
 import { build } from "esbuild";
+import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -58,7 +66,9 @@ import { CekmeceBaglami } from ${JSON.stringify(path.join(KOK, "app/panel/compon
 import { ISLEM_SONUCLANDI } from ${JSON.stringify(path.join(KOK, "app/panel/components/islem-sonucu.ts"))};
 import { useCekmeceGonderimKilidi } from ${JSON.stringify(path.join(KOK, "app/panel/components/cekmece-gonderim-kilidi.ts"))};
 const sayac = { a: 0, b: 0, c: 0, d: 0, e: 0 };
-const ayar = { sure: 300, hata: false, sonuc: null, kapanisGecikmesi: 1500, bildirimGecikmesi: 0 };
+const ayar = { sure: 300, hata: false, sonuc: null, kapanisGecikmesi: 1500, bildirimGecikmesi: 0, islemCerezi: null };
+// Sunucu işleminin yanıtı gibi: sonuç çerezi işlem bittiğinde yazılmış olur (lib/panel-action.ts → arvo_islem).
+const cerezYaz = () => { if (ayar.islemCerezi) document.cookie = "arvo_islem=" + ayar.islemCerezi + "; path=/"; };
 const bildirim = { hazir: null, verildi: false };
 window.__sayac = sayac; window.__ayar = ayar;
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -69,8 +79,8 @@ async function islemA() {
   if (ayar.hata) { window.__sonHata = true; return; }
 }
 async function islemB() { sayac.b += 1; await bekle(300); }
-async function islemC() { sayac.c += 1; bildirim.hazir = null; bildirim.verildi = false; await bekle(ayar.sure); }
-async function islemD() { sayac.d += 1; bildirim.hazir = null; bildirim.verildi = false; await bekle(ayar.sure); }
+async function islemC() { sayac.c += 1; bildirim.hazir = null; bildirim.verildi = false; await bekle(ayar.sure); cerezYaz(); }
+async function islemD() { sayac.d += 1; bildirim.hazir = null; bildirim.verildi = false; await bekle(ayar.sure); cerezYaz(); }
 async function islemE() { sayac.e += 1; await bekle(ayar.sure); }
 // Taklit çekmece: PanelDrawer'ın bağlamı ve "başarıda kapanma" kararı; kapanış GECİKMELİ.
 function Cekmece({ children }) {
@@ -80,7 +90,9 @@ function Cekmece({ children }) {
   const pencereRef = useRef(null);
   const [, setTik] = useState(0);
   useEffect(() => { const z = setInterval(() => { if (ayar.tikle) setTik((t) => t + 1); }, 120); return () => clearInterval(z); }, []);
-  const kilitleriKaldir = useCekmeceGonderimKilidi(pencereRef, () => kapaniyor.current, true);
+  /* PanelDrawer'ın basariylaKapat'ı gibi: bildirim beklenmeden kapatma (kilit çağırır). */
+  const basariylaKapat = () => { if (kapaniyor.current) return true; window.__kendiKapatti = (window.__kendiKapatti || 0) + 1; kapaniyor.current = true; setTimeout(() => setAcik(false), ayar.kapanisGecikmesi); return true; };
+  const kilitleriKaldir = useCekmeceGonderimKilidi(pencereRef, () => kapaniyor.current, true, basariylaKapat);
   window.__cekmece = {
     basari: () => { kapaniyor.current = true; setTimeout(() => setAcik(false), ayar.kapanisGecikmesi); },
     ac: () => { kapaniyor.current = false; kilitleriKaldir(); setAcilis((o) => ({ sira: o.sira + 1, detay: null })); setAcik(true); },
@@ -139,9 +151,15 @@ fs.writeFileSync(path.join(dizin, "index.html"), `<!doctype html><meta charset="
 const sonuclar = [];
 const kontrol = (ad, kosul, ayrinti = "") => sonuclar.push([kosul ? "GEÇTİ" : "KALDI", ad, ayrinti]);
 
+const sunucu = http.createServer((istek, yanit) => {
+  const dosya = path.join(dizin, path.basename(new URL(istek.url, "http://x").pathname) || "index.html");
+  if (!fs.existsSync(dosya)) { yanit.writeHead(404).end(); return; }
+  yanit.writeHead(200, { "content-type": dosya.endsWith(".js") ? "text/javascript" : dosya.endsWith(".css") ? "text/css" : "text/html; charset=utf-8" }).end(fs.readFileSync(dosya));
+});
+await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
 const tarayici = await chromium.launch();
 const sayfa = await tarayici.newPage();
-await sayfa.goto(`file://${path.join(dizin, "index.html")}`);
+await sayfa.goto(`http://127.0.0.1:${sunucu.address().port}/index.html`);
 const A = sayfa.locator("#a button");
 const B = sayfa.locator("#b button");
 const sayac = () => sayfa.evaluate(() => ({ ...window.__sayac }));
@@ -340,6 +358,39 @@ await C.click();
 await sayfa.waitForTimeout(3200);
 kontrol("Geç hatadan sonra yeniden deneme bir kez çalıştı", (await sayac()).c === once14 + 2, `çağrı farkı: ${(await sayac()).c - once14}`);
 await ayarla({ bildirimGecikmesi: 0, tikle: false });
+
+// 15–16. Başarı bildirimi kaybolur ya da 2,5 sn'den geç (4 sn) gelir; sonuç çerezi "b1"
+await sayfa.evaluate(() => window.__cekmece.ac());
+await sayfa.waitForTimeout(100);
+for (const [durumAdi, gecikme] of [["kayboldu", 1e9], ["4 sn geç geldi", 4000]]) {
+  for (const [ad, F, alan, sayacAdi] of [["ortak", C, "#c-ad", "c"], ["düz", D, "#d-ad", "d"]]) {
+    await ayarla({ sure: 300, sonuc: "basari", islemCerezi: "b1", kapanisGecikmesi: 4000, bildirimGecikmesi: gecikme });
+    const kendi = await sayfa.evaluate(() => window.__kendiKapatti || 0);
+    const onceK = (await sayac())[sayacAdi];
+    await sayfa.locator(alan).fill(`Kayıt ${durumAdi} ${ad}`);
+    await F.click();
+    await sayfa.waitForTimeout(3000); // işlem 300 ms'de bitti; 2,5 sn'lik bekleme de geçti, bildirim yok
+    const acikK = await durum();
+    await F.click({ force: true, timeout: 300 }).catch(() => {});
+    await sayfa.locator(alan).press("Enter").catch(() => {});
+    await F.dblclick({ force: true, timeout: 300 }).catch(() => {});
+    await sayfa.waitForTimeout(1800);
+    const kendiSonra = await sayfa.evaluate(() => window.__kendiKapatti || 0);
+    kontrol(`Bildirim ${durumAdi} (${ad} düğme): 3 sn'de çift tıklama ve Enter tek işlem; çekmeceyi kilit kapattı`,
+      acikK === "1" && (await sayac())[sayacAdi] === onceK + 1 && (await durum()) === "0" && kendiSonra === kendi + 1,
+      `açık(3 sn): ${acikK}, çağrı farkı: ${(await sayac())[sayacAdi] - onceK}, sonra: ${await durum()}, kilit kapattı: ${kendiSonra - kendi}`);
+    await sayfa.evaluate(() => window.__cekmece.ac());
+    await sayfa.waitForTimeout(150);
+  }
+}
+// 17. Mesajsız başarı ("b0"): çekmece bilerek açık kalır, kilit kalkar
+await ayarla({ sure: 300, sonuc: null, islemCerezi: "b0", bildirimGecikmesi: 0, kapanisGecikmesi: 300 });
+const once17 = (await sayac()).d;
+await D.click(); await sayfa.waitForTimeout(700);
+const acik17 = await durum();
+await D.click(); await sayfa.waitForTimeout(700);
+kontrol("Mesajsız başarı: çekmece açık kalır, kilit hemen kalkar (bilinçli ikinci gönderim çalışır)", acik17 === "1" && (await durum()) === "1" && (await sayac()).d === once17 + 2, `çağrı farkı: ${(await sayac()).d - once17}`);
+await ayarla({ islemCerezi: null });
 await sayfa.evaluate(() => { window.__cekmeceHedef = false; });
 
 // 8. Çekmece dışı form başarıda hemen açılır
@@ -349,6 +400,7 @@ await sayfa.waitForTimeout(500);
 kontrol("Çekmece dışındaki formda başarıdan sonra düğme hemen açık", await A.isEnabled());
 
 await tarayici.close();
+sunucu.close();
 fs.rmSync(dizin, { recursive: true, force: true });
 const g = Math.max(...sonuclar.map((s) => s[1].length));
 for (const [d, ad, ay] of sonuclar) console.log(`${d.padEnd(6)} ${ad.padEnd(g)}  ${ay}`);

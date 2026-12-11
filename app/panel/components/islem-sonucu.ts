@@ -46,33 +46,73 @@ export function islemSonucuGeldi(sonuc: Exclude<IslemSonucu, null>) {
   gönderimde unutulur.
 */
 const formSonuclari = new WeakMap<HTMLFormElement, Exclude<IslemSonucu, null>>();
+const kapanacaklar = new WeakSet<HTMLFormElement>();
 const bekleyenler = new WeakMap<HTMLFormElement, Promise<IslemSonucu>>();
+
+/*
+  İŞLEM SONUCU ÇEREZİ (lib/panel-action.ts → ISLEM_COOKIE). Bildirimden
+  bağımsız ve yanıtla birlikte geliyor: React formu sıfırladığında
+  okunabilir. Gönderimde silinir (önceki işlemin kalıntısı bu gönderime
+  yazılmasın), okununca silinir. Eskiden sonuç yalnızca bildirimden
+  okunuyordu: bildirim kaybolur ya da 2,5 sn'den geç gelirse kilit
+  kalkıyor, açık kalan çekmecede ikinci tıklama ikinci kaydı açıyordu.
+*/
+const ISLEM_CEREZI = "arvo_islem";
+function islemCereziniAl(): { sonuc: Exclude<IslemSonucu, null>; kapanir: boolean } | null {
+  const kayit = document.cookie.split("; ").find((x) => x.startsWith(`${ISLEM_CEREZI}=`));
+  if (!kayit) return null;
+  islemCereziniSil();
+  const deger = kayit.slice(ISLEM_CEREZI.length + 1);
+  if (deger === "h") return { sonuc: "hata", kapanir: false };
+  if (deger === "b1" || deger === "b0") return { sonuc: "basari", kapanir: deger === "b1" };
+  return null;
+}
+function islemCereziniSil() {
+  document.cookie = `${ISLEM_CEREZI}=; Max-Age=0; path=/`;
+}
 
 export function formSonucunuOku(form: HTMLFormElement): IslemSonucu {
   const kayitli = formSonuclari.get(form);
   if (kayitli) return kayitli;
+  /* Önce bildirim: FlashToast mesajı hemen göstersin ve başarıda çekmeceyi kendi yolundan kapatsın. */
   let sonuc = islemSonucunuOku();
   const gonderim = gonderimAnlari.get(form);
   if (!sonuc && sonGelen && gonderim !== undefined && sonGelen.an >= gonderim) sonuc = sonGelen.sonuc;
+  /* Karar sonuç çerezinden: bildirim kaybolsa ya da gecikse de işlemin kendi sonucu. */
+  const cerez = islemCereziniAl();
+  if (cerez) {
+    sonuc = cerez.sonuc;
+    if (cerez.kapanir) kapanacaklar.add(form);
+  }
   if (sonuc) formSonuclari.set(form, sonuc);
   return sonuc;
+}
+
+/**
+ * Başarı mesajlı mıydı: çekmecenin "başarıda kapanır" kuralı bu işleme uygulanacak.
+ * Bildirim kaybolduysa ya da gecikiyorsa çekmece kilidi kapatmayı kendisi yapar.
+ */
+export function formBasaridaKapanir(form: HTMLFormElement) {
+  return formSonuclari.get(form) === "basari" && kapanacaklar.has(form);
 }
 
 /** Yeni gönderim: önceki sonuç unutulur, gönderim anı yazılır (bu andan önce gelen sonuç bu forma ait değil). */
 export function formSonucunuUnut(form: HTMLFormElement) {
   formSonuclari.delete(form);
+  kapanacaklar.delete(form);
   bekleyenler.delete(form);
   gonderimAnlari.set(form, performance.now());
+  islemCereziniSil();
 }
 
 /*
   BİLDİRİM GECİKİRSE (11.12.2026). Sonuç işlem bittiği anda okunamıyorsa
   (çerez henüz yok) kilit hemen kalkmaz: SONUC_BEKLEME_MS boyunca 100 ms'de
-  bir yeniden sorulur. Bu sürede gelen başarı çekmeceyi kapatır (kilit
-  kalır), hata kilidi kaldırır. Hiç sonuç gelmezse (işlem bildirim
-  yazmıyor) kilit süre sonunda kalkar — bildirim yazmayan çekmece formu
-  bu kadar süre kilitli kalır; bedeli bu, karşılığı geç gelen başarıda
-  ikinci kaydın açılmaması.
+  bir yeniden sorulur. runPanelAction'dan geçen her işlem sonuç çerezini
+  yanıtla birlikte yazdığı için bekleme artık yalnızca sarmalayıcıdan
+  geçmeyen işlemler içindir (onlar sonuç yazmıyor; hata fırlatırlarsa
+  React formu sıfırlamaz, sıfırlandıysa işlem bitmiştir). Süre dolunca
+  kilit kalkar.
 */
 export const SONUC_BEKLEME_MS = 2500;
 

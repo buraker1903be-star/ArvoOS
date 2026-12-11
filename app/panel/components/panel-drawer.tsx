@@ -170,7 +170,18 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   const portalTarget = isClient ? (document.querySelector(".panel-root") ?? document.body) : null;
   /* Çift kayıt kilidi, düğme türünden bağımsız (cekmece-gonderim-kilidi.ts). Pencere portalla
      yalnızca istemcide çiziliyor; dinleyiciler pencere DOM'a girince kurulur. */
-  const kapanisKilitleriniKaldir = useCekmeceGonderimKilidi(pencereRef, () => basaridaKapaniyor.current, portalTarget !== null);
+  /* Bildirimi beklemeden başarıda kapatma (kilit, sonuç çerezinden "mesajlı başarı" okuyunca): FlashToast'ın yolundaki kuralların aynısı. */
+  const basariKurallari = useRef({ open, basaridaAcikKal });
+  useEffect(() => { basariKurallari.current = { open, basaridaAcikKal }; });
+  const basariylaKapat = () => {
+    const { open: acik, basaridaAcikKal: acikKal } = basariKurallari.current;
+    if (basaridaKapaniyor.current) return true;
+    if (!acik || acikKal || !basaridaKapanir(gonderim.current)) return false;
+    basaridaKapaniyor.current = true;
+    setOpen(false);
+    return true;
+  };
+  const kapanisKilitleriniKaldir = useCekmeceGonderimKilidi(pencereRef, () => basaridaKapaniyor.current, portalTarget !== null, basariylaKapat);
 
   /*
     İşlem başarıyla bitince (FlashToast "arvo:action-success" yayar) pencere kapanır.

@@ -21,6 +21,23 @@ import { ERISIM_KAPALI_ADRESI } from "@/lib/panel-context";
 export const FLASH_COOKIE = "arvo_flash";
 export const FLASH_OK_COOKIE = "arvo_flash_ok";
 
+/*
+  İŞLEM SONUCU ÇEREZİ (11.12.2026; app/panel/components/islem-sonucu.ts).
+  Bildirim çerezlerinden AYRI ve her sonuçta yazılır: "b1" başarı + mesaj
+  (çekmece kapanacak), "b0" mesajsız başarı (çekmece açık kalır), "h" hata.
+  Bildirimi FlashToast okuyup siliyor ve göstermesi gecikebiliyor ya da
+  başka bir sekmede tüketilebiliyor; çekmecenin çift kayıt kilidi eskiden
+  ona bakıyordu ve 2,5 sn içinde bir şey görmezse kilidi kaldırıyordu:
+  kayıt başarılı olduğu hâlde bildirim kaybolunca ya da geç gelince
+  çekmece açık ve kilitsiz kalıyor, ikinci tıklama ikinci kaydı açıyordu.
+  Bu çerez işlemin yanıtıyla birlikte gelir ve yalnızca kilit okur.
+*/
+export const ISLEM_COOKIE = "arvo_islem";
+
+async function islemSonucunuYaz(sonuc: "b1" | "b0" | "h") {
+  (await cookies()).set(ISLEM_COOKIE, sonuc, cookieOptions());
+}
+
 const cookieOptions = () => ({
   path: "/",
   maxAge: 60,
@@ -56,6 +73,7 @@ export async function runPanelAction<T>(action: () => Promise<T>, successMessage
   try {
     const result = await action();
     if (successMessage) await flashSuccess(successMessage);
+    await islemSonucunuYaz(successMessage ? "b1" : "b0");
     return result;
   } catch (error) {
     if (isControlFlowSignal(error)) {
@@ -64,6 +82,7 @@ export async function runPanelAction<T>(action: () => Promise<T>, successMessage
          işlem hiç yapılmadı (lib/panel-context getPanelContext). */
       const kilit = String((error as { digest?: unknown }).digest ?? "").includes(ERISIM_KAPALI_ADRESI);
       if (successMessage && isRedirectSignal(error) && !kilit) await flashSuccess(successMessage);
+      if (isRedirectSignal(error)) await islemSonucunuYaz(kilit ? "h" : successMessage ? "b1" : "b0");
       throw error;
     }
     console.error("[panel-action]", error);
@@ -73,6 +92,7 @@ export async function runPanelAction<T>(action: () => Promise<T>, successMessage
     const store = await cookies();
     store.delete(FLASH_OK_COOKIE);
     store.set(FLASH_COOKIE, encodeURIComponent(message.slice(0, 400)), cookieOptions());
+    await islemSonucunuYaz("h");
     return undefined;
   }
 }
