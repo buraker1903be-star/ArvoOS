@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import type { KaynakTuru, MHedef, MIs, MOnayli, MPersonel, MSozlesme, MTahsilat, PrimEkip, PrimGirdisi, PrimKurali } from "@/lib/prim-motoru";
+import { isAtamaOlaylari, type AtamaSatiri } from "@/lib/is-atama-olaylari";
 
 /*
   PRİM KAYNAKLARI (10.12.2026): Prim Hesaplama'nın girdisi. Personel ve
@@ -59,7 +60,7 @@ export async function primKaynaklari(supabase: SupabaseClient, org: string): Pro
     tumSatirlar<Satir>("teklifler", (b, s) => supabase.from("crm_proposals").select("id,amount,tax_status,net_amount,gross_amount").eq("organization_id", org).order("id").range(b, s)),
     tumSatirlar<Satir>("fırsatlar", (b, s) => supabase.from("crm_opportunities").select("id,customer_name").eq("organization_id", org).order("id").range(b, s)),
     tumSatirlar<Satir>("işler", (b, s) => supabase.from("operation_workflows").select("id,title,contract_id,status,assigned_employee_id,delivered_at").eq("organization_id", org).order("id").range(b, s)),
-    tumSatirlar<Satir>("atama geçmişi", (b, s) => supabase.from("operasyon_atama_gecmisi").select("workflow_id,basladi").eq("organization_id", org).order("basladi").order("id").range(b, s)),
+    tumSatirlar<Satir>("atama geçmişi", (b, s) => supabase.from("operasyon_atama_gecmisi").select("workflow_id,employee_id,basladi,bitti,kaynak").eq("organization_id", org).order("basladi").order("id").range(b, s)),
     tumSatirlar<Satir>("tahsilatlar", (b, s) => supabase.rpc("prim_tahsilat_hareketleri", { p_org: org }).order("id").range(b, s)),
     tumSatirlar<Satir>("hedefler", (b, s) => supabase.from("hr_personel_hedefleri").select("id,employee_id,donem,tutar").eq("organization_id", org).order("id").range(b, s)),
     tumSatirlar<Satir>("onaylı prim satırları", (b, s) => supabase.from("hr_prim_satirlari")
@@ -69,8 +70,12 @@ export async function primKaynaklari(supabase: SupabaseClient, org: string): Pro
 
   const teklifMap = new Map(teklifler.map((t) => [String(t.id), t]));
   const musteri = new Map(firsatlar.map((f) => [String(f.id), String(f.customer_name ?? "Müşteri")]));
-  const ilkAtama = new Map<string, string>();
-  for (const a of atamalar) if (!ilkAtama.has(String(a.workflow_id))) ilkAtama.set(String(a.workflow_id), gunu(a.basladi)!);
+  const gecmis = new Map<string, AtamaSatiri[]>();
+  for (const a of atamalar) {
+    const liste = gecmis.get(String(a.workflow_id)) ?? [];
+    liste.push({ personelId: (a.employee_id as string | null) ?? null, basladi: String(a.basladi), bitti: (a.bitti as string | null) ?? null, kaynak: a.kaynak as AtamaSatiri["kaynak"] });
+    gecmis.set(String(a.workflow_id), liste);
+  }
 
   const mPersonel: MPersonel[] = personel.map((p) => ({ id: String(p.id), ad: String(p.full_name), departmanId: (p.department_id as string | null) ?? null }));
   const mSozlesme: MSozlesme[] = sozlesmeler.map((s) => {
@@ -81,10 +86,14 @@ export async function primKaynaklari(supabase: SupabaseClient, org: string): Pro
       imzaTarihi: gunu(s.signed_at), imzaTemsilcisi: (s.imza_temsilcisi_id as string | null) ?? null,
     };
   });
-  const mIs: MIs[] = isler.map((w) => ({
-    id: String(w.id), baslik: String(w.title ?? "İş"), sozlesmeId: (w.contract_id as string | null) ?? null, durum: String(w.status),
-    sorumlu: (w.assigned_employee_id as string | null) ?? null, ilkAtama: ilkAtama.get(String(w.id)) ?? null, tamamlanma: gunu(w.delivered_at),
-  }));
+  const mIs: MIs[] = isler.map((w) => {
+    const sorumlu = (w.assigned_employee_id as string | null) ?? null;
+    const olaylar = isAtamaOlaylari(gecmis.get(String(w.id)) ?? [], sorumlu, (w.delivered_at as string | null) ?? null);
+    return {
+      id: String(w.id), baslik: String(w.title ?? "İş"), sozlesmeId: (w.contract_id as string | null) ?? null, durum: String(w.status),
+      sorumlu, tamamlanma: gunu(w.delivered_at), ...olaylar,
+    };
+  });
   const mTahsilat: MTahsilat[] = tahsilatlar.map((t) => ({
     id: String(t.id), partyId: (t.party_id as string | null) ?? null, sozlesmeId: (t.contract_id as string | null) ?? null,
     tur: t.entry_type === "credit" ? "odeme" : "iade", tutar: Number(t.amount), tarih: String(t.transaction_date), paraBirimi: String(t.currency ?? "TRY"),

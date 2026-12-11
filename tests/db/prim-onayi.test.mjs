@@ -3,7 +3,9 @@
 
   Sabitlenen:
    - operasyon atama geçmişi tetikleyiciyle tutulur (yeniden atama eski
-     satırı kapatır, yenisini açar);
+     satırı kapatır, yenisini açar; atanmamış aralık da yazılır); eski işin
+     atama anı tahmin edilmez (başlangıç satırı), yalnız prim onay yetkilisi
+     personel + atama tarihi + dayanakla, bir kez doğrular (11.12.2026);
    - imza anındaki satış temsilcisi sözleşmeye yazılır ve panelden
      değiştirilemez; boşsa yalnız prim onay yetkilisi, DAYANAKLA ve kayıt
      tutan işlevle doğrular (11.12.2026);
@@ -93,6 +95,85 @@ describe("kaynak veri", () => {
     await db.query(`update public.operation_workflows set assigned_employee_id=$1 where id=$2`, [SATISCI, is.id]);
     const { rows } = await db.query(`select employee_id, bitti is not null as kapali from public.operasyon_atama_gecmisi where workflow_id=$1 order by basladi, kapali desc`, [is.id]);
     assert.deepEqual(rows.map((r) => [r.employee_id, r.kapali]), [[OPERASYONCU, true], [SATISCI, false]]);
+  }));
+
+  test("operasyon atama geçmişi: atanmamış açılış, atama ve devir ayrı satırlar; panel yazamaz", () => islem(db, async () => {
+    await tohum();
+    const { rows: [is] } = await db.query(`insert into public.operation_workflows (organization_id, title, status, created_by) values ($1, 'Üç ay', 'planned', $2) returning id`, [KURUM, SAHIP]);
+    await db.query(`update public.operation_workflows set assigned_employee_id=$1 where id=$2`, [OPERASYONCU, is.id]);
+    await db.query(`update public.operation_workflows set assigned_employee_id=$1 where id=$2`, [SATISCI, is.id]);
+    const { rows } = await db.query(`select employee_id, kaynak, bitti is not null as kapali from public.operasyon_atama_gecmisi where workflow_id=$1 order by basladi, kapali desc, employee_id nulls first`, [is.id]);
+    assert.deepEqual(rows.map((r) => [r.employee_id, r.kaynak, r.kapali]), [[null, "tetikleyici", true], [OPERASYONCU, "tetikleyici", true], [SATISCI, "tetikleyici", false]]);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi) values ($1, $2, $3, '2026-01-01')`, [KURUM, is.id, OPERASYONCU], /permission denied/);
+    await reddedilir(db, `update public.operasyon_atama_gecmisi set basladi='2026-01-01'`, [], /permission denied/);
+  }));
+
+  /* Migration'dan önce açılmış iş: tetikleyici yokken açılır, geçmişi yalnız migration'ın başlangıç satırı. */
+  async function eskiIs() {
+    await rol(db, "postgres");
+    await db.exec(`alter table public.operation_workflows disable trigger arvo_operasyon_atama_gecmisi`);
+    const { rows: [is] } = await db.query(`insert into public.operation_workflows (organization_id, title, status, created_by, assigned_employee_id, created_at)
+      values ($1, 'Eski iş', 'in_progress', $2, $3, '2026-09-15T09:00:00Z') returning id`, [KURUM, SAHIP, SATISCI]);
+    await db.exec(`alter table public.operation_workflows enable trigger arvo_operasyon_atama_gecmisi`);
+    // Migration'daki başlangıç satırının aynısı (o anki sorumlu, şimdi, 'baslangic').
+    await db.query(`insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, kaynak) values ($1, $2, $3, '2026-12-11T09:00:00Z', 'baslangic')`, [KURUM, is.id, SATISCI]);
+    return is.id;
+  }
+
+  test("migration'ın geri doldurması işin açılış tarihinden atama türetmez: başlangıç satırı 'şimdi', kaynak 'baslangic'", async () => {
+    const fs = await import("node:fs");
+    const sql = fs.readFileSync(new URL("../../supabase/migrations/20261210203332_prim_kurallari_ve_hakedis_onayi.sql", import.meta.url), "utf8");
+    const bolum = sql.slice(sql.indexOf("-- ─── 1. Operasyon atama geçmişi"), sql.indexOf("-- ─── 2. İmza anındaki satış temsilcisi"));
+    const doldurma = bolum.slice(bolum.indexOf("insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, kaynak)"));
+    assert.match(doldurma, /select w\.organization_id, w\.id, w\.assigned_employee_id, now\(\), 'baslangic'/);
+    assert.doesNotMatch(bolum.replace(/\/\*[\s\S]*?\*\//g, "").replace(/--.*$/gm, ""), /created_at,?\s*$|w\.created_at\s*\n?\s*from/m);
+  });
+
+  test("eski işin ataması: yalnız yetkili, personel + tarih + dayanakla, bir kez; geçmişe 'dogrulama' anı ve kayıt", () => islem(db, async () => {
+    await tohum();
+    const isId = await eskiIs();
+    const dogrula = (personel, tarih, dayanak, is = isId) => db.query(`select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [is, personel, tarih, dayanak]);
+    const DAYANAK = "Proje açılış e-postası 07.10.2026, operasyon müdürü ataması";
+    await rol(db, "authenticated", CALISAN);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, "2026-10-07", DAYANAK], /yetkiniz yok/);
+    await rol(db, "authenticated", YONETICI);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, "2026-10-07", "kısa"], /Dayanak/);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, "2026-09-01", DAYANAK], /açıldığı günden önce/);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, "2026-12-20", DAYANAK], /kayıt başlangıcından sonra/);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, DISARIDAN, "2026-10-07", DAYANAK], /bu kuruma ait değil/);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, null, DAYANAK], /Atama tarihi girilmeli/);
+    // Migration'dan sonra açılan işin ataması tetikleyiciyle kayıtlı: doğrulama gerekmiyor.
+    await rol(db, "postgres");
+    const { rows: [yeni] } = await db.query(`insert into public.operation_workflows (organization_id, title, status, created_by, assigned_employee_id) values ($1, 'Yeni', 'planned', $2, $3) returning id`, [KURUM, SAHIP, OPERASYONCU]);
+    await rol(db, "authenticated", YONETICI);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [yeni.id, SATISCI, "2026-12-11", DAYANAK], /doğrulama gerekmiyor/);
+
+    await dogrula(OPERASYONCU, "2026-10-07", `  ${DAYANAK}  `);
+    await rol(db, "postgres");
+    const { rows: g } = await db.query(`select employee_id, kaynak, to_char(basladi at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as an, basladi = bitti as nokta
+      from public.operasyon_atama_gecmisi where workflow_id=$1 order by basladi`, [isId]);
+    assert.deepEqual(g.map((r) => [r.employee_id, r.kaynak, r.an, r.nokta]), [[OPERASYONCU, "dogrulama", "2026-10-07 12:00", true], [SATISCI, "baslangic", "2026-12-11 12:00", null]]);
+    const { rows: [k] } = await db.query(`select employee_id, employee_adi, to_char(atama_tarihi, 'YYYY-MM-DD') as tarih, isin_sorumlusu_id, dayanak, dogrulayan from public.operasyon_atama_dogrulamalari where workflow_id=$1`, [isId]);
+    assert.deepEqual(k, { employee_id: OPERASYONCU, employee_adi: "Operasyoncu", tarih: "2026-10-07", isin_sorumlusu_id: SATISCI, dayanak: DAYANAK, dogrulayan: YONETICI });
+    await rol(db, "authenticated", YONETICI);
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, SATISCI, "2026-10-08", DAYANAK], /zaten doğrulanmış/);
+    await reddedilir(db, `insert into public.operasyon_atama_dogrulamalari (organization_id, workflow_id, employee_adi, atama_tarihi, dayanak) values ($1, $2, 'x', '2026-10-01', 'uydurma kayıt yazılamaz')`, [KURUM, isId], /permission denied/);
+    await rol(db, "authenticated", OTEKI_SAHIP);
+    assert.equal((await db.query(`select 1 from public.operasyon_atama_dogrulamalari`)).rows.length, 0);
+    assert.equal((await db.query(`select 1 from public.operasyon_atama_gecmisi`)).rows.length, 0);
+    await rol(db, "anon");
+    await reddedilir(db, `select public.operasyon_atamasini_dogrula($1, $2, $3::date, $4)`, [isId, OPERASYONCU, "2026-10-07", DAYANAK], /permission denied/);
+  }));
+
+  test("doğrulanan an kayıt başlangıç gününe düşerse başlangıç anına eşitlenir (sıra bozulmaz)", () => islem(db, async () => {
+    await tohum();
+    const isId = await eskiIs();
+    await rol(db, "authenticated", YONETICI);
+    await db.query(`select public.operasyon_atamasini_dogrula($1, $2, '2026-12-11'::date, $3)`, [isId, OPERASYONCU, "Aynı gün atama: proje kayıt formu 11.12"]);
+    await rol(db, "postgres");
+    const { rows } = await db.query(`select kaynak, basladi = '2026-12-11T09:00:00Z'::timestamptz as esit from public.operasyon_atama_gecmisi where workflow_id=$1 order by kaynak`, [isId]);
+    assert.deepEqual(rows.map((r) => [r.kaynak, r.esit]), [["baslangic", true], ["dogrulama", true]]);
   }));
 
   test("imza anındaki temsilci yazılır; panelden değişmez, boşsa yalnız yetkili doğrular", () => islem(db, async () => {
@@ -228,6 +309,25 @@ describe("onay işlevi", () => {
     assert.ok(s.every((x) => x.hakedis_id === s[0].hakedis_id), "düzeltmeler ilk hakedişe bağlı");
     assert.equal(s[1].duzeltilen_satir_id, (await db.query(`select id from public.hr_prim_satirlari where anahtar=$1 and surum=0`, [satir().anahtar])).rows[0].id);
     assert.deepEqual((await hakedisler()).map((h) => h.tutar), [100000], "hakedişin kendisi değişmez; fark düzeltme satırında");
+  }));
+
+  test("devredilen işte yeniden çalıştırma mükerrer tahakkuk açmaz: aynı yük iki kez, devirden sonra bir kez daha", () => islem(db, async () => {
+    await tohum();
+    const { rows: [is] } = await db.query(`insert into public.operation_workflows (organization_id, title, status, created_by, assigned_employee_id) values ($1, 'Devir', 'planned', $2, $3) returning id`, [KURUM, SAHIP, OPERASYONCU]);
+    const yuk = [satir({ anahtar: `k:${KURAL}:is:${is.id}:${OPERASYONCU}`, kaynak_id: is.id })];
+    await rol(db, "authenticated", YONETICI);
+    const ilk = await onayla(yuk);
+    const ikinci = await onayla(yuk);
+    await rol(db, "postgres");
+    await db.query(`update public.operation_workflows set assigned_employee_id=$1 where id=$2`, [SATISCI, is.id]);
+    await rol(db, "authenticated", YONETICI);
+    // Devirden sonra motor aynı yükü üretir (ilk atanan kişi ve ay değişmez; tests/unit/prim-motoru üç ay senaryosu).
+    const ucuncu = await onayla(yuk);
+    assert.deepEqual([ilk.yeni_satir, ilk.hakedis], [1, 1]);
+    assert.deepEqual([ikinci.yeni_satir, ikinci.duzeltme, ikinci.hakedis, ucuncu.yeni_satir, ucuncu.duzeltme, ucuncu.hakedis], [0, 0, 0, 0, 0, 0]);
+    await rol(db, "postgres");
+    assert.equal((await db.query(`select count(*)::int n from public.hr_prim_satirlari where organization_id=$1`, [KURUM])).rows[0].n, 1);
+    assert.equal((await hakedisler()).length, 1);
   }));
 
   test("tekillik son savunma: aynı anahtar ve sürüm ikinci kez yazılamaz", () => islem(db, async () => {

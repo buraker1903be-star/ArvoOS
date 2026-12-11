@@ -18,6 +18,9 @@
   1. Operasyon atama geçmişi yoktu (yalnızca adla yazılan, bazı yollarda
      hiç yazılmayan etkinlik kaydı). "Ay içinde asıl sorumlu olarak atanan
      iş" için atama anı gerekiyor → operasyon_atama_gecmisi, tetikleyiciyle.
+     Eski işlerin atama anı tahmin edilmez; elle doğrulama personel, atama
+     tarihi ve dayanakla → operasyon_atamasini_dogrula +
+     operasyon_atama_dogrulamalari (11.12.2026).
   2. Sözleşme imzalandığı andaki satış temsilcisi tutulmuyordu; fırsatın
      temsilcisi sonradan değişince prim de kayıyordu → imza_temsilcisi_id.
      Talebin atama geçmişi de yoktu → crm_talep_atama_gecmisi (tetikleyiciyle).
@@ -46,6 +49,8 @@
     drop trigger if exists arvo_imza_temsilcisi on public.crm_contracts;
     drop function if exists private.arvo_imza_temsilcisi();
     alter table public.crm_contracts drop column if exists imza_temsilcisi_id;
+    drop function if exists public.operasyon_atamasini_dogrula(uuid, uuid, date, text);
+    drop table if exists public.operasyon_atama_dogrulamalari;
     drop trigger if exists arvo_operasyon_atama_gecmisi on public.operation_workflows;
     drop function if exists private.arvo_operasyon_atama_gecmisi();
     drop table if exists public.operasyon_atama_gecmisi;
@@ -55,14 +60,42 @@
 */
 
 -- ─── 1. Operasyon atama geçmişi ────────────────────────────────────────────
+/*
+  ESKİ İŞLERİN ATAMASI TAHMİN EDİLMEZ (11.12.2026). Eskiden geçmişi olmayan
+  her işe "ilk atama = işin açıldığı an" (created_at) satırı yazılıyordu:
+  bir ay açılıp ertesi ay atanan, sonra devredilen işin atama primi açıldığı
+  aya ve BUGÜNKÜ sorumlusuna yazılıyordu; tahmin "doğrulanmış" kayıttan
+  ayırt edilemiyordu. Atama anı için güvenilir eski kayıt yok (etkinlik
+  kaydı panelden yazılabiliyor ve bazı yollarda hiç yazılmıyor; talep
+  geçmişindeki notla aynı).
+
+  Kapsam migration anında BAŞLIYOR: her işe o anki sorumlusuyla (boş da
+  olabilir) bir "başlangıç" satırı (basladi = now()) yazılır. Bu satır
+  "migration anında sorumlu buydu" der, "o gün atandı" DEMEZ; ilk ataması
+  başlangıç satırı olan işin atama primi "Atama bilgisi doğrulanamadı"
+  olarak hesap dışında kalır (lib/prim-motoru.ts) ve yalnız prim onay
+  yetkilisi, personel + atama tarihi + dayanakla doğrular
+  (operasyon_atamasini_dogrula → operasyon_atama_dogrulamalari).
+  Doğrulama satırı (kaynak 'dogrulama') bir ANDIR (basladi = bitti):
+  "o tarihte bu kişiye atandı"; o tarihten migration'a kadar kimin
+  sorumlu olduğunu söylemez.
+
+  Migration'dan sonra her atama ve devir tetikleyiciyle yazılır; atanmamış
+  aralık da (employee_id boş) — işin açıldığı an ile ilk atama arasındaki
+  boşluk böyle görünür.
+*/
 create table if not exists public.operasyon_atama_gecmisi (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   workflow_id uuid not null references public.operation_workflows(id) on delete cascade,
-  employee_id uuid not null references public.hr_employees(id) on delete cascade,
+  -- Boş = iş o aralıkta kimseye atanmamıştı. Personel silinirse satır gider: kapsamda boşluk = doğrulanamaz (güvenli yön).
+  employee_id uuid references public.hr_employees(id) on delete cascade,
   basladi timestamptz not null default now(),
   bitti timestamptz,
-  check (bitti is null or bitti >= basladi)
+  kaynak text not null default 'tetikleyici' check (kaynak in ('tetikleyici', 'baslangic', 'dogrulama')),
+  check (bitti is null or bitti >= basladi),
+  -- Doğrulama bir an kaydıdır ve bir kişiye aittir.
+  check (kaynak <> 'dogrulama' or (bitti = basladi and employee_id is not null))
 );
 create index if not exists operasyon_atama_gecmisi_is_idx on public.operasyon_atama_gecmisi (organization_id, workflow_id, basladi);
 create unique index if not exists operasyon_atama_gecmisi_acik_tek on public.operasyon_atama_gecmisi (workflow_id) where bitti is null;
@@ -81,10 +114,9 @@ begin
     update public.operasyon_atama_gecmisi set bitti = now()
       where workflow_id = new.id and bitti is null;
   end if;
-  if new.assigned_employee_id is not null then
-    insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id)
-      values (new.organization_id, new.id, new.assigned_employee_id);
-  end if;
+  -- Atanmamış aralık da yazılır: "iş açıldı, henüz kimse yok" de bir bilgi.
+  insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id)
+    values (new.organization_id, new.id, new.assigned_employee_id);
   return new;
 end;
 $$;
@@ -95,12 +127,11 @@ create trigger arvo_operasyon_atama_gecmisi
   after insert or update of assigned_employee_id on public.operation_workflows
   for each row execute function private.arvo_operasyon_atama_gecmisi();
 
--- Geçmişi olmayan eski işler: esas an işin açıldığı an (gerçek atama anı bilinmiyor; raporda yazılı).
-insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi)
-select w.organization_id, w.id, w.assigned_employee_id, w.created_at
+-- Kapsam başlangıcı: mevcut işler o anki sorumluyla, ŞİMDİDEN başlar (öncesi bilinmiyor, tahmin edilmez).
+insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, kaynak)
+select w.organization_id, w.id, w.assigned_employee_id, now(), 'baslangic'
 from public.operation_workflows w
-where w.assigned_employee_id is not null
-  and not exists (select 1 from public.operasyon_atama_gecmisi g where g.workflow_id = w.id);
+where not exists (select 1 from public.operasyon_atama_gecmisi g where g.workflow_id = w.id and g.bitti is null);
 
 alter table public.operasyon_atama_gecmisi enable row level security;
 drop policy if exists operasyon_atama_gecmisi_oku on public.operasyon_atama_gecmisi;
@@ -111,6 +142,105 @@ create policy operasyon_atama_gecmisi_oku on public.operasyon_atama_gecmisi
 revoke all on table public.operasyon_atama_gecmisi from public, anon, authenticated;
 grant select on table public.operasyon_atama_gecmisi to authenticated;
 grant all on table public.operasyon_atama_gecmisi to service_role;
+
+/*
+  ELLE DOĞRULAMA: PERSONEL + ATAMA TARİHİ + DAYANAK + KAYIT (11.12.2026).
+  Yalnız prim onay yetkilisi; yalnız ilk ataması bilinmeyen (geçmişi
+  başlangıç satırıyla açılan) iş için; bir kez. Tarih işin açılışından
+  önce ya da kapsam başlangıcından sonra olamaz (kapsamdan sonrası zaten
+  tetikleyiciyle kayıtlı). Kişi adı ve işin o anki sorumlusu da saklanır.
+*/
+create table if not exists public.operasyon_atama_dogrulamalari (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  workflow_id uuid not null references public.operation_workflows(id) on delete cascade,
+  employee_id uuid references public.hr_employees(id) on delete set null,
+  employee_adi text not null,
+  atama_tarihi date not null,
+  -- Doğrulama anında işin bugünkü sorumlusu: devredilmiş işte seçimin neden farklı olduğunu okumak için.
+  isin_sorumlusu_id uuid references public.hr_employees(id) on delete set null,
+  dayanak text not null check (char_length(btrim(dayanak)) between 10 and 1000),
+  dogrulayan uuid references auth.users(id) on delete set null,
+  dogrulandi timestamptz not null default now(),
+  unique (workflow_id)
+);
+create index if not exists operasyon_atama_dogrulamalari_kurum_idx on public.operasyon_atama_dogrulamalari (organization_id, dogrulandi desc);
+alter table public.operasyon_atama_dogrulamalari enable row level security;
+drop policy if exists operasyon_atama_dogrulamalari_oku on public.operasyon_atama_dogrulamalari;
+create policy operasyon_atama_dogrulamalari_oku on public.operasyon_atama_dogrulamalari
+  for select to authenticated
+  using (private.arvo_is_privileged_member(organization_id)
+    or private.arvo_yetenek_acik(organization_id, 'hr.prim.gor', 'hr', array['admin', 'manager']));
+revoke all on table public.operasyon_atama_dogrulamalari from public, anon, authenticated;
+grant select on table public.operasyon_atama_dogrulamalari to authenticated;
+grant all on table public.operasyon_atama_dogrulamalari to service_role;
+
+create or replace function public.operasyon_atamasini_dogrula(p_is uuid, p_personel uuid, p_atama_tarihi date, p_dayanak text)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_is record;
+  v_ilk record;
+  v_adi text;
+  v_dayanak text := btrim(coalesce(p_dayanak, ''));
+  v_an timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Oturum yok.' using errcode = '42501';
+  end if;
+  select w.id, w.organization_id, w.created_at, w.assigned_employee_id
+    into v_is from public.operation_workflows w where w.id = p_is for update;
+  if not found then
+    raise exception 'İş bulunamadı.' using errcode = 'P0002';
+  end if;
+  if not private.arvo_yetenek_acik(v_is.organization_id, 'hr.prim.onayla', 'hr', array['admin']) then
+    raise exception 'Operasyon atamasını doğrulama yetkiniz yok.' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.operasyon_atama_gecmisi g where g.workflow_id = v_is.id and g.kaynak = 'dogrulama') then
+    raise exception 'Bu işin ilk ataması zaten doğrulanmış.' using errcode = '23505';
+  end if;
+  -- İşin ilk geçmiş satırı başlangıç satırı değilse ilk atama zaten tetikleyiciyle kayıtlı.
+  select g.kaynak, g.basladi into v_ilk from public.operasyon_atama_gecmisi g
+    where g.workflow_id = v_is.id order by g.basladi, g.id limit 1;
+  if not found or v_ilk.kaynak <> 'baslangic' then
+    raise exception 'Bu işin ataması kayıtlı; doğrulama gerekmiyor.' using errcode = '22023';
+  end if;
+  if char_length(v_dayanak) < 10 or char_length(v_dayanak) > 1000 then
+    raise exception 'Dayanak 10–1000 karakter olmalı: neye dayanarak bu kişiyi ve tarihi seçtiğinizi yazın.' using errcode = '22023';
+  end if;
+  if p_atama_tarihi is null then
+    raise exception 'Atama tarihi girilmeli.' using errcode = '22023';
+  end if;
+  -- Gün Türkiye takvimiyle; an öğle (gün sınırında kaymasın).
+  v_an := (p_atama_tarihi + time '12:00') at time zone 'Europe/Istanbul';
+  if p_atama_tarihi < (v_is.created_at at time zone 'Europe/Istanbul')::date then
+    raise exception 'Atama tarihi işin açıldığı günden önce olamaz.' using errcode = '22023';
+  end if;
+  if p_atama_tarihi > (v_ilk.basladi at time zone 'Europe/Istanbul')::date then
+    raise exception 'Atama tarihi kayıt başlangıcından sonra olamaz; sonrası atama geçmişinde kayıtlı.' using errcode = '22023';
+  end if;
+  if v_an > v_ilk.basladi then
+    v_an := v_ilk.basladi;
+  end if;
+  select e.full_name into v_adi from public.hr_employees e
+    where e.id = p_personel and e.organization_id = v_is.organization_id;
+  if v_adi is null then
+    raise exception 'Personel bu kuruma ait değil.' using errcode = '22023';
+  end if;
+
+  insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, bitti, kaynak)
+    values (v_is.organization_id, v_is.id, p_personel, v_an, v_an, 'dogrulama');
+  insert into public.operasyon_atama_dogrulamalari
+    (organization_id, workflow_id, employee_id, employee_adi, atama_tarihi, isin_sorumlusu_id, dayanak, dogrulayan)
+  values (v_is.organization_id, v_is.id, p_personel, v_adi, p_atama_tarihi, v_is.assigned_employee_id, v_dayanak, v_uid);
+end;
+$$;
+revoke all on function public.operasyon_atamasini_dogrula(uuid, uuid, date, text) from public, anon;
+grant execute on function public.operasyon_atamasini_dogrula(uuid, uuid, date, text) to authenticated;
 
 -- ─── 2. İmza anındaki satış temsilcisi ─────────────────────────────────────
 alter table public.crm_contracts

@@ -7,14 +7,14 @@ import { onayYuku, paraToplamlari, primHesapla, TUR_ADI, type PrimSatiri, type P
 import { primMatrahiGorur, primTumunuGorur } from "@/lib/ik-sekmeleri";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { BirimliTutar } from "@/app/panel/finance/fn/liste/finans-tablosu";
-import { Dugme, DugmeBaglanti, DurumEtiketi, MetinAlani, Secici, Secim } from "@/app/panel/components/ui";
+import { Dugme, DugmeBaglanti, DurumEtiketi, MetinAlani, Secici, Secim, TarihAlani } from "@/app/panel/components/ui";
 import { PanelDrawer } from "@/app/panel/components/panel-drawer";
 import { kisiAdlari } from "@/lib/kisi-adlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { ListeSuzgeci } from "@/app/panel/crm/liste-suzgeci";
 import { primKaynaklari } from "./prim-kaynaklari";
 import { dokumSuz, yukParmakIzi, type DokumSuzgeci } from "./prim-suzgec";
-import { imzaTemsilcisiDogrula, primOnayla } from "./prim-actions";
+import { imzaTemsilcisiDogrula, operasyonAtamasiDogrula, primOnayla } from "./prim-actions";
 import { PrimOnayDugmesi } from "./prim-onay-dugmesi";
 import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
@@ -131,6 +131,41 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
   if (dgH) throw new Error("Temsilci doğrulama kayıtları okunamadı: " + dgH.message);
   const dogrulamalar = (dgVeri ?? []) as { id: string; contract_id: string; employee_adi: string; talebin_temsilcisi_id: string | null; dayanak: string; dogrulayan: string | null; dogrulandi: string }[];
   const dogrulayanAdi = await kisiAdlari(supabase, org, dogrulamalar.map((d) => d.dogrulayan));
+
+  /*
+    OPERASYON ATAMASI DOĞRULAMASI (11.12.2026). Kayıt başlangıcından önce
+    açılmış işin ilk ataması bilinmiyor: "Atama bilgisi doğrulanamadı"
+    satırı Doğrula çekmecesi taşır. Çekmece tarih sınırlarını (işin açıldığı
+    gün … kayıt başlangıcı) ve bugünkü sorumluyu yalnızca bilgi olarak
+    gösterir; seçim onunla dolmaz (devredilmiş olabilir). Zaten doğrulanmış
+    ama tarihi teslimden sonra kalan iş düğme yerine bunu söyler: doğrulama
+    değiştirilemez, ikinci kayıt açılamaz.
+  */
+  const atamaDogrulanacak = [...new Set(eksikler.filter((e) => e.gerekce === "Atama bilgisi doğrulanamadı" && e.kaynakTuru === "is" && e.kaynakId).map((e) => e.kaynakId as string))];
+  const isBilgisi = new Map<string, { acildi: string; sorumlu: string | null; baslangic: string | null; dogrulandi: boolean }>();
+  if (atamaDogrulanacak.length) {
+    const [isler, baslangiclar, onceki] = await Promise.all([
+      supabase.from("operation_workflows").select("id,created_at,assigned_employee_id").eq("organization_id", org).in("id", atamaDogrulanacak),
+      supabase.from("operasyon_atama_gecmisi").select("workflow_id,basladi").eq("organization_id", org).eq("kaynak", "baslangic").in("workflow_id", atamaDogrulanacak),
+      supabase.from("operasyon_atama_dogrulamalari").select("workflow_id").eq("organization_id", org).in("workflow_id", atamaDogrulanacak),
+    ]);
+    if (isler.error) throw new Error("Doğrulanacak işler okunamadı: " + isler.error.message);
+    if (baslangiclar.error) throw new Error("Atama kaydı başlangıcı okunamadı: " + baslangiclar.error.message);
+    if (onceki.error) throw new Error("Atama doğrulamaları okunamadı: " + onceki.error.message);
+    const bas = new Map((baslangiclar.data ?? []).map((b) => [b.workflow_id as string, String(b.basladi)]));
+    const dogrulanmis = new Set((onceki.data ?? []).map((d) => d.workflow_id as string));
+    for (const w of isler.data ?? []) {
+      const id = w.id as string;
+      isBilgisi.set(id, { acildi: String(w.created_at), sorumlu: (w.assigned_employee_id as string | null) ?? null, baslangic: bas.get(id) ?? null, dogrulandi: dogrulanmis.has(id) });
+    }
+  }
+  const { data: adVeri, error: adH } = await supabase.from("operasyon_atama_dogrulamalari")
+    .select("id,workflow_id,employee_adi,atama_tarihi,isin_sorumlusu_id,dayanak,dogrulayan,dogrulandi")
+    .eq("organization_id", org).order("dogrulandi", { ascending: false }).limit(10);
+  if (adH) throw new Error("Atama doğrulama kayıtları okunamadı: " + adH.message);
+  const atamaDogrulamalari = (adVeri ?? []) as { id: string; workflow_id: string; employee_adi: string; atama_tarihi: string; isin_sorumlusu_id: string | null; dayanak: string; dogrulayan: string | null; dogrulandi: string }[];
+  const atamaDogrulayanAdi = await kisiAdlari(supabase, org, atamaDogrulamalari.map((d) => d.dogrulayan));
+  const isBasligi = new Map(kaynak.isler.map((x) => [x.id, x.baslik]));
   const sozlesmeNo = new Map(kaynak.sozlesmeler.map((x) => [x.id, x.no]));
   const bekleyen = satirlar.filter((s) => s.durum !== "onayli");
   const kisiSecenek = [{ deger: "", etiket: "Tüm personel" }, ...kaynak.personel.map((p) => ({ deger: p.id, etiket: p.ad }))];
@@ -277,6 +312,32 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                             </PanelDrawer>
                           </span>
                         ) : null}
+                        {onaylar && e.gerekce === "Atama bilgisi doğrulanamadı" && e.kaynakTuru === "is" && e.kaynakId && isBilgisi.has(e.kaynakId) ? (() => {
+                          const b = isBilgisi.get(e.kaynakId)!;
+                          const enErken = todayInIstanbul(new Date(b.acildi));
+                          const enGec = b.baslangic ? todayInIstanbul(new Date(b.baslangic)) : bugun;
+                          if (b.dogrulandi) return <span className="ucret-dogrula"><small>Doğrulama kaydı var; doğrulanan atama tarihi teslimden sonra. Doğrulama değiştirilemez.</small></span>;
+                          return (
+                            <span className="ucret-dogrula">
+                              <PanelDrawer triggerLabel="Doğrula" triggerClassName="panel-secondary" yerlesim="sag" kicker={`OPERASYON ATAMASI · ${e.kaynakRef}`} title="Atamayı dayanakla doğrula"
+                                description="İş, atama geçmişinin tutulmaya başladığı tarihten önce açılmış; ilk ataması bilinmiyor. Seçtiğiniz kişi ve tarih atama priminin kişisini ve ayını belirler; kayıt dayanağıyla saklanır ve sonradan değiştirilemez.">
+                                <form action={operasyonAtamasiDogrula} className="panel-form kayit-formu">
+                                  <input type="hidden" name="is" value={e.kaynakId} />
+                                  <p className="wide kayit-formu-not">İş açıldı <b>{gun(enErken)}</b> · atama kaydı başlangıcı <b>{gun(enGec)}</b> · işin bugünkü sorumlusu <b>{ad(b.sorumlu)}</b> (sonradan devredilmiş olabilir; seçim onunla dolmaz).</p>
+                                  <div className="wide"><Secim etiket="İşe ilk atanan kişi" name="personel" required defaultValue="">
+                                    <option value="" disabled>Kişi seçin</option>
+                                    {kaynak.personel.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+                                  </Secim></div>
+                                  <div className="wide"><TarihAlani etiket="Atama tarihi" name="atama_tarihi" required defaultValue="" min={enErken} max={enGec}
+                                    aciklama="İşin açıldığı gün ile kayıt başlangıcı arasında. Atama primi bu tarihin ayına yazılır." /></div>
+                                  <div className="wide"><MetinAlani etiket="Dayanak" name="dayanak" required minLength={10} maxLength={1000} rows={4}
+                                    aciklama="Neye dayanarak seçtiğinizi yazın: atama e-postası ya da yazışması (tarih), iş emri, operasyon yöneticisi onayı…" /></div>
+                                  <CekmeceFormEylemi bekleyen="Doğrulanıyor…" not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>Doğrula ve kaydet</CekmeceFormEylemi>
+                                </form>
+                              </PanelDrawer>
+                            </span>
+                          );
+                        })() : null}
                       </span>
                     </td>
                     <td data-label="Etkilenen kural">{e.kurallar.join(", ")}</td>
@@ -304,6 +365,30 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                   <td data-label="Talebin o günkü sorumlusu">{ad(d.talebin_temsilcisi_id)}</td>
                   <td data-label="Dayanak">{d.dayanak}</td>
                   <td data-label="Doğrulayan">{(d.dogrulayan && dogrulayanAdi.get(d.dogrulayan)) || "—"}</td>
+                  <td data-label="Zaman">{istanbulDateTime(d.dogrulandi)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : null}
+
+    {atamaDogrulamalari.length ? (
+      <section className="panel-card ucret-ek-kart" aria-label="Atama doğrulama kaydı">
+        <h2>Atama doğrulama kaydı <small>son 10 · dayanakla, sonradan değiştirilemez</small></h2>
+        <div className="talep-tablo crm-table-wrap">
+          <table className="crm-data-table" data-tablo="atama-dogrulama">
+            <thead><tr><th>İş</th><th>İlk atanan</th><th>Atama tarihi</th><th>O günkü sorumlu</th><th>Dayanak</th><th>Doğrulayan</th><th>Zaman</th></tr></thead>
+            <tbody>
+              {atamaDogrulamalari.map((d) => (
+                <tr key={d.id}>
+                  <td><Link href={`/panel/operations/${d.workflow_id}`}>{isBasligi.get(d.workflow_id) || "İş"}</Link></td>
+                  <td data-label="İlk atanan">{d.employee_adi}</td>
+                  <td data-label="Atama tarihi">{gun(d.atama_tarihi)}</td>
+                  <td data-label="O günkü sorumlu">{ad(d.isin_sorumlusu_id)}</td>
+                  <td data-label="Dayanak">{d.dayanak}</td>
+                  <td data-label="Doğrulayan">{(d.dogrulayan && atamaDogrulayanAdi.get(d.dogrulayan)) || "—"}</td>
                   <td data-label="Zaman">{istanbulDateTime(d.dogrulandi)}</td>
                 </tr>
               ))}

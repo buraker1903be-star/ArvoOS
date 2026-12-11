@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kademeHesapla, onayYuku, paraToplamlari, primHesapla, type MIs, type MOnayli, type MSozlesme, type MTahsilat, type PrimGirdisi, type PrimKurali } from "../../lib/prim-motoru";
+import { isAtamaOlaylari, type AtamaSatiri } from "../../lib/is-atama-olaylari";
 
 /*
   Prim motoru (lib/prim-motoru.ts). Önizleme kabulündeki senaryoların saf
   hâli: ₺20.000 + ₺30.000 + ₺50.000 → %5 = ₺5.000; yeniden atama, iptal,
-  sözleşmesiz ve dövizli iş; imza anındaki temsilci, kısmi tahsilat, iade,
+  sözleşmesiz ve dövizli iş; üç ay (açılış/atama/devir) ve doğrulanamayan atama; imza anındaki temsilci, kısmi tahsilat, iade,
   kademe (eşiği aşan kısım / toplam), hedef, ilk müşteri; birlikte
   uygulanabilirlik; onay sonrası düzeltme.
 */
@@ -27,7 +28,8 @@ const soz = (id: string, tutar: number, ek: Partial<MSozlesme> = {}): MSozlesme 
   imzaTarihi: "2026-12-02", imzaTemsilcisi: "sat", ...ek,
 });
 const is = (id: string, sozlesmeId: string | null, ek: Partial<MIs> = {}): MIs => ({
-  id, baslik: `İş ${id}`, sozlesmeId, durum: "in_progress", sorumlu: "ops", ilkAtama: "2026-12-03", tamamlanma: null, ...ek,
+  id, baslik: `İş ${id}`, sozlesmeId, durum: "in_progress", sorumlu: "ops", ilkAtama: { personelId: "ops", gun: "2026-12-03" }, ilkAtamaDogrulanamadi: false,
+  tamamlanma: null, tamamlayan: null, tamamlayanDogrulanamadi: false, ...ek,
 });
 const girdi = (ek: Partial<PrimGirdisi>): PrimGirdisi => ({ kurallar: [], personel, sozlesmeler: [], isler: [], tahsilatlar: [], hedefler: [], onaylilar: [], ...ek });
 const yuzde5 = kural({ id: "op5", tur: "atama_yuzde", oran: 5 });
@@ -55,30 +57,28 @@ test("Operasyon: aynı ay asıl sorumlu olunan ₺20.000 + ₺30.000 + ₺50.000
 
 test("Operasyon: başka ayda atanan iş bu aya girmez (atama ayı esas)", () => {
   const g = ucIs();
-  g.isler[2] = is("w3", "s3", { ilkAtama: "2026-11-28" });
+  g.isler[2] = is("w3", "s3", { ilkAtama: { personelId: "ops", gun: "2026-11-28" } });
   assert.deepEqual(paraToplamlari(primHesapla(g, "2026-12").satirlar), [["TRY", tl(2_500)]]);
   assert.deepEqual(paraToplamlari(primHesapla(g, "2026-11").satirlar), [["TRY", tl(2_500)]]);
 });
 
-test("Operasyon: onaydan ÖNCE yeniden atama tek prim doğurur, yeni sorumluya", () => {
+test("Operasyon: devir yeni atama primi doğurmaz; prim ilk atanan kişide ve atama ayında kalır (onaydan önce)", () => {
   const g = ucIs();
-  g.isler[0] = is("w1", "s1", { sorumlu: "ops2" }); // ilk atama Aralık; bugün ops2'de
+  g.isler[0] = is("w1", "s1", { sorumlu: "ops2" }); // ilk atama Aralık'ta ops'a; bugün ops2'de
   const { satirlar } = primHesapla(g, "2026-12");
   const w1 = satirlar.filter((s) => s.kaynakId === "w1");
   assert.equal(w1.length, 1);
-  assert.equal(w1[0].personelId, "ops2");
+  assert.equal(w1[0].personelId, "ops");
   assert.equal(w1[0].tutar, tl(1_000));
 });
 
-test("Operasyon: onaydan SONRA yeniden atama → eskisine negatif düzeltme, yenisine yeni satır; toplam değişmez", () => {
+test("Operasyon: onaydan SONRA devir onaylı primi taşımaz, düzeltme açmaz (eskiden ilk sorumluya negatif düzeltme açılıyordu)", () => {
   const g = ucIs();
   g.onaylilar = onaylandi(primHesapla(g, "2026-12").satirlar);
   g.isler[0] = is("w1", "s1", { sorumlu: "ops2" });
   const { satirlar } = primHesapla(g, "2026-12");
-  const yuk = onayYuku(satirlar);
-  assert.deepEqual(yuk.map((y) => [y.employee_id, y.tutar]).sort(), [["ops", 0], ["ops2", tl(1_000)]]);
-  assert.equal(satirlar.find((s) => s.personelId === "ops" && s.kaynakId === "w1")!.fark, -tl(1_000));
-  assert.equal(paraToplamlari(satirlar, "fark")[0][1], 0, "aynı iş iki kez prim doğurmuyor");
+  assert.deepEqual(onayYuku(satirlar), []);
+  assert.ok(satirlar.every((s) => s.fark === 0 && s.personelId === "ops"));
 });
 
 test("Operasyon: iptal — onay öncesi taslaktan düşer, onay sonrası negatif düzeltme", () => {
@@ -104,10 +104,14 @@ test("Operasyon: sözleşmesiz iş hesap dışı, gerekçesiyle eksik listesinde
 test("Operasyon: sorumlusu olmayan iş ve dövizli iş", () => {
   const g = ucIs();
   g.sozlesmeler.push(soz("s5", 400_000, { paraBirimi: "USD" }));
-  g.isler.push(is("w5", "s5"), is("w6", "s1", { sorumlu: null }));
+  // w6 hiç atanmadı: atama olayı yok (prim de eksik kaydı da yok). w7 tamamlandı ama tamamlanma anında kimseye atanmamıştı.
+  g.isler.push(is("w5", "s5"), is("w6", "s1", { sorumlu: null, ilkAtama: null }),
+    is("w7", "s1", { durum: "completed", tamamlanma: "2026-12-08", tamamlayan: null }));
+  g.kurallar.push(kural({ id: "bitti", tur: "tamamlanan_is", olay: "tamamlanma", sabitTutar: tl(400) }));
   const { satirlar, eksikler } = primHesapla(g, "2026-12");
-  assert.deepEqual(paraToplamlari(satirlar), [["TRY", tl(5_000)], ["USD", 20_000]]);
-  assert.ok(eksikler.some((e) => e.kaynakId === "w6" && e.gerekce === "İşin asıl sorumlusu yok"));
+  assert.deepEqual(paraToplamlari(satirlar.filter((s) => s.kuralId === "op5")), [["TRY", tl(6_000)], ["USD", 20_000]]);
+  assert.ok(!eksikler.some((e) => e.kaynakId === "w6"));
+  assert.ok(eksikler.some((e) => e.kaynakId === "w7" && e.gerekce === "İşin asıl sorumlusu yok"));
 });
 
 test("Operasyon: iş başına sabit, tamamlanan iş ve kademeli adet", () => {
@@ -117,7 +121,7 @@ test("Operasyon: iş başına sabit, tamamlanan iş ve kademeli adet", () => {
     kural({ id: "bitti", tur: "tamamlanan_is", olay: "tamamlanma", sabitTutar: tl(400) }),
     kural({ id: "kademe", tur: "is_kademeli", olay: "atama", kademeler: [{ esik: 0, tutar: tl(100) }, { esik: 2, tutar: tl(300) }], kademeYontemi: "asan_kisim", birlikte: ["sabit"] }),
   ];
-  g.isler[0] = is("w1", "s1", { durum: "completed", tamamlanma: "2026-12-09" });
+  g.isler[0] = is("w1", "s1", { durum: "completed", tamamlanma: "2026-12-09", tamamlayan: "ops" });
   const { satirlar, dislananlar } = primHesapla(g, "2026-12");
   const top = (id: string) => satirlar.filter((s) => s.kuralId === id).reduce((a, s) => a + s.tutar, 0);
   assert.equal(top("sabit"), tl(750));
@@ -125,6 +129,73 @@ test("Operasyon: iş başına sabit, tamamlanan iş ve kademeli adet", () => {
   // 3 iş: ilk 2 adet × ₺100 + 1 adet × ₺300 (eşiği aşan kısım)
   assert.equal(top("kademe"), tl(500));
   assert.equal(dislananlar.length, 0);
+});
+
+/* ─── Atama geçmişinden olaylar (lib/is-atama-olaylari.ts, 11.12.2026) ─── */
+
+const satir = (personelId: string | null, basladi: string, bitti: string | null, kaynak: AtamaSatiri["kaynak"] = "tetikleyici"): AtamaSatiri => ({ personelId, basladi, bitti, kaynak });
+/* Kasım'da açılan (atanmamış), Aralık'ta ops'a atanan, Ocak'ta ops2'ye devredilen ve Ocak'ta tamamlanan iş. */
+const ucAylik = () => [
+  satir(null, "2026-11-12T09:00:00Z", "2026-12-04T08:00:00Z"),
+  satir("ops", "2026-12-04T08:00:00Z", "2027-01-06T10:00:00Z"),
+  satir("ops2", "2027-01-06T10:00:00Z", null),
+];
+
+test("Atama geçmişi: açıldığı, atandığı ve devredildiği ay farklı → ilk atama ops/Aralık, tamamlayan ops2", () => {
+  const o = isAtamaOlaylari(ucAylik(), "ops2", "2027-01-20T12:00:00Z");
+  assert.deepEqual(o, { ilkAtama: { personelId: "ops", gun: "2026-12-04" }, ilkAtamaDogrulanamadi: false, tamamlayan: "ops2", tamamlayanDogrulanamadi: false });
+  // Teslim devirden önce olsaydı tamamlayan ops olurdu.
+  assert.equal(isAtamaOlaylari(ucAylik(), "ops2", "2027-01-05T12:00:00Z").tamamlayan, "ops");
+});
+
+test("Atama geçmişi: başlangıç satırıyla açılan eski iş doğrulanamaz; dayanaklı doğrulama kişi ve günü verir", () => {
+  const baslangic = satir("ops2", "2026-12-11T09:00:00Z", null, "baslangic");
+  assert.deepEqual(isAtamaOlaylari([baslangic], "ops2", null), { ilkAtama: null, ilkAtamaDogrulanamadi: true, tamamlayan: null, tamamlayanDogrulanamadi: false });
+  // Kayıt başlangıcından önce tamamlanmış eski iş: tamamlayan da doğrulanamaz.
+  assert.equal(isAtamaOlaylari([baslangic], "ops2", "2026-10-20T12:00:00Z").tamamlayanDogrulanamadi, true);
+  const dogrulama = satir("ops", "2026-10-07T09:00:00Z", "2026-10-07T09:00:00Z", "dogrulama");
+  const o = isAtamaOlaylari([baslangic, dogrulama], "ops2", "2026-10-20T12:00:00Z");
+  assert.deepEqual(o.ilkAtama, { personelId: "ops", gun: "2026-10-07" });
+  assert.equal(o.tamamlayan, "ops");
+  // Doğrulanan an başlangıç anına eşitse doğrulama önce sayılır.
+  const esit = satir("ops", baslangic.basladi, baslangic.basladi, "dogrulama");
+  assert.deepEqual(isAtamaOlaylari([baslangic, esit], "ops2", null).ilkAtama, { personelId: "ops", gun: "2026-12-11" });
+  // Başlangıçta kimse yoktu, sonra tetikleyiciyle atandı: atama kayıtlı.
+  assert.deepEqual(isAtamaOlaylari([satir(null, "2026-12-11T09:00:00Z", "2026-12-15T09:00:00Z", "baslangic"), satir("ops", "2026-12-15T09:00:00Z", null)], "ops", null).ilkAtama, { personelId: "ops", gun: "2026-12-15" });
+  // Geçmişi hiç olmayan atanmış iş doğrulanamaz; atanmamış iş "olay yok".
+  assert.equal(isAtamaOlaylari([], "ops", null).ilkAtamaDogrulanamadi, true);
+  assert.equal(isAtamaOlaylari([], null, null).ilkAtamaDogrulanamadi, false);
+});
+
+test("Operasyon: üç ay senaryosu — atama primi ops'a Aralık'ta, tamamlanma primi ops2'ye Ocak'ta; Kasım boş", () => {
+  const w = is("w1", "s1", { sorumlu: "ops2", durum: "completed", tamamlanma: "2027-01-20", ...isAtamaOlaylari(ucAylik(), "ops2", "2027-01-20T12:00:00Z") });
+  const g = girdi({
+    kurallar: [yuzde5, kural({ id: "bitti", tur: "tamamlanan_is", olay: "tamamlanma", sabitTutar: tl(400) })],
+    sozlesmeler: [soz("s1", tl(20_000))], isler: [w],
+  });
+  const ozet = (donem: string) => primHesapla(g, donem).satirlar.map((s) => [s.kuralId, s.personelId, s.donem, s.tutar]);
+  assert.deepEqual(ozet("2026-11"), []);
+  assert.deepEqual(ozet("2026-12"), [["op5", "ops", "2026-12-01", tl(1_000)]]);
+  assert.deepEqual(ozet("2027-01"), [["bitti", "ops2", "2027-01-01", tl(400)]]);
+  // Aralık onaylandıktan sonra Ocak yeniden hesaplanınca Aralık'a düzeltme gelmez; Ocak'ı iki kez onaya göndermek de aynı yükü verir.
+  g.onaylilar = onaylandi(primHesapla(g, "2026-12").satirlar);
+  const ocak = primHesapla(g, "2027-01").satirlar;
+  assert.ok(!ocak.some((s) => s.donem === "2026-12-01"), "Aralık'a düzeltme yok");
+  g.onaylilar.push(...onaylandi(ocak));
+  assert.deepEqual(onayYuku(primHesapla(g, "2027-01").satirlar), [], "ikinci hesap mükerrer tahakkuk doğurmuyor");
+});
+
+test("Operasyon: atama bilgisi doğrulanamayan iş hesap dışında, her dönemde listede; doğrulanınca kendi ayına düşer", () => {
+  const eski = is("w9", "s1", { sorumlu: "ops2", ilkAtama: null, ilkAtamaDogrulanamadi: true });
+  const g = girdi({ kurallar: [yuzde5], sozlesmeler: [soz("s1", tl(20_000))], isler: [eski] });
+  for (const d of ["2026-10", "2026-12"]) {
+    const { satirlar, eksikler } = primHesapla(g, d);
+    assert.equal(satirlar.length, 0);
+    assert.deepEqual(eksikler.map((e) => [e.kaynakId, e.gerekce, e.personelId]), [["w9", "Atama bilgisi doğrulanamadı", null]]);
+  }
+  g.isler[0] = { ...eski, ilkAtama: { personelId: "ops", gun: "2026-10-07" }, ilkAtamaDogrulanamadi: false };
+  assert.deepEqual(primHesapla(g, "2026-10").satirlar.map((s) => [s.personelId, s.tutar]), [["ops", tl(1_000)]]);
+  assert.equal(primHesapla(g, "2026-12").eksikler.length, 0);
 });
 
 test("Kademe: eşiği aşan kısma ve toplam matraha", () => {

@@ -15,11 +15,18 @@ import { allocateCollections } from "./commission-allocation";
   için duruyor). Satış primi fırsatın BUGÜNKÜ temsilcisine yazılıyor,
   temsilci değişince geçmiş prim de taşınıyordu.
 
-  ANAHTAR = kural + kaynak + personel. Aynı işin yeniden atanması anahtarı
-  değiştirmez, yalnızca personeli: onaydan ÖNCE değişirse taslakta yeni
-  sorumlu görünür (tek prim), SONRA değişirse eski sorumluya 0 hedefi
-  (negatif düzeltme), yenisine yeni satır. Kaynağı kaybolan (iptal edilen,
+  ANAHTAR = kural + kaynak + personel. Kaynağı kaybolan (iptal edilen,
   sözleşmesi çözülen) onaylı anahtar 0 hedefiyle gelir.
+
+  OPERASYON PRİMİNİN KİŞİSİ VE AYI OLAYIN KENDİSİNDEN (11.12.2026).
+  "Atama" olayında kişi ve ay, işin İLK atamasından (atama geçmişi); işin
+  devri yeni bir atama primi doğurmaz ve verilmiş primi taşımaz.
+  "Tamamlanma" olayında kişi, tamamlanma ANINDA asıl sorumlu olan. Eskiden
+  ikisinde de işin BUGÜNKÜ sorumlusu yazılıyordu: Kasım'da açılıp Aralık'ta
+  A'ya atanan, Ocak'ta B'ye devredilen işin Aralık primi B'ye geçiyor
+  (onaylıysa A'ya negatif düzeltme açılıyordu). Atama anı güvenilir
+  kayıtla (tetikleyici ya da dayanaklı doğrulama) bilinmiyorsa satır
+  "Atama bilgisi doğrulanamadı" olarak hesap dışında kalır.
 
   ÖNCEKİ DÖNEMLER: onaylı satırı olan her eski dönem yeniden hesaplanır;
   farkı olan anahtarlar bu dönemin dökümüne "düzeltme" olarak girer
@@ -75,12 +82,22 @@ export type MSozlesme = {
 };
 export type MIs = {
   id: string; baslik: string; sozlesmeId: string | null; durum: string;
-  /** Asıl sorumlu (bugün). */
+  /** Asıl sorumlu (bugün) — yalnız gösterim ve kapsam; primin kişisi DEĞİL. */
   sorumlu: string | null;
-  /** İlk atamanın Türkiye günü (operasyon_atama_gecmisi). */
-  ilkAtama: string | null;
+  /**
+   * İlk atama: kişi ve Türkiye günü (operasyon_atama_gecmisi; tetikleyici ya
+   * da dayanaklı doğrulama). İş hiç atanmadıysa ya da ilk ataması
+   * doğrulanamıyorsa null — ikisini `ilkAtamaDogrulanamadi` ayırır.
+   */
+  ilkAtama: { personelId: string; gun: string } | null;
+  /** İlk ataması kayıt başlangıcından önce (migration'dan önce açılmış iş) ve doğrulanmamış. */
+  ilkAtamaDogrulanamadi: boolean;
   /** İlk teslimin günü (delivered_at). */
   tamamlanma: string | null;
+  /** Tamamlanma anında asıl sorumlu (geçmişin o anı kapsayan satırı); kimse yoksa ya da doğrulanamıyorsa null. */
+  tamamlayan: string | null;
+  /** Tamamlanma anı atama geçmişinin kapsamı dışında ve doğrulanmamış. */
+  tamamlayanDogrulanamadi: boolean;
 };
 export type MTahsilat = {
   id: string; partyId: string | null; sozlesmeId: string | null;
@@ -213,6 +230,22 @@ function donemHesabi(g: PrimGirdisi, donem: string): { adaylar: Aday[]; eksikler
     adaylar.push({ ...gerisi, anahtar: `k:${k.id}:${birim}:${a.personelId}`, ekip: k.ekip, kuralId: k.id, kuralOzeti: kuralOzeti(k), donem: P });
   };
 
+  /*
+    İşin bir olaydaki kişisi ve günü (yukarıdaki not). `dogrulanamadi`:
+    kişi ya da gün güvenilir kayıtla bilinmiyor → "Atama bilgisi
+    doğrulanamadı"; `sorumlusuz`: olay anında iş kimseye atanmamıştı.
+  */
+  const isOlayi = (is: MIs, olay: "atama" | "tamamlanma"): { durum: "tamam" | "dogrulanamadi" | "sorumlusuz" | "yok"; gun: string | null; kisi: string | null } => {
+    if (olay === "atama") {
+      if (is.ilkAtama) return { durum: "tamam", gun: is.ilkAtama.gun, kisi: is.ilkAtama.personelId };
+      return is.ilkAtamaDogrulanamadi ? { durum: "dogrulanamadi", gun: null, kisi: null } : { durum: "yok", gun: null, kisi: null };
+    }
+    if (!tamam(is) || !is.tamamlanma) return { durum: "yok", gun: null, kisi: null };
+    if (is.tamamlayan) return { durum: "tamam", gun: is.tamamlanma, kisi: is.tamamlayan };
+    return { durum: is.tamamlayanDogrulanamadi ? "dogrulanamadi" : "sorumlusuz", gun: is.tamamlanma, kisi: null };
+  };
+  const ATAMA_DOGRULANAMADI = "Atama bilgisi doğrulanamadı";
+
   const kurallar = g.kurallar.filter((k) => k.aktif);
   for (const k of kurallar) {
     const kademeli = k.tur === "satis_kademeli" || k.tur === "is_kademeli";
@@ -223,29 +256,33 @@ function donemHesabi(g: PrimGirdisi, donem: string): { adaylar: Aday[]; eksikler
       const olay: "atama" | "tamamlanma" = k.tur === "tamamlanan_is" ? "tamamlanma" : k.tur === "atama_yuzde" ? "atama" : (k.olay === "tamamlanma" ? "tamamlanma" : "atama");
       for (const is of g.isler) {
         if (is.durum === "cancelled") continue;
-        const gun = olay === "atama" ? is.ilkAtama : tamam(is) ? is.tamamlanma : null;
         const ref = `${is.baslik}${is.sozlesmeId && sozlesme.get(is.sozlesmeId) ? ` · ${sozlesme.get(is.sozlesmeId)!.no}` : ""}`;
-        if (olay === "atama" && is.sorumlu && !is.ilkAtama && kapsamda(k, kisi.get(is.sorumlu))) {
-          eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: is.sorumlu, gerekce: "Atama tarihi doğrulanamadı", olayTarihi: null });
+        const o = isOlayi(is, olay);
+        /* Atama günü bilinmiyorsa dönemi de bilinmiyor: her dönemde görünür, doğrulanınca kendi ayına düşer.
+           Kişi bilinmediği için kapsam bugünkü sorumluyla sorulur (kapsam dışı birinin işi listeyi doldurmasın). */
+        if (o.durum === "dogrulanamadi" && (o.gun === null ? true : donemde(o.gun, P))) {
+          if (!is.sorumlu || kapsamda(k, kisi.get(is.sorumlu))) eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: null, gerekce: ATAMA_DOGRULANAMADI, olayTarihi: o.gun });
           continue;
         }
-        if (!gun || !donemde(gun, P) || !gecerli(k, gun)) continue;
-        if (!is.sorumlu) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: null, gerekce: "İşin asıl sorumlusu yok", olayTarihi: gun }); continue; }
-        if (!kapsamda(k, kisi.get(is.sorumlu))) continue;
+        const gun = o.gun;
+        if (o.durum === "yok" || !gun || !donemde(gun, P) || !gecerli(k, gun)) continue;
+        if (o.durum === "sorumlusuz" || !o.kisi) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: null, gerekce: "İşin asıl sorumlusu yok", olayTarihi: gun }); continue; }
+        const kisiId = o.kisi;
+        if (!kapsamda(k, kisi.get(kisiId))) continue;
         const yuzdelik = k.tur === "atama_yuzde" || (k.tur === "tamamlanan_is" && k.oran !== null);
         if (yuzdelik) {
           const s = is.sozlesmeId ? sozlesme.get(is.sozlesmeId) : undefined;
-          if (!s) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: is.sorumlu, gerekce: "İş bir sözleşmeye bağlı değil", olayTarihi: gun }); continue; }
-          if (!imzali(s)) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: is.sorumlu, gerekce: "Bağlı sözleşme imzalı değil", olayTarihi: gun }); continue; }
+          if (!s) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: kisiId, gerekce: "İş bir sözleşmeye bağlı değil", olayTarihi: gun }); continue; }
+          if (!imzali(s)) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: kisiId, gerekce: "Bağlı sözleşme imzalı değil", olayTarihi: gun }); continue; }
           const m = matrahi(k, s);
-          if (m === null) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: is.sorumlu, gerekce: "KDV hariç sözleşme tutarı doğrulanamadı", olayTarihi: gun }); continue; }
+          if (m === null) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, personelId: kisiId, gerekce: "KDV hariç sözleşme tutarı doğrulanamadı", olayTarihi: gun }); continue; }
           const oran = Number(k.oran ?? 0);
-          ekle(k, { birim: `is:${is.id}`, personelId: is.sorumlu, kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, olayTarihi: gun, matrah: m, oran, sabitTutar: null,
+          ekle(k, { birim: `is:${is.id}`, personelId: kisiId, kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, olayTarihi: gun, matrah: m, oran, sabitTutar: null,
             tutar: yuzde(m, oran), paraBirimi: s.paraBirimi,
             bilesenler: { aciklama: `${lira(m, s.paraBirimi)} × %${oran.toLocaleString("tr-TR")}`, sozlesme: s.no, esas: olay === "atama" ? "İlk atama ayı" : "Tamamlanma ayı" } });
         } else {
           const sabit = Number(k.sabitTutar ?? 0);
-          ekle(k, { birim: `is:${is.id}`, personelId: is.sorumlu, kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, olayTarihi: gun, matrah: 0, oran: null, sabitTutar: sabit,
+          ekle(k, { birim: `is:${is.id}`, personelId: kisiId, kaynakTuru: "is", kaynakId: is.id, kaynakRef: ref, olayTarihi: gun, matrah: 0, oran: null, sabitTutar: sabit,
             tutar: sabit, paraBirimi: k.paraBirimi, bilesenler: { aciklama: `İş başına sabit ${lira(sabit, k.paraBirimi)}`, esas: olay === "atama" ? "İlk atama ayı" : "Tamamlanma ayı" } });
         }
       }
@@ -338,16 +375,22 @@ function donemHesabi(g: PrimGirdisi, donem: string): { adaylar: Aday[]; eksikler
       const olay: "atama" | "tamamlanma" = k.olay === "tamamlanma" ? "tamamlanma" : "atama";
       for (const is of g.isler) {
         if (is.durum === "cancelled") continue;
-        const ig = olay === "atama" ? is.ilkAtama : tamam(is) ? is.tamamlanma : null;
-        if (!ig || !donemde(ig, P)) continue;
-        if (!is.sorumlu) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: null, gerekce: "İşin asıl sorumlusu yok", olayTarihi: ig }); continue; }
-        if (!kapsamda(k, kisi.get(is.sorumlu))) continue;
+        const o = isOlayi(is, olay);
+        if (o.durum === "dogrulanamadi" && (o.gun === null ? true : donemde(o.gun, P))) {
+          if (!is.sorumlu || kapsamda(k, kisi.get(is.sorumlu))) eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: null, gerekce: ATAMA_DOGRULANAMADI, olayTarihi: o.gun });
+          continue;
+        }
+        const ig = o.gun;
+        if (o.durum === "yok" || !ig || !donemde(ig, P)) continue;
+        if (o.durum === "sorumlusuz" || !o.kisi) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: null, gerekce: "İşin asıl sorumlusu yok", olayTarihi: ig }); continue; }
+        const kisiId = o.kisi;
+        if (!kapsamda(k, kisi.get(kisiId))) continue;
         const s = is.sozlesmeId ? sozlesme.get(is.sozlesmeId) : undefined;
-        if (adetKipi) { topla(is.sorumlu, 0, k.paraBirimi, is.baslik); continue; }
-        if (!s || !imzali(s)) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: is.sorumlu, gerekce: s ? "Bağlı sözleşme imzalı değil" : "İş bir sözleşmeye bağlı değil", olayTarihi: ig }); continue; }
+        if (adetKipi) { topla(kisiId, 0, k.paraBirimi, is.baslik); continue; }
+        if (!s || !imzali(s)) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: kisiId, gerekce: s ? "Bağlı sözleşme imzalı değil" : "İş bir sözleşmeye bağlı değil", olayTarihi: ig }); continue; }
         const m = matrahi(k, s);
-        if (m === null) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: is.sorumlu, gerekce: "KDV hariç sözleşme tutarı doğrulanamadı", olayTarihi: ig }); continue; }
-        topla(is.sorumlu, m, s.paraBirimi, `${is.baslik} · ${s.no}`);
+        if (m === null) { eksik(k, { kaynakTuru: "is", kaynakId: is.id, kaynakRef: is.baslik, personelId: kisiId, gerekce: "KDV hariç sözleşme tutarı doğrulanamadı", olayTarihi: ig }); continue; }
+        topla(kisiId, m, s.paraBirimi, `${is.baslik} · ${s.no}`);
       }
     }
 

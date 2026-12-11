@@ -2027,7 +2027,7 @@ declare
   kerem uuid := 'abab7e00-0000-4000-8000-000000000001'; tuna uuid := 'abab7e00-0000-4000-8000-000000000002';
   aylin uuid := 'abab7e00-0000-4000-8000-000000000003'; bora uuid := 'abab7e00-0000-4000-8000-000000000004';
   eski uuid := 'abab8a00-0000-4000-8000-000000000003'; yeni uuid := 'abab7a00-0000-4000-8000-000000000001';
-  s1 uuid; s2 uuid; s3 uuid; s4 uuid; s6 uuid; s7 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; j7 uuid; tahsilat uuid := gen_random_uuid();
+  s1 uuid; s2 uuid; s3 uuid; s4 uuid; s6 uuid; s7 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; j7 uuid; j8 uuid; j9 uuid; tahsilat uuid := gen_random_uuid();
   opr uuid := 'abab7d00-0000-4000-8000-000000000001'; k_yuzde uuid := 'abab7c00-0000-4000-8000-000000000003';
 begin
   /* Operasyon sözleşmeleri (İŞ-P1'inki Aylin'in; diğerleri Bora'nın — aynı sözleşmeden satış + operasyon primi). */
@@ -2077,6 +2077,27 @@ begin
     union all
     select '${AKADEMIK}'::uuid, c.opportunity_id, bora, c.signed_at + interval '5 days', null::timestamptz from public.crm_contracts c where c.id = s7;
   perform private.imza_temsilcilerini_gecmisten_yaz();
+
+  /*
+    OPERASYON ATAMASI GEÇMİŞTEN (11.12.2026, migration 20261210203332).
+      • İŞ-P8 ₺20.000: iki ay önce ATANMADAN açıldı, geçen ay Kerem'e atandı, bu ay Tuna'ya devredildi ve
+        Tuna tamamladı. Atama %5'i (₺1.000) GEÇEN AY Kerem'e; "Tamamlanan iş ₺500" BU AY Tuna'ya; açıldığı
+        ayda prim yok. Eskiden atama günü işin açıldığı gün, kişi bugünkü sorumluydu (Tuna, iki ay önce).
+      • İŞ-P9 ₺10.000: kayıt başlangıcından önce açılmış (geçen ay), geçmişinde yalnız "başlangıç" satırı
+        var → "Atama bilgisi doğrulanamadı", hesap dışında; Prim Hesaplama → Doğrula ile kişi + tarih +
+        dayanak girilince kendi ayına düşer.
+  */
+  j8 := pg_temp.prim_sozlesme('SZL-P18', bora, eski, 2000000, 2000000, 'TRY', ay - interval '2 months' + interval '2 days');
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000008', 'Kurulum · İŞ-P8 (üç ay)', j8, 'completed',
+    array[null, kerem, tuna]::uuid[], array[ay - interval '2 months' + interval '3 days', ay - interval '1 month' + interval '4 days', ay + interval '2 days']);
+  update public.operation_workflows set delivered_at = ay + interval '4 days' where id = 'abab7b00-0000-4000-8000-000000000008';
+  j9 := pg_temp.prim_sozlesme('SZL-P19', bora, eski, 1000000, 1000000, 'TRY', ay - interval '1 month' + interval '1 day');
+  perform pg_temp.prim_is('abab7b00-0000-4000-8000-000000000009', 'Bakım · İŞ-P9 (eski, ataması bilinmiyor)', j9, 'in_progress',
+    array[tuna], array[ay - interval '1 month' + interval '2 days']);
+  delete from public.operasyon_atama_gecmisi where workflow_id = 'abab7b00-0000-4000-8000-000000000009';
+  insert into public.operasyon_atama_gecmisi (organization_id, workflow_id, employee_id, basladi, kaynak)
+  values ('${AKADEMIK}', 'abab7b00-0000-4000-8000-000000000009', tuna, now() - interval '1 hour', 'baslangic');
+
   /* İmzadan sonra temsilci değişti: prim imza anındaki temsilcide (Aylin) kalmalı. */
   update public.crm_opportunities set assigned_employee_id = bora where id = (select opportunity_id from public.crm_contracts where id = s1);
 
@@ -2107,7 +2128,9 @@ begin
   ('abab7c00-0000-4000-8000-000000000005', '${AKADEMIK}', 'Yeni müşteri primi', 'satis', 'yeni_musteri', 'imza', array[aylin, bora], '{}', '2026-01-01', 'kdv_dahil',
     null, 100000, 'TRY', '[]', null, 100, array[k_yuzde]::uuid[], 40, 'İlk imzalı sözleşme', '${AKADEMIK_YONETICI}'),
   ('abab7c00-0000-4000-8000-000000000006', '${AKADEMIK}', 'Aylık satış hedefi primi', 'satis', 'satis_hedef', 'donem', array[aylin], '{}', '2026-01-01', 'kdv_dahil',
-    null, 250000, 'TRY', '[]', null, 100, '{}', 50, null, '${AKADEMIK_YONETICI}')
+    null, 250000, 'TRY', '[]', null, 100, '{}', 50, null, '${AKADEMIK_YONETICI}'),
+  ('abab7c00-0000-4000-8000-000000000007', '${AKADEMIK}', 'Tamamlanan iş primi', 'operasyon', 'tamamlanan_is', 'tamamlanma', '{}', array[opr], '2026-01-01', 'kdv_dahil',
+    null, 50000, 'TRY', '[]', null, 100, '{}', 60, 'Teslim anındaki asıl sorumluya', '${AKADEMIK_YONETICI}')
   on conflict (id) do nothing;
 end
 $primtohum$;

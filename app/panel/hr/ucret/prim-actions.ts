@@ -133,6 +133,28 @@ async function imzaTemsilcisiDogrula__impl(f: FormData) {
   yenile();
 }
 
+/*
+  Kayıt başlangıcından (migration 20261210203332) önce açılmış işin ilk
+  atamasını DAYANAKLA doğrular (11.12.2026): kişi, atama tarihi, dayanak ve
+  işlemi yapan veritabanı işlevinde tek işlemde kayda geçer; tarih işin
+  açıldığı gün ile kayıt başlangıcı arasında olmalı. Eskiden atama günü
+  işin açıldığı gün sayılıyor, kişi bugünkü sorumlu oluyordu.
+*/
+async function operasyonAtamasiDogrula__impl(f: FormData) {
+  const { supabase } = await baglam("hr.prim.onayla");
+  const is = String(f.get("is") ?? "");
+  const personel = String(f.get("personel") ?? "");
+  const tarih = String(f.get("atama_tarihi") ?? "");
+  const dayanak = String(f.get("dayanak") ?? "").trim();
+  if (!UUID.test(is) || !UUID.test(personel)) throw new Error("İş ya da personel seçilmedi.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) throw new Error("Atama tarihi girilmeli.");
+  if (tarih > todayInIstanbul()) throw new Error("Atama tarihi bugünden sonra olamaz.");
+  if (dayanak.length < 10 || dayanak.length > 1000) throw new Error("Dayanak 10–1000 karakter olmalı: neye dayanarak bu kişiyi ve tarihi seçtiğinizi yazın.");
+  const { error } = await supabase.rpc("operasyon_atamasini_dogrula", { p_is: is, p_personel: personel, p_atama_tarihi: tarih, p_dayanak: dayanak });
+  if (error) throw new Error("Atama doğrulanamadı: " + error.message);
+  yenile();
+}
+
 export async function primKuraliKaydet(...a: Parameters<typeof primKuraliKaydet__impl>) {
   return runPanelAction(() => primKuraliKaydet__impl(...a), "Prim kuralı kaydedildi.");
 }
@@ -144,4 +166,7 @@ export async function primOnayla(...a: Parameters<typeof primOnayla__impl>) {
 }
 export async function imzaTemsilcisiDogrula(...a: Parameters<typeof imzaTemsilcisiDogrula__impl>) {
   return runPanelAction(() => imzaTemsilcisiDogrula__impl(...a), "Satış temsilcisi doğrulandı.");
+}
+export async function operasyonAtamasiDogrula(...a: Parameters<typeof operasyonAtamasiDogrula__impl>) {
+  return runPanelAction(() => operasyonAtamasiDogrula__impl(...a), "Operasyon ataması doğrulandı.");
 }
