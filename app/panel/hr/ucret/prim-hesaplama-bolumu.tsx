@@ -265,12 +265,13 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                               <form action={imzaTemsilcisiDogrula} className="panel-form kayit-formu">
                                 <input type="hidden" name="sozlesme" value={e.kaynakId} />
                                 <p className="wide kayit-formu-not">İmza tarihi <b>{gun(e.olayTarihi)}</b> · talebin bugünkü sorumlusu <b>{ad(bugunkuSorumlu.get(e.kaynakId) ?? null)}</b> (imzadan sonra devredilmiş olabilir; seçim onunla dolmaz).</p>
-                                <Secim etiket="İmza anındaki temsilci" name="personel" required defaultValue="">
+                                {/* İki sütunlu form ızgarasında seçici metin alanının yüksekliğine uzuyordu (≈120 px): ikisi de tam satır. */}
+                                <div className="wide"><Secim etiket="İmza anındaki temsilci" name="personel" required defaultValue="">
                                   <option value="" disabled>Kişi seçin</option>
                                   {kaynak.personel.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
-                                </Secim>
-                                <MetinAlani etiket="Dayanak" name="dayanak" required minLength={10} maxLength={1000} rows={4}
-                                  aciklama="Neye dayanarak seçtiğinizi yazın: imzalı teklifteki temsilci, müşteri yazışması (tarih), satış yöneticisi onayı…" />
+                                </Secim></div>
+                                <div className="wide"><MetinAlani etiket="Dayanak" name="dayanak" required minLength={10} maxLength={1000} rows={4}
+                                  aciklama="Neye dayanarak seçtiğinizi yazın: imzalı teklifteki temsilci, müşteri yazışması (tarih), satış yöneticisi onayı…" /></div>
                                 <CekmeceFormEylemi bekleyen="Doğrulanıyor…" not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>Doğrula ve kaydet</CekmeceFormEylemi>
                               </form>
                             </PanelDrawer>
