@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { kademeHesapla, onayYuku, paraToplamlari, primHesapla, type MIs, type MOnayli, type MSozlesme, type MTahsilat, type PrimGirdisi, type PrimKurali } from "../../lib/prim-motoru";
+import { kademeHesapla, onayYuku, OPERASYON_OLAY_KURALI, operasyonOlayi, paraToplamlari, primHesapla, type MIs, type MOnayli, type MSozlesme, type MTahsilat, type PrimGirdisi, type PrimKurali } from "../../lib/prim-motoru";
 import { isAtamaOlaylari, type AtamaSatiri } from "../../lib/is-atama-olaylari";
 
 /*
@@ -295,4 +295,24 @@ test("Tekrar onay: onaylı satırlar yüke girmez, onaylı dönem farksızsa dü
   assert.ok(satirlar.every((s) => s.durum === "onayli"));
   assert.equal(onayYuku(satirlar).length, 0);
   assert.equal(primHesapla(g, "2027-01").satirlar.length, 0);
+});
+
+/*
+  Ekrandaki kural metni ile motorun olay seçimi aynı işlevden (11.12.2026):
+  Prim Kuralları, kural formu ve Prim Hesaplama'nın kaynak sütunu
+  operasyonOlayi + OPERASYON_OLAY_* okur. Eşleme ve metnin üç şartı burada sabit.
+*/
+test("operasyon olayı: türden ve seçili olaydan; hedef ve satış kuralı dışında", () => {
+  assert.equal(operasyonOlayi("atama_yuzde", "atama"), "atama");
+  assert.equal(operasyonOlayi("tamamlanan_is", "tamamlanma"), "tamamlanma");
+  assert.equal(operasyonOlayi("is_sabit", "tamamlanma"), "tamamlanma");
+  assert.equal(operasyonOlayi("is_sabit", "atama"), "atama");
+  assert.equal(operasyonOlayi("is_kademeli", "tamamlanma"), "tamamlanma");
+  assert.equal(operasyonOlayi("operasyon_hedef", "donem"), null);
+  assert.equal(operasyonOlayi("sozlesme_yuzde", "imza"), null);
+  assert.match(OPERASYON_OLAY_KURALI.atama, /ilk doğrulanmış atama/);
+  assert.match(OPERASYON_OLAY_KURALI.atama, /bir kez/);
+  assert.match(OPERASYON_OLAY_KURALI.atama, /Devir atama primini taşımaz/);
+  assert.match(OPERASYON_OLAY_KURALI.atama, /eksi düzeltme açılmaz/);
+  assert.match(OPERASYON_OLAY_KURALI.tamamlanma, /teslim tarihindeki asıl sorumlu/);
 });

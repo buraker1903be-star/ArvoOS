@@ -253,7 +253,7 @@ function donemHesabi(g: PrimGirdisi, donem: string): { adaylar: Aday[]; eksikler
 
     /* ── Operasyon: iş başına kurallar ── */
     if (k.ekip === "operasyon" && !kademeli && !hedefli) {
-      const olay: "atama" | "tamamlanma" = k.tur === "tamamlanan_is" ? "tamamlanma" : k.tur === "atama_yuzde" ? "atama" : (k.olay === "tamamlanma" ? "tamamlanma" : "atama");
+      const olay = operasyonOlayi(k.tur, k.olay) ?? "atama";
       for (const is of g.isler) {
         if (is.durum === "cancelled") continue;
         const ref = `${is.baslik}${is.sozlesmeId && sozlesme.get(is.sozlesmeId) ? ` · ${sozlesme.get(is.sozlesmeId)!.no}` : ""}`;
@@ -372,7 +372,7 @@ function donemHesabi(g: PrimGirdisi, donem: string): { adaylar: Aday[]; eksikler
         topla(s.imzaTemsilcisi, m ?? 0, adetKipi ? k.paraBirimi : s.paraBirimi, s.no);
       }
     } else {
-      const olay: "atama" | "tamamlanma" = k.olay === "tamamlanma" ? "tamamlanma" : "atama";
+      const olay = operasyonOlayi(k.tur, k.olay) ?? "atama";
       for (const is of g.isler) {
         if (is.durum === "cancelled") continue;
         const o = isOlayi(is, olay);
@@ -596,4 +596,26 @@ export const TUR_OLAYLARI: Record<PrimTur, PrimOlay[]> = {
   sozlesme_yuzde: ["imza"], satis_sabit: ["imza"], tahsilat_yuzde: ["tahsilat"], satis_kademeli: ["imza"], satis_hedef: ["donem"], yeni_musteri: ["imza"],
   atama_yuzde: ["atama"], is_sabit: ["atama", "tamamlanma"], tamamlanan_is: ["tamamlanma"], is_kademeli: ["atama", "tamamlanma"], operasyon_hedef: ["donem"],
 };
+/*
+  OPERASYON PRİMİNİN KİŞİ VE AY KURALI — TEK METİN (11.12.2026). Motor
+  (aşağıdaki iş başına ve kademeli dallar), Prim Kuralları ekranı ve Prim
+  Hesaplama'nın kaynak sütunu aynı yerden okur: ekranda yazan kural ile
+  hesaplanan kural ayrışamaz. Hedef türü (dönem sonu) bir işin olayına
+  bağlı değil, kuralın dışında.
+*/
+export function operasyonOlayi(tur: PrimTur | string, olay: PrimOlay | string): "atama" | "tamamlanma" | null {
+  if (tur === "tamamlanan_is") return "tamamlanma";
+  if (tur === "atama_yuzde") return "atama";
+  if (tur === "is_sabit" || tur === "is_kademeli") return olay === "tamamlanma" ? "tamamlanma" : "atama";
+  return null;
+}
+export const OPERASYON_OLAY_KURALI: Record<"atama" | "tamamlanma", string> = {
+  atama: "Atama primi, işin ilk doğrulanmış atamasındaki asıl sorumluya, atamanın gerçekleştiği ayda bir kez yazılır. Devir atama primini taşımaz; sırf devir nedeniyle geçmiş tahakkuka eksi düzeltme açılmaz. İlk ataması doğrulanamayan iş “Atama bilgisi doğrulanamadı” olarak hesap dışında kalır.",
+  tamamlanma: "Tamamlanma primi, teslim tarihindeki asıl sorumluya, teslim ayında yazılır.",
+};
+export const OPERASYON_OLAY_KISA: Record<"atama" | "tamamlanma", string> = {
+  atama: "İlk doğrulanmış atamadaki asıl sorumlu · atama ayı · devir taşımaz",
+  tamamlanma: "Teslim tarihindeki asıl sorumlu · teslim ayı",
+};
+
 export const OLAY_ADI: Record<PrimOlay, string> = { imza: "Sözleşme imzası", tahsilat: "Tahsilat / iade", atama: "İşe asıl sorumlu atanması", tamamlanma: "İşin tamamlanması", donem: "Dönem sonu (hedef)" };

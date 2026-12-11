@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Girdi, Secim, MetinAlani, TarihAlani, CokluSecim, Dugme } from "@/app/panel/components/ui";
 import { CekmeceFormEylemi } from "@/app/panel/components/cekmece-form-eylemi";
-import { OLAY_ADI, TUR_ADI, TUR_EKIBI, TUR_OLAYLARI, type PrimTur } from "@/lib/prim-motoru";
+import { OLAY_ADI, TUR_ADI, TUR_EKIBI, TUR_OLAYLARI, type PrimTur, OPERASYON_OLAY_KURALI, operasyonOlayi } from "@/lib/prim-motoru";
 import { primKuraliKaydet } from "./prim-actions";
 import "./ucret.css";
 
@@ -48,6 +48,10 @@ export function PrimKuralFormu({ deger, kilitli, personel, departmanlar, hedefle
   const [birim, setBirim] = useState<"oran" | "tutar">(deger.kademe_birimi ?? "oran");
   const [kademeler, setKademeler] = useState(deger.kademeler?.length ? deger.kademeler : [{ esik: "", deger: "" }, { esik: "", deger: "" }]);
   const olaylar = TUR_OLAYLARI[tur];
+  /* Seçili olay, türle birlikte kuralın kişi/ay metnini belirler (operasyonOlayi); tür değişince geçersiz kalan olay ilkine döner. */
+  const [olaySecimi, setOlaySecimi] = useState<string>(deger.olay ?? olaylar[0]);
+  const olay = (olaylar as string[]).includes(olaySecimi) ? olaySecimi : olaylar[0];
+  const kisiAyKurali = operasyonOlayi(tur, olay);
   const satis = TUR_EKIBI[tur] === "satis";
   const oranGoster = YUZDE.includes(tur) || (IKISI.includes(tur) && hesap === "oran");
   const sabitGoster = SABIT.includes(tur) || (IKISI.includes(tur) && hesap === "sabit");
@@ -65,12 +69,14 @@ export function PrimKuralFormu({ deger, kilitli, personel, departmanlar, hedefle
         <optgroup label="Operasyon">{(Object.keys(TUR_ADI) as PrimTur[]).filter((t) => TUR_EKIBI[t] === "operasyon").map((t) => <option key={t} value={t}>{TUR_ADI[t]}</option>)}</optgroup>
       </Secim>
       {olaylar.length > 1 ? (
-        <Secim etiket="Tetikleyen olay" name="olay" defaultValue={deger.olay ?? olaylar[0]}>
+        <Secim etiket="Tetikleyen olay" name="olay" value={olay} onChange={(e) => setOlaySecimi(e.target.value)}>
           {olaylar.map((o) => <option key={o} value={o}>{OLAY_ADI[o]}</option>)}
         </Secim>
       ) : (
         <div className="os5-alan"><span className="os5-etiket">Tetikleyen olay</span><span className="ucret-sabit-deger">{OLAY_ADI[olaylar[0]]}</span><input type="hidden" name="olay" value={olaylar[0]} /></div>
       )}
+
+      {kisiAyKurali ? <p className="wide ucret-kural-notu" data-kural="operasyon-olay"><b>Kişi ve ay:</b> {OPERASYON_OLAY_KURALI[kisiAyKurali]}</p> : null}
 
       {IKISI.includes(tur) ? (
         <Secim etiket="Hesap" name="hesap" value={hesap} onChange={(e) => setHesap(e.target.value as "oran" | "sabit")}>

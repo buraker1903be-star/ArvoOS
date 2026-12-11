@@ -1,6 +1,9 @@
 /* Ücret ve Hakediş sekmeleri (10.12.2026). Düzen hedefler/maaşlar iskeletinden; burada yalnızca prim ekranlarına özgü küçük parçalar. */
 .ucret-duzeltme { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .ucret-uyari { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--warning); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); color: var(--ink); font-size: var(--fs-sm); }
+/* Operasyon priminin kişi/ay kuralı (Prim Kuralları, kural formu): uyarı değil, bilgi. */
+.ucret-kural-notu { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: var(--os5-kontrol-r); background: var(--info-soft); color: var(--ink); font-size: var(--fs-sm); }
+.ucret-kural-notu b { font-weight: 600; }
 .ucret-sabit-deger { display: flex; align-items: center; min-height: var(--os5-kontrol-h); color: var(--ink); }
 .ucret-kademe { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
 .ucret-kademe-satirlar { display: grid; gap: 8px; }

@@ -5,7 +5,7 @@ import { todayInIstanbul } from "@/lib/istanbul-date";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { liraYazisi } from "@/lib/turkish-amount";
 import { ayEtiketi } from "@/lib/personel-hedefi";
-import { OLAY_ADI, TUR_ADI, type PrimKurali } from "@/lib/prim-motoru";
+import { OLAY_ADI, OPERASYON_OLAY_KISA, OPERASYON_OLAY_KURALI, operasyonOlayi, TUR_ADI, type PrimKurali } from "@/lib/prim-motoru";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { DurumEtiketi } from "@/app/panel/components/ui";
 import { PanelDrawer } from "../../components/panel-drawer";
@@ -146,6 +146,13 @@ export async function PrimKurallariBolumu({ sekmeler, ekip: istenenEkip }: { sek
       </p>
     ) : null}
 
+    {/* Operasyon priminin kişi/ay kuralı açıkça (motorla aynı metin, lib/prim-motoru.ts → OPERASYON_OLAY_KURALI). */}
+    {ekip !== "satis" && kurallar.some(({ k }) => operasyonOlayi(k.tur, k.olay)) ? (
+      <p className="ucret-kural-notu" data-kural="operasyon-olay">
+        <b>Operasyon primi kime ve hangi aya:</b> {OPERASYON_OLAY_KURALI.atama} {OPERASYON_OLAY_KURALI.tamamlanma}
+      </p>
+    ) : null}
+
     <section className="panel-card talep-bilgi hedefler-kart" aria-label="Prim kuralları">
       <ListeSuzgeci eylem="/panel/hr/ucret" sekmeler={[ekipSekmesi("", "Tümü"), ekipSekmesi("satis", "Satış"), ekipSekmesi("operasyon", "Operasyon")]} gizli={[]} />
       {gorunen.length === 0 && kurallar.length ? (
@@ -169,7 +176,7 @@ export async function PrimKurallariBolumu({ sekmeler, ekip: istenenEkip }: { sek
                   <tr key={k.id}>
                     <td><span className="maaslar-deger">{k.ad}<small>{TUR_ADI[k.tur]}{aciklama ? ` · ${aciklama}` : ""}</small></span></td>
                     <td data-label="Ekip"><DurumEtiketi ton={EKIP_TONU[k.ekip]}>{k.ekip === "satis" ? "Satış" : "Operasyon"}</DurumEtiketi></td>
-                    <td data-label="Olay">{OLAY_ADI[k.olay]}</td>
+                    <td data-label="Olay">{(() => { const o = operasyonOlayi(k.tur, k.olay); return o ? <span className="maaslar-deger">{OLAY_ADI[k.olay]}<small>{OPERASYON_OLAY_KISA[o]}</small></span> : OLAY_ADI[k.olay]; })()}</td>
                     <td data-label="Hesap"><span className="maaslar-deger">{hesapYazisi(k)}<small>Öncelik {k.oncelik}{k.birlikte.length ? ` · ${k.birlikte.length} kuralla birlikte` : ""}{k.paraBirimi !== "TRY" ? ` · ${k.paraBirimi}` : ""}</small></span></td>
                     <td data-label="Kapsam">{kapsamYazisi(k)}</td>
                     <td data-label="Geçerlilik">{gun(k.gecerliBas)} – {k.gecerliBit ? gun(k.gecerliBit) : "süresiz"}</td>

@@ -3,7 +3,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { ayEtiketi, aySecenekleri } from "@/lib/personel-hedefi";
-import { onayYuku, paraToplamlari, primHesapla, TUR_ADI, type PrimSatiri, type PrimTur } from "@/lib/prim-motoru";
+import { onayYuku, OPERASYON_OLAY_KISA, OPERASYON_OLAY_KURALI, operasyonOlayi, paraToplamlari, primHesapla, TUR_ADI, type PrimSatiri, type PrimTur } from "@/lib/prim-motoru";
 import { primMatrahiGorur, primTumunuGorur } from "@/lib/ik-sekmeleri";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { BirimliTutar } from "@/app/panel/finance/fn/liste/finans-tablosu";
@@ -243,7 +243,12 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
                 return (
                   <tr key={s.anahtar} data-durum={s.durum}>
                     <td data-label="Personel"><span className="maaslar-deger">{ad(s.personelId)}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.donem.slice(0, 7) !== donem ? ` · ${ayEtiketi(s.donem)} dönemi` : ""}</small></span></td>
-                    <td data-label="Kaynak işlem">{adres ? <Link href={adres}>{s.kaynakRef}</Link> : s.kaynakRef}</td>
+                    {/* Operasyon satırında primin neden bu kişide ve bu ayda olduğu (kural metni motorla aynı yerden). */}
+                    <td data-label="Kaynak işlem">{(() => {
+                      const baglanti = adres ? <Link href={adres}>{s.kaynakRef}</Link> : s.kaynakRef;
+                      const o = s.ekip === "operasyon" && s.kaynakTuru === "is" ? operasyonOlayi(String(s.kuralOzeti.tur ?? ""), String(s.kuralOzeti.olay ?? "")) : null;
+                      return o ? <span className="maaslar-deger">{baglanti}<small data-kural={o} title={OPERASYON_OLAY_KURALI[o]}>{OPERASYON_OLAY_KISA[o]}</small></span> : baglanti;
+                    })()}</td>
                     <td data-label="Olay tarihi">{gun(s.olayTarihi)}</td>
                     <td data-label="Kural"><span className="maaslar-deger">{kural}<small>{TUR_ADI[s.kuralOzeti.tur as PrimTur] ?? ""}{aciklama(s) ? ` · ${aciklama(s)}` : ""}</small></span></td>
                     {matrahGorur ? <td className="crm-col-amount" data-label="Hesaplama esası">{s.matrah ? <span className="fn-birimli">{tl(s.matrah, s.paraBirimi)}</span> : <span className="talep-bos">—</span>}</td> : null}
