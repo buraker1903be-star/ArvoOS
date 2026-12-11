@@ -244,6 +244,7 @@ describe("rapor tutarlılığı — rastgele girdilerle", () => {
         sozlesmeler: Array.from({ length: adet(r, 12) }, () => ({
           opportunity_id: belki(r, `t${adet(r, 14)}`, 0.3), amount: tutar(r),
           status: sec(r, SOZ_DURUM), signed_at: belki(r, an(r)), created_at: an(r),
+          imza_temsilcisi_id: sec(r, KISILER),
         })),
         isler: Array.from({ length: adet(r, 12) }, () => ({
           assigned_employee_id: sec(r, KISILER),

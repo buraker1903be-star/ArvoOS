@@ -14,7 +14,7 @@ import { ayYazisi } from "@/lib/rapor-donemi";
 import "./kokpit.css";
 import { personelTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
-import { ImzaEksikSatiri } from "./imza-eksik";
+import { ImzaEksikSatiri, TemsilciEksikSatiri } from "./imza-eksik";
 import { imzaTarihiEksik } from "@/lib/imza-olcutu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 
@@ -82,7 +82,7 @@ export async function personelVerisi({ supabase, organizationId, donem }: RaporG
        sözleşmelerle sınırlı ve tumSatirlar sayfalıyor. */
     tumSatirlar<PersonelSozlesmesi & { currency: string | null }>("sözleşmeler", (bas, son) =>
       supabase.from("crm_contracts")
-        .select("opportunity_id,amount,currency,status,signed_at,created_at")
+        .select("opportunity_id,amount,currency,status,signed_at,created_at,imza_temsilcisi_id")
         .eq("organization_id", organizationId)
         .in("status", ["signed", "completed"])
         .order("id")
@@ -209,7 +209,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
         ek={<p className="rpk-marj">{hedefOrani !== null
           ? <>Hedef gerçekleşmesi <b>{percent(hedefOrani)}</b> = {money(m.hedefGerceklesenToplam)} ÷ {money(m.hedefToplam)}{m.hedefSurenAy ? " · ay sürüyor" : ""}</>
           : !m.hedefDonemUygun ? "Hedef yok · dönem tam aylara oturmuyor" : "Hedef yok · bu döneme hedef konmamış"}</p>}
-        alt={`${m.sozlesmeAdetToplam} sözleşme · imza tarihi · talebin temsilcisine (TRY)`} doviz={sozlesmeDoviz} />
+        alt={`${m.sozlesmeAdetToplam} sözleşme · imza tarihi · imza anındaki temsilci (TRY)`} doviz={sozlesmeDoviz} />
       <Gosterge ad="Kazanılan talep" ikon="flow" ton="success" deger={String(m.kazanilanToplam)}
         ek={<p className="rpk-marj">Dönemde açılan <b>{acilanTalep}</b> talepten <b>{acilanKazanilan}</b> kazanıldı{m.kazanimTarihsiz ? <> · <b>{m.kazanimTarihsiz}</b> kazanım tarihsiz</> : null}</p>}
         alt="Seçili dönem · ilk sözleşmenin imza tarihi" doviz={null} />
@@ -221,18 +221,19 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
         alt="Seçili dönem · tahakkuk tarihi (TRY)" doviz={null} />
     </section>
     <ImzaEksikSatiri eksik={m.imzaEksik} />
+    <TemsilciEksikSatiri eksik={m.temsilcisizSozlesme} />
 
     <AnaGrafik m={m} />
 
     <section className="rapor-blok" aria-labelledby="rpr05-satis">
       <div className="rapor-blok-bas">
         <h3 id="rpr05-satis">Satış performansı</h3>
-        <span>Üzerine talep atanmış personel · sözleşme tutarına göre</span>
+        <span>Talepler bugünkü sorumluya · sözleşmeler imza tarihine ve imza anındaki temsilciye göre</span>
       </div>
       {m.satis.length ? <>
         {satisTablosu(m, enYuksekTutar, true)}
         <TumunuGor girdi={girdi} anahtar="personel_satis" adet={m.satis.length} baslik="Satış performansı" birim="personel" tam={() => satisTablosu(m, enYuksekTutar, false)} />
-      </> : <p className="rpt-empty-note">Bu dönemde üzerine talep atanmış personel yok.</p>}
+      </> : <p className="rpt-empty-note">Bu dönemde üzerine talep atanmış ya da sözleşme imzalamış personel yok.</p>}
     </section>
 
     <section className="rapor-blok" aria-labelledby="rpr05-operasyon">
@@ -290,7 +291,7 @@ export async function PersonelRaporu(girdi: RaporGirdisi) {
               <tr><th scope="row">Açılan talep<small>Dönemde açılmış, bugün bir kişiye atanmış talep</small></th><td className="rpk-sag">{acilanTalep}</td><td>Açılış tarihi</td></tr>
               <tr><th scope="row">Dönüşüm<small>Dönemde açılan talepten bugün kazanılmış olan ÷ açılan talep · önceki dönem açılıp bu dönem kazanılan paya girmez</small></th><td className="rpk-sag" data-anahtar="donusum">{acilanKazanilan} ÷ {acilanTalep}</td><td>Açılış tarihi</td></tr>
               <tr><th scope="row">Kazanılan talep<small>Talebin ilk sözleşmesinin imzası · sonraki düzenleme kazanımı taşımaz</small></th><td className="rpk-sag" data-anahtar="kazanilan">{m.kazanilanToplam}</td><td>İmza tarihi</td></tr>
-              <tr><th scope="row">Sözleşme tutarı<small>Talebi kişiye atanmış imzalı sözleşme (TRY)</small></th><td className="rpk-sag">{money(m.sozlesmeTutarToplam)}</td><td>İmza tarihi</td></tr>
+              <tr><th scope="row">Sözleşme adedi · tutarı<small>İmza anındaki temsilciye yazılır; talep sonradan devredilse de kişisi değişmez · İK Hedefler ve satış primiyle aynı kural (TRY){m.temsilcisizSozlesme.adet ? ` · temsilcisi kayıtlı olmayan ${m.temsilcisizSozlesme.adet} sözleşme kişiye yazılmadı` : ""}</small></th><td className="rpk-sag" data-anahtar="sozlesme">{m.sozlesmeAdetToplam} · {money(m.sozlesmeTutarToplam)}</td><td>İmza tarihi · imza anındaki temsilci</td></tr>
               <tr><th scope="row">Tamamlanan iş<small>İşin teslimi · tamamlanınca sistem yazar{m.teslimTarihsiz ? ` · içinde teslim tarihi boş ${m.teslimTarihsiz} eski kayıt, son güncelleme tarihiyle` : " · teslim tarihi boş eski kayıt yok"}</small></th><td className="rpk-sag" data-anahtar="tamamlanan">{m.tamamlananToplam}</td><td>Teslim tarihi</td></tr>
               <tr><th scope="row">Devam eden · termini geçmiş<small>Dönemden bağımsız, bugünkü durum</small></th><td className="rpk-sag">{m.aktifIsToplam} · {m.gecikenToplam}</td><td>Bugün</td></tr>
               <tr><th scope="row">Prim (tahakkuk · ödenen)<small>İptal edilen prim girmez</small></th><td className="rpk-sag">{money(m.primTahakkuk)} · {money(m.primOdenen)}</td><td>Tahakkuk · ödeme tarihi</td></tr>
@@ -358,8 +359,8 @@ function satisTablosu(m: PersonelModeli, enYuksekTutar: number, ozet: boolean) {
     <div className="rpt-table-wrap">
       <table className="rpt-table rpp-tablo" data-tablo="satis">
         <caption>
-          Dönüşüm, kişiye atanmış ve bu dönemde açılmış talepten bugün kazanılmış olanların oranıdır; önceki dönemde açılıp bu dönemde kazanılan talep Kazanılan sütununda sayılır, dönüşüme girmez. Sözleşme tutarı, talebi o kişiye atanmış ve bu dönemde
-          imzalanmış sözleşmelerin toplamıdır (sözleşmede personel alanı yok; onu yazan kişi satışı yapan olmak zorunda değil).
+          Dönüşüm, kişiye atanmış ve bu dönemde açılmış talepten bugün kazanılmış olanların oranıdır; önceki dönemde açılıp bu dönemde kazanılan talep Kazanılan sütununda sayılır, dönüşüme girmez. Sözleşme tutarı, bu dönemde
+          imzalanmış ve imza anında temsilcisi o kişi olan sözleşmelerin toplamıdır; talep sonradan başkasına devredilse de satış imzalayan temsilcide kalır (İK Hedefler ve satış primiyle aynı kural).
         </caption>
         {/* Hedef sütunu yalnızca hesaplanabilen dönemde: boş bir sütun, hedefin konmadığını değil tutturulmadığını
             düşündürürdü. Excel çıktısı da aynı koşula bakıyor (lib/rapor-personel, personelSayfalari). */}
@@ -368,7 +369,7 @@ function satisTablosu(m: PersonelModeli, enYuksekTutar: number, ozet: boolean) {
           <th className="rpt-money">Açılan talep<small>açılış tarihi</small></th>
           <th className="rpt-money">Kazanılan<small>ilk imza tarihi</small></th>
           <th>Dönüşüm<small>açılandan kazanılan</small></th>
-          <th className="rpt-money">Sözleşme<small>imza tarihi</small></th>
+          <th className="rpt-money">Sözleşme<small>imza tarihi · imza anındaki temsilci</small></th>
           {m.hedefDonemUygun ? <th className="rpt-money">Hedef</th> : null}
           <th className="rpt-money">Prim<small>tahakkuk</small></th>
         </tr></thead>
