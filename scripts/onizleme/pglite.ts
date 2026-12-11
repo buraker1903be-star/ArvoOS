@@ -1955,6 +1955,7 @@ on conflict (organization_id, module_code) do update set is_enabled = true;
    • SZL-P2 ₺60.000 Aylin (eski müşteri) → hedef ₺180.000 ≥ ₺150.000.
    • İŞ-P1'in sözleşmesi Aylin'in: aynı sözleşmeden hem satış hem operasyon primi.
    • SZL-P3 ₺150.000 Bora; SZL-P4 temsilcisiz (imza anındaki temsilci doğrulanamadı → doğrulama formu).
+   • SZL-P5 ₺40.000 Aylin, GEÇEN AY imzalı: talep devri sonrası geçmiş ay raporu ve primi (İK kabulü).
   Kerem'in panel kullanıcısı var (üye): yetkisizken yalnız kendi onaylı primini görmeli.
 */
 const PRIM_TOHUMU = `
@@ -2048,6 +2049,9 @@ begin
   s2 := pg_temp.prim_sozlesme('SZL-P02', aylin, eski, 6000000, 6000000, 'TRY', ay + interval '6 days');
   s3 := pg_temp.prim_sozlesme('SZL-P03', bora, eski, 15000000, 15000000, 'TRY', ay + interval '3 days');
   s4 := pg_temp.prim_sozlesme('SZL-P04', null, eski, 2500000, 2500000, 'TRY', ay + interval '4 days');
+  /* Geçen ay imzalanmış Aylin sözleşmesi (11.12.2026): İK kabulü talebi arayüzden Bora'ya devredip geçen ayın
+     Personel Performansı raporunda ve prim hesabında satışın Aylin'de kaldığını, sonra geri alıyor. */
+  perform pg_temp.prim_sozlesme('SZL-P05', aylin, eski, 4000000, 4000000, 'TRY', ay - interval '1 month' + interval '5 days');
   /* İmzadan sonra temsilci değişti: prim imza anındaki temsilcide (Aylin) kalmalı. */
   update public.crm_opportunities set assigned_employee_id = bora where id = (select opportunity_id from public.crm_contracts where id = s1);
 
