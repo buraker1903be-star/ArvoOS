@@ -5,6 +5,11 @@ import { MASKE, alanAdi, farkCikar, maskele } from "@/lib/ayar-denetimi";
 test("denetim: yalnızca değişen alanlar kayda girer", () => {
   assert.deepEqual(farkCikar({ primary_color: "#8e6d33", contact_email: "a@b.tt" }, { primary_color: "#1f6f5c", contact_email: "a@b.tt" }), { onceki: { primary_color: "#8e6d33" }, yeni: { primary_color: "#1f6f5c" } });
   assert.equal(farkCikar({ a: 1 }, { a: 1 }), null);
+  // Renk kutusu küçük harf gönderiyor; aynı renk fark sayılmamalı.
+  assert.equal(farkCikar({ primary_color: "#0B2A5B" }, { primary_color: "#0b2a5b" }), null);
+  assert.deepEqual(farkCikar({ primary_color: "#0B2A5B" }, { primary_color: "#0b2a5c" }), { onceki: { primary_color: "#0B2A5B" }, yeni: { primary_color: "#0b2a5c" } });
+  // Renk olmayan metinde harf büyüklüğü hâlâ farktır.
+  assert.notEqual(farkCikar({ legal_name: "Arvo" }, { legal_name: "ARVO" }), null);
   assert.deepEqual(farkCikar({ a: 1, gizli: "x" }, { a: 2, gizli: "y" }, ["a"]), { onceki: { a: 1 }, yeni: { a: 2 } });
 });
 

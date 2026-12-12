@@ -31,7 +31,15 @@ export function maskele(alan: string, deger: unknown): unknown {
   return deger;
 }
 
-const esit = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Eskiden renk kutusu değeri küçük harfle gönderdiği için (#0b2a5b) kayıtta
+// büyük harfle duran aynı renk (#0B2A5B) her kurumsal kimlik kaydında
+// "Marka rengi değişti" diye denetime düşüyordu. Onaltılık renk aynı rengi
+// anlatır; harf büyüklüğü fark sayılmaz.
+const RENK = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+const esit = (a: unknown, b: unknown) => {
+  if (typeof a === "string" && typeof b === "string" && RENK.test(a) && RENK.test(b)) return a.toLowerCase() === b.toLowerCase();
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+};
 
 /**
  * Değişen alanlar, maskeli. `alanlar` verilirse yalnızca onlara bakılır
