@@ -101,6 +101,10 @@ const ALAN_ADLARI: Record<string, string> = {
   Ayrıntıda ham anahtar yerine "Satış Personeli · Teklif silme" yazılır.
 */
 const ROL_ADLARI: Record<string, string> = Object.fromEntries([["owner", "Kurum Sahibi"], ...PERMISSION_ROLES.map((r) => [r.key, r.label])]);
+/** Rol anahtarının ekrandaki adı ("admin" → "Yönetici"); bilinmiyorsa null. */
+export function rolAdi(rol: string | null | undefined): string | null {
+  return rol ? ROL_ADLARI[rol] ?? null : null;
+}
 const modulEtiketi = (k: string) => PERMISSION_MODULES.find((m) => m.key === k)?.label ?? null;
 const yetkiEtiketi = (k: string) => yetkiTanimi(k)?.label ?? null;
 export function alanAdi(k: string): string {

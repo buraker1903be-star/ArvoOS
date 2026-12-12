@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelContext } from "@/lib/panel-context";
 import { formatPersonName } from "@/lib/format-name";
-import { farkCikar, type DenetimModulu } from "@/lib/ayar-denetimi";
+import { farkCikar, rolAdi, type DenetimModulu } from "@/lib/ayar-denetimi";
 
 /*
   AYAR DENETİM KAYDI: SUNUCU (12.12.2026, 20261212190724).
@@ -30,16 +30,26 @@ export type Anlik = (admin: Admin, kurumId: string) => Promise<Record<string, un
 const nextAkisiMi = (hata: unknown) =>
   Boolean(hata && typeof hata === "object" && "digest" in hata && String((hata as { digest: unknown }).digest).startsWith("NEXT_"));
 
+/*
+  Personel kaydı olmayan üye (davetle gelen yönetici gibi) eskiden denetimde
+  "Bilinmeyen kullanıcı" görünüyordu; panel bu durumda adı rolden türetiyor,
+  denetim de aynısını yapar ("Yönetici").
+*/
 async function aktorAdi(admin: Admin, kurumId: string, userId: string): Promise<string | null> {
-  const { data } = await admin.from("hr_employees").select("full_name").eq("organization_id", kurumId).eq("user_id", userId).maybeSingle();
-  return formatPersonName((data as { full_name?: string | null } | null)?.full_name) || null;
+  const [{ data, error }, { data: uye, error: uyeHatasi }] = await Promise.all([
+    admin.from("hr_employees").select("full_name").eq("organization_id", kurumId).eq("user_id", userId).maybeSingle(),
+    admin.from("organization_memberships").select("role").eq("organization_id", kurumId).eq("user_id", userId).maybeSingle(),
+  ]);
+  if (error || uyeHatasi) throw new Error((error ?? uyeHatasi)!.message);
+  return formatPersonName((data as { full_name?: string | null } | null)?.full_name) || rolAdi((uye as { role?: string } | null)?.role) || null;
 }
 
 export async function denetimKaydiYaz(admin: Admin, kayit: {
   kurumId: string; userId: string | null; modul: DenetimModulu; islem: string; hedef?: string | null;
   sonuc: "basarili" | "basarisiz"; onceki?: Record<string, unknown> | null; yeni?: Record<string, unknown> | null; aciklama?: string | null;
 }) {
-  const ad = kayit.userId ? await aktorAdi(admin, kayit.kurumId, kayit.userId).catch(() => null) : null;
+  // Ad okunamazsa kayıt yine yazılır (ekranda üyelikten çözülür); hata günlüğe.
+  const ad = kayit.userId ? await aktorAdi(admin, kayit.kurumId, kayit.userId).catch((hata: unknown) => { console.error("[ayar-denetimi] aktör adı okunamadı", kayit.islem, hata instanceof Error ? hata.message : hata); return null; }) : null;
   const { error } = await admin.from("ayar_denetim_kayitlari").insert({
     organization_id: kayit.kurumId,
     aktor_user_id: kayit.userId,

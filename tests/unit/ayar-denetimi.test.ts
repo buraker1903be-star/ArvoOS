@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MASKE, alanAdi, farkCikar, maskele } from "@/lib/ayar-denetimi";
+import { MASKE, alanAdi, farkCikar, maskele, rolAdi } from "@/lib/ayar-denetimi";
 
 test("denetim: yalnızca değişen alanlar kayda girer", () => {
   assert.deepEqual(farkCikar({ primary_color: "#8e6d33", contact_email: "a@b.tt" }, { primary_color: "#1f6f5c", contact_email: "a@b.tt" }), { onceki: { primary_color: "#8e6d33" }, yeni: { primary_color: "#1f6f5c" } });
@@ -30,4 +30,11 @@ test("alanAdi: yetki anlıklarının anahtarları okunur etiket olur", () => {
   assert.equal(alanAdi("modul.crm"), "Modül · CRM");
   assert.match(alanAdi("yetki.settings.denetim.gor"), /^Yetki · Denetim kayıtları$/);
   assert.equal(alanAdi("bilinmeyen_alan"), "bilinmeyen alan");
+});
+
+test("rolAdi: personel kaydı olmayan üyenin denetimdeki adı", () => {
+  assert.equal(rolAdi("admin"), "Yönetici");
+  assert.equal(rolAdi("owner"), "Kurum Sahibi");
+  assert.equal(rolAdi("yok"), null);
+  assert.equal(rolAdi(null), null);
 });
