@@ -125,7 +125,8 @@
   .os-root .panel-content .talep-tablo .crm-data-table tbody td:not([data-label="Durum"]) .status-pill{min-height:0;padding:0 6px;font-size:11px}
   /* Eylem hücresi: düğme kendi boyunda, ok gizli. */
   .os-root .panel-content .talep-tablo .crm-data-table tbody td.crm-table-actions .crm-row-chevron{display:none}
-  .os-root .panel-content .talep-tablo .crm-data-table tbody td.crm-table-actions :is(button,.panel-secondary,.panel-primary){width:auto;min-height:34px;padding:0 14px;font-size:13px}
+  /* Menü öğesi (button.os-menu-item, çekmece tetiği) hariç: eskiden telefonda satır menüsündeki "Düzenle" 34 px ve kaymış çiziliyordu. */
+  .os-root .panel-content .talep-tablo .crm-data-table tbody td.crm-table-actions :is(button:not(.os-menu-item),.panel-secondary,.panel-primary){width:auto;min-height:34px;padding:0 14px;font-size:13px}
 }
 
 @media (max-width:760px){
