@@ -59,3 +59,5 @@
 }
 .ayar-salt-okunur{display:flex;justify-content:flex-end}
 .ayar-aciklama{margin:0;color:var(--muted);font-size:13.5px}
+/* Panelin genel girdi kuralı (kenarlık, iç boşluk, zemin) aramanın içindeki kutuyu ikinci bir çerçeveyle çiziyordu; çerçeve dıştaki .ayar-arama. */
+.panel-root .ayar-merkez .ayar-arama input{width:auto;height:auto;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0}

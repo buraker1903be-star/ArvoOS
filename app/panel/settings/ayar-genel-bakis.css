@@ -1,6 +1,6 @@
 /* AYARLAR → GENEL BAKIŞ (12.12.2026). Kartlar panel-card; ölçüler panel token'larından. */
 .agb{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
-.agb-ust{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:var(--sp-4);align-items:stretch}
+.agb-ust{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:var(--sp-4);align-items:start}
 .agb-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--sp-4);align-items:stretch}
 .agb-kart{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;padding:var(--sp-4)}
 .agb-kart>header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
