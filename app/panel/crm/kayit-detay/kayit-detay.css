@@ -527,6 +527,10 @@
 }
 .os-root .talep-tablo .crm-data-table tbody td:first-child .crm-row-link:hover{background:var(--surface-2)}
 .os-root .talep-tablo .crm-data-table tbody td :is(a:not(.crm-row-link),button,select,input,summary,details,form){position:relative;z-index:1}
+/* 12.12.2026: AÇIK satır menüsü sonraki satırların denetimlerinin üstünde. Eskiden yukarıdaki kural menünün details'ine de
+   z-index:1 veriyordu; menü kutusunun 40'ı bu kutunun içinde kaldığı için alttaki satırın "⋯" ve "Gör" düğmeleri (aynı 1,
+   DOM'da sonra) menünün üstüne çiziliyor, "Düzenle" yarı örtülüyordu (Departmanlar, Safari ve Chrome). */
+.os-root .talep-tablo .crm-data-table tbody td details.os-menu[open]{z-index:30}
 .os-root .talep-tablo .crm-data-table tbody tr:focus-within td{background:var(--surface-2)}
 /* Eski tablo kuralı 920px en az genişlik veriyordu; kartın içinde tablo
    taşıyor, son sütun (ok) istatistik kartının altında kalıyordu. Tablo

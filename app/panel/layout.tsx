@@ -34,6 +34,7 @@ import { OsAramaDugmesi, OsKomutPaleti } from "./os/os-command-palette";
 import { OsKullaniciMenusu } from "./os/os-user-menu";
 import { OsYanProfil } from "./os/os-yan-profil";
 import { OsMenuKapat } from "./os/os-menu-kapat";
+import { BaslikGorunur } from "./os/baslik-gorunur";
 import { OsCanliSayfa } from "./os/os-canli-yenile";
 import { CustomerLookupHost } from "./crm/customer-lookup";
 import "./panel-tokens.css";
@@ -499,6 +500,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
             <ThemeToggle />
           </div>
           <OsMenuKapat />
+          <BaslikGorunur />
           <OsKullaniciMenusu ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />
         </div>
       </header>

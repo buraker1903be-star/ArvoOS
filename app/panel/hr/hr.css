@@ -171,8 +171,8 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .hr-access-body{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .hr-access-body form{margin:0}
 .hr-access-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.panel-root .hr-access-form select{flex:1 1 220px;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}
-.panel-root .hr-access-form select:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.panel-root .hr-access-form select:not(.os5-secim){flex:1 1 220px;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}
+.panel-root .hr-access-form select:not(.os5-secim):focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 
 /* Departmanlar ve davetler: yan kart listeleri */
 .hr-list{display:flex;flex-direction:column;margin:0 -8px;padding:0;list-style:none}

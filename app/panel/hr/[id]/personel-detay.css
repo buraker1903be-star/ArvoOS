@@ -101,7 +101,10 @@
 .os-root .ik-bos-durum h2{margin:0;color:var(--ink);font-size:var(--fs-lg,18px);font-weight:var(--fw-semibold)}
 .os-root .ik-bos-durum p{max-width:56ch;margin:6px 0 var(--sp-4);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
 .os-root .ik-erisim{display:flex;flex-direction:column;gap:var(--sp-3)}
-.os-root .ik-erisim .hr-access-form label{display:flex;flex:1 1 260px;flex-direction:column;gap:4px;color:var(--muted);font-size:var(--fs-sm)}
+/* Panel rolü: seçici ile "Rolü kaydet" alt çizgide hizalı, seçici en fazla 360 px. Telefonda düğme alta, tam genişlik. */
+.os-root .ik-erisim .hr-access-form{align-items:flex-end;gap:var(--sp-2)}
+.os-root .ik-erisim .ik-rol-secimi{flex:0 1 360px;min-width:0}
+.os-root .ik-erisim .ik-rol-secimi .os5-secim{width:100%}
 .os-root .ik-eylemler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
 .os-root .ik-eylemler form{margin:0}
 
@@ -109,6 +112,8 @@
   .os-root .ik-profil-govde[data-islemli]{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px){
+  .os-root .ik-erisim .ik-rol-secimi{flex:1 1 100%}
+  .os-root .ik-erisim .hr-access-form>button{flex:1 1 100%}
   .os-root .ik-bolum{padding:var(--sp-3) var(--sp-4)}
   .os-root .ik-bolum-bas{flex-direction:column}
   .os-root .ik-bolum>.talep-tablo{margin:0 calc(var(--sp-4) * -1) calc(var(--sp-3) * -1)}

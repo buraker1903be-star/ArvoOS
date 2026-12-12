@@ -22,7 +22,9 @@
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions:is(:empty,:has(>.crm-row-chevron:only-child)){display:none !important}
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions{order:1;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:auto;margin:10px 0 0;padding:0}
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions>*{display:inline-flex;margin:0}
-  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions :is(button,a.panel-secondary,a.panel-primary){min-height:36px;padding:0 14px;font-size:13.5px}
+  /* Menü öğesi (çekmece tetiği button.os-menu-item) bu kuralın dışında: eskiden telefonda menüdeki "Düzenle" 36 px ve 14 px
+     iç boşlukla, yanındaki bağlantı öğesinden kısa ve kaymış çiziliyordu. */
+  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions :is(button:not(.os-menu-item),a.panel-secondary,a.panel-primary){min-height:36px;padding:0 14px;font-size:13.5px}
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions .crm-row-chevron{display:none}
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr>td.mobil-satir{order:0;display:block;width:100%;padding:0;color:var(--muted);font-size:13px;line-height:1.35}
   .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr>td.mobil-satir::before{content:none}

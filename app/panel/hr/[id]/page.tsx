@@ -12,7 +12,7 @@ import { todayInIstanbul } from "@/lib/istanbul-date";
 import { isManagementDepartmentName, MANAGEMENT_EMPLOYMENT_STATUSES } from "@/lib/management-department";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
-import { DurumEtiketi, SekmeBaglantilari, Secici } from "../../components/ui";
+import { DurumEtiketi, SekmeBaglantilari, Secici, Secim } from "../../components/ui";
 import { KisiYetkileri } from "../../settings/permissions/kisi-yetkileri";
 import { DAVET_DURUM_ADLARI, kisininDaveti, OKUNAN_DAVET_DURUMLARI } from "../davet-durumu";
 import { PersonelHareketleri } from "../personel-hareketleri";
@@ -600,15 +600,18 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
                   <form className="hr-access-form" action={updateTeamMemberAccess}>
                     <input type="hidden" name="user_id" value={employee.user_id ?? ""} />
                     {member.is_active ? <input type="hidden" name="is_active" value="on" /> : null}
-                    <label><span>Panel rolü</span>
-                      <select name="role" defaultValue={member.role} aria-label="Panel rolü">
+                    {/* 12.12.2026: panelin standart seçicisi (Secim). Eskiden yerel select bir label'ın içindeydi;
+                        hr.css'teki "flex:1 1 220px" sütun yönlü label'da YÜKSEKLİĞE uygulanıyor ve
+                        Safari'de kutu ~220 px boyunda, düğme ortada yüzer hâlde çiziliyordu. */}
+                    <div className="ik-rol-secimi" data-panel-rolu>
+                      <Secim etiket="Panel rolü" name="role" defaultValue={member.role}>
                         <option value="member">Satış Personeli</option>
                         <option value="operasyoncu">Operasyon Personeli</option>
                         <option value="admin">Yönetici</option>
                         {member.role === "manager" ? <option value="manager">Yönetici (sınırlı)</option> : null}
                         {isOwner ? <option value="owner">Kurum Sahibi</option> : null}
-                      </select>
-                    </label>
+                      </Secim>
+                    </div>
                     <button className="panel-secondary" type="submit">Rolü kaydet</button>
                   </form>
                 )

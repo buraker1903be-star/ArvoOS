@@ -9,5 +9,8 @@
 @media (min-width:761px){
   .os-root .dp-tablo th:first-child{min-width:220px}
   .os-root .dp-tablo :is(th,td).dp-sayi{width:96px}
+  /* crm.css .crm-table-actions{display:flex} işlem hücresini tablo hücresi olmaktan çıkarıyordu: satır zemini ve
+     başlık çizgisi "Ayrılan" sütununda kesiliyor, "⋯" ile "Gör" satırın dışında yüzüyordu. */
+  .os-root .dp-tablo :is(th,td).crm-table-actions{display:table-cell;width:1%;white-space:nowrap;text-align:right;vertical-align:middle}
 }
 .panel-root .pf-secenek.dp-iki{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -413,6 +413,8 @@ html[data-theme="dark"] .panel-secondary{background:linear-gradient(180deg,var(-
 /* Satır içindeki gerçek etkileşimli öğeler kaplamanın üstünde kalmalı,
    yoksa yorum rozeti veya işlem butonları tıklanamaz hale gelir. */
 .crm-page-stack .crm-data-table tbody td :is(a:not(.crm-row-link),button,select,input,summary,details,form){position:relative;z-index:1}
+/* Açık satır menüsü sonraki satırların denetimlerinin üstünde (kayit-detay.css'teki gerekçe). */
+.crm-page-stack .crm-data-table tbody td details.os-menu[open]{z-index:30}
 
 .crm-page-stack .crm-data-table tbody tr:hover{transform:translateY(-1px)}
 .crm-page-stack .crm-data-table tbody tr:focus-within{outline:2px solid var(--accent);outline-offset:2px}
