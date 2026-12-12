@@ -16,7 +16,8 @@ import { usePathname, useSearchParams } from "next/navigation";
   32 px, çubuğun altı 60 px. Safari yenilemede eski kaydırmayı geri
   yüklediği için ilk açılışta da oluyordu.
 
-  Kural yalnızca başlık KISMEN örtülüyken çalışır: tamamen yukarıda
+  Kural başlık KISMEN örtülüyken ya da çubuğa yapışıkken (16 px'ten
+  yakın; kısa sayfadan geçişte 1 px kalıyordu) çalışır: tamamen yukarıda
   kalmışsa (kullanıcı listenin ortasında süzgeç değiştiriyorsa)
   kaydırmaya dokunmaz. Kullanıcının kaydırmasını izlemez; yalnızca
   adres değişince ve ilk açılışta bakar.
@@ -29,7 +30,7 @@ function duzelt() {
   if (!bas || !bar) return;
   const cubukAlt = bar.getBoundingClientRect().bottom;
   const r = bas.getBoundingClientRect();
-  if (r.top >= cubukAlt || r.bottom <= cubukAlt) return;
+  if (r.top >= cubukAlt + BOSLUK || r.bottom <= cubukAlt || window.scrollY <= 0) return;
   const hedef = Math.max(0, Math.round(r.top + window.scrollY - cubukAlt - BOSLUK));
   window.scrollTo({ top: hedef, behavior: "instant" as ScrollBehavior });
 }
