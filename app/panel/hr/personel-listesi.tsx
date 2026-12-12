@@ -12,6 +12,7 @@ import { roleNames } from "./role-names";
 import { simdi } from "../os/genel-bakis";
 import { canSeeHrRecords } from "./hr-tabs";
 import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
+import { eksikSuzgeciCoz, erisimEksikMi, type EksikSuzgeci } from "@/lib/ik-takip";
 
 /*
   PERSONEL LİSTESİ: VERİ VE SATIR (10.12.2026, İK mockup'ı).
@@ -35,14 +36,17 @@ import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
 */
 
 /*
-  gizlilik=eksik (12.12.2026): İK Genel Bakış'taki "Gizlilik sözleşmesi eksik" kartının ve listesinin "Tümünü gör"ü buraya
-  gelir; ölçüt lib/gizlilik-eksik'te, kartla aynı. Sözleşmeleri görme yetkisi (hr-tabs → canSeeHrRecords) yoksa süzgeç
-  yok sayılır ve seçici çizilmez — sözleşme durumu o kişiye bu yoldan da sızmasın.
+  eksik=tumu|erisim|gizlilik (13.12.2026): İK Genel Bakış'taki takip tablosunun sekmeleri ve "Tümünü gör"ü, üstteki iki
+  özet kartı buraya gelir; ölçüt lib/ik-takip'te, kartla ve sekmeyle aynı. Eskiden yalnızca gizlilik=eksik vardı (o adres
+  hâlâ okunuyor); "Panel erişimi" listesinin "Tümünü gör"ü süzgeçsiz listeyi açıyordu. Görme yetkisi olmayan süzgeç yok
+  sayılır ve seçenek çizilmez — erişim ya da sözleşme durumu o kişiye bu yoldan da sızmasın.
 */
-export type PersonelParametreleri = { durum: string; departman: string; arama: string; gizlilik?: string; sirala?: string; yon?: string };
-export const GIZLILIK_SECENEKLERI = [
-  { deger: "", etiket: "Tüm sözleşme durumları" },
-  { deger: "eksik", etiket: "Gizlilik sözleşmesi eksik" },
+export type PersonelParametreleri = { durum: string; departman: string; arama: string; eksik?: string; sirala?: string; yon?: string };
+export const EKSIK_SECENEKLERI: { deger: EksikSuzgeci | ""; etiket: string; gerek: "erisim" | "gizlilik" | "ikisi" | null }[] = [
+  { deger: "", etiket: "Tüm kayıtlar", gerek: null },
+  { deger: "tumu", etiket: "Erişim veya sözleşme eksik", gerek: "ikisi" },
+  { deger: "erisim", etiket: "Panel erişimi eksik", gerek: "erisim" },
+  { deger: "gizlilik", etiket: "Gizlilik sözleşmesi eksik", gerek: "gizlilik" },
 ];
 
 type Department = { id: string; name: string; is_active: boolean };
@@ -67,8 +71,9 @@ export function personelParametreleri(q: Record<string, string | undefined>): Pe
   const durum = DURUM_SECENEKLERI.some((d) => d.deger === q.durum) ? q.durum ?? "" : "";
   /* "yok": departmansız personel (Departmanlar sekmesindeki sayının bağlantısı, 11.12.2026). */
   const departman = q.departman === DEPARTMANSIZ || /^[0-9a-f-]{36}$/i.test(q.departman ?? "") ? q.departman! : "";
-  const gizlilik = q.gizlilik === "eksik" ? "eksik" : "";
-  return { durum, departman, arama: (q.arama ?? "").slice(0, 120), gizlilik, sirala: q.sirala, yon: q.yon };
+  /* Yetkiye göre daraltma bağlamda (eksikSuzgeciCoz); burada yalnızca geçerli değer. */
+  const eksik = eksikSuzgeciCoz(q, { erisim: true, gizlilik: true });
+  return { durum, departman, arama: (q.arama ?? "").slice(0, 120), eksik, sirala: q.sirala, yon: q.yon };
 }
 
 export async function personelListesiBaglami(p: PersonelParametreleri) {
@@ -79,7 +84,8 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const hareketGorur = izin("hr.hareket.gor");
   const primGorur = isPlatformOwner || izin("hr.prim.gor");
   const sozlesmeGorur = canSeeHrRecords({ yetkiler, isPlatformOwner });
-  const gizlilikSuz = sozlesmeGorur && p.gizlilik === "eksik";
+  const eksik = eksikSuzgeciCoz({ eksik: p.eksik }, { erisim: canManageTeam, gizlilik: sozlesmeGorur });
+  const gizlilikSuz = eksik === "gizlilik" || eksik === "tumu";
   const bos = Promise.resolve({ data: [] as never[], error: null });
   const [eR, dR, mR, iR, vR, gR] = await Promise.all([
     supabase.from("hr_employees").select("id,user_id,department_id,employee_no,full_name,job_title,email,phone,employment_status").eq("organization_id", org).order("full_name").order("id"),
@@ -102,6 +108,13 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const departments = (dR.data ?? []) as Department[];
   const depAdi = new Map(departments.map((d) => [d.id, d.name]));
   const uye = new Map(((mR.data ?? []) as Member[]).map((m) => [m.user_id, m]));
+  const uyelikAcik = new Map([...uye].map(([k, m]) => [k, m.is_active]));
+  /* Tümü: iki eksikten BİRİ (birleşim) — Genel Bakış'taki "Tümü" sekmesinin benzersiz kişi kümesi. */
+  const eksikMi = (e: Employee) => {
+    const er = (eksik === "erisim" || eksik === "tumu") && erisimEksikMi(e, uyelikAcik);
+    const gz = (eksik === "gizlilik" || eksik === "tumu") && Boolean(gizlilikEksik?.(e));
+    return er || gz;
+  };
   const davetler = davetleriAyir((iR.data ?? []) as Invitation[], simdi());
   const davetEposta = new Map(davetler.bekleyen.map((d) => [d.email.toLowerCase(), d]));
   const sinir = Date.now() - 2 * 60 * 1000;
@@ -119,7 +132,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const gorunen = employees.filter((e) =>
     (!p.durum || (p.durum === "pasif" ? pasifMi(e) : e.employment_status === p.durum)) &&
     (!p.departman || (p.departman === DEPARTMANSIZ ? !e.department_id || !depAdi.has(e.department_id) : e.department_id === p.departman)) &&
-    (!gizlilikEksik || gizlilikEksik(e)) &&
+    (!eksik || eksikMi(e)) &&
     (!aranan || [e.full_name, e.job_title, e.email, e.phone, e.employee_no].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR").includes(aranan)));
   if (siralama) {
     const deger = (e: Employee) => siralama.kolon === "departman" ? (e.department_id ? depAdi.get(e.department_id) ?? "" : "")
@@ -169,7 +182,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
     );
   }
 
-  return { canManageTeam, hareketGorur, sozlesmeGorur, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
+  return { canManageTeam, hareketGorur, sozlesmeGorur, eksik, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
 }
 
 export type PersonelBaglami = Awaited<ReturnType<typeof personelListesiBaglami>>;

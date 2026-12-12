@@ -17,6 +17,9 @@ a.ogb-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .ogb-sayi-metin strong{color:var(--ink);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .ogb-sayi[data-ton="tehlike"]{border-color:color-mix(in srgb,var(--danger) 55%,var(--line));background:var(--danger-soft)}
 .ogb-sayi[data-ton="tehlike"] :is(.ogb-sayi-simge,.ogb-sayi-metin > span,.ogb-sayi-metin strong){color:var(--danger)}
+/* Uyarı (13.12.2026, İK Genel Bakış mockup'ı): kart zemini NÖTR kalır, yalnızca simge amber. Eksik bir iş
+   tehlike değil; kırmızı zemin dört kartın ikisini alarm gibi gösteriyordu. */
+.ogb-sayi[data-ton="uyari"] .ogb-sayi-simge{color:var(--warning)}
 .ogb-sayi[data-hata]{flex-wrap:wrap}
 .ogb-sayi[data-hata] .ogb-sayi-metin strong{color:var(--dim)}
 .ogb-sayi-hata{display:flex;align-items:center;gap:10px;margin-left:auto;align-self:center}

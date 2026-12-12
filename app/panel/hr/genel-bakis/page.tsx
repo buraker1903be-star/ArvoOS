@@ -4,11 +4,15 @@ import { canSeeHrRecords } from "../hr-tabs";
 import { davetleriAyir, OKUNAN_DAVET_DURUMLARI } from "../davet-durumu";
 import { relativeTime } from "../../crm/last-contact";
 import { gunlukSeri } from "@/lib/gunluk-seri";
-import { GENEL_BAKIS_SATIR, GenelBakis, ListeIzgarasi, ListeKarti, ListeSatiri, SeriKarti, seriBaslangici, simdi } from "../../os/genel-bakis";
+import Link from "next/link";
+import { GENEL_BAKIS_SATIR, GenelBakis, ListeSatiri, SeriKarti, seriBaslangici, simdi } from "../../os/genel-bakis";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { OzetKarti, OzetKartlari, OzetSimge } from "../../components/ozet-karti";
-import { DugmeBaglanti } from "../../components/ui";
-import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
+import { DugmeBaglanti, DurumEtiketi, Sekmeler } from "../../components/ui";
+import { SatirTiklama } from "../../crm/satir-tiklama";
+import { gizlilikDurumu, sayiIyelikEki } from "@/lib/gizlilik-eksik";
+import { eksikAdresi, erisimEksikMi, takipSatirlari, takipSayilari, takipSuz, type EksikSuzgeci, type TakipSatiri } from "@/lib/ik-takip";
+import "./ik-genel-bakis.css";
 
 // İK genel bakış: ekip durumunun özeti. Ana ekranla aynı şablon
 // (os/genel-bakis.tsx, 2026-10): son 14 günde panele giren kişi grafiği ve
@@ -28,13 +32,23 @@ import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
 // departman dağılımı ve son görülenler; 14 günlük giriş grafiği EN ALTTA.
 // Başlıkta tek düğme: "Personeli görüntüle". Her kart yine kendi
 // sayfasının yetkisiyle; okunamayan kartın sayısı "—", sıfır değil.
+//
+// 13.12.2026 (onaylanan mockup): "Dikkat gerektiren kayıtlar" TEK TABLO.
+// Eskiden "Panel erişimi" ve "Gizlilik sözleşmesi" iki ayrı listeydi; iki
+// eksiği olan kişi iki kez görünüyordu ve hangi kişinin kaç işi olduğu
+// satır satır karşılaştırılarak okunuyordu. Artık her kişi bir satır, iki
+// durum iki sütun; Tümü / Panel erişimi / Gizlilik sözleşmesi aynı tabloyu
+// süzer (ölçüt lib/ik-takip, Personel listesinin ?eksik= süzgeciyle aynı).
+// Sağda Departman dağılımı ve Son görülenler alt alta, içerik boyunda.
+// Panel erişimi ve gizlilik kartları nötr zeminde amber simgeyle (eskiden
+// kırmızı zemin).
 
 type Employee = { id: string; user_id: string | null; department_id: string | null; full_name: string; job_title: string | null; email: string | null; employment_status: string; can_receive_sales_requests: boolean };
 type Department = { id: string; name: string; is_active: boolean };
 type Member = { user_id: string; is_active: boolean };
 type Invitation = { id: string; email: string; status: string; expires_at: string; error_message: string | null; created_at: string };
-/* Erişim listesinin sırası: yapılacak iş olanlar üstte. */
-const DURUM_SIRASI = ["invite-failed", "not-invited", "no-email", "invited"];
+/* Erişim eksiklerinin sırası: yapılacak iş olanlar üstte (kapatılmış erişim, davet edilmemişle aynı ağırlıkta). */
+const DURUM_SIRASI = ["invite-failed", "not-invited", "closed", "no-email", "invited"];
 const sira = (durum: string) => {
   const yer = DURUM_SIRASI.indexOf(durum);
   return yer === -1 ? DURUM_SIRASI.length : yer;
@@ -43,8 +57,8 @@ type Presence = { user_id: string; last_seen_at: string };
 type Agreement = { employee_id: string; status: string };
 type Tone = "info" | "gold" | "success" | "danger" | "warning" | "brand" | "neutral";
 
-/* Kart, liste ve "Tümünü gör" aynı süzgeci açar (personel-listesi.tsx → gizlilik). */
-const GIZLILIK_EKSIK = "/panel/hr?gizlilik=eksik";
+/* Takip tablosunda ilk beş kişi; tamamı "Tümünü gör" ile Personel listesinde, seçili süzgeçle. */
+const TAKIP_SATIR = 5;
 const ONLINE_MS = 2 * 60 * 1000; // Personel Hareketleri ile aynı: son 2 dakikada aktif
 
 // Zamana bağlı değerler (saat bileşen gövdesinde okunmaz)
@@ -53,7 +67,8 @@ function clock() {
   return { now, onlineCutoff: now - ONLINE_MS };
 }
 
-export default async function HrOverviewPage() {
+export default async function HrOverviewPage({ searchParams }: { searchParams: Promise<{ takip?: string }> }) {
+  const { takip } = await searchParams;
   const { supabase, membership, modules, isPlatformOwner, yetkiler, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   const organizationId = membership.organization_id;
@@ -117,15 +132,13 @@ export default async function HrOverviewPage() {
   const departments = (departmentData ?? []) as Department[];
   const departmentName = new Map(departments.map((row) => [row.id, row.name]));
   const active = employees.filter((row) => row.employment_status === "active");
-  const onLeave = employees.filter((row) => row.employment_status === "on_leave");
   // Çalışmaya devam edenler (aktif + izinli): erişim ve sözleşme bunlar için anlamlı
   const working = employees.filter((row) => row.employment_status === "active" || row.employment_status === "on_leave");
   const roleOf = (row: Employee) => row.job_title || (row.department_id ? departmentName.get(row.department_id) : null) || "Personel";
 
   // ---- Panel erişimi (sahip/yönetici)
   const memberActive = new Map(((memberData ?? []) as Member[]).map((row) => [row.user_id, row.is_active]));
-  /* Kullanıcısı olup erişimi KAPATILMIŞ personel de "panel erişimi olmayan" kartına sayılır (personel listesindeki "Erişim kapalı"). */
-  const erisimiKapali = working.filter((row) => row.user_id && memberActive.get(row.user_id) === false);
+
   /*
     "Davet edildi" yalnızca GERÇEKTEN yolda olan davet için. Daveti
     gönderilemeyen ya da süresi dolan kişi "davet edildi" görünürse
@@ -137,18 +150,21 @@ export default async function HrOverviewPage() {
     davetleriAyir((invitationData ?? []) as Invitation[], time.now);
   const invitedEmails = new Set(invitations.map((row) => row.email.toLowerCase()));
   const sorunluEmails = new Map(sorunluDavetler.map((row) => [row.email.toLowerCase(), row.sebep]));
-  const withoutAccess = working
-    .filter((row) => !row.user_id)
-    .map((row) => {
-      const eposta = row.email?.toLowerCase();
-      const state = !row.email ? "no-email"
-        : eposta && sorunluEmails.has(eposta) ? "invite-failed"
-        : eposta && invitedEmails.has(eposta) ? "invited"
-        : "not-invited";
-      return { ...row, state, sebep: eposta ? sorunluEmails.get(eposta) ?? null : null };
-    })
-    // Yapılacak iş olanlar üstte: ulaşmayan davet, sonra davet edilmemiş.
-    .sort((a, b) => sira(a.state) - sira(b.state) || a.full_name.localeCompare(b.full_name, "tr"));
+  /*
+    Erişim durumu kişi başına. Kullanıcısı olup üyeliği AÇIK olmayan
+    (kapatılmış ya da silinmiş) personel de eksik sayılır — personel
+    listesindeki "Erişim kapalı" (ölçüt lib/ik-takip → erisimEksikMi).
+  */
+  const erisimDurumu = (row: Employee): { state: string; sebep: string | null } => {
+    if (row.user_id) return { state: memberActive.get(row.user_id) === true ? "ok" : "closed", sebep: null };
+    const eposta = row.email?.toLowerCase();
+    const state = !row.email ? "no-email"
+      : eposta && sorunluEmails.has(eposta) ? "invite-failed"
+      : eposta && invitedEmails.has(eposta) ? "invited"
+      : "not-invited";
+    return { state, sebep: eposta ? sorunluEmails.get(eposta) ?? null : null };
+  };
+  const erisimEksik = (row: Employee) => erisimEksikMi(row, memberActive);
 
   // ---- Çevrimiçi (sahip/yönetici/sınırlı yönetici)
   const lastSeen = new Map(((presenceData ?? []) as Presence[]).map((row) => [row.user_id, row.last_seen_at]));
@@ -160,7 +176,6 @@ export default async function HrOverviewPage() {
   /* Ölçüt lib/gizlilik-eksik'te: personel listesinin ?gizlilik=eksik süzgeci de oradan sayar (kart = liste = süzgeç). */
   const gizlilik = gizlilikDurumu((agreementData ?? []) as Agreement[]);
   const pendingIds = gizlilik.bekleyen;
-  const unsigned = employees.filter(gizlilik.eksikMi).sort((a, b) => Number(pendingIds.has(b.id)) - Number(pendingIds.has(a.id)) || a.full_name.localeCompare(b.full_name, "tr"));
 
   // ---- Departman dağılımı (herkes)
   const departmentCounts = departments
@@ -184,15 +199,108 @@ export default async function HrOverviewPage() {
   const stateLabel: Record<string, { tone: Tone; label: string }> = {
     "invite-failed": { tone: "danger", label: "Davet ulaşmadı" },
     "not-invited": { tone: "warning", label: "Davet edilmedi" },
-    "no-email": { tone: "neutral", label: "E-posta yok" },
+    "no-email": { tone: "warning", label: "E-posta yok" },
     invited: { tone: "info", label: "Davet gönderildi" },
+    closed: { tone: "warning", label: "Erişim kapalı" },
+    ok: { tone: "success", label: "Erişim var" },
   };
 
-  /* Dikkat gerektiren: ulaşmayan davet, davet edilmemiş erişimsiz personel ve sözleşmesiz personel tek listede, yapılacak işe göre. */
-  const dikkat = [
-    ...(canManageTeam && !uyelikHatasi && !davetHatasi ? withoutAccess.filter((row) => row.state !== "invited").map((row) => ({ row, grup: "erisim", ton: stateLabel[row.state].tone, etiket: stateLabel[row.state].label, alt: row.sebep ?? `${roleOf(row)} · panel erişimi yok`, sira: row.state === "invite-failed" ? 0 : 1 })) : []),
-    ...(canSeeRecords && !sozlesmeHatasi ? unsigned.map((row) => ({ row, grup: "sozlesme", ton: (pendingIds.has(row.id) ? "info" : "warning") as Tone, etiket: pendingIds.has(row.id) ? "İmza bekliyor" : "Sözleşme yok", alt: `${roleOf(row)} · gizlilik sözleşmesi`, sira: pendingIds.has(row.id) ? 3 : 2 })) : []),
-  ].sort((a, b) => a.sira - b.sira || a.row.full_name.localeCompare(b.row.full_name, "tr"));
+  /*
+    TAKİP TABLOSU. Görme yetkisi olmayan ya da okunamayan ölçüt null:
+    o sütun, sekme ve sayı hiç çizilmez (okunamayan veri "eksik yok" diye
+    görünmesin; kartı "—" ve başlıktaki uyarı söylüyor).
+  */
+  const erisimSutunu = canManageTeam && !uyelikHatasi && !davetHatasi;
+  const gizlilikSutunu = canSeeRecords && !sozlesmeHatasi;
+  const takipHatasi = (canManageTeam && Boolean(uyelikHatasi || davetHatasi)) || (canSeeRecords && Boolean(sozlesmeHatasi));
+  const takipSatirlariHepsi = takipSatirlari(employees, {
+    erisim: erisimSutunu ? erisimEksik : null,
+    gizlilik: gizlilikSutunu ? gizlilik.eksikMi : null,
+    // İki eksikli kişilerden sonra yapılacak işe göre: ulaşmayan davet en üstte.
+    oncelik: (row) => (erisimSutunu && erisimEksik(row) ? sira(erisimDurumu(row).state) : DURUM_SIRASI.length),
+  });
+  const sayilar = takipSayilari(takipSatirlariHepsi);
+  const erisimKartSayisi = working.filter(erisimEksik).length;
+  const gizlilikKartSayisi = employees.filter(gizlilik.eksikMi).length;
+  /* Satırdan doğrudan sekmeye: personel profilinin sekme yetkileriyle aynı ([id]/page.tsx → gorunur). */
+  const erisimSekmesi = canManageTeam || izin("hr.hareket.gor") || izin("settings.yetki.yonet");
+  const ozlukSekmesi = izin("hr.ozluk.yonet") || izin("hr.gizlilik.gor");
+
+  const durumHucresi = (row: Employee, tur: "erisim" | "gizlilik") => {
+    const ad = formatPersonName(row.full_name);
+    const { tone, label, title } = tur === "erisim"
+      ? (() => { const d = erisimDurumu(row); return { ...stateLabel[d.state], title: d.sebep ?? undefined }; })()
+      : gizlilik.eksikMi(row)
+        ? pendingIds.has(row.id) ? { tone: "info" as Tone, label: "İmza bekliyor", title: undefined } : { tone: "warning" as Tone, label: "Sözleşme yok", title: undefined }
+        : { tone: "success" as Tone, label: "İmzalı", title: undefined };
+    const etiket = <DurumEtiketi ton={tone} title={title}>{label}</DurumEtiketi>;
+    const yetkili = tur === "erisim" ? erisimSekmesi : ozlukSekmesi;
+    if (!yetkili) return etiket;
+    const sekme = tur === "erisim" ? "erisim" : "ozluk";
+    return (
+      <Link className="ikg-durum" href={`/panel/hr/${row.id}?sekme=${sekme}`} data-tam-sayfa=""
+        aria-label={`${ad}: ${label} — ${tur === "erisim" ? "Erişim ve Yetkiler" : "Özlük"} sekmesini aç`}>{etiket}</Link>
+    );
+  };
+
+  const takipTablosu = (suzgec: EksikSuzgeci) => {
+    const liste = takipSuz(takipSatirlariHepsi, suzgec);
+    const gosterilen = liste.slice(0, TAKIP_SATIR);
+    if (!liste.length) {
+      return <p className="ikg-bos">{suzgec === "erisim" ? "Panel erişimi eksik personel yok." : suzgec === "gizlilik" ? "Gizlilik sözleşmesi eksik personel yok." : "Panel erişimi ve gizlilik sözleşmeleri tamam."}</p>;
+    }
+    return (
+      <>
+        <div className="ikg-tablo-kap">
+          <table className="ikg-tablo">
+            <thead>
+              <tr>
+                <th scope="col">Personel</th>
+                {erisimSutunu ? <th scope="col">Panel erişimi</th> : null}
+                {gizlilikSutunu ? <th scope="col">Gizlilik sözleşmesi</th> : null}
+                <th scope="col">İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gosterilen.map(({ kisi }: TakipSatiri<Employee>) => (
+                <tr key={kisi.id}>
+                  <td data-label="Personel" className="ikg-kisi">
+                    <b>{formatPersonName(kisi.full_name)}</b>
+                    <small>{roleOf(kisi)}</small>
+                  </td>
+                  {erisimSutunu ? <td data-label="Panel erişimi">{durumHucresi(kisi, "erisim")}</td> : null}
+                  {gizlilikSutunu ? <td data-label="Gizlilik sözleşmesi">{durumHucresi(kisi, "gizlilik")}</td> : null}
+                  <td className="ikg-islem">
+                    {/* Tam sayfa profil; satır tıklaması da buraya gider ve dönüşü kaydeder (SatirTiklama tamSayfa). */}
+                    <Link className="crm-row-link ikg-detay" href={`/panel/hr/${kisi.id}`} data-tam-sayfa="" aria-label={`${formatPersonName(kisi.full_name)} profilini aç`}>
+                      Detaylar
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <SatirTiklama tamSayfa />
+        </div>
+        <footer className="ikg-alt">
+          <span data-liste-notu="">{liste.length > gosterilen.length ? `${liste.length} kişiden ${gosterilen.length}’${sayiIyelikEki(gosterilen.length)} gösteriliyor` : `${liste.length} kişi`}</span>
+          <Link className="ikg-tumu" href={eksikAdresi(suzgec)} data-tumu="">
+            Tümünü gör
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </Link>
+        </footer>
+      </>
+    );
+  };
+
+  const sekmeTanimlari = ([
+    ["tumu", "Tümü", erisimSutunu || gizlilikSutunu],
+    ["erisim", "Panel erişimi", erisimSutunu],
+    ["gizlilik", "Gizlilik sözleşmesi", gizlilikSutunu],
+  ] as const).filter(([, , gorunur]) => gorunur);
+  const takipGorunur = canManageTeam || canSeeRecords;
+  const ekipBoyu = Math.max(1, working.length);
 
   return (
     <GenelBakis
@@ -204,58 +312,79 @@ export default async function HrOverviewPage() {
       <OzetKartlari etiket="Ekip özeti">
         <OzetKarti ad="Aktif personel" simge={<OzetSimge ad="ekip" />} deger={active.length} href="/panel/hr?durum=active" />
         {canSeeRecords ? <OzetKarti ad="Çevrimiçi" simge={<OzetSimge ad="sinyal" />} deger={varlikHatasi ? null : online.length} href="/panel/hr" /> : null}
-        {canManageTeam ? <OzetKarti ad="Panel erişimi olmayan" simge={<OzetSimge ad="kilit" />} deger={uyelikHatasi || davetHatasi ? null : withoutAccess.length + erisimiKapali.length} href="/panel/hr" ton="tehlike" /> : null}
-        {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : unsigned.length} href={GIZLILIK_EKSIK} ton="tehlike" /> : null}
+        {/* Kart sayısı = "Panel erişimi" sekmesinin sayısı = Personel'in ?eksik=erisim süzgeci (lib/ik-takip). */}
+        {canManageTeam ? <OzetKarti ad="Panel erişimi olmayan" simge={<OzetSimge ad="kilit" />} deger={uyelikHatasi || davetHatasi ? null : erisimKartSayisi} href={eksikAdresi("erisim")} ton="uyari" /> : null}
+        {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : gizlilikKartSayisi} href={eksikAdresi("gizlilik")} ton="uyari" /> : null}
       </OzetKartlari>
 
-      <ListeIzgarasi etiket="Ekip durumu" icerikBoyu>
-        {canManageTeam || canSeeRecords ? (
-          <ListeKarti baslik="Dikkat gerektiren kayıtlar" alt={dikkat.length ? `${dikkat.length} kayıt işlem bekliyor` : "İşlem bekleyen kayıt yok"} bos="Panel erişimi ve gizlilik sözleşmeleri tamam." hata={Boolean(uyelikHatasi || davetHatasi || sozlesmeHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={dikkat.length}
-            /* Mockup (10.12.2026): erişim ve sözleşme ayrı başlıkta; eskiden tek karışık listeydi ve hangi işin kime düştüğü satır satır okunuyordu. */
-            gruplar={([["erisim", "Panel erişimi"], ["sozlesme", "Gizlilik sözleşmesi"]] as const).map(([anahtar, ad]) => ({
-              anahtar, baslik: ad, ton: anahtar === "erisim" && dikkat.some((d) => d.sira === 0) ? "danger" as const : "neutral" as const,
-              /* Liste altı satırla sınırlı: başlık toplamı yazar, altında "8 kayıttan 6'sı gösteriliyor" (12.12.2026). Gizlilik
-                 grubunun "Tümünü gör"ü üst kartla aynı süzgeci açar; panel erişimi için personel listesinde süzgeç yok. */
-              toplam: dikkat.filter((d) => d.grup === anahtar).length,
-              tumu: anahtar === "sozlesme" ? GIZLILIK_EKSIK : undefined,
-              satirlar: dikkat.filter((d) => d.grup === anahtar).slice(0, GENEL_BAKIS_SATIR).map(({ row, ton, etiket, alt }) => (
-                <ListeSatiri key={`${row.id}-${etiket}`} href={`/panel/hr/${row.id}`} baslik={formatPersonName(row.full_name)} alt={alt}
-                  sag={<span className="status-pill" data-tone={ton}>{etiket}</span>} />
-              )),
-            }))}>
-          </ListeKarti>
+      <div className="ikg-duzen" data-takip={takipGorunur ? "" : undefined}>
+        {takipGorunur ? (
+          <section className="dash-card ikg-takip" aria-labelledby="ikg-takip-baslik">
+            <header className="dash-card-head"><h2 id="ikg-takip-baslik">Dikkat gerektiren kayıtlar</h2></header>
+            {takipHatasi && !sekmeTanimlari.length ? (
+              <p className="ikg-bos ikg-bos--hata" role="status">Dikkat gerektiren kayıtlar yüklenemedi. Sayfayı yenileyin; sorun sürerse destek kaydı açın.</p>
+            ) : !sayilar.tumu ? (
+              <p className="ikg-bos">{takipHatasi ? "Bir kısım bilgi okunamadı; okunabilen kayıtlarda eksik yok." : "Panel erişimi ve gizlilik sözleşmeleri tamam."}</p>
+            ) : (
+              <Sekmeler
+                etiket="Dikkat gerektiren kayıtları süz"
+                className="ikg-sekmeler"
+                adresAnahtari="takip"
+                baslangic={takip}
+                sekmeler={sekmeTanimlari.map(([kimlik, ad]) => ({
+                  kimlik,
+                  etiket: <>{ad} <span className="os5-sekme-sayi">{sayilar[kimlik]}</span></>,
+                  icerik: takipTablosu(kimlik),
+                }))}
+              />
+            )}
+          </section>
         ) : null}
 
-        <ListeKarti baslik="Departman dağılımı" alt={`${active.length} aktif${onLeave.length ? ` · ${onLeave.length} izinli` : ""} personel`} bos="Henüz personel kaydı yok. Personel sayfasından “Yeni personel” ile ekleyin." href="/panel/hr?sekme=departmanlar" hrefEtiket="Departmanları görüntüle" sayi={departmentCounts.length}>
-          {departmentCounts.slice(0, GENEL_BAKIS_SATIR).map((row) => (
-            <ListeSatiri
-              key={row.id}
-              href={row.id === "none" ? "/panel/hr?sekme=departmanlar" : `/panel/hr?departman=${row.id}`}
-              baslik={row.name}
-              alt={`%${Math.round((row.count / Math.max(1, working.length)) * 100)} · ekibin payı`}
-              sag={<span className="status-pill" data-tone="neutral">{row.count} kişi</span>}
-            />
-          ))}
-        </ListeKarti>
+        <div className="ikg-yan">
+          <section className="dash-card ikg-kart" aria-labelledby="ikg-departman-baslik">
+            <header className="dash-card-head"><h2 id="ikg-departman-baslik">Departman dağılımı</h2></header>
+            {departmentCounts.length ? (
+              <ul className="ikg-dagilim">
+                {departmentCounts.slice(0, GENEL_BAKIS_SATIR).map((row) => (
+                  <li key={row.id}>
+                    <Link href={row.id === "none" ? "/panel/hr?departman=yok" : `/panel/hr?departman=${row.id}`} aria-label={`${row.name}: ${row.count} kişi`}>
+                      <span className="ikg-dagilim-ad">{row.name}</span>
+                      <span className="ikg-dagilim-cubuk" aria-hidden="true"><i style={{ width: `${Math.round((row.count / ekipBoyu) * 100)}%` }} /></span>
+                      <strong>{row.count}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="ikg-bos">Henüz personel kaydı yok. Personel sayfasından “Yeni personel” ile ekleyin.</p>}
+          </section>
 
-        {canSeeRecords ? (
-          <ListeKarti baslik="Son görülenler" alt={online.length ? `${online.length} kişi şu an çevrimiçi` : "Şu an çevrimiçi kimse yok"} bos="Henüz panele giriş yapan personel yok." hata={Boolean(varlikHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={recent.length}>
-            {recent.slice(0, GENEL_BAKIS_SATIR).map((row) => {
-              const seen = lastSeen.get(row.user_id!)!;
-              const isOnline = Date.parse(seen) >= time.onlineCutoff;
-              return (
-                <ListeSatiri
-                  key={row.id}
-                  href={`/panel/hr/${row.id}?hareket=7`}
-                  baslik={formatPersonName(row.full_name)}
-                  alt={roleOf(row)}
-                  sag={<span className="status-pill" data-tone={isOnline ? "success" : "neutral"}>{isOnline ? "Çevrimiçi" : relativeTime(seen)}</span>}
-                />
-              );
-            })}
-          </ListeKarti>
-        ) : null}
-      </ListeIzgarasi>
+          {canSeeRecords ? (
+            <section className="dash-card ikg-kart" aria-labelledby="ikg-son-baslik">
+              <header className="dash-card-head"><h2 id="ikg-son-baslik">Son görülenler</h2></header>
+              {varlikHatasi ? (
+                <p className="ikg-bos ikg-bos--hata" role="status">Son görülenler yüklenemedi. Sayfayı yenileyin; sorun sürerse destek kaydı açın.</p>
+              ) : recent.length ? (
+                <ul className="dash-col-list">
+                  {recent.slice(0, GENEL_BAKIS_SATIR).map((row) => {
+                    const seen = lastSeen.get(row.user_id!)!;
+                    const isOnline = Date.parse(seen) >= time.onlineCutoff;
+                    return (
+                      <ListeSatiri
+                        key={row.id}
+                        href={`/panel/hr/${row.id}?hareket=7`}
+                        baslik={formatPersonName(row.full_name)}
+                        alt={roleOf(row)}
+                        sag={<span className="status-pill" data-tone={isOnline ? "success" : "neutral"}>{isOnline ? "Çevrimiçi" : relativeTime(seen)}</span>}
+                      />
+                    );
+                  })}
+                </ul>
+              ) : <p className="ikg-bos">Henüz panele giriş yapan personel yok.</p>}
+            </section>
+          ) : null}
+        </div>
+      </div>
 
       {/* Giriş grafiği en altta (talimat): özet ve yapılacaklar önce. */}
       {canSeeActivity ? <SeriKarti baslik="Panel etkinliği" alt="Son 14 gün · günde panele giren farklı kişi" seri={seri} adet="kişi" hata={Boolean(girisError)} /> : null}

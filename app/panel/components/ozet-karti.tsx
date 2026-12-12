@@ -20,7 +20,8 @@ export function OzetKarti({ ad, simge, deger, href, ton, hataEylemi }: {
   /** null: okunamadı. */
   deger: number | null;
   href: string;
-  ton?: "tehlike";
+  /** tehlike: kırmızı zemin; uyari: nötr zemin, amber simge. Yalnızca değer sıfırdan büyükse. */
+  ton?: "tehlike" | "uyari";
   hataEylemi?: ReactNode;
 }) {
   if (deger === null) {
