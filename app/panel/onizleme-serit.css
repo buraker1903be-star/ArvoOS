@@ -177,6 +177,9 @@
 .onizleme-serit[data-kucuk] .onizleme-serit-dugme { margin: 0; }
 @media (min-width: 761px) {
   .panel-root.os-root:has(> .onizleme-serit[data-kucuk]) { --onizleme-alt-pay: 40px; }
+  /* İçeriğin sağ boşluğu en az işaret kadar (4 + 30 px + pay). Tablette sayfa boşluğu ~24 px; kart içinde yatay kayan
+     tablonun görünen son hücresi kart kenarına kadar uzandığı için 30 px'lik işaret onu kesiyordu (WebKit, 1024 px). */
+  .panel-root.os-root:has(> .onizleme-serit[data-kucuk]) .panel-content { padding-right: max(var(--sp-8, 32px), 38px); }
 }
 /* Telefonda küçük işaret şeridin bandında, sağda; bant alt payı olarak kalıyor ki içerik kaymasın. */
 @media (max-width: 760px) {
