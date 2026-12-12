@@ -39,8 +39,10 @@
    yatay kayar (yukarıdaki overflow), telefonda satırlar zaten kart. */
 @media (min-width: 761px) {
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(1) { width: 38%; min-width: 280px; }
-  /* Personel ve tarih SABİT genişlik: "width:1%" otomatik tablo düzeninde yüzde sütunu sayılıp artan genişlikten pay alıyordu (200 px). */
+  /* Personel ve tarih sabit genişlik; kaynak sütunu artan genişliği alır. */
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(2) { width: 150px; }
+  /* Ortak liste kuralı (talep-tablo td[data-label="Personel"]{min-width:200px}) burada da sütunu 200 px'te tutuyordu. */
+  .os-root .talep-tablo .crm-data-table.ucret-dogrulanamayan td[data-label="Personel"] { min-width: 0; }
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(3) { min-width: 220px; }
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(4) { min-width: 200px; }
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(5) { width: 110px; white-space: nowrap; }
