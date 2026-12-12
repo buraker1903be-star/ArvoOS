@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { sektorAdi } from "@/lib/sektorler";
@@ -28,9 +27,10 @@ import { arvoWhatsappKontrol } from "./whatsapp/actions";
 import "../crm/kayit-detay/kayit-detay.css";
 import "./settings-legal.css";
 import "./settings.css";
+import { AyarGenelBakis } from "./genel-bakis";
+import { Panelim } from "./panelim";
 import "../components/kayit-formu.css";
 
-const roleNames: Record<string, string> = {owner:"Kurum Sahibi",admin:"Yönetici",manager:"Yönetici",member:"Satış Personeli",operasyoncu:"Operasyon Personeli"};
 const integrationCodes = new Set(["banking","payments","e_invoice","billing","integrations","domains"]);
 const domainStatusLabels: Record<string, string> = { pending: "Doğrulama bekleniyor", verified: "Doğrulandı", failed: "Doğrulanamadı" };
 const domainStatusTones: Record<string, StgTone> = { pending: "warning", verified: "success", failed: "danger" };
@@ -77,13 +77,19 @@ const BOLUMLER = [
   { id: "devir-formu", icon: "doc", label: "Devir formu", grup: "Operasyon", modul: "operations" },
 ] as const;
 type BolumKodu = (typeof BOLUMLER)[number]["id"];
+/* Yönetim merkezi (12.12.2026): kendi bileşeni olan iki ekran. Varsayılan
+   artık Genel Bakış; eski "genel" (kurum bilgileri) ?bolum=genel ile açılır. */
+const MERKEZ_BOLUMLERI = new Set(["genel-bakis", "panelim"]);
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ bolum?: string; baglanti?: string; belge?: string; tur?: string }> }) {
   const { bolum: istenenBolum, baglanti: istenenBaglanti, belge: istenenBelge, tur: istenenTur } = await searchParams;
   const { organization, membership, modules, supabase, izin } = await getPanelContext();
   const enabledCodes = new Set(modules.map((module) => module.code));
   const gorunenBolumler = BOLUMLER.filter((aday) => !("modul" in aday) || enabledCodes.has(aday.modul));
-  const bolum: BolumKodu = gorunenBolumler.find((aday) => aday.id === istenenBolum)?.id ?? "genel";
+  const merkez = !istenenBolum || MERKEZ_BOLUMLERI.has(istenenBolum) || !gorunenBolumler.some((aday) => aday.id === istenenBolum);
+  if (merkez && istenenBolum === "panelim") return <Panelim />;
+  if (merkez) return <AyarGenelBakis />;
+  const bolum: BolumKodu = gorunenBolumler.find((aday) => aday.id === istenenBolum)!.id;
   const integrations = modules.filter((module) => integrationCodes.has(module.code));
   const canManage = izin("settings.kurum.yonet");
   /* Adım şablonlarının kendi yetkisi var (operations.sablon.yonet):
@@ -210,37 +216,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     kaydırma iki kaydırma demek olurdu.
   */
   return <main className="talep cari stg ayar-duzen">
-    <header className="talep-bas ayar-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">YÖNETİM</small>
-        <h1>Ayarlar</h1>
-      </div>
-      <div className="talep-bas-eylem">
-        <span className="status-pill" data-tone="gold">{roleNames[membership.role] ?? membership.role}</span>
-        {duzenleyebilir ? null : <StgReadOnly />}
-      </div>
-    </header>
-
+    {/* Başlık ve bölüm menüsü yönetim merkezi kabuğunda (layout.tsx); salt okunur uyarısı burada kaldı. */}
+    {duzenleyebilir ? null : <div className="ayar-salt-okunur"><StgReadOnly /></div>}
     <div className="ayar-govde">
-      {/* Sekmeler bağlantı: sunucu hangi bölümü çizeceğini adresten
-          okuyor, geri tuşu ve paylaşılan adres çalışıyor. */}
-      <nav className="stg-nav ayar-ray" aria-label="Ayar bölümleri">
-        {gorunenBolumler.map((aday, sira) => (
-          <Fragment key={aday.id}>
-          {"grup" in aday && (sira === 0 || !("grup" in gorunenBolumler[sira - 1]) || (gorunenBolumler[sira - 1] as { grup?: string }).grup !== aday.grup)
-            ? <span className="ayar-ray-grup">{aday.grup}</span>
-            : null}
-          <Link
-            href={aday.id === "genel" ? "/panel/settings" : `/panel/settings?bolum=${aday.id}`}
-            className={aday.id === bolum ? "is-active" : undefined}
-            aria-current={aday.id === bolum ? "page" : undefined}
-          >
-            <StgIcon name={aday.icon} size={16} />{aday.label}
-          </Link>
-          </Fragment>
-        ))}
-      </nav>
-
       <div className="ayar-panel">
       {/* Özet şeridi yalnızca Genel'de: her sekmede tekrar etmesi,
           asıl işin (form) yerini alıyordu. Ton rengi bilgi taşıyor —
@@ -553,6 +531,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         RSC yanıtı bulamaz ve izin ekranı hiç açılmaz. Yönlendirme
                         tarayıcının adres çubuğunda olmak zorunda.
                       */}
+                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- yukarıdaki gerekçe: hedef Google'a 302 dönen bir rota. */}
                       <a className="panel-primary" href="/panel/settings/mail/baglan">{posta.durum === "bagli" ? "Google iznini yenile" : "Google ile bağlan"}</a>
                       <span>Son eşitleme: <b>{paytrDate(posta.sonEsitleme)}</b></span>
                       {/* Geçmiş tarama turlara yayılıyor; "hâlâ iniyor" demek

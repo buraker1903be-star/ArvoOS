@@ -1,0 +1,134 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPanelContext } from "@/lib/panel-context";
+import { formatPersonName } from "@/lib/format-name";
+import { farkCikar, type DenetimModulu } from "@/lib/ayar-denetimi";
+
+/*
+  AYAR DENETİM KAYDI: SUNUCU (12.12.2026, 20261212190724).
+
+  Kurum ayarı ve yetki değişikliği yapan sunucu işlemleri
+  `denetimliCalistir` ile sarılır: işlemden ÖNCE ve SONRA kaydın anlık
+  görüntüsü alınır, yalnızca değişen alanlar (lib/ayar-denetimi → maskeli)
+  "basarili" olarak yazılır; işlem hata verirse sebebiyle "basarisiz"
+  yazılır ve hata aynen fırlatılır. Kim ve hangi kurum OTURUMDAN alınır,
+  istemciden gelen hiçbir alan kayda kimlik olarak girmez.
+
+  Yazan service_role: tabloda authenticated için INSERT yok, yani kayıt
+  tarayıcıdan uydurulamaz. Anlık görüntü de service_role ile okunuyor —
+  RLS'in kişiye göre süzdüğü bir okuma "önce" ve "sonra"yı farklı kümelerle
+  karşılaştırabilirdi. Okuma her zaman oturumdaki kurumla sınırlı.
+
+  Kayıt yazılamazsa (anahtar eksik, tablo henüz yok) işlem DÜŞMEZ:
+  denetim kaydı ayarın kendisinden önemli değil, ama günlüğe yazılır.
+*/
+
+type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
+export type Anlik = (admin: Admin, kurumId: string) => Promise<Record<string, unknown> | null>;
+
+/* Next'in yönlendirme/404 denetim akışı hata değil: başarı sayılır. */
+const nextAkisiMi = (hata: unknown) =>
+  Boolean(hata && typeof hata === "object" && "digest" in hata && String((hata as { digest: unknown }).digest).startsWith("NEXT_"));
+
+async function aktorAdi(admin: Admin, kurumId: string, userId: string): Promise<string | null> {
+  const { data } = await admin.from("hr_employees").select("full_name").eq("organization_id", kurumId).eq("user_id", userId).maybeSingle();
+  return formatPersonName((data as { full_name?: string | null } | null)?.full_name) || null;
+}
+
+export async function denetimKaydiYaz(admin: Admin, kayit: {
+  kurumId: string; userId: string | null; modul: DenetimModulu; islem: string; hedef?: string | null;
+  sonuc: "basarili" | "basarisiz"; onceki?: Record<string, unknown> | null; yeni?: Record<string, unknown> | null; aciklama?: string | null;
+}) {
+  const ad = kayit.userId ? await aktorAdi(admin, kayit.kurumId, kayit.userId).catch(() => null) : null;
+  const { error } = await admin.from("ayar_denetim_kayitlari").insert({
+    organization_id: kayit.kurumId,
+    aktor_user_id: kayit.userId,
+    aktor_adi: ad,
+    modul: kayit.modul,
+    islem: kayit.islem,
+    hedef: kayit.hedef?.slice(0, 300) ?? null,
+    sonuc: kayit.sonuc,
+    onceki: kayit.onceki ?? null,
+    yeni: kayit.yeni ?? null,
+    aciklama: kayit.aciklama?.slice(0, 1000) ?? null,
+  });
+  if (error) console.error("[ayar-denetimi] kayıt yazılamadı", kayit.islem, error.message);
+}
+
+export async function denetimliCalistir<T>(
+  tanim: { modul: DenetimModulu; islem: string; hedef?: string | null; anlik: Anlik; alanlar?: readonly string[] },
+  is: () => Promise<T>,
+): Promise<T> {
+  const { userId, membership } = await getPanelContext();
+  const kurumId = membership.organization_id;
+  const admin = createAdminClient();
+  if (!admin) {
+    console.error("[ayar-denetimi] service_role yok; denetim kaydı yazılmadan devam ediliyor", tanim.islem);
+    return is();
+  }
+  const oku = () => tanim.anlik(admin, kurumId).catch((hata: unknown) => {
+    console.error("[ayar-denetimi] anlık görüntü okunamadı", tanim.islem, hata instanceof Error ? hata.message : hata);
+    return null;
+  });
+  const once = await oku();
+  const sonrasiniYaz = async () => {
+    const sonra = await oku();
+    if (!once || !sonra) return;
+    const fark = farkCikar(once, sonra, tanim.alanlar);
+    if (fark) await denetimKaydiYaz(admin, { kurumId, userId, modul: tanim.modul, islem: tanim.islem, hedef: tanim.hedef, sonuc: "basarili", ...fark });
+  };
+  try {
+    const sonuc = await is();
+    await sonrasiniYaz();
+    return sonuc;
+  } catch (hata) {
+    if (nextAkisiMi(hata)) { await sonrasiniYaz(); throw hata; }
+    const mesaj = hata instanceof Error ? hata.message : "Bilinmeyen hata";
+    await denetimKaydiYaz(admin, { kurumId, userId, modul: tanim.modul, islem: tanim.islem, hedef: tanim.hedef, sonuc: "basarisiz", aciklama: mesaj });
+    throw hata;
+  }
+}
+
+/* ---- Anlık görüntüler ---- */
+
+/** Kurum satırının verilen sütunları. */
+export const kurumAnligi = (alanlar: readonly string[]): Anlik => async (admin, kurumId) => {
+  const { data, error } = await admin.from("organizations").select(alanlar.join(",")).eq("id", kurumId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data ?? {}) as unknown as Record<string, unknown>;
+};
+
+/** Rol tablosu: "rol.anahtar" → değer. */
+export const rolTablosuAnligi = (tablo: "role_module_permissions" | "role_capability_permissions"): Anlik => async (admin, kurumId) => {
+  const [anahtar, deger] = tablo === "role_module_permissions" ? ["module_key", "can_access"] : ["capability_key", "allowed"];
+  const { data, error } = await admin.from(tablo).select(`role,${anahtar},${deger}`).eq("organization_id", kurumId);
+  if (error) throw new Error(error.message);
+  return Object.fromEntries(((data ?? []) as unknown as Record<string, unknown>[]).map((r) => [`${r.role}.${r[anahtar]}`, r[deger]]));
+};
+
+/** Tek kişinin rolü, erişimi ve kişiye özel modül/işlem istisnaları. */
+export const kisiYetkiAnligi = (userId: string): Anlik => async (admin, kurumId) => {
+  const [uyelik, moduller, yetkiler] = await Promise.all([
+    admin.from("organization_memberships").select("role,is_active").eq("organization_id", kurumId).eq("user_id", userId).maybeSingle(),
+    admin.from("member_module_permissions").select("module_key,can_access").eq("organization_id", kurumId).eq("user_id", userId),
+    admin.from("member_capability_permissions").select("capability_key,allowed").eq("organization_id", kurumId).eq("user_id", userId),
+  ]);
+  const hata = uyelik.error ?? moduller.error ?? yetkiler.error;
+  if (hata) throw new Error(hata.message);
+  const u = (uyelik.data ?? {}) as { role?: string; is_active?: boolean };
+  return {
+    role: u.role ?? null,
+    is_active: u.is_active ?? null,
+    ...Object.fromEntries(((moduller.data ?? []) as { module_key: string; can_access: boolean }[]).map((r) => [`modul.${r.module_key}`, r.can_access])),
+    ...Object.fromEntries(((yetkiler.data ?? []) as { capability_key: string; allowed: boolean }[]).map((r) => [`yetki.${r.capability_key}`, r.allowed])),
+  };
+};
+
+/** Kayıtta "hedef" olarak yazılacak kişi adı (yoksa e-posta, o da yoksa "Kullanıcı"). */
+export async function kisiAdi(userId: string): Promise<string> {
+  const admin = createAdminClient();
+  const { membership } = await getPanelContext();
+  if (!admin || !/^[0-9a-f-]{36}$/i.test(userId)) return "Kullanıcı";
+  const ad = await aktorAdi(admin, membership.organization_id, userId).catch(() => null);
+  return ad || "Kullanıcı";
+}

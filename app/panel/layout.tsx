@@ -6,6 +6,10 @@ import Link from "next/link";
 import { getPanelContextErisimdenBagimsiz as getPanelContext } from "@/lib/panel-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantTheme } from "@/lib/tenant-theme";
+import { panelTercihleriniOku } from "@/lib/panel-tercihleri-sunucu";
+import { menuSirala, vurguHex } from "@/lib/panel-tercihleri";
+import { ayarAramaGirdileri } from "@/lib/ayarlar-gezinme";
+import { TemaEsitle, kayitliTemaBetigi } from "./os/tema-esitle";
 import { getLoginBrand } from "@/lib/login-branding";
 import { logout } from "./actions";
 import { ThemeToggle } from "./theme-toggle";
@@ -47,6 +51,7 @@ import "./panel-mobile.css";
 import "./panel-compact.css";
 import "./panel-premium.css";
 import "./panel-tables.css";
+import "./yogunluk.css";
 // Ham .status-pill yazan eski ekranlar da ortak etiket biçimine geçsin (DurumEtiketi bileşeni de import ediyor).
 import "./components/ui/durum-etiketi.css";
 import "./panel-motion.css";
@@ -431,7 +436,14 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   // Beyaz etiket: kurum kendi marka rengini seçtiyse tüm panel vurgusu
   // (buton, aktif menü, rozet, odak halkası) o renge döner. Seçmediyse
   // panel-tokens.css içindeki fallback ArvoOS yeşilini kullanır.
-  const tenantStyle = isPlatformOrg ? {} : tenantTheme(organization.brand_color);
+  /*
+    Panelim (12.12.2026): kişinin vurgu tercihi kurum rengine BAKMADAN
+    önce gelir — yalnızca bu kişinin ekranını boyar; "kurum" seçiliyse
+    eskisi gibi marka rengi. Kurucu konsolu kapsam dışı (tercih okunmaz).
+  */
+  const panelim = konsolHostu ? null : await panelTercihleriniOku();
+  const tercihler = panelim?.tercihler ?? null;
+  const tenantStyle = isPlatformOrg ? {} : tenantTheme((tercihler ? vurguHex(tercihler.vurgu) : null) ?? organization.brand_color);
   const agreementBanner = pendingAgreement
     ? <Link href={`/panel/confidentiality/${pendingAgreement.id}`} className="panel-agreement-banner"><span>Gizlilik sözleşmeniz imza bekliyor.</span><b>İncele ve İmzala →</b></Link>
     : null;
@@ -455,6 +467,27 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       mesajlar: messagesInit ? { okunmamis: messageUnreadCount } : null,
       erisim: { yetkiler, isPlatformOwner },
     });
+    /*
+      Menü tercihi YALNIZCA görünürlüktür: uygulama listesi (Ctrl+K, üst
+      konum, bölüm menüsü, modülün kendi sol menüsü) tam kalır, sol menünün
+      sırası ve telefon alt çubuğu kişinin tercihini izler. Erişim kuralı
+      (paket, rol, hiddenModuleKeys) osUygulamalari'nde değişmeden uygulanır;
+      gizlenen modülün adresi açılmaya devam eder.
+    */
+    const VARSAYILAN_SIRA = ["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"];
+    const izinliAnahtarlar = uygulamalar.filter((u) => !u.yalnizBaslatici).map((u) => u.key);
+    const tabanSira = [...VARSAYILAN_SIRA.filter((k) => izinliAnahtarlar.includes(k)), ...izinliAnahtarlar.filter((k) => !VARSAYILAN_SIRA.includes(k))];
+    const menuGizli = new Set((tercihler?.menuGizli ?? []).filter((k) => k !== "home" && k !== "settings"));
+    const kisiselSira = menuSirala(tabanSira, tercihler?.menuSirasi ?? []);
+    const yanMenuSirasi = kisiselSira.filter((k) => !menuGizli.has(k));
+    const mobilTercih = { sira: tercihler?.menuSirasi.length ? kisiselSira : [], gizli: [...menuGizli] };
+    const postaUyarisiAcik = tercihler?.postaUyarisi ?? true;
+    // Ctrl+K'nın ayar sonuçları Ayarlar aramasıyla aynı listeden ve erişim kuralından.
+    const ayarSayfalari = uygulamalar.some((u) => u.key === "settings")
+      ? ayarAramaGirdileri({ yetkiler, moduller: new Set(modules.map((m) => m.code)) })
+          .filter((g) => g.href !== "/panel/settings")
+          .map((g) => ({ label: g.yol === "Ayarlar" ? g.baslik : `${g.baslik} (${g.yol.replace("Ayarlar › ", "")})`, href: g.href }))
+      : [];
     const sunucuAni = sunucuAniAl();
     const varlik = Object.fromEntries(((varlikSatirlari ?? []) as { user_id: string; last_seen_at: string }[]).map((s) => [s.user_id, s.last_seen_at]));
     const ekip = ((ekipSatirlari ?? []) as { user_id: string; full_name: string | null }[])
@@ -468,7 +501,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       : <i aria-hidden="true">{basHarf(brandName)}</i>;
     sure.bitir();
     /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
-    return <div className="panel-root os-root os-yanli" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
+    return <div className="panel-root os-root os-yanli" style={tenantStyle} data-yogunluk={tercihler?.yogunluk ?? "standart"}><OnizlemeSerit />{tercihler?.tema ? <script dangerouslySetInnerHTML={{ __html: kayitliTemaBetigi(tercihler.tema) }} /> : null}<TemaEsitle kayitli={tercihler?.tema ?? null} />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
       <PresenceHeartbeat />
       <NavProgress />
       <GlobalActionFeedback />
@@ -494,7 +527,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
             {postaGorunur ? <OsPostaDugmesi okunmamis={postaOkunmamis} /> : null}
             {/* Yeni posta anlık uyarısı rozetin yanında doğuyor; kutusu
                 üst çubuğun altına, sağa çıkıyor (os-shell.css). */}
-            {postaGorunur ? <OsPostaUyarisi organizationId={membership.organization_id} /> : null}
+            {postaGorunur && postaUyarisiAcik ? <OsPostaUyarisi organizationId={membership.organization_id} /> : null}
             {messagesInit ? <MessagesDrawer init={messagesInit} /> : null}
             <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} />
             <ThemeToggle />
@@ -532,11 +565,12 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
           />
         }
         yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
-        yanMenuSirasi={["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"]}
+        yanMenuSirasi={yanMenuSirasi}
+        mobilTercih={mobilTercih}
       />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}
       <OsUygulamaKabugu />
-      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} />}
+      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} ayarSayfalari={ayarSayfalari} />}
       <OsCanliSayfa organizationId={membership.organization_id} />
       {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görüp müşteri sorgulama yeteneği olana (crm.musteri.sorgula). */}
       {uygulamalar.some((u) => u.key === "crm") && izin("crm.musteri.sorgula") ? <CustomerLookupHost /> : null}

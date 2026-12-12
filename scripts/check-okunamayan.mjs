@@ -38,6 +38,9 @@ const EKRANLAR = [
   "app/panel/operations/page.tsx",
   "app/panel/finance/genel-bakis/page.tsx",
   "app/panel/hr/genel-bakis/page.tsx",
+  // Ayarlar yönetim merkezi (12.12.2026): Genel Bakış kartları ve denetim listesi birer sonuç.
+  "app/panel/settings/genel-bakis.tsx",
+  "app/panel/settings/denetim/page.tsx",
   "app/panel/analitik/page.tsx",
   "app/panel/analitik/canli/page.tsx",
   "app/panel/analitik/kurulum/page.tsx",

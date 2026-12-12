@@ -1,4 +1,6 @@
 import { sureOlcer } from "@/lib/sure-olcumu";
+import { panelTercihleriniOku } from "@/lib/panel-tercihleri-sunucu";
+import type { AnaKartKodu } from "@/lib/panel-tercihleri";
 import { headers } from "next/headers";
 import { getPanelContext } from "@/lib/panel-context";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
@@ -227,6 +229,14 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   if (kartHatalari.length) console.error("[panel] ana ekran sayı kartları okunamadı", { organizationId, hatalar: kartHatalari.map((k) => `${k.baslik}: ${k.sonuc.hata}`) });
   if (gecikenSayisi?.hata) console.error("[panel] geciken işler sayılamadı", { organizationId, hata: gecikenSayisi.hata });
 
+  /*
+    Panelim (12.12.2026): kişinin gizlediği ana ekran kartları çizilmez.
+    Yalnızca görünüm tercihi — kartın verisi zaten yetkiye göre okunuyor,
+    gizlemek hiçbir yetkiyi değiştirmez; Ayarlar → Panelim'den geri açılır.
+  */
+  const { tercihler } = await panelTercihleriniOku();
+  const kartAcik = (kod: AnaKartKodu) => !tercihler.anaKartlarGizli.includes(kod);
+
   sure.bitir();
   return (
     <GenelBakis
@@ -238,20 +248,20 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
         talep={talepFormu ? { ...talepFormu, canAssign: izin("crm.kayit.ata"), sorgulayabilir: izin("crm.musteri.sorgula") } : null}
       />}
     >
-      <AnaSayiKartlari kartlar={sayiKartlari} />
+      {kartAcik("sayilar") ? <AnaSayiKartlari kartlar={sayiKartlari} /> : null}
       <AnaIzgara>
-        {talepGirebilir ? <Oncelikler veri={oncelikVerisi} href="/panel/crm/genel-bakis" /> : null}
-        {canSeeOperations ? (
+        {talepGirebilir && kartAcik("oncelikler") ? <Oncelikler veri={oncelikVerisi} href="/panel/crm/genel-bakis" /> : null}
+        {canSeeOperations && kartAcik("teslimler") ? (
           <YaklasanTeslimler satirlar={teslimSatirlari} href="/panel/operations/isler?sira=termin"
             /* Sayı okunamadıysa bağlantı yine durur (sayısız): geciken işler kaybolmasın. */
             geciken={gecikenSayisi && (gecikenSayisi.sayi === null || gecikenSayisi.sayi > 0) ? { sayi: gecikenSayisi.sayi, href: BEKLEYEN_LISTELER.geciken } : null} />
         ) : null}
-        {canSeeCrm ? (
+        {canSeeCrm && kartAcik("talep_hareketi") ? (
           <SeriKarti baslik="Talep hareketi" alt="Son 14 günde gelen talepler" seri={trend} adet="talep" hata={Boolean(talepError)}
             bos={hicKayitYok ? "İlk talebinizi girdiğinizde günlük dağılım burada çizilir." : "Son 14 günde yeni talep yok."}
             eylem={modulAcik("crm") ? { href: "/panel/crm?yeni=talep", etiket: "+ Yeni talep" } : undefined} />
         ) : null}
-        {canSeeCrm || canSeeOperations ? <SonEtkinlikler satirlar={etkinlikSatirlari} /> : null}
+        {(canSeeCrm || canSeeOperations) && kartAcik("etkinlikler") ? <SonEtkinlikler satirlar={etkinlikSatirlari} /> : null}
       </AnaIzgara>
     </GenelBakis>
   );

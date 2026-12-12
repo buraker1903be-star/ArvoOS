@@ -8,6 +8,16 @@ import { getPanelContext } from "@/lib/panel-context";
 import { LEGAL_FIELDS, firstLegalError, legalDetailsFrom, normalizeLegalDetails, validateLegalDetails } from "./legal-details";
 import { uploadOrganizationImage } from "@/lib/organization-assets";
 import { assertYetki } from "@/lib/yetkiler";
+import { denetimliCalistir, kurumAnligi } from "@/lib/ayar-denetimi-sunucu";
+
+/*
+  Denetim kaydı (12.12.2026, Ayarlar yönetim merkezi): her işlem
+  denetimliCalistir ile sarılı; önceki/yeni değerler kurum satırının bu
+  sütunlarından, hassas olanlar (IBAN, vergi no) maskeli. Alan adının DNS
+  doğrulama kayıtları kayda girmiyor: uzun ve teknik, durum yeterli.
+*/
+const KIMLIK_ALANLARI = ["logo_url", "favicon_url", "primary_color", "document_footer", "contact_email", "contact_phone", "website_url", "signature_stamp_url", "revision_days", "tracking_show_phases"] as const;
+const ALAN_ADI_ALANLARI = ["custom_domain", "custom_domain_status"] as const;
 
 const text = (formData: FormData, key: string, max = 500) =>
   String(formData.get(key) ?? "").trim().slice(0, max);
@@ -219,14 +229,14 @@ async function checkCustomDomainStatus__impl() {
 
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
 export async function updateDocumentBranding(...args: Parameters<typeof updateDocumentBranding__impl>) {
-  return runPanelAction(() => updateDocumentBranding__impl(...args), "Belge ayarları kaydedildi");
+  return runPanelAction(() => denetimliCalistir({ modul: "kurum", islem: "kurumsal_kimlik", hedef: "Kurumsal kimlik", anlik: kurumAnligi(KIMLIK_ALANLARI) }, () => updateDocumentBranding__impl(...args)), "Belge ayarları kaydedildi");
 }
 export async function updateLegalDetails(...args: Parameters<typeof updateLegalDetails__impl>) {
-  return runPanelAction(() => updateLegalDetails__impl(...args), "Kurum bilgileri kaydedildi");
+  return runPanelAction(() => denetimliCalistir({ modul: "kurum", islem: "resmi_bilgiler", hedef: "Resmi bilgiler", anlik: kurumAnligi(LEGAL_FIELDS) }, () => updateLegalDetails__impl(...args)), "Kurum bilgileri kaydedildi");
 }
 export async function updateCustomDomain(...args: Parameters<typeof updateCustomDomain__impl>) {
-  return runPanelAction(() => updateCustomDomain__impl(...args), "Alan adı kaydedildi");
+  return runPanelAction(() => denetimliCalistir({ modul: "kurum", islem: "alan_adi", hedef: "Alan adı", anlik: kurumAnligi(ALAN_ADI_ALANLARI) }, () => updateCustomDomain__impl(...args)), "Alan adı kaydedildi");
 }
 export async function checkCustomDomainStatus(...args: Parameters<typeof checkCustomDomainStatus__impl>) {
-  return runPanelAction(() => checkCustomDomainStatus__impl(...args));
+  return runPanelAction(() => denetimliCalistir({ modul: "kurum", islem: "alan_adi_dogrulama", hedef: "Alan adı", anlik: kurumAnligi(ALAN_ADI_ALANLARI) }, () => checkCustomDomainStatus__impl(...args)));
 }

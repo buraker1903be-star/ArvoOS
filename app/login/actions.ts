@@ -28,5 +28,6 @@ export async function login(formData: FormData) {
   /* Hata kodu açıklamaya çevriliyor: çok deneme ya da doğrulanmamış e-posta
      "parola hatalı" değil (lib/giris-hatasi). */
   if (error) redirect(`/login?error=${girisHataAnahtari(error)}`);
-  redirect("/panel");
+  // Panelim (12.12.2026): açılış kişinin başlangıç sayfası; /panel/baslangic yönlendirir.
+  redirect("/panel/baslangic");
 }

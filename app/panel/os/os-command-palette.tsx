@@ -27,8 +27,10 @@ type Oge = { id: string; grup: string; label: string; ipucu?: string; ikon: OsIk
   yetki kararı burada verilmiyor, gizlenen bir şeyi göstermemek için
   aynı listeden besleniyor.
 */
-export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu = false }: {
+export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu = false, ayarSayfalari = [] }: {
   uygulamalar: OsUygulama[];
+  /** Ayarlar ekranları (12.12.2026): yalnızca kişinin erişebildikleri (lib/ayarlar-gezinme → ayarAramaGirdileri). */
+  ayarSayfalari?: { label: string; href: string }[];
   cikis: () => Promise<void>;
   /*
     "… için müşteri ve talep geçmişini ara" satırı: YALNIZCA
@@ -96,6 +98,9 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
       tur: "git",
       href: s.href,
     })),
+    ...ayarSayfalari
+      .filter((a) => !osSayfalari(uygulamalar).some((s) => s.href === a.href))
+      .map((a): Oge => ({ id: `ayar:${a.href}`, grup: "Sayfalar", label: a.label, ipucu: "Ayarlar", ikon: ikonu.get("settings") ?? "apps", tur: "git", href: a.href })),
     { id: "komut:tema", grup: "Komutlar", label: "Aydınlık / karanlık temaya geç", ikon: "moon", tur: "tema" },
     { id: "komut:cikis", grup: "Komutlar", label: "Çıkış yap", ikon: "logout", tur: "cikis" },
   ];

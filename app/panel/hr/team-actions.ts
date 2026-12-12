@@ -1,5 +1,7 @@
 "use server";
 
+import { denetimliCalistir, kisiAdi, kisiYetkiAnligi } from "@/lib/ayar-denetimi-sunucu";
+
 import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 
 import { headers } from "next/headers";
@@ -257,8 +259,12 @@ async function cancelInvitation__impl(formData: FormData) {
 }
 
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
+/* Rol ve panel erişimi değişikliği yetki değişikliğidir: ayar denetim kaydına (12.12.2026). */
 export async function updateTeamMemberAccess(...args: Parameters<typeof updateTeamMemberAccess__impl>) {
-  return runPanelAction(() => updateTeamMemberAccess__impl(...args));
+  return runPanelAction(async () => {
+    const hedef = String(args[0].get("user_id") ?? "").trim();
+    return denetimliCalistir({ modul: "yetki", islem: "panel_erisimi", hedef: await kisiAdi(hedef), anlik: kisiYetkiAnligi(hedef), alanlar: ["role", "is_active"] }, () => updateTeamMemberAccess__impl(...args));
+  });
 }
 export async function cancelInvitation(...args: Parameters<typeof cancelInvitation__impl>) {
   return runPanelAction(() => cancelInvitation__impl(...args));
@@ -306,7 +312,10 @@ async function erisimDegistir__impl(formData: FormData) {
 }
 
 export async function erisimDegistir(formData: FormData) {
-  return runPanelAction(() => erisimDegistir__impl(formData), formData.get("ac") === "1" ? "Panel erişimi açıldı" : "Panel erişimi kapatıldı");
+  return runPanelAction(async () => {
+    const hedef = String(formData.get("user_id") ?? "").trim();
+    return denetimliCalistir({ modul: "yetki", islem: "panel_erisimi", hedef: await kisiAdi(hedef), anlik: kisiYetkiAnligi(hedef), alanlar: ["role", "is_active"] }, () => erisimDegistir__impl(formData));
+  }, formData.get("ac") === "1" ? "Panel erişimi açıldı" : "Panel erişimi kapatıldı");
 }
 
 /* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */

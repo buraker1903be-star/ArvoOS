@@ -45,8 +45,10 @@ import "./os-musteri-kabugu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
   uygulamalar: OsUygulama[];
+  /** Panelim (12.12.2026): telefon alt çubuğunda kişinin sırası ve menüde gizledikleri. */
+  mobilTercih?: { sira: string[]; gizli: string[] };
   digerUygulamalar: DigerUygulama[];
   /**
    * Masaüstü/tablette altta dock yerine SOL MENÜ (kurucu konsolu).
@@ -112,7 +114,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   const [panelModul, setPanelModul] = useState<string | null>(null);
 
   const etkin = etkinUygulama(uygulamalar, yol);
-  const { birincil, digerleri } = mobilAltCubuk(uygulamalar);
+  const { birincil, digerleri } = mobilAltCubuk(uygulamalar, 4, mobilTercih);
   /*
     DOCK'un "Uygulamalar" düğmesi: dock yalnızca ilk dört girişi
     gösteriyor, o yüzden etkin uygulama dışarıda kaldığında düğme

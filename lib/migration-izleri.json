@@ -386,5 +386,27 @@
         "sutun": "prim_hesap_id"
       }
     ]
+  },
+  {
+    "migration": "20261212190724_ayarlar_merkezi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.panel_kullanici_tercihleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.ayar_denetim_kayitlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.ayar_denetim_degismez"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "ayar_denetim_kayitlari_degismez",
+        "tablo": "public.ayar_denetim_kayitlari"
+      }
+    ]
   }
 ]

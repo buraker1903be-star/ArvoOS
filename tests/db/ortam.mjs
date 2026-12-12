@@ -129,6 +129,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261209035723_cari_hareket_okuma_yetkisi.sql",
   // 10.12.2026: İK prim kuralları, onay ve hakediş aktarımı (atama geçmişi, imza anındaki temsilci, iade kaynağı). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261210203332_prim_kurallari_ve_hakedis_onayi.sql",
+  // 12.12.2026: Ayarlar yönetim merkezi (Panelim kullanıcı tercihleri + değiştirilemez ayar denetim kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261212190724_ayarlar_merkezi.sql",
 ];
 
 /*

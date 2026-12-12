@@ -1,0 +1,17 @@
+/*
+  TABLO YOĞUNLUĞU (Panelim, 12.12.2026). Kişinin seçimi .panel-root'ta
+  data-yogunluk olarak durur; "standart" mevcut ölçülerdir ve burada kuralı
+  yoktur. Yalnızca satır yüksekliği ve dikey boşluk değişir — sütunlar,
+  yazı boyu ve telefon kart düzeni (760 px altı) aynen kalır: orada satır
+  zaten içeriği kadar.
+*/
+@media (min-width:761px){
+  .panel-root[data-yogunluk="siki"] .talep-tablo .crm-data-table tbody td{height:42px;padding-block:var(--sp-1)}
+  .panel-root[data-yogunluk="rahat"] .talep-tablo .crm-data-table tbody td{height:68px;padding-block:var(--sp-3)}
+  .panel-root[data-yogunluk="siki"] :is(.panel-table,.commission-table-wrap,.activity-table-wrap,.confidentiality-table) td{padding-block:var(--sp-2)}
+  .panel-root[data-yogunluk="rahat"] :is(.panel-table,.commission-table-wrap,.activity-table-wrap,.confidentiality-table) td{padding-block:var(--sp-4)}
+}
+@media (min-width:1101px){
+  .panel-root[data-yogunluk="siki"] .crm-page-stack .crm-data-table tbody tr{min-height:48px;padding-block:var(--sp-1)}
+  .panel-root[data-yogunluk="rahat"] .crm-page-stack .crm-data-table tbody tr{min-height:78px;padding-block:var(--sp-4)}
+}

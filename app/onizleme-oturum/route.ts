@@ -26,7 +26,7 @@ export async function GET(istek: Request) {
   const kullanici = (adres.searchParams.get("kullanici") ?? "").trim();
   /* Nereye döneceği de adresten, ama YALNIZCA panel içi bir yol:
      dışarıya yönlendiren bir uç açmanın gereği yok. */
-  const ham = adres.searchParams.get("devam") ?? "/panel";
+  const ham = adres.searchParams.get("devam") ?? "/panel/baslangic";
   const devam = ham.startsWith("/") && !ham.startsWith("//") ? ham : "/panel";
 
   const kutu = await cookies();

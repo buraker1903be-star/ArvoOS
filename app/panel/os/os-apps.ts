@@ -151,16 +151,23 @@ export function osUygulamalari({
  */
 export const MOBIL_ONCELIK: readonly string[] = ["crm", "operations", "finance", "hr", "documents", "analitik"];
 
-/** Ana ekran dahil en fazla dört giriş; geri kalanı "Daha fazla"da. */
-export function mobilAltCubuk(uygulamalar: OsUygulama[], sinir = 4): { birincil: OsUygulama[]; digerleri: OsUygulama[] } {
+/**
+ * Ana ekran dahil en fazla dört giriş; geri kalanı "Daha fazla"da.
+ * `tercih` (12.12.2026, Panelim): kişinin menü sırası öncelik olur ve
+ * menüde gizlediği modül alt çubuğa çıkmaz — "Daha fazla"da kalır, yani
+ * yalnızca görünürlük değişir, erişim değil.
+ */
+export function mobilAltCubuk(uygulamalar: OsUygulama[], sinir = 4, tercih?: { sira: readonly string[]; gizli: readonly string[] }): { birincil: OsUygulama[]; digerleri: OsUygulama[] } {
   const home = uygulamalar.find((u) => u.key === "home");
+  const oncelik = tercih?.sira.length ? tercih.sira : MOBIL_ONCELIK;
+  const gizli = new Set(tercih?.gizli ?? []);
   const sira = (u: OsUygulama) => {
-    const i = MOBIL_ONCELIK.indexOf(u.key);
-    return i === -1 ? MOBIL_ONCELIK.length : i;
+    const i = oncelik.indexOf(u.key);
+    return i === -1 ? oncelik.length : i;
   };
   const adaylar = uygulamalar
     .map((u, i) => ({ u, i }))
-    .filter(({ u }) => u.key !== "home" && u.key !== "settings" && !u.yalnizBaslatici)
+    .filter(({ u }) => u.key !== "home" && u.key !== "settings" && !u.yalnizBaslatici && !gizli.has(u.key))
     .sort((a, b) => sira(a.u) - sira(b.u) || a.i - b.i)
     .map(({ u }) => u);
   const birincil = [...(home ? [home] : []), ...adaylar].slice(0, sinir);
