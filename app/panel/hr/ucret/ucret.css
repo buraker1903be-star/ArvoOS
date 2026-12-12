@@ -69,9 +69,14 @@
   .os-root .kural-liste :is(th,td):nth-child(5){min-width:120px}
   .os-root .prim-dokum :is(th,td):nth-child(2){min-width:150px}
 }
-/* Tablette (761–1180 px) prim dökümünün dokuz sütunu sığmıyor: tablo kartın içinde yatay kayar, sayfa kaymaz. */
-@media (min-width:761px) and (max-width:1180px){
+/* Prim dökümü ve kural listesi kartın içinde yatay kayar, sayfa kaymaz. 12.12.2026: kaydırma artık her masaüstü
+   genişliğinde; eskiden yalnızca 761–1180 px'teydi ve 1280×720'de (yan menü açık) dökümün "Durum" sütunu kartın
+   ve ekranın sağ kenarından taşıp kesiliyordu. Sığan genişlikte kaydırma çubuğu çıkmaz. */
+@media (min-width:761px){
   .os-root .hedef-kart>.talep-tablo:has(.prim-dokum,.kural-liste){overflow-x:auto}
+}
+/* Tablette (761–1180 px) dokuz sütun sığmıyor: en az 900 px, kart içinde kayar. */
+@media (min-width:761px) and (max-width:1180px){
   .os-root .prim-dokum,.os-root .kural-liste{min-width:900px}
 }
 
