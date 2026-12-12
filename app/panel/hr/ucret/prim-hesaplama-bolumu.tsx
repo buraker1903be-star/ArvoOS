@@ -1,3 +1,4 @@
+import { primAktarimDurumu } from "@/lib/prim-aktarim-durumu";
 import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -179,6 +180,7 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
 
   const aktarilacak = birimli(paraToplamlari(bekleyen, "fark"));
   const onayliToplam = birimli(paraToplamlari(satirlar.filter((s) => s.onayli !== null).map((s) => ({ ...s, tutar: s.onayli! }))));
+  const aktarim = primAktarimDurumu(satirlar, kaynak.onaylilar);
   const esasToplam = birimli(paraToplamlari(bekleyen.map((s) => ({ ...s, tutar: s.matrah ?? 0 }))));
   const kisiAdi = suzgec.personel ? ad(suzgec.personel) : "Tüm personel";
   const ekipAdi = suzgec.ekip === "satis" ? "Satış" : suzgec.ekip === "operasyon" ? "Operasyon" : "Tüm ekipler";
@@ -257,7 +259,9 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
 
     <section className="fn-ozet hedef-ozet" aria-label={`${ayEtiketi(`${donem}-01`)} prim özeti`}>
       <OzetKarti simge="hourglass" ad="Taslak prim" deger={bekleyen.length ? <BirimliTutar toplamlar={aktarilacak} /> : "—"} alt={`${yeniSayi} yeni · ${duzeltmeSayi} düzeltme · onay bekliyor`} ton={bekleyen.length ? "bilgi" : undefined} />
-      <OzetKarti simge="check" ad="Onaylı prim" deger={onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—"} alt="Hakedişlere aktarıldı" ton={onayliToplam.length && !bekleyen.length ? "basari" : undefined} />
+      {/* Alt yazı onaylı satırların hakediş bağından (lib/prim-aktarim-durumu). Eskiden onay olmasa da "Hakedişlere aktarıldı" yazıyordu. */}
+      <OzetKarti simge="check" ad="Onaylı prim" deger={onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—"}
+        alt={<span data-onayli-durum={aktarim.durum}>{aktarim.yazi}</span>} ton={aktarim.durum === "aktarildi" && !bekleyen.length ? "basari" : undefined} />
       <OzetKarti simge="layers" ad="Kaynak kayıt" deger={satirlar.length} alt={dislananlar.length ? `${dislananlar.length} kural uygulanmadı · öncelik` : `${donemSatirlari.length} satır bu dönemin`} />
       <OzetKarti simge="shield" ad="Doğrulanamayan" deger={eksikler.length} alt={eksikler.length ? "Hesaba girmedi · aşağıda" : "Hepsi doğrulandı"} ton={eksikler.length ? "uyari" : undefined} />
     </section>

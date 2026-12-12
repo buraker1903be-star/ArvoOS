@@ -241,7 +241,9 @@ export default async function HedeflerSayfasi({ searchParams }: { searchParams: 
       <div className="talep-bas-metin">
         <h1>Hedefler</h1>
         <p className="ek-alt">
-          {ayEtiketi(ay)}{ay === buAy ? " (bu ay)" : ""} · {konan.length} kişiye hedef · toplam {toplam ? money(toplam) : "—"} · gerçekleşen {gerceklesenToplam ? money(gerceklesenToplam) : "—"}{toplamYuzde !== null ? ` (${yuzdeYaz(toplamYuzde)})` : ""}{hedefsizSayi ? ` · ${hedefsizSayi} kişi hedefsiz` : ""}
+          {/* 12.12.2026: başlık altında yalnızca seçili dönem. Eskiden kişi sayısı, toplam, gerçekleşen ve yüzde burada da
+              yazıyordu; aynı sayılar hemen altındaki özet kartlarında olduğu için başlık iki satıra taşıp tekrar ediyordu. */}
+          {ayEtiketi(ay)}{ay === buAy ? " (bu ay)" : ""}
         </p>
       </div>
       <div className="talep-bas-eylem">
