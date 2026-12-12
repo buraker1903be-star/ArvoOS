@@ -38,11 +38,12 @@
    çoğu satırda "—" yazarken 330 px boş duruyordu. Kaynak geniş, Personel ve tarih içerik boyunda; tablo dar ekranda kartın içinde
    yatay kayar (yukarıdaki overflow), telefonda satırlar zaten kart. */
 @media (min-width: 761px) {
-  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(1) { width: 34%; min-width: 280px; }
-  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(2) { width: 1%; white-space: nowrap; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(1) { width: 38%; min-width: 280px; }
+  /* Personel ve tarih SABİT genişlik: "width:1%" otomatik tablo düzeninde yüzde sütunu sayılıp artan genişlikten pay alıyordu (200 px). */
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(2) { width: 150px; }
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(3) { min-width: 220px; }
   .os-root .ucret-dogrulanamayan :is(th, td):nth-child(4) { min-width: 200px; }
-  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(5) { width: 1%; white-space: nowrap; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(5) { width: 110px; white-space: nowrap; }
 }
 .ucret-dogrula { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .ucret-dogrula .kayit-formu-eylem { margin: 0; padding: 0; border: 0; }
