@@ -294,6 +294,12 @@ a.dash-setup-step:active{transform:scale(.985)}
 .dash-col-grup>h3[data-tone="danger"]{color:var(--danger)}
 .dash-col-grup>h3[data-tone="danger"]>span{background:var(--danger-soft);color:var(--danger)}
 .dash-col-not{margin:0;color:var(--muted);font-size:var(--fs-micro);line-height:1.45}
+/* Kesilmiş grubun notu ve "Tümünü gör" bağlantısı (12.12.2026, İK Genel Bakış). */
+.dash-col-kesik{margin-top:4px}
+.dash-col-tumu{color:var(--accent);font-weight:var(--fw-semibold);text-decoration:none}
+.dash-col-tumu:hover,.dash-col-tumu:focus-visible{text-decoration:underline}
+/* İçerik boyunda kartlar (ListeIzgarasi icerikBoyu): eşit boya gerilmez. */
+.dash-cols--icerik{align-items:start}
 /* Okuma hatası boş cümlesinden ayrı görünür. */
 .dash-empty--hata{color:var(--danger)}
 /* Tek ekran (1440×900 ve 1280×800 dizüstü): kart iç boşluğu ve başlık

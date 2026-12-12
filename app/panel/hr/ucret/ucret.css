@@ -33,6 +33,17 @@
 .ucret-ek-kart h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .ucret-ek-kart h2 small { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: normal; }
 .ucret-liste { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
+/* Doğrulanamayan kayıtlar sütunları (12.12.2026). Eskiden genişliği tarayıcı dağıtıyordu: "Kaynak işlem" 180 px'e sıkışıp iş ve
+   sözleşme adları kelime kelime alt alta kırılıyor ("SZL-P04 · / Marmara / Akademi / …", dört satır), "Personel" sütunu ise
+   çoğu satırda "—" yazarken 330 px boş duruyordu. Kaynak geniş, Personel ve tarih içerik boyunda; tablo dar ekranda kartın içinde
+   yatay kayar (yukarıdaki overflow), telefonda satırlar zaten kart. */
+@media (min-width: 761px) {
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(1) { width: 34%; min-width: 280px; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(2) { width: 1%; white-space: nowrap; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(3) { min-width: 220px; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(4) { min-width: 200px; }
+  .os-root .ucret-dogrulanamayan :is(th, td):nth-child(5) { width: 1%; white-space: nowrap; }
+}
 .ucret-dogrula { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .ucret-dogrula .kayit-formu-eylem { margin: 0; padding: 0; border: 0; }
 

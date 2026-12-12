@@ -333,7 +333,7 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
       <section className="panel-card ucret-ek-kart" aria-label="Doğrulanamayan kayıtlar">
         <h2>Doğrulanamayan kayıtlar <small>hesaba girmedi</small></h2>
         <div className="talep-tablo crm-table-wrap">
-          <table className="crm-data-table">
+          <table className="crm-data-table ucret-dogrulanamayan">
             <thead><tr><th>Kaynak işlem</th><th>Personel</th><th>Gerekçe</th><th>Etkilenen kural</th><th>Olay tarihi</th></tr></thead>
             <tbody>
               {eksikler.map((e) => {

@@ -82,7 +82,11 @@
 }
 
 /* ---------- Alan: etiket + kontrol + açıklama/hata ---------- */
-.panel-root.os-yanli .os5-alan { display: grid; gap: 6px; min-width: 0; }
+/* align-content:start (12.12.2026): iki sütunlu form ızgarasında alan, satırdaki en uzun komşusunun (personel listesi,
+   uzun yardım metni) boyuna gerilir. Eskiden ızgara satırları da gerildiği için kontrolün kendisi uzuyordu: prim kuralı
+   çekmecesinde "Oran (%)" 69 px, "Hesaplama esası" 133 px ölçüldü (standart 40 px) ve kutu etiketin altından kopuyordu.
+   Satırlar artık içerik boyunda, fazla yükseklik alanın altında boş kalır. */
+.panel-root.os-yanli .os5-alan { display: grid; gap: 6px; min-width: 0; align-content: start; }
 .panel-root.os-yanli .os5-alan--satir { display: contents; }
 .panel-root.os-yanli .os5-etiket { color: var(--os5-kontrol-yazi); font-size: var(--os5-fs-meta); font-weight: 600; }
 .panel-root.os-yanli .os5-zorunlu { margin-left: 2px; color: var(--os5-hata); }

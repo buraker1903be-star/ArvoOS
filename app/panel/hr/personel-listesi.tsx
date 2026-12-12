@@ -10,6 +10,8 @@ import { DurumEtiketi } from "../components/ui";
 import { davetleriAyir, OKUNAN_DAVET_DURUMLARI } from "./davet-durumu";
 import { roleNames } from "./role-names";
 import { simdi } from "../os/genel-bakis";
+import { canSeeHrRecords } from "./hr-tabs";
+import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
 
 /*
   PERSONEL LİSTESİ: VERİ VE SATIR (10.12.2026, İK mockup'ı).
@@ -32,7 +34,16 @@ import { simdi } from "../os/genel-bakis";
   personel sayısı küçük olduğu için süzme bellekte, satırlar 50'şer.
 */
 
-export type PersonelParametreleri = { durum: string; departman: string; arama: string; sirala?: string; yon?: string };
+/*
+  gizlilik=eksik (12.12.2026): İK Genel Bakış'taki "Gizlilik sözleşmesi eksik" kartının ve listesinin "Tümünü gör"ü buraya
+  gelir; ölçüt lib/gizlilik-eksik'te, kartla aynı. Sözleşmeleri görme yetkisi (hr-tabs → canSeeHrRecords) yoksa süzgeç
+  yok sayılır ve seçici çizilmez — sözleşme durumu o kişiye bu yoldan da sızmasın.
+*/
+export type PersonelParametreleri = { durum: string; departman: string; arama: string; gizlilik?: string; sirala?: string; yon?: string };
+export const GIZLILIK_SECENEKLERI = [
+  { deger: "", etiket: "Tüm sözleşme durumları" },
+  { deger: "eksik", etiket: "Gizlilik sözleşmesi eksik" },
+];
 
 type Department = { id: string; name: string; is_active: boolean };
 type Employee = { id: string; user_id: string | null; department_id: string | null; employee_no: string | null; full_name: string; job_title: string | null; email: string | null; phone: string | null; employment_status: string };
@@ -56,24 +67,31 @@ export function personelParametreleri(q: Record<string, string | undefined>): Pe
   const durum = DURUM_SECENEKLERI.some((d) => d.deger === q.durum) ? q.durum ?? "" : "";
   /* "yok": departmansız personel (Departmanlar sekmesindeki sayının bağlantısı, 11.12.2026). */
   const departman = q.departman === DEPARTMANSIZ || /^[0-9a-f-]{36}$/i.test(q.departman ?? "") ? q.departman! : "";
-  return { durum, departman, arama: (q.arama ?? "").slice(0, 120), sirala: q.sirala, yon: q.yon };
+  const gizlilik = q.gizlilik === "eksik" ? "eksik" : "";
+  return { durum, departman, arama: (q.arama ?? "").slice(0, 120), gizlilik, sirala: q.sirala, yon: q.yon };
 }
 
 export async function personelListesiBaglami(p: PersonelParametreleri) {
-  const { supabase, membership, modules, izin, isPlatformOwner } = await getPanelContext();
+  const { supabase, membership, modules, izin, isPlatformOwner, yetkiler } = await getPanelContext();
   modulGerek(modules, "hr");
   const org = membership.organization_id;
   const canManageTeam = izin("hr.ekip.yonet");
   const hareketGorur = izin("hr.hareket.gor");
   const primGorur = isPlatformOwner || izin("hr.prim.gor");
+  const sozlesmeGorur = canSeeHrRecords({ yetkiler, isPlatformOwner });
+  const gizlilikSuz = sozlesmeGorur && p.gizlilik === "eksik";
   const bos = Promise.resolve({ data: [] as never[], error: null });
-  const [eR, dR, mR, iR, vR] = await Promise.all([
+  const [eR, dR, mR, iR, vR, gR] = await Promise.all([
     supabase.from("hr_employees").select("id,user_id,department_id,employee_no,full_name,job_title,email,phone,employment_status").eq("organization_id", org).order("full_name").order("id"),
     supabase.from("hr_departments").select("id,name,is_active").eq("organization_id", org).order("name"),
     canManageTeam ? supabase.from("organization_memberships").select("user_id,role,is_active").eq("organization_id", org) : bos,
     canManageTeam ? supabase.from("organization_invitations").select("id,email,role,status,created_at,expires_at,error_message").eq("organization_id", org).in("status", [...OKUNAN_DAVET_DURUMLARI]) : bos,
     hareketGorur ? supabase.from("user_presence").select("user_id,last_seen_at").eq("organization_id", org) : bos,
+    gizlilikSuz ? supabase.from("hr_confidentiality_agreements").select("employee_id,status").eq("organization_id", org) : bos,
   ]);
+  /* Sözleşmeler okunamazsa süzgeç herkesi "eksik" gösterirdi (genel bakıştaki tuzağın aynısı): fırlat. */
+  if (gR.error) throw new Error("Gizlilik sözleşmeleri okunamadı: " + gR.error.message);
+  const gizlilikEksik = gizlilikSuz ? gizlilikDurumu((gR.data ?? []) as { employee_id: string; status: string }[]).eksikMi : null;
   if (eR.error) throw new Error("Personeller okunamadı: " + eR.error.message);
   if (dR.error) throw new Error("Departmanlar okunamadı: " + dR.error.message);
   /* Üyelik/davet okunamazsa herkes "erişimsiz" görünür ve yönetici ikinci daveti gönderir: fırlat (eski sayfanın kuralı). */
@@ -101,6 +119,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const gorunen = employees.filter((e) =>
     (!p.durum || (p.durum === "pasif" ? pasifMi(e) : e.employment_status === p.durum)) &&
     (!p.departman || (p.departman === DEPARTMANSIZ ? !e.department_id || !depAdi.has(e.department_id) : e.department_id === p.departman)) &&
+    (!gizlilikEksik || gizlilikEksik(e)) &&
     (!aranan || [e.full_name, e.job_title, e.email, e.phone, e.employee_no].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR").includes(aranan)));
   if (siralama) {
     const deger = (e: Employee) => siralama.kolon === "departman" ? (e.department_id ? depAdi.get(e.department_id) ?? "" : "")
@@ -150,7 +169,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
     );
   }
 
-  return { canManageTeam, hareketGorur, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
+  return { canManageTeam, hareketGorur, sozlesmeGorur, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
 }
 
 export type PersonelBaglami = Awaited<ReturnType<typeof personelListesiBaglami>>;

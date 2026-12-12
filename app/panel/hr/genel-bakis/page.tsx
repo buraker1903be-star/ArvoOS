@@ -8,6 +8,7 @@ import { GENEL_BAKIS_SATIR, GenelBakis, ListeIzgarasi, ListeKarti, ListeSatiri, 
 import { modulGerek } from "@/lib/modul-kapisi";
 import { OzetKarti, OzetKartlari, OzetSimge } from "../../components/ozet-karti";
 import { DugmeBaglanti } from "../../components/ui";
+import { gizlilikDurumu } from "@/lib/gizlilik-eksik";
 
 // İK genel bakış: ekip durumunun özeti. Ana ekranla aynı şablon
 // (os/genel-bakis.tsx, 2026-10): son 14 günde panele giren kişi grafiği ve
@@ -42,6 +43,8 @@ type Presence = { user_id: string; last_seen_at: string };
 type Agreement = { employee_id: string; status: string };
 type Tone = "info" | "gold" | "success" | "danger" | "warning" | "brand" | "neutral";
 
+/* Kart, liste ve "Tümünü gör" aynı süzgeci açar (personel-listesi.tsx → gizlilik). */
+const GIZLILIK_EKSIK = "/panel/hr?gizlilik=eksik";
 const ONLINE_MS = 2 * 60 * 1000; // Personel Hareketleri ile aynı: son 2 dakikada aktif
 
 // Zamana bağlı değerler (saat bileşen gövdesinde okunmaz)
@@ -154,10 +157,10 @@ export default async function HrOverviewPage() {
   const recent = [...connected].sort((a, b) => lastSeen.get(b.user_id!)!.localeCompare(lastSeen.get(a.user_id!)!));
 
   // ---- Gizlilik sözleşmeleri
-  const agreements = (agreementData ?? []) as Agreement[];
-  const signedIds = new Set(agreements.filter((row) => row.status === "signed").map((row) => row.employee_id));
-  const pendingIds = new Set(agreements.filter((row) => row.status !== "signed" && row.status !== "revoked").map((row) => row.employee_id));
-  const unsigned = working.filter((row) => !signedIds.has(row.id)).sort((a, b) => Number(pendingIds.has(b.id)) - Number(pendingIds.has(a.id)) || a.full_name.localeCompare(b.full_name, "tr"));
+  /* Ölçüt lib/gizlilik-eksik'te: personel listesinin ?gizlilik=eksik süzgeci de oradan sayar (kart = liste = süzgeç). */
+  const gizlilik = gizlilikDurumu((agreementData ?? []) as Agreement[]);
+  const pendingIds = gizlilik.bekleyen;
+  const unsigned = employees.filter(gizlilik.eksikMi).sort((a, b) => Number(pendingIds.has(b.id)) - Number(pendingIds.has(a.id)) || a.full_name.localeCompare(b.full_name, "tr"));
 
   // ---- Departman dağılımı (herkes)
   const departmentCounts = departments
@@ -202,15 +205,19 @@ export default async function HrOverviewPage() {
         <OzetKarti ad="Aktif personel" simge={<OzetSimge ad="ekip" />} deger={active.length} href="/panel/hr?durum=active" />
         {canSeeRecords ? <OzetKarti ad="Çevrimiçi" simge={<OzetSimge ad="sinyal" />} deger={varlikHatasi ? null : online.length} href="/panel/hr" /> : null}
         {canManageTeam ? <OzetKarti ad="Panel erişimi olmayan" simge={<OzetSimge ad="kilit" />} deger={uyelikHatasi || davetHatasi ? null : withoutAccess.length + erisimiKapali.length} href="/panel/hr" ton="tehlike" /> : null}
-        {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : unsigned.length} href="/panel/hr" ton="tehlike" /> : null}
+        {canSeeRecords ? <OzetKarti ad="Gizlilik sözleşmesi eksik" simge={<OzetSimge ad="belge" />} deger={sozlesmeHatasi ? null : unsigned.length} href={GIZLILIK_EKSIK} ton="tehlike" /> : null}
       </OzetKartlari>
 
-      <ListeIzgarasi etiket="Ekip durumu">
+      <ListeIzgarasi etiket="Ekip durumu" icerikBoyu>
         {canManageTeam || canSeeRecords ? (
           <ListeKarti baslik="Dikkat gerektiren kayıtlar" alt={dikkat.length ? `${dikkat.length} kayıt işlem bekliyor` : "İşlem bekleyen kayıt yok"} bos="Panel erişimi ve gizlilik sözleşmeleri tamam." hata={Boolean(uyelikHatasi || davetHatasi || sozlesmeHatasi)} href="/panel/hr" hrefEtiket="Personele git" sayi={dikkat.length}
             /* Mockup (10.12.2026): erişim ve sözleşme ayrı başlıkta; eskiden tek karışık listeydi ve hangi işin kime düştüğü satır satır okunuyordu. */
             gruplar={([["erisim", "Panel erişimi"], ["sozlesme", "Gizlilik sözleşmesi"]] as const).map(([anahtar, ad]) => ({
               anahtar, baslik: ad, ton: anahtar === "erisim" && dikkat.some((d) => d.sira === 0) ? "danger" as const : "neutral" as const,
+              /* Liste altı satırla sınırlı: başlık toplamı yazar, altında "8 kayıttan 6'sı gösteriliyor" (12.12.2026). Gizlilik
+                 grubunun "Tümünü gör"ü üst kartla aynı süzgeci açar; panel erişimi için personel listesinde süzgeç yok. */
+              toplam: dikkat.filter((d) => d.grup === anahtar).length,
+              tumu: anahtar === "sozlesme" ? GIZLILIK_EKSIK : undefined,
               satirlar: dikkat.filter((d) => d.grup === anahtar).slice(0, GENEL_BAKIS_SATIR).map(({ row, ton, etiket, alt }) => (
                 <ListeSatiri key={`${row.id}-${etiket}`} href={`/panel/hr/${row.id}`} baslik={formatPersonName(row.full_name)} alt={alt}
                   sag={<span className="status-pill" data-tone={ton}>{etiket}</span>} />

@@ -22,7 +22,7 @@ import { DepartmanlarBolumu } from "./departmanlar-bolumu";
 import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
 import "../crm/tablo/tablo-sutunlari.css";
 import { DAVET_DURUM_ADLARI } from "./davet-durumu";
-import { DEPARTMANSIZ, DURUM_SECENEKLERI, personelGrubu, personelListesiBaglami, personelParametreleri } from "./personel-listesi";
+import { DEPARTMANSIZ, DURUM_SECENEKLERI, GIZLILIK_SECENEKLERI, personelGrubu, personelListesiBaglami, personelParametreleri } from "./personel-listesi";
 import { personelleriYukle } from "./personel-liste-actions";
 
 /*
@@ -78,12 +78,14 @@ const TZ = "Europe/Istanbul";
 const shortDate = (value: string) => new Date(value).toLocaleDateString("tr-TR", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
 const inviteStatusTone: Record<string, string> = { failed: "danger" };
 
-export default async function HrPage({ searchParams }: { searchParams: Promise<{ durum?: string; departman?: string; arama?: string; sekme?: string; sirala?: string; yon?: string }> }) {
+export default async function HrPage({ searchParams }: { searchParams: Promise<{ durum?: string; departman?: string; arama?: string; gizlilik?: string; sekme?: string; sirala?: string; yon?: string }> }) {
   const q = await searchParams;
   if (q.sekme === "departmanlar") return <DepartmanlarBolumu sekmeler={<PersonelSekmeleri secili="departmanlar" />} />;
   const parametreler = personelParametreleri(q);
   const { durum, departman, arama } = parametreler;
   const b = await personelListesiBaglami(parametreler);
+  /* Yetkisi olmayana süzgeç yok sayılır (personel-listesi.tsx); adres ve seçici de onu taşımasın. */
+  const gizlilik = b.sozlesmeGorur ? parametreler.gizlilik ?? "" : "";
   const { organization } = await getPanelContext();
   const organizationName = organization.display_name || organization.name;
   const { canManageTeam, departments, employees, siralama, sutunlar } = b;
@@ -95,15 +97,16 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
     if (durum) u.set("durum", durum);
     if (departman) u.set("departman", departman);
     if (arama) u.set("arama", arama);
+    if (gizlilik) u.set("gizlilik", gizlilik);
     const sr = ek.sirala ?? siralama?.anahtar;
     if (sr) { u.set("sirala", sr); u.set("yon", ek.yon ?? (siralama?.artan === false ? "azalan" : "artan")); }
     const s = u.toString();
     return s ? `/panel/hr?${s}` : "/panel/hr";
   };
-  const suzgecli = Boolean(durum || departman || arama);
+  const suzgecli = Boolean(durum || departman || arama || gizlilik);
   const gizli: [string, string][] = siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] : [];
   /* Süzgeç değişince kaydırdıkça yükleme baştan başlasın: anahtar adresin süzgeç kısmı. */
-  const listeAnahtari = `${durum}|${departman}|${arama}|${siralama?.anahtar ?? ""}|${siralama?.artan ?? ""}`;
+  const listeAnahtari = `${durum}|${departman}|${arama}|${gizlilik}|${siralama?.anahtar ?? ""}|${siralama?.artan ?? ""}`;
   const aktifSayisi = employees.filter((e) => e.employment_status === "active").length;
 
   // Düzenleme formuyla aynı bileşen (personel-formu.tsx); yeni kayıtta yalnızca etkin departmanlar.
@@ -176,6 +179,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
         ekSecimler={[
           { ad: "departman", etiket: "Departman", deger: departman, secenekler: [{ deger: "", etiket: "Tüm departmanlar" }, ...departments.map((d) => ({ deger: d.id, etiket: d.is_active ? d.name : `${d.name} (pasif)` })), { deger: DEPARTMANSIZ, etiket: "Departmansız" }] },
           { ad: "durum", etiket: "Çalışma durumu", deger: durum, secenekler: DURUM_SECENEKLERI },
+          ...(b.sozlesmeGorur ? [{ ad: "gizlilik", etiket: "Gizlilik sözleşmesi", deger: gizlilik, secenekler: GIZLILIK_SECENEKLERI }] : []),
         ]}
         arama={{ ad: "arama", deger: arama, ipucu: "Ad, pozisyon, e-posta ara", etiket: "Personel ara" }}
         temizle={suzgecli ? (siralama ? `/panel/hr?sirala=${siralama.anahtar}&yon=${siralama.artan ? "artan" : "azalan"}` : "/panel/hr") : null}

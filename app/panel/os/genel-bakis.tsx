@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { donemDegisimi, type GunlukSeri } from "@/lib/gunluk-seri";
 import { TamMetinDugmesi } from "./tam-metin-dugmesi";
+import { gosterilenNotu } from "@/lib/gizlilik-eksik";
 import "../dashboard.css";
 
 /*
@@ -174,7 +175,12 @@ export function SeriKarti({ baslik, alt, seri, birim = (n) => String(n), adet, h
 }
 
 /** Liste kartı: başlık, alt başlık, liste (ya da gruplar) ya da boş/hata durumu, alt bağlantı. */
-export type ListeGrubu = { anahtar: string; baslik: string; ton?: "danger" | "neutral"; satirlar: ReactNode[] };
+/*
+  toplam / tumu (12.12.2026, İK Genel Bakış): grup GENEL_BAKIS_SATIR'da kesiliyorsa başlıktaki sayı TOPLAMI gösterir ve
+  altına "8 kayıttan 6'sı gösteriliyor" yazılır; tumu verilmişse "Tümünü gör" o grubun süzgecini açar. Eskiden başlık
+  kesilmiş satır sayısını (6) yazıyordu, üst kart 8 diyordu ve aradaki farkın liste sınırı olduğu hiçbir yerde yazmıyordu.
+*/
+export type ListeGrubu = { anahtar: string; baslik: string; ton?: "danger" | "neutral"; satirlar: ReactNode[]; toplam?: number; tumu?: string };
 
 export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, baglantiSinifi, sayi, hata = false, gruplar, not, children }: {
   baslik: string;
@@ -220,8 +226,14 @@ export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, baglantiSinifi,
       ) : doluGruplar.length ? (
         doluGruplar.map((g) => (
           <section key={g.anahtar} className="dash-col-grup" aria-label={`${baslik}: ${g.baslik}`}>
-            <h3 data-tone={g.ton}>{g.baslik} <span>{g.satirlar.length}</span></h3>
+            <h3 data-tone={g.ton}>{g.baslik} <span>{g.toplam ?? g.satirlar.length}</span></h3>
             <ul className="dash-col-list">{g.satirlar}</ul>
+            {g.toplam !== undefined && g.toplam > g.satirlar.length ? (
+              <p className="dash-col-not dash-col-kesik" data-liste-notu="">
+                {gosterilenNotu(g.toplam, g.satirlar.length)}
+                {g.tumu ? <> · <Link className="dash-col-tumu" data-tumu="" href={g.tumu}>Tümünü gör</Link></> : null}
+              </p>
+            ) : null}
           </section>
         ))
       ) : (
@@ -242,8 +254,14 @@ export function ListeKarti({ baslik, alt, bos, href, hrefEtiket, baglantiSinifi,
   satırda ada 150px kalıyor ve iş/müşteri adı kesiliyordu; boş kart da
   en uzun kardeşinin boyuna çekilip ortasında tek cümle yüzüyordu.
 */
-export function ListeIzgarasi({ children, etiket = "Güncel işler", esnek = false }: { children: ReactNode; etiket?: string; esnek?: boolean }) {
-  return <section className={esnek ? "dash-cols dash-cols--esnek" : "dash-cols"} aria-label={etiket}>{children}</section>;
+/*
+  `icerikBoyu` (12.12.2026, İK Genel Bakış): dört sütun kalır ama kartlar eşit boya gerilmez, her kart içeriği kadar
+  uzar. Eskiden "Departman dağılımı" (içerik 220 px) ve "Son görülenler" (117 px) en uzun kardeşleri olan "Dikkat
+  gerektiren kayıtlar"ın boyuna (734 px) çekiliyor, altlarında yarım ekran boş kart kalıyordu.
+*/
+export function ListeIzgarasi({ children, etiket = "Güncel işler", esnek = false, icerikBoyu = false }: { children: ReactNode; etiket?: string; esnek?: boolean; icerikBoyu?: boolean }) {
+  const sinif = ["dash-cols", esnek ? "dash-cols--esnek" : "", icerikBoyu ? "dash-cols--icerik" : ""].filter(Boolean).join(" ");
+  return <section className={sinif} aria-label={etiket}>{children}</section>;
 }
 
 /*

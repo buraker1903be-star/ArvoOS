@@ -65,16 +65,18 @@ export function PrimKuralFormu({ deger, kilitli, personel, departmanlar, hedefle
       <div className="wide"><Girdi etiket="Kural adı" name="ad" required minLength={2} maxLength={120} defaultValue={deger.ad ?? ""} placeholder="ör. Operasyon asıl sorumlu %5" /></div>
 
       {kilitli ? <KilitliHesap deger={deger} /> : (<>
-      <Secim etiket="Prim türü" name="tur" value={tur} onChange={(e) => setTur(e.target.value as PrimTur)}>
+      {/* Prim türü ve olay tam satır (12.12.2026): yarım sütunda en uzun adlar ("Atanan iş · sözleşme yüzdesi", "Yeni müşteri primi
+          (ilk imzalı sözleşme)") seçicide kesiliyordu; 1440 px çekmecede yazıya 172 px kalıyordu, metin 189 px. */}
+      <div className="wide"><Secim etiket="Prim türü" name="tur" value={tur} onChange={(e) => setTur(e.target.value as PrimTur)}>
         <optgroup label="Satış">{(Object.keys(TUR_ADI) as PrimTur[]).filter((t) => TUR_EKIBI[t] === "satis").map((t) => <option key={t} value={t}>{TUR_ADI[t]}</option>)}</optgroup>
         <optgroup label="Operasyon">{(Object.keys(TUR_ADI) as PrimTur[]).filter((t) => TUR_EKIBI[t] === "operasyon").map((t) => <option key={t} value={t}>{TUR_ADI[t]}</option>)}</optgroup>
-      </Secim>
+      </Secim></div>
       {olaylar.length > 1 ? (
-        <Secim etiket="Tetikleyen olay" name="olay" value={olay} onChange={(e) => setOlaySecimi(e.target.value)}>
+        <div className="wide"><Secim etiket="Tetikleyen olay" name="olay" value={olay} onChange={(e) => setOlaySecimi(e.target.value)}>
           {olaylar.map((o) => <option key={o} value={o}>{OLAY_ADI[o]}</option>)}
-        </Secim>
+        </Secim></div>
       ) : (
-        <div className="os5-alan"><span className="os5-etiket">Tetikleyen olay</span><span className="ucret-sabit-deger">{OLAY_ADI[olaylar[0]]}</span><input type="hidden" name="olay" value={olaylar[0]} /></div>
+        <div className="wide os5-alan"><span className="os5-etiket">Tetikleyen olay</span><span className="ucret-sabit-deger">{OLAY_ADI[olaylar[0]]}</span><input type="hidden" name="olay" value={olaylar[0]} /></div>
       )}
 
       {kisiAyKurali ? <p className="wide ucret-kural-notu" data-kural="operasyon-olay"><b>Kişi ve ay:</b> {OPERASYON_OLAY_KURALI[kisiAyKurali]}</p> : null}

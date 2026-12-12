@@ -124,10 +124,9 @@ export async function HakedislerBolumu({ durum: istenen, kaynak: istenenKaynak, 
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
-        <p className="ek-alt">
-          Serbest çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez. Primler{" "}
-          <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim Hesaplama</Link>&apos;da onaylanınca buraya gelir, ödeme burada yapılır.
-        </p>
+        {/* Eskiden "Serbest çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez" yazıyordu: "bordroya girmez"
+            onaylı personel primlerini de kapsıyor gibi okunuyordu (12.12.2026). */}
+        <p className="ek-alt">Serbest çalışan hakedişleri ve onaylı primlerin ödeme takibi</p>
       </div>
       <div className="talep-bas-eylem">
         <MusavirDosyasi
