@@ -408,5 +408,19 @@
         "tablo": "public.ayar_denetim_kayitlari"
       }
     ]
+  },
+  {
+    "migration": "20261212202715_kurum_sahibi_kurum_ayarlari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.kurum_sahibi_guncelleme_siniri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "kurum_sahibi_guncelleme_siniri",
+        "tablo": "public.organizations"
+      }
+    ]
   }
 ]

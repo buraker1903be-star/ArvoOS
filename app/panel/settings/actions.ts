@@ -1,5 +1,7 @@
 "use server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+
 import { runPanelAction } from "@/lib/panel-action";
 import { OZEL_ALAN_ADI_UYARISI, ozelAlanAdiAcikMi } from "@/lib/paket-adlari";
 
@@ -186,10 +188,15 @@ async function updateCustomDomain__impl(formData: FormData) {
   const result = await connectDomainToVercel(domain, { allowExisting: domain === previous });
   if (!result.ok) throw new Error(result.message);
 
+  /*
+    Alan adının KENDİSİ kişinin oturumuyla yazılır (RLS: kurum sahibi;
+    tetikleyici: paket kuralı, durum "pending"). Doğrulama durumu ve DNS
+    kayıtları kanıt sütunu: tarayıcıdaki oturum yazamaz (20261212202715),
+    Vercel'in sonucunu aşağıda sunucu yazar. Eskiden ikisi tek güncellemede
+    oturumla yazılıyordu; o yol API'den "verified" yazmaya da açıktı.
+  */
   const { data: saved, error } = await supabase.from("organizations").update({
     custom_domain: domain,
-    custom_domain_status: result.verified ? "verified" : "pending",
-    custom_domain_verification: result.records,
     custom_domain_updated_at: new Date().toISOString(),
   }).eq("id", membership.organization_id).select("id");
   if (error || !saved?.length) {
@@ -197,9 +204,29 @@ async function updateCustomDomain__impl(formData: FormData) {
     if (domain !== previous) await disconnectDomainFromVercel(domain);
     throw new Error(error ? "Alan adı kaydedilemedi: " + error.message : "Alan adı kaydedilemedi: bu işlem için yetkiniz yok.");
   }
+  await alanAdiKanitiniYaz(membership.organization_id, result);
   if (previous && previous !== domain) await disconnectDomainFromVercel(previous);
 
   revalidatePath("/panel/settings");
+}
+
+/*
+  Vercel'in doğrulama sonucu (durum + DNS kayıtları) service_role ile
+  yazılır: kanıt sütunları tarayıcı oturumuna kapalı (20261212202715).
+  Yetki çağıranda doğrulandı (assertYetki settings.kurum.yonet); kurum
+  kimliği oturumun üyeliğinden gelir, formdan değil. Yalnızca o anki alan
+  adı hâlâ aynıysa yazılır — araya giren bir değişikliğin kanıtını ezmesin.
+*/
+async function alanAdiKanitiniYaz(organizationId: string, result: { verified: boolean; records: unknown; domain?: string }) {
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Alan adı doğrulama sonucu kaydedilemedi: sunucu yapılandırması (SUPABASE_SERVICE_ROLE_KEY) eksik. Alan adı \"Doğrulama bekleniyor\" olarak kaldı.");
+  const { data, error } = await admin.from("organizations").update({
+    custom_domain_status: result.verified ? "verified" : "pending",
+    custom_domain_verification: result.records,
+    custom_domain_updated_at: new Date().toISOString(),
+  }).eq("id", organizationId).not("custom_domain", "is", null).select("id");
+  if (error) throw new Error("Alan adı doğrulama sonucu kaydedilemedi: " + error.message);
+  if (!data?.length) throw new Error("Alan adı doğrulama sonucu kaydedilemedi: kurumda tanımlı alan adı yok.");
 }
 
 async function checkCustomDomainStatus__impl() {
@@ -216,13 +243,7 @@ async function checkCustomDomainStatus__impl() {
   const result = await connectDomainToVercel(org.custom_domain, { allowExisting: true });
   if (!result.ok) throw new Error(result.message);
 
-  const { data: updated, error } = await supabase.from("organizations").update({
-    custom_domain_status: result.verified ? "verified" : "pending",
-    custom_domain_verification: result.records,
-    custom_domain_updated_at: new Date().toISOString(),
-  }).eq("id", membership.organization_id).select("id");
-  if (error) throw new Error("Durum güncellenemedi: " + error.message);
-  if (!updated?.length) throw new Error("Durum güncellenemedi: bu işlem için yetkiniz yok.");
+  await alanAdiKanitiniYaz(membership.organization_id, result);
 
   revalidatePath("/panel/settings");
 }

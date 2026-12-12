@@ -131,6 +131,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261210203332_prim_kurallari_ve_hakedis_onayi.sql",
   // 12.12.2026: Ayarlar yönetim merkezi (Panelim kullanıcı tercihleri + değiştirilemez ayar denetim kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261212190724_ayarlar_merkezi.sql",
+  // Kurum sahibi kendi kurumsal kimlik / resmi bilgiler / alan adı alanlarını kaydeder (12.12.2026).
+  "20261212202715_kurum_sahibi_kurum_ayarlari.sql",
 ];
 
 /*
