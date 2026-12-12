@@ -27,6 +27,8 @@ const text = (formData: FormData, key: string, max = 500) =>
 async function updateDocumentBranding__impl(formData: FormData) {
   const { supabase, membership, yetkiler } = await getPanelContext();
   assertYetki(yetkiler, "settings.kurum.yonet");
+  // Kayıt yalnızca Kurum Sahibine açık (RLS 20261212202715 ile aynı kural).
+  assertYetki(yetkiler, "settings.kurum.duzenle");
 
   // Varsayılan: panelin şampanya vurgusu (eskiden yeşil #183f31 yazılıyordu)
   const primaryColor = text(formData, "primary_color", 20) || "#8e6d33";
@@ -111,6 +113,8 @@ async function updateDocumentBranding__impl(formData: FormData) {
 async function updateLegalDetails__impl(formData: FormData) {
   const { supabase, membership, yetkiler } = await getPanelContext();
   assertYetki(yetkiler, "settings.kurum.yonet");
+  // Kayıt yalnızca Kurum Sahibine açık (RLS 20261212202715 ile aynı kural).
+  assertYetki(yetkiler, "settings.kurum.duzenle");
 
   const raw = legalDetailsFrom(Object.fromEntries(LEGAL_FIELDS.map((field) => [field, String(formData.get(field) ?? "").slice(0, 1000)])));
   const invalid = firstLegalError(validateLegalDetails(raw));
@@ -152,6 +156,8 @@ function cleanDomain(value: string) {
 async function updateCustomDomain__impl(formData: FormData) {
   const { supabase, membership, yetkiler, organization } = await getPanelContext();
   assertYetki(yetkiler, "settings.kurum.yonet");
+  // Kayıt yalnızca Kurum Sahibine açık (RLS 20261212202715 ile aynı kural).
+  assertYetki(yetkiler, "settings.kurum.duzenle");
 
   const { connectDomainToVercel, disconnectDomainFromVercel, isPlatformDomain } = await import("@/lib/vercel-domains");
   const domain = cleanDomain(String(formData.get("custom_domain") ?? ""));
@@ -213,7 +219,7 @@ async function updateCustomDomain__impl(formData: FormData) {
 /*
   Vercel'in doğrulama sonucu (durum + DNS kayıtları) service_role ile
   yazılır: kanıt sütunları tarayıcı oturumuna kapalı (20261212202715).
-  Yetki çağıranda doğrulandı (assertYetki settings.kurum.yonet); kurum
+  Yetki çağıranda doğrulandı (assertYetki settings.kurum.duzenle); kurum
   kimliği oturumun üyeliğinden gelir, formdan değil. Yalnızca o anki alan
   adı hâlâ aynıysa yazılır — araya giren bir değişikliğin kanıtını ezmesin.
 */
@@ -232,6 +238,8 @@ async function alanAdiKanitiniYaz(organizationId: string, result: { verified: bo
 async function checkCustomDomainStatus__impl() {
   const { supabase, membership, yetkiler } = await getPanelContext();
   assertYetki(yetkiler, "settings.kurum.yonet");
+  // Kayıt yalnızca Kurum Sahibine açık (RLS 20261212202715 ile aynı kural).
+  assertYetki(yetkiler, "settings.kurum.duzenle");
 
   const { data: org } = await supabase.from("organizations").select("custom_domain").eq("id", membership.organization_id).maybeSingle();
   if (!org?.custom_domain) throw new Error("Tanımlı bir özel alan adı yok.");

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import path from "node:path";
-import { TUM_YETKILER, YETKI_GRUPLARI, acilabilirMi, assertYetki, etkinYetkiler, gizliModulleriHesapla, grubunYetkileri, varsayilanAcikMi, yetkiDegisikligiEngeli, yetkiTanimi } from "@/lib/yetkiler";
+import { KURUM_DUZENLEME_KISITI, TUM_YETKILER, YETKI_GRUPLARI, acilabilirMi, assertYetki, etkinYetkiler, gizliModulleriHesapla, grubunYetkileri, varsayilanAcikMi, yetkiDegisikligiEngeli, yetkiTanimi } from "@/lib/yetkiler";
 
 test("kurum sahibi hiçbir kuralla kısıtlanamaz", () => {
   // Kendi panelinden kilitlenip dışarıda kalmayı önlemek için.
@@ -26,8 +26,9 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
   const member = etkinYetkiler({ rol: "member" });
   const operasyoncu = etkinYetkiler({ rol: "operasyoncu" });
 
-  // Yönetici: her şey (owner ile aynı küme)
-  assert.equal(admin.size, TUM_YETKILER.length);
+  // Yönetici: her şey, yalnızca kurum bilgilerini KAYDETMEK hariç — RLS onu
+  // Kurum Sahibine ayırıyor (20261212202715; aşağıdaki ayrı test).
+  assert.deepEqual(TUM_YETKILER.filter((y) => !admin.has(y.key)).map((y) => y.key), ["settings.kurum.duzenle"]);
 
   // Yönetici (sınırlı): yönetim + şeflik işleri var, silme ve kurum ayarı yok
   assert.ok(manager.has("crm.kayit.ata"));
@@ -117,6 +118,28 @@ test("RLS'e bağlı yetki kısıtlanabilir ama açılamaz", () => {
     rol: "admin",
     rolKurallari: [{ capability_key: "crm.teklif.sil", allowed: false }],
   }).has("crm.teklif.sil"));
+});
+
+test("kurum bilgilerini düzenleme yalnızca Kurum Sahibinde, hiçbir role açılamaz", () => {
+  /*
+    organizations UPDATE politikası yalnızca kurumun sahibine açık
+    (20261212202715). Eskiden kayıt "settings.kurum.yonet"e bağlıydı:
+    Yönetici formu ve Kaydet'i görüyor, veritabanı satırı eliyordu.
+  */
+  assert.ok(etkinYetkiler({ rol: "owner" }).has("settings.kurum.duzenle"));
+  for (const rol of ["admin", "manager", "member", "operasyoncu"]) {
+    const yetkiler = etkinYetkiler({
+      rol,
+      rolKurallari: [{ capability_key: "settings.kurum.duzenle", allowed: true }],
+      kisiKurallari: [{ capability_key: "settings.kurum.duzenle", allowed: true }],
+    });
+    assert.ok(!yetkiler.has("settings.kurum.duzenle"), rol);
+    assert.equal(acilabilirMi(rol, "settings.kurum.duzenle"), false, rol);
+  }
+  // Yönetici kurum ekranlarını görmeye devam eder.
+  assert.ok(etkinYetkiler({ rol: "admin" }).has("settings.kurum.yonet"));
+  // Sunucu reddi ekrandaki cümleyle aynı.
+  assert.throws(() => assertYetki(etkinYetkiler({ rol: "admin" }), "settings.kurum.duzenle"), { message: KURUM_DUZENLEME_KISITI });
 });
 
 test("RLS'e bağlı olmayan yetki gevşetilebilir", () => {

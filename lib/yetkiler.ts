@@ -214,7 +214,16 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
     modul: null,
     baslik: "Kurum ayarları",
     yetkiler: [
-      { key: "settings.kurum.yonet", modul: null, label: "Kurum ayarları", aciklama: "Kurum bilgileri, marka, alan adı ve yasal bilgiler", varsayilan: YONETIM },
+      { key: "settings.kurum.yonet", modul: null, label: "Kurum ayarları", aciklama: "Kurum bilgileri, marka, alan adı ve yasal bilgileri görür; entegrasyonları açar", varsayilan: YONETIM },
+      /*
+        Kurumsal kimlik, Resmi bilgiler ve Alan adı KAYDI (12.12.2026,
+        20261212202715): organizations UPDATE politikası yalnızca kurumun
+        sahibine açık. Eskiden kayıt da "settings.kurum.yonet"e bağlıydı;
+        Yönetici düzenlenebilir form ve Kaydet düğmesi görüyor, kaydedince
+        veritabanı satırı eliyordu. Varsayılanı boş (Kurum Sahibi her yetkiyi
+        zaten taşır) ve RLS'e bağlı: hiçbir role açılamaz.
+      */
+      { key: "settings.kurum.duzenle", modul: null, label: "Kurum bilgilerini düzenleme", aciklama: "Kurumsal kimlik, resmi bilgiler ve alan adını kaydeder (yalnızca Kurum Sahibi)", varsayilan: [], rlsBagli: true },
       { key: "settings.yetki.yonet", modul: null, label: "Yetkilendirme", aciklama: "Bu sayfayı açar ve rol/kişi yetkilerini değiştirir", varsayilan: YONETIM },
       { key: "settings.entegrasyon.yonet", modul: null, label: "Entegrasyonlar", aciklama: "WhatsApp ve diğer entegrasyon ayarlarını yönetir", varsayilan: YONETIM },
       { key: "settings.kurulum.yonet", modul: null, label: "Kurulum sihirbazı", aciklama: "Kurum ilk kurulum adımlarını yürütür", varsayilan: YONETIM },
@@ -361,9 +370,15 @@ export function yetkiDegisikligiEngeli(girdi: {
  * kalıyordu (02.10.2026'da üç kişinin yorum yazamamasının sebebini bulmak
  * iki gün aldı).
  */
+/** "settings.kurum.duzenle" olmayan herkese ekranda ve sunucu reddinde aynı cümle. */
+export const KURUM_DUZENLEME_KISITI = "Bu ayarı yalnızca Kurum Sahibi düzenleyebilir.";
+
 export function assertYetki(yetkiler: ReadonlySet<string>, key: string) {
   if (yetkiler.has(key)) return;
   const tanim = YETKI_HARITASI.get(key);
+  // Hiçbir role açılamayan yetkide "rolünüze kapatılmış" yanlış yönlendirir:
+  // Yetkilendirme'de açılacak bir kutucuk yok.
+  if (key === "settings.kurum.duzenle") throw new Error(KURUM_DUZENLEME_KISITI);
   throw new Error(tanim
     ? `Bu işlem "${tanim.label}" yetkisi istiyor; kurum ayarlarında rolünüze kapatılmış.`
     : "Bu işlem için yetkiniz yok.");

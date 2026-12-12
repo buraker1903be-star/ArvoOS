@@ -39,7 +39,10 @@ export async function AyarGenelBakis() {
   const moduller = new Set(modules.map((m) => m.code));
   const bolumler = gorunenAyarBolumleri({ yetkiler, moduller });
   const gorur = (key: string) => bolumler.some((b) => b.key === key);
-  const kurumYonetir = izin("settings.kurum.yonet");
+  /* Kurum eksikleri "Düzelt" düğmesiyle geliyor; düzeltebilen yalnızca
+     Kurum Sahibi (settings.kurum.duzenle, RLS 20261212202715). Eskiden
+     settings.kurum.yonet'e bakıyordu ve Yönetici düzeltemeyeceği maddeleri görüyordu. */
+  const kurumYonetir = izin("settings.kurum.duzenle");
   const akisAcik = gorur("akis");
   const ekipYonetir = izin("hr.ekip.yonet");
 

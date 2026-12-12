@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { KURUM_DUZENLEME_KISITI } from "@/lib/yetkiler";
 import "./settings.css";
 
 // Ayarlar ekranlarının ortak görsel parçaları: simgeler, özet widget'ı,
@@ -89,6 +90,16 @@ export function StgLinkRow({ href, icon, tone = "neutral", title, note }: { href
       <StgIcon name="chevron" size={16} />
     </Link>
   );
+}
+
+/**
+ * Kurum Sahibi olmayana kurum kimliği ekranlarında: neden salt okunur
+ * olduğunu söyler. Eskiden yalnızca soluk alanlar vardı ve Alan adında
+ * "kurum sahibi veya yönetici değiştirebilir" yazıyordu; Yönetici bunu
+ * okuyup kaydetmeyi deniyor, veritabanı reddediyordu.
+ */
+export function StgSahipNotu() {
+  return <p className="wide stg-muted stg-sahip-notu" role="note"><StgIcon name="lock" size={16} />{KURUM_DUZENLEME_KISITI}</p>;
 }
 
 /** Yetkisi olmayana gösterilen küçük "salt okunur" rozeti. */

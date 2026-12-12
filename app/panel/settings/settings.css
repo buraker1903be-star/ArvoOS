@@ -80,6 +80,7 @@
 .stg-empty p{margin:0;font-size:13.5px}
 
 /* Salt okunur rozeti */
+.stg-sahip-notu{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
 .stg-readonly{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
 
 /* Modül etiketleri */

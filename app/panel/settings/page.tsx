@@ -7,7 +7,7 @@ import { ORGANIZATION_LEGAL_COLUMNS } from "@/app/_components/legal/organization
 import { updateDocumentBranding, updateCustomDomain, checkCustomDomainStatus } from "./actions";
 import { LegalDetailsForm } from "./legal-details-form";
 import { legalDetailsFrom, validateLegalDetails } from "./legal-details";
-import { StgIcon, StgLinkRow, StgReadOnly, StgSection, StgValueRow, type StgTone } from "./settings-ui";
+import { StgIcon, StgLinkRow, StgReadOnly, StgSahipNotu, StgSection, StgValueRow, type StgTone } from "./settings-ui";
 import { BelgeMetinleri } from "./belge-metinleri";
 import { HizmetTurleri } from "./hizmet-turleri";
 import { AdimSablonlari } from "./adim-sablonlari";
@@ -92,6 +92,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const bolum: BolumKodu = gorunenBolumler.find((aday) => aday.id === istenenBolum)!.id;
   const integrations = modules.filter((module) => integrationCodes.has(module.code));
   const canManage = izin("settings.kurum.yonet");
+  /* Kurumsal kimlik, Resmi bilgiler ve Alan adı KAYDI ayrı yetki: RLS
+     yalnızca Kurum Sahibine açık (20261212202715). Görmek canManage'le
+     değil, sekmeye girebilmekle; düzenlemek yalnızca bununla. */
+  const kurumDuzenler = izin("settings.kurum.duzenle");
   /* Adım şablonlarının kendi yetkisi var (operations.sablon.yonet):
      o sekmede salt okunur rozeti ona göre. */
   const duzenleyebilir = bolum === "adim-sablonlari" || bolum === "devir-formu" ? izin("operations.sablon.yonet") : canManage;
@@ -271,7 +275,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         description="Ticari unvan, adres, vergi kimliği ve banka hesabı; teklif ve sözleşmelerde taraf bilgisi, havale/EFT ödeme maddesi, tebligat adresi ve yetkili mahkeme olarak kullanılır."
         aside={<span className={legalComplete ? "slg-status is-complete" : "slg-status"}><i />{legalComplete ? "Belgeler için tamam" : `${legalFilled}/5 zorunlu alan dolu`}</span>}
       >
-        <LegalDetailsForm initial={legal} canManage={canManage} available={legalAvailable} organizationName={organization.name} contactEmail={branding?.contact_email ?? null} contactPhone={branding?.contact_phone ?? null} />
+        <LegalDetailsForm initial={legal} canManage={kurumDuzenler} available={legalAvailable} organizationName={organization.name} contactEmail={branding?.contact_email ?? null} contactPhone={branding?.contact_phone ?? null} />
       </StgSection>
       </> : null}
 
@@ -280,54 +284,55 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         id="kurumsal-kimlik" wide icon="palette" tone="gold"
         kicker="KURUMSAL KİMLİK" title="Belge ve teklif görünümü"
         description="Logo, renk, iletişim bilgileri ve kaşe-imza görseli A4 belgelerde otomatik kullanılır."
-        aside={canManage ? null : <StgReadOnly />}
+        aside={kurumDuzenler ? null : <StgReadOnly />}
       >
         {/* DÜZEN (2026-10): panelin ortak kayıt formu (components/kayit-formu.css)
             ve dört bölüm. Eskiden alanlar tek parça sıralanıyor, girilen metin
             800 kalınlıkta görünüyordu. Alan adları aynı. */}
         <form className="panel-form kayit-formu" action={updateDocumentBranding}>
+          {kurumDuzenler ? null : <StgSahipNotu />}
           <p className="wide kayit-formu-bolum">Logo ve renk</p>
           <div className="wide stg-signature">
             <label>Logo
-              <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>PNG, JPG veya WEBP, en fazla 5 MB. Şeffaf arka planlı yatay logo önerilir. Teklif ve sözleşmelerin üst bilgisinde görünür.</small>
             </label>
             <div className="stg-signature-preview">
               {branding?.logo_url ? <img src={branding.logo_url} alt="Kurum logosu" /> : <span>Henüz logo yüklenmedi.</span>}
             </div>
           </div>
-          <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!canManage} /></label>
+          <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!kurumDuzenler} /></label>
           {/* Sekme simgesi: yatay logo tarayıcı sekmesinde 16×16'ya
               sıkışıp okunmuyordu (lib/kurum-simgesi). Yüklenmezse
               kurumun baş harfi kendi renginde gösteriliyor. */}
           {faviconAcik ? <div className="wide stg-signature">
             <label>Sekme simgesi
-              <input name="favicon_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="favicon_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>Kare görsel (ör. 512×512 PNG), logonuzun yalnızca simge kısmı. Kendi alan adınızda tarayıcı sekmesinde ve yer imlerinde görünür. Yüklemezseniz kurum adınızın baş harfi kurumsal renginizle gösterilir.</small>
             </label>
             <div className="stg-signature-preview stg-sekme-simgesi">
               <img src={faviconUrl ?? harfSimgesiAdresi({ name: organization.name, primary_color: branding?.primary_color ?? null })} alt="Sekme simgesi önizlemesi" />
               {faviconUrl ? null : <span>Baş harf (yüklenmedi)</span>}
             </div>
-            {faviconUrl ? <label className="stg-check"><input name="remove_favicon" type="checkbox" disabled={!canManage} />Yüklenen simgeyi kaldır, baş harfe dön</label> : null}
+            {faviconUrl ? <label className="stg-check"><input name="remove_favicon" type="checkbox" disabled={!kurumDuzenler} />Yüklenen simgeyi kaldır, baş harfe dön</label> : null}
           </div> : null}
-          <label>Kurumsal renk<span className="stg-color"><input name="primary_color" type="color" defaultValue={branding?.primary_color ?? DEFAULT_BRAND_COLOR} disabled={!canManage} /><small>Belge başlıkları ve vurgular</small></span></label>
+          <label>Kurumsal renk<span className="stg-color"><input name="primary_color" type="color" defaultValue={branding?.primary_color ?? DEFAULT_BRAND_COLOR} disabled={!kurumDuzenler} /><small>Belge başlıkları ve vurgular</small></span></label>
 
           <p className="wide kayit-formu-bolum">Belgedeki iletişim bilgileri</p>
-          <label>E-posta<input name="contact_email" type="email" defaultValue={branding?.contact_email ?? ""} placeholder="info@firmaniz.com" disabled={!canManage} /></label>
-          <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" defaultValue={branding?.contact_phone ?? ""} placeholder="0212 000 00 00" disabled={!canManage} /></label>
-          <label className="wide">Web sitesi<input name="website_url" type="url" defaultValue={branding?.website_url ?? ""} placeholder="https://firmaniz.com" disabled={!canManage} /></label>
+          <label>E-posta<input name="contact_email" type="email" defaultValue={branding?.contact_email ?? ""} placeholder="info@firmaniz.com" disabled={!kurumDuzenler} /></label>
+          <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" defaultValue={branding?.contact_phone ?? ""} placeholder="0212 000 00 00" disabled={!kurumDuzenler} /></label>
+          <label className="wide">Web sitesi<input name="website_url" type="url" defaultValue={branding?.website_url ?? ""} placeholder="https://firmaniz.com" disabled={!kurumDuzenler} /></label>
 
           <p className="wide kayit-formu-bolum">Kaşe ve imza</p>
           <div className="wide stg-signature">
             <label>Kaşe ve imza görseli
-              <input name="signature_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="signature_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>Şeffaf arka planlı PNG önerilir. En fazla 5 MB.</small>
             </label>
             <div className="stg-signature-preview">
               {branding?.signature_stamp_url ? <img src={branding.signature_stamp_url} alt="Kaşe ve imza önizlemesi" /> : <span>Henüz kaşe-imza görseli yüklenmedi.</span>}
             </div>
-            {branding?.signature_stamp_url ? <label className="stg-check"><input name="remove_signature" type="checkbox" disabled={!canManage} />Mevcut kaşe-imza görselini kaldır</label> : null}
+            {branding?.signature_stamp_url ? <label className="stg-check"><input name="remove_signature" type="checkbox" disabled={!kurumDuzenler} />Mevcut kaşe-imza görselini kaldır</label> : null}
           </div>
 
           {/*
@@ -345,11 +350,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               max={3650}
               defaultValue={branding?.revision_days ?? ""}
               placeholder="Örn. 60 — boş: revizyon penceresi yok"
-              disabled={!canManage}
+              disabled={!kurumDuzenler}
             />
           </label>
           <label className="stg-check stg-check-wide">
-            <input type="checkbox" name="tracking_show_phases" value="1" defaultChecked={branding?.tracking_show_phases ?? false} disabled={!canManage} />
+            <input type="checkbox" name="tracking_show_phases" value="1" defaultChecked={branding?.tracking_show_phases ?? false} disabled={!kurumDuzenler} />
             <span>
               Takip sayfasında işin kendi aşamalarını ve görevlerini göster
               <small>
@@ -360,8 +365,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </small>
             </span>
           </label>
-          <label className="wide">Belge alt bilgisi<textarea name="document_footer" defaultValue={branding?.document_footer ?? ""} placeholder="Kısa kurumsal açıklama veya yasal not. Adres ve vergi bilgileri “Resmi bilgiler ve banka” bölümünden gelir; o bölüm boşsa bu metin adres yerine kullanılır." disabled={!canManage} /></label>
-          {canManage ? <div className="wide panel-form-actions kayit-formu-eylem"><p>Görseller PNG, JPG ya da WEBP; en fazla 5 MB.</p><button className="panel-primary">Kurumsal kimliği kaydet</button></div> : null}
+          <label className="wide">Belge alt bilgisi<textarea name="document_footer" defaultValue={branding?.document_footer ?? ""} placeholder="Kısa kurumsal açıklama veya yasal not. Adres ve vergi bilgileri “Resmi bilgiler ve banka” bölümünden gelir; o bölüm boşsa bu metin adres yerine kullanılır." disabled={!kurumDuzenler} /></label>
+          {kurumDuzenler ? <div className="wide panel-form-actions kayit-formu-eylem"><p>Görseller PNG, JPG ya da WEBP; en fazla 5 MB.</p><button className="panel-primary">Kurumsal kimliği kaydet</button></div> : null}
         </form>
       </StgSection>
       </> : null}
@@ -394,14 +399,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span>Panel için ayrı bir alt alan adı seçin — web sitenizin adresi değil.</span>
             {/* Özel alan adı yalnızca Özel kurum paketinde (lib/paket-adlari);
                 bağlı bir alan adı varsa kaldırılabilsin diye form o zaman açık. */}
-            {canManage && !ozelAlanAdiAcikMi(organization.plan_code) && !domainInfo?.custom_domain ? (
+            {kurumDuzenler && !ozelAlanAdiAcikMi(organization.plan_code) && !domainInfo?.custom_domain ? (
               <p className="stg-muted"><StgIcon name="lock" size={16} />{OZEL_ALAN_ADI_UYARISI} Paketinizi yükseltmek için Arvo ile iletişime geçin.</p>
-            ) : canManage ? (
+            ) : kurumDuzenler ? (
               <form className="panel-form kayit-formu" action={updateCustomDomain}>
-                <AlanAdiFormu baslangic={domainInfo?.custom_domain ?? ""} canManage={canManage} />
+                <AlanAdiFormu baslangic={domainInfo?.custom_domain ?? ""} canManage={kurumDuzenler} />
                 <div className="wide panel-form-actions kayit-formu-eylem"><p>Kaydettikten sonra DNS kaydını ekleyin (2. adım).</p><button className="panel-primary" type="submit">Kaydet ve bağla</button></div>
               </form>
-            ) : <p className="stg-muted"><StgIcon name="lock" size={16} />Bu ayarı yalnızca kurum sahibi veya yönetici değiştirebilir.</p>}
+            ) : <StgSahipNotu />}
           </li>
           <li data-pasif={domainInfo?.custom_domain ? undefined : ""}>
             <b>2. DNS kaydını ekleyin</b>
@@ -441,7 +446,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </p>
             ) : (
               <>
-                {canManage && domainInfo?.custom_domain ? (
+                {kurumDuzenler && domainInfo?.custom_domain ? (
                   <form action={checkCustomDomainStatus}><button className="panel-secondary" type="submit">Doğrulamayı kontrol et</button></form>
                 ) : null}
                 {domainInfo?.custom_domain ? (
