@@ -151,6 +151,8 @@ const DEFAULT_APP_HOST = "app.arvo-os.com";
 
 /** Çevrimiçi sayılmak için son görülme sınırı (PresenceHeartbeat dakikada bir yazar). */
 const cevrimiciEsigi = () => new Date(Date.now() - 3 * 60_000).toISOString();
+/* Çevrimiçi göstergesinin ilk çizimi bu andan yapılır; istemci hidrasyonda aynı anı kullanır (os-status.tsx → OsCanli). */
+const sunucuAniAl = () => Date.now();
 
 /*
   `kayit` YUVASI (09.12.2026, panel içi kayıt açılışı): bulunulan sayfanın
@@ -452,6 +454,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       mesajlar: messagesInit ? { okunmamis: messageUnreadCount } : null,
       erisim: { yetkiler, isPlatformOwner },
     });
+    const sunucuAni = sunucuAniAl();
     const varlik = Object.fromEntries(((varlikSatirlari ?? []) as { user_id: string; last_seen_at: string }[]).map((s) => [s.user_id, s.last_seen_at]));
     const ekip = ((ekipSatirlari ?? []) as { user_id: string; full_name: string | null }[])
       .map((s) => ({ userId: s.user_id, ad: formatPersonName(s.full_name) || "Ekip üyesi" }));
@@ -484,7 +487,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
         <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
         <div className="os-bar-right">
-          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} />
+          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} />
           <OsSaat />
           <div className="os-bar-actions">
             {postaGorunur ? <OsPostaDugmesi okunmamis={postaOkunmamis} /> : null}

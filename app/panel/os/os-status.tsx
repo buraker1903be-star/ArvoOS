@@ -59,15 +59,27 @@ export function OsCanli({
   benimId,
   ekip,
   baslangic,
+  sunucuAni,
 }: {
   organizationId: string;
   benimId: string;
   ekip: EkipUyesi[];
   baslangic: Record<string, string>;
+  /** Sayfanın sunucuda çizildiği an (ms). */
+  sunucuAni: number;
 }) {
   const [durum, setDurum] = useState<"baglaniyor" | "canli" | "kopuk">("baglaniyor");
   const [gorulme, setGorulme] = useState<Record<string, string>>(baslangic);
-  const [simdi, setSimdi] = useState(() => Date.now());
+  /*
+    İLK ÇİZİMDE "ŞİMDİ" SUNUCUNUN ANI (12.12.2026). Eskiden useState(() => Date.now())
+    sunucuda ve tarayıcıda AYRI ayrı hesaplanıyordu: son görülmesi 3 dakikalık eşiğe denk
+    gelen bir ekip üyesi sunucuda çevrimiçi (avatar çizildi), hidrasyonda çevrimdışı
+    sayılıyordu ve React #418 (hydration uyuşmazlığı) veriyordu — nadir, zamana bağlı ve
+    yalnızca başka biri kısa süre önce paneldeyken (İK kabul koşularında iki kez görüldü).
+    İlk çizim sunucuyla aynı andan yapılır, gerçek saat bağlandıktan hemen sonra gelir.
+  */
+  const [simdi, setSimdi] = useState(sunucuAni);
+  useEffect(() => { setSimdi(Date.now()); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- bağlandıktan sonra gerçek saate geçiş bilerek
   /* Anlık bir değişiklik ekranı tazeleyince kısa süre "Güncellendi":
      kullanıcı sayıların neden değiştiğini görür. */
   const [taze, setTaze] = useState(false);

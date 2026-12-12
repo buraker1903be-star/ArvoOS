@@ -10,6 +10,8 @@ import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { CONFIDENTIALITY_AGREEMENT_TEXT, CONFIDENTIALITY_AGREEMENT_VERSION, confidentialityAgreementNumber } from "@/lib/confidentiality-agreement";
 import { assertYetki } from "@/lib/yetkiler";
 import { kurusOku } from "@/lib/turkish-amount";
+import { topluDegisiklikler } from "@/lib/personel-hedefi";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { primOraniOku } from "@/lib/prim-orani";
 
 const text=(formData:FormData,key:string,max=300)=>String(formData.get(key)??"").trim().slice(0,max);
@@ -338,19 +340,20 @@ export async function personelSil(...args: Parameters<typeof personelSil__impl>)
 }
 
 /*
-  AYLIK SATIŞ HEDEFLERİ (29.10.2026).
+  AYLIK SATIŞ HEDEFLERİ (29.10.2026) — TOPLU GİRİŞ.
 
-  Personel Performansı raporu "hedef verisi yok" diyordu ve hedefi
-  girecek hiçbir yer yoktu (docs/RAPORLAMA-ASAMA-1.md §2.1). Hedef
-  kişi × ay başına bir satır; form bütün kadroyu tek seferde yazıyor
-  çünkü hedef tek tek değil, ay başında toplu konur.
+  Hedef kişi × ay başına bir satır (hr_personel_hedefleri).
 
-  BOŞ BIRAKILAN KUTU "SIFIR HEDEF" DEĞİL, "hedef yok": satır
-  siliniyor. Sıfır yazmak kişiyi raporda %0 gerçekleşmeyle
-  gösterirdi. Sıfırı bilerek yazmak isteyen "0" yazar — o satır
-  kalır.
+  12.12.2026: YALNIZCA DEĞİŞEN SATIRLAR YAZILIR, HİÇBİR SATIR SİLİNMEZ.
+  Eskiden form bütün kadroyu gönderiyor, boş kutuyu "hedef yok" sayıp
+  satırı siliyordu (hedefleriKaydet). Ekip süzgeçli çekmecede görünmeyen
+  kişinin ya da yanlışlıkla boşaltılan kutunun hedefi sessizce
+  gidiyordu. Artık boş kutu mevcut hedefi korur; hedefi kaldırmak ayrı,
+  açık bir işlem (hedefKaldir). Hangi satırın değiştiğine sunucu, kayıtlı
+  tutarla karşılaştırarak karar verir (lib/personel-hedefi →
+  topluDegisiklikler): çekmecedeki sayaç da aynı işlevi kullanıyor.
 */
-async function hedefleriKaydet__impl(formData: FormData) {
+async function hedefleriTopluGuncelle__impl(formData: FormData): Promise<void> {
   const context = await getPanelContext();
   if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
   assertYetki(context.yetkiler, "hr.hedef.yonet");
@@ -366,33 +369,84 @@ async function hedefleriKaydet__impl(formData: FormData) {
     Tetikleyici de aynı kuralı veritabanında uyguluyor, bu okuma
     kullanıcıya anlaşılır hata vermek için.
   */
-  const { data: kadro, error: kadroHatasi } = await supabase
-    .from("hr_employees").select("id").eq("organization_id", membership.organization_id);
+  const [{ data: kadro, error: kadroHatasi }, { data: mevcut, error: mevcutHatasi }] = await Promise.all([
+    supabase.from("hr_employees").select("id,full_name").eq("organization_id", membership.organization_id),
+    supabase.from("hr_personel_hedefleri").select("employee_id,tutar").eq("organization_id", membership.organization_id).eq("donem", ay),
+  ]);
   if (kadroHatasi) throw new Error("Personel listesi okunamadı: " + kadroHatasi.message);
+  if (mevcutHatasi) throw new Error("Bu ayın hedefleri okunamadı: " + mevcutHatasi.message);
 
-  const yazilacak: { organization_id: string; employee_id: string; donem: string; tutar: number; olusturan: string }[] = [];
-  const silinecek: string[] = [];
+  const girdiler: [string, string][] = [];
   for (const { id } of kadro ?? []) {
-    const deger = String(formData.get(`hedef_${id}`) ?? "").trim();
-    if (!deger) { silinecek.push(id); continue; }
-    const tutar = kurusOku(deger);
-    if (!Number.isFinite(tutar) || tutar < 0) throw new Error("Hedef tutarı geçersiz: " + deger);
-    yazilacak.push({ organization_id: membership.organization_id, employee_id: id, donem: ay, tutar, olusturan: context.userId });
+    const deger = formData.get(`hedef_${id}`);
+    if (deger !== null) girdiler.push([id, String(deger).slice(0, 30)]);
   }
+  const { degisen, gecersiz } = topluDegisiklikler(new Map((mevcut ?? []).map((m) => [m.employee_id, Number(m.tutar)])), girdiler);
+  if (gecersiz.length) {
+    const ad = new Map((kadro ?? []).map((k) => [k.id, k.full_name]));
+    throw new Error("Hedef tutarı okunamadı: " + gecersiz.map((id) => ad.get(id) ?? id).join(", ") + ". Binlik ayırıcı nokta, kuruş virgül: 150.000,00");
+  }
+  if (!degisen.length) throw new Error("Kaydedilecek değişiklik yok: tutarlar kayıtlı hedeflerle aynı ya da boş.");
 
-  if (yazilacak.length) {
-    const { error } = await supabase.from("hr_personel_hedefleri")
-      .upsert(yazilacak, { onConflict: "organization_id,employee_id,donem" });
-    if (error) throw new Error("Hedefler kaydedilemedi: " + error.message);
-  }
-  if (silinecek.length) {
-    const { error } = await supabase.from("hr_personel_hedefleri").delete()
-      .eq("organization_id", membership.organization_id).eq("donem", ay).in("employee_id", silinecek);
-    if (error) throw new Error("Boşaltılan hedefler kaldırılamadı: " + error.message);
-  }
+  const { error } = await supabase.from("hr_personel_hedefleri").upsert(
+    degisen.map((d) => ({ organization_id: membership.organization_id, employee_id: d.employeeId, donem: ay, tutar: d.tutar, olusturan: context.userId })),
+    { onConflict: "organization_id,employee_id,donem" },
+  );
+  if (error) throw new Error("Hedefler kaydedilemedi: " + error.message);
 
   revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
   revalidatePath("/panel/finance/raporlar");
+}
+
+/*
+  HEDEFİ KALDIR (12.12.2026). Toplu girişte boş kutu artık mevcut
+  hedefi koruyor; kaldırma yalnızca bu açık işlemle yapılır.
+
+  Hedef primi kuralına KİMLİĞİYLE bağlı hedef kaldırılmaz: kuralın
+  hedef_idleri listesinde kalan kimlik hiçbir satırı göstermez, aynı ay
+  için yeniden konan hedef yeni kimlik alır ve kural ona sessizce
+  bağlanmamış olur. Kullanıcı önce kuralı düzenler.
+*/
+async function hedefKaldir__impl(formData: FormData) {
+  const context = await getPanelContext();
+  if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
+  assertYetki(context.yetkiler, "hr.hedef.yonet");
+  assertModuleKeyAccess(context.membership.role, "hr", context.hiddenModuleKeys);
+  const { supabase, membership } = context;
+  const org = membership.organization_id;
+  const ay = text(formData, "ay", 10);
+  const kisi = text(formData, "employee_id", 40);
+  if (!/^\d{4}-\d{2}-01$/.test(ay)) throw new Error("Hedef ayı okunamadı.");
+
+  const { data: hedef, error: hHata } = await supabase.from("hr_personel_hedefleri").select("id").eq("organization_id", org).eq("employee_id", kisi).eq("donem", ay).maybeSingle();
+  if (hHata) throw new Error("Hedef okunamadı: " + hHata.message);
+  if (!hedef) throw new Error("Hedef bulunamadı; zaten kaldırılmış olabilir.");
+
+  /*
+    Engelin sorgusu hata yutmaz (AGENTS.md): okunamayan kural listesi "bağlı kural yok" demek değil.
+    Kurallar YÖNETİCİ istemcisiyle okunuyor: hedefi yönetebilen biri prim kurallarını görme yetkisine
+    (hr.prim.gor) sahip olmayabilir; RLS o zaman boş liste döndürür ve engel açık geçerdi. Yetki yukarıda
+    (hr.hedef.yonet) doğrulandı, sorgu kurumla sınırlı ve yalnızca kural adını okuyor.
+  */
+  const yonetici = createAdminClient();
+  if (!yonetici) throw new Error("Hedefe bağlı prim kuralları denetlenemedi: sunucu anahtarı ayarlı değil. Hedef kaldırılmadı.");
+  const { data: kurallar, error: kHata } = await yonetici.from("hr_prim_kurallari").select("ad").eq("organization_id", org).contains("hedef_idleri", [hedef.id]);
+  if (kHata) throw new Error("Hedefe bağlı prim kuralları okunamadı: " + kHata.message);
+  if (kurallar?.length) throw new Error(`Bu hedef ${kurallar.map((k) => `"${k.ad}"`).join(", ")} prim kuralına bağlı. Önce Ücret ve Hakediş → Prim Kuralları'ndan kuralı bu hedeften ayırın.`);
+
+  const { data: silinen, error } = await supabase.from("hr_personel_hedefleri").delete().eq("organization_id", org).eq("id", hedef.id).select("id");
+  if (error) throw new Error("Hedef kaldırılamadı: " + error.message);
+  /* RLS satırı sessizce elerse silme "başarılı" görünür (AGENTS.md "RLS de uyguluyorsa"). */
+  if (!silinen?.length) throw new Error("Hedef kaldırılamadı: bu kaydı silme yetkiniz yok.");
+
+  revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
+  revalidatePath("/panel/finance/raporlar");
+}
+
+export async function hedefKaldir(...args: Parameters<typeof hedefKaldir__impl>) {
+  return runPanelAction(() => hedefKaldir__impl(...args), "Hedef kaldırıldı");
 }
 
 /*
@@ -427,8 +481,8 @@ export async function hedefTanimla(...args: Parameters<typeof hedefTanimla__impl
   return runPanelAction(() => hedefTanimla__impl(...args), "Hedef kaydedildi");
 }
 
-export async function hedefleriKaydet(...args: Parameters<typeof hedefleriKaydet__impl>) {
-  return runPanelAction(() => hedefleriKaydet__impl(...args), "Hedefler kaydedildi");
+export async function hedefleriTopluGuncelle(...args: Parameters<typeof hedefleriTopluGuncelle__impl>) {
+  return runPanelAction(() => hedefleriTopluGuncelle__impl(...args), "Hedef değişiklikleri kaydedildi");
 }
 
 /*

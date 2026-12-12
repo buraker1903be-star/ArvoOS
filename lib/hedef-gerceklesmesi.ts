@@ -69,3 +69,22 @@ export function hedefGerceklesmesi(sozlesmeler: readonly HedefSozlesmesi[], done
   const dovizli = sozlesmeler.filter((c) => imzaDonemde(c, aralikta) && !esasMi(c.currency)).length;
   return { ...imzaTemsilcisineBagla(sozlesmeler.filter((c) => esasMi(c.currency)), donem), dovizli };
 }
+
+/*
+  HESAPLAMA KAPSAMI DIŞINDA KALAN SÖZLEŞMELER (12.12.2026, Hedefler).
+
+  Ekran yalnızca "1 doğrulanamayan, 2 dövizli" diye SAYI yazıyordu;
+  hangi sözleşmeler olduğunu görmek için Prim Hesaplama'ya gitmek
+  gerekiyordu. Liste buradan, sayımla AYNI ölçütten çıkıyor: ayrı bir
+  süzgeç yazılsaydı başlıktaki sayı ile listenin satır sayısı bir gün
+  ayrışırdı. Dövizli sözleşme hiç temsilciye bakılmadan "dövizli"
+  sayılır (hedefGerceklesmesi ile aynı sıra).
+*/
+export function kapsamDisiSozlesmeler<T extends HedefSozlesmesi>(sozlesmeler: readonly T[], donem: Donem): { dogrulanamayan: T[]; dovizli: T[] } {
+  const aralikta = aralikYuklemi(donem);
+  const donemde = sozlesmeler.filter((c) => imzaDonemde(c, aralikta));
+  return {
+    dovizli: donemde.filter((c) => !esasMi(c.currency)),
+    dogrulanamayan: donemde.filter((c) => esasMi(c.currency) && !c.imza_temsilcisi_id),
+  };
+}
