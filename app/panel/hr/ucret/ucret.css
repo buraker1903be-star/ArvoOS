@@ -26,7 +26,10 @@
 .ucret-taslak dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .ucret-taslak small { color: var(--muted); font-size: 12px; }
 .ucret-taslak p { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); }
-.ucret-ek-kart { display: grid; gap: 10px; padding: 16px; }
+/* 12.12.2026: tek sütun minmax(0,1fr) ve tablo kabı kart içinde kayar. Eskiden ızgara sütunu tablonun genişliğine
+   uzuyordu: "Doğrulanamayan kayıtlar" tablosu masaüstünde karttan 3 px, telefonda 390 px ekranda 645 px'e taşıyordu. */
+.ucret-ek-kart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
+.os-root .ucret-ek-kart > .talep-tablo { min-width: 0; overflow-x: auto; }
 .ucret-ek-kart h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .ucret-ek-kart h2 small { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: normal; }
 .ucret-liste { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
