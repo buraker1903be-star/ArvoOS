@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { VARSAYILAN_TERCIHLER, menuSirala, menuyuDuzenle, panelAdresiMi, tercihleriCoz } from "@/lib/panel-tercihleri";
+import { kayitliTemaBetigi } from "@/lib/konsol-giris/tema";
 
 test("panelim: bozuk ya da boş kayıt varsayılana döner; tema kayıtlı değilse cihazın seçimi korunur", () => {
   assert.deepEqual(tercihleriCoz(null), VARSAYILAN_TERCIHLER);
@@ -29,4 +30,10 @@ test("panelim: menü sırası — Ana ekran başta, Ayarlar sonda; sırada olmay
 test("panelim: başlangıç adresi yalnızca panel içi", () => {
   for (const a of ["/panel", "/panel/crm", "/panel/finance/faturalar?yon=alis"]) assert.equal(panelAdresiMi(a), true, a);
   for (const a of ["//kotu.example/panel", "https://x.tt/panel", "/panelx", "/panel/../login", "/login", " /panel"]) assert.equal(panelAdresiMi(a), false, a);
+});
+
+test("kayitliTemaBetigi: geçersiz tercih sisteme düşer, betik yalnızca bilinen değeri yazar", () => {
+  assert.match(kayitliTemaBetigi("dark"), /"dark"/);
+  assert.match(kayitliTemaBetigi("bozuk" as never), /"system"/);
+  assert.doesNotMatch(kayitliTemaBetigi("</script>" as never), /<\/script>/);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { TEMA_ANAHTARI, tercihOku, type TemaTercihi } from "@/lib/konsol-giris/tema";
+import type { TemaTercihi } from "@/lib/konsol-giris/tema";
 import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
 import { temaKaydet } from "../settings/panelim-actions";
 import { temaEsitlemesiAtlaniyor } from "./tema-esitle-durum";
@@ -43,10 +43,4 @@ export function TemaEsitle({ kayitli }: { kayitli: TemaTercihi | null }) {
   }, []);
 
   return null;
-}
-
-/** İlk boyamadan önce kayıtlı temayı cihaza yazan betik (yerleşim çizer). */
-export function kayitliTemaBetigi(tema: TemaTercihi): string {
-  const t = tercihOku(tema);
-  return `(function(){try{localStorage.setItem(${JSON.stringify(TEMA_ANAHTARI)},${JSON.stringify(t)})}catch(e){}var d=document.documentElement,p=${JSON.stringify(t)},k=false;try{k=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}d.setAttribute("data-theme",p==="system"?(k?"dark":"light"):p);d.setAttribute("data-theme-tercih",p)})()`;
 }
