@@ -166,7 +166,9 @@
 .onizleme-serit-dugme:hover { background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .onizleme-serit-dugme:focus-visible { outline: 2px solid var(--warning); outline-offset: 1px; }
 .onizleme-serit[data-kucuk] {
-  padding: 3px;
+  /* Sağ kenar boşluğuna yaslı (sayfa iç boşluğu 25–32 px): tablo kartının içine taşmasın. */
+  right: 4px;
+  padding: 2px;
   border-radius: var(--r-pill);
   gap: 0;
 }
