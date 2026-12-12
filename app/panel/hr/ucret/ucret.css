@@ -36,3 +36,117 @@
 /* Telefonda tablo kart olur ve hücre içeriği satır içine iner (mobil-uygulama.css: td>*{display:inline}); değerin altındaki
    açıklama ("Operasyon", "Atanan iş · sözleşme yüzdesi") değere bitişik okunuyordu ("Kerem UstaOperasyon"). İK kabulü, 10.12.2026. */
 @media (max-width: 760px) { .os-root .panel-content .talep-tablo .crm-data-table tbody td .maaslar-deger small { display: block; } }
+
+/*
+  ONAYLI ÜCRET VE HAKEDİŞ TASARIMI (12.12.2026). Dört sekme Hedefler'in
+  iskeletinde: Finans'ın özet kartları (fn-ozet, hedef-ozet), kartın
+  içinde ortak süzgeç satırı (hedef-kart) ve kompakt tablo (ucret-tablo).
+  Burada yalnızca tabloların sütun ölçüleri, telefon kartı, Toplu düzenle
+  çekmecesi ve prim onay penceresi.
+*/
+.os-root .hedef-ozet .fn-sayi[data-ton="uyari"]{border-color:color-mix(in srgb,var(--warning) 40%,var(--line));background:color-mix(in srgb,var(--warning) 7%,var(--surface))}
+.os-root .hedef-kart>.ucret-kural-notu{margin:0}
+.os-root .ucret-tutar{font-variant-numeric:tabular-nums;font-weight:var(--fw-semibold);color:var(--ink);white-space:nowrap}
+.os-root .ucret-is{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.os-root .ucret-satir-eylem{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2)}
+.os-root .ucret-tablo .crm-table-actions{width:1%;white-space:nowrap;text-align:right}
+/* crm.css .crm-table-actions{display:flex} hücreyi tablo hücresi olmaktan çıkarıyordu: başlıktaki boş işlem hücresi satırın
+   dışına taşan bir çizgi gibi duruyordu. Masaüstünde yeniden hücre; telefon kartı aşağıda kendi kuralıyla. */
+@media (min-width:761px){ .os-root .ucret-tablo :is(th,td).crm-table-actions{display:table-cell;vertical-align:middle} }
+/* Hücredeki değer + alt satır sütunu: durum etiketi hücre boyunca uzamasın. */
+.os-root .ucret-tablo td .maaslar-deger{align-items:flex-start}
+.os-root .ucret-tablo td.crm-col-amount .maaslar-deger{align-items:flex-end}
+.os-root .ucret-tablo .maaslar-deger small{white-space:normal}
+.os-root .ucret-form-notu{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+
+@media (min-width:761px){
+  /* crm-data-table'ın 920 px alt sınırı 1024 px tablette son sütunu kart dışına itiyordu (Hedefler'de ölçüldü). */
+  .os-root .ucret-tablo{table-layout:auto;width:100%;min-width:0}
+  .os-root .ucret-tablo :is(th,td):first-child{min-width:180px}
+  .os-root .maaslar-liste :is(th,td):first-child{width:34%}
+  .os-root .hakedis-liste :is(th,td):nth-child(2){min-width:180px}
+  .os-root .kural-liste :is(th,td):first-child{min-width:200px}
+  .os-root .kural-liste :is(th,td):nth-child(5){min-width:120px}
+  .os-root .prim-dokum :is(th,td):nth-child(2){min-width:150px}
+}
+/* Tablette (761–1180 px) prim dökümünün dokuz sütunu sığmıyor: tablo kartın içinde yatay kayar, sayfa kaymaz. */
+@media (min-width:761px) and (max-width:1180px){
+  .os-root .hedef-kart>.talep-tablo:has(.prim-dokum,.kural-liste){overflow-x:auto}
+  .os-root .prim-dokum,.os-root .kural-liste{min-width:900px}
+}
+
+@media (max-width:760px){
+  /* Telefon kartı: ad başlıkta, diğer hücreler etiketli satırlar, işlemler en altta. Seçici mobil-uygulama.css'in
+     .os-root .panel-content .talep-tablo .crm-data-table kuralından bir sınıf ağır: o kural satırı esnek kutuya çevirip
+     hücreleri yan yana diziyordu (Hedefler, 390 px). */
+  .os-root .panel-content .talep-tablo .ucret-tablo thead{display:none}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr:not(.hedef-bos-satir){display:block;padding:12px 14px}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr:not(.hedef-bos-satir)>td{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);width:100%;padding:5px 0;border:0;text-align:right}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr:not(.hedef-bos-satir)>td::before{content:attr(data-label);flex:none;color:var(--muted);font-size:12px;font-weight:var(--fw-medium);letter-spacing:0;text-transform:none;text-align:left}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr>td:first-child{justify-content:flex-start;text-align:left;padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr>td:first-child::before{content:none}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr>td.crm-table-actions{justify-content:flex-end;width:100%;padding-top:8px}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr>td.crm-table-actions::before{content:none}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody tr>td.crm-table-actions:empty{display:none}
+  /* mobil-uygulama.css td>*{display:inline} değer sütununu satır içine indiriyordu: "%5" solda, alt satırı sağda kalıyordu. */
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody td .maaslar-deger{display:flex;flex-direction:column;align-items:flex-end;min-width:0;text-align:right}
+  .os-root .panel-content .talep-tablo .ucret-tablo tbody td:first-child .maaslar-deger{align-items:flex-start}
+  .os-root .panel-content .talep-tablo .ucret-tablo tfoot{display:block}
+  .os-root .panel-content .talep-tablo .ucret-tablo tfoot tr{display:block;padding:12px 14px}
+  .os-root .panel-content .talep-tablo .ucret-tablo tfoot td{display:flex;justify-content:space-between;gap:var(--sp-3);width:100%;padding:4px 0;border:0}
+  .os-root .panel-content .talep-tablo .ucret-tablo tfoot td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px}
+  .os-root .panel-content .talep-tablo .ucret-tablo tfoot td[data-bos]{display:none}
+}
+
+/* TOPLU DÜZENLE ÇEKMECESİ (Maaşlar): yedi sütun geniş çekmeceye sığar; ödenmiş satır soluk ve kilitli. */
+.os-root .ucret-toplu-sarmal{overflow-x:auto;border:1px solid var(--line);border-radius:var(--os5-kontrol-r)}
+.os-root .ucret-toplu-tablo{width:100%;min-width:0;table-layout:fixed;margin:0}
+.os-root .ucret-toplu-tablo :is(th,td){padding:6px 8px;vertical-align:middle}
+.os-root .ucret-toplu-tablo :is(th,td):first-child{width:24%}
+.os-root .ucret-toplu-tablo :is(th,td):last-child{width:16%}
+.os-root .ucret-toplu-tablo .os5-girdi{width:100%;min-width:0;text-align:right}
+.os-root .ucret-toplu-tablo td:last-child .os5-girdi{text-align:left}
+.os-root .ucret-toplu-tablo tr[data-kilitli] td{background:var(--surface-2);color:var(--muted)}
+.os-root .ucret-toplu-tablo .maaslar-deger b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){
+  /* Telefonda tablo yerine kişi başına küçük kart: ad üstte, beş tutar iki sütunda, not tam satır. */
+  .os-root .ucret-toplu-sarmal{border:0;overflow:visible}
+  .os-root .ucret-toplu-tablo thead{display:none}
+  .os-root .ucret-toplu-tablo,.os-root .ucret-toplu-tablo tbody{display:block}
+  .os-root .ucret-toplu-tablo tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+  .os-root .ucret-toplu-tablo td{display:grid;gap:2px;width:auto!important;padding:0;border:0}
+  .os-root .ucret-toplu-tablo td::before{content:attr(data-label);color:var(--muted);font-size:11.5px}
+  .os-root .ucret-toplu-tablo td:first-child,.os-root .ucret-toplu-tablo td:last-child{grid-column:1/-1}
+  .os-root .ucret-toplu-tablo td:first-child::before{content:none}
+}
+
+/* YENİ HAKEDİŞ: hesaplanan Ödenecek salt okunur bir şerit (kutu değil — yazılamaz olduğu görünsün). */
+.os-root .ucret-odenecek{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r);background:var(--surface-2)}
+.os-root .ucret-odenecek>span{color:var(--ink-soft);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.os-root .ucret-odenecek>strong{font-size:var(--fs-lg, 18px);font-variant-numeric:tabular-nums;color:var(--ink)}
+.os-root .ucret-odenecek>small{grid-column:1/-1;color:var(--muted);font-size:12px}
+
+/* Prim kuralı: Süresiz işareti ve bitiş tarihi aynı alanda. */
+.os-root .ucret-suresiz{display:grid;gap:8px;align-content:start}
+.os-root .ucret-suresiz-etiket{display:inline-flex;align-items:center;gap:8px;min-height:var(--os5-kontrol-h);font-size:var(--fs-sm);color:var(--ink)}
+
+/* PRİM ONAY PENCERESİ: kapsam şeridi, dışarıda kalanlar ve birim başına tutar kartları. Zemin opak (panel-modal: var(--surface)). */
+.os-root .prim-onay{gap:var(--sp-4)}
+.os-root .prim-onay-kapsam{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r);background:var(--line);overflow:hidden}
+.os-root .prim-onay-kapsam>span{display:grid;gap:2px;padding:10px 14px;background:var(--surface-2)}
+.os-root .prim-onay-kapsam small,.os-root .prim-onay-birim small{color:var(--muted);font-size:12px}
+.os-root .prim-onay-kapsam b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.os-root .prim-onay-dislanan ul{margin:6px 0 0;padding-left:18px;display:grid;gap:2px}
+.os-root .prim-onay-tutarlar{display:grid;gap:10px}
+.os-root .prim-onay-tutarlar h3{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-soft)}
+.os-root .prim-onay-tutarlar p{margin:0;color:var(--muted);font-size:12.5px}
+.os-root .prim-onay-birimler{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.os-root .prim-onay-birim{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r);background:var(--surface)}
+.os-root .prim-onay-birim>span{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.os-root .prim-onay-birim b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.os-root .prim-onay-birim-ad{font-size:12px;font-weight:var(--fw-semibold);letter-spacing:.04em;color:var(--primary)}
+.os-root .prim-onay-yetki{padding:0 var(--sp-5) var(--sp-4)}
+@media (max-width:760px){
+  .os-root .prim-onay-kapsam{grid-template-columns:1fr 1fr}
+  .os-root .prim-onay-kapsam>span:first-child{grid-column:1/-1}
+}

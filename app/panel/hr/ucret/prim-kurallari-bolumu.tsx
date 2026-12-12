@@ -13,11 +13,12 @@ import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { KURAL_SUTUNLARI, kuralCoz } from "./prim-kaynaklari";
 import { PrimKuralFormu, type KuralFormuDegeri } from "./prim-kural-formu";
 import { primKuraliKaldir } from "./prim-actions";
+import { HrIcon } from "../hr-icons";
+import { BosSatir } from "./ucret-ortak";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
-import "../hedefler/hedefler.css";
 import "../maaslar/maaslar.css";
 import "./ucret.css";
 
@@ -122,15 +123,21 @@ export async function PrimKurallariBolumu({ sekmeler, ekip: istenenEkip }: { sek
     sayi: kod ? kurallar.filter(({ k }) => k.ekip === kod).length : kurallar.length,
   });
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
+  const gecerliSayi = kurallar.filter(({ k }) => durum(k).ad === "Geçerli").length;
+  const sutun = yonetir ? 8 : 7;
+
+  /* 12.12.2026 (onaylı mockup): liste-sayfa kalktı (sayfa akışta uzuyor, Hedefler gibi); operasyon kişi/ay notu kartın içinde,
+     tablonun hemen üstünde; satırın Düzenle / Sil'i satır menüsünde. Eskiden iki küçük düğme her satırda yan yana duruyor,
+     tabloyu tablette yatay kaydırmaya zorluyordu. */
+  return <main className="talep cari ekip talepler teklifler hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
-        <p className="ek-alt">{kurallar.filter(({ k }) => durum(k).ad === "Geçerli").length} geçerli kural · prim kaynak kayıttan (imzalı sözleşme, tahsilat, iş ataması) bu kurallarla hesaplanır, Prim Hesaplama&apos;da onaylanınca Hakedişler&apos;e aktarılır.</p>
+        <p className="ek-alt">{gecerliSayi} geçerli kural · prim kaynak kayıttan (imzalı sözleşme, tahsilat, iş ataması) bu kurallarla hesaplanır, Prim Hesaplama&apos;da onaylanınca Hakedişler&apos;e aktarılır.</p>
       </div>
       <div className="talep-bas-eylem">
         {yonetir ? (
-          <PanelDrawer triggerLabel="Yeni prim kuralı" yerlesim="sag" kicker="PRİM KURALI" title="Yeni prim kuralı" description="Varsayılan operasyon kuralı: asıl sorumlu atanan işin bağlı sözleşme tutarının %5'i.">
+          <PanelDrawer triggerLabel="Yeni prim kuralı" yerlesim="sag" kicker="PRİM KURALI" title="Yeni prim kuralı" description="Prim türünü seçin; yalnızca o türe uyan alanlar görünür. Varsayılan: operasyon asıl sorumlusu, atanan işin sözleşme tutarının %5'i.">
             <PrimKuralFormu deger={{ tur: "atama_yuzde", oran: "5", ad: "Operasyon asıl sorumlu %5" }} kilitli={false} {...secenek} bugun={bugun} />
           </PanelDrawer>
         ) : null}
@@ -146,63 +153,62 @@ export async function PrimKurallariBolumu({ sekmeler, ekip: istenenEkip }: { sek
       </p>
     ) : null}
 
-    {/* Operasyon priminin kişi/ay kuralı açıkça (motorla aynı metin, lib/prim-motoru.ts → OPERASYON_OLAY_KURALI). */}
-    {ekip !== "satis" && kurallar.some(({ k }) => operasyonOlayi(k.tur, k.olay)) ? (
-      <p className="ucret-kural-notu" data-kural="operasyon-olay">
-        <b>Operasyon primi kime ve hangi aya:</b> {OPERASYON_OLAY_KURALI.atama} {OPERASYON_OLAY_KURALI.tamamlanma}
-      </p>
-    ) : null}
-
-    <section className="panel-card talep-bilgi hedefler-kart" aria-label="Prim kuralları">
+    <section className="panel-card talep-bilgi hedef-kart" aria-label="Prim kuralları">
       <ListeSuzgeci eylem="/panel/hr/ucret" sekmeler={[ekipSekmesi("", "Tümü"), ekipSekmesi("satis", "Satış"), ekipSekmesi("operasyon", "Operasyon")]} gizli={[]} />
-      {gorunen.length === 0 && kurallar.length ? (
-        <div className="panel-empty hedefler-bos"><b>Bu ekipte kural yok</b><p>“Tümü” sekmesinden bütün kuralları görebilirsiniz.</p></div>
-      ) : kurallar.length === 0 ? (
-        <div className="panel-empty hedefler-bos">
-          <b>Prim kuralı yok</b>
-          <p>{yonetir ? "“Yeni prim kuralı” ile başlayın; varsayılan operasyon kuralı hazır gelir." : "Prim kurallarını yöneticiniz tanımlar."}</p>
-        </div>
-      ) : (
-        <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal">
-          <table className="crm-data-table">
-            <thead>
-              <tr><th>Kural</th><th>Ekip</th><th>Olay</th><th>Hesap</th><th>Kapsam</th><th>Geçerlilik</th><th>Durum</th>{yonetir ? <th><span className="os5-gizli">İşlemler</span></th> : null}</tr>
-            </thead>
-            <tbody>
-              {gorunen.map(({ k, aciklama }) => {
-                const d = durum(k);
-                const kilitli = (onayli.get(k.id) ?? 0) > 0;
-                return (
-                  <tr key={k.id}>
-                    <td><span className="maaslar-deger">{k.ad}<small>{TUR_ADI[k.tur]}{aciklama ? ` · ${aciklama}` : ""}</small></span></td>
-                    <td data-label="Ekip"><DurumEtiketi ton={EKIP_TONU[k.ekip]}>{k.ekip === "satis" ? "Satış" : "Operasyon"}</DurumEtiketi></td>
-                    <td data-label="Olay">{(() => { const o = operasyonOlayi(k.tur, k.olay); return o ? <span className="maaslar-deger">{OLAY_ADI[k.olay]}<small>{OPERASYON_OLAY_KISA[o]}</small></span> : OLAY_ADI[k.olay]; })()}</td>
-                    <td data-label="Hesap"><span className="maaslar-deger">{hesapYazisi(k)}<small>Öncelik {k.oncelik}{k.birlikte.length ? ` · ${k.birlikte.length} kuralla birlikte` : ""}{k.paraBirimi !== "TRY" ? ` · ${k.paraBirimi}` : ""}</small></span></td>
-                    <td data-label="Kapsam">{kapsamYazisi(k)}</td>
-                    <td data-label="Geçerlilik">{gun(k.gecerliBas)} – {k.gecerliBit ? gun(k.gecerliBit) : "süresiz"}</td>
-                    <td data-label="Durum"><span className="maaslar-deger"><DurumEtiketi ton={d.ton}>{d.ad}</DurumEtiketi>{kilitli ? <small>{onayli.get(k.id)} onaylı prim satırı</small> : null}</span></td>
-                    {yonetir ? (
-                      <td data-label="İşlemler">
-                        <span className="maaslar-durum">
-                          <PanelDrawer triggerLabel="Düzenle" triggerClassName="panel-secondary maaslar-kucuk" yerlesim="sag" kicker="PRİM KURALI" title={k.ad}>
+      {/* Operasyon priminin kişi/ay kuralı açıkça (motorla aynı metin, lib/prim-motoru.ts → OPERASYON_OLAY_KURALI). */}
+      {ekip !== "satis" && kurallar.some(({ k }) => operasyonOlayi(k.tur, k.olay)) ? (
+        <p className="ucret-kural-notu" data-kural="operasyon-olay">
+          <b>Operasyon primi kime ve hangi aya:</b> {OPERASYON_OLAY_KURALI.atama} {OPERASYON_OLAY_KURALI.tamamlanma}
+        </p>
+      ) : null}
+      <div className="talep-tablo">
+        <table className="crm-data-table ucret-tablo kural-liste">
+          <thead>
+            <tr><th>Kural</th><th>Ekip</th><th>Olay</th><th>Hesap</th><th>Kapsam</th><th>Geçerlilik</th><th>Durum</th>{yonetir ? <th className="crm-table-actions"><span className="sr-only">İşlemler</span></th> : null}</tr>
+          </thead>
+          <tbody>
+            {kurallar.length === 0 ? (
+              <BosSatir sutun={sutun}>{yonetir ? "Prim kuralı yok. “Yeni prim kuralı” ile başlayın; varsayılan operasyon kuralı hazır gelir." : "Prim kuralı yok. Prim kurallarını yöneticiniz tanımlar."}</BosSatir>
+            ) : gorunen.length === 0 ? (
+              <BosSatir sutun={sutun}>Bu ekipte kural yok. “Tümü” sekmesinden bütün kuralları görebilirsiniz.</BosSatir>
+            ) : gorunen.map(({ k, aciklama }) => {
+              const d = durum(k);
+              const kilitli = (onayli.get(k.id) ?? 0) > 0;
+              const o = operasyonOlayi(k.tur, k.olay);
+              return (
+                <tr key={k.id} data-ekip={k.ekip}>
+                  <td data-label="Kural"><span className="maaslar-deger"><b>{k.ad}</b><small>{TUR_ADI[k.tur]}{aciklama ? ` · ${aciklama}` : ""}</small></span></td>
+                  <td data-label="Ekip"><DurumEtiketi ton={EKIP_TONU[k.ekip]}>{k.ekip === "satis" ? "Satış" : "Operasyon"}</DurumEtiketi></td>
+                  <td data-label="Olay">{o ? <span className="maaslar-deger">{OLAY_ADI[k.olay]}<small title={OPERASYON_OLAY_KURALI[o]}>{OPERASYON_OLAY_KISA[o]}</small></span> : OLAY_ADI[k.olay]}</td>
+                  <td data-label="Hesap"><span className="maaslar-deger">{hesapYazisi(k)}<small>Öncelik {k.oncelik}{k.birlikte.length ? ` · ${k.birlikte.length} kuralla birlikte` : ""}{k.paraBirimi !== "TRY" ? ` · ${k.paraBirimi}` : ""}</small></span></td>
+                  <td data-label="Kapsam">{kapsamYazisi(k)}</td>
+                  <td data-label="Geçerlilik">{gun(k.gecerliBas)} – {k.gecerliBit ? gun(k.gecerliBit) : "süresiz"}</td>
+                  <td data-label="Durum"><span className="maaslar-deger"><DurumEtiketi ton={d.ton}>{d.ad}</DurumEtiketi>{kilitli ? <small>{onayli.get(k.id)} onaylı prim satırı</small> : null}</span></td>
+                  {yonetir ? (
+                    <td className="crm-table-actions">
+                      <details className="os-menu talep-menu">
+                        <summary className="panel-secondary" aria-label={`${k.ad} kuralı için işlemler`}><HrIcon name="more" size={16} /></summary>
+                        <div className="os-menu-list" role="menu">
+                          <PanelDrawer triggerLabel="Düzenle" triggerClassName="os-menu-item" yerlesim="sag" kicker="PRİM KURALI" title={k.ad}
+                            description={kilitli ? "Bu kuralla onaylanmış prim var: hesap alanları kilitli, yalnızca ad, açıklama ve bitiş değişir." : undefined}>
                             <PrimKuralFormu deger={formDegeri(k, aciklama)} kilitli={kilitli} {...secenek} bugun={bugun} />
                           </PanelDrawer>
                           {!(k.gecerliBit && k.gecerliBit <= bugun && kilitli) ? (
                             <form action={primKuraliKaldir}>
                               <input type="hidden" name="id" value={k.id} />
-                              <button type="submit" className="panel-secondary maaslar-kucuk" title={kilitli ? "Onaylı primi olduğu için silinmez; bugünden sonra prim doğurmaz" : "Kuralı siler"}>{kilitli ? "Sonlandır" : "Sil"}</button>
+                              <button type="submit" className="os-menu-item os-menu-item-tehlike" role="menuitem" title={kilitli ? "Onaylı primi olduğu için silinmez; bugünden sonra prim doğurmaz" : "Kuralı siler"}>{kilitli ? "Sonlandır" : "Sil"}</button>
                             </form>
                           ) : null}
-                        </span>
-                      </td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                        </div>
+                      </details>
+                    </td>
+                  ) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>;
 }

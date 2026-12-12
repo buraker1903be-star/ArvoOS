@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Ücret ve Hakediş" };
   (prim yalnızca personel kartındaki orandan birikiyordu).
   Yetkisi olmayan sekme istenirse 404 (eski /panel/hr/maaslar davranışı).
 */
-export default async function UcretSayfasi({ searchParams }: { searchParams: Promise<{ sekme?: string; ay?: string; durum?: string; donem?: string; personel?: string; departman?: string; ekip?: string }> }) {
+export default async function UcretSayfasi({ searchParams }: { searchParams: Promise<{ sekme?: string; ay?: string; durum?: string; kaynak?: string; donem?: string; personel?: string; departman?: string; ekip?: string }> }) {
   const q = await searchParams;
   const { modules, yetkiler } = await getPanelContext();
   modulGerek(modules, "hr");
@@ -27,8 +27,8 @@ export default async function UcretSayfasi({ searchParams }: { searchParams: Pro
   const sekme = ucretSekmesiCoz(q.sekme, gorunen);
   if (!sekme) notFound();
   const sekmeler = <UcretSekmeleri gorunen={gorunen} secili={sekme} />;
-  if (sekme === "maaslar") return <MaaslarBolumu ay={q.ay} sekmeler={sekmeler} />;
-  if (sekme === "hakedisler") return <HakedislerBolumu durum={q.durum} sekmeler={sekmeler} />;
+  if (sekme === "maaslar") return <MaaslarBolumu ay={q.ay} durum={q.durum} sekmeler={sekmeler} />;
+  if (sekme === "hakedisler") return <HakedislerBolumu durum={q.durum} kaynak={q.kaynak} sekmeler={sekmeler} />;
   if (sekme === "prim-kurallari") return <PrimKurallariBolumu sekmeler={sekmeler} ekip={q.ekip} />;
   return <PrimHesaplamaBolumu arama={{ donem: q.donem, personel: q.personel, departman: q.departman, ekip: q.ekip }} sekmeler={sekmeler} />;
 }

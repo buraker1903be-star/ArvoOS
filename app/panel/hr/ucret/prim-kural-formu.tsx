@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Girdi, Secim, MetinAlani, TarihAlani, CokluSecim, Dugme } from "@/app/panel/components/ui";
+import { Girdi, Secim, MetinAlani, TarihAlani, CokluSecim, Dugme, OnayKutusu } from "@/app/panel/components/ui";
 import { CekmeceFormEylemi } from "@/app/panel/components/cekmece-form-eylemi";
 import { OLAY_ADI, TUR_ADI, TUR_EKIBI, TUR_OLAYLARI, type PrimTur, OPERASYON_OLAY_KURALI, operasyonOlayi } from "@/lib/prim-motoru";
 import { primKuraliKaydet } from "./prim-actions";
@@ -46,6 +46,7 @@ export function PrimKuralFormu({ deger, kilitli, personel, departmanlar, hedefle
   const [tur, setTur] = useState<PrimTur>(deger.tur ?? "atama_yuzde");
   const [hesap, setHesap] = useState<"oran" | "sabit">(deger.sabit_tutar ? "sabit" : "oran");
   const [birim, setBirim] = useState<"oran" | "tutar">(deger.kademe_birimi ?? "oran");
+  const [suresiz, setSuresiz] = useState(!deger.gecerli_bit);
   const [kademeler, setKademeler] = useState(deger.kademeler?.length ? deger.kademeler : [{ esik: "", deger: "" }, { esik: "", deger: "" }]);
   const olaylar = TUR_OLAYLARI[tur];
   /* Seçili olay, türle birlikte kuralın kişi/ay metnini belirler (operasyonOlayi); tür değişince geçersiz kalan olay ilkine döner. */
@@ -135,7 +136,12 @@ export function PrimKuralFormu({ deger, kilitli, personel, departmanlar, hedefle
 
       <TarihAlani etiket="Geçerlilik başlangıcı" name="gecerli_bas" required defaultValue={deger.gecerli_bas ?? `${bugun.slice(0, 7)}-01`} />
       </>}
-      <TarihAlani etiket="Geçerlilik bitişi" name="gecerli_bit" defaultValue={deger.gecerli_bit ?? ""} aciklama="Boş: süresiz" />
+      {/* "Süresiz" açık seçenek (12.12.2026, onaylı mockup): eskiden yalnızca boş bitiş tarihi süresiz demekti ve "Boş: süresiz" notu
+          okunmadan geçiliyordu. İşaretliyken tarih alanı hiç gönderilmez; sunucu boş bitişi süresiz okuyor (kural değişmedi). */}
+      <div className="ucret-suresiz">
+        <label className="ucret-suresiz-etiket"><OnayKutusu checked={suresiz} onChange={(e) => setSuresiz(e.target.checked)} aria-label="Süresiz" /> Süresiz</label>
+        {suresiz ? <input type="hidden" name="gecerli_bit" value="" /> : <TarihAlani etiket="Geçerlilik bitişi" name="gecerli_bit" defaultValue={deger.gecerli_bit ?? ""} />}
+      </div>
 
       {kilitli ? null : <>
       <CokluSecim etiket="Birlikte uygulanabilen kurallar" name="birlikte_kurallar" secenekler={kurallar.filter((k) => k.deger !== deger.id)} secili={deger.birlikte_kurallar}

@@ -78,3 +78,14 @@ export const BELGE_ADI: Record<string, string> = { fatura: "Fatura", smm: "Serbe
 /** Bordroya giren çalışma tipleri; sözleşmeli (contractor) hakedişle ödenir. */
 export const KADROLU_TIPLER = ["full_time", "part_time", "intern"] as const;
 export const kadroluMu = (tip: string) => (KADROLU_TIPLER as readonly string[]).includes(tip);
+
+/**
+ * Maaş satırının listede gösterilen durumu (12.12.2026, Ücret ve Hakediş
+ * mockup'ı). Tutarı hesaplanamayan satır (yalnızca not ya da avans
+ * girilmiş) "girilmedi"dir: "Ödeme bekliyor ₺0" unutulmuş bir maaşı
+ * ödenecek bir şey yokmuş gibi gösterirdi.
+ */
+export function maasDurumu(m: (MaasSatiri & { odendi_on: string | null }) | null): "girilmedi" | "bekliyor" | "odendi" {
+  if (m?.odendi_on) return "odendi";
+  return m && odenecekTutar(m).tutar !== null ? "bekliyor" : "girilmedi";
+}

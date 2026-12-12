@@ -66,3 +66,13 @@
   .panel-modal-body{padding:18px 20px calc(24px + env(safe-area-inset-bottom))}
   @keyframes panel-modal-up{from{transform:translateY(104%)}to{transform:none}}
 }
+
+/*
+  Kapat düğmesi başlığın sağ üstünde (12.12.2026). Panel düğme standardı
+  (ui/dugme-standardi.css) ikon düğmelerine `position:relative` veriyor ve
+  pencere bu kuralı ondan önce yazdığı için × başlığın ALTINA, sola
+  düşüyordu (prim onay ve Öde pencerelerinde ölçüldü). Ölçüyü standart
+  belirler, konumu pencere: seçici standarttan bir sınıf ağır.
+*/
+.panel-root.os-yanli .panel-modal-header .panel-modal-close{position:absolute;top:22px;right:26px}
+@media (max-width:760px){ .panel-root.os-yanli .panel-modal-header .panel-modal-close{top:14px;right:14px} }

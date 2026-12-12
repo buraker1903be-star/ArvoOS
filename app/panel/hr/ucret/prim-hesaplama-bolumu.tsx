@@ -15,7 +15,8 @@ import { ListeSuzgeci } from "@/app/panel/crm/liste-suzgeci";
 import { primKaynaklari } from "./prim-kaynaklari";
 import { dokumSuz, yukParmakIzi, type DokumSuzgeci } from "./prim-suzgec";
 import { imzaTemsilcisiDogrula, operasyonAtamasiDogrula, primOnayla } from "./prim-actions";
-import { PrimOnayDugmesi } from "./prim-onay-dugmesi";
+import { PanelModal } from "../../components/panel-modal";
+import { BosSatir, KisiHucresi, OzetKarti } from "./ucret-ortak";
 import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
 import { csvTutar } from "@/lib/csv";
@@ -23,7 +24,6 @@ import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
-import "../hedefler/hedefler.css";
 import "../maaslar/maaslar.css";
 import "./ucret.css";
 
@@ -177,14 +177,27 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
   /* Matrahsız açıklama: şefe esasın ADI ("İmza anındaki temsilci"), tutarı değil. */
   const aciklama = (s: PrimSatiri) => matrahGorur ? s.bilesenler.aciklama : String(s.bilesenler.esas ?? s.bilesenler.yontem ?? "");
 
-  /* liste-sayfa YOK: bu ekran dökümün altında onay, doğrulanamayanlar ve son onaylar kartlarını da taşıyor. Sabit yükseklikli
-     liste düzeninde (kaydırmayı kart yapar) döküm kartı 45 px'e eziliyor, onay düğmesinin üstüne alttaki kartlar biniyordu
-     (İK kabulü, 10.12.2026). Sayfa akışta uzuyor. */
+  const aktarilacak = birimli(paraToplamlari(bekleyen, "fark"));
+  const onayliToplam = birimli(paraToplamlari(satirlar.filter((s) => s.onayli !== null).map((s) => ({ ...s, tutar: s.onayli! }))));
+  const esasToplam = birimli(paraToplamlari(bekleyen.map((s) => ({ ...s, tutar: s.matrah ?? 0 }))));
+  const kisiAdi = suzgec.personel ? ad(suzgec.personel) : "Tüm personel";
+  const ekipAdi = suzgec.ekip === "satis" ? "Satış" : suzgec.ekip === "operasyon" ? "Operasyon" : "Tüm ekipler";
+  const kapsamYazisi = [ayEtiketi(`${donem}-01`), ekipAdi, kisiAdi, ...(suzgec.departman ? [`Departman: ${kaynak.departmanlar.find((d) => d.id === suzgec.departman)?.ad ?? "—"}`] : [])].join(" · ");
+  const sutun = matrahGorur ? 9 : 8;
+
+  /* liste-sayfa YOK: bu ekran dökümün altında doğrulanamayanlar ve son onaylar kartlarını da taşıyor. Sabit yükseklikli
+     liste düzeninde (kaydırmayı kart yapar) döküm kartı 45 px'e eziliyor, alttaki kartlar binişiyordu (İK kabulü, 10.12.2026).
+
+     12.12.2026 (onaylı mockup): özet Finans'ın kartlarıyla (taslak ve onaylı tutar AYRI kartta, para birimine göre ayrı);
+     tabloda da Taslak ve Onaylı ayrı sütun. "Primleri onayla" opak bir pencere açar: seçili kapsam, yeni/düzeltme satır
+     sayısı, aktarılacak tutar (birim başına), kapsam dışında kalan doğrulanamayan kayıtlar; düğme "Onayla ve hakedişe aktar".
+     Eskiden ortak onay penceresi tek paragraf metin gösteriyordu ve tutar yoktu: kullanıcı ne kadar aktaracağını
+     onaylamadan önce göremiyordu. Ödeme burada değil, Hakedişler'de. */
   return <main className="talep cari ekip talepler teklifler hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
-        <p className="ek-alt">{ayEtiketi(`${donem}-01`)} prim taslağı · kaynak kayıtlardan prim kurallarıyla hesaplanır, onaylanan primler Hakedişler&apos;e aktarılır.</p>
+        <p className="ek-alt">{ayEtiketi(`${donem}-01`)} prim taslağı · kaynak kayıtlardan prim kurallarıyla hesaplanır, onaylanan primler ödeme için Hakedişler&apos;e aktarılır.</p>
       </div>
       <div className="talep-bas-eylem">
         <MusavirDosyasi etiket="CSV" ipucu={matrahGorur ? "Süzgece uyan prim satırları: kaynak işlem, kural, esas, oran ve tutar" : "Süzgece uyan prim satırları: kaynak işlem, kural, oran ve tutar"}
@@ -192,27 +205,64 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
           satirlar={satirlar.map((s) => [ad(s.personelId), s.ekip === "satis" ? "Satış" : "Operasyon", s.donem.slice(0, 7), s.kaynakRef, s.olayTarihi ?? "", String(s.kuralOzeti.ad ?? ""),
             ...(matrahGorur ? [csvTutar(s.matrah || null)] : []), s.oran != null ? String(s.oran).replace(".", ",") : "", csvTutar(s.sabitTutar), csvTutar(s.tutar), csvTutar(s.onayli), csvTutar(s.fark || null), s.paraBirimi, DURUM[s.durum].ad])}
           dosyaAdi={`prim-${donem}.csv`} />
-        <DugmeBaglanti tur="ikincil" href={primAdresi(a)}>Hesapla</DugmeBaglanti>
+        {/* Taslak saklanmıyor, her açılışta kaynak kayıtlardan yeniden hesaplanıyor: düğme yalnızca aynı süzgeçle tazeler, bir şey yazmaz. */}
+        <DugmeBaglanti tur="ikincil" href={primAdresi(a)}>Yeniden hesapla</DugmeBaglanti>
         {onaylar ? (yuk.length ? (
-          <form action={primOnayla} className="ucret-onay-formu">
-            <input type="hidden" name="donem" value={donem} />
-            <input type="hidden" name="personel" value={suzgec.personel} />
-            <input type="hidden" name="departman" value={suzgec.departman} />
-            <input type="hidden" name="ekip" value={suzgec.ekip} />
-            <input type="hidden" name="iz" value={iz} />
-            <PrimOnayDugmesi istek={{
-              ust: `${ayEtiketi(`${donem}-01`)} · prim dökümü`, baslik: "Hakediş onaylansın mı?", onayEtiketi: "Onayla ve aktar",
-              metin: `Süzgece uyan ${yeniSayi} yeni ve ${duzeltmeSayi} düzeltme satırı (${yuk.length} satır) yazılacak; kişi, ekip ve para birimi başına ödeme bekleyen hakediş olarak Hakedişler'e aktarılacak. Onaylanan satır geri alınmaz; sonradan değişen kaynak düzeltme olarak gelir.`,
-              uyarilar: eksikler.length ? [`${eksikler.length} doğrulanamayan kayıt onaya girmiyor.`] : undefined,
-            }}>Hakedişi onayla</PrimOnayDugmesi>
-          </form>
-        ) : <Dugme disabled title="Onaylanacak yeni prim ya da düzeltme yok; tekrar onay hiçbir şey yazmaz.">Hakedişi onayla</Dugme>) : null}
+          <PanelModal triggerLabel="Primleri onayla" triggerClassName="panel-primary" kicker={`PRİM ONAYI · ${ayEtiketi(`${donem}-01`).toLocaleUpperCase("tr-TR")}`} title="Primleri onayla"
+            description="Onaylanan satırlar kişi, ekip ve para birimi başına ödeme bekleyen hakediş olarak Hakedişler'e aktarılır. Ödeme Hakedişler'de yapılır." boy="orta" basaridaKapan>
+            <form action={primOnayla} className="panel-form kayit-formu prim-onay">
+              <input type="hidden" name="donem" value={donem} />
+              <input type="hidden" name="personel" value={suzgec.personel} />
+              <input type="hidden" name="departman" value={suzgec.departman} />
+              <input type="hidden" name="ekip" value={suzgec.ekip} />
+              <input type="hidden" name="iz" value={iz} />
+              <div className="wide prim-onay-kapsam" data-onay-kapsam>
+                <span><small>Seçili kapsam</small><b>{kapsamYazisi}</b></span>
+                <span><small>Yeni satır</small><b data-onay-yeni>{yeniSayi}</b></span>
+                <span><small>Düzeltme</small><b data-onay-duzeltme>{duzeltmeSayi}</b></span>
+              </div>
+              {eksikler.length ? (
+                <div className="wide ucret-kural-notu prim-onay-dislanan" data-onay-dislanan={eksikler.length}>
+                  <b>{eksikler.length} doğrulanamayan kayıt kapsam dışında bırakılacak.</b> Doğrulanana kadar prim doğurmaz; doğrulandığında sonraki onayda gelir.
+                  <ul>
+                    {eksikler.slice(0, 4).map((e) => <li key={e.anahtar}>{e.kaynakRef} · {e.gerekce}</li>)}
+                    {eksikler.length > 4 ? <li>… ve {eksikler.length - 4} kayıt daha (sayfadaki Doğrulanamayan kayıtlar listesi)</li> : null}
+                  </ul>
+                </div>
+              ) : null}
+              <div className="wide prim-onay-tutarlar" aria-label="Tutar özeti">
+                <h3>Tutar özeti</h3>
+                <div className="prim-onay-birimler">
+                  {aktarilacak.map(({ birim, tutar }) => {
+                    const esas = esasToplam.find((x) => x.birim === birim)?.tutar ?? 0;
+                    return (
+                      <div key={birim} className="prim-onay-birim" data-birim={birim}>
+                        <span className="prim-onay-birim-ad">{birim}</span>
+                        {matrahGorur ? <span><small>Toplam hesaplama esası</small><b>{esas ? tl(esas, birim) : "—"}</b></span> : null}
+                        <span><small>Hakedişe aktarılacak prim</small><b data-onay-tutar={birim}>{tl(tutar, birim)}</b></span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p>Para birimleri ayrı toplanır ve ayrı hakediş açılır. Onaylanan satır geri alınmaz; sonradan değişen kaynak bir sonraki hesapta düzeltme olarak gelir. Aynı dönemi yeniden onaylamak aynı primi ikinci kez yazmaz.</p>
+              </div>
+              <CekmeceFormEylemi bekleyen="Aktarılıyor…">Onayla ve hakedişe aktar</CekmeceFormEylemi>
+            </form>
+          </PanelModal>
+        ) : <Dugme disabled title="Onaylanacak yeni prim ya da düzeltme yok; tekrar onay hiçbir şey yazmaz.">Primleri onayla</Dugme>) : null}
       </div>
     </header>
 
     {sekmeler}
 
-    <section className="panel-card talep-bilgi hedefler-kart" aria-label="Prim dökümü">
+    <section className="fn-ozet hedef-ozet" aria-label={`${ayEtiketi(`${donem}-01`)} prim özeti`}>
+      <OzetKarti simge="hourglass" ad="Taslak prim" deger={bekleyen.length ? <BirimliTutar toplamlar={aktarilacak} /> : "—"} alt={`${yeniSayi} yeni · ${duzeltmeSayi} düzeltme · onay bekliyor`} ton={bekleyen.length ? "bilgi" : undefined} />
+      <OzetKarti simge="check" ad="Onaylı prim" deger={onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—"} alt="Hakedişlere aktarıldı" ton={onayliToplam.length && !bekleyen.length ? "basari" : undefined} />
+      <OzetKarti simge="layers" ad="Kaynak kayıt" deger={satirlar.length} alt={dislananlar.length ? `${dislananlar.length} kural uygulanmadı · öncelik` : `${donemSatirlari.length} satır bu dönemin`} />
+      <OzetKarti simge="shield" ad="Doğrulanamayan" deger={eksikler.length} alt={eksikler.length ? "Hesaba girmedi · aşağıda" : "Hepsi doğrulandı"} ton={eksikler.length ? "uyari" : undefined} />
+    </section>
+
+    <section className="panel-card talep-bilgi hedef-kart" aria-label="Prim dökümü">
       <ListeSuzgeci
         eylem="/panel/hr/ucret"
         sekmeler={[]}
@@ -225,62 +275,54 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
         durumEtiketi={suzgec.departman ? `Departman: ${kaynak.departmanlar.find((d) => d.id === suzgec.departman)?.ad ?? "—"}` : null}
         temizle={suzgecli ? "/panel/hr/ucret?sekme=prim-hesaplama" : null}
       />
-      {satirlar.length === 0 ? (
-        <div className="panel-empty hedefler-bos">
-          <b>Bu dönemde prim yok</b>
-          <p>{kaynak.kurallar.length ? "Süzgece uyan kaynak kayıt prim doğurmadı. Doğrulanamayan kayıtlar aşağıda." : <>Önce <Link href="/panel/hr/ucret?sekme=prim-kurallari">Prim Kuralları</Link>&apos;nda kural tanımlayın.</>}</p>
-        </div>
-      ) : (
-        <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal fn-ortak-tablo">
-          <table className="crm-data-table">
-            <thead>
-              <tr><th>Personel</th><th>Kaynak işlem</th><th>Olay tarihi</th><th>Kural</th>{matrahGorur ? <th className="crm-col-amount">Hesaplama esası</th> : null}<th>Oran / sabit</th><th className="crm-col-amount">Prim</th><th className="crm-col-amount">Onaylı</th><th>Durum</th></tr>
-            </thead>
-            <tbody>
-              {satirlar.map((s) => {
-                const adres = kaynakAdresi(s);
-                const kural = String(s.kuralOzeti.ad ?? "—");
-                return (
-                  <tr key={s.anahtar} data-durum={s.durum}>
-                    <td data-label="Personel"><span className="maaslar-deger">{ad(s.personelId)}<small>{s.ekip === "satis" ? "Satış" : "Operasyon"}{s.donem.slice(0, 7) !== donem ? ` · ${ayEtiketi(s.donem)} dönemi` : ""}</small></span></td>
-                    {/* Operasyon satırında primin neden bu kişide ve bu ayda olduğu (kural metni motorla aynı yerden). */}
-                    <td data-label="Kaynak işlem">{(() => {
-                      const baglanti = adres ? <Link href={adres}>{s.kaynakRef}</Link> : s.kaynakRef;
-                      const o = s.ekip === "operasyon" && s.kaynakTuru === "is" ? operasyonOlayi(String(s.kuralOzeti.tur ?? ""), String(s.kuralOzeti.olay ?? "")) : null;
-                      return o ? <span className="maaslar-deger">{baglanti}<small data-kural={o} title={OPERASYON_OLAY_KURALI[o]}>{OPERASYON_OLAY_KISA[o]}</small></span> : baglanti;
-                    })()}</td>
-                    <td data-label="Olay tarihi">{gun(s.olayTarihi)}</td>
-                    <td data-label="Kural"><span className="maaslar-deger">{kural}<small>{TUR_ADI[s.kuralOzeti.tur as PrimTur] ?? ""}{aciklama(s) ? ` · ${aciklama(s)}` : ""}</small></span></td>
-                    {matrahGorur ? <td className="crm-col-amount" data-label="Hesaplama esası">{s.matrah ? <span className="fn-birimli">{tl(s.matrah, s.paraBirimi)}</span> : <span className="talep-bos">—</span>}</td> : null}
-                    <td data-label="Oran / sabit">{s.oran != null ? `%${s.oran.toLocaleString("tr-TR")}` : s.sabitTutar != null ? tl(s.sabitTutar, s.paraBirimi) : "—"}</td>
-                    <td className="crm-col-amount" data-label="Prim"><b className="fn-birimli">{tl(s.tutar, s.paraBirimi)}</b></td>
-                    <td className="crm-col-amount" data-label="Onaylı">{s.onayli === null ? <span className="talep-bos">—</span> : <span className="maaslar-deger"><span className="fn-birimli">{tl(s.onayli, s.paraBirimi)}</span>{s.fark ? <small className={s.fark < 0 ? "talep-uyari" : undefined}>fark {s.fark > 0 ? "+" : ""}{tl(s.fark, s.paraBirimi)}</small> : null}</span>}</td>
-                    <td data-label="Durum"><DurumEtiketi ton={DURUM[s.durum].ton}>{DURUM[s.durum].ad}</DurumEtiketi></td>
-                  </tr>
-                );
-              })}
-            </tbody>
+      <div className="talep-tablo">
+        <table className="crm-data-table ucret-tablo prim-dokum">
+          <thead>
+            <tr><th>Personel</th><th>Kaynak işlem</th><th>Olay tarihi</th>{matrahGorur ? <th className="crm-col-amount">Hesaplama esası</th> : null}<th>Oran</th><th className="crm-col-amount">Taslak</th><th className="crm-col-amount">Onaylı</th><th>Durum</th></tr>
+          </thead>
+          <tbody>
+            {satirlar.length === 0 ? (
+              <BosSatir sutun={sutun}>{kaynak.kurallar.length ? "Bu dönemde prim yok: süzgece uyan kaynak kayıt prim doğurmadı. Doğrulanamayan kayıtlar aşağıda." : <>Önce <Link href="/panel/hr/ucret?sekme=prim-kurallari">Prim Kuralları</Link>&apos;nda kural tanımlayın.</>}</BosSatir>
+            ) : satirlar.map((s) => {
+              const adres = kaynakAdresi(s);
+              const kural = String(s.kuralOzeti.ad ?? "—");
+              const o = s.ekip === "operasyon" && s.kaynakTuru === "is" ? operasyonOlayi(String(s.kuralOzeti.tur ?? ""), String(s.kuralOzeti.olay ?? "")) : null;
+              const baglanti = adres ? <Link href={adres}>{s.kaynakRef}</Link> : s.kaynakRef;
+              return (
+                <tr key={s.anahtar} data-durum={s.durum}>
+                  <td data-label="Personel"><KisiHucresi id={s.personelId} ad={ad(s.personelId)} alt={`${s.ekip === "satis" ? "Satış" : "Operasyon"}${s.donem.slice(0, 7) !== donem ? ` · ${ayEtiketi(s.donem)} dönemi` : ""}`} /></td>
+                  {/* Operasyon satırında primin neden bu kişide ve bu ayda olduğu (kural metni motorla aynı yerden). */}
+                  {/* Satır neden prim doğurdu: operasyonda kişi/ay kuralı, diğerlerinde kuralın dayanağı ("Satış hedef primi · Gerçekleşen ₺200.000 ≥ …").
+                      Dayanak eskiden Kural sütunundaydı; sütun Oran'a katılınca yalnızca ipucunda kalmıştı (Hedefler tutarlılık kabulü yakaladı). */}
+                  <td data-label="Kaynak işlem">{o ? <span className="maaslar-deger">{baglanti}<small data-kural={o} title={OPERASYON_OLAY_KURALI[o]}>{OPERASYON_OLAY_KISA[o]}</small></span>
+                    : <span className="maaslar-deger">{baglanti}<small data-dayanak>{TUR_ADI[s.kuralOzeti.tur as PrimTur] ?? ""}{aciklama(s) ? ` · ${aciklama(s)}` : ""}</small></span>}</td>
+                  <td data-label="Olay tarihi">{gun(s.olayTarihi)}</td>
+                  {matrahGorur ? <td className="crm-col-amount hedef-tutar" data-label="Hesaplama esası">{s.matrah ? tl(s.matrah, s.paraBirimi) : <span className="talep-bos">—</span>}</td> : null}
+                  <td data-label="Oran"><span className="maaslar-deger">{s.oran != null ? `%${s.oran.toLocaleString("tr-TR")}` : s.sabitTutar != null ? tl(s.sabitTutar, s.paraBirimi) : "—"}<small>{kural}</small></span></td>
+                  <td className="crm-col-amount" data-label="Taslak">
+                    {s.durum === "onayli" ? <span className="talep-bos">—</span>
+                      : s.durum === "duzeltme" ? <span className="maaslar-deger ucret-tutar"><b className={s.fark < 0 ? "talep-uyari" : undefined}>{s.fark > 0 ? "+" : ""}{tl(s.fark, s.paraBirimi)}</b><small>yeni tutar {tl(s.tutar, s.paraBirimi)}</small></span>
+                      : <b className="ucret-tutar">{tl(s.tutar, s.paraBirimi)}</b>}
+                  </td>
+                  <td className="crm-col-amount hedef-tutar" data-label="Onaylı">{s.onayli === null ? <span className="talep-bos">—</span> : tl(s.onayli, s.paraBirimi)}</td>
+                  <td data-label="Durum"><DurumEtiketi ton={DURUM[s.durum].ton}>{DURUM[s.durum].ad}</DurumEtiketi></td>
+                </tr>
+              );
+            })}
+          </tbody>
+          {satirlar.length ? (
             <tfoot className="fn-toplam-satiri" aria-label="Süzgece uyan primlerin toplamı">
               <tr>
-                <td colSpan={matrahGorur ? 6 : 5} className="fn-toplam-etiket">Toplam (para birimine göre ayrı)</td>
-                <td className="crm-col-amount fn-toplam-tutar"><BirimliTutar toplamlar={birimli(paraToplamlari(satirlar))} /></td>
-                <td className="crm-col-amount fn-toplam-tutar"><BirimliTutar toplamlar={birimli(paraToplamlari(satirlar.filter((s) => s.onayli !== null).map((s) => ({ ...s, tutar: s.onayli! }))))} /></td>
+                <td colSpan={matrahGorur ? 5 : 4} className="fn-toplam-etiket">Toplam (para birimine göre ayrı)</td>
+                <td className="crm-col-amount fn-toplam-tutar" data-label="Taslak">{bekleyen.length ? <BirimliTutar toplamlar={aktarilacak} /> : "—"}</td>
+                <td className="crm-col-amount fn-toplam-tutar" data-label="Onaylı">{onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—"}</td>
                 <td data-bos />
               </tr>
             </tfoot>
-          </table>
-        </div>
-      )}
-      {/* TASLAK PRİM (mockup): onay bekleyen tutar para birimine göre ayrı; eskiden aynı sayılar sayfanın üstündeki şeritteydi. */}
-      <div className="ucret-taslak" aria-label="Taslak prim özeti">
-        <dl>
-          <div><dt>Taslak prim</dt><dd className={bekleyen.length ? "talep-uyari" : "talep-bos"}>{bekleyen.length ? <BirimliTutar toplamlar={birimli(paraToplamlari(bekleyen, "fark"))} /> : "—"}</dd><small>{yeniSayi} yeni · {duzeltmeSayi} düzeltme · onay bekliyor</small></div>
-          <div><dt>Dönem primi</dt><dd>{donemSatirlari.length ? <BirimliTutar toplamlar={birimli(paraToplamlari(donemSatirlari))} /> : "—"}</dd><small>{donemSatirlari.length} satır</small></div>
-          <div><dt>Doğrulanamayan</dt><dd className={eksikler.length ? "talep-uyari" : undefined}>{eksikler.length}</dd><small>hesaba girmedi</small></div>
-          <div><dt>Uygulanmayan kural</dt><dd>{dislananlar.length}</dd><small>çakışma önceliği</small></div>
-        </dl>
-        <p>{yuk.length ? (onaylar ? <>“Hakedişi onayla” süzgece uyan <b>{yeniSayi} yeni</b> ve <b>{duzeltmeSayi} düzeltme</b> satırını yazar; kişi, ekip ve para birimi başına Hakedişler&apos;e kayıt açar. Doğrulanamayan kayıtlar onaya girmez.</> : "Onay, prim onaylama yetkisi olan yöneticide.") : "Onaylanacak yeni prim ya da düzeltme yok; tekrar onay hiçbir şey yazmaz."}</p>
+          ) : null}
+        </table>
       </div>
+      {!onaylar && yuk.length ? <p className="ucret-form-notu prim-onay-yetki">Onay, prim onaylama yetkisi olan yöneticide.</p> : null}
     </section>
 
     {eksikler.length ? (
@@ -431,7 +473,7 @@ async function KendiPrimlerim({ donem, secenekler, sekmeler }: { donem: string; 
   if (error) throw new Error("Prim sonuçlarınız okunamadı: " + error.message);
   const satirlar = (data ?? []) as KendiSatir[];
   const toplam = birimli(paraToplamlari(satirlar.map((s) => ({ paraBirimi: s.para_birimi, tutar: Number(s.tutar), fark: 0 }))));
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
+  return <main className="talep cari ekip talepler teklifler hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
@@ -445,12 +487,10 @@ async function KendiPrimlerim({ donem, secenekler, sekmeler }: { donem: string; 
       </div>
     </header>
     {sekmeler}
-    <nav className="kayit-serit talep-serit" aria-label="Prim özetim">
-      <dl>
-        <div><dt>Seçili dönem</dt><dd>{ayEtiketi(`${donem}-01`)}</dd><small>{satirlar.length} prim satırı</small></div>
-        <div><dt>Onaylı primim</dt><dd>{satirlar.length ? <BirimliTutar toplamlar={toplam} /> : "—"}</dd><small>düzeltmeler dahil</small></div>
-      </dl>
-    </nav>
+    <section className="fn-ozet hedef-ozet" aria-label="Prim özetim">
+      <OzetKarti simge="clock" ad="Seçili dönem" deger={ayEtiketi(`${donem}-01`)} alt={`${satirlar.length} prim satırı`} ton="bilgi" />
+      <OzetKarti simge="check" ad="Onaylı primim" deger={satirlar.length ? <BirimliTutar toplamlar={toplam} /> : "—"} alt="Düzeltmeler dahil" />
+    </section>
     <form className="ek-arac hedefler-arac ucret-suzgec" action="/panel/hr/ucret" method="get">
       <input type="hidden" name="sekme" value="prim-hesaplama" />
       <Secici name="donem" etiket="Dönem" deger={donem} otomatikGonder secenekler={secenekler.map((s) => ({ deger: s, etiket: ayEtiketi(`${s}-01`) }))} />

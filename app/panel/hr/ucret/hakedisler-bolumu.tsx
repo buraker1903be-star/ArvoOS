@@ -1,24 +1,27 @@
 import Link from "next/link";
-import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { tl } from "@/app/panel/finance/fn/ortak";
 import { BirimliTutar } from "@/app/panel/finance/fn/liste/finans-tablosu";
-import { DurumEtiketi } from "@/app/panel/components/ui";
+import { DurumEtiketi, Secim, TarihAlani } from "@/app/panel/components/ui";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { csvTutar } from "@/lib/csv";
 import { BELGE_ADI, hakedisNeti, kadroluMu } from "@/lib/maas";
-import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { PanelModal } from "../../components/panel-modal";
-import { hakedisGeriAl, hakedisKaydet, hakedisOde, hakedisSil } from "../maas-actions";
+import { PanelDrawer } from "../../components/panel-drawer";
+import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
+import { hakedisGeriAl, hakedisOde, hakedisSil } from "../maas-actions";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
+import { HrIcon } from "../hr-icons";
+import { BosSatir, KisiHucresi, OzetKarti, YONTEM_ADI, gunYazisi } from "./ucret-ortak";
+import { YeniHakedisFormu } from "./ucret-formlari";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
-import "../hedefler/hedefler.css";
 import "../maaslar/maaslar.css";
 import "./ucret.css";
 
@@ -30,17 +33,20 @@ import "./ucret.css";
   değişiyor, müşavirin söylediği yazılıyor.
 
   Liste tek kurumun hakedişleri; yine de sayfalı okunuyor
-  (tumSatirlar): şeritteki toplamlar listeden hesaplanıyor ve
-  PostgREST'in satır tavanı sessizce keserdi.
+  (tumSatirlar): özet toplamları listeden hesaplanıyor ve PostgREST'in
+  satır tavanı sessizce keserdi.
 
-  10.12.2026: Ücret ve Hakediş'in "Hakedişler" sekmesi oldu (eski adres
-  yönlendiriyor) ve kendi yetkisini kullanıyor (hr.hakedis.yonet; eskiden
-  maaş yetkisine bağlıydı). Onaylanan primler buraya kaynak "prim" olarak
-  düşüyor: para birimi satırda, toplamlar birim başına AYRI (Finans'ın
-  BirimliTutar'ı; ₺ ile USD'yi toplamak anlamsız bir sayı verirdi).
-  Onaydan sonra gelen düzeltme (sorumlu değişti, iş iptal, iade) hakedişin
-  tutarını DEĞİŞTİRMEZ — ödenmiş olabilir; hakedişe bağlı düzeltme
-  hareketi olarak satırın altında görünür ve "düzeltilmiş" toplam yazılır.
+  Onaylanan primler buraya kaynak "prim" olarak düşüyor: para birimi
+  satırda, toplamlar birim başına AYRI (Finans'ın BirimliTutar'ı; ₺ ile
+  USD'yi toplamak anlamsız bir sayı verirdi). Onaydan sonra gelen
+  düzeltme hakedişin tutarını DEĞİŞTİRMEZ — ödenmiş olabilir; hakedişe
+  bağlı düzeltme hareketi olarak satırın altında görünür.
+
+  12.12.2026 (onaylı mockup): ortak süzgeç satırında durum (Ödeme
+  bekleyen / Ödenen / Tümü) ve kaynak (Serbest çalışma / Prim); "Yeni
+  hakediş" ortada açılan pencere yerine sağ çekmecede, Ödenecek canlı
+  hesaplanıyor (ucret-formlari.tsx). Satırın Öde'si dar pencerede kaldı,
+  Geri al ve Sil satır menüsünde.
 */
 
 type Hakedis = {
@@ -51,16 +57,16 @@ type Hakedis = {
 type Duzeltme = { hakedis_id: string; tutar: number; surum: number; kaynak_ref: string | null; kural_ozeti: string | null };
 type Kisi = { id: string; full_name: string; employment_type: string; employment_status: string };
 
-const DURUMLAR: [string, string][] = [["bekliyor", "Ödeme bekleyen"], ["odendi", "Ödenen"], ["tumu", "Tümü"]];
-const YONTEM_ADI: Record<string, string> = { havale: "Havale/EFT", nakit: "Nakit", diger: "Diğer" };
-const gunYazisi = (g: string) => `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
+const DURUMLAR = [["bekliyor", "Ödeme bekleyen"], ["odendi", "Ödenen"], ["tumu", "Tümü"]] as const;
+const KAYNAKLAR = [["", "Tüm kaynaklar"], ["serbest", "Serbest çalışma"], ["prim", "Prim"]] as const;
 
-export async function HakedislerBolumu({ durum: istenen, sekmeler }: { durum?: string; sekmeler: React.ReactNode }) {
+export async function HakedislerBolumu({ durum: istenen, kaynak: istenenKaynak, sekmeler }: { durum?: string; kaynak?: string; sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   if (!izin("hr.hakedis.yonet")) notFound();
   const org = membership.organization_id;
-  const durum = DURUMLAR.some(([k]) => k === istenen) ? istenen! : "bekliyor";
+  const durum = DURUMLAR.find(([k]) => k === istenen)?.[0] ?? "bekliyor";
+  const kaynak = KAYNAKLAR.find(([k]) => k && k === istenenKaynak)?.[0] ?? "";
   const bugun = todayInIstanbul();
 
   const primGorur = izin("hr.prim.gor") || izin("hr.prim.onayla");
@@ -93,32 +99,34 @@ export async function HakedislerBolumu({ durum: istenen, sekmeler }: { durum?: s
   const sozlesmeli = calisan.filter((k) => !kadroluMu(k.employment_type));
   const secilebilir = sozlesmeli.length ? sozlesmeli : calisan;
 
-  const bekleyen = hakedisler.filter((h) => h.durum === "bekliyor");
-  const odenen = hakedisler.filter((h) => h.durum === "odendi");
+  /* Kaynak süzgeci özet kartlarını ve durum sayılarını da süzer: listede bir küme, kartta başka küme gösterilmesin (AGENTS.md, Liste sayfaları). */
+  const kaynakli = hakedisler.filter((h) => !kaynak || (kaynak === "prim" ? h.kaynak === "prim" : h.kaynak !== "prim"));
+  const bekleyen = kaynakli.filter((h) => h.durum === "bekliyor");
+  const odenen = kaynakli.filter((h) => h.durum === "odendi");
   const buAy = bugun.slice(0, 7);
   const birimli = (liste: Hakedis[], f: (h: Hakedis) => number) => {
     const t = new Map<string, number>();
     for (const h of liste) t.set(h.para_birimi || "TRY", (t.get(h.para_birimi || "TRY") ?? 0) + f(h));
     return ["TRY", "USD"].filter((b) => t.has(b)).map((b) => ({ birim: b, tutar: t.get(b)! }));
   };
-  const toplam = (liste: Hakedis[]) => <BirimliTutar toplamlar={birimli(liste, hakedisNeti)} />;
+  const toplam = (liste: Hakedis[]) => (liste.length ? <BirimliTutar toplamlar={birimli(liste, hakedisNeti)} /> : "—");
   const buAyOdenen = odenen.filter((h) => h.odendi_on?.slice(0, 7) === buAy);
   const stopajBuAy = buAyOdenen.reduce((t, h) => t + (h.para_birimi === "USD" ? 0 : Number(h.stopaj)), 0);
-  const gosterilen = durum === "tumu" ? hakedisler : durum === "odendi" ? odenen : bekleyen;
+  const gosterilen = durum === "tumu" ? kaynakli : durum === "odendi" ? odenen : bekleyen;
+  const adres = (d: string) => `/panel/hr/ucret?${new URLSearchParams({ sekme: "hakedisler", durum: d, ...(kaynak ? { kaynak } : {}) })}`;
 
   const csvSatirlari = gosterilen.map((h) => [
     ad.get(h.employee_id) ?? "", h.aciklama, h.tarih, BELGE_ADI[h.belge_turu] ?? h.belge_turu, h.belge_no ?? "",
-    csvTutar(h.tutar), csvTutar(h.stopaj), csvTutar(hakedisNeti(h)), h.para_birimi || "TRY", h.kaynak === "prim" ? "Prim" : "Manuel", h.durum === "odendi" ? "Ödendi" : "Bekliyor", h.odendi_on ?? "",
+    csvTutar(h.tutar), csvTutar(h.stopaj), csvTutar(hakedisNeti(h)), h.para_birimi || "TRY", h.kaynak === "prim" ? "Prim" : "Serbest çalışma", h.durum === "odendi" ? "Ödendi" : "Bekliyor", h.odendi_on ?? "",
   ]);
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
+  return <main className="talep cari ekip talepler teklifler hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
-          Sözleşmeli (serbest) çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez. Stopajı
-          mali müşaviriniz söyler, ödenecek tutar anlaşılan tutardan düşülerek bulunur. Primler{" "}
-          <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim Hesaplama</Link>&apos;da onaylanınca buraya gelir.
+          Serbest çalışanların iş başına ödemeleri ve onaylanmış primler; bordroya girmez. Primler{" "}
+          <Link href="/panel/hr/ucret?sekme=prim-hesaplama">Prim Hesaplama</Link>&apos;da onaylanınca buraya gelir, ödeme burada yapılır.
         </p>
       </div>
       <div className="talep-bas-eylem">
@@ -126,145 +134,117 @@ export async function HakedislerBolumu({ durum: istenen, sekmeler }: { durum?: s
           basliklar={["Çalışan", "İş", "Tarih", "Belge", "Belge no", "Tutar", "Stopaj", "Ödenecek", "Para birimi", "Kaynak", "Durum", "Ödeme tarihi"]}
           satirlar={csvSatirlari}
           dosyaAdi={`hakedisler-${bugun}.csv`}
+          etiket="CSV"
+          ipucu="Listedeki hakedişler: tutar, stopaj, ödenecek ve belge"
         />
-        <PanelModal triggerLabel="Yeni hakediş" triggerClassName="panel-primary" kicker="Hakediş" title="Yeni hakediş" basaridaKapan>
+        <PanelDrawer triggerLabel="Yeni hakediş" yerlesim="sag" kicker="HAKEDİŞ" title="Yeni hakediş"
+          description="Serbest çalışanın tamamladığı iş. Stopajı müşaviriniz söyler; ödenecek tutar ondan hesaplanır.">
           {secilebilir.length === 0 ? (
-            <p>Önce <Link href="/panel/hr">personel kaydı</Link> açın; serbest çalışanı &quot;Sözleşmeli&quot; tipiyle ekleyin.</p>
-          ) : (
-            <form action={hakedisKaydet} className="panel-form kayit-formu">
-              <label>Çalışan
-                <select name="employee_id" required defaultValue="">
-                  <option value="" disabled>Seçin</option>
-                  {secilebilir.map((k) => <option key={k.id} value={k.id}>{k.full_name}</option>)}
-                </select>
-              </label>
-              <label>Tarih<TarihSecici name="tarih" defaultValue={bugun} required /></label>
-              <label className="wide">Yapılan iş<input name="aciklama" required minLength={2} maxLength={200} placeholder="ör. Ekim ayı kurulum işleri" /></label>
-              {/* Tutar kutusu metin + inputMode="decimal" (AGENTS.md): sayı
-                  kutusu "12.500" yazımını geçersiz sayıyor. */}
-              <label>Tutar (₺)<input name="tutar" type="text" inputMode="decimal" autoComplete="off" required placeholder="12.500,00" /></label>
-              <label>Stopaj (₺)<input name="stopaj" type="text" inputMode="decimal" autoComplete="off" placeholder="Müşavirin söylediği" /></label>
-              <label>Belge
-                <select name="belge_turu" defaultValue="smm">
-                  {Object.entries(BELGE_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
-              <label>Belge no<input name="belge_no" maxLength={60} /></label>
-              <label className="wide">Not<input name="notlar" maxLength={500} /></label>
-              <div className="wide panel-form-actions kayit-formu-eylem">
-                <button className="panel-primary" type="submit">Kaydet</button>
-              </div>
-            </form>
-          )}
-        </PanelModal>
+            <p className="ucret-form-notu">Önce <Link href="/panel/hr">personel kaydı</Link> açın; serbest çalışanı &quot;Sözleşmeli&quot; tipiyle ekleyin.</p>
+          ) : <YeniHakedisFormu kisiler={secilebilir.map((k) => ({ id: k.id, ad: k.full_name }))} bugun={bugun} />}
+        </PanelDrawer>
       </div>
     </header>
 
     {sekmeler}
 
-    <nav className="kayit-serit talep-serit" aria-label="Hakediş özeti">
-      <dl>
-        <div><dt>Ödeme bekleyen</dt><dd className={bekleyen.length ? "talep-uyari" : "talep-bos"}>{bekleyen.length ? toplam(bekleyen) : "—"}</dd><small>{bekleyen.length} hakediş</small></div>
-        <div><dt>Bu ay ödenen</dt><dd className={buAyOdenen.length ? "cari-arti" : "talep-bos"}>{buAyOdenen.length ? toplam(buAyOdenen) : "—"}</dd><small>{buAyOdenen.length} hakediş</small></div>
-        {/* Müşavirin muhtasar beyannamesine giren rakam: bu ay ödenenlerin stopajı. */}
-        <div><dt>Bu ayın stopajı</dt><dd className={stopajBuAy ? undefined : "talep-bos"}>{stopajBuAy ? tl(stopajBuAy) : "—"}</dd><small>müşavire bildirilecek</small></div>
-        <div><dt>Prim hakedişi</dt><dd>{hakedisler.filter((h) => h.kaynak === "prim" && h.durum === "bekliyor").length}</dd><small>ödeme bekleyen · {sozlesmeli.length} sözleşmeli çalışan</small></div>
-      </dl>
-    </nav>
+    <section className="fn-ozet hedef-ozet" aria-label="Hakediş özeti">
+      <OzetKarti simge="hourglass" ad="Ödeme bekleyen" deger={toplam(bekleyen)} alt={`${bekleyen.length} hakediş`} ton={bekleyen.length ? "bilgi" : undefined} />
+      <OzetKarti simge="check" ad="Bu ay ödenen" deger={toplam(buAyOdenen)} alt={`${buAyOdenen.length} hakediş`} />
+      {/* Müşavirin muhtasar beyannamesine giren rakam: bu ay ödenenlerin stopajı. */}
+      <OzetKarti simge="doc" ad="Bu ayın stopajı" deger={stopajBuAy ? tl(stopajBuAy) : "—"} alt="Müşavire bildirilecek" />
+      <OzetKarti simge="spark" ad="Prim hakedişi" deger={kaynakli.filter((h) => h.kaynak === "prim" && h.durum === "bekliyor").length} alt={`Ödeme bekleyen · ${sozlesmeli.length} sözleşmeli çalışan`} />
+    </section>
 
-    <div className="ek-arac hedefler-arac">
-      {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
-      <SekmeBaglantilari etiket="Hakediş durumu" sekmeler={DURUMLAR.map(([k, v]) => ({ kimlik: k, etiket: v, href: `/panel/hr/ucret?sekme=hakedisler&durum=${k}`, secili: k === durum }))} />
-    </div>
-
-    <section className="panel-card talep-bilgi hedefler-kart" aria-label="Hakedişler">
-      {gosterilen.length === 0 ? (
-        <div className="panel-empty hedefler-bos">
-          <b>{durum === "bekliyor" ? "Ödeme bekleyen hakediş yok" : "Hakediş yok"}</b>
-          <p>Serbest çalışanın tamamladığı işi &quot;Yeni hakediş&quot; ile girin; ödeyince finansa gider olarak yazılır.</p>
-        </div>
-      ) : (
-        <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal fn-ortak-tablo">
-          <table className="crm-data-table hakedisler-tablo">
-            <thead>
-              <tr>
-                <th>Çalışan</th>
-                <th>İş</th>
-                <th>Belge</th>
-                <th className="crm-col-amount">Tutar</th>
-                <th className="crm-col-amount">Stopaj</th>
-                <th className="crm-col-amount">Ödenecek</th>
-                <th>Durum</th>
-              </tr>
-            </thead>
-            <tbody>
-              {gosterilen.map((h) => (
-                <tr key={h.id}>
-                  <td><Link href={`/panel/hr/${h.employee_id}`}>{ad.get(h.employee_id) ?? "—"}</Link></td>
-                  <td data-label="İş">
+    <section className="panel-card talep-bilgi hedef-kart" aria-label="Hakedişler">
+      <ListeSuzgeci
+        eylem="/panel/hr/ucret"
+        sekmeler={DURUMLAR.map(([k, v]) => ({ etiket: v, sayi: k === "tumu" ? kaynakli.length : k === "odendi" ? odenen.length : bekleyen.length, href: adres(k), aktif: k === durum }))}
+        gizli={[["sekme", "hakedisler"], ["durum", durum]]}
+        ekSecimler={[{ ad: "kaynak", etiket: "Kaynak", deger: kaynak, secenekler: KAYNAKLAR.map(([k, v]) => ({ deger: k, etiket: v })) }]}
+        temizle={kaynak || durum !== "bekliyor" ? "/panel/hr/ucret?sekme=hakedisler" : null}
+      />
+      <div className="talep-tablo">
+        <table className="crm-data-table ucret-tablo hakedis-liste">
+          <thead>
+            <tr><th>Çalışan</th><th>Yapılan iş</th><th>Belge</th><th className="crm-col-amount">Tutar</th><th className="crm-col-amount">Stopaj</th><th className="crm-col-amount">Ödenecek</th><th>Durum</th><th className="crm-table-actions"><span className="sr-only">İşlemler</span></th></tr>
+          </thead>
+          <tbody>
+            {gosterilen.length === 0 ? (
+              <BosSatir sutun={8}>{durum === "bekliyor" ? "Ödeme bekleyen hakediş yok." : "Hakediş yok."} Serbest çalışanın tamamladığı işi &quot;Yeni hakediş&quot; ile girin; ödeyince finansa gider olarak yazılır.</BosSatir>
+            ) : gosterilen.map((h) => {
+              const dz = duzeltmeMap.get(h.id) ?? [];
+              const kisi = ad.get(h.employee_id) ?? "—";
+              return (
+                <tr key={h.id} data-kaynak={h.kaynak === "prim" ? "prim" : "serbest"}>
+                  <td data-label="Çalışan"><KisiHucresi id={h.employee_id} ad={kisi} alt={gunYazisi(h.tarih)} /></td>
+                  <td data-label="Yapılan iş">
                     <span className="maaslar-deger">
-                      <span>{h.aciklama} {h.kaynak === "prim" ? <DurumEtiketi ton="info">Prim</DurumEtiketi> : null}</span>
-                      <small>{gunYazisi(h.tarih)}{h.notlar ? ` · ${h.notlar}` : ""}</small>
-                      {(duzeltmeMap.get(h.id) ?? []).length ? (
+                      <span className="ucret-is">{h.aciklama} {h.kaynak === "prim" ? <DurumEtiketi ton="info">Prim</DurumEtiketi> : null}</span>
+                      {h.notlar ? <small>{h.notlar}</small> : null}
+                      {dz.length ? (
                         <span className="ucret-duzeltme">
-                          {(duzeltmeMap.get(h.id) ?? []).map((d, i) => (
+                          {dz.map((d, i) => (
                             <small key={i} className={d.tutar < 0 ? "talep-uyari" : undefined}>
                               Düzeltme {d.tutar > 0 ? "+" : ""}{tl(d.tutar, h.para_birimi)} · {d.kaynak_ref ?? d.kural_ozeti ?? "prim"}
                             </small>
                           ))}
-                          <small><b>Düzeltilmiş: {tl(Number(h.tutar) + (duzeltmeMap.get(h.id) ?? []).reduce((t, d) => t + Number(d.tutar), 0), h.para_birimi)}</b></small>
+                          <small><b>Düzeltilmiş: {tl(Number(h.tutar) + dz.reduce((t, d) => t + Number(d.tutar), 0), h.para_birimi)}</b></small>
                         </span>
                       ) : null}
                     </span>
                   </td>
-                  <td data-label="Belge">
-                    <span className="maaslar-deger">{BELGE_ADI[h.belge_turu] ?? h.belge_turu}{h.belge_no ? <small>{h.belge_no}</small> : null}</span>
-                  </td>
-                  <td className="crm-col-amount" data-label="Tutar"><span className="fn-birimli">{tl(h.tutar, h.para_birimi)}</span></td>
-                  <td className="crm-col-amount" data-label="Stopaj">{h.stopaj ? tl(h.stopaj, h.para_birimi) : <span className="talep-bos">—</span>}</td>
-                  <td className="crm-col-amount" data-label="Ödenecek"><b className="fn-birimli">{tl(hakedisNeti(h), h.para_birimi)}</b></td>
+                  <td data-label="Belge"><span className="maaslar-deger">{BELGE_ADI[h.belge_turu] ?? h.belge_turu}{h.belge_no ? <small>{h.belge_no}</small> : null}</span></td>
+                  <td className="crm-col-amount hedef-tutar" data-label="Tutar">{tl(h.tutar, h.para_birimi)}</td>
+                  <td className="crm-col-amount hedef-tutar" data-label="Stopaj">{h.stopaj ? tl(h.stopaj, h.para_birimi) : <span className="talep-bos">—</span>}</td>
+                  <td className="crm-col-amount" data-label="Ödenecek"><b className="ucret-tutar">{tl(hakedisNeti(h), h.para_birimi)}</b></td>
                   <td data-label="Durum">
-                    {h.durum === "odendi" ? (
-                      <span className="maaslar-durum">
-                        <span className="status-pill" data-tone="success">{gunYazisi(h.odendi_on!)}</span>
-                        <small>{YONTEM_ADI[h.odeme_yontemi ?? ""] ?? ""}</small>
-                        <form action={hakedisGeriAl}>
-                          <input type="hidden" name="id" value={h.id} />
-                          <button type="submit" className="panel-secondary maaslar-kucuk" title="Ödeme kaydını ve finanstaki gideri kaldırır">Geri al</button>
-                        </form>
-                      </span>
-                    ) : (
-                      <span className="maaslar-durum">
-                        <PanelModal triggerLabel="Öde" triggerClassName="panel-primary maaslar-kucuk" kicker="Hakediş ödemesi"
-                          title={`${ad.get(h.employee_id) ?? "Hakediş"} · ${h.aciklama}`} boy="dar" basaridaKapan>
+                    {h.durum === "odendi"
+                      ? <span className="maaslar-deger"><DurumEtiketi ton="success">Ödendi</DurumEtiketi><small>{gunYazisi(h.odendi_on)} · {YONTEM_ADI[h.odeme_yontemi ?? ""] ?? ""}</small></span>
+                      : <DurumEtiketi ton="warning">Ödeme bekliyor</DurumEtiketi>}
+                  </td>
+                  <td className="crm-table-actions">
+                    <span className="ucret-satir-eylem">
+                      {h.durum === "bekliyor" ? (
+                        <PanelModal triggerLabel="Öde" triggerClassName="panel-primary maaslar-kucuk" kicker="Hakediş ödemesi" title={`${kisi} · ${h.aciklama}`} boy="dar" basaridaKapan>
+                          {/* Tutar formda YOK: sunucu kayıttan hesaplıyor. */}
                           <form action={hakedisOde} className="panel-form kayit-formu">
                             <input type="hidden" name="id" value={h.id} />
-                            <p className="maaslar-odeme-tutar">Ödenecek: <b>{tl(hakedisNeti(h), h.para_birimi)}</b></p>
-                            <label>Ödeme tarihi<TarihSecici name="tarih" defaultValue={bugun} required /></label>
-                            <label>Yöntem
-                              <select name="yontem" defaultValue="havale">
-                                {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                              </select>
-                            </label>
-                            <p className="maaslar-not-yazi">Finansa &quot;Serbest Çalışan Hakedişi&quot; gideri olarak yazılır.</p>
-                            <div className="panel-form-actions kayit-formu-eylem">
-                              <button className="panel-primary" type="submit">Ödendi olarak kaydet</button>
-                            </div>
+                            <p className="wide maaslar-odeme-tutar">Ödenecek: <b>{tl(hakedisNeti(h), h.para_birimi)}</b></p>
+                            <div className="wide"><TarihAlani etiket="Ödeme tarihi" name="tarih" defaultValue={bugun} required /></div>
+                            <div className="wide"><Secim etiket="Yöntem" name="yontem" defaultValue="havale">
+                              {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                            </Secim></div>
+                            <p className="wide maaslar-not-yazi">Finansa &quot;Serbest Çalışan Hakedişi&quot; gideri olarak yazılır.</p>
+                            <CekmeceFormEylemi bekleyen="Kaydediliyor…">Ödendi olarak kaydet</CekmeceFormEylemi>
                           </form>
                         </PanelModal>
-                        <form action={hakedisSil}>
-                          <input type="hidden" name="id" value={h.id} />
-                          <button type="submit" className="panel-secondary maaslar-kucuk">Sil</button>
-                        </form>
-                      </span>
-                    )}
+                      ) : null}
+                      <details className="os-menu talep-menu">
+                        <summary className="panel-secondary" aria-label={`${kisi} hakedişi için işlemler`}><HrIcon name="more" size={16} /></summary>
+                        <div className="os-menu-list" role="menu">
+                          {h.durum === "odendi" ? (
+                            <form action={hakedisGeriAl}>
+                              <input type="hidden" name="id" value={h.id} />
+                              <button type="submit" className="os-menu-item os-menu-item-tehlike" role="menuitem" title="Ödeme kaydını ve finanstaki gideri kaldırır">Ödemeyi geri al</button>
+                            </form>
+                          ) : (
+                            <form action={hakedisSil}>
+                              <input type="hidden" name="id" value={h.id} />
+                              <button type="submit" className="os-menu-item os-menu-item-tehlike" role="menuitem">Hakedişi sil</button>
+                            </form>
+                          )}
+                          <Link className="os-menu-item" href={`/panel/hr/${h.employee_id}`} role="menuitem">Personeli aç</Link>
+                        </div>
+                      </details>
+                    </span>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>;
 }

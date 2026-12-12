@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
@@ -8,17 +7,22 @@ import { tl as money } from "@/app/panel/finance/fn/ortak";
 import { ayEtiketi, aySecenekleri } from "@/lib/personel-hedefi";
 import { liraYazisi } from "@/lib/turkish-amount";
 import { csvTutar } from "@/lib/csv";
-import { IZIN_ADI, ayinIzinleri, ayinSonu, eksikGun, kadroluMu, odenecekTutar, type IzinKaydi } from "@/lib/maas";
-import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { IZIN_ADI, ayinIzinleri, ayinSonu, eksikGun, kadroluMu, maasDurumu, odenecekTutar, type IzinKaydi } from "@/lib/maas";
+import { DurumEtiketi, Secim, TarihAlani } from "@/app/panel/components/ui";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { PanelModal } from "../../components/panel-modal";
+import { PanelDrawer } from "../../components/panel-drawer";
+import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
 import { maaslariKaydet, maasOde, maasOdemesiGeriAl, maasOncekiAydanKopyala } from "../maas-actions";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
+import { HrIcon } from "../hr-icons";
+import { BosSatir, KisiHucresi, OzetKarti, YONTEM_ADI, gunYazisi } from "./ucret-ortak";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
-import "../hedefler/hedefler.css";
 import "../maaslar/maaslar.css";
+import "./ucret.css";
 
 /*
   MAAŞ TAKİBİ (30.10.2026, müşteri isteği: "bordro").
@@ -32,34 +36,37 @@ import "../maaslar/maaslar.css";
   sayı ayrışır.
 
   YALNIZCA KADROLU personel (lib/maas KADROLU_TIPLER). Sözleşmeli
-  (freelance) çalışan bordroya girmiyor, Hakedişler ekranında.
+  (freelance) çalışan bordroya girmiyor, Hakedişler sekmesinde.
 
-  10.12.2026: /panel/hr/maaslar sayfası Ücret ve Hakediş'in "Maaşlar"
-  sekmesi oldu (eski adres yönlendiriyor); para gösterimi Finans'ın
-  biçiminden (tl: kuruşlu, eskiden yuvarlanmış lira yazıyordu).
-
-  DÜZEN Satış hedefleri ekranının (hedefler/page.tsx) iskeleti; ay
-  seçici, şerit ve kart aynı sınıflarla.
-
-  KAYDET FORMU TABLOYU SARMIYOR: satır başına "Öde" ve "Geri al"
-  formları var ve form form içine konamaz. Kutular `form="maas-kaydet"`
-  ile tablonun dışındaki forma bağlı.
+  12.12.2026 (onaylı mockup): liste SALT OKUNUR ve kompakt — Anlaşılan
+  net, Müşavir neti ve Ödenecek ayrı sütunlarda, durum üç değerden biri
+  (Girilmedi / Ödeme bekliyor / Ödendi). Eskiden on sütunlu tablonun her
+  hücresi bir kutuydu: ekranın yarısı boş kutuydu, "Ödenecek" kutuların
+  arasında kayboluyordu ve telefonda satır başına yedi kutu açılıyordu.
+  Kutular "Toplu düzenle" çekmecesinde, aynı adlarla aynı işleme
+  (maaslariKaydet) gidiyor; ödenmiş satır orada da KİLİTLİ (devre dışı
+  kutu forma girmez, sunucu da ödenmiş satırı atlıyor). Bir satırı
+  tamamen boşaltmak o ayın kaydını kaldırır — kural değişmedi.
 */
 
-type Personel = { id: string; full_name: string; job_title: string | null; employment_type: string; employment_status: string };
+type Personel = { id: string; full_name: string; job_title: string | null; department_id: string | null; employment_type: string; employment_status: string };
 type Maas = {
   id: string; employee_id: string; anlasilan_net: number | null; resmi_net: number | null; resmi_brut: number | null;
   ek_odeme: number; avans: number; kesinti: number; notlar: string | null;
   odendi_on: string | null; odenen: number | null; odeme_yontemi: string | null;
 };
+type Durum = "girilmedi" | "bekliyor" | "odendi";
 
 const CALISAN = ["active", "on_leave"];
-const YONTEM_ADI: Record<string, string> = { havale: "Havale/EFT", nakit: "Nakit", diger: "Diğer" };
-const FORM = "maas-kaydet";
+const DURUM: Record<Durum, { ad: string; ton: string }> = {
+  girilmedi: { ad: "Girilmedi", ton: "neutral" },
+  bekliyor: { ad: "Ödeme bekliyor", ton: "warning" },
+  odendi: { ad: "Ödendi", ton: "success" },
+};
+const GORUNUMLER = [["tumu", "Tümü"], ["girilmedi", "Girilmedi"], ["bekliyor", "Ödeme bekliyor"], ["odendi", "Ödendi"]] as const;
 const kutuDegeri = (k: number | null | undefined) => (k === null || k === undefined || k === 0 ? "" : liraYazisi(k));
-const gunYazisi = (g: string) => `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
 
-export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; sekmeler: React.ReactNode }) {
+export async function MaaslarBolumu({ ay: istenenAy, durum: istenenDurum, sekmeler }: { ay?: string; durum?: string; sekmeler: React.ReactNode }) {
   const { supabase, membership, modules, izin } = await getPanelContext();
   modulGerek(modules, "hr");
   /* Maaş kurumdaki en hassas veri: yetkisi olmayana ekran hiç yok
@@ -74,9 +81,11 @@ export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; 
   const ay = istenenAy && secenekler.includes(istenenAy) ? istenenAy : buAy;
   const oncekiAy = secenekler[Math.max(0, secenekler.indexOf(ay) - 1)];
   const son = ayinSonu(ay);
+  const gorunum = (GORUNUMLER.find(([k]) => k === istenenDurum)?.[0] ?? "tumu") as (typeof GORUNUMLER)[number][0];
 
-  const [pS, mS, iS, prS, oS] = await Promise.all([
-    supabase.from("hr_employees").select("id,full_name,job_title,employment_type,employment_status").eq("organization_id", org).order("full_name"),
+  const [pS, dS, mS, iS, prS, oS] = await Promise.all([
+    supabase.from("hr_employees").select("id,full_name,job_title,department_id,employment_type,employment_status").eq("organization_id", org).order("full_name"),
+    supabase.from("hr_departments").select("id,name").eq("organization_id", org),
     supabase.from("hr_maaslar")
       .select("id,employee_id,anlasilan_net,resmi_net,resmi_brut,ek_odeme,avans,kesinti,notlar,odendi_on,odenen,odeme_yontemi")
       .eq("organization_id", org).eq("donem", ay),
@@ -92,10 +101,11 @@ export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; 
   ]);
   /* Okunamayan bir sorgu "maaş yok / izin yok / prim yok" diye
      çizilmesin: müşavire eksik dosya giderdi. */
-  for (const [ad, s] of [["Personel", pS], ["Maaş kayıtları", mS], ["İzinler", iS], ["Prim ödemeleri", prS], ["Önceki ay", oS]] as const) {
+  for (const [ad, s] of [["Personel", pS], ["Departmanlar", dS], ["Maaş kayıtları", mS], ["İzinler", iS], ["Prim ödemeleri", prS], ["Önceki ay", oS]] as const) {
     if (s.error) throw new Error(`${ad} okunamadı: ${s.error.message}`);
   }
 
+  const departman = new Map(((dS.data ?? []) as { id: string; name: string }[]).map((d) => [d.id, d.name]));
   const maaslar = (mS.data ?? []) as Maas[];
   const maas = new Map(maaslar.map((m) => [m.employee_id, m]));
   /* Kadrolu ve çalışan herkes; ayrılmış ya da tipi değişmiş biri o ay
@@ -109,19 +119,23 @@ export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; 
   }
   const prim = new Map<string, number>();
   for (const p of (prS.data ?? []) as { employee_id: string; amount: number }[]) prim.set(p.employee_id, (prim.get(p.employee_id) ?? 0) + Number(p.amount));
+  const ekipAdi = (p: Personel) => (p.department_id && departman.get(p.department_id)) || p.job_title?.trim() || "—";
 
   const satirlar = personel.map((p) => {
     const m = maas.get(p.id) ?? null;
     const izin = ayinIzinleri(izinler.get(p.id) ?? [], ay);
     const odenecek = m ? odenecekTutar(m) : { tutar: null, eksi: false };
-    return { p, m, izin, eksik: eksikGun(izin), prim: prim.get(p.id) ?? 0, odenecek };
+    const durum: Durum = maasDurumu(m);
+    return { p, m, izin, eksik: eksikGun(izin), prim: prim.get(p.id) ?? 0, odenecek, durum };
   });
+  const say = (d: Durum) => satirlar.filter((s) => s.durum === d).length;
   const odenen = satirlar.reduce((t, s) => t + (s.m?.odenen ?? 0), 0);
-  const bekleyen = satirlar.reduce((t, s) => t + (!s.m?.odendi_on ? s.odenecek.tutar ?? 0 : 0), 0);
-  const odenmisSayi = satirlar.filter((s) => s.m?.odendi_on).length;
-  const tutarsiz = satirlar.filter((s) => s.odenecek.tutar === null).length;
+  const bekleyen = satirlar.reduce((t, s) => t + (s.durum === "bekliyor" ? s.odenecek.tutar ?? 0 : 0), 0);
+  const toplamOdenecek = odenen + bekleyen;
   const bosSatir = personel.filter((p) => !maas.has(p.id)).length;
   const oncekiSayi = (oS.data ?? []).length;
+  const gosterilen = gorunum === "tumu" ? satirlar : satirlar.filter((s) => s.durum === gorunum);
+  const adres = (ek: Record<string, string>) => `/panel/hr/ucret?${new URLSearchParams({ sekme: "maaslar", ay, ...ek })}`;
 
   const izinYazisi = (izin: Record<string, number>) =>
     Object.entries(izin).map(([tur, gun]) => `${IZIN_ADI[tur] ?? tur} ${gun} gün`).join(", ");
@@ -132,175 +146,156 @@ export async function MaaslarBolumu({ ay: istenenAy, sekmeler }: { ay?: string; 
     csvTutar(s.odenecek.tutar), s.m?.odendi_on ?? "", s.m?.notlar ?? "",
   ]);
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa hedefler-sayfa ik-sayfa">
+  return <main className="talep cari ekip talepler teklifler hedefler-sayfa ik-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <h1>Ücret ve Hakediş</h1>
         <p className="ek-alt">
-          Kadrolu personelin aylık maaş listesi. SGK ve vergiyi mali müşaviriniz hesaplar; burada anlaşılan
-          net, müşavirin bildirdiği net ve ödemenin kendisi tutulur. Sözleşmeli çalışanlar{" "}
-          <Link href="/panel/hr/ucret?sekme=hakedisler">Hakedişler</Link>&apos;de.
+          {ayEtiketi(ay)}{ay === buAy ? " (bu ay)" : ""} · {personel.length} kadrolu personel · SGK ve vergiyi mali müşaviriniz hesaplar.
+          Sözleşmeli çalışanlar <Link href="/panel/hr/ucret?sekme=hakedisler">Hakedişler</Link>&apos;de.
         </p>
       </div>
       <div className="talep-bas-eylem">
-        {/* Ayrı form: kaydet formundaki ikinci düğme, Enter'a basanın
-            yazdıklarının üstüne geçen ayı kopyalardı (hedeflerdeki kural). */}
-        {oncekiSayi > 0 && bosSatir > 0 ? (
-          <form action={maasOncekiAydanKopyala}>
-            <input type="hidden" name="ay" value={ay} />
-            <input type="hidden" name="kaynak" value={oncekiAy} />
-            <button className="panel-secondary" type="submit" title="Yalnızca bu ay satırı olmayan kişilere, anlaşılan net kopyalanır">
-              {ayEtiketi(oncekiAy)} maaşlarını kopyala
-            </button>
-          </form>
-        ) : null}
         <MusavirDosyasi
           basliklar={["Personel", "Unvan", "Eksik gün", "İzinler", "Anlaşılan net", "Müşavir neti", "Ek ödeme", "Avans", "Kesinti", "Bu ay ödenen prim", "Ödenecek", "Ödeme tarihi", "Not"]}
           satirlar={csvSatirlari}
           dosyaAdi={`maaslar-${ay.slice(0, 7)}.csv`}
         />
+        {personel.length ? (
+          <PanelDrawer triggerLabel="Toplu düzenle" yerlesim="sag" genis kicker={`MAAŞ · ${ayEtiketi(ay).toLocaleUpperCase("tr-TR")}`} title="Toplu düzenle"
+            description="Anlaşılan net, müşavir neti, ek ödeme, avans, kesinti ve not. Ödenmiş satır kilitli; bir satırı tamamen boşaltmak o ayın kaydını kaldırır.">
+            <form action={maaslariKaydet} className="panel-form kayit-formu">
+              <input type="hidden" name="ay" value={ay} />
+              <div className="wide ucret-toplu-sarmal">
+                <table className="crm-data-table ucret-toplu-tablo">
+                  <thead><tr><th>Personel</th><th>Anlaşılan net</th><th>Müşavir neti</th><th>Ek ödeme</th><th>Avans</th><th>Kesinti</th><th>Not</th></tr></thead>
+                  <tbody>
+                    {satirlar.map(({ p, m }) => {
+                      const kilitli = Boolean(m?.odendi_on);
+                      const kutu = (ad: string, deger: number | null | undefined, etiket: string) => (
+                        <input className="os5-girdi" name={`${ad}_${p.id}`} type="text" inputMode="decimal" autoComplete="off" maxLength={18}
+                          defaultValue={kutuDegeri(deger)} disabled={kilitli} aria-label={`${p.full_name} · ${etiket}`} placeholder="0,00" />
+                      );
+                      return (
+                        <tr key={p.id} data-kilitli={kilitli || undefined}>
+                          <td data-label="Personel"><span className="maaslar-deger"><b>{p.full_name}</b><small>{kilitli ? <>Ödendi · {gunYazisi(m!.odendi_on)} · kilitli</> : ekipAdi(p)}</small></span></td>
+                          <td data-label="Anlaşılan net">{kutu("anlasilan", m?.anlasilan_net, "anlaşılan net")}</td>
+                          <td data-label="Müşavir neti">{kutu("resmi", m?.resmi_net, "müşavirin hesapladığı net")}</td>
+                          <td data-label="Ek ödeme">{kutu("ek", m?.ek_odeme, "ek ödeme")}</td>
+                          <td data-label="Avans">{kutu("avans", m?.avans, "avans")}</td>
+                          <td data-label="Kesinti">{kutu("kesinti", m?.kesinti, "kesinti")}</td>
+                          <td data-label="Not"><input className="os5-girdi" name={`not_${p.id}`} type="text" maxLength={500} defaultValue={m?.notlar ?? ""} disabled={kilitli} aria-label={`${p.full_name} · not`} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="wide ucret-form-notu">Müşavir neti girilirse ödenecek tutar ondan hesaplanır, girilmezse anlaşılan netten. Ödenmiş satırı düzeltmek için önce ödemesini geri alın.</p>
+              <CekmeceFormEylemi bekleyen="Kaydediliyor…">Maaşları kaydet</CekmeceFormEylemi>
+            </form>
+          </PanelDrawer>
+        ) : null}
+        {/* Kopyalama ayrı bir form: kaydet formundaki ikinci düğme, Enter'a basanın yazdıklarının üstüne geçen ayı kopyalardı. */}
+        {oncekiSayi > 0 && bosSatir > 0 ? (
+          <details className="os-menu talep-menu">
+            <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
+            <div className="os-menu-list" role="menu">
+              <form action={maasOncekiAydanKopyala}>
+                <input type="hidden" name="ay" value={ay} />
+                <input type="hidden" name="kaynak" value={oncekiAy} />
+                <button className="os-menu-item" type="submit" role="menuitem" title="Yalnızca bu ay satırı olmayan kişilere, anlaşılan net kopyalanır">{ayEtiketi(oncekiAy)} maaşlarını kopyala</button>
+              </form>
+            </div>
+          </details>
+        ) : null}
       </div>
     </header>
 
     {sekmeler}
 
-    <nav className="kayit-serit talep-serit" aria-label="Maaş özeti">
-      <dl>
-        <div><dt>Seçili ay</dt><dd>{ayEtiketi(ay)}</dd><small>{personel.length} kadrolu personel</small></div>
-        <div><dt>Ödenen</dt><dd className={odenen ? "cari-arti" : "talep-bos"}>{odenen ? money(odenen) : "—"}</dd><small>{odenmisSayi} kişi</small></div>
-        <div><dt>Ödenecek</dt><dd className={bekleyen ? "talep-uyari" : "talep-bos"}>{bekleyen ? money(bekleyen) : "—"}</dd><small>{personel.length - odenmisSayi} kişi bekliyor</small></div>
-        {/* Maaşı girilmemiş kişi ayrı sayılıyor: "ödenecek ₺0" diyip
-            unutulmuş bir maaşı ödenmiş gibi göstermemek için. */}
-        <div><dt>Maaşı girilmemiş</dt><dd className={tutarsiz ? "talep-uyari" : undefined}>{tutarsiz}</dd><small>tutar yok</small></div>
-      </dl>
-    </nav>
+    <section className="fn-ozet hedef-ozet" aria-label={`${ayEtiketi(ay)} ödeme özeti`}>
+      <OzetKarti simge="wallet" ad="Ayın toplamı" deger={toplamOdenecek ? money(toplamOdenecek) : "—"} alt={`${personel.length - say("girilmedi")} kişinin tutarı girildi`} ton="bilgi" />
+      <OzetKarti simge="check" ad="Ödendi" deger={odenen ? money(odenen) : "—"} alt={`${say("odendi")} kişi`} ton={say("odendi") && !say("bekliyor") && !say("girilmedi") ? "basari" : undefined} />
+      <OzetKarti simge="hourglass" ad="Ödeme bekliyor" deger={bekleyen ? money(bekleyen) : "—"} alt={`${say("bekliyor")} kişi`} />
+      {/* Maaşı girilmemiş kişi ayrı sayılıyor: "ödenecek ₺0" diyip unutulmuş bir maaşı ödenmiş gibi göstermemek için. */}
+      <OzetKarti simge="users" ad="Girilmedi" deger={say("girilmedi")} alt={say("girilmedi") ? "Toplu düzenle ile girin" : "Herkesin tutarı var"} />
+    </section>
 
-    <div className="ek-arac hedefler-arac">
-      {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); adresler ve davranış aynı. */}
-      <SekmeBaglantilari etiket="Maaş ayı" sekmeler={secenekler.map((s) => ({ kimlik: s, etiket: ayEtiketi(s), href: `/panel/hr/ucret?sekme=maaslar&ay=${s}`, secili: s === ay }))} />
-    </div>
-
-    <section className="panel-card talep-bilgi hedefler-kart" aria-label={`${ayEtiketi(ay)} maaşları`}>
-      {personel.length === 0 ? (
-        <div className="panel-empty hedefler-bos">
-          <b>Kadrolu personel yok</b>
-          <p>Maaş listesine tam zamanlı, yarı zamanlı ve stajyer personel girer. <Link href="/panel/hr">Personel kaydında</Link> çalışma tipini kontrol edin.</p>
-        </div>
-      ) : (
-        <div className="panel-form kayit-formu hedefler-form">
-          <form id={FORM} action={maaslariKaydet} className="maaslar-gizli-form">
-            <input type="hidden" name="ay" value={ay} />
-          </form>
-          <div className="talep-tablo crm-table-wrap hedefler-tablo-sarmal">
-            <table className="crm-data-table maaslar-tablo">
-              <thead>
-                <tr>
-                  <th>Personel</th>
-                  <th>İzin / prim</th>
-                  <th className="crm-col-amount">Anlaşılan net</th>
-                  <th className="crm-col-amount">Müşavir neti</th>
-                  <th className="crm-col-amount">Ek ödeme</th>
-                  <th className="crm-col-amount">Avans</th>
-                  <th className="crm-col-amount">Kesinti</th>
-                  <th>Not</th>
-                  <th className="crm-col-amount">Ödenecek</th>
-                  <th>Durum</th>
+    <section className="panel-card talep-bilgi hedef-kart" aria-label={`${ayEtiketi(ay)} maaşları`}>
+      <ListeSuzgeci
+        eylem="/panel/hr/ucret"
+        sekmeler={GORUNUMLER.map(([k, v]) => ({ etiket: v, sayi: k === "tumu" ? satirlar.length : say(k), href: adres(k === "tumu" ? {} : { durum: k }), aktif: k === gorunum }))}
+        gizli={[["sekme", "maaslar"], ...(gorunum !== "tumu" ? [["durum", gorunum] as [string, string]] : [])]}
+        ekSecimler={[{ ad: "ay", etiket: "Ay", deger: ay, secenekler: secenekler.map((s) => ({ deger: s, etiket: ayEtiketi(s) })) }]}
+        temizle={ay !== buAy || gorunum !== "tumu" ? "/panel/hr/ucret?sekme=maaslar" : null}
+      />
+      <div className="talep-tablo">
+        <table className="crm-data-table ucret-tablo maaslar-liste">
+          <thead>
+            <tr><th>Personel</th><th className="crm-col-amount">Anlaşılan net</th><th className="crm-col-amount">Müşavir neti</th><th className="crm-col-amount">Ödenecek</th><th>Durum</th><th className="crm-table-actions"><span className="sr-only">İşlemler</span></th></tr>
+          </thead>
+          <tbody>
+            {personel.length === 0 ? (
+              <BosSatir sutun={6}>Kadrolu personel yok. Maaş listesine tam zamanlı, yarı zamanlı ve stajyer personel girer; <Link href="/panel/hr">personel kaydında</Link> çalışma tipini kontrol edin.</BosSatir>
+            ) : gosterilen.length === 0 ? (
+              <BosSatir sutun={6}>Bu görünümde kişi yok.</BosSatir>
+            ) : gosterilen.map(({ p, m, izin, eksik, prim: primTutari, odenecek, durum }) => {
+              const altBilgi = [ekipAdi(p), eksik ? `${eksik} eksik gün` : Object.keys(izin).length ? "izinli" : null, primTutari ? `prim ödendi ${money(primTutari)}` : null].filter(Boolean).join(" · ");
+              return (
+                <tr key={p.id} data-durum={durum}>
+                  <td data-label="Personel"><KisiHucresi id={p.id} ad={p.full_name} alt={<span title={izinYazisi(izin) || undefined}>{altBilgi}</span>} /></td>
+                  <td className="crm-col-amount hedef-tutar" data-label="Anlaşılan net">{m?.anlasilan_net != null ? money(m.anlasilan_net) : <span className="talep-bos">—</span>}</td>
+                  <td className="crm-col-amount hedef-tutar" data-label="Müşavir neti">{m?.resmi_net != null ? money(m.resmi_net) : <span className="talep-bos">—</span>}</td>
+                  <td className="crm-col-amount" data-label="Ödenecek">
+                    {durum === "odendi" ? <span className="maaslar-deger ucret-tutar"><b>{money(m!.odenen!)}</b><small>ödendi</small></span>
+                      : odenecek.tutar === null ? <span className="talep-bos">—</span>
+                      : (
+                        <span className="maaslar-deger ucret-tutar">
+                          <b>{money(odenecek.tutar)}</b>
+                          {/* Avans/kesinti maaşı aşıyor: fark gelecek aya devreden bir alacak, sessizce yok olmamalı. */}
+                          {odenecek.eksi ? <small className="talep-uyari">kesinti maaşı aşıyor</small>
+                            : <small>{m?.resmi_net != null ? "müşavir netinden" : "anlaşılan netten"}{m && (m.ek_odeme || m.avans || m.kesinti) ? " · ek/kesinti dahil" : ""}</small>}
+                        </span>
+                      )}
+                  </td>
+                  <td data-label="Durum">
+                    <span className="maaslar-deger"><DurumEtiketi ton={DURUM[durum].ton}>{DURUM[durum].ad}</DurumEtiketi>{durum === "odendi" ? <small>{gunYazisi(m!.odendi_on)} · {YONTEM_ADI[m!.odeme_yontemi ?? ""] ?? ""}</small> : null}</span>
+                  </td>
+                  <td className="crm-table-actions">
+                    {durum === "bekliyor" && odenecek.tutar ? (
+                      <PanelModal triggerLabel="Öde" triggerClassName="panel-primary maaslar-kucuk" kicker="Maaş ödemesi" title={`${p.full_name} · ${ayEtiketi(ay)}`} boy="dar" basaridaKapan>
+                        {/* Tutar formda YOK: sunucu kayıttan hesaplıyor, ekrandaki rakamla ödenen ayrışmasın. */}
+                        <form action={maasOde} className="panel-form kayit-formu">
+                          <input type="hidden" name="id" value={m!.id} />
+                          <p className="wide maaslar-odeme-tutar">Ödenecek: <b>{money(odenecek.tutar!)}</b></p>
+                          <div className="wide"><TarihAlani etiket="Ödeme tarihi" name="tarih" defaultValue={bugun} required /></div>
+                          <div className="wide"><Secim etiket="Yöntem" name="yontem" defaultValue="havale">
+                            {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                          </Secim></div>
+                          <p className="wide maaslar-not-yazi">Finansa &quot;Personel Maaşı&quot; gideri olarak yazılır.</p>
+                          <CekmeceFormEylemi bekleyen="Kaydediliyor…">Ödendi olarak kaydet</CekmeceFormEylemi>
+                        </form>
+                      </PanelModal>
+                    ) : durum === "odendi" ? (
+                      <details className="os-menu talep-menu">
+                        <summary className="panel-secondary" aria-label={`${p.full_name} maaşı için işlemler`}><HrIcon name="more" size={16} /></summary>
+                        <div className="os-menu-list" role="menu">
+                          <form action={maasOdemesiGeriAl}>
+                            <input type="hidden" name="id" value={m!.id} />
+                            <button type="submit" className="os-menu-item os-menu-item-tehlike" role="menuitem" title="Ödeme kaydını ve finanstaki gideri kaldırır">Ödemeyi geri al</button>
+                          </form>
+                          <Link className="os-menu-item" href={`/panel/hr/${p.id}`} role="menuitem">Personeli aç</Link>
+                        </div>
+                      </details>
+                    ) : null}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {satirlar.map(({ p, m, izin, eksik, prim: primTutari, odenecek }) => {
-                  const kilitli = Boolean(m?.odendi_on);
-                  const kutu = (ad: string, deger: number | null | undefined, etiket: string) => (
-                    <input form={FORM} name={`${ad}_${p.id}`} type="text" inputMode="decimal" autoComplete="off" maxLength={18}
-                      defaultValue={kutuDegeri(deger)} disabled={kilitli} aria-label={`${p.full_name} · ${etiket}`} />
-                  );
-                  return (
-                    <tr key={p.id}>
-                      <td>
-                        <Link href={`/panel/hr/${p.id}`}>{p.full_name}</Link>
-                        <small className="maaslar-alt">{p.job_title?.trim() || "—"}</small>
-                      </td>
-                      <td data-label="İzin / prim">
-                        {/* Eksik gün müşavirin SGK bildirimine giriyor; diğer
-                            izinler ücreti etkilemiyor ama soruluyor. */}
-                        {Object.keys(izin).length ? (
-                          <span className="maaslar-deger" title={izinYazisi(izin)}>
-                            {eksik ? <b className="talep-uyari">{eksik} eksik gün</b> : "İzin var"}
-                            <small>{izinYazisi(izin)}</small>
-                          </span>
-                        ) : <span className="talep-bos">İzin yok</span>}
-                        {primTutari ? <small className="maaslar-alt">Prim ödendi: {money(primTutari)}</small> : null}
-                      </td>
-                      <td className="crm-col-amount maaslar-kutu" data-label="Anlaşılan net">{kutu("anlasilan", m?.anlasilan_net, "anlaşılan net")}</td>
-                      <td className="crm-col-amount maaslar-kutu" data-label="Müşavir neti">{kutu("resmi", m?.resmi_net, "müşavirin hesapladığı net")}</td>
-                      <td className="crm-col-amount maaslar-kutu" data-label="Ek ödeme">{kutu("ek", m?.ek_odeme, "ek ödeme")}</td>
-                      <td className="crm-col-amount maaslar-kutu" data-label="Avans">{kutu("avans", m?.avans, "avans")}</td>
-                      <td className="crm-col-amount maaslar-kutu" data-label="Kesinti">{kutu("kesinti", m?.kesinti, "kesinti")}</td>
-                      <td className="maaslar-not" data-label="Not">
-                        <input form={FORM} name={`not_${p.id}`} type="text" maxLength={500} defaultValue={m?.notlar ?? ""}
-                          disabled={kilitli} aria-label={`${p.full_name} · not`} />
-                      </td>
-                      <td className="crm-col-amount" data-label="Ödenecek">
-                        {kilitli ? <span className="maaslar-deger">{money(m!.odenen!)}<small>ödendi</small></span>
-                          : odenecek.tutar === null ? <span className="talep-bos">—</span>
-                          : (
-                            <span className="maaslar-deger">
-                              {money(odenecek.tutar)}
-                              {/* Avans/kesinti maaşı aşıyor: fark gelecek aya
-                                  devreden bir alacak, sessizce yok olmamalı. */}
-                              {odenecek.eksi ? <small className="talep-uyari">kesinti maaşı aşıyor</small>
-                                : <small>{m?.resmi_net !== null && m?.resmi_net !== undefined ? "müşavir netinden" : "anlaşılan netten"}</small>}
-                            </span>
-                          )}
-                      </td>
-                      <td data-label="Durum">
-                        {kilitli ? (
-                          <span className="maaslar-durum">
-                            <span className="status-pill" data-tone="success">{gunYazisi(m!.odendi_on!)}</span>
-                            <small>{YONTEM_ADI[m!.odeme_yontemi ?? ""] ?? ""}</small>
-                            <form action={maasOdemesiGeriAl}>
-                              <input type="hidden" name="id" value={m!.id} />
-                              <button type="submit" className="panel-secondary maaslar-kucuk" title="Ödeme kaydını ve finanstaki gideri kaldırır">Geri al</button>
-                            </form>
-                          </span>
-                        ) : m && odenecek.tutar ? (
-                          <PanelModal triggerLabel="Öde" triggerClassName="panel-primary maaslar-kucuk" kicker="Maaş ödemesi"
-                            title={`${p.full_name} · ${ayEtiketi(ay)}`} boy="dar" basaridaKapan>
-                            {/* Tutar formda YOK: sunucu kayıttan hesaplıyor, ekrandaki
-                                rakamla ödenen ayrışmasın. Önce kaydedilmemiş kutu
-                                değişiklikleri buraya yansımaz — not bunu söylüyor. */}
-                            <form action={maasOde} className="panel-form kayit-formu">
-                              <input type="hidden" name="id" value={m.id} />
-                              <p className="maaslar-odeme-tutar">Ödenecek: <b>{money(odenecek.tutar)}</b></p>
-                              <label>Ödeme tarihi<TarihSecici name="tarih" defaultValue={bugun} required /></label>
-                              <label>Yöntem
-                                <select name="yontem" defaultValue="havale">
-                                  {Object.entries(YONTEM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                                </select>
-                              </label>
-                              <p className="maaslar-not-yazi">Finansa &quot;Personel Maaşı&quot; gideri olarak yazılır. Tutarları değiştirdiyseniz önce kaydedin.</p>
-                              <div className="panel-form-actions kayit-formu-eylem">
-                                <button className="panel-primary" type="submit">Ödendi olarak kaydet</button>
-                              </div>
-                            </form>
-                          </PanelModal>
-                        ) : <span className="talep-bos">{m ? "tutar yok" : "girilmedi"}</span>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="wide panel-form-actions kayit-formu-eylem hedefler-eylem">
-            <p>
-              Müşavir neti girilirse ödenecek tutar ondan hesaplanır, girilmezse anlaşılan netten.
-              Bir satırı tamamen boşaltmak o ayın kaydını kaldırır; ödenmiş satır değişmez.
-            </p>
-            <button className="panel-primary" type="submit" form={FORM}>Maaşları kaydet</button>
-          </div>
-        </div>
-      )}
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>;
 }
