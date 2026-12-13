@@ -5,6 +5,7 @@ import { isDevOrPreviewHost, isManagementHost, isMarketingHost, konsolaTasinanYo
 import { eskiIngilizceKokMu, kokDilYonlendirmesi, SITE_DIL_COOKIE } from "@/lib/site/dil-secimi";
 import { resolvePath, ROUTES } from "@/lib/site/routes";
 import { eskiKonsolAdresi } from "@/lib/konsol/eski-adresler";
+import { PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
 import { supabaseAyarlari } from "./yapilandirma";
 
 // arvo-os.com'da oturum/kurum sorgusu gerektirmeyen yollar: pazarlama
@@ -123,6 +124,16 @@ export async function updateSession(request: NextRequest) {
   */
   const ayar = supabaseAyarlari();
 
+  /*
+    BULUNULAN YOL PANEL YERLEŞİMİNE (13.12.2026, React #310). Yerleşim
+    yolunu bilmiyor; kilitli kurum / kilit ekranı / kurulum ekranı
+    yönlendirmesini Suspense sınırının ÜSTÜNDE verebilmesi için yolu bu
+    başlıktan okuyor (lib/panel-kabuk-yonlendirme.ts). Her istekte
+    ÜZERİNE yazılıyor: istemcinin gönderdiği aynı adlı başlık geçmez.
+    Sahte bir değer en kötü ihtimalle yanlış bir yönlendirme kararı
+    verdirir — erişim yine sayfa, sunucu işlemi ve RLS'te denetleniyor.
+  */
+  request.headers.set(PANEL_YOL_BASLIGI, request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const supabase = ayar ? createServerClient(
     ayar.adres,

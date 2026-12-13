@@ -73,6 +73,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
+  if (process.env.ARVOOS_ONIZLEME_ERISIM_KAPALI === "1") await db.exec(ERISIM_KAPALI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
@@ -154,6 +155,7 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_KONSOL_CRM === "1") await db.exec(KONSOL_CRM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" && process.env.ARVOOS_ONIZLEME_AKADEMIK === "1") await db.exec(KALABALIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
+  if (process.env.ARVOOS_ONIZLEME_ERISIM_KAPALI === "1") await db.exec(ERISIM_KAPALI_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
 }
 
@@ -1409,6 +1411,51 @@ values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr
        ('${AKADEMIK_SATIS}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
        ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
        ('${AKADEMIK_SEF}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+on conflict do nothing;
+`;
+
+/*
+  ERİŞİMİ KAPALI KURUM (13.12.2026, React #310) — `ARVOOS_ONIZLEME_ERISIM_KAPALI=1`.
+  Çekirdek lisansı askıda ('suspended') ayrı bir kurgusal kurum ve iki
+  kullanıcısı: sahip (…f1, abonelik ekranına gidebilir) ve personel (…f2).
+  İkisinin de tek çalışma alanı bu kurum, yani panelin her sayfası kilit
+  ekranına inmeli (lib/panel-kabuk-yonlendirme). Ayrı bayrak: öteki
+  kabullerin kurum sayıları değişmesin.
+*/
+export const KILITLI_KURUM = "abab0000-0000-4000-8000-0000000000f0";
+export const KILITLI_SAHIP = "abab0000-0000-4000-8000-0000000000f1";
+export const KILITLI_PERSONEL = "abab0000-0000-4000-8000-0000000000f2";
+const ERISIM_KAPALI_TOHUMU = `
+insert into auth.users (id, email) values
+  ('${KILITLI_SAHIP}', 'sahip@kilitli.test'),
+  ('${KILITLI_PERSONEL}', 'personel@kilitli.test')
+on conflict do nothing;
+
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi)
+values ('${KILITLI_KURUM}', 'Kilitli Deneme Ltd.', 'kilitli-deneme', 'yazilim', 'active', 'starter',
+        now() - interval '200 days', now(), 'active', '#1b3050', 'customer', true, false)
+on conflict (id) do nothing;
+
+insert into public.organization_memberships
+  (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${KILITLI_KURUM}', '${KILITLI_SAHIP}', 'owner', '{}'::jsonb, true, now(), false),
+       ('${KILITLI_KURUM}', '${KILITLI_PERSONEL}', 'member', '{}'::jsonb, true, now(), false)
+on conflict (organization_id, user_id) do nothing;
+
+insert into public.organization_licenses
+  (organization_id, plan_code, license_status, monthly_fee, para_birimi, user_limit, storage_limit_mb,
+   ai_credit_limit, extra_user_fee, extra_user_cap, current_period_end, suspension_reason, created_at, updated_at)
+values ('${KILITLI_KURUM}', 'starter', 'suspended', 239000, 'TRY', 25, 5120,
+        0, 0, 0, (now() - interval '10 days'), 'Önizleme: ödeme alınamadı.', now(), now())
+on conflict (organization_id) do update set
+  license_status = excluded.license_status, suspension_reason = excluded.suspension_reason;
+
+insert into public.sozlesme_onaylari
+  (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('${KILITLI_SAHIP}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
+       ('${KILITLI_PERSONEL}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
 `;
 

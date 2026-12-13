@@ -14,6 +14,7 @@ import { NextResponse, type NextRequest } from "next/server";
 /* Göreli: `@/lib/...` yazılsaydı alias bunu kendine çevirmezdi ama
    öteki önizleme dosyalarıyla aynı üslup kalsın. */
 import { eskiKonsolAdresi } from "../../lib/konsol/eski-adresler";
+import { PANEL_YOL_BASLIGI } from "../../lib/panel-kabuk-yonlendirme";
 
 export async function updateSession(request: NextRequest) {
   const eski = eskiKonsolAdresi({
@@ -21,5 +22,10 @@ export async function updateSession(request: NextRequest) {
     search: request.nextUrl.search,
   });
   if (eski) return NextResponse.redirect(new URL(eski, request.url), 308);
-  return NextResponse.next();
+  /* Bulunulan yol panel yerleşimine — gerçek ara katmanla AYNI başlık
+     (lib/supabase/proxy.ts, React #310 düzeltmesi). Burada yazılmasaydı
+     önizlemede yerleşim yolu bilmez, kabul betiği düzeltmeyi sınayamazdı. */
+  const basliklar = new Headers(request.headers);
+  basliklar.set(PANEL_YOL_BASLIGI, request.nextUrl.pathname);
+  return NextResponse.next({ request: { headers: basliklar } });
 }

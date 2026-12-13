@@ -22,6 +22,8 @@ import { MessagesDrawer } from "./messages-drawer";
 import { NotificationsDrawer } from "./notifications-drawer";
 import { loadMessagesInit, mesajlarBaslangici } from "./messages/load-messages";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { kabukYonlendirmesi, kurulumGerekli, PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
 import { hostFromHeaders, isManagementHost, MANAGEMENT_HOST } from "@/lib/site/host-rules";
 import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
@@ -170,7 +172,36 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   /* Okuma başına süre (lib/sure-olcumu): kabuk her panel sayfasını sarıyor;
      yavaşlık buradaysa günlükte "[süre] kabuk …" satırı söylüyor. */
   const sure = sureOlcer("kabuk");
-  const { supabase, userId, membership, organization, modules, isPlatformOwner, konsolKapsami, workspaces, hiddenModuleKeys, izin, yetkiler } = await sure.olc("baglam", getPanelContext());
+  const { supabase, userId, membership, organization, modules, isPlatformOwner, konsolKapsami, workspaces, hiddenModuleKeys, izin, yetkiler, erisimKapali } = await sure.olc("baglam", getPanelContext());
+  const istekBasliklari = await headers();
+
+  /*
+    YÖNLENDİRME SINIRIN ÜSTÜNDE (13.12.2026, React #310). Kilitli kurum,
+    kilit ekranı ve kurulum ekranı kararı burada da veriliyor: yerleşim
+    app/panel/loading.tsx'in Suspense sınırının üstünde, buradaki
+    redirect() gerçek 307. Eskiden yalnızca sayfada veriliyordu; doğrudan
+    açılışta yönlendirme akışın içinde gidiyor ve Next'in Router'ı #310
+    atıyordu ("This page couldn't load"). Gerekçe ve kural:
+    lib/panel-kabuk-yonlendirme.ts. Sayfalardaki denetimler panel içi
+    geçiş için yerinde.
+  */
+  const bulunulanYol = istekBasliklari.get(PANEL_YOL_BASLIGI);
+  let kurulum: { yetkili: boolean; tamamlandi: boolean } | undefined;
+  if (kurulumGerekli(bulunulanYol, erisimKapali)) {
+    const yetkili = Boolean(membership) && izin("settings.kurulum.yonet");
+    let tamamlandi = false;
+    if (yetkili) {
+      const { data: kayit, error: kurulumHatasi } = await supabase.from("organization_onboarding")
+        .select("completed_at").eq("organization_id", organization.id).maybeSingle();
+      /* Okunamazsa yönlendirmeyiz: karar sayfaya kalır (o da aynı satırı
+         okuyor). Hata yutulmuyor, günlüğe yazılıyor. */
+      if (kurulumHatasi) console.error("[panel] kurulum durumu okunamadı; yönlendirme sayfaya bırakıldı", kurulumHatasi.message);
+      tamamlandi = Boolean(kayit?.completed_at);
+    }
+    kurulum = { yetkili, tamamlandi };
+  }
+  const kabukHedefi = kabukYonlendirmesi({ yol: bulunulanYol, erisimKapali, kurulum });
+  if (kabukHedefi) redirect(kabukHedefi);
 
   /*
     Kurucu konsolu (yonetim.arvo-os.com) normal panel kabuğunu KULLANMAZ.
@@ -181,7 +212,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     bildirim çekmecesi ve mesaj çekmecesi buraya ait değil: konsol tek bir
     kurumun paneli değil, platformun kendisi.
   */
-  const konsolHostu = isManagementHost(hostFromHeaders(await headers()));
+  const konsolHostu = isManagementHost(hostFromHeaders(istekBasliklari));
 
   /*
     Dock rozetleri ŞİMDİ başlıyor (02.11.2026, hızlandırma): eskiden kabuğun

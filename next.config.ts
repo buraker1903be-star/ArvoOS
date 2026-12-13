@@ -87,6 +87,17 @@ const nextConfig: NextConfig = {
         redirect yedek olarak duruyor.
       */
       { source: "/panel/crm/takvim", destination: "/panel/crm/genel-bakis", permanent: false },
+      /* Eski İK ve finans adresleri (13.12.2026, React #310). Personel
+         hareketleri, ekip listesi ve gizlilik sözleşmeleri İK Genel
+         Bakış'ta; banka hesapları Finans'ta. Sayfadaki redirect() doğrudan
+         açılışta akışın içinde gidiyor ve Next'in Router'ı #310 atıyordu
+         ("This page couldn't load", ~1,4 sn sonra meta yenileme). Burada
+         render'dan önce gerçek 307. Sayfalardaki yönlendirme yedek.
+         Gerekçe: lib/panel-kabuk-yonlendirme.ts. */
+      { source: "/panel/hr/activity", destination: "/panel/hr", permanent: false },
+      { source: "/panel/ekip", destination: "/panel/hr", permanent: false },
+      { source: "/panel/hr/confidentiality", destination: "/panel/hr", permanent: false },
+      { source: "/panel/banking", destination: "/panel/finance", permanent: false },
       /* Adım şablonu (06.12.2026): Operasyon menüsünden Ayarlar → Operasyon →
          Adım şablonları'na taşındı. Aynı sebeple burada (307); ?tur= sorgusu
          Next tarafından hedefe ekleniyor. Sayfadaki redirect yedek. */
