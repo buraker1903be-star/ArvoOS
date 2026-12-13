@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ARVOLAB_KREDI_PAKETLERI, DONEM_ADI, EK_KULLANICI, KURULUM, PAKET_ADI, URUN_ADI, USD_KATALOG, USD_URUNLER,
+  ARVOLAB_KREDI_PAKETLERI, DONEM_ADI, EK_KULLANICI, KURULUM, PAKET_ADI, STANDART_EK_KULLANICI_METNI, URUN_ADI, USD_KATALOG, USD_URUNLER,
   donemFiyati, usdYaz, type Donem,
 } from "@/lib/abonelik/usd-katalog";
 import "./abonelik.css";
@@ -52,7 +52,7 @@ export function PaketKarsilastirma({ mevcutPaketler = {} }: { mevcutPaketler?: P
           </ul>
           {urun === "arvoos" ? (
             <dl className="abk-ek-kalemler">
-              <div><dt>Ek kullanıcı</dt><dd>{usdYaz(donem === "aylik" ? EK_KULLANICI.aylikSent : EK_KULLANICI.yillikSent)} {birim} · Plus&apos;ta en fazla 5, Pro&apos;da 15 kullanıcının üzeri için · Standart&apos;ta tanımlı değil</dd></div>
+              <div><dt>Ek kullanıcı</dt><dd>{usdYaz(donem === "aylik" ? EK_KULLANICI.aylikSent : EK_KULLANICI.yillikSent)} {birim} · Plus&apos;ta en fazla 5, Pro&apos;da 15 kullanıcının üzeri için · Standart&apos;ta yok: {STANDART_EK_KULLANICI_METNI}</dd></div>
               <div><dt>Kurulum</dt><dd>Kendi kendine kurulum ücretsiz · Destekli kurulum {usdYaz(KURULUM.destekli)} tek seferlik</dd></div>
             </dl>
           ) : null}

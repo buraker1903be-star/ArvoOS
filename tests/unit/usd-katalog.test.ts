@@ -19,6 +19,8 @@ describe("USD kataloğu (onaylanan tablo)", () => {
   test("ArvoOS kullanıcıları 1 / 3 / 15, Pro'da özel alan adı; ArvoLab Pro'da sınırsız AI kredisi", () => {
     assert.deepEqual(USD_PAKETLER.map((p) => katalogSatiri("arvoos", p).dahilKullanici), [1, 3, 15]);
     assert.ok(katalogSatiri("arvoos", "pro").ozellikler.includes("Kuruma özel alan adı"));
+    // Kartta ve ek kalemler satırında aynı cümle; Standart kartı kullanıcı satırının hemen ardından söyler.
+    assert.equal(katalogSatiri("arvoos", "standart").ozellikler[1], "Ek kullanıcı için Plus’a geçin");
     assert.ok(katalogSatiri("arvolab", "pro").ozellikler.includes("Sınırsız AI kredisi"));
     assert.ok(!katalogSatiri("arvolab", "plus").ozellikler.includes("Sınırsız AI kredisi"));
   });
@@ -43,7 +45,8 @@ describe("ödeme özeti: paket, ek kullanıcı ve kurulum ayrı satırlarda", ()
   test("Plus'ta 5'ten çok ek kullanıcı reddedilir; Pro'da sınır yok; Standart'ta karar açık (0)", () => {
     assert.throws(() => odemeOzeti({ urun: "arvoos", paket: "plus", donem: "aylik", ekKullanici: 6 }), /en fazla 5/);
     assert.equal(odemeOzeti({ urun: "arvoos", paket: "pro", donem: "aylik", ekKullanici: 40 }).toplamSent, 21900 + 40 * 2400);
-    assert.throws(() => odemeOzeti({ urun: "arvoos", paket: "standart", donem: "aylik", ekKullanici: 1 }), /en fazla 0/);
+    // Standart'ta ek kullanıcı yok; hata kullanıcıya ne yapacağını söyler (13.12.2026 kararı).
+    assert.throws(() => odemeOzeti({ urun: "arvoos", paket: "standart", donem: "aylik", ekKullanici: 1 }), /Ek kullanıcı için Plus’a geçin/);
   });
   test("ek kullanıcı ve kurulum yalnızca ArvoOS'ta; kendi kurulumu satır kurmaz", () => {
     assert.throws(() => odemeOzeti({ urun: "arvolab", paket: "pro", donem: "aylik", ekKullanici: 1 }), /yalnızca ArvoOS/);

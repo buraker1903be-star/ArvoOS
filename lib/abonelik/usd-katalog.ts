@@ -50,8 +50,10 @@ export type KatalogSatiri = {
   Kurumsal/Çok şube → Plus, Özel kurum/Zincir/Kurum → Pro. Eşleme kurum
   sahibinin son kontrolüne açık.
 */
+// Standart kartında ve ek kalemler satırında AYNI cümle: iki yerde ayrı yazılırsa kart bir şey, satır başka şey söyler.
+export const STANDART_EK_KULLANICI_METNI = "Ek kullanıcı için Plus’a geçin";
 export const USD_KATALOG: readonly KatalogSatiri[] = [
-  { urun: "arvoos", paket: "standart", aylikSent: usd(49), yillikSent: usd(490), dahilKullanici: 1, ozellikler: ["1 kullanıcı dahil", "CRM ve satış hattı", "Teklif ve e-imzalı sözleşme", "Operasyon ve görev akışı", "Finans ve tahsilat takibi", "E-posta destek"] },
+  { urun: "arvoos", paket: "standart", aylikSent: usd(49), yillikSent: usd(490), dahilKullanici: 1, ozellikler: ["1 kullanıcı dahil", STANDART_EK_KULLANICI_METNI, "CRM ve satış hattı", "Teklif ve e-imzalı sözleşme", "Operasyon ve görev akışı", "Finans ve tahsilat takibi", "E-posta destek"] },
   { urun: "arvoos", paket: "plus", aylikSent: usd(99), yillikSent: usd(990), dahilKullanici: 3, ozellikler: ["3 kullanıcı dahil", "En fazla 5 ek kullanıcı", "Tüm modüller", "Müşteri takip portalı", "Rol × modül yetki matrisi", "Öncelikli destek"] },
   { urun: "arvoos", paket: "pro", aylikSent: usd(219), yillikSent: usd(2190), dahilKullanici: 15, ozellikler: ["15 kullanıcı dahil", "15 üzeri için ek kullanıcı", "Kuruma özel alan adı", "Kuruma özel iş akışları", "Markalı müşteri deneyimi", "Gelişmiş raporlama"] },
 
@@ -67,13 +69,13 @@ export const USD_KATALOG: readonly KatalogSatiri[] = [
 /*
   ARVOOS EK KALEMLERİ. Ek kullanıcı $24/ay ya da $240/yıl. Sınır:
   Plus'ta en fazla 5 ek kullanıcı; Pro'da dahil 15'in üzeri için ek
-  kullanıcı satırı (üst sınır yazılmadı → null = sınırsız). Standart için
-  tabloda bir şey yazmıyor: KARAR AÇIK, ekran "tanımlı değil" der ve
-  ödeme özeti ek kullanıcı satırı kurmaz (0 sınır).
+  kullanıcı satırı (üst sınır yazılmadı → null = sınırsız). Standart'ta ek
+  kullanıcı YOK, ek kullanıcı isteyen Plus'a geçer (13.12.2026, kurum
+  sahibinin kararı). Eskiden bu karar açıktı ve ekran yalnızca "Standart'ta
+  tanımlı değil" diyordu; kullanıcıya ne yapacağını söylemiyordu.
 */
 export const EK_KULLANICI = { aylikSent: usd(24), yillikSent: usd(240) } as const;
 export const EK_KULLANICI_SINIRI: Record<UsdPaket, number | null> = { standart: 0, plus: 5, pro: null };
-export const EK_KULLANICI_KARARI_ACIK: readonly UsdPaket[] = ["standart"];
 /** Kendi kendine kurulum ücretsiz; destekli kurulum tek seferlik. */
 export const KURULUM = { kendi: 0, destekli: usd(249) } as const;
 
@@ -119,6 +121,7 @@ export function odemeOzeti(girdi: { urun: UsdUrun; paket: UsdPaket; donem: Donem
   if (ek > 0) {
     if (girdi.urun !== "arvoos") throw new Error("Ek kullanıcı yalnızca ArvoOS'ta.");
     const sinir = EK_KULLANICI_SINIRI[girdi.paket];
+    if (sinir === 0) throw new Error(`${PAKET_ADI[girdi.paket]} paketinde ek kullanıcı yok. ${STANDART_EK_KULLANICI_METNI}.`);
     if (sinir !== null && ek > sinir) throw new Error(`${PAKET_ADI[girdi.paket]} paketinde en fazla ${sinir} ek kullanıcı.`);
     const birim = girdi.donem === "aylik" ? EK_KULLANICI.aylikSent : EK_KULLANICI.yillikSent;
     satirlar.push({ tur: "ek-kullanici", etiket: `Ek kullanıcı × ${ek}`, sent: birim * ek });
