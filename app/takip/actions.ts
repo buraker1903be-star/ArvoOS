@@ -6,6 +6,7 @@ import { openTrackingAccess, trackingAccessMessage } from "@/lib/tracking-access
 import { normalizeWorkPlan } from "@/lib/work-plan";
 import type { TakipAsamalari } from "../durum/[slug]/status-view";
 import { installmentLabel } from "@/lib/payment-schedule";
+import { cevapSorunu, sorulariCoz, type MusteriSorusu } from "@/lib/musteri-sorulari";
 
 // DİKKAT: "use server" dosyasında `export type { X }` (yeniden dışa aktarma)
 // YAZMAYIN. Next derleyicisi bunu sunucu işlemi sanıp çalışma anında var
@@ -60,8 +61,16 @@ export type TakipState = {
     workPlan: TrackingWorkPlan | null;
     /** Teklif/sözleşme rozetleri ve teklif onayı; null → gösterilmez. */
     documents: TrackingDocuments | null;
+    /**
+     * Müşteriye gönderilen sorular (13.12.2026, 20261213191828); portalda
+     * "Sizden beklenenler". null → okunamadı ya da migration yok: bölüm
+     * gösterilmez, "soru yok" da denmez.
+     */
+    sorular?: MusteriSorusu[] | null;
   } | null;
 };
+
+export type SoruYanitState = { error: string | null; success: string | null; sorular: MusteriSorusu[] | null };
 
 /** arvo_tracking_documents: teklifin etkin durumu ve müşteri kararı, sözleşme imza durumu. */
 export type TrackingDocuments = {
@@ -243,20 +252,21 @@ export async function refreshCustomerFileMessages(code: string): Promise<Custome
   }
 }
 
-export async function lookupTracking(
-  _previousState: TakipState,
-  formData: FormData,
-): Promise<TakipState> {
-  const code = String(formData.get("tracking_code") ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (code.length < 6) {
-    return { error: "Lütfen size gönderilen takip kodunu eksiksiz girin.", result: null };
+async function sorulariOku(supabase: SupabaseClient, code: string): Promise<MusteriSorusu[] | null> {
+  const { data, error } = await supabase.rpc("arvo_tracking_sorular", { p_tracking_code: code });
+  if (error) {
+    console.error("[takip] müşteri soruları okunamadı", { code: error.code, message: error.message });
+    return null;
   }
+  return sorulariCoz(data ?? []);
+}
 
-  // Sorgu ekranından giriş: portal ziyaretinde "son giriş" olarak yazılır.
-  const access = await openTrackingAccess(code, "giris");
-  if (!access.ok) return { error: trackingAccessMessage(access.reason), result: null };
-  const { supabase } = access;
-
+/**
+ * Kapıdan geçmiş bir kodla dosyanın bütün parçalarını okur. /takip ve
+ * kurum portalı (/durum/<kurum>, /is-durumu) aynı okumayı kullanır;
+ * eskiden kurum portalı yalnızca durum ve ödeme özetini okuyordu.
+ */
+async function takipSonucuOku(supabase: SupabaseClient, code: string): Promise<TakipState> {
   const { data, error } = await supabase.rpc("lookup_contract_by_tracking_code_global", {
     p_tracking_code: code,
   });
@@ -295,7 +305,7 @@ export async function lookupTracking(
   });
   if (planError) console.error("[takip] iş planı okunamadı", { code: planError.code, message: planError.message });
   const workPlan = planError ? null : readWorkPlan(planData);
-  const documents = await fetchDocuments(supabase, code);
+  const [documents, sorular] = await Promise.all([fetchDocuments(supabase, code), sorulariOku(supabase, code)]);
 
   let messages: CustomerFileMessage[] = [];
   try {
@@ -306,7 +316,78 @@ export async function lookupTracking(
 
   /* 07.12.2026: "Dosyalarınız" (evrak teslimi) kalktı; eskiden burada
      müşteri portalı dosyaları da okunup sonuca ekleniyordu. */
-  return { error: null, result: { ...row, tracking_code: code, messages, documentLinks, workPlan, documents, asamalar } };
+  return { error: null, result: { ...row, tracking_code: code, messages, documentLinks, workPlan, documents, asamalar, sorular } };
+}
+
+export async function lookupTracking(
+  _previousState: TakipState,
+  formData: FormData,
+): Promise<TakipState> {
+  const code = String(formData.get("tracking_code") ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length < 6) {
+    return { error: "Lütfen size gönderilen takip kodunu eksiksiz girin.", result: null };
+  }
+
+  // Sorgu ekranından giriş: portal ziyaretinde "son giriş" olarak yazılır.
+  const access = await openTrackingAccess(code, "giris");
+  if (!access.ok) return { error: trackingAccessMessage(access.reason), result: null };
+  return takipSonucuOku(access.supabase, code);
+}
+
+/**
+ * KURUM PORTALI GİRİŞİ (13.12.2026): /durum/<kurum> ve kurumun kendi alan
+ * adındaki /is-durumu. Kod KURUMA göre doğrulanır (başka kurumun kodu bu
+ * markalı sayfada açılmaz), sonra /takip ile aynı dosya okuması yapılır.
+ * Eskiden bu sayfa yalnızca durum, ilerleme ve ödeme özetini gösteriyordu;
+ * belgeler, iş planı ve mesajlar yalnızca /takip'teydi.
+ */
+export async function portalDosyasiniAc(orgSlug: string, _previousState: TakipState, formData: FormData): Promise<TakipState> {
+  const code = String(formData.get("tracking_code") ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 6) return { error: "Lütfen size gönderilen 6 haneli takip kodunu girin.", result: null };
+  const access = await openTrackingAccess(code, "giris");
+  if (!access.ok) return { error: trackingAccessMessage(access.reason), result: null };
+  const { supabase } = access;
+  const { data, error } = await supabase.rpc("lookup_contract_by_tracking_code", { p_org_slug: orgSlug, p_tracking_code: code });
+  if (error) {
+    console.error("[portal] kurum doğrulaması yapılamadı", { code: error.code, message: error.message });
+    return { error: "Sorgulama yapılamadı, lütfen tekrar deneyin.", result: null };
+  }
+  if (!Array.isArray(data) || !data.length) return { error: "Bu takip koduyla eşleşen bir dosya bulunamadı. Kodu kontrol edip tekrar deneyin.", result: null };
+  return takipSonucuOku(supabase, code);
+}
+
+/**
+ * Müşterinin soruya cevabı. Kapıdan geçer (sınır sayacı), denetim iki
+ * kez: burada Türkçe ve önceden, veritabanında (arvo_tracking_soru_yanitla)
+ * kesin. Başarıda güncel soru listesi döner.
+ */
+export async function soruYanitla(_previous: SoruYanitState, formData: FormData): Promise<SoruYanitState> {
+  const code = String(formData.get("tracking_code") ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const soruId = String(formData.get("soru_id") ?? "");
+  const belliDegil = formData.get("belli_degil") === "1";
+  const cevap = String(formData.get("cevap") ?? "").trim();
+  if (code.length < 6 || !/^[0-9a-f-]{36}$/i.test(soruId)) return { error: "İşlem tamamlanamadı, lütfen sayfayı yenileyin.", success: null, sorular: null };
+  const access = await openTrackingAccess(code);
+  if (!access.ok) return { error: trackingAccessMessage(access.reason), success: null, sorular: null };
+  const { supabase } = access;
+  if (!belliDegil) {
+    const mevcut = await sorulariOku(supabase, code);
+    const soru = mevcut?.find((s) => s.id === soruId);
+    if (!soru) return { error: "Soru bulunamadı; sayfayı yenileyin.", success: null, sorular: mevcut };
+    const sorun = cevapSorunu(soru, cevap);
+    if (sorun) return { error: sorun, success: null, sorular: null };
+  }
+  const { error } = await supabase.rpc("arvo_tracking_soru_yanitla", { p_tracking_code: code, p_soru: soruId, p_cevap: belliDegil ? null : cevap, p_belli_degil: belliDegil });
+  if (error) {
+    console.error("[takip] soru cevabı kaydedilemedi", { code: error.code, message: error.message });
+    const bilinen = ["zaten yanıtlandı", "Geçerli bir tarih", "Seçeneklerden", "Cevap boş", "en çok 500"].some((m) => error.message.includes(m));
+    return { error: bilinen ? error.message : "Cevabınız kaydedilemedi, lütfen tekrar deneyin.", success: null, sorular: await sorulariOku(supabase, code) };
+  }
+  return {
+    error: null,
+    success: belliDegil ? "“Henüz belli değil” olarak kaydedildi; netleşince buradan cevaplayabilirsiniz." : "Cevabınız ekibimize iletildi.",
+    sorular: await sorulariOku(supabase, code),
+  };
 }
 
 export async function sendCustomerFileMessage(

@@ -619,5 +619,34 @@
         "sutun": "belge_sablon_surum_id"
       }
     ]
+  },
+  {
+    "migration": "20261213191828_musteri_soru_cevap",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.musteri_soru_sablonlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.musteri_sorulari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_musteri_sorusu_gorebilir"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.musteri_sorusu_gonder"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_sorular"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_soru_yanitla"
+      }
+    ]
   }
 ]

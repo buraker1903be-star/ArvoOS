@@ -4,8 +4,7 @@ import { requestOrigin } from "@/app/_components/request-origin";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { slugMarkasi } from "@/lib/takip-markasi";
-import { StatusLookupForm } from "./lookup-form";
-import { OrgLookupShell } from "./lookup-shell";
+import { PortalGiris } from "./portal-giris";
 import "./status-lookup.css";
 
 type Params={slug:string};
@@ -35,8 +34,7 @@ export default async function StatusLookupPage({params,searchParams}:{params:Pro
     orada); buradaki kontrol yalnızca tipi daraltıyor. */
  const org=await slugMarkasi(supabase,slug);if(!org)notFound();
  return (
-  <OrgLookupShell org={org} title="Dosya Takibi" description="Dosyanızın güncel durumunu görmek için WhatsApp üzerinden size iletilen 6 haneli takip kodunu girin.">
-   <StatusLookupForm orgSlug={slug} prefillCode={code}/>
-  </OrgLookupShell>
+  /* Portal (13.12.2026): iki sütunlu giriş ve aynı sayfada dosya detayı (portal-giris.tsx). Eskiden yalnızca durum kartı. */
+  <PortalGiris org={org} orgSlug={slug} prefillCode={code}/>
  );
 }

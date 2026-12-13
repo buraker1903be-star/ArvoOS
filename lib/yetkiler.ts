@@ -82,6 +82,8 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "crm.teklif.yonet", modul: "crm", label: "Teklif yönetimi", aciklama: "Teklif oluşturur, revize eder, gönderir", varsayilan: YONETIM_VE_SEF },
       { key: "crm.teklif.sil", modul: "crm", label: "Teklif silme", aciklama: "Teklif kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.sozlesme.yonet", modul: "crm", label: "Sözleşme yönetimi", aciklama: "Sözleşme hazırlar, imzaya gönderir, ek düzenler", varsayilan: YONETIM_VE_SEF },
+      /* Müşteri soru şablonları (13.12.2026, 20261213191828): RLS owner/admin yazar. */
+      { key: "crm.soru_sablonu.yonet", modul: "crm", label: "Müşteri soru şablonları", aciklama: "İmzalı sözleşmeden müşteriye gönderilen soru şablonlarını düzenler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.sozlesme.sil", modul: "crm", label: "Sözleşme silme", aciklama: "Sözleşme kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.firsat.sil", modul: "crm", label: "Talep/fırsat silme", aciklama: "Talep ve fırsat kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.musteri.sorgula", modul: "crm", label: "Müşteri sorgulama", aciklama: "Müşterinin tüm geçmişini (künye, teklif, sözleşme, iş) görür", varsayilan: YONETIM_VE_SEF, rlsBagli: true },

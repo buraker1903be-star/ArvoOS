@@ -5,8 +5,7 @@ import { getLoginBrand } from "@/lib/login-branding";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { StatusLookupForm } from "../durum/[slug]/lookup-form";
-import { OrgLookupShell } from "../durum/[slug]/lookup-shell";
+import { PortalGiris } from "../durum/[slug]/portal-giris";
 import "../durum/[slug]/status-lookup.css";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { alanAdiKurumu } from "@/lib/alan-adi-kurumu";
@@ -45,8 +44,7 @@ export default async function CustomDomainStatusLookupPage({ searchParams }: { s
   if (!org) notFound();
 
   return (
-    <OrgLookupShell org={org} title="İş Durumu Sorgulama" description="Sözleşmenizin güncel durumunu görmek için size gönderilen takip kodunu girin.">
-      <StatusLookupForm orgSlug={org.slug} prefillCode={code} />
-    </OrgLookupShell>
+    /* Kurum portalı (13.12.2026): /durum/<kurum> ile aynı giriş ve dosya detayı. */
+    <PortalGiris org={org} orgSlug={org.slug} prefillCode={code} />
   );
 }

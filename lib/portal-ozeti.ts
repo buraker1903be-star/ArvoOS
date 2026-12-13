@@ -1,0 +1,62 @@
+/*
+  MÜŞTERİ PORTALI ÜST ŞERİDİ (13.12.2026) — saf kurallar.
+
+  Dosya detayının en üstünde üç kutu: Şu an / Sıradaki adım / Sizden
+  beklenen. "Sizden beklenen" müşteriden gerçekten bir şey bekleyen her
+  durumu tek listede toplar: açık sorular (20261213191828), imzalanmamış
+  sözleşme, onay bekleyen teklif ve ek protokol. Liste boşsa bunu açıkça
+  söyler; boş kutu "bir şey mi kaçırdım?" sorusunu doğurur.
+  Birim testi: tests/unit/portal-ozeti.test.ts.
+*/
+
+export type BeklenenTuru = "soru" | "imza" | "teklif" | "ek_protokol";
+export type Beklenen = { tur: BeklenenTuru; baslik: string; ayrinti: string };
+
+export function sizdenBeklenenler(g: {
+  bekleyenSoru: number;
+  belliDegilSoru: number;
+  imzaBekliyor: boolean;
+  teklifOnayBekliyor: boolean;
+  ekProtokolBekliyor: boolean;
+}): Beklenen[] {
+  const liste: Beklenen[] = [];
+  if (g.teklifOnayBekliyor) liste.push({ tur: "teklif", baslik: "Teklifinizi onaylayın", ayrinti: "Teklifi inceleyip kabul ettiğinizi bildirin." });
+  if (g.imzaBekliyor) liste.push({ tur: "imza", baslik: "Sözleşmenizi imzalayın", ayrinti: "İmzaladığınızda çalışma planlanır ve başlar." });
+  if (g.bekleyenSoru > 0) liste.push({ tur: "soru", baslik: g.bekleyenSoru === 1 ? "1 soru yanıtınızı bekliyor" : `${g.bekleyenSoru} soru yanıtınızı bekliyor`, ayrinti: "Cevaplarınız çalışmanın planlanmasına yardımcı olur." });
+  if (g.belliDegilSoru > 0) liste.push({ tur: "soru", baslik: g.belliDegilSoru === 1 ? "1 soru netleşince" : `${g.belliDegilSoru} soru netleşince`, ayrinti: "“Henüz belli değil” dediğiniz soruları netleşince cevaplayabilirsiniz." });
+  if (g.ekProtokolBekliyor) liste.push({ tur: "ek_protokol", baslik: "Ek protokolü onaylayın", ayrinti: "Güncellenen takvimi inceleyip onaylayın." });
+  return liste;
+}
+
+/** Şeritteki tek satırlık özet. */
+export function beklenenOzeti(liste: Beklenen[]): string {
+  if (!liste.length) return "Şu an sizden beklenen bir şey yok";
+  /* "Netleşince" satırı tek başına aciliyet taşımaz; varsa öncekiler öne çıkar. */
+  const acil = liste.filter((b) => !(b.tur === "soru" && b.baslik.includes("netleşince")));
+  return (acil[0] ?? liste[0]).baslik + (acil.length > 1 ? ` · +${acil.length - 1}` : "");
+}
+
+/**
+ * Sıradaki adım: kurumun kendi aşamaları açıksa güncelden sonraki aşama;
+ * değilse genel beş aşamanın sıradakisi. İmza öncesi ve tamamlanmış
+ * dosyada sabit cümle.
+ */
+export function siradakiAdim(g: {
+  tamamlandi: boolean;
+  iptal: boolean;
+  imzaBekliyor: boolean;
+  isVar: boolean;
+  asamalar: { ad: string; durum: "done" | "current" | "upcoming" }[] | null;
+  genelSiradaki: string | null;
+}): string {
+  if (g.iptal) return "—";
+  if (g.tamamlandi) return "Dosyanız tamamlandı";
+  if (g.imzaBekliyor) return "Sözleşme imzası";
+  if (!g.isVar) return "İş planınız hazırlanıyor";
+  if (g.asamalar?.length) {
+    const i = g.asamalar.findIndex((a) => a.durum === "current");
+    const sonraki = i >= 0 ? g.asamalar[i + 1] : g.asamalar.find((a) => a.durum === "upcoming");
+    return sonraki ? sonraki.ad : "Teslim";
+  }
+  return g.genelSiradaki ?? "Teslim";
+}

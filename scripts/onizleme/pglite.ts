@@ -98,6 +98,8 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_BILDIRIM === "1") await db.exec(BILDIRIM_TOHUMU);
   /* Kurum içi mesajlar (13.12.2026): modül açık, Deniz–Merve bire bir sohbet, grup ve başka kurumda bir sohbet (erişim sınaması). */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MESAJ === "1") await db.exec(MESAJ_TOHUMU);
+  /* Müşteri portalı ve soru-cevap devri (13.12.2026, 20261213191828): şablonlar + takip kodu sabit iki imzalı sözleşme. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -2117,6 +2119,63 @@ on conflict (id) do nothing;
 `;
 
 const MESAJ_DIS_KULLANICI = "abab8e00-0000-4000-8000-000000000001";
+/*
+  MÜŞTERİ PORTALI VE SORU-CEVAP DEVRİ (13.12.2026, 20261213191828) —
+  `ARVOOS_ONIZLEME_PORTAL=1` (AKADEMIK ile). AkademikMerkez'in dört örnek
+  soru şablonu (ikisi tüm hizmetler, ikisi "İstatistik analiz") ve takip
+  kodu SABİT iki imzalı, devir bekleyen sözleşme (Merve'nin talebi):
+    - SZL-PRT1 · AKM7P1: kabul betiği buradan soru gönderir, müşteri
+      cevaplar, Merve devreder, Emre geç cevabı görür.
+    - SZL-PRT2 · AKM7P2: hiç soru yok (portalın boş durumu).
+  Kod tetikleyicide verilen değerle kalır (arvo_contract_tracking_code).
+  Ayrı bayrak: öteki kabullerin sözleşme ve kazanım sayıları değişmesin.
+*/
+const PORTAL_TOHUMU = `
+insert into public.musteri_soru_sablonlari (id, organization_id, hizmet_adi, soru, tur, secenekler, sira) values
+  ('abab7100-0000-4000-8000-000000000001', '${AKADEMIK}', null, 'Verileriniz hazır mı?', 'secenek', '{"Evet, hazır","Kısmen hazır","Hayır, henüz değil"}', 10),
+  ('abab7100-0000-4000-8000-000000000002', '${AKADEMIK}', null, 'Sunum tarihiniz ne zaman?', 'tarih', '{}', 20),
+  ('abab7100-0000-4000-8000-000000000003', '${AKADEMIK}', 'İstatistik analiz', 'Etik kurul başvurunuzu yaptınız mı?', 'secenek', '{"Evet, onaylandı","Başvuru yapıldı, sonuç bekleniyor","Hayır"}', 30),
+  ('abab7100-0000-4000-8000-000000000004', '${AKADEMIK}', 'İstatistik analiz', 'Analiz yönteminiz belli mi?', 'kisa_metin', '{}', 40)
+on conflict (id) do nothing;
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values
+  ('abab2000-0000-4000-8000-0000000000f1', '${AKADEMIK}', 'Doktora tezi istatistik analizi', 'Zeynep Kaya', '0538 111 22 33', null,
+   'proposal_ready', 0, 50, 'Web sitesi', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '7 days', now(),
+   '{"service_type":"İstatistik analiz"}'::jsonb),
+  ('abab2000-0000-4000-8000-0000000000f2', '${AKADEMIK}', 'Makale dil düzenleme', 'Kerem Aydın', '0538 444 55 66', null,
+   'proposal_ready', 0, 50, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '6 days', now(),
+   '{"service_type":"Dil düzenleme"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+select ('abab3000-0000-4000-8000-0000000010' || k)::uuid, '${AKADEMIK}', ('abab2000-0000-4000-8000-0000000000' || k)::uuid,
+       'TKL-PRT' || n, baslik || ' teklifi', 1800000, 'TRY', 'accepted', repeat(k || 'c3', 16),
+       '${AKADEMIK_SATIS}', now() - interval '5 days', now() - interval '3 days', 1,
+       'included', 20.00, 1500000, 300000, 1800000, 'cash', '[]'::jsonb, 0
+from (values ('f1', 1, 'Doktora tezi istatistik analizi'), ('f2', 2, 'Makale dil düzenleme')) as t(k, n, baslik)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at, tracking_code)
+select ('abab4000-0000-4000-8000-0000000010' || k)::uuid, '${AKADEMIK}', ('abab2000-0000-4000-8000-0000000000' || k)::uuid,
+       ('abab3000-0000-4000-8000-0000000010' || k)::uuid, 'SZL-PRT' || n, baslik || ' sözleşmesi',
+       'Kapsam teklifte yazılı.', 1800000, 'TRY',
+       'signed', repeat(k || 'd4', 16), '${AKADEMIK_SATIS}', now() - interval '3 days', now() - interval '1 day', 1,
+       'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 45, null,
+       musteri, now() - interval '1 day', now() - interval '2 days', kod
+from (values ('f1', 1, 'Doktora tezi istatistik analizi', 'Zeynep Kaya', 'AKM7P1'), ('f2', 2, 'Makale dil düzenleme', 'Kerem Aydın', 'AKM7P2')) as t(k, n, baslik, musteri, kod)
+on conflict (id) do nothing;
+update public.crm_opportunities set stage = 'won'
+where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-0000000000f2');
+`;
+
 const MESAJ_TOHUMU = `
 insert into public.arvo_modules (code, name, description, sort_order, is_active)
 values ('messages', 'Mesajlar', 'Kurum içi mesajlaşma', 60, true) on conflict do nothing;

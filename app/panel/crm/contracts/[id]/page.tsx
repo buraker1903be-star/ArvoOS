@@ -75,6 +75,8 @@ import { akisSecimi, akisVerisiOku } from "@/lib/is-akisi-oku";
 import type { AlanYaniti } from "@/lib/is-akisi";
 import { isErisimKipi } from "@/lib/is-takibi";
 import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
+import { hizmetSablonlariniOku, sozlesmeSorulariniOku } from "@/lib/musteri-sorulari-oku";
+import { SoruGonderCekmecesi, SoruListesi, SoruOzeti } from "../../../components/musteri-sorulari";
 
 /*
   SÖZLEŞME DETAYI (2026-10): talep ve teklif detayıyla aynı üç sütun.
@@ -306,6 +308,22 @@ export default async function ContractDetailPage({ params, searchParams }: Props
       : `Hizmete bağlı akış yok · ${secim.akisAdi ? `çalışma türü: ${secim.akisAdi}` : "öntanımlı çalışma türü"}`;
     return { ad: devirHizmetAdi, akisYazisi, yanitlar: Array.isArray(devirFirsati.hizmet_alanlari) ? devirFirsati.hizmet_alanlari : [], engel: secim.engel };
   })() : null;
+  /*
+    MÜŞTERİ SORULARI (13.12.2026, 20261213191828). İmzalı sözleşmeden
+    satış sorumlusu müşteriye soru gönderir; cevaplar burada, devir
+    çekmecesinde ve işte görünür. İş açıldıktan sonra soruyu işin
+    operasyon sorumlusu iş detayından sorar (burada yalnızca okunur).
+    Gönderme kuralı devirle aynı: talebin temsilcisi ya da sözleşme yetkisi.
+  */
+  const sorularAcik = signed;
+  const soruGonderebilir = devirBekliyor && (imzayaGonderir || Boolean((benData as { id: string } | null)?.id && (benData as { id: string }).id === customer?.assigned_employee_id));
+  const soruHizmeti = String(customer?.request_details?.service_type ?? "").trim() || null;
+  const [musteriSorulari, soruSablonlari] = sorularAcik
+    ? await Promise.all([
+        sozlesmeSorulariniOku(supabase, membership.organization_id, data.id),
+        soruGonderebilir ? hizmetSablonlariniOku(supabase, membership.organization_id, soruHizmeti) : Promise.resolve([]),
+      ])
+    : [[], []];
   const { adim, kapanis } = sozlesmeAdimi({ status: data.status, view_count: data.view_count, workflow_id: data.workflow_id });
   const trackingUrl = `https://${publicHost}/takip`;
   const takipMetni = `Merhaba ${customer?.customer_name ?? ""},\n\n${brandName} üzerinden yürütülen dosyanızın güncel durumunu aşağıdaki bağlantıdan takip edebilirsiniz:\n\n${trackingUrl}\n\nTakip Kodunuz: ${data.tracking_code}\n\nBağlantıyı açtıktan sonra 6 haneli takip kodunuzu girerek dosyanızın mevcut durumunu görüntüleyebilirsiniz.\n\n${brandName}`;
@@ -487,6 +505,15 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           )
         ) : null}
       </Bolum>
+      {sorularAcik ? (
+        <Bolum id="musteri-sorulari" baslik="Müşteri soruları" simge="kisi" duzenle={soruGonderebilir ? (
+          <SoruGonderCekmecesi sozlesmeId={data.id} sablonlar={soruSablonlari} hizmetAdi={soruHizmeti} musteri={customer?.customer_name ?? musteri} baslangicAcik={islem === "musteri-sorusu"} />
+        ) : null}>
+          {musteriSorulari.length ? <SoruOzeti sorular={musteriSorulari} /> : null}
+          <SoruListesi sorular={musteriSorulari} bos={soruGonderebilir ? "Henüz soru gönderilmedi. Müşteriye sorduklarınız takip ekranında “Sizden beklenenler” altında görünür; cevaplar burada ve devir çekmecesinde listelenir." : "Henüz soru gönderilmedi."} />
+          {data.workflow_id ? <p className="msoru-not">İş açıldı: takip sorularını işin operasyon sorumlusu iş detayından gönderir.</p> : null}
+        </Bolum>
+      ) : null}
     </div>
   );
 
@@ -776,7 +803,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         no={no}
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
-          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} hizmet={devirHizmeti} baslangicAcik={islem === "operasyona-aktar"} /> : null}
+          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} hizmet={devirHizmeti} sorular={musteriSorulari} baslangicAcik={islem === "operasyona-aktar"} /> : null}
           {isBaglantisi ? <Link className="panel-primary" href={isBaglantisi}>{isKipi === "takip" ? "Operasyon işini takip et" : "İşe git"}</Link>
             : data.workflow_id ? null
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}

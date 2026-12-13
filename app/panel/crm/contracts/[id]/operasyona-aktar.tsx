@@ -7,6 +7,8 @@ import { DEVIR_METIN_EN_UZUN, DEVIR_NOTU_EN_UZUN, devirAlanAdi, type DevirAlani 
 import { operasyonaAktar } from "../../devir-actions";
 import { alanDegeriYazisi, type AlanYaniti } from "@/lib/is-akisi";
 import { AkisUyarisi } from "../../../components/hizmet-alanlari";
+import { SoruListesi, SoruOzeti } from "../../../components/musteri-sorulari";
+import type { MusteriSorusu } from "@/lib/musteri-sorulari";
 import "../../../components/kayit-formu.css";
 import "./operasyona-aktar.css";
 
@@ -29,8 +31,16 @@ const ONCELIKLER = [["low", "Düşük"], ["normal", "Normal"], ["high", "Yüksek
 */
 export type DevirHizmeti = { ad: string; akisYazisi: string; yanitlar: AlanYaniti[]; engel: string | null };
 
-export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik, hizmet = null }: {
+/*
+  MÜŞTERİ SORULARI (13.12.2026, 20261213191828): satışçının imzalı
+  sözleşmeden gönderdiği sorular ve müşterinin cevapları SALT OKUNUR
+  (soru, cevap, cevap tarihi, bekleyen sayısı). Eksik yanıt aktarımı
+  engellemez: cevaplar işe bağlı kalır, geç gelen cevap iş detayına
+  yansır ve operasyon sorumlusuna bildirim gider. Devir notu ayrı alan.
+*/
+export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik, hizmet = null, sorular = [] }: {
   hizmet?: DevirHizmeti | null;
+  sorular?: MusteriSorusu[];
   sozlesmeId: string;
   no: string;
   musteri: string;
@@ -61,6 +71,14 @@ export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, 
                 {hizmet.yanitlar.map((y) => <div key={y.alan_id}><dt>{y.etiket}</dt><dd>{alanDegeriYazisi(y)}</dd></div>)}
               </dl>
               {hizmet.engel ? <AkisUyarisi metin={hizmet.engel} /> : null}
+            </>
+          ) : null}
+          {sorular.length ? (
+            <>
+              <p className="kayit-formu-bolum">Müşteri soruları</p>
+              <SoruOzeti sorular={sorular} />
+              <SoruListesi sorular={sorular} />
+              <p className="kayit-formu-not">Bekleyen yanıtlar aktarımı engellemez; geç gelen cevap işe yansır ve operasyon sorumlusuna bildirilir.</p>
             </>
           ) : null}
           <p className="kayit-formu-bolum">Teslim</p>

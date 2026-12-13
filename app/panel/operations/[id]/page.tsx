@@ -57,6 +57,8 @@ import { TABLO_SUTUNLARI } from "@/lib/tablo-tercihleri";
 import { gorevSutunAgirliklari } from "@/lib/gorev-sutunlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { isErisimKipi } from "@/lib/is-takibi";
+import { hizmetSablonlariniOku, sozlesmeSorulariniOku } from "@/lib/musteri-sorulari-oku";
+import { SoruGonderCekmecesi, SoruListesi, SoruOzeti } from "../../components/musteri-sorulari";
 
 type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null; sorumlu_rol: string | null; zorunlu: boolean };
 type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; created_by: string | null; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[];
@@ -214,7 +216,7 @@ export default async function OperationDetailPage({
     Eski ?sekme=musteri bağlantıları çalışmaya devam ediyor.
   */
   const acilacakPencere =
-    istenenPencere === "mesajlar" || istenenPencere === "kayitlar"
+    istenenPencere === "mesajlar" || istenenPencere === "kayitlar" || istenenPencere === "soru"
       ? istenenPencere
       : istenenSekme === "musteri"
         ? "mesajlar"
@@ -287,6 +289,19 @@ export default async function OperationDetailPage({
   /* Devir kaydı okunamazsa "devir yok" demek yanlış olur (operasyoncu soruları görmeden işe başlar). */
   if (devirResult.error) throw new Error("Devir bilgileri okunamadı: " + devirResult.error.message);
   const devir = devirResult.data as Devir | null;
+  /*
+    MÜŞTERİ SORULARI (13.12.2026, 20261213191828): satış döneminde
+    sorulanlar ve müşterinin cevapları işle birlikte gelir; geç gelen cevap
+    burada görünür (operasyon sorumlusuna bildirim de gider). İşi yürüten
+    takip sorusu sorar; takipçi (satış temsilcisi) yalnızca okur.
+  */
+  const [musteriSorulari, soruSablonlari] = contract
+    ? await Promise.all([
+        sozlesmeSorulariniOku(supabase, organizationId, contract.id),
+        !takip ? hizmetSablonlariniOku(supabase, organizationId, workflow.hizmet_turu ?? null) : Promise.resolve([]),
+      ])
+    : [[], []];
+
   const opportunity = opportunityResult.data as Opportunity | null;
   /*
     SATIŞ KAYITLARI KİME GÖRÜNÜR (08.12.2026, lib/operasyon-devri
@@ -913,6 +928,25 @@ export default async function OperationDetailPage({
             ) : null}
           </div>
         </section>
+
+        {contract ? (
+          <section id="opd-kart-soru" className="panel-card opd-kart5" aria-labelledby="opd-soru-baslik">
+            <header className="opd-kart5-bas">
+              <span className="opd-kart5-simge" aria-hidden="true"><SimgeBalon boyut={16} /></span>
+              <h2 id="opd-soru-baslik">Müşteri soruları</h2>
+              <span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>
+              {!takip ? (
+                <div className="opd-kart5-eylem">
+                  <SoruGonderCekmecesi sozlesmeId={contract.id} isId={workflow.id} sablonlar={soruSablonlari} hizmetAdi={workflow.hizmet_turu ?? null} musteri={musteriAdi ?? workflow.title} etiket="Takip sorusu sor" baslangicAcik={acilacakPencere === "soru"} />
+                </div>
+              ) : null}
+            </header>
+            <div className="opd-kart5-govde msoru-bolum">
+              {musteriSorulari.length ? <SoruOzeti sorular={musteriSorulari} /> : null}
+              <SoruListesi sorular={musteriSorulari} bos={takip ? "Müşteriye soru gönderilmedi." : "Müşteriye soru gönderilmedi. Takip sorusu müşterinin takip ekranında “Sizden beklenenler” altında görünür."} />
+            </div>
+          </section>
+        ) : null}
 
         {/*
           MÜŞTERİ MESAJLARI (07.12.2026). Kartta son üç mesajın önizlemesi;

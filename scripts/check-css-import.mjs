@@ -201,7 +201,7 @@ const BILINEN_BORC = new Set([
   "posta-konusma", // kanca (talep cari) — app/panel/posta/[threadId]/page.tsx
   "pp-isler", // kanca (pp-liste) — app/panel/hr/prim-penceresi.tsx
   "schedule-dates", // kanca (wide custom-plan-editor) — app/panel/crm/schedule-date-rows.tsx
-  "status-lookup", // yalnız: öğenin hiç stili yok — app/durum/[slug]/lookup-form.tsx
+  "status-lookup", // yalnız: öğenin hiç stili yok — app/takip/takip-form.tsx
   "suite", // kanca (section) — app/(site)/_views/home.tsx
   "trio-phone", // yalnız: öğenin hiç stili yok — app/(site)/_components/trio.tsx
   "trio-win", // kanca (mock-win) — app/(site)/_components/trio.tsx

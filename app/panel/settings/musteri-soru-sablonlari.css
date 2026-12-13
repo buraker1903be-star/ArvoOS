@@ -1,0 +1,19 @@
+/* AYARLAR → SATIŞ → MÜŞTERİ SORULARI (musteri-soru-sablonlari.tsx, 13.12.2026). Devir formuyla aynı kart; satır başına soru, tür, hizmet, seçenekler. */
+.msoru-ayar h3{margin:0 0 4px;font-size:var(--fs-md);font-weight:700;color:var(--ink)}
+.msoru-ayar-liste{display:grid;margin:0 0 var(--sp-4);padding:0;list-style:none;border-top:1px solid var(--line)}
+.msoru-ayar-satir{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--sp-3);padding:12px 0;border-bottom:1px solid var(--line)}
+.msoru-ayar-satir:not([data-aktif]) .msoru-ayar-form{opacity:.72}
+.msoru-ayar-form{display:grid;grid-template-columns:minmax(0,1fr) 110px 200px auto auto;align-items:end;gap:var(--sp-3);min-width:0}
+.msoru-ayar-form b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.msoru-ayar-form > div:has(textarea){grid-column:1 / -1}
+.msoru-ayar-tur{margin:0;min-height:var(--os5-kontrol-h);display:flex;align-items:center;color:var(--ink-soft);font-size:var(--fs-sm)}
+.msoru-ayar-form .devir-alan-zorunlu{min-height:var(--os5-kontrol-h)}
+.msoru-ayar-sil{display:flex;align-items:flex-end;min-height:100%}
+.msoru-ayar-ekle{display:grid;grid-template-columns:minmax(0,1fr) 160px 200px;align-items:end;gap:var(--sp-3)}
+.msoru-ayar-ekle > div:has(textarea){grid-column:1 / 3}
+.msoru-ayar-ekle > button{justify-self:start}
+@media (max-width:760px){
+  .msoru-ayar-satir{grid-template-columns:minmax(0,1fr)}
+  .msoru-ayar-form,.msoru-ayar-ekle{grid-template-columns:1fr}
+  .msoru-ayar-ekle > div:has(textarea){grid-column:auto}
+}

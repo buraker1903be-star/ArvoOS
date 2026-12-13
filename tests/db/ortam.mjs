@@ -139,6 +139,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261213102346_hizmet_devri_akis_secimi.sql",
   // 13.12.2026: Teklif ve sözleşme tasarımcısı (şablon taslağı → önizle → yayımla, hizmetin varsayılan şablonları, belgenin değişmez sürüm bağı). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261213131748_belge_sablon_tasarimcisi.sql",
+  // 13.12.2026: Satıştan operasyona soru-cevap devri (soru şablonları, sözleşmeye gönderilen sorular, takip kodundan cevap + satış/operasyon bildirimi). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213191828_musteri_soru_cevap.sql",
 ];
 
 /*
