@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
 import { MobilSatir } from "@/app/panel/crm/table-cells";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { formatPersonName } from "@/lib/format-name";
 import { summarizeUserAgent } from "@/app/_components/legal/format";
+import { SayfaBulunamadi } from "../../../../components/sayfa-bulunamadi";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { IstatistikKarti } from "../../../../crm/istatistik-karti";
 import "../../../../crm/crm.css";
@@ -112,9 +113,14 @@ export default async function BelgeErisimGecmisi({ params, searchParams }: {
   if (secilenTur) liste = liste.eq("access_type", secilenTur);
 
   const [{ data, error, count: suzgecSayisi }, toplamSonucu, ...turSonuclari] = await Promise.all([liste, say(), ...TURLER.map((tur) => say(tur))]);
-  /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-  if (aralikDisiMi(error)) redirect(sayfasizAdres(`/panel/documents/${type}/${id}/access-logs`, parametreler));
-  if (error) throw new Error(`Erişim kayıtları okunamadı: ${error.message}`);
+  /* Aralık dışı sayfa (PGRST103) çökme değil ve YÖNLENDİRME DE DEĞİL (13.12.2026):
+     sayfa yerinde kalır, "Bu sayfa bulunamadı" ve süzgeçleri koruyan "İlk
+     sayfaya dön" bağlantısı çizilir (components/sayfa-bulunamadi). Eskiden
+     redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
+     doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
+  const aralikDisi = aralikDisiMi(error);
+  const ilkSayfaAdresi = sayfasizAdres(`/panel/documents/${type}/${id}/access-logs`, parametreler);
+  if (error && !aralikDisi) throw new Error(`Erişim kayıtları okunamadı: ${error.message}`);
   const sayimHatasi = toplamSonucu.error ?? turSonuclari.find((sonuc) => sonuc.error)?.error;
   if (sayimHatasi) throw new Error(`Erişim sayıları okunamadı: ${sayimHatasi.message}`);
   const turSayisi = (tur: string) => turSonuclari[TURLER.indexOf(tur as (typeof TURLER)[number])]?.count ?? 0;
@@ -238,6 +244,8 @@ export default async function BelgeErisimGecmisi({ params, searchParams }: {
               </nav>
             ) : null}
           </div>
+        ) : aralikDisi ? (
+          <SayfaBulunamadi ilkSayfa={ilkSayfaAdresi} />
         ) : (
           <div className="crm-empty-state talep-bos-kutu">
             <h2>{secilenTur ? "Bu türde erişim yok" : "Henüz erişim kaydı yok"}</h2>

@@ -1,0 +1,5 @@
+/* Aralık dışı sayfa (13.12.2026): listenin boş hâliyle aynı ölçüde, ortalı. */
+.sayfa-bulunamadi{display:grid;justify-items:center;gap:8px;padding:48px 20px;text-align:center}
+.sayfa-bulunamadi h2{margin:0;font-size:16px;color:var(--ink)}
+.sayfa-bulunamadi p{margin:0;max-width:520px;color:var(--muted);font-size:14px;line-height:1.55}
+.sayfa-bulunamadi-eylem{display:flex;justify-content:center;margin-top:6px}

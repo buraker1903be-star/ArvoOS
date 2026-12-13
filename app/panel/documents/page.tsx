@@ -5,8 +5,8 @@ import { OtomatikSecim } from "../crm/otomatik-secim";
 import { IstatistikKarti, degisimYazisi, kisaPara } from "../crm/istatistik-karti";
 import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
+import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
-import { redirect } from "next/navigation";
 import { TEKLIF_GRUP_ADLARI, type TeklifGrubu } from "@/lib/teklif-grubu";
 import { SOZLESME_GRUP_ADLARI, type SozlesmeGrubu } from "@/lib/sozlesme-grubu";
 import { simdi } from "../os/genel-bakis";
@@ -144,9 +144,14 @@ export default async function BelgelerSayfasi({ searchParams }: {
     supabase.rpc(sozlesmeMi ? "crm_sozlesme_istatistikleri" : "crm_teklif_istatistikleri", { p_organization_id: org }),
     ...gruplar.map((grup) => suzulmus(true).eq(grupSutunu, grup)),
   ]);
-  /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-  if (aralikDisiMi(listeHatasi)) redirect(sayfasizAdres("/panel/documents", params));
-  if (listeHatasi) throw new Error("Belgeler okunamadı: " + listeHatasi.message);
+  /* Aralık dışı sayfa (PGRST103) çökme değil ve YÖNLENDİRME DE DEĞİL (13.12.2026):
+     sayfa yerinde kalır, "Bu sayfa bulunamadı" ve süzgeçleri koruyan "İlk
+     sayfaya dön" bağlantısı çizilir (components/sayfa-bulunamadi). Eskiden
+     redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
+     doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
+  const aralikDisi = aralikDisiMi(listeHatasi);
+  const ilkSayfaAdresi = sayfasizAdres("/panel/documents", params);
+  if (listeHatasi && !aralikDisi) throw new Error("Belgeler okunamadı: " + listeHatasi.message);
   // Sayım hatası "0" değildir: rozetteki sayı yanlış olurdu.
   const sayimHatasi = teklifSayimHatasi ?? sozlesmeSayimHatasi ?? grupSayimlari.find((sonuc) => sonuc.error)?.error;
   if (sayimHatasi) throw new Error("Belge sayıları okunamadı: " + sayimHatasi.message);
@@ -324,6 +329,8 @@ export default async function BelgelerSayfasi({ searchParams }: {
               </nav>
             ) : null}
           </div>
+        ) : aralikDisi ? (
+          <SayfaBulunamadi ilkSayfa={ilkSayfaAdresi} />
         ) : (
           <div className="crm-empty-state talep-bos-kutu">
             <h2>{filtreli

@@ -8,7 +8,7 @@ import { describeNotifications, type DescribedNotification, type NotificationRow
 import { basliklaraDagit, inNotificationFilter, kategoriParametresi, notificationFilters as filters, type BildirimOzeti, type BildirimOzetSatiri } from "./filters";
 import { countUnreadNotifications, loadNotifications } from "./load-notifications";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
-import { redirect } from "next/navigation";
+import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
 import { NotificationIcon as Icon } from "./notification-icon";
 import { DuyuruMetni } from "./duyuru-metni";
 import { AnlikBildirimAyari } from "./anlik-bildirim-ayari";
@@ -92,6 +92,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   let notifications: DescribedNotification[];
   let ozet: BildirimOzeti;
   let suzgecSayisi: number | null;
+  let aralikDisi = false;
   let eskiYol = false;
   if (islevYok(listeSonucu.error) || islevYok(ozetSonucu.error)) {
     /* Migration henüz uygulanmadıysa eski yol: son 100 bildirim bellekte
@@ -117,9 +118,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     notifications = suzulmus.slice(sayfaAraligi(sayfaNo)[0], sayfaAraligi(sayfaNo)[1] + 1);
   } else {
     // Sayfa boş "bildiriminiz yok" demesin: okunamayan liste hata olarak gösterilir.
-    /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-    if (aralikDisiMi(listeSonucu.error)) redirect(sayfasizAdres("/panel/notifications", parametreler));
-    if (listeSonucu.error) throw new Error("Bildirimler okunamadı: " + listeSonucu.error.message);
+    /* Aralık dışı sayfa (PGRST103) çökme değil ve YÖNLENDİRME DE DEĞİL (13.12.2026):
+       sayfa yerinde kalır, "Bu sayfa bulunamadı" ve süzgeçleri koruyan "İlk
+       sayfaya dön" çizilir (components/sayfa-bulunamadi). Eskiden redirect()
+       ediyordu; panelin Suspense sınırında akışın içinde gidip doğrudan
+       açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
+    aralikDisi = aralikDisiMi(listeSonucu.error);
+    if (listeSonucu.error && !aralikDisi) throw new Error("Bildirimler okunamadı: " + listeSonucu.error.message);
     if (ozetSonucu.error) throw new Error("Bildirim sayıları okunamadı: " + ozetSonucu.error.message);
     notifications = await describeNotifications(supabase, organization.id, (listeSonucu.data ?? []) as unknown as NotificationRow[]);
     ozet = basliklaraDagit((ozetSonucu.data ?? []) as BildirimOzetSatiri[]);
@@ -259,7 +264,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         </div>
       )) : null}
       {/* Sayfalayıcı: talep, teklif, sözleşme ve iş listeleriyle aynı. */}
-      {sonSayfa > 1 ? (
+      {/* Aralık dışında sayfalayıcı yok: toplam bilinmiyor, "99999 / 99999" yazardı. */}
+      {sonSayfa > 1 && !aralikDisi ? (
         <nav className="liste-sayfalar" aria-label="Sayfalar">
           {sayfaNo > 1
             ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</Link>
@@ -270,7 +276,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             : <span className="panel-secondary is-disabled" aria-disabled="true">Sonraki →</span>}
         </nav>
       ) : null}
-      {groups.length ? null : (
+      {groups.length ? null : aralikDisi ? (
+        <SayfaBulunamadi ilkSayfa={sayfasizAdres("/panel/notifications", parametreler)} />
+      ) : (
         <div className="ntf-empty">
           <span className="ntf-icon" data-tone="neutral"><Icon name="bell" /></span>
           <h3>{yalnizOkunmamis ? "Okunmamış bildirim yok" : selectedFilter ? "Bu başlıkta bildirim yok" : "Henüz bildiriminiz yok"}</h3>
