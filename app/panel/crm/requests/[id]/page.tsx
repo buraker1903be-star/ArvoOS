@@ -1,4 +1,5 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { alanDegeriYazisi, type AlanYaniti } from "@/lib/is-akisi";
 import { kayitTakipleri } from "../../takip/takip-sunucu";
 import { simdi as simdiAn } from "../../../os/genel-bakis";
 import Link from "next/link";
@@ -124,7 +125,7 @@ export default async function RequestDetailPage({
     hizmet türleri) ilk turda; talebin İÇERİĞİNE bağlı olanlar (temsilci
     adı, telefonla geçmiş, yazışmalar) ikinci turda, birlikte.
   */
-  const [{ data, error }, { data: employees, error: employeeError }, { data: turData }, { data: teklifData }, { data: sozlesmeData }, hizmetTurleri, { data: kurumAsamalari }] =
+  const [{ data, error }, { data: employees, error: employeeError }, { data: turData }, { data: teklifData }, { data: sozlesmeData }, hizmetTurleri, { data: kurumAsamalari }, { data: yanitData, error: yanitHatasi }] =
     await Promise.all([
       supabase
         .from("crm_opportunities")
@@ -158,7 +159,12 @@ export default async function RequestDetailPage({
       kurumHizmetTurleri(supabase, membership.organization_id),
       // hata-tamam: kurumun aşama ADLARI ve "Akademik künye"nin boşken görünmesi; okunamazsa yedek ad (request-status) ve künye verisi olan talepte künye yine görünür.
       supabase.from("organization_crm_stages").select("code,name").eq("organization_id", membership.organization_id).eq("is_active", true),
+      /* Hizmetin özel alan yanıtları (20261213102346) ayrı okunur: sütun migration'dan önce yok, talep sayfası onsuz da açılsın. */
+      supabase.from("crm_opportunities").select("hizmet_alanlari").eq("id", id).eq("organization_id", membership.organization_id).maybeSingle(),
     ]);
+  // Yanıtlar okunamazsa satırlar gösterilmez; sebep günlükte. Talebin kendisi yukarıda ayrıca denetleniyor.
+  if (yanitHatasi) console.error("[talep] hizmet yanıtları okunamadı", yanitHatasi.message);
+  const hizmetYanitlari = (Array.isArray((yanitData as { hizmet_alanlari?: unknown } | null)?.hizmet_alanlari) ? (yanitData as { hizmet_alanlari: AlanYaniti[] }).hizmet_alanlari : []);
   /* Hata 404'e çevriliyordu: okuma düşünce ekran "kayıt bulunamadı"
      diyor, kullanıcı da kaydın silindiğini sanıyordu. Hatanın
      okunamaması "kayıt yok" demek değil. */
@@ -388,6 +394,8 @@ export default async function RequestDetailPage({
       </>))}>
         <Satirlar satirlar={[
           ["Hizmet", d.service_type || null],
+          // Talepte girilen özel alan yanıtları; operasyona devirde işe bu hâliyle geçer.
+          ...hizmetYanitlari.map((y) => [y.etiket, alanDegeriYazisi(y)] as [string, string]),
           ...(calismaTuru ? [["Çalışma türü", calismaTuru] as [string, string]] : []),
           ["İletişim kanalı", item.source || null],
           ["Hedef teslim", tarih(item.expected_close_date)],

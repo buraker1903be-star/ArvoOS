@@ -12,6 +12,8 @@ import "./talep-kontrolleri.css";
 
 import { DIGER, VARSAYILAN_HIZMET_TURLERI, formSecenekleri } from "@/lib/hizmet-turleri";
 import { calismaTuruBul } from "@/lib/is-adimlari";
+import { akisSec, type HizmetAlani } from "@/lib/is-akisi";
+import { AkisUyarisi, HizmetAlaniGirdisi } from "@/app/panel/components/hizmet-alanlari";
 
 /* Hizmet türleri kurumun listesinden (Ayarlar → Hizmet türleri,
    lib/hizmet-turleri). Eskiden burada sabit bir akademik liste vardı;
@@ -32,11 +34,20 @@ type CalismaTuru={code:string;name:string;is_default:boolean;hizmet_turleri?:str
   duruyor. Alanları çizmemek ön doldurmanın yazacağı yeri ve
   createOpportunity'nin okuduğu adları kaldırırdı.
 */
-export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI), musteriGizli = false }: { academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[]; musteriGizli?: boolean }) {
+/*
+  HİZMET ALANLARI VE TEK AKIŞ KURALI (13.12.2026, 20261213102346):
+  `hizmetAlanlari` seçilen hizmetin özel alanları — talepte sorulur ve
+  operasyona devirle işe taşınır (eskiden yalnızca Operasyon'daki Yeni iş
+  formunda soruluyordu). Hizmete bağlı akış varsa çalışma türü o akışa
+  kilitlenir (Yeni iş formuyla aynı kural, akisSec); akış yayımlanmamışsa
+  talep yine kaydedilir ama devirden önce yayımlanması gerektiği söylenir.
+*/
+export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI), musteriGizli = false, yayimlananlar = [], hizmetAlanlari = [] }: { academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[]; musteriGizli?: boolean; yayimlananlar?: string[]; hizmetAlanlari?: (HizmetAlani & { hizmet_adi: string })[] }) {
   const [serviceType, setServiceType] = useState("");
   /* Çalışma türü hizmet türünden kendiliğinden seçiliyor (Şablon sayfasındaki
-     eşleme, 20261013104639); satışçı yine değiştirebilir. Eşleme yoksa
-     seçim "Öntanımlı"da kalır. */
+     eşleme, 20261013104639). Eskiden satışçı eşlenen türü de
+     değiştirebiliyordu; 13.12.2026'dan beri hizmete bağlı akışta kilitli
+     (aşağıda `secim`), eşleme yoksa seçim serbest ve "Öntanımlı"da başlar. */
   const [calismaTuru, setCalismaTuru] = useState("");
   const [otomatikTur, setOtomatikTur] = useState(false);
   const hizmetSecildi = (deger: string) => {
@@ -152,6 +163,8 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     uyarısını görünmez yere düşürürdü).
   */
   const ontanimli = calismaTurleri.find((tur) => tur.is_default);
+  const secim = akisSec({ hizmet: serviceType, secilenTur: calismaTuru, turler: calismaTurleri.map((t) => ({ ...t, hizmet_turleri: t.hizmet_turleri ?? [] })), yayimlananlar });
+  const alanlar = serviceType ? hizmetAlanlari.filter((a) => a.hizmet_adi === serviceType) : [];
   return <form ref={formRef} className={denendi ? "panel-form request-entry-form kayit-formu talep-denendi" : "panel-form request-entry-form kayit-formu"} action={createOpportunity} onReset={resetLookup} onInvalidCapture={() => setDenendi(true)}>
     {postaThreadId ? <>
       <input type="hidden" name="posta_thread_id" value={postaThreadId} />
@@ -181,16 +194,22 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
       <label><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span><select name="service_type" required value={serviceType} onChange={(event) => hizmetSecildi(event.target.value)}><option value="" disabled>Seçin</option>{hizmetTurleri.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
       {serviceType === DIGER ? <label className="wide request-other-service"><span>Diğer hizmet<b className="req" aria-hidden="true">*</b></span><input name="other_service_type" required minLength={2} maxLength={120} placeholder="Hizmet türünü yazın" /></label> : null}
     </> : null}
+    {/* Seçilen hizmetin özel alanları (Ayarlar → Hizmet Kataloğu); yanıtlar devirle işe geçer. */}
+    {alanlar.map((alan) => <HizmetAlaniGirdisi key={alan.id} alan={alan} />)}
     {/* Hizmet türünün ARDINDA: seçilen hizmet bu alanı dolduruyor. */}
     {calismaTurleri.length ? (
       <label>Çalışma türü
-        <select name="step_template_set" value={calismaTuru} onChange={(event) => { setCalismaTuru(event.target.value); setOtomatikTur(false); }}>
+        {/* Hizmete bağlı akışta kilitli; kilitli seçici gönderilmediği için değeri gizli alan taşır. */}
+        <select name={secim.hizmetAkisi ? undefined : "step_template_set"} value={secim.hizmetAkisi ? secim.tur ?? "" : calismaTuru} disabled={secim.hizmetAkisi} onChange={(event) => { setCalismaTuru(event.target.value); setOtomatikTur(false); }}>
           <option value="">Öntanımlı{ontanimli ? ` (${ontanimli.name})` : ""}</option>
           {calismaTurleri.map((tur) => <option value={tur.code} key={tur.code}>{tur.name}</option>)}
         </select>
-        {otomatikTur ? <small className="kayit-formu-ipucu">Hizmet türüne göre seçildi; adımlar bu türün listesinden gelir.</small> : null}
+        {secim.hizmetAkisi ? <input type="hidden" name="step_template_set" value={secim.tur ?? ""} /> : null}
+        {secim.hizmetAkisi && !secim.engel ? <small className="kayit-formu-ipucu">Hizmetin akışı; iş operasyona devirde bu akışın son yayımlanan sürümüyle açılır.</small>
+          : otomatikTur ? <small className="kayit-formu-ipucu">Hizmet türüne göre seçildi; adımlar bu türün listesinden gelir.</small> : null}
       </label>
     ) : null}
+    {secim.engel ? <AkisUyarisi metin={`“${serviceType}” hizmetinin iş akışı (“${secim.akisAdi ?? secim.tur}”) henüz yayımlanmadı. Talep kaydedilir; operasyona devirden önce Kurum Sahibi ya da Yönetici akışı Ayarlar → İş Akışları'ndan yayımlamalı.`} /> : null}
     <label className="wide"><span>Talep konusu<b className="req" aria-hidden="true">*</b></span><input name="title" required minLength={2} maxLength={180} placeholder={academicMode ? "Örn. Tez analiz desteği" : "Talebin kısa başlığı"} /></label>
     </fieldset>
 

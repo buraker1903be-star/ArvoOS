@@ -505,5 +505,40 @@
         "sutun": "hizmet_alanlari"
       }
     ]
+  },
+  {
+    "migration": "20261213102346_hizmet_devri_akis_secimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_talep_hizmet_yanitlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_anahtari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_akisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.is_akisi_secimi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_workflow_turu_devral"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_talep_hizmet_yanitlari",
+        "tablo": "public.crm_opportunities"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_opportunities",
+        "sutun": "hizmet_alanlari"
+      }
+    ]
   }
 ]

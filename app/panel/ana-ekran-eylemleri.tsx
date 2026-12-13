@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
+import { akisVerisiOku } from "@/lib/is-akisi-oku";
 import { formSecenekleri } from "@/lib/hizmet-turleri";
 import { PanelDrawer } from "./components/panel-drawer";
 import { TALEP_CEKMECESI_OLAYI, TalepCekmecesi } from "./crm/talep-cekmecesi";
@@ -41,18 +42,19 @@ export async function talepFormuVerisi(supabase: SupabaseClient, organizationId:
     supabase.from("hr_employees").select("id,full_name,job_title,user_id")
       .eq("organization_id", organizationId).eq("employment_status", "active").eq("can_receive_sales_requests", true).order("full_name"),
     supabase.from("organization_crm_stages").select("code").eq("organization_id", organizationId).eq("is_active", true),
-    // "*": hizmet_turleri (20261013104639) migration'dan önce yoksa sorgu düşmesin (crm/page.tsx ile aynı).
-    supabase.from("organization_step_template_sets").select("*").eq("organization_id", organizationId).eq("is_active", true).order("sort_order").order("code"),
+    // Akışlar, yayımlanmış sürümler ve hizmet alanları tek yerden (lib/is-akisi-oku; Yeni iş formuyla aynı).
+    akisVerisiOku(supabase, organizationId),
     kurumHizmetTurleri(supabase, organizationId),
   ]);
-  const hatalar = [personel.error && `personel: ${personel.error.message}`, asamalar.error && `aşamalar: ${asamalar.error.message}`, turler.error && `çalışma türleri: ${turler.error.message}`, hizmet.hata && `hizmet türleri: ${hizmet.hata}`].filter(Boolean);
+  const hatalar = [personel.error && `personel: ${personel.error.message}`, asamalar.error && `aşamalar: ${asamalar.error.message}`, ...turler.hatalar, hizmet.hata && `hizmet türleri: ${hizmet.hata}`].filter(Boolean);
   if (hatalar.length) console.error("[panel] ana ekran talep formu verisi eksik", { organizationId, hatalar });
   return {
     representatives: (personel.data ?? []) as SalesRepresentative[],
     academicMode: ((asamalar.data ?? []) as { code: string }[]).some((s) => s.code === "academic_review"),
-    calismaTurleri: ((turler.data ?? []) as { code: string; name: string; is_default: boolean; hizmet_turleri?: string[] | null }[])
-      .map((t) => ({ code: t.code, name: t.name, is_default: t.is_default, hizmet_turleri: t.hizmet_turleri ?? [] })),
+    calismaTurleri: turler.turler.map((t) => ({ code: t.code, name: t.name, is_default: Boolean(t.is_default), hizmet_turleri: [...(t.hizmet_turleri ?? [])] })),
     hizmetTurleri: formSecenekleri(hizmet.liste),
+    yayimlananlar: turler.yayimlananlar,
+    hizmetAlanlari: turler.alanlar,
   };
 }
 
@@ -81,6 +83,8 @@ export function AnaEkranEylemleri({ kurulumHref, talep }: {
             canAssign={talep.canAssign}
             calismaTurleri={talep.calismaTurleri}
             hizmetTurleri={talep.hizmetTurleri}
+            yayimlananlar={talep.yayimlananlar}
+            hizmetAlanlari={talep.hizmetAlanlari}
           />
         </PanelDrawer>
       ) : null}

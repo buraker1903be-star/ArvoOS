@@ -42,12 +42,14 @@ import "./gonder-dugmesi.css";
 
   Tarayıcı düzeyi sınaması: scripts/gonder-dugmesi-tarayici.mjs.
 */
-export function GonderDugmesi({ children, className = "panel-primary", bekleyenEtiket = "İşleniyor…", uzunEtiket = "Hâlâ işleniyor — sonucu bekleyin", ariaLabel }: {
+export function GonderDugmesi({ children, className = "panel-primary", bekleyenEtiket = "İşleniyor…", uzunEtiket = "Hâlâ işleniyor — sonucu bekleyin", ariaLabel, kapali = false }: {
   children: ReactNode;
   className?: string;
   bekleyenEtiket?: ReactNode;
   uzunEtiket?: ReactNode;
   ariaLabel?: string;
+  /** İşlem baştan yapılamıyorsa (ör. hizmetin akışı yayımlanmamış): nedeni formda yazılı olmalı. */
+  kapali?: boolean;
 }) {
   const { pending } = useFormStatus();
   const cekmece = usePanelCekmece();
@@ -114,7 +116,7 @@ export function GonderDugmesi({ children, className = "panel-primary", bekleyenE
   const kapanisBekleniyor = kilitAcilisi !== null && cekmece !== null && kilitAcilisi === cekmece.acilis.sira;
   const kilitli = pending || kapanisBekleniyor || sonucBekleniyor;
   return (
-    <button ref={dugmeRef} type="submit" className={className} disabled={kilitli} aria-busy={kilitli || undefined} aria-label={kilitli ? undefined : ariaLabel}>
+    <button ref={dugmeRef} type="submit" className={className} disabled={kilitli || kapali} aria-busy={kilitli || undefined} aria-label={kilitli ? undefined : ariaLabel}>
       {kilitli ? <BeklemeEtiketi kisa={bekleyenEtiket} uzun={uzunEtiket} /> : children}
     </button>
   );

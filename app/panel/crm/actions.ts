@@ -3,6 +3,8 @@
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { hatirlaticiDenetle, hatirlaticiYaz } from "./takip/hatirlatici-yaz";
 import { calismaTuruBul } from "@/lib/is-adimlari";
+import { alanYanitlariniOku, type AlanYaniti } from "@/lib/is-akisi";
+import { akisSecimi, akisVerisiOku, hizmetinAlanlari } from "@/lib/is-akisi-oku";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -208,11 +210,34 @@ async function createOpportunity__impl(formData: FormData) {
     language: text(formData, "language", 80),
     scope: text(formData, "scope", 4000),
   };
-  const calismaTuru = (await calismaTuruCoz(supabase, membership.organization_id, formData))
+  /*
+    HİZMET ALANLARI VE TEK AKIŞ KURALI (13.12.2026, 20261213102346): seçilen
+    hizmetin özel alanları burada denetlenir ve talebe anlık görüntü olarak
+    yazılır; operasyona devir onları işe taşır. Hizmete bağlı akış varsa tür
+    o akıştır (Yeni iş formu ve devirle aynı kural, akisSec). Akış
+    yayımlanmamış olsa da talep kaydedilir — engel devirde.
+  */
+  let calismaTuru = (await calismaTuruCoz(supabase, membership.organization_id, formData))
     ?? await hizmettenCalismaTuru(supabase, membership.organization_id, details.service_type);
+  let hizmetAlanlari: AlanYaniti[] = [];
+  if (details.service_type) {
+    const akis = await akisVerisiOku(supabase, membership.organization_id);
+    // Alan tanımları okunamazsa zorunluluk denetlenemez: talebi eksik yanıtla yazmak yerine dur.
+    if (akis.hatalar.some((h) => h.startsWith("Hizmet alanları"))) throw new Error(akis.hatalar.join(" "));
+    const secim = akisSecimi(akis, details.service_type, calismaTuru);
+    if (secim.hizmetAkisi) calismaTuru = secim.tur;
+    const yanit = alanYanitlariniOku(hizmetinAlanlari(akis, details.service_type), (id) => {
+      const deger = formData.get(`alan_${id}`);
+      return deger === null ? null : String(deger);
+    });
+    if ("hata" in yanit) throw new Error(yanit.hata);
+    hizmetAlanlari = yanit.yanitlar;
+  }
   const { error } = await supabase.from("crm_opportunities").insert({
     organization_id: membership.organization_id,
     step_template_set: calismaTuru,
+    // Yalnızca yanıt varsa: sütun 20261213102346'dan önce yok, alansız hizmetin talebi eski şemada da yazılsın.
+    ...(hizmetAlanlari.length ? { hizmet_alanlari: hizmetAlanlari } : {}),
     title,
     customer_name: customerName,
     contact_email: text(formData, "contact_email", 240) || null,

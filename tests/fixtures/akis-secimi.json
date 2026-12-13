@@ -1,0 +1,22 @@
+{
+  "aciklama": "Tek akış seçme kuralının ortak örnek tablosu (13.12.2026). lib/is-akisi.ts → akisSec ve public.is_akisi_secimi AYNI satırları sınar: tests/unit/is-akisi.test.ts, tests/db/hizmet-devri.test.mjs.",
+  "turler": [
+    { "code": "web", "name": "Web Sitesi", "is_active": true, "hizmet_turleri": ["Web Tasarım"] },
+    { "code": "logo", "name": "Logo Akışı", "is_active": true, "hizmet_turleri": ["LOGO TASARIM"] },
+    { "code": "zz", "name": "Z Akışı", "is_active": true, "hizmet_turleri": ["iç mimari"] },
+    { "code": "aa", "name": "A Akışı", "is_active": true, "hizmet_turleri": ["İç Mimari"] },
+    { "code": "pasif", "name": "Pasif Akış", "is_active": false, "hizmet_turleri": ["Pasif Hizmet"] },
+    { "code": "eski", "name": "Eski Tür", "is_active": true, "hizmet_turleri": [] }
+  ],
+  "yayimlananlar": ["web", "aa", "eski"],
+  "ornekler": [
+    { "ad": "bağlı ve yayında: seçilen tür ezilir", "hizmet": "Web Tasarım", "secilen": "eski", "beklenen": { "tur": "web", "hizmetAkisi": true, "yayinda": true } },
+    { "ad": "büyük/küçük harf ve boşluk duyarsız", "hizmet": "  web TASARIM ", "secilen": null, "beklenen": { "tur": "web", "hizmetAkisi": true, "yayinda": true } },
+    { "ad": "Türkçe I/ı: bağlı ama yayımlanmamış", "hizmet": "logo tasarım", "secilen": "web", "beklenen": { "tur": "logo", "hizmetAkisi": true, "yayinda": false } },
+    { "ad": "iki akış aynı hizmet: kodu alfabetik ilk", "hizmet": "İÇ MİMARİ", "secilen": null, "beklenen": { "tur": "aa", "hizmetAkisi": true, "yayinda": true } },
+    { "ad": "bağlı değil: seçilen tür, eski davranış", "hizmet": "Tez Danışmanlığı", "secilen": "eski", "beklenen": { "tur": "eski", "hizmetAkisi": false, "yayinda": true } },
+    { "ad": "bağlı değil, seçim yok: öntanımlıya kalır", "hizmet": "Tez Danışmanlığı", "secilen": null, "beklenen": { "tur": null, "hizmetAkisi": false, "yayinda": false } },
+    { "ad": "hizmetsiz iş: seçilen tür", "hizmet": null, "secilen": "web", "beklenen": { "tur": "web", "hizmetAkisi": false, "yayinda": true } },
+    { "ad": "pasif akış bağlı sayılmaz", "hizmet": "Pasif Hizmet", "secilen": null, "beklenen": { "tur": null, "hizmetAkisi": false, "yayinda": false } }
+  ]
+}

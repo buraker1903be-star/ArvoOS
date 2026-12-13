@@ -79,6 +79,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1") await db.exec(ISLER_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_HIZMET_DEVRI === "1") await db.exec(HIZMET_DEVRI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
   /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
      KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
@@ -1409,6 +1410,60 @@ values ('${AKADEMIK_YONETICI}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr
        ('${AKADEMIK_SATIS2}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now()),
        ('${AKADEMIK_SEF}', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
 on conflict do nothing;
+`;
+
+/*
+  HİZMET DEVRİ (13.12.2026, 20261213102346) — `ARVOOS_ONIZLEME_HIZMET_DEVRI=1`
+  (AKADEMIK ile). Talepte hizmeti ve özel alan yanıtları girilmiş, imzalı ve
+  "Operasyona devir bekliyor"daki üç sözleşme: iki "Web Tasarım" (SZL-HZM1,
+  SZL-HZM2), bir "Logo Tasarım" (SZL-HZM3). Hizmetler ve akışları kabul
+  betiğinde arayüzden kurulur; tohum yalnızca CRM tarafını yazar. Ayrı
+  bayrak: öteki kabullerin sözleşme ve kazanım sayıları değişmesin.
+*/
+const HIZMET_DEVRI_TOHUMU = `
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details, hizmet_alanlari)
+values
+  ('abab2000-0000-4000-8000-0000000000e1', '${AKADEMIK}', 'Kurumsal web sitesi', 'Bora Aksoy', '0537 101 20 30', null,
+   'proposal_ready', 0, 50, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '6 days', now(),
+   '{"service_type":"Web Tasarım"}'::jsonb,
+   '[{"alan_id":"abab7000-0000-4000-8000-000000000001","etiket":"Sayfa sayısı","tur":"sayi","zorunlu":true,"deger":8},{"alan_id":"abab7000-0000-4000-8000-000000000002","etiket":"Paket","tur":"secim","zorunlu":false,"deger":"E-ticaret"}]'::jsonb),
+  ('abab2000-0000-4000-8000-0000000000e2', '${AKADEMIK}', 'Tanıtım sitesi yenileme', 'Ceren Uçar', '0537 202 30 40', null,
+   'proposal_ready', 0, 50, 'Web sitesi', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '5 days', now(),
+   '{"service_type":"Web Tasarım"}'::jsonb,
+   '[{"alan_id":"abab7000-0000-4000-8000-000000000001","etiket":"Sayfa sayısı","tur":"sayi","zorunlu":true,"deger":5},{"alan_id":"abab7000-0000-4000-8000-000000000002","etiket":"Paket","tur":"secim","zorunlu":false,"deger":"Temel"}]'::jsonb),
+  ('abab2000-0000-4000-8000-0000000000e3', '${AKADEMIK}', 'Logo ve kurumsal kimlik', 'Okan Demir', '0537 303 40 50', null,
+   'proposal_ready', 0, 50, 'Instagram', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '4 days', now(),
+   '{"service_type":"Logo Tasarım"}'::jsonb,
+   '[{"alan_id":"abab7000-0000-4000-8000-000000000003","etiket":"Renk sayısı","tur":"sayi","zorunlu":false,"deger":2}]'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no)
+select ('abab3000-0000-4000-8000-0000000010' || k)::uuid, '${AKADEMIK}', ('abab2000-0000-4000-8000-0000000000' || k)::uuid,
+       'TKL-HZM' || n, baslik || ' teklifi', 1200000, 'TRY', 'accepted', repeat(k || 'a1', 16),
+       '${AKADEMIK_SATIS}', now() - interval '4 days', now() - interval '2 days', 1,
+       'included', 20.00, 1000000, 200000, 1200000, 'cash', '[]'::jsonb, 0
+from (values ('e1', 1, 'Kurumsal web sitesi'), ('e2', 2, 'Tanıtım sitesi yenileme'), ('e3', 3, 'Logo ve kurumsal kimlik')) as t(k, n, baslik)
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at)
+select ('abab4000-0000-4000-8000-0000000010' || k)::uuid, '${AKADEMIK}', ('abab2000-0000-4000-8000-0000000000' || k)::uuid,
+       ('abab3000-0000-4000-8000-0000000010' || k)::uuid, 'SZL-HZM' || n, baslik || ' sözleşmesi',
+       'Kapsam teklifte yazılı.', 1200000, 'TRY',
+       'signed', repeat(k || 'b2', 16), '${AKADEMIK_SATIS}', now() - interval '2 days', now() - interval '2 hours', 1,
+       'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 30, null,
+       musteri, now() - interval '2 hours', now() - interval '1 day'
+from (values ('e1', 1, 'Kurumsal web sitesi', 'Bora Aksoy'), ('e2', 2, 'Tanıtım sitesi yenileme', 'Ceren Uçar'), ('e3', 3, 'Logo ve kurumsal kimlik', 'Okan Demir')) as t(k, n, baslik, musteri)
+on conflict (id) do nothing;
+update public.crm_opportunities set stage = 'won'
+where id in ('abab2000-0000-4000-8000-0000000000e1', 'abab2000-0000-4000-8000-0000000000e2', 'abab2000-0000-4000-8000-0000000000e3');
 `;
 
 /*

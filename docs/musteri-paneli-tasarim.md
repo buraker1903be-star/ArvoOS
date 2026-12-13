@@ -629,6 +629,25 @@ devri onaylayana kadar Operasyon'un İşler listesine düşmez.
 
 Kabul betiği: `kanit/arvoos-346/is-detay-devir/pw/is-detay-devir-kabul.mjs`.
 
+### Hizmet, özel alanlar ve tek akış kuralı (13.12.2026, 20261213102346)
+
+- **Talepte sorulur, devirle işe geçer:** Talep Girişi'nde hizmet seçilince
+  hizmetin özel alanları (Ayarlar → Hizmet Kataloğu) sorulur ve
+  `crm_opportunities.hizmet_alanlari`na yazılır. Devirle açılan iş hizmeti
+  ve yanıtları talepten devralır (`private.arvo_workflow_turu_devral`).
+  Talebin hizmeti sonradan değişirse eski hizmetin yanıtları boşalır.
+- **Tek akış seçme kuralı** (Yeni iş, Talep Girişi ve devir aynı;
+  veritabanında `public.is_akisi_secimi`, ekranda ikizi `lib/is-akisi` →
+  `akisSec`, ortak örnek tablosu `tests/fixtures/akis-secimi.json`):
+  hizmete bağlı akış varsa iş o akışla açılır ve tür seçimi kilitlenir;
+  akışın **yayımlanmış** sürümü yoksa iş açılmaz — formda uyarı ve kapalı
+  düğme, veritabanında ret; taslaktan görev üretilmez. Akış bağlanmamış
+  hizmette eski davranış (seçilen ya da öntanımlı tür).
+- Operasyona aktar çekmecesi hizmeti, akışı ("Web Sitesi · 2. sürüm (son
+  yayımlanan)") ve yanıtları önceden gösterir.
+
+Kabul betiği: `kanit/arvoos-346/hizmet-akis/hizmet-devri-kabul.mjs`.
+
 ## Satış temsilcisinin iş takibi (08.12.2026)
 
 Satış temsilcisi, satış temsilcisi olarak bağlı olduğu sözleşmeden açılan

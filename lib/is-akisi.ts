@@ -167,3 +167,48 @@ export function alanDegeriYazisi(y: Pick<AlanYaniti, "tur" | "deger">): string {
   }
   return String(y.deger);
 }
+
+/*
+  TEK AKIŞ SEÇME KURALI (13.12.2026, 20261213102346). Yeni iş formu, CRM
+  talep formu ve operasyona devir aynı kuralı kullanır; asıl uygulayan
+  veritabanı (private.arvo_workflow_turu_devral → public.is_akisi_secimi),
+  bu ikizi yalnızca ekranın önceden doğru şeyi söylemesi için. İki tarafı
+  aynı örnek tablosu sınar: tests/fixtures/akis-secimi.json (birim testi +
+  tests/db/hizmet-devri.test.mjs).
+
+  - Hizmete bağlı aktif akış varsa iş O akışla açılır; seçilmiş tür bunu
+    ezmez. Akışın yayımlanmış sürümü yoksa iş açılmaz (`engel`): eskiden
+    iş taslaktan açılıyordu ve yayımlanmamış bir düzenleme işe iniyordu.
+  - Bağlı akış yoksa seçilen tür (boşsa öntanımlı) ve eski davranış.
+  - Eşleşme calismaTuruBul ile aynı (Türkçe büyük/küçük harf, baş/son
+    boşluk duyarsız); birden çok akış aynı hizmeti taşırsa kodu alfabetik
+    ilk olan — veritabanı da öyle sıralıyor, liste sırası değil.
+*/
+export type AkisTuru = { code: string; name: string; is_default?: boolean | null; is_active?: boolean | null; hizmet_turleri?: readonly string[] | null };
+export type AkisSecimi = { tur: string | null; hizmetAkisi: boolean; yayinda: boolean; akisAdi: string | null; engel: string | null };
+
+const hizmetAnahtari = (deger: string | null | undefined) => (deger ?? "").trim().toLocaleLowerCase("tr");
+
+export function akisYayimlanmadiMesaji(hizmet: string, akis: string): string {
+  return `“${hizmet}” hizmetinin iş akışı (“${akis}”) henüz yayımlanmadı. Taslaktan görev üretilmez; Kurum Sahibi ya da Yönetici akışı Ayarlar → İş Akışları'ndan yayımlamalı.`;
+}
+
+export function akisSec(girdi: { hizmet: string | null | undefined; secilenTur: string | null | undefined; turler: readonly AkisTuru[]; yayimlananlar: Iterable<string> }): AkisSecimi {
+  const yayinda = new Set(girdi.yayimlananlar);
+  const ara = hizmetAnahtari(girdi.hizmet);
+  const bagli = ara
+    ? [...girdi.turler]
+        .filter((t) => t.is_active !== false && (t.hizmet_turleri ?? []).some((h) => hizmetAnahtari(h) === ara))
+        .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))[0] ?? null
+    : null;
+  const tur = bagli?.code ?? ((girdi.secilenTur ?? "").trim() || null);
+  const akisAdi = tur ? girdi.turler.find((t) => t.code === tur)?.name ?? null : null;
+  const yayindaMi = tur !== null && yayinda.has(tur);
+  return {
+    tur,
+    hizmetAkisi: Boolean(bagli),
+    yayinda: yayindaMi,
+    akisAdi,
+    engel: bagli && !yayindaMi ? akisYayimlanmadiMesaji((girdi.hizmet ?? "").trim(), bagli.name) : null,
+  };
+}

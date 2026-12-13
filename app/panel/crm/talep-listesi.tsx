@@ -34,6 +34,7 @@ import "../components/ui/os5-bilesenler.css";
 import { MusteriSorgulaDugmesi, TALEP_CEKMECESI_OLAYI, TalepCekmecesi } from "./talep-cekmecesi";
 import { TalepCekmecesiKonsol } from "./talep-cekmecesi-konsol";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
+import { akisVerisiOku } from "@/lib/is-akisi-oku";
 import { formSecenekleri } from "@/lib/hizmet-turleri";
 import { requestStageNames } from "./request-status";
 import { TALEP_ACIK_ASAMALARI, TALEP_SERIT_ADI, talepSeridi } from "@/lib/talep-asamalari";
@@ -240,6 +241,8 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
 
   // Talep formunun hizmet türleri (Ayarlar → Hizmet türleri); listeyle birlikte okunuyor.
   const hizmetTurleriSozu = kurumHizmetTurleri(supabase, membership.organization_id);
+  // Yayımlanmış akışlar ve hizmet alanları (Yeni iş formuyla aynı okuma; lib/is-akisi-oku).
+  const akisVerisiSozu = akisVerisiOku(supabase, membership.organization_id);
   const [
     { data, error, count: suzgecSayisi },
     { data: stages, error: stageError },
@@ -312,6 +315,7 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
   const calismaTurleri = ((turData ?? []) as { code: string; name: string; is_default: boolean; hizmet_turleri?: string[] | null }[])
     .map((t) => ({ code: t.code, name: t.name, is_default: t.is_default, hizmet_turleri: t.hizmet_turleri ?? [] }));
   const hizmetTurleri = formSecenekleri((await hizmetTurleriSozu).liste);
+  const akisVerisi = await akisVerisiSozu;
 
   const rows = (aralikDisi ? [] : data ?? []) as unknown as TalepSatiri[];
   const devam = devamVarMi(satirModu ? null : suzgecSayisi, parca ?? 0, rows.length);
@@ -549,6 +553,8 @@ async function talepListesi(parametreler: TalepParametreleri, parca: number | nu
                 canAssign={canAssign}
                 calismaTurleri={calismaTurleri}
                 hizmetTurleri={hizmetTurleri}
+                yayimlananlar={akisVerisi.yayimlananlar}
+                hizmetAlanlari={akisVerisi.alanlar}
               />
             ) : (
               <TalepCekmecesiKonsol

@@ -70,7 +70,9 @@ import { sozlesmeEylemleri } from "@/lib/crm-kayit-eylemleri";
 import { SOZLESME_BOLUMLERI, sozlesmeBolumuDuzenlenebilir, type SozlesmeBolumu } from "@/lib/crm-bolumler/sozlesme";
 import { gunEkle } from "@/lib/crm-takip";
 import "./sozlesme-detay.css";
-import { OperasyonaAktar } from "./operasyona-aktar";
+import { OperasyonaAktar, type DevirHizmeti } from "./operasyona-aktar";
+import { akisSecimi, akisVerisiOku } from "@/lib/is-akisi-oku";
+import type { AlanYaniti } from "@/lib/is-akisi";
 import { isErisimKipi } from "@/lib/is-takibi";
 import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
 
@@ -275,6 +277,9 @@ export default async function ContractDetailPage({ params, searchParams }: Props
       ? Promise.all([
           supabase.from("operasyon_devir_alanlari").select("id,etiket,tur,zorunlu,sira").eq("organization_id", membership.organization_id).eq("aktif", true).order("sira").order("created_at"),
           supabase.from("hr_employees").select("id,full_name,job_title").eq("organization_id", membership.organization_id).eq("employment_status", "active").order("full_name"),
+          // Hizmet ve yanıtlar yalnızca devir için okunur: sütun 20261213102346'dan önce yok, sözleşme sayfası onsuz da açılsın.
+          supabase.from("crm_opportunities").select("step_template_set,hizmet_alanlari,request_details").eq("id", data.opportunity_id).eq("organization_id", membership.organization_id).maybeSingle(),
+          akisVerisiOku(supabase, membership.organization_id),
         ])
       : Promise.resolve(null),
   ]);
@@ -283,6 +288,24 @@ export default async function ContractDetailPage({ params, searchParams }: Props
   if (devirVerisi?.[1].error) throw new Error("Personel listesi okunamadı: " + devirVerisi[1].error.message);
   const devirAlanlari = ((devirVerisi?.[0].data ?? []) as { id: string; etiket: string; tur: string; zorunlu: boolean; sira: number }[]).filter((a): a is DevirAlani => devirAlanTuruMu(a.tur));
   const devirCalisanlari = ((devirVerisi?.[1].data ?? []) as { id: string; full_name: string; job_title: string | null }[]).map((c) => ({ id: c.id, ad: c.full_name, unvan: c.job_title }));
+  /*
+    Talepteki hizmet devirle işe geçer (20261213102346); akış seçimi Yeni iş
+    formuyla aynı kural (akisSec). Okunamayan parça çekmeceyi kapatmaz ama
+    yutulmaz: hizmet satırı okunamazsa sayfa hata verir (öteki devir
+    okumalarıyla aynı), akış verisi okunamazsa "yayında" sayılmaz ve uyarı çıkar.
+  */
+  if (devirVerisi?.[2].error) throw new Error("Talebin hizmeti okunamadı: " + devirVerisi[2].error.message);
+  const devirFirsati = (devirVerisi?.[2].data ?? null) as { step_template_set: string | null; hizmet_alanlari: AlanYaniti[] | null; request_details: { service_type?: string } | null } | null;
+  const devirHizmetAdi = (devirFirsati?.request_details?.service_type ?? "").trim().slice(0, 120);
+  const devirAkis = devirVerisi?.[3] ?? null;
+  const devirHizmeti: DevirHizmeti | null = devirFirsati && devirAkis && devirHizmetAdi.length >= 2 ? (() => {
+    const secim = akisSecimi(devirAkis, devirHizmetAdi, devirFirsati.step_template_set);
+    const ad = secim.akisAdi ?? secim.tur ?? "";
+    const akisYazisi = secim.hizmetAkisi
+      ? secim.yayinda ? `${ad} · ${devirAkis.sonSurumler[secim.tur ?? ""]}. sürüm (son yayımlanan)` : `${ad} · yayımlanmadı`
+      : `Hizmete bağlı akış yok · ${secim.akisAdi ? `çalışma türü: ${secim.akisAdi}` : "öntanımlı çalışma türü"}`;
+    return { ad: devirHizmetAdi, akisYazisi, yanitlar: Array.isArray(devirFirsati.hizmet_alanlari) ? devirFirsati.hizmet_alanlari : [], engel: secim.engel };
+  })() : null;
   const { adim, kapanis } = sozlesmeAdimi({ status: data.status, view_count: data.view_count, workflow_id: data.workflow_id });
   const trackingUrl = `https://${publicHost}/takip`;
   const takipMetni = `Merhaba ${customer?.customer_name ?? ""},\n\n${brandName} üzerinden yürütülen dosyanızın güncel durumunu aşağıdaki bağlantıdan takip edebilirsiniz:\n\n${trackingUrl}\n\nTakip Kodunuz: ${data.tracking_code}\n\nBağlantıyı açtıktan sonra 6 haneli takip kodunuzu girerek dosyanızın mevcut durumunu görüntüleyebilirsiniz.\n\n${brandName}`;
@@ -753,7 +776,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         no={no}
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
-          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} baslangicAcik={islem === "operasyona-aktar"} /> : null}
+          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} hizmet={devirHizmeti} baslangicAcik={islem === "operasyona-aktar"} /> : null}
           {isBaglantisi ? <Link className="panel-primary" href={isBaglantisi}>{isKipi === "takip" ? "Operasyon işini takip et" : "İşe git"}</Link>
             : data.workflow_id ? null
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}

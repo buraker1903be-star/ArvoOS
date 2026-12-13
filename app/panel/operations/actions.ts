@@ -18,8 +18,8 @@ import { tarihleriDagit } from "@/lib/tarih-dagitimi";
 import { logActivity, type FieldChange } from "@/lib/activity-log";
 import { assertYetki } from "@/lib/yetkiler";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
-import { alanYanitlariniOku, type AlanYaniti, type HizmetAlani } from "@/lib/is-akisi";
-import { calismaTuruBul } from "@/lib/is-adimlari";
+import { alanYanitlariniOku, type AlanYaniti } from "@/lib/is-akisi";
+import { akisSecimi, akisVerisiOku, hizmetinAlanlari } from "@/lib/is-akisi-oku";
 import { ekSorumluFarki, sorumluDagilimi } from "@/lib/is-sorumlulari";
 import { TEAM_BUCKET } from "./team-files-shared";
 
@@ -100,27 +100,28 @@ async function createWorkflow__impl(formData: FormData) {
     anlamalı. Boş = kurumun öntanımlı türü.
   */
   /*
-    HİZMETTEN İŞ (20261212235711): hizmet kurumun kataloğunda olmalı; akış
-    seçilmediyse hizmetin varsayılan akışı kullanılır (yoksa öntanımlı).
-    Görevler o akışın son YAYIMLANAN sürümünden kurulur
-    (add_standard_operation_steps). Hizmetin özel alanları burada denetlenip
-    işe anlık görüntü olarak yazılır: alan sonradan değişse de iş girildiği
-    etiketle kalır.
+    HİZMETTEN İŞ (20261212235711) ve TEK AKIŞ KURALI (20261213102346): hizmet
+    kurumun kataloğunda olmalı. Hizmete bağlı akış varsa iş o akışla açılır
+    (formdaki tür seçimi bunu ezmez) ve akışın yayımlanmış sürümü olmalı —
+    yoksa iş açılmaz, taslaktan görev üretilmez. Kural CRM devriyle aynı
+    (lib/is-akisi → akisSec); asıl uygulayan veritabanı tetikleyicisi, burada
+    yalnızca kullanıcıya aynı cümleyi önceden söylemek için. Hizmetin özel
+    alanları burada denetlenip işe anlık görüntü olarak yazılır: alan
+    sonradan değişse de iş girildiği etiketle kalır.
   */
   let hizmetAlanlari: AlanYaniti[] = [];
   if (hizmetTuru) {
-    const katalog = await kurumHizmetTurleri(supabase, membership.organization_id);
+    const [katalog, akis] = await Promise.all([
+      kurumHizmetTurleri(supabase, membership.organization_id),
+      akisVerisiOku(supabase, membership.organization_id),
+    ]);
     if (katalog.hata) throw new Error("Hizmet kataloğu okunamadı: " + katalog.hata);
     if (!katalog.liste.includes(hizmetTuru)) throw new Error("Seçilen hizmet katalogda bulunamadı. Sayfayı yenileyip tekrar deneyin.");
-    if (!templateSet) {
-      const { data: turler, error: turHatasi } = await supabase.from("organization_step_template_sets").select("*").eq("organization_id", membership.organization_id).eq("is_active", true);
-      if (turHatasi) throw new Error("İş akışları okunamadı: " + turHatasi.message);
-      templateSet = calismaTuruBul((turler ?? []) as { code: string; hizmet_turleri?: string[] | null }[], hizmetTuru);
-    }
-    const { data: alanlar, error: alanHatasi } = await supabase.from("organization_hizmet_alanlari")
-      .select("id,etiket,tur,secenekler,zorunlu,sira").eq("organization_id", membership.organization_id).eq("hizmet_adi", hizmetTuru);
-    if (alanHatasi) throw new Error("Hizmetin özel alanları okunamadı: " + alanHatasi.message);
-    const yanit = alanYanitlariniOku((alanlar ?? []) as HizmetAlani[], (id) => {
+    if (akis.hatalar.length) throw new Error(akis.hatalar.join(" "));
+    const secim = akisSecimi(akis, hizmetTuru, templateSet);
+    if (secim.engel) throw new Error(secim.engel);
+    templateSet = secim.tur;
+    const yanit = alanYanitlariniOku(hizmetinAlanlari(akis, hizmetTuru), (id) => {
       const deger = formData.get(`alan_${id}`);
       return deger === null ? null : String(deger);
     });
@@ -137,7 +138,8 @@ async function createWorkflow__impl(formData: FormData) {
     // Yalnızca hizmet seçildiğinde: sütunlar 20261212235711'den önce yok, hizmetsiz iş eski şemada da açılsın.
     ...(hizmetTuru ? { hizmet_turu: hizmetTuru, hizmet_alanlari: hizmetAlanlari } : {}),
   });
-  if (error) throw new Error("İş akışı oluşturulamadı: " + error.message);
+  // Akış kuralının reddi kendi Türkçe cümlesiyle gösterilir; önek onu "teknik hata" gibi gösterirdi.
+  if (error) throw new Error(/henüz yayımlanmadı/.test(error.message) ? error.message : "İş akışı oluşturulamadı: " + error.message);
   revalidateOperations();
 }
 

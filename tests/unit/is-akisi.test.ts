@@ -1,7 +1,8 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
-  alanDegeriYazisi, alanTanimiDenetle, alanYanitlariniOku, gosterilecekSureler, gunlerdenSureler,
+  akisSec, akisYayimlanmadiMesaji, alanDegeriYazisi, alanTanimiDenetle, alanYanitlariniOku, gosterilecekSureler, gunlerdenSureler,
   sorumluRolAdi, sorumluRolMu, surelerdenGunler, taslakFarkliMi, type HizmetAlani,
 } from "../../lib/is-akisi";
 
@@ -79,5 +80,23 @@ describe("yeni işte alan yanıtları", () => {
     assert.equal(alanDegeriYazisi({ tur: "onay", deger: false }), "Hayır");
     assert.equal(alanDegeriYazisi({ tur: "tarih", deger: "2027-02-01" }), "01.02.2027");
     assert.equal(alanDegeriYazisi({ tur: "metin", deger: null }), "—");
+  });
+});
+
+/* Ortak örnek tablosu: veritabanındaki ikizi (public.is_akisi_secimi) aynı satırlarla tests/db/hizmet-devri.test.mjs'te sınanır. */
+describe("tek akış seçme kuralı (ortak örnek tablosu)", () => {
+  const tablo = JSON.parse(readFileSync(new URL("../fixtures/akis-secimi.json", import.meta.url), "utf8"));
+  for (const o of tablo.ornekler) {
+    test(o.ad, () => {
+      const s = akisSec({ hizmet: o.hizmet, secilenTur: o.secilen, turler: tablo.turler, yayimlananlar: tablo.yayimlananlar });
+      assert.deepEqual({ tur: s.tur, hizmetAkisi: s.hizmetAkisi, yayinda: s.yayinda }, o.beklenen);
+      // Engel yalnızca bağlı akış yayımlanmamışken: taslaktan görev üretilmez.
+      assert.equal(s.engel !== null, o.beklenen.hizmetAkisi && !o.beklenen.yayinda);
+    });
+  }
+  test("engel metni hizmeti ve akışın adını söyler", () => {
+    const s = akisSec({ hizmet: "Logo Tasarım", secilenTur: null, turler: tablo.turler, yayimlananlar: [] });
+    assert.equal(s.engel, akisYayimlanmadiMesaji("Logo Tasarım", "Logo Akışı"));
+    assert.match(s.engel ?? "", /henüz yayımlanmadı/);
   });
 });

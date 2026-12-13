@@ -12,3 +12,8 @@
 .devir-onay .os5-onay { margin-top: 1px; }
 .devir-onay .req { margin-left: 2px; color: var(--danger); }
 .panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.devir-cekmecesi > .panel-form-actions { margin-top: auto; }
+/* Hizmet özeti (13.12.2026): talepteki hizmet, akış ve özel alan yanıtları; işe bu hâliyle geçer. */
+.devir-hizmet { display: grid; gap: 6px; margin: 0; }
+.devir-hizmet > div { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr); gap: var(--sp-2); font-size: var(--os5-fs-govde); line-height: 1.4; }
+.devir-hizmet dt { color: var(--muted); }
+.devir-hizmet dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }

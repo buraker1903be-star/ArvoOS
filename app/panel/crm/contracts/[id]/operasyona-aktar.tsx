@@ -5,6 +5,8 @@ import { VazgecDugmesi } from "../../../components/vazgec-dugmesi";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { DEVIR_METIN_EN_UZUN, DEVIR_NOTU_EN_UZUN, devirAlanAdi, type DevirAlani } from "@/lib/operasyon-devri";
 import { operasyonaAktar } from "../../devir-actions";
+import { alanDegeriYazisi, type AlanYaniti } from "@/lib/is-akisi";
+import { AkisUyarisi } from "../../../components/hizmet-alanlari";
 import "../../../components/kayit-formu.css";
 import "./operasyona-aktar.css";
 
@@ -19,7 +21,16 @@ import "./operasyona-aktar.css";
 */
 const ONCELIKLER = [["low", "Düşük"], ["normal", "Normal"], ["high", "Yüksek"], ["urgent", "Acil"]] as const;
 
-export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik }: {
+/*
+  HİZMET VE AKIŞ (13.12.2026, 20261213102346): talepte seçilen hizmet ve
+  özel alan yanıtları devirle işe geçer; burada önceden gösterilir.
+  Akış seçimi Yeni iş formuyla aynı kural (akisSec): hizmete bağlı akış
+  yayımlanmamışsa iş açılmaz, uyarı ve kapalı düğme — veritabanı da reddeder.
+*/
+export type DevirHizmeti = { ad: string; akisYazisi: string; yanitlar: AlanYaniti[]; engel: string | null };
+
+export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik, hizmet = null }: {
+  hizmet?: DevirHizmeti | null;
   sozlesmeId: string;
   no: string;
   musteri: string;
@@ -41,6 +52,17 @@ export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, 
       <form action={operasyonaAktar} className="panel-form kayit-formu devir-cekmecesi">
         <input type="hidden" name="contract_id" value={sozlesmeId} />
         <div className="devir-cekmecesi-govde">
+          {hizmet ? (
+            <>
+              <p className="kayit-formu-bolum">Hizmet</p>
+              <dl className="devir-hizmet">
+                <div><dt>Hizmet</dt><dd>{hizmet.ad}</dd></div>
+                <div><dt>İş akışı</dt><dd>{hizmet.akisYazisi}</dd></div>
+                {hizmet.yanitlar.map((y) => <div key={y.alan_id}><dt>{y.etiket}</dt><dd>{alanDegeriYazisi(y)}</dd></div>)}
+              </dl>
+              {hizmet.engel ? <AkisUyarisi metin={hizmet.engel} /> : null}
+            </>
+          ) : null}
           <p className="kayit-formu-bolum">Teslim</p>
           <Secim etiket="Operasyon sorumlusu" name="assigned_employee_id" defaultValue="" aciklama="Boş bırakılırsa iş atanmamış açılır; yönetici sonra atar.">
             <option value="">Atanmamış</option>
@@ -64,7 +86,7 @@ export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, 
         </div>
         <div className="panel-form-actions kayit-formu-eylem">
           <VazgecDugmesi />
-          <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Aktarılıyor…">Onayla ve operasyona aktar</GonderDugmesi>
+          <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Aktarılıyor…" kapali={Boolean(hizmet?.engel)}>Onayla ve operasyona aktar</GonderDugmesi>
         </div>
       </form>
     </PanelDrawer>
