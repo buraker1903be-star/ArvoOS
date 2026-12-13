@@ -16,6 +16,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { alertIncoming } from "./message-alerts";
 import {
+  gonderimSonucu,
   CHANNEL_COLUMNS,
   MAX_FILE_BYTES,
   MESSAGE_COLUMNS,
@@ -575,26 +576,17 @@ async function deliver(message: Message): Promise<string | null> {
     attachment_mime: message.attachment_mime,
     attachment_size: message.attachment_size,
   })).catch((hata: unknown) => ({ error: { message: hata instanceof Error ? hata.message : String(hata), code: "" } }));
-  /*
-    AYNI KİMLİKLE İKİNCİ EKLEME = ZATEN GÖNDERİLDİ (13.12.2026). Kimlik
-    tarayıcıda üretiliyor ve tekrar denemede aynı kalıyor; ilk deneme
-    sunucuya ulaşıp yanıtı kaybolduysa ikinci ekleme birincil anahtardan
-    (23505) düşer. Eskiden bu da "gönderilemedi" sayılıyordu ve kullanıcı
-    tekrar tekrar denerken mesaj aslında bir kez gitmiş oluyordu. Kimlik
-    aynı kaldığı sürece tekrar deneme hiçbir koşulda ikinci mesaj üretmez.
-  */
-  if (error && (error as { code?: string }).code === "23505") {
-    localFiles.delete(message.id);
-    patchMessage(message.channel_id, message.id, { pending: false, failed: false });
-    return null;
-  }
-  if (error) {
-    if (attachmentPath && file) {
+  /* Aynı kimlikle ikinci ekleme "zaten gönderildi" sayılır (messages-shared → gonderimSonucu). */
+  const sonuc = gonderimSonucu(error);
+  if (sonuc.durum === "basarisiz") {
+    /* Sunucu açıkça reddettiyse ek boşta kalmasın; yanıt kaybolduysa mesaj
+       yazılmış olabilir, ek silinmez (tekrar denemede yükleme "zaten var" der). */
+    if (attachmentPath && file && !sonuc.agHatasi) {
       void client.storage.from(BUCKET).remove([attachmentPath]);
       patchMessage(message.channel_id, message.id, { attachment_path: null });
     }
     patchMessage(message.channel_id, message.id, { pending: false, failed: true });
-    return "Mesaj gönderilemedi: " + error.message;
+    return sonuc.mesaj;
   }
   localFiles.delete(message.id);
   patchMessage(message.channel_id, message.id, { pending: false, failed: false });

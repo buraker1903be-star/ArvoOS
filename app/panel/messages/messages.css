@@ -85,8 +85,8 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
 .msg-thread--empty p{margin:0 0 8px;font-size:14px;line-height:1.5}
 
 .msg-thread-head{position:relative;z-index:3;display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 16px;border-bottom:1px solid var(--line-soft);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-/* .msg-icon-btn daha sonra tanımlı ve display:grid yazıyor: eskiden geri düğmesi geniş (iki panelli) görünümde de çıkıyordu. */
-.msg-icon-btn.msg-back{display:none}
+/* .msg-icon-btn daha sonra tanımlı ve display:grid yazıyor, düğme standardı da (dugme-standardi.css) inline-grid: eskiden geri düğmesi geniş (iki panelli) görünümde de çıkıyordu. */
+.msg-icon-btn.msg-back,.panel-root .msg-app .msg-icon-btn.msg-back{display:none}
 .msg-thread-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .msg-thread-title b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
 .msg-thread-title small{color:var(--muted);font-size:12.5px}
@@ -238,7 +238,7 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
   .msg-app[data-view="thread"] .msg-sidebar{display:none}
   .msg-app[data-view="list"] .msg-thread{display:none}
   .msg-app[data-view="thread"] .msg-thread{animation:msg-push .42s var(--msg-sheet) both}
-  .msg-icon-btn.msg-back{display:grid}
+  .msg-icon-btn.msg-back,.panel-root .msg-app .msg-icon-btn.msg-back{display:grid}
   .msg-sidebar{border-right:0}
   .msg-stack{max-width:82%}
   .msg-input textarea{font-size:16px}
