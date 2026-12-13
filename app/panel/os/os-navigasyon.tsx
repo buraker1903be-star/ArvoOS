@@ -134,6 +134,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   const bulunanlar = useMemo(() => {
     const eslesir = (metin: string) => !anahtar || aramaAnahtari(metin).includes(anahtar);
     return uygulamalar
+      .filter((u) => !u.profilMenusunde)
       .map((u) => ({ u, bolumler: (u.bolumler ?? []).filter((b) => b.key !== "genel-bakis" && (eslesir(u.label) || eslesir(b.label))) }))
       .filter(({ u, bolumler }) => eslesir(u.label) || bolumler.length > 0);
   }, [uygulamalar, anahtar]);
@@ -463,7 +464,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
      zaten listeyi kısaltmış olabilir). */
   const birincilMenu = sira
     ? sira.map((k) => uygulamalar.find((u) => u.key === k)).filter((u): u is OsUygulama => Boolean(u))
-    : uygulamalar.filter((u) => !u.yalnizBaslatici);
+    : uygulamalar.filter((u) => !u.yalnizBaslatici && !u.profilMenusunde);
 
   const daraltDugmesi = (ust: boolean) => (
     <button

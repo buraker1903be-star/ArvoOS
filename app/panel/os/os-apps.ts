@@ -37,6 +37,12 @@ export type OsUygulama = {
   bolumler?: Bolum[];
   /** Yalnızca "Tüm uygulamalar"da (ve Ctrl+K'da); dock'ta yer kaplamaz. */
   yalnizBaslatici?: boolean;
+  /*
+    Yalnızca profil menüsünde (13.12.2026, Ayarlar): sol menü, ray, alt
+    çubuk ve "Uygulamalar" penceresi göstermez; Ctrl+K, üst konum ve
+    etkin uygulama kararı listede tutmaya devam eder.
+  */
+  profilMenusunde?: boolean;
   /**
    * Sol menüde kullanılacak KISA ad (26.11.2026, onaylı mockup).
    * Verilmezse `label` yazılır. Menüde yer dar ve mockup "Ürünler"
@@ -123,7 +129,7 @@ export function osUygulamalari({
   if (mesajlar) {
     uygulamalar.push({ key: "messages", label: "Mesajlar", href: "/panel/messages", ikon: "messages", yollar: ["/panel/messages"], rozet: mesajlar.okunmamis, yalnizBaslatici: true });
   }
-  uygulamalar.push({ key: "settings", label: "Ayarlar", href: "/panel/settings", ikon: "settings", yollar: ["/panel/settings"] });
+  uygulamalar.push({ key: "settings", label: "Ayarlar", href: "/panel/settings", ikon: "settings", yollar: ["/panel/settings"], profilMenusunde: true });
   return uygulamalar;
 }
 
@@ -172,7 +178,7 @@ export function mobilAltCubuk(uygulamalar: OsUygulama[], sinir = 4, tercih?: { s
     .map(({ u }) => u);
   const birincil = [...(home ? [home] : []), ...adaylar].slice(0, sinir);
   const secilen = new Set(birincil.map((u) => u.key));
-  return { birincil, digerleri: uygulamalar.filter((u) => !secilen.has(u.key)) };
+  return { birincil, digerleri: uygulamalar.filter((u) => !secilen.has(u.key) && !u.profilMenusunde) };
 }
 
 

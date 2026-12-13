@@ -525,7 +525,10 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     const tabanSira = [...VARSAYILAN_SIRA.filter((k) => izinliAnahtarlar.includes(k)), ...izinliAnahtarlar.filter((k) => !VARSAYILAN_SIRA.includes(k))];
     const menuGizli = new Set((tercihler?.menuGizli ?? []).filter((k) => k !== "home" && k !== "settings"));
     const kisiselSira = menuSirala(tabanSira, tercihler?.menuSirasi ?? []);
-    const yanMenuSirasi = kisiselSira.filter((k) => !menuGizli.has(k));
+    /* Ayarlar sol menüde ve rayda değil, profil menüsünde (13.12.2026; os-user-menu.tsx). Uygulama listesinde
+       KALIYOR: Ctrl+K, üst konum ("Ayarlar › …") ve Ayarlar'ın kendi alt menüsü ondan çiziliyor. */
+    const yanMenuSirasi = kisiselSira.filter((k) => !menuGizli.has(k) && k !== "settings");
+    const ayarlarGorur = uygulamalar.some((u) => u.key === "settings");
     const mobilTercih = { sira: tercihler?.menuSirasi.length ? kisiselSira : [], gizli: [...menuGizli] };
     const postaUyarisiAcik = tercihler?.postaUyarisi ?? true;
     // Ctrl+K'nın ayar sonuçları Ayarlar aramasıyla aynı listeden ve erişim kuralından.
@@ -580,7 +583,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
           </div>
           <OsMenuKapat />
           <BaslikGorunur />
-          <OsKullaniciMenusu ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />
+          <OsKullaniciMenusu ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} ayarlar={ayarlarGorur} cikis={logout} />
         </div>
       </header>
       <section className="os-workspace">
@@ -610,7 +613,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
             simge={kurumSimgeOgesi}
           />
         }
-        yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />}
+        yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} ayarlar={ayarlarGorur} cikis={logout} />}
         yanMenuSirasi={yanMenuSirasi}
         mobilTercih={mobilTercih}
       />}

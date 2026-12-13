@@ -19,6 +19,10 @@ import { gunFarki } from "@/lib/is-adimlari";
 import { turkiyeGunu } from "@/lib/otomatik-yenileme";
 import { TalepAkis } from "../crm/kayit-detay/kayit-akis";
 import { abonelikDonemi, enYakinBitis, ODEME_UZAMA_KURALI } from "@/lib/abonelik-donemi";
+import { formatPersonName } from "@/lib/format-name";
+import { TEKLIF_ADIMLARI, TEKLIF_DURUM_ADI, TEKLIF_ONEKI, konudanOku, teklifDurumu, teklifNo } from "@/lib/abonelik/teklif-talebi";
+import { PaketKarsilastirma } from "./paket-karsilastirma";
+import { TeklifCekmecesi } from "./teklif-cekmecesi";
 import "../crm/kayit-detay/kayit-detay.css";
 import "../hr/hr.css";
 
@@ -42,7 +46,7 @@ function formatIban(iban: string) {
 }
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ submitted?: string; kart?: string }> }) {
-  const { supabase, organization, membership, izin } = await getPanelContext();
+  const { supabase, organization, membership, izin, userId } = await getPanelContext();
   const params = await searchParams;
 
   const [
@@ -59,6 +63,23 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     supabase.from("organization_memberships").select("user_id", { count: "exact", head: true })
       .eq("organization_id", organization.id).eq("is_active", true),
   ]);
+  /*
+    TEKLİF TALEPLERİM (13.12.2026): destek kuyruğundaki teklif kayıtları
+    (lib/abonelik/teklif-talebi: konu öneki). Kişinin iletişim bilgisi
+    çekmecedeki salt okunur özet için. İkisi de yalnızca teklif isteyebilen
+    kişiye okunuyor; okunamazsa sayfa "talep yok" demesin diye hata fırlar.
+  */
+  const teklifGorur = Boolean(membership) && izin("finance.lisans.yonet");
+  const [teklifSonucu, kisiSonucu] = teklifGorur ? await Promise.all([
+    supabase.from("support_tickets").select("id,subject,status,created_at,last_message_at")
+      .eq("organization_id", organization.id).like("subject", `${TEKLIF_ONEKI}%`)
+      .order("created_at", { ascending: false }).limit(20),
+    supabase.from("hr_employees").select("full_name,email,phone").eq("organization_id", organization.id).eq("user_id", userId).maybeSingle(),
+  ]) : [{ data: [], error: null }, { data: null, error: null }];
+  const teklifHatasi = teklifSonucu.error ?? kisiSonucu.error;
+  if (teklifHatasi) throw new Error("Teklif talepleri okunamadı: " + teklifHatasi.message);
+  const teklifler = (teklifSonucu.data ?? []) as { id: string; subject: string; status: string; created_at: string; last_message_at: string }[];
+  const kisi = kisiSonucu.data as { full_name?: string | null; email?: string | null; phone?: string | null } | null;
 
   /*
     MÜŞTERİ BU EKRANDAN ÖDÜYOR; SESSİZ BOŞLUK BURADA PAHALI (15.10.2026).
@@ -145,8 +166,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       feeYazisi: paraYaz(paraTutari(fee, feeBirimi)),
       status: durum,
       donem: abonelikDonemi({ durum, donemSonu: kaynak?.current_period_end ?? null, denemeSonu: kaynak?.trial_ends_at ?? null }),
-      // Ücreti girilmemiş ek ürün kuruma hiç gösterilmez: satın almadığı ürün için kart çıkmasın.
-      visible: product.code === "arvoos" || fee > 0 || Boolean(row),
+      /* ArvoOS, ArvoLab ve ArvoCal her zaman (13.12.2026, USD kataloğunun üç ürünü): abone olunmayan ürün
+         "Abonelik yok" diye görünür ve karşılaştırmaya götürür. Eskiden ücreti girilmemiş ek ürün hiç
+         gösterilmiyordu; ArvoARC (satıştan kalktı) hâlâ o kuralla. */
+      visible: product.code !== "arc" || fee > 0 || Boolean(row),
+      abone: product.code === "arvoos" ? Boolean(license) : Boolean(row),
     };
   }).filter((product) => product.visible);
 
@@ -225,20 +249,40 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const enYakinGun = kalanGun(enYakin?.donem.tarih ?? null);
   const bekleyenProforma = belgeler ? belgeler.proformalar.filter((pr) => proformaGorunumu(pr.durum, pr.gecerlilikTarihi, bugun) === "bekliyor").length : 0;
   const kartSekmesi = kartAcik && Boolean(canSubmit);
+  /* TL ve USD AYRI (13.12.2026): iki birimi tek rakamda toplamak yok; her biri kendi satırında. */
+  const tlToplam = aylikToplam.filter((t) => t.paraBirimi === "TRY");
+  const usdToplam = aylikToplam.filter((t) => t.paraBirimi === "USD");
+  const bekleyenOdeme = acikIstek
+    ? paraYaz(acikIstek.beklenen_tutar !== null
+      ? paraTutari(Number(acikIstek.beklenen_tutar), paraBirimiCoz(acikIstek.beklenen_para_birimi) ?? "TRY")
+      : paraTutari(Number(acikIstek.amount), paraBirimiCoz(acikIstek.currency) ?? "TRY"))
+    : null;
+  /* Ürün başına mevcut paket yazısı: kartlarda, karşılaştırmada ve teklif çekmecesinde aynı cümle. */
+  const paketYazisi = (p: (typeof subscriptions)[number]) => !p.abone ? null
+    : p.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)}${p.fee > 0 ? ` · ${paraYaz(paraTutari(Number(license?.monthly_fee ?? 0), p.feeBirimi))} / ay` : ""}`
+    : p.fee > 0 ? `${p.feeYazisi} / ay` : "Ücret belirlenmedi";
+  const mevcutPaketler = Object.fromEntries(subscriptions.map((p) => [p.code, paketYazisi(p)]).filter((x): x is [string, string] => Boolean(x[1])));
+  const paketBedeli = Number(license?.monthly_fee ?? 0);
+  const arvoosBirimi = paraBirimiCoz(license?.para_birimi ?? "TRY") ?? "TRY";
   const sekmeler = [
-    ...(belgeler ? [bekleyenProforma ? `Faturalar · ${bekleyenProforma}` : "Faturalar"] : []),
+    ...(belgeler ? [bekleyenProforma ? `Faturalar ve Proformalar · ${bekleyenProforma}` : "Faturalar ve Proformalar"] : []),
     "Ödemeler",
     ...(kartSekmesi ? ["Kart ve yenileme"] : []),
     "Havale / EFT",
   ];
   const baslangicSekmesi = params.submitted === "1" ? sekmeler.length - 1 : 0;
 
-  return <main className="talep cari liste-sayfa abk">
+  /*
+    13.12.2026: sayfa sabit yükseklikli liste düzeninden (liste-sayfa) çıktı. Altına paket karşılaştırması,
+    teklif alanı ve teklif talepleri eklendi; sabit yükseklikte bunlar kartın içinde kayan ikinci bir alana
+    sıkışıyordu. Sayfa artık kendisi kayıyor.
+  */
+  return <main className="talep cari abk">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">FİNANS · ABONELİK</small>
-        <h1>Abonelik ve faturalama</h1>
-        <p className="ek-alt">{organization.display_name || organization.name} · {acikAbonelikler.length} abonelik{aylikToplam.length ? ` · aylık ${toplamYaz(aylikToplam)}` : ""}</p>
+        <h1>Abonelik ve Faturalama</h1>
+        <p className="ek-alt">{organization.display_name || organization.name} · {acikAbonelikler.length} aktif abonelik</p>
       </div>
       <div className="talep-bas-eylem">
         {license ? (
@@ -253,13 +297,16 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
     <nav className="kayit-serit talep-serit" aria-label="Abonelik özeti">
       <dl>
-        <div><dt>Aylık toplam</dt><dd>{toplamYaz(aylikToplam)}</dd></div>
-        <div><dt>En yakın bitiş</dt><dd className={kalanTonu(enYakinGun) === "danger" ? "cari-eksi" : kalanTonu(enYakinGun) === "warning" ? "talep-uyari" : undefined}>{enYakin?.donem.tarih
+        {/* Aktif ürünler, en yakın yenileme, kullanıcı kotası, bekleyen ödeme; dönem ücretleri TL ve USD AYRI (13.12.2026). */}
+        <div><dt>Aktif ürünler</dt><dd>{acikAbonelikler.length}<small className="abk-ozet-not">{acikAbonelikler.length ? acikAbonelikler.map((p) => p.name).join(" · ") : "Açık abonelik yok"}</small></dd></div>
+        <div><dt>En yakın yenileme</dt><dd className={kalanTonu(enYakinGun) === "danger" ? "cari-eksi" : kalanTonu(enYakinGun) === "warning" ? "talep-uyari" : undefined}>{enYakin?.donem.tarih
           ? <>{istanbulDateTime(enYakin.donem.tarih, { dateStyle: "medium" })}<small className="abk-ozet-not">{enYakin.name} · {enYakin.donem.etiket.toLocaleLowerCase("tr")}</small></>
           : <small className="abk-ozet-not">{acikAbonelikler.length ? "Açık aboneliklerde bitiş tarihi kayıtlı değil" : "Açık abonelik yok"}</small>}</dd></div>
-        <div><dt>Kullanıcı</dt><dd>{dahilLimit ? `${sayi(uyeSayisi)} / ${sayi(dahilLimit)}` : sayi(uyeSayisi)}</dd></div>
+        <div><dt>Kullanıcı kotası</dt><dd>{dahilLimit ? `${sayi(uyeSayisi)} / ${sayi(dahilLimit)}` : sayi(uyeSayisi)}<small className="abk-ozet-not">{ekKoltuk > 0 ? `${sayi(ekKoltuk)} ek kullanıcı` : "ArvoOS · etkin kullanıcı / dahil"}</small></dd></div>
+        <div><dt>Bekleyen ödeme</dt><dd className={bekleyenOdeme ? "talep-uyari" : undefined}>{bekleyenOdeme ?? "Yok"}<small className="abk-ozet-not">{acikIstek ? "Havale / EFT isteği açık" : bekleyenProforma ? `${bekleyenProforma} proforma bekliyor` : "Açık ödeme isteği yok"}</small></dd></div>
+        <div><dt>Aylık · TL</dt><dd>{tlToplam.length ? toplamYaz(tlToplam) : "—"}</dd></div>
+        <div><dt>Aylık · USD</dt><dd>{usdToplam.length ? toplamYaz(usdToplam) : "—"}</dd></div>
         {kartSekmesi && yenilemeAcik ? <div><dt>Otomatik yenileme</dt><dd className={aktifYenilemeler.length ? "cari-arti" : undefined}>{aktifYenilemeler.length ? `${aktifYenilemeler.length} açık` : "Kapalı"}</dd></div> : null}
-        {belgeler ? <div><dt>Bekleyen proforma</dt><dd className={bekleyenProforma ? "talep-uyari" : undefined}>{bekleyenProforma}</dd></div> : null}
       </dl>
     </nav>
 
@@ -278,8 +325,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             return <li key={product.code} className="abk-urun" data-urun={product.code}>
               <div className="abk-urun-bas">
                 <span className="abk-rozet" aria-hidden="true">{product.badge}</span>
-                <div><b>{product.name}</b><small>{product.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)} paketi` : product.description}</small></div>
-                <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{durumAdi(product.status)}</span>
+                <div><b>{product.name}</b><small>{product.abone ? (product.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)} paketi` : product.description) : "Abonelik yok"}</small></div>
+                <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{product.abone ? durumAdi(product.status) : "Abone değil"}</span>
               </div>
               <div className="abk-fiyat">
                 <span><b>{product.fee > 0 ? product.feeYazisi : "—"}</b><small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small></span>
@@ -290,6 +337,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   </span>
                 ) : null}
               </div>
+              {/* Mevcut TL abonelik USD kataloğuna OTOMATİK geçmez (13.12.2026, kurum sahibinin kararı). */}
+              {product.abone && product.feeBirimi === "TRY" && product.fee > 0 ? <p className="abk-satir-not abk-tl-not">TL abonelik · kendi fiyatı, dönemi{product.code === "arvoos" ? " ve kullanıcı kotasıyla" : "yle"} sürer; yeni USD fiyatları otomatik uygulanmaz.</p> : null}
+              {!product.abone ? <p className="abk-satir-not"><a href="#paketler">Paketleri karşılaştır</a> ya da aşağıdan teklif isteyin. Bu ürünün aboneliği öteki ürünlerinizi etkilemez.</p> : null}
               {/* Tarih yoksa yalnızca "—" değil, bilinen neden (OS-05). */}
               {product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
               {product.code === "arvoos" ? (
@@ -322,6 +372,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </li>;
           })}
         </ul>
+        {/*
+          ÖDEME ÖZETİ (13.12.2026): ArvoOS'un dönem tutarı satır satır — paket bedeli, ek kullanıcı, kurulum.
+          Eskiden ek koltuk ücreti ürün kartındaki tek rakama gömülüydü (lib/license-checkout aynı toplamı çekiyor).
+        */}
+        {license ? (
+          <div className="abk-ozet" aria-label="Ödeme özeti">
+            <h3 className="abk-alt">Ödeme özeti · ArvoOS · aylık</h3>
+            <dl>
+              <div><dt>Paket bedeli <small>{paketAdi(license.plan_code)}</small></dt><dd>{paketBedeli > 0 ? paraYaz(paraTutari(paketBedeli, arvoosBirimi)) : "Belirlenmedi"}</dd></div>
+              <div><dt>Ek kullanıcı <small>{ekKoltuk > 0 ? `${sayi(ekKoltuk)} × ${paraYaz(paraTutari(Number(license.extra_user_fee ?? 0), arvoosBirimi))}` : `${dahilLimit ? sayi(dahilLimit) : "—"} kullanıcı dahil`}</small></dt><dd>{paraYaz(paraTutari(ekUcret, arvoosBirimi))}</dd></div>
+              <div><dt>Kurulum <small>bu dönemde kurulum kalemi yok</small></dt><dd>{paraYaz(paraTutari(0, arvoosBirimi))}</dd></div>
+              <div className="abk-ozet-toplam"><dt>Dönem toplamı</dt><dd>{paraYaz(paraTutari(paketBedeli + ekUcret, arvoosBirimi))}</dd></div>
+            </dl>
+          </div>
+        ) : null}
         {dahilLimit && ekKoltuk === 0 && uyeSayisi >= dahilLimit ? (
           <p className="ek-not">Dahil kullanıcı hakkınız dolu. Yeni kullanıcı davet edebilirsiniz; her biri aylık {formatTry(Number(license?.extra_user_fee ?? 0))} olarak faturanıza eklenir (en çok {sayi(Number(license?.extra_user_cap ?? 0))} ek kullanıcı).</p>
         ) : null}
@@ -522,5 +587,55 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </div>
       </TalepAkis>
     </div>
+
+    <section className="panel-card abk-kart abk-genis" id="paketler" aria-labelledby="abk-paketler-baslik">
+      <header className="phr-bas abk-bas">
+        <h2 id="abk-paketler-baslik">Paket karşılaştırması</h2>
+        <small>ArvoOS · ArvoLab · ArvoCal · USD</small>
+      </header>
+      <PaketKarsilastirma mevcutPaketler={mevcutPaketler} />
+      {/* Paket kartlarının altında: ek özellik ve özel uyarlama için teklif (13.12.2026). */}
+      <div className="abk-teklif-alani">
+        <div>
+          <b>Ek özellik veya özel uyarlama mı gerekiyor?</b>
+          <p>Ek özellik, özel entegrasyon, veri taşıma ya da kurumunuza özel rapor ve iş akışı için teklif isteyin. Talep aboneliğinizi ya da ücretinizi değiştirmez.</p>
+        </div>
+        {teklifGorur ? (
+          <TeklifCekmecesi
+            kurum={organization.display_name || organization.name}
+            paketler={mevcutPaketler}
+            iletisim={[formatPersonName(kisi?.full_name) || "Kurum kullanıcısı", kisi?.email, kisi?.phone].filter(Boolean).join(" · ")}
+          />
+        ) : <p className="ek-not">Teklif talebini kurum sahibi ya da abonelik yönetme yetkisi olan kişi gönderebilir.</p>}
+      </div>
+    </section>
+
+    {teklifGorur ? (
+      <section className="panel-card abk-kart abk-genis" aria-labelledby="abk-teklifler-baslik">
+        <header className="phr-bas abk-bas">
+          <h2 id="abk-teklifler-baslik">Teklif taleplerim <small className="pu-sayi">{teklifler.length}</small></h2>
+          <small>Talep alındı → İnceleniyor → Teklif hazır</small>
+        </header>
+        {teklifler.length ? <ul className="abk-teklifler">
+          {teklifler.map((t) => {
+            const durum = teklifDurumu(t.status);
+            const konu = konudanOku(t.subject);
+            const sira = TEKLIF_ADIMLARI.indexOf(durum);
+            return <li key={t.id} className="abk-teklif" data-durum={durum}>
+              <div className="abk-teklif-bas">
+                <code>{teklifNo(t.id)}</code>
+                <b>{konu ? `${konu.urun} · ${konu.ihtiyac}` : t.subject}</b>
+                <small>{istanbulDateTime(t.created_at, { dateStyle: "medium" })}</small>
+              </div>
+              {durum === "kapandi" ? <span className="status-pill" data-tone="neutral">{TEKLIF_DURUM_ADI.kapandi}</span> : (
+                <ol className="abk-teklif-adimlar" aria-label={`Durum: ${TEKLIF_DURUM_ADI[durum]}`}>
+                  {TEKLIF_ADIMLARI.map((a, i) => <li key={a} data-gecti={i < sira || undefined} data-simdi={i === sira || undefined} aria-current={i === sira ? "step" : undefined}>{TEKLIF_DURUM_ADI[a]}</li>)}
+                </ol>
+              )}
+            </li>;
+          })}
+        </ul> : <p className="pu-bos">Henüz teklif talebiniz yok. Gönderdiğiniz talepler numarasıyla burada izlenir; yazışma Destek ekranında sürer.</p>}
+      </section>
+    ) : null}
   </main>;
 }

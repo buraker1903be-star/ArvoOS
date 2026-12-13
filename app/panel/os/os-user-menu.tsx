@@ -22,6 +22,7 @@ export function OsKullaniciMenusu({
   workspaces,
   aktifKurumId,
   abonelik = false,
+  ayarlar = true,
   cikis,
   yerlesim = "ust",
 }: {
@@ -33,6 +34,14 @@ export function OsKullaniciMenusu({
   aktifKurumId: string;
   /** Abonelik ve faturalama bağlantısı (finance.lisans.yonet; os-bolumler abonelikGorur). */
   abonelik?: boolean;
+  /*
+    Ayarlar bağlantısı (Ayarlar uygulamasına erişimi olana; layout
+    osUygulamalari'nin "settings" girdisine bakıyor). 13.12.2026'dan beri
+    Ayarlar sol menüde, rayda ve telefonun alt çubuğunda YOK, yalnızca
+    burada: her gün açılan bir modül değil, kişinin ve kurumun ayarı.
+    Adres ve yetki aynı; doğrudan /panel/settings açılmaya devam ediyor.
+  */
+  ayarlar?: boolean;
   cikis: () => Promise<void>;
   /*
     "yan": müşteri panelinin sol menüsünün altında (30.11.2026, onaylı
@@ -58,9 +67,11 @@ export function OsKullaniciMenusu({
       <div className="os-user-menu">
         <div className="os-user-head">
           <span className="os-avatar os-avatar--lg">{basHarfler(ad)}</span>
-          <div>
+          {/* Ad, rol ve kurum ayrı satırlarda (13.12.2026): "Kurum Sahibi · AkademikMerkez" tek satırda kurum adını kesiyordu. */}
+          <div className="os-user-kimlik">
             <b>{ad}</b>
-            <small>{rol} · {kurum}</small>
+            <small>{rol}</small>
+            <small className="os-user-kurum">{kurum}</small>
           </div>
         </div>
         {workspaces.length > 1 ? (
@@ -111,11 +122,12 @@ export function OsKullaniciMenusu({
           <OsTemaSecimi />
         </div>
         <nav className="os-user-links" aria-label="Hesap">
-          {/* Abonelik ve faturalama 29.10.2026'ya kadar panelde hiçbir menüde yoktu. */}
-          {abonelik ? <Link href="/panel/billing"><OsSimge ad="wallet" boyut={16} />Abonelik ve faturalama</Link> : null}
-          <Link href="/panel/settings"><OsSimge ad="settings" boyut={16} />Ayarlar</Link>
+          {/* Sıra kurum sahibinin isteği (13.12.2026): Ayarlar, Abonelik ve Faturalama, Bildirimler, Kullanım Kılavuzu, Sözleşmelerim.
+              Abonelik ve faturalama 29.10.2026'ya kadar panelde hiçbir menüde yoktu. */}
+          {ayarlar ? <Link href="/panel/settings"><OsSimge ad="settings" boyut={16} />Ayarlar</Link> : null}
+          {abonelik ? <Link href="/panel/billing"><OsSimge ad="wallet" boyut={16} />Abonelik ve Faturalama</Link> : null}
           <Link href="/panel/notifications"><OsSimge ad="bell" boyut={16} />Bildirimler</Link>
-          <Link href="/panel/kilavuz"><OsSimge ad="help" boyut={16} />Kullanım kılavuzu</Link>
+          <Link href="/panel/kilavuz"><OsSimge ad="help" boyut={16} />Kullanım Kılavuzu</Link>
           {/* Kişinin kendi sözleşme onayları ve yürürlükteki metin (sözleşmenin 14. maddesi). */}
           <Link href="/panel/sozlesmelerim"><OsSimge ad="documents" boyut={16} />Sözleşmelerim</Link>
         </nav>

@@ -106,8 +106,10 @@ test("mobil alt çubuk: ana ekran + öncelik sırasıyla en fazla üç uygulama;
   const liste = osUygulamalari({ modules, role: "admin", posta: { okunmamis: 2 } });
   const { birincil, digerleri } = mobilAltCubuk(liste);
   assert.deepEqual(birincil.map((u) => u.key), ["home", "crm", "operations", "finance"]);
-  assert.deepEqual(digerleri.map((u) => u.key), ["hr", "whatsapp", "posta", "settings"]);
-  assert.equal(birincil.length + digerleri.length, liste.length, "hiçbir uygulama kaybolmuyor");
+  /* Ayarlar 13.12.2026'dan beri yalnızca profil menüsünde: "Daha fazla" penceresinde de yok, listede (Ctrl+K, üst konum) var. */
+  assert.deepEqual(digerleri.map((u) => u.key), ["hr", "whatsapp", "posta"]);
+  assert.ok(liste.find((u) => u.key === "settings")?.profilMenusunde);
+  assert.equal(birincil.length + digerleri.length, liste.length - 1, "Ayarlar dışında hiçbir uygulama kaybolmuyor");
 });
 
 test("mobil alt çubuk modül sırasına değil önceliğe bakar; yalnızca başlatıcıdakiler öne çıkmaz", () => {
@@ -120,6 +122,7 @@ test("rolün göremediği modül ne dock'ta ne Uygulamalar panelinde (masaüstü
   const liste = osUygulamalari({ modules, role: "member" });
   const { birincil, digerleri } = mobilAltCubuk(liste);
   // Dock: birincil; Uygulamalar paneli: hepsi. İkisi de yalnızca süzülmüş listeden.
-  assert.deepEqual([...birincil, ...digerleri].map((u) => u.key).sort(), liste.map((u) => u.key).sort());
+  // Ayarlar yalnızca profil menüsünde (13.12.2026); öteki her şey dock ya da panelde.
+  assert.deepEqual([...birincil, ...digerleri].map((u) => u.key).sort(), liste.filter((u) => !u.profilMenusunde).map((u) => u.key).sort());
   assert.ok(birincil.length <= 4, "en fazla dört ana giriş");
 });
