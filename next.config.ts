@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
           HTTPS önizleme adresi (Caddy → 127.0.0.1) yalnızca açıkça
           verildiğinde izinli; değişken yoksa davranış değişmiyor.
         */
+        /* Tarayıcı istemcisi veritabanı kipinde köprüye bağlanır
+           (scripts/onizleme/client.ts); bayrak istemci paketine
+           yalnızca bu yolla geçer. */
+        env: { ARVOOS_ONIZLEME_DB_ISTEMCI: process.env.ARVOOS_ONIZLEME_DB === "1" ? "1" : "" },
         ...(process.env.ARVOOS_ONIZLEME_DIS_ADRES
           ? { allowedDevOrigins: [process.env.ARVOOS_ONIZLEME_DIS_ADRES] }
           : {}),

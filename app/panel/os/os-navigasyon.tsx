@@ -47,7 +47,7 @@ import "./os-musteri-kabugu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, arvoUrunleri, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
+export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar, arvoUrunleri, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
   uygulamalar: OsUygulama[];
   /** Panelim (12.12.2026): telefon alt çubuğunda kişinin sırası ve menüde gizledikleri. */
   mobilTercih?: { sira: string[]; gizli: string[] };
@@ -103,6 +103,23 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, arvoUrunleri, yanM
    */
   yanProfil?: ReactNode;
 }) {
+  /*
+    MESAJ ROZETİ CANLI (13.12.2026). Sayı sunucudan sayfa açılırken
+    geliyordu; mesaj okununca ya da yeni mesaj gelince üst çubuktaki
+    düğme güncelleniyor, Uygulamalar penceresi ve alt çubuk eski sayıda
+    kalıyordu. Mesaj deposunun yayınladığı toplam (messages-store →
+    arvo:message-unread-count) her üç yere de aynı sayıyı yazar.
+  */
+  const [mesajRozeti, setMesajRozeti] = useState<number | null>(null);
+  useEffect(() => {
+    const dinle = (olay: Event) => setMesajRozeti(Number((olay as CustomEvent<number>).detail) || 0);
+    window.addEventListener("arvo:message-unread-count", dinle);
+    return () => window.removeEventListener("arvo:message-unread-count", dinle);
+  }, []);
+  const uygulamalar = useMemo(
+    () => (mesajRozeti === null ? sunucuUygulamalari : sunucuUygulamalari.map((u) => (u.key === "messages" ? { ...u, rozet: mesajRozeti } : u))),
+    [sunucuUygulamalari, mesajRozeti],
+  );
   const yol = usePathname();
   const sorgu = useSearchParams();
   const pencere = useRef<HTMLDialogElement>(null);

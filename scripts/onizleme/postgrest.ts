@@ -519,7 +519,11 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
            uygulamanın hata yolları ancak böyle sınanır. */
         const mesaj = hata instanceof Error ? hata.message : String(hata);
         console.warn(`[onizleme] sorgu hatası (${tablo}): ${mesaj}`);
-        return coz({ data: tek ? null : [], error: { message: mesaj, code: "P0001", details: "", hint: "" }, count: null });
+        /* Postgres'in kendi kodu korunur (13.12.2026): "aynı kimlikle
+           ikinci ekleme" (23505) gibi durumları ayırt eden istemci yolları
+           ancak böyle sınanır; eskiden her hata P0001'di. */
+        const kod = (hata as { code?: unknown })?.code;
+        return coz({ data: tek ? null : [], error: { message: mesaj, code: typeof kod === "string" ? kod : "P0001", details: "", hint: "" }, count: null });
       }).catch(red),
   });
   return kurucu;

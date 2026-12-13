@@ -101,6 +101,11 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
     ...ayarSayfalari
       .filter((a) => !osSayfalari(uygulamalar).some((s) => s.href === a.href))
       .map((a): Oge => ({ id: `ayar:${a.href}`, grup: "Sayfalar", label: a.label, ipucu: "Ayarlar", ikon: ikonu.get("settings") ?? "apps", tur: "git", href: a.href })),
+    /* Mesajlar uygulaması olan kişiye "Yeni mesaj" (13.12.2026): kişi
+       seçme paneli doğrudan açılır. */
+    ...(uygulamalar.some((u) => u.key === "messages")
+      ? [{ id: "komut:yeni-mesaj", grup: "Komutlar", label: "Yeni mesaj", ipucu: "Mesajlar", ikon: ikonu.get("messages") ?? "messages", tur: "git", href: "/panel/messages?yeni=1" } as Oge]
+      : []),
     { id: "komut:tema", grup: "Komutlar", label: "Aydınlık / karanlık temaya geç", ikon: "moon", tur: "tema" },
     { id: "komut:cikis", grup: "Komutlar", label: "Çıkış yap", ikon: "logout", tur: "cikis" },
   ];

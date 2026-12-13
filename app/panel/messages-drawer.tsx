@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOdakTuzagi } from "./components/odak-tuzagi";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { MessagesApp } from "./messages/messages-app";
-import { createInitialState, initMessages, useMessagesState } from "./messages/messages-store";
+import { createInitialState, initMessages, MESAJ_GELDI_OLAYI, MESAJLARI_AC_OLAYI, useMessagesState } from "./messages/messages-store";
 import type { MessagesInit } from "./messages/messages-shared";
 
 // Üst çubuktaki "Mesajlar" düğmesi ve sağdan açılan mesaj penceresi.
@@ -16,8 +16,13 @@ import type { MessagesInit } from "./messages/messages-shared";
 export function MessagesDrawer({ init }: { init: MessagesInit }) {
   const pathname = usePathname();
   const onPage = pathname.startsWith("/panel/messages");
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  /* Bildirimden ya da uyarıdan gelen "şu konuşmayı aç" isteği; n her
+     istekte artar ki aynı konuşma ikinci kez istendiğinde de açılsın. */
+  const [acilacak, setAcilacak] = useState<{ kanal: string; n: number } | null>(null);
+  const [uyari, setUyari] = useState<{ kanal: string; baslik: string; metin: string } | null>(null);
   const cekmeceRef = useRef<HTMLDivElement>(null);
   const fallback = useMemo(() => createInitialState(init), [init]);
   const s = useMessagesState(fallback);
@@ -28,13 +33,33 @@ export function MessagesDrawer({ init }: { init: MessagesInit }) {
   }, [init]);
 
   useEffect(() => {
-    const show = () => {
+    const show = (olay: Event) => {
+      const kanal = (olay as CustomEvent<{ kanal?: string } | null>).detail?.kanal;
+      setUyari(null);
+      /* Mesajlar sayfasındayken pencere yok: konuşma sayfada açılır. */
+      if (onPage) {
+        if (kanal) router.push(`/panel/messages?sohbet=${encodeURIComponent(kanal)}`);
+        return;
+      }
+      if (kanal) setAcilacak((onceki) => ({ kanal, n: (onceki?.n ?? 0) + 1 }));
       setMounted(true);
       setOpen(true);
     };
-    window.addEventListener("arvo:open-messages", show);
-    return () => window.removeEventListener("arvo:open-messages", show);
+    window.addEventListener(MESAJLARI_AC_OLAYI, show);
+    return () => window.removeEventListener(MESAJLARI_AC_OLAYI, show);
+  }, [onPage, router]);
+
+  useEffect(() => {
+    const geldi = (olay: Event) => setUyari((olay as CustomEvent<{ kanal: string; baslik: string; metin: string }>).detail);
+    window.addEventListener(MESAJ_GELDI_OLAYI, geldi);
+    return () => window.removeEventListener(MESAJ_GELDI_OLAYI, geldi);
   }, []);
+
+  useEffect(() => {
+    if (!uyari) return;
+    const zaman = window.setTimeout(() => setUyari(null), 8000);
+    return () => window.clearTimeout(zaman);
+  }, [uyari]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("messages-drawer-open", open);
@@ -99,12 +124,32 @@ export function MessagesDrawer({ init }: { init: MessagesInit }) {
               {/* tabIndex -1: açılışta odak buraya alınıyor, ilk Tab
                   pencerenin kendi ilk kontrolüne geçiyor. */}
               <div ref={cekmeceRef} tabIndex={-1} id="messages-drawer" className="msg-drawer" role="dialog" aria-modal="true" aria-label="Mesajlar" inert={!open}>
-                <MessagesApp init={init} variant="drawer" active={open} onClose={() => setOpen(false)} />
+                <MessagesApp init={init} variant="drawer" active={open} onClose={() => setOpen(false)} acilacak={acilacak} />
               </div>
             </div>,
             portalTarget,
           )
         : null}
+      {/* Uyarı da kabuğun köküne taşınır: üst çubuğun buzlu camı fixed
+          konumu kendine hapsediyor (yukarıdaki pencereyle aynı sebep). */}
+      {uyari && !open && document.querySelector(".panel-root") ? createPortal(
+        <div className="msg-uyari" role="status">
+          <button
+            type="button"
+            className="msg-uyari-ac"
+            onClick={() => window.dispatchEvent(new CustomEvent(MESAJLARI_AC_OLAYI, { detail: { kanal: uyari.kanal } }))}
+          >
+            <span className="msg-uyari-ikon" aria-hidden="true"><OsSimge ad="messages" boyut={18} /></span>
+            <span className="msg-uyari-metin">
+              <b>{uyari.baslik}</b>
+              <span>{uyari.metin}</span>
+            </span>
+            <span className="msg-uyari-git">Aç</span>
+          </button>
+          <button type="button" className="msg-uyari-kapat" aria-label="Uyarıyı kapat" onClick={() => setUyari(null)}>×</button>
+        </div>,
+        document.querySelector(".panel-root") as Element,
+      ) : null}
     </>
   );
 }

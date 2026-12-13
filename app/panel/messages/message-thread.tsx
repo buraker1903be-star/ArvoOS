@@ -37,6 +37,14 @@ import {
   otherUserId,
 } from "./message-format";
 
+/*
+  TASLAKLAR KONUŞMA BAŞINA SAKLANIR (13.12.2026). Konuşma bileşeni her
+  sohbet değişiminde yeniden kuruluyor; eskiden yazılıp gönderilmemiş
+  metin, telefonda listeye dönüp gelince ya da çekmece kapanınca
+  kayboluyordu. Modül değişkeni yalnızca tarayıcıda dolar.
+*/
+const taslaklar = new Map<string, string>();
+
 // ---------------------------------------------------------------
 // Sohbet ekranı
 // ---------------------------------------------------------------
@@ -67,7 +75,12 @@ export function Thread({
   const [tappedId, setTappedId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraftState] = useState(() => taslaklar.get(channel.id) ?? "");
+  const setDraft = (metin: string) => {
+    if (metin) taslaklar.set(channel.id, metin);
+    else taslaklar.delete(channel.id);
+    setDraftState(metin);
+  };
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -147,6 +160,23 @@ export function Thread({
 
   useEffect(autosize, [draft]);
 
+  /*
+    KLAVYE AÇIKKEN YAZMA ALANI GÖRÜNÜR KALIR (13.12.2026). Telefonda
+    klavye görünür alanı daraltıyor; iOS sayfayı kaydırıp yazma alanını
+    klavyenin altında bırakabiliyordu. Görünür alan değişince odak yazma
+    alanındaysa alan görünür alanın dibine getirilir.
+  */
+  useEffect(() => {
+    const vv = typeof window === "undefined" ? null : window.visualViewport;
+    if (!vv) return;
+    const uydur = () => {
+      const alan = textareaRef.current;
+      if (alan && document.activeElement === alan) alan.closest("form")?.scrollIntoView({ block: "end" });
+    };
+    vv.addEventListener("resize", uydur);
+    return () => vv.removeEventListener("resize", uydur);
+  }, []);
+
   const pickFile = (next: File | null) => {
     if (next && next.size > MAX_FILE_BYTES) {
       setError("Dosya en fazla 10 MB olabilir.");
@@ -216,12 +246,15 @@ export function Thread({
     receipt = other
       ? seen.length
         ? `Görüldü ${clock(reads[other])}`
-        : "İletildi"
+        : "Gönderildi"
       : seen.length
         ? seen.length === others.length
           ? "Herkes gördü"
           : `${seen.length} kişi gördü`
-        : "İletildi";
+        : "Gönderildi";
+  } else if (lastMessage && lastMessage.sender_id === s.userId && !lastMessage.pending && !lastMessage.failed) {
+    /* Herkese açık kanalda okundu bilgisi tutulmuyor; yine de "gitti mi" sorusunun cevabı görünsün. */
+    receipt = "Gönderildi";
   }
 
   const copy = (message: Message) => {
@@ -366,7 +399,11 @@ export function Thread({
                     {message.failed ? (
                       <>
                         <span className="msg-failed">Gönderilemedi</span>
-                        <button type="button" onClick={async () => { const failure = await retryMessage(channel.id, message.id); if (failure) setError(failure); }}>Tekrar dene</button>
+                        <button type="button" onClick={async () => { const failure = await retryMessage(channel.id, message.id); setError(failure ?? ""); }}>Tekrar dene</button>
+                        {/* Metin kaybolmaz: düzeltip yeniden göndermek için yazma alanına geri alınır. */}
+                        {message.body && !message.attachment_name ? (
+                          <button type="button" onClick={() => { setDraft(message.body ?? ""); discardMessage(channel.id, message.id); setError(""); window.setTimeout(() => textareaRef.current?.focus(), 0); }}>Düzenle</button>
+                        ) : null}
                         <button type="button" onClick={() => discardMessage(channel.id, message.id)}>Kaldır</button>
                       </>
                     ) : message.pending ? (
@@ -384,6 +421,12 @@ export function Thread({
             </div>
           );
         })}
+        {/* Ekran okuyucuya son mesajın durumu: gönderiliyor → gönderildi / gönderilemedi. */}
+        <span className="sr-only" aria-live="polite">
+          {lastMessage && lastMessage.sender_id === s.userId
+            ? lastMessage.pending ? "Mesaj gönderiliyor" : lastMessage.failed ? "Mesaj gönderilemedi" : receipt ? `Mesaj: ${receipt}` : ""
+            : ""}
+        </span>
         {typingUsers.length ? (
           <div className="msg-line msg-typing" aria-live="polite">
             <div className="msg-bubble"><i /><i /><i /></div>

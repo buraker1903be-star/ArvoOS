@@ -50,6 +50,10 @@ export type MessagesState = {
 
 export type { Channel, Message, MessagesInit, Person };
 const PAGE_SIZE = 50;
+/** Ekranda olmayan konuşmaya mesaj geldi: { kanal, baslik, metin }. */
+export const MESAJ_GELDI_OLAYI = "arvo:mesaj-geldi";
+/** Mesaj penceresini aç; detail.kanal verilirse o konuşmayla. */
+export const MESAJLARI_AC_OLAYI = "arvo:open-messages";
 const BUCKET = "internal-message-files";
 const URL_TTL_SECONDS = 6 * 60 * 60;
 
@@ -305,6 +309,12 @@ function alertFor(message: Message) {
     body: isDirect ? text : `${sender.split(" ")[0]}: ${text}`,
     tag: message.channel_id,
   });
+  /* Panel önündeyken de kısa bir uyarı (messages-drawer → MesajUyarisi):
+     eskiden yalnızca ses ve rozet vardı, hangi konuşmaya mesaj geldiği
+     görünmüyordu. Uyarıya basınca o konuşma açılır. */
+  window.dispatchEvent(new CustomEvent(MESAJ_GELDI_OLAYI, {
+    detail: { kanal: message.channel_id, baslik: isDirect ? sender : channel.name, metin: isDirect ? text : `${sender.split(" ")[0]}: ${text}` },
+  }));
 }
 
 function bumpChannel(message: Message) {
@@ -534,7 +544,13 @@ async function deliver(message: Message): Promise<string | null> {
   if (file && !attachmentPath) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80) || "dosya";
     attachmentPath = `${organizationId}/${message.channel_id}/${message.id}-${safeName}`;
-    const { error: uploadError } = await client.storage.from(BUCKET).upload(attachmentPath, file, { cacheControl: "3600", upsert: false });
+    const { error: yuklemeHatasi } = await client.storage.from(BUCKET).upload(attachmentPath, file, { cacheControl: "3600", upsert: false });
+    /* Yol mesaj kimliğinden türüyor: "zaten var" önceki denemenin dosyayı
+       yüklediği ama yanıtın kaybolduğu demek, yeniden yüklemeye gerek yok.
+       Eskiden tekrar denemede yükleme bu hatayla düşüyor ve mesaj hiç
+       gönderilemiyordu. */
+    const zatenVar = Boolean(yuklemeHatasi && /exist|duplicate|409/i.test(`${yuklemeHatasi.message} ${(yuklemeHatasi as { statusCode?: string }).statusCode ?? ""}`));
+    const uploadError = zatenVar ? null : yuklemeHatasi;
     if (uploadError) {
       patchMessage(message.channel_id, message.id, { pending: false, failed: true });
       return "Dosya yüklenemedi: " + uploadError.message;
@@ -557,6 +573,19 @@ async function deliver(message: Message): Promise<string | null> {
     attachment_mime: message.attachment_mime,
     attachment_size: message.attachment_size,
   });
+  /*
+    AYNI KİMLİKLE İKİNCİ EKLEME = ZATEN GÖNDERİLDİ (13.12.2026). Kimlik
+    tarayıcıda üretiliyor ve tekrar denemede aynı kalıyor; ilk deneme
+    sunucuya ulaşıp yanıtı kaybolduysa ikinci ekleme birincil anahtardan
+    (23505) düşer. Eskiden bu da "gönderilemedi" sayılıyordu ve kullanıcı
+    tekrar tekrar denerken mesaj aslında bir kez gitmiş oluyordu. Kimlik
+    aynı kaldığı sürece tekrar deneme hiçbir koşulda ikinci mesaj üretmez.
+  */
+  if (error && (error as { code?: string }).code === "23505") {
+    localFiles.delete(message.id);
+    patchMessage(message.channel_id, message.id, { pending: false, failed: false });
+    return null;
+  }
   if (error) {
     if (attachmentPath && file) {
       void client.storage.from(BUCKET).remove([attachmentPath]);
@@ -572,7 +601,8 @@ async function deliver(message: Message): Promise<string | null> {
 
 export async function retryMessage(channelId: string, id: string) {
   const message = state.messages[channelId]?.find((item) => item.id === id);
-  if (!message) return null;
+  /* Gönderilmekte olan mesaj ikinci kez yollanmaz (çift tıklama). */
+  if (!message || message.pending) return null;
   patchMessage(channelId, id, { pending: true, failed: false });
   return deliver({ ...message, attachment_path: null });
 }

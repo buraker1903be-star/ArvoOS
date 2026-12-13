@@ -96,6 +96,8 @@ async function kur(): Promise<Pg> {
   /* İK prim kabulü (10.12.2026): kural, atama geçmişi, imzalı sözleşme, tahsilat/iade, hedef. FINANS'ın müşteri kayıtlarını kullanır. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_PRIM === "1") await db.exec(PRIM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_BILDIRIM === "1") await db.exec(BILDIRIM_TOHUMU);
+  /* Kurum içi mesajlar (13.12.2026): modül açık, Deniz–Merve bire bir sohbet, grup ve başka kurumda bir sohbet (erişim sınaması). */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MESAJ === "1") await db.exec(MESAJ_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -2111,6 +2113,68 @@ insert into public.crm_internal_comments (id, organization_id, opportunity_id, c
 values ('abab6b00-0000-4000-8000-000000000021', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001', 'request',
         'abab2000-0000-4000-8000-000000000001', 'Hakan Bey regresyon bölümünü cuma gününe kadar istiyor; veri setini bugün gönderecek.',
         '${AKADEMIK_SATIS}', now() - interval '5 minutes')
+on conflict (id) do nothing;
+`;
+
+const MESAJ_DIS_KULLANICI = "abab8e00-0000-4000-8000-000000000001";
+const MESAJ_TOHUMU = `
+insert into public.arvo_modules (code, name, description, sort_order, is_active)
+values ('messages', 'Mesajlar', 'Kurum içi mesajlaşma', 60, true) on conflict do nothing;
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code = 'messages'
+on conflict do nothing;
+
+insert into public.message_channels (id, organization_id, name, description, is_private, created_by, created_at, updated_at, channel_type, direct_key) values
+  ('abab8c00-0000-4000-8000-000000000001', '${AKADEMIK}', 'direct:${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}', 'Kişiye özel ekip sohbeti', true,
+   '${AKADEMIK_YONETICI}', now() - interval '3 days', now(), 'direct', '${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}'),
+  ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', 'Satış ekibi', 'Satış ekibinin ortak sohbeti', true,
+   '${AKADEMIK_SEF}', now() - interval '10 days', now(), 'group', null),
+  ('abab8c00-0000-4000-8000-000000000003', '${AKADEMIK}', 'direct:${AKADEMIK_YONETICI}:${AKADEMIK_SEF}', 'Kişiye özel ekip sohbeti', true,
+   '${AKADEMIK_SEF}', now() - interval '6 days', now(), 'direct', '${AKADEMIK_YONETICI}:${AKADEMIK_SEF}')
+on conflict (id) do nothing;
+
+insert into public.message_channel_members (channel_id, organization_id, user_id, created_at, channel_created_by, channel_direct_key) values
+  ('abab8c00-0000-4000-8000-000000000001', '${AKADEMIK}', '${AKADEMIK_YONETICI}', now() - interval '3 days', '${AKADEMIK_YONETICI}', '${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}'),
+  ('abab8c00-0000-4000-8000-000000000001', '${AKADEMIK}', '${AKADEMIK_SATIS}', now() - interval '3 days', '${AKADEMIK_YONETICI}', '${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}'),
+  ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', '${AKADEMIK_YONETICI}', now() - interval '10 days', '${AKADEMIK_SEF}', null),
+  ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', '${AKADEMIK_SATIS}', now() - interval '10 days', '${AKADEMIK_SEF}', null),
+  ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', '${AKADEMIK_SATIS2}', now() - interval '10 days', '${AKADEMIK_SEF}', null),
+  ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', '${AKADEMIK_SEF}', now() - interval '10 days', '${AKADEMIK_SEF}', null),
+  ('abab8c00-0000-4000-8000-000000000003', '${AKADEMIK}', '${AKADEMIK_YONETICI}', now() - interval '6 days', '${AKADEMIK_SEF}', '${AKADEMIK_YONETICI}:${AKADEMIK_SEF}'),
+  ('abab8c00-0000-4000-8000-000000000003', '${AKADEMIK}', '${AKADEMIK_SEF}', now() - interval '6 days', '${AKADEMIK_SEF}', '${AKADEMIK_YONETICI}:${AKADEMIK_SEF}')
+on conflict do nothing;
+
+/* Sıra önemli: kanal özeti (son mesaj, önizleme) tetikleyiciyle güncelleniyor. */
+insert into public.internal_messages (id, organization_id, channel_id, sender_id, body, created_at) values
+  ('abab8d00-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000003', '${AKADEMIK_SEF}', 'Aylık satış raporunu cuma sabahına kadar paylaşabilir misin?', now() - interval '5 days'),
+  ('abab8d00-0000-4000-8000-000000000002', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000003', '${AKADEMIK_YONETICI}', 'Olur, perşembe akşamı gönderirim.', now() - interval '5 days' + interval '20 minutes'),
+  ('abab8d00-0000-4000-8000-000000000011', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000002', '${AKADEMIK_SEF}', 'Bu hafta tez danışmanlığı talepleri arttı; dönüşleri aynı gün yapalım.', now() - interval '1 day 4 hours'),
+  ('abab8d00-0000-4000-8000-000000000012', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000002', '${AKADEMIK_SATIS2}', 'Elimdeki üç talebe bugün dönüyorum.', now() - interval '1 day 3 hours'),
+  ('abab8d00-0000-4000-8000-000000000021', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000001', '${AKADEMIK_YONETICI}', 'Merve, Hakan Bey''in teklifi bugün çıkabilir mi?', now() - interval '3 hours'),
+  ('abab8d00-0000-4000-8000-000000000022', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000001', '${AKADEMIK_SATIS}', 'Taslak hazır, fiyatı Selin Hanım''la netleştiriyorum.', now() - interval '2 hours 40 minutes'),
+  ('abab8d00-0000-4000-8000-000000000023', '${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000001', '${AKADEMIK_SATIS}', 'Öğleden sonra gönderiyorum, size de kopya düşerim.', now() - interval '25 minutes')
+on conflict (id) do nothing;
+
+insert into public.message_read_states (organization_id, channel_id, user_id, last_read_at, updated_at) values
+  ('${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000003', '${AKADEMIK_YONETICI}', now() - interval '4 days', now() - interval '4 days'),
+  ('${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000003', '${AKADEMIK_SEF}', now() - interval '4 days', now() - interval '4 days'),
+  ('${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000002', '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day'),
+  ('${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000001', '${AKADEMIK_YONETICI}', now() - interval '3 hours', now() - interval '3 hours'),
+  ('${AKADEMIK}', 'abab8c00-0000-4000-8000-000000000001', '${AKADEMIK_SATIS}', now() - interval '20 minutes', now() - interval '20 minutes')
+on conflict do nothing;
+
+/* BAŞKA KURUM: Demo kurumunda bir kullanıcı ve onun sohbeti. Deniz bu
+   sohbeti okuyamamalı; dış kullanıcı da AkademikMerkez sohbetine yazamamalı. */
+insert into auth.users (id, email) values ('${MESAJ_DIS_KULLANICI}', 'dis.kullanici@ornek.test') on conflict do nothing;
+insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${MUSTERI}', '${MESAJ_DIS_KULLANICI}', 'member', '{}'::jsonb, true, now(), false) on conflict do nothing;
+insert into public.message_channels (id, organization_id, name, description, is_private, created_by, created_at, updated_at, channel_type, direct_key)
+values ('abab8c00-0000-4000-8000-0000000000f1', '${MUSTERI}', 'Dış kurum ekibi', 'Başka kurumun sohbeti', false, '${MESAJ_DIS_KULLANICI}', now() - interval '2 days', now(), 'group', null)
+on conflict (id) do nothing;
+insert into public.message_channel_members (channel_id, organization_id, user_id, created_at, channel_created_by)
+values ('abab8c00-0000-4000-8000-0000000000f1', '${MUSTERI}', '${MESAJ_DIS_KULLANICI}', now() - interval '2 days', '${MESAJ_DIS_KULLANICI}') on conflict do nothing;
+insert into public.internal_messages (id, organization_id, channel_id, sender_id, body, created_at)
+values ('abab8d00-0000-4000-8000-0000000000f1', '${MUSTERI}', 'abab8c00-0000-4000-8000-0000000000f1', '${MESAJ_DIS_KULLANICI}', 'Başka kurumun gizli mesajı', now() - interval '2 days')
 on conflict (id) do nothing;
 `;
 
