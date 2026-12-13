@@ -7,6 +7,8 @@ import { MarkaLogosu, type DigerUygulama } from "../panel-navigation";
 import { aramaAnahtari, etkinUygulama, mobilAltCubuk, type OsUygulama } from "./os-apps";
 import { etkinBolum } from "./os-bolumler";
 import { OsSimge } from "./os-icons";
+import { UygulamalarPenceresi, type UygulamalarPenceresiTutamagi } from "./os-uygulamalar-penceresi";
+import type { ArvoUrunu } from "./uygulama-penceresi";
 import { masaustuAbone, masaustuMu, yanMenuAbone, yanMenuDarMi, yanMenuTercihiniUygula } from "./gezinme-istemci";
 import "./os-navigasyon.css";
 import "./os-yanmenu.css";
@@ -45,11 +47,18 @@ import "./os-musteri-kabugu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
+export function OsNavigasyon({ uygulamalar, digerUygulamalar, arvoUrunleri, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
   uygulamalar: OsUygulama[];
   /** Panelim (12.12.2026): telefon alt çubuğunda kişinin sırası ve menüde gizledikleri. */
   mobilTercih?: { sira: string[]; gizli: string[] };
   digerUygulamalar: DigerUygulama[];
+  /*
+    Müşteri paneli (13.12.2026): verilince "Uygulamalar" YENİ pencereyi
+    açar (os-uygulamalar-penceresi.tsx: iki sütun, arama, Arvo ürünleri
+    sekmesi) ve `digerUygulamalar` kullanılmaz. Kurucu konsolu vermiyor;
+    orada aşağıdaki eski pencere kalıyor (konsol bu işin kapsamı dışında).
+  */
+  arvoUrunleri?: ArvoUrunu[];
   /**
    * Masaüstü/tablette altta dock yerine SOL MENÜ (kurucu konsolu).
    * Telefon her iki durumda da alt çubuk kullanır; liste, rota, yetki
@@ -155,8 +164,16 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   /** Son açılan modül: geri dönüşte odak onun satırına gidiyor. */
   const sonModul = useRef<string | null>(null);
 
+  const yeniPencere = useRef<UygulamalarPenceresiTutamagi>(null);
+
   /** @param modul verilirse pencere doğrudan o modülün bölümlerinde açılır. */
   const ac = (modul?: string) => {
+    if (arvoUrunleri) {
+      setPanelModul(modul ?? null);
+      setPencereAcik(true);
+      yeniPencere.current?.ac(modul);
+      return;
+    }
     setArama("");
     setPanelModul(modul ?? null);
     sonModul.current = modul ?? null;
@@ -239,7 +256,10 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
         </button>
       </nav>
 
-      <dialog
+      {arvoUrunleri ? (
+        <UygulamalarPenceresi ref={yeniPencere} uygulamalar={uygulamalar} urunler={arvoUrunleri} onKapat={() => { setPencereAcik(false); setPanelModul(null); }} />
+      ) : null}
+      {arvoUrunleri ? null : <dialog
         ref={pencere}
         className="os-uygulamalar"
         aria-labelledby="os-uygulamalar-baslik"
@@ -368,7 +388,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           ) : null}
           {!acikModul && !bulunanlar.length && !bulunanUrunler.length ? <p className="os-uygulamalar-bos" role="status">“{arama.trim()}” ile eşleşen uygulama yok.</p> : null}
         </div>
-      </dialog>
+      </dialog>}
     </>
   );
 }

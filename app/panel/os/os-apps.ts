@@ -60,7 +60,12 @@ export type OsUygulama = {
   alan?: string;
 };
 
-export type OsSayfa = { label: string; href: string; uygulama: string };
+/*
+  `bolum`: bölümün KENDİ adı (Uygulamalar penceresinin sağ sütunu). `label`
+  Ctrl+K içindir ve "Genel Bakış"ı "CRM genel bakış" diye ayırt eder; pencere
+  sayfayı zaten modülün altında gösterdiği için kısa adı kullanır.
+*/
+export type OsSayfa = { label: string; href: string; uygulama: string; bolum?: string };
 
 const GRUP_IKONU: Record<string, OsIkon> = {
   crm: "crm",
@@ -208,7 +213,7 @@ export function etkinUygulama(uygulamalar: OsUygulama[], yol: string): OsUygulam
   yettiği bölümleri önerilir.
 */
 export function osSayfalari(uygulamalar: OsUygulama[]): OsSayfa[] {
-  const sayfalar: OsSayfa[] = uygulamalar.flatMap((u) => (u.bolumler ?? []).map((b) => ({ label: b.label === "Genel Bakış" ? `${u.label} genel bakış` : b.label, href: b.href, uygulama: u.key })));
+  const sayfalar: OsSayfa[] = uygulamalar.flatMap((u) => (u.bolumler ?? []).map((b) => ({ label: b.label === "Genel Bakış" ? `${u.label} genel bakış` : b.label, href: b.href, uygulama: u.key, bolum: b.label })));
   // Bölümü olmayan, yalnızca başlatıcıdaki uygulamalar (WhatsApp) Ctrl+K'da da bulunsun.
   for (const u of uygulamalar) if (u.yalnizBaslatici) sayfalar.push({ label: u.label, href: u.href, uygulama: u.key });
   sayfalar.push({ label: "Bildirimler", href: "/panel/notifications", uygulama: "home" });

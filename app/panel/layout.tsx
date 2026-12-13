@@ -31,6 +31,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
 import { ArvoOsIsareti, ArvoOsLogosu } from "./os/arvoos-markasi";
 import { OsNavigasyon } from "./os/os-navigasyon";
+import { arvoUrunleri } from "./os/uygulama-penceresi";
 import { OsUstKonum } from "./os/os-baglam-cekmecesi";
 import { konsolUygulamalari } from "./os/konsol-apps";
 import { YANIT_BEKLEYEN_DURUMLAR } from "@/lib/destek-kuyrugu";
@@ -430,15 +431,6 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     Konsolda çizilmiyor: orada tek bir kurumun paneli açık değil.
   */
   const acikUrunler = new Set(((urunLisanslari ?? []) as { product: string }[]).map((satir) => satir.product));
-  const lisansliUrunler = [
-    /* ArvoLab kendi yolundan: tek kullanımlık oturum bağlantısıyla, ikinci
-       bir giriş ekranı görmeden. Yeni sekmede — kişi ArvoOS'taki işini
-       kaybetmesin. Kullanıcı tıklamasıyla açıldığı için yönlendirme
-       zinciri pencere engelleyicisine takılmıyor. */
-    { kod: "arvolab", ad: "ArvoLab", href: "/panel/uygulama/arvolab", ayniSekme: false, marka: "arvolab" as const },
-    { kod: "arc", ad: "ArvoARC", href: "https://arc.arvo-os.com", ayniSekme: false, marka: "arc" as const },
-    { kod: "randevu", ad: "ArvoCal", href: "https://cal.arvo-os.com", ayniSekme: false },
-  ].filter((uygulama) => acikUrunler.has(uygulama.kod));
 
   /*
     KURUCU KONSOLU (yonetim.arvo-os.com) uygulama ızgarasında, ama yalnızca
@@ -472,12 +464,20 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   // Okunmamış posta sayısı: sorgu ve gerekçesi yukarıda (postaSayimSorgusu).
   const postaOkunmamis = postaGorunur ? postaSayimi.count ?? 0 : 0;
 
-  const digerUygulamalar = [
-    ...lisansliUrunler,
-    ...(isPlatformOwner
-      ? [{ kod: "yonetim", ad: "Kurucu Konsolu", href: `https://${MANAGEMENT_HOST}/panel`, ayniSekme: false, marka: "yonetim" as const }]
-      : []),
-  ];
+  /*
+    "Uygulamalar → Arvo ürünleri" sekmesi (13.12.2026). ArvoOS, ArvoLab ve
+    ArvoCal her zaman görünür: lisanslı ürün "Aç", lisanssız ürün abonelik
+    yetkilisine Abonelik ve Faturalama, ötekine yalnızca durum. Eskiden
+    burada yalnızca lisanslı ürünler listeleniyordu ve ArvoCal'ın adresi
+    elle yazılıydı; karar ve adresler artık uygulama-penceresi.ts'te
+    (PRODUCT_APPS / ARC_APP). ArvoLab tek kullanımlık oturum
+    bağlantısıyla (/panel/uygulama/arvolab), ikinci bir giriş ekranı yok.
+  */
+  const urunSekmesi = arvoUrunleri({
+    acikUrunler,
+    abonelikYetkisi: izin("finance.lisans.yonet"),
+    ...(isPlatformOwner ? { konsolAdresi: `https://${MANAGEMENT_HOST}/panel` } : {}),
+  });
 
   // Beyaz etiket: kurum kendi marka rengini seçtiyse tüm panel vurgusu
   // (buton, aktif menü, rozet, odak halkası) o renge döner. Seçmediyse
@@ -601,7 +601,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       */}
       {sozlesmeGerekli ? null : <OsNavigasyon
         uygulamalar={uygulamalar}
-        digerUygulamalar={digerUygulamalar}
+        digerUygulamalar={[]}
+        arvoUrunleri={urunSekmesi}
         yanMenu
         altMenu="kat"
         yanMenuAdi="Ana menü"
