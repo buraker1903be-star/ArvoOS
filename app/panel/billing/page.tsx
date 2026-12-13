@@ -368,7 +368,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <button className="panel-primary" type="submit">Kartla öde · {product.feeYazisi}</button>
                     <small>Güvenli PayTR ödeme sayfasına yönlendirilirsiniz. {ODEME_UZAMA_KURALI}</small>
                   </form>
-                ) : <p className="abk-satir-not">{product.fee > 0 ? "Kartla ödeme şu an kullanılamıyor; Havale / EFT sekmesinden ödeyebilirsiniz." : "Aylık ücret henüz belirlenmedi. ArvoOS ile iletişime geçin."}</p>
+                ) : product.abone ? <p className="abk-satir-not">{product.fee > 0 ? "Kartla ödeme şu an kullanılamıyor; Havale / EFT sekmesinden ödeyebilirsiniz." : "Aylık ücret henüz belirlenmedi. ArvoOS ile iletişime geçin."}</p>
+                  /* Abone olunmayan üründe "Aylık ücret henüz belirlenmedi" yazmak, olmayan bir abonelik varmış gibi okunuyordu; o kartta yalnızca karşılaştırma bağlantısı kalır. */
+                  : null
               ) : null}
             </li>;
           })}
