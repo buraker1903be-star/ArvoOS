@@ -126,3 +126,14 @@ test("rolün göremediği modül ne dock'ta ne Uygulamalar panelinde (masaüstü
   assert.deepEqual([...birincil, ...digerleri].map((u) => u.key).sort(), liste.filter((u) => !u.profilMenusunde).map((u) => u.key).sort());
   assert.ok(birincil.length <= 4, "en fazla dört ana giriş");
 });
+
+test("Doçentlik hesaplayıcısı yalnızca başlatıcıda ve Ctrl+K'da; ana navigasyona girmez, CRM kapalıysa yok", () => {
+  const acik = osUygulamalari({ modules, role: "member", docentlik: true });
+  const d = acik.find((u) => u.key === "docentlik");
+  assert.equal(d?.href, "/panel/docentlik");
+  assert.equal(d?.yalnizBaslatici, true, "sol menü, dock ve alt çubuk yalnizBaslatici'yı göstermez");
+  assert.ok(osSayfalari(acik).some((s) => s.href === "/panel/docentlik"));
+  assert.ok(!mobilAltCubuk(acik).birincil.some((u) => u.key === "docentlik"));
+  assert.ok(!osUygulamalari({ modules, role: "member" }).some((u) => u.key === "docentlik"));
+  assert.ok(!osUygulamalari({ modules: modules.filter((m) => !["crm", "proposals"].includes(m.code)), role: "member", docentlik: true }).some((u) => u.key === "docentlik"));
+});

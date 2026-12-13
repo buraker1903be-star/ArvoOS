@@ -1,0 +1,21 @@
+/*
+  DOÇENTLİK ÖN DEĞERLENDİRME ÖZETİ (docentlik-ozeti.tsx, 13.12.2026).
+  Talep detayında ve operasyona devir çekmecesinde aynı görünür: işi devralan
+  uzman, satışçının adaya ne söylediğini (ön puan) ve kendi onaylı puanının
+  ayrı tutulduğunu tek bakışta görmeli. Eskiden bu bilgi yalnızca adayın
+  e-postayla gönderdiği JSON dosyasındaydı.
+*/
+.dozet { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface); }
+.dozet-bas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--os5-fs-govde); }
+.dozet-bas b { color: var(--ink); font-weight: 650; }
+.dozet-bas span, .dozet-bas time { color: var(--muted); font-size: var(--os5-fs-meta); }
+.dozet-puanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 14px; margin: 0; }
+.dozet-puanlar div { display: grid; gap: 2px; }
+.dozet-puanlar dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dozet-puanlar dd { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dozet-yok { color: var(--muted); font-size: var(--os5-fs-govde); font-weight: 500; }
+.dozet-eksikler { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: var(--danger); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.dozet-tamam { margin: 0; color: var(--os5-basari); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dozet-kriter { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dozet-ac { justify-self: start; color: var(--primary); font-size: var(--os5-fs-meta); font-weight: 600; text-decoration: none; }
+.dozet-ac:hover { text-decoration: underline; }

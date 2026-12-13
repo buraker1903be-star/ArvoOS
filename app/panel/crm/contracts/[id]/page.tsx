@@ -71,6 +71,7 @@ import { SOZLESME_BOLUMLERI, sozlesmeBolumuDuzenlenebilir, type SozlesmeBolumu }
 import { gunEkle } from "@/lib/crm-takip";
 import "./sozlesme-detay.css";
 import { OperasyonaAktar, type DevirHizmeti } from "./operasyona-aktar";
+import { talepDocentlikOzeti } from "@/lib/docentlik/erisim";
 import { akisSecimi, akisVerisiOku } from "@/lib/is-akisi-oku";
 import type { AlanYaniti } from "@/lib/is-akisi";
 import { isErisimKipi } from "@/lib/is-takibi";
@@ -324,6 +325,13 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         soruGonderebilir ? hizmetSablonlariniOku(supabase, membership.organization_id, soruHizmeti) : Promise.resolve([]),
       ])
     : [[], []];
+  /*
+    DOÇENTLİK ÖN DEĞERLENDİRMESİ (13.12.2026). Talebe teslim edilmiş bir
+    doçentlik formu varsa devir çekmecesi özetini gösterir: işi devralan
+    uzman, satışçının adaya söylediği ön puanı ve kendi onaylı puanının
+    ayrı tutulduğunu devirden önce görür. Yalnızca devredilebilirken okunur.
+  */
+  const docentlikOzeti = devredebilir ? await talepDocentlikOzeti(supabase, membership.organization_id, data.opportunity_id) : null;
   const { adim, kapanis } = sozlesmeAdimi({ status: data.status, view_count: data.view_count, workflow_id: data.workflow_id });
   const trackingUrl = `https://${publicHost}/takip`;
   const takipMetni = `Merhaba ${customer?.customer_name ?? ""},\n\n${brandName} üzerinden yürütülen dosyanızın güncel durumunu aşağıdaki bağlantıdan takip edebilirsiniz:\n\n${trackingUrl}\n\nTakip Kodunuz: ${data.tracking_code}\n\nBağlantıyı açtıktan sonra 6 haneli takip kodunuzu girerek dosyanızın mevcut durumunu görüntüleyebilirsiniz.\n\n${brandName}`;
@@ -803,7 +811,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
         no={no}
         durum={{ etiket: durumAdi, ton: statusTone(data.status) }}
         anaIslem={<>
-          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} hizmet={devirHizmeti} sorular={musteriSorulari} baslangicAcik={islem === "operasyona-aktar"} /> : null}
+          {devredebilir ? <OperasyonaAktar sozlesmeId={data.id} no={no} musteri={customer?.customer_name ?? musteri} alanlar={devirAlanlari} calisanlar={devirCalisanlari} hizmet={devirHizmeti} sorular={musteriSorulari} docentlik={docentlikOzeti} docentlikBaglanti={izin("crm.docentlik.kullan")} baslangicAcik={islem === "operasyona-aktar"} /> : null}
           {isBaglantisi ? <Link className="panel-primary" href={isBaglantisi}>{isKipi === "takip" ? "Operasyon işini takip et" : "İşe git"}</Link>
             : data.workflow_id ? null
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}

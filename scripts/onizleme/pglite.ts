@@ -100,6 +100,11 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MESAJ === "1") await db.exec(MESAJ_TOHUMU);
   /* Müşteri portalı ve soru-cevap devri (13.12.2026, 20261213191828): şablonlar + takip kodu sabit iki imzalı sözleşme. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_TOHUMU);
+  /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910): kurumda açık, örnek kriter setleri, iki aday talebi. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_DOCENTLIK === "1") {
+    const { readFileSync } = await import("node:fs");
+    await db.exec(docentlikTohumu(readFileSync(join(process.cwd(), "tests/fixtures/docentlik-saglik-kurallari.json"), "utf8")));
+  }
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -2177,6 +2182,86 @@ on conflict (id) do nothing;
 update public.crm_opportunities set stage = 'won'
 where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-0000000000f2');
 `;
+
+/*
+  DOÇENTLİK PUAN HESAPLAYICISI (13.12.2026, 20261213200910) —
+  `ARVOOS_ONIZLEME_DOCENTLIK=1` (AKADEMIK ile).
+    - Kurumda açık (docentlik_kurum_ayarlari; canlıda platform yazar).
+    - Sağlık Bilimleri · Mart 2027 için DOĞRULANMIŞ set: kuralları
+      tests/fixtures/docentlik-saglik-kurallari.json, yani ArvoLab'in
+      index.html eşiklerinden türetilmiş ÖRNEK. Kaynak notu bunu açıkça
+      söylüyor: resmî ÜAK metniyle karşılaştırılmadı, gerçek kurumda bu set
+      yönetici tarafından resmî metinle doğrulanmadan kullanılmaz.
+    - Sağlık Bilimleri · Ekim 2027 için yalnızca TASLAK: o döneme
+      teslim edilen form "Kriter doğrulaması bekleniyor" olarak kalır.
+    - D1 Dr. Ayşe Demir: Merve'nin talebi, kabul edilmiş teklif ve devir
+      bekleyen imzalı sözleşme (SZL-DOC1) — devir çekmecesindeki özet.
+    - D2 Dr. Murat Yıldız: açık talep; süresi DOLMUŞ bir bağlantısı var
+      (anahtar sabit, kabul betiği açar).
+  Ayrı bayrak: öteki kabullerin talep ve sözleşme sayıları değişmesin.
+*/
+export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
+function docentlikTohumu(kurallarJson: string): string {
+  const kurallar = JSON.stringify(JSON.parse(kurallarJson)).replace(/'/g, "''");
+  return `
+insert into public.docentlik_kurum_ayarlari (organization_id, acik) values ('${AKADEMIK}', true) on conflict do nothing;
+insert into public.docentlik_kriter_setleri
+  (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, kaynak_adi, kaynak_url, kaynak_tarihi,
+   dogrulayan_user_id, dogrulayan_ad, dogrulama_at, dogrulama_notu, created_by, created_at, updated_at)
+values
+  ('abab7200-0000-4000-8000-000000000001', '${AKADEMIK}', 'Sağlık Bilimleri', '2027-03', 1,
+   'Sağlık Bilimleri · Mart 2027 (önizleme örneği)', '${kurallar}'::jsonb, 'dogrulandi',
+   'Önizleme tohumu: ArvoLab hesaplayıcısındaki eşiklerden türetilmiş örnek', 'https://www.uak.gov.tr/', (now() at time zone 'Europe/Istanbul')::date,
+   '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', now() - interval '2 days',
+   'ÖRNEK: resmî ÜAK metniyle karşılaştırılmadı. Gerçek kullanımda yönetici eşikleri resmî metinle doğrulamalı.',
+   '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '2 days'),
+  ('abab7200-0000-4000-8000-000000000002', '${AKADEMIK}', 'Sağlık Bilimleri', '2027-10', 1,
+   'Sağlık Bilimleri · Ekim 2027 (taslak)', '${kurallar}'::jsonb, 'taslak',
+   null, null, null, null, null, null, null, '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day')
+on conflict (id) do nothing;
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values
+  ('abab2000-0000-4000-8000-0000000000d1', '${AKADEMIK}', 'Doçentlik başvuru danışmanlığı', 'Dr. Ayşe Demir', '0532 700 10 01', 'ayse.demir@ornek.test',
+   'proposal_ready', 0, 50, 'Web sitesi', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '9 days', now(),
+   '{"service_type":"Doçentlik danışmanlığı"}'::jsonb),
+  ('abab2000-0000-4000-8000-0000000000d2', '${AKADEMIK}', 'Doçentlik ön değerlendirme', 'Dr. Murat Yıldız', '0532 700 10 02', 'murat.yildiz@ornek.test',
+   'pre_review', 0, 30, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '5 days', now(),
+   '{"service_type":"Doçentlik danışmanlığı"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.crm_proposals
+  (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
+   access_token_hash, created_by, created_at, updated_at, view_count,
+   tax_status, tax_rate, net_amount, tax_amount, gross_amount,
+   payment_plan_type, payment_schedule, revision_no, responded_at, response_ip)
+values ('abab3000-0000-4000-8000-0000000010d1', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d1', 'TKL-DOC1',
+  'Doçentlik başvuru danışmanlığı teklifi', 2400000, 'TRY', 'accepted', repeat('d1c3', 16),
+  '${AKADEMIK_SATIS}', now() - interval '6 days', now() - interval '4 days', 1,
+  'included', 20.00, 2000000, 400000, 2400000, 'cash', '[]'::jsonb, 0, now() - interval '4 days', '10.0.0.8')
+on conflict (id) do nothing;
+insert into public.crm_contracts
+  (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency,
+   status, access_token_hash, created_by, created_at, updated_at, view_count,
+   payment_plan_type, payment_plan, payment_schedule, work_plan, due_date, imza_son_tarihi,
+   signed_name, signed_at, sent_at, tracking_code)
+values ('abab4000-0000-4000-8000-0000000010d1', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d1', 'abab3000-0000-4000-8000-0000000010d1',
+  'SZL-DOC1', 'Doçentlik başvuru danışmanlığı sözleşmesi', 'Kapsam teklifte yazılı.', 2400000, 'TRY',
+  'signed', repeat('d1d4', 16), '${AKADEMIK_SATIS}', now() - interval '4 days', now() - interval '1 day', 1,
+  'cash', 'Peşin', '[]'::jsonb, null, (now() at time zone 'Europe/Istanbul')::date + 60, null,
+  'Dr. Ayşe Demir', now() - interval '1 day', now() - interval '3 days', 'AKM7D1')
+on conflict (id) do nothing;
+update public.crm_opportunities set stage = 'won' where id = 'abab2000-0000-4000-8000-0000000000d1';
+insert into public.docentlik_formlari
+  (id, organization_id, opportunity_id, aday_ad, aday_eposta, temel_alan, donem, son_gecerlilik,
+   olusturan_user_id, olusturan_ad, created_at, updated_at)
+values ('abab7300-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d2', 'Dr. Murat Yıldız', 'murat.yildiz@ornek.test',
+  'Sağlık Bilimleri', '2027-03', now() - interval '1 day', '${AKADEMIK_SATIS}', 'Merve Arslan', now() - interval '15 days', now() - interval '1 day')
+on conflict (id) do nothing;
+insert into public.docentlik_form_baglantilari (form_id, anahtar)
+values ('abab7300-0000-4000-8000-000000000001', '${DOCENTLIK_SURESI_DOLMUS_ANAHTAR}') on conflict do nothing;
+`;
+}
 
 const MESAJ_TOHUMU = `
 insert into public.arvo_modules (code, name, description, sort_order, is_active)

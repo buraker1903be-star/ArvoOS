@@ -141,6 +141,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261213131748_belge_sablon_tasarimcisi.sql",
   // 13.12.2026: Satıştan operasyona soru-cevap devri (soru şablonları, sözleşmeye gönderilen sorular, takip kodundan cevap + satış/operasyon bildirimi). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261213191828_musteri_soru_cevap.sql",
+  // 13.12.2026: Doçentlik ön değerlendirme (kurum ayarı, sürümlü ve doğrulanan kriter setleri, adaya özel süreli form, sunucuda ön puan, ayrı uzman puanı, belge kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213200910_docentlik_on_degerlendirme.sql",
 ];
 
 /*

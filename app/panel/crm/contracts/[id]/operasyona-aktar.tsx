@@ -9,6 +9,7 @@ import { alanDegeriYazisi, type AlanYaniti } from "@/lib/is-akisi";
 import { AkisUyarisi } from "../../../components/hizmet-alanlari";
 import { SoruListesi, SoruOzeti } from "../../../components/musteri-sorulari";
 import type { MusteriSorusu } from "@/lib/musteri-sorulari";
+import { DocentlikOzeti, type DocentlikOzetVerisi } from "../../../components/docentlik-ozeti";
 import "../../../components/kayit-formu.css";
 import "./operasyona-aktar.css";
 
@@ -38,8 +39,10 @@ export type DevirHizmeti = { ad: string; akisYazisi: string; yanitlar: AlanYanit
   engellemez: cevaplar işe bağlı kalır, geç gelen cevap iş detayına
   yansır ve operasyon sorumlusuna bildirim gider. Devir notu ayrı alan.
 */
-export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik, hizmet = null, sorular = [] }: {
+export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, baslangicAcik, hizmet = null, sorular = [], docentlik = null, docentlikBaglanti = false }: {
   hizmet?: DevirHizmeti | null;
+  docentlik?: DocentlikOzetVerisi | null;
+  docentlikBaglanti?: boolean;
   sorular?: MusteriSorusu[];
   sozlesmeId: string;
   no: string;
@@ -71,6 +74,12 @@ export function OperasyonaAktar({ sozlesmeId, no, musteri, alanlar, calisanlar, 
                 {hizmet.yanitlar.map((y) => <div key={y.alan_id}><dt>{y.etiket}</dt><dd>{alanDegeriYazisi(y)}</dd></div>)}
               </dl>
               {hizmet.engel ? <AkisUyarisi metin={hizmet.engel} /> : null}
+            </>
+          ) : null}
+          {docentlik ? (
+            <>
+              <p className="kayit-formu-bolum">Doçentlik ön değerlendirmesi</p>
+              <DocentlikOzeti veri={docentlik} baglanti={docentlikBaglanti} />
             </>
           ) : null}
           {sorular.length ? (

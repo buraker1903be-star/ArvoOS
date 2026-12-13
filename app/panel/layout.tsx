@@ -80,6 +80,7 @@ import { sozlesmeOnayGerekli } from "@/lib/sozlesme/onay-durumu";
 import { OnizlemeSerit } from "./onizleme-serit";
 import { SozlesmeOnayi } from "./sozlesme-onayi";
 import { OsUstMarka, OsYanMarka } from "./os/os-yan-marka";
+import { docentlikAcikMi } from "@/lib/docentlik/erisim";
 
 /*
   SEKME BAŞLIĞI VE SİMGESİ KURUMUN (11.10.2026).
@@ -504,6 +505,9 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     Kurucu konsolu aşağıdaki eski kabukta kalıyor: orası tek bir kurumun
     çalışma alanı değil.
   */
+  /* Doçentlik hesaplayıcısı yalnızca açık kurumda ve yetkiliye; okuma yalnızca yetkili için yapılır. */
+  const docentlikGorur = !konsolHostu && izin("crm.docentlik.kullan") && modules.some((m) => m.code === "crm")
+    && await docentlikAcikMi(supabase, membership.organization_id);
   if (!konsolHostu) {
     const uygulamalar = osUygulamalari({
       modules,
@@ -511,6 +515,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       hiddenModuleKeys,
       posta: postaGorunur ? { okunmamis: postaOkunmamis } : null,
       mesajlar: messagesInit ? { okunmamis: messageUnreadCount } : null,
+      docentlik: docentlikGorur,
       erisim: { yetkiler, isPlatformOwner },
     });
     /*

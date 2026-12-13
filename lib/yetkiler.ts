@@ -84,6 +84,10 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "crm.sozlesme.yonet", modul: "crm", label: "Sözleşme yönetimi", aciklama: "Sözleşme hazırlar, imzaya gönderir, ek düzenler", varsayilan: YONETIM_VE_SEF },
       /* Müşteri soru şablonları (13.12.2026, 20261213191828): RLS owner/admin yazar. */
       { key: "crm.soru_sablonu.yonet", modul: "crm", label: "Müşteri soru şablonları", aciklama: "İmzalı sözleşmeden müşteriye gönderilen soru şablonlarını düzenler", varsayilan: YONETIM, rlsBagli: true },
+      /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910): kurumda açıksa (docentlik_kurum_ayarlari). Bağlantıyı RLS'te talebi görebilen oluşturur; uzman puanı owner/admin/manager, kriter seti owner/admin yazar. */
+      { key: "crm.docentlik.kullan", modul: "crm", label: "Doçentlik puan hesaplayıcısı", aciklama: "Adaya form bağlantısı oluşturur, ön puanı ve eksikleri görür", varsayilan: YONETIM_SEF_VE_SATIS, rlsBagli: true },
+      { key: "crm.docentlik.uzman", modul: "crm", label: "Doçentlik uzman onayı", aciklama: "Ön değerlendirmeye uzman onaylı puanı ayrı olarak girer", varsayilan: YONETIM_VE_SEF, rlsBagli: true },
+      { key: "crm.docentlik.kriter", modul: "crm", label: "Doçentlik kriter setleri", aciklama: "Temel alan ve dönem kriter setlerini düzenler ve resmî kaynakla doğrular", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.sozlesme.sil", modul: "crm", label: "Sözleşme silme", aciklama: "Sözleşme kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.firsat.sil", modul: "crm", label: "Talep/fırsat silme", aciklama: "Talep ve fırsat kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.musteri.sorgula", modul: "crm", label: "Müşteri sorgulama", aciklama: "Müşterinin tüm geçmişini (künye, teklif, sözleşme, iş) görür", varsayilan: YONETIM_VE_SEF, rlsBagli: true },

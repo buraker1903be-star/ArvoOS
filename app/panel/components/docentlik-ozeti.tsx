@@ -1,0 +1,59 @@
+import { TembelBaglanti as Link } from "./tembel-baglanti";
+import { DurumEtiketi } from "./ui";
+import { istanbulDateTime } from "@/lib/istanbul-date";
+import { donemAdi } from "@/lib/docentlik/beyan";
+import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
+import "./docentlik-ozeti.css";
+
+export type DocentlikOzetVerisi = {
+  id: string;
+  aday_ad: string;
+  temel_alan: string | null;
+  donem: string | null;
+  teslim_at: string | null;
+  kriter_durumu: "dogrulandi" | "bekleniyor" | null;
+  on_puan: OnPuan | null;
+  uzman_puan: number | string | null;
+  uzman_ad: string | null;
+};
+
+/*
+  DOÇENTLİK ÖN DEĞERLENDİRME ÖZETİ (13.12.2026). Talep detayında ve
+  Operasyona aktar çekmecesinde aynı cümle: beyana dayalı ön puan, uzman
+  onaylı puan (AYRI), kriter durumu ve ilk eksikler. Ön puan ile uzman
+  puanı yan yana ama ayrı etiketlerle — biri ötekinin yerine okunmasın.
+*/
+export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetVerisi; baglanti?: boolean }) {
+  const p = veri.on_puan;
+  const dogrulandi = veri.kriter_durumu === "dogrulandi" && p;
+  return (
+    <div className="dozet" data-durum={veri.kriter_durumu ?? "bekliyor"}>
+      <p className="dozet-bas">
+        <b>{veri.aday_ad}</b>
+        <span>{veri.temel_alan ?? "Temel alan seçilmedi"} · {donemAdi(veri.donem)}</span>
+        {veri.teslim_at ? <time dateTime={veri.teslim_at}>Teslim {istanbulDateTime(veri.teslim_at, { dateStyle: "medium", timeStyle: "short" })}</time> : null}
+      </p>
+      <dl className="dozet-puanlar">
+        <div>
+          <dt>Beyana dayalı ön puan</dt>
+          <dd>{dogrulandi ? puanYazisi(p.toplam) : <DurumEtiketi ton="warning">Kriter doğrulaması bekleniyor</DurumEtiketi>}</dd>
+        </div>
+        {dogrulandi ? <div><dt>Doktora sonrası</dt><dd>{puanYazisi(p.doktoraSonrasi)}</dd></div> : null}
+        <div>
+          <dt>Uzman onaylı puan</dt>
+          <dd>{veri.uzman_puan != null ? puanYazisi(Number(veri.uzman_puan)) : <span className="dozet-yok">Henüz yok</span>}</dd>
+        </div>
+      </dl>
+      {dogrulandi ? (
+        p.eksikler.length ? (
+          <ul className="dozet-eksikler" aria-label="Eksikler">
+            {p.eksikler.slice(0, 4).map((e) => <li key={e}>{e}</li>)}
+            {p.eksikler.length > 4 ? <li>+{p.eksikler.length - 4} eksik daha</li> : null}
+          </ul>
+        ) : <p className="dozet-tamam">Ön değerlendirmede eksik görünmüyor.</p>
+      ) : null}
+      {dogrulandi ? <p className="dozet-kriter">{p.kriter.ad} · sürüm {p.kriter.surum}</p> : null}
+      {baglanti ? <Link href={`/panel/docentlik/${veri.id}`} className="dozet-ac">Ön değerlendirmeyi aç</Link> : null}
+    </div>
+  );
+}

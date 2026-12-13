@@ -648,5 +648,100 @@
         "ad": "public.arvo_tracking_soru_yanitla"
       }
     ]
+  },
+  {
+    "migration": "20261213200910_docentlik_on_degerlendirme",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kurum_ayarlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_formlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_form_baglantilari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_form_belgeleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_rol"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_dondur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_taslagi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_olustur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_iptal"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_uzman_puani_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aday_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik_form"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_taslak_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_belge_ekle"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_belge_sil"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_dondur",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_formu_koru",
+        "tablo": "public.docentlik_formlari"
+      }
+    ]
   }
 ]

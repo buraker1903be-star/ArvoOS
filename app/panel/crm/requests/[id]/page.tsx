@@ -47,6 +47,8 @@ import { talepEylemleri } from "@/lib/crm-kayit-eylemleri";
 import { TALEP_BOLUMLERI, talepBolumuDuzenlenebilir, type TalepBolumu } from "@/lib/crm-bolumler/talep";
 import { gunEkle } from "@/lib/crm-takip";
 import { todayInIstanbul } from "@/lib/istanbul-date";
+import { docentlikAcikMi, talepDocentlikOzeti } from "@/lib/docentlik/erisim";
+import { DocentlikOzeti } from "../../../components/docentlik-ozeti";
 
 /*
   TALEP DETAYI (2026-10): üç sütun.
@@ -434,6 +436,15 @@ export default async function RequestDetailPage({
     </div>
   );
 
+  /*
+    DOÇENTLİK (13.12.2026). Hesaplayıcı kurumda açıksa talepten aday
+    formu gönderilir ve son teslimin özeti burada görünür. Bağlantı
+    oluşturma yetkisi olmayan ama talebi görebilen kişi (ör. şef) yalnızca
+    özeti görür; hesaplayıcı kapalı kurumda bölüm hiç çizilmez.
+  */
+  const docentlikAcik = await docentlikAcikMi(supabase, membership.organization_id);
+  const docentlikOzeti = docentlikAcik ? await talepDocentlikOzeti(supabase, membership.organization_id, item.id, true) : null;
+  const docentlikGonderir = docentlikAcik && izin("crm.docentlik.kullan");
   const bagli = (
     <div className="detay-kart">
       <Bolum id="baglantilar" baslik="Bu talebin kayıtları" simge="baglanti">
@@ -462,6 +473,12 @@ export default async function RequestDetailPage({
           ) : <p className="detay-bos">Henüz teklif yok.</p>}
         </div>
       </Bolum>
+      {docentlikOzeti || docentlikGonderir ? (
+        <Bolum id="docentlik" baslik="Doçentlik ön değerlendirmesi" simge="belge">
+          {docentlikOzeti ? <DocentlikOzeti veri={docentlikOzeti} baglanti={docentlikGonderir} /> : <p className="detay-bos">Bu talep için teslim edilmiş doçentlik formu yok.</p>}
+          {docentlikGonderir ? <p><Link href={`/panel/docentlik?talep=${item.id}`}>Doçentlik formu gönder</Link></p> : null}
+        </Bolum>
+      ) : null}
       <Bolum id="musteri-gecmisi" baslik="Müşterinin diğer kayıtları" simge="kisi">
         <div className="talep-gecmis">
           {gecmis && gecmis.total ? (

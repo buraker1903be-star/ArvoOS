@@ -82,6 +82,7 @@ export function osUygulamalari({
   hiddenModuleKeys,
   posta,
   mesajlar,
+  docentlik,
   erisim,
 }: {
   modules: PanelModule[];
@@ -89,6 +90,8 @@ export function osUygulamalari({
   hiddenModuleKeys?: Iterable<string>;
   posta?: { okunmamis: number } | null;
   mesajlar?: { okunmamis: number } | null;
+  /** Doçentlik puan hesaplayıcısı: kurumda açık + crm.docentlik.kullan (çağıran hesaplar). */
+  docentlik?: boolean;
   /** Bölümlerin yetki kuralları için; verilmezse yalnızca herkese açık bölümler. */
   erisim?: Omit<BolumErisimi, "modules">;
 }): OsUygulama[] {
@@ -133,6 +136,16 @@ export function osUygulamalari({
   }
   if (mesajlar) {
     uygulamalar.push({ key: "messages", label: "Mesajlar", href: "/panel/messages", ikon: "messages", yollar: ["/panel/messages"], rozet: mesajlar.okunmamis, yalnizBaslatici: true });
+  }
+  /*
+    Doçentlik Puan Hesaplayıcısı (13.12.2026): ilk aşamada yalnızca
+    AkademikMerkez'in yetkilileri. Ana navigasyonda (sol menü, dock, alt
+    çubuk) YOK; "Uygulamalar" penceresinden ve Ctrl+K'dan açılır.
+    Sayfası CRM'in içinde değil: CRM'in sol menüsüne bölüm olarak
+    girseydi ana navigasyona eklenmiş olurdu.
+  */
+  if (docentlik && gruplar.some((grup) => grup.key === "crm")) {
+    uygulamalar.push({ key: "docentlik", label: "Doçentlik Puan Hesaplayıcısı", href: "/panel/docentlik", ikon: "check", yollar: ["/panel/docentlik"], yalnizBaslatici: true });
   }
   uygulamalar.push({ key: "settings", label: "Ayarlar", href: "/panel/settings", ikon: "settings", yollar: ["/panel/settings"], profilMenusunde: true });
   return uygulamalar;

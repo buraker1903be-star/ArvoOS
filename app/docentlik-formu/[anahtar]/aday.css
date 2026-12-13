@@ -1,0 +1,127 @@
+/*
+  DOÇENTLİK ADAY FORMU (/docentlik-formu/[anahtar], 13.12.2026).
+  Kamusal sayfa panel CSS'ini yüklemez; görsel dil müşteri takip ekranıyla
+  aynı (status-lookup.css'in --trk-* paleti). Eskiden aday JSON dosyasını
+  indirip danışmana e-postayla gönderiyordu (ArvoLab index.html); form artık
+  bağlantıyla doldurulup doğrudan CRM kaydına teslim ediliyor.
+
+  TarihSecici paneli body'ye portal ile basılıyor, yani .status-lookup-shell
+  içindeki --trk-* değişkenlerini GÖRMÜYOR. Panelin beklediği değişkenler bu
+  yüzden kökte, yalnızca bu sayfa açıkken (:root:has(.dfa)) tanımlanır;
+  değerler panel-tokens.css ile aynı.
+*/
+:root:has(.dfa) {
+  --surface: #ffffff; --surface-2: #f7f7fa; --line: #e3e3e8; --line-soft: #eeeef2;
+  --ink: #0b1b2e; --ink-soft: #3a3a3c; --muted: #6e6e73;
+  --primary: #1b3050; --primary-strong: #0b1b2e; --primary-soft: #e8edf5;
+  --accent: #b28a49; --danger: #b83c3c; --danger-soft: #f9e9e7; --focus: rgba(178, 138, 73, .45);
+  --os5-fs-govde: 15px; --os5-hata: #b83c3c;
+  --os5-kontrol-h: 44px; --os5-kontrol-h-dokunma: 44px; --os5-kontrol-r: 10px; --os5-kontrol-dolgu: 12px;
+  --os5-kontrol-zemin: #ffffff; --os5-kontrol-zemin-pasif: #f2f2f7; --os5-kontrol-yazi: #0b1b2e;
+  --os5-kontrol-ipucu: #8e8e93; --os5-kontrol-kenarlik: #d8d8de; --os5-kontrol-kenarlik-hover: #b8b8c0;
+  --os5-kontrol-odak: #b28a49; --os5-odak-halka: 0 0 0 3px rgba(178, 138, 73, .28); --os5-sure-hizli: .15s;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]):has(.dfa) {
+    --surface: #0e1829; --surface-2: #0a1322; --line: #1f2b40; --line-soft: #172234;
+    --ink: #f3eee4; --ink-soft: #d2ccc2; --muted: #a39a8c;
+    --primary: #8497b5; --primary-strong: #c9d3e3; --primary-soft: #13243f;
+    --accent: #c9a66a; --danger: #f07a6f; --danger-soft: #3a1716; --focus: rgba(201, 166, 106, .5); --os5-hata: #f07a6f;
+    --os5-kontrol-zemin: #0a1322; --os5-kontrol-zemin-pasif: #0e1829; --os5-kontrol-yazi: #f3eee4;
+    --os5-kontrol-ipucu: #6f685e; --os5-kontrol-kenarlik: #26344c; --os5-kontrol-kenarlik-hover: #3a4a66;
+    --os5-kontrol-odak: #c9a66a; --os5-odak-halka: 0 0 0 3px rgba(201, 166, 106, .3);
+  }
+}
+html[data-theme="dark"]:has(.dfa) {
+  --surface: #0e1829; --surface-2: #0a1322; --line: #1f2b40; --line-soft: #172234;
+  --ink: #f3eee4; --ink-soft: #d2ccc2; --muted: #a39a8c;
+  --primary: #8497b5; --primary-strong: #c9d3e3; --primary-soft: #13243f;
+  --accent: #c9a66a; --danger: #f07a6f; --danger-soft: #3a1716; --focus: rgba(201, 166, 106, .5); --os5-hata: #f07a6f;
+  --os5-kontrol-zemin: #0a1322; --os5-kontrol-zemin-pasif: #0e1829; --os5-kontrol-yazi: #f3eee4;
+  --os5-kontrol-ipucu: #6f685e; --os5-kontrol-kenarlik: #26344c; --os5-kontrol-kenarlik-hover: #3a4a66;
+  --os5-kontrol-odak: #c9a66a; --os5-odak-halka: 0 0 0 3px rgba(201, 166, 106, .3);
+}
+
+.dfa-ekran { width: min(860px, 100%); margin: 0 auto; padding: 20px var(--trk-pad-r) 120px var(--trk-pad-l); }
+.dfa-bas { display: grid; gap: 8px; margin-bottom: 18px; }
+.dfa-bas h1 { color: var(--trk-ink); font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.dfa-bas p { color: var(--trk-ink-soft); font-size: 15px; line-height: 1.5; }
+
+.dfa-govde { display: grid; gap: 14px; }
+
+/* Adım şeridi: dar ekranda yatay kayar, numaralar dokunma hedefi kadar. */
+.dfa-adimlar { display: flex; gap: 6px; margin: 0; padding: 2px 0 6px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.dfa-adimlar::-webkit-scrollbar { display: none; }
+.dfa-adim { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px 0 6px; border: 1px solid var(--trk-line); border-radius: 999px; background: var(--trk-surface); color: var(--trk-muted); font: 600 13px var(--trk-font); white-space: nowrap; cursor: pointer; }
+.dfa-adim-no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--trk-fill); color: var(--trk-ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dfa-adim[data-gecti] .dfa-adim-no { background: var(--trk-success-soft); color: var(--trk-success); }
+.dfa-adim[aria-current="step"] { border-color: color-mix(in srgb, var(--trk-accent) 55%, var(--trk-line)); color: var(--trk-ink); }
+.dfa-adim[aria-current="step"] .dfa-adim-no { background: var(--trk-brand-600); color: #fff; }
+.dfa-adim:focus-visible { outline: 2px solid var(--trk-focus); outline-offset: 2px; }
+@media (max-width: 640px) { .dfa-adim:not([aria-current="step"]) .dfa-adim-ad { display: none; } .dfa-adim:not([aria-current="step"]) { padding-right: 6px; } }
+.dfa-ilerleme { color: var(--trk-muted); font-size: 13px; font-weight: 600; }
+
+.dfa-uyari { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.dfa-uyari[data-ton="hata"] { background: var(--trk-danger-soft); color: var(--trk-danger); }
+.dfa-uyari[data-ton="tamam"] { background: var(--trk-success-soft); color: var(--trk-success); }
+.dfa-uyari ul { margin: 6px 0 0; padding-left: 18px; }
+
+.dfa-form { display: grid; gap: 14px; }
+.dfa-adim-kart { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--trk-line-soft); border-radius: 18px; background: var(--trk-surface); box-shadow: var(--trk-shadow-sm); }
+.dfa-adim-kart[hidden] { display: none; }
+.dfa-adim-kart h2 { color: var(--trk-ink); font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.dfa-adim-kart h3 { margin-top: 6px; color: var(--trk-ink-soft); font-size: 15px; font-weight: 650; }
+.dfa-not { color: var(--trk-muted); font-size: 14px; line-height: 1.5; }
+
+.dfa-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.dfa-izgara[hidden] { display: none; }
+@media (max-width: 640px) { .dfa-izgara { grid-template-columns: minmax(0, 1fr); } }
+.dfa-alan { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.dfa-alan[data-genis] { grid-column: 1 / -1; }
+.dfa-etiket { color: var(--trk-ink-soft); font-size: 13px; font-weight: 600; }
+.dfa-etiket b { color: var(--trk-danger); }
+.dfa-aciklama { color: var(--trk-muted); font-size: 12px; line-height: 1.4; }
+/* Ham alanlar: iOS 16px altındaki yazıda odakta yakınlaştırdığı için 16px. */
+.dfa-alan :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--os5-kontrol-kenarlik); border-radius: 10px;
+  background: var(--os5-kontrol-zemin); color: var(--trk-ink); font: 400 16px var(--trk-font); line-height: 1.35;
+}
+.dfa-alan textarea { resize: vertical; }
+.dfa-alan input[type="file"] { min-height: 44px; padding: 8px 0; color: var(--trk-ink-soft); font: 400 14px var(--trk-font); }
+.dfa-alan :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--os5-kontrol-odak); box-shadow: var(--os5-odak-halka); }
+
+.dfa-secenekler { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.dfa-secenekler legend { margin-bottom: 6px; color: var(--trk-ink-soft); font-size: 13px; font-weight: 600; }
+.dfa-secenekler label, .dfa-isaret { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; color: var(--trk-ink); font-size: 15px; line-height: 1.4; cursor: pointer; }
+.dfa-secenekler input, .dfa-isaret input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--trk-brand-600); }
+.dfa-isaret { grid-column: 1 / -1; }
+.dfa-beyan { padding: 12px 14px; border-radius: 12px; background: var(--trk-surface-2); }
+
+.dfa-yayinlar { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dfa-yayin { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--trk-line); border-radius: 14px; background: var(--trk-surface-2); }
+.dfa-yayin-bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--trk-ink); font-size: 14px; font-weight: 650; }
+
+.dfa-bag { min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--trk-danger); font: 600 14px var(--trk-font); cursor: pointer; }
+.dfa-bag:disabled { opacity: .5; cursor: progress; }
+.dfa-ikincil { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--trk-line); border-radius: 12px; background: var(--trk-surface); color: var(--trk-ink); font: 600 15px var(--trk-font); cursor: pointer; justify-self: start; }
+.dfa-ikincil:disabled { opacity: .5; cursor: default; }
+.dfa-ikincil:focus-visible, .dfa-bag:focus-visible { outline: 2px solid var(--trk-focus); outline-offset: 2px; }
+
+.dfa-belgeler { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dfa-belgeler li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--trk-line); border-radius: 12px; color: var(--trk-ink); font-size: 14px; overflow-wrap: anywhere; }
+.dfa-belgeler small { color: var(--trk-muted); font-size: 12px; }
+
+.dfa-gonder { width: 100%; }
+
+/* Alt çubuk: telefonda başparmağın altında kalsın diye yapışkan. */
+.dfa-cubuk { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--trk-pad-l)); padding: 10px var(--trk-pad-r) max(10px, env(safe-area-inset-bottom)) var(--trk-pad-l); border-top: 1px solid var(--trk-line-soft); background: var(--trk-glass); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); }
+.dfa-ileri { min-height: 44px; margin-left: auto; padding: 0 22px; font-size: 15px; }
+.dfa-cubuk .dfa-ikincil { padding: 0 12px; }
+.dfa-kayit { color: var(--trk-muted); font-size: 12px; text-align: right; }
+
+.dfa-durum { display: grid; gap: 10px; margin-top: 24px; padding: 24px; border: 1px solid var(--trk-line-soft); border-radius: 18px; background: var(--trk-surface); box-shadow: var(--trk-shadow-sm); }
+.dfa-durum h1 { color: var(--trk-ink); font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.dfa-durum p { color: var(--trk-ink-soft); font-size: 15px; line-height: 1.55; }
+.dfa-durum[data-durum="teslim"] h1 { color: var(--trk-success); }
+.dfa-durum:is([data-durum="iptal"], [data-durum="suresi_doldu"]) h1 { color: var(--trk-warning); }
+.dfa-belgeler li > span { display: grid; gap: 2px; min-width: 0; }

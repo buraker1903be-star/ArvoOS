@@ -1,0 +1,175 @@
+import type { Metadata } from "next";
+import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
+import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
+import { MobilSatir } from "../crm/table-cells";
+import { SatirTiklama } from "../crm/satir-tiklama";
+import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
+import { docentlikBaglami, KRITER_SUTUNLARI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
+import { donemAdi, donemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
+import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, FORM_SEKMELERI, formDurumu, formSekmesi, type FormSekmesi } from "@/lib/docentlik/form-durumu";
+import { puanYazisi } from "@/lib/docentlik/puan";
+import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
+import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo, SAYFA_BOYU } from "@/lib/liste-sayfalama";
+import { kimlikMi } from "@/lib/kimlik";
+import { simdi } from "../os/genel-bakis";
+import { YeniBaglantiCekmecesi } from "./yeni-baglanti";
+import { KriterSetleri } from "./kriter-setleri";
+import "../crm/crm.css";
+import "../crm/crm-liste.css";
+import "../crm/kayit-detay/kayit-detay.css";
+import "./docentlik.css";
+
+export const metadata: Metadata = { title: "Doçentlik Puan Hesaplayıcısı" };
+
+type FormSatiri = {
+  id: string; opportunity_id: string; aday_ad: string; temel_alan: string | null; donem: string | null;
+  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; kriter_durumu: "dogrulandi" | "bekleniyor" | null;
+  on_puan: { toplam?: number } | null; uzman_puan: number | string | null; olusturan_ad: string | null; created_at: string;
+  crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
+};
+
+/*
+  DOÇENTLİK PUAN HESAPLAYICISI (13.12.2026). Uygulamalar penceresinden
+  açılır, ana navigasyonda yok. İki sekme: adaya gönderilen formlar ve
+  kriter setleri. Süzgeç, sayma ve sayfalama sunucuda; sekme sayıları
+  listeyle AYNI süzgeç kurucudan (AGENTS.md → Liste sayfaları).
+*/
+export default async function DocentlikSayfasi({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const parametreler = await searchParams;
+  const context = await docentlikBaglami("crm.docentlik.kullan");
+  const { supabase, membership, izin } = context;
+  const kurum = membership.organization_id;
+  const kriterSekmesi = parametreler.sekme === "kriterler";
+  const secili: FormSekmesi = formSekmesi(parametreler.durum);
+  const sayfaNo = sayfaNumarasi(parametreler.sayfa);
+  const anIso = new Date(simdi()).toISOString();
+
+  /* Tek süzgeç kurucu: hem liste hem sekme sayıları buradan. */
+  const temel = (sutunlar: string, sayim: boolean, bas = false) =>
+    supabase.from("docentlik_formlari").select(sutunlar, sayim ? { count: "exact", head: bas } : undefined).eq("organization_id", kurum);
+  type Sorgu = ReturnType<typeof temel>;
+  const suz = (q: Sorgu, sekme: FormSekmesi): Sorgu => {
+    if (sekme === "acik") return q.is("teslim_at", null).is("iptal_at", null).gt("son_gecerlilik", anIso);
+    if (sekme === "teslim") return q.not("teslim_at", "is", null);
+    if (sekme === "kapali") return q.is("teslim_at", null).or(`iptal_at.not.is.null,son_gecerlilik.lte.${anIso}`);
+    return q;
+  };
+  const sayac = (sekme: FormSekmesi) => suz(temel("id", true, true), sekme);
+
+  const [bas, son] = sayfaAraligi(sayfaNo);
+  const [liste, ...sayimlar] = await Promise.all([
+    suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,crm_opportunities(title,customer_name)", true), secili)
+      .order("created_at", { ascending: false }).range(bas, son),
+    ...FORM_SEKMELERI.map((s) => sayac(s.kod)),
+  ]);
+  // Aralık dışı sayfa yönlendirilmez, yerinde "Bu sayfa bulunamadı" çizilir (sayfa içi redirect panelde React #310 bırakıyordu).
+  const aralikDisi = aralikDisiMi(liste.error);
+  if (liste.error && !aralikDisi) throw new Error("Doçentlik formları okunamadı: " + liste.error.message);
+  for (const s of sayimlar) if (s.error) throw new Error("Form sayıları okunamadı: " + s.error.message);
+  const formlar = (liste.data ?? []) as unknown as FormSatiri[];
+  const sonSayfa = sonSayfaNo(liste.count, formlar.length, sayfaNo);
+
+  // Kriter setleri: sekme için tam liste, form çekmecesi için "doğrulanmış mı" bilgisi.
+  const { data: setVerisi, error: setHatasi } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
+    .eq("organization_id", kurum).order("temel_alan").order("donem").order("surum", { ascending: false });
+  if (setHatasi) throw new Error("Kriter setleri okunamadı: " + setHatasi.message);
+  const setler = (setVerisi ?? []) as KriterSetiSatiri[];
+  const dogrulanmis = new Set(setler.filter((s) => s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
+
+  // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
+  const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
+    .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300);
+  if (talepHatasi) throw new Error("Talepler okunamadı: " + talepHatasi.message);
+  const talepler = (talepVerisi ?? []) as { id: string; title: string | null; customer_name: string | null; contact_email: string | null }[];
+  const onSecili = kimlikMi(parametreler.talep ?? "") ? parametreler.talep! : "";
+  const donemler = donemSecenekleri(todayInIstanbul());
+
+  const sekmeAdresi = (kod: FormSekmesi) => `/panel/docentlik${kod === "tumu" ? "" : `?durum=${kod}`}`;
+  const anSayi = simdi();
+
+  return (
+    <main className="talep cari ekip talepler liste-sayfa dct">
+      <header className="talep-bas">
+        <div className="talep-bas-metin">
+          <small className="panel-kicker">UYGULAMALAR · CRM&apos;E BAĞLI</small>
+          <h1>Doçentlik Puan Hesaplayıcısı</h1>
+          <p className="dct-alt">Adaya özel form bağlantısı gönderin; teslim edilen beyan bağlı CRM talebine yazılır ve doğrulanmış kriter setiyle ön puan hesaplanır.</p>
+        </div>
+        <div className="talep-bas-eylem">
+          <YeniBaglantiCekmecesi
+            talepler={talepler.map((t) => ({ id: t.id, baslik: t.title ?? "Talep", musteri: t.customer_name ?? "", eposta: t.contact_email ?? "" }))}
+            temelAlanlar={[...TEMEL_ALANLAR]}
+            donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))}
+            dogrulanmis={[...dogrulanmis]}
+            onSecili={onSecili}
+          />
+        </div>
+      </header>
+
+      <SekmeBaglantilari etiket="Doçentlik hesaplayıcısı" sekmeler={[
+        { kimlik: "formlar", etiket: "Aday formları", href: "/panel/docentlik", secili: !kriterSekmesi, sayi: sayimlar[0]?.count ?? 0 },
+        { kimlik: "kriterler", etiket: "Kriter setleri", href: "/panel/docentlik?sekme=kriterler", secili: kriterSekmesi, sayi: setler.length },
+      ]} />
+
+      {kriterSekmesi ? (
+        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+      ) : (
+        <section className="panel-card talep-bilgi" aria-label="Aday formları">
+          <nav className="dct-durumlar" aria-label="Form durumu">
+            {FORM_SEKMELERI.map((s, i) => (
+              <Link key={s.kod} href={sekmeAdresi(s.kod)} className="dct-durum" aria-current={secili === s.kod ? "page" : undefined}>
+                {s.ad} <small>{sayimlar[i]?.count ?? 0}</small>
+              </Link>
+            ))}
+          </nav>
+          {aralikDisi ? (
+            <SayfaBulunamadi ilkSayfa={sayfasizAdres("/panel/docentlik", parametreler)} />
+          ) : formlar.length ? (
+            <div className="talep-tablo">
+              <table className="crm-data-table">
+                <thead><tr><th>Aday</th><th>Talep</th><th>Alan · dönem</th><th>Durum</th><th>Ön puan</th><th>Uzman</th><th className="crm-col-date">Tarih</th><th></th></tr></thead>
+                <tbody>
+                  {formlar.map((f) => {
+                    const durum = formDurumu(f, anSayi);
+                    const talep = Array.isArray(f.crm_opportunities) ? f.crm_opportunities[0] : f.crm_opportunities;
+                    const onPuan = f.kriter_durumu === "dogrulandi" && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
+                    const puanYazi = durum !== "teslim" ? "—" : onPuan ?? "Kriter doğrulaması bekleniyor";
+                    const tarih = durum === "teslim" ? `Teslim ${istanbulDateTime(f.teslim_at!, { dateStyle: "medium" })}` : durum === "acik" ? `Son gün ${istanbulDateTime(f.son_gecerlilik, { dateStyle: "medium" })}` : istanbulDateTime(f.created_at, { dateStyle: "medium" });
+                    const href = `/panel/docentlik/${f.id}`;
+                    return (
+                      <tr key={f.id} data-href={href}>
+                        <td data-label="Aday"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.olusturan_ad ? <small>{f.olusturan_ad}</small> : null}</td>
+                        <td data-label="Talep"><span className="crm-table-title">{talep?.title ?? "Talep"}</span><small>{talep?.customer_name ?? ""}</small></td>
+                        <td data-label="Alan · dönem"><span className="crm-table-title">{f.temel_alan ?? "Aday seçecek"}</span><small>{donemAdi(f.donem)}</small></td>
+                        <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
+                        <td data-label="Ön puan"><span className={onPuan ? "crm-table-title dct-puan" : "dct-bekleniyor"}>{puanYazi}</span></td>
+                        <td data-label="Uzman">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
+                        <td className="crm-col-date" data-label="Tarih">{tarih}</td>
+                        <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
+                        <MobilSatir href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
+                          alt={[talep?.title ?? "Talep", durum === "teslim" ? `Ön puan: ${puanYazi}` : tarih]} />
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <SatirTiklama />
+            </div>
+          ) : (
+            <div className="dct-bos-durum">
+              <b>{secili === "tumu" ? "Henüz form bağlantısı yok" : "Bu durumda form yok"}</b>
+              <p>“Yeni form bağlantısı” ile bir CRM talebi seçip adaya özel, süreli bir bağlantı oluşturun. Aday formu telefonundan adım adım doldurabilir.</p>
+            </div>
+          )}
+          {sonSayfa > 1 ? (
+            <nav className="dct-sayfalar" aria-label="Sayfalar">
+              {sayfaNo > 1 ? <Link href={`${sekmeAdresi(secili)}${secili === "tumu" ? "?" : "&"}sayfa=${sayfaNo - 1}`}>‹ Önceki</Link> : <span />}
+              <span>{sayfaNo} / {sonSayfa} · sayfa başına {SAYFA_BOYU}</span>
+              {sayfaNo < sonSayfa ? <Link href={`${sekmeAdresi(secili)}${secili === "tumu" ? "?" : "&"}sayfa=${sayfaNo + 1}`}>Sonraki ›</Link> : <span />}
+            </nav>
+          ) : null}
+        </section>
+      )}
+    </main>
+  );
+}

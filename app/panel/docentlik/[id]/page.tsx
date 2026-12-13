@@ -1,0 +1,294 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { DurumEtiketi, DugmeBaglanti, Girdi, MetinAlani } from "../../components/ui";
+import { GonderDugmesi } from "../../components/gonder-dugmesi";
+import { KopyalaDugmesi } from "../../accounts/kopyala-dugmesi";
+import { docentlikBaglami } from "@/lib/docentlik/erisim";
+import { BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
+import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, formDurumu } from "@/lib/docentlik/form-durumu";
+import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
+import { istanbulDateTime } from "@/lib/istanbul-date";
+import { hostFromHeaders } from "@/lib/site/host-rules";
+import { kimlikMi } from "@/lib/kimlik";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import { simdi } from "../../os/genel-bakis";
+import { baglantiIptal, uzmanPuaniKaydet } from "../actions";
+import "../../crm/crm.css";
+import "../../crm/kayit-detay/kayit-detay.css";
+import "../../components/kayit-formu.css";
+import "../docentlik.css";
+
+export const metadata: Metadata = { title: "Doçentlik ön değerlendirmesi" };
+
+type Form = {
+  id: string; organization_id: string; opportunity_id: string; aday_ad: string; aday_eposta: string | null; temel_alan: string | null; donem: string | null;
+  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null;
+  kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "bekleniyor" | null; uzman_puan: number | string | null; uzman_notu: string | null;
+  uzman_ad: string | null; uzman_at: string | null; olusturan_ad: string | null; created_at: string; taslak_at: string | null;
+  crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
+};
+
+const ad = <T extends string>(liste: readonly (readonly [T, string])[], k: string) => liste.find(([x]) => x === k)?.[1] ?? k;
+
+/*
+  DOÇENTLİK ÖN DEĞERLENDİRME · SONUÇ EKRANI (13.12.2026). Satışçı ön puanı,
+  madde dökümünü ve eksikleri görür; uzman onaylı puan AYRI bir kartta ve
+  ön puanı değiştirmez. Aday bağlantısı yalnızca form açıkken gösterilir;
+  anahtar istemciye kapalı bir tablodan, kişi formu RLS'te gördükten SONRA
+  yönetici istemcisiyle okunur.
+*/
+export default async function DocentlikSonucu({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!kimlikMi(id)) notFound();
+  const { supabase, membership, izin } = await docentlikBaglami("crm.docentlik.kullan");
+  const { data, error } = await supabase.from("docentlik_formlari")
+    .select("id,organization_id,opportunity_id,aday_ad,aday_eposta,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,teslim,on_puan,kriter_set_id,kriter_durumu,uzman_puan,uzman_notu,uzman_ad,uzman_at,olusturan_ad,created_at,taslak_at,crm_opportunities(title,customer_name)")
+    .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
+  if (error) throw new Error("Form okunamadı: " + error.message);
+  if (!data) notFound();
+  const f = data as Form;
+  const durum = formDurumu(f, simdi());
+  const talep = Array.isArray(f.crm_opportunities) ? f.crm_opportunities[0] : f.crm_opportunities;
+
+  // Belgeler (RLS) ve imzalı kısa ömürlü bağlantılar (kova özel; yalnızca service_role).
+  const { data: belgeVerisi, error: belgeHatasi } = await supabase.from("docentlik_form_belgeleri").select("id,tur,ad,yol,boyut,created_at").eq("form_id", f.id).order("created_at");
+  if (belgeHatasi) throw new Error("Belgeler okunamadı: " + belgeHatasi.message);
+  const belgeler = (belgeVerisi ?? []) as { id: string; tur: string; ad: string; yol: string; boyut: number; created_at: string }[];
+  const admin = createAdminClient();
+  // Sunucu anahtarı yoksa bağlantı ve indirme adresi üretilemez; ekran yine açılır, sebep günlükte.
+  if (!admin) console.error("[docentlik] SUPABASE_SERVICE_ROLE_KEY tanımlı değil; bağlantı ve belge adresleri gösterilemiyor.");
+  const imzali = new Map<string, string>();
+  if (admin && belgeler.length) {
+    const { data: adresler, error: imzaHatasi } = await admin.storage.from("docentlik-belgeleri").createSignedUrls(belgeler.map((b) => b.yol), 300);
+    // Bağlantı üretilemezse liste yine görünür, indirme bağlantısı olmadan; sebep günlükte.
+    if (imzaHatasi) console.error("[docentlik] belge bağlantısı üretilemedi:", imzaHatasi.message);
+    for (const a of (adresler ?? []) as { path: string | null; signedUrl: string | null }[]) if (a.path && a.signedUrl) imzali.set(a.path, a.signedUrl);
+  }
+
+  let baglanti: string | null = null;
+  if (durum === "acik" && admin) {
+    const { data: anahtar, error: anahtarHatasi } = await admin.from("docentlik_form_baglantilari").select("anahtar").eq("form_id", f.id).maybeSingle();
+    if (anahtarHatasi) throw new Error("Form bağlantısı okunamadı: " + anahtarHatasi.message);
+    /* Adres paneli açan alan adından: aday bağlantıyı satışçının çalıştığı (kurumun kendi ya da ArvoOS) alan adında açar. */
+    const host = hostFromHeaders(await headers());
+    const yerel = host.startsWith("localhost") || host.endsWith(".localhost") || host.startsWith("127.");
+    if (anahtar) baglanti = `${yerel ? "http" : "https"}://${host}/docentlik-formu/${(anahtar as { anahtar: string }).anahtar}`;
+  }
+
+  const p = f.kriter_durumu === "dogrulandi" ? f.on_puan : null;
+  const b = f.teslim;
+  const uzmanGirer = izin("crm.docentlik.uzman");
+
+  return (
+    <main className="talep dct dct-sonuc">
+      <header className="talep-bas">
+        <div className="talep-bas-metin">
+          <small className="panel-kicker"><Link href="/panel/docentlik">DOÇENTLİK PUAN HESAPLAYICISI</Link></small>
+          <h1>{f.aday_ad}</h1>
+          <p className="dct-alt">
+            <DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi>
+            <span>Talep: <Link href={`/panel/crm/requests/${f.opportunity_id}`}>{talep?.title ?? "Talep"}{talep?.customer_name ? ` · ${talep.customer_name}` : ""}</Link></span>
+            <span>{f.temel_alan ?? "Temel alan adayda"} · {donemAdi(f.donem)}</span>
+          </p>
+        </div>
+      </header>
+
+      {durum === "acik" ? (
+        <section className="panel-card dct-kart" aria-label="Aday bağlantısı">
+          <h2>Aday bağlantısı</h2>
+          <p className="dct-not" data-ton="bilgi">Bağlantı yalnızca bu adayın formunu açar; puan, uzman ekranı ve CRM kaydına erişim vermez. Son gün: {istanbulDateTime(f.son_gecerlilik, { dateStyle: "long", timeStyle: "short" })}.</p>
+          {baglanti ? (
+            <div className="dct-baglanti">
+              <code>{baglanti}</code>
+              <div className="dct-baglanti-eylem">
+                <KopyalaDugmesi metin={baglanti} etiket="Bağlantıyı kopyala" sinif={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} />
+                <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} target="_blank" rel="noreferrer"
+                  href={`https://wa.me/?text=${encodeURIComponent(`Merhaba ${f.aday_ad}, doçentlik ön değerlendirme formunuzu bu bağlantıdan doldurabilirsiniz: ${baglanti}`)}`}>WhatsApp ile gönder</a>
+                <form action={baglantiIptal}>
+                  <input type="hidden" name="form_id" value={f.id} />
+                  <GonderDugmesi className={dugmeSinifi({ tur: "tehlike", boyut: "sik" })} bekleyenEtiket="İptal ediliyor…">Bağlantıyı iptal et</GonderDugmesi>
+                </form>
+              </div>
+            </div>
+          ) : <p className="dct-not" data-ton="bekliyor">Bağlantı anahtarı bulunamadı; yeni bağlantı oluşturun.</p>}
+          {f.taslak_at ? <p className="dct-alt">Aday taslak kaydetti: {istanbulDateTime(f.taslak_at, { dateStyle: "medium", timeStyle: "short" })}</p> : <p className="dct-alt">Aday henüz formu kaydetmedi.</p>}
+        </section>
+      ) : null}
+
+      {durum === "iptal" || durum === "suresi_doldu" ? (
+        <section className="panel-card dct-kart" aria-label="Bağlantı kapandı">
+          <h2>{durum === "iptal" ? "Bağlantı iptal edildi" : "Bağlantının süresi doldu"}</h2>
+          <p className="dct-not" data-ton="bekliyor">Aday bu bağlantıyla formu açamaz ve teslim edemez. Gerekirse aynı talep için yeni bir bağlantı oluşturun.</p>
+          <DugmeBaglanti href={`/panel/docentlik?talep=${f.opportunity_id}`} tur="ikincil" boyut="sik">Yeni bağlantı oluştur</DugmeBaglanti>
+        </section>
+      ) : null}
+
+      {durum === "teslim" ? (
+        <>
+          <section className="dct-serit" aria-label="Puan özeti">
+            <div className="dct-serit-kutu" data-tur="on">
+              <small>Beyana dayalı ön puan</small>
+              {p ? <b>{puanYazisi(p.toplam)}</b> : <b className="dct-bekleniyor">Kriter doğrulaması bekleniyor</b>}
+              <span>{p ? `Ham ${puanYazisi(p.hamToplam)} · tavanlar uygulandı` : "Bu alan ve dönem için doğrulanmış kriter seti yok"}</span>
+            </div>
+            {p ? <div className="dct-serit-kutu"><small>Doktora sonrası</small><b>{puanYazisi(p.doktoraSonrasi)}</b><span>Tezden üretilen yayınlar hariç</span></div> : null}
+            <div className="dct-serit-kutu" data-tur="uzman">
+              <small>Uzman onaylı puan</small>
+              {f.uzman_puan != null ? <b>{puanYazisi(Number(f.uzman_puan))}</b> : <b className="dct-bos">Henüz yok</b>}
+              <span>{f.uzman_at ? `${f.uzman_ad ?? "Uzman"} · ${istanbulDateTime(f.uzman_at, { dateStyle: "medium" })}` : "Ön puandan ayrı tutulur"}</span>
+            </div>
+            <div className="dct-serit-kutu">
+              <small>Teslim</small>
+              <b className="dct-kucuk">{istanbulDateTime(f.teslim_at!, { dateStyle: "medium", timeStyle: "short" })}</b>
+              <span>{p ? `${p.kriter.ad} · sürüm ${p.kriter.surum}` : "Kriter seti bekleniyor"}</span>
+            </div>
+          </section>
+
+          {!p ? (
+            <section className="panel-card dct-kart">
+              <h2>Kriter doğrulaması bekleniyor</h2>
+              <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için doğrulanmış kriter seti bulunamadı; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Yönetici kriter setini resmî kaynakla doğruladıktan sonra uzman değerlendirmesi yapılabilir.</p>
+              <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
+            </section>
+          ) : (
+            <>
+              <section className="panel-card dct-kart" aria-label="Koşullar ve eksikler">
+                <h2>Koşullar ve eksikler</h2>
+                <div className="dct-tablo">
+                  <table className="crm-data-table">
+                    <thead><tr><th>Koşul</th><th>Ölçüt</th><th>Mevcut</th><th>Durum</th><th>Eksik</th></tr></thead>
+                    <tbody>
+                      {p.kosullar.map((k) => (
+                        <tr key={k.kod} data-durum={k.karsilaniyor ? "tamam" : "eksik"}>
+                          <td data-label="Koşul"><span className="crm-table-title">{k.ad}</span></td>
+                          <td data-label="Ölçüt">{k.aciklama}</td>
+                          <td data-label="Mevcut">{k.mevcut}</td>
+                          <td data-label="Durum"><DurumEtiketi ton={k.karsilaniyor ? "success" : "danger"}>{k.karsilaniyor ? "Karşılanıyor" : "Karşılanmıyor"}</DurumEtiketi></td>
+                          <td data-label="Eksik">{k.eksik ?? "—"}{k.eylem ? <small>{k.eylem}</small> : null}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {p.uyarilar.length ? <ul className="dct-uyarilar">{p.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul> : null}
+                {p.bekleyenPuan > 0 ? <p className="dct-alt">Kabul edilmiş / hakemdeki yayınların olası katkısı: {puanYazisi(p.bekleyenPuan)} puan (toplama katılmadı).</p> : null}
+              </section>
+
+              <section className="panel-card dct-kart" aria-label="Madde bazlı döküm">
+                <h2>Madde bazlı döküm</h2>
+                <div className="dct-tablo">
+                  <table className="crm-data-table">
+                    <thead><tr><th>Madde</th><th>Ham</th><th>Tavan</th><th>Sayılan</th><th>Doktora sonrası</th></tr></thead>
+                    <tbody>
+                      {p.maddeler.map((m) => (
+                        <tr key={m.kod}>
+                          <td data-label="Madde"><span className="crm-table-title">{m.ad}</span></td>
+                          <td data-label="Ham">{puanYazisi(m.ham)}</td>
+                          <td data-label="Tavan">{m.tavan ?? "—"}</td>
+                          <td data-label="Sayılan"><b>{puanYazisi(m.sayilan)}</b></td>
+                          <td data-label="Doktora sonrası">{puanYazisi(m.sayilanSonra)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot><tr><th>Toplam</th><td>{puanYazisi(p.hamToplam)}</td><td></td><td><b>{puanYazisi(p.toplam)}</b></td><td>{puanYazisi(p.doktoraSonrasi)}</td></tr></tfoot>
+                  </table>
+                </div>
+              </section>
+
+              <section className="panel-card dct-kart" aria-label="Yayın dökümü">
+                <h2>Yayınlar ({p.yayinlar.length})</h2>
+                {p.yayinlar.length ? (
+                  <div className="dct-tablo">
+                    <table className="crm-data-table">
+                      <thead><tr><th>Yayın</th><th>Sınıf</th><th>Birim × pay</th><th>Puan</th><th>Dönem</th></tr></thead>
+                      <tbody>
+                        {p.yayinlar.map((y) => (
+                          <tr key={y.sira} data-durum={y.sayildi ? "tamam" : "eksik"}>
+                            <td data-label="Yayın"><span className="crm-table-title">{y.baslik}</span>{y.not ? <small>{y.not}</small> : null}</td>
+                            <td data-label="Sınıf">{y.sinif}{y.madde ? <small>{p.maddeler.find((m) => m.kod === y.madde)?.ad}</small> : null}</td>
+                            <td data-label="Birim × pay">{puanYazisi(y.birim)} × {puanYazisi(y.katsayi)}</td>
+                            <td data-label="Puan"><b>{y.sayildi ? puanYazisi(y.puan) : "—"}</b></td>
+                            <td data-label="Dönem">{y.doktoraSonrasi === null ? "Bilinmiyor" : y.doktoraSonrasi ? "Doktora sonrası" : "Doktora öncesi"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <p className="dct-alt">Aday yayın beyan etmedi.</p>}
+              </section>
+            </>
+          )}
+
+          <section className="panel-card dct-kart" aria-label="Uzman onaylı puan">
+            <h2>Uzman onaylı puan</h2>
+            <p className="dct-not" data-ton="bilgi">Uzman puanı belgeler incelendikten sonra ayrı tutulur; beyana dayalı ön puan değişmez ve satışçı adaya ne söylendiğini her zaman görür.</p>
+            {f.uzman_puan != null ? (
+              <p className="dct-uzman"><b>{puanYazisi(Number(f.uzman_puan))}</b> · {f.uzman_ad ?? "Uzman"} · {f.uzman_at ? istanbulDateTime(f.uzman_at, { dateStyle: "medium", timeStyle: "short" }) : ""}{f.uzman_notu ? <span>{f.uzman_notu}</span> : null}</p>
+            ) : null}
+            {uzmanGirer ? (
+              <form action={uzmanPuaniKaydet} className="panel-form kayit-formu dct-uzman-form">
+                <input type="hidden" name="form_id" value={f.id} />
+                <Girdi etiket="Uzman onaylı puan" name="uzman_puan" inputMode="decimal" required defaultValue={f.uzman_puan != null ? String(f.uzman_puan).replace(".", ",") : ""} />
+                <MetinAlani etiket="Uzman notu" name="uzman_notu" rows={3} maxLength={2000} defaultValue={f.uzman_notu ?? ""} />
+                <div className="kayit-formu-eylem"><GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kaydediliyor…">{f.uzman_puan != null ? "Uzman puanını güncelle" : "Uzman puanını kaydet"}</GonderDugmesi></div>
+              </form>
+            ) : f.uzman_puan == null ? <p className="dct-alt">Uzman puanı henüz girilmedi.</p> : null}
+          </section>
+
+          {b ? <BeyanOzeti b={b} /> : null}
+        </>
+      ) : null}
+
+      <section className="panel-card dct-kart" aria-label="Belgeler">
+        <h2>Belgeler ({belgeler.length})</h2>
+        {belgeler.length ? (
+          <ul className="dct-belgeler">
+            {belgeler.map((g) => (
+              <li key={g.id}>
+                <span className="dct-belge-tur">{ad(BELGE_TURLERI, g.tur)}</span>
+                {imzali.get(g.yol) ? <a href={imzali.get(g.yol)} target="_blank" rel="noreferrer">{g.ad}</a> : <span>{g.ad}</span>}
+                <small>{Math.max(1, Math.round(g.boyut / 1024))} KB · {istanbulDateTime(g.created_at, { dateStyle: "medium" })}</small>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="dct-alt">Aday henüz belge yüklemedi.</p>}
+      </section>
+      <p className="dct-alt">Bağlantıyı oluşturan: {f.olusturan_ad ?? "—"} · {istanbulDateTime(f.created_at, { dateStyle: "medium", timeStyle: "short" })}</p>
+    </main>
+  );
+}
+
+function BeyanOzeti({ b }: { b: AdayBeyani }) {
+  const k = b.kisisel;
+  const satir = (etiket: string, deger: string | number | null | undefined) => (deger === "" || deger == null ? null : <div key={etiket}><dt>{etiket}</dt><dd>{deger}</dd></div>);
+  return (
+    <section className="panel-card dct-kart" aria-label="Adayın beyanı">
+      <h2>Adayın beyanı</h2>
+      <dl className="dct-beyan">
+        {satir("Ad soyad", k.ad)}{satir("Unvan", k.unvan)}{satir("E-posta", k.eposta)}{satir("Telefon", k.telefon)}
+        {satir("Kurum", [k.kurum, k.fakulte, k.bolum].filter(Boolean).join(" · "))}{satir("ORCID", k.orcid)}{satir("Profil", k.profil_url)}
+        {satir("Doktora / uzmanlık", [k.doktora_turu, k.doktora_kurum].filter(Boolean).join(" · "))}{satir("Doktora bitiş", k.doktora_tarihi)}{satir("Tez", k.tez_basligi)}
+        {satir("Bilim alanı", b.basvuru.bilim_alani)}
+        {satir("Önceki başvuru", b.basvuru.onceki === "e" ? `Evet · ${b.basvuru.onceki_donem} · ${b.basvuru.onceki_sonuc}` : b.basvuru.onceki === "h" ? "Hayır, ilk başvuru" : "")}
+        {satir("Atıf (doktora sonrası)", `WoS ${b.atif.wos} · Scopus ${b.atif.scopus} · BKCI ${b.atif.bkci} · TR Dizin ${b.atif.trd} · diğer ${b.atif.diger}`)}
+        {satir("Ders (doktora sonrası)", `${b.ders.yariyil} yarıyıl`)}
+        {satir("Yabancı dil", b.dil.tur ? `${ad(DIL_SINAVLARI, b.dil.tur)} · ${puanYazisi(b.dil.puan)}${b.dil.tarih ? ` · ${b.dil.tarih}` : ""}` : "Beyan edilmedi")}
+        {satir("Diğer faaliyetler", [...FAALIYET_ALANLARI.filter(([x]) => b.faaliyet[x] > 0).map(([x, e]) => `${e}: ${b.faaliyet[x]}`), b.faaliyet.h5 ? "h-indeksi ≥ 5" : "", b.faaliyet.yurtdisi ? "Yurt dışında ≥ 6 ay araştırma" : ""].filter(Boolean).join(" · ") || "Beyan edilmedi")}
+        {satir("Notlar", b.notlar)}
+      </dl>
+      {b.yayinlar.length ? (
+        <details className="dct-set-ayrinti">
+          <summary>Beyan edilen {b.yayinlar.length} yayın</summary>
+          <ul>
+            {b.yayinlar.map((y, i) => (
+              <li key={i}>{y.baslik} — {ad(YAYIN_TURLERI, y.tur)} · {ad(INDEKSLER, y.indeks)}{y.q ? ` Q${y.q}` : ""} · {ad(YAYIN_DURUMLARI, y.durum)} · {y.yazar_sayisi} yazar, {y.sira}. sıra{y.sorumlu ? " (sorumlu)" : ""}{y.tezden ? " · tezden" : ""}{y.tarih ? ` · ${y.tarih}` : ""}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}

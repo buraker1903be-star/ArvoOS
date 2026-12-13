@@ -53,8 +53,13 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
        AkademikMerkez) — kayıt silinmiyor, arşivlenmiyor: satışçının
        listesinden düşüp yöneticinin listesinde sebebiyle kalıyor ve karar
        yöneticide. Yalnızca kendisine atanmış talep (crm_talebi_birak).
+    4. Doçentlik puan hesaplayıcısı (yalnız SATIŞ personeli, 13.12.2026,
+       AkademikMerkez) — satışçı kendi talebinin adayına form bağlantısı
+       oluşturur ve ön puanı görür; hangi talep olduğunu RLS söylüyor
+       (arvo_can_access_opportunity). Uzman puanı ve kriter seti yönetimde.
   */
   assert.deepEqual([...member].sort(), [
+    "crm.docentlik.kullan",
     "crm.talep.arsivle",
     "crm.talep.birak",
     "posta.gor",
