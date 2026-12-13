@@ -86,6 +86,9 @@ function kanal() {
       return k;
     },
     unsubscribe: () => { if (zamanlayici) clearInterval(zamanlayici); zamanlayici = null; },
+    /* "Yazıyor" yayını (broadcast) önizlemede kimseye ulaşmaz; çağrı sessizce başarılı. */
+    send: async () => "ok",
+    track: async () => "ok",
   };
   return k;
 }
