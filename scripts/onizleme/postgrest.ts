@@ -468,11 +468,12 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
       }
       bolunmus.push(metin.slice(bas));
       const parcalar = bolunmus.map((parca) => {
-        const bos = parca.trim().match(/^([\w.>-]+?)\.is\.null$/);
-        if (bos) return `${alinti(bos[1])} is null`;
-        // Doçentlik "Kapalı" sekmesi (13.12.2026): "iptal_at.not.is.null,son_gecerlilik.lte.<an>".
+        // Doçentlik "Kapalı" sekmesi (13.12.2026): "iptal_at.not.is.null,son_gecerlilik.lte.<an>". "is.null"
+        // deseninden ÖNCE: sütun adı noktaya izin verdiği için o desen "iptal_at.not" diye yakalıyordu.
         const dolu = parca.trim().match(/^([\w.>-]+?)\.not\.is\.null$/);
         if (dolu) return `${alinti(dolu[1])} is not null`;
+        const bos = parca.trim().match(/^([\w.>-]+?)\.is\.null$/);
+        if (bos) return `${alinti(bos[1])} is null`;
         const liste = parca.trim().match(/^([\w.>-]+?)\.in\.\(([^)]*)\)$/);
         if (liste) {
           degerler.push(liste[2].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean));
