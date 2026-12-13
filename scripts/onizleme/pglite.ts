@@ -2152,11 +2152,13 @@ insert into public.crm_proposals
   (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status,
    access_token_hash, created_by, created_at, updated_at, view_count,
    tax_status, tax_rate, net_amount, tax_amount, gross_amount,
-   payment_plan_type, payment_schedule, revision_no)
+   payment_plan_type, payment_schedule, revision_no, responded_at, response_ip)
 select ('abab3000-0000-4000-8000-0000000010' || k)::uuid, '${AKADEMIK}', ('abab2000-0000-4000-8000-0000000000' || k)::uuid,
        'TKL-PRT' || n, baslik || ' teklifi', 1800000, 'TRY', 'accepted', repeat(k || 'c3', 16),
        '${AKADEMIK_SATIS}', now() - interval '5 days', now() - interval '3 days', 1,
-       'included', 20.00, 1500000, 300000, 1800000, 'cash', '[]'::jsonb, 0
+       'included', 20.00, 1500000, 300000, 1800000, 'cash', '[]'::jsonb, 0,
+       -- Müşteri teklifi bağlantıdan kabul etti: portal "Teklifinizi onaylayın" demesin (arvo_proposal_customer_decided).
+       now() - interval '3 days', '10.0.0.7'
 from (values ('f1', 1, 'Doktora tezi istatistik analizi'), ('f2', 2, 'Makale dil düzenleme')) as t(k, n, baslik)
 on conflict (id) do nothing;
 insert into public.crm_contracts

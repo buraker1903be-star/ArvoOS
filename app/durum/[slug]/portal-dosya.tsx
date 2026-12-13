@@ -65,6 +65,10 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     ekProtokolBekliyor: Boolean(plan?.pendingAddendum),
   });
   const genel = phaseProgress(row.progress_percentage, status.tone);
+  /* "Şu an": iş açılmadan önce sözleşmenin durumu ("İmzalandı"); genel beş
+     aşamanın hesabı ilerlemesi 0 olan imzalı dosyayı "Planlama" diye
+     yazıyordu, sıradaki adım da "İş planınız hazırlanıyor" deyince iki
+     kutu aynı şeyi söylüyordu. */
   const siradaki = siradakiAdim({
     tamamlandi: status.tone === "done",
     iptal,
@@ -141,7 +145,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
         </div>
 
         <dl className="prt-serit">
-          <div><dt>Şu an</dt><dd>{imzaBekliyor ? status.label : currentPhaseLabel(row.progress_percentage, status, row.asamalar)}</dd></div>
+          <div><dt>Şu an</dt><dd>{imzaBekliyor || !row.workflow_status ? status.label : currentPhaseLabel(row.progress_percentage, status, row.asamalar)}</dd></div>
           <div><dt>Sıradaki adım</dt><dd>{siradaki}</dd></div>
           <div data-ton={beklenenler.length ? "bekliyor" : "tamam"}>
             <dt>Sizden beklenen</dt>
