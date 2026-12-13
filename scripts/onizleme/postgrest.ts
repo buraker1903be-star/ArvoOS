@@ -39,6 +39,10 @@ function gomuluAdi(tablo: string, ham: string) {
 }
 
 const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; uzak: string; cok?: boolean }>> = {
+  /* Doçentlik listesi talebin başlığını ve müşteri adını gömüyor (13.12.2026). */
+  docentlik_formlari: {
+    crm_opportunities: { tablo: "crm_opportunities", yerel: "opportunity_id", uzak: "id" },
+  },
   /* Operasyon Genel Bakış okunmamış müşteri mesajlarını iptal edilmemiş
      işlere göre sayıyor (operation_workflows!inner + .neq süzgeci). */
   customer_file_messages: {
@@ -466,6 +470,9 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
       const parcalar = bolunmus.map((parca) => {
         const bos = parca.trim().match(/^([\w.>-]+?)\.is\.null$/);
         if (bos) return `${alinti(bos[1])} is null`;
+        // Doçentlik "Kapalı" sekmesi (13.12.2026): "iptal_at.not.is.null,son_gecerlilik.lte.<an>".
+        const dolu = parca.trim().match(/^([\w.>-]+?)\.not\.is\.null$/);
+        if (dolu) return `${alinti(dolu[1])} is not null`;
         const liste = parca.trim().match(/^([\w.>-]+?)\.in\.\(([^)]*)\)$/);
         if (liste) {
           degerler.push(liste[2].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean));
