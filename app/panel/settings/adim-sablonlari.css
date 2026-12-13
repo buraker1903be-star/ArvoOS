@@ -6,9 +6,17 @@
 .ayar-bolum-bas p{margin:0;color:var(--ink-soft);font-size:var(--fs-base)}
 /* Adım şablonu: üç sütunlu (aşama + görev + gün) düzenleme listesi. */
 .sablon-form{display:flex;flex-direction:column;gap:8px}
-/* Beş sütun (20261212235711): aşama + görev + sorumlu rol + hedef süre + zorunlu; eskiden aşama + görev + gün. */
-.sablon-basliklar,.sablon-satir{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 170px 90px 130px;gap:10px;align-items:center}
-.sablon-basliklar{padding:0 2px;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase}
+/*
+  Görev satırı iki sıra (20261212235711): üstte aşama + görev adı, altta
+  sorumlu rol + hedef süre + zorunlu. Beş kutu tek sırada denendi: liste
+  kartı 1440 px'te bile ~470 px kalıyor ve görev adı kutusu sıfıra
+  iniyordu. Başlık satırı yerine kutuların kendi yer tutucuları ve
+  etiketleri (aria-label) var.
+*/
+.sablon-satir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 84px minmax(0,130px);gap:8px 10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+.sablon-satir input[name="phase_title"]{grid-column:1}
+.sablon-satir input[name="title"]{grid-column:2 / -1}
+.sablon-satir select[name="sorumlu_rol"]{grid-column:1 / 3}
 .sablon-satir input,.sablon-satir select{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
 .sablon-satir select{padding:0 8px;min-width:0}
 .sablon-satir input:focus,.sablon-satir select:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
@@ -20,10 +28,10 @@
 .sablon-bos h2{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 .sablon-bos p{margin:0;color:var(--muted);font-size:13.5px;max-width:74ch}
 @media (max-width:640px){
-  .sablon-basliklar{display:none}
-  /* Dar ekranda beş kutu yan yana okunmuyor: aşama ve görev tam satır, altında rol · süre · zorunlu. */
-  .sablon-satir{grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+  /* Telefonda aşama ve görev adı ayrı tam satırlar; altta rol · süre · zorunlu. */
+  .sablon-satir{grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr)}
   .sablon-satir input[name="phase_title"],.sablon-satir input[name="title"]{grid-column:1 / -1}
+  .sablon-satir select[name="sorumlu_rol"]{grid-column:auto}
 }
 .sablon-card-head{margin-bottom:14px}
 .sablon-card-head h2{margin:0 0 4px;font-size:16px;font-weight:700}

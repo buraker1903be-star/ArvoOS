@@ -268,14 +268,14 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
           <datalist id="sablon-asamalari">
             {kullanilanAsamalar.map((ad) => <option key={ad} value={ad} />)}
           </datalist>
-          <div className="sablon-basliklar" aria-hidden="true"><span>Aşama</span><span>Görev</span><span>Sorumlu rol</span><span>Hedef süre</span><span>Zorunlu</span></div>
+          
           {satirlar.map((satir, index) => (
             <div className="sablon-satir" key={satir.code}>
               <input type="hidden" name="code" value={satir.code} />
-              <input name="phase_title" defaultValue={satir.phase_title ?? ""} maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" disabled={!canManage} placeholder="—" aria-label="Aşama adı" />
+              <input name="phase_title" defaultValue={satir.phase_title ?? ""} maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" disabled={!canManage} placeholder="Aşama" aria-label="Aşama adı" />
               <input name="title" defaultValue={satir.title} maxLength={180} disabled={!canManage} aria-label="Görev adı" />
               <RolSecimi deger={satir.sorumlu_rol} kapali={!canManage} etiket={`${satir.title}: sorumlu rol`} />
-              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue={sureler[index] ?? ""} disabled={!canManage} aria-label={`${satir.title}: hedef süre (gün)`} placeholder="gün" />
+              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue={sureler[index] ?? ""} disabled={!canManage} aria-label={`${satir.title}: hedef süre (gün)`} placeholder="Süre (gün)" />
               <ZorunluSecimi deger={satir.zorunlu} kapali={!canManage} etiket={`${satir.title}: zorunlu mu`} />
             </div>
           ))}
@@ -283,10 +283,10 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
             <div className="sablon-satir" key={`bos-${index}`}>
               {/* Kodu boş: sunucu başlıktan türetir (kodTuret). */}
               <input type="hidden" name="code" value="" />
-              <input name="phase_title" defaultValue="" maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" placeholder="—" aria-label="Yeni görevin aşaması" />
+              <input name="phase_title" defaultValue="" maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" placeholder="Aşama" aria-label="Yeni görevin aşaması" />
               <input name="title" defaultValue="" maxLength={180} placeholder="Yeni görev" aria-label="Yeni görev adı" />
               <RolSecimi deger={null} kapali={false} etiket="Yeni görevin sorumlu rolü" />
-              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue="" placeholder="gün" aria-label="Yeni görevin hedef süresi (gün)" />
+              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue="" placeholder="Süre (gün)" aria-label="Yeni görevin hedef süresi (gün)" />
               <ZorunluSecimi deger={false} kapali={false} etiket="Yeni görev zorunlu mu" />
             </div>
           ))}
