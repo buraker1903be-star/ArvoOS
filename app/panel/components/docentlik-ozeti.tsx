@@ -11,10 +11,11 @@ export type DocentlikOzetVerisi = {
   temel_alan: string | null;
   donem: string | null;
   teslim_at: string | null;
-  kriter_durumu: "dogrulandi" | "bekleniyor" | null;
+  kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null;
   on_puan: OnPuan | null;
   uzman_puan: number | string | null;
   uzman_ad: string | null;
+  deneme?: boolean;
 };
 
 /*
@@ -25,17 +26,20 @@ export type DocentlikOzetVerisi = {
 */
 export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetVerisi; baglanti?: boolean }) {
   const p = veri.on_puan;
-  const dogrulandi = veri.kriter_durumu === "dogrulandi" && p;
+  // Demo puan (yalnızca deneme formu) gösterilir ama resmî ön puan gibi değil: etiketi ayrı.
+  const demo = veri.kriter_durumu === "demo";
+  const dogrulandi = (veri.kriter_durumu === "dogrulandi" || demo) && p;
   return (
     <div className="dozet" data-durum={veri.kriter_durumu ?? "bekliyor"}>
       <p className="dozet-bas">
         <b>{veri.aday_ad}</b>
+        {veri.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}
         <span>{veri.temel_alan ?? "Temel alan seçilmedi"} · {donemAdi(veri.donem)}</span>
         {veri.teslim_at ? <time dateTime={veri.teslim_at}>Teslim {istanbulDateTime(veri.teslim_at, { dateStyle: "medium", timeStyle: "short" })}</time> : null}
       </p>
       <dl className="dozet-puanlar">
         <div>
-          <dt>Beyana dayalı ön puan</dt>
+          <dt>{demo ? "Demo puan · Resmî doğrulama bekliyor" : "Beyana dayalı ön puan"}</dt>
           <dd>{dogrulandi ? puanYazisi(p.toplam) : <DurumEtiketi ton="warning">Kriter doğrulaması bekleniyor</DurumEtiketi>}</dd>
         </div>
         {dogrulandi ? <div><dt>Doktora sonrası</dt><dd>{puanYazisi(p.doktoraSonrasi)}</dd></div> : null}

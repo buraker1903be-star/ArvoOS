@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adayBeyaniniOku, BELGE_TURLERI, donemAdi, teslimEksikleri } from "@/lib/docentlik/beyan";
 import { onPuanHesapla, teslimOzeti } from "@/lib/docentlik/puan";
-import { dogrulanmisKriterSeti } from "@/lib/docentlik/erisim";
+import { puanlamaSeti } from "@/lib/docentlik/erisim";
 
 /*
   ADAY KAPISI · İŞLEMLER (13.12.2026, 20261213200910). Oturum yok; kimlik
@@ -49,14 +49,16 @@ function adayHatasi(hata: { message?: string } | null, baglam: string): string {
   return "İşlem tamamlanamadı. Lütfen birkaç dakika sonra tekrar deneyin.";
 }
 
-async function formuBul(admin: Admin, anahtar: string): Promise<{ id: string; organization_id: string; aday_ad: string } | null> {
+async function formuBul(admin: Admin, anahtar: string): Promise<{ id: string; organization_id: string; aday_ad: string; deneme: boolean } | null> {
   const { data, error } = await admin.rpc("arvo_docentlik_aday_formu", { p_anahtar: anahtar });
   if (error) throw new Error("Form okunamadı: " + error.message);
   const f = data as { id: string; durum: string; aday_ad: string } | null;
   if (!f || f.durum !== "acik") return null;
-  const { data: satir, error: e2 } = await admin.from("docentlik_formlari").select("organization_id").eq("id", f.id).maybeSingle();
+  const { data: satir, error: e2 } = await admin.from("docentlik_formlari").select("organization_id,deneme").eq("id", f.id).maybeSingle();
   if (e2) throw new Error("Form okunamadı: " + e2.message);
-  return satir ? { id: f.id, organization_id: (satir as { organization_id: string }).organization_id, aday_ad: f.aday_ad } : null;
+  // Deneme işareti aday kapısının yanıtında YOK (aday görmez); satırdan okunur.
+  const r = satir as { organization_id: string; deneme: boolean } | null;
+  return r ? { id: f.id, organization_id: r.organization_id, aday_ad: f.aday_ad, deneme: r.deneme === true } : null;
 }
 
 export async function taslakKaydet(anahtar: string, _onceki: AdayIslemDurumu, formData: FormData): Promise<AdayIslemDurumu> {
@@ -84,7 +86,8 @@ export async function formuTeslimEt(anahtar: string, _onceki: AdayIslemDurumu, f
   const form = await formuBul(admin, anahtar);
   if (!form) return { durum: "hata", mesaj: "Bu form bağlantısı artık açık değil.", eksikler: [], an: null };
 
-  const set = await dogrulanmisKriterSeti(admin, form.organization_id, beyan.basvuru.temel_alan, beyan.basvuru.donem);
+  const secim = await puanlamaSeti(admin, form.organization_id, beyan.basvuru.temel_alan, beyan.basvuru.donem, form.deneme);
+  const set = secim?.set ?? null;
   const sonuc = set ? onPuanHesapla(beyan, set) : null;
   const { error } = await admin.rpc("arvo_docentlik_teslim", {
     p_anahtar: anahtar,
@@ -93,7 +96,7 @@ export async function formuTeslimEt(anahtar: string, _onceki: AdayIslemDurumu, f
     p_donem: beyan.basvuru.donem,
     p_kriter_set: set?.id ?? null,
     p_on_puan: sonuc,
-    p_ozet: teslimOzeti(beyan.kisisel.ad || form.aday_ad, donemAdi(beyan.basvuru.donem), beyan.basvuru.temel_alan, sonuc),
+    p_ozet: teslimOzeti(beyan.kisisel.ad || form.aday_ad, donemAdi(beyan.basvuru.donem), beyan.basvuru.temel_alan, sonuc, secim?.demo ?? false),
   });
   if (error) return { durum: "hata", mesaj: adayHatasi(error, "teslim"), eksikler: [], an: null };
   redirect(`/docentlik-formu/${anahtar}`);

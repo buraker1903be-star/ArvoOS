@@ -111,13 +111,21 @@ export type AdayYayini = {
 export const FAALIYET_ALANLARI = [
   ["proje_yurutucu", "Tamamlanmış TÜBİTAK/AB vb. proje – yürütücü"],
   ["proje_arastirmaci", "Tamamlanmış TÜBİTAK/AB vb. proje – araştırmacı"],
+  ["proje_danisman", "Tamamlanmış TÜBİTAK/AB vb. proje – danışman"],
+  ["proje_uluslararasi", "Tamamlanmış uluslararası destekli proje"],
+  ["proje_arge", "Tamamlanmış kamu/özel Ar-Ge / Ür-Ge projesi"],
   ["bap_yurutucu", "Tamamlanmış BAP projesi – yürütücü"],
   ["doktora_tez", "Tamamlanmış doktora tez danışmanlığı"],
   ["yl_tez", "Tamamlanmış yüksek lisans tez danışmanlığı"],
-  ["editor_indeksli_yil", "İndeksli dergide editörlük (yıl)"],
-  ["editor_trd_yil", "TR Dizin dergide editörlük (yıl)"],
+  // Eskiden "(yıl)" yazıyordu; ÜAK tablosu editörlüğü görev başına puanlıyor.
+  ["editor_indeksli_yil", "SCIE/SSCI/AHCI/ESCI/Scopus dergide editörlük"],
+  ["editor_kitap", "BKCI/Scopus kitapta editörlük"],
+  ["editor_trd_yil", "TR Dizin dergide editörlük"],
   ["patent_uluslararasi", "Tescilli uluslararası patent"],
   ["patent_ulusal", "Tescilli ulusal patent"],
+  ["faydali_model", "Tescilli faydalı model"],
+  ["patent_basvuru", "Kişisel patent başvurusu"],
+  ["odul", "YÖK / TÜBİTAK / TÜBA bilim ödülü"],
 ] as const;
 export type FaaliyetAlani = (typeof FAALIYET_ALANLARI)[number][0];
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { VazgecDugmesi } from "../components/vazgec-dugmesi";
-import { AramaliSecici, Girdi, Secim } from "../components/ui";
+import { AramaliSecici, Girdi, OnayKutusu, Secim } from "../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { baglantiOlustur } from "./actions";
 import "../components/kayit-formu.css";
@@ -18,12 +18,15 @@ type Talep = { id: string; baslik: string; musteri: string; eposta: string };
   isteğe bağlı ön seçim: aday formda değiştirebilir. Seçilen alan + dönem
   için doğrulanmış kriter seti yoksa satışçıya baştan söylenir — form yine
   teslim alınır ama ön puan "Kriter doğrulaması bekleniyor" kalır.
+  "Deneme (test verisi)" işaretli bağlantı onaylı set yoksa demo setle
+  puanlanır; demo puan gerçek adaya hiçbir koşulda verilmez.
 */
-export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, onSecili }: {
+export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, demolar, onSecili }: {
   talepler: Talep[];
   temelAlanlar: string[];
   donemler: { deger: string; ad: string }[];
   dogrulanmis: string[];
+  demolar: string[];
   onSecili: string;
 }) {
   const ilk = talepler.find((t) => t.id === onSecili);
@@ -32,7 +35,9 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
   const [eposta, setEposta] = useState(ilk?.eposta ?? "");
   const [alan, setAlan] = useState("");
   const [donem, setDonem] = useState("");
+  const [deneme, setDeneme] = useState(false);
   const kriterVar = alan && donem ? dogrulanmis.includes(`${alan}|${donem}`) : null;
+  const demoVar = alan && donem ? demolar.includes(`${alan}|${donem}`) : false;
 
   const talepSecildi = (id: string) => {
     setTalep(id);
@@ -70,8 +75,13 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
             <option value="">Aday seçsin</option>
             {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
-          {kriterVar === true ? <p className="dct-not" data-ton="tamam">Bu alan ve dönem için doğrulanmış kriter seti var; teslimde ön puan otomatik hesaplanır.</p> : null}
-          {kriterVar === false ? <p className="dct-not" data-ton="bekliyor">Kriter doğrulaması bekleniyor: bu alan ve dönem için doğrulanmış kriter seti yok. Form teslim alınır, ön puan hesaplanmaz.</p> : null}
+          <label className="dct-onay">
+            <OnayKutusu name="deneme" checked={deneme} onChange={(e) => setDeneme(e.target.checked)} />
+            <span>Deneme (test verisi) — gerçek aday için işaretlemeyin</span>
+          </label>
+          {kriterVar === true ? <p className="dct-not" data-ton="tamam">Bu alan ve dönem için yetkili uzmanın onayladığı resmî kriter seti var; teslimde ön puan otomatik hesaplanır.</p> : null}
+          {kriterVar === false && deneme && demoVar ? <p className="dct-not" data-ton="bekliyor">Deneme formu: onaylı resmî set yok; teslim demo kriter setiyle puanlanır ve sonuç “Demo · Resmî doğrulama bekliyor” olarak gösterilir.</p> : null}
+          {kriterVar === false && !(deneme && demoVar) ? <p className="dct-not" data-ton="bekliyor">Kriter doğrulaması bekleniyor: bu alan ve dönem için onaylı resmî kriter seti yok. Form teslim alınır, ön puan hesaplanmaz.</p> : null}
           <Secim etiket="Bağlantı geçerliliği" name="gun" defaultValue="14">
             <option value="3">3 gün</option>
             <option value="7">7 gün</option>

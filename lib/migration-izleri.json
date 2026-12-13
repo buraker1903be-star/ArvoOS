@@ -743,5 +743,53 @@
         "tablo": "public.docentlik_formlari"
       }
     ]
+  },
+  {
+    "migration": "20261213213533_docentlik_demo_ve_resmi_kaynak",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_dondur"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kaynaksiz"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_taslagi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_olustur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "tur"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_belgesi_url"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "deneme"
+      }
+    ]
   }
 ]

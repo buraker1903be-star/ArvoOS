@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { kimlikMi } from "@/lib/kimlik";
 import { docentlikBaglami } from "@/lib/docentlik/erisim";
-import { kurallariDenetle } from "@/lib/docentlik/puan";
+import { kaynaksizlar, kurallariDenetle } from "@/lib/docentlik/puan";
 
 /*
   DOÇENTLİK HESAPLAYICISI · PANEL İŞLEMLERİ (13.12.2026, 20261213200910).
@@ -37,6 +37,8 @@ async function baglantiOlustur__impl(formData: FormData): Promise<void> {
     p_donem: /^\d{4}-(03|10)$/.test(donem) ? donem : null,
     p_gun: gun,
     p_anahtar: anahtar,
+    // Deneme (test verisi): demo kriter setiyle puanlanabilir; gerçek aday için işaretlenmez.
+    p_deneme: formData.get("deneme") === "on",
   });
   if (error) throw new Error(error.message);
   revalidatePath("/panel/docentlik");
@@ -98,20 +100,40 @@ async function kriterTaslagiKaydet__impl(formData: FormData): Promise<void> {
   }
   const { hatalar } = kurallariDenetle(kurallar);
   if (hatalar.length) throw new Error("Kurallar eksik ya da hatalı: " + hatalar.slice(0, 4).join(" "));
+  // Boş: başvuru döneminin resmî belgesi henüz yayımlanmadı (set onaylanamaz).
+  const belge = metin(formData, "donem_belgesi_url", 500);
+  if (belge && !/^https:\/\/\S+\.\S+/.test(belge)) throw new Error("Dönem belgesinin adresi https ile başlamalı.");
   const { error } = await supabase.rpc("docentlik_kriter_taslagi_kaydet", {
     p_organization: membership.organization_id, p_id: kimlikMi(id) ? id : null, p_temel_alan: temelAlan, p_donem: donem, p_ad: ad, p_kurallar: kurallar,
+    p_donem_belgesi_url: belge || null,
   });
   if (error) throw new Error(error.message);
   revalidatePath("/panel/docentlik");
 }
 export async function kriterTaslagiKaydet(formData: FormData) {
-  return runPanelAction(() => kriterTaslagiKaydet__impl(formData), "Kriter seti taslak olarak kaydedildi; ön puanda kullanılması için doğrulanmalı");
+  return runPanelAction(() => kriterTaslagiKaydet__impl(formData), "Kriter seti taslak olarak kaydedildi; ön puanda kullanılması için yetkili uzman onaylamalı");
 }
 
+/*
+  Uzman onayı. Eskiden kriter düzenleme yetkisiyle (owner/admin) ve yalnızca
+  kaynak adı + adresiyle onaylanıyordu. Artık yetkili uzman
+  (crm.docentlik.uzman) onaylar; demo set, dönem belgesi girilmemiş set ve
+  kaynağı eksik maddesi olan set burada da (veritabanında da) reddedilir.
+*/
 async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
-  const { supabase } = await docentlikBaglami("crm.docentlik.kriter");
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.uzman");
   const id = metin(formData, "set_id", 80);
   if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
+  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem_belgesi_url,kurallar")
+    .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
+  if (okumaHatasi) throw new Error("Kriter seti okunamadı: " + okumaHatasi.message);
+  const s = set as { tur: string; durum: string; donem_belgesi_url: string | null; kurallar: unknown } | null;
+  if (!s) throw new Error("Kriter seti bulunamadı.");
+  if (s.tur === "demo") throw new Error("Demo kriter seti onaylanamaz; resmî ÜAK belgesinden bir set hazırlayın.");
+  if (!s.donem_belgesi_url) throw new Error("Bu başvuru döneminin resmî belgesi henüz yayımlanmadı; set taslakta kalır.");
+  const { kurallar } = kurallariDenetle(s.kurallar);
+  const eksik = kurallar ? kaynaksizlar(kurallar) : ["kurallar"];
+  if (eksik.length) throw new Error(`Her madde ve koşulun kaynak bağlantısı ve sayfası olmalı (eksik: ${eksik.slice(0, 6).join(", ")}).`);
   if (formData.get("karsilastirdim") !== "on") throw new Error("Resmî metinle madde madde karşılaştırdığınızı onaylayın.");
   const url = metin(formData, "kaynak_url", 500);
   if (!/^https:\/\/\S+\.\S+/.test(url)) throw new Error("Resmî kaynağın https ile başlayan adresini yazın.");
@@ -126,5 +148,5 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   revalidatePath("/panel/docentlik");
 }
 export async function kriterSetiniDogrula(formData: FormData) {
-  return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti doğrulandı; bu alan ve dönemin teslimleri artık ön puan alır");
+  return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır");
 }

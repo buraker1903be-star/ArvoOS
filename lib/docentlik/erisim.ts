@@ -32,7 +32,7 @@ export async function docentlikAcikMi(supabase: Supabase, kurumId: string): Prom
   return Boolean((data as { acik: boolean } | null)?.acik);
 }
 
-export const OZET_SUTUNLARI = "id,aday_ad,temel_alan,donem,teslim_at,kriter_durumu,on_puan,uzman_puan,uzman_ad";
+export const OZET_SUTUNLARI = "id,aday_ad,temel_alan,donem,teslim_at,kriter_durumu,on_puan,uzman_puan,uzman_ad,deneme";
 
 /*
   Talebin SON teslim edilmiş doçentlik formu (13.12.2026): talep detayı ve
@@ -72,27 +72,54 @@ export async function docentlikBaglami(yetenek: "crm.docentlik.kullan" | "crm.do
 
 export type KriterSetiSatiri = {
   id: string; temel_alan: string; donem: string; surum: number; ad: string; kurallar: unknown; durum: "taslak" | "dogrulandi" | "geri_cekildi";
+  tur: "resmi" | "demo"; donem_belgesi_url: string | null;
   kaynak_adi: string | null; kaynak_url: string | null; kaynak_tarihi: string | null;
   dogrulayan_ad: string | null; dogrulama_at: string | null; dogrulama_notu: string | null; created_at: string;
 };
-export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at";
+export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,tur,donem_belgesi_url,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at";
 
-/*
-  Alan + dönem için DOĞRULANMIŞ set. Yoksa null ("Kriter doğrulaması
-  bekleniyor"). Set var ama kuralları bozuksa da null döner ve sebep
-  günlüğe yazılır: bozuk bir setle hesaplanan puan sıfır ya da eksik
-  çıkar ve doğru gibi görünürdü.
-*/
-export async function dogrulanmisKriterSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string): Promise<KriterSeti | null> {
-  const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
-    .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("donem", donem).eq("durum", "dogrulandi").maybeSingle();
-  if (error) throw new Error("Kriter seti okunamadı: " + error.message);
-  if (!data) return null;
-  const s = data as KriterSetiSatiri;
+/* Demo setin ekrandaki adı: örnek tablo hiçbir yerde resmî kriter gibi görünmesin. */
+export const DEMO_ETIKETI = "Demo · Resmî doğrulama bekliyor";
+
+function setiOku(s: KriterSetiSatiri): KriterSeti | null {
   const { kurallar, hatalar } = kurallariDenetle(s.kurallar);
   if (!kurallar) {
-    console.error(`[docentlik] doğrulanmış kriter seti ${s.id} kuralları bozuk:`, hatalar.join(" "));
+    console.error(`[docentlik] kriter seti ${s.id} kuralları bozuk:`, hatalar.join(" "));
     return null;
   }
   return { id: s.id, ad: s.ad, surum: s.surum, temel_alan: s.temel_alan, donem: s.donem, kurallar: kurallar as KriterKurallari };
+}
+
+/*
+  Alan + dönem için yetkili uzmanın ONAYLADIĞI resmî set. Yoksa null
+  ("Kriter doğrulaması bekleniyor"). Set var ama kuralları bozuksa da null
+  döner ve sebep günlüğe yazılır: bozuk bir setle hesaplanan puan sıfır ya
+  da eksik çıkar ve doğru gibi görünürdü.
+*/
+export async function dogrulanmisKriterSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string): Promise<KriterSeti | null> {
+  const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
+    .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("donem", donem).eq("tur", "resmi").eq("durum", "dogrulandi").maybeSingle();
+  if (error) throw new Error("Kriter seti okunamadı: " + error.message);
+  return data ? setiOku(data as KriterSetiSatiri) : null;
+}
+
+/*
+  Teslimde hangi setle puanlanacak (13.12.2026). Eskiden doğrulanmış her
+  set kullanılıyordu ve önizlemenin örnek seti "doğrulanmış" tohumlandığı
+  için gerçek adaya da puan veriyordu. Artık:
+    - gerçek form → yalnızca onaylı resmî set, yoksa null (bekleniyor);
+    - deneme formu → onaylı resmî set varsa o, yoksa alanın + dönemin
+      SON demo seti ("demo" sonucu; veritabanı da yalnızca deneme formunda
+      kabul eder).
+*/
+export async function puanlamaSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string, deneme: boolean): Promise<{ set: KriterSeti; demo: boolean } | null> {
+  const resmi = await dogrulanmisKriterSeti(supabase, kurumId, temelAlan, donem);
+  if (resmi) return { set: resmi, demo: false };
+  if (!deneme) return null;
+  const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
+    .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("donem", donem).eq("tur", "demo").eq("durum", "taslak")
+    .order("surum", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error("Demo kriter seti okunamadı: " + error.message);
+  const set = data ? setiOku(data as KriterSetiSatiri) : null;
+  return set ? { set, demo: true } : null;
 }

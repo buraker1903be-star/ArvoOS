@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Doçentlik ön değerlendirmesi" };
 type Form = {
   id: string; organization_id: string; opportunity_id: string; aday_ad: string; aday_eposta: string | null; temel_alan: string | null; donem: string | null;
   son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null;
-  kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "bekleniyor" | null; uzman_puan: number | string | null; uzman_notu: string | null;
+  kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean; uzman_puan: number | string | null; uzman_notu: string | null;
   uzman_ad: string | null; uzman_at: string | null; olusturan_ad: string | null; created_at: string; taslak_at: string | null;
   crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
 };
@@ -45,7 +45,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
   if (!kimlikMi(id)) notFound();
   const { supabase, membership, izin } = await docentlikBaglami("crm.docentlik.kullan");
   const { data, error } = await supabase.from("docentlik_formlari")
-    .select("id,organization_id,opportunity_id,aday_ad,aday_eposta,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,teslim,on_puan,kriter_set_id,kriter_durumu,uzman_puan,uzman_notu,uzman_ad,uzman_at,olusturan_ad,created_at,taslak_at,crm_opportunities(title,customer_name)")
+    .select("id,organization_id,opportunity_id,aday_ad,aday_eposta,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,teslim,on_puan,kriter_set_id,kriter_durumu,uzman_puan,uzman_notu,uzman_ad,uzman_at,olusturan_ad,created_at,taslak_at,deneme,crm_opportunities(title,customer_name)")
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (error) throw new Error("Form okunamadı: " + error.message);
   if (!data) notFound();
@@ -81,7 +81,9 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
     if (anahtar) baglanti = `${yerel ? "http" : "https"}://${yerel ? yerelHost : host}/docentlik-formu/${(anahtar as { anahtar: string }).anahtar}`;
   }
 
-  const p = f.kriter_durumu === "dogrulandi" ? f.on_puan : null;
+  // Demo sonuç (yalnızca deneme formu) aynı tabloyla gösterilir, üstünde ayrı şeritle.
+  const demo = f.kriter_durumu === "demo";
+  const p = f.kriter_durumu === "dogrulandi" || demo ? f.on_puan : null;
   const b = f.teslim;
   const uzmanGirer = izin("crm.docentlik.uzman");
 
@@ -93,6 +95,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
           <h1>{f.aday_ad}</h1>
           <p className="dct-alt">
             <DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi>
+            {f.deneme ? <DurumEtiketi ton="neutral">Deneme · test verisi</DurumEtiketi> : null}
             <span>Talep: <Link href={`/panel/crm/requests/${f.opportunity_id}`}>{talep?.title ?? "Talep"}{talep?.customer_name ? ` · ${talep.customer_name}` : ""}</Link></span>
             <span>{f.temel_alan ?? "Temel alan adayda"} · {donemAdi(f.donem)}</span>
           </p>
@@ -131,11 +134,14 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
 
       {durum === "teslim" ? (
         <>
+          {demo ? (
+            <p className="dct-demo-serit" role="note"><b>Demo · Resmî doğrulama bekliyor.</b> Bu deneme formu örnek kriter setiyle puanlandı; sonuç test verisidir, resmî ÜAK kriteri yerine geçmez ve adaya iletilmez.</p>
+          ) : null}
           <section className="dct-serit" aria-label="Puan özeti">
             <div className="dct-serit-kutu" data-tur="on">
-              <small>Beyana dayalı ön puan</small>
+              <small>{demo ? "Demo puan" : "Beyana dayalı ön puan"}</small>
               {p ? <b>{puanYazisi(p.toplam)}</b> : <b className="dct-bekleniyor">Kriter doğrulaması bekleniyor</b>}
-              <span>{p ? `Ham ${puanYazisi(p.hamToplam)} · tavanlar uygulandı` : "Bu alan ve dönem için doğrulanmış kriter seti yok"}</span>
+              <span>{p ? `Ham ${puanYazisi(p.hamToplam)} · tavanlar uygulandı` : "Bu alan ve dönem için uzman onaylı resmî kriter seti yok"}</span>
             </div>
             {p ? <div className="dct-serit-kutu"><small>Doktora sonrası</small><b>{puanYazisi(p.doktoraSonrasi)}</b><span>Tezden üretilen yayınlar hariç</span></div> : null}
             <div className="dct-serit-kutu" data-tur="uzman">
@@ -153,7 +159,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
           {!p ? (
             <section className="panel-card dct-kart">
               <h2>Kriter doğrulaması bekleniyor</h2>
-              <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için doğrulanmış kriter seti bulunamadı; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Yönetici kriter setini resmî kaynakla doğruladıktan sonra uzman değerlendirmesi yapılabilir.</p>
+              <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için AkademikMerkez&apos;in yetkili uzmanının onayladığı resmî kriter seti yok; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Resmî set ÜAK belgesiyle karşılaştırılıp onaylandıktan sonra uzman değerlendirmesi yapılabilir.</p>
               <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
             </section>
           ) : (

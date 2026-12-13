@@ -55,6 +55,17 @@
 .dct-set-ayrinti summary { cursor: pointer; color: var(--primary); font-weight: 600; }
 .dct-set-ayrinti ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
 .dct-set-ayrinti pre { max-height: 320px; margin: 8px 0 0; padding: 10px; overflow: auto; border-radius: var(--os5-kontrol-r); background: var(--surface-2); font-size: 12px; }
+.dct-set-belge-not { display: block; margin-top: 4px; color: var(--ink-soft); }
+/* Madde/koşul → kaynak (bağlantı + sayfa): uzman onayında resmî belgeyle yan yana okunur. */
+.dct-kaynak-tablo { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--os5-fs-meta); }
+.dct-kaynak-tablo th { padding: 6px 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+.dct-kaynak-tablo td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.dct-kaynak-tablo td small { display: block; color: var(--muted); font-size: 11px; }
+.dct-kaynak-tablo td:nth-child(2) { width: 56px; font-variant-numeric: tabular-nums; }
+.dct-kaynak-tablo td:last-child { width: 132px; white-space: nowrap; }
+.dct-kaynak-tablo a { color: var(--primary); }
+/* Demo ve deneme: rakam resmî puan sanılmasın diye şerit uyarı tonunda. */
+.dct-demo-serit { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line)); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
 .dct-set-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Sonuç ekranı */

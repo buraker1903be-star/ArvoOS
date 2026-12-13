@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Doçentlik Puan Hesaplayıcısı" };
 
 type FormSatiri = {
   id: string; opportunity_id: string; aday_ad: string; temel_alan: string | null; donem: string | null;
-  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; kriter_durumu: "dogrulandi" | "bekleniyor" | null;
+  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean;
   on_puan: { toplam?: number } | null; uzman_puan: number | string | null; olusturan_ad: string | null; created_at: string;
   crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
 };
@@ -58,7 +58,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
 
   const [bas, son] = sayfaAraligi(sayfaNo);
   const [liste, ...sayimlar] = await Promise.all([
-    suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,crm_opportunities(title,customer_name)", true), secili)
+    suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,deneme,crm_opportunities(title,customer_name)", true), secili)
       .order("created_at", { ascending: false }).range(bas, son),
     ...FORM_SEKMELERI.map((s) => sayac(s.kod)),
   ]);
@@ -74,7 +74,8 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     .eq("organization_id", kurum).order("temel_alan").order("donem").order("surum", { ascending: false });
   if (setHatasi) throw new Error("Kriter setleri okunamadı: " + setHatasi.message);
   const setler = (setVerisi ?? []) as KriterSetiSatiri[];
-  const dogrulanmis = new Set(setler.filter((s) => s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
+  const dogrulanmis = new Set(setler.filter((s) => s.tur === "resmi" && s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
+  const demolar = new Set(setler.filter((s) => s.tur === "demo" && s.durum === "taslak").map((s) => `${s.temel_alan}|${s.donem}`));
 
   // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
   const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
@@ -93,7 +94,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
         <div className="talep-bas-metin">
           <small className="panel-kicker">UYGULAMALAR · CRM&apos;E BAĞLI</small>
           <h1>Doçentlik Puan Hesaplayıcısı</h1>
-          <p className="dct-alt">Adaya özel form bağlantısı gönderin; teslim edilen beyan bağlı CRM talebine yazılır ve doğrulanmış kriter setiyle ön puan hesaplanır.</p>
+          <p className="dct-alt">Adaya özel form bağlantısı gönderin; teslim edilen beyan bağlı CRM talebine yazılır ve yetkili uzmanın onayladığı resmî kriter setiyle ön puan hesaplanır.</p>
         </div>
         <div className="talep-bas-eylem">
           <YeniBaglantiCekmecesi
@@ -101,6 +102,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
             temelAlanlar={[...TEMEL_ALANLAR]}
             donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))}
             dogrulanmis={[...dogrulanmis]}
+            demolar={[...demolar]}
             onSecili={onSecili}
           />
         </div>
@@ -112,7 +114,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       ]} />
 
       {kriterSekmesi ? (
-        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={izin("crm.docentlik.uzman")} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">
@@ -132,13 +134,14 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                   {formlar.map((f) => {
                     const durum = formDurumu(f, anSayi);
                     const talep = Array.isArray(f.crm_opportunities) ? f.crm_opportunities[0] : f.crm_opportunities;
-                    const onPuan = f.kriter_durumu === "dogrulandi" && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
-                    const puanYazi = durum !== "teslim" ? "—" : onPuan ?? "Kriter doğrulaması bekleniyor";
+                    const onPuan = (f.kriter_durumu === "dogrulandi" || f.kriter_durumu === "demo") && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
+                    // Demo puan rakamı tek başına yazılmaz: resmî puan sanılmasın.
+                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (f.kriter_durumu === "demo" ? `${onPuan} · Demo` : onPuan) : "Kriter doğrulaması bekleniyor";
                     const tarih = durum === "teslim" ? `Teslim ${istanbulDateTime(f.teslim_at!, { dateStyle: "medium" })}` : durum === "acik" ? `Son gün ${istanbulDateTime(f.son_gecerlilik, { dateStyle: "medium" })}` : istanbulDateTime(f.created_at, { dateStyle: "medium" });
                     const href = `/panel/docentlik/${f.id}`;
                     return (
                       <tr key={f.id} data-href={href}>
-                        <td data-label="Aday"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.olusturan_ad ? <small>{f.olusturan_ad}</small> : null}</td>
+                        <td data-label="Aday"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}{f.olusturan_ad ? <small>{f.olusturan_ad}</small> : null}</td>
                         <td data-label="Talep"><span className="crm-table-title">{talep?.title ?? "Talep"}</span><small>{talep?.customer_name ?? ""}</small></td>
                         <td data-label="Alan · dönem"><span className="crm-table-title">{f.temel_alan ?? "Aday seçecek"}</span><small>{donemAdi(f.donem)}</small></td>
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>

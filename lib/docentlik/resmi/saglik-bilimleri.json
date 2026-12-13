@@ -1,0 +1,1189 @@
+{
+ "belge": {
+  "ad": "ÜAK Doçentlik Başvuru Şartları — Sağlık Bilimleri Temel Alanı",
+  "tablo_url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+  "liste_url": "https://www.uak.gov.tr/page/docentlik-basvuru-sartlari-kLPHX",
+  "kilavuz_url": "https://www.uak.gov.tr/documents/documents/69089c461afac.pdf",
+  "hazirlanan_donem": "2026-10",
+  "not": "2026 Ekim dönemi için yayımlanan tablodan hazırlandı (2025 Mart tablosuyla bayt bayt aynı, PDF oluşturma tarihi 19.03.2025). 2027 Mart dönemi tablosu ÜAK'ta henüz yayımlanmadı; yayımlanınca madde madde karşılaştırılıp dönem belgesi girilmeden onaylanamaz."
+ },
+ "maddeler": [
+  {
+   "kod": "m1",
+   "ad": "1. Uluslararası makale",
+   "tavan": null,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 a–f"
+   },
+   "not": "Lisansüstü tezden üretilmeyen makaleler. SCIE/SSCI dergide Q dilimi (WoS JIF) bilinmeyen makale puanlanmaz; dilim uzman tarafından teyit edilir."
+  },
+  {
+   "kod": "m2",
+   "ad": "2. Ulusal makale",
+   "tavan": null,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 2 a–c"
+   },
+   "not": "Lisansüstü tezden üretilmeyen makaleler."
+  },
+  {
+   "kod": "m3",
+   "ad": "3. Lisansüstü tezlerden üretilmiş yayın",
+   "tavan": 20,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 a–i"
+   },
+   "not": "En çok 20 puan; g ve h bentlerinden en çok 5 puan. Doktora sonrası puana katılmaz."
+  },
+  {
+   "kod": "m4",
+   "ad": "4. Kitap",
+   "tavan": 20,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 a–d"
+   },
+   "not": "En çok 20 puan; c ve d bentlerinden en çok 5 puan."
+  },
+  {
+   "kod": "m5",
+   "ad": "5. Atıf",
+   "tavan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 5 a–d"
+   },
+   "not": "Doktora sonrası en az 5 puan; en çok 10 puan; kendi atıfları sayılmaz."
+  },
+  {
+   "kod": "m6",
+   "ad": "6. Lisansüstü tez danışmanlığı",
+   "tavan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 6 a–b"
+   },
+   "not": "En çok 10 puan; ikinci danışman puanın yarısını alır (uzman incelemesinde)."
+  },
+  {
+   "kod": "m7",
+   "ad": "7. Bilimsel araştırma projesi",
+   "tavan": 20,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 a–d"
+   },
+   "not": "Tamamlanmış projeler; en çok 20 puan."
+  },
+  {
+   "kod": "m8",
+   "ad": "8. Bilimsel toplantı faaliyeti",
+   "tavan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 8 a–b"
+   },
+   "not": "Lisansüstü tezden üretilmeyen bildiriler; bir toplantıdan bir bildiri; en çok 10 puan."
+  },
+  {
+   "kod": "m9",
+   "ad": "9. Eğitim-öğretim faaliyeti",
+   "tavan": 6,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 9 a–b"
+   },
+   "not": "Doktora sonrası; en az 2, en çok 6 puan. Yıllık ders düzeni (b bendi) uzman incelemesinde."
+  },
+  {
+   "kod": "m10",
+   "ad": "10. Patent / faydalı model",
+   "tavan": null,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 10"
+   },
+   "not": "Puan buluş sahibi sayısına bölünür (uzman incelemesinde); tavan yok."
+  },
+  {
+   "kod": "m11",
+   "ad": "11. Ödül",
+   "tavan": 25,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 11"
+   },
+   "not": "YÖK Yılın Doktora Tezi, YÖK Üstün Başarı, TÜBİTAK Bilim/Teşvik, TÜBA GEBİP/TESEP; en çok 25 puan."
+  },
+  {
+   "kod": "m12",
+   "ad": "12. Editörlük",
+   "tavan": 4,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 12 a–c"
+   },
+   "not": "En çok 4 puan."
+  },
+  {
+   "kod": "m13",
+   "ad": "13. Diğer faaliyetler",
+   "tavan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 13 a–b"
+   },
+   "not": "h-indeksi en az 5 (WoS); dünyanın ilk 300 üniversitesinde en az 6 ay; en çok 10 puan (s. 5)."
+  }
+ ],
+ "yayin_puanlari": [
+  {
+   "madde": "m3",
+   "puan": 20,
+   "ad": "Tezden – SCIE/SSCI/AHCI makale",
+   "turler": [
+    "mak",
+    "der",
+    "vaka"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 a"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 10,
+   "ad": "Tezden – ESCI/Scopus makale",
+   "turler": [
+    "mak",
+    "der",
+    "vaka"
+   ],
+   "indeksler": [
+    "esci",
+    "scopus"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 b"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 5,
+   "ad": "Tezden – diğer uluslararası makale",
+   "turler": [
+    "mak",
+    "der",
+    "vaka"
+   ],
+   "indeksler": [
+    "uld"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 c"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 8,
+   "ad": "Tezden – TR Dizin makale",
+   "turler": [
+    "mak",
+    "der",
+    "vaka"
+   ],
+   "indeksler": [
+    "trd"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 d"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 20,
+   "ad": "Tezden – BKCI kitap",
+   "turler": [
+    "kit"
+   ],
+   "indeksler": [
+    "bkci"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 e"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 10,
+   "ad": "Tezden – BKCI kitap bölümü",
+   "turler": [
+    "bol"
+   ],
+   "indeksler": [
+    "bkci"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 f"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 5,
+   "ad": "Tezden – diğer kitap",
+   "turler": [
+    "kit"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "cpci",
+    "yok"
+   ],
+   "tezden": true,
+   "grup": "m3_gh",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 g"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 3,
+   "ad": "Tezden – diğer kitap bölümü",
+   "turler": [
+    "bol"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "cpci",
+    "yok"
+   ],
+   "tezden": true,
+   "grup": "m3_gh",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 h"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 3,
+   "ad": "Tezden – CPCI bildiri",
+   "turler": [
+    "bil",
+    "bilo"
+   ],
+   "indeksler": [
+    "cpci"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 ı"
+   }
+  },
+  {
+   "madde": "m3",
+   "puan": 2,
+   "ad": "Tezden – diğer bildiri",
+   "turler": [
+    "bil",
+    "bilo"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "bkci",
+    "yok"
+   ],
+   "tezden": true,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 i"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 30,
+   "ad": "SCIE/SSCI Q1 makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci"
+   ],
+   "q": [
+    "1"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 a"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 20,
+   "ad": "SCIE/SSCI Q2 makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci"
+   ],
+   "q": [
+    "2"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 a"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 15,
+   "ad": "SCIE/SSCI Q3 makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci"
+   ],
+   "q": [
+    "3"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 a"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 10,
+   "ad": "SCIE/SSCI Q4 makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci"
+   ],
+   "q": [
+    "4"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 a"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 20,
+   "ad": "AHCI makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "ahci"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 b"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 10,
+   "ad": "ESCI/Scopus makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "esci",
+    "scopus"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 c"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 5,
+   "ad": "Diğer uluslararası indeksli makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "uld"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 d"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 3,
+   "ad": "Uluslararası dergide mektup/not/özet/kritik",
+   "turler": [
+    "not"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 e"
+   }
+  },
+  {
+   "madde": "m1",
+   "puan": 5,
+   "ad": "SCIE/SSCI dergide vak'a takdimi",
+   "turler": [
+    "vaka"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 f"
+   }
+  },
+  {
+   "madde": "m2",
+   "puan": 10,
+   "ad": "TR Dizin makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "trd"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 2 a"
+   }
+  },
+  {
+   "madde": "m2",
+   "puan": 4,
+   "ad": "Diğer hakemli dergide makale",
+   "turler": [
+    "mak",
+    "der"
+   ],
+   "indeksler": [
+    "ulh"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 2 b"
+   }
+  },
+  {
+   "madde": "m2",
+   "puan": 2,
+   "ad": "Hakemli dergide mektup/not/özet/kritik",
+   "turler": [
+    "not"
+   ],
+   "indeksler": [
+    "trd",
+    "ulh"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 2 c"
+   }
+  },
+  {
+   "madde": "m4",
+   "puan": 20,
+   "ad": "BKCI kitap",
+   "turler": [
+    "kit"
+   ],
+   "indeksler": [
+    "bkci"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 a"
+   }
+  },
+  {
+   "madde": "m4",
+   "puan": 10,
+   "ad": "BKCI kitap bölümü",
+   "turler": [
+    "bol"
+   ],
+   "indeksler": [
+    "bkci"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 b"
+   }
+  },
+  {
+   "madde": "m4",
+   "puan": 5,
+   "ad": "Diğer kitap",
+   "turler": [
+    "kit"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "cpci",
+    "yok"
+   ],
+   "tezden": false,
+   "grup": "m4_cd",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 c"
+   }
+  },
+  {
+   "madde": "m4",
+   "puan": 3,
+   "ad": "Diğer kitap bölümü",
+   "turler": [
+    "bol"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "cpci",
+    "yok"
+   ],
+   "tezden": false,
+   "grup": "m4_cd",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 d"
+   }
+  },
+  {
+   "madde": "m8",
+   "puan": 5,
+   "ad": "CPCI bildiri",
+   "turler": [
+    "bil",
+    "bilo"
+   ],
+   "indeksler": [
+    "cpci"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 8 a"
+   }
+  },
+  {
+   "madde": "m8",
+   "puan": 3,
+   "ad": "Diğer bilimsel toplantı bildirisi",
+   "turler": [
+    "bil",
+    "bilo"
+   ],
+   "indeksler": [
+    "scie",
+    "ssci",
+    "ahci",
+    "esci",
+    "scopus",
+    "uld",
+    "trd",
+    "ulh",
+    "bkci",
+    "yok"
+   ],
+   "tezden": false,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 8 b"
+   }
+  }
+ ],
+ "grup_tavanlari": {
+  "m3_gh": 5,
+  "m4_cd": 5
+ },
+ "ortak_yazarlik": {
+  "kural": "baslica",
+  "turler": [
+   "mak",
+   "der",
+   "vaka",
+   "not"
+  ],
+  "iki_baslica": 0.8,
+  "iki_diger": 0.5,
+  "cok_baslica": 0.5,
+  "cok_diger_toplam": 0.5,
+  "kaynak": {
+   "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+   "sayfa": 1,
+   "bent": "Genel koşullar — ortak yazarlık"
+  }
+ },
+ "sayilan_durumlar": [
+  "yay",
+  "erken"
+ ],
+ "atif": {
+  "madde": "m5",
+  "wos": 3,
+  "scopus": 3,
+  "bkci": 2,
+  "trd": 2,
+  "diger": 1,
+  "kaynak": {
+   "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+   "sayfa": 3,
+   "bent": "Madde 5 a–d"
+  }
+ },
+ "faaliyetler": [
+  {
+   "alan": "doktora_tez",
+   "madde": "m6",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 6 a"
+   }
+  },
+  {
+   "alan": "yl_tez",
+   "madde": "m6",
+   "puan": 3,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 6 b"
+   }
+  },
+  {
+   "alan": "proje_yurutucu",
+   "madde": "m7",
+   "puan": 15,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 a"
+   }
+  },
+  {
+   "alan": "proje_arastirmaci",
+   "madde": "m7",
+   "puan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 a"
+   }
+  },
+  {
+   "alan": "proje_danisman",
+   "madde": "m7",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 a"
+   }
+  },
+  {
+   "alan": "proje_uluslararasi",
+   "madde": "m7",
+   "puan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 b"
+   }
+  },
+  {
+   "alan": "proje_arge",
+   "madde": "m7",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 c"
+   }
+  },
+  {
+   "alan": "bap_yurutucu",
+   "madde": "m7",
+   "puan": 3,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 7 d"
+   }
+  },
+  {
+   "alan": "ders_yariyil",
+   "madde": "m9",
+   "puan": 2,
+   "blok": 4,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 9 a"
+   }
+  },
+  {
+   "alan": "patent_uluslararasi",
+   "madde": "m10",
+   "puan": 20,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 10"
+   }
+  },
+  {
+   "alan": "patent_ulusal",
+   "madde": "m10",
+   "puan": 10,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 10"
+   }
+  },
+  {
+   "alan": "faydali_model",
+   "madde": "m10",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 10"
+   }
+  },
+  {
+   "alan": "patent_basvuru",
+   "madde": "m10",
+   "puan": 2,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 10"
+   }
+  },
+  {
+   "alan": "odul",
+   "madde": "m11",
+   "puan": 25,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 11"
+   }
+  },
+  {
+   "alan": "editor_indeksli_yil",
+   "madde": "m12",
+   "puan": 2,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 12 a"
+   }
+  },
+  {
+   "alan": "editor_kitap",
+   "madde": "m12",
+   "puan": 1,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 12 b"
+   }
+  },
+  {
+   "alan": "editor_trd_yil",
+   "madde": "m12",
+   "puan": 1,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 12 c"
+   }
+  },
+  {
+   "alan": "h5",
+   "madde": "m13",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 13 a"
+   }
+  },
+  {
+   "alan": "yurtdisi",
+   "madde": "m13",
+   "puan": 5,
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 13 b"
+   }
+  }
+ ],
+ "doktora_sonrasi_haric": [
+  "m3"
+ ],
+ "kosullar": [
+  {
+   "kod": "K1",
+   "ad": "Doktora / tıpta uzmanlık unvanı",
+   "aciklama": "Doktora, tıpta/diş hekimliğinde/veteriner/eczacılıkta uzmanlık unvanının alınmış olması",
+   "olcut": {
+    "tur": "doktora_unvani"
+   },
+   "eylem": "Diploma ya da mezuniyet belgesini yükleyin.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/69089c461afac.pdf",
+    "sayfa": 8,
+    "bent": "Kılavuz §2.1.1"
+   }
+  },
+  {
+   "kod": "K2",
+   "ad": "Yabancı dil",
+   "aciklama": "Merkezî yabancı dil sınavından en az 55 puan ya da eşdeğeri",
+   "olcut": {
+    "tur": "dil",
+    "asgari": 55
+   },
+   "eylem": "ÖSYM takviminden YDS / e-YDS / YÖKDİL oturumuna girin.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/69089c461afac.pdf",
+    "sayfa": 8,
+    "bent": "Kılavuz §2.1.1"
+   }
+  },
+  {
+   "kod": "K3",
+   "ad": "Toplam puan",
+   "aciklama": "En az 100 puan",
+   "olcut": {
+    "tur": "toplam",
+    "asgari": 100
+   },
+   "eylem": "Puan açığını yayın planıyla kapatın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Genel koşullar"
+   }
+  },
+  {
+   "kod": "K4",
+   "ad": "Doktora sonrası puan",
+   "aciklama": "Doktora/uzmanlık sonrası en az 90 puan (3. madde hariç)",
+   "olcut": {
+    "tur": "doktora_sonrasi",
+    "asgari": 90
+   },
+   "eylem": "Doktora sonrası yeni çalışmalarla puanı artırın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Genel koşullar"
+   }
+  },
+  {
+   "kod": "K5",
+   "ad": "Uluslararası makale",
+   "aciklama": "Doktora sonrası 1. maddeden en az 40 puan; a bendinden en az 3 makalede başlıca yazar",
+   "olcut": {
+    "tur": "ve",
+    "olcutler": [
+     {
+      "tur": "madde",
+      "madde": "m1",
+      "asgari": 40,
+      "donem": "sonra"
+     },
+     {
+      "tur": "yayin_sayisi",
+      "asgari": 3,
+      "suzgec": {
+       "maddeler": [
+        "m1"
+       ],
+       "indeksler": [
+        "scie",
+        "ssci"
+       ],
+       "baslica": true
+      }
+     }
+    ]
+   },
+   "eylem": "Başlıca yazar olarak SCIE/SSCI makale planlayın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 1,
+    "bent": "Madde 1 koşulu"
+   }
+  },
+  {
+   "kod": "K6",
+   "ad": "Ulusal makale",
+   "aciklama": "Doktora sonrası en az 3 makale; 2'si TR Dizin; en az 2'sinde başlıca yazar (yabancı uyruklu aday alternatifi uzman incelemesinde)",
+   "olcut": {
+    "tur": "ve",
+    "olcutler": [
+     {
+      "tur": "yayin_sayisi",
+      "asgari": 3,
+      "suzgec": {
+       "maddeler": [
+        "m2"
+       ]
+      }
+     },
+     {
+      "tur": "yayin_sayisi",
+      "asgari": 2,
+      "suzgec": {
+       "maddeler": [
+        "m2"
+       ],
+       "indeksler": [
+        "trd"
+       ]
+      }
+     },
+     {
+      "tur": "yayin_sayisi",
+      "asgari": 2,
+      "suzgec": {
+       "maddeler": [
+        "m2"
+       ],
+       "baslica": true
+      }
+     }
+    ]
+   },
+   "eylem": "TR Dizin dergilerde başlıca yazar olarak makale yayımlayın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 2 koşulu"
+   }
+  },
+  {
+   "kod": "K7",
+   "ad": "Lisansüstü tezden yayın",
+   "aciklama": "3. maddenin a–h bentlerinden en az 1 yayın",
+   "olcut": {
+    "tur": "yayin_sayisi",
+    "asgari": 1,
+    "donem": "tum",
+    "suzgec": {
+     "maddeler": [
+      "m3"
+     ]
+    }
+   },
+   "eylem": "Tezinizden bir makale ya da kitap yayımlayın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 koşulu"
+   }
+  },
+  {
+   "kod": "K8",
+   "ad": "Atıf",
+   "aciklama": "Doktora sonrası en az 5 puan",
+   "olcut": {
+    "tur": "madde",
+    "madde": "m5",
+    "asgari": 5,
+    "donem": "sonra"
+   },
+   "eylem": "WoS/Scopus atıflarının kanıtlarını hazırlayın.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 3,
+    "bent": "Madde 5 koşulu"
+   }
+  },
+  {
+   "kod": "K9",
+   "ad": "Bilimsel toplantı",
+   "aciklama": "Doktora sonrası en az 5 puan",
+   "olcut": {
+    "tur": "madde",
+    "madde": "m8",
+    "asgari": 5,
+    "donem": "sonra"
+   },
+   "eylem": "Bir CPCI bildirisi ya da iki diğer bildiri.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 8 koşulu"
+   }
+  },
+  {
+   "kod": "K10",
+   "ad": "Eğitim-öğretim",
+   "aciklama": "Doktora sonrası en az 2 puan",
+   "olcut": {
+    "tur": "madde",
+    "madde": "m9",
+    "asgari": 2
+   },
+   "eylem": "Doktora sonrası ders yükünü belgeleyin.",
+   "kaynak": {
+    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+    "sayfa": 4,
+    "bent": "Madde 9 koşulu"
+   }
+  }
+ ]
+}

@@ -100,10 +100,13 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MESAJ === "1") await db.exec(MESAJ_TOHUMU);
   /* Müşteri portalı ve soru-cevap devri (13.12.2026, 20261213191828): şablonlar + takip kodu sabit iki imzalı sözleşme. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_TOHUMU);
-  /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910): kurumda açık, örnek kriter setleri, iki aday talebi. */
+  /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910 + 20261213213533): kurumda açık, demo + resmî taslak set, iki aday talebi. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_DOCENTLIK === "1") {
     const { readFileSync } = await import("node:fs");
-    await db.exec(docentlikTohumu(readFileSync(join(process.cwd(), "tests/fixtures/docentlik-saglik-kurallari.json"), "utf8")));
+    await db.exec(docentlikTohumu(
+      readFileSync(join(process.cwd(), "tests/fixtures/docentlik-saglik-kurallari.json"), "utf8"),
+      readFileSync(join(process.cwd(), "lib/docentlik/resmi/saglik-bilimleri.json"), "utf8"),
+    ));
   }
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -2187,13 +2190,17 @@ where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-00
   DOÇENTLİK PUAN HESAPLAYICISI (13.12.2026, 20261213200910) —
   `ARVOOS_ONIZLEME_DOCENTLIK=1` (AKADEMIK ile).
     - Kurumda açık (docentlik_kurum_ayarlari; canlıda platform yazar).
-    - Sağlık Bilimleri · Mart 2027 için DOĞRULANMIŞ set: kuralları
+    - Sağlık Bilimleri · Mart 2027 DEMO seti (sürüm 1): kuralları
       tests/fixtures/docentlik-saglik-kurallari.json, yani ArvoLab'in
-      index.html eşiklerinden türetilmiş ÖRNEK. Kaynak notu bunu açıkça
-      söylüyor: resmî ÜAK metniyle karşılaştırılmadı, gerçek kurumda bu set
-      yönetici tarafından resmî metinle doğrulanmadan kullanılmaz.
-    - Sağlık Bilimleri · Ekim 2027 için yalnızca TASLAK: o döneme
-      teslim edilen form "Kriter doğrulaması bekleniyor" olarak kalır.
+      index.html eşiklerinden türetilmiş ÖRNEK. "Demo · Resmî doğrulama
+      bekliyor" olarak görünür ve yalnızca DENEME formlarını puanlar.
+      Eskiden (7d8fb4ed) bu set "dogrulandi" tohumlanıyordu ve gerçek
+      adayın formu da onunla ön puan alıyordu.
+    - Sağlık Bilimleri · Mart 2027 RESMÎ set (sürüm 2), TASLAK:
+      lib/docentlik/resmi/saglik-bilimleri.json, ÜAK Tablo 10'dan madde
+      madde kaynak + sayfa ile. Mart 2027 tablosu ÜAK'ta henüz
+      yayımlanmadığı için dönem belgesi boş; onaylanamaz. Bu yüzden gerçek
+      adayın teslimi "Kriter doğrulaması bekleniyor" kalır.
     - D1 Dr. Ayşe Demir: Merve'nin talebi, kabul edilmiş teklif ve devir
       bekleyen imzalı sözleşme (SZL-DOC1) — devir çekmecesindeki özet.
     - D2 Dr. Murat Yıldız: açık talep; süresi DOLMUŞ bir bağlantısı var
@@ -2201,23 +2208,20 @@ where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-00
   Ayrı bayrak: öteki kabullerin talep ve sözleşme sayıları değişmesin.
 */
 export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
-function docentlikTohumu(kurallarJson: string): string {
-  const kurallar = JSON.stringify(JSON.parse(kurallarJson)).replace(/'/g, "''");
+function docentlikTohumu(demoJson: string, resmiJson: string): string {
+  const kurallar = JSON.stringify(JSON.parse(demoJson)).replace(/'/g, "''");
+  const resmi = JSON.stringify(JSON.parse(resmiJson)).replace(/'/g, "''");
   return `
 insert into public.docentlik_kurum_ayarlari (organization_id, acik) values ('${AKADEMIK}', true) on conflict do nothing;
 insert into public.docentlik_kriter_setleri
-  (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, kaynak_adi, kaynak_url, kaynak_tarihi,
-   dogrulayan_user_id, dogrulayan_ad, dogrulama_at, dogrulama_notu, created_by, created_at, updated_at)
+  (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, tur, donem_belgesi_url, created_by, created_at, updated_at)
 values
   ('abab7200-0000-4000-8000-000000000001', '${AKADEMIK}', 'Sağlık Bilimleri', '2027-03', 1,
-   'Sağlık Bilimleri · Mart 2027 (önizleme örneği)', '${kurallar}'::jsonb, 'dogrulandi',
-   'Önizleme tohumu: ArvoLab hesaplayıcısındaki eşiklerden türetilmiş örnek', 'https://www.uak.gov.tr/', (now() at time zone 'Europe/Istanbul')::date,
-   '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', now() - interval '2 days',
-   'ÖRNEK: resmî ÜAK metniyle karşılaştırılmadı. Gerçek kullanımda yönetici eşikleri resmî metinle doğrulamalı.',
-   '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '2 days'),
-  ('abab7200-0000-4000-8000-000000000002', '${AKADEMIK}', 'Sağlık Bilimleri', '2027-10', 1,
-   'Sağlık Bilimleri · Ekim 2027 (taslak)', '${kurallar}'::jsonb, 'taslak',
-   null, null, null, null, null, null, null, '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day')
+   'Sağlık Bilimleri · örnek tablo (ArvoLab eşikleri)', '${kurallar}'::jsonb, 'taslak', 'demo', null,
+   '${AKADEMIK_YONETICI}', now() - interval '3 days', now() - interval '3 days'),
+  ('abab7200-0000-4000-8000-000000000002', '${AKADEMIK}', 'Sağlık Bilimleri', '2027-03', 2,
+   'Sağlık Bilimleri · ÜAK Tablo 10 (2026 Ekim tablosundan)', '${resmi}'::jsonb, 'taslak', 'resmi', null,
+   '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day')
 on conflict (id) do nothing;
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,

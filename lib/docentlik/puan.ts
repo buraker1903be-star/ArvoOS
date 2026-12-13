@@ -43,10 +43,17 @@ export type YayinSuzgeci = {
   tek_yazar?: boolean;
 };
 
+/** Resmî belgedeki yer: uzman onayının ön şartı (her madde ve koşulda). */
+export type Kaynak = { url: string; sayfa: number; bent?: string };
+
 export type KriterKurallari = {
-  maddeler: { kod: string; ad: string; tavan: number | null }[];
+  /** Setin hazırlandığı resmî belge (yalnızca gösterim). */
+  belge?: { ad: string; tablo_url: string; liste_url?: string; kilavuz_url?: string; hazirlanan_donem?: string; not?: string };
+  maddeler: { kod: string; ad: string; tavan: number | null; kaynak?: Kaynak; not?: string }[];
   /** İlk eşleşen satır uygulanır; hiçbiri eşleşmezse yayın puanlanmaz. */
-  yayin_puanlari: { madde: string; puan: number; ad: string; turler: YayinTuru[]; indeksler: Indeks[]; q?: string[]; tezden?: boolean }[];
+  yayin_puanlari: { madde: string; puan: number; ad: string; turler: YayinTuru[]; indeksler: Indeks[]; q?: string[]; tezden?: boolean; grup?: string; kaynak?: Kaynak }[];
+  /** Madde içi alt tavan (ör. "g ve h bentlerinden en çok 5 puan"): grup adı → tavan. */
+  grup_tavanlari?: Record<string, number>;
   ortak_yazarlik:
     | { kural: "esit" }
     | { kural: "baslica"; turler: YayinTuru[]; iki_baslica: number; iki_diger: number; cok_baslica: number; cok_diger_toplam: number };
@@ -55,7 +62,7 @@ export type KriterKurallari = {
   faaliyetler: { alan: FaaliyetAlani | "ders_yariyil" | "h5" | "yurtdisi"; madde: string; puan: number; blok?: number }[];
   /** Doktora sonrası puana katılmayan maddeler (ör. lisansüstü tezden üretilen yayın). */
   doktora_sonrasi_haric?: string[];
-  kosullar: { kod: string; ad: string; aciklama: string; olcut: Olcut; eylem?: string }[];
+  kosullar: { kod: string; ad: string; aciklama: string; olcut: Olcut; eylem?: string; kaynak?: Kaynak }[];
 };
 
 export type KriterSeti = { id: string; ad: string; surum: number; temel_alan: string; donem: string; kurallar: KriterKurallari };
@@ -186,11 +193,29 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
   const haric = new Set(k.doktora_sonrasi_haric ?? []);
   const uyarilar: string[] = [];
   const maddeler = new Map<string, MaddeSonucu>(k.maddeler.map((m) => [m.kod, { kod: m.kod, ad: m.ad, ham: 0, sayilan: 0, hamSonra: 0, sayilanSonra: 0, tavan: m.tavan }]));
-  const ekle = (kod: string, puan: number, sonra: boolean) => {
+  /*
+    Alt tavan (grup_tavanlari) iki puanda AYRI izlenir: doktora öncesi bir
+    kitap tavanı doldurduysa doktora sonrası kitap yine de doktora sonrası
+    puana kendi payı kadar girer. Döndürülen değer toplama giren puan.
+  */
+  const grupHam = new Map<string, number>();
+  const grupSonra = new Map<string, number>();
+  const ekle = (kod: string, puan: number, sonra: boolean, grup?: string): number => {
     const m = maddeler.get(kod);
-    if (!m || puan <= 0) return;
-    m.ham = yuvarla(m.ham + puan);
-    if (sonra && !haric.has(kod)) m.hamSonra = yuvarla(m.hamSonra + puan);
+    if (!m || puan <= 0) return 0;
+    const tavan = grup ? k.grup_tavanlari?.[grup] : undefined;
+    let p = puan, ps = puan;
+    if (grup && tavan !== undefined) {
+      p = Math.max(0, Math.min(puan, yuvarla(tavan - (grupHam.get(grup) ?? 0))));
+      grupHam.set(grup, yuvarla((grupHam.get(grup) ?? 0) + p));
+      if (sonra) {
+        ps = Math.max(0, Math.min(puan, yuvarla(tavan - (grupSonra.get(grup) ?? 0))));
+        grupSonra.set(grup, yuvarla((grupSonra.get(grup) ?? 0) + ps));
+      }
+    }
+    m.ham = yuvarla(m.ham + p);
+    if (sonra && !haric.has(kod)) m.hamSonra = yuvarla(m.hamSonra + ps);
+    return p;
   };
 
   let bekleyen = 0;
@@ -204,9 +229,16 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
     const notlar: string[] = [];
     if (!kural) notlar.push("Bu tür ve indeks seçili kriter tablosunda puanlanmıyor");
     if (kural && !sayildi) { notlar.push("Henüz yayımlanmadı; puana katılmadı"); bekleyen += puan; }
-    if ((y.indeks === "scie" || y.indeks === "ssci") && !y.q && ["mak", "der"].includes(y.tur)) notlar.push("Q dilimi bilinmiyor; tablonun en düşük dilimi uygulandı");
+    /* Eskiden not, kural eşleşmese de "en düşük dilim uygulandı" diyordu;
+       resmî tabloda dilimsiz makale hiç puanlanmıyor. */
+    if ((y.indeks === "scie" || y.indeks === "ssci") && !y.q && ["mak", "der"].includes(y.tur)) {
+      notlar.push(kural ? "Q dilimi bilinmiyor; tablonun en düşük dilimi uygulandı" : "Q dilimi bilinmiyor; dilim girilmeden puanlanmaz");
+    }
     if (drTarihi && !y.tarih) { notlar.push("Yayın tarihi yok; doktora sonrasına sayılmadı"); tarihsiz++; }
-    if (kural && sayildi) ekle(kural.madde, puan, sonra === true);
+    if (kural && sayildi) {
+      const giren = ekle(kural.madde, puan, sonra === true, kural.grup);
+      if (giren < puan) notlar.push(`Bent alt tavanı doldu; ${puanYazisi(giren)} puan sayıldı`);
+    }
     const s: YayinSonucu = { sira: i + 1, baslik: y.baslik, madde: kural?.madde ?? null, sinif: kural?.ad ?? "Puanlanamadı", birim: kural?.puan ?? 0, katsayi: yuvarla(katsayi), puan, doktoraSonrasi: sonra, sayildi, not: notlar.join(" · ") || null };
     return { y, s };
   });
@@ -257,6 +289,16 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
   düzenlenebiliyor (yönetici taslağı JSON olarak giriyor) ve bozuk bir
   set hesapta sessizce sıfır puan üretirdi. Hata listesi boşsa geçerli.
 */
+/**
+  Kaynağı eksik madde ve koşulların kodları (uzman onayının ön şartı).
+  Veritabanındaki private.arvo_docentlik_kaynaksiz ile aynı kural:
+  https bağlantı + 1'den büyük ya da eşit sayfa.
+*/
+export function kaynaksizlar(k: Pick<KriterKurallari, "maddeler" | "kosullar">): string[] {
+  const gecerli = (x?: Kaynak) => Boolean(x && typeof x.url === "string" && /^https:\/\//.test(x.url) && typeof x.sayfa === "number" && x.sayfa >= 1);
+  return [...(k.maddeler ?? []), ...(k.kosullar ?? [])].filter((x) => !gecerli(x?.kaynak)).map((x) => x?.kod ?? "?");
+}
+
 export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null; hatalar: string[] } {
   const hatalar: string[] = [];
   const o = x as Partial<KriterKurallari> | null;
@@ -265,6 +307,7 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
   const kodlar = new Set((o.maddeler ?? []).map((m) => m?.kod));
   if (!Array.isArray(o.yayin_puanlari)) hatalar.push("yayin_puanlari listesi yok.");
   for (const r of o.yayin_puanlari ?? []) {
+    if (r?.grup !== undefined && typeof o.grup_tavanlari?.[r.grup] !== "number") hatalar.push(`yayin_puanlari: "${r?.ad}" için grup_tavanlari.${r.grup} yok.`);
     if (!kodlar.has(r?.madde)) hatalar.push(`yayin_puanlari: bilinmeyen madde "${r?.madde}".`);
     if (typeof r?.puan !== "number" || r.puan < 0) hatalar.push(`yayin_puanlari: "${r?.ad}" puanı geçersiz.`);
   }
@@ -277,9 +320,10 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
 }
 
 /** CRM yorumuna yazılan kısa özet (talebin kurum içi yorumları). */
-export function teslimOzeti(adayAd: string, donemAdi: string, temelAlan: string, sonuc: OnPuan | null): string {
-  const bas = `Doçentlik ön değerlendirme formu teslim edildi · ${adayAd} · ${temelAlan} · ${donemAdi}.`;
-  if (!sonuc) return `${bas}\nKriter doğrulaması bekleniyor: bu alan ve dönem için doğrulanmış kriter seti yok, ön puan hesaplanmadı.`;
+export function teslimOzeti(adayAd: string, donemAdi: string, temelAlan: string, sonuc: OnPuan | null, demo = false): string {
+  const bas = `${demo ? "[Deneme] " : ""}Doçentlik ön değerlendirme formu teslim edildi · ${adayAd} · ${temelAlan} · ${donemAdi}.`;
+  if (!sonuc) return `${bas}\nKriter doğrulaması bekleniyor: bu alan ve dönem için yetkili uzmanın onayladığı resmî kriter seti yok, ön puan hesaplanmadı.`;
   const eksik = sonuc.eksikler.length ? `Eksikler: ${sonuc.eksikler.slice(0, 6).join("; ")}` : "Ön değerlendirmede eksik görünmüyor.";
+  if (demo) return `${bas}\nDemo puan (test verisi, resmî doğrulama bekliyor): ${puanYazisi(sonuc.toplam)} (doktora sonrası ${puanYazisi(sonuc.doktoraSonrasi)}) · ${sonuc.kriter.ad} s${sonuc.kriter.surum}.\n${eksik}`;
   return `${bas}\nBeyana dayalı ön puan: ${puanYazisi(sonuc.toplam)} (doktora sonrası ${puanYazisi(sonuc.doktoraSonrasi)}) · ${sonuc.kriter.ad} s${sonuc.kriter.surum}.\n${eksik}`;
 }
