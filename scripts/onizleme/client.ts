@@ -19,12 +19,19 @@ const DB = process.env.ARVOOS_ONIZLEME_DB_ISTEMCI === "1";
 type Cagri = { ad: string; args: unknown[] };
 
 async function kopru(govde: unknown) {
-  const yanit = await fetch("/onizleme-istemci", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(govde),
-    credentials: "same-origin",
-  });
+  /* Ağ hatası FIRLATILMAZ, `error` alanına yazılır: gerçek Supabase
+     istemcisi de böyle yapıyor; uygulamanın hata yolları ancak böyle sınanır. */
+  let yanit: Response;
+  try {
+    yanit = await fetch("/onizleme-istemci", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(govde),
+      credentials: "same-origin",
+    });
+  } catch (hata) {
+    return { data: null, error: { message: hata instanceof Error ? hata.message : "Failed to fetch", code: "" }, count: null };
+  }
   if (!yanit.ok) return { data: null, error: { message: `önizleme köprüsü ${yanit.status}`, code: String(yanit.status) }, count: null };
   return yanit.json();
 }

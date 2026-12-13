@@ -85,7 +85,8 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
 .msg-thread--empty p{margin:0 0 8px;font-size:14px;line-height:1.5}
 
 .msg-thread-head{position:relative;z-index:3;display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 16px;border-bottom:1px solid var(--line-soft);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-.msg-back{display:none}
+/* .msg-icon-btn daha sonra tanımlı ve display:grid yazıyor: eskiden geri düğmesi geniş (iki panelli) görünümde de çıkıyordu. */
+.msg-icon-btn.msg-back{display:none}
 .msg-thread-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .msg-thread-title b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
 .msg-thread-title small{color:var(--muted);font-size:12.5px}
@@ -178,7 +179,7 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
 .msg-attach:disabled{opacity:.4;cursor:default}
 .msg-input{flex:1;min-width:0;display:flex;border:1px solid var(--line);border-radius:20px;background:var(--surface);transition:border-color .2s ease,box-shadow .2s ease}
 .msg-input:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.msg-input textarea{flex:1;min-height:36px;max-height:160px;padding:8px 14px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:1.35;resize:none;outline:none;box-shadow:none;overflow-y:hidden}
+.msg-input textarea,.panel-root .msg-app .msg-input textarea{flex:1;min-height:36px;max-height:160px;padding:8px 14px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:1.35;resize:none;outline:none;box-shadow:none;overflow-y:hidden}
 .msg-send{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:linear-gradient(180deg,var(--msg-mine-from),var(--msg-mine-to));color:var(--n-0);cursor:pointer;transition:transform .3s var(--msg-ease),opacity .2s ease}
 .msg-send:disabled{opacity:.3;cursor:default}
 .msg-send:not(:disabled):active{transform:scale(.86)}
@@ -237,7 +238,7 @@ html[data-theme="dark"] .msg-search{background:var(--surface-raised)}
   .msg-app[data-view="thread"] .msg-sidebar{display:none}
   .msg-app[data-view="list"] .msg-thread{display:none}
   .msg-app[data-view="thread"] .msg-thread{animation:msg-push .42s var(--msg-sheet) both}
-  .msg-back{display:grid}
+  .msg-icon-btn.msg-back{display:grid}
   .msg-sidebar{border-right:0}
   .msg-stack{max-width:82%}
   .msg-input textarea{font-size:16px}

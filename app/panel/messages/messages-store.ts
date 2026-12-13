@@ -562,7 +562,9 @@ async function deliver(message: Message): Promise<string | null> {
     }
     patchMessage(message.channel_id, message.id, { attachment_path: attachmentPath });
   }
-  const { error } = await client.from("internal_messages").insert({
+  /* İstek atılamazsa da (çevrimdışı, kopuk bağlantı) mesaj "gönderiliyor"da
+     takılı kalmasın: hata "gönderilemedi" durumuna ve metne çevrilir. */
+  const { error } = await Promise.resolve(client.from("internal_messages").insert({
     id: message.id,
     organization_id: organizationId,
     channel_id: message.channel_id,
@@ -572,7 +574,7 @@ async function deliver(message: Message): Promise<string | null> {
     attachment_name: message.attachment_name,
     attachment_mime: message.attachment_mime,
     attachment_size: message.attachment_size,
-  });
+  })).catch((hata: unknown) => ({ error: { message: hata instanceof Error ? hata.message : String(hata), code: "" } }));
   /*
     AYNI KİMLİKLE İKİNCİ EKLEME = ZATEN GÖNDERİLDİ (13.12.2026). Kimlik
     tarayıcıda üretiliyor ve tekrar denemede aynı kalıyor; ilk deneme
