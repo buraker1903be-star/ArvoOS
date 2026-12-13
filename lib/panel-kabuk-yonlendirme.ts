@@ -83,3 +83,84 @@ export function kabukYonlendirmesi(d: KabukDurumu): string | null {
 export function kurulumGerekli(hamYol: string | null | undefined, erisimKapali: boolean): boolean {
   return !erisimKapali && panelYolu(hamYol) === KURULUM_ADRESI;
 }
+
+/*
+  MODÜL KAPISI DA SINIRIN ÜSTÜNDE (13.12.2026, #310 taraması).
+
+  Kurumda kapalı modülün sayfası ya da rolde yeteneği olmayan bölüm
+  /panel/modul-kapali'ye yönleniyor (lib/modul-kapisi.ts). O yönlendirme
+  sayfada (ya da alt yerleşimde) çağrılıyordu, yani Suspense sınırının
+  ALTINDA: doğrudan açılışta ve yenilemede #310 ve "This page couldn't
+  load". Önizlemede ölçüldü: Analitik (bütün roller; modül tohumda
+  kapalı), Mesajlar, Destek, ve paketinde CRM/Operasyon/İK/Belgeler/
+  Raporlama olmayan kurumların o sayfaları.
+
+  Bu tablo sayfalardaki kapıların AYNISI — yeni ölçüt değil: aynı yol, aynı
+  modül kodu, aynı koşul, aynı sıra. Sıra önemli: alt yerleşim rol
+  kapısını (assertModuleAccess) sayfanın modül kapısından ÖNCE uyguluyor;
+  rol kapısından geçemeyen kullanıcı bugün o kapının ekranını görüyor ve
+  bu tablo onu DEĞİŞTİRMEZ (`rolOncesi` yalnızca Analitik'te: orada modül
+  kapısı rol kapısından önce). Sayfadaki çağrılar panel içi geçiş için
+  yerinde; bu tablo yalnızca doğrudan açılışı gerçek 307'ye çeviriyor.
+  Sayfaya yeni bir modulGerek eklerken buraya da satır ekleyin; birim
+  testi sayfa dosyalarındaki çağrılarla tabloyu karşılaştırıyor.
+*/
+const U = "[0-9a-f-]{36}";
+type ModulKapisi = {
+  desen: RegExp;
+  /** Ekranda yazacak bölüm (modul-kapali?modul=). */
+  kod: string;
+  /** Rol kapısının bakacağı yol (alt yerleşimin assertModuleAccess'i); yerleşimi rol kapısı olmayan bölümde yok. */
+  rolYolu?: string;
+  acik: (moduller: ReadonlySet<string>) => boolean;
+  yetki?: (d: ModulKapisiDurumu) => boolean;
+  /** Modül kapısı rol kapısından önce mi (Analitik yerleşimi). */
+  rolOncesi?: boolean;
+  /** Bu kapıdan önce aşılması gereken başka bir kapı (Finans erişim kartı). */
+  onKosul?: (d: ModulKapisiDurumu) => boolean;
+};
+const var_ = (kod: string) => (m: ReadonlySet<string>) => m.has(kod);
+export const MODUL_KAPILARI: readonly ModulKapisi[] = [
+  { desen: /^\/panel\/analitik(\/.*)?$/, kod: "analitik", rolYolu: "/panel/analitik", acik: var_("analitik"), rolOncesi: true,
+    yetki: (d) => d.izin("analitik.gor") || d.izin("analitik.yonet") },
+  /* Mesajlar kodu normalleştiriyor (app/panel/messages/page.tsx). */
+  { desen: /^\/panel\/messages$/, kod: "messages",
+    acik: (m) => [...m].some((k) => k.replaceAll("-", "_").toLowerCase() === "messages") },
+  { desen: /^\/panel\/support$/, kod: "support", acik: var_("support") },
+  { desen: new RegExp(`^/panel/crm(/(genel-bakis|contracts|proposals|contract-templates))?$`), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
+  { desen: new RegExp(`^/panel/crm/(contracts|proposals|requests|musteri)/${U}$`, "i"), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
+  { desen: new RegExp(`^/panel/crm/proposals/${U}/revisions$`, "i"), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
+  /* Belge Merkezi "documents YA DA crm" istiyor. pdf/önizleme kapısız. */
+  { desen: /^\/panel\/documents(\/[^/]+\/[^/]+(\/access-logs)?)?$/, kod: "documents", rolYolu: "/panel/documents",
+    acik: (m) => m.has("documents") || m.has("crm") },
+  { desen: new RegExp(`^/panel/operations(/(isler|arsiv|pano|takvim|ekip|${U}))?$`, "i"), kod: "operations", rolYolu: "/panel/operations", acik: var_("operations") },
+  { desen: new RegExp(`^/panel/hr(/(genel-bakis|hedefler|ucret|${U}|${U}/prim-yazdir))?$`, "i"), kod: "hr", rolYolu: "/panel/hr", acik: var_("hr") },
+  /* Raporlar: Finans yerleşiminin erişim kartı önce (finance.gor yoksa kart
+     çiziliyor, sayfa hiç çizilmiyor); sonra modül, sonra rapor yetkisi. */
+  { desen: /^\/panel\/finance\/raporlar$/, kod: "reporting", rolYolu: "/panel/finance", acik: var_("reporting"),
+    onKosul: (d) => d.finansGorur, yetki: (d) => d.raporGorur },
+];
+
+export type ModulKapisiDurumu = {
+  acikModuller: ReadonlySet<string>;
+  izin: (anahtar: string) => boolean;
+  /** Alt yerleşimin rol kapısı bu yolda geçer mi (assertModuleAccess fırlatmaz mı). */
+  rolGecer: (rolYolu: string) => boolean;
+  finansGorur: boolean;
+  raporGorur: boolean;
+};
+
+/** Modül kapısının hedefi (modul-kapali adresi); kapı yoksa ya da geçiliyorsa null. */
+export function modulKapisiYonlendirmesi(hamYol: string | null | undefined, d: ModulKapisiDurumu): string | null {
+  const yol = panelYolu(hamYol);
+  if (!yol) return null;
+  const kapi = MODUL_KAPILARI.find((k) => k.desen.test(yol));
+  if (!kapi) return null;
+  const kapali = `/panel/modul-kapali?modul=${encodeURIComponent(kapi.kod)}`;
+  if (kapi.rolOncesi && !kapi.acik(d.acikModuller)) return kapali;
+  if (kapi.rolYolu && !d.rolGecer(kapi.rolYolu)) return null;
+  if (kapi.onKosul && !kapi.onKosul(d)) return null;
+  if (!kapi.acik(d.acikModuller)) return kapali;
+  if (kapi.yetki && !kapi.yetki(d)) return `${kapali}&sebep=yetki`;
+  return null;
+}

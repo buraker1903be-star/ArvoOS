@@ -98,6 +98,14 @@ const nextConfig: NextConfig = {
       { source: "/panel/ekip", destination: "/panel/hr", permanent: false },
       { source: "/panel/hr/confidentiality", destination: "/panel/hr", permanent: false },
       { source: "/panel/banking", destination: "/panel/finance", permanent: false },
+      /* Eski finans adresleri (13.12.2026, aynı #310 taraması): sayfadaki
+         redirect() doğrudan açılışta ve yenilemede hata ekranı bırakıyordu.
+         Sorguya bağlı eski adresler (maliyet detayı, ?gorunum=maliyet,
+         operasyonun ?arama/?durum'u) ara katmanda: lib/panel-eski-adresler.ts. */
+      { source: "/panel/accounts", destination: "/panel/finance?tab=cari", permanent: false },
+      { source: "/panel/finance/accounts", destination: "/panel/finance", permanent: false },
+      { source: "/panel/finance/invoices", destination: "/panel/finance/faturalar", permanent: false },
+      { source: "/panel/finance/payment-plans", destination: "/panel/finance/tahsilatlar", permanent: false },
       /* Adım şablonu (06.12.2026): Operasyon menüsünden Ayarlar → Operasyon →
          Adım şablonları'na taşındı. Aynı sebeple burada (307); ?tur= sorgusu
          Next tarafından hedefe ekleniyor. Sayfadaki redirect yedek. */

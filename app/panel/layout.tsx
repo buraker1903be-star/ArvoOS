@@ -23,7 +23,9 @@ import { NotificationsDrawer } from "./notifications-drawer";
 import { loadMessagesInit, mesajlarBaslangici } from "./messages/load-messages";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { kabukYonlendirmesi, kurulumGerekli, PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
+import { kabukYonlendirmesi, kurulumGerekli, modulKapisiYonlendirmesi, PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
+import { moduleKeysForPath } from "@/lib/role-permissions";
+import { finansRaporGorur } from "./os/os-bolumler";
 import { hostFromHeaders, isManagementHost, MANAGEMENT_HOST } from "@/lib/site/host-rules";
 import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
@@ -202,6 +204,18 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   }
   const kabukHedefi = kabukYonlendirmesi({ yol: bulunulanYol, erisimKapali, kurulum });
   if (kabukHedefi) redirect(kabukHedefi);
+  /* Modül kapısı da burada (13.12.2026, #310 taraması): sayfadaki
+     modulGerek/yetkiGerek Suspense sınırının altında kalıp doğrudan
+     açılışta hata ekranı bırakıyordu. Tablo sayfalardaki kapıların aynısı
+     (lib/panel-kabuk-yonlendirme.ts → MODUL_KAPILARI). */
+  const modulHedefi = modulKapisiYonlendirmesi(bulunulanYol, {
+    acikModuller: new Set(modules.map((m) => m.code)),
+    izin,
+    rolGecer: (rolYolu) => membership.role === "owner" || !moduleKeysForPath(rolYolu).some((k) => hiddenModuleKeys.has(k)),
+    finansGorur: isPlatformOwner || izin("finance.gor"),
+    raporGorur: finansRaporGorur({ modules, yetkiler }),
+  });
+  if (modulHedefi) redirect(modulHedefi);
 
   /*
     Kurucu konsolu (yonetim.arvo-os.com) normal panel kabuğunu KULLANMAZ.

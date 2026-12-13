@@ -5,6 +5,7 @@ import { isDevOrPreviewHost, isManagementHost, isMarketingHost, konsolaTasinanYo
 import { eskiIngilizceKokMu, kokDilYonlendirmesi, SITE_DIL_COOKIE } from "@/lib/site/dil-secimi";
 import { resolvePath, ROUTES } from "@/lib/site/routes";
 import { eskiKonsolAdresi } from "@/lib/konsol/eski-adresler";
+import { eskiPanelAdresi } from "@/lib/panel-eski-adresler";
 import { PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
 import { supabaseAyarlari } from "./yapilandirma";
 
@@ -111,6 +112,12 @@ export async function updateSession(request: NextRequest) {
     search: request.nextUrl.search,
   });
   if (eskiKonsol) return NextResponse.redirect(new URL(eskiKonsol, request.url), 308);
+
+  /* Müşteri panelinin sorguya bağlı eski adresleri (13.12.2026, React #310):
+     sayfadan yönlendirildiğinde Suspense sınırının altında kalıp #310
+     bırakıyordu. Kural: lib/panel-eski-adresler.ts. Kalıcı değil (307). */
+  const eskiPanel = eskiPanelAdresi({ pathname: request.nextUrl.pathname, search: request.nextUrl.search });
+  if (eskiPanel) return NextResponse.redirect(new URL(eskiPanel, request.url), 307);
 
   /*
     SUPABASE AYARLI DEĞİLSE ARA KATMAN DÜŞMEZ (15.10.2026). Gerekçe
