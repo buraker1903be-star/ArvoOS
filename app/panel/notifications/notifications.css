@@ -32,3 +32,9 @@
 
 /* Duyuru formu */
 .notification-compose-form textarea{min-height:180px;resize:vertical}
+
+/* Telefonda başlık düğmeleri sarılır (üç düğme 390 px'e sığmıyor, "+ Duyuru gönder" ekran dışında kalıyordu). */
+@media (max-width:760px){
+  .os-root main.ntf-page .talep-bas{flex-wrap:wrap}
+  .os-root main.ntf-page .talep-bas-eylem{flex-wrap:wrap;width:100%}
+}

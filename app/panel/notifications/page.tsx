@@ -101,7 +101,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p><button className="panel-primary" type="submit">Duyuruyu gönder</button></div>
   </form>;
 
-  return <main className="talep ntf-page liste-sayfa">
+  return <main className="talep cari ekip talepler ntf-page liste-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">BİLDİRİM MERKEZİ</small>
@@ -145,7 +145,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             .filter((filter) => (ozet.basliklar[filter.key]?.adet ?? 0) > 0 || filter.key === selectedFilter?.key)
             .map((filter) => ({ deger: filter.key, etiket: `${filter.label} · ${ozet.basliklar[filter.key]?.adet ?? 0}` }))],
         }]}
-        arama={{ ad: "ara", deger: ara ?? "", ipucu: "Kayıt adıyla ara (müşteri, iş, sözleşme)", etiket: "Bildirimlerde ara" }}
+        arama={{ ad: "ara", deger: ara ?? "", ipucu: "Müşteri, iş ya da sözleşme adı", etiket: "Bildirimlerde ara" }}
         temizle={selectedFilter || desen ? bildirimSayfasiAdresi({ okunmamis: yalnizOkunmamis }) : null}
       />
       {desen ? <p className="ntf-sonuc" role="status">“{desen}” için {suzgecSayisi ?? ogeler.length} bildirim</p> : null}

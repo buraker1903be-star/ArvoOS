@@ -39,3 +39,6 @@
 @keyframes ntd-badge-pop{0%{transform:scale(.35);opacity:0}45%{transform:scale(1.28);opacity:1}72%{transform:scale(.92)}100%{transform:scale(1)}}
 @keyframes ntd-badge-ring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 55%,transparent)}to{box-shadow:0 0 0 9px color-mix(in srgb,var(--danger) 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.ntd-badge-pop,.ntd-badge-pop::after{animation:none}}
+
+/* Sekme kutusu çekmeceden taşmasın (telefonda ortak sekme listesi tam genişliğe yayılıyor, 16 px kenar boşluğuyla sağdan taşıyordu). */
+.os5-sekme-listesi.bld-sekmeler{box-sizing:border-box;max-width:calc(100% - 32px)}
