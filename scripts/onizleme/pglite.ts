@@ -2128,7 +2128,7 @@ insert into public.message_channels (id, organization_id, name, description, is_
   ('abab8c00-0000-4000-8000-000000000001', '${AKADEMIK}', 'direct:${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}', 'Kişiye özel ekip sohbeti', true,
    '${AKADEMIK_YONETICI}', now() - interval '3 days', now(), 'direct', '${AKADEMIK_YONETICI}:${AKADEMIK_SATIS}'),
   ('abab8c00-0000-4000-8000-000000000002', '${AKADEMIK}', 'Satış ekibi', 'Satış ekibinin ortak sohbeti', true,
-   '${AKADEMIK_SEF}', now() - interval '10 days', now(), 'group', null),
+   '${AKADEMIK_SEF}', now() - interval '10 days', now(), 'channel', null),
   ('abab8c00-0000-4000-8000-000000000003', '${AKADEMIK}', 'direct:${AKADEMIK_YONETICI}:${AKADEMIK_SEF}', 'Kişiye özel ekip sohbeti', true,
    '${AKADEMIK_SEF}', now() - interval '6 days', now(), 'direct', '${AKADEMIK_YONETICI}:${AKADEMIK_SEF}')
 on conflict (id) do nothing;
@@ -2169,7 +2169,7 @@ insert into auth.users (id, email) values ('${MESAJ_DIS_KULLANICI}', 'dis.kullan
 insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
 values ('${MUSTERI}', '${MESAJ_DIS_KULLANICI}', 'member', '{}'::jsonb, true, now(), false) on conflict do nothing;
 insert into public.message_channels (id, organization_id, name, description, is_private, created_by, created_at, updated_at, channel_type, direct_key)
-values ('abab8c00-0000-4000-8000-0000000000f1', '${MUSTERI}', 'Dış kurum ekibi', 'Başka kurumun sohbeti', false, '${MESAJ_DIS_KULLANICI}', now() - interval '2 days', now(), 'group', null)
+values ('abab8c00-0000-4000-8000-0000000000f1', '${MUSTERI}', 'Dış kurum ekibi', 'Başka kurumun sohbeti', false, '${MESAJ_DIS_KULLANICI}', now() - interval '2 days', now(), 'channel', null)
 on conflict (id) do nothing;
 insert into public.message_channel_members (channel_id, organization_id, user_id, created_at, channel_created_by)
 values ('abab8c00-0000-4000-8000-0000000000f1', '${MUSTERI}', '${MESAJ_DIS_KULLANICI}', now() - interval '2 days', '${MESAJ_DIS_KULLANICI}') on conflict do nothing;
