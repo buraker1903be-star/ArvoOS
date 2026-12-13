@@ -23,7 +23,8 @@ import "../crm/kayit-detay/kayit-detay.css";
   cihazlarda geçerli; cihaz listesinden başka bir cihaz kaldırılabilir.
   Yalnızca yeni bir cihazı EKLEMEK o cihazdan yapılır (izin orada).
 
-  İki görünüm: "kart" (Bildirimler sayfası, her ekranda) ve "serit"
+  İki görünüm: "kart" (Bildirimler sayfasının altındaki "Bildirim
+  tercihleri" bölümü) ve "serit"
   (telefonda ana ekran; yalnızca henüz açılmamışken ve kapatılmamışsa
   görünür).
 */
@@ -35,7 +36,7 @@ const SERIT_ANAHTARI = "arvo:anlik-bildirim-serit-kapatildi";
 const BU_CIHAZ: Record<Durum, { baslik: string; aciklama: string; ton: "basari" | "uyari" | "tehlike" | "sessiz" }> = {
   yukleniyor: { baslik: "Bu cihaz denetleniyor…", aciklama: "Tarayıcının bildirim izni okunuyor.", ton: "sessiz" },
   acik: { baslik: "Bu cihaz bildirim alıyor", aciklama: "Atama, müşteri mesajı, yorum ve termin bildirimleri anında gelir.", ton: "basari" },
-  kapali: { baslik: "Bu cihaz ekli değil", aciklama: "Eklemek için tarayıcının sorduğu izni vermeniz yeterli.", ton: "uyari" },
+  kapali: { baslik: "Bu cihaz ekli değil", aciklama: "“Bu cihazı ekle”ye bastığınızda tarayıcı izin ister; izin vermeniz yeterli.", ton: "uyari" },
   "ios-ekle": { baslik: "Önce ana ekrana ekleyin", aciklama: "", ton: "uyari" },
   engelli: { baslik: "Bildirim izni engelli", aciklama: "Tarayıcının site ayarlarından bu siteye izin verip sayfayı yenileyin.", ton: "tehlike" },
   desteksiz: { baslik: "Bu tarayıcı desteklemiyor", aciklama: "Güncel Chrome, Edge, Firefox ya da Safari ile deneyin.", ton: "sessiz" },
@@ -95,9 +96,6 @@ export function AnlikBildirimAyari({ genelAnahtar, gorunum = "kart" }: { genelAn
   /* Kişinin tercihi ve cihazları (20261013090223): hangi cihazdan
      değişirse değişsin hepsinde geçerli. null = okunmadı / kurulum yok. */
   const [ozet, setOzet] = useState<AnlikOzet | null>(null);
-  /* Telefonda yan kart katlı başlar (yalnızca durum özeti); işlem
-     gerektiren bir durum okununca açılır. Geniş ekranda CSS yok sayar. */
-  const [katli, setKatli] = useState(true);
 
   /* Bu tarayıcının durumu + (kartta) sunucudaki kişi özeti. Tarayıcı abone
      ama sunucuda bu cihaz yoksa (başka bir cihazdan kaldırıldı) cihaz
@@ -146,7 +144,6 @@ export function AnlikBildirimAyari({ genelAnahtar, gorunum = "kart" }: { genelAn
     }
     if (!iptal()) {
       setDurum(yeni);
-      if (yeni === "kapali" || yeni === "ios-ekle") setKatli(false);
     }
   }, [gorunum]);
 
@@ -230,50 +227,42 @@ export function AnlikBildirimAyari({ genelAnahtar, gorunum = "kart" }: { genelAn
   const buCihaz = BU_CIHAZ[durum];
 
   /*
-    YAN KART (13.10.2026). Eskiden listenin üstünde tam genişlikte bir
-    blok: uzun bir paragraf, gri kutulu onay kutuları ve kaba düğmeler;
-    listeyi ekranın altına itiyordu. Artık işler listesindeki istatistik
-    kartının yerinde: üstte bu cihazın durumu (tek satır + gereken tek
-    düğme), altında anahtarlar ve cihazlar. Telefonda kart listenin
-    altına düşmesin diye üstte, durum özetiyle KATLI duruyor; işlem
-    gerektiren durumda (cihaz ekli değil, ana ekrana eklenmeli) açık.
+    BİLDİRİM TERCİHLERİ (13.12.2026, Bildirimler sayfasının altında, tam
+    genişlik). Eskiden sağ sütunda geniş bir "Anlık bildirimler" kartıydı
+    (13.10.2026): listeyi daraltıyor, telefonda listenin ÜSTÜNE çıkıyordu.
+    Artık tek satır: bu tarayıcının bildirim durumu ve gereken tek düğme;
+    anahtarlar ve cihazlar katlı "Ayrıntılar"da. İzin istemi yalnızca
+    "Bu cihazı ekle"ye basınca açılır (ac → Notification.requestPermission);
+    sayfa açılışında hiçbir şey sorulmaz.
   */
   return (
-    <section className="panel-card talep-musteri anlik-panel" data-katli={katli || undefined} aria-label="Anlık bildirimler">
+    <section className="panel-card anlik-panel" aria-labelledby="anlik-tercih-baslik">
       <header className="anlik-bas">
-        <span className="anlik-simge" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
-        </span>
-        <div className="anlik-bas-metin">
-          <h2>Anlık bildirimler</h2>
-          <small>Panel kapalıyken de haber verir</small>
-        </div>
-        {genelDurum ? <span className="status-pill" data-tone={genelDurum.ton}>{genelDurum.ad}</span> : null}
-        <button type="button" className="anlik-katla" aria-expanded={!katli} aria-label={katli ? "Ayarları göster" : "Ayarları gizle"} onClick={() => setKatli((k) => !k)}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
+        <h2 id="anlik-tercih-baslik">Bildirim tercihleri</h2>
+        {genelDurum ? <span className="status-pill" data-tone={genelDurum.ton}>Anlık bildirim: {genelDurum.ad}</span> : null}
       </header>
 
-      <div className="anlik-govde">
-        <div className="anlik-bu-cihaz" data-ton={buCihaz.ton}>
-          <i aria-hidden="true" />
-          <div>
-            <b>{buCihaz.baslik}</b>
-            {durum === "ios-ekle" ? (
-              <ol className="anlik-adimlar">
-                <li>Safari&apos;de <b>Paylaş</b> → <b>Ana Ekrana Ekle</b></li>
-                <li>Ana ekrandaki simgeden açıp giriş yapın</li>
-                <li>Bu sayfada <b>Bu cihazı ekle</b>&apos;ye dokunun</li>
-              </ol>
-            ) : <small>{buCihaz.aciklama}</small>}
-          </div>
+      <div className="anlik-bu-cihaz" data-ton={buCihaz.ton}>
+        <i aria-hidden="true" />
+        <div>
+          <b>Tarayıcı bildirimleri · {buCihaz.baslik}</b>
+          {durum === "ios-ekle" ? (
+            <ol className="anlik-adimlar">
+              <li>Safari&apos;de <b>Paylaş</b> → <b>Ana Ekrana Ekle</b></li>
+              <li>Ana ekrandaki simgeden açıp giriş yapın</li>
+              <li>Bu sayfada <b>Bu cihazı ekle</b>&apos;ye dokunun</li>
+            </ol>
+          ) : <small>{buCihaz.aciklama}</small>}
         </div>
         {durum === "kapali" ? (
-          <button type="button" className="panel-primary anlik-ekle" onClick={ac} disabled={bekliyor || !genelAnahtar}>{bekliyor ? "Ekleniyor…" : "Bu cihazı ekle"}</button>
+          <button type="button" className="panel-primary anlik-ekle" onClick={ac} disabled={bekliyor || !genelAnahtar} title={genelAnahtar ? undefined : "Anlık bildirim bu kurulumda henüz açılmadı."}>{bekliyor ? "Ekleniyor…" : "Bu cihazı ekle"}</button>
         ) : null}
+      </div>
 
-        {ozet ? (
-          <>
+      {ozet ? (
+        <details className="anlik-ayrinti">
+          <summary>Anlık bildirim ayarları ve cihazlar <small>{cihazSayisi} cihaz</small></summary>
+          <div className="anlik-govde">
             <ul className="anlik-anahtarlar">
               <li>
                 <span><b>Anlık bildirimler</b><small>Bütün cihazlarınızda</small></span>
@@ -310,12 +299,12 @@ export function AnlikBildirimAyari({ genelAnahtar, gorunum = "kart" }: { genelAn
                 </ul>
               ) : <p className="anlik-bos">Henüz cihaz yok. Telefonunuzdan bu sayfayı açıp cihazı ekleyin.</p>}
             </div>
-          </>
-        ) : null}
+            {cihazSayisi ? <button type="button" className="panel-secondary anlik-dene" onClick={dene} disabled={bekliyor}>Deneme bildirimi gönder</button> : null}
+          </div>
+        </details>
+      ) : null}
 
-        {mesaj ? <p className={mesaj.ton === "hata" ? "anlik-hata" : "anlik-ok"} role="status">{mesaj.metin}</p> : null}
-        {cihazSayisi ? <button type="button" className="panel-secondary anlik-dene" onClick={dene} disabled={bekliyor}>Deneme bildirimi gönder</button> : null}
-      </div>
+      {mesaj ? <p className={mesaj.ton === "hata" ? "anlik-hata" : "anlik-ok"} role="status">{mesaj.metin}</p> : null}
     </section>
   );
 }

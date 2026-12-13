@@ -34,7 +34,46 @@ export type DescribedNotification = NotificationRow & {
   detail: string;
   context: string | null;
   actionLabel: string;
+  /** Bağlı kayıt artık okunamıyor (kayitErisilemez). */
+  erisilemez: boolean;
 };
+
+/*
+  ERİŞİLEMEYEN KAYIT (13.12.2026). Bildirim bir kaydı gösteriyor ama kayıt
+  silinmiş ya da kişinin erişimi kalkmış olabilir (talep başka temsilciye
+  devredildi, iş kapatıldı). Eskiden satır yine bağlantıydı; tıklayan kişi
+  "Sayfa bulunamadı"ya düşüyor, nedenini bilmiyordu. Hangi kategorinin
+  hangi kaydı gösterdiği burada; metin kurulurken kayıtlar zaten toplu
+  okunuyor (RLS ile), yani "okunamadı" bilgisi bedava.
+
+  BİLİNMİYORSA ERİŞİLEMEZ DENMEZ: okuma hata verdiyse (`null` küme) karar
+  verilmez, satır eskisi gibi bağlantı kalır. Düşen bir sorgu "kayıt yok"
+  demek değil.
+*/
+export const KAYIT_ANAHTARI: Record<string, "contract_id" | "comment_id" | "opportunity_id" | "workflow_id"> = {
+  customer_message: "contract_id",
+  internal_comment: "comment_id",
+  sales_assignment: "opportunity_id",
+  site_lead: "opportunity_id",
+  talep_birakildi: "opportunity_id",
+  crm_won_automation: "opportunity_id",
+  operation_assignment: "workflow_id",
+  operation_step_due: "workflow_id",
+  operation_waiting_party: "workflow_id",
+  operation_revision_window: "workflow_id",
+};
+
+export type OkunanKayitlar = Partial<Record<"contract_id" | "comment_id" | "opportunity_id" | "workflow_id", ReadonlySet<string> | null>>;
+
+export function kayitErisilemez(row: Pick<NotificationRow, "category" | "metadata">, okunan: OkunanKayitlar): boolean {
+  const anahtar = KAYIT_ANAHTARI[row.category];
+  if (!anahtar) return false;
+  const kimlik = row.metadata?.[anahtar];
+  if (typeof kimlik !== "string" || !kimlik) return false;
+  const kume = okunan[anahtar];
+  if (!kume) return false;
+  return !kume.has(kimlik);
+}
 
 const meta = (row: NotificationRow, key: string) => {
   const value = row.metadata?.[key];
@@ -46,7 +85,7 @@ const quote = (text: string, max = 180) => {
   return `“${clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean}”`;
 };
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ") || null;
-const empty = Promise.resolve({ data: [] as never[] });
+const empty = Promise.resolve({ data: [] as never[], error: null });
 
 const contextNames: Record<string, string> = { request: "Talep", proposal: "Teklif", contract: "Sözleşme", operation: "Operasyon" };
 
@@ -108,7 +147,7 @@ export async function describeNotifications(
     return best?.body ?? null;
   };
 
-  return rows.map((row): DescribedNotification => {
+  const tarifler = rows.map((row): Omit<DescribedNotification, "erisilemez"> => {
     const base = { ...row, context: null as string | null, actionLabel: "Kaydı aç" };
     switch (row.category) {
       case "customer_message": {
@@ -427,4 +466,15 @@ export async function describeNotifications(
         return { ...base, label: "Bildirim", tone: "neutral", icon: "bell", headline: row.title, detail: row.message };
     }
   });
+
+  /* Okuma düştüyse küme null: karar verilmez (kayitErisilemez notu). */
+  const kume = (sonuc: { data: unknown; error: unknown }, anahtar: string) =>
+    sonuc.error ? null : new Set(((sonuc.data ?? []) as Record<string, string>[]).map((satir) => satir[anahtar]));
+  const okunan: OkunanKayitlar = {
+    contract_id: kume(contractResult, "id"),
+    comment_id: kume(commentResult, "id"),
+    opportunity_id: kume(opportunityResult, "id"),
+    workflow_id: kume(workflowResult, "id"),
+  };
+  return tarifler.map((tarif) => ({ ...tarif, erisilemez: kayitErisilemez(tarif, okunan) }));
 }

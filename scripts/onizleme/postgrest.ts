@@ -554,6 +554,36 @@ export function aralikDisiHatasi(baslangic: number, toplam: number) {
   };
 }
 
+/*
+  RPC sonucunda `or` (13.12.2026): "sutun.ilike.*metin*", "sutun.eq.deger"
+  ve "sutun.in.(a,b)" parçaları; sütun JSON yolu olabilir
+  ("metadata->>opportunity_id"). Parametreler $n olarak eklenir.
+  Tanınmayan parça sessizce atlanmaz, hata fırlatır.
+*/
+function rpcVeya(ifade: string, params: unknown[]): string {
+  const bolunmus: string[] = [];
+  let derinlik = 0, bas = 0;
+  for (let i = 0; i < ifade.length; i++) {
+    if (ifade[i] === "(") derinlik++;
+    else if (ifade[i] === ")") derinlik--;
+    else if (ifade[i] === "," && derinlik === 0) { bolunmus.push(ifade.slice(bas, i)); bas = i + 1; }
+  }
+  bolunmus.push(ifade.slice(bas));
+  const parcalar = bolunmus.map((ham) => {
+    const parca = ham.trim();
+    const liste = parca.match(/^([\w.>-]+?)\.in\.\(([^)]*)\)$/);
+    if (liste) {
+      params.push(liste[2].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean));
+      return `r.${alinti(liste[1])} = any($${params.length})`;
+    }
+    const m = parca.match(/^([\w.>-]+?)\.(ilike|eq)\.([\s\S]*)$/);
+    if (!m) throw new Error(`[onizleme] rpc or(${parca}) taklit edilmiyor`);
+    params.push(m[2] === "ilike" ? m[3].replace(/\*/g, "%") : m[3]);
+    return `r.${alinti(m[1])} ${m[2] === "ilike" ? "ilike" : "="} $${params.length}`;
+  });
+  return `(${parcalar.join(" or ")})`;
+}
+
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
 /*
   RPC. Set döndüren işlevlerde PostgREST, sonucun üstüne tablo gibi
@@ -584,7 +614,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
   /* neq/lt/lte/gt/gte/not.is (03.12.2026): işler listesinin termin süzgeçleri ve
      ana ekranın "Bu hafta teslim" sayısı bunlarla. Eskiden atlanıyordu, yani
      önizlemede "Geciken"/"7 gün içinde" süzülmemiş listeyi gösteriyordu. */
-  const kosullar: { sutun: string; islec: "eq" | "in" | "neq" | "lt" | "lte" | "gt" | "gte" | "null" | "notnull"; deger: unknown }[] = [];
+  const kosullar: { sutun: string; islec: "eq" | "in" | "neq" | "lt" | "lte" | "gt" | "gte" | "null" | "notnull" | "or"; deger: unknown }[] = [];
   const siralar: string[] = [];
   let aralik: [number, number] | null = null;
   let sinirSayi: number | null = null;
@@ -597,6 +627,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
     const params: unknown[] = girdiler.map(([, v]) => v);
     const cagri = `public.${alinti(ad)}(${girdiler.map(([k], i) => `${alinti(k)} => $${i + 1}`).join(", ")})`;
     const parcalar = kosullar.map((k) => {
+      if (k.islec === "or") return rpcVeya(String(k.deger), params);
       const c = `r.${alinti(k.sutun)}`;
       if (k.islec === "null" || k.islec === "notnull") return `${c} is ${k.islec === "null" ? "" : "not "}null`;
       params.push(k.deger);
@@ -659,6 +690,10 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       if (islec !== "is" || deger !== null) throw new Error(`[onizleme] rpc not(${sutun}, ${islec}) taklit edilmiyor`);
       kosullar.push({ sutun, islec: "notnull", deger: null }); return kurucu;
     },
+    /* or (13.12.2026, Bildirimler araması): rpc sonucunda başlık/metin
+       ilike ve metadata->>anahtar in (…). Eskiden zincirde yoktu; arama
+       önizlemede süzgeçsiz koşup bütün bildirimleri gösterirdi. */
+    or: (ifade: string) => { kosullar.push({ sutun: "", islec: "or", deger: ifade }); return kurucu; },
     order: (sutun: string, ayar?: { ascending?: boolean }) => {
       siralar.push(`r.${alinti(sutun)} ${ayar?.ascending === false ? "desc" : "asc"} nulls last`);
       return kurucu;

@@ -58,3 +58,26 @@ export function basliklaraDagit(satirlar: readonly BildirimOzetSatiri[]): Bildir
   }
   return { toplam, okunmamis, bugun, basliklar };
 }
+
+/*
+  SAYFA ADRESİ TEK YERDE (13.12.2026). Çekmecenin "Tüm bildirimleri aç"
+  bağlantısı, sayfanın sekmeleri, modül seçicisi ve arama kutusu aynı
+  adresi kuruyor. Eskiden sayfa kendi `adres()`ini yazıyor, çekmece düz
+  "/panel/notifications"a gidiyordu: çekmecede Okunmamış sekmesindeyken
+  tam sayfaya geçen kişi bütün bildirimleri görüyordu.
+  Bilinmeyen modül anahtarı adrese yazılmaz; sayfa 1 yazılmaz.
+*/
+export type BildirimSayfasiSecimi = { okunmamis?: boolean; kategori?: string | null; ara?: string | null; sayfa?: number };
+
+export const BILDIRIM_SAYFASI = "/panel/notifications";
+
+export function bildirimSayfasiAdresi(secim: BildirimSayfasiSecimi = {}): string {
+  const p = new URLSearchParams();
+  if (secim.okunmamis) p.set("durum", "okunmamis");
+  if (secim.kategori && notificationFilters.some((f) => f.key === secim.kategori)) p.set("kategori", secim.kategori);
+  const ara = (secim.ara ?? "").trim();
+  if (ara) p.set("ara", ara.slice(0, 80));
+  if (secim.sayfa && secim.sayfa > 1) p.set("sayfa", String(Math.floor(secim.sayfa)));
+  const q = p.toString();
+  return q ? `${BILDIRIM_SAYFASI}?${q}` : BILDIRIM_SAYFASI;
+}

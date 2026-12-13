@@ -95,6 +95,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_PERSONEL_KALABALIK === "1") await db.exec(PERSONEL_KALABALIK_TOHUMU);
   /* İK prim kabulü (10.12.2026): kural, atama geçmişi, imzalı sözleşme, tahsilat/iade, hedef. FINANS'ın müşteri kayıtlarını kullanır. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_PRIM === "1") await db.exec(PRIM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_BILDIRIM === "1") await db.exec(BILDIRIM_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -2061,6 +2062,58 @@ on conflict (organization_id, module_code) do update set is_enabled = true;
    • SZL-P6 ₺30.000 / SZL-P7 ₺50.000: migration öncesi imzalı + devredilmiş; geçmiş yok → doğrulanamadı / geçmiş var → Aylin.
   Kerem'in panel kullanıcısı var (üye): yetkisizken yalnız kendi onaylı primini görmeli.
 */
+/*
+  BİLDİRİMLER (13.12.2026) — `ARVOOS_ONIZLEME_BILDIRIM=1` (AKADEMIK + ISLER
+  ile). Sıfırlama bütün bildirimleri siliyor ve tohumda hiç bildirim
+  yoktu: zil, çekmece ve Bildirimler sayfası önizlemede hep boştu.
+  Kabul için gereken hâller:
+    - Bugün / Dün / Daha önce grupları;
+    - talep (Talepler), operasyon işi (Operasyon), kurum içi yorum
+      (tetikleyiciyle, gerçek akıştaki gibi), duyuru ve ödeme modülleri;
+    - okunmuş ve okunmamış satırlar;
+    - ERİŞİLEMEYEN kayıt iki yoldan: silinmiş talep (…099, hiç yok) ve
+      Merve'nin RLS'te göremediği talep (…007, Deniz'in gizli talebi).
+  Kimlikler abab6b00-…: kabul betiği satırları adla bulur.
+*/
+const BILDIRIM_TOHUMU = `
+insert into public.notifications (id, organization_id, user_id, audience, category, title, message, action_url, metadata, read_at, created_at) values
+  ('abab6b00-0000-4000-8000-000000000001', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'sales_assignment',
+   'Yeni talep ataması', 'Kemal Kılıç müşterisinin talebi size atandı.', '/panel/crm/requests/abab2000-0000-4000-8000-000000000003',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000003","assigned_by":"${AKADEMIK_SEF}"}'::jsonb, null, now() - interval '12 minutes'),
+  ('abab6b00-0000-4000-8000-000000000002', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'operation_assignment',
+   'Yeni iş ataması', 'Bir operasyon işi size atandı.', '/panel/operations/abab9000-0000-4000-8000-000000000004',
+   '{"workflow_id":"abab9000-0000-4000-8000-000000000004","assigned_by":"${AKADEMIK_SEF}"}'::jsonb, null, now() - interval '40 minutes'),
+  ('abab6b00-0000-4000-8000-000000000003', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'site_lead',
+   'Web sitesinden yeni talep', 'Ece Güneş web sitesinden talep bıraktı.', '/panel/crm/requests/abab2000-0000-4000-8000-000000000002',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000002","reference":"WEB-2041"}'::jsonb, null, now() - interval '1 day'),
+  ('abab6b00-0000-4000-8000-000000000004', '${AKADEMIK}', null, 'organization', 'management_announcement',
+   'Haftalık ekip toplantısı', 'Cuma 10:00''da haftalık değerlendirme toplantısı var. Açık işlerinizin durumunu güncelleyip gelin.', '/panel/notifications',
+   '{}'::jsonb, null, now() - interval '1 day 2 hours'),
+  ('abab6b00-0000-4000-8000-000000000005', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'operation_step_due',
+   'Adım termini yaklaşıyor', 'Bir işin adım termini yaklaşıyor.', '/panel/operations/abab9000-0000-4000-8000-000000000008',
+   '{"workflow_id":"abab9000-0000-4000-8000-000000000008"}'::jsonb, now() - interval '4 days', now() - interval '4 days'),
+  ('abab6b00-0000-4000-8000-000000000006', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'sales_assignment',
+   'Yeni talep ataması', 'Silinen bir talep size atanmıştı.', '/panel/crm/requests/abab2000-0000-4000-8000-000000000099',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000099"}'::jsonb, null, now() - interval '3 days'),
+  ('abab6b00-0000-4000-8000-000000000007', '${AKADEMIK}', '${AKADEMIK_YONETICI}', 'organization', 'subscription_reminder',
+   'Abonelik yenileme hatırlatması', 'ArvoOS aboneliğinizin yenilenmesine 7 gün kaldı.', '/panel/billing',
+   '{}'::jsonb, now() - interval '6 days', now() - interval '6 days'),
+  ('abab6b00-0000-4000-8000-000000000011', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'organization', 'sales_assignment',
+   'Yeni talep ataması', 'Hakan Öztürk müşterisinin talebi size atandı.', '/panel/crm/requests/abab2000-0000-4000-8000-000000000001',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000001","assigned_by":"${AKADEMIK_YONETICI}"}'::jsonb, null, now() - interval '20 minutes'),
+  ('abab6b00-0000-4000-8000-000000000012', '${AKADEMIK}', '${AKADEMIK_SATIS}', 'organization', 'sales_assignment',
+   'Yeni talep ataması', 'Bir talep size atanmıştı.', '/panel/crm/requests/abab2000-0000-4000-8000-000000000007',
+   '{"opportunity_id":"abab2000-0000-4000-8000-000000000007"}'::jsonb, null, now() - interval '2 days')
+on conflict (id) do nothing;
+/* Kurum içi yorum: tetikleyici (notify_crm_internal_comment) yönetime ve
+   temsilciye bildirimi kendisi yazar; yazana (Merve) yazmaz. */
+insert into public.crm_internal_comments (id, organization_id, opportunity_id, context_type, context_id, body, created_by, created_at)
+values ('abab6b00-0000-4000-8000-000000000021', '${AKADEMIK}', 'abab2000-0000-4000-8000-000000000001', 'request',
+        'abab2000-0000-4000-8000-000000000001', 'Hakan Bey regresyon bölümünü cuma gününe kadar istiyor; veri setini bugün gönderecek.',
+        '${AKADEMIK_SATIS}', now() - interval '5 minutes')
+on conflict (id) do nothing;
+`;
+
 const PRIM_TOHUMU = `
 insert into auth.users (id, email) values ('abab7f00-0000-4000-8000-000000000001', 'kerem.usta@akademikmerkez.test') on conflict do nothing;
 insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
