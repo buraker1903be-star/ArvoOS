@@ -198,10 +198,18 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
     const hasSignature = Boolean(row.signature_stamp_url);
     const members = memberCount ?? 0;
     const talepVar = (talepToplami ?? 0) > 0;
-    setupSteps.push(
-      { key: "kurum", title: "Kurum ve marka", note: izin("settings.kurum.duzenle") ? "Resmi ad, iletişim, logo ve marka rengi" : "Kurum Sahibi tamamlar", href: "/panel/onboarding", done: Boolean((onboardingRow as { completed_at?: string | null } | null)?.completed_at) },
+    /*
+      Kurum, resmi bilgiler ve kurumsal kimlik adımlarını yalnızca Kurum
+      Sahibi kaydedebilir (settings.kurum.duzenle, RLS 20261212202715).
+      Eskiden Yöneticiye de gösteriliyordu: "Kuruluma devam et" onu
+      yapamayacağı bir ekrana götürüyor, adım hiç kapanmıyordu.
+    */
+    if (izin("settings.kurum.duzenle")) setupSteps.push(
+      { key: "kurum", title: "Kurum ve marka", note: "Resmi ad, iletişim, logo ve marka rengi", href: "/panel/onboarding", done: Boolean((onboardingRow as { completed_at?: string | null } | null)?.completed_at) },
       { key: "resmi", title: "Resmi bilgiler ve IBAN", note: legalComplete ? "Belgelere otomatik yazılıyor" : `${legalFilled}/${BELGEDE_ZORUNLU.length} zorunlu alan dolu`, href: "/panel/settings?bolum=resmi-bilgiler", done: legalComplete },
       { key: "kimlik", title: "Logo ve kaşe-imza", note: hasLogo && hasSignature ? "Belgelerde görünüyor" : hasLogo ? "Kaşe-imza görseli eksik" : hasSignature ? "Logo eksik" : "Logo ve kaşe-imza görseli eksik", href: "/panel/settings?bolum=kurumsal-kimlik", done: hasLogo && hasSignature },
+    );
+    setupSteps.push(
       { key: "ekip", title: "Ekibinizi davet edin", note: members > 1 ? `${members} kişi panelde` : "Satış ve operasyon ekibinizi ekleyin", href: "/panel/hr", done: members > 1, optional: true },
     );
     if (canSeeCrm) setupSteps.push({ key: "talep", title: "İlk talebinizi girin", note: talepVar ? `${talepToplami} talep kayıtlı` : "Teklif, sözleşme ve takip buradan başlar", href: "/panel/crm", done: talepVar });
