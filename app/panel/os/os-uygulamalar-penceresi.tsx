@@ -124,7 +124,7 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
     kaybetmesin. Arama boşken ↓ modül listesine iner.
   */
   const aramaTusu = (olay: KeyboardEvent<HTMLInputElement>) => {
-    if (olay.key === "Escape" && arama) { olay.preventDefault(); setArama(""); setAktifSonuc(0); return; }
+    if (olay.key === "Escape" && arama) { olay.preventDefault(); olay.stopPropagation(); setArama(""); setAktifSonuc(0); return; }
     if (!araniyor) {
       if (olay.key === "ArrowDown") { olay.preventDefault(); modulListesi.current?.querySelector<HTMLElement>(`[data-modul="${secili}"]`)?.focus(); }
       return;
@@ -180,6 +180,15 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
       data-kat={kat}
       data-sekme={sekme}
       onClick={(olay) => { if (olay.target === pencere.current) kapat(); }}
+      /*
+        ESC'İ PENCERE KENDİSİ YÖNETİYOR. Arama kutusu Esc'i yazıyı silmek için
+        yakaladığında (preventDefault) WebKit sonraki Esc'lerde de dialog'u
+        kapatmıyordu (13.12.2026, WebKit öykünmesinde ölçüldü; Chromium
+        kapatıyordu). Yerel iptal yutulur, kapatma close() ile yapılır:
+        iki tarayıcıda aynı davranış.
+      */
+      onKeyDown={(olay) => { if (olay.key === "Escape") { olay.preventDefault(); kapat(); } }}
+      onCancel={(olay) => olay.preventDefault()}
       /* close(), Esc ve zemine tıklama: üçü de "close" olayını verir. */
       onClose={() => {
         setArama("");
