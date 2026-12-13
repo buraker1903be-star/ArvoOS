@@ -567,3 +567,14 @@ html[data-theme="dark"] .panel-root.os-yanli :is(.request-entry-form, .cekmece-f
 .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body:has(> .cekmece-formu) { display: flex; flex-direction: column; }
 .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .cekmece-formu { display: flex; flex-direction: column; flex: 1 0 auto; }
 .panel-root .panel-drawer-root[data-yerlesim="sag"] .panel-drawer-body > .cekmece-formu > .talep-eylem { margin-top: auto; }
+
+/*
+  Talep Girişi liste seçicileri (13.12.2026, request-entry-form.tsx →
+  seciciler="panel"). Kutular os5 bileşenleri (Secici, AramaliSecici) ve
+  stillerini kendileri getiriyor; burada yalnızca alanı dolduran genişlik
+  ve gönderim denemesinden sonraki kırmızı kenar. Yukarıdaki kurallar
+  yalnızca etiketin DOĞRUDAN çocuğu olan kutuya iniyor, bileşenin içindeki
+  kutu onlardan etkilenmiyor.
+*/
+.panel-root :is(.request-entry-form, .cekmece-formu) .talep-bolum > label > .os5-secici.talep-secici-tam { display: flex; width: 100%; }
+.panel-root :is(.request-entry-form, .cekmece-formu).talep-denendi .talep-bolum > label .os5-aramali-girdi:invalid { border-color: var(--danger); }

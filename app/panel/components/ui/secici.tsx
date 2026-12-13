@@ -32,7 +32,11 @@ import "./os5-bilesenler.css";
   çekmece onu kırpmasın (lib/acilir-konum.ts).
 
   FORMLARDA BU KULLANILMAZ: orada yerel <select> (Secim) kalıyor,
-  telefonda sistem seçicisi daha kullanışlı. ArvoLab'ın kuralı.
+  telefonda sistem seçicisi daha kullanışlı. ArvoLab'ın kuralı. Tek
+  istisna Talep Girişi çekmecesi (13.12.2026, kurum sahibinin isteği):
+  orada kısa seçim (müşteri türü) bu bileşenle, uzun listeler
+  AramaliSecici ile; Esc ilk basışta yalnızca listeyi kapatıyor
+  (preventDefault, çekmece işaretli olayı yok sayar).
 */
 
 export type SeciciSecenek = { deger: string; etiket: string };
@@ -200,7 +204,10 @@ export function Secici({
               onPointerMove={() => setEtkin(i)}
               /* Fare basışında düğme odağı kaybetmesin; seçim click'te. */
               onMouseDown={(olay) => olay.preventDefault()}
-              onClick={() => sec(i)}
+              /* preventDefault: seçici bir <label>'ın içindeyse (Talep Girişi)
+                 tıklama etiketin etkinleştirmesiyle düğmeye de gidiyor ve az
+                 önce kapanan liste yeniden açılıyordu. */
+              onClick={(olay) => { olay.preventDefault(); sec(i); }}
             >
               <span className="os5-secici-secenek-ad">{s.etiket}</span>
               {seciliMi ? <SimgeOnay boyut={16} className="os5-secici-isaret" /> : <span className="os5-secici-isaret" aria-hidden="true" />}

@@ -164,7 +164,7 @@ export function TalepCekmecesi({ sorgulayabilir, ...formProps }: FormProps & { s
             <Dugme tur="sessiz" boyut="sik" onClick={() => setGorunum("sorgu")} aria-label={`Müşteriyi değiştir (şu an ${secili.ad})`}>Değiştir</Dugme>
           </section>
         ) : null}
-        <RequestEntryForm {...formProps} musteriGizli={Boolean(secili)} />
+        <RequestEntryForm {...formProps} musteriGizli={Boolean(secili)} seciciler="panel" />
       </div>
     </div>
   );

@@ -14,6 +14,8 @@ import { DIGER, VARSAYILAN_HIZMET_TURLERI, formSecenekleri } from "@/lib/hizmet-
 import { calismaTuruBul } from "@/lib/is-adimlari";
 import { akisSec, type HizmetAlani } from "@/lib/is-akisi";
 import { AkisUyarisi, HizmetAlaniGirdisi } from "@/app/panel/components/hizmet-alanlari";
+import { AramaliSecici } from "@/app/panel/components/ui/aramali-secici";
+import { Secici } from "@/app/panel/components/ui/secici";
 
 /* Hizmet türleri kurumun listesinden (Ayarlar → Hizmet türleri,
    lib/hizmet-turleri). Eskiden burada sabit bir akademik liste vardı;
@@ -42,7 +44,23 @@ type CalismaTuru={code:string;name:string;is_default:boolean;hizmet_turleri?:str
   kilitlenir (Yeni iş formuyla aynı kural, akisSec); akış yayımlanmamışsa
   talep yine kaydedilir ama devirden önce yayımlanması gerektiği söylenir.
 */
-export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI), musteriGizli = false, yayimlananlar = [], hizmetAlanlari = [] }: { academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[]; musteriGizli?: boolean; yayimlananlar?: string[]; hizmetAlanlari?: (HizmetAlani & { hizmet_adi: string })[] }) {
+/*
+  LİSTE SEÇİCİLERİ (13.12.2026): `seciciler="panel"` müşteri panelinin
+  Talep Girişi çekmecesinden geliyor (talep-cekmecesi.tsx). Müşteri türü
+  Secici, hizmet türü / satış temsilcisi aramalı seçim, talep kaynağı ve
+  künyenin liste alanları aramalı serbest giriş (AramaliSecici). Eskiden
+  yerel <select> ve <datalist> vardı: açılan liste işletim sisteminin
+  menüsüydü (koyu temada açık renk, seçili satır belirsiz), datalist
+  Chromium'da "İ" ile yazılanı bulmuyor, yazılan özel değerin kabul
+  edileceği hiçbir yerde söylenmiyordu. Alan adları (name) aynı:
+  createOpportunity değişmedi. Kurucu konsolunun çekmecesi kapsam dışı,
+  yerel seçicilerde kalıyor (varsayılan "yerel").
+*/
+const TALEP_KAYNAKLARI = ["WhatsApp", "Telefon", "Instagram", "Web sitesi", "E-posta", "Referans"];
+const AKADEMIK_DUZEYLER = ["Lisans", "Yüksek Lisans", "Doktora", "Tıpta Uzmanlık", "Doçentlik"];
+const CALISMA_DILLERI = ["Türkçe", "İngilizce", "Arapça", "Almanca"];
+const listeSecenekleri = (liste: string[]) => liste.map((deger) => ({ deger, etiket: deger }));
+export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign, calismaTurleri = [], hizmetTurleri = formSecenekleri(VARSAYILAN_HIZMET_TURLERI), musteriGizli = false, yayimlananlar = [], hizmetAlanlari = [], seciciler = "yerel" }: { seciciler?: "panel" | "yerel"; academicMode: boolean; salesRepresentatives: SalesRepresentative[]; canAssign: boolean; calismaTurleri?: CalismaTuru[]; hizmetTurleri?: string[]; musteriGizli?: boolean; yayimlananlar?: string[]; hizmetAlanlari?: (HizmetAlani & { hizmet_adi: string })[] }) {
   const [serviceType, setServiceType] = useState("");
   /* Çalışma türü hizmet türünden kendiliğinden seçiliyor (Şablon sayfasındaki
      eşleme, 20261013104639). Eskiden satışçı eşlenen türü de
@@ -162,6 +180,9 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     zorunlu alan yok (kapalı bir bölümdeki zorunlu alan tarayıcının
     uyarısını görünmez yere düşürürdü).
   */
+  const panelSecici = seciciler === "panel";
+  /* Katalogda hizmet yoksa formSecenekleri yalnızca "Diğer"i bırakıyor: bu, aramanın sonuç vermemesinden ayrı bir durum. */
+  const katalogBos = hizmetTurleri.every((h) => h === DIGER);
   const ontanimli = calismaTurleri.find((tur) => tur.is_default);
   const secim = akisSec({ hizmet: serviceType, secilenTur: calismaTuru, turler: calismaTurleri.map((t) => ({ ...t, hizmet_turleri: t.hizmet_turleri ?? [] })), yayimlananlar });
   const alanlar = serviceType ? hizmetAlanlari.filter((a) => a.hizmet_adi === serviceType) : [];
@@ -180,7 +201,9 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <fieldset className="talep-bolum" data-bolum="musteri" hidden={musteriGizli}>
     <legend className="kayit-formu-bolum">Müşteri</legend>
     <label className={academicMode ? undefined : "wide"}><span>Müşteri / kurum<b className="req" aria-hidden="true">*</b></span><input name="customer_name" required minLength={2} maxLength={180} autoComplete="off" placeholder="Ad soyad ya da kurum adı" onChange={(event) => { setCustomerName(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("name")} onBlur={() => setLookupField(null)} /></label>
-    {academicMode ? <label>Müşteri türü<select name="customer_type" defaultValue="Bireysel"><option>Bireysel</option><option>Kurumsal</option></select></label> : null}
+    {academicMode ? (panelSecici
+      ? <label>Müşteri türü<Secici key={formVersion} name="customer_type" deger="Bireysel" etiket="Müşteri türü" className="talep-secici-tam" secenekler={[{ deger: "Bireysel", etiket: "Bireysel" }, { deger: "Kurumsal", etiket: "Kurumsal" }]} /></label>
+      : <label>Müşteri türü<select name="customer_type" defaultValue="Bireysel"><option>Bireysel</option><option>Kurumsal</option></select></label>) : null}
     <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" autoComplete="off" placeholder="05xx xxx xx xx" onChange={(event) => { setPhone(event.target.value); setPrefilled(false); }} onFocus={() => setLookupField("phone")} onBlur={() => setLookupField(null)} /></label>
     <label>E-posta<input name="contact_email" type="email" placeholder="ornek@eposta.com" /></label>
     <CustomerHistoryNotice key={formVersion} name={customerName} phone={phone} editing={lookupField !== null} autoOpen={!prefilled && !musteriGizli} />
@@ -191,7 +214,16 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
         alanları. Ekran okuyucu için bölüm adı yerinde. */}
     <legend className="talep-gizli-baslik">Talep</legend>
     {academicMode ? <>
-      <label><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span><select name="service_type" required value={serviceType} onChange={(event) => hizmetSecildi(event.target.value)}><option value="" disabled>Seçin</option>{hizmetTurleri.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
+      {panelSecici
+        ? <label className="wide"><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span>
+            <AramaliSecici kip="secim" name="service_type" required deger={serviceType} onSecim={hizmetSecildi} listeEtiketi="Hizmet türü" placeholder="Hizmet arayın ya da seçin"
+              gecersizMesaji="Listeden bir hizmet seçin."
+              /* Katalog boşken de "Diğer" listede kalıyor (formSecenekleri): talep yine girilebilir. */
+              secenekler={hizmetTurleri.map((h) => h === DIGER ? { deger: h, etiket: h, aciklama: "Listede olmayan hizmeti elle yazın", sabit: katalogBos } : { deger: h, etiket: h })}
+              bosListe={<>Hizmet kataloğunda aktif hizmet yok. Hizmetler <b>Ayarlar → Hizmet Kataloğu</b>’ndan eklenir.</>}
+              sonucYok={(sorgu) => <>“{sorgu}” ile eşleşen hizmet yok. Listede olmayan hizmet için <b>Diğer</b>’i seçin.</>} />
+          </label>
+        : <label><span>Hizmet türü<b className="req" aria-hidden="true">*</b></span><select name="service_type" required value={serviceType} onChange={(event) => hizmetSecildi(event.target.value)}><option value="" disabled>Seçin</option>{hizmetTurleri.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>}
       {serviceType === DIGER ? <label className="wide request-other-service"><span>Diğer hizmet<b className="req" aria-hidden="true">*</b></span><input name="other_service_type" required minLength={2} maxLength={120} placeholder="Hizmet türünü yazın" /></label> : null}
     </> : null}
     {/* Seçilen hizmetin özel alanları (Ayarlar → Hizmet Kataloğu); yanıtlar devirle işe geçer. */}
@@ -217,10 +249,20 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
     <legend className="kayit-formu-bolum">Kapsam ve plan</legend>
     {academicMode ? <label className="wide"><span>Beklenen kapsam ve teslimler<b className="req" aria-hidden="true">*</b></span><textarea name="scope" required placeholder="Hangi bölümler, hangi teslimler, özel istekler…" /></label> : null}
     <label>Planlanan teslim tarihi<TarihSecici name="expected_close_date" /></label>
-    <label>Talep kaynağı<input name="source" list="talep-kaynagi" placeholder="Seçin ya da yazın" /></label>
-    <datalist id="talep-kaynagi"><option value="WhatsApp" /><option value="Telefon" /><option value="Instagram" /><option value="Web sitesi" /><option value="E-posta" /><option value="Referans" /></datalist>
+    {panelSecici
+      ? <label>Talep kaynağı<AramaliSecici key={formVersion} kip="serbest" name="source" maxLength={120} listeEtiketi="Talep kaynağı" placeholder="Seçin ya da yazın" secenekler={listeSecenekleri(TALEP_KAYNAKLARI)} /></label>
+      : <>
+        <label>Talep kaynağı<input name="source" list="talep-kaynagi" placeholder="Seçin ya da yazın" /></label>
+        <datalist id="talep-kaynagi">{TALEP_KAYNAKLARI.map((k) => <option value={k} key={k} />)}</datalist>
+      </>}
+    {/* Temsilci listesi sayfanın atanabilir personel kuralından geliyor (salesRepresentatives); burada süzülmez. */}
     {canAssign
-      ? <label>Satış temsilcisi<select name="assigned_employee_id" defaultValue=""><option value="">Atanmamış</option>{salesRepresentatives.map((employee)=><option value={employee.id} key={employee.id}>{employee.full_name}{employee.job_title?` · ${employee.job_title}`:""}</option>)}</select></label>
+      ? panelSecici
+        ? <label>Satış temsilcisi<AramaliSecici key={formVersion} kip="secim" name="assigned_employee_id" varsayilan="" listeEtiketi="Satış temsilcisi" placeholder="Personel arayın"
+            gecersizMesaji="Listeden bir personel seçin ya da Atanmamış bırakın."
+            secenekler={[{ deger: "", etiket: "Atanmamış", sabit: true }, ...salesRepresentatives.map((employee) => ({ deger: employee.id, etiket: employee.full_name, aciklama: employee.job_title ?? undefined }))]}
+            sonucYok={(sorgu) => <>“{sorgu}” adında atanabilir personel yok.</>} /></label>
+        : <label>Satış temsilcisi<select name="assigned_employee_id" defaultValue=""><option value="">Atanmamış</option>{salesRepresentatives.map((employee)=><option value={employee.id} key={employee.id}>{employee.full_name}{employee.job_title?` · ${employee.job_title}`:""}</option>)}</select></label>
       : <p className="wide kayit-formu-not">Bu talep otomatik olarak size atanacak.</p>}
     </fieldset>
 
@@ -232,10 +274,16 @@ export function RequestEntryForm({ academicMode, salesRepresentatives, canAssign
           <label>Üniversite<input name="university" placeholder="Örn. İstanbul Üniversitesi" /></label>
           <label>Bölüm / alan<input name="department" placeholder="Örn. İşletme" /></label>
           {/* Öneri listesi: sık değerler hazır, kayıtlı eski değerler gibi serbest metin de girilebilir. */}
-          <label>Akademik düzey<input name="academic_level" list="talep-akademik-duzey" placeholder="Seçin ya da yazın" /></label>
-          <label>Çalışma dili<input name="language" list="talep-calisma-dili" defaultValue="Türkçe" /></label>
-          <datalist id="talep-akademik-duzey"><option value="Lisans" /><option value="Yüksek Lisans" /><option value="Doktora" /><option value="Tıpta Uzmanlık" /><option value="Doçentlik" /></datalist>
-          <datalist id="talep-calisma-dili"><option value="Türkçe" /><option value="İngilizce" /><option value="Arapça" /><option value="Almanca" /></datalist>
+          {panelSecici ? <>
+            {/* Kısa listeler: tıklayınca tümü tek adımda açılır, yazınca süzülür; kayıtlı eski değerler gibi serbest metin de girilir. */}
+            <label>Akademik düzey<AramaliSecici key={formVersion} kip="serbest" name="academic_level" listeEtiketi="Akademik düzey" placeholder="Seçin ya da yazın" secenekler={listeSecenekleri(AKADEMIK_DUZEYLER)} /></label>
+            <label>Çalışma dili<AramaliSecici key={formVersion} kip="serbest" name="language" varsayilan="Türkçe" listeEtiketi="Çalışma dili" secenekler={listeSecenekleri(CALISMA_DILLERI)} /></label>
+          </> : <>
+            <label>Akademik düzey<input name="academic_level" list="talep-akademik-duzey" placeholder="Seçin ya da yazın" /></label>
+            <label>Çalışma dili<input name="language" list="talep-calisma-dili" defaultValue="Türkçe" /></label>
+            <datalist id="talep-akademik-duzey">{AKADEMIK_DUZEYLER.map((d) => <option value={d} key={d} />)}</datalist>
+            <datalist id="talep-calisma-dili">{CALISMA_DILLERI.map((d) => <option value={d} key={d} />)}</datalist>
+          </>}
         </fieldset>
       </details>
     ) : null}
