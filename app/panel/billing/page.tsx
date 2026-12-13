@@ -328,7 +328,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <div><b>{product.name}</b><small>{product.abone ? (product.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)} paketi` : product.description) : "Abonelik yok"}</small></div>
                 <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{product.abone ? durumAdi(product.status) : "Abone değil"}</span>
               </div>
-              <div className="abk-fiyat">
+              {/* Abone olunmayan üründe fiyat ve dönem kutusu yok: "— ücret belirlenmedi" ve "açık dönem yok" aynı şeyi iki kez söylüyordu. */}
+              {product.abone ? <div className="abk-fiyat">
                 <span><b>{product.fee > 0 ? product.feeYazisi : "—"}</b><small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small></span>
                 {product.donem.tarih ? (
                   <span className="abk-donem">
@@ -336,12 +337,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <em data-tone={kalanTonu(gun)}>{kalanYazisi(gun)}</em>
                   </span>
                 ) : null}
-              </div>
+              </div> : null}
               {/* Mevcut TL abonelik USD kataloğuna OTOMATİK geçmez (13.12.2026, kurum sahibinin kararı). */}
               {product.abone && product.feeBirimi === "TRY" && product.fee > 0 ? <p className="abk-satir-not abk-tl-not">TL abonelik · kendi fiyatı, dönemi{product.code === "arvoos" ? " ve kullanıcı kotasıyla" : "yle"} sürer; yeni USD fiyatları otomatik uygulanmaz.</p> : null}
               {!product.abone ? <p className="abk-satir-not"><a href="#paketler">Paketleri karşılaştır</a> ya da aşağıdan teklif isteyin. Bu ürünün aboneliği öteki ürünlerinizi etkilemez.</p> : null}
               {/* Tarih yoksa yalnızca "—" değil, bilinen neden (OS-05). */}
-              {product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
+              {product.abone && product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
               {product.code === "arvoos" ? (
                 <p className="abk-satir-not">
                   {dahilLimit ? `${sayi(uyeSayisi)} / ${sayi(dahilLimit)} kullanıcı dahil` : `${sayi(uyeSayisi)} kullanıcı`}

@@ -45,7 +45,9 @@ export function TeklifCekmecesi({ kurum, paketler, iletisim, varsayilanUrun = "a
             placeholder="Ne istiyorsunuz, hangi süreçte kullanılacak, bağlanacak sistemler, veri hacmi…" />
         </div>
         <TarihAlani etiket="İstenen tarih" name="istenen_tarih" aciklama="İsteğe bağlı" />
-        <CekmeceFormEylemi bekleyen="Gönderiliyor…" not="Gönderim ücret ya da abonelik değişikliği yapmaz.">Talebi gönder</CekmeceFormEylemi>
+        {/* Not eylem satırının DIŞINDA: Eskiden CekmeceFormEylemi'nin not alanındaydı; masaüstünde "Talebi gönder"i alt satıra itiyor, 390 px'te notu sıkıştırıyordu. */}
+        <p className="abk-teklif-not">Gönderim ücret ya da abonelik değişikliği yapmaz; ekibimiz talebi inceleyip teklif hazırlar.</p>
+        <CekmeceFormEylemi bekleyen="Gönderiliyor…">Talebi gönder</CekmeceFormEylemi>
       </form>
     </PanelDrawer>
   );
