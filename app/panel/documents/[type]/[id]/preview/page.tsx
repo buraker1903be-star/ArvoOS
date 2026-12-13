@@ -76,8 +76,8 @@ export default async function DocumentPreviewPage({ params }: { params: Promise<
     <p className="belge-onizleme-not">Müşterinin gördüğü belgenin aynısı. Bu açılış erişim geçmişine &ldquo;Panelde önizleme&rdquo; olarak yazılır; müşterinin görüntülenme sayısına eklenmez.</p>
     <div className="belge-onizleme-kagit">
       {document.type === "contract"
-        ? <ContractDocument kurum={document.kurum} workPlan={document.workPlan} addenda={document.addenda} row={row} audit={document.audit} auditAvailable={document.auditAvailable} verificationUrl={document.verificationUrl} verificationHash={document.verificationHash} logDocumentId={id} />
-        : <ProposalDocument kurum={document.kurum} row={row} decision={document.decision} verificationUrl={document.verificationUrl} logDocumentId={id} />}
+        ? <ContractDocument kurum={document.kurum} sablon={document.sablon} workPlan={document.workPlan} addenda={document.addenda} row={row} audit={document.audit} auditAvailable={document.auditAvailable} verificationUrl={document.verificationUrl} verificationHash={document.verificationHash} logDocumentId={id} />
+        : <ProposalDocument kurum={document.kurum} sablon={document.sablon} row={row} decision={document.decision} verificationUrl={document.verificationUrl} logDocumentId={id} />}
     </div>
   </div>;
 }

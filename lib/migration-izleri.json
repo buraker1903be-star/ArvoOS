@@ -540,5 +540,84 @@
         "sutun": "hizmet_alanlari"
       }
     ]
+  },
+  {
+    "migration": "20261213131748_belge_sablon_tasarimcisi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.organization_belge_sablonlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_belge_sablon_surumleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_hizmet_belge_sablonlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_sorunu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_blok_adi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_belge_sablonu_taslak"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_belge_sablonu_tur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_onizlendi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_yayinla"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_belge_sablon_surumu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_public_belge_sablonu"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablonu_taslak",
+        "tablo": "public.organization_belge_sablonlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_hizmet_belge_sablonu_tur",
+        "tablo": "public.organization_hizmet_belge_sablonlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablon_surumu",
+        "tablo": "public.crm_proposals"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablon_surumu",
+        "tablo": "public.crm_contracts"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_proposals",
+        "sutun": "belge_sablon_surum_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_contracts",
+        "sutun": "belge_sablon_surum_id"
+      }
+    ]
   }
 ]

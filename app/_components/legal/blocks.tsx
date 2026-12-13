@@ -117,12 +117,16 @@ export function BankAccountBox({ provider }: { provider: Provider }) {
   </div>;
 }
 
-export function DocHeader({ provider, kicker, number, meta }: { provider: Provider; kicker: string; number: string; meta: [string, string][] }) {
+/**
+ * `logoGizle`: şablonlu belgede logo kendi bloğunda (yerini şablon
+ * belirler); başlıkta ikinci kez çizilmez, adres satırı kalır.
+ */
+export function DocHeader({ provider, kicker, number, meta, logoGizle = false }: { provider: Provider; kicker: string; number: string; meta: [string, string][]; logoGizle?: boolean }) {
   const brand = provider.brandName || provider.name;
   const detail = provider.address || provider.info;
   return <header className="doc-head">
     <div className="doc-head-brand">
-      {provider.logoUrl ? <img src={provider.logoUrl} alt={`${brand} logosu`} /> : <div className="doc-wordmark">{brand}</div>}
+      {logoGizle ? null : provider.logoUrl ? <img src={provider.logoUrl} alt={`${brand} logosu`} /> : <div className="doc-wordmark">{brand}</div>}
       {detail ? <p>{detail}</p> : null}
     </div>
     <div className="doc-head-meta">

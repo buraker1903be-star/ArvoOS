@@ -88,10 +88,15 @@ export const AYAR_BOLUMLERI: readonly AyarBolumu[] = [
     ],
   },
   {
-    key: "sablon", label: "Belge Şablonları", ikon: "doc", href: "/panel/settings?bolum=belge-metinleri",
-    aciklama: "Teklif ve sözleşme metinleri",
+    key: "sablon", label: "Belge Şablonları", ikon: "doc", href: "/panel/settings?bolum=belge-sablonlari",
+    aciklama: "Teklif ve sözleşme tasarımcısı, belge metinleri",
     gorur: herkes,
-    alt: [{ id: "belge-metinleri", label: "Belge metinleri", href: "/panel/settings?bolum=belge-metinleri", sozcukler: ["teklif şablonu", "sözleşme şablonu", "madde", "metin"] }],
+    /* Tasarımcı (13.12.2026): A4 düzeni (bloklar) şablonda, maddelerin metni
+       Belge metinleri'nde — şablonun Koşullar bloğu o metni çizer. */
+    alt: [
+      { id: "belge-sablonlari", label: "Teklif ve sözleşme şablonları", href: "/panel/settings?bolum=belge-sablonlari", sozcukler: ["teklif şablonu", "sözleşme şablonu", "tasarımcı", "A4", "PDF düzeni", "logo", "yayımla"] },
+      { id: "belge-metinleri", label: "Belge metinleri", href: "/panel/settings?bolum=belge-metinleri", sozcukler: ["madde", "metin", "koşullar"] },
+    ],
   },
   {
     key: "erisim", label: "Erişim ve Yetkiler", ikon: "users", href: "/panel/settings/permissions",
@@ -130,6 +135,10 @@ export function etkinAyarBolumu(bolumler: readonly AyarBolumu[], yol: string, bo
     const b = bolumler.find((x) => x.key === "erisim") ?? null;
     const kisi = yol !== "/panel/settings/permissions" || bolumParam === "kisiler";
     return { bolum: b, alt: b?.alt.find((a) => a.id === (kisi ? "permissions-kisiler" : "permissions")) ?? null };
+  }
+  if (yol.startsWith("/panel/settings/belge-sablonlari")) {
+    const b = bolumler.find((x) => x.key === "sablon") ?? null;
+    return { bolum: b, alt: b?.alt.find((a) => a.id === "belge-sablonlari") ?? null };
   }
   if (yol.startsWith("/panel/settings/denetim")) {
     const b = bolumler.find((x) => x.key === "denetim") ?? null;

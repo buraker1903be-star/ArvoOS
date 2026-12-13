@@ -137,6 +137,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261212235711_hizmet_katalogu_akis_surumleri.sql",
   // 13.12.2026: CRM talebinin hizmeti ve özel alan yanıtları devirle işe; tek akış seçme kuralı (hizmete bağlı akış yayımlanmış sürüm ister). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261213102346_hizmet_devri_akis_secimi.sql",
+  // 13.12.2026: Teklif ve sözleşme tasarımcısı (şablon taslağı → önizle → yayımla, hizmetin varsayılan şablonları, belgenin değişmez sürüm bağı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213131748_belge_sablon_tasarimcisi.sql",
 ];
 
 /*

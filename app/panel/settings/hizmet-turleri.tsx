@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
 import { DIGER, HIZMET_ADI_SINIRI, HIZMET_TURU_SINIRI, varsayilanMi } from "@/lib/hizmet-turleri";
 import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
 import { PanelDrawer } from "../components/panel-drawer";
 import { ConfirmDeleteButton } from "../accounts/confirm-delete-button";
 import { StgIcon, StgReadOnly, StgSection } from "./settings-ui";
+import { hizmetBelgeSablonuSec } from "./belge-sablonu-actions";
+import type { SablonTuru } from "@/lib/belge-sablonu";
 import { hizmetAkisiSec, hizmetAlaniEkle, hizmetAlaniSil, hizmetTuruAdlandir, hizmetTuruEkle, hizmetTuruSil, hizmetTuruTasi, hizmetTurleriniSifirla } from "./hizmet-turu-actions";
 import { DurumEtiketi } from "@/app/panel/components/ui/durum-etiketi";
 import { HIZMET_ALANI_EN_COK, HIZMET_ALAN_TURLERI, hizmetAlanTuruAdi, type HizmetAlani } from "@/lib/is-akisi";
@@ -35,10 +38,29 @@ export async function HizmetTurleri() {
     okunamazsa hata fırlatılır (Ayarlar'ın hata sınırı gösterir); alan
     tablosu henüz yoksa (migration uygulanmadı) yalnızca alan bölümü kapanır.
   */
-  const [{ data: setData, error: setHatasi }, { data: alanData, error: alanHatasi }] = await Promise.all([
+  const [{ data: setData, error: setHatasi }, { data: alanData, error: alanHatasi }, sablonlar, sablonBaglari, sablonSurumleri] = await Promise.all([
     supabase.from("organization_step_template_sets").select("*").eq("organization_id", membership.organization_id).eq("is_active", true).order("sort_order").order("code"),
     supabase.from("organization_hizmet_alanlari").select("id,hizmet_adi,etiket,tur,secenekler,zorunlu,sira").eq("organization_id", membership.organization_id).order("sira"),
+    // Varsayılan belge şablonları (20261213131748); tablolar yoksa yalnızca o bölüm kapanır.
+    supabase.from("organization_belge_sablonlari").select("id,tur,ad").eq("organization_id", membership.organization_id).order("created_at"),
+    supabase.from("organization_hizmet_belge_sablonlari").select("hizmet_adi,tur,sablon_id").eq("organization_id", membership.organization_id),
+    supabase.from("organization_belge_sablon_surumleri").select("sablon_id").eq("organization_id", membership.organization_id),
   ]);
+  const sablonHatasi = sablonlar.error ?? sablonBaglari.error ?? sablonSurumleri.error;
+  if (sablonHatasi) console.error("[hizmet-katalogu] belge şablonları okunamadı", sablonHatasi.message);
+  const sablonListesi = (sablonlar.data ?? []) as { id: string; tur: SablonTuru; ad: string }[];
+  const yayimlanan = new Set(((sablonSurumleri.data ?? []) as { sablon_id: string }[]).map((v) => v.sablon_id));
+  const sablonu = (hizmet: string, tur: SablonTuru) => {
+    const bag = ((sablonBaglari.data ?? []) as { hizmet_adi: string; tur: SablonTuru; sablon_id: string }[])
+      .find((b) => b.tur === tur && b.hizmet_adi.toLocaleLowerCase("tr") === hizmet.toLocaleLowerCase("tr"));
+    return bag ? sablonListesi.find((s) => s.id === bag.sablon_id) ?? null : null;
+  };
+  const sablonEtiketi = (hizmet: string, tur: SablonTuru) => {
+    const s = sablonu(hizmet, tur);
+    const ad = tur === "proposal" ? "Teklif" : "Sözleşme";
+    if (!s) return <DurumEtiketi ton="neutral">{ad}: bugünkü düzen</DurumEtiketi>;
+    return <DurumEtiketi ton={yayimlanan.has(s.id) ? "info" : "gold"} title={yayimlanan.has(s.id) ? undefined : "Şablon yayımlanana kadar bugünkü düzen kullanılır"}>{ad}: {s.ad}{yayimlanan.has(s.id) ? "" : " (yayımlanmadı)"}</DurumEtiketi>;
+  };
   if (setHatasi) throw new Error("İş akışları okunamadı: " + setHatasi.message);
   if (alanHatasi) console.error("[hizmet-katalogu] özel alanlar okunamadı", alanHatasi.message);
   const akislar = (setData ?? []) as { code: string; name: string; is_default: boolean; hizmet_turleri?: string[] | null }[];
@@ -65,6 +87,7 @@ export async function HizmetTurleri() {
             <div className="bm-govde"><b>{ad}</b><small>
               {akisi(ad) ? <DurumEtiketi ton="info">Akış: {akisi(ad)!.name}</DurumEtiketi> : <DurumEtiketi ton="neutral">Akış: öntanımlı{ontanimli ? ` (${ontanimli.name})` : ""}</DurumEtiketi>}
               {alanHatasi ? null : <DurumEtiketi ton={alanlari(ad).length ? "gold" : "neutral"}>{alanlari(ad).length ? `${alanlari(ad).length} özel alan` : "Özel alan yok"}</DurumEtiketi>}
+              {sablonHatasi ? null : <>{sablonEtiketi(ad, "proposal")}{sablonEtiketi(ad, "contract")}</>}
             </small></div>
             {duzenler ? <div className="bm-eylem">
               <form action={hizmetTuruTasi}>{gizli}<input type="hidden" name="yon" value="yukari" /><button className="panel-secondary bm-ok" type="submit" disabled={i === 0} aria-label={`${ad}: yukarı taşı`}>↑</button></form>
@@ -92,6 +115,21 @@ export async function HizmetTurleri() {
                   <p className="wide kayit-formu-not">Bu hizmetten açılan iş, akışın son yayımlanan sürümünün görevleriyle başlar. {akisi(ad) ? <a href={adimSablonlariAdresi(akisi(ad)!.code)}>Akışı düzenle</a> : null}</p>
                   <div className="wide panel-form-actions kayit-formu-eylem"><p /><button className="panel-primary" type="submit">Akışı kaydet</button></div>
                 </form>
+                {sablonHatasi ? <p className="kayit-formu-not">Belge şablonları için veritabanı güncellemesi (20261213131748) henüz uygulanmadı.</p> : <div className="ht-sablonlar">
+                  <p className="kayit-formu-bolum">Varsayılan belge şablonları</p>
+                  {(["proposal", "contract"] as const).map((tur) => <form key={tur} className="panel-form kayit-formu ht-sablon-formu" action={hizmetBelgeSablonuSec}>
+                    <input type="hidden" name="hizmet" value={ad} />
+                    <input type="hidden" name="tur" value={tur} />
+                    <label className="wide">{tur === "proposal" ? "Teklif şablonu" : "Sözleşme şablonu"}
+                      <select name="sablon_id" defaultValue={sablonu(ad, tur)?.id ?? ""}>
+                        <option value="">Şablon yok (bugünkü düzen)</option>
+                        {sablonListesi.filter((s) => s.tur === tur).map((s) => <option key={s.id} value={s.id}>{s.ad}{yayimlanan.has(s.id) ? "" : " · yayımlanmadı"}</option>)}
+                      </select>
+                    </label>
+                    <div className="wide panel-form-actions kayit-formu-eylem"><p /><button className="panel-primary" type="submit">{tur === "proposal" ? "Teklif şablonunu kaydet" : "Sözleşme şablonunu kaydet"}</button></div>
+                  </form>)}
+                  <p className="kayit-formu-not">Bu hizmetin yeni teklifi ve sözleşmesi seçilen şablonun son yayımlanan sürümüyle oluşur; şablon seçilmezse ya da hiç yayımlanmadıysa bugünkü düzen kullanılır. Gönderilmiş ve imzalanmış belgeler değişmez. <Link href="/panel/settings?bolum=belge-sablonlari">Şablonları düzenle</Link></p>
+                </div>}
                 {alanHatasi ? <p className="kayit-formu-not">Özel alanlar için veritabanı güncellemesi (20261212235711) henüz uygulanmadı.</p> : <div className="ht-alanlar">
                   <p className="kayit-formu-bolum">Özel alanlar</p>
                   {alanlari(ad).length ? <ul className="ht-alan-listesi">

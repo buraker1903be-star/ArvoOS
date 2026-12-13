@@ -9,6 +9,7 @@ import { LegalDetailsForm } from "./legal-details-form";
 import { legalDetailsFrom, validateLegalDetails } from "./legal-details";
 import { StgIcon, StgLinkRow, StgReadOnly, StgSahipNotu, StgSection, StgValueRow, type StgTone } from "./settings-ui";
 import { BelgeMetinleri } from "./belge-metinleri";
+import { BelgeSablonlari } from "./belge-sablonlari";
 import { HizmetTurleri } from "./hizmet-turleri";
 import { AdimSablonlari } from "./adim-sablonlari";
 import { DevirFormu } from "./devir-formu";
@@ -64,6 +65,7 @@ const BOLUMLER = [
   { id: "genel", icon: "building", label: "Genel" },
   { id: "resmi-bilgiler", icon: "doc", label: "Resmi bilgiler" },
   { id: "kurumsal-kimlik", icon: "palette", label: "Kurumsal kimlik" },
+  { id: "belge-sablonlari", icon: "doc", label: "Belge şablonları" },
   { id: "belge-metinleri", icon: "doc", label: "Belge metinleri" },
   { id: "hizmet-turleri", icon: "briefcase", label: "Hizmet türleri" },
   { id: "alan-adi", icon: "globe", label: "Alan adı" },
@@ -370,6 +372,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </form>
       </StgSection>
       </> : null}
+
+      {bolum === "belge-sablonlari" ? <BelgeSablonlari /> : null}
 
       {bolum === "belge-metinleri" ? <BelgeMetinleri tur={istenenBelge === "teklif" ? "proposal" : "contract"} /> : null}
 

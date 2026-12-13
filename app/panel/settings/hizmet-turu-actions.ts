@@ -82,6 +82,15 @@ async function adBaglariniTasi(b: Baglam, eski: string, yeni: string | null) {
     ? await alanlar.update({ hizmet_adi: yeni, updated_at: new Date().toISOString() }).eq("organization_id", kurum).eq("hizmet_adi", eski)
     : await alanlar.delete().eq("organization_id", kurum).eq("hizmet_adi", eski);
   if (alanHatasi) throw new Error("Hizmetin özel alanları güncellenemedi: " + alanHatasi.message);
+  /* Varsayılan belge şablonları da adla bağlı (20261213131748): ad değişince
+     taşınır, hizmet silinince bağ kalkar. Tablo henüz yoksa (migration
+     canlıya uygulanmadı) taşınacak bir şey de yok; günlüğe yazılır. */
+  const sablonBagi = b.supabase.from("organization_hizmet_belge_sablonlari");
+  const { error: sablonHatasi } = yeni
+    ? await sablonBagi.update({ hizmet_adi: yeni, updated_at: new Date().toISOString() }).eq("organization_id", kurum).eq("hizmet_adi", eski)
+    : await sablonBagi.delete().eq("organization_id", kurum).eq("hizmet_adi", eski);
+  if (sablonHatasi && ["42P01", "PGRST205"].includes(sablonHatasi.code)) console.error("[hizmet-katalogu] şablon bağı tablosu yok", sablonHatasi.message);
+  else if (sablonHatasi) throw new Error("Hizmetin belge şablonları güncellenemedi: " + sablonHatasi.message);
 }
 
 async function hizmetTuruEkle__impl(formData: FormData) {

@@ -5,6 +5,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { farkCikar, rolAdi, type DenetimModulu } from "@/lib/ayar-denetimi";
 import { hizmetTurleriCoz } from "@/lib/hizmet-turleri";
 import { hizmetAlanTuruAdi, sorumluRolAdi } from "@/lib/is-akisi";
+import { blokAdi, sablonTuruAdi, type SablonTuru } from "@/lib/belge-sablonu";
 
 /*
   AYAR DENETİM KAYDI: SUNUCU (12.12.2026, 20261212190724).
@@ -174,6 +175,49 @@ export const akisSurumuAnligi = (setKodu: string): Anlik => async (admin, kurumI
     yayin_notu: v?.yayin_notu ?? null,
     gorevler: v ? v.adimlar.map((a, i) => `${i + 1}. ${a.title}${[sorumluRolAdi(a.sorumlu_rol), a.hedef_sure_gun !== null ? `${a.hedef_sure_gun} gün` : null, a.zorunlu ? "zorunlu" : null].filter(Boolean).map((x) => ` · ${x}`).join("")}`).join(" | ") : null,
   };
+};
+
+/*
+  Belge şablonları (20261213131748). Yayında fark: sürüm numarası, not ve
+  blok sırası ("Logo · Başlık · Koşullar · İmza"); blokların metni kayda
+  girmez — uzun ve sürümün kendisinde zaten değişmez olarak duruyor.
+*/
+export const belgeSablonuSurumAnligi = (sablonId: string): Anlik => async (admin, kurumId) => {
+  const [sablon, surum] = await Promise.all([
+    admin.from("organization_belge_sablonlari").select("ad,tur").eq("organization_id", kurumId).eq("id", sablonId).maybeSingle(),
+    admin.from("organization_belge_sablon_surumleri").select("surum,yayin_notu,bloklar").eq("organization_id", kurumId).eq("sablon_id", sablonId).order("surum", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const hata = sablon.error ?? surum.error;
+  if (hata) throw new Error(hata.message);
+  const s = sablon.data as { ad: string; tur: SablonTuru } | null;
+  const v = surum.data as { surum: number; yayin_notu: string | null; bloklar: { tur: string }[] } | null;
+  return {
+    sablon: s ? `${sablonTuruAdi(s.tur)} · ${s.ad}` : null,
+    surum: v?.surum ?? null,
+    yayin_notu: v?.yayin_notu ?? null,
+    bloklar: v ? v.bloklar.map((b) => blokAdi(b.tur)).join(" · ") : null,
+  };
+};
+
+/** Kurumun şablon listesi (oluşturma/silme farkı). */
+export const belgeSablonlariAnligi: Anlik = async (admin, kurumId) => {
+  const { data, error } = await admin.from("organization_belge_sablonlari").select("ad,tur").eq("organization_id", kurumId).order("created_at");
+  if (error) throw new Error(error.message);
+  const liste = (data ?? []) as { ad: string; tur: SablonTuru }[];
+  return { sablonlar: liste.map((s) => `${sablonTuruAdi(s.tur)}: ${s.ad}`).join(" · ") || null };
+};
+
+/** Hizmetlerin varsayılan teklif/sözleşme şablonları: "teklif_sablonu.<hizmet>" → şablon adı. */
+export const hizmetBelgeSablonAnligi: Anlik = async (admin, kurumId) => {
+  const [baglar, sablonlar] = await Promise.all([
+    admin.from("organization_hizmet_belge_sablonlari").select("hizmet_adi,tur,sablon_id").eq("organization_id", kurumId),
+    admin.from("organization_belge_sablonlari").select("id,ad").eq("organization_id", kurumId),
+  ]);
+  const hata = baglar.error ?? sablonlar.error;
+  if (hata) throw new Error(hata.message);
+  const ad = new Map(((sablonlar.data ?? []) as { id: string; ad: string }[]).map((s) => [s.id, s.ad]));
+  return Object.fromEntries(((baglar.data ?? []) as { hizmet_adi: string; tur: SablonTuru; sablon_id: string }[])
+    .map((b) => [`${b.tur === "proposal" ? "teklif" : "sozlesme"}_sablonu.${b.hizmet_adi}`, ad.get(b.sablon_id) ?? b.sablon_id]));
 };
 
 /** Kayıtta "hedef" olarak yazılacak kişi adı (yoksa e-posta, o da yoksa "Kullanıcı"). */

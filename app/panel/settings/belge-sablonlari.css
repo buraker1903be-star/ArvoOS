@@ -1,0 +1,11 @@
+/* Ayarlar → Belge şablonları (belge-sablonlari.tsx). Satır düzeni belge-metinleri.css'te (bm-*); kontroller os5-*. */
+.bs-izgara{display:grid;gap:var(--sp-5)}
+.bs-tur{display:grid;gap:var(--sp-2)}
+.bs-tur-baslik{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.bs-bos{margin:0;padding:14px;border:1px dashed var(--line);border-radius:var(--os5-kontrol-r,6px);color:var(--muted);font-size:13.5px;line-height:1.5}
+.bs-zaman{color:var(--muted);font-size:12px}
+.bs-ekle{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:4px 0 0}
+.bs-ekle .os5-girdi{flex:1 1 260px;min-width:0}
+@media (max-width:640px){
+  .bs-ekle .os5-girdi{font-size:16px}
+}

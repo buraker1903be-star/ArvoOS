@@ -8,10 +8,11 @@ import type { InstallmentRecord } from "@/app/_components/legal/schedule";
 import type { ContractAudit } from "@/app/_components/contract-document";
 import type { ProposalDecision } from "@/app/_components/proposal-document";
 import { normalizeAddenda, type ContractAddendum } from "@/lib/work-plan";
+import { sablonCoz, type SablonBlogu } from "@/lib/belge-sablonu";
 
 export type PanelDocument =
-  | { type: "contract"; row: DocumentRow; audit: ContractAudit; auditAvailable: boolean; verificationUrl: string | null; verificationHash: string | null; number: string; workPlan: unknown; addenda: ContractAddendum[]; kurum: unknown }
-  | { type: "proposal"; row: DocumentRow; decision: ProposalDecision | null; verificationUrl: string | null; number: string; kurum: unknown };
+  | { type: "contract"; row: DocumentRow; audit: ContractAudit; auditAvailable: boolean; verificationUrl: string | null; verificationHash: string | null; number: string; workPlan: unknown; addenda: ContractAddendum[]; kurum: unknown; sablon: SablonBlogu[] | null; sablonSurumId: string | null }
+  | { type: "proposal"; row: DocumentRow; decision: ProposalDecision | null; verificationUrl: string | null; number: string; kurum: unknown; sablon: SablonBlogu[] | null; sablonSurumId: string | null };
 
 const one = <T,>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? value[0] ?? null : value ?? null);
 
@@ -50,6 +51,27 @@ export const loadPanelDocument = cache(async (type: string, id: string): Promise
     const ozel = await supabase.from("crm_contracts").select("ozel_maddeler").eq("id", id).eq("organization_id", organizationId).maybeSingle();
     if (ozel.error) console.error("[belge] sözleşmeye özel maddeler okunamadı", id, ozel.error.message);
     return sozlesmeMetniBirlestir(kurumun, ozel.error ? null : (ozel.data as { ozel_maddeler?: unknown } | null)?.ozel_maddeler ?? null);
+  };
+  /*
+    Belgenin şablon sürümü (20261213131748): oluşurken veritabanının bağladığı
+    DEĞİŞMEZ sürüm. Gönderilmiş teklif ve imzalı sözleşme yeni yayından
+    etkilenmesin diye kurumun güncel şablonu değil, belgenin kendi sürümü
+    okunur. Okunamazsa (migration uygulanmadı) belge sabit düzenle açılır;
+    sebebi günlüğe yazılır. Sürüm bozuksa da sabit düzen (sablonCoz null).
+  */
+  const sablonOku = async (tablo: "crm_contracts" | "crm_proposals"): Promise<{ sablon: SablonBlogu[] | null; sablonSurumId: string | null }> => {
+    const bag = await supabase.from(tablo).select("belge_sablon_surum_id").eq("id", id).eq("organization_id", organizationId).maybeSingle();
+    if (bag.error) {
+      console.error("[belge] şablon sürümü okunamadı", tablo, id, bag.error.message);
+      return { sablon: null, sablonSurumId: null };
+    }
+    const surumId = (bag.data as { belge_sablon_surum_id?: string | null } | null)?.belge_sablon_surum_id ?? null;
+    if (!surumId) return { sablon: null, sablonSurumId: null };
+    const surum = await supabase.from("organization_belge_sablon_surumleri").select("bloklar").eq("id", surumId).eq("organization_id", organizationId).maybeSingle();
+    if (surum.error) throw new Error(`Belgenin şablon sürümü okunamadı: ${surum.error.message}`);
+    const sablon = sablonCoz((surum.data as { bloklar?: unknown } | null)?.bloklar);
+    if (!sablon) console.error("[belge] şablon sürümü çözülemedi; sabit düzenle çiziliyor", surumId);
+    return { sablon, sablonSurumId: surumId };
   };
   const organizationFields = (organization: DocumentRow, legal: DocumentRow | null) => ({
     ...organizationLegalFields(legal),
@@ -120,6 +142,7 @@ export const loadPanelDocument = cache(async (type: string, id: string): Promise
       workPlan: planError ? null : (planRow as DocumentRow | null)?.work_plan ?? null,
       addenda: addendaError ? [] : normalizeAddenda(addendaRows),
       kurum: await kurumMetni("crm_contracts", "contract"),
+      ...(await sablonOku("crm_contracts")),
     };
   }
 
@@ -159,5 +182,6 @@ export const loadPanelDocument = cache(async (type: string, id: string): Promise
     verificationUrl: proposal.share_token && host ? `https://${host}/teklif/${proposal.share_token}` : null,
     number: proposal.proposal_no,
     kurum: await kurumMetni("crm_proposals", "proposal"),
+    ...(await sablonOku("crm_proposals")),
   };
 });

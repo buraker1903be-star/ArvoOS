@@ -31,13 +31,17 @@ test("ayar araması: Türkçe harf ve aksan duyarsız, alan adlarıyla", () => {
   assert.equal(ayarAra(g, "ISIK tema")[0], undefined);
   assert.equal(ayarAra(g, "koyu tema")[0]?.href, "/panel/settings?bolum=panelim");
   assert.equal(ayarAra(g, "İŞ AKIŞI")[0]?.href, "/panel/settings?bolum=adim-sablonlari");
-  assert.equal(ayarAra(g, "sozlesme sablonu")[0]?.href, "/panel/settings?bolum=belge-metinleri");
+  // 13.12.2026: "şablon" artık tasarımcıyı bulur (A4 düzeni orada); maddelerin metni Belge metinleri'nde.
+  assert.equal(ayarAra(g, "sozlesme sablonu")[0]?.href, "/panel/settings?bolum=belge-sablonlari");
+  assert.equal(ayarAra(g, "madde")[0]?.href, "/panel/settings?bolum=belge-metinleri");
   assert.deepEqual(ayarAra(g, "  "), []);
 });
 
 test("ayarlar: eski adresler doğru başlığın altında", () => {
   const b = gorunenAyarBolumleri(yonetici);
   assert.equal(etkinAyarBolumu(b, "/panel/settings", null).bolum?.key, "genel-bakis");
+  // Tasarımcının kendi adresi (/panel/settings/belge-sablonlari/<id>) Belge Şablonları başlığında açılır.
+  assert.equal(etkinAyarBolumu(b, "/panel/settings/belge-sablonlari/00000000-0000-4000-8000-000000000001", null).alt?.id, "belge-sablonlari");
   assert.equal(etkinAyarBolumu(b, "/panel/settings", "resmi-bilgiler").bolum?.key, "kurum");
   assert.equal(etkinAyarBolumu(b, "/panel/settings", "devir-formu").bolum?.key, "akis");
   assert.equal(etkinAyarBolumu(b, "/panel/settings/permissions", "yetki-crm").alt?.id, "permissions");

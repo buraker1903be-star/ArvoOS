@@ -90,6 +90,11 @@ export const DENETIM_ISLEMLERI: Record<string, { ad: string; modul: DenetimModul
   hizmet_alani_eklendi: { ad: "Hizmete özel alan eklendi", modul: "hizmet" },
   hizmet_alani_silindi: { ad: "Hizmete özel alan silindi", modul: "hizmet" },
   akis_yayini: { ad: "İş akışı yayımlandı", modul: "akis" },
+  // Teklif ve sözleşme tasarımcısı (13.12.2026, 20261213131748).
+  belge_sablonu_olusturuldu: { ad: "Belge şablonu oluşturuldu", modul: "sablon" },
+  belge_sablonu_silindi: { ad: "Belge şablonu silindi", modul: "sablon" },
+  belge_sablonu_yayini: { ad: "Belge şablonu yayımlandı", modul: "sablon" },
+  belge_sablonu_varsayilan: { ad: "Hizmetin varsayılan belge şablonu değişti", modul: "sablon" },
 };
 
 export const islemAdi = (islem: string) => DENETIM_ISLEMLERI[islem]?.ad ?? islem.replace(/_/g, " ");
@@ -105,6 +110,7 @@ const ALAN_ADLARI: Record<string, string> = {
   custom_domain: "Alan adı", custom_domain_status: "Alan adı durumu",
   role: "Rol", is_active: "Panel erişimi",
   hizmetler: "Hizmet listesi", akis: "İş akışı", surum: "Sürüm", gorevler: "Görevler", yayin_notu: "Yayın notu",
+  sablon: "Şablon", sablonlar: "Şablonlar", bloklar: "Blok sırası",
 };
 /*
   Yetki anlıklarının anahtarları (ayar-denetimi-sunucu.ts): rol tablolarında
@@ -129,6 +135,9 @@ export function alanAdi(k: string): string {
     // Hizmet kataloğu anlığı: "akis.<hizmet>" ve "alan.<hizmet>.<alan>" (ayar-denetimi-sunucu).
     if (bas === "akis") return `Varsayılan akış · ${kalan}`;
     if (bas === "alan") return `Özel alan · ${kalan.replace(".", " · ")}`;
+    // Hizmetin varsayılan belge şablonları: "teklif_sablonu.<hizmet>" / "sozlesme_sablonu.<hizmet>".
+    if (bas === "teklif_sablonu") return `Teklif şablonu · ${kalan}`;
+    if (bas === "sozlesme_sablonu") return `Sözleşme şablonu · ${kalan}`;
     if (ROL_ADLARI[bas]) return `${ROL_ADLARI[bas]} · ${modulEtiketi(kalan) ?? yetkiEtiketi(kalan) ?? kalan}`;
   }
   return k.replace(/[._]/g, " ");

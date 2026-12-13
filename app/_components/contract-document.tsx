@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { PrintDocumentButton } from "@/app/_components/print-document-button";
 import { PrintAutorun } from "@/app/_components/print-autorun";
 import { contractTemplateByKey, getContractTemplate } from "@/lib/contract-templates";
@@ -10,6 +10,8 @@ import {
   formatMoney, groupHash, isBefore, pdfFileName, resolveLegalTextVersion, safeBrandColor, splitScope, summarizeUserAgent, taxIdLabel, type DocumentRow,
 } from "@/app/_components/legal/format";
 import { buildSchedule, type InstallmentRecord } from "@/app/_components/legal/schedule";
+import { SablonBaslik, SablonLogo, SablonMetin } from "@/app/_components/legal/sablon-bloklari";
+import type { SablonBlogu } from "@/lib/belge-sablonu";
 import { ContractAddenda } from "@/app/_components/legal/addenda";
 import { normalizeWorkPlan, type ContractAddendum } from "@/lib/work-plan";
 
@@ -54,6 +56,8 @@ type Props = {
   trackingCode?: string | null;
   /** Kurumun sözleşme metni: imzalıysa imza anındaki kopya, değilse güncel metin (lib/belge-metni). */
   kurum?: unknown;
+  /** Belgenin bağlı olduğu şablon sürümünün blokları (lib/belge-sablonu); yoksa sabit düzen. */
+  sablon?: SablonBlogu[] | null;
 };
 
 const consentLabels: [string, string][] = [
@@ -72,7 +76,7 @@ export function contractCustomerKind(row: DocumentRow) {
   return detectCustomerKind({ name: row?.customer_name, taxNumber: row?.customer_tax_number, taxOffice: row?.customer_tax_office });
 }
 
-export function ContractDocument({ row, audit, auditAvailable = false, verificationUrl, verificationHash, mode = "screen", overlay, toolbarLeft, pdfHref, backHref, logDocumentId, signatureForm, notice, errorMessage, proposalLink, workPlan, addenda, addendumActions, trackingCode, kurum }: Props) {
+export function ContractDocument({ row, audit, auditAvailable = false, verificationUrl, verificationHash, mode = "screen", overlay, toolbarLeft, pdfHref, backHref, logDocumentId, signatureForm, notice, errorMessage, proposalLink, workPlan, addenda, addendumActions, trackingCode, kurum, sablon }: Props) {
   const signed = isContractSigned(row);
   /*
     KAYITLI anahtar önce gelir. İmza fonksiyonu imzalarken
@@ -134,42 +138,23 @@ export function ContractDocument({ row, audit, auditAvailable = false, verificat
   const print = mode === "print";
   const rootClass = ["doc-root", print ? "doc-print" : "", print && overlay ? "doc-print-overlay" : ""].filter(Boolean).join(" ");
 
-  return <main className={rootClass} style={{ "--doc-brand": safeBrandColor(row.organization_primary_color) } as CSSProperties}>
-    <style>{css}</style>
-    {print
-      ? <PrintAutorun fileName={fileName} backHref={backHref} />
-      : toolbarLeft || pdfHref ? <div className="doc-toolbar print-hide"><div>{toolbarLeft}</div><div className="doc-toolbar-actions">{pdfHref ? <PrintDocumentButton href={pdfHref} documentType="contract" documentId={logDocumentId ?? undefined} documentNumber={row.contract_no} /> : null}</div></div> : null}
-    <article className="doc-sheet">
-      <div className="doc-band" />
-      <DocHeader provider={provider} kicker="Hizmet Sözleşmesi" number={String(row.contract_no || "")} meta={[
-        ["Düzenleme", formatDate(row.created_at)],
-        ["Durum", signed ? "İmzalandı" : row.status === "cancelled" ? "İptal edildi" : row.status === "rejected" ? "Reddedildi" : "İmza bekliyor"],
-        ["Metin sürümü", legacy ? `Şablon v${row.contract_template_version || template.version}` : `v${textVersion}`],
-      ]} />
-      <section className="doc-title">
-        <div className="doc-kicker">{legacy ? template.name : "Hizmet Sözleşmesi"}</div>
-        <h1>{ctx.title}</h1>
-        <p>{customer.name} ile {provider.name} arasında, aşağıdaki hüküm ve koşullarla elektronik ortamda düzenlenmiştir.</p>
-      </section>
-      {notice && !print ? <div className="doc-notice print-hide">{notice}</div> : null}
-      {errorMessage && !print ? <div className="doc-error print-hide">{errorMessage}</div> : null}
-      {trackingCode && !print ? (
-        <div className="doc-track print-hide">
-          <div><b>Dosyanızı takip edin</b><span>Takip kodunuz: <code>{trackingCode}</code> · İlerlemeyi görün, sorularınızı iletin.</span></div>
-          <a className="doc-btn" href={`/takip?code=${encodeURIComponent(trackingCode)}`}>Takip ekranını aç</a>
-        </div>
-      ) : null}
-
-      <section className="doc-sec">
+  /*
+    Bölümler parça parça (13.12.2026, şablon tasarımcısı): şablonsuz
+    sözleşme sabit sırayla, şablonlu sözleşme blokların sırasıyla çizer.
+    Hükümler (zorunlu maddeler dahil) ve imza kaydı aynı parçalardır;
+    şablon yalnızca yerleşimi değiştirir. Eski metinle imzalanmış sözleşme
+    (legacy) şablonla çizilmez — onaylandığı düzende kalır.
+  */
+  const sablonEtkin = legacy ? null : sablon ?? null;
+  const ozet = <section className="doc-sec" key="ozet">
         <div className="doc-facts">
           <div className="doc-fact doc-fact-dark"><small>Sözleşme bedeli</small><strong>{formatMoney(tax.gross, currency)}</strong></div>
           <div className="doc-fact"><small>{row.start_date ? "Başlangıç" : "Düzenleme"}</small><strong>{formatDate(row.start_date || row.created_at)}</strong></div>
           <div className="doc-fact"><small>Teslim</small><strong>{formatDate(ctx.dueDate, "Teklif takvimine göre")}</strong></div>
           <div className="doc-fact"><small>Ödeme planı</small><strong>{schedule.length === 1 ? "Tek ödeme" : `${schedule.length} taksit`}</strong></div>
         </div>
-      </section>
-
-      {legacy ? <>
+      </section>;
+  const kosulBolumleri = (legacy ? <>
         <section className="doc-sec"><SectionHeading>Taraflar</SectionHeading><div className="doc-grid-2">
           <PartyCard role="Hizmet Sağlayıcı" name={provider.name} rows={providerRows(provider)} />
           <PartyCard role="Müşteri" name={customer.name} rows={customerRows(customer)} />
@@ -177,9 +162,8 @@ export function ContractDocument({ row, audit, auditAvailable = false, verificat
         <section className="doc-sec"><SectionHeading>Hizmet Kapsamı</SectionHeading><div className="doc-box"><ul className="doc-list">{ctx.scopeItems.map((item, index) => <li key={index}>{item}</li>)}</ul></div></section>
         <section className="doc-sec"><SectionHeading>Ücret ve Ödeme Planı</SectionHeading><PaymentPlanTable rows={schedule} currency={currency} /><TaxTotals tax={tax} currency={currency} words={amountInWords(tax.gross, currency)} /></section>
         <section className="doc-sec"><SectionHeading>Sözleşme Hükümleri</SectionHeading><LegacyArticles clauses={template.clauses} /></section>
-      </> : <section className="doc-sec"><ContractArticles ctx={ctx} kurum={kurum} /></section>}
-
-      <section className="doc-sec doc-sign-block">
+      </> : <section className="doc-sec"><ContractArticles ctx={ctx} kurum={kurum} /></section>);
+  const imzaBolumu = <section className="doc-sec doc-sign-block" key="imza">
         <SectionHeading>İmzalar ve Elektronik Onay Kaydı</SectionHeading>
         <div className="doc-sign">
           <div className="doc-sign-card">
@@ -216,7 +200,75 @@ export function ContractDocument({ row, audit, auditAvailable = false, verificat
         <p className="doc-legal-note">{signed
           ? "Bu belge elektronik ortamda düzenlenmiş ve Müşteri tarafından elektronik olarak onaylanmıştır. Elektronik onay 5070 sayılı Elektronik İmza Kanunu kapsamında güvenli elektronik imza niteliğinde değildir; onaya ilişkin tarih-saat, IP adresi, cihaz bilgisi ve doğrulama özeti HMK m.193 kapsamında delil olarak saklanır."
           : "Müşteri, belgenin sonundaki elektronik imza alanında ad soyadını yazıp imzasını çizerek ve onay beyanlarını işaretleyerek Sözleşme’yi onaylar. Onay tarihi-saati, IP adresi ve cihaz bilgisi bu bölümde gösterilir."}</p>
-      </section>
+      </section>;
+  const sablonDegerleri: Record<string, string> = {
+    kurum_adi: provider.name,
+    musteri_adi: customer.name,
+    belge_no: ctx.contractNo,
+    belge_basligi: ctx.title,
+    tarih: formatDate(row.created_at),
+    tutar: formatMoney(tax.gross, currency),
+    tutar_yazi: amountInWords(tax.gross, currency),
+    teslim_tarihi: formatDate(ctx.dueDate, "teklif takvimine göre"),
+  };
+  const sablonlu = (bloklar: SablonBlogu[]) => bloklar.map((blok): ReactNode => {
+    switch (blok.tur) {
+      case "logo": return <SablonLogo key={blok.id} blok={blok} provider={provider} />;
+      case "baslik": return <SablonBaslik key={blok.id} blok={blok} degerler={sablonDegerleri} />;
+      case "metin": return <SablonMetin key={blok.id} blok={blok} degerler={sablonDegerleri} />;
+      case "taraflar": return <section className="doc-sec" key={blok.id}><SectionHeading>Taraflar</SectionHeading><div className="doc-grid-2">
+        <PartyCard role="Hizmet Sağlayıcı" name={provider.name} rows={providerRows(provider)} />
+        <PartyCard role="Müşteri" name={customer.name} rows={customerRows(customer)} />
+      </div></section>;
+      case "ozet": return ozet;
+      case "kalemler": return <section className="doc-sec" key={blok.id}><SectionHeading>Hizmet Kalemleri</SectionHeading>
+        <div className="doc-table-wrap"><table className="doc-table">
+          <thead><tr><th style={{ width: "6%" }}>#</th><th>Hizmet / Açıklama</th><th className="doc-num" style={{ width: "22%" }}>Tutar</th></tr></thead>
+          <tbody><tr>
+            <td>1</td>
+            <td><strong>{ctx.title}</strong>{ctx.scopeItems.length > 1 || ctx.scopeItems[0] !== ctx.title ? <ul>{ctx.scopeItems.map((item, index) => <li key={index}>{item}</li>)}</ul> : null}</td>
+            <td className="doc-num"><strong>{formatMoney(tax.gross, currency)}</strong></td>
+          </tr></tbody>
+        </table></div>
+        <TaxTotals tax={tax} currency={currency} words={amountInWords(tax.gross, currency)} />
+      </section>;
+      case "odeme_plani": return <section className="doc-sec" key={blok.id}><SectionHeading>Ödeme Planı</SectionHeading><PaymentPlanTable rows={schedule} currency={currency} /></section>;
+      case "kosullar": return <Fragment key={blok.id}>{kosulBolumleri}</Fragment>;
+      case "imza": return imzaBolumu;
+    }
+  });
+
+  return <main className={rootClass} style={{ "--doc-brand": safeBrandColor(row.organization_primary_color) } as CSSProperties}>
+    <style>{css}</style>
+    {print
+      ? <PrintAutorun fileName={fileName} backHref={backHref} />
+      : toolbarLeft || pdfHref ? <div className="doc-toolbar print-hide"><div>{toolbarLeft}</div><div className="doc-toolbar-actions">{pdfHref ? <PrintDocumentButton href={pdfHref} documentType="contract" documentId={logDocumentId ?? undefined} documentNumber={row.contract_no} /> : null}</div></div> : null}
+    <article className="doc-sheet">
+      <div className="doc-band" />
+      <DocHeader provider={provider} logoGizle={Boolean(!legacy && sablon)} kicker="Hizmet Sözleşmesi" number={String(row.contract_no || "")} meta={[
+        ["Düzenleme", formatDate(row.created_at)],
+        ["Durum", signed ? "İmzalandı" : row.status === "cancelled" ? "İptal edildi" : row.status === "rejected" ? "Reddedildi" : "İmza bekliyor"],
+        ["Metin sürümü", legacy ? `Şablon v${row.contract_template_version || template.version}` : `v${textVersion}`],
+      ]} />
+      {sablonEtkin ? null : <section className="doc-title">
+        <div className="doc-kicker">{legacy ? template.name : "Hizmet Sözleşmesi"}</div>
+        <h1>{ctx.title}</h1>
+        <p>{customer.name} ile {provider.name} arasında, aşağıdaki hüküm ve koşullarla elektronik ortamda düzenlenmiştir.</p>
+      </section>}
+      {notice && !print ? <div className="doc-notice print-hide">{notice}</div> : null}
+      {errorMessage && !print ? <div className="doc-error print-hide">{errorMessage}</div> : null}
+      {trackingCode && !print ? (
+        <div className="doc-track print-hide">
+          <div><b>Dosyanızı takip edin</b><span>Takip kodunuz: <code>{trackingCode}</code> · İlerlemeyi görün, sorularınızı iletin.</span></div>
+          <a className="doc-btn" href={`/takip?code=${encodeURIComponent(trackingCode)}`}>Takip ekranını aç</a>
+        </div>
+      ) : null}
+
+      {sablonEtkin ? sablonlu(sablonEtkin) : <>
+      {ozet}
+      {kosulBolumleri}
+      {imzaBolumu}
+      </>}
 
       {addenda?.length ? <ContractAddenda addenda={addenda} schedule={schedule} currency={currency} contractNo={String(row.contract_no || "")} print={print} renderActions={addendumActions} /> : null}
 

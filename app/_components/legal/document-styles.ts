@@ -47,6 +47,15 @@ export function documentCss({ footerLeft }: { footerLeft: string }) {
 .doc-title{padding:8mm 0 1mm}
 .doc-title h1{margin:1.6mm 0 0;font-size:20pt;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:var(--doc-ink)}
 .doc-title p{margin:2.4mm 0 0;color:var(--doc-muted);font-size:8.8pt;max-width:160mm}
+.doc-logo{display:flex;padding:7mm 0 0}
+.doc-logo img{display:block;max-width:70mm;max-height:20mm;width:auto;height:auto;object-fit:contain}
+.doc-logo .doc-wordmark{font-size:18pt}
+.doc-al-orta{justify-content:center;text-align:center}
+.doc-al-sag{justify-content:flex-end;text-align:right}
+.doc-sablon-metin{padding-top:4mm}
+.doc-sablon-metin p{margin:0 0 2mm;font-size:9pt;line-height:1.6;color:var(--doc-text)}
+.doc-sablon-metin h4{margin:2mm 0 1.5mm;font-size:10pt;color:var(--doc-ink)}
+.doc-sablon-metin .doc-list{font-size:9pt}
 .doc-notice,.doc-error{margin:5mm 0 0;padding:3mm 4mm;border-radius:2mm;font-size:8.6pt;font-weight:600}
 .doc-notice{background:var(--doc-ok-bg);color:var(--doc-ok);border:.2mm solid #cfe5d7}
 .doc-error{background:var(--doc-bad-bg);color:var(--doc-bad);border:.2mm solid #efd0cd}
