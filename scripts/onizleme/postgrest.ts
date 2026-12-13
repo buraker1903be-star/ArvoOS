@@ -227,7 +227,7 @@ function jsonlastir(deger: unknown): unknown {
   return deger;
 }
 
-export function pgSorgu(db: Pg, tablo: string) {
+export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = []) {
   let secim = "*";
   let gomuluSecim: { ad: string; alanlar: string[] }[] = [];
   const kosullar: { sql: string; deger?: unknown; degerler?: unknown[] }[] = [];
@@ -291,7 +291,7 @@ export function pgSorgu(db: Pg, tablo: string) {
   });
 
   async function calistir() {
-    if (bozukMu(tablo)) throw new Error("önizleme: ARVOOS_ONIZLEME_BOZUK ile bilerek düşürüldü");
+    if (bozukMu(tablo, istekBozuk)) throw new Error("önizleme: ARVOOS_ONIZLEME_BOZUK ile bilerek düşürüldü");
     const parametreler: unknown[] = [];
     const nerede = kosullar.map((k) => {
       /* Çok değerli koşul (or): her "?" sırayla kendi parametresi. */
@@ -357,6 +357,19 @@ export function pgSorgu(db: Pg, tablo: string) {
       const { rows } = await db.query(`select count(*)::int as n from public.${alinti(tablo)}${where}`, parametreler);
       return { data: null, error: null, count: Number(rows[0]?.n ?? 0) };
     }
+    /*
+      SAYIM TOPLAMDIR (13.12.2026). `select(..., { count: "exact" })` ile
+      satır da istenince PostgREST süzgece uyan TOPLAM satır sayısını
+      veriyor. Taklit eskiden dönen satırları sayıyordu (sayfanın boyu):
+      sayfalanan listelerde son sayfa önizlemede yanlış hesaplanıyordu ve
+      aralık dışı sayfa (PGRST103) hiç üretilemiyordu.
+    */
+    let toplam: number | null = null;
+    if (sayim) {
+      const { rows: sayi } = await db.query(`select count(*)::int as n from public.${alinti(tablo)}${where}`, parametreler);
+      toplam = Number(sayi[0]?.n ?? 0);
+      if (baslangic > toplam) return aralikDisiHatasi(baslangic, toplam);
+    }
     let sql = `select ${secilen || "*"} from public.${alinti(tablo)}${where}`;
     if (siralama.length) sql += ` order by ${siralama.join(", ")}`;
     if (sinir !== null) sql += ` limit ${sinir}`;
@@ -398,7 +411,7 @@ export function pgSorgu(db: Pg, tablo: string) {
 
     const cevrili = await satirlariCevir(db, tablo, rows);
     const veri = tek ? (cevrili[0] ?? null) : cevrili;
-    return { data: veri, error: null, count: sayim ? cevrili.length : null };
+    return { data: veri, error: null, count: toplam };
   }
 
   Object.assign(ham, {
@@ -518,8 +531,27 @@ export function pgSorgu(db: Pg, tablo: string) {
   sorgu gerçekten düşünce görülebiliyor. Adı listede olan tablo/işlev
   hata döner; üretimde bu dosya hiç yüklenmiyor.
 */
-function bozukMu(ad: string) {
-  return (process.env.ARVOOS_ONIZLEME_BOZUK ?? "").split(",").map((x) => x.trim()).filter(Boolean).includes(ad);
+function bozukMu(ad: string, istekBozuk: readonly string[] = []) {
+  return istekBozuk.includes(ad)
+    || (process.env.ARVOOS_ONIZLEME_BOZUK ?? "").split(",").map((x) => x.trim()).filter(Boolean).includes(ad);
+}
+
+/*
+  ARALIK DIŞI SAYFA (13.12.2026) — PostgREST'in 416 / PGRST103 yanıtı.
+  Gerçek PostgREST, sayım istenmiş (`count: "exact"`) bir okumada aralığın
+  başı toplam satır sayısını AŞIYORSA satır değil bu hatayı döndürüyor
+  (`lower > total` → 416). Taklit eskiden boş liste veriyordu; bu yüzden
+  beş listenin "aralık dışı → ilk sayfaya yönlendir" yolu (ve o yolun
+  doğrudan açılışta bıraktığı React #310) önizlemede HİÇ görülemiyordu.
+  Başı tam toplama eşit olan aralık (son sayfanın hemen ardı) 416 değil,
+  boş liste — PostgREST'te de öyle.
+*/
+export function aralikDisiHatasi(baslangic: number, toplam: number) {
+  return {
+    data: null,
+    error: { code: "PGRST103", message: "Requested range not satisfiable", details: `An offset of ${baslangic} was requested, but there are only ${toplam} rows.`, hint: null },
+    count: null,
+  };
 }
 
 /** `rpc(ad, args)` → `select * from public.ad(named := $n)` */
@@ -533,7 +565,7 @@ function bozukMu(ad: string) {
   süzgeç, sıralama ve aralık SQL'e yazılıyor; sayım aralıktan önceki
   kümeden.
 */
-export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) {
+export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }, istekBozuk: readonly string[] = []) {
   let tek = false;
   /*
     RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026, iki dalda ayrı ayrı).
@@ -557,7 +589,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
   let aralik: [number, number] | null = null;
   let sinirSayi: number | null = null;
   const calistir = async () => {
-    if (bozukMu(ad)) {
+    if (bozukMu(ad, istekBozuk)) {
       console.warn(`[onizleme] rpc hatası (${ad}): ARVOOS_ONIZLEME_BOZUK ile bilerek düşürüldü`);
       return { data: null, error: { message: "önizleme: bilerek düşürüldü", code: "P0001", details: "", hint: "" }, count: null };
     }
@@ -589,6 +621,8 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       if (secenek?.count === "exact") {
         const say = await db.query(`select count(*)::int as n from ${kaynak}${nerede}`, params);
         count = Number(say.rows[0]?.n ?? 0);
+        /* Aralık dışı sayfa: tablo okumasındaki kuralla aynı (aralikDisiHatasi). */
+        if (aralik && aralik[0] > count) return aralikDisiHatasi(aralik[0], count);
       }
       /* Tek sütunlu dönüş (scalar) PostgREST'te doğrudan değer olur. */
       const tekSutun = rows.length && Object.keys(rows[0]).length === 1 && Object.keys(rows[0])[0] === ad;

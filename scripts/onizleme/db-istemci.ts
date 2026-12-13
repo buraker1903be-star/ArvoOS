@@ -30,6 +30,22 @@ async function oturumKullanicisi(): Promise<string> {
   }
 }
 
+/*
+  İSTEK BAŞINA BİLEREK DÜŞEN SORGU (13.12.2026) — çerez `onizleme_bozuk`
+  ("mail_threads,arvo_bildirimler"). ARVOOS_ONIZLEME_BOZUK yuvanın
+  tamamını etkiliyor; kabul betiği "öteki sunucu hataları"nı aynı yuvada,
+  yalnız kendi oturumunda sınayabilsin diye. Üretimde bu dosya yüklenmez.
+*/
+export const BOZUK_COOKIE = "onizleme_bozuk";
+async function istekBozukListesi(): Promise<string[]> {
+  try {
+    const kutu = await cookies();
+    return (kutu.get(BOZUK_COOKIE)?.value ?? "").split(",").map((x) => x.trim()).filter((x) => /^[a-z_]+$/.test(x));
+  } catch {
+    return [];
+  }
+}
+
 /* Oturum + sorgu tek kilit altında: gerekçe pglite.ts → kilitli. */
 export function dbIstemcisi(kullanici?: string) {
   /* Her zincirde YENİDEN kuruluyor (önbellek yok): oturum bağlantı durumu. */
@@ -42,7 +58,7 @@ export function dbIstemcisi(kullanici?: string) {
 
   /* Zincir kurulurken db hazır olmayabilir: vekil, `then` anında
      gerçek zinciri kurup devreye alıyor. */
-  const ertelenmisZincir = (kur: (db: Awaited<ReturnType<typeof hazirla>>) => Record<string, unknown>) => {
+  const ertelenmisZincir = (kur: (db: Awaited<ReturnType<typeof hazirla>>, bozuk: string[]) => Record<string, unknown>) => {
     const cagrilar: { ad: string; args: unknown[] }[] = [];
     const vekil: Record<string, unknown> = new Proxy({}, {
       get: (_h, ad) => {
@@ -57,7 +73,8 @@ export function dbIstemcisi(kullanici?: string) {
           return (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) =>
             kilitli(async () => {
               const db = await hazirla();
-              let zincir = kur(db);
+              /* Yönetici istemcisi (SAHIP) bilerek düşürülmez: kapı ve yetki okumaları sağlam kalsın. */
+              let zincir = kur(db, kullanici === SAHIP ? [] : await istekBozukListesi());
               for (const c of cagrilar) {
                 /*
                   ZİNCİRDE OLMAYAN ÇAĞRI SAYFAYI DÜŞÜRMESİN (30.11.2026).
@@ -90,8 +107,8 @@ export function dbIstemcisi(kullanici?: string) {
   const kimlik = async () => (kullanici && kullanici !== SAHIP ? kullanici : kullanici === SAHIP ? KURUCU : await oturumKullanicisi());
 
   return {
-    from: (tablo: string) => ertelenmisZincir((db) => pgSorgu(db, tablo)),
-    rpc: (ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) => ertelenmisZincir((db) => pgRpc(db, ad, args, secenek)),
+    from: (tablo: string) => ertelenmisZincir((db, bozuk) => pgSorgu(db, tablo, bozuk)),
+    rpc: (ad: string, args?: Record<string, unknown>, secenek?: { count?: string }) => ertelenmisZincir((db, bozuk) => pgRpc(db, ad, args, secenek, bozuk)),
     auth: {
       getClaims: async () => ({ data: { claims: { sub: await kimlik() } }, error: null }),
       getUser: async () => ({ data: { user: { id: await kimlik() } }, error: null }),
