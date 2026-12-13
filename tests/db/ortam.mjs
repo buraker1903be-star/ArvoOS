@@ -133,6 +133,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261212190724_ayarlar_merkezi.sql",
   // Kurum sahibi kendi kurumsal kimlik / resmi bilgiler / alan adı alanlarını kaydeder (12.12.2026).
   "20261212202715_kurum_sahibi_kurum_ayarlari.sql",
+  // 12.12.2026: Hizmet kataloğu (hizmete özel alanlar) + iş akışı sürümleri (yayımlanan sürüm yeni işe, zorunlu görev koruması). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261212235711_hizmet_katalogu_akis_surumleri.sql",
 ];
 
 /*

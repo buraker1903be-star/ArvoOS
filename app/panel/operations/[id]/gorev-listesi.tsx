@@ -59,6 +59,9 @@ export type GorevSatiri = {
   siradaki: boolean;
   /** Bu görev bir aşamanın ilk göreviyse aşamanın başlığı (yalnızca çekmecede). */
   asama: { no: number | null; baslik: string; biten: number; toplam: number } | null;
+  /** İş akışındaki sorumlu rol ("Operasyon Personeli") ve zorunluluk (20261212235711). */
+  rolAd?: string | null;
+  zorunlu?: boolean;
 };
 
 const CheckIcon = () => (
@@ -375,6 +378,12 @@ export function GorevListesi({
               )}
               <span className="opd-gt-ad">
                 <b>{cekmece ? `${satir.no}. ` : ""}{satir.baslik}</b>
+                {satir.rolAd || satir.zorunlu ? (
+                  <small className="opd-gt-akis">
+                    {satir.rolAd ? <span>{satir.rolAd}</span> : null}
+                    {satir.zorunlu ? <DurumEtiketi ton="warning" title="İş akışında zorunlu: işten kaldırılamaz, bitmeden iş tamamlanamaz">Zorunlu</DurumEtiketi> : null}
+                  </small>
+                ) : null}
                 {cekmece && satir.tamamBilgi ? <small>{satir.tamamBilgi}</small> : null}
               </span>
             </div>

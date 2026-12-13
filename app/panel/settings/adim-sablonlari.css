@@ -6,11 +6,13 @@
 .ayar-bolum-bas p{margin:0;color:var(--ink-soft);font-size:var(--fs-base)}
 /* Adım şablonu: üç sütunlu (aşama + görev + gün) düzenleme listesi. */
 .sablon-form{display:flex;flex-direction:column;gap:8px}
-.sablon-basliklar,.sablon-satir{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 110px;gap:10px;align-items:center}
+/* Beş sütun (20261212235711): aşama + görev + sorumlu rol + hedef süre + zorunlu; eskiden aşama + görev + gün. */
+.sablon-basliklar,.sablon-satir{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 170px 90px 130px;gap:10px;align-items:center}
 .sablon-basliklar{padding:0 2px;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase}
-.sablon-satir input{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
-.sablon-satir input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.sablon-satir input:disabled{background:var(--surface-2);color:var(--muted)}
+.sablon-satir input,.sablon-satir select{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.sablon-satir select{padding:0 8px;min-width:0}
+.sablon-satir input:focus,.sablon-satir select:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.sablon-satir input:disabled,.sablon-satir select:disabled{background:var(--surface-2);color:var(--muted)}
 .sablon-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:6px}
 .sablon-hint{color:var(--muted);font-size:12.5px}
 .sablon-clear{padding-top:14px;margin-top:14px;border-top:1px solid var(--line-soft)}
@@ -19,9 +21,9 @@
 .sablon-bos p{margin:0;color:var(--muted);font-size:13.5px;max-width:74ch}
 @media (max-width:640px){
   .sablon-basliklar{display:none}
-  /* Dar ekranda üç kutu yan yana okunmuyor: aşama kendi satırına çıkıyor. */
-  .sablon-satir{grid-template-columns:minmax(0,1fr) 92px}
-  .sablon-satir input[name="phase_title"]{grid-column:1 / -1}
+  /* Dar ekranda beş kutu yan yana okunmuyor: aşama ve görev tam satır, altında rol · süre · zorunlu. */
+  .sablon-satir{grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+  .sablon-satir input[name="phase_title"],.sablon-satir input[name="title"]{grid-column:1 / -1}
 }
 .sablon-card-head{margin-bottom:14px}
 .sablon-card-head h2{margin:0 0 4px;font-size:16px;font-weight:700}
@@ -79,3 +81,17 @@
   .os-root .sablon-izgara>.sablon-turler,
   .os-root .sablon-izgara>.panel-card:not(.sablon-turler){grid-column:1;grid-row:auto}
 }
+
+/* Yayın kartı (20261212235711): durum, yayımla formu ve son sürümler. */
+.akis-yayin-bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.akis-yayin-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:14px}
+.akis-yayin-not{display:grid;gap:4px;flex:1 1 260px;font-size:13px;color:var(--ink-soft)}
+.akis-yayin-not small{color:var(--muted);font-size:12px}
+.akis-yayin-not input{height:var(--os5-kontrol-h,38px);padding:0 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,11px);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.akis-surumleri{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.akis-surumleri li{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r,11px);background:var(--surface)}
+.akis-surumleri b{font-size:14px;color:var(--ink)}
+.akis-surumleri span{font-size:12.5px;color:var(--ink-soft)}
+.akis-surumleri small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.akis-surumleri .akis-surum-notu{font-style:italic}
+.akis-yayin{display:grid;gap:var(--sp-3)}

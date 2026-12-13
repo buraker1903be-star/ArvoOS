@@ -41,6 +41,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
 import { PortalZiyareti } from "../../crm/portal-ziyareti";
 import { GorevListesi, GorevleriGoster, type GorevSatiri } from "./gorev-listesi";
+import { alanDegeriYazisi, type AlanYaniti } from "@/lib/is-akisi";
 import { GorevCekmecesiIcerik, gorevSatirlariKur } from "./gorev-cekmecesi";
 import { SimgeBalon, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKalem, SimgeKatman, SimgeKilit, SimgeTakvim } from "../../components/konsol-simgeler";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
@@ -57,8 +58,10 @@ import { gorevSutunAgirliklari } from "@/lib/gorev-sutunlari";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { isErisimKipi } from "@/lib/is-takibi";
 
-type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null };
-type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; created_by: string | null; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[] };
+type Step = { id: string; title: string; is_completed: boolean; sort_order: number; completed_at: string | null; completed_by: string | null; due_date: string | null; status: StepStatus; assigned_employee_id: string | null; phase_title: string | null; sorumlu_rol: string | null; zorunlu: boolean };
+type Workflow = { id: string; step_template_set: string | null; waiting_party: string; waiting_note: string | null; waiting_since: string | null; revision_days: number | null; delivered_at: string | null; revision_until: string | null; title: string; assigned_employee_id: string | null; customer_name: string | null; description: string | null; status: string; priority: string; start_date: string | null; due_date: string | null; created_at: string; created_by: string | null; updated_at: string; archived_at: string | null; archived_by: string | null; operation_steps: Step[];
+  /* Hizmet kataloğu ve akış sürümü (20261212235711). */
+  hizmet_turu: string | null; hizmet_alanlari: AlanYaniti[] | null; akis_surum: { surum: number } | null };
 type Contract = { id: string; contract_no: string; proposal_id: string | null; opportunity_id: string; status: string; tracking_code: string | null; share_token: string | null };
 type Opportunity = { customer_name: string; contact_email: string | null; contact_phone: string | null; title: string | null; stage: string | null; kunye: Kunye | null; assigned_employee_id: string | null };
 type Proposal = { id: string; proposal_no: string; status: string };
@@ -135,7 +138,7 @@ export default async function OperationDetailPage({
   ] = await Promise.all([
     supabase
     .from("operation_workflows")
-    .select("id,title,assigned_employee_id,customer_name,description,status,priority,start_date,due_date,created_at,created_by,updated_at,archived_at,archived_by,step_template_set,waiting_party,waiting_note,waiting_since,revision_days,delivered_at,revision_until,operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title),sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(id,full_name,job_title)")
+    .select("id,title,assigned_employee_id,customer_name,description,status,priority,start_date,due_date,created_at,created_by,updated_at,archived_at,archived_by,step_template_set,waiting_party,waiting_note,waiting_since,revision_days,delivered_at,revision_until,hizmet_turu,hizmet_alanlari,akis_surum:organization_akis_surumleri!operation_workflows_akis_surum_fkey(surum),operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title,sorumlu_rol,zorunlu),sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(id,full_name,job_title)")
     .eq("id", id)
     .eq("organization_id", organizationId)
     /* maybeSingle (02.11.2026): single() satır yokken (silinmiş ya da
@@ -165,7 +168,7 @@ export default async function OperationDetailPage({
      okunamaması "kayıt yok" demek değil. */
   if (workflowError) throw new Error("İş akışı okunamadı: " + workflowError.message);
   if (!workflowData) notFound();
-  const workflow = workflowData as Workflow;
+  const workflow = workflowData as unknown as Workflow;
   const steps = [...(workflow.operation_steps ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   /* Sıradaki görev: listede tamamlanmamış ilk görev (sıra çalışma türünün sırası). */
   const siradakiGorev = steps.find((step) => !step.is_completed) ?? null;
@@ -181,6 +184,8 @@ export default async function OperationDetailPage({
   for (const satir of (turGorevleri ?? []) as { set_code: string }[]) turGorevSayisi.set(satir.set_code, (turGorevSayisi.get(satir.set_code) ?? 0) + 1);
   const calismaTurleri = ((turSatirlari ?? []) as { code: string; name: string }[]).map((t) => ({ ...t, gorev: turGorevSayisi.get(t.code) ?? 0 }));
   const mevcutTur = calismaTurleri.find((t) => t.code === workflow.step_template_set) ?? null;
+  /* İşin açıldığı akış sürümü: yeni sürüm yayımlansa da bu işin görevleri bu sürümden (20261212235711). */
+  const akisYazisi = `${mevcutTur?.name ?? "Öntanımlı"}${workflow.akis_surum ? ` · ${workflow.akis_surum.surum}. sürüm` : ""}`;
   /*
     "Tarihleri dağıt" önizlemesi ve aşama başlıkları Görevler çekmecesinin
     içeriğinde (gorev-cekmecesi.tsx; 08.12.2026'da İşler listesiyle ortak
@@ -720,7 +725,7 @@ export default async function OperationDetailPage({
                 acmaOlayi={GOREV_CEKMECESI_OLAYI}
                 basaridaAcikKal
                 kompakt
-                baslikEki={mevcutTur ? <span className="opd-gc-tur">{mevcutTur.name}</span> : undefined}
+                baslikEki={mevcutTur ? <span className="opd-gc-tur">{akisYazisi}</span> : undefined}
                 title="Görevler"
               >
                 {/* İçerik İşler listesinin "Aşamayı güncelle" çekmecesiyle ortak (gorev-cekmecesi.tsx, 08.12.2026). */}
@@ -784,7 +789,7 @@ export default async function OperationDetailPage({
                     baslangic: workflow.start_date ? formatDate(workflow.start_date) : null,
                     oncelik: priorityNames[workflow.priority] ?? workflow.priority,
                     oncelikTon: priorityTones[workflow.priority] ?? "neutral",
-                    tur: mevcutTur?.name ?? "Öntanımlı",
+                    tur: akisYazisi,
                     olusturuldu: formatDate(workflow.created_at, true),
                     guncellendi: formatDate(workflow.updated_at, true),
                   }}
@@ -852,6 +857,11 @@ export default async function OperationDetailPage({
                 <dt>Operasyon sorumlusu</dt>
                 <dd>{assigneeRow ? <><i className="opd-gt-avatar" aria-hidden="true">{initials(assigneeRow.full_name)}</i>{formatPersonName(assigneeRow.full_name)}</> : <em>Atanmamış</em>}</dd>
               </div>
+              {workflow.hizmet_turu ? <div><dt>Hizmet</dt><dd>{workflow.hizmet_turu}</dd></div> : null}
+              <div><dt>İş akışı</dt><dd>{akisYazisi}</dd></div>
+              {(workflow.hizmet_alanlari ?? []).map((alan) => (
+                <div key={alan.alan_id}><dt>{alan.etiket}</dt><dd>{alanDegeriYazisi(alan)}</dd></div>
+              ))}
               {ekSorumluIdleri.length ? (
                 <div><dt>Ek sorumlu</dt><dd>{ekSorumluIdleri.map((id) => formatPersonName(employeeNames.get(id) ?? "Pasif personel")).join(", ")}</dd></div>
               ) : null}

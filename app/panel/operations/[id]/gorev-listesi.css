@@ -131,3 +131,7 @@
 @container opd-gt (max-width:460px){
   .opd-gt-satir:has(.opd-gt-ata){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"gorev durum" "sorumlu termin"}
 }
+
+/* İş akışından gelen rol ve zorunluluk (20261212235711): adın altında tek satır. */
+.opd-gt-ad .opd-gt-akis{display:flex;align-items:center;gap:6px;overflow:visible}
+.opd-gt-akis .status-pill{font-size:11px;padding-block:0}

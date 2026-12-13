@@ -80,6 +80,16 @@ export const DENETIM_ISLEMLERI: Record<string, { ad: string; modul: DenetimModul
   kisi_yetkileri: { ad: "Kişi yetkileri değiştirildi", modul: "yetki" },
   yetki_profili: { ad: "Yetki profili uygulandı", modul: "yetki" },
   panel_erisimi: { ad: "Panel erişimi değiştirildi", modul: "yetki" },
+  // Hizmet Kataloğu ve İş Akışları (12.12.2026, 20261212235711).
+  hizmet_eklendi: { ad: "Hizmet eklendi", modul: "hizmet" },
+  hizmet_adi_degisti: { ad: "Hizmet adı değiştirildi", modul: "hizmet" },
+  hizmet_silindi: { ad: "Hizmet silindi", modul: "hizmet" },
+  hizmet_sirasi: { ad: "Hizmet sırası değiştirildi", modul: "hizmet" },
+  hizmet_listesi_sifirlandi: { ad: "Hizmet listesi varsayılana döndü", modul: "hizmet" },
+  hizmet_akisi: { ad: "Hizmetin varsayılan iş akışı değişti", modul: "hizmet" },
+  hizmet_alani_eklendi: { ad: "Hizmete özel alan eklendi", modul: "hizmet" },
+  hizmet_alani_silindi: { ad: "Hizmete özel alan silindi", modul: "hizmet" },
+  akis_yayini: { ad: "İş akışı yayımlandı", modul: "akis" },
 };
 
 export const islemAdi = (islem: string) => DENETIM_ISLEMLERI[islem]?.ad ?? islem.replace(/_/g, " ");
@@ -94,6 +104,7 @@ const ALAN_ADLARI: Record<string, string> = {
   iban: "IBAN", bank_name: "Banka", bank_account_holder: "Hesap sahibi", mersis_no: "MERSİS no", trade_registry_no: "Ticaret sicil no", kep_address: "KEP adresi",
   custom_domain: "Alan adı", custom_domain_status: "Alan adı durumu",
   role: "Rol", is_active: "Panel erişimi",
+  hizmetler: "Hizmet listesi", akis: "İş akışı", surum: "Sürüm", gorevler: "Görevler", yayin_notu: "Yayın notu",
 };
 /*
   Yetki anlıklarının anahtarları (ayar-denetimi-sunucu.ts): rol tablolarında
@@ -115,6 +126,9 @@ export function alanAdi(k: string): string {
     const kalan = k.slice(nokta + 1);
     if (bas === "modul") return `Modül · ${modulEtiketi(kalan) ?? kalan}`;
     if (bas === "yetki") return `Yetki · ${yetkiEtiketi(kalan) ?? kalan}`;
+    // Hizmet kataloğu anlığı: "akis.<hizmet>" ve "alan.<hizmet>.<alan>" (ayar-denetimi-sunucu).
+    if (bas === "akis") return `Varsayılan akış · ${kalan}`;
+    if (bas === "alan") return `Özel alan · ${kalan.replace(".", " · ")}`;
     if (ROL_ADLARI[bas]) return `${ROL_ADLARI[bas]} · ${modulEtiketi(kalan) ?? yetkiEtiketi(kalan) ?? kalan}`;
   }
   return k.replace(/[._]/g, " ");

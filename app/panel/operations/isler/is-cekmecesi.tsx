@@ -58,7 +58,7 @@ export async function IsCekmecesi({ isId, pencere }: { isId: string; pencere: Is
   const organizationId = membership.organization_id;
   const [{ data: workflowData, error: workflowError }, { data: contract, error: contractError }] = await Promise.all([
     supabase.from("operation_workflows")
-      .select("id,title,customer_name,status,start_date,due_date,assigned_employee_id,operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title)")
+      .select("id,title,customer_name,status,start_date,due_date,assigned_employee_id,operation_steps(id,title,is_completed,sort_order,completed_at,completed_by,due_date,status,assigned_employee_id,phase_title,sorumlu_rol,zorunlu)")
       .eq("id", isId).eq("organization_id", organizationId).maybeSingle(),
     supabase.from("ops_contracts").select("id,opportunity_id").eq("workflow_id", isId).eq("organization_id", organizationId).maybeSingle(),
   ]);

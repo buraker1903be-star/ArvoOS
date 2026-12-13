@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelContext } from "@/lib/panel-context";
 import { formatPersonName } from "@/lib/format-name";
 import { farkCikar, rolAdi, type DenetimModulu } from "@/lib/ayar-denetimi";
+import { hizmetTurleriCoz } from "@/lib/hizmet-turleri";
+import { hizmetAlanTuruAdi, sorumluRolAdi } from "@/lib/is-akisi";
 
 /*
   AYAR DENETİM KAYDI: SUNUCU (12.12.2026, 20261212190724).
@@ -131,6 +133,46 @@ export const kisiYetkiAnligi = (userId: string): Anlik => async (admin, kurumId)
     is_active: u.is_active ?? null,
     ...Object.fromEntries(((moduller.data ?? []) as { module_key: string; can_access: boolean }[]).map((r) => [`modul.${r.module_key}`, r.can_access])),
     ...Object.fromEntries(((yetkiler.data ?? []) as { capability_key: string; allowed: boolean }[]).map((r) => [`yetki.${r.capability_key}`, r.allowed])),
+  };
+};
+
+/*
+  Hizmet kataloğu (20261212235711): sıralı liste, her hizmetin varsayılan
+  iş akışı ve özel alanları tek düz nesnede — fark yalnızca değişen
+  hizmeti/alanı gösterir. Satır yoksa varsayılan liste geçerli (talep
+  formuyla aynı kural, lib/hizmet-turleri).
+*/
+export const hizmetKatalogAnligi: Anlik = async (admin, kurumId) => {
+  const [turler, setler, alanlar] = await Promise.all([
+    admin.from("organization_service_types").select("turler").eq("organization_id", kurumId).maybeSingle(),
+    admin.from("organization_step_template_sets").select("code,name,hizmet_turleri").eq("organization_id", kurumId),
+    admin.from("organization_hizmet_alanlari").select("hizmet_adi,etiket,tur,zorunlu,secenekler,sira").eq("organization_id", kurumId).order("sira"),
+  ]);
+  const hata = turler.error ?? setler.error ?? alanlar.error;
+  if (hata) throw new Error(hata.message);
+  const liste = hizmetTurleriCoz(turler.data ? (turler.data as { turler: unknown }).turler : null);
+  const anlik: Record<string, unknown> = { hizmetler: liste.join(" · ") };
+  for (const s of (setler.data ?? []) as { name: string; hizmet_turleri: string[] | null }[])
+    for (const h of s.hizmet_turleri ?? []) anlik[`akis.${h}`] = s.name;
+  for (const a of (alanlar.data ?? []) as { hizmet_adi: string; etiket: string; tur: string; zorunlu: boolean; secenekler: string[] }[])
+    anlik[`alan.${a.hizmet_adi}.${a.etiket}`] = [hizmetAlanTuruAdi(a.tur), a.zorunlu ? "zorunlu" : "isteğe bağlı", a.secenekler.length ? a.secenekler.join("/") : null].filter(Boolean).join(" · ");
+  return anlik;
+};
+
+/** Bir iş akışının son yayımlanan sürümü: numara, not ve görevler (rol · süre · zorunlu). */
+export const akisSurumuAnligi = (setKodu: string): Anlik => async (admin, kurumId) => {
+  const [set, surum] = await Promise.all([
+    admin.from("organization_step_template_sets").select("name").eq("organization_id", kurumId).eq("code", setKodu).maybeSingle(),
+    admin.from("organization_akis_surumleri").select("surum,yayin_notu,adimlar").eq("organization_id", kurumId).eq("set_code", setKodu).order("surum", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const hata = set.error ?? surum.error;
+  if (hata) throw new Error(hata.message);
+  const v = surum.data as { surum: number; yayin_notu: string | null; adimlar: { title: string; sorumlu_rol: string | null; hedef_sure_gun: number | null; zorunlu: boolean }[] } | null;
+  return {
+    akis: (set.data as { name?: string } | null)?.name ?? setKodu,
+    surum: v?.surum ?? null,
+    yayin_notu: v?.yayin_notu ?? null,
+    gorevler: v ? v.adimlar.map((a, i) => `${i + 1}. ${a.title}${[sorumluRolAdi(a.sorumlu_rol), a.hedef_sure_gun !== null ? `${a.hedef_sure_gun} gün` : null, a.zorunlu ? "zorunlu" : null].filter(Boolean).map((x) => ` · ${x}`).join("")}`).join(" | ") : null,
   };
 };
 

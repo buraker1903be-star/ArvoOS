@@ -85,6 +85,8 @@ const ILISKILER: Record<string, Record<string, { tablo: string; yerel: string; u
     operation_steps: { tablo: "operation_steps", yerel: "id", uzak: "workflow_id", cok: true },
     /* İş detayı "sorumlu:hr_employees!operation_workflows_assigned_employee_id_fkey(…)" (takma adla). */
     sorumlu: { tablo: "hr_employees", yerel: "assigned_employee_id", uzak: "id" },
+    /* İş detayı açıldığı akış sürümünü okuyor (20261212235711): "akis_surum:organization_akis_surumleri!…(surum)". */
+    akis_surum: { tablo: "organization_akis_surumleri", yerel: "akis_surum_id", uzak: "id" },
   },
   /* Finans veri katmanı taksiti planıyla gömülü okuyor (08.12.2026,
      lib/finans/veri.ts). İlişki tanımsızken plan null geliyor ve

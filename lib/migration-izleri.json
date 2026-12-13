@@ -422,5 +422,88 @@
         "tablo": "public.organizations"
       }
     ]
+  },
+  {
+    "migration": "20261212235711_hizmet_katalogu_akis_surumleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.organization_akis_surumleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_hizmet_alanlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.akis_surumu_yayinla"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.add_standard_operation_steps"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_is_turunu_degistir"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_akis_surumu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_zorunlu_gorev_koru"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_akis_surumu_koru",
+        "tablo": "public.operation_workflows"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_zorunlu_gorev_koru",
+        "tablo": "public.operation_steps"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "sorumlu_rol"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "hedef_sure_gun"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "zorunlu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_steps",
+        "sutun": "sorumlu_rol"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_steps",
+        "sutun": "zorunlu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "akis_surum_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "hizmet_turu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "hizmet_alanlari"
+      }
+    ]
   }
 ]

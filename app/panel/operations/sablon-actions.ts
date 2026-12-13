@@ -6,6 +6,8 @@ import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { runPanelAction } from "@/lib/panel-action";
 import { SABLON_EN_COK, SET_EN_COK, VARSAYILAN_ADIMLAR, kodTuret, sablonSorunu, setAdiSorunu } from "@/lib/is-adimlari";
 import { assertYetki } from "@/lib/yetkiler";
+import { HEDEF_SURE_EN_COK, sorumluRolMu, surelerdenGunler } from "@/lib/is-akisi";
+import { akisSurumuAnligi, denetimliCalistir } from "@/lib/ayar-denetimi-sunucu";
 
 /*
   Kurumun iş adımı şablonu.
@@ -66,16 +68,31 @@ async function saveStepTemplate__impl(formData: FormData) {
   const set = await setCoz(supabase, membership.organization_id, formData);
 
   const basliklar = formData.getAll("title").map((value) => String(value).trim());
-  const gunler = formData.getAll("day_offset").map((value) => String(value).trim());
+  const sureler = formData.getAll("hedef_sure_gun").map((value) => String(value).trim());
   const kodlar = formData.getAll("code").map((value) => String(value).trim());
   const asamalar = formData.getAll("phase_title").map((value) => String(value).trim());
+  const roller = formData.getAll("sorumlu_rol").map((value) => String(value).trim());
+  const zorunlular = formData.getAll("zorunlu").map((value) => String(value) === "1");
 
   const kullanilan = new Set<string>();
-  const satirlar = basliklar
-    .map((title, index) => ({ title, gun: gunler[index] ?? "", kod: kodlar[index] ?? "", asama: asamalar[index] ?? "" }))
+  const ham = basliklar
+    .map((title, index) => ({ title, sure: sureler[index] ?? "", kod: kodlar[index] ?? "", asama: asamalar[index] ?? "", rol: roller[index] ?? "", zorunlu: zorunlular[index] ?? false }))
     // Boş satır silme demektir: kullanıcı adı temizleyip kaydedince adım gider.
-    .filter((satir) => satir.title.length > 0)
-    .map((satir, index) => {
+    .filter((satir) => satir.title.length > 0);
+  /*
+    Hedef süre (20261212235711): görevin kendi süresi; termin günü
+    (day_offset) sürelerin toplamından türetilir, işin görev tarihleri hâlâ
+    ondan geliyor. Eskiden satıra doğrudan "başlangıçtan kaç gün sonra"
+    yazılıyordu.
+  */
+  const sureSayilari = ham.map((satir, index) => {
+    if (satir.sure === "") return null;
+    const sure = Number(satir.sure);
+    if (!Number.isInteger(sure) || sure < 0 || sure > HEDEF_SURE_EN_COK) throw new Error(`${index + 1}. görevin hedef süresi 0–${HEDEF_SURE_EN_COK} gün olmalı.`);
+    return sure;
+  });
+  const gunler = surelerdenGunler(sureSayilari);
+  const satirlar = ham.map((satir, index) => {
       /*
         Kod satırın KİMLİĞİ (birincil anahtarın parçası). Var olan satırda
         korunuyor; yeni satırda başlıktan türetiliyor. Başlık değişince kod
@@ -83,13 +100,16 @@ async function saveStepTemplate__impl(formData: FormData) {
       */
       const kod = satir.kod || kodTuret(satir.title, kullanilan);
       kullanilan.add(kod);
-      const gun = satir.gun === "" ? null : Number(satir.gun);
+      if (satir.rol && !sorumluRolMu(satir.rol)) throw new Error(`${index + 1}. görevin sorumlu rolü geçersiz.`);
       return {
         code: kod,
         set_code: set.code,
         title: satir.title,
         sort_order: (index + 1) * 10,
-        day_offset: gun,
+        day_offset: gunler[index],
+        hedef_sure_gun: sureSayilari[index],
+        sorumlu_rol: satir.rol || null,
+        zorunlu: satir.zorunlu,
         is_active: true,
         phase_title: satir.asama || null,
       };
@@ -97,7 +117,7 @@ async function saveStepTemplate__impl(formData: FormData) {
 
   if (satirlar.length > SABLON_EN_COK) throw new Error(`Şablona en fazla ${SABLON_EN_COK} adım eklenebilir.`);
   const sorun = sablonSorunu(satirlar);
-  if (sorun) throw new Error(sorun);
+  if (sorun) throw new Error(sorun.replace("gün sayısı", "hedef sürelerinin toplamı"));
 
   const { data: mevcut, error: okumaHatasi } = await supabase
     .from("organization_step_templates").select("code")
@@ -165,8 +185,30 @@ async function clearStepTemplate__impl(formData: FormData) {
   tazele();
 }
 
+/*
+  YAYIMLAMA (20261212235711): taslağın o anki görevleri değişmez bir sürüm
+  olur ve yeni işler o sürümden açılır; başlamış işler açıldıkları sürümle
+  kalır. Numara ve kopya public.akis_surumu_yayinla'da (aynı taslağı ikinci
+  kez yayımlamayı da o reddeder). Yayın Denetim'e "İş akışı yayımlandı"
+  olarak düşer; fark, sürüm numarası ve görev listesidir.
+*/
+async function publishStepTemplate__impl(formData: FormData) {
+  const { supabase, membership } = await sablonContext();
+  const set = await setCoz(supabase, membership.organization_id, formData);
+  const not = String(formData.get("yayin_notu") ?? "").trim().slice(0, 300) || null;
+  await denetimliCalistir({ modul: "akis", islem: "akis_yayini", hedef: set.name, anlik: akisSurumuAnligi(set.code) }, async () => {
+    const { error } = await supabase.rpc("akis_surumu_yayinla", { p_set: set.code, p_not: not });
+    if (error) throw new Error(error.message);
+  });
+  tazele();
+}
+
+export async function publishStepTemplate(...args: Parameters<typeof publishStepTemplate__impl>) {
+  return runPanelAction(() => publishStepTemplate__impl(...args), "İş akışı yayımlandı; yeni işler bu sürümle açılacak");
+}
+
 export async function saveStepTemplate(...args: Parameters<typeof saveStepTemplate__impl>) {
-  return runPanelAction(() => saveStepTemplate__impl(...args), "Adım şablonu kaydedildi");
+  return runPanelAction(() => saveStepTemplate__impl(...args), "Taslak kaydedildi");
 }
 export async function copyDefaultStepTemplate(...args: Parameters<typeof copyDefaultStepTemplate__impl>) {
   return runPanelAction(() => copyDefaultStepTemplate__impl(...args), "Varsayılan görevler listeye kopyalandı");
@@ -187,7 +229,7 @@ async function createTemplateSet__impl(formData: FormData) {
   const { supabase, membership } = await sablonContext();
   const ad = String(formData.get("name") ?? "").trim();
   const sorun = setAdiSorunu(ad);
-  if (sorun) throw new Error(sorun);
+  if (sorun) throw new Error(sorun.replace("gün sayısı", "hedef sürelerinin toplamı"));
 
   const { data: mevcut, error: okumaHatasi } = await supabase
     .from("organization_step_template_sets").select("code").eq("organization_id", membership.organization_id);

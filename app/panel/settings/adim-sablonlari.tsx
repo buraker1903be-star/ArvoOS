@@ -9,9 +9,13 @@ import {
   deleteTemplateSet,
   makeDefaultTemplateSet,
   renameTemplateSet,
+  publishStepTemplate,
   saveStepTemplate,
   setTemplateSetServices,
 } from "../operations/sablon-actions";
+import { DurumEtiketi } from "@/app/panel/components/ui/durum-etiketi";
+import { HEDEF_SURE_EN_COK, SORUMLU_ROLLER, gosterilecekSureler, sorumluRolAdi, taslakFarkliMi, type AkisAdimi } from "@/lib/is-akisi";
+import { istanbulDateTime } from "@/lib/istanbul-date";
 import { ASAMA_EN_UZUN, OFSET_EN_COK, SABLON_EN_COK, SET_EN_COK, VARSAYILAN_ADIMLAR } from "@/lib/is-adimlari";
 import "../crm/crm.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -36,7 +40,8 @@ import "./adim-sablonlari.css";
   açık bir işin adımları altından değişmez.
 */
 
-type SablonSatiri = { code: string; title: string; sort_order: number; day_offset: number | null; phase_title: string | null };
+type SablonSatiri = AkisAdimi;
+type Surum = { id: string; surum: number; adim_sayisi: number; yayin_notu: string | null; yayinlayan_adi: string | null; yayinlandi_at: string; adimlar: AkisAdimi[] };
 type Tur = { code: string; name: string; sort_order: number; is_default: boolean; hizmet_turleri?: string[] | null };
 
 // Kullanıcı satır ekleyebilsin diye listenin sonuna birkaç boş satır konur.
@@ -75,14 +80,35 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
   const { data, error } = seciliTur
     ? await supabase
         .from("organization_step_templates")
-        .select("code,title,sort_order,day_offset,phase_title")
+        // "*": rol/süre/zorunlu sütunları (20261212235711) migration'dan önce yoksa sayfa düşmesin.
+        .select("*")
         .eq("organization_id", membership.organization_id)
         .eq("set_code", seciliTur.code)
         .order("sort_order")
     : { data: [], error: null };
   if (error) throw new Error("Adım şablonu okunamadı: " + error.message);
 
-  const satirlar = (data ?? []) as SablonSatiri[];
+  const satirlar = ((data ?? []) as Partial<SablonSatiri>[]).map((satir) => ({
+    code: satir.code ?? "", title: satir.title ?? "", sort_order: satir.sort_order ?? 0, day_offset: satir.day_offset ?? null,
+    phase_title: satir.phase_title ?? null, hedef_sure_gun: satir.hedef_sure_gun ?? null, sorumlu_rol: satir.sorumlu_rol ?? null, zorunlu: Boolean(satir.zorunlu),
+  }));
+  const sureler = gosterilecekSureler(satirlar);
+
+  /*
+    YAYIMLANAN SÜRÜMLER (20261212235711). Okunamazsa (migration henüz
+    uygulanmadı) sayfa düşmez: yayın kartı nedenini yazar ve yayımlama
+    kapanır; taslak düzenleme eskisi gibi çalışır. Hata yutulmuyor, kartta.
+  */
+  const { data: surumData, error: surumHatasi } = seciliTur
+    ? await supabase.from("organization_akis_surumleri")
+        .select("id,surum,adim_sayisi,yayin_notu,yayinlayan_adi,yayinlandi_at,adimlar")
+        .eq("organization_id", membership.organization_id).eq("set_code", seciliTur.code)
+        .order("surum", { ascending: false }).limit(6)
+    : { data: [], error: null };
+  if (surumHatasi) console.error("[is-akisi] sürümler okunamadı", surumHatasi.message);
+  const surumler = (surumData ?? []) as Surum[];
+  const sonSurum = surumler[0] ?? null;
+  const farkVar = taslakFarkliMi(satirlar, sonSurum?.adimlar ?? null);
   /*
     Aynı aşama adı grubun her satırına yazılıyor (veritabanında aşama,
     satırın kendi alanı). Yirmi satırlık bir listede bunu elle yazmak
@@ -228,9 +254,11 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
             <h2>{seciliTur.name} · görevler</h2>
             <p>
               “Aşama” ardışık görevleri tek başlık altında toplar (“1 · Hazırlık”); aynı adı grubun her
-              satırına yazın, boş bırakılan görev gruplanmadan listelenir. “Gün” alanı işin başlangıç
-              tarihine eklenir; boş bırakılan görev tarihsiz açılır (örneğin müşteri isterse yapılacak
-              sunum). En fazla {SABLON_EN_COK} görev, 0–{OFSET_EN_COK} gün.
+              satırına yazın, boş bırakılan görev gruplanmadan listelenir. “Hedef süre” görevin kendi
+              süresidir; termini işin başlangıcına o göreve kadarki sürelerin toplamı eklenerek bulunur.
+              Süresi boş görev tarihsiz açılır. “Zorunlu” görev işten kaldırılamaz ve bitmeden iş
+              tamamlanamaz. En fazla {SABLON_EN_COK} görev, görev başına 0–{HEDEF_SURE_EN_COK} gün
+              (toplam {OFSET_EN_COK} gün).
             </p>
           </div>
         </header>
@@ -240,13 +268,15 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
           <datalist id="sablon-asamalari">
             {kullanilanAsamalar.map((ad) => <option key={ad} value={ad} />)}
           </datalist>
-          <div className="sablon-basliklar" aria-hidden="true"><span>Aşama</span><span>Görev</span><span>Gün</span></div>
-          {satirlar.map((satir) => (
+          <div className="sablon-basliklar" aria-hidden="true"><span>Aşama</span><span>Görev</span><span>Sorumlu rol</span><span>Hedef süre</span><span>Zorunlu</span></div>
+          {satirlar.map((satir, index) => (
             <div className="sablon-satir" key={satir.code}>
               <input type="hidden" name="code" value={satir.code} />
               <input name="phase_title" defaultValue={satir.phase_title ?? ""} maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" disabled={!canManage} placeholder="—" aria-label="Aşama adı" />
               <input name="title" defaultValue={satir.title} maxLength={180} disabled={!canManage} aria-label="Görev adı" />
-              <input name="day_offset" type="number" min={0} max={OFSET_EN_COK} step={1} defaultValue={satir.day_offset ?? ""} disabled={!canManage} aria-label="Başlangıçtan kaç gün sonra" />
+              <RolSecimi deger={satir.sorumlu_rol} kapali={!canManage} etiket={`${satir.title}: sorumlu rol`} />
+              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue={sureler[index] ?? ""} disabled={!canManage} aria-label={`${satir.title}: hedef süre (gün)`} placeholder="gün" />
+              <ZorunluSecimi deger={satir.zorunlu} kapali={!canManage} etiket={`${satir.title}: zorunlu mu`} />
             </div>
           ))}
           {Array.from({ length: bosSayisi }, (_, index) => (
@@ -255,7 +285,9 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
               <input type="hidden" name="code" value="" />
               <input name="phase_title" defaultValue="" maxLength={ASAMA_EN_UZUN} list="sablon-asamalari" placeholder="—" aria-label="Yeni görevin aşaması" />
               <input name="title" defaultValue="" maxLength={180} placeholder="Yeni görev" aria-label="Yeni görev adı" />
-              <input name="day_offset" type="number" min={0} max={OFSET_EN_COK} step={1} defaultValue="" placeholder="—" aria-label="Yeni görev için gün" />
+              <RolSecimi deger={null} kapali={false} etiket="Yeni görevin sorumlu rolü" />
+              <input name="hedef_sure_gun" type="number" min={0} max={HEDEF_SURE_EN_COK} step={1} defaultValue="" placeholder="gün" aria-label="Yeni görevin hedef süresi (gün)" />
+              <ZorunluSecimi deger={false} kapali={false} etiket="Yeni görev zorunlu mu" />
             </div>
           ))}
 
@@ -275,7 +307,71 @@ export async function AdimSablonlari({ tur: istenenTur }: { tur?: string }) {
         ) : null}
       </section>
       ) : null}
+
+      {seciliTur ? (
+      <section className="panel-card talep-bilgi akis-yayin" aria-labelledby="akis-yayin-baslik">
+        <header className="sablon-card-head akis-yayin-bas">
+          <div>
+            <h2 id="akis-yayin-baslik">{seciliTur.name} · yayın</h2>
+            <p>
+              Yeni işler bu akışın son yayımlanan sürümüyle açılır. Başlamış işler açıldıkları sürümün
+              görevleriyle devam eder; yeni sürüm onlara dokunmaz.
+            </p>
+          </div>
+          {surumHatasi ? null : sonSurum
+            ? <DurumEtiketi ton={farkVar ? "warning" : "success"}>{farkVar ? "Yayımlanmamış değişiklik var" : `${sonSurum.surum}. sürüm yayında`}</DurumEtiketi>
+            : <DurumEtiketi ton="neutral">Hiç yayımlanmadı</DurumEtiketi>}
+        </header>
+        {surumHatasi ? (
+          <p className="sablon-hint">Sürüm yayını için veritabanı güncellemesi (20261212235711) henüz uygulanmadı. Yeni işler taslak listeyle açılıyor.</p>
+        ) : <>
+          {sonSurum ? null : <p className="sablon-hint">Bu akış henüz yayımlanmadı: yeni işler şimdilik taslak listeyle açılıyor. İlk yayından sonra taslaktaki değişiklik ancak yayımlanınca yeni işlere iner.</p>}
+          {canManage ? (
+            <form action={publishStepTemplate} className="akis-yayin-form">
+              <input type="hidden" name="set_code" value={seciliTur.code} />
+              <label className="akis-yayin-not">Yayın notu <small>isteğe bağlı</small>
+                <input name="yayin_notu" maxLength={300} placeholder="Örn. Kalite kontrol zorunlu oldu" />
+              </label>
+              <button className="panel-primary" type="submit" disabled={!farkVar || satirlar.length === 0}>{sonSurum ? `${sonSurum.surum + 1}. sürümü yayımla` : "İlk sürümü yayımla"}</button>
+              {!farkVar && sonSurum ? <span className="sablon-hint">Taslak yayımlanan sürümle aynı; önce listeyi değiştirip kaydedin.</span> : null}
+            </form>
+          ) : null}
+          {surumler.length ? (
+            <ol className="akis-surumleri" aria-label="Yayımlanan sürümler">
+              {surumler.map((v) => (
+                <li key={v.id}>
+                  <b>{v.surum}. sürüm</b>
+                  <span>{istanbulDateTime(v.yayinlandi_at, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} · {v.yayinlayan_adi ?? "—"} · {v.adim_sayisi} görev</span>
+                  <small>{v.adimlar.map((a) => `${a.title}${a.sorumlu_rol ? ` (${sorumluRolAdi(a.sorumlu_rol)})` : ""}${a.zorunlu ? " *" : ""}`).join(" → ")}</small>
+                  {v.yayin_notu ? <small className="akis-surum-notu">“{v.yayin_notu}”</small> : null}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {surumler.some((v) => v.adimlar.some((a) => a.zorunlu)) ? <p className="sablon-hint">* zorunlu görev</p> : null}
+        </>}
+      </section>
+      ) : null}
       </div>
     </div>
+  );
+}
+
+/* Satır seçicileri: dizi alanlar satır sırasıyla eşleşsin diye her satırda tek değer (onay kutusu boşken hiç gönderilmez, sıra kayardı). */
+function RolSecimi({ deger, kapali, etiket }: { deger: string | null; kapali: boolean; etiket: string }) {
+  return (
+    <select name="sorumlu_rol" defaultValue={deger ?? ""} disabled={kapali} aria-label={etiket}>
+      <option value="">Rol yok</option>
+      {SORUMLU_ROLLER.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+    </select>
+  );
+}
+
+function ZorunluSecimi({ deger, kapali, etiket }: { deger: boolean; kapali: boolean; etiket: string }) {
+  return (
+    <select name="zorunlu" defaultValue={deger ? "1" : "0"} disabled={kapali} aria-label={etiket}>
+      <option value="0">İsteğe bağlı</option>
+      <option value="1">Zorunlu</option>
+    </select>
   );
 }

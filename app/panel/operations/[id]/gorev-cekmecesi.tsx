@@ -22,12 +22,16 @@ import "../../components/kayit-formu.css";
   sunucu işlemlerinde (operations/actions.ts) ve RLS'te.
 */
 
+import { sorumluRolAdi } from "@/lib/is-akisi";
+
 const TZ = "Europe/Istanbul";
 
 export type GorevAdimi = {
   id: string; title: string; is_completed: boolean; sort_order: number;
   completed_at: string | null; completed_by: string | null; due_date: string | null;
   status: StepStatus; assigned_employee_id: string | null; phase_title: string | null;
+  /* İş akışından gelen sorumlu rol ve zorunluluk (20261212235711); eski sorgularda yok. */
+  sorumlu_rol?: string | null; zorunlu?: boolean | null;
 };
 
 const formatDate = (value?: string | null, withTime = false) =>
@@ -77,6 +81,8 @@ export function gorevSatirlariKur(
       rozet: { etiket: rozet.etiket, ton: rozet.ton },
       siradaki: step.id === siradaki?.id,
       asama: grupBaslari.get(step.id) ?? null,
+      rolAd: sorumluRolAdi(step.sorumlu_rol ?? null),
+      zorunlu: Boolean(step.zorunlu),
     };
   });
 }

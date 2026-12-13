@@ -17,6 +17,9 @@ import { tasimaPlani } from "@/lib/operasyon-panosu";
 import { tarihleriDagit } from "@/lib/tarih-dagitimi";
 import { logActivity, type FieldChange } from "@/lib/activity-log";
 import { assertYetki } from "@/lib/yetkiler";
+import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
+import { alanYanitlariniOku, type AlanYaniti, type HizmetAlani } from "@/lib/is-akisi";
+import { calismaTuruBul } from "@/lib/is-adimlari";
 import { ekSorumluFarki, sorumluDagilimi } from "@/lib/is-sorumlulari";
 import { TEAM_BUCKET } from "./team-files-shared";
 
@@ -79,7 +82,8 @@ async function createWorkflow__impl(formData: FormData) {
   const startDate = String(formData.get("start_date") ?? "") || null;
   const dueDate = String(formData.get("due_date") ?? "") || null;
   const assignedEmployeeId = String(formData.get("assigned_employee_id") ?? "") || null;
-  const templateSet = String(formData.get("step_template_set") ?? "").trim() || null;
+  let templateSet = String(formData.get("step_template_set") ?? "").trim() || null;
+  const hizmetTuru = String(formData.get("hizmet_turu") ?? "").trim() || null;
   if (title.length < 2 || title.length > 180) throw new Error("İş başlığı 2–180 karakter olmalı.");
   if (!statuses.has(status) || status === "completed" || status === "cancelled") throw new Error("Geçersiz başlangıç durumu.");
   if (!priorities.has(priority)) throw new Error("Geçersiz öncelik.");
@@ -95,12 +99,44 @@ async function createWorkflow__impl(formData: FormData) {
     hata mesajı "foreign key violation" olurdu; kullanıcı ne olduğunu
     anlamalı. Boş = kurumun öntanımlı türü.
   */
+  /*
+    HİZMETTEN İŞ (20261212235711): hizmet kurumun kataloğunda olmalı; akış
+    seçilmediyse hizmetin varsayılan akışı kullanılır (yoksa öntanımlı).
+    Görevler o akışın son YAYIMLANAN sürümünden kurulur
+    (add_standard_operation_steps). Hizmetin özel alanları burada denetlenip
+    işe anlık görüntü olarak yazılır: alan sonradan değişse de iş girildiği
+    etiketle kalır.
+  */
+  let hizmetAlanlari: AlanYaniti[] = [];
+  if (hizmetTuru) {
+    const katalog = await kurumHizmetTurleri(supabase, membership.organization_id);
+    if (katalog.hata) throw new Error("Hizmet kataloğu okunamadı: " + katalog.hata);
+    if (!katalog.liste.includes(hizmetTuru)) throw new Error("Seçilen hizmet katalogda bulunamadı. Sayfayı yenileyip tekrar deneyin.");
+    if (!templateSet) {
+      const { data: turler, error: turHatasi } = await supabase.from("organization_step_template_sets").select("*").eq("organization_id", membership.organization_id).eq("is_active", true);
+      if (turHatasi) throw new Error("İş akışları okunamadı: " + turHatasi.message);
+      templateSet = calismaTuruBul((turler ?? []) as { code: string; hizmet_turleri?: string[] | null }[], hizmetTuru);
+    }
+    const { data: alanlar, error: alanHatasi } = await supabase.from("organization_hizmet_alanlari")
+      .select("id,etiket,tur,secenekler,zorunlu,sira").eq("organization_id", membership.organization_id).eq("hizmet_adi", hizmetTuru);
+    if (alanHatasi) throw new Error("Hizmetin özel alanları okunamadı: " + alanHatasi.message);
+    const yanit = alanYanitlariniOku((alanlar ?? []) as HizmetAlani[], (id) => {
+      const deger = formData.get(`alan_${id}`);
+      return deger === null ? null : String(deger);
+    });
+    if ("hata" in yanit) throw new Error(yanit.hata);
+    hizmetAlanlari = yanit.yanitlar;
+  }
   if (templateSet) {
     const { data: tur } = await supabase.from("organization_step_template_sets").select("code")
       .eq("organization_id", membership.organization_id).eq("code", templateSet).maybeSingle();
     if (!tur) throw new Error("Seçilen çalışma türü bulunamadı.");
   }
-  const { error } = await supabase.from("operation_workflows").insert({ organization_id: membership.organization_id, title, customer_name: customerName || null, description: description || null, status, priority, start_date: startDate, due_date: dueDate, assigned_employee_id: assignedEmployeeId, step_template_set: templateSet, created_by: userId });
+  const { error } = await supabase.from("operation_workflows").insert({
+    organization_id: membership.organization_id, title, customer_name: customerName || null, description: description || null, status, priority, start_date: startDate, due_date: dueDate, assigned_employee_id: assignedEmployeeId, step_template_set: templateSet, created_by: userId,
+    // Yalnızca hizmet seçildiğinde: sütunlar 20261212235711'den önce yok, hizmetsiz iş eski şemada da açılsın.
+    ...(hizmetTuru ? { hizmet_turu: hizmetTuru, hizmet_alanlari: hizmetAlanlari } : {}),
+  });
   if (error) throw new Error("İş akışı oluşturulamadı: " + error.message);
   revalidateOperations();
 }
