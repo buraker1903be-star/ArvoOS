@@ -49,13 +49,15 @@
 .dct-set[data-durum="geri_cekildi"] { opacity: .75; }
 .dct-set-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink); font-size: var(--os5-fs-govde); }
 .dct-set-bas b { font-weight: 650; }
+/* Eskiden set adı başlıkla aynı satıra boşluksuz yapışıyordu ("Mart 2027Sağlık…"): alt satırda. */
+.dct-set-bas > div > small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
 .dct-set-kaynak { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; overflow-wrap: anywhere; }
 .dct-set-kaynak a { color: var(--primary); }
 .dct-set-ayrinti { font-size: var(--os5-fs-meta); color: var(--ink-soft); }
 .dct-set-ayrinti summary { cursor: pointer; color: var(--primary); font-weight: 600; }
 .dct-set-ayrinti ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
 .dct-set-ayrinti pre { max-height: 320px; margin: 8px 0 0; padding: 10px; overflow: auto; border-radius: var(--os5-kontrol-r); background: var(--surface-2); font-size: 12px; }
-.dct-set-belge-not { display: block; margin-top: 4px; color: var(--ink-soft); }
+.dct-set-belge-not { display: block; margin-top: 4px; color: var(--ink-soft); font-size: var(--os5-fs-meta); }
 /* Madde/koşul → kaynak (bağlantı + sayfa): uzman onayında resmî belgeyle yan yana okunur. */
 .dct-kaynak-tablo { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--os5-fs-meta); }
 .dct-kaynak-tablo th { padding: 6px 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
