@@ -266,3 +266,9 @@ export function donemSecenekleri(bugun: string, adet = 4): string[] {
   }
   return liste;
 }
+
+/** "2018-03-15" → "15.03.2018". Beyan ve döküm ekranlarında ISO gün yazılmasın; tanınmayan değer olduğu gibi döner. */
+export function gunYazisi(gun: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(gun ?? "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (gun ?? "");
+}

@@ -23,6 +23,7 @@
   Saf modül: tests/unit/docentlik-puan.test.ts.
 */
 import type { AdayBeyani, AdayYayini, FaaliyetAlani, Indeks, YayinDurumu, YayinTuru } from "./beyan";
+import { gunYazisi } from "./beyan";
 
 export type Olcut =
   | { tur: "toplam"; asgari: number }
@@ -165,7 +166,7 @@ function olcutDegerlendir(o: Olcut, b: Baglam): { tamam: boolean; mevcut: string
     }
     case "doktora_unvani":
       return b.beyan.kisisel.doktora_tarihi
-        ? { tamam: true, mevcut: `Bitiş: ${b.beyan.kisisel.doktora_tarihi}`, eksik: null }
+        ? { tamam: true, mevcut: `Bitiş: ${gunYazisi(b.beyan.kisisel.doktora_tarihi)}`, eksik: null }
         : { tamam: false, mevcut: "Tarih girilmedi", eksik: "Doktora / uzmanlık bitiş tarihi" };
     case "ve": {
       const alt = o.olcutler.map((x) => olcutDegerlendir(x, b));

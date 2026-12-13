@@ -46,10 +46,14 @@ export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetV
       </dl>
       {dogrulandi ? (
         p.eksikler.length ? (
+          <>
+          {/* Başlıksız liste "Toplam puan: 49 puan"ı mevcut puan gibi okutuyordu: satırlar EKSİK miktarı. */}
+          <p className="dozet-eksik-bas">Eksik kalanlar</p>
           <ul className="dozet-eksikler" aria-label="Eksikler">
             {p.eksikler.slice(0, 4).map((e) => <li key={e}>{e}</li>)}
             {p.eksikler.length > 4 ? <li>+{p.eksikler.length - 4} eksik daha</li> : null}
           </ul>
+          </>
         ) : <p className="dozet-tamam">Ön değerlendirmede eksik görünmüyor.</p>
       ) : null}
       {dogrulandi ? <p className="dozet-kriter">{p.kriter.ad} · sürüm {p.kriter.surum}</p> : null}

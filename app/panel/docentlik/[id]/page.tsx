@@ -7,7 +7,7 @@ import { DurumEtiketi, DugmeBaglanti, Girdi, MetinAlani } from "../../components
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { KopyalaDugmesi } from "../../accounts/kopyala-dugmesi";
 import { docentlikBaglami } from "@/lib/docentlik/erisim";
-import { BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
+import { BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, gunYazisi, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, formDurumu } from "@/lib/docentlik/form-durumu";
 import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
 import { istanbulDateTime } from "@/lib/istanbul-date";
@@ -73,9 +73,12 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
     const { data: anahtar, error: anahtarHatasi } = await admin.from("docentlik_form_baglantilari").select("anahtar").eq("form_id", f.id).maybeSingle();
     if (anahtarHatasi) throw new Error("Form bağlantısı okunamadı: " + anahtarHatasi.message);
     /* Adres paneli açan alan adından: aday bağlantıyı satışçının çalıştığı (kurumun kendi ya da ArvoOS) alan adında açar. */
-    const host = hostFromHeaders(await headers());
+    const basliklar = await headers();
+    const host = hostFromHeaders(basliklar);
     const yerel = host.startsWith("localhost") || host.endsWith(".localhost") || host.startsWith("127.");
-    if (anahtar) baglanti = `${yerel ? "http" : "https"}://${host}/docentlik-formu/${(anahtar as { anahtar: string }).anahtar}`;
+    // Yerelde port korunur: hostFromHeaders portu atıyor ve "http://app.localhost/…" yerelde açılmıyordu.
+    const yerelHost = (basliklar.get("x-forwarded-host") || basliklar.get("host") || host).split(",")[0].trim();
+    if (anahtar) baglanti = `${yerel ? "http" : "https"}://${yerel ? yerelHost : host}/docentlik-formu/${(anahtar as { anahtar: string }).anahtar}`;
   }
 
   const p = f.kriter_durumu === "dogrulandi" ? f.on_puan : null;
@@ -192,8 +195,15 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
                           <td data-label="Doktora sonrası">{puanYazisi(m.sayilanSonra)}</td>
                         </tr>
                       ))}
+                      {/* Toplam gövde satırı: tfoot'ta hücreler liste stilini almıyor, sütunlarla hizasız kalıyordu. */}
+                      <tr className="dct-toplam">
+                        <td data-label="Madde"><span className="crm-table-title">Toplam</span></td>
+                        <td data-label="Ham">{puanYazisi(p.hamToplam)}</td>
+                        <td data-label="Tavan">—</td>
+                        <td data-label="Sayılan"><b>{puanYazisi(p.toplam)}</b></td>
+                        <td data-label="Doktora sonrası"><b>{puanYazisi(p.doktoraSonrasi)}</b></td>
+                      </tr>
                     </tbody>
-                    <tfoot><tr><th>Toplam</th><td>{puanYazisi(p.hamToplam)}</td><td></td><td><b>{puanYazisi(p.toplam)}</b></td><td>{puanYazisi(p.doktoraSonrasi)}</td></tr></tfoot>
                   </table>
                 </div>
               </section>
@@ -270,12 +280,12 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
       <dl className="dct-beyan">
         {satir("Ad soyad", k.ad)}{satir("Unvan", k.unvan)}{satir("E-posta", k.eposta)}{satir("Telefon", k.telefon)}
         {satir("Kurum", [k.kurum, k.fakulte, k.bolum].filter(Boolean).join(" · "))}{satir("ORCID", k.orcid)}{satir("Profil", k.profil_url)}
-        {satir("Doktora / uzmanlık", [k.doktora_turu, k.doktora_kurum].filter(Boolean).join(" · "))}{satir("Doktora bitiş", k.doktora_tarihi)}{satir("Tez", k.tez_basligi)}
+        {satir("Doktora / uzmanlık", [k.doktora_turu, k.doktora_kurum].filter(Boolean).join(" · "))}{satir("Doktora bitiş", gunYazisi(k.doktora_tarihi))}{satir("Tez", k.tez_basligi)}
         {satir("Bilim alanı", b.basvuru.bilim_alani)}
         {satir("Önceki başvuru", b.basvuru.onceki === "e" ? `Evet · ${b.basvuru.onceki_donem} · ${b.basvuru.onceki_sonuc}` : b.basvuru.onceki === "h" ? "Hayır, ilk başvuru" : "")}
         {satir("Atıf (doktora sonrası)", `WoS ${b.atif.wos} · Scopus ${b.atif.scopus} · BKCI ${b.atif.bkci} · TR Dizin ${b.atif.trd} · diğer ${b.atif.diger}`)}
         {satir("Ders (doktora sonrası)", `${b.ders.yariyil} yarıyıl`)}
-        {satir("Yabancı dil", b.dil.tur ? `${ad(DIL_SINAVLARI, b.dil.tur)} · ${puanYazisi(b.dil.puan)}${b.dil.tarih ? ` · ${b.dil.tarih}` : ""}` : "Beyan edilmedi")}
+        {satir("Yabancı dil", b.dil.tur ? `${ad(DIL_SINAVLARI, b.dil.tur)} · ${puanYazisi(b.dil.puan)}${b.dil.tarih ? ` · ${gunYazisi(b.dil.tarih)}` : ""}` : "Beyan edilmedi")}
         {satir("Diğer faaliyetler", [...FAALIYET_ALANLARI.filter(([x]) => b.faaliyet[x] > 0).map(([x, e]) => `${e}: ${b.faaliyet[x]}`), b.faaliyet.h5 ? "h-indeksi ≥ 5" : "", b.faaliyet.yurtdisi ? "Yurt dışında ≥ 6 ay araştırma" : ""].filter(Boolean).join(" · ") || "Beyan edilmedi")}
         {satir("Notlar", b.notlar)}
       </dl>
@@ -284,7 +294,7 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
           <summary>Beyan edilen {b.yayinlar.length} yayın</summary>
           <ul>
             {b.yayinlar.map((y, i) => (
-              <li key={i}>{y.baslik} — {ad(YAYIN_TURLERI, y.tur)} · {ad(INDEKSLER, y.indeks)}{y.q ? ` Q${y.q}` : ""} · {ad(YAYIN_DURUMLARI, y.durum)} · {y.yazar_sayisi} yazar, {y.sira}. sıra{y.sorumlu ? " (sorumlu)" : ""}{y.tezden ? " · tezden" : ""}{y.tarih ? ` · ${y.tarih}` : ""}</li>
+              <li key={i}>{y.baslik} — {ad(YAYIN_TURLERI, y.tur)} · {ad(INDEKSLER, y.indeks)}{y.q ? ` Q${y.q}` : ""} · {ad(YAYIN_DURUMLARI, y.durum)} · {y.yazar_sayisi} yazar, {y.sira}. sıra{y.sorumlu ? " (sorumlu)" : ""}{y.tezden ? " · tezden" : ""}{y.tarih ? ` · ${gunYazisi(y.tarih)}` : ""}</li>
             ))}
           </ul>
         </details>

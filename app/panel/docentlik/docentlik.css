@@ -7,6 +7,8 @@
 */
 /* Sayfa kökü: üst üste gelen iki açıklama satırı birbirine yapışmasın. */
 .dct .dct-alt + .dct-alt { margin-top: 4px; }
+/* Başlık altı: durum, talep bağlantısı ve alan · dönem ayrı parçalar; yan yana yapışmasınlar. */
+.talep-bas .dct-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .dct-alt { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; }
 
 /* Durum süzgeci: liste sayfalarındaki sekme şeridi kadar sade. */
@@ -78,7 +80,7 @@
 .dct-tablo { overflow-x: auto; }
 .dct-tablo tr[data-durum="eksik"] .crm-table-title { color: var(--danger); }
 .dct-tablo td small { display: block; color: var(--muted); font-size: var(--os5-fs-meta); }
-.dct-tablo tfoot td { font-weight: 700; color: var(--ink); }
+.dct-tablo tr.dct-toplam td { border-top: 2px solid var(--line); color: var(--ink); font-weight: 700; }
 .dct-uyarilar { margin: 0; padding-left: 18px; color: var(--warning); font-size: var(--os5-fs-meta); line-height: 1.5; }
 
 .dct-uzman { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-govde); }
