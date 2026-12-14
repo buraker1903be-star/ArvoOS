@@ -2246,6 +2246,14 @@ where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-00
       (anahtar sabit, kabul betiği açar).
   Ayrı bayrak: öteki kabullerin talep ve sözleşme sayıları değişmesin.
 */
+const AYDINLATMA_TOHUMU = JSON.stringify({
+  veri_sorumlusu: "AkademikMerkez Eğitim ve Danışmanlık Ltd. Şti. (“Kurum”), 6698 sayılı KVKK kapsamında veri sorumlusudur. Adres: Örnek Mah. Deneme Sok. No:1 Çankaya/Ankara · KVKK başvuru: kvkk@akademikmerkez.test",
+  amac: "Doçentlik başvurunuzun ön değerlendirmesini yapmak, ÜAK kriterlerine göre beyana dayalı ön puan ve uzman değerlendirmesi hazırlamak, eksik bilgi ve belgeler için sizinle iletişim kurmak ve danışmanlık hizmetini yürütmek.",
+  hukuki_sebep: "KVKK m.5/2-c (sözleşmenin kurulması veya ifası) ve m.5/2-f (meşru menfaat: değerlendirme kaydının saklanması). Açık rızaya dayanan işleme formda ayrıca sorulur.",
+  toplama_yontemi: "Bu çevrim içi formda yazdığınız bilgiler ve yüklediğiniz belgeler elektronik ortamda toplanır. Ad ve e-posta danışmanınızın açtığı talep kaydından gelir ve yeniden sorulmaz.",
+  aktarim: "Bilgileriniz yalnızca danışmanınız ve değerlendirmeyi yapan uzmanlarla paylaşılır. Yapay zekâ hizmetine kişisel verileriniz ve belgeleriniz gönderilmez; yalnızca ÜAK'ın yayımladığı kriter belgesi işlenir.",
+  haklar: "KVKK m.11 uyarınca verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini, silinmesini isteme, itiraz etme ve zararın giderilmesini talep etme haklarına sahipsiniz. Başvuru: kvkk@akademikmerkez.test",
+}).replace(/'/g, "''");
 export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
 function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string): string {
   const kurallar = JSON.stringify(JSON.parse(demoJson)).replace(/'/g, "''");
@@ -2253,6 +2261,13 @@ function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string)
   const beyan = JSON.stringify(JSON.parse(beyanJson)).replace(/'/g, "''");
   return `
 insert into public.docentlik_kurum_ayarlari (organization_id, acik) values ('${AKADEMIK}', true) on conflict do nothing;
+-- KVKK aydınlatma metni (14.12.2026, 20261214175317): KAYDEDİLMİŞ ama ONAYLANMAMIŞ. Kabul akışı kurumun
+-- onay adımını gösterir: onaydan önce bağlantı açılamaz ve aday formu "henüz yayımlanmadı" der.
+update public.docentlik_kurum_ayarlari set
+  aydinlatma = '${AYDINLATMA_TOHUMU}'::jsonb,
+  acik_riza_metni = 'Değerlendirme sonucumun ve anonimleştirilmiş puan dökümümün, AkademikMerkez''in hizmet kalitesini ölçmek amacıyla kurum içinde istatistik olarak kullanılmasına açık rıza veriyorum.',
+  aydinlatma_surum = 1, aydinlatma_kaydeden_ad = 'Deniz Yılmaz', aydinlatma_kayit_at = now() - interval '1 day'
+where organization_id = '${AKADEMIK}' and aydinlatma_surum = 0;
 insert into public.docentlik_kriter_setleri
   (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, tur, donem_belgesi_url, created_by, created_at, updated_at)
 values

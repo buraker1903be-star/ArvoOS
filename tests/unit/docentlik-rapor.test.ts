@@ -87,3 +87,48 @@ describe("doçentlik ÜAK raporu", () => {
     for (const s of r.ekSorular) assert.ok(s.soru.length <= 300, s.soru);
   });
 });
+
+describe("doçentlik raporu · ekran ve PDF aynı metin", async () => {
+  const { raporAlanlari, raporAkisi, onPuanYazisi } = await import("../../lib/docentlik/rapor-belgesi.ts");
+  const girdi = (r: ReturnType<typeof rapor>["r"], ek: Record<string, unknown> = {}) => ({
+    aday: "Dr. Elif Kaya", temelAlan: "Sağlık Bilimleri", donem: "2026-10", deneme: false,
+    setSurumu: r.toplam === null ? null : { ad: SET.ad, surum: SET.surum }, rapor: r, karsilastirma: null,
+    uzmanPuan: null, uzmanAd: null, kabulAd: null, ...ek,
+  });
+
+  test("ayrı alanlar: temel alan/dönem, set sürümü, ön puan, uzman puanı, zorunlu koşullar", () => {
+    const { r } = rapor(BEYAN);
+    const alanlar = raporAlanlari(girdi(r));
+    assert.deepEqual(alanlar.map((a) => a.etiket), ["Temel alan / dönem", "Kriter seti sürümü", "Beyana dayalı ön puan", "Uzman onaylı puan", "Zorunlu koşullar"]);
+    assert.equal(alanlar[0].deger, "Sağlık Bilimleri · Ekim 2026");
+    assert.equal(alanlar[2].deger, onPuanYazisi(r));
+    assert.equal(alanlar[3].deger, "Uzman değerlendirmesi bekleniyor");
+  });
+
+  test("kriter beklenirken hiçbir yerde sayı yok: 'Kriter doğrulaması bekleniyor'", () => {
+    const { r } = rapor(BEYAN, "bekleniyor");
+    const alanlar = raporAlanlari(girdi(r));
+    assert.equal(alanlar[1].deger, "Kriter doğrulaması bekleniyor");
+    assert.equal(alanlar[2].deger, "Kriter doğrulaması bekleniyor");
+  });
+
+  test("PDF akışı ekrandaki satırların hepsini ve toplamı taşır", () => {
+    const { r } = rapor(BEYAN);
+    const akis = raporAkisi(girdi(r), { raporNo: "DR-2026-0001", tarih: "14 Aralık 2026", teslimTarihi: "12 Aralık 2026 10:00" });
+    const metin = JSON.stringify(akis);
+    for (const s of r.satirlar) assert.ok(metin.includes(JSON.stringify(s.hesaplama).slice(1, -1)), s.hesaplama);
+    assert.ok(metin.includes(onPuanYazisi(r)));
+    const dokum = akis.find((o) => o.tur === "tablo" && JSON.stringify(o).includes("PDF kaynak sayfası"));
+    assert.ok(dokum && dokum.tur === "tablo" && dokum.satirlar.length === r.satirlar.length + 1);
+  });
+
+  test("bilgi bekleyen satır PDF'te de 'Bilgi bekleniyor' (0 yazılmaz)", () => {
+    const b: AdayBeyani = { ...BEYAN, yayinlar: [yayin({ baslik: "Dilimsiz", q: "" })] };
+    const { r } = rapor(b);
+    const akis = raporAkisi(girdi(r), { raporNo: "DR", tarih: "t", teslimTarihi: "t" });
+    const dokum = akis.find((o) => o.tur === "tablo" && JSON.stringify(o).includes("Sayılan puan"));
+    assert.ok(dokum && dokum.tur === "tablo");
+    const satir = dokum.satirlar.find((s) => JSON.stringify(s).includes("Dilimsiz"))!;
+    assert.match(JSON.stringify(satir.hucreler[3]), /Bilgi bekleniyor/);
+  });
+});

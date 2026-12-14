@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import {
   BELGE_TURLERI, DIL_SINAVLARI, DOKTORA_TURLERI, FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, UNVANLAR,
-  YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani, type AdayYayini,
+  YAYIN_DURUMLARI, YAYIN_TURLERI, adayBeyaniniOku, gunYazisi, type AdayBeyani, type AdayYayini,
 } from "@/lib/docentlik/beyan";
-import type { AdayIslemDurumu, BelgeDurumu } from "../actions";
+import { AYDINLATMA_BOLUMLERI, type AydinlatmaMetni } from "@/lib/docentlik/aydinlatma";
+import type { AdayIslemDurumu, BelgeDurumu, RizaDurumu } from "../actions";
 import "./aday.css";
 
 type Eylem<S> = (onceki: S, fd: FormData) => Promise<S>;
@@ -25,6 +26,9 @@ const ADIMLAR = [
 
 const BOS_ISLEM: AdayIslemDurumu = { durum: "bos", mesaj: null, eksikler: [], an: null };
 const BOS_BELGE: BelgeDurumu = { durum: "bos", mesaj: null, belgeler: null };
+const BOS_RIZA: RizaDurumu = { durum: "bos", mesaj: null, rizaVar: null };
+
+export type KvkkBilgisi = { okunduAt: string; metin: AydinlatmaMetni; acikRizaMetni: string | null; acikRiza: boolean };
 
 /* Teslim eksiğinin hangi adımda düzeltileceği (lib/docentlik/beyan teslimEksikleri metinleri). */
 function eksikAdimi(eksik: string): number {
@@ -49,10 +53,12 @@ function Gonder({ children, bekleyen, className, formAction }: { children: strin
   Eskiden form "JSON indir" düğmesiyle bitiyordu ve aday dosyayı
   e-postayla danışmana gönderiyordu.
 */
-export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, varsayilan, donemler, ilkBelgeler, taslakAn }: {
+export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi, kvkk, taslak, varsayilan, donemler, ilkBelgeler, taslakAn }: {
   taslakEylemi: Eylem<AdayIslemDurumu>;
   teslimEylemi: Eylem<AdayIslemDurumu>;
   belgeEylemi: Eylem<BelgeDurumu>;
+  rizaEylemi: Eylem<RizaDurumu>;
+  kvkk: KvkkBilgisi;
   taslak: AdayBeyani | null;
   varsayilan: { ad: string; eposta: string; temel_alan: string; donem: string };
   donemler: { deger: string; ad: string }[];
@@ -63,8 +69,17 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
   const [taslakDurumu, taslakKaydet] = useActionState(taslakEylemi, BOS_ISLEM);
   const [teslimDurumu, teslimEt] = useActionState(teslimEylemi, BOS_ISLEM);
   const [belgeDurumu, belgeIslemi, belgeBekliyor] = useActionState(belgeEylemi, BOS_BELGE);
+  const [rizaDurumu, rizaIslemi, rizaBekliyor] = useActionState(rizaEylemi, BOS_RIZA);
+  const rizaVar = rizaDurumu.rizaVar ?? kvkk.acikRiza;
   const belgeler = belgeDurumu.belgeler ?? ilkBelgeler;
   const t = taslak;
+  const formRef = useRef<HTMLFormElement>(null);
+  /* Son adımdaki gözden geçirme, formun O ANKİ alanlarından (alanlar kontrolsüz; DOM'da kalıyor). */
+  const [ozet, setOzet] = useState<AdayBeyani | null>(null);
+  const sonAdim = ADIMLAR.length - 1;
+  // Ad ve e-posta CRM kaydından; temel alan ve dönem bağlantıyla verildiyse onlar da yeniden sorulmaz.
+  const alanKilitli = Boolean(varsayilan.temel_alan) && TEMEL_ALANLAR.some((a) => a === varsayilan.temel_alan);
+  const donemKilitli = Boolean(varsayilan.donem) && donemler.some((d) => d.deger === varsayilan.donem);
 
   const ilkYayinlar: (AdayYayini | null)[] = t?.yayinlar.length ? t.yayinlar : [null];
   const [yayinlar, setYayinlar] = useState(() => ilkYayinlar.map((y, i) => ({ n: i, y })));
@@ -79,7 +94,9 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
   }
 
   const git = (yeni: number) => {
-    setAdim(Math.max(0, Math.min(ADIMLAR.length - 1, yeni)));
+    const hedef = Math.max(0, Math.min(sonAdim, yeni));
+    if (hedef === sonAdim && formRef.current) setOzet(adayBeyaniniOku(new FormData(formRef.current)));
+    setAdim(hedef);
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const sonKayit = taslakDurumu.an ?? taslakAn;
@@ -87,7 +104,29 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
 
   return (
     <div className="dfa-govde">
-      <ol className="dfa-adimlar" aria-label="Form adımları">
+      <details className="dfa-kvkk">
+        <summary>
+          <span><b>Kişisel verileriniz</b> · Aydınlatma metnini {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(kvkk.okunduAt))} tarihinde okudunuz</span>
+          {kvkk.acikRizaMetni ? <span className="dfa-kvkk-riza" data-var={rizaVar ? "1" : undefined}>{rizaVar ? "Açık rıza verildi" : "Açık rıza verilmedi"}</span> : null}
+        </summary>
+        <AydinlatmaMetniGoster metin={kvkk.metin} />
+      </details>
+      {kvkk.acikRizaMetni ? (
+        <section className="dfa-riza" aria-label="Açık rıza">
+          <h2>Açık rıza <small>(isteğe bağlı, ayrı bir onaydır)</small></h2>
+          <p>{kvkk.acikRizaMetni}</p>
+          <p className="dfa-not">Açık rıza vermemeniz formu göndermenize engel değildir. Verdiğiniz rızayı form gönderilene kadar buradan geri alabilirsiniz.</p>
+          <form action={rizaIslemi} className="dfa-riza-eylem">
+            {rizaVar
+              ? <button type="submit" name="riza" value="geri" className="dfa-ikincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rızamı geri alıyorum"}</button>
+              : <button type="submit" name="riza" value="ver" className="dfa-birincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rıza veriyorum"}</button>}
+          </form>
+          {rizaDurumu.mesaj ? <p className="dfa-uyari" data-ton={rizaDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{rizaDurumu.mesaj}</p> : null}
+        </section>
+      ) : null}
+      <div className="dfa-duzen">
+      <nav className="dfa-yan" aria-label="Form adımları">
+      <ol className="dfa-adimlar">
         {ADIMLAR.map((a, i) => (
           <li key={a}>
             <button type="button" className="dfa-adim" aria-current={adim === i ? "step" : undefined} data-gecti={i < adim ? "1" : undefined} onClick={() => git(i)}>
@@ -96,7 +135,9 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
           </li>
         ))}
       </ol>
-      <p className="dfa-ilerleme" aria-live="polite">Adım {adim + 1} / {ADIMLAR.length} · {ADIMLAR[adim]}</p>
+      </nav>
+      <div className="dfa-icerik">
+      <p className="dfa-ilerleme" aria-live="polite"><b>Adım {adim + 1} / {ADIMLAR.length}</b> · {ADIMLAR[adim]}</p>
 
       {taslakDurumu.mesaj ? <p className="dfa-uyari" data-ton={taslakDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{taslakDurumu.mesaj}</p> : null}
       {teslimDurumu.mesaj ? (
@@ -106,21 +147,28 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
         </div>
       ) : null}
 
-      <form id="dfa-form" className="dfa-form" action={teslimEt} noValidate>
+      <form id="dfa-form" ref={formRef} className="dfa-form" action={teslimEt} noValidate>
         <section className="dfa-adim-kart" hidden={adim !== 0} aria-label={ADIMLAR[0]}>
           <h2>1. Kişisel ve akademik bilgiler</h2>
+          <p className="dfa-not">Yıldızlı (<b className="dfa-yildiz">*</b>) alanlar zorunlu; “isteğe bağlı” yazanları boş bırakabilirsiniz. Diğer alanlar ön değerlendirmenin doğruluğunu artırır.</p>
+          {/* Ad ve e-posta danışmanınızın kaydından gelir; formda yeniden sorulmaz (KVKK: yalnızca gereken veri). */}
+          <dl className="dfa-crm">
+            <div><dt>Adı soyadı</dt><dd>{varsayilan.ad}</dd></div>
+            {varsayilan.eposta ? <div><dt>E-posta</dt><dd>{varsayilan.eposta}</dd></div> : null}
+            <p className="dfa-aciklama">Bu bilgiler danışmanınızın kaydından alındı. Yanlışsa danışmanınıza bildirin.</p>
+          </dl>
+          <input type="hidden" name="ad" value={varsayilan.ad} />
+          <input type="hidden" name="eposta" value={varsayilan.eposta} />
           <div className="dfa-izgara">
-            <Alan etiket="Adı soyadı" zorunlu><input name="ad" defaultValue={t?.kisisel.ad ?? varsayilan.ad} maxLength={120} autoComplete="name" /></Alan>
             <Alan etiket="Mevcut akademik unvan">
               <select name="unvan" defaultValue={t?.kisisel.unvan ?? ""}><option value="">Seçiniz</option>{UNVANLAR.map((u) => <option key={u}>{u}</option>)}</select>
             </Alan>
-            <Alan etiket="E-posta"><input name="eposta" type="email" defaultValue={t?.kisisel.eposta ?? varsayilan.eposta} maxLength={200} autoComplete="email" /></Alan>
-            <Alan etiket="Telefon"><input name="telefon" type="tel" defaultValue={t?.kisisel.telefon ?? ""} maxLength={40} autoComplete="tel" /></Alan>
+            <Alan etiket="Telefon" istegeBagli><input name="telefon" type="tel" defaultValue={t?.kisisel.telefon ?? ""} maxLength={40} autoComplete="tel" /></Alan>
             <Alan etiket="Üniversite / kurum"><input name="kurum" defaultValue={t?.kisisel.kurum ?? ""} maxLength={200} /></Alan>
             <Alan etiket="Fakülte / enstitü"><input name="fakulte" defaultValue={t?.kisisel.fakulte ?? ""} maxLength={200} /></Alan>
             <Alan etiket="Bölüm / anabilim dalı"><input name="bolum" defaultValue={t?.kisisel.bolum ?? ""} maxLength={200} /></Alan>
-            <Alan etiket="ORCID"><input name="orcid" defaultValue={t?.kisisel.orcid ?? ""} maxLength={40} placeholder="0000-0000-0000-0000" /></Alan>
-            <Alan etiket="YÖKSİS / Google Scholar bağlantısı" genis><input name="profil_url" type="url" defaultValue={t?.kisisel.profil_url ?? ""} maxLength={300} /></Alan>
+            <Alan etiket="ORCID" istegeBagli><input name="orcid" defaultValue={t?.kisisel.orcid ?? ""} maxLength={40} placeholder="0000-0000-0000-0000" /></Alan>
+            <Alan etiket="YÖKSİS / Google Scholar bağlantısı" istegeBagli genis><input name="profil_url" type="url" defaultValue={t?.kisisel.profil_url ?? ""} maxLength={300} /></Alan>
           </div>
           <h3>Mezuniyet bilgileri</h3>
           <div className="dfa-izgara">
@@ -142,12 +190,20 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
         <section className="dfa-adim-kart" hidden={adim !== 1} aria-label={ADIMLAR[1]}>
           <h2>2. Doçentlik başvuru durumu</h2>
           <div className="dfa-izgara">
-            <Alan etiket="Başvurmayı planladığınız temel alan" zorunlu>
-              <select name="temel_alan" defaultValue={t?.basvuru.temel_alan || varsayilan.temel_alan}><option value="">Seçiniz</option>{TEMEL_ALANLAR.map((a) => <option key={a}>{a}</option>)}</select>
-            </Alan>
-            <Alan etiket="Hedeflediğiniz başvuru dönemi" zorunlu>
-              <select name="donem" defaultValue={t?.basvuru.donem || varsayilan.donem}><option value="">Seçiniz</option>{donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}</select>
-            </Alan>
+            {alanKilitli ? (
+              <div className="dfa-alan"><span className="dfa-etiket">Başvurmayı planladığınız temel alan</span><p className="dfa-sabit">{varsayilan.temel_alan}</p><input type="hidden" name="temel_alan" value={varsayilan.temel_alan} /></div>
+            ) : (
+              <Alan etiket="Başvurmayı planladığınız temel alan" zorunlu>
+                <select name="temel_alan" defaultValue={t?.basvuru.temel_alan || varsayilan.temel_alan}><option value="">Seçiniz</option>{TEMEL_ALANLAR.map((a) => <option key={a}>{a}</option>)}</select>
+              </Alan>
+            )}
+            {donemKilitli ? (
+              <div className="dfa-alan"><span className="dfa-etiket">Hedeflediğiniz başvuru dönemi</span><p className="dfa-sabit">{donemler.find((d) => d.deger === varsayilan.donem)?.ad}</p><input type="hidden" name="donem" value={varsayilan.donem} /></div>
+            ) : (
+              <Alan etiket="Hedeflediğiniz başvuru dönemi" zorunlu>
+                <select name="donem" defaultValue={t?.basvuru.donem || varsayilan.donem}><option value="">Seçiniz</option>{donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}</select>
+              </Alan>
+            )}
             <Alan etiket="Başvuracağınız bilim alanı" genis><input name="bilim_alani" defaultValue={t?.basvuru.bilim_alani ?? ""} maxLength={200} placeholder="ÜAK listesindeki bilim alanı ve anahtar kelimeler" /></Alan>
           </div>
           <fieldset className="dfa-secenekler">
@@ -253,32 +309,106 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, taslak, var
         </section>
 
         <section className="dfa-adim-kart" hidden={adim !== 6} aria-label={ADIMLAR[6]}>
-          <h2>Formu tamamlayın ve gönderin</h2>
-          <p className="dfa-not">Gönderdiğiniz bilgiler danışmanınızın kaydına iletilir ve beyanınıza göre bir ön değerlendirme hazırlanır. Ön değerlendirme resmî bir puan değildir; uzman belgelerinizi inceledikten sonra size dönüş yapar. Gönderdikten sonra form değiştirilemez.</p>
-          <Alan etiket="Eklemek istedikleriniz" genis><textarea name="notlar" rows={4} defaultValue={t?.notlar ?? ""} maxLength={2000} /></Alan>
-          <label className="dfa-isaret dfa-beyan"><input type="checkbox" name="beyan" defaultChecked={t?.beyan ?? false} /> Verdiğim bilgilerin doğru olduğunu ve danışmanlık kurumunun bu bilgileri doçentlik ön değerlendirmesi için kullanmasını kabul ediyorum.</label>
-          <Gonder className="trk-primary dfa-gonder" bekleyen="Gönderiliyor…">Formu gönder</Gonder>
+          <h2>Gözden geçirin ve gönderin</h2>
+          <p className="dfa-not">Göndermeden önce beyanınızı ve eklerinizi kontrol edin; düzeltmek için ilgili bölümün yanındaki “Düzenle”ye basın. Gönderdiğiniz bilgiler danışmanınızın kaydına iletilir ve beyanınıza göre bir ön değerlendirme hazırlanır. Ön değerlendirme resmî bir puan değildir; uzman belgelerinizi inceledikten sonra size dönüş yapar. Gönderdikten sonra form değiştirilemez.</p>
+          {ozet ? <Gozden ozet={ozet} belgeler={belgeler} donemler={donemler} duzenle={git} /> : null}
+          <Alan etiket="Eklemek istedikleriniz" istegeBagli genis><textarea name="notlar" rows={4} defaultValue={t?.notlar ?? ""} maxLength={2000} /></Alan>
+          {/* Doğruluk beyanı yalnızca doğruluk içindir; açık rıza bundan AYRI (yukarıda) verilir. Eskiden tek kutu ikisini birden kapsıyordu. */}
+          <label className="dfa-isaret dfa-beyan"><input type="checkbox" name="beyan" defaultChecked={t?.beyan ?? false} /> Bu formda verdiğim bilgilerin doğru ve eksiksiz olduğunu beyan ederim.<b className="dfa-yildiz" aria-hidden="true"> *</b></label>
         </section>
 
+        {/* Üç düğme her adımda AYNI çubukta; son adımda "Devam et"in yerini "Formu gönder" alır. */}
         <div className="dfa-cubuk">
           <button type="button" className="dfa-ikincil" onClick={() => git(adim - 1)} disabled={adim === 0}>Geri</button>
           <Gonder className="dfa-ikincil" formAction={taslakKaydet} bekleyen="Kaydediliyor…">Taslağı kaydet</Gonder>
-          {adim < ADIMLAR.length - 1 ? <button type="button" className="trk-primary dfa-ileri" onClick={() => git(adim + 1)}>İleri</button> : null}
+          {adim < sonAdim
+            ? <button type="button" className="dfa-birincil dfa-ileri" onClick={() => git(adim + 1)}>Devam et</button>
+            : <Gonder className="dfa-birincil dfa-ileri" bekleyen="Gönderiliyor…">Formu gönder</Gonder>}
         </div>
         {kayitSaati ? <p className="dfa-kayit">Son kayıt: {kayitSaati}</p> : null}
       </form>
+      </div>
+      </div>
       {/* Belge formu ana formun DIŞINDA; alanlar form="dfa-belge" ile bağlanır. */}
       <form id="dfa-belge" action={belgeIslemi} hidden />
     </div>
   );
 }
 
-function Alan({ etiket, zorunlu, genis, aciklama, children }: { etiket: string; zorunlu?: boolean; genis?: boolean; aciklama?: string; children: React.ReactNode }) {
+function Alan({ etiket, zorunlu, istegeBagli, genis, aciklama, children }: { etiket: string; zorunlu?: boolean; istegeBagli?: boolean; genis?: boolean; aciklama?: string; children: React.ReactNode }) {
   return (
     <label className="dfa-alan" data-genis={genis ? "1" : undefined}>
-      <span className="dfa-etiket">{etiket}{zorunlu ? <b aria-hidden="true"> *</b> : null}</span>
+      <span className="dfa-etiket">{etiket}{zorunlu ? <b aria-hidden="true"> *</b> : null}{istegeBagli ? <span className="dfa-istege"> (isteğe bağlı)</span> : null}</span>
       {children}
       {aciklama ? <small className="dfa-aciklama">{aciklama}</small> : null}
     </label>
   );
+}
+
+/** Aydınlatma metninin altı bölümü; hem ilk ekranda hem formun üstündeki açılır kutuda. */
+export function AydinlatmaMetniGoster({ metin }: { metin: AydinlatmaMetni }) {
+  return (
+    <dl className="dfa-aydinlatma">
+      {AYDINLATMA_BOLUMLERI.map(([k, ad]) => (
+        <div key={k}><dt>{ad}</dt><dd>{metin[k]}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+/* Son adım: beyan ve ekler. Değerler formun o anki alanlarından (adayBeyaniniOku, sunucuyla aynı okuma). */
+function Gozden({ ozet, belgeler, donemler, duzenle }: { ozet: AdayBeyani; belgeler: Belge[]; donemler: { deger: string; ad: string }[]; duzenle: (adim: number) => void }) {
+  const k = ozet.kisisel;
+  const faaliyet = FAALIYET_ALANLARI.filter(([x]) => ozet.faaliyet[x] > 0).map(([x, a]) => `${a}: ${ozet.faaliyet[x]}`);
+  if (ozet.faaliyet.h5) faaliyet.push("h-indeksi 5 ve üzeri");
+  if (ozet.faaliyet.yurtdisi) faaliyet.push("İlk 300 üniversitede en az 6 ay araştırma");
+  const atif = ozet.atif.wos + ozet.atif.scopus + ozet.atif.bkci + ozet.atif.trd + ozet.atif.diger;
+  const bos = <span className="dfa-gz-bos">Girilmedi</span>;
+  return (
+    <div className="dfa-gozden" aria-label="Gözden geçirme">
+      <GzBolum baslik="Kişisel ve akademik bilgiler" adim={0} duzenle={duzenle}>
+        <Gz ad="Adı soyadı" deger={k.ad || bos} />
+        <Gz ad="Unvan · kurum" deger={[k.unvan, k.kurum, k.bolum].filter(Boolean).join(" · ") || bos} />
+        <Gz ad="Doktora / uzmanlık" deger={[k.doktora_turu, k.doktora_kurum, k.doktora_tarihi ? `bitiş ${gunYazisi(k.doktora_tarihi)}` : null].filter(Boolean).join(" · ") || bos} />
+      </GzBolum>
+      <GzBolum baslik="Başvuru" adim={1} duzenle={duzenle}>
+        <Gz ad="Temel alan" deger={ozet.basvuru.temel_alan || bos} />
+        <Gz ad="Dönem" deger={donemler.find((d) => d.deger === ozet.basvuru.donem)?.ad ?? bos} />
+      </GzBolum>
+      <GzBolum baslik={`Yayınlar (${ozet.yayinlar.length})`} adim={2} duzenle={duzenle}>
+        {ozet.yayinlar.length ? (
+          <ol className="dfa-gz-liste">
+            {ozet.yayinlar.map((y, i) => (
+              <li key={i}><b>{y.baslik}</b><span>{[YAYIN_TURLERI.find(([x]) => x === y.tur)?.[1], (INDEKSLER.find(([x]) => x === y.indeks)?.[1] ?? "") + (y.q ? ` Q${y.q}` : ""), YAYIN_DURUMLARI.find(([x]) => x === y.durum)?.[1], y.tarih ? gunYazisi(y.tarih) : "tarih yok"].filter(Boolean).join(" · ")}</span></li>
+            ))}
+          </ol>
+        ) : <p className="dfa-gz-bos">Yayın girilmedi</p>}
+      </GzBolum>
+      <GzBolum baslik="Atıf ve ders" adim={3} duzenle={duzenle}>
+        <Gz ad="Atıf (doktora sonrası)" deger={atif ? `${atif} atıf` : bos} />
+        <Gz ad="Ders verilen yarıyıl" deger={ozet.ders.yariyil ? String(ozet.ders.yariyil) : bos} />
+      </GzBolum>
+      <GzBolum baslik="Diğer faaliyetler ve dil" adim={4} duzenle={duzenle}>
+        <Gz ad="Faaliyetler" deger={faaliyet.length ? faaliyet.join(" · ") : bos} />
+        <Gz ad="Yabancı dil" deger={ozet.dil.tur ? `${DIL_SINAVLARI.find(([x]) => x === ozet.dil.tur)?.[1]} · ${String(ozet.dil.puan).replace(".", ",")}${ozet.dil.tarih ? ` · ${gunYazisi(ozet.dil.tarih)}` : ""}` : bos} />
+      </GzBolum>
+      <GzBolum baslik={`Ekler (${belgeler.length})`} adim={5} duzenle={duzenle}>
+        {belgeler.length ? (
+          <ul className="dfa-gz-liste">{belgeler.map((g) => <li key={g.id}><b>{g.ad}</b><span>{BELGE_TURLERI.find(([x]) => x === g.tur)?.[1] ?? g.tur}</span></li>)}</ul>
+        ) : <p className="dfa-gz-bos">Belge yüklenmedi</p>}
+      </GzBolum>
+    </div>
+  );
+}
+
+function GzBolum({ baslik, adim, duzenle, children }: { baslik: string; adim: number; duzenle: (adim: number) => void; children: React.ReactNode }) {
+  return (
+    <section className="dfa-gz-bolum">
+      <div className="dfa-gz-bas"><h3>{baslik}</h3><button type="button" className="dfa-bag dfa-duzenle" onClick={() => duzenle(adim)}>Düzenle</button></div>
+      {children}
+    </section>
+  );
+}
+function Gz({ ad, deger }: { ad: string; deger: React.ReactNode }) {
+  return <p className="dfa-gz"><span>{ad}</span><b>{deger}</b></p>;
 }

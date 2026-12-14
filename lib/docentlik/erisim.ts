@@ -160,3 +160,33 @@ export async function kriterBelgeleri(supabase: Supabase, kurumId: string, urlle
   for (const b of (data ?? []) as KriterBelgesi[]) if (!son.has(b.url)) son.set(b.url, b);
   return [...son.values()];
 }
+
+/*
+  KURUMUN KVKK AYDINLATMA METNİ (14.12.2026, 20261214175317). Panel sekmesi
+  ve bağlantı oluşturma kapısı aynı okumayı kullanır: onaysız metinle
+  bağlantı açılırsa aday "Form henüz yayımlanmadı" ekranına düşer; satışçıya
+  bunu bağlantıyı AÇARKEN söylemek, adaydan dönen şikâyetle öğrenmekten iyi.
+  Okuma düşerse fırlatılır — "metin yok" diye okumak kurumu boş bir formla
+  yanıltır (AGENTS.md → Engelin sorgusu hata yutmaz).
+*/
+export type AydinlatmaAyari = {
+  metin: unknown; acikRiza: string | null; surum: number;
+  kaydedenAd: string | null; kayitAt: string | null;
+  onayAt: string | null; onaylayanAd: string | null;
+};
+export async function aydinlatmaAyari(supabase: Supabase, kurumId: string): Promise<AydinlatmaAyari> {
+  const { data, error } = await supabase.from("docentlik_kurum_ayarlari")
+    .select("aydinlatma,acik_riza_metni,aydinlatma_surum,aydinlatma_kaydeden_ad,aydinlatma_kayit_at,aydinlatma_onay_at,aydinlatma_onaylayan_ad")
+    .eq("organization_id", kurumId).maybeSingle();
+  if (error) throw new Error("Aydınlatma metni okunamadı: " + error.message);
+  const s = (data ?? {}) as Record<string, unknown>;
+  return {
+    metin: s.aydinlatma ?? null,
+    acikRiza: (s.acik_riza_metni as string | null) ?? null,
+    surum: Number(s.aydinlatma_surum ?? 0),
+    kaydedenAd: (s.aydinlatma_kaydeden_ad as string | null) ?? null,
+    kayitAt: (s.aydinlatma_kayit_at as string | null) ?? null,
+    onayAt: (s.aydinlatma_onay_at as string | null) ?? null,
+    onaylayanAd: (s.aydinlatma_onaylayan_ad as string | null) ?? null,
+  };
+}

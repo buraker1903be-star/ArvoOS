@@ -4,7 +4,7 @@ import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
-import { docentlikBaglami, KRITER_SUTUNLARI, kriterBelgeleri, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
+import { aydinlatmaAyari, docentlikBaglami, KRITER_SUTUNLARI, kriterBelgeleri, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kaynaklariDenetle, kurallarinKaynaklari, type KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
 import { arvoaiDurumu } from "@/lib/docentlik/arvoai";
 import { donemAdi, donemSecenekleri, kriterDonemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
@@ -16,6 +16,7 @@ import { kimlikMi } from "@/lib/kimlik";
 import { simdi } from "../os/genel-bakis";
 import { YeniBaglantiCekmecesi } from "./yeni-baglanti";
 import { KriterSetleri } from "./kriter-setleri";
+import { AydinlatmaAyariBolumu } from "./aydinlatma-ayari";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -42,6 +43,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const { supabase, membership, izin, userId } = context;
   const kurum = membership.organization_id;
   const kriterSekmesi = parametreler.sekme === "kriterler";
+  const kvkkSekmesi = parametreler.sekme === "aydinlatma";
   const secili: FormSekmesi = formSekmesi(parametreler.durum);
   const sayfaNo = sayfaNumarasi(parametreler.sayfa);
   const anIso = new Date(simdi()).toISOString();
@@ -111,6 +113,20 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const onSecili = kimlikMi(parametreler.talep ?? "") ? parametreler.talep! : "";
   const donemler = donemSecenekleri(todayInIstanbul());
 
+  /*
+    KVKK aydınlatma metni (14.12.2026): onay durumu her sekmede gerekir —
+    formlar sekmesi onaysızken uyarı gösterir (bağlantı açılamaz). Kurum
+    adı/unvanı yalnızca şablonu doldurmak için, metin sekmesinde okunur.
+  */
+  const ayar = await aydinlatmaAyari(supabase, kurum);
+  let kurumBilgisi = { ad: "Kurum", unvan: null as string | null };
+  if (kvkkSekmesi) {
+    const { data: org, error: orgHatasi } = await supabase.from("organizations").select("name,legal_name").eq("id", kurum).maybeSingle();
+    if (orgHatasi) throw new Error("Kurum bilgisi okunamadı: " + orgHatasi.message);
+    const o = (org ?? {}) as { name?: string | null; legal_name?: string | null };
+    kurumBilgisi = { ad: o.name ?? "Kurum", unvan: o.legal_name ?? null };
+  }
+
   const sekmeAdresi = (kod: FormSekmesi) => `/panel/docentlik${kod === "tumu" ? "" : `?durum=${kod}`}`;
   const anSayi = simdi();
 
@@ -135,11 +151,20 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       </header>
 
       <SekmeBaglantilari etiket="Doçentlik hesaplayıcısı" sekmeler={[
-        { kimlik: "formlar", etiket: "Aday formları", href: "/panel/docentlik", secili: !kriterSekmesi, sayi: sayimlar[0]?.count ?? 0 },
+        { kimlik: "formlar", etiket: "Aday formları", href: "/panel/docentlik", secili: !kriterSekmesi && !kvkkSekmesi, sayi: sayimlar[0]?.count ?? 0 },
         { kimlik: "kriterler", etiket: "Kriter setleri", href: "/panel/docentlik?sekme=kriterler", secili: kriterSekmesi, sayi: setler.length },
+        { kimlik: "aydinlatma", etiket: ayar.onayAt ? "Aydınlatma metni" : "Aydınlatma metni · onay bekliyor", href: "/panel/docentlik?sekme=aydinlatma", secili: kvkkSekmesi },
       ]} />
 
-      {kriterSekmesi ? (
+      {!kvkkSekmesi && !ayar.onayAt ? (
+        <p className="dct-not" data-ton="bekliyor" role="status">
+          KVKK aydınlatma metni onaylı değil: aday formları açılmaz ve yeni bağlantı oluşturulamaz. <Link href="/panel/docentlik?sekme=aydinlatma">Aydınlatma metnine git</Link>
+        </p>
+      ) : null}
+
+      {kvkkSekmesi ? (
+        <AydinlatmaAyariBolumu ayar={ayar} kurum={kurumBilgisi} duzenleyebilir={izin("crm.docentlik.kriter")} />
+      ) : kriterSekmesi ? (
         <KriterSetleri setler={setler} denetimler={denetimler} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">

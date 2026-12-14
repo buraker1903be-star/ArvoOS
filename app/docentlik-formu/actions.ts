@@ -44,7 +44,7 @@ function yonetici(): Admin | null {
 /** Veritabanının Türkçe hata metni adaya aynen gösterilir; başka bir şey "tekrar deneyin" olur ve günlüğe yazılır. */
 function adayHatasi(hata: { message?: string } | null, baglam: string): string {
   const mesaj = hata?.message ?? "";
-  if (/teslim edildi|iptal edildi|süresi doldu|geçersiz|En çok 40|doğrulanmış değil|seçilmeli/.test(mesaj)) return mesaj;
+  if (/teslim edildi|iptal edildi|süresi doldu|geçersiz|En çok 40|doğrulanmış değil|seçilmeli|aydınlatma|yayımlanmadı|rıza|güncellendi/.test(mesaj)) return mesaj;
   console.error(`[docentlik-aday] ${baglam}:`, mesaj);
   return "İşlem tamamlanamadı. Lütfen birkaç dakika sonra tekrar deneyin.";
 }
@@ -85,6 +85,8 @@ export async function formuTeslimEt(anahtar: string, _onceki: AdayIslemDurumu, f
   }
   const form = await formuBul(admin, anahtar);
   if (!form) return { durum: "hata", mesaj: "Bu form bağlantısı artık açık değil.", eksikler: [], an: null };
+  /* Ad CRM kaydından gelir ve formda yeniden sorulmaz (14.12.2026); gizli alan elle değiştirilse de kayıt CRM'dekidir. */
+  beyan.kisisel.ad = form.aday_ad;
 
   const secim = await puanlamaSeti(admin, form.organization_id, beyan.basvuru.temel_alan, beyan.basvuru.donem, form.deneme);
   const set = secim?.set ?? null;
@@ -152,4 +154,33 @@ async function belgeSil(anahtar: string, _onceki: BelgeDurumu, formData: FormDat
 /* Belge formunun tek girişi: "Kaldır" düğmesi `sil` adıyla belgenin kimliğini taşır, yoksa yükleme. */
 export async function belgeIslemi(anahtar: string, onceki: BelgeDurumu, formData: FormData): Promise<BelgeDurumu> {
   return formData.get("sil") ? belgeSil(anahtar, onceki, formData) : belgeYukle(anahtar, onceki, formData);
+}
+
+export type RizaDurumu = { durum: "bos" | "tamam" | "hata"; mesaj: string | null; rizaVar: boolean | null };
+
+/*
+  KVKK (14.12.2026, 20261214175317). Aday aydınlatma metnini okuduğunu
+  onaylamadan form alanları hiç çizilmez ve veritabanı taslak/belge/teslimi
+  reddeder. `surum` ekranda gösterilen metnin sürümü: arada kurum metni
+  değiştirdiyse aday görmediği metni onaylamış olmaz.
+*/
+export async function aydinlatmaOkundu(anahtar: string, surum: number): Promise<AdayIslemDurumu> {
+  if (!ANAHTAR.test(anahtar) || !Number.isInteger(surum)) return { durum: "hata", mesaj: "Form bağlantısı geçersiz.", eksikler: [], an: null };
+  const admin = yonetici();
+  if (!admin) return { durum: "hata", mesaj: YAPILANDIRMA_EKSIK, eksikler: [], an: null };
+  const { error } = await admin.rpc("arvo_docentlik_aydinlatma_okundu", { p_anahtar: anahtar, p_surum: surum });
+  if (error) return { durum: "hata", mesaj: adayHatasi(error, "aydinlatma"), eksikler: [], an: null };
+  redirect(`/docentlik-formu/${anahtar}`);
+}
+
+/** Açık rıza AYRI eylem: formun gönderilmesinin şartı değil; verilebilir ve geri alınabilir. */
+export async function acikRizaIslemi(anahtar: string, _onceki: RizaDurumu, fd: FormData): Promise<RizaDurumu> {
+  if (!ANAHTAR.test(anahtar)) return { durum: "hata", mesaj: "Form bağlantısı geçersiz.", rizaVar: null };
+  const ver = fd.get("riza") === "ver";
+  const admin = yonetici();
+  if (!admin) return { durum: "hata", mesaj: YAPILANDIRMA_EKSIK, rizaVar: null };
+  const { data, error } = await admin.rpc("arvo_docentlik_acik_riza", { p_anahtar: anahtar, p_ver: ver });
+  if (error) return { durum: "hata", mesaj: adayHatasi(error, "acik-riza"), rizaVar: null };
+  const rizaVar = data === true;
+  return { durum: "tamam", mesaj: rizaVar ? "Açık rızanız kaydedildi. İstediğiniz zaman geri alabilirsiniz." : "Açık rızanızı geri aldınız. Bu, formun gönderilmesine engel değildir.", rizaVar };
 }

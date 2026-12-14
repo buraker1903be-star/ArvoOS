@@ -117,3 +117,38 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: A
   const metin = (govde?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
   return { kurallar: jsonNesnesi(metin), saglayici: `ArvoAI · ${govde?.model ?? MODEL}`, model: govde?.model ?? MODEL };
 }
+
+/*
+  EK SORU TASLAĞI (14.12.2026). Girdi YALNIZCA {madde, eksik}: adayın adı,
+  iletişim bilgisi, beyanı ve belgeleri GÖNDERİLMEZ (ekSoruGirdisi bunu
+  sabitliyor, testli). Model her eksik için tek bir kibar soru yazar;
+  puanlamaya karışmaz. Yanıt sayısı girdiyle eşleşmezse reddedilir — kayan
+  bir dizi soruyu yanlış maddenin altına yazardı.
+*/
+const EK_SORU_SISTEMI = `Sen ArvoAI'sın. Doçentlik ön değerlendirmesinde eksik kalan bilgiler için adaya gönderilecek kısa, kibar Türkçe sorular yazıyorsun.
+KURALLAR: Her girdi için TEK soru yaz; en çok 300 karakter. Soru eksik bilgiyi sorsun ve uygunsa onu gösteren belgeyi/sayfayı paylaşmayı rica etsin. Puan, sonuç ya da taahhüt yazma. Kişisel veri isteme (yalnızca eksik bilgi).
+ÇIKTI: yalnızca {"sorular": ["…", "…"]} biçiminde, girdiyle AYNI sırada ve AYNI sayıda TEK bir JSON nesnesi.`;
+
+export async function ekSorulariTaslakla(girdiler: { madde: string; eksik: string }[]): Promise<{ sorular: string[]; saglayici: string }> {
+  const key = anahtar();
+  if (!key) throw new Error("ArvoAI yapılandırılmadı (ARVOAI_ANTHROPIC_API_KEY tanımlı değil); hazır soruları düzenleyip gönderebilirsiniz.");
+  const yanit = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01" },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 4000, fallbacks: "default", output_config: { effort: "low" },
+      system: EK_SORU_SISTEMI,
+      messages: [{ role: "user", content: JSON.stringify(girdiler.map((g) => ({ madde: g.madde, eksik: g.eksik }))) }],
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const govde = (await yanit.json().catch(() => null)) as { content?: { type: string; text?: string }[]; stop_reason?: string; model?: string; error?: { message?: string } } | null;
+  if (!yanit.ok) throw new Error(`ArvoAI çağrısı başarısız (${yanit.status}): ${govde?.error?.message ?? "yanıt okunamadı"}`);
+  if (govde?.stop_reason === "refusal") throw new Error("ArvoAI soruları yazmayı reddetti; hazır soruları kullanın.");
+  const metin = (govde?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+  const sorular = (jsonNesnesi(metin) as { sorular?: unknown }).sorular;
+  if (!Array.isArray(sorular) || sorular.length !== girdiler.length || sorular.some((s) => typeof s !== "string" || !s.trim())) {
+    throw new Error("ArvoAI yanıtı eksik ya da sırası tutmuyor; hazır sorular korunuyor.");
+  }
+  return { sorular: (sorular as string[]).map((s) => s.trim().slice(0, 300)), saglayici: `ArvoAI · ${govde?.model ?? MODEL}` };
+}

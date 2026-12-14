@@ -7,14 +7,17 @@ import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
 import { kimlikMi } from "@/lib/kimlik";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
+import { aydinlatmaAyari, docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
 import { kaynaksizlar, kurallariDenetle, onPuanHesapla, type KriterKurallari, type OnPuan } from "@/lib/docentlik/puan";
 import { kaynaklariDenetle, kurallarinKaynaklari } from "@/lib/docentlik/kaynak-denetimi";
 import { uzmanHesabiniOku } from "@/lib/docentlik/karsilastirma";
-import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
+import { arvoaiDurumu, ekSorulariTaslakla, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
+import { raporVerisi } from "@/lib/docentlik/rapor-verisi";
+import { ekSoruGirdisi } from "@/lib/docentlik/rapor";
 import { pdfSayfaMetinleri } from "@/lib/pdf/sayfa-metni";
 import type { AdayBeyani } from "@/lib/docentlik/beyan";
 import { donemAdi } from "@/lib/docentlik/beyan";
+import { aydinlatmaFormunuOku } from "@/lib/docentlik/aydinlatma";
 
 /*
   DOÇENTLİK HESAPLAYICISI · PANEL İŞLEMLERİ (13.12.2026, 20261213200910).
@@ -28,7 +31,16 @@ import { donemAdi } from "@/lib/docentlik/beyan";
 const metin = (fd: FormData, ad: string, sinir = 300) => String(fd.get(ad) ?? "").trim().slice(0, sinir);
 
 async function baglantiOlustur__impl(formData: FormData): Promise<void> {
-  const { supabase } = await docentlikBaglami("crm.docentlik.kullan");
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kullan");
+  /*
+    KVKK kapısı (14.12.2026): kurumun aydınlatma metni onaylı değilse
+    bağlantı AÇILMAZ. Eskiden bağlantı açılabiliyordu ve aday veri
+    girmeden önce okuyacağı metni hiç görmüyordu; veritabanı da artık
+    onaysız metinle formu açmıyor (arvo_docentlik_acik_form), satışçı bunu
+    adaydan değil buradan öğrenir.
+  */
+  const ayar = await aydinlatmaAyari(supabase, membership.organization_id);
+  if (!ayar.onayAt) throw new Error("Önce kurumun KVKK aydınlatma metni onaylanmalı: Doçentlik → Aydınlatma metni sekmesi (Kurum Sahibi ya da yönetici).");
   const talep = metin(formData, "opportunity_id", 80);
   if (!kimlikMi(talep)) throw new Error("Bir CRM talebi seçin.");
   const aday = metin(formData, "aday_ad", 120);
@@ -353,4 +365,61 @@ async function degerlendirmeyiKapat__impl(formData: FormData): Promise<void> {
 }
 export async function degerlendirmeyiKapat(formData: FormData) {
   return runPanelAction(() => degerlendirmeyiKapat__impl(formData), "Değerlendirme kabul edildi; uzman hesabı artık değiştirilemez");
+}
+
+/*
+  KVKK AYDINLATMA METNİ (14.12.2026). Kaydetmek onayı SIFIRLAR (veritabanı
+  işlevi): onaylanmış metnin üstüne yazılan her değişiklik yeniden
+  incelenir. Onay sürüm numarasıyla verilir — inceleyen ekranı açıkken
+  başka biri metni değiştirdiyse onay reddedilir ("siz incelerken
+  değişti"). Yalnızca Kurum Sahibi/yönetici: veritabanı rolü de denetler.
+*/
+async function aydinlatmaKaydet__impl(formData: FormData): Promise<void> {
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kriter");
+  const okuma = aydinlatmaFormunuOku((ad) => { const v = formData.get(ad); return typeof v === "string" ? v : null; });
+  if (okuma.sorunlar.length) throw new Error(okuma.sorunlar[0]);
+  const { error } = await supabase.rpc("docentlik_aydinlatma_kaydet", {
+    p_organization: membership.organization_id, p_metin: okuma.metin, p_acik_riza: okuma.acikRiza,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+}
+export async function aydinlatmaKaydet(formData: FormData) {
+  return runPanelAction(() => aydinlatmaKaydet__impl(formData), "Aydınlatma metni kaydedildi; yayımlamak için inceleyip onaylayın");
+}
+
+async function aydinlatmaOnayla__impl(formData: FormData): Promise<void> {
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kriter");
+  const surum = Number(metin(formData, "surum", 6));
+  if (!Number.isInteger(surum) || surum < 1) throw new Error("Onaylanacak metin sürümü okunamadı; sayfayı yenileyin.");
+  const { error } = await supabase.rpc("docentlik_aydinlatma_onayla", { p_organization: membership.organization_id, p_surum: surum });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+}
+export async function aydinlatmaOnayla(formData: FormData) {
+  return runPanelAction(() => aydinlatmaOnayla__impl(formData), "Aydınlatma metni onaylandı; aday formları bu metinle açılır");
+}
+
+/*
+  EK SORULARI ArvoAI İLE YENİDEN YAZ (14.12.2026). Sorular istemciden
+  ALINMAZ: rapor sunucuda kayıttan yeniden kurulur ve ArvoAI'a yalnızca
+  ekSoruGirdisi ({madde, eksik}) gider. Sonuç yalnızca ekrandaki kutuları
+  doldurur; satışçı düzenleyip mevcut müşteri soru akışıyla gönderir.
+  Hata yutulmaz, kutuların altında yazar (hazır sorular yerinde kalır).
+*/
+export type EkSoruTaslagi = { sorular?: string[]; saglayici?: string; hata?: string; kimlik: number };
+export async function ekSoruTaslagi(formId: string, onceki: EkSoruTaslagi): Promise<EkSoruTaslagi> {
+  const kimlik = onceki.kimlik + 1;
+  // Kapı try'ın DIŞINDA: yetkisizlikte notFound() Next'in kendi akışıyla 404 olmalı, hata metnine dönmemeli.
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kullan");
+  try {
+    if (!kimlikMi(formId)) return { hata: "Form bulunamadı.", kimlik };
+    const veri = await raporVerisi(supabase, membership.organization_id, formId);
+    if (!veri) return { hata: "Rapor yalnızca teslim edilmiş formda üretilir.", kimlik };
+    if (!veri.rapor.ekSorular.length) return { hata: "Eksik bilgi yok; sorulacak soru kalmadı.", kimlik };
+    const sonuc = await ekSorulariTaslakla(ekSoruGirdisi(veri.rapor.ekSorular));
+    return { sorular: sonuc.sorular, saglayici: sonuc.saglayici, kimlik };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "ArvoAI çağrısı başarısız.", kimlik };
+  }
 }

@@ -33,3 +33,8 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: A
   if (girdi.temelAlan !== "Sağlık Bilimleri") throw new Error("Önizleme kaydı yalnızca Sağlık Bilimleri temel alanı için.");
   return { kurallar: structuredClone(kayit.kurallar), saglayici: "ArvoAI · önizleme kaydı", model: null };
 }
+
+/* Ek soru taslağı önizlemede ÇAĞRILMAZ: kayıtlı bir yanıt yok ve sahte bir "ArvoAI yazdı" üretilmez. */
+export async function ekSorulariTaslakla(): Promise<{ sorular: string[]; saglayici: string }> {
+  throw new Error("Önizlemede ArvoAI çağrılmaz; ek sorular rapor motorunun hazır sorularıdır. Düzenleyip gönderebilirsiniz.");
+}

@@ -84,6 +84,8 @@ const nextConfig: NextConfig = {
   */
   outputFileTracingIncludes: {
     "/panel/operations/\\[id\\]/teslim-paketi": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
+    // Doçentlik antetli raporu aynı yazı tiplerini kullanır (14.12.2026).
+    "/panel/docentlik/\\[id\\]/rapor/pdf": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
   },
   experimental: {
     serverActions: {

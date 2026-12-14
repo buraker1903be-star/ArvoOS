@@ -1,5 +1,5 @@
 import { TembelBaglanti as Link } from "./tembel-baglanti";
-import { DurumEtiketi } from "./ui";
+import { DugmeBaglanti, DurumEtiketi } from "./ui";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { donemAdi } from "@/lib/docentlik/beyan";
 import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
@@ -61,7 +61,15 @@ export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetV
         ) : <p className="dozet-tamam">Ön değerlendirmede eksik görünmüyor.</p>
       ) : null}
       {dogrulandi ? <p className="dozet-kriter">{p.kriter.ad} · sürüm {p.kriter.surum}</p> : null}
-      {baglanti ? <Link href={`/panel/docentlik/${veri.id}`} className="dozet-ac">Ön değerlendirmeyi aç</Link> : null}
+      {/* Rapor (14.12.2026): teslim edilmiş formda, kriter beklense de açılır — rapor "Kriter doğrulaması
+          bekleniyor" ve ek soruları gösterir; satışçı eksikleri doğrulamayı beklemeden sorabilir. */}
+      {baglanti ? (
+        <div className="dozet-eylem">
+          {veri.teslim_at ? <DugmeBaglanti href={`/panel/docentlik/${veri.id}/rapor`} boyut="sik">Raporu aç</DugmeBaglanti> : null}
+          {veri.teslim_at ? <DugmeBaglanti href={`/panel/docentlik/${veri.id}/rapor/pdf`} tur="ikincil" boyut="sik" download>PDF indir</DugmeBaglanti> : null}
+          <Link href={`/panel/docentlik/${veri.id}`} className="dozet-ac">Ön değerlendirmeyi aç</Link>
+        </div>
+      ) : null}
     </div>
   );
 }

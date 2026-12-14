@@ -1,6 +1,7 @@
 import { deflateSync } from "node:zlib";
 import type { AkisOgesi, AkisPara, Parca, SayfaAyarlari } from "./akis";
 import type { YaziTipi } from "./ttf";
+import type { PdfGorseli } from "@/lib/pdf/gorsel";
 
 /*
   TESLİM PAKETİ PDF'İ (14.12.2026).
@@ -21,6 +22,15 @@ import type { YaziTipi } from "./ttf";
 */
 
 export type PdfYaziTipleri = { duz: YaziTipi; kalin: YaziTipi };
+
+/*
+  ANTET (14.12.2026, doçentlik değerlendirme raporu). Verilirse her
+  sayfanın üst kenar boşluğuna logo (yoksa harf monogramı) + unvan + ince
+  çizgi, alt kenar boşluğuna sol metin (rapor no · tarih) ve sağda
+  "Sayfa X / Y" basılır; ortadaki düz sayfa numarası basılmaz. Teslim
+  paketi antet vermez, çıktısı değişmez.
+*/
+export type PdfAnteti = { logo: PdfGorseli | null; harf: string; unvan: string; altUnvan?: string; altSol: string };
 type Stil = { kalin: boolean; italik: boolean; alti: boolean; boy: number };
 type Kutu = { metin: string; stil: Stil; en: number };
 type Satir = { kutular: (Kutu & { x: number })[]; yukseklik: number };
@@ -64,7 +74,7 @@ class Kalem {
   }
 }
 
-export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTipleri, bilgi: { baslik: string; yazar?: string }): Buffer {
+export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTipleri, bilgi: { baslik: string; yazar?: string; uretici?: string }, antet?: PdfAnteti): Buffer {
   const kalemler = { duz: new Kalem(yt.duz), kalin: new Kalem(yt.kalin) };
   const kalem = (s: Stil) => (s.kalin ? kalemler.kalin : kalemler.duz);
   const [EN, BOY] = SAYFA[ayar.sayfa];
@@ -175,16 +185,19 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
   const tabloCiz = (t: Extract<AkisOgesi, { tur: "tablo" }>) => {
     const sutun = Math.max(...t.satirlar.map((s) => s.hucreler.length));
     const toplam = sag - sol;
-    const hucreEn = toplam / sutun;
+    const oranlar = t.oranlar && t.oranlar.length === sutun ? t.oranlar : Array.from({ length: sutun }, () => 1);
+    const oranToplami = oranlar.reduce((a, b) => a + b, 0);
+    const enler = oranlar.map((o) => (toplam * o) / oranToplami);
+    const xler = enler.map((_, i) => sol + enler.slice(0, i).reduce((a, b) => a + b, 0));
     const bosluk = 4;
-    const boy = GOVDE - 1;
+    const boy = t.boy ?? GOVDE - 1;
     for (const satir of t.satirlar) {
-      const hucreSatirlari = satir.hucreler.map((h) => satirla(kutula(h, { boy, kalin: satir.bas }), hucreEn - bosluk * 2, boy));
+      const hucreSatirlari = satir.hucreler.map((h, i) => satirla(kutula(h, { boy, kalin: satir.bas }), enler[i] - bosluk * 2, boy));
       const yukseklik = Math.max(...hucreSatirlari.map((ss) => ss.reduce((tt, s) => tt + s.yukseklik, 0))) + bosluk * 2;
       if (y - yukseklik < alt && y < ust) yeniSayfa();
       hucreSatirlari.forEach((ss, i) => {
-        const x0 = sol + i * hucreEn;
-        sayfa.push(`0.6 w ${satir.bas ? "0.94 g " : ""}${sayi(x0)} ${sayi(y - yukseklik)} ${sayi(hucreEn)} ${sayi(yukseklik)} re ${satir.bas ? "B 0 g" : "S"}`);
+        const x0 = xler[i];
+        sayfa.push(`0.6 w ${satir.bas ? "0.94 g " : ""}${sayi(x0)} ${sayi(y - yukseklik)} ${sayi(enler[i])} ${sayi(yukseklik)} re ${satir.bas ? "B 0 g" : "S"}`);
         let yy = y - bosluk;
         for (const s of ss) {
           const taban = yy - boy * 1.05;
@@ -203,8 +216,43 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
   }
   sayfalar.push(sayfa);
 
+  if (antet) {
+    const toplamSayfa = sayfalar.length;
+    const dz = (metin: string, boy: number, kalin = false): Kutu => {
+      const stil: Stil = { kalin, italik: false, alti: false, boy };
+      return { metin, stil, en: kalem(stil).en(metin, boy) };
+    };
+    const ustTaban = BOY - Math.max(18, ayar.ust * CM * 0.35);
+    const logoBoy = 30;
+    sayfalar.forEach((s, i) => {
+      // Üst: logo (ya da monogram) solda, unvan yanında; altında ince çizgi.
+      let x = sol;
+      if (antet.logo) {
+        const en = Math.min(120, (antet.logo.en / antet.logo.boy) * logoBoy);
+        const boy = (antet.logo.boy / antet.logo.en) * en;
+        s.unshift(`q ${sayi(en)} 0 0 ${sayi(boy)} ${sayi(sol)} ${sayi(ustTaban - boy + 6)} cm /Im1 Do Q`);
+        x = sol + en + 10;
+      } else {
+        s.unshift(`q 0.12 0.24 0.43 rg ${sayi(sol)} ${sayi(ustTaban - logoBoy + 6)} ${logoBoy} ${logoBoy} re f Q`);
+        const h = dz(antet.harf.slice(0, 2).toLocaleUpperCase("tr-TR"), 14, true);
+        s.push(`1 g`);
+        metinCiz(h, sol + (logoBoy - h.en) / 2, ustTaban - logoBoy + 6 + (logoBoy - 14 * 0.72) / 2, s);
+        s.push(`0 g`);
+        x = sol + logoBoy + 10;
+      }
+      metinCiz(dz(antet.unvan, 11, true), x, ustTaban - 10, s);
+      if (antet.altUnvan) metinCiz(dz(antet.altUnvan, 8.5), x, ustTaban - 22, s);
+      const cizgiY = ustTaban - logoBoy - 2;
+      s.push(`0.5 w 0.6 G ${sayi(sol)} ${sayi(cizgiY)} m ${sayi(sag)} ${sayi(cizgiY)} l S 0 G`);
+      // Alt: sol metin ve "Sayfa X / Y".
+      const altY = alt / 2;
+      s.push(`0.5 w 0.6 G ${sayi(sol)} ${sayi(altY + 12)} m ${sayi(sag)} ${sayi(altY + 12)} l S 0 G`);
+      metinCiz(dz(antet.altSol, 8.5), sol, altY, s);
+      const sayfaYazisi = dz(`Sayfa ${i + 1} / ${toplamSayfa}`, 8.5);
+      metinCiz(sayfaYazisi, sag - sayfaYazisi.en, altY, s);
+    });
+  } else if (ayar.sayfaNumarasi) {
   /* Sayfa numarası: her sayfanın altında ortada, alt kenar boşluğunun yarısında. */
-  if (ayar.sayfaNumarasi) {
     sayfalar.forEach((s, i) => {
       const stil: Stil = { kalin: false, italik: false, alti: false, boy: 9 };
       const metin = String(i + 1);
@@ -213,7 +261,7 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
     });
   }
 
-  return pdfYaz(sayfalar.map((s) => s.join("\n")), [EN, BOY], kalemler, bilgi);
+  return pdfYaz(sayfalar.map((s) => s.join("\n")), [EN, BOY], kalemler, bilgi, antet?.logo ?? null);
 }
 
 function utf16(metin: string): string {
@@ -222,7 +270,7 @@ function utf16(metin: string): string {
   return `<${h}>`;
 }
 
-function pdfYaz(icerikler: string[], [EN, BOY]: readonly [number, number], kalemler: { duz: Kalem; kalin: Kalem }, bilgi: { baslik: string; yazar?: string }): Buffer {
+function pdfYaz(icerikler: string[], [EN, BOY]: readonly [number, number], kalemler: { duz: Kalem; kalin: Kalem }, bilgi: { baslik: string; yazar?: string; uretici?: string }, logo: PdfGorseli | null): Buffer {
   const nesneler: (Buffer | string)[] = [];
   const ekle = (govde: Buffer | string) => { nesneler.push(govde); return nesneler.length; };
   const akisNesnesi = (sozluk: string, veri: Buffer) => {
@@ -258,16 +306,22 @@ function pdfYaz(icerikler: string[], [EN, BOY]: readonly [number, number], kalem
   /* Sıra: önce yazı tipleri (kullanılan glifler içerik üretilirken toplandı), sonra sayfalar. */
   const f1 = yaziTipi(kalemler.duz, "DejaVuSerif");
   const f2 = yaziTipi(kalemler.kalin, "DejaVuSerif-Bold");
+  /* Logo bir kez gömülür, her sayfa aynı nesneye başvurur. */
+  let gorsel = 0;
+  if (logo) {
+    const maske = logo.maske ? ekle(Buffer.concat([Buffer.from(`<< ${logo.maske.sozluk} /Length ${logo.maske.veri.length} >>\nstream\n`, "latin1"), logo.maske.veri, Buffer.from("\nendstream", "latin1")])) : 0;
+    gorsel = ekle(Buffer.concat([Buffer.from(`<< ${logo.sozluk}${maske ? ` /SMask ${maske} 0 R` : ""} /Length ${logo.veri.length} >>\nstream\n`, "latin1"), logo.veri, Buffer.from("\nendstream", "latin1")]));
+  }
   const sayfalarNo = nesneler.length + 1 + icerikler.length * 2;
   const sayfaNolari: number[] = [];
   for (const icerik of icerikler) {
     const akis = ekle(akisNesnesi("", Buffer.from(icerik, "latin1")));
-    sayfaNolari.push(ekle(`<< /Type /Page /Parent ${sayfalarNo} 0 R /MediaBox [0 0 ${sayi(EN)} ${sayi(BOY)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${akis} 0 R >>`));
+    sayfaNolari.push(ekle(`<< /Type /Page /Parent ${sayfalarNo} 0 R /MediaBox [0 0 ${sayi(EN)} ${sayi(BOY)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${gorsel ? ` /XObject << /Im1 ${gorsel} 0 R >>` : ""} >> /Contents ${akis} 0 R >>`));
   }
   const kokSayfalar = ekle(`<< /Type /Pages /Kids [${sayfaNolari.map((n) => `${n} 0 R`).join(" ")}] /Count ${sayfaNolari.length} >>`);
   if (kokSayfalar !== sayfalarNo) throw new Error("PDF nesne sırası bozuk.");
   const katalog = ekle(`<< /Type /Catalog /Pages ${kokSayfalar} 0 R /Lang (tr-TR) /ViewerPreferences << /DisplayDocTitle true >> >>`);
-  const bilgiNo = ekle(`<< /Title ${utf16(bilgi.baslik)}${bilgi.yazar ? ` /Author ${utf16(bilgi.yazar)}` : ""} /Producer (ArvoOS Teslim Paketi) >>`);
+  const bilgiNo = ekle(`<< /Title ${utf16(bilgi.baslik)}${bilgi.yazar ? ` /Author ${utf16(bilgi.yazar)}` : ""} /Producer ${utf16(bilgi.uretici ?? "ArvoOS Teslim Paketi")} >>`);
 
   const parcalar: Buffer[] = [Buffer.from("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n", "latin1")];
   let konum = parcalar[0].length;

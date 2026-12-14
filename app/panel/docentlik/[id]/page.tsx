@@ -106,6 +106,12 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
             <span>{f.temel_alan ?? "Temel alan adayda"} · {donemAdi(f.donem)}</span>
           </p>
         </div>
+        {f.teslim_at ? (
+          <div className="talep-bas-eylem">
+            <DugmeBaglanti href={`/panel/docentlik/${f.id}/rapor`} boyut="sik">Raporu aç</DugmeBaglanti>
+            <DugmeBaglanti href={`/panel/docentlik/${f.id}/rapor/pdf`} tur="ikincil" boyut="sik" download>PDF indir</DugmeBaglanti>
+          </div>
+        ) : null}
       </header>
 
       {durum === "acik" ? (

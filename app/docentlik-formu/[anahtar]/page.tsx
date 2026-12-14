@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { donemAdi, donemSecenekleri, type AdayBeyani } from "@/lib/docentlik/beyan";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
-import { belgeIslemi, formuTeslimEt, taslakKaydet } from "../actions";
+import { aydinlatmaMetniMi } from "@/lib/docentlik/aydinlatma";
+import { acikRizaIslemi, aydinlatmaOkundu, belgeIslemi, formuTeslimEt, taslakKaydet } from "../actions";
 import { AdayFormu } from "./aday-formu";
+import { AydinlatmaOnayi } from "./aydinlatma-onayi";
 import "../../durum/[slug]/status-lookup.css";
 import "./aday.css";
 
@@ -12,7 +14,9 @@ export const metadata: Metadata = { title: "Doçentlik Ön Değerlendirme Formu"
 
 type AdayFormuVerisi = {
   id: string; kurum: string; aday_ad: string; aday_eposta: string | null; temel_alan: string | null; donem: string | null;
-  son_gecerlilik: string; teslim_at: string | null; durum: "acik" | "teslim" | "iptal" | "suresi_doldu";
+  son_gecerlilik: string; teslim_at: string | null; durum: "acik" | "teslim" | "iptal" | "suresi_doldu" | "yayimlanmadi";
+  kurum_logo: string | null; aydinlatma: unknown; aydinlatma_surum: number | null; aydinlatma_okundu_at: string | null;
+  acik_riza_metni: string | null; acik_riza: boolean;
   taslak: AdayBeyani | null; taslak_at: string | null; belgeler: { id: string; tur: string; ad: string; boyut: number }[];
 };
 
@@ -42,6 +46,10 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
   if (error) throw new Error("Form okunamadı: " + error.message);
   if (!data) notFound();
   const f = data as AdayFormuVerisi;
+  const aydinlatma = aydinlatmaMetniMi(f.aydinlatma);
+  // Logo yalnızca https adresinden (kurum ayarındaki adres); başka bir şey çizilmez.
+  const logo = f.kurum_logo && /^https:\/\//.test(f.kurum_logo) ? f.kurum_logo : null;
+  const sonGun = istanbulDateTime(f.son_gecerlilik, { dateStyle: "long", timeStyle: "short" });
   const donemler = donemSecenekleri(todayInIstanbul());
   if (f.donem && !donemler.includes(f.donem)) donemler.unshift(f.donem);
 
@@ -49,30 +57,42 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
     <div className="status-lookup-shell dfa">
       <header className="trk-topbar">
         <div className="trk-topbar-inner">
-          <div className="trk-topbar-title">
-            <strong>{f.kurum}</strong>
-            <span>Doçentlik Ön Değerlendirme Formu</span>
+          <div className="trk-topbar-title dfa-kurum">
+            {logo ? <img src={logo} alt={`${f.kurum} logosu`} className="dfa-logo" /> : <span className="dfa-logo dfa-logo-harf" aria-hidden="true">{f.kurum.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>}
+            <span><strong>{f.kurum}</strong><span>Doçentlik Ön Değerlendirme Formu</span></span>
           </div>
         </div>
       </header>
       <main className="dfa-ekran">
-        {f.durum === "acik" ? (
+        {f.durum === "acik" && aydinlatma ? (
           <>
             <div className="dfa-bas">
               <h1>Doçentlik Ön Değerlendirme Formu</h1>
-              <p>Sayın {f.aday_ad}, bilgilerinizi adım adım girin. İstediğiniz an <b>Taslağı kaydet</b> ile ayrılıp aynı bağlantıyla devam edebilirsiniz. Bağlantının son günü: {istanbulDateTime(f.son_gecerlilik, { dateStyle: "long", timeStyle: "short" })}.</p>
+              <p className="dfa-son-gun">Bağlantının son günü: <b>{sonGun}</b></p>
+              <p>Sayın {f.aday_ad}, bilgilerinizi adım adım girin. İstediğiniz an <b>Taslağı kaydet</b> ile ayrılıp aynı bağlantıyla devam edebilirsiniz.</p>
             </div>
+            {!f.aydinlatma_okundu_at ? (
+              <AydinlatmaOnayi kurum={f.kurum} metin={aydinlatma} eylem={aydinlatmaOkundu.bind(null, anahtar, f.aydinlatma_surum ?? 0)} />
+            ) : (
             <AdayFormu
               taslakEylemi={taslakKaydet.bind(null, anahtar)}
               teslimEylemi={formuTeslimEt.bind(null, anahtar)}
               belgeEylemi={belgeIslemi.bind(null, anahtar)}
+              rizaEylemi={acikRizaIslemi.bind(null, anahtar)}
+              kvkk={{ okunduAt: f.aydinlatma_okundu_at, metin: aydinlatma, acikRizaMetni: f.acik_riza_metni, acikRiza: f.acik_riza }}
               taslak={f.taslak}
               varsayilan={{ ad: f.aday_ad, eposta: f.aday_eposta ?? "", temel_alan: f.temel_alan ?? "", donem: f.donem ?? "" }}
               donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))}
               ilkBelgeler={f.belgeler}
               taslakAn={f.taslak_at}
             />
+            )}
           </>
+        ) : f.durum === "acik" || f.durum === "yayimlanmadi" ? (
+          <section className="dfa-durum" data-durum="yayimlanmadi" role="status">
+            <h1>Form henüz yayımlanmadı</h1>
+            <p>{f.kurum}, kişisel verilerinizin işlenmesine ilişkin aydınlatma metnini henüz onaylamadı. Metin onaylanmadan formda bilgi toplanmaz. Bağlantınız {sonGun} tarihine kadar geçerli; lütfen danışmanınızla iletişime geçin.</p>
+          </section>
         ) : (
           <section className="dfa-durum" data-durum={f.durum} role="status">
             <h1>{f.durum === "teslim" ? "Formunuz teslim edildi" : f.durum === "iptal" ? "Bu bağlantı iptal edildi" : "Bu bağlantının süresi doldu"}</h1>
