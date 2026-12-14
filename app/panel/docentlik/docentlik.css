@@ -81,6 +81,10 @@
 .dct-set-tablo td.dct-set-kaynak { color: var(--ink-soft); font-size: var(--os5-fs-meta); overflow-wrap: anywhere; }
 .dct-set-kaynak a { color: var(--primary); font-weight: 600; }
 .dct-set-tablo td.dct-set-islem { width: 1%; white-space: nowrap; }
+/* Ayrıntı satırının içeriği (74 satırlık kural tablosu, en az 720 px) ana tablonun sütunlarını GENİŞLETMESİN:
+   açılınca tablo 1100 px'lik karttan 1250 px'e taşıyor, İşlemler sütunu kartın dışına kayıyordu (14.12.2026).
+   Genişliği 0 + en az %100: kendi içinde yatay kaydırır, sütun genişliğine katılmaz. */
+.dct-set-ayrinti-satir > td > * { box-sizing: border-box; width: 0; min-width: 100%; }
 .dct-set-ayrinti-satir td { display: grid; gap: 8px; padding-top: 0; }
 .dct-set[data-durum="geri_cekildi"] .dct-set-ozet { opacity: .75; }
 .dct-set[data-tur="deneme"] .dct-set-ozet td:first-child { box-shadow: inset 3px 0 0 var(--muted); }
