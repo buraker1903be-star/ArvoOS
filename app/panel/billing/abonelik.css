@@ -223,10 +223,12 @@
 .os-root .abk-fatura .abk-sekmeler .abk-panel{padding:var(--sp-3) 0 0}
 .os-root .abk-fatura .pu-bos{padding:var(--sp-3);font-size:var(--fs-sm)}
 @media (max-width:640px){
-  .os-root .abk-urun-bas{flex-wrap:wrap}
-  .os-root .abk-urun-bas>div{flex-basis:calc(100% - 48px)}
-  .os-root .abk-urun-tutar{align-items:flex-start;margin-left:44px}
-  .os-root .abk-urun-durum{margin-left:auto}
+  /* Telefonda iki satır: rozet · ad/paket, altında tutar ve durum (flex-wrap rozeti tek başına bir satıra itiyordu). */
+  .os-root .abk-urun-bas{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"rozet ad ad" ". tutar durum";align-items:center;column-gap:var(--sp-3);row-gap:var(--sp-1)}
+  .os-root .abk-urun-bas>.abk-rozet{grid-area:rozet}
+  .os-root .abk-urun-bas>div{grid-area:ad}
+  .os-root .abk-urun-tutar{grid-area:tutar;flex-direction:row;align-items:baseline;gap:6px}
+  .os-root .abk-urun-durum{grid-area:durum;min-width:0}
 }
 /* "Satın alma talebi oluştur" dar paket sütununda kesiliyordu (165 px düğme); iki satıra dengeli kırılır. */
 .panel-root.os-yanli .abk-pk-eylem button{height:auto;min-height:var(--os5-kontrol-h-sik,32px);padding-block:6px;line-height:1.2;white-space:normal;text-wrap:balance}

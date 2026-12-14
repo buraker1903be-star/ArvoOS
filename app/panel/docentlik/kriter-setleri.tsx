@@ -130,7 +130,8 @@ export function KriterSetleri({ setler, denetimler, arvoai, duzenleyebilir, onay
                   <tr className="dct-set-ozet">
                     <td data-label="Alan ve dönem">
                       <b>{s.temel_alan} · {donemAdi(s.donem)}</b>
-                      <small>{s.ad}</small>
+                      {/* Set adı çoğunlukla "Sağlık Bilimleri · ÜAK Tablo 10 …" diye başlıyor; alan zaten üst satırda (14.12.2026). */}
+                      <small>{s.ad.startsWith(`${s.temel_alan} · `) ? s.ad.slice(s.temel_alan.length + 3) : s.ad}</small>
                     </td>
                     <td data-label="Sürüm" className="dct-set-surum">{s.surum}</td>
                     <td data-label="Durum">
