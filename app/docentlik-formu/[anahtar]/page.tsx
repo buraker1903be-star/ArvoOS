@@ -16,7 +16,7 @@ type AdayFormuVerisi = {
   id: string; kurum: string; aday_ad: string; aday_eposta: string | null; temel_alan: string | null; donem: string | null;
   son_gecerlilik: string; teslim_at: string | null; durum: "acik" | "teslim" | "iptal" | "suresi_doldu" | "yayimlanmadi";
   kurum_logo: string | null; aydinlatma: unknown; aydinlatma_surum: number | null; aydinlatma_okundu_at: string | null;
-  acik_riza_metni: string | null; acik_riza: boolean;
+  acik_riza_metni: string | null; acik_riza: boolean; acik_riza_geri?: boolean;
   taslak: AdayBeyani | null; taslak_at: string | null; belgeler: { id: string; tur: string; ad: string; boyut: number }[];
 };
 
@@ -79,7 +79,7 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
               teslimEylemi={formuTeslimEt.bind(null, anahtar)}
               belgeEylemi={belgeIslemi.bind(null, anahtar)}
               rizaEylemi={acikRizaIslemi.bind(null, anahtar)}
-              kvkk={{ okunduAt: f.aydinlatma_okundu_at, metin: aydinlatma, acikRizaMetni: f.acik_riza_metni, acikRiza: f.acik_riza }}
+              kvkk={{ okunduAt: f.aydinlatma_okundu_at, metin: aydinlatma, acikRizaMetni: f.acik_riza_metni, acikRiza: f.acik_riza, acikRizaGeri: f.acik_riza_geri === true }}
               taslak={f.taslak}
               varsayilan={{ ad: f.aday_ad, eposta: f.aday_eposta ?? "", temel_alan: f.temel_alan ?? "", donem: f.donem ?? "" }}
               donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))}

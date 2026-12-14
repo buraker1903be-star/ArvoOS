@@ -28,7 +28,7 @@ const BOS_ISLEM: AdayIslemDurumu = { durum: "bos", mesaj: null, eksikler: [], an
 const BOS_BELGE: BelgeDurumu = { durum: "bos", mesaj: null, belgeler: null };
 const BOS_RIZA: RizaDurumu = { durum: "bos", mesaj: null, rizaVar: null };
 
-export type KvkkBilgisi = { okunduAt: string; metin: AydinlatmaMetni; acikRizaMetni: string | null; acikRiza: boolean };
+export type KvkkBilgisi = { okunduAt: string; metin: AydinlatmaMetni; acikRizaMetni: string | null; acikRiza: boolean; acikRizaGeri: boolean };
 
 /* Teslim eksiğinin hangi adımda düzeltileceği (lib/docentlik/beyan teslimEksikleri metinleri). */
 function eksikAdimi(eksik: string): number {
@@ -71,6 +71,9 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
   const [belgeDurumu, belgeIslemi, belgeBekliyor] = useActionState(belgeEylemi, BOS_BELGE);
   const [rizaDurumu, rizaIslemi, rizaBekliyor] = useActionState(rizaEylemi, BOS_RIZA);
   const rizaVar = rizaDurumu.rizaVar ?? kvkk.acikRiza;
+  /* Geri alınan rıza yeniden verilemez (veritabanı kuralı). Eskiden geri alma sonrası ekran
+     "Açık rıza verilmedi" yazıp "Açık rıza veriyorum" düğmesini geri getiriyordu; basınca ret geliyordu. */
+  const rizaGeri = rizaVar ? false : rizaDurumu.rizaVar === false || kvkk.acikRizaGeri;
   const belgeler = belgeDurumu.belgeler ?? ilkBelgeler;
   const t = taslak;
   const formRef = useRef<HTMLFormElement>(null);
@@ -107,7 +110,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
       <details className="dfa-kvkk">
         <summary>
           <span><b>Kişisel verileriniz</b> · Aydınlatma metnini {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(kvkk.okunduAt))} tarihinde okudunuz</span>
-          {kvkk.acikRizaMetni ? <span className="dfa-kvkk-riza" data-var={rizaVar ? "1" : undefined}>{rizaVar ? "Açık rıza verildi" : "Açık rıza verilmedi"}</span> : null}
+          {kvkk.acikRizaMetni ? <span className="dfa-kvkk-riza" data-var={rizaVar ? "1" : undefined}>{rizaVar ? "Açık rıza verildi" : rizaGeri ? "Açık rıza geri alındı" : "Açık rıza verilmedi"}</span> : null}
         </summary>
         <AydinlatmaMetniGoster metin={kvkk.metin} />
       </details>
@@ -115,12 +118,14 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
         <section className="dfa-riza" aria-label="Açık rıza">
           <h2>Açık rıza <small>(isteğe bağlı, ayrı bir onaydır)</small></h2>
           <p>{kvkk.acikRizaMetni}</p>
-          <p className="dfa-not">Açık rıza vermemeniz formu göndermenize engel değildir. Verdiğiniz rızayı form gönderilene kadar buradan geri alabilirsiniz.</p>
-          <form action={rizaIslemi} className="dfa-riza-eylem">
+          {rizaGeri
+            ? <p className="dfa-not">Açık rızanızı geri aldınız; geri alınan rıza bu bağlantı üzerinden yeniden verilemez. Bu, formu göndermenize engel değildir.</p>
+            : <p className="dfa-not">Açık rıza vermemeniz formu göndermenize engel değildir. Verdiğiniz rızayı form gönderilene kadar buradan geri alabilirsiniz.</p>}
+          {rizaGeri ? null : <form action={rizaIslemi} className="dfa-riza-eylem">
             {rizaVar
               ? <button type="submit" name="riza" value="geri" className="dfa-ikincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rızamı geri alıyorum"}</button>
               : <button type="submit" name="riza" value="ver" className="dfa-birincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rıza veriyorum"}</button>}
-          </form>
+          </form>}
           {rizaDurumu.mesaj ? <p className="dfa-uyari" data-ton={rizaDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{rizaDurumu.mesaj}</p> : null}
         </section>
       ) : null}

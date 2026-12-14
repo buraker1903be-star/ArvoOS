@@ -234,6 +234,9 @@ begin
     'aydinlatma_okundu_at', f.aydinlatma_okundu_at,
     'acik_riza_metni', coalesce(f.acik_riza_metni, case when a.aydinlatma_onay_at is not null then nullif(btrim(a.acik_riza_metni), '') end),
     'acik_riza', f.acik_riza_at is not null and f.acik_riza_geri_at is null,
+    -- Geri alınan rıza yeniden verilemez (arvo_docentlik_acik_riza); ekran bunu bilmeli, yoksa
+    -- "Açık rıza veriyorum" düğmesini gösterip veritabanı reddini hata diye yazıyordu.
+    'acik_riza_geri', f.acik_riza_geri_at is not null,
     'taslak', case when f.teslim_at is null then f.taslak else null end,
     'taslak_at', f.taslak_at,
     'belgeler', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'tur', g.tur, 'ad', g.ad, 'boyut', g.boyut) order by g.created_at)

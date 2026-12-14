@@ -528,11 +528,15 @@ describe("doçentlik ön değerlendirme", () => {
     await db.query(`update public.docentlik_kurum_ayarlari set aydinlatma=$2::jsonb, acik_riza_metni='Yurt dışı yedeklemeye rıza.', aydinlatma_surum=1, aydinlatma_onay_at=now() where organization_id=$1`, [KURUM, JSON.stringify(AYDINLATMA)]);
     await olustur(SATIS);
     await rol(db, "service_role");
-    assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.acik_riza, false);
+    const ilk = (await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f;
+    assert.deepEqual([ilk.acik_riza, ilk.acik_riza_geri], [false, false]);
     assert.equal((await tek(`select public.arvo_docentlik_acik_riza($1,true) as r`, [ANAHTAR])).r, true);
     assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.acik_riza, true);
     assert.equal((await tek(`select public.arvo_docentlik_acik_riza($1,false) as r`, [ANAHTAR])).r, false);
     await reddedilir(db, `select public.arvo_docentlik_acik_riza($1,true)`, [ANAHTAR], /yeniden verilemez/);
+    // Ekran "geri alındı"yı bu bayraktan çizer; olmazsa yeniden ver düğmesini gösterip ret alıyordu.
+    const geriAlinmis = (await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f;
+    assert.deepEqual([geriAlinmis.acik_riza, geriAlinmis.acik_riza_geri], [false, true]);
     await rol(db, "postgres");
     const r = await tek(`select acik_riza_at is not null as verildi, acik_riza_geri_at is not null as geri from public.docentlik_formlari where opportunity_id=$1`, [FIRSAT]);
     assert.deepEqual([r.verildi, r.geri], [true, true]);

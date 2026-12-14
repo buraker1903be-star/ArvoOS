@@ -55,3 +55,8 @@
   .dct-rapor > .talep-bas, .dct-eksoru { display: none; }
   .dct-rapor-sayfa { border: 0; padding: 0; width: auto; }
 }
+/* kayit-formu çekmecede iki sütunlu ızgara; ek soru listesi tek sütun akar (14.12.2026:
+   eskiden liste, uyarı ve gönder düğmesi yan yana diziliyordu). */
+.dct-eksoru form.kayit-formu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.dct-eksoru-eylem { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.dct-eksoru-eylem .dct-not { flex: 1 1 auto; }

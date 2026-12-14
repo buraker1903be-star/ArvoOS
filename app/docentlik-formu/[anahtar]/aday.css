@@ -235,3 +235,10 @@ html[data-theme="dark"] .dfa { --dfa-birincil: #2f6ae0; --dfa-birincil-hover: #4
   .dfa-ileri { margin-left: 0; }
 }
 .dfa-durum[data-durum="yayimlanmadi"] h1 { color: var(--trk-warning); }
+
+/* Üst çubuğun ortak kuralı (.trk-topbar-title, takip ekranından) çocukları sütuna diziyor, içindeki
+   her span'i soluk 12 px yapıyor ve telefonda gizliyordu: monogram kutusu marka metninin ÜSTÜNE
+   düşüyor, harfi de soluk görünüyordu. Bu ekranda logo + metin yan yana, harf birincil renk üstünde. */
+.trk-topbar-title.dfa-kurum { flex-direction: row; }
+.trk-topbar-title.dfa-kurum > span:not(.dfa-logo) { display: grid; }
+.trk-topbar-title .dfa-logo-harf { display: inline-grid; color: var(--dfa-birincil-yazi); font: 700 16px var(--trk-font); }
