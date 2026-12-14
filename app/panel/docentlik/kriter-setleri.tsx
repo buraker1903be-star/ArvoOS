@@ -249,6 +249,10 @@ function SetDetayi({ g, onaylayabilir, duzenleyebilir, temelAlanlar, donemler, s
         {duzenleyebilir && s.durum === "taslak" ? (
           <div className="dct-detay-eylem"><TaslakCekmecesi baslik="JSON'u düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /></div>
         ) : null}
+        {/* Onaylı sete değişiklik yeni sürümle başlar; telefonda satırda İşlemler hücresi olmadığı için burada da. */}
+        {duzenleyebilir && (kod === "onayli" || kod === "eski") ? (
+          <div className="dct-detay-eylem"><TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /></div>
+        ) : null}
       </div>
     </PanelDrawer>
   );
