@@ -108,6 +108,8 @@ async function kur(): Promise<Pg> {
       readFileSync(join(process.cwd(), "lib/docentlik/resmi/saglik-bilimleri.json"), "utf8"),
     ));
   }
+  /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_ARVOLAB_DIZIN) await db.exec(ARVOLAB_ARA_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
   await istatistikTopla(db);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
@@ -368,6 +370,22 @@ values ('${AKADEMIK}', 'abab4000-0000-4000-8000-000000001053', 'abab9000-0000-40
         '${AKADEMIK_SATIS}', 'Merve Arslan', 'abab1000-0000-4000-8000-000000000013', 'normal',
         'Veri dosyası müşteriden geldi; analiz planı sözleşmedeki gibi.', now() - interval '4 days')
 on conflict do nothing;
+`;
+
+/*
+  ARVOLAB ARA PAYLAŞIMI (14.12.2026) — `ARVOOS_ONIZLEME_ARVOLAB_DIZIN=<ArvoLab kopyası>`
+  (AKADEMIK + ISLER ile). Kurumun ArvoLab lisansı açık; İŞ-1006'nın
+  (Emre'nin işi, SZL-1053, müşteri Ayşe Çelik) sözleşmesine sabit takip
+  kodu AKM7L1 yazılıyor ki kabul betiği müşteri portalını açabilsin
+  (kod tetikleyicide verilen değerle kalır). ArvoLab tarafı boş başlar:
+  çalışma iş sayfasındaki düğmeyle açılır.
+*/
+const ARVOLAB_ARA_TOHUMU = `
+insert into public.organization_product_licenses
+  (organization_id, product, status, plan_code, current_period_start, current_period_end, updated_at)
+values ('${AKADEMIK}', 'arvolab', 'active', 'enterprise', now() - interval '10 days', now() + interval '20 days', now())
+on conflict (organization_id, product) do update set status = 'active', current_period_end = excluded.current_period_end;
+update public.crm_contracts set tracking_code = 'AKM7L1' where id = 'abab4000-0000-4000-8000-000000001053';
 `;
 
 /*

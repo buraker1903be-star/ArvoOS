@@ -31,6 +31,7 @@ import { MarkCustomerMessagesRead } from "./mark-messages-read";
 import { KanalDugmesi } from "../../crm/kayit-detay/kanal-dugmesi";
 import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
+import { ArvolabKarti } from "./arvolab-karti";
 import { AnindaForm, AnindaYedek } from "./aninda";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
 import { TEAM_BUCKET } from "../team-files-shared";
@@ -947,6 +948,11 @@ export default async function OperationDetailPage({
             </div>
           </section>
         ) : null}
+
+        {/* ArvoLab çalışması ve müşteriye yorumlu ara paylaşım (14.12.2026); lisans kapalıysa kart çizilmez. */}
+        <Suspense fallback={null}>
+          <ArvolabKarti organizationId={organizationId} isId={workflow.id} takip={takip} portalVar={Boolean(contract?.tracking_code)} />
+        </Suspense>
 
         {/*
           MÜŞTERİ MESAJLARI (07.12.2026). Kartta son üç mesajın önizlemesi;

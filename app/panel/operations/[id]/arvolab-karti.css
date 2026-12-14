@@ -1,0 +1,15 @@
+/* İş sayfasının ArvoLab kartı (14.12.2026, arvolab-karti.tsx). Kart iskeleti opd-kart5'ten. */
+.alk-govde{display:flex;flex-direction:column;gap:var(--sp-3)}
+.alk-durum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--sp-3);margin:0}
+.alk-durum>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.alk-durum dt{color:var(--muted);font-size:var(--os5-fs-meta)}
+.alk-durum dd{margin:0;color:var(--ink);font-size:var(--os5-fs-govde);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.alk-uyari{color:var(--warning);font-weight:var(--fw-semibold)}
+.alk-eylem{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.alk-alt-baslik{margin:var(--sp-2) 0 0;color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.alk-yorumlar{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:0;list-style:none}
+.alk-yorumlar li{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-duz)}
+.alk-yorumlar li[data-etkin="0"]{opacity:.75}
+.alk-yorumlar blockquote{margin:0;padding-left:10px;border-left:3px solid var(--info);color:var(--muted);font-size:var(--os5-fs-meta);font-style:italic;overflow-wrap:anywhere}
+.alk-yorumlar p{margin:0;color:var(--ink);font-size:var(--os5-fs-govde);line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.alk-yorumlar small{color:var(--muted);font-size:var(--os5-fs-meta)}

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from 
 import { respondToProposalFromTracking, type ProposalDecisionState, type TakipState } from "../../takip/actions";
 import { TakipSohbeti } from "../../takip/takip-sohbet";
 import { PortalSorular } from "./portal-sorular";
+import { PortalAraSurum } from "./portal-ara-surum";
 import type { PortalMarkasi } from "./portal-giris";
 import {
   currentPhaseLabel, describeStatus, FinanceSummary, formatDateTime, IconChat, IconChevron, IconClock, IconDoc, IconLock,
@@ -23,10 +24,12 @@ import { beklenenOzeti, siradakiAdim, sizdenBeklenenler } from "@/lib/portal-oze
   yenilenince zaten giriş ekranı açılır.
 */
 type Row = NonNullable<TakipState["result"]>;
-type Sekme = "genel" | "plan" | "belgeler" | "odemeler" | "mesajlar";
+type Sekme = "genel" | "plan" | "ara" | "belgeler" | "odemeler" | "mesajlar";
 const SEKMELER: { id: Sekme; ad: string }[] = [
   { id: "genel", ad: "Genel Bakış" },
   { id: "plan", ad: "İş Planı" },
+  /* ArvoLab ara sürümü (14.12.2026); yalnızca ekip bir sürüm paylaştıysa görünür. */
+  { id: "ara", ad: "Ara Sürüm" },
   { id: "belgeler", ad: "Dosyalar ve Belgeler" },
   { id: "odemeler", ad: "Ödemeler" },
   { id: "mesajlar", ad: "Mesajlar" },
@@ -81,6 +84,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     ...(links?.proposal_share_token ? [{ href: `/teklif/${links.proposal_share_token}`, ad: "Teklif belgesi", alt: links.proposal_no }] : []),
     ...(links?.contract_share_token ? [{ href: `/sozlesme/${links.contract_share_token}`, ad: "Sözleşme belgesi", alt: links.contract_no }] : []),
   ];
+  const sekmeler = row.araSurum ? SEKMELER : SEKMELER.filter((s) => s.id !== "ara");
   const mesajaGec = () => { setSekme("mesajlar"); setMesajOdak(true); };
 
   // Sekme listesi: ok tuşlarıyla gezilir (WAI-ARIA sekme deseni).
@@ -88,7 +92,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     const yon = olay.key === "ArrowRight" ? 1 : olay.key === "ArrowLeft" ? -1 : 0;
     if (!yon) return;
     olay.preventDefault();
-    const sonraki = SEKMELER[(i + yon + SEKMELER.length) % SEKMELER.length];
+    const sonraki = sekmeler[(i + yon + sekmeler.length) % sekmeler.length];
     setSekme(sonraki.id);
     sekmeRefleri.current[sonraki.id]?.focus();
   };
@@ -154,7 +158,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
         </dl>
 
         <div className="prt-sekmeler" role="tablist" aria-label="Dosya bölümleri">
-          {SEKMELER.map((s, i) => (
+          {sekmeler.map((s, i) => (
             <button
               key={s.id}
               ref={(el) => { sekmeRefleri.current[s.id] = el; }}
@@ -170,6 +174,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
             >
               {s.ad}
               {s.id === "genel" && beklenenler.length ? <span className="prt-rozet" aria-label={`${beklenenler.length} bekleyen`}>{beklenenler.length}</span> : null}
+              {s.id === "ara" && row.araSurum?.yorumlar.length ? <span className="prt-sayi">{row.araSurum.yorumlar.length}</span> : null}
               {s.id === "mesajlar" && row.messages.length ? <span className="prt-sayi">{row.messages.length}</span> : null}
             </button>
           ))}
@@ -249,6 +254,8 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
                 </ol>
               ) : <p className="trk-plan-empty">Ara teslim takvimi henüz paylaşılmadı.</p>}
             </section>
+          ) : sekme === "ara" && row.araSurum ? (
+            <PortalAraSurum kod={row.tracking_code} ilk={row.araSurum} />
           ) : sekme === "belgeler" ? (
             <section className="trk-card trk-docs-card" aria-labelledby="prt-belgeler-baslik">
               <div className="trk-card-head"><h2 id="prt-belgeler-baslik">Dosyalar ve belgeler</h2></div>

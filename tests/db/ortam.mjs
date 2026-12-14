@@ -146,6 +146,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261213213533_docentlik_demo_ve_resmi_kaynak.sql",
   // 14.12.2026: kriter seti onayı rol yerine açık atamaya bağlı (docentlik_kriter_uzmanlari). Canlıya UYGULANMADI.
   "20261214060010_docentlik_kriter_onay_atamasi.sql",
+  // 14.12.2026: takip kodundan işe çözüm + müşterinin ArvoLab ara sürüm yorumu için operasyon bildirimi. Canlıya UYGULANMADI.
+  "20261214083638_arvolab_ara_surum_takip.sql",
 ];
 
 /*

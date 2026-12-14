@@ -66,6 +66,9 @@ const nextConfig: NextConfig = {
             /* Konsol kabuğu yönetim host'una bağlı; önizlemede
                localhost da yönetim host'u sayılıyor. */
             "@/lib/site/host-rules": "./scripts/onizleme/host-rules.ts",
+            /* ArvoLab ara paylaşımı (14.12.2026): ARVOOS_ONIZLEME_ARVOLAB_DIZIN
+               verilirse ArvoLab şemasını kuran ikinci PGlite'a bağlanır. */
+            "@/lib/arvolab-ara-istemci": "./scripts/onizleme/arvolab-ara-istemci.ts",
           },
         },
       }

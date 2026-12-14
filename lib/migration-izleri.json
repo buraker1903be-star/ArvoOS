@@ -812,5 +812,18 @@
         "ad": "public.docentlik_kriter_setini_dogrula"
       }
     ]
+  },
+  {
+    "migration": "20261214083638_arvolab_ara_surum_takip",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_is"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_ara_surum_yorumu_bildir"
+      }
+    ]
   }
 ]
