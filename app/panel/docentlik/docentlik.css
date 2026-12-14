@@ -240,6 +240,10 @@
   /* Telefonda set satırının İşlemler hücresi yok: dokunuş detay çekmecesini açar, "Yeni sürüm oluştur" orada. Hücre satıra sığmaya çalışıp başlığı sıfır genişliğe itiyordu (14.12.2026). */
   /* Eskiden yalnızca mobil-uygulama.css'i geçecek özgüllükteydi; mobil-satir.css'in tr:has(>td.mobil-satir) kuralı hücreyi yine gösteriyordu. */
   .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody tr:has(> td.mobil-satir) > td.crm-table-actions { display: none; }
+  /* Set başlığı (alan · dönem · sürüm) kesilmez: dönem ve sürüm ayırt edici bilgi. Eskiden uzun durum etiketinin ("Dönem belgesi bekleniyor") yanında "Sağlık Bili…"ye iniyordu; etiket artık alt satıra geçiyor. */
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-ust { flex-wrap: wrap; row-gap: 4px; }
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-baslik { flex-basis: 100%; }
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-baslik-metin { white-space: normal; }
   .dct-tablo { overflow-x: visible; }
   .dct-tablo .crm-data-table { display: block; width: 100%; min-width: 0; max-width: 100%; border-collapse: separate; }
   .dct-tablo .crm-data-table tbody tr { box-shadow: none; }
