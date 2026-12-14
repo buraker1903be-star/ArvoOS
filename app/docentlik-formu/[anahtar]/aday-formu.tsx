@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import {
   BELGE_TURLERI, DIL_SINAVLARI, DOKTORA_TURLERI, FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, UNVANLAR,
@@ -37,9 +36,9 @@ function eksikAdimi(eksik: string): number {
   return ADIMLAR.length - 1;
 }
 
-function Gonder({ children, bekleyen, className, formAction }: { children: string; bekleyen: string; className: string; formAction?: (fd: FormData) => void }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" className={className} formAction={formAction} disabled={pending} aria-busy={pending}>{pending ? bekleyen : children}</button>;
+/* Bekleme durumu useActionState'ten gelir: form artık action ile değil onSubmit ile gönderiliyor (aşağıda) ve useFormStatus onu görmez. */
+function Gonder({ children, bekleyen, className, eylem, bekliyor, kilitli }: { children: string; bekleyen: string; className: string; eylem: "taslak" | "teslim"; bekliyor: boolean; kilitli: boolean }) {
+  return <button type="submit" className={className} data-eylem={eylem} disabled={kilitli} aria-busy={bekliyor}>{bekliyor ? bekleyen : children}</button>;
 }
 
 /*
@@ -66,8 +65,26 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
   taslakAn: string | null;
 }) {
   const [adim, setAdim] = useState(0);
-  const [taslakDurumu, taslakKaydet] = useActionState(taslakEylemi, BOS_ISLEM);
-  const [teslimDurumu, teslimEt] = useActionState(teslimEylemi, BOS_ISLEM);
+  const [taslakDurumu, taslakKaydet, taslakBekliyor] = useActionState(taslakEylemi, BOS_ISLEM);
+  const [teslimDurumu, teslimEt, teslimBekliyor] = useActionState(teslimEylemi, BOS_ISLEM);
+  /*
+    Form onSubmit ile gönderilir, <form action> ile DEĞİL (14.12.2026). React 19, action'a
+    bağlı formun kontrolsüz alanlarını eylem bitince ilk değerlerine (sayfa açıldığındaki
+    taslağa) döndürüyor. Eskiden eksik alanla "Gönder"e ya da "Taslağı kaydet"e basan adayın
+    o oturumda yazdıkları ekrandan siliniyordu; düzeltip yeniden gönderdiğinde de boşalan
+    alanlar gidiyordu (WebKit kabulünde yayınlar ve doktora tarihi rapora ulaşmadı).
+    startTransition içinde çağrılan eylem formu sıfırlamaz. Hangi eylemin çalışacağını basılan
+    düğme söyler; Enter'la örtük gönderimde tarayıcı ilk gönder düğmesini (Taslağı kaydet)
+    seçiyor, eskiden de öyleydi.
+  */
+  const gonderimde = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const dugme = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    const veri = new FormData(e.currentTarget);
+    const taslakMi = dugme?.dataset.eylem === "taslak";
+    startTransition(() => (taslakMi ? taslakKaydet : teslimEt)(veri));
+  };
+  const gonderiliyor = taslakBekliyor || teslimBekliyor;
   const [belgeDurumu, belgeIslemi, belgeBekliyor] = useActionState(belgeEylemi, BOS_BELGE);
   const [rizaDurumu, rizaIslemi, rizaBekliyor] = useActionState(rizaEylemi, BOS_RIZA);
   const rizaVar = rizaDurumu.rizaVar ?? kvkk.acikRiza;
@@ -158,7 +175,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
         </div>
       ) : null}
 
-      <form id="dfa-form" ref={formRef} className="dfa-form" action={teslimEt} noValidate>
+      <form id="dfa-form" ref={formRef} className="dfa-form" onSubmit={gonderimde} noValidate>
         <section className="dfa-adim-kart" hidden={adim !== 0} aria-labelledby="dfa-adim-0">
           <h2 id="dfa-adim-0">{ADIMLAR[0]}</h2>
           {/* Ad ve e-posta danışmanınızın kaydından gelir; formda yeniden sorulmaz (KVKK: yalnızca gereken veri). */}
@@ -306,7 +323,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
             <Alan etiket="Belge türü"><select name="belge_tur" form="dfa-belge" defaultValue="cv">{BELGE_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
             <Alan etiket="Dosya"><input type="file" name="belge" form="dfa-belge" accept="application/pdf,image/jpeg,image/png,.docx" /></Alan>
           </div>
-          {/* useFormStatus en yakın ÜST formu okur (ana form); belge formunun durumu useActionState'ten. */}
+          {/* Belge düğmesi ayrı forma (dfa-belge) bağlı; durumu o formun useActionState'inden. */}
           <button type="submit" form="dfa-belge" className="dfa-ikincil" disabled={belgeBekliyor} aria-busy={belgeBekliyor}>{belgeBekliyor ? "İşleniyor…" : "Belgeyi yükle"}</button>
           {belgeDurumu.mesaj ? <p className="dfa-uyari" data-ton={belgeDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{belgeDurumu.mesaj}</p> : null}
           {belgeler.length ? (
@@ -335,10 +352,10 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
             scroll-padding ile çubuğun üstünde kalır. */}
         <div className="dfa-cubuk">
           {adim > 0 ? <button type="button" className="dfa-ikincil dfa-geri" onClick={() => git(adim - 1)}>Geri</button> : null}
-          <Gonder className="dfa-ikincil" formAction={taslakKaydet} bekleyen="Kaydediliyor…">Taslağı kaydet</Gonder>
+          <Gonder className="dfa-ikincil" eylem="taslak" bekliyor={taslakBekliyor} kilitli={gonderiliyor} bekleyen="Kaydediliyor…">Taslağı kaydet</Gonder>
           {adim < sonAdim
             ? <button type="button" className="dfa-birincil dfa-ileri" onClick={() => git(adim + 1)}>Devam et</button>
-            : <Gonder className="dfa-birincil dfa-ileri" bekleyen="Gönderiliyor…">Gönder</Gonder>}
+            : <Gonder className="dfa-birincil dfa-ileri" eylem="teslim" bekliyor={teslimBekliyor} kilitli={gonderiliyor} bekleyen="Gönderiliyor…">Gönder</Gonder>}
         </div>
         {kayitSaati ? <p className="dfa-kayit">Son kayıt: {kayitSaati}</p> : null}
       </form>
