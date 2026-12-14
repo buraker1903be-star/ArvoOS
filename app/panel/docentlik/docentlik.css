@@ -238,7 +238,8 @@
 */
 @media (max-width: 760px) {
   /* Telefonda set satırının İşlemler hücresi yok: dokunuş detay çekmecesini açar, "Yeni sürüm oluştur" orada. Hücre satıra sığmaya çalışıp başlığı sıfır genişliğe itiyordu (14.12.2026). */
-  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.crm-table-actions { display: none; }
+  /* Eskiden yalnızca mobil-uygulama.css'i geçecek özgüllükteydi; mobil-satir.css'in tr:has(>td.mobil-satir) kuralı hücreyi yine gösteriyordu. */
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody tr:has(> td.mobil-satir) > td.crm-table-actions { display: none; }
   .dct-tablo { overflow-x: visible; }
   .dct-tablo .crm-data-table { display: block; width: 100%; min-width: 0; max-width: 100%; border-collapse: separate; }
   .dct-tablo .crm-data-table tbody tr { box-shadow: none; }
