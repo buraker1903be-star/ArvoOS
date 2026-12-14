@@ -272,11 +272,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const paketUrunleri: PaketUrunu[] = USD_URUNLER.map((kod) => {
     const p = subscriptions.find((x) => x.code === kod);
     const abone = Boolean(p?.abone);
-    const mevcut = abone ? mevcutUsdPaketi(kod, license?.plan_code ?? organization.plan_code) : null;
+    const planKodu = license?.plan_code ?? organization.plan_code;
+    const mevcut = abone ? mevcutUsdPaketi(kod, planKodu) : null;
+    // ArvoOS'ta mevcut paketin ADI sol karttaki gibi kendi TL paketinden ("Özel kurum"); USD karşılığı yalnız varsa kullanılır.
+    const mevcutAd = abone && kod === "arvoos" ? paketAdi(planKodu) : null;
     const durum = !p || !abone ? "Abone değil"
-      : mevcut ? `${PAKET_ADI[mevcut]} · ${durumAdi(p.status)}${p.feeBirimi === "TRY" ? " · TL" : ""}`
-      : `Abone · ${durumAdi(p.status)}`;
-    return { kod, ad: p?.name ?? productName(kod), rozet: p?.badge ?? kod.slice(0, 2).toUpperCase(), abone, durum, mevcut };
+      : `${mevcutAd ?? (mevcut ? PAKET_ADI[mevcut] : "Abone")} · ${durumAdi(p.status)}${p.feeBirimi === "TRY" ? " · TL" : ""}`;
+    return { kod, ad: p?.name ?? productName(kod), rozet: p?.badge ?? kod.slice(0, 2).toUpperCase(), abone, durum, mevcut, mevcutAd };
   });
   const paketBedeli = Number(license?.monthly_fee ?? 0);
   const arvoosBirimi = paraBirimiCoz(license?.para_birimi ?? "TRY") ?? "TRY";

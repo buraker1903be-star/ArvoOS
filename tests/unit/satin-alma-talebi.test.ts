@@ -17,7 +17,9 @@ describe("satın alma talebi", () => {
   });
 
   test("ArvoOS TL paketinin karşılığı; öteki ürünlerde uydurulmaz", () => {
-    assert.equal(mevcutUsdPaketi("arvoos", "enterprise"), "pro");
+    // Özel kurum kataloğun dışında (14.12.2026): Pro sayılmaz, hiçbir USD paketi "mevcut" olmaz.
+    assert.equal(mevcutUsdPaketi("arvoos", "enterprise"), null);
+    assert.deepEqual((["standart", "plus", "pro"] as const).map((p) => paketEylemi(true, mevcutUsdPaketi("arvoos", "enterprise"), p)), ["degistir", "degistir", "degistir"]);
     assert.equal(mevcutUsdPaketi("arvoos", "starter"), "standart");
     assert.equal(mevcutUsdPaketi("arvoos", "bilinmeyen"), null);
     assert.equal(mevcutUsdPaketi("arvolab", "enterprise"), null);

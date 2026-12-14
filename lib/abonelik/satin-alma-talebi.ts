@@ -30,11 +30,17 @@ export const USD_ODEME = { acik: false, neden: "Kartla USD ödeme henüz açılm
 
 /*
   Mevcut TL paketinin USD kataloğundaki karşılığı (usd-katalog.ts'teki
-  eşleme): Başlangıç → Standart, Kurumsal → Plus, Özel kurum → Pro.
-  Yalnızca ArvoOS'ta paket kodu var; ArvoLab ve ArvoCal lisans satırında
-  paket yok, karşılığı bilinmiyor (null) ve uydurulmaz.
+  eşleme): Başlangıç → Standart, Kurumsal → Plus. Yalnızca ArvoOS'ta
+  paket kodu var; ArvoLab ve ArvoCal lisans satırında paket yok,
+  karşılığı bilinmiyor (null) ve uydurulmaz.
+
+  Özel kurum (enterprise) KARŞILIKSIZ (14.12.2026, kurum sahibinin
+  kararı): teklif usulü, kendi fiyatı ve kotasıyla süren bir paket.
+  Eskiden Pro'ya eşleniyordu; AkademikMerkez'in ₺4.500'lük Özel kurum
+  aboneliği sağ kartta "Pro · Aktif" ve Pro paketinde "Mevcut paketiniz"
+  görünüyor, sol kartta ise "Özel kurum paketi" yazıyordu.
 */
-const ARVOOS_KARSILIK: Record<string, UsdPaket> = { starter: "standart", professional: "plus", enterprise: "pro" };
+const ARVOOS_KARSILIK: Record<string, UsdPaket> = { starter: "standart", professional: "plus" };
 export function mevcutUsdPaketi(urun: UsdUrun, planKodu: string | null | undefined): UsdPaket | null {
   return urun === "arvoos" && planKodu ? ARVOOS_KARSILIK[planKodu] ?? null : null;
 }
