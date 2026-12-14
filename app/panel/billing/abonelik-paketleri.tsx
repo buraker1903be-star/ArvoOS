@@ -71,7 +71,7 @@ export function AbonelikPaketleri({ urunler, yonetebilir, varsayilan }: { urunle
 
       {urun.abone && !urun.mevcut && urun.mevcutAd ? (
         /* Özel kurum gibi katalog dışı paket (14.12.2026): üç USD paketinden hiçbiri "Mevcut paketiniz" değil; mevcut paket burada adıyla. */
-        <p className="abk-pk-mevcut">Mevcut paketiniz: <b>{urun.mevcutAd}</b> · kendi fiyatı ve kotasıyla sürer; aşağıdaki USD paketlerinin karşılığı değildir.</p>
+        <p className="abk-pk-mevcut" title="Kendi fiyatı ve kotasıyla sürer">Mevcut paketiniz: <b>{urun.mevcutAd}</b> · TL · USD paketlerinin karşılığı değil</p>
       ) : null}
       <ul className="abk-pk-paketler" aria-label={`${urun.ad} paketleri`} data-urun={urun.kod}>
         {USD_KATALOG.filter((s) => s.urun === urun.kod).map((s) => {

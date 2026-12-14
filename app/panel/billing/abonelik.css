@@ -232,5 +232,5 @@
 }
 /* "Satın alma talebi oluştur" dar paket sütununda kesiliyordu (165 px düğme); iki satıra dengeli kırılır. */
 .panel-root.os-yanli .abk-pk-eylem button{height:auto;min-height:var(--os5-kontrol-h-sik,32px);padding-block:6px;line-height:1.2;white-space:normal;text-wrap:balance}
-.os-root .abk-pk-mevcut{margin:0;padding:var(--sp-2) var(--sp-3);border-left:3px solid var(--success);border-radius:var(--r-sm);background:var(--success-soft);color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .abk-pk-mevcut{margin:0;padding:6px var(--sp-3);border-left:3px solid var(--success);border-radius:var(--r-sm);background:var(--success-soft);color:var(--ink-soft);font-size:var(--fs-sm)}
 .os-root .abk-pk-mevcut b{color:var(--ink);font-weight:var(--fw-semibold)}
