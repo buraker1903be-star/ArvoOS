@@ -76,8 +76,10 @@ export type KriterSetiSatiri = {
   tur: "resmi" | "demo"; donem_belgesi_url: string | null;
   kaynak_adi: string | null; kaynak_url: string | null; kaynak_tarihi: string | null;
   dogrulayan_ad: string | null; dogrulama_at: string | null; dogrulama_notu: string | null; created_at: string;
+  /** Kural kural uzman incelemesi (20261214201205): yer → karar. Okurken lib/docentlik/kriter-durumu → incelemeleriOku. */
+  kural_incelemeleri: unknown;
 };
-export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,tur,donem_belgesi_url,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at";
+export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,tur,donem_belgesi_url,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at,kural_incelemeleri";
 
 /* Demo setin ekrandaki adı: örnek tablo hiçbir yerde resmî kriter gibi görünmesin. */
 export const DEMO_ETIKETI = "Demo · Resmî doğrulama bekliyor";

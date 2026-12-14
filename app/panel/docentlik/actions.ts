@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
+import { dogrulamaOzeti, incelemeleriOku, onayEngeli } from "@/lib/docentlik/kriter-durumu";
 import { kimlikMi } from "@/lib/kimlik";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aydinlatmaAyari, docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
@@ -149,10 +150,10 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   }
   const id = metin(formData, "set_id", 80);
   if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
-  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem,donem_belgesi_url,kurallar")
+  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem,donem_belgesi_url,kurallar,kural_incelemeleri")
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (okumaHatasi) throw new Error("Kriter seti okunamadı: " + okumaHatasi.message);
-  const s = set as { tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown } | null;
+  const s = set as { tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown; kural_incelemeleri: unknown } | null;
   if (!s) throw new Error("Kriter seti bulunamadı.");
   if (s.tur === "demo") throw new Error("Demo kriter seti onaylanamaz; resmî ÜAK belgesinden bir set hazırlayın.");
   // Başka dönemin tablosundan hazırlanan set Deneme'dir (veritabanı da reddeder: arvo_docentlik_deneme_seti_mi).
@@ -171,6 +172,13 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   const sonuc = kaynaklariDenetle(kurallar!, await kriterBelgeleri(supabase, membership.organization_id, kurallarinKaynaklari(kurallar!).map((y) => y.kaynak?.url ?? "")));
   const sorunlu = sonuc.sonuclar.filter((r) => r.durum !== "tamam");
   if (sorunlu.length) throw new Error(`Kaynak denetimi geçmedi (${sorunlu.length} kural): ${sorunlu.slice(0, 4).map((r) => `${r.etiket} — ${r.aciklama}`).join("; ")}.`);
+  /*
+    Kural kural uzman incelemesi (14.12.2026, 20261214201205): her kural
+    atanmış uzmanca "uygun" işaretlenmiş olmalı. Veritabanı tetikleyicisi
+    aynı kuralı onay anında uygular; burada nedeni Türkçe ve sayıyla.
+  */
+  const engel = onayEngeli(s, dogrulamaOzeti(sonuc.sonuclar, incelemeleriOku(s.kural_incelemeleri)));
+  if (engel) throw new Error(`Onaylanamaz: ${engel}`);
   if (formData.get("karsilastirdim") !== "on") throw new Error("Resmî metinle madde madde karşılaştırdığınızı onaylayın.");
   const url = metin(formData, "kaynak_url", 500);
   if (!/^https:\/\/\S+\.\S+/.test(url)) throw new Error("Resmî kaynağın https ile başlayan adresini yazın.");
@@ -186,6 +194,38 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
 }
 export async function kriterSetiniDogrula(formData: FormData) {
   return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır");
+}
+
+/*
+  Kural incelemesi (14.12.2026): atanmış kriter onay uzmanı bir ya da
+  birkaç kuralı "uygun" / "uyuşmuyor" işaretler ya da kararı geri alır.
+  Rol yetmez: uzman listesi burada ve veritabanında
+  (docentlik_kriter_kurali_incele) ayrı ayrı sorulur; dönem eşleşmesi ve
+  setin taslak olması da veritabanında. "Görünenlerin tümü uygun"
+  yalnızca otomatik denetimi TAMAM olan kurallar için gönderilir (ekran).
+*/
+async function kuralIncele__impl(formData: FormData): Promise<void> {
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.kullan");
+  if (!(await kriterUzmanlari(supabase, membership.organization_id)).some((u) => u.user_id === userId)) {
+    throw new Error("Kuralları yalnızca kurumun atadığı kriter onay uzmanı inceleyebilir.");
+  }
+  const id = metin(formData, "set_id", 80);
+  if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
+  const karar = metin(formData, "karar", 10);
+  if (karar !== "uygun" && karar !== "uyusmaz" && karar !== "sil") throw new Error("Geçersiz karar.");
+  const yerler = [...new Set(formData.getAll("yer").map((y) => String(y).trim().slice(0, 120)).filter(Boolean))];
+  if (!yerler.length) throw new Error("İncelenecek kuralı seçin.");
+  const notu = metin(formData, "notu", 500);
+  if (karar === "uyusmaz" && notu.length < 3) throw new Error("Uyuşmazlığın nedenini yazın (belgede ne yazıyor?).");
+  const { error } = await supabase.rpc("docentlik_kriter_kurali_incele", { p_id: id, p_yerler: yerler, p_karar: karar, p_notu: notu || null });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  await flashSuccess(karar === "sil" ? "İnceleme kararı geri alındı"
+    : karar === "uygun" ? (yerler.length > 1 ? `${yerler.length} kural uygun işaretlendi` : "Kural uygun işaretlendi")
+    : "Kural uyuşmazlık olarak işaretlendi; düzeltilmiş yeni taslak gerekir");
+}
+export async function kuralIncele(formData: FormData) {
+  return runPanelAction(() => kuralIncele__impl(formData));
 }
 
 /* Kriter onay uzmanı ata / kaldır: yönetim kararı (crm.docentlik.kriter, RLS'te owner/admin). */

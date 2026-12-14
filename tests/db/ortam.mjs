@@ -152,6 +152,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261214095849_docentlik_pdf_kaynak_ve_uzman_karsilastirma.sql",
   // 14.12.2026: aday formunda KVKK aydınlatma metni (kurum onayı, adayın okuması, ayrı açık rıza) ve rapor numarası. Canlıya UYGULANMADI.
   "20261214175317_docentlik_kvkk_aydinlatma_ve_rapor.sql",
+  // 14.12.2026: kriter setinde kural kural uzman incelemesi (uygun / uyuşmuyor); bütün kurallar "uygun" olmadan onay yok, kurallar değişince inceleme sıfırlanır. Canlıya UYGULANMADI.
+  "20261214201205_docentlik_kural_incelemesi.sql",
 ];
 
 /*

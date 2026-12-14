@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { VazgecDugmesi } from "../components/vazgec-dugmesi";
@@ -20,14 +21,21 @@ type Talep = { id: string; baslik: string; musteri: string; eposta: string };
   teslim alınır ama ön puan "Kriter doğrulaması bekleniyor" kalır.
   "Deneme (test verisi)" işaretli bağlantı onaylı set yoksa demo setle
   puanlanır; demo puan gerçek adaya hiçbir koşulda verilmez.
+
+  KVKK uyarısı (14.12.2026): kurumun aydınlatma metni onaylı değilse
+  bağlantı açılmaz; uyarı formun başında. Eskiden yalnızca sayfanın
+  üstündeydi ve Kriter setleri sekmesinde de görünüyordu — bağlantıyla
+  ilgisi olmayan sekmede kalabalık, bağlantıyı oluşturan kişinin baktığı
+  yerde yoktu.
 */
-export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, demolar, onSecili }: {
+export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, demolar, onSecili, aydinlatmaOnayli }: {
   talepler: Talep[];
   temelAlanlar: string[];
   donemler: { deger: string; ad: string }[];
   dogrulanmis: string[];
   demolar: string[];
   onSecili: string;
+  aydinlatmaOnayli: boolean;
 }) {
   const ilk = talepler.find((t) => t.id === onSecili);
   const [talep, setTalep] = useState(ilk?.id ?? "");
@@ -58,6 +66,11 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
     >
       <form action={baglantiOlustur} className="panel-form kayit-formu dct-form">
         <div className="dct-form-govde">
+          {aydinlatmaOnayli ? null : (
+            <p className="dct-not" data-ton="bekliyor" role="status">
+              KVKK aydınlatma metni onaylı değil: bağlantı oluşturulamaz ve aday formu açılmaz. <Link href="/panel/docentlik?sekme=aydinlatma">Aydınlatma metnine git</Link>
+            </p>
+          )}
           <label className="dct-etiket">
             <span>CRM talebi<b className="req" aria-hidden="true">*</b></span>
             <AramaliSecici kip="secim" name="opportunity_id" listeEtiketi="CRM talepleri" placeholder="Müşteri ya da talep adıyla arayın"

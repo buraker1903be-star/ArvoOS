@@ -49,8 +49,12 @@ export type YayinSuzgeci = {
   koşul) ve bent + alıntıyla: alıntının o sayfada geçtiği yüklenen PDF'in
   metniyle denetlenir (lib/docentlik/kaynak-denetimi.ts). Eskiden yalnızca
   madde ve koşullarda bağlantı + sayfa isteniyordu.
+
+  `belirsiz` (14.12.2026): ArvoAI değeri metinden kesin okuyamadıysa
+  (tablo sütunu kaymış, iki okuma mümkün) nedenini buraya yazar. Böyle
+  bir kural uzman incelemesine düşer; "doğrulandı" sayılmaz.
 */
-export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string };
+export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string; belirsiz?: string };
 
 export type KriterKurallari = {
   /** Setin hazırlandığı resmî belge (yalnızca gösterim). */

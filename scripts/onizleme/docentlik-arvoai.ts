@@ -31,7 +31,16 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: A
     throw new Error("Önizlemede ArvoAI çağrılmaz; yalnızca kayıtlı ÜAK belgesi (Tablo 10 · Sağlık Bilimleri) okunabilir.");
   }
   if (girdi.temelAlan !== "Sağlık Bilimleri") throw new Error("Önizleme kaydı yalnızca Sağlık Bilimleri temel alanı için.");
-  return { kurallar: structuredClone(kayit.kurallar), saglayici: "ArvoAI · önizleme kaydı", model: null };
+  /*
+    "Belirsiz" işaretinin akışı önizlemede görünsün diye (14.12.2026) kayıttaki
+    h-indeksi kuralına bir örnek işaret eklenir; metni önizleme örneği olduğunu
+    söyler, ArvoAI'nın gerçek bir okuması gibi sunulmaz. Kural uzman
+    incelemesine düşer; uzman "uygun" deyince kapanır.
+  */
+  const kurallar = structuredClone(kayit.kurallar) as { faaliyetler?: { alan: string; kaynak?: { belirsiz?: string } }[] };
+  const h5 = kurallar.faaliyetler?.find((f) => f.alan === "h5");
+  if (h5?.kaynak) h5.kaynak.belirsiz = "Önizleme örneği: tablodaki puan sütunu bu satırda iki satıra bölünmüş; uzman sayfayla karşılaştırmalı.";
+  return { kurallar, saglayici: "ArvoAI · önizleme kaydı", model: null };
 }
 
 /* Ek soru taslağı önizlemede ÇAĞRILMAZ: kayıtlı bir yanıt yok ve sahte bir "ArvoAI yazdı" üretilmez. */

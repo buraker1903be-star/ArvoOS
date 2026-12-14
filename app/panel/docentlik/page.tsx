@@ -15,7 +15,8 @@ import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo, S
 import { kimlikMi } from "@/lib/kimlik";
 import { simdi } from "../os/genel-bakis";
 import { YeniBaglantiCekmecesi } from "./yeni-baglanti";
-import { KriterSetleri } from "./kriter-setleri";
+import { KriterSetleri, setGorunumu, type KriterSuzgeci } from "./kriter-setleri";
+import { SET_DURUM_SIRASI, type SetDurumKodu } from "@/lib/docentlik/kriter-durumu";
 import { AydinlatmaAyariBolumu } from "./aydinlatma-ayari";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
@@ -105,6 +106,25 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     for (const { s, k } of okunan) if (k) denetimler[s.id] = kaynaklariDenetle(k, belgeler);
   }
 
+  /*
+    Kriter süzgeci (14.12.2026): temel alan, başvuru dönemi ve durum.
+    Setler bellekte süzülüyor — bilerek: durum (dönem belgesi bekleniyor,
+    uzman incelemesi…) kuralların ve belgenin içinden türetiliyor, SQL'de
+    yoktur; bir kurumun seti alan × dönem × sürüm kadardır (onlarca), satır
+    tavanına yaklaşmaz. Sekmenin sayısı süzgeçsiz toplamdır.
+  */
+  const kriterSuzgeci: KriterSuzgeci = {
+    alan: (TEMEL_ALANLAR as readonly string[]).includes(parametreler.alan ?? "") ? parametreler.alan! : "",
+    donem: /^\d{4}-(03|10)$/.test(parametreler.donem ?? "") ? parametreler.donem! : "",
+    durum: (SET_DURUM_SIRASI as string[]).includes(parametreler.durum ?? "") ? (parametreler.durum as SetDurumKodu) : "",
+  };
+  const gorunumler = kriterSekmesi
+    ? setler.map((s) => setGorunumu(s, denetimler[s.id] ?? null))
+      .filter((g) => (!kriterSuzgeci.alan || g.s.temel_alan === kriterSuzgeci.alan) && (!kriterSuzgeci.donem || g.s.donem === kriterSuzgeci.donem) && (!kriterSuzgeci.durum || g.kod === kriterSuzgeci.durum))
+      .sort((a, b) => SET_DURUM_SIRASI.indexOf(a.kod) - SET_DURUM_SIRASI.indexOf(b.kod) || a.s.temel_alan.localeCompare(b.s.temel_alan, "tr") || b.s.donem.localeCompare(a.s.donem) || b.s.surum - a.s.surum)
+    : [];
+  const cikar = kriterSekmesi && kimlikMi(parametreler.cikar ?? "") ? setler.find((s) => s.id === parametreler.cikar) ?? null : null;
+
   // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
   const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
     .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300);
@@ -146,6 +166,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
             dogrulanmis={[...dogrulanmis]}
             demolar={[...demolar]}
             onSecili={onSecili}
+            aydinlatmaOnayli={Boolean(ayar.onayAt)}
           />
         </div>
       </header>
@@ -156,7 +177,8 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
         { kimlik: "aydinlatma", etiket: ayar.onayAt ? "Aydınlatma metni" : "Aydınlatma metni · onay bekliyor", href: "/panel/docentlik?sekme=aydinlatma", secili: kvkkSekmesi },
       ]} />
 
-      {!kvkkSekmesi && !ayar.onayAt ? (
+      {/* KVKK uyarısı yalnızca Aday formları sekmesinde ve bağlantı çekmecesinde (14.12.2026); kriter setleri adaya bağlantı açmıyor. */}
+      {!kvkkSekmesi && !kriterSekmesi && !ayar.onayAt ? (
         <p className="dct-not" data-ton="bekliyor" role="status">
           KVKK aydınlatma metni onaylı değil: aday formları açılmaz ve yeni bağlantı oluşturulamaz. <Link href="/panel/docentlik?sekme=aydinlatma">Aydınlatma metnine git</Link>
         </p>
@@ -165,7 +187,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       {kvkkSekmesi ? (
         <AydinlatmaAyariBolumu ayar={ayar} kurum={kurumBilgisi} duzenleyebilir={izin("crm.docentlik.kriter")} />
       ) : kriterSekmesi ? (
-        <KriterSetleri setler={setler} denetimler={denetimler} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+        <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">

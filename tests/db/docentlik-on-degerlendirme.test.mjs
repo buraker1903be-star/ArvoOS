@@ -34,6 +34,10 @@
      yalnızca service_role üzerinden puanlanır (istemci kendi puanını
      yazamaz); uzman madde madde hesap girer, fark AÇIKKEN değerlendirme
      kapanmaz, kapandıktan sonra hesap değişmez; deneme formu kapanmaz.
+ 11. (20261214201205) Onaydan önce atanmış uzman her kuralı "uygun" ya da
+     gerekçeli "uyuşmuyor" inceler; rol yetmez, dönemle eşleşmeyen belgeli
+     set incelenmez, kurallar değişince inceleme sıfırlanır, onaylı setin
+     incelemesi değişmez.
 */
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -132,8 +136,23 @@ async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, ku
   await rol(db, "authenticated", SAHIP);
   const { id } = await tek(`select public.docentlik_kriter_taslagi_kaydet($1,null,'Sağlık Bilimleri',$2,'Sağlık Bilimleri · ÜAK',$3::jsonb,$4) as id`, [KURUM, donem, kurallar, belge]);
   if (dogrula) await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+  if (dogrula) await hepsiUygun(id, SAHIP);
   if (dogrula) await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK Doçentlik Başvuru Şartları — Sağlık Bilimleri','https://www.uak.gov.tr/ornek',$2::date,'Madde madde karşılaştırıldı')`, [id, "2026-11-01"]);
   return id;
+}
+
+/** Setin bütün kural yerleri (veritabanının sayımıyla). */
+async function yerler(id) {
+  await rol(db, "postgres");
+  const { y } = await tek(`select array_agg(r.yer order by r.yer) as y from public.docentlik_kriter_setleri s, private.arvo_docentlik_kural_kaynaklari(s.kurallar) r where s.id=$1`, [id]);
+  return y;
+}
+
+/* 20261214201205: onaydan önce atanmış uzman her kuralı "uygun" inceler. Çağıran uzman atanmış olmalı. */
+async function hepsiUygun(id, uzman) {
+  const y = await yerler(id);
+  await rol(db, "authenticated", uzman);
+  await db.query(`select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [id, y]);
 }
 
 const ON_PUAN = JSON.stringify({ toplam: 72, doktoraSonrasi: 60, eksikler: ["Toplam puan: 28 puan"] });
@@ -248,6 +267,7 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, `update public.docentlik_kriter_setleri set kurallar='{}'::jsonb where id=$1`, [ilk], /değiştirilemez/);
     const yeni = await kriterSeti({ dogrula: false });
     await rol(db, "authenticated", SAHIP);
+    await hepsiUygun(yeni, SAHIP);
     await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'Ad','http://duz.example',current_date,null)`, [yeni], /dogrulama_check/);
     await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK yeni metin','https://www.uak.gov.tr/yeni',current_date,null)`, [yeni]);
     await rol(db, "postgres");
@@ -319,7 +339,7 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [resmi], /kriter onay uzmanı/);
     await rol(db, "authenticated", SAHIP);
     await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SEF]);
-    await rol(db, "authenticated", SEF);
+    await hepsiUygun(resmi, SEF);
     await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK Sağlık Bilimleri',$2,current_date,'Madde madde karşılaştırıldı')`, [resmi, BELGE]);
     await rol(db, "postgres");
     assert.deepEqual(await tek(`select durum, dogrulayan_user_id from public.docentlik_kriter_setleri where id=$1`, [resmi]), { durum: "dogrulandi", dogrulayan_user_id: SEF });
@@ -350,6 +370,7 @@ describe("doçentlik ön değerlendirme", () => {
     await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,false)`, [KURUM, SAHIP]);
     await reddedilir(db, onayla, [set], /kriter onay uzmanı/);
     await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+    await hepsiUygun(set, SAHIP);
     await db.query(onayla, [set]);
     await rol(db, "postgres");
     assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [set])).durum, "dogrulandi");
@@ -380,7 +401,7 @@ describe("doçentlik ön değerlendirme", () => {
 
     // Doğru kayıt: 74 kuralın hepsi sayfasında; onaylanır. İstemci belge tablosuna yazamaz.
     const dogru = await kriterSeti({ dogrula: false });
-    await rol(db, "authenticated", SAHIP);
+    await hepsiUygun(dogru, SAHIP);
     await db.query(onayla, [dogru]);
     await rol(db, "postgres");
     assert.equal((await tek(`select count(*)::int as n from private.arvo_docentlik_kural_kaynaklari($1::jsonb)`, [KURALLAR])).n, 74);
@@ -406,7 +427,9 @@ describe("doçentlik ön değerlendirme", () => {
     await rol(db, "postgres");
     assert.equal((await tek(`select private.arvo_docentlik_deneme_seti_mi(tur,donem,kurallar) as d from public.docentlik_kriter_setleri where id=$1`, [deneme])).d, true);
     // Veritabanına elle "onaylı" yazılmış olsa bile puanlama reddeder.
-    await db.query(`update public.docentlik_kriter_setleri set durum='dogrulandi', dogrulayan_user_id=$2, dogrulama_at=now(), kaynak_adi='ÜAK x', kaynak_url='${BELGE}', kaynak_tarihi=current_date where id=$1`, [deneme, SAHIP]);
+    // (İnceleme de elle "hepsi uygun" yazılır: 20261214201205 tetikleyicisi onaysız geçişi zaten durdururdu.)
+    await db.query(`update public.docentlik_kriter_setleri set durum='dogrulandi', dogrulayan_user_id=$2, dogrulama_at=now(), kaynak_adi='ÜAK x', kaynak_url='${BELGE}', kaynak_tarihi=current_date,
+      kural_incelemeleri=(select jsonb_object_agg(r.yer, jsonb_build_object('karar','uygun')) from private.arvo_docentlik_kural_kaynaklari(kurallar) r) where id=$1`, [deneme, SAHIP]);
     await rol(db, "service_role");
     const puan = JSON.stringify({ kriter: { id: deneme }, toplam: 40, doktoraSonrasi: 30, maddeler: [{ kod: "m1", ad: "1. Uluslararası makale", sayilan: 30 }, { kod: "m5", ad: "5. Atıf", sayilan: 10 }] });
     await reddedilir(db, `select public.docentlik_onayli_setle_puanla($1,$2,$3::jsonb,$4)`, [id, deneme, puan, SEF], /onayladığı kriter seti yok/);
@@ -556,5 +579,74 @@ describe("doçentlik ön değerlendirme", () => {
     const yil = (await tek(`select to_char(now() at time zone 'Europe/Istanbul','YYYY') as y`)).y;
     assert.deepEqual(nolar, [`DR-${yil}-0001`, `DR-${yil}-0002`]);
     await reddedilir(db, `update public.docentlik_formlari set rapor_no='DR-1999-0001' where rapor_no=$1`, [`DR-${yil}-0001`], /Rapor numarası değiştirilemez/);
+  }));
+
+  /*
+    20261214201205: kural kural uzman incelemesi. Onay ve inceleme yetkisi
+    rol değil açık atama; dönemle eşleşmeyen belgeli set incelenmez; bütün
+    kurallar "uygun" olmadan onay yok; kurallar değişince inceleme sıfırlanır;
+    onaylı setin incelemesi değişmez; yeni sürüm incelemesiz başlar.
+  */
+  test("kural incelemesi: yalnızca atanmış uzman; dönem eşleşmesi; hepsi uygun olmadan onay yok; kural değişince sıfırlanır", () => islem(db, async () => {
+    await tohum();
+    const id = await kriterSeti({ dogrula: false });
+    const y = await yerler(id);
+    assert.ok(y.length > 20, `kural sayısı ${y.length}`);
+    // Sahip şefi atar (kendisi atanmaz): onay ve inceleme yetkisi rolden değil atamadan.
+    await rol(db, "authenticated", SAHIP);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SEF]);
+
+    // Atanmamış Kurum Sahibi rolüyle inceleyemez (42501), satış üyesi de.
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [id, y.slice(0, 1)], /atadığı kriter onay uzmanı/);
+    await rol(db, "authenticated", SATIS);
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [id, y.slice(0, 1)], /atadığı kriter onay uzmanı/);
+
+    // Atanmış uzman: bilinmeyen yer, gerekçesiz uyuşmazlık reddedilir.
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,array['madde:uydurma'],'uygun',null)`, [id], /Bu sette olmayan kural/);
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,$2::text[],'uyusmaz','')`, [id, y.slice(0, 1)], /nedenini yazın/);
+
+    // Yarısı uygun, biri uyuşmaz: onay reddedilir (tetikleyici, onay işlevinin kendi kontrollerinden sonra).
+    const yari = y.slice(0, Math.floor(y.length / 2));
+    await db.query(`select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [id, yari]);
+    await db.query(`select public.docentlik_kriter_kurali_incele($1,$2::text[],'uyusmaz','Belgede 90 değil 100 yazıyor')`, [id, [y[y.length - 1]]]);
+    const inc = (await tek(`select kural_incelemeleri as k from public.docentlik_kriter_setleri where id=$1`, [id])).k;
+    assert.equal(inc[y[0]].karar, "uygun");
+    assert.equal(inc[y[0]].ad, "f@x.com");
+    assert.equal(inc[y[y.length - 1]].karar, "uyusmaz");
+    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [id], /"uygun" incelenmeden set onaylanamaz/);
+
+    // Kararı geri al + hepsini uygun → onaylanır.
+    await db.query(`select public.docentlik_kriter_kurali_incele($1,$2::text[],'sil',null)`, [id, [y[y.length - 1]]]);
+    assert.equal((await tek(`select kural_incelemeleri ? $2 as var from public.docentlik_kriter_setleri where id=$1`, [id, y[y.length - 1]])).var, false);
+    await hepsiUygun(id, SEF);
+
+    // Kurallar değişince (taslak yeniden kaydedilir) inceleme sıfırlanır; onay yine kapalı.
+    await rol(db, "authenticated", SAHIP);
+    const k = JSON.parse(KURALLAR); k.belge.hazirlanan_donem = "2027-03"; k.maddeler[0].not = "düzeltme";
+    await db.query(`select public.docentlik_kriter_taslagi_kaydet($1,$2,'Sağlık Bilimleri','2027-03','Sağlık Bilimleri · ÜAK',$3::jsonb,$4)`, [KURUM, id, JSON.stringify(k), BELGE]);
+    assert.equal((await tek(`select kural_incelemeleri::text as k from public.docentlik_kriter_setleri where id=$1`, [id])).k, "{}");
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [id], /"uygun" incelenmeden/);
+    await hepsiUygun(id, SEF);
+    await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [id]);
+    assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [id])).durum, "dogrulandi");
+
+    // Onaylı setin incelemesi değişmez.
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,$2::text[],'sil',null)`, [id, y.slice(0, 1)], /yeni sürüm oluşturun/);
+
+    // Yeni sürüm incelemesiz başlar; onaylı sürüm kullanımda kalır.
+    const yeni = await kriterSeti({ dogrula: false });
+    assert.equal((await tek(`select kural_incelemeleri::text as k, surum from public.docentlik_kriter_setleri where id=$1`, [yeni])).k, "{}");
+    assert.equal((await tek(`select count(*)::int as n from public.docentlik_kriter_setleri where organization_id=$1 and durum='dogrulandi'`, [KURUM])).n, 1);
+
+    // Başka dönemin belgesinden hazırlanan set (Mart 2027 hedef, Ekim 2026 kaynak) incelenmez.
+    const baska = await kriterSeti({ dogrula: false, tabloDonemi: "2026-10" });
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [baska, y.slice(0, 1)], /Dönem belgesi bekleniyor/);
+
+    // Tabloya doğrudan yazma yok (yalnızca SELECT).
+    await reddedilir(db, `update public.docentlik_kriter_setleri set kural_incelemeleri='{}' where id=$1`, [yeni], /permission denied/);
   }));
 });

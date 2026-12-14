@@ -1034,5 +1034,28 @@
         "sutun": "rapor_no"
       }
     ]
+  },
+  {
+    "migration": "20261214201205_docentlik_kural_incelemesi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_incelemesi_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_kurali_incele"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_inceleme",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "kural_incelemeleri"
+      }
+    ]
   }
 ]

@@ -45,6 +45,7 @@ KESİN KURALLAR
 - Yalnızca belgede YAZAN değerleri kullan. Metinde olmayan hiçbir sayı, madde ya da koşul yazma; emin olmadığın satırı atla.
 - HER kural bir "kaynak" taşır: {"url": belgenin adresi, "sayfa": sayfa numarası (1'den başlar, "--- SAYFA n ---" işaretine göre), "bent": "Madde 3 a" gibi bent etiketi, "alinti": o sayfadan BİREBİR kopyalanmış 20–300 karakterlik metin}.
 - Alıntı, kuralın sayısını (puan, tavan, asgari) içermeli ve sayfada harfi harfine geçmeli; satır sonlarını tek boşlukla birleştir, başka hiçbir şeyi değiştirme. Sayı başka sayfadaysa (ör. madde tavanı bir sonraki sayfada) o sayfayı göster.
+- Değeri metinden kesin okuyamıyorsan (tablo sütunu kaymış, iki okuma mümkün, sayı belirsiz) kuralı yine yaz ama kaynağına "belirsiz": "kısa neden" ekle; uzman bu satırı ayrıca inceler. Tahminini kesinmiş gibi yazma.
 
 ÇIKTI: yalnızca şu biçimde TEK bir JSON nesnesi, başka hiçbir metin yazma:
 {

@@ -64,30 +64,75 @@
 .dct-kriterler { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
 .dct-kriter-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dct-kriter-bas .dct-not { flex: 1 1 380px; }
+.dct-kriter-alt { flex: 1 1 380px; margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.45; }
 /*
-  Kriter seti tablosu (14.12.2026): Alan ve dönem / Sürüm / Durum / Kaynak /
-  İşlemler. Her set bir <tbody>: özet satırı + uyarı ve kural tablosu
-  satırı. Eskiden her set dört paragraflık bir karttı.
+  Kriter seti listesi (14.12.2026, ikinci düzen): panelin liste tablosu
+  (crm-data-table + MobilSatir + SatirTiklama). Satır setin detay
+  çekmecesini açar; uzun açıklama ve kural tablosu orada. Eskiden her set
+  kendi <tbody>'sinde özet + açılır ayrıntı satırıydı ve açıklamalar
+  listenin içindeydi.
 */
-.dct-set-tablo-kap { overflow-x: auto; }
-.dct-set-tablo { width: 100%; border-collapse: collapse; font-size: var(--os5-fs-govde); }
-.dct-set-tablo th { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; text-align: left; white-space: nowrap; }
-.dct-set-tablo td { padding: 10px; vertical-align: top; line-height: 1.4; }
-.dct-set-tablo tbody + tbody { border-top: 1px solid var(--line); }
-.dct-set-ozet td small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
-.dct-set-ozet b { color: var(--ink); font-weight: 650; }
-.dct-set-tablo td.dct-set-surum { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
-.dct-set-etiketler { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dct-set-tablo .dct-col-set { width: 24%; }
+.dct-set-tablo .dct-col-surum { width: 64px; }
+.dct-set-tablo .dct-col-durum { width: 22%; }
+.dct-set-tablo .dct-col-dogrulama { width: 18%; }
+.dct-set-tablo .dct-col-belge { width: auto; }
+.dct-set-tablo .dct-col-islem { width: 1%; }
+.dct-set-tablo .dct-sag { text-align: right; white-space: nowrap; }
+/* Satırın adı bir düğme (çekmeceyi açar) ama liste başlığı gibi görünür. */
+.dct-set-ac { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dct-set-ac:focus-visible { outline: 2px solid var(--os5-kontrol-odak, var(--primary)); outline-offset: 2px; border-radius: 2px; }
+.dct-donemler { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-neden { display: block; margin-top: 4px; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; white-space: normal; }
+.dct-neden[data-engel="evet"] { color: var(--ink-soft); }
+.dct-dogrulama { display: grid; gap: 2px; font-size: var(--os5-fs-govde); }
+.dct-dogrulama-sayi { font-variant-numeric: tabular-nums; }
+.dct-dogrulama-sayi b { color: var(--ink); font-weight: 650; }
+.dct-dogrulama-kume { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--os5-fs-meta); }
+.dct-dogrulama-kume [data-kume="uyusmazlik"] { color: var(--danger); font-weight: 600; }
+.dct-dogrulama-kume [data-kume="inceleme"] { color: var(--warning-ink, var(--ink-soft)); }
+.dct-dogrulama-kume [data-kume="belirsiz"] { color: var(--muted); }
 .dct-set-tablo td.dct-set-kaynak { color: var(--ink-soft); font-size: var(--os5-fs-meta); overflow-wrap: anywhere; }
 .dct-set-kaynak a { color: var(--primary); font-weight: 600; }
-.dct-set-tablo td.dct-set-islem { width: 1%; white-space: nowrap; }
-/* Ayrıntı satırının içeriği (74 satırlık kural tablosu, en az 720 px) ana tablonun sütunlarını GENİŞLETMESİN:
-   açılınca tablo 1100 px'lik karttan 1250 px'e taşıyor, İşlemler sütunu kartın dışına kayıyordu (14.12.2026).
-   Genişliği 0 + en az %100: kendi içinde yatay kaydırır, sütun genişliğine katılmaz. */
-.dct-set-ayrinti-satir > td > * { box-sizing: border-box; width: 0; min-width: 100%; }
-.dct-set-ayrinti-satir td { display: grid; gap: 8px; padding-top: 0; }
-.dct-set[data-durum="geri_cekildi"] .dct-set-ozet { opacity: .75; }
-.dct-set[data-tur="deneme"] .dct-set-ozet td:first-child { box-shadow: inset 3px 0 0 var(--muted); }
+.dct-set-kaynak small { display: block; margin-top: 2px; color: var(--muted); }
+.dct-set-tablo tr[data-durum="eski"] td { color: var(--muted); }
+
+/* Setin detay çekmecesi */
+.dct-detay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.dct-detay-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+.dct-detay-ozet div { display: grid; gap: 2px; min-width: 0; }
+.dct-detay-ozet dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-detay-ozet dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); overflow-wrap: anywhere; }
+.dct-detay-ozet a { color: var(--primary); }
+.dct-detay .dct-not p { margin: 0 0 8px; }
+.dct-detay .dct-not p:last-child { margin: 0; }
+.dct-detay-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
+.dct-onay-formu { padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+.dct-onay-formu h3 { margin: 0; font-size: var(--os5-fs-govde); }
+/*
+  Kural süzgeci (Tümü / İncelenmemiş / Uyuşmazlık / Belirsiz): yalnızca
+  CSS (:has). Seçim sunucuya gitmez; 70 kurallık tablo anında daralır.
+*/
+.dct-kurallar { display: grid; gap: 8px; }
+.dct-kural-suzgec { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.dct-kural-suzgec legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-kural-suzgec label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--os5-kontrol-kenarlik, var(--line)); border-radius: var(--os5-kontrol-r); background: var(--os5-kontrol-zemin, var(--surface)); color: var(--ink-soft); font-size: var(--os5-fs-meta); cursor: pointer; }
+.dct-kural-suzgec input { position: absolute; opacity: 0; pointer-events: none; }
+.dct-kural-suzgec label:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
+.dct-kural-suzgec label:has(input:focus-visible) { box-shadow: var(--os5-odak-halka, 0 0 0 2px var(--primary)); }
+.dct-kural-suzgec small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dct-kurallar:has(input[value="incelenmemis"]:checked) tbody tr:not([data-incelenmemis="evet"]),
+.dct-kurallar:has(input[value="uyusmazlik"]:checked) tbody tr:not([data-kume="uyusmazlik"]),
+.dct-kurallar:has(input[value="belirsiz"]:checked) tbody tr:not([data-belirsiz="evet"]) { display: none; }
+.dct-belirsiz { display: block; margin-top: 4px; color: var(--warning-ink, var(--ink-soft)); font-style: normal; }
+.dct-kural-karar { display: grid; gap: 4px; justify-items: start; }
+.dct-inceleme { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 4px; }
+.dct-inceleme form { margin: 0; }
+.dct-uyusmaz summary { list-style: none; cursor: pointer; }
+.dct-uyusmaz summary::-webkit-details-marker { display: none; }
+.dct-uyusmaz[open] summary { margin-bottom: 6px; }
+.dct-uyusmaz-form { display: grid; gap: 6px; min-width: 220px; }
+/* Açılır ayrıntı (form detayı: kural ve kaynak listesi). */
 .dct-set-ayrinti { font-size: var(--os5-fs-meta); color: var(--ink-soft); }
 .dct-set-ayrinti summary { cursor: pointer; color: var(--primary); font-weight: 600; }
 .dct-set-ayrinti ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
@@ -98,8 +143,6 @@
 .dct-kaynak-tablo th { padding: 6px 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
 .dct-kaynak-tablo td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.4; }
 .dct-kaynak-tablo td small { display: block; color: var(--muted); font-size: 11px; }
-.dct-kaynak-tablo td:nth-child(2) { width: 56px; font-variant-numeric: tabular-nums; }
-.dct-kaynak-tablo td:last-child { width: 132px; white-space: nowrap; }
 .dct-kaynak-tablo a { color: var(--primary); }
 /* Demo ve deneme: rakam resmî puan sanılmasın diye şerit uyarı tonunda. */
 .dct-demo-serit { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line)); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
@@ -166,11 +209,14 @@
 */
 .dct-kural-tablo-kap { overflow-x: auto; }
 .dct-kural-tablo { min-width: 720px; }
-.dct-kural-tablo td:nth-child(2) { width: 72px; }
-.dct-kural-tablo td:nth-child(3) { width: 132px; white-space: nowrap; }
-.dct-kural-tablo td:nth-child(5) { width: 170px; }
+.dct-kural-tablo td:nth-child(1) { width: 150px; }
+.dct-kural-tablo td:nth-child(1) b { display: block; color: var(--ink); font-weight: 650; }
+.dct-kural-tablo td:nth-child(2) { width: 150px; }
+.dct-kural-tablo td:nth-child(3) { width: 56px; white-space: nowrap; }
+.dct-kural-tablo td:nth-child(5) { width: 200px; }
 .dct-kural-tablo td:last-child { white-space: normal; }
-.dct-kural-tablo tr[data-durum="sorunlu"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+/* Uyuşmazlık kırmızı zeminde; inceleme bekleyen "sorunlu" değil, yalnızca etiketiyle ayrılır. */
+.dct-kural-tablo tr[data-kume="uyusmazlik"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
 .dct-alinti { color: var(--ink-soft); font-style: italic; overflow-wrap: anywhere; }
 .dct-dosya { padding-top: 7px; }
 
@@ -200,12 +246,6 @@
   .dct-tablo .crm-data-table td small { flex: 1 0 100%; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
   .dct-tablo .crm-data-table td .os5-alan, .dct-tablo .crm-data-table td > div { flex: 1 1 auto; max-width: 60%; }
   .dct-karsilastirma .dct-sayi-girdi { width: 100%; }
-  .dct-set-tablo thead { display: none; }
-  .dct-set-tablo, .dct-set-tablo tbody, .dct-set-tablo tr { display: block; width: 100%; }
-  .dct-set-ozet td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; width: auto !important; padding: 4px 0; text-align: left !important; white-space: normal !important; }
-  .dct-set-ozet td::before { content: attr(data-label); color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
-  .dct-set-ayrinti-satir td { padding: 6px 0 12px; }
-  .dct-set-tablo tbody { padding: 8px 0; }
   .dct-kural-tablo { min-width: 0; }
   .dct-kural-tablo thead { display: none; }
   .dct-kural-tablo, .dct-kural-tablo tbody, .dct-kural-tablo tr { display: block; width: 100%; }

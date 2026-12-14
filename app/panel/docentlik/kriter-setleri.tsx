@@ -2,87 +2,80 @@ import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { VazgecDugmesi } from "../components/vazgec-dugmesi";
 import { DurumEtiketi, Girdi, MetinAlani, OnayKutusu, Secim, TarihAlani } from "../components/ui";
+import { MobilSatir } from "../crm/table-cells";
+import { SatirTiklama } from "../crm/satir-tiklama";
+import { ListeSuzgeci } from "../crm/liste-suzgeci";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { donemAdi } from "@/lib/docentlik/beyan";
-import { kaynaksizlar, kurallariDenetle, type KriterKurallari } from "@/lib/docentlik/puan";
-import { DEMO_ETIKETI, type KriterSetiSatiri, type KriterUzmani } from "@/lib/docentlik/erisim";
-import type { KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
-import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
-import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta } from "./actions";
+import { kurallariDenetle, type KriterKurallari } from "@/lib/docentlik/puan";
+import type { KriterSetiSatiri, KriterUzmani } from "@/lib/docentlik/erisim";
+import type { KaynakDenetimi, KaynakSonucu } from "@/lib/docentlik/kaynak-denetimi";
+import {
+  belirsizMi, dogrulamaOzeti, donemBelgesiNedeni, incelemeleriOku, kaynakDonemi, kuralDegeri, kuralKumesi, KUME_ADI, KUME_TONU,
+  onayEngeli, ozetYazisi, SET_DURUM_ADI, SET_DURUM_SIRASI, SET_DURUM_TONU, setDurumu,
+  type DogrulamaOzeti, type Incelemeler, type SetDurumKodu,
+} from "@/lib/docentlik/kriter-durumu";
+import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta, kuralIncele } from "./actions";
+import { DigerIslemler, SetAcDugmesi } from "./kriter-istemci";
+import "../crm/crm.css";
+import "../crm/crm-liste.css";
 import "../components/kayit-formu.css";
 import "./docentlik.css";
 
-const DURUM_ADI = { taslak: "Taslak", dogrulandi: "Uzman onaylı", geri_cekildi: "Geri çekildi" } as const;
-const DURUM_TONU = { taslak: "warning", dogrulandi: "success", geri_cekildi: "neutral" } as const;
+const JSON_OLAYI = "dct-json-yeni";
+const setOlayi = (id: string) => `dct-set-ac:${id}`;
 
-/* Setin ekrandaki durumu: demo ve "dönem belgesi yayımlanmadı" taslağı ayrı yazılır. */
-function setEtiketi(s: KriterSetiSatiri): string {
-  if (s.tur === "demo") return DEMO_ETIKETI;
-  if (s.durum === "taslak") return s.donem_belgesi_url ? "Taslak · Uzman onayı bekliyor" : "Taslak · Dönem belgesi yayımlanmadı";
-  return DURUM_ADI[s.durum];
+export type KriterSuzgeci = { alan: string; donem: string; durum: SetDurumKodu | "" };
+
+/** Satırın hesaplanmış hâli: tablo, çekmece ve süzgeç aynı değerleri okur. */
+export type SetGorunumu = {
+  s: KriterSetiSatiri;
+  kod: SetDurumKodu;
+  kurallar: KriterKurallari | null;
+  denetim: KaynakDenetimi | null;
+  incelemeler: Incelemeler;
+  ozet: DogrulamaOzeti | null;
+  engel: string | null;
+  kaynakDonem: string | null;
+};
+
+export function setGorunumu(s: KriterSetiSatiri, denetim: KaynakDenetimi | null): SetGorunumu {
+  const { kurallar } = kurallariDenetle(s.kurallar);
+  const incelemeler = incelemeleriOku(s.kural_incelemeleri);
+  const ozet = denetim ? dogrulamaOzeti(denetim.sonuclar, incelemeler) : null;
+  return { s, kod: setDurumu(s), kurallar: kurallar as KriterKurallari | null, denetim, incelemeler, ozet, engel: onayEngeli(s, ozet), kaynakDonem: kaynakDonemi(s) };
 }
 
-/* Onay neden kapalı: veritabanındaki kuralın ekrandaki karşılığı (boşsa onaylanabilir). */
-function onayEngeli(s: KriterSetiSatiri, kurallar: KriterKurallari | null, denetim: KaynakDenetimi | null): string | null {
-  if (s.tur === "demo") return "Demo set onaylanamaz; resmî ÜAK belgesinden hazırlanan set onaylanır.";
-  if (s.durum !== "taslak") return null;
-  if (!kurallar) return "Kurallar okunamıyor.";
-  if (!s.donem_belgesi_url) return `${donemAdi(s.donem)} dönemi belgesi ÜAK'ta henüz yayımlanmadı; set taslakta kalır.`;
-  const eksik = kaynaksizlar(kurallar);
-  if (eksik.length) return `Kaynağı (bağlantı + sayfa) eksik satırlar: ${eksik.join(", ")}.`;
-  // 14.12.2026: her kural yüklenen PDF'in sayfasına, bendine ve o sayfadaki alıntıya bağlı olmalı.
-  if (denetim?.sorunlu) return `${denetim.sorunlu} kuralın kaynağı PDF'le doğrulanamadı (sayfa, bent, alıntı ya da sayı); tablodaki işaretli satırları düzeltin.`;
-  return null;
-}
-
-/*
-  Kural → kaynak tablosu (14.12.2026). Eskiden yalnızca madde ve koşullar
-  "s. N" bağlantısıyla listeleniyordu; uzman eşiği belgeyle kendisi
-  karşılaştırmak zorundaydı. Artık her kural (yayın puanı, faaliyet,
-  atıf, ortak yazarlık, grup tavanı dahil) sayfa · bent · alıntıyla ve
-  yüklenen PDF'in o sayfasında yapılan denetimin sonucuyla görünür.
-*/
-function KuralTablosu({ denetim }: { denetim: KaynakDenetimi }) {
-  return (
-    <div className="dct-kural-tablo-kap">
-      <table className="dct-kaynak-tablo dct-kural-tablo">
-        <thead><tr><th>Kural</th><th>Değer</th><th>Sayfa · bent</th><th>Alıntı</th><th>Denetim</th></tr></thead>
-        <tbody>
-          {denetim.sonuclar.map((r) => (
-            <tr key={r.yer} data-durum={r.durum === "tamam" ? "tamam" : "sorunlu"}>
-              <td data-label="Kural">{r.etiket}<small>{r.yer}</small></td>
-              <td data-label="Değer">{r.sayilar.length ? r.sayilar.join(" · ") : "—"}</td>
-              <td data-label="Sayfa · bent">{r.kaynak ? <a href={r.kaynak.url} target="_blank" rel="noreferrer">s. {r.kaynak.sayfa}{r.kaynak.bent ? ` · ${r.kaynak.bent}` : ""}</a> : <span className="dct-bekleniyor">Kaynak yok</span>}</td>
-              <td data-label="Alıntı">{r.kaynak?.alinti ? <q className="dct-alinti">{r.kaynak.alinti}</q> : "—"}</td>
-              <td data-label="Denetim">
-                {r.durum === "tamam"
-                  ? <DurumEtiketi ton="success">Doğrulandı</DurumEtiketi>
-                  : <><DurumEtiketi ton="danger">Sorunlu</DurumEtiketi><small>{r.aciklama}</small></>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+/* Durum hücresinin altındaki tek satır: neden kullanımda / neden bekliyor. */
+function kisaNeden(g: SetGorunumu, sonrakiSurum: number | null): string {
+  if (g.kod === "onayli") return `Kullanımda · ${g.s.dogrulayan_ad ?? "uzman"}${g.s.dogrulama_at ? `, ${istanbulDateTime(g.s.dogrulama_at, { dateStyle: "medium" })}` : ""}`;
+  if (g.kod === "eski") return sonrakiSurum ? `Yerine sürüm ${sonrakiSurum} onaylandı` : "Geri çekildi";
+  if (g.kod === "deneme") return "Yalnızca test formlarını puanlar";
+  if (g.kod === "donem_belgesi") return g.kaynakDonem && g.kaynakDonem !== g.s.donem ? `${donemAdi(g.kaynakDonem)} belgesinden; ${donemAdi(g.s.donem)} belgesi bekleniyor` : "Dönem belgesi yüklenmedi";
+  return g.engel ? `Onay kapalı: ${g.engel}` : "Onaya hazır";
 }
 
 /*
-  KRİTER SETLERİ (13.12.2026). Ön puan YALNIZCA doğrulanmış setle
-  hesaplanır. Doğrulama bir kişinin, resmî metnin adını, adresini ve
-  yayım tarihini yazarak "madde madde karşılaştırdım" demesidir; kayıtta
-  kim ve ne zaman olduğu kalır. Doğrulanmış set değiştirilemez, yeni
-  sürüm açılır (eskisi geri çekilir).
+  KRİTER SETLERİ (13.12.2026; ilk ekran 14.12.2026'da yeniden). İlk
+  bakışta üç şey okunur: hangi set KULLANIMDA (Onaylı), hangisi İNCELEME
+  bekliyor, onay NEDEN kapalı (durumun altındaki satır). Uzun açıklamalar
+  (belge notu, deneme açıklaması, çıkarım izi, kural kural kaynaklar)
+  setin detay çekmecesinde; satıra tıklayınca açılır.
 
-  Eskiden eşikler AkademikMerkez'in HTML formuna gömülüydü ("kontrol
-  tarihi 25.11.2026"); o eşikler burada güncel kural sayılmaz, yalnızca
-  taslağın başlangıcı olabilir.
+  Eskiden her setin altında açıklama paragrafları ve açılır kural tablosu
+  vardı, üstte dört cümlelik bir bilgi notu, uzman atama kutusu ve
+  aydınlatma uyarısı duruyordu: iki set ekranı dolduruyor, hangisinin
+  kullanımda olduğu ancak okuyarak anlaşılıyordu.
+
+  Ön puan yalnızca atanmış uzmanın onayladığı resmî setle hesaplanır.
+  Onay ve kural incelemesi yetkisi ROL değil açık uzman atamasıdır; ikisi
+  de sunucuda (işlem + veritabanı) ayrıca sorulur.
 */
-export function KriterSetleri({ setler, denetimler, arvoai, duzenleyebilir, onaylayabilir, uzmanlar, atanabilir, temelAlanlar, donemler }: {
-  setler: KriterSetiSatiri[];
-  /** Set kimliği → yüklenen PDF'lerle kaynak denetimi (kurallar okunamıyorsa yok). */
-  denetimler: Record<string, KaynakDenetimi>;
+export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, onaylayabilir, uzmanlar, atanabilir, temelAlanlar, donemler, suzgec, cikar }: {
+  gorunumler: SetGorunumu[];
+  /** Süzgeçten önceki set sayısı (boş durum cümlesi için). */
+  toplamSet: number;
   arvoai: { acik: boolean; saglayici: string; neden: string | null };
   duzenleyebilir: boolean;
   /** Oturumdaki kişi kurumun AÇIKÇA atadığı kriter onay uzmanı mı (rol yetmez). */
@@ -91,149 +84,335 @@ export function KriterSetleri({ setler, denetimler, arvoai, duzenleyebilir, onay
   atanabilir: { user_id: string; ad: string }[];
   temelAlanlar: string[];
   donemler: { deger: string; ad: string }[];
+  suzgec: KriterSuzgeci;
+  /** "Dönem belgesinden yeni taslak çıkar": PDF çekmecesi bu setin alanı ve hedef dönemiyle açık gelir. */
+  cikar: KriterSetiSatiri | null;
 }) {
-  const ornek = setler.find((s) => s.tur === "resmi" && s.durum === "dogrulandi") ?? setler.find((s) => s.tur === "resmi") ?? setler[0];
+  const sonOnayli = (s: KriterSetiSatiri) => gorunumler
+    .filter((g) => g.kod === "onayli" && g.s.temel_alan === s.temel_alan && g.s.donem === s.donem && g.s.surum > s.surum)
+    .map((g) => g.s.surum)[0] ?? null;
+  const ornek = gorunumler.find((g) => g.kod === "onayli")?.s ?? gorunumler.find((g) => g.s.tur === "resmi")?.s ?? gorunumler[0]?.s ?? null;
+  const suzgecVar = Boolean(suzgec.alan || suzgec.donem || suzgec.durum);
   return (
     <section className="panel-card talep-bilgi dct-kriterler" aria-label="Kriter setleri">
       <div className="dct-kriter-bas">
-        <p className="dct-not" data-ton="bilgi">
-          Gerçek adayın ön puanı yalnızca yetkili uzmanın <b>onayladığı resmî</b> setle hesaplanır. Resmî set ÜAK belgesinden hazırlanır, her madde kaynak bağlantısı ve sayfasını taşır; başvuru döneminin belgesi yayımlanmadan onaylanamaz. Onaylı set yoksa teslim “Kriter doğrulaması bekleniyor” olarak kalır. Başka dönemin tablosundan hazırlanan set <b>Deneme</b>dir; demo set gibi gerçek adayda kullanılmaz.
-        </p>
-        {duzenleyebilir ? (
-          <div className="dct-set-eylem">
-            <ArvoaiCekmecesi arvoai={arvoai} temelAlanlar={temelAlanlar} donemler={donemler} />
-            <TaslakCekmecesi baslik="JSON ile yeni set" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={ornek ?? null} yeni />
-          </div>
-        ) : null}
+        <p className="dct-kriter-alt">Ön puan yalnızca atanmış uzmanın onayladığı resmî setle hesaplanır. {uzmanlar.length ? `Onay uzmanı: ${uzmanlar.map((u) => u.uzman_ad ?? "Personel").join(", ")}.` : "Atanmış onay uzmanı yok."}</p>
+        <div className="dct-set-eylem">
+          {duzenleyebilir ? <ArvoaiCekmecesi arvoai={arvoai} temelAlanlar={temelAlanlar} donemler={donemler} onSecim={cikar} /> : null}
+          {duzenleyebilir ? <UzmanCekmecesi uzmanlar={uzmanlar} atanabilir={atanabilir} /> : null}
+          {duzenleyebilir ? <DigerIslemler jsonOlayi={JSON_OLAYI} /> : null}
+        </div>
       </div>
       {duzenleyebilir && !arvoai.acik ? <p className="dct-not" data-ton="bekliyor">{arvoai.neden}</p> : null}
-      <UzmanAtamalari uzmanlar={uzmanlar} atanabilir={atanabilir} atayabilir={duzenleyebilir} />
-      {setler.length ? (
-        /*
-          SET TABLOSU (14.12.2026): Alan ve dönem / Sürüm / Durum / Kaynak /
-          İşlemler. Eskiden her set alt alta bir kart ve dört paragraftı;
-          iki set ekranı dolduruyor, sürüm ve durum karşılaştırılamıyordu.
-          Her set kendi <tbody>'sinde: ilk satır özet, ikinci satır uyarı
-          ve açılır kural tablosu (sayfa · bent · alıntı · denetim).
-        */
-        <div className="dct-set-tablo-kap">
-          <table className="dct-set-tablo">
-            <thead><tr><th>Alan ve dönem</th><th>Sürüm</th><th>Durum</th><th>Kaynak</th><th>İşlemler</th></tr></thead>
-            {setler.map((s) => {
-              const { kurallar } = kurallariDenetle(s.kurallar);
-              const denetim = denetimler[s.id] ?? null;
-              const deneme = denemeSetiAciklamasi(s);
-              const engel = deneme ? null : onayEngeli(s, kurallar, denetim);
-              const islemVar = (duzenleyebilir && s.durum === "taslak") || (onaylayabilir && s.durum === "taslak" && !engel && !deneme && kurallar) || (duzenleyebilir && s.durum !== "taslak");
-              return (
-                <tbody key={s.id} className="dct-set" data-durum={s.durum} data-tur={deneme ? "deneme" : s.tur}>
-                  <tr className="dct-set-ozet">
+
+      <ListeSuzgeci
+        eylem="/panel/docentlik"
+        sekmeler={[]}
+        gizli={[["sekme", "kriterler"]]}
+        ekSecimler={[
+          { ad: "alan", etiket: "Temel alan", deger: suzgec.alan, secenekler: [{ deger: "", etiket: "Tüm alanlar" }, ...temelAlanlar.map((a) => ({ deger: a, etiket: a }))] },
+          { ad: "donem", etiket: "Başvuru dönemi", deger: suzgec.donem, secenekler: [{ deger: "", etiket: "Tüm dönemler" }, ...donemler.map((d) => ({ deger: d.deger, etiket: d.ad }))] },
+          { ad: "durum", etiket: "Durum", deger: suzgec.durum, secenekler: [{ deger: "", etiket: "Tüm durumlar" }, ...SET_DURUM_SIRASI.map((k) => ({ deger: k, etiket: SET_DURUM_ADI[k] }))] },
+        ]}
+        temizle={suzgecVar ? "/panel/docentlik?sekme=kriterler" : null}
+      />
+
+      {gorunumler.length ? (
+        <div className="talep-tablo">
+          <table className="crm-data-table dct-set-tablo">
+            <colgroup><col className="dct-col-set" /><col className="dct-col-surum" /><col className="dct-col-durum" /><col className="dct-col-dogrulama" /><col className="dct-col-belge" /><col className="dct-col-islem" /></colgroup>
+            <thead><tr><th>Alan ve dönem</th><th className="dct-sayi">Sürüm</th><th>Durum</th><th>Kural doğrulaması</th><th>Kaynak belge</th><th className="dct-sag">İşlemler</th></tr></thead>
+            <tbody>
+              {gorunumler.map((g) => {
+                const { s } = g;
+                const neden = kisaNeden(g, sonOnayli(s));
+                const belge = g.kurallar?.belge;
+                return (
+                  <tr key={s.id} data-durum={g.kod}>
                     <td data-label="Alan ve dönem">
-                      <b>{s.temel_alan} · {donemAdi(s.donem)}</b>
-                      {/* Set adı çoğunlukla "Sağlık Bilimleri · ÜAK Tablo 10 …" diye başlıyor; alan zaten üst satırda (14.12.2026). */}
-                      <small>{s.ad.startsWith(`${s.temel_alan} · `) ? s.ad.slice(s.temel_alan.length + 3) : s.ad}</small>
+                      <SetAcDugmesi olay={setOlayi(s.id)} etiket={`${s.temel_alan} · ${donemAdi(s.donem)} · sürüm ${s.surum} ayrıntısı`}>
+                        <span className="crm-table-title">{s.temel_alan}</span>
+                      </SetAcDugmesi>
+                      <small className="dct-donemler"><span>Hedef: {donemAdi(s.donem)}</span><span>Kaynak: {g.kaynakDonem ? `${donemAdi(g.kaynakDonem)} belgesi` : "belge yok"}</span></small>
                     </td>
-                    <td data-label="Sürüm" className="dct-set-surum">{s.surum}</td>
+                    <td data-label="Sürüm" className="dct-sayi">{s.surum}</td>
                     <td data-label="Durum">
-                      <span className="dct-set-etiketler">
-                        {deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}
-                        <DurumEtiketi ton={s.tur === "demo" ? "warning" : DURUM_TONU[s.durum]}>{setEtiketi(s)}</DurumEtiketi>
+                      <DurumEtiketi ton={SET_DURUM_TONU[g.kod]}>{SET_DURUM_ADI[g.kod]}</DurumEtiketi>
+                      <small className="dct-neden" data-engel={g.kod !== "onayli" && g.kod !== "eski" && g.engel ? "evet" : undefined}>{neden}</small>
+                    </td>
+                    <td data-label="Kural doğrulaması">
+                      {g.kod === "deneme" ? <span className="dct-bos">Örnek tablo</span>
+                        : g.ozet ? <DogrulamaHucresi ozet={g.ozet} />
+                        : <span className="dct-bekleniyor">Kurallar okunamıyor</span>}
+                    </td>
+                    <td data-label="Kaynak belge" className="dct-set-kaynak">
+                      {belge ? <a href={belge.tablo_url} target="_blank" rel="noreferrer">{belge.ad}</a>
+                        : s.kaynak_url ? <a href={s.kaynak_url} target="_blank" rel="noreferrer">{s.kaynak_adi}</a> : <span>{s.kaynak_adi ?? "—"}</span>}
+                      {g.kurallar?.cikarim ? <small>{g.kurallar.cikarim.saglayici} · {g.kurallar.cikarim.pdfler.length} PDF</small> : null}
+                    </td>
+                    <td className="crm-table-actions dct-sag" data-label="İşlemler">
+                      <span className="dct-set-eylem">
+                        <SetAcDugmesiMetin olay={setOlayi(s.id)} />
+                        {duzenleyebilir && (g.kod === "onayli" || g.kod === "eski") ? <TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
                       </span>
                     </td>
-                    <td data-label="Kaynak" className="dct-set-kaynak">
-                      {kurallar?.belge
-                        ? <><a href={kurallar.belge.tablo_url} target="_blank" rel="noreferrer">{kurallar.belge.ad}</a>{kurallar.belge.hazirlanan_donem ? <small>{donemAdi(kurallar.belge.hazirlanan_donem)} tablosu</small> : null}</>
-                        : s.kaynak_url ? <a href={s.kaynak_url} target="_blank" rel="noreferrer">{s.kaynak_adi}</a> : <span>{s.kaynak_adi ?? "—"}</span>}
-                      {s.dogrulama_at ? <small>Onay {s.dogrulayan_ad ?? "—"} · {istanbulDateTime(s.dogrulama_at, { dateStyle: "medium" })}</small> : null}
-                      {kurallar?.cikarim ? <small>{kurallar.cikarim.saglayici} · {kurallar.cikarim.pdfler.map((x) => `${x.ad} (${x.sayfa_sayisi} s.)`).join(", ")}</small> : null}
-                    </td>
-                    <td data-label="İşlemler" className="dct-set-islem">
-                      {islemVar ? (
-                        <span className="dct-set-eylem">
-                          {onaylayabilir && s.durum === "taslak" && !engel && !deneme && kurallar ? <DogrulaCekmecesi set={s} belge={kurallar.belge?.ad ?? null} /> : null}
-                          {duzenleyebilir && s.durum === "taslak" ? <TaslakCekmecesi baslik="Düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /> : null}
-                          {duzenleyebilir && s.durum !== "taslak" ? <TaslakCekmecesi baslik="Yeni sürüm" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
-                        </span>
-                      ) : <span className="dct-bos">—</span>}
-                    </td>
+                    <MobilSatir baslik={`${s.temel_alan} · ${donemAdi(s.donem)} · sürüm ${s.surum}`} durum={{ etiket: SET_DURUM_ADI[g.kod], ton: SET_DURUM_TONU[g.kod] }}
+                      alt={[neden, g.ozet && g.kod !== "deneme" ? ozetYazisi(g.ozet) : null]} ok />
                   </tr>
-                  <tr className="dct-set-ayrinti-satir">
-                    <td colSpan={5}>
-                      {deneme ? <p className="dct-not" data-ton="bekliyor">Deneme seti: {deneme}</p>
-                        : s.tur === "demo" ? <p className="dct-not" data-ton="bilgi">Örnek tablo: yalnızca deneme (test verisi) formlarında demo puan üretir; gerçek adayda kullanılmaz.</p>
-                        : s.durum === "taslak" && engel ? <p className="dct-not" data-ton="bekliyor">Onaylanamaz: {engel}</p>
-                        : s.durum === "taslak" && !onaylayabilir ? <p className="dct-not" data-ton="bekliyor">Onay bekliyor: yalnızca atanmış kriter onay uzmanı onaylayabilir.</p>
-                        : null}
-                      {kurallar && denetim ? (
-                        <details className="dct-set-ayrinti" open={s.durum === "taslak" && s.tur === "resmi" && !deneme && denetim.sorunlu > 0}>
-                          <summary>
-                            {kurallar.maddeler.length} madde · {kurallar.kosullar.length} koşul · {denetim.sonuclar.length} kural: {denetim.tamam} doğrulandı{denetim.sorunlu ? `, ${denetim.sorunlu} sorunlu` : ""}
-                          </summary>
-                          {kurallar.belge?.not ? <p className="dct-set-belge-not">{kurallar.belge.not}</p> : null}
-                          <KuralTablosu denetim={denetim} />
-                        </details>
-                      ) : <p className="dct-not" data-ton="bekliyor">Kurallar okunamıyor; bu set onaylanamaz.</p>}
-                    </td>
-                  </tr>
-                </tbody>
-              );
-            })}
+                );
+              })}
+            </tbody>
           </table>
+          <SatirTiklama />
         </div>
-      ) : <div className="dct-bos-durum"><b>Kriter seti yok</b><p>Yönetici resmî ÜAK belgesinden bir taslak hazırlayıp yetkili uzman onaylayana kadar teslimler “Kriter doğrulaması bekleniyor” olarak kalır.</p></div>}
+      ) : (
+        <div className="dct-bos-durum">
+          <b>{toplamSet ? "Bu süzgece uyan kriter seti yok" : "Kriter seti yok"}</b>
+          <p>{toplamSet ? "Süzgeçleri değiştirin ya da temizleyin." : "Yönetici ÜAK PDF'inden bir taslak çıkarıp atanmış uzman onaylayana kadar teslimler “Kriter doğrulaması bekleniyor” olarak kalır."}</p>
+        </div>
+      )}
+
+      {gorunumler.map((g) => (
+        <SetDetayi key={g.s.id} g={g} onaylayabilir={onaylayabilir} duzenleyebilir={duzenleyebilir} temelAlanlar={temelAlanlar} donemler={donemler} sonrakiSurum={sonOnayli(g.s)} />
+      ))}
+      {duzenleyebilir ? <TaslakCekmecesi baslik="JSON ile yeni set" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={ornek} yeni acmaOlayi={JSON_OLAYI} /> : null}
     </section>
+  );
+}
+
+/* Satırın sağındaki "Ayrıntı": satırın kendisi de aynı çekmeceyi açar, bu klavye ve görünürlük için. */
+function SetAcDugmesiMetin({ olay }: { olay: string }) {
+  return <SetAcDugmesi olay={olay} etiket="Ayrıntı"><span className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })}>Ayrıntı</span></SetAcDugmesi>;
+}
+
+function DogrulamaHucresi({ ozet }: { ozet: DogrulamaOzeti }) {
+  return (
+    <span className="dct-dogrulama">
+      <span className="dct-dogrulama-sayi"><b>{ozet.dogrulandi}</b>/{ozet.toplam} doğrulandı</span>
+      <span className="dct-dogrulama-kume">
+        {ozet.uyusmazlik ? <span data-kume="uyusmazlik">{ozet.uyusmazlik} uyuşmazlık</span> : null}
+        {ozet.inceleme ? <span data-kume="inceleme">{ozet.inceleme} inceleme bekliyor</span> : null}
+        {ozet.belirsiz ? <span data-kume="belirsiz">{ozet.belirsiz} belirsiz</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/*
+  SETİN DETAY ÇEKMECESİ. Üstte hedef dönem ile kaynak dönem AYRI yazılır
+  (Mart 2027 seti Ekim 2026 belgesinden hazırlandıysa ikisi farklıdır ve
+  set "Dönem belgesi bekleniyor"da kalır). Altında kural kural ÜAK bendi,
+  puan ya da koşul, belge sayfası, kaynak alıntısı, otomatik denetim ve
+  uzman kararı. Süzgeç (Tümü / İncelenmemiş / Uyuşmazlık / Belirsiz)
+  yalnızca CSS: seçim sunucuya gitmez, liste anında daralır.
+*/
+function SetDetayi({ g, onaylayabilir, duzenleyebilir, temelAlanlar, donemler, sonrakiSurum }: {
+  g: SetGorunumu; onaylayabilir: boolean; duzenleyebilir: boolean; temelAlanlar: string[]; donemler: { deger: string; ad: string }[]; sonrakiSurum: number | null;
+}) {
+  const { s, kod, kurallar, denetim, incelemeler, ozet, engel } = g;
+  const incelenebilir = onaylayabilir && kod === "uzman_incelemesi";
+  const onaylanabilir = onaylayabilir && kod === "uzman_incelemesi" && !engel;
+  const donemNedeni = donemBelgesiNedeni(s);
+  return (
+    <PanelDrawer triggerLabel="Kriter seti" tetikleyicisiz acmaOlayi={setOlayi(s.id)} yerlesim="sag" genis basaridaAcikKal
+      kicker="DOÇENTLİK · KRİTER SETİ" title={`${s.temel_alan} · ${donemAdi(s.donem)} · sürüm ${s.surum}`}
+      baslikEki={<DurumEtiketi ton={SET_DURUM_TONU[kod]}>{SET_DURUM_ADI[kod]}</DurumEtiketi>}>
+      <div className="dct-detay">
+        <dl className="dct-detay-ozet">
+          <div><dt>Hedef dönem</dt><dd>{donemAdi(s.donem)}</dd></div>
+          <div><dt>Kaynak dönem</dt><dd>{g.kaynakDonem ? `${donemAdi(g.kaynakDonem)} belgesi` : "Belge yok"}{g.kaynakDonem && g.kaynakDonem !== s.donem ? <DurumEtiketi ton="warning">Eşleşmiyor</DurumEtiketi> : null}</dd></div>
+          <div><dt>Kaynak belge</dt><dd>{kurallar?.belge ? <a href={kurallar.belge.tablo_url} target="_blank" rel="noreferrer">{kurallar.belge.ad}</a> : s.kaynak_adi ?? "—"}</dd></div>
+          <div><dt>Dönem belgesi</dt><dd>{s.donem_belgesi_url ? <a href={s.donem_belgesi_url} target="_blank" rel="noreferrer">ÜAK bağlantısı</a> : "Yüklenmedi"}</dd></div>
+          <div><dt>Kural doğrulaması</dt><dd>{kod === "deneme" ? "Örnek tablo (incelenmez)" : ozet ? ozetYazisi(ozet) : "Kurallar okunamıyor"}</dd></div>
+          <div><dt>Onay</dt><dd>{s.dogrulama_at ? `${s.dogrulayan_ad ?? "—"} · ${istanbulDateTime(s.dogrulama_at, { dateStyle: "medium", timeStyle: "short" })}` : "Onaylanmadı"}</dd></div>
+        </dl>
+
+        {kod === "onayli" ? <p className="dct-not" data-ton="tamam">Kullanımda: {s.temel_alan} · {donemAdi(s.donem)} adayları bu sürümle puanlanır; puanlanan her form ve raporu bu sürümü kaydeder. Değişiklik “Yeni sürüm oluştur” ile başlar, bu sürüm değişmez.</p> : null}
+        {kod === "eski" ? <p className="dct-not" data-ton="bilgi">{sonrakiSurum ? `Yerine sürüm ${sonrakiSurum} onaylandı.` : "Geri çekildi."} Bu sürümle puanlanmış formlar bu sürüme bağlı kalır; yeni puanlamada kullanılmaz.</p> : null}
+        {kod === "deneme" ? <p className="dct-not" data-ton="bilgi">Örnek tablo: yalnızca deneme (test verisi) formlarında demo puan üretir; gerçek adayda kullanılmaz ve onaylanamaz.</p> : null}
+        {donemNedeni ? (
+          <div className="dct-not" data-ton="bekliyor">
+            <p>{donemNedeni}</p>
+            {/* Düz bağlantı (Link değil): sayfa yeniden kurulunca PDF çekmecesi baslangicAcik ile açık gelir; istemci geçişinde kurulu çekmece açılmazdı. */}
+            {duzenleyebilir ? <a className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} href={`/panel/docentlik?sekme=kriterler&cikar=${s.id}`}>{donemAdi(s.donem)} PDF&apos;inden taslak çıkar</a> : null}
+          </div>
+        ) : null}
+        {kod === "uzman_incelemesi" && engel ? <p className="dct-not" data-ton="bekliyor">Onay kapalı: {engel}</p> : null}
+        {kod === "uzman_incelemesi" && !onaylayabilir ? <p className="dct-not" data-ton="bilgi">Kuralları yalnızca atanmış kriter onay uzmanı inceler ve onaylar.</p> : null}
+        {kurallar?.belge?.not ? <p className="dct-set-belge-not">{kurallar.belge.not}</p> : null}
+        {s.dogrulama_notu ? <p className="dct-set-belge-not">Onay notu: {s.dogrulama_notu}</p> : null}
+        {kurallar?.cikarim ? <p className="dct-set-belge-not">Çıkarım: {kurallar.cikarim.saglayici} · {istanbulDateTime(kurallar.cikarim.tarih, { dateStyle: "medium", timeStyle: "short" })} · {kurallar.cikarim.pdfler.map((x) => `${x.ad} (${x.sayfa_sayisi} s.)`).join(", ")}</p> : null}
+
+        {kurallar && denetim && ozet ? <KuralListesi setId={s.id} kurallar={kurallar} denetim={denetim} incelemeler={incelemeler} ozet={ozet} incelenebilir={incelenebilir} gosterUzman={kod !== "deneme"} /> : null}
+
+        {onaylanabilir ? <OnayFormu set={s} belge={kurallar?.belge?.ad ?? null} /> : null}
+        {duzenleyebilir && s.durum === "taslak" ? (
+          <div className="dct-detay-eylem"><TaslakCekmecesi baslik="JSON'u düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /></div>
+        ) : null}
+      </div>
+    </PanelDrawer>
+  );
+}
+
+function KuralListesi({ setId, kurallar, denetim, incelemeler, ozet, incelenebilir, gosterUzman }: {
+  setId: string; kurallar: KriterKurallari; denetim: KaynakDenetimi; incelemeler: Incelemeler; ozet: DogrulamaOzeti; incelenebilir: boolean; gosterUzman: boolean;
+}) {
+  const ad = `dct-suz-${setId}`;
+  const secenekler: [string, string, number][] = [
+    ["tumu", "Tümü", ozet.toplam], ["incelenmemis", "İncelenmemiş", ozet.incelenmemis], ["uyusmazlik", "Uyuşmazlık", ozet.uyusmazlik], ["belirsiz", "Belirsiz", ozet.belirsiz],
+  ];
+  return (
+    <div className="dct-kurallar">
+      {gosterUzman ? (
+        <fieldset className="dct-kural-suzgec">
+          <legend>Kuralları süz</legend>
+          {secenekler.map(([deger, etiket, n]) => (
+            <label key={deger}><input type="radio" name={ad} value={deger} defaultChecked={deger === "tumu"} /><span>{etiket}</span><small>{n}</small></label>
+          ))}
+        </fieldset>
+      ) : null}
+      <div className="dct-kural-tablo-kap">
+        <table className="dct-kaynak-tablo dct-kural-tablo">
+          <thead><tr><th>ÜAK bendi</th><th>Puan / koşul</th><th>Sayfa</th><th>Kaynak alıntısı</th><th>Doğrulama</th></tr></thead>
+          <tbody>
+            {denetim.sonuclar.map((r) => (
+              <KuralSatiri key={r.yer} setId={setId} r={r} deger={kuralDegeri(kurallar, r.yer)} inceleme={incelemeler[r.yer]} incelenebilir={incelenebilir} gosterUzman={gosterUzman} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function KuralSatiri({ setId, r, deger, inceleme, incelenebilir, gosterUzman }: {
+  setId: string; r: KaynakSonucu; deger: string; inceleme: Incelemeler[string] | undefined; incelenebilir: boolean; gosterUzman: boolean;
+}) {
+  const kume = kuralKumesi(r, inceleme);
+  const belirsiz = belirsizMi(r);
+  return (
+    <tr data-kume={kume} data-incelenmemis={inceleme ? undefined : "evet"} data-belirsiz={belirsiz ? "evet" : undefined} data-yer={r.yer}>
+      <td data-label="ÜAK bendi"><b>{r.kaynak?.bent || "Bent yok"}</b><small>{r.etiket}</small></td>
+      <td data-label="Puan / koşul">{deger}</td>
+      <td data-label="Sayfa">{r.kaynak?.url ? <a href={`${r.kaynak.url}#page=${r.kaynak.sayfa}`} target="_blank" rel="noreferrer">s. {r.kaynak.sayfa}</a> : <span className="dct-bekleniyor">Kaynak yok</span>}</td>
+      <td data-label="Kaynak alıntısı">{r.kaynak?.alinti ? <q className="dct-alinti">{r.kaynak.alinti}</q> : "—"}{belirsiz ? <small className="dct-belirsiz">Belirsiz: {r.kaynak!.belirsiz}</small> : null}</td>
+      <td data-label="Doğrulama" className="dct-kural-karar">
+        {gosterUzman ? <DurumEtiketi ton={KUME_TONU[kume]}>{KUME_ADI[kume]}</DurumEtiketi> : null}
+        {r.durum !== "tamam" ? <small>{r.aciklama}</small> : <small>Alıntı sayfada, sayı alıntıda</small>}
+        {inceleme ? <small>Uzman: {inceleme.karar === "uygun" ? "uygun" : "uyuşmuyor"}{inceleme.ad ? ` · ${inceleme.ad}` : ""}{inceleme.notu ? ` — ${inceleme.notu}` : ""}</small> : null}
+        {incelenebilir ? <IncelemeFormlari setId={setId} yer={r.yer} karar={inceleme?.karar ?? null} otomatikTamam={r.durum === "tamam"} /> : null}
+      </td>
+    </tr>
+  );
+}
+
+/*
+  Kural başına inceleme. "Uygun" yalnızca otomatik denetimi tamam olan
+  kuralda: alıntısı sayfada bulunmayan bir kurala "uygun" demek
+  doğrulamayı hiçe sayar (veritabanı onayı yine reddederdi). "Uyuşmuyor"
+  gerekçe ister; karar geri alınabilir.
+*/
+function IncelemeFormlari({ setId, yer, karar, otomatikTamam }: { setId: string; yer: string; karar: "uygun" | "uyusmaz" | null; otomatikTamam: boolean }) {
+  const gizli = <><input type="hidden" name="set_id" value={setId} /><input type="hidden" name="yer" value={yer} /></>;
+  if (karar) {
+    return (
+      <form action={kuralIncele} className="dct-inceleme">
+        {gizli}<input type="hidden" name="karar" value="sil" />
+        <GonderDugmesi className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} bekleyenEtiket="Geri alınıyor…" ariaLabel={`${yer} kararını geri al`}>Kararı geri al</GonderDugmesi>
+      </form>
+    );
+  }
+  return (
+    <div className="dct-inceleme">
+      {otomatikTamam ? (
+        <form action={kuralIncele}>
+          {gizli}<input type="hidden" name="karar" value="uygun" />
+          <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Kaydediliyor…" ariaLabel={`${yer} uygun`}>Uygun</GonderDugmesi>
+        </form>
+      ) : null}
+      <details className="dct-uyusmaz">
+        <summary className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })}>Uyuşmuyor</summary>
+        <form action={kuralIncele} className="dct-uyusmaz-form">
+          {gizli}<input type="hidden" name="karar" value="uyusmaz" />
+          <MetinAlani etiket="Belgede ne yazıyor?" name="notu" rows={2} maxLength={500} required />
+          <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Kaydediliyor…">Uyuşmazlığı kaydet</GonderDugmesi>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+/* Uzman onayı: detay çekmecesinin altında (iç içe çekmece yok). Yalnızca engel yoksa çizilir; sunucu yine her şeyi yeniden sorar. */
+function OnayFormu({ set, belge }: { set: KriterSetiSatiri; belge: string | null }) {
+  return (
+    <form action={kriterSetiniDogrula} className="panel-form kayit-formu dct-form dct-onay-formu">
+      <input type="hidden" name="set_id" value={set.id} />
+      <h3>Uzman onayı</h3>
+      <p className="dct-set-belge-not">Onaylanan set değiştirilemez; {set.temel_alan} · {donemAdi(set.donem)} adayları bu sürümle puanlanır. Varsa önceki onaylı sürüm geri çekilir.</p>
+      <div className="dct-form-govde">
+        <Girdi etiket="Resmî kaynağın adı" name="kaynak_adi" required maxLength={300} defaultValue={belge ?? ""} placeholder="ÜAK Doçentlik Başvuru Şartları — temel alan tablosu" />
+        <Girdi etiket="Resmî kaynağın adresi" name="kaynak_url" type="url" required maxLength={500} defaultValue={set.donem_belgesi_url ?? ""} placeholder="https://www.uak.gov.tr/…" />
+        <TarihAlani etiket="Resmî metnin yayım tarihi" name="kaynak_tarihi" required />
+        <MetinAlani etiket="Not (isteğe bağlı)" name="notu" rows={2} maxLength={1000} />
+        <label className="dct-onay"><OnayKutusu name="karsilastirdim" required /> <span>Her kuralı ÜAK belgesindeki sayfası ve alıntısıyla karşılaştırdım.</span></label>
+      </div>
+      <div className="panel-form-actions kayit-formu-eylem">
+        <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Onaylanıyor…">Onayla</GonderDugmesi>
+      </div>
+    </form>
   );
 }
 
 /*
   Kriter onay uzmanları (14.12.2026). Eskiden onayı rol veriyordu; artık
   kurum, resmî seti yayımlayabilecek kişiyi ADIYLA atar. Kurum Sahibi de
-  atanmadıkça onaylayamaz ama kendini atayabilir (kilitlenme yok).
+  atanmadıkça onaylayamaz ama kendini atayabilir (kilitlenme yok). Atama
+  yönetim işi: sekmenin gövdesinde değil, yalnızca yetkiliye görünen
+  çekmecede (eskiden listenin üstünde herkese açık bir kutuydu).
 */
-function UzmanAtamalari({ uzmanlar, atanabilir, atayabilir }: { uzmanlar: KriterUzmani[]; atanabilir: { user_id: string; ad: string }[]; atayabilir: boolean }) {
+function UzmanCekmecesi({ uzmanlar, atanabilir }: { uzmanlar: KriterUzmani[]; atanabilir: { user_id: string; ad: string }[] }) {
   return (
-    <div className="dct-uzmanlar" aria-label="Kriter onay uzmanları">
-      <div className="dct-uzmanlar-bas">
-        <b>Kriter onay uzmanları</b>
-        <small>Resmî kriter setini yalnızca burada adıyla atanan kişi onaylar; rol tek başına onay yetkisi vermez.</small>
-      </div>
-      {uzmanlar.length ? (
-        <ul className="dct-uzman-liste">
-          {uzmanlar.map((u) => (
-            <li key={u.user_id}>
-              <span>{u.uzman_ad ?? "Personel"}<small>{u.atayan_ad ? `Atayan ${u.atayan_ad}` : ""}{u.created_at ? ` · ${istanbulDateTime(u.created_at, { dateStyle: "medium" })}` : ""}</small></span>
-              {atayabilir ? (
+    <PanelDrawer triggerLabel="Onay uzmanlarını yönet" triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} yerlesim="sag" kompakt basaridaAcikKal
+      kicker="DOÇENTLİK · KRİTER ONAYI" title="Kriter onay uzmanları"
+      description="Resmî kriter setini yalnızca burada adıyla atanan kişi inceler ve onaylar; rol tek başına onay yetkisi vermez.">
+      <div className="dct-uzmanlar">
+        {uzmanlar.length ? (
+          <ul className="dct-uzman-liste">
+            {uzmanlar.map((u) => (
+              <li key={u.user_id}>
+                <span>{u.uzman_ad ?? "Personel"}<small>{u.atayan_ad ? `Atayan ${u.atayan_ad}` : ""}{u.created_at ? ` · ${istanbulDateTime(u.created_at, { dateStyle: "medium" })}` : ""}</small></span>
                 <form action={kriterUzmaniAta}>
                   <input type="hidden" name="user_id" value={u.user_id} />
                   <input type="hidden" name="islem" value="kaldir" />
                   <GonderDugmesi className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} bekleyenEtiket="Kaldırılıyor…">Kaldır</GonderDugmesi>
                 </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="dct-not" data-ton="bekliyor">Atanmış kriter onay uzmanı yok: hiçbir resmî set onaylanamaz.</p>}
-      {atayabilir && atanabilir.length ? (
-        <form action={kriterUzmaniAta} className="dct-uzman-ata">
-          <Secim etiket="Uzman ata" name="user_id" required defaultValue="">
-            <option value="">Personel seçin</option>
-            {atanabilir.map((k) => <option key={k.user_id} value={k.user_id}>{k.ad}</option>)}
-          </Secim>
-          <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Atanıyor…">Uzman olarak ata</GonderDugmesi>
-        </form>
-      ) : null}
-    </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="dct-not" data-ton="bekliyor">Atanmış kriter onay uzmanı yok: hiçbir resmî set onaylanamaz.</p>}
+        {atanabilir.length ? (
+          <form action={kriterUzmaniAta} className="dct-uzman-ata">
+            <Secim etiket="Uzman ata" name="user_id" required defaultValue="">
+              <option value="">Personel seçin</option>
+              {atanabilir.map((k) => <option key={k.user_id} value={k.user_id}>{k.ad}</option>)}
+            </Secim>
+            <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Atanıyor…">Uzman olarak ata</GonderDugmesi>
+          </form>
+        ) : null}
+      </div>
+    </PanelDrawer>
   );
 }
 
-function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false }: {
-  baslik: string; temelAlanlar: string[]; donemler: { deger: string; ad: string }[]; kaynak: KriterSetiSatiri | null; yeni?: boolean;
+function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false, acmaOlayi }: {
+  baslik: string; temelAlanlar: string[]; donemler: { deger: string; ad: string }[]; kaynak: KriterSetiSatiri | null; yeni?: boolean; acmaOlayi?: string;
 }) {
   const donemListesi = kaynak && !donemler.some((d) => d.deger === kaynak.donem) ? [{ deger: kaynak.donem, ad: donemAdi(kaynak.donem) }, ...donemler] : donemler;
   return (
-    <PanelDrawer triggerLabel={baslik} triggerClassName={dugmeSinifi({ tur: yeni && !kaynak ? "birincil" : "ikincil", boyut: "sik" })} yerlesim="sag"
+    <PanelDrawer triggerLabel={baslik} triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} yerlesim="sag"
+      tetikleyicisiz={Boolean(acmaOlayi)} acmaOlayi={acmaOlayi}
       kicker="DOÇENTLİK · KRİTER SETİ" title={baslik}
-      description={yeni ? "Taslak olarak kaydedilir; ön puanda kullanılması için yetkili uzman onaylamalı." : "Yalnızca taslak düzenlenebilir."}>
+      description={yeni ? "Yeni sürüm taslak olarak kaydedilir; kural incelemesi sıfırdan başlar ve atanmış uzman onaylamadan puanlamada kullanılmaz." : "Yalnızca taslak düzenlenebilir; kurallar değişince uzman incelemesi sıfırlanır."}>
       <form action={kriterTaslagiKaydet} className="panel-form kayit-formu dct-form">
         {!yeni && kaynak ? <input type="hidden" name="set_id" value={kaynak.id} /> : null}
         <div className="dct-form-govde">
@@ -247,10 +426,10 @@ function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false 
             {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
           <Girdi etiket="Set adı" name="ad" required maxLength={200} defaultValue={kaynak?.ad ?? ""} />
-          <Girdi etiket="Dönem belgesinin adresi" name="donem_belgesi_url" type="url" maxLength={500} defaultValue={yeni ? "" : kaynak?.donem_belgesi_url ?? ""}
-            placeholder="https://www.uak.gov.tr/documents/…" aciklama="ÜAK bu dönem için tabloyu yayımlamadıysa boş bırakın; set taslakta kalır ve onaylanamaz." />
+          <Girdi etiket="Dönem belgesinin adresi" name="donem_belgesi_url" type="url" maxLength={500} defaultValue={kaynak?.donem_belgesi_url ?? ""}
+            placeholder="https://www.uak.gov.tr/documents/…" aciklama="ÜAK bu dönem için tabloyu yayımlamadıysa boş bırakın; set “Dönem belgesi bekleniyor”da kalır." />
           <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={14} className="dct-json" defaultValue={kaynak ? JSON.stringify(kaynak.kurallar, null, 2) : ""}
-            aciklama="Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her madde ve koşulda kaynak {url, sayfa}. Kaydederken denetlenir." />
+            aciklama="Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her kuralda kaynak {url, sayfa, bent, alinti}. Kaydederken denetlenir." />
         </div>
         <div className="panel-form-actions kayit-formu-eylem">
           <VazgecDugmesi />
@@ -261,55 +440,37 @@ function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false 
   );
 }
 
-function DogrulaCekmecesi({ set, belge }: { set: KriterSetiSatiri; belge: string | null }) {
-  return (
-    <PanelDrawer triggerLabel="Uzman onayı" triggerClassName={dugmeSinifi({ boyut: "sik" })} yerlesim="sag" kompakt
-      kicker="DOÇENTLİK · UZMAN ONAYI" title="Kriter setini onayla"
-      description={`${set.temel_alan} · ${donemAdi(set.donem)} · sürüm ${set.surum}. Onaylanan set değiştirilemez; bu alan ve dönemin gerçek adayları bu setle puanlanır.`}>
-      <form action={kriterSetiniDogrula} className="panel-form kayit-formu dct-form">
-        <input type="hidden" name="set_id" value={set.id} />
-        <div className="dct-form-govde">
-          <Girdi etiket="Resmî kaynağın adı" name="kaynak_adi" required maxLength={300} defaultValue={belge ?? ""} placeholder="ÜAK Doçentlik Başvuru Şartları — temel alan tablosu" />
-          <Girdi etiket="Resmî kaynağın adresi" name="kaynak_url" type="url" required maxLength={500} defaultValue={set.donem_belgesi_url ?? ""} placeholder="https://www.uak.gov.tr/…" />
-          <TarihAlani etiket="Resmî metnin yayım tarihi" name="kaynak_tarihi" required />
-          <MetinAlani etiket="Not (isteğe bağlı)" name="notu" rows={3} maxLength={1000} />
-          <label className="dct-onay"><OnayKutusu name="karsilastirdim" required /> <span>Eşikleri resmî metinle madde madde karşılaştırdım.</span></label>
-        </div>
-        <div className="panel-form-actions kayit-formu-eylem">
-          <VazgecDugmesi />
-          <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Onaylanıyor…">Onayla</GonderDugmesi>
-        </div>
-      </form>
-    </PanelDrawer>
-  );
-}
-
-
 /*
   ArvoAI çekmecesi (14.12.2026): ÜAK tablosunun PDF'i (ve isteğe bağlı
   kılavuz) yüklenir, taslak her kural için sayfa + bent + alıntıyla çıkar
-  ve aynı PDF'in metniyle denetlenir. Sonuç HER ZAMAN taslaktır.
+  ve aynı PDF'in metniyle denetlenir. Sonuç HER ZAMAN taslaktır. Bir setin
+  "Dönem belgesi bekleniyor" uyarısından gelinirse (?cikar=) alan ve hedef
+  dönem dolu, açık gelir: hedef dönemin belgesiyle yeni taslak çıkarılır.
 */
-function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler }: { arvoai: { acik: boolean; saglayici: string; neden: string | null }; temelAlanlar: string[]; donemler: { deger: string; ad: string }[] }) {
-  if (!arvoai.acik) return <button type="button" className={dugmeSinifi({ boyut: "sik" })} disabled title={arvoai.neden ?? undefined}>PDF&apos;ten taslak çıkar</button>;
+function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler, onSecim }: {
+  arvoai: { acik: boolean; saglayici: string; neden: string | null }; temelAlanlar: string[]; donemler: { deger: string; ad: string }[]; onSecim: KriterSetiSatiri | null;
+}) {
+  const etiket = "ÜAK PDF'inden taslak çıkar";
+  if (!arvoai.acik) return <button type="button" className={dugmeSinifi({ boyut: "sik" })} disabled title={arvoai.neden ?? undefined}>{etiket}</button>;
+  const donemListesi = onSecim && !donemler.some((d) => d.deger === onSecim.donem) ? [{ deger: onSecim.donem, ad: donemAdi(onSecim.donem) }, ...donemler] : donemler;
   return (
-    <PanelDrawer triggerLabel="PDF'ten taslak çıkar" triggerClassName={dugmeSinifi({ boyut: "sik" })} yerlesim="sag"
+    <PanelDrawer triggerLabel={etiket} triggerClassName={dugmeSinifi({ boyut: "sik" })} yerlesim="sag" baslangicAcik={Boolean(onSecim)}
       kicker={`DOÇENTLİK · ${arvoai.saglayici.toLocaleUpperCase("tr-TR")}`} title="ÜAK PDF'inden kriter taslağı"
-      description="Her kural PDF'in sayfasına, bendine ve o sayfadan birebir alıntıya bağlanır; alıntı yüklenen PDF'te denetlenir. Taslak, atanmış kriter onay uzmanı onaylamadan puanlamada kullanılmaz.">
+      description="Her kural PDF'in sayfasına, bendine ve o sayfadan birebir alıntıya bağlanır; alıntı yüklenen PDF'te denetlenir. ArvoAI'nın emin olmadığı değerler “belirsiz” işaretlenir ve uzman incelemesine düşer.">
       <form action={kriterTaslagiPdften} className="panel-form kayit-formu dct-form">
         <div className="dct-form-govde">
-          <Secim etiket="Temel alan" name="temel_alan" defaultValue="" required>
+          <Secim etiket="Temel alan" name="temel_alan" defaultValue={onSecim?.temel_alan ?? ""} required>
             <option value="">Seçin</option>
             {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
           </Secim>
-          <Secim etiket="Başvuru dönemi" name="donem" defaultValue="" required>
+          <Secim etiket="Başvuru dönemi (hedef)" name="donem" defaultValue={onSecim?.donem ?? ""} required>
             <option value="">Seçin</option>
-            {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+            {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
-          <Girdi etiket="Set adı" name="ad" required maxLength={200} placeholder="ÜAK Tablo 10 · Sağlık Bilimleri" />
-          <Secim etiket="Tablonun ait olduğu dönem" name="tablo_donemi" defaultValue="" aciklama="PDF hangi dönemin tablosu? Başvuru döneminden farklıysa set Deneme olur: onaylanamaz, gerçek adayda kullanılmaz.">
-            <option value="">Başvuru dönemiyle aynı</option>
-            {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+          <Girdi etiket="Set adı" name="ad" required maxLength={200} defaultValue={onSecim ? onSecim.ad : ""} placeholder="ÜAK Tablo 10 · Sağlık Bilimleri" />
+          <Secim etiket="PDF'in ait olduğu dönem (kaynak)" name="tablo_donemi" defaultValue="" aciklama="Hedef dönemden farklıysa set “Dönem belgesi bekleniyor”da kalır: onaylanamaz, gerçek adayda kullanılmaz.">
+            <option value="">Hedef dönemle aynı</option>
+            {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
           <Girdi etiket="Temel alan tablosu (PDF)" name="tablo_pdf" type="file" accept="application/pdf" required className="dct-dosya" />
           <Girdi etiket="Tablonun ÜAK adresi" name="tablo_url" type="url" required maxLength={500} placeholder="https://www.uak.gov.tr/documents/…pdf"
@@ -318,7 +479,7 @@ function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler }: { arvoai: { acik: b
           <Girdi etiket="Kılavuzun ÜAK adresi" name="kilavuz_url" type="url" maxLength={500} placeholder="https://www.uak.gov.tr/documents/…pdf"
             aciklama="Ortak yazarlık ve sayılan yayın durumu gibi genel kurallar kılavuzda." />
           <Girdi etiket="Dönem belgesinin adresi" name="donem_belgesi_url" type="url" maxLength={500} placeholder="https://www.uak.gov.tr/documents/…"
-            aciklama="ÜAK bu dönem için tabloyu yayımlamadıysa boş bırakın; set taslakta kalır ve onaylanamaz." />
+            aciklama="ÜAK hedef dönem için tabloyu yayımlamadıysa boş bırakın; set onaylanamaz." />
           <p className="dct-not" data-ton="bilgi">PDF&apos;lerin toplamı en çok 5 MB. Metin sunucuda sayfa sayfa çıkarılır; taranmış (resim) PDF okunamaz.</p>
         </div>
         <div className="panel-form-actions kayit-formu-eylem">
