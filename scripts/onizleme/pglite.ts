@@ -376,8 +376,7 @@ on conflict do nothing;
   ARVOLAB ARA PAYLAŞIMI (14.12.2026) — `ARVOOS_ONIZLEME_ARVOLAB_DIZIN=<ArvoLab kopyası>`
   (AKADEMIK + ISLER ile). Kurumun ArvoLab lisansı açık; İŞ-1006'nın
   (Emre'nin işi, SZL-1053, müşteri Ayşe Çelik) sözleşmesine sabit takip
-  kodu AKM7L1 yazılıyor ki kabul betiği müşteri portalını açabilsin
-  (kod tetikleyicide verilen değerle kalır). ArvoLab tarafı boş başlar:
+  kodu AKM7L1 yazılıyor ki kabul betiği müşteri portalını açabilsin. ArvoLab tarafı boş başlar:
   çalışma iş sayfasındaki düğmeyle açılır.
 */
 const ARVOLAB_ARA_TOHUMU = `
@@ -385,7 +384,10 @@ insert into public.organization_product_licenses
   (organization_id, product, status, plan_code, current_period_start, current_period_end, updated_at)
 values ('${AKADEMIK}', 'arvolab', 'active', 'enterprise', now() - interval '10 days', now() + interval '20 days', now())
 on conflict (organization_id, product) do update set status = 'active', current_period_end = excluded.current_period_end;
+-- Müşteriye verilmiş kod tetikleyicide değişmez (arvo_contract_tracking_code); tohum yalnızca bu satır için onu atlar.
+alter table public.crm_contracts disable trigger arvo_contract_tracking_code;
 update public.crm_contracts set tracking_code = 'AKM7L1' where id = 'abab4000-0000-4000-8000-000000001053';
+alter table public.crm_contracts enable trigger arvo_contract_tracking_code;
 `;
 
 /*
