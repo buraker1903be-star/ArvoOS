@@ -242,3 +242,5 @@ html[data-theme="dark"] .dfa { --dfa-birincil: #2f6ae0; --dfa-birincil-hover: #4
 .trk-topbar-title.dfa-kurum { flex-direction: row; }
 .trk-topbar-title.dfa-kurum > span:not(.dfa-logo) { display: grid; }
 .trk-topbar-title .dfa-logo-harf { display: inline-grid; color: var(--dfa-birincil-yazi); font: 700 16px var(--trk-font); }
+/* Kurum adı da aynı kuralın soluk span'inin içinde kalıyordu; ad, başlığın asıl metni. */
+.trk-topbar-title.dfa-kurum strong { color: var(--trk-ink); }
