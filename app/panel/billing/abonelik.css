@@ -174,7 +174,9 @@
 .os-root .abk-paket-fiyat strong{font-size:22px}
 .os-root .abk-paket-maddeler{gap:3px;margin-top:var(--sp-1);padding-top:var(--sp-2)}
 .os-root .abk-ek-kalemler{padding:var(--sp-2) var(--sp-3)}
+/* Telefonda kısa satır sarılıp 90 px'e çıkıyordu (açıklama iki satıra iniyordu): açıklama tek satırda kısaltılır, tam metin title'da. */
 @media (max-width:760px){
-  .os-root .abk-urun-kisa .abk-urun-bas{flex-wrap:wrap}
-  .os-root .abk-urun-kisa .abk-urun-bas>div{flex:1 1 140px}
+  .os-root .abk-urun-kisa .abk-urun-bas{flex-wrap:nowrap}
+  .os-root .abk-urun-kisa .abk-urun-bas>div{flex:1 1 0;min-width:0}
+  .os-root .abk-urun-kisa .abk-urun-bas>div>b,.os-root .abk-urun-kisa .abk-urun-bas>div>small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }

@@ -327,7 +327,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             if (!product.abone) return <li key={product.code} className="abk-urun abk-urun-kisa" data-urun={product.code}>
               <div className="abk-urun-bas">
                 <span className="abk-rozet" aria-hidden="true">{product.badge}</span>
-                <div><b>{product.name}</b><small>{product.description}</small></div>
+                <div><b>{product.name}</b><small title={product.description}>{product.description}</small></div>
                 <span className="status-pill" data-tone="neutral">Abone değil</span>
                 <a className="abk-urun-paket-baglanti" href="#paketler">Paketler</a>
               </div>
