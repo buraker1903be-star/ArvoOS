@@ -71,8 +71,9 @@
 .dct-set-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Sonuç ekranı */
-.dct-sonuc { display: grid; gap: var(--sp-3, 12px); align-content: start; }
-.dct-kart { display: grid; gap: 10px; }
+/* Sütun minmax(0,1fr): grid çocuğunun varsayılan min-width:auto'su geniş tabloda kartı 615 px'e açıyordu (390 px telefon, 14.12.2026). */
+.dct-sonuc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
+.dct-kart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .dct-kart > h2 { margin: 0; }
 .dct-baglanti { display: grid; gap: 10px; }
 .dct-baglanti code { display: block; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface-2); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
