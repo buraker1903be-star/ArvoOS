@@ -908,5 +908,131 @@
         "sutun": "kabul_ad"
       }
     ]
+  },
+  {
+    "migration": "20261214175317_docentlik_kvkk_aydinlatma_ve_rapor",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kvkk_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_rapor_no"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_aydinlatma_onayli"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik_form"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aday_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aydinlatma_okundu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_acik_riza"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_aydinlatma_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_aydinlatma_onayla"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kvkk_koru",
+        "tablo": "public.docentlik_formlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_rapor_no",
+        "tablo": "public.docentlik_formlari"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "acik_riza_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_surum"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_kaydeden_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_kayit_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onay_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onaylayan"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onaylayan_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_surum"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_okundu_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_geri_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "rapor_no"
+      }
+    ]
   }
 ]

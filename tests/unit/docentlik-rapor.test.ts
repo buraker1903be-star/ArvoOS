@@ -1,0 +1,89 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { AdayBeyani, AdayYayini } from "../../lib/docentlik/beyan.ts";
+import { onPuanHesapla, type KriterSeti } from "../../lib/docentlik/puan.ts";
+import { ekSoruGirdisi, raporOlustur } from "../../lib/docentlik/rapor.ts";
+
+/* ÜAK Tablo 10'dan kaynaklı kurallar (ArvoAI kaydı) ve örnek beyan (Dr. Elif Kaya). */
+const KAYIT = JSON.parse(readFileSync(new URL("../fixtures/docentlik-arvoai-kaydi.json", import.meta.url), "utf8"));
+const BEYAN: AdayBeyani = JSON.parse(readFileSync(new URL("../fixtures/docentlik-ornek-beyan.json", import.meta.url), "utf8"));
+const SET: KriterSeti = { id: "s1", ad: "Sağlık Bilimleri · ÜAK", surum: 1, temel_alan: "Sağlık Bilimleri", donem: "2026-10", kurallar: KAYIT.kurallar };
+const yayin = (ek: Partial<AdayYayini>): AdayYayini => ({ baslik: "Makale", tur: "mak", indeks: "scie", q: "1", durum: "yay", yazar_sayisi: 1, sira: 1, sorumlu: false, tezden: false, tarih: "2022-05-01", ...ek });
+
+function rapor(b: AdayBeyani, durum: "dogrulandi" | "bekleniyor" = "dogrulandi") {
+  const onPuan = durum === "dogrulandi" ? onPuanHesapla(b, SET) : null;
+  return { onPuan, r: raporOlustur({ beyan: b, onPuan, kurallar: durum === "dogrulandi" ? SET.kurallar : null, kriterDurumu: durum }) };
+}
+
+describe("doçentlik ÜAK raporu", () => {
+  test("toplam kayıttaki hesaptır; her yayın satırı ÜAK bendi, hesaplama ve kaynak sayfasıyla", () => {
+    const { onPuan, r } = rapor(BEYAN);
+    assert.equal(r.toplam, onPuan!.toplam);
+    assert.equal(r.doktoraSonrasi, onPuan!.doktoraSonrasi);
+    const yayinlar = r.satirlar.filter((s) => s.bolum === "Yayın");
+    assert.equal(yayinlar.length, BEYAN.yayinlar.length);
+    for (const s of yayinlar.filter((x) => x.durum === "sayildi")) {
+      assert.ok(s.bent, `bent yok: ${s.beyan}`);
+      assert.ok(s.kaynak && s.kaynak.sayfa >= 1 && s.kaynak.url.startsWith("https://"), `kaynak yok: ${s.beyan}`);
+      assert.match(s.hesaplama, /×/);
+      assert.equal(typeof s.puan, "number");
+    }
+    // Madde satırları kayıttaki madde puanlarıyla birebir.
+    assert.deepEqual(r.maddeler.map((m) => [m.kod, m.sayilan]), onPuan!.maddeler.map((m) => [m.kod, m.sayilan]));
+    assert.equal(r.kosullar.length, onPuan!.kosullar.length);
+  });
+
+  test("Q dilimi bilinmeyen SCIE makale 0 DEĞİL: 'Bilgi bekleniyor', puan boş, toplam 'hariç' diye uyarılı ve hazır ek soru", () => {
+    const b: AdayBeyani = { ...BEYAN, yayinlar: [yayin({ baslik: "Dilimi bilinmeyen makale", q: "" })] };
+    const { r } = rapor(b);
+    const s = r.satirlar.find((x) => x.bolum === "Yayın")!;
+    assert.equal(s.durum, "bilgi_bekleniyor");
+    assert.equal(s.puan, null);
+    assert.equal(r.bilgiBekleyen, 1);
+    assert.match(r.uyarilar[0], /HARİÇ hesaplandı, sıfır sayılmadı/);
+    const soru = r.ekSorular.find((x) => x.anahtar === "q:0")!;
+    assert.match(soru.soru, /JCR çeyrek dilimi/);
+    assert.match(soru.madde, /^m1 · /);
+    assert.ok(soru.neden.length > 20);
+  });
+
+  test("yayın tarihi eksikse örnekteki soru hazırlanır; doktora tarihi ve dil koşulu da sorulur", () => {
+    const b: AdayBeyani = {
+      ...BEYAN,
+      kisisel: { ...BEYAN.kisisel, doktora_tarihi: "2018-06-01" },
+      yayinlar: [yayin({ baslik: "Tarihsiz makale", tarih: "" })],
+      dil: { tur: "", puan: 0, tarih: "" },
+    };
+    const { r } = rapor(b);
+    const tarih = r.ekSorular.find((x) => x.anahtar === "tarih:0")!;
+    assert.equal(tarih.soru, "“Tarihsiz makale” başlıklı yayınınızın ilk yayımlanma tarihi nedir? Tarihi gösteren yayın sayfasını paylaşabilir misiniz?");
+    assert.match(tarih.neden, /doktora\/uzmanlık bitiş tarihinden sonra/);
+    assert.ok(r.ekSorular.some((x) => x.anahtar === "dil"));
+    const b2: AdayBeyani = { ...b, kisisel: { ...b.kisisel, doktora_tarihi: "" } };
+    assert.ok(rapor(b2).r.ekSorular.some((x) => x.anahtar === "doktora_tarihi"));
+  });
+
+  test("kriter doğrulanmamışsa hiçbir satıra puan yazılmaz (0 değil) ve toplam yok", () => {
+    const { r } = rapor(BEYAN, "bekleniyor");
+    assert.equal(r.toplam, null);
+    assert.ok(r.satirlar.length > 0);
+    assert.ok(r.satirlar.every((s) => s.durum === "kriter_bekleniyor" && s.puan === null));
+    assert.equal(r.maddeler.length, 0);
+  });
+
+  test("ArvoAI ek soru girdisi yalnızca madde + eksik; sorular adayın iletişim bilgisini taşımaz ve 300 karakteri aşmaz", () => {
+    const b: AdayBeyani = {
+      ...BEYAN,
+      kisisel: { ...BEYAN.kisisel, telefon: "0532 111 22 33", eposta: "elif.kaya@ornek.test", doktora_tarihi: "" },
+      yayinlar: [yayin({ baslik: "A".repeat(200), q: "", tarih: "" }), yayin({ baslik: "Kabul edilen", durum: "baski" })],
+      dil: { tur: "toefl", puan: 90, tarih: "2023-01-01" },
+    };
+    const { r } = rapor(b);
+    assert.ok(r.ekSorular.length >= 4);
+    for (const g of ekSoruGirdisi(r.ekSorular)) assert.deepEqual(Object.keys(g).sort(), ["eksik", "madde"]);
+    const tum = JSON.stringify(ekSoruGirdisi(r.ekSorular)) + JSON.stringify(r.ekSorular.map((x) => x.soru));
+    for (const gizli of ["0532", "ornek.test", "Elif", "Kaya"]) assert.ok(!tum.includes(gizli), `${gizli} sızdı`);
+    for (const s of r.ekSorular) assert.ok(s.soru.length <= 300, s.soru);
+  });
+});

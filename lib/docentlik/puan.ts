@@ -135,7 +135,7 @@ export function paylasimKatsayisi(kural: KriterKurallari["ortak_yazarlik"], y: A
   return baslica ? kural.cok_baslica : kural.cok_diger_toplam / (n - 1);
 }
 
-function yayinSiniflandir(kurallar: KriterKurallari, y: AdayYayini) {
+export function yayinSiniflandir(kurallar: KriterKurallari, y: AdayYayini) {
   return kurallar.yayin_puanlari.find((r) =>
     r.turler.includes(y.tur)
     && r.indeksler.includes(y.indeks)

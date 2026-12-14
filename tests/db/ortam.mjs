@@ -150,6 +150,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261214083638_arvolab_ara_surum_takip.sql",
   // 14.12.2026: kriter kaynağı ÜAK PDF sayfasına + bendine + alıntıya bağlı (sayfa metni denetimi), bekleyen formu onaylı setle sunucuda puanlama, madde bazlı uzman hesabı ve fark açıkken kapanmayan kabul. Canlıya UYGULANMADI.
   "20261214095849_docentlik_pdf_kaynak_ve_uzman_karsilastirma.sql",
+  // 14.12.2026: aday formunda KVKK aydınlatma metni (kurum onayı, adayın okuması, ayrı açık rıza) ve rapor numarası. Canlıya UYGULANMADI.
+  "20261214175317_docentlik_kvkk_aydinlatma_ve_rapor.sql",
 ];
 
 /*

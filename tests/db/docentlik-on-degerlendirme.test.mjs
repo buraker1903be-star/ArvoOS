@@ -82,9 +82,37 @@ async function tohum({ acik = true } = {}) {
   if (acik) await db.exec(`insert into public.docentlik_kurum_ayarlari (organization_id) values ('${KURUM}'), ('${DIS_KURUM}')`);
 }
 
-const olustur = async (kullanici, { gun = 14, anahtar = ANAHTAR, firsat = FIRSAT, deneme = false } = {}) => {
+const AYDINLATMA = {
+  veri_sorumlusu: "AM Danışmanlık (veri sorumlusu), örnek adres.",
+  amac: "Doçentlik başvurunuzun ön değerlendirmesi ve danışmanlık hizmeti.",
+  hukuki_sebep: "KVKK m.5/2-c: sözleşmenin kurulması ve ifası.",
+  toplama_yontemi: "Bu çevrim içi form ve yüklediğiniz belgeler.",
+  aktarim: "Yurt içinde yalnızca danışmanınız ve uzman ekip; yurt dışına aktarım yok.",
+  haklar: "KVKK m.11 kapsamındaki haklarınızı veri sorumlusuna başvurarak kullanabilirsiniz.",
+};
+
+/*
+  14.12.2026 (20261214175317): aday formu kurumun ONAYLI aydınlatma metni
+  okunmadan veri toplamıyor. Eski senaryolar aday akışını sınıyor; kurumun
+  metni onaylanmış ve aday metni okumuş olarak başlarlar. Kilidin kendisi
+  aşağıdaki "KVKK" senaryolarında.
+*/
+async function aydinlatmaHazir(kurum = KURUM) {
+  await rol(db, "postgres");
+  await db.query(`update public.docentlik_kurum_ayarlari set aydinlatma = $2::jsonb, aydinlatma_surum = 1, aydinlatma_onay_at = now()
+                  where organization_id = $1 and aydinlatma is null`, [kurum, JSON.stringify(AYDINLATMA)]);
+}
+
+const olustur = async (kullanici, { gun = 14, anahtar = ANAHTAR, firsat = FIRSAT, deneme = false, okundu = true } = {}) => {
   await rol(db, "authenticated", kullanici);
-  return (await tek(`select public.docentlik_formu_olustur($1,'Dr. Ayşe Demir','a@x.com','Sağlık Bilimleri','2027-03',$2,$3,$4) as id`, [firsat, gun, anahtar, deneme])).id;
+  const id = (await tek(`select public.docentlik_formu_olustur($1,'Dr. Ayşe Demir','a@x.com','Sağlık Bilimleri','2027-03',$2,$3,$4) as id`, [firsat, gun, anahtar, deneme])).id;
+  if (okundu) {
+    await aydinlatmaHazir();
+    await rol(db, "service_role");
+    await db.query(`select public.arvo_docentlik_aydinlatma_okundu($1, 1)`, [anahtar]);
+    await rol(db, "authenticated", kullanici);
+  }
+  return id;
 };
 
 /** Sahip, kaydın iki ÜAK belgesinin sayfa metnini yükler (PDF'ten çıkarılmış hâli). */
@@ -448,5 +476,81 @@ describe("doçentlik ön değerlendirme", () => {
     await rol(db, "authenticated", SEF);
     await db.query(kaydet, [deneme, '{"m1":30,"m5":10}', "{}"]);
     await reddedilir(db, kapat, [deneme], /Deneme formunun/);
+  }));
+
+  test("KVKK: onaysız metinle form veri toplamaz; metni yalnızca sahip/yönetici kaydeder ve GÖRDÜĞÜ sürümü onaylar", () => islem(db, async () => {
+    await tohum();
+    await olustur(SATIS, { okundu: false });
+    await rol(db, "service_role");
+    assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.durum, "yayimlanmadi");
+    assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.aydinlatma, null);
+    await reddedilir(db, `select public.arvo_docentlik_taslak_kaydet($1,'{}'::jsonb)`, [ANAHTAR], /aydınlatma metni onay bekliyor/);
+    await reddedilir(db, `select public.arvo_docentlik_aydinlatma_okundu($1,1)`, [ANAHTAR], /onay bekliyor/);
+
+    const kaydet = `select public.docentlik_aydinlatma_kaydet($1,$2::jsonb,$3) as s`;
+    await rol(db, "authenticated", SATIS);
+    await reddedilir(db, kaydet, [KURUM, JSON.stringify(AYDINLATMA), null], /yalnızca Kurum Sahibi/);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, kaydet, [KURUM, JSON.stringify({ ...AYDINLATMA, haklar: "" }), null], /"haklar" bölümü/);
+    assert.equal((await tek(kaydet, [KURUM, JSON.stringify(AYDINLATMA), "Belgelerimin yurt dışındaki yedekleme hizmetinde saklanmasına açık rıza veriyorum."])).s, 1);
+    assert.equal((await tek(kaydet, [KURUM, JSON.stringify({ ...AYDINLATMA, amac: AYDINLATMA.amac + " Güncellendi." }), "Belgelerimin yurt dışındaki yedekleme hizmetinde saklanmasına açık rıza veriyorum."])).s, 2);
+    await reddedilir(db, `select public.docentlik_aydinlatma_onayla($1,1)`, [KURUM], /siz incelerken değişti/);
+    await rol(db, "authenticated", SATIS);
+    await reddedilir(db, `select public.docentlik_aydinlatma_onayla($1,2)`, [KURUM], /yalnızca Kurum Sahibi/);
+    await rol(db, "authenticated", SAHIP);
+    await db.query(`select public.docentlik_aydinlatma_onayla($1,2)`, [KURUM]);
+
+    await rol(db, "service_role");
+    const f = (await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f;
+    assert.equal(f.durum, "acik");
+    assert.equal(f.aydinlatma_surum, 2);
+    assert.match(f.aydinlatma.amac, /Güncellendi/);
+    // Okumadan veri yok; eski sürümü "okudum" diyemez.
+    await reddedilir(db, `select public.arvo_docentlik_taslak_kaydet($1,'{}'::jsonb)`, [ANAHTAR], /aydınlatma metnini okuyup/);
+    await reddedilir(db, `select public.arvo_docentlik_aydinlatma_okundu($1,1)`, [ANAHTAR], /güncellendi/);
+    await db.query(`select public.arvo_docentlik_aydinlatma_okundu($1,2)`, [ANAHTAR]);
+    await db.query(`select public.arvo_docentlik_taslak_kaydet($1,'{}'::jsonb)`, [ANAHTAR]);
+
+    // Kurum metni sonradan değişse de adayın okuduğu anlık görüntü formda kalır ve değiştirilemez.
+    await rol(db, "authenticated", SAHIP);
+    await db.query(kaydet, [KURUM, JSON.stringify({ ...AYDINLATMA, amac: "Üçüncü sürüm amaç metni." }), null]);
+    await rol(db, "postgres");
+    const kayit = await tek(`select aydinlatma_surum, aydinlatma_metni->>'amac' as amac, acik_riza_metni from public.docentlik_formlari where opportunity_id=$1`, [FIRSAT]);
+    assert.equal(kayit.aydinlatma_surum, 2);
+    assert.match(kayit.amac, /Güncellendi/);
+    assert.match(kayit.acik_riza_metni, /yurt dışındaki/);
+    await reddedilir(db, `update public.docentlik_formlari set aydinlatma_metni = '{}'::jsonb where opportunity_id=$1`, [FIRSAT], /aydınlatma metninin kaydı/);
+  }));
+
+  test("KVKK: açık rıza ayrı eylem; verilir, geri alınır (an silinmez), bu bağlantıyla yeniden verilemez; gönderimin şartı değil", () => islem(db, async () => {
+    await tohum();
+    await rol(db, "postgres");
+    await db.query(`update public.docentlik_kurum_ayarlari set aydinlatma=$2::jsonb, acik_riza_metni='Yurt dışı yedeklemeye rıza.', aydinlatma_surum=1, aydinlatma_onay_at=now() where organization_id=$1`, [KURUM, JSON.stringify(AYDINLATMA)]);
+    await olustur(SATIS);
+    await rol(db, "service_role");
+    assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.acik_riza, false);
+    assert.equal((await tek(`select public.arvo_docentlik_acik_riza($1,true) as r`, [ANAHTAR])).r, true);
+    assert.equal((await tek(`select public.arvo_docentlik_aday_formu($1) as f`, [ANAHTAR])).f.acik_riza, true);
+    assert.equal((await tek(`select public.arvo_docentlik_acik_riza($1,false) as r`, [ANAHTAR])).r, false);
+    await reddedilir(db, `select public.arvo_docentlik_acik_riza($1,true)`, [ANAHTAR], /yeniden verilemez/);
+    await rol(db, "postgres");
+    const r = await tek(`select acik_riza_at is not null as verildi, acik_riza_geri_at is not null as geri from public.docentlik_formlari where opportunity_id=$1`, [FIRSAT]);
+    assert.deepEqual([r.verildi, r.geri], [true, true]);
+    await rol(db, "service_role");
+    assert.equal(await tek(`select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x') as d`, [ANAHTAR]).then((x) => x.d), "bekleniyor");
+  }));
+
+  test("rapor numarası teslimde verilir, kurum + yıl içinde sıralı ve değiştirilemez", () => islem(db, async () => {
+    await tohum();
+    await olustur(SATIS);
+    await olustur(SATIS, { anahtar: "b".repeat(40) });
+    await rol(db, "service_role");
+    await db.query(`select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x')`, [ANAHTAR]);
+    await db.query(`select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x')`, ["b".repeat(40)]);
+    await rol(db, "postgres");
+    const nolar = (await db.query(`select rapor_no from public.docentlik_formlari where organization_id=$1 order by rapor_no`, [KURUM])).rows.map((x) => x.rapor_no);
+    const yil = (await tek(`select to_char(now() at time zone 'Europe/Istanbul','YYYY') as y`)).y;
+    assert.deepEqual(nolar, [`DR-${yil}-0001`, `DR-${yil}-0002`]);
+    await reddedilir(db, `update public.docentlik_formlari set rapor_no='DR-1999-0001' where rapor_no=$1`, [`DR-${yil}-0001`], /Rapor numarası değiştirilemez/);
   }));
 });
