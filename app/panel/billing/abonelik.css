@@ -18,16 +18,6 @@
 .abk-urun[data-urun="arvolab"] .abk-rozet{background:var(--info-soft);color:var(--info)}
 .abk-urun[data-urun="randevu"] .abk-rozet{background:var(--success-soft);color:var(--success)}
 .abk-urun[data-urun="arc"] .abk-rozet{background:var(--warning-soft);color:var(--warning)}
-.abk-fiyat{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--sp-2) var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);background:var(--surface-2)}
-.abk-fiyat>span:first-child{display:flex;align-items:baseline;gap:6px}
-.abk-fiyat>span:first-child b{color:var(--ink);font-size:var(--fs-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
-.abk-fiyat>span:first-child small{color:var(--muted);font-size:var(--fs-sm)}
-.abk-donem{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
-.abk-donem small{color:var(--muted);font-size:var(--fs-micro)}
-.abk-donem em{padding:2px 10px;border-radius:999px;background:var(--surface);font-size:var(--fs-micro);font-style:normal;font-weight:var(--fw-semibold)}
-.abk-donem em[data-tone="success"]{color:var(--success)}
-.abk-donem em[data-tone="warning"]{background:var(--warning-soft);color:var(--warning)}
-.abk-donem em[data-tone="danger"]{background:var(--danger-soft);color:var(--danger)}
 .os-root .abk-satir-not{margin:0;color:var(--ink-soft);font-size:var(--fs-sm)}
 .os-root .abk-not{margin:0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);background:var(--surface-2);color:var(--ink-soft);font-size:var(--fs-sm);line-height:var(--lh-base)}
 .os-root .abk-not[data-tone="warning"]{border-left:3px solid var(--warning)}
@@ -68,7 +58,6 @@
   Teklif taleplerim. Değerler panel token'larından; düğmeler panel-primary.
 */
 .os-root .abk-genis{margin-top:var(--sp-4)}
-.os-root .abk-tl-not{padding:var(--sp-2) var(--sp-3);border-left:3px solid var(--info);border-radius:var(--r-sm);background:var(--info-soft);color:var(--ink-soft)}
 
 /* Ödeme özeti: paket, ek kullanıcı, kurulum ayrı satırlarda. */
 .os-root .abk-ozet{padding:var(--sp-3) var(--sp-4);border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--surface)}
@@ -141,9 +130,7 @@
 .os-root .abk-kart{gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
 .os-root .abk-urunler{gap:var(--sp-2)}
 .os-root .abk-urun{gap:var(--sp-2);padding:var(--sp-3)}
-.os-root .abk-fiyat{padding:var(--sp-2) var(--sp-3)}
-.os-root .abk-tl-not{padding:var(--sp-1) var(--sp-3)}
-.os-root .abk-ozet{padding:var(--sp-2) var(--sp-3)}
+.os-root .os-root .abk-ozet{padding:var(--sp-2) var(--sp-3)}
 .os-root .abk-ozet dl>div{padding:6px 0}
 .os-root .abk-paket-fiyat strong{font-size:22px}
 .os-root .abk-paket-maddeler{gap:3px;margin-top:var(--sp-1);padding-top:var(--sp-2)}
@@ -205,3 +192,41 @@
 @media (max-width:640px){
   .os-root .abk-pk-urunler,.os-root .abk-pk-paketler{grid-template-columns:minmax(0,1fr)}
 }
+
+/*
+  SOL KART İLK EKRANDA (14.12.2026). Abonelik satırı tek satır özet (ad ·
+  paket · dönem sonu | tutar | durum · kalan gün); ortak notlar listenin
+  altında bir kez; ödeme özeti kapalı gelir. Faturalama sekmelerinin
+  paneli talep sayfasından gelen 240 px en az yüksekliği ve kendi
+  kaydırmasını taşımıyor: kart içinde boş bir alan bırakıyordu.
+*/
+.os-root .abk-urun-bas>div small{white-space:normal}
+.os-root .abk-urun-tutar{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.os-root .abk-urun-tutar b{color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.os-root .abk-urun-tutar small{color:var(--muted);font-size:var(--fs-micro);white-space:nowrap}
+.os-root .abk-urun-durum{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:84px}
+.os-root .abk-urun-durum em{color:var(--muted);font-size:var(--fs-micro);font-style:normal;font-weight:var(--fw-semibold);white-space:nowrap}
+.os-root .abk-urun-durum em[data-tone="success"]{color:var(--success)}
+.os-root .abk-urun-durum em[data-tone="warning"]{color:var(--warning)}
+.os-root .abk-urun-durum em[data-tone="danger"]{color:var(--danger)}
+.os-root .abk-fatura .abk-urun{padding:var(--sp-2) var(--sp-3)}
+.os-root .abk-ortak-not{margin:0;color:var(--muted);font-size:var(--fs-micro);line-height:var(--lh-base)}
+.os-root .abk-fatura .ek-not{margin:0;font-size:var(--fs-micro)}
+.os-root details.abk-ozet>summary{display:flex;align-items:center;gap:var(--sp-2);margin:0;cursor:pointer;list-style:none}
+.os-root details.abk-ozet>summary::-webkit-details-marker{display:none}
+.os-root details.abk-ozet>summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.os-root details.abk-ozet[open]>summary::before{transform:rotate(45deg)}
+.os-root details.abk-ozet>summary b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.os-root details.abk-ozet>summary:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:var(--r-sm)}
+.os-root details.abk-ozet[open]>dl{margin-top:var(--sp-2)}
+.os-root .abk-fatura .talep-akis-panel{min-height:0;max-height:none;overflow:visible}
+.os-root .abk-fatura .abk-sekmeler .abk-panel{padding:var(--sp-3) 0 0}
+.os-root .abk-fatura .pu-bos{padding:var(--sp-3);font-size:var(--fs-sm)}
+@media (max-width:640px){
+  .os-root .abk-urun-bas{flex-wrap:wrap}
+  .os-root .abk-urun-bas>div{flex-basis:calc(100% - 48px)}
+  .os-root .abk-urun-tutar{align-items:flex-start;margin-left:44px}
+  .os-root .abk-urun-durum{margin-left:auto}
+}
+/* "Satın alma talebi oluştur" dar paket sütununda kesiliyordu (165 px düğme); iki satıra dengeli kırılır. */
+.panel-root.os-yanli .abk-pk-eylem button{height:auto;min-height:var(--os5-kontrol-h-sik,32px);padding-block:6px;line-height:1.2;white-space:normal;text-wrap:balance}

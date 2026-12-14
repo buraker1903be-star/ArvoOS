@@ -241,6 +241,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const kalanYazisi = (gun: number | null) => gun === null ? null : gun < 0 ? `${-gun} gün gecikti` : gun === 0 ? "bugün bitiyor" : `${gun} gün kaldı`;
   const kalanTonu = (gun: number | null) => gun === null ? "neutral" : gun < 0 ? "danger" : gun <= 7 ? "warning" : "success";
   const acikAbonelikler = subscriptions.filter((p) => p.status !== null && ["active", "trialing", "past_due"].includes(p.status));
+  // Sol karttaki ortak notlar için (14.12.2026): eskiden bu cümleler her ürün kartında ayrı ayrı yazıyordu.
+  const aboneOlunan = subscriptions.filter((p) => p.abone);
+  const kartlaOdenemeyen = canSubmit && !disari && !storeReady ? aboneOlunan.filter((p) => p.fee > 0) : [];
+  const ucretsiz = canSubmit && !disari ? aboneOlunan.filter((p) => !(p.fee > 0)) : [];
   // Tutar ve tarihler bellekteki ürün listesinden (en çok dört ürün); sınırlı bir sorgudan değil.
   /* BİRİM BİRİM: bir kurumun ArvoOS'u TRY, ArvoLab'ı USD olabilir;
      ikisini toplamak "₺x" diye yanlış bir rakam üretiyordu. */
@@ -347,31 +351,37 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             const yenilemeKarti = yenileme ? kartlar.find((k) => k.id === yenileme.kart_id) : null;
             const acik = product.status !== null && ["active", "trialing"].includes(product.status);
             const gun = kalanGun(product.donem.tarih);
+            /*
+              TEK SATIR ÖZET (14.12.2026, iki ana kart): ad, paket, dönem sonu,
+              kalan gün, tutar ve durum aynı satırda. Eskiden ayrı bir fiyat
+              kutusu, TL notu, kota satırı ve "kartla ödeme kullanılamıyor"
+              cümlesi her ürünü ~260 px'e çıkarıyordu; sol kart 1440×900'de
+              ekranın iki katıydı. Kota zaten özet ızgarasında; ortak notlar
+              listenin altında BİR kez yazılıyor.
+            */
             return <li key={product.code} className="abk-urun" data-urun={product.code}>
               <div className="abk-urun-bas">
                 <span className="abk-rozet" aria-hidden="true">{product.badge}</span>
-                <div><b>{product.name}</b><small>{product.abone ? (product.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)} paketi` : product.description) : "Abonelik yok"}</small></div>
-                <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{product.abone ? durumAdi(product.status) : "Abone değil"}</span>
+                <div>
+                  <b>{product.name}</b>
+                  <small>
+                    {product.code === "arvoos" ? `${paketAdi(license?.plan_code ?? organization.plan_code)} paketi` : product.description}
+                    {product.donem.tarih ? ` · ${product.donem.etiket} ${istanbulDateTime(product.donem.tarih, { dateStyle: "medium" })}` : ""}
+                  </small>
+                </div>
+                <span className="abk-urun-tutar">
+                  <b>{product.fee > 0 ? product.feeYazisi : "—"}</b>
+                  <small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small>
+                </span>
+                <span className="abk-urun-durum">
+                  <span className="status-pill" data-tone={acik ? "success" : product.status === "past_due" ? "warning" : "neutral"}>{durumAdi(product.status)}</span>
+                  {product.donem.tarih ? <em data-tone={kalanTonu(gun)}>{kalanYazisi(gun)}</em> : null}
+                </span>
               </div>
-              {/* Abone olunmayan üründe fiyat ve dönem kutusu yok: "— ücret belirlenmedi" ve "açık dönem yok" aynı şeyi iki kez söylüyordu. */}
-              {product.abone ? <div className="abk-fiyat">
-                <span><b>{product.fee > 0 ? product.feeYazisi : "—"}</b><small>{product.fee > 0 ? "aylık" : "ücret belirlenmedi"}</small></span>
-                {product.donem.tarih ? (
-                  <span className="abk-donem">
-                    <small>{product.donem.etiket} {istanbulDateTime(product.donem.tarih, { dateStyle: "medium" })}</small>
-                    <em data-tone={kalanTonu(gun)}>{kalanYazisi(gun)}</em>
-                  </span>
-                ) : null}
-              </div> : null}
-              {/* Mevcut TL abonelik USD kataloğuna OTOMATİK geçmez (13.12.2026, kurum sahibinin kararı). */}
-              {product.abone && product.feeBirimi === "TRY" && product.fee > 0 ? <p className="abk-satir-not abk-tl-not">TL abonelik · kendi fiyatı, dönemi{product.code === "arvoos" ? " ve kullanıcı kotasıyla" : "yle"} sürer; yeni USD fiyatları otomatik uygulanmaz.</p> : null}
               {/* Tarih yoksa yalnızca "—" değil, bilinen neden (OS-05). */}
-              {product.abone && product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
-              {product.code === "arvoos" ? (
-                <p className="abk-satir-not">
-                  {dahilLimit ? `${sayi(uyeSayisi)} / ${sayi(dahilLimit)} kullanıcı dahil` : `${sayi(uyeSayisi)} kullanıcı`}
-                  {ekKoltuk > 0 ? ` · ${sayi(ekKoltuk)} ek kullanıcı × ${formatTry(Number(license?.extra_user_fee ?? 0))} tutara dahil` : ""}
-                </p>
+              {product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
+              {product.code === "arvoos" && ekKoltuk > 0 ? (
+                <p className="abk-satir-not">{sayi(ekKoltuk)} ek kullanıcı × {formatTry(Number(license?.extra_user_fee ?? 0))} tutara dahil</p>
               ) : null}
               {yenileme ? <p className="abk-not" data-tone={yenileme.son_hata ? "warning" : "success"}>
                 Otomatik yenileme açık · {yenilemeKarti ? `•••• ${yenilemeKarti.son4}` : "kayıtlı kart"}{yenileme.son_hata ? ` · son deneme başarısız: ${yenileme.son_hata}` : " · her çekimden 3 gün önce bildirim gelir"}
@@ -392,33 +402,40 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <button className="panel-primary" type="submit">Kartla öde · {product.feeYazisi}</button>
                     <small>Güvenli PayTR ödeme sayfasına yönlendirilirsiniz. {ODEME_UZAMA_KURALI}</small>
                   </form>
-                ) : product.abone ? <p className="abk-satir-not">{product.fee > 0 ? "Kartla ödeme şu an kullanılamıyor; Havale / EFT sekmesinden ödeyebilirsiniz." : "Aylık ücret henüz belirlenmedi. ArvoOS ile iletişime geçin."}</p>
-                  /* Abone olunmayan üründe "Aylık ücret henüz belirlenmedi" yazmak, olmayan bir abonelik varmış gibi okunuyordu; o kartta yalnızca karşılaştırma bağlantısı kalır. */
-                  : null
+                ) : null
               ) : null}
             </li>;
           })}
         </ul>
         {subscriptions.every((p) => !p.abone) ? <p className="pu-bos">Henüz aboneliğiniz yok. Sağdaki kartta ürün ve paket seçin.</p> : null}
+        {/* Ürün başına tekrar eden cümleler burada bir kez (14.12.2026). Mevcut TL abonelik USD kataloğuna OTOMATİK geçmez (13.12.2026, kurum sahibinin kararı). */}
+        {aboneOlunan.some((p) => p.feeBirimi === "TRY" && p.fee > 0) || kartlaOdenemeyen.length || ucretsiz.length ? (
+          <p className="abk-ortak-not">
+            {aboneOlunan.some((p) => p.feeBirimi === "TRY" && p.fee > 0) ? "TL abonelikler kendi fiyatı, dönemi ve kullanıcı kotasıyla sürer; yeni USD fiyatları otomatik uygulanmaz." : ""}
+            {kartlaOdenemeyen.length ? ` Kartla ödeme şu an kullanılamıyor; Havale / EFT sekmesinden ödeyebilirsiniz.` : ""}
+            {ucretsiz.length ? ` ${ucretsiz.map((p) => p.name).join(", ")} için aylık ücret henüz belirlenmedi; ArvoOS ile iletişime geçin.` : ""}
+          </p>
+        ) : null}
         {/*
           ÖDEME ÖZETİ (13.12.2026): ArvoOS'un dönem tutarı satır satır — paket bedeli, ek kullanıcı, kurulum.
           Eskiden ek koltuk ücreti ürün kartındaki tek rakama gömülüydü (lib/license-checkout aynı toplamı çekiyor).
         */}
         {license ? (
-          <div className="abk-ozet" aria-label="Ödeme özeti">
-            <h3 className="abk-alt">Ödeme özeti · ArvoOS · aylık</h3>
+          /* Kapalı gelir, özet satırında dönem toplamı (14.12.2026): dört satırlık döküm sol kartı ilk ekrandan taşırıyordu. */
+          <details className="abk-ozet" aria-label="Ödeme özeti">
+            <summary className="abk-alt">Ödeme özeti · ArvoOS · aylık<b>{paraYaz(paraTutari(paketBedeli + ekUcret, arvoosBirimi))}</b></summary>
             <dl>
               <div><dt>Paket bedeli <small>{paketAdi(license.plan_code)}</small></dt><dd>{paketBedeli > 0 ? paraYaz(paraTutari(paketBedeli, arvoosBirimi)) : "Belirlenmedi"}</dd></div>
               <div><dt>Ek kullanıcı <small>{ekKoltuk > 0 ? `${sayi(ekKoltuk)} × ${paraYaz(paraTutari(Number(license.extra_user_fee ?? 0), arvoosBirimi))}` : `${dahilLimit ? sayi(dahilLimit) : "—"} kullanıcı dahil`}</small></dt><dd>{paraYaz(paraTutari(ekUcret, arvoosBirimi))}</dd></div>
               <div><dt>Kurulum <small>bu dönemde kurulum kalemi yok</small></dt><dd>{paraYaz(paraTutari(0, arvoosBirimi))}</dd></div>
               <div className="abk-ozet-toplam"><dt>Dönem toplamı</dt><dd>{paraYaz(paraTutari(paketBedeli + ekUcret, arvoosBirimi))}</dd></div>
             </dl>
-          </div>
+          </details>
         ) : null}
         {dahilLimit && ekKoltuk === 0 && uyeSayisi >= dahilLimit ? (
           <p className="ek-not">Dahil kullanıcı hakkınız dolu. Yeni kullanıcı davet edebilirsiniz; her biri aylık {formatTry(Number(license?.extra_user_fee ?? 0))} olarak faturanıza eklenir (en çok {sayi(Number(license?.extra_user_cap ?? 0))} ek kullanıcı).</p>
         ) : null}
-        {subscriptions.some((p) => p.code === "arvolab") ? <p className="ek-not">ArvoLab asistan kredisi ArvoLab&apos;daki Abonelik ve kredi ekranından alınır; kredi ödemeleri burada, Ödemeler sekmesinde görünür.</p> : null}
+        {subscriptions.some((p) => p.code === "arvolab") ? <p className="ek-not">ArvoLab asistan kredisi ArvoLab&apos;da alınır; kredi ödemeleri Ödemeler sekmesinde görünür.</p> : null}
 
       <TalepAkis kimlik="abonelik" sinif="abk-sekmeler" standart etiket="Faturalama" sekmeler={sekmeler} baslangic={baslangicSekmesi}>
         {belgeler ? (
