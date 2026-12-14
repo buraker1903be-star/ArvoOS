@@ -92,7 +92,10 @@ export function AbonelikPaketleri({ urunler, yonetebilir, varsayilan }: { urunle
                     <input type="hidden" name="urun" value={urun.kod} />
                     <input type="hidden" name="paket" value={s.paket} />
                     <input type="hidden" name="donem" value={donem} />
-                    <GonderDugmesi className={dugmeSinifi({ tur: eylem === "degistir" ? "ikincil" : "birincil", boyut: "sik", tamGenislik: true })} bekleyenEtiket="Talep oluşturuluyor…">
+                    {/* Tek düğme standardı (14.12.2026): Satın al, Paketi yükselt ve Paketi değiştir AYNI bileşen ve stil
+                        (ArvoCal'daki satın alma düğmesi: dolu birincil, tam genişlik). Eskiden "değiştir" ikincil (beyaz)
+                        çiziliyordu; Özel kurum kataloğun dışına çıkınca ArvoOS'un üç düğmesi de beyaz kaldı. */}
+                    <GonderDugmesi className={dugmeSinifi({ tur: "birincil", boyut: "sik", tamGenislik: true })} bekleyenEtiket="Talep oluşturuluyor…">
                       {USD_ODEME.acik ? EYLEM_ADI[eylem] : "Satın alma talebi oluştur"}
                     </GonderDugmesi>
                   </form>

@@ -234,3 +234,19 @@
 .panel-root.os-yanli .abk-pk-eylem button{height:auto;min-height:var(--os5-kontrol-h-sik,32px);padding-block:6px;line-height:1.2;white-space:normal;text-wrap:balance}
 .os-root .abk-pk-mevcut{margin:0;padding:6px var(--sp-3);border-left:3px solid var(--success);border-radius:var(--r-sm);background:var(--success-soft);color:var(--ink-soft);font-size:var(--fs-sm)}
 .os-root .abk-pk-mevcut b{color:var(--ink);font-weight:var(--fw-semibold)}
+
+/*
+  PAKET KARTLARI AYNI HİZADA (14.12.2026). Üç kart alt ızgaraya (subgrid)
+  oturuyor: başlık, fiyat, alt satır, eylem ve maddeler her kartta aynı
+  satırda; "Mevcut paketiniz" etiketi ya da iki satıra kırılan bir alt
+  yazı bir kartın düğmesini aşağı itmiyor. Düğmeler aynı yükseklikte:
+  iki satırlık "Satın alma talebi oluştur" ile tek satırlık "Mevcut
+  paketiniz" aynı kutuda, yazı ortada.
+*/
+.os-root .abk-pk-paketler{grid-template-rows:repeat(5,auto);row-gap:0}
+.os-root .abk-pk-paket{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:var(--sp-1)}
+.panel-root.os-yanli .abk-pk-eylem button{min-height:44px;align-items:center;justify-content:center}
+@media (max-width:640px){
+  .os-root .abk-pk-paketler{grid-template-rows:none;row-gap:var(--sp-2)}
+  .os-root .abk-pk-paket{display:flex;grid-row:auto}
+}
