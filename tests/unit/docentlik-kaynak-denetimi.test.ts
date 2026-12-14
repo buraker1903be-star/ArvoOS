@@ -38,7 +38,7 @@ describe("kriter kaynak denetimi", () => {
     const q1 = s.find((x) => x.yer === "yayin:11")!;
     assert.equal(q1.durum, "alinti_sayfada_yok");
     assert.equal(q1.bulunduguSayfa, 1);
-    assert.match(q1.aciklama!, /s\. 2'de değil, s\. 1'de/);
+    assert.match(q1.aciklama!, /s\. 2 metninde yok, s\. 1 metninde geçiyor/);
     assert.match(s.find((x) => x.yer === "madde:m1")!.aciklama!, /hiçbir sayfasında/);
   });
 

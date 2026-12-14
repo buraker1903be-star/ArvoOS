@@ -129,7 +129,8 @@ export function kaynagiDenetle(y: KuralYeri, belgeler: BelgeMetni[]): KaynakSonu
     const baska = belge.sayfalar.findIndex((s) => anahtar(s).includes(a));
     return sonuc("alinti_sayfada_yok", {
       bulunduguSayfa: baska >= 0 ? baska + 1 : null,
-      aciklama: baska >= 0 ? `Alıntı s. ${k.sayfa}'de değil, s. ${baska + 1}'de geçiyor` : "Alıntı belgenin hiçbir sayfasında geçmiyor",
+      // Ek sayıya göre değişir ("s. 3'te", "s. 2'de"); ek yazmamak için "metninde" kalıbı.
+      aciklama: baska >= 0 ? `Alıntı s. ${k.sayfa} metninde yok, s. ${baska + 1} metninde geçiyor` : "Alıntı belgenin hiçbir sayfasında geçmiyor",
     });
   }
   const eksik = y.sayilar.filter((n) => !sayiGeciyor(k.alinti!, n));
