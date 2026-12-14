@@ -73,12 +73,16 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
   const iptal = docs?.contract?.status === "cancelled" || status.tone === "cancelled";
   const imzaBekliyor = !row.workflow_status && ["draft", "sent"].includes(row.contract_status);
   const imzaAdresi = row.contract_status === "sent" && !iptal && links?.contract_share_token ? `/sozlesme/${links.contract_share_token}#imza` : null;
+  /* Sözleşme imzalandıysa ya da iş açıldıysa teklif onayı artık sorulmaz. Eskiden teklifi "gönderildi"de
+     kalmış, işi yürüyen bir dosyada (önizlemede SZL-1053) şerit "Teklifinizi onaylayın" diyor ve
+     bekleyen soruların önüne geçiyordu. */
+  const teklifOnayiAcik = Boolean(teklif?.canAccept) && !karar.success && !row.workflow_status && docs?.contract?.signed !== true;
   const acik = sorular ? acikSorular(sorular) : [];
   const beklenenler = sizdenBeklenenler({
     bekleyenSoru: acik.filter((s) => s.durum === "bekliyor").length,
     belliDegilSoru: acik.filter((s) => s.durum === "belli_degil").length,
     imzaBekliyor: Boolean(imzaAdresi),
-    teklifOnayBekliyor: Boolean(teklif?.canAccept) && !karar.success,
+    teklifOnayBekliyor: teklifOnayiAcik,
     ekProtokolBekliyor: Boolean(plan?.pendingAddendum),
   });
   const genel = phaseProgress(row.progress_percentage, status.tone);
@@ -151,7 +155,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     <section ref={beklenenRef} tabIndex={-1} className="trk-card prt-beklenen" aria-labelledby="prt-beklenen-baslik">
       <div className="trk-card-head"><h2 id="prt-beklenen-baslik">Sizden beklenenler</h2>{beklenenler.length ? <span className="trk-badge is-wait">{beklenenler.length}</span> : null}</div>
       {beklenenler.length ? null : <p className="prt-bos">Şu an sizden beklenen bir şey yok. Yeni bir soru ya da onay gerektiğinde burada görünür.</p>}
-      {teklif?.canAccept && !karar.success ? (
+      {teklifOnayiAcik && teklif ? (
         <form action={kararAction} className="prt-beklenen-oge">
           <input type="hidden" name="tracking_code" value={row.tracking_code} />
           <div><b>Teklifinizi onaylayın</b><span>{teklif.no ? `${teklif.no} numaralı teklif` : "Teklif"} onayınızı bekliyor.</span></div>
