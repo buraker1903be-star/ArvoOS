@@ -18,7 +18,7 @@ const DB = process.env.ARVOOS_ONIZLEME_DB_ISTEMCI === "1";
 
 type Cagri = { ad: string; args: unknown[] };
 
-async function kopru(govde: unknown) {
+export async function kopru(govde: unknown) {
   /* Ağ hatası FIRLATILMAZ, `error` alanına yazılır: gerçek Supabase
      istemcisi de böyle yapıyor; uygulamanın hata yolları ancak böyle sınanır. */
   let yanit: Response;
@@ -33,7 +33,15 @@ async function kopru(govde: unknown) {
     return { data: null, error: { message: hata instanceof Error ? hata.message : "Failed to fetch", code: "" }, count: null };
   }
   if (!yanit.ok) return { data: null, error: { message: `önizleme köprüsü ${yanit.status}`, code: String(yanit.status) }, count: null };
-  return yanit.json();
+  /* Gövde okuması da ağ hatasıdır (14.12.2026). Eskiden yalnız fetch sarılıydı; sayfa geçişinde
+     yanıt başlığı gelip gövde iptal edilince yanit.json() WebKit'te "TypeError: Load failed" fırlatıyor,
+     2,5 sn'lik mesaj yoklaması (void yokla()) bunu yakalamadığı için sayfaya "Unhandled Promise
+     Rejection" düşüyordu — WebKit/https kabulündeki tek kalan madde buydu. */
+  try {
+    return await yanit.json();
+  } catch (hata) {
+    return { data: null, error: { message: hata instanceof Error ? hata.message : "Load failed", code: "" }, count: null };
+  }
 }
 
 function zincir(tur: "from" | "rpc", ad: string, args: unknown[] = []) {
@@ -81,7 +89,7 @@ function kanal() {
       return k;
     },
     subscribe: (durum?: (s: string) => void) => {
-      if (dinleyiciler.some((d) => d.tablo === "internal_messages") && !zamanlayici) zamanlayici = setInterval(() => void yokla(), 2500);
+      if (dinleyiciler.some((d) => d.tablo === "internal_messages") && !zamanlayici) zamanlayici = setInterval(() => { yokla().catch(() => {}); }, 2500);
       durum?.("SUBSCRIBED");
       return k;
     },
