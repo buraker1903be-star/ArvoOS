@@ -145,8 +145,8 @@
 .dct-karsilastirma td[data-label="Gerekçe"] { min-width: 200px; }
 .dct-kabul { display: grid; gap: 8px; justify-items: start; }
 .dct-kabul form { margin: 0; }
-.dct-uzman-form .dct-tablo { max-width: none; }
-.dct-uzman-form { max-width: none; }
+/* Tek sütun: panel-form iki sütunlu ve karşılaştırma tablosu notla yan yana sıkışıp Gerekçe/Durum sütunlarını kesiyordu. */
+.panel-form.dct-uzman-form { grid-template-columns: minmax(0, 1fr); max-width: none; }
 
 /*
   Telefonda sonuç tabloları (14.12.2026). crm.css 760 px altında hücreleri
