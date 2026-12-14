@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import {
@@ -77,6 +77,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
   const belgeler = belgeDurumu.belgeler ?? ilkBelgeler;
   const t = taslak;
   const formRef = useRef<HTMLFormElement>(null);
+  const pencereRef = useRef<HTMLDialogElement>(null);
   /* Son adımdaki gözden geçirme, formun O ANKİ alanlarından (alanlar kontrolsüz; DOM'da kalıyor). */
   const [ozet, setOzet] = useState<AdayBeyani | null>(null);
   const sonAdim = ADIMLAR.length - 1;
@@ -96,41 +97,39 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
     if (teslimDurumu.eksikler.length) setAdim(Math.min(...teslimDurumu.eksikler.map(eksikAdimi)));
   }
 
+  /* Gönderim hatası kartın üstünde çıkar; aday sayfanın altındaki "Gönder"e bastığı için hata görünür alana
+     getirilip okunur (alt çubuk onu örtmesin). Eskiden adım değişiyor ama mesaj ekranın dışında kalıyordu. */
+  const hataRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (teslimDurumu.mesaj && hataRef.current) { hataRef.current.scrollIntoView({ block: "start", behavior: "smooth" }); hataRef.current.focus({ preventScroll: true }); }
+  }, [teslimDurumu]);
+
   const git = (yeni: number) => {
     const hedef = Math.max(0, Math.min(sonAdim, yeni));
     if (hedef === sonAdim && formRef.current) setOzet(adayBeyaniniOku(new FormData(formRef.current)));
     setAdim(hedef);
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  /* KVKK tek satırda (onaylı tasarım, 14.12.2026): aydınlatma metnine erişim ve açık rıza durumu her an
+     görünür, ayrıntılar pencerede. Eskiden formun üstünde açılır kutu + ayrı büyük rıza kartı vardı ve
+     masaüstünde ilk alanlar ekranın altına itiliyordu. Rızanın verilmemesi/geri alınması gönderimi engellemez. */
+  const rizaYazisi = !kvkk.acikRizaMetni ? null : rizaVar ? "Açık rıza verildi" : rizaGeri ? "Açık rıza geri alındı" : "Açık rıza verilmedi";
+  const kvkkSatiri = (
+    <div className="dfa-kvkk-satir">
+      <b>Kişisel verileriniz</b>
+      <button type="button" className="dfa-metin-bag" onClick={() => pencereRef.current?.showModal()} aria-haspopup="dialog">Aydınlatma metnini aç</button>
+      {rizaYazisi ? <span className="dfa-kvkk-riza" data-var={rizaVar ? "1" : undefined}>{rizaYazisi}</span> : null}
+    </div>
+  );
   const sonKayit = taslakDurumu.an ?? taslakAn;
   const kayitSaati = sonKayit ? new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", day: "numeric", month: "long" }).format(new Date(sonKayit)) : null;
 
   return (
     <div className="dfa-govde">
-      <details className="dfa-kvkk">
-        <summary>
-          <span><b>Kişisel verileriniz</b> · Aydınlatma metnini {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(kvkk.okunduAt))} tarihinde okudunuz</span>
-          {kvkk.acikRizaMetni ? <span className="dfa-kvkk-riza" data-var={rizaVar ? "1" : undefined}>{rizaVar ? "Açık rıza verildi" : rizaGeri ? "Açık rıza geri alındı" : "Açık rıza verilmedi"}</span> : null}
-        </summary>
-        <AydinlatmaMetniGoster metin={kvkk.metin} />
-      </details>
-      {kvkk.acikRizaMetni ? (
-        <section className="dfa-riza" aria-label="Açık rıza">
-          <h2>Açık rıza <small>(isteğe bağlı, ayrı bir onaydır)</small></h2>
-          <p>{kvkk.acikRizaMetni}</p>
-          {rizaGeri
-            ? <p className="dfa-not">Açık rızanızı geri aldınız; geri alınan rıza bu bağlantı üzerinden yeniden verilemez. Bu, formu göndermenize engel değildir.</p>
-            : <p className="dfa-not">Açık rıza vermemeniz formu göndermenize engel değildir. Verdiğiniz rızayı form gönderilene kadar buradan geri alabilirsiniz.</p>}
-          {rizaGeri ? null : <form action={rizaIslemi} className="dfa-riza-eylem">
-            {rizaVar
-              ? <button type="submit" name="riza" value="geri" className="dfa-ikincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rızamı geri alıyorum"}</button>
-              : <button type="submit" name="riza" value="ver" className="dfa-birincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rıza veriyorum"}</button>}
-          </form>}
-          {rizaDurumu.mesaj ? <p className="dfa-uyari" data-ton={rizaDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{rizaDurumu.mesaj}</p> : null}
-        </section>
-      ) : null}
       <div className="dfa-duzen">
-      <nav className="dfa-yan" aria-label="Form adımları">
+      <aside className="dfa-yan">
+      <nav aria-labelledby="dfa-adimlar-baslik">
+      <h2 id="dfa-adimlar-baslik" className="dfa-yan-baslik">Başvuru adımları</h2>
       <ol className="dfa-adimlar">
         {ADIMLAR.map((a, i) => (
           <li key={a}>
@@ -141,27 +140,36 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
         ))}
       </ol>
       </nav>
+      {kvkkSatiri}
+      </aside>
       <div className="dfa-icerik">
-      <p className="dfa-ilerleme" aria-live="polite"><b>Adım {adim + 1} / {ADIMLAR.length}</b> · {ADIMLAR[adim]}</p>
+      <div className="dfa-ilerleme-alani">
+        <p className="dfa-ilerleme" aria-live="polite"><b>Adım {adim + 1} / {ADIMLAR.length}</b><span className="dfa-ilerleme-ad"> · {ADIMLAR[adim]}</span></p>
+        <div className="dfa-ilerleme-cubuk" aria-hidden="true"><span style={{ width: `${((adim + 1) / ADIMLAR.length) * 100}%` }} /></div>
+      </div>
+      {/* Telefonda adım listesi yok; KVKK satırı ilerlemenin hemen altında. */}
+      <div className="dfa-kvkk-tel">{kvkkSatiri}</div>
 
       {taslakDurumu.mesaj ? <p className="dfa-uyari" data-ton={taslakDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{taslakDurumu.mesaj}</p> : null}
       {teslimDurumu.mesaj ? (
-        <div className="dfa-uyari" data-ton="hata" role="alert">
+        <div ref={hataRef} tabIndex={-1} className="dfa-uyari" data-ton="hata" role="alert">
           <p>{teslimDurumu.mesaj}</p>
           {teslimDurumu.eksikler.length ? <ul>{teslimDurumu.eksikler.map((e) => <li key={e}>{e}</li>)}</ul> : null}
         </div>
       ) : null}
 
       <form id="dfa-form" ref={formRef} className="dfa-form" action={teslimEt} noValidate>
-        <section className="dfa-adim-kart" hidden={adim !== 0} aria-label={ADIMLAR[0]}>
-          <h2>1. Kişisel ve akademik bilgiler</h2>
-          <p className="dfa-not">Yıldızlı (<b className="dfa-yildiz">*</b>) alanlar zorunlu; “isteğe bağlı” yazanları boş bırakabilirsiniz. Diğer alanlar ön değerlendirmenin doğruluğunu artırır.</p>
+        <section className="dfa-adim-kart" hidden={adim !== 0} aria-labelledby="dfa-adim-0">
+          <h2 id="dfa-adim-0">{ADIMLAR[0]}</h2>
           {/* Ad ve e-posta danışmanınızın kaydından gelir; formda yeniden sorulmaz (KVKK: yalnızca gereken veri). */}
-          <dl className="dfa-crm">
-            <div><dt>Adı soyadı</dt><dd>{varsayilan.ad}</dd></div>
-            {varsayilan.eposta ? <div><dt>E-posta</dt><dd>{varsayilan.eposta}</dd></div> : null}
-            <p className="dfa-aciklama">Bu bilgiler danışmanınızın kaydından alındı. Yanlışsa danışmanınıza bildirin.</p>
-          </dl>
+          <section className="dfa-crm" aria-labelledby="dfa-crm-baslik">
+            <h3 id="dfa-crm-baslik">Kayıtlı bilgiler</h3>
+            <dl>
+              <div><dt>Adı soyadı</dt><dd>{varsayilan.ad}</dd></div>
+              {varsayilan.eposta ? <div><dt>E-posta</dt><dd>{varsayilan.eposta}</dd></div> : null}
+            </dl>
+            <p className="dfa-aciklama">Danışmanınızın kaydından alındı; yanlışsa danışmanınıza bildirin.</p>
+          </section>
           <input type="hidden" name="ad" value={varsayilan.ad} />
           <input type="hidden" name="eposta" value={varsayilan.eposta} />
           <div className="dfa-izgara">
@@ -192,8 +200,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           </div>
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 1} aria-label={ADIMLAR[1]}>
-          <h2>2. Doçentlik başvuru durumu</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 1} aria-labelledby="dfa-adim-1">
+          <h2 id="dfa-adim-1">{ADIMLAR[1]}</h2>
           <div className="dfa-izgara">
             {alanKilitli ? (
               <div className="dfa-alan"><span className="dfa-etiket">Başvurmayı planladığınız temel alan</span><p className="dfa-sabit">{varsayilan.temel_alan}</p><input type="hidden" name="temel_alan" value={varsayilan.temel_alan} /></div>
@@ -232,8 +240,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           </div>
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 2} aria-label={ADIMLAR[2]}>
-          <h2>3. Akademik yayınlar</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 2} aria-labelledby="dfa-adim-2">
+          <h2 id="dfa-adim-2">{ADIMLAR[2]}</h2>
           <p className="dfa-not">Her yayını ayrı satırda girin. Kabul edilmiş ya da hakemdeki yayınlar listede görünür ama yayımlanana kadar puana katılmaz.</p>
           <ol className="dfa-yayinlar">
             {yayinlar.map(({ n, y }, sira) => (
@@ -260,8 +268,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           <button type="button" className="dfa-ikincil" onClick={() => { setYayinlar((l) => [...l, { n: sonraki, y: null }]); setSonraki((s) => s + 1); }}>+ Yayın ekle</button>
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 3} aria-label={ADIMLAR[3]}>
-          <h2>4. Atıf bilgileri</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 3} aria-labelledby="dfa-adim-3">
+          <h2 id="dfa-adim-3">{ADIMLAR[3]}</h2>
           <p className="dfa-not">Doktora/uzmanlık tarihinizden SONRA yayımlanan eserlerinize yapılan atıfların sayısı (kendi atıflarınız hariç).</p>
           <div className="dfa-izgara">
             <Alan etiket="SCIE / SSCI / AHCI / ESCI"><input name="atif_wos" inputMode="numeric" defaultValue={String(t?.atif.wos ?? 0)} /></Alan>
@@ -276,8 +284,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           </div>
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 4} aria-label={ADIMLAR[4]}>
-          <h2>6. Diğer akademik faaliyetler</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 4} aria-labelledby="dfa-adim-4">
+          <h2 id="dfa-adim-4">{ADIMLAR[4]}</h2>
           <div className="dfa-izgara">
             {FAALIYET_ALANLARI.map(([k, a]) => <Alan key={k} etiket={a}><input name={`faaliyet_${k}`} inputMode="numeric" defaultValue={String(t?.faaliyet[k] ?? 0)} /></Alan>)}
             <label className="dfa-isaret"><input type="checkbox" name="faaliyet_h5" defaultChecked={t?.faaliyet.h5 ?? false} /> h-indeksim 5 veya üzeri</label>
@@ -291,8 +299,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           </div>
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 5} aria-label={ADIMLAR[5]}>
-          <h2>8. Belge yükleme alanı</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 5} aria-labelledby="dfa-adim-5">
+          <h2 id="dfa-adim-5">{ADIMLAR[5]}</h2>
           <p className="dfa-not">PDF, JPG, PNG ya da Word (DOCX); dosya başına en çok 5 MB. Belgeyi şimdi ya da formu göndermeden önce istediğiniz zaman yükleyebilirsiniz.</p>
           <div className="dfa-izgara">
             <Alan etiket="Belge türü"><select name="belge_tur" form="dfa-belge" defaultValue="cv">{BELGE_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
@@ -313,8 +321,8 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           ) : <p className="dfa-not">Henüz belge yüklenmedi.</p>}
         </section>
 
-        <section className="dfa-adim-kart" hidden={adim !== 6} aria-label={ADIMLAR[6]}>
-          <h2>Gözden geçirin ve gönderin</h2>
+        <section className="dfa-adim-kart" hidden={adim !== 6} aria-labelledby="dfa-adim-6">
+          <h2 id="dfa-adim-6">{ADIMLAR[6]}</h2>
           <p className="dfa-not">Göndermeden önce beyanınızı ve eklerinizi kontrol edin; düzeltmek için ilgili bölümün yanındaki “Düzenle”ye basın. Gönderdiğiniz bilgiler danışmanınızın kaydına iletilir ve beyanınıza göre bir ön değerlendirme hazırlanır. Ön değerlendirme resmî bir puan değildir; uzman belgelerinizi inceledikten sonra size dönüş yapar. Gönderdikten sonra form değiştirilemez.</p>
           {ozet ? <Gozden ozet={ozet} belgeler={belgeler} donemler={donemler} duzenle={git} /> : null}
           <Alan etiket="Eklemek istedikleriniz" istegeBagli genis><textarea name="notlar" rows={4} defaultValue={t?.notlar ?? ""} maxLength={2000} /></Alan>
@@ -322,18 +330,46 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           <label className="dfa-isaret dfa-beyan"><input type="checkbox" name="beyan" defaultChecked={t?.beyan ?? false} /> Bu formda verdiğim bilgilerin doğru ve eksiksiz olduğunu beyan ederim.<b className="dfa-yildiz" aria-hidden="true"> *</b></label>
         </section>
 
-        {/* Üç düğme her adımda AYNI çubukta; son adımda "Devam et"in yerini "Formu gönder" alır. */}
+        {/* Düğmeler her adımda AYNI yapışkan çubukta; ilk adımda Geri yok, son adımda "Devam et"in yerini "Gönder" alır.
+            Çubuk kartın akışında (sticky): alanların ve hata mesajlarının üstüne binmez, odaklanan alan
+            scroll-padding ile çubuğun üstünde kalır. */}
         <div className="dfa-cubuk">
-          <button type="button" className="dfa-ikincil" onClick={() => git(adim - 1)} disabled={adim === 0}>Geri</button>
+          {adim > 0 ? <button type="button" className="dfa-ikincil dfa-geri" onClick={() => git(adim - 1)}>Geri</button> : null}
           <Gonder className="dfa-ikincil" formAction={taslakKaydet} bekleyen="Kaydediliyor…">Taslağı kaydet</Gonder>
           {adim < sonAdim
             ? <button type="button" className="dfa-birincil dfa-ileri" onClick={() => git(adim + 1)}>Devam et</button>
-            : <Gonder className="dfa-birincil dfa-ileri" bekleyen="Gönderiliyor…">Formu gönder</Gonder>}
+            : <Gonder className="dfa-birincil dfa-ileri" bekleyen="Gönderiliyor…">Gönder</Gonder>}
         </div>
         {kayitSaati ? <p className="dfa-kayit">Son kayıt: {kayitSaati}</p> : null}
       </form>
       </div>
       </div>
+      <dialog ref={pencereRef} className="dfa-pencere" aria-labelledby="dfa-pencere-baslik"
+        onCancel={(e) => { e.preventDefault(); pencereRef.current?.close(); }}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); pencereRef.current?.close(); } }}>
+        {/* WebKit yerel Esc ile <dialog>'u kapatmıyordu (öykünmede ölçüldü); Esc elle de dinleniyor. */}
+        <div className="dfa-pencere-bas">
+          <h2 id="dfa-pencere-baslik">Kişisel verileriniz</h2>
+          <button type="button" className="dfa-ikincil" onClick={() => pencereRef.current?.close()}>Kapat</button>
+        </div>
+        <p className="dfa-not">Aydınlatma metnini {new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(kvkk.okunduAt))} tarihinde okudunuz.</p>
+        <AydinlatmaMetniGoster metin={kvkk.metin} />
+        {kvkk.acikRizaMetni ? (
+          <section className="dfa-riza" aria-labelledby="dfa-riza-baslik">
+            <h3 id="dfa-riza-baslik">Açık rıza <small>(isteğe bağlı, ayrı bir onaydır)</small></h3>
+            <p>{kvkk.acikRizaMetni}</p>
+            {rizaGeri
+              ? <p className="dfa-not">Açık rızanızı geri aldınız; geri alınan rıza bu bağlantı üzerinden yeniden verilemez. Bu, formu göndermenize engel değildir.</p>
+              : <p className="dfa-not">Açık rıza vermemeniz formu göndermenize engel değildir. Verdiğiniz rızayı form gönderilene kadar buradan geri alabilirsiniz.</p>}
+            {rizaGeri ? null : <form action={rizaIslemi} className="dfa-riza-eylem">
+              {rizaVar
+                ? <button type="submit" name="riza" value="geri" className="dfa-ikincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rızamı geri alıyorum"}</button>
+                : <button type="submit" name="riza" value="ver" className="dfa-birincil" disabled={rizaBekliyor} aria-busy={rizaBekliyor}>{rizaBekliyor ? "İşleniyor…" : "Açık rıza veriyorum"}</button>}
+            </form>}
+            {rizaDurumu.mesaj ? <p className="dfa-uyari" data-ton={rizaDurumu.durum === "hata" ? "hata" : "tamam"} role="status">{rizaDurumu.mesaj}</p> : null}
+          </section>
+        ) : null}
+      </dialog>
       {/* Belge formu ana formun DIŞINDA; alanlar form="dfa-belge" ile bağlanır. */}
       <form id="dfa-belge" action={belgeIslemi} hidden />
     </div>

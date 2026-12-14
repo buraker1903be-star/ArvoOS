@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { donemAdi, donemSecenekleri, type AdayBeyani } from "@/lib/docentlik/beyan";
+import { gecerlilikSatiri } from "@/lib/docentlik/bag-suresi";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
 import { aydinlatmaMetniMi } from "@/lib/docentlik/aydinlatma";
 import { acikRizaIslemi, aydinlatmaOkundu, belgeIslemi, formuTeslimEt, taslakKaydet } from "../actions";
@@ -47,29 +48,26 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
   if (!data) notFound();
   const f = data as AdayFormuVerisi;
   const aydinlatma = aydinlatmaMetniMi(f.aydinlatma);
-  // Logo yalnızca https adresinden (kurum ayarındaki adres); başka bir şey çizilmez.
-  const logo = f.kurum_logo && /^https:\/\//.test(f.kurum_logo) ? f.kurum_logo : null;
   const sonGun = istanbulDateTime(f.son_gecerlilik, { dateStyle: "long", timeStyle: "short" });
   const donemler = donemSecenekleri(todayInIstanbul());
   if (f.donem && !donemler.includes(f.donem)) donemler.unshift(f.donem);
 
   return (
     <div className="status-lookup-shell dfa">
-      <header className="trk-topbar">
-        <div className="trk-topbar-inner">
-          <div className="trk-topbar-title dfa-kurum">
-            {logo ? <img src={logo} alt={`${f.kurum} logosu`} className="dfa-logo" /> : <span className="dfa-logo dfa-logo-harf" aria-hidden="true">{f.kurum.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>}
-            <span><strong>{f.kurum}</strong><span>Doçentlik Ön Değerlendirme Formu</span></span>
-          </div>
+      {/* Sade üst çubuk (onaylı tasarım, 14.12.2026): solda kurum adı METİN, sağda bağlantının süresi tek satır.
+          Eskiden monogram + iki satırlık marka vardı ve form başlığı üç kez yazıyordu (sekme, üst çubuk, h1). */}
+      <header className="dfa-ust">
+        <div className="dfa-ust-ic">
+          <span className="dfa-ust-kurum">{f.kurum}</span>
+          <span className="dfa-ust-sure" title={`Son gün: ${sonGun}`}>Bağlantı {gecerlilikSatiri(f.son_gecerlilik)}</span>
         </div>
       </header>
       <main className="dfa-ekran">
         {f.durum === "acik" && aydinlatma ? (
           <>
             <div className="dfa-bas">
-              <h1>Doçentlik Ön Değerlendirme Formu</h1>
-              <p className="dfa-son-gun">Bağlantının son günü: <b>{sonGun}</b></p>
-              <p>Sayın {f.aday_ad}, bilgilerinizi adım adım girin. İstediğiniz an <b>Taslağı kaydet</b> ile ayrılıp aynı bağlantıyla devam edebilirsiniz.</p>
+              <h1>Doçentlik ön değerlendirmesi</h1>
+              <p>Taslağınızı kaydedip aynı bağlantıyla devam edebilirsiniz.</p>
             </div>
             {!f.aydinlatma_okundu_at ? (
               <AydinlatmaOnayi kurum={f.kurum} metin={aydinlatma} eylem={aydinlatmaOkundu.bind(null, anahtar, f.aydinlatma_surum ?? 0)} />
