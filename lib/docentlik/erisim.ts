@@ -138,3 +138,22 @@ export async function kriterUzmanlari(supabase: Supabase, kurumId: string): Prom
   if (error) throw new Error("Kriter onay uzmanları okunamadı: " + error.message);
   return (data ?? []) as KriterUzmani[];
 }
+
+export type KriterBelgesi = { url: string; ad: string; sha256: string; sayfalar: string[]; created_at: string };
+/*
+  Yüklenen ÜAK PDF'lerinin sayfa metni (14.12.2026, 20261214095849): kural
+  kaynaklarının denetimi bu metinle yapılır. Adres başına EN SON yüklenen
+  belge (veritabanının alıntı denetimi de böyle seçer; iki taraf aynı
+  belgeye bakmazsa ekran "tamam" deyip onay reddedilebilirdi). Okuma
+  düşerse fırlatır: "PDF yüklenmedi" demek yanlış bir yönlendirme olurdu.
+*/
+export async function kriterBelgeleri(supabase: Supabase, kurumId: string, urller: string[]): Promise<KriterBelgesi[]> {
+  const tekil = [...new Set(urller)].filter(Boolean);
+  if (!tekil.length) return [];
+  const { data, error } = await supabase.from("docentlik_kriter_belgeleri").select("url,ad,sha256,sayfalar,created_at")
+    .eq("organization_id", kurumId).in("url", tekil).order("created_at", { ascending: false });
+  if (error) throw new Error("Kriter belgeleri okunamadı: " + error.message);
+  const son = new Map<string, KriterBelgesi>();
+  for (const b of (data ?? []) as KriterBelgesi[]) if (!son.has(b.url)) son.set(b.url, b);
+  return [...son.values()];
+}

@@ -15,7 +15,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 a–f"
+    "bent": "Madde 1 a–f",
+    "alinti": "1. Uluslararası Makale Adayın hazırladığı lisansüstü tezlerden üretilmemiş olmak kaydıyla;"
    },
    "not": "Lisansüstü tezden üretilmeyen makaleler. SCIE/SSCI dergide Q dilimi (WoS JIF) bilinmeyen makale puanlanmaz; dilim uzman tarafından teyit edilir."
   },
@@ -26,7 +27,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 2 a–c"
+    "bent": "Madde 2 a–c",
+    "alinti": "2. Ulusal Makale Adayın hazırladığı lisansüstü tezlerden üretilmemiş olmak kaydıyla;"
    },
    "not": "Lisansüstü tezden üretilmeyen makaleler."
   },
@@ -37,7 +39,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 a–i"
+    "bent": "Madde 3 a–i",
+    "alinti": "Bu maddenin a-h bentleri kapsamında en az bir yayın zorunludur. Bu maddeden en fazla 20 puan alınabilir."
    },
    "not": "En çok 20 puan; g ve h bentlerinden en çok 5 puan. Doktora sonrası puana katılmaz."
   },
@@ -48,7 +51,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 4 a–d"
+    "bent": "Madde 4 a–d",
+    "alinti": "d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu maddeden en fazla 20 puan alınabilir."
    },
    "not": "En çok 20 puan; c ve d bentlerinden en çok 5 puan."
   },
@@ -59,7 +63,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 5 a–d"
+    "bent": "Madde 5 a–d",
+    "alinti": "yapılmış yayınlardan en az 5 puan almak zorunludur. Bu maddeden en fazla 10 puan alınabilir."
    },
    "not": "Doktora sonrası en az 5 puan; en çok 10 puan; kendi atıfları sayılmaz."
   },
@@ -70,7 +75,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 6 a–b"
+    "bent": "Madde 6 a–b",
+    "alinti": "b) Yüksek lisans tezi 3 Bu maddeden en fazla 10 puan alınabilir."
    },
    "not": "En çok 10 puan; ikinci danışman puanın yarısını alır (uzman incelemesinde)."
   },
@@ -81,7 +87,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 a–d"
+    "bent": "Madde 7 a–d",
+    "alinti": "yürütücü olmak 3 Bu maddeden en fazla 20 puan alınabilir."
    },
    "not": "Tamamlanmış projeler; en çok 20 puan."
   },
@@ -91,8 +98,9 @@
    "tavan": 10,
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
-    "sayfa": 3,
-    "bent": "Madde 8 a–b"
+    "sayfa": 4,
+    "bent": "Madde 8 a–b",
+    "alinti": "yapılmış çalışmalardan en az 5 puan almak zorunludur. Bu maddeden en fazla 10 puan alınabilir."
    },
    "not": "Lisansüstü tezden üretilmeyen bildiriler; bir toplantıdan bir bildiri; en çok 10 puan."
   },
@@ -103,7 +111,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 9 a–b"
+    "bent": "Madde 9 a–b",
+    "alinti": "Bu madde kapsamında en az 2 puan almak zorunludur. Bu maddeden en fazla 6 puan alınabilir."
    },
    "not": "Doktora sonrası; en az 2, en çok 6 puan. Yıllık ders düzeni (b bendi) uzman incelemesinde."
   },
@@ -114,7 +123,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 10"
+    "bent": "Madde 10",
+    "alinti": "10. Patent/Faydalı Model a) Tescil edilmiş uluslararası patent 20"
    },
    "not": "Puan buluş sahibi sayısına bölünür (uzman incelemesinde); tavan yok."
   },
@@ -125,7 +135,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 11"
+    "bent": "Madde 11",
+    "alinti": "f) TÜBA TESEP Ödülü 25 Bu maddeden en fazla 25 puan alınabilir."
    },
    "not": "YÖK Yılın Doktora Tezi, YÖK Üstün Başarı, TÜBİTAK Bilim/Teşvik, TÜBA GEBİP/TESEP; en çok 25 puan."
   },
@@ -136,7 +147,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 12 a–c"
+    "bent": "Madde 12 a–c",
+    "alinti": "c) TR Dizin kapsamındaki dergide editörlük 1 Bu maddeden en fazla 4 puan alınabilir."
    },
    "not": "En çok 4 puan."
   },
@@ -146,8 +158,9 @@
    "tavan": 10,
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
-    "sayfa": 4,
-    "bent": "Madde 13 a–b"
+    "sayfa": 5,
+    "bent": "Madde 13 a–b",
+    "alinti": "Bu maddeden en fazla 10 puan alınabilir. * Web of Science Journal Impact Factor (JIF) Quartile"
    },
    "not": "h-indeksi en az 5 (WoS); dünyanın ilk 300 üniversitesinde en az 6 ay; en çok 10 puan (s. 5)."
   }
@@ -171,7 +184,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 a"
+    "bent": "Madde 3 a",
+    "alinti": "a) SCIE, SSCI veya AHCI kapsamındaki dergide yayımlanmış makale 20"
    }
   },
   {
@@ -191,7 +205,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 b"
+    "bent": "Madde 3 b",
+    "alinti": "b) ESCI veya Scopus kapsamındaki dergide yayımlanmış makale 10 c) Diğer uluslararası indekslerde"
    }
   },
   {
@@ -210,7 +225,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 c"
+    "bent": "Madde 3 c",
+    "alinti": "c) Diğer uluslararası indekslerde taranan dergide yayımlanmış makale 5 d) TR Dizin"
    }
   },
   {
@@ -229,7 +245,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 d"
+    "bent": "Madde 3 d",
+    "alinti": "d) TR Dizin kapsamındaki dergide yayımlanmış makale 8"
    }
   },
   {
@@ -246,7 +263,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 e"
+    "bent": "Madde 3 e",
+    "alinti": "e) BKCI kapsamındaki kitap 20 f) BKCI kapsamındaki kitapta bölüm 10 g)"
    }
   },
   {
@@ -263,7 +281,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 f"
+    "bent": "Madde 3 f",
+    "alinti": "f) BKCI kapsamındaki kitapta bölüm 10 g) Diğer uluslararası/ulusal kitap 5"
    }
   },
   {
@@ -290,7 +309,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 g"
+    "bent": "Madde 3 g",
+    "alinti": "g) Diğer uluslararası/ulusal kitap 5 h) Diğer uluslararası/ulusal kitapta bölüm 3 ı)"
    }
   },
   {
@@ -317,7 +337,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 h"
+    "bent": "Madde 3 h",
+    "alinti": "h) Diğer uluslararası/ulusal kitapta bölüm 3 ı) Uluslararası bilimsel toplantıda"
    }
   },
   {
@@ -335,7 +356,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 ı"
+    "bent": "Madde 3 ı",
+    "alinti": "ı) Uluslararası bilimsel toplantıda sunulan tam metni/özeti CPCI’da basılı/elektronik olarak yayımlanmış çalışma 3"
    }
   },
   {
@@ -362,7 +384,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 i"
+    "bent": "Madde 3 i",
+    "alinti": "kurum/branş derneği akademisyen temsilcisi bulunması zorunludur.) 2 Bu maddenin a-h bentleri"
    }
   },
   {
@@ -384,7 +407,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 a"
+    "bent": "Madde 1 a",
+    "alinti": "a) SCIE veya SSCI kapsamındaki dergide yayımlanmış makale Q1* 30"
    }
   },
   {
@@ -406,7 +430,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 a"
+    "bent": "Madde 1 a",
+    "alinti": "Q1* 30 Q2* 20"
    }
   },
   {
@@ -428,7 +453,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 a"
+    "bent": "Madde 1 a",
+    "alinti": "Q2* 20 Q3* 15"
    }
   },
   {
@@ -450,7 +476,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 a"
+    "bent": "Madde 1 a",
+    "alinti": "Q3* 15 Q4* 10 b) AHCI"
    }
   },
   {
@@ -468,7 +495,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 b"
+    "bent": "Madde 1 b",
+    "alinti": "b) AHCI kapsamındaki dergide yayımlanmış makale 20"
    }
   },
   {
@@ -487,7 +515,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 c"
+    "bent": "Madde 1 c",
+    "alinti": "c) ESCI veya Scopus kapsamındaki dergide yayımlanmış makale 10 d) Diğer"
    }
   },
   {
@@ -505,7 +534,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 d"
+    "bent": "Madde 1 d",
+    "alinti": "d) Diğer uluslararası indekslerde taranan dergide yayımlanmış makale 5 e) Bu maddenin"
    }
   },
   {
@@ -527,7 +557,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 e"
+    "bent": "Madde 1 e",
+    "alinti": "araştırma notu, özet veya kitap kritiği 3 f) Bu maddenin a bendi"
    }
   },
   {
@@ -545,7 +576,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 f"
+    "bent": "Madde 1 f",
+    "alinti": "f) Bu maddenin a bendi kapsamındaki dergide yayımlanmış vak'a takdimi 5"
    }
   },
   {
@@ -563,7 +595,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 2 a"
+    "bent": "Madde 2 a",
+    "alinti": "a) TR Dizin kapsamındaki dergide yayımlanmış makale (editöre mektup, araştırma notu, özet veya kitap kritiği hariç) 10"
    }
   },
   {
@@ -581,7 +614,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 2 b"
+    "bent": "Madde 2 b",
+    "alinti": "b) Diğer hakemli dergide yayımlanmış makale (editöre mektup, araştırma notu, özet veya kitap kritiği hariç) 4"
    }
   },
   {
@@ -599,7 +633,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 2 c"
+    "bent": "Madde 2 c",
+    "alinti": "c) Hakemli dergide yayımlanmış editöre mektup, araştırma notu, özet veya kitap kritiği 2"
    }
   },
   {
@@ -616,7 +651,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 4 a"
+    "bent": "Madde 4 a",
+    "alinti": "4. Kitap Adayın hazırladığı lisansüstü tezlerden üretilmemiş olmak kaydıyla; a) BKCI kapsamındaki kitap 20"
    }
   },
   {
@@ -633,7 +669,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 4 b"
+    "bent": "Madde 4 b",
+    "alinti": "a) BKCI kapsamındaki kitap 20 b) BKCI kapsamındaki kitapta bölüm 10 c) Diğer uluslararası/ulusal kitap 5 d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu maddeden en fazla 20"
    }
   },
   {
@@ -660,7 +697,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 4 c"
+    "bent": "Madde 4 c",
+    "alinti": "c) Diğer uluslararası/ulusal kitap 5 d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu maddeden en fazla 20"
    }
   },
   {
@@ -687,7 +725,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 4 d"
+    "bent": "Madde 4 d",
+    "alinti": "d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu maddeden en fazla 20"
    }
   },
   {
@@ -705,7 +744,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 8 a"
+    "bent": "Madde 8 a",
+    "alinti": "a) Uluslararası bilimsel toplantıda sunulan tam metni/özeti CPCI’da basılı/elektronik olarak yayımlanmış çalışma 5"
    }
   },
   {
@@ -732,7 +772,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 8 b"
+    "bent": "Madde 8 b",
+    "alinti": "kurum/branş derneği akademisyen temsilcisi bulunması zorunludur.) 3"
    }
   }
  ],
@@ -755,7 +796,8 @@
   "kaynak": {
    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
    "sayfa": 1,
-   "bent": "Genel koşullar — ortak yazarlık"
+   "bent": "Genel koşullar — ortak yazarlık",
+   "alinti": "İki yazarlı makalelerde başlıca yazar tam puanın 0.8’ini, ikinci yazar 0.5’ini alır."
   }
  },
  "sayilan_durumlar": [
@@ -772,7 +814,8 @@
   "kaynak": {
    "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
    "sayfa": 3,
-   "bent": "Madde 5 a–d"
+   "bent": "Madde 5 a–d",
+   "alinti": "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamında yapılan atıf 3 b) BKCI kapsamındaki kitapta yapılan atıf 2 c) TR Dizin kapsamındaki dergide yapılan atıf 2 d) Diğer uluslararası/ulusal kitap veya dergide yapılan atıf 1"
   }
  },
  "faaliyetler": [
@@ -783,7 +826,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 6 a"
+    "bent": "Madde 6 a",
+    "alinti": "Adayın danışmanlığını yürüttüğü tamamlanmış a) Doktora tezi 5"
    }
   },
   {
@@ -793,7 +837,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 6 b"
+    "bent": "Madde 6 b",
+    "alinti": "b) Yüksek lisans tezi 3"
    }
   },
   {
@@ -803,7 +848,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 a"
+    "bent": "Madde 7 a",
+    "alinti": "Koordinatör/yürütücü olmak 15"
    }
   },
   {
@@ -813,7 +859,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 a"
+    "bent": "Madde 7 a",
+    "alinti": "Araştırmacı olmak 10"
    }
   },
   {
@@ -823,7 +870,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 a"
+    "bent": "Madde 7 a",
+    "alinti": "Danışman olmak 5"
    }
   },
   {
@@ -833,7 +881,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 b"
+    "bent": "Madde 7 b",
+    "alinti": "rapor hazırlama çalışmaları hariç) yürütücü/araştırmacı/danışman olmak 10"
    }
   },
   {
@@ -843,7 +892,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 c"
+    "bent": "Madde 7 c",
+    "alinti": "Ge/Ür-Ge’ye dayalı bilimsel araştırma projesinde yürütücü/araştırmacı/danışman olmak 5"
    }
   },
   {
@@ -853,7 +903,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 7 d"
+    "bent": "Madde 7 d",
+    "alinti": "d) Başarı ile tamamlanmış üniversitedeki BAP projesinde (tez ve uzmanlık projeleri hariç) yürütücü olmak 3"
    }
   },
   {
@@ -864,7 +915,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 9 a"
+    "bent": "Madde 9 a",
+    "alinti": "a) Dönemlik programlarda dört farklı yarıyılda ön lisans/lisans/lisansüstü ders vermiş olmak 2"
    }
   },
   {
@@ -874,7 +926,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 10"
+    "bent": "Madde 10",
+    "alinti": "a) Tescil edilmiş uluslararası patent 20"
    }
   },
   {
@@ -884,7 +937,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 10"
+    "bent": "Madde 10",
+    "alinti": "b) Tescil edilmiş ulusal patent 10"
    }
   },
   {
@@ -894,7 +948,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 10"
+    "bent": "Madde 10",
+    "alinti": "c) Tescil edilmiş faydalı model 5"
    }
   },
   {
@@ -904,7 +959,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 10"
+    "bent": "Madde 10",
+    "alinti": "d) Kişisel patent başvurusunda bulunmuş olmak 2"
    }
   },
   {
@@ -914,7 +970,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 11"
+    "bent": "Madde 11",
+    "alinti": "a) YÖK Yılın Doktora Tezi Ödülü 25"
    }
   },
   {
@@ -924,7 +981,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 12 a"
+    "bent": "Madde 12 a",
+    "alinti": "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamındaki dergide editörlük 2"
    }
   },
   {
@@ -934,7 +992,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 12 b"
+    "bent": "Madde 12 b",
+    "alinti": "b) BKCI veya Scopus kapsamındaki kitapta editörlük 1"
    }
   },
   {
@@ -944,7 +1003,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 12 c"
+    "bent": "Madde 12 c",
+    "alinti": "c) TR Dizin kapsamındaki dergide editörlük 1"
    }
   },
   {
@@ -954,7 +1014,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 13 a"
+    "bent": "Madde 13 a",
+    "alinti": "a) Web of Science’a göre h-indeksi en az 5 olmak 5"
    }
   },
   {
@@ -964,7 +1025,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 13 b"
+    "bent": "Madde 13 b",
+    "alinti": "kesintisiz en az altı ay yurt dışı araştırma veya öğretim faaliyetinde bulunmuş olmak 5"
    }
   }
  ],
@@ -983,7 +1045,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/69089c461afac.pdf",
     "sayfa": 8,
-    "bent": "Kılavuz §2.1.1"
+    "bent": "Kılavuz §2.1.1",
+    "alinti": "doktora ile tıpta, diş hekimliğinde, eczacılıkta ve veteriner hekimlikte uzmanlık ünvanını almış olmak"
    }
   },
   {
@@ -998,7 +1061,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/69089c461afac.pdf",
     "sayfa": 8,
-    "bent": "Kılavuz §2.1.1"
+    "bent": "Kılavuz §2.1.1",
+    "alinti": "merkezî bir yabancı dil sınavından en az elli beş puan"
    }
   },
   {
@@ -1013,7 +1077,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Genel koşullar"
+    "bent": "Genel koşullar",
+    "alinti": "kaydıyla asgari yüz (100) puanın sağlanmış olması gerekir."
    }
   },
   {
@@ -1028,7 +1093,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Genel koşullar"
+    "bent": "Genel koşullar",
+    "alinti": "bu çalışmalardan en az doksan (90) puanın doktora"
    }
   },
   {
@@ -1064,7 +1130,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 1,
-    "bent": "Madde 1 koşulu"
+    "bent": "Madde 1 koşulu",
+    "alinti": "a bendinden en az üç makalede başlıca yazar olmak kaydıyla en az 40 puan almak zorunludur."
    }
   },
   {
@@ -1111,7 +1178,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 2 koşulu"
+    "bent": "Madde 2 koşulu",
+    "alinti": "ikisi bu maddenin a bendinden olmak üzere en az üç yayın yapmak ve bu yayınlardan en az ikisinde başlıca yazar olmak zorunludur."
    }
   },
   {
@@ -1132,7 +1200,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 2,
-    "bent": "Madde 3 koşulu"
+    "bent": "Madde 3 koşulu",
+    "alinti": "Bu maddenin a-h bentleri kapsamında en az bir yayın zorunludur."
    }
   },
   {
@@ -1149,7 +1218,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 3,
-    "bent": "Madde 5 koşulu"
+    "bent": "Madde 5 koşulu",
+    "alinti": "uzmanlık ünvanının alınmasından sonra yapılmış yayınlardan en az 5 puan almak zorunludur."
    }
   },
   {
@@ -1166,7 +1236,8 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 8 koşulu"
+    "bent": "Madde 8 koşulu",
+    "alinti": "uzmanlık ünvanının alınmasından sonra yapılmış çalışmalardan en az 5 puan almak zorunludur."
    }
   },
   {
@@ -1182,8 +1253,23 @@
    "kaynak": {
     "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
     "sayfa": 4,
-    "bent": "Madde 9 koşulu"
+    "bent": "Madde 9 koşulu",
+    "alinti": "Bu madde kapsamında en az 2 puan almak zorunludur."
    }
   }
- ]
+ ],
+ "grup_tavan_kaynaklari": {
+  "m3_gh": {
+   "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+   "sayfa": 2,
+   "bent": "Madde 3 g–h alt tavanı",
+   "alinti": "Bu maddenin g veya h bentlerinden toplamda en fazla 5 puan alınabilir."
+  },
+  "m4_cd": {
+   "url": "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf",
+   "sayfa": 2,
+   "bent": "Madde 4 c–d alt tavanı",
+   "alinti": "Bu maddenin c veya d bentlerinden toplamda en fazla 5 puan alınabilir."
+  }
+ }
 }

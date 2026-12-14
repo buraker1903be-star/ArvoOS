@@ -122,3 +122,48 @@
 .dct-uzman-liste li small { display: block; color: var(--muted); font-size: var(--os5-fs-meta); }
 .dct-uzman-ata { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .dct-uzman-ata > :first-child { width: min(320px, 100%); }
+
+/*
+  Kural → kaynak denetim tablosu (14.12.2026): sayfa · bent · alıntı ve
+  yüklenen PDF'te yapılan denetimin sonucu. Alıntı uzun olabilir; satır
+  okunur kalsın diye alıntı sütunu esner, diğerleri dar.
+*/
+.dct-kural-tablo-kap { overflow-x: auto; }
+.dct-kural-tablo { min-width: 720px; }
+.dct-kural-tablo td:nth-child(2) { width: 72px; }
+.dct-kural-tablo td:nth-child(3) { width: 132px; white-space: nowrap; }
+.dct-kural-tablo td:nth-child(5) { width: 170px; }
+.dct-kural-tablo td:last-child { white-space: normal; }
+.dct-kural-tablo tr[data-durum="sorunlu"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.dct-alinti { color: var(--ink-soft); font-style: italic; overflow-wrap: anywhere; }
+.dct-dosya { padding-top: 7px; }
+
+/* Uzman hesabı · karşılaştırma */
+.dct-karsilastirma td { vertical-align: middle; }
+.dct-karsilastirma .dct-sayi-girdi { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.dct-karsilastirma td[data-label="Gerekçe"] { min-width: 200px; }
+.dct-kabul { display: grid; gap: 8px; justify-items: start; }
+.dct-kabul form { margin: 0; }
+.dct-uzman-form .dct-tablo { max-width: none; }
+.dct-uzman-form { max-width: none; }
+
+/*
+  Telefonda sonuç tabloları (14.12.2026). crm.css 760 px altında hücreleri
+  etiketli satırlara çeviriyor ama tabloyu bloğa çeviren kural yalnızca
+  .crm-table-wrap içinde; bizim tablolarımız .dct-tablo içinde olduğu için
+  tablo "table" kalıyor, değerler sağa itilip görünmez oluyordu
+  (Koşullar ve Madde dökümü, 597fdcad telefon ekran görüntüsü).
+*/
+@media (max-width: 760px) {
+  .dct-tablo { overflow-x: visible; }
+  .dct-tablo .crm-data-table { display: block; width: 100%; min-width: 0; max-width: 100%; border-collapse: separate; }
+  .dct-tablo .crm-data-table tbody tr { box-shadow: none; }
+  .dct-tablo .crm-data-table td .os5-alan, .dct-tablo .crm-data-table td > div { flex: 1 1 auto; max-width: 60%; }
+  .dct-karsilastirma .dct-sayi-girdi { width: 100%; }
+  .dct-kural-tablo { min-width: 0; }
+  .dct-kural-tablo thead { display: none; }
+  .dct-kural-tablo, .dct-kural-tablo tbody, .dct-kural-tablo tr { display: block; width: 100%; }
+  .dct-kural-tablo tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dct-kural-tablo td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; width: auto !important; padding: 3px 0; border: 0; white-space: normal !important; }
+  .dct-kural-tablo td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+}

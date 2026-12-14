@@ -4,10 +4,12 @@ import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
-import { docentlikBaglami, KRITER_SUTUNLARI, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
+import { docentlikBaglami, KRITER_SUTUNLARI, kriterBelgeleri, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
+import { kaynaklariDenetle, kurallarinKaynaklari, type KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
+import { arvoaiDurumu } from "@/lib/docentlik/arvoai";
 import { donemAdi, donemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, FORM_SEKMELERI, formDurumu, formSekmesi, type FormSekmesi } from "@/lib/docentlik/form-durumu";
-import { puanYazisi } from "@/lib/docentlik/puan";
+import { kurallariDenetle, puanYazisi } from "@/lib/docentlik/puan";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo, SAYFA_BOYU } from "@/lib/liste-sayfalama";
 import { kimlikMi } from "@/lib/kimlik";
@@ -88,6 +90,19 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       .filter((k) => !uzmanlar.some((u) => u.user_id === k.user_id)).map((k) => ({ user_id: k.user_id, ad: k.full_name ?? "Personel" }));
   }
 
+  /*
+    Kural kaynaklarının PDF denetimi (14.12.2026): setlerin kurallarındaki
+    adreslerin en son yüklenen sayfa metni bir kez okunur, her set onunla
+    denetlenir. Onay işlemi aynı denetimi sunucuda yeniden yapar.
+  */
+  const denetimler: Record<string, KaynakDenetimi> = {};
+  if (kriterSekmesi) {
+    const okunan = setler.map((s) => ({ s, k: kurallariDenetle(s.kurallar).kurallar }));
+    const urller = okunan.flatMap(({ k }) => (k ? kurallarinKaynaklari(k).map((y) => y.kaynak?.url ?? "") : []));
+    const belgeler = await kriterBelgeleri(supabase, kurum, urller);
+    for (const { s, k } of okunan) if (k) denetimler[s.id] = kaynaklariDenetle(k, belgeler);
+  }
+
   // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
   const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
     .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300);
@@ -125,7 +140,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       ]} />
 
       {kriterSekmesi ? (
-        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+        <KriterSetleri setler={setler} denetimler={denetimler} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">

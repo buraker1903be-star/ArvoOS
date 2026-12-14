@@ -825,5 +825,84 @@
         "ad": "public.arvo_tracking_ara_surum_yorumu_bildir"
       }
     ]
+  },
+  {
+    "migration": "20261214095849_docentlik_pdf_kaynak_ve_uzman_karsilastirma",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_belgeleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_belgesi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_anahtar"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_alinti_denetimi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_onayli_setle_puanla"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_uzman_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_uzman_hesabi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_degerlendirmeyi_kapat"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "uzman_maddeler"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "uzman_gerekceler"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "puanlama_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_user_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_ad"
+      }
+    ]
   }
 ]

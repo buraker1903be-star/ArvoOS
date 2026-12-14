@@ -224,22 +224,17 @@
   .os-ust-konum-iz b { overflow: hidden; color: var(--ink); font-weight: var(--fw-medium); text-overflow: ellipsis; }
   .os-ust-konum-iz svg { color: var(--dim); }
 
-  /* Komut paleti düğmesi kompakt: "Ctrl K" (mockup). Erişilebilir adı
-     ("Ara veya komut çalıştır (Ctrl+K)") düğmenin aria-label'ında duruyor. */
-  .panel-root.os-yanli .os-bar .os-search {
-    flex: none;
-    width: auto;
-    max-width: none;
-    height: 34px;
-    margin: 0 0 0 auto;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-  }
-  .panel-root.os-yanli .os-bar .os-search > svg,
-  .panel-root.os-yanli .os-bar .os-search-text { display: none; }
-  .panel-root.os-yanli .os-bar .os-search kbd { padding: 0; border: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-  .panel-root.os-yanli .os-bar .os-bar-right { margin-left: var(--sp-2); }
+  /*
+    Görünür "Ctrl K" düğmesi kaldırıldı (14.12.2026, kurum sahibinin
+    kararı). Eskiden masaüstünde üst çubuğun sağında kompakt bir "Ctrl K"
+    düğmesi duruyordu; klavye kısayolu (Ctrl+K / ⌘K, os-command-palette.tsx)
+    olduğu gibi çalışıyor, palet yine açılıyor. Düğme yalnızca bu genişlikte
+    gizli: tablet ve telefonda klavye yok, oradaki arama simgesi paletin tek
+    girişi. Çubuğun sağ grubu artık kendisi sağa yaslanıyor (eskiden boşluğu
+    düğmenin margin-left:auto'su açıyordu).
+  */
+  .panel-root.os-yanli .os-bar .os-search { display: none; }
+  .panel-root.os-yanli .os-bar .os-bar-right { margin-left: auto; }
 
   /* Bölümler ana menüde ve konum üst çubukta: içeriğin üstündeki sekme
      satırı bu genişlikte gizli (os-bolum-menusu.tsx). Ölçtüğü yükseklik
@@ -288,3 +283,6 @@ html[data-theme="dark"] .os-ust-marka-logo > img { max-height: 22px; }
 .panel-root.os-yanli .os-ust-marka .os-ust-marka-ad { max-width: 100%; font-size: var(--fs-md); line-height: 1.2; }
 .os-ust-marka-katki { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; }
 .panel-root.os-yanli .os-ust-marka-katki > img { width: auto; height: 10px; }
+
+/* Tablette arama kutusu kalıyor ama "Ctrl K" ipucu yazılmıyor (14.12.2026): kısayol çalışıyor, görünür bir Ctrl K kalmasın. */
+.panel-root.os-yanli .os-bar .os-search kbd { display: none; }

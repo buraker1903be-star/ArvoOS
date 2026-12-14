@@ -106,6 +106,7 @@ async function kur(): Promise<Pg> {
     await db.exec(docentlikTohumu(
       readFileSync(join(process.cwd(), "tests/fixtures/docentlik-saglik-kurallari.json"), "utf8"),
       readFileSync(join(process.cwd(), "lib/docentlik/resmi/saglik-bilimleri.json"), "utf8"),
+      readFileSync(join(process.cwd(), "tests/fixtures/docentlik-ornek-beyan.json"), "utf8"),
     ));
   }
   /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
@@ -2246,9 +2247,10 @@ where id in ('abab2000-0000-4000-8000-0000000000f1', 'abab2000-0000-4000-8000-00
   Ayrı bayrak: öteki kabullerin talep ve sözleşme sayıları değişmesin.
 */
 export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
-function docentlikTohumu(demoJson: string, resmiJson: string): string {
+function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string): string {
   const kurallar = JSON.stringify(JSON.parse(demoJson)).replace(/'/g, "''");
   const resmi = JSON.stringify(JSON.parse(resmiJson)).replace(/'/g, "''");
+  const beyan = JSON.stringify(JSON.parse(beyanJson)).replace(/'/g, "''");
   return `
 insert into public.docentlik_kurum_ayarlari (organization_id, acik) values ('${AKADEMIK}', true) on conflict do nothing;
 insert into public.docentlik_kriter_setleri
@@ -2307,6 +2309,22 @@ values ('abab7300-0000-4000-8000-000000000001', '${AKADEMIK}', 'abab2000-0000-40
 on conflict (id) do nothing;
 insert into public.docentlik_form_baglantilari (form_id, anahtar)
 values ('abab7300-0000-4000-8000-000000000001', '${DOCENTLIK_SURESI_DOLMUS_ANAHTAR}') on conflict do nothing;
+-- 14.12.2026: GERÇEK (deneme olmayan) bir aday teslim etti ama alan + dönem için onaylı set yok → "Kriter
+-- doğrulaması bekleniyor". Kabul akışı: PDF'ten taslak → Selin onaylar → "Onaylı setle puanla" → uzman hesabı.
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-0000000000d3', '${AKADEMIK}', 'Doçentlik dosya hazırlığı', 'Dr. Elif Kaya', '0532 700 10 03', 'elif.kaya@ornek.test',
+   'pre_review', 0, 40, 'Web sitesi', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '4 days', now(),
+   '{"service_type":"Doçentlik danışmanlığı"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.docentlik_formlari
+  (id, organization_id, opportunity_id, aday_ad, aday_eposta, temel_alan, donem, son_gecerlilik,
+   teslim, teslim_at, kriter_durumu, olusturan_user_id, olusturan_ad, created_at, updated_at)
+values ('abab7300-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d3', 'Dr. Elif Kaya', 'elif.kaya@ornek.test',
+  'Sağlık Bilimleri', '2027-03', now() + interval '10 days', '${beyan}'::jsonb, now() - interval '2 days', 'bekleniyor',
+  '${AKADEMIK_SATIS}', 'Merve Arslan', now() - interval '4 days', now() - interval '2 days')
+on conflict (id) do nothing;
 `;
 }
 

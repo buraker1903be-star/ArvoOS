@@ -150,3 +150,31 @@
   .os-root .abk-teklif-dugme{width:100%}
   .os-root .abk-teklif-adimlar li{padding-right:8px}
 }
+
+/*
+  KOMPAKT DÜZEN (14.12.2026). Eskiden ürün kartı, fiyat kutusu ve paket
+  kartları geniş iç boşluklarla ekranı ilk bakışta yalnızca ArvoOS'a
+  ayırıyordu (1440 px'te Aboneliklerim kartı ekranın altına taşıyordu).
+  Boşluklar bir kademe daraltıldı, abone olunmayan ürün tek satır, paket
+  maddeleri daha sık; rakamlar ve yazı boyları değişmedi.
+*/
+.os-root .abk-kart{gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
+.os-root .abk-urunler{gap:var(--sp-2)}
+.os-root .abk-urun{gap:var(--sp-2);padding:var(--sp-3)}
+.os-root .abk-urun-kisa{padding:var(--sp-2) var(--sp-3);background:var(--surface-2)}
+.os-root .abk-urun-kisa .abk-rozet{width:32px;height:32px;font-size:var(--fs-micro)}
+.os-root .abk-urun-paket-baglanti{flex:none;color:var(--primary);font-size:var(--fs-sm);font-weight:var(--fw-semibold);text-decoration:none}
+.os-root .abk-urun-paket-baglanti:hover{text-decoration:underline}
+.os-root .abk-fiyat{padding:var(--sp-2) var(--sp-3)}
+.os-root .abk-tl-not{padding:var(--sp-1) var(--sp-3)}
+.os-root .abk-ozet{padding:var(--sp-2) var(--sp-3)}
+.os-root .abk-ozet dl>div{padding:6px 0}
+.os-root .abk-karsilastirma{gap:var(--sp-4)}
+.os-root .abk-paket{gap:var(--sp-1);padding:var(--sp-3)}
+.os-root .abk-paket-fiyat strong{font-size:22px}
+.os-root .abk-paket-maddeler{gap:3px;margin-top:var(--sp-1);padding-top:var(--sp-2)}
+.os-root .abk-ek-kalemler{padding:var(--sp-2) var(--sp-3)}
+@media (max-width:760px){
+  .os-root .abk-urun-kisa .abk-urun-bas{flex-wrap:wrap}
+  .os-root .abk-urun-kisa .abk-urun-bas>div{flex:1 1 140px}
+}

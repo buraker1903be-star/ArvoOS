@@ -1,0 +1,146 @@
+/*
+  KRİTER KAYNAK DENETİMİ (14.12.2026). Kriter setindeki HER kural (madde
+  tavanı, yayın puanı, faaliyet puanı, atıf, ortak yazarlık, grup tavanı,
+  koşul) resmî ÜAK PDF'inin bir sayfasına, bendine ve o sayfadan birebir
+  bir alıntıya bağlanır. Bu modül iki şeyi denetler:
+    1. Alıntı, kaynağın gösterdiği belgenin GÖSTERİLEN SAYFASINDA geçiyor mu
+       (boşluk ve satır sonundan bağımsız; PDF metni yaklaşık boşluklu).
+    2. Kuralın sayıları (puan, tavan, asgari) alıntıda geçiyor mu
+       ("doksan (90)", "en az üç" gibi yazıyla da).
+  Eskiden (13.12.2026) kaynak yalnızca "bağlantı + sayfa" idi ve sayfada
+  ne yazdığına bakılmıyordu: yanlış sayfa ya da uydurulmuş bir eşik
+  "kaynaklı" görünüyordu. ArvoAI taslağı bu denetimden geçmeden uzman
+  onayına gidemez; ilk madde veritabanında da var
+  (private.arvo_docentlik_alinti_denetimi, aynı anahtar kuralıyla),
+  ikincisi yalnızca burada (sayıların yazıyla da geçebilmesi SQL'de
+  kırılgan olurdu) ve onay işlemi bunu sunucuda ayrıca sorar.
+
+  Saf modül; testi tests/unit/docentlik-kaynak-denetimi.test.ts.
+*/
+import type { Kaynak, KriterKurallari, Olcut } from "./puan";
+
+export type KuralYeri = { yer: string; etiket: string; kaynak: Kaynak | undefined; sayilar: number[] };
+
+/* Yer adları veritabanındaki denetimle aynı (alinti_denetimi): değiştirirseniz ikisini birlikte değiştirin. */
+export function kurallarinKaynaklari(k: KriterKurallari): KuralYeri[] {
+  const out: KuralYeri[] = [];
+  for (const m of k.maddeler ?? []) out.push({ yer: `madde:${m.kod}`, etiket: m.ad, kaynak: m.kaynak, sayilar: m.tavan == null ? [] : [m.tavan] });
+  (k.yayin_puanlari ?? []).forEach((y, i) => out.push({ yer: `yayin:${i + 1}`, etiket: y.ad, kaynak: y.kaynak, sayilar: [y.puan] }));
+  for (const f of k.faaliyetler ?? []) out.push({ yer: `faaliyet:${f.alan}`, etiket: FAALIYET_ETIKETI[f.alan] ?? f.alan, kaynak: f.kaynak, sayilar: [f.puan] });
+  if (k.atif) out.push({ yer: "atif", etiket: "Atıf puanları", kaynak: k.atif.kaynak, sayilar: [...new Set([k.atif.wos, k.atif.scopus, k.atif.bkci, k.atif.trd, k.atif.diger])].filter((n) => n > 0) });
+  if (k.ortak_yazarlik) {
+    const o = k.ortak_yazarlik;
+    out.push({ yer: "ortak_yazarlik", etiket: "Ortak yazarlık katsayıları", kaynak: o.kaynak, sayilar: o.kural === "baslica" ? [o.iki_baslica, o.iki_diger] : [] });
+  }
+  for (const [ad, tavan] of Object.entries(k.grup_tavanlari ?? {})) out.push({ yer: `grup:${ad}`, etiket: `Alt tavan (${ad})`, kaynak: k.grup_tavan_kaynaklari?.[ad], sayilar: [tavan] });
+  for (const c of k.kosullar ?? []) out.push({ yer: `kosul:${c.kod}`, etiket: c.ad, kaynak: c.kaynak, sayilar: olcutSayilari(c.olcut) });
+  return out;
+}
+
+const FAALIYET_ETIKETI: Record<string, string> = {
+  doktora_tez: "Doktora tez danışmanlığı", yl_tez: "Yüksek lisans tez danışmanlığı", proje_yurutucu: "Proje yürütücülüğü",
+  proje_arastirmaci: "Proje araştırmacılığı", proje_danisman: "Proje danışmanlığı", proje_uluslararasi: "Uluslararası proje",
+  proje_arge: "Ar-Ge projesi", bap_yurutucu: "BAP yürütücülüğü", ders_yariyil: "Ders (yarıyıl)", patent_uluslararasi: "Uluslararası patent",
+  patent_ulusal: "Ulusal patent", faydali_model: "Faydalı model", patent_basvuru: "Patent başvurusu", odul: "Ödül",
+  editor_indeksli_yil: "İndeksli dergi editörlüğü", editor_kitap: "Kitap editörlüğü", editor_trd_yil: "TR Dizin dergi editörlüğü",
+  h5: "h-indeksi", yurtdisi: "Yurt dışı araştırma",
+};
+
+function olcutSayilari(o: Olcut): number[] {
+  if (o.tur === "ve" || o.tur === "veya") return [...new Set(o.olcutler.flatMap(olcutSayilari))];
+  if (o.tur === "doktora_unvani") return [];
+  return [o.asgari];
+}
+
+/*
+  Karşılaştırma anahtarı. Veritabanındaki private.arvo_docentlik_anahtar
+  ile AYNI: NFC, tırnak/tire birliği, yumuşak tire silinir, BÜTÜN boşluklar
+  silinir. PDF çıkarıcısı sözcük içine boşluk koyabildiği ("Ür etilmiş")
+  ve satır sonu alıntıda boşluk olduğu için boşluk karşılaştırmaya girmez.
+  Büyük/küçük harf korunur: alıntı birebir olmalı.
+*/
+export function anahtar(m: string): string {
+  return m.normalize("NFC")
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[“”„]/g, "\"")
+    .replace(/[–—−]/g, "-")
+    .replace(/­/g, "")
+    .replace(/[ \t\n\r\f\v   ]+/g, "");
+}
+
+const BIRLER = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
+const ONLAR = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"];
+
+/* 1–100 arası tamsayının yazıyla yazılışı ("elli beş", "doksan", "yüz"); bileşik sayıda boşluk isteğe bağlı. */
+function sayiSozcugu(n: number): string | null {
+  if (!Number.isInteger(n) || n < 1 || n > 100) return null;
+  if (n === 100) return "yüz";
+  const o = ONLAR[Math.floor(n / 10)], b = BIRLER[n % 10];
+  return o && b ? `${o}\\s?${b}` : o || b;
+}
+
+/** Sayı alıntıda geçiyor mu: rakamla ("0.8", "0,8", "30") ya da yazıyla ("üç", "ikisinde", "elli beş"). */
+export function sayiGeciyor(alinti: string, n: number): boolean {
+  const metin = alinti.normalize("NFC");
+  const yazimlar = new Set([String(n), String(n).replace(".", ",")]);
+  for (const y of yazimlar) {
+    const kacis = y.replace(/[.]/g, "\\.");
+    // Başka bir sayının parçası olmasın ("2020" içindeki "20", "10.5" içindeki "10" değil).
+    if (new RegExp(`(^|[^0-9.,])${kacis}(?![0-9]|[.,][0-9])`).test(metin)) return true;
+  }
+  const s = sayiSozcugu(n);
+  if (!s) return false;
+  // Ek alabilir ("ikisinde", "üçü"); yalnızca "bir" ve "on" ek almaz ("birlikte", "önce" yanlış eşleşmesin).
+  const ek = s === "bir" || s === "on" ? "" : "\\p{L}{0,6}";
+  return new RegExp(`(^|[^\\p{L}])${s}${ek}([^\\p{L}]|$)`, "u").test(metin.toLocaleLowerCase("tr"));
+}
+
+export type BelgeMetni = { url: string; sayfalar: string[] };
+export type KaynakDurumu = "tamam" | "kaynak_yok" | "bent_yok" | "alinti_yok" | "belge_yok" | "sayfa_yok" | "alinti_sayfada_yok" | "sayi_alintida_yok";
+export type KaynakSonucu = KuralYeri & { durum: KaynakDurumu; aciklama: string | null; bulunduguSayfa: number | null; eksikSayilar: number[] };
+
+export const ALINTI_EN_AZ = 8;
+export const ALINTI_EN_COK = 600;
+
+export const DURUM_ACIKLAMASI: Record<KaynakDurumu, string> = {
+  tamam: "Alıntı sayfada ve sayılar alıntıda",
+  kaynak_yok: "Kaynak (https bağlantı + sayfa) yok",
+  bent_yok: "Bent yazılmamış",
+  alinti_yok: `Alıntı yok ya da çok kısa (en az ${ALINTI_EN_AZ} karakter)`,
+  belge_yok: "Bu bağlantının PDF'i yüklenmedi",
+  sayfa_yok: "Belgede böyle bir sayfa yok",
+  alinti_sayfada_yok: "Alıntı gösterilen sayfada geçmiyor",
+  sayi_alintida_yok: "Kuralın sayısı alıntıda geçmiyor",
+};
+
+/** Tek kuralın denetimi (belgeler: yüklenen PDF'lerin sayfa metinleri). */
+export function kaynagiDenetle(y: KuralYeri, belgeler: BelgeMetni[]): KaynakSonucu {
+  const sonuc = (durum: KaynakDurumu, ek: Partial<KaynakSonucu> = {}): KaynakSonucu =>
+    ({ ...y, durum, aciklama: DURUM_ACIKLAMASI[durum], bulunduguSayfa: null, eksikSayilar: [], ...ek });
+  const k = y.kaynak;
+  if (!k || typeof k.url !== "string" || !/^https:\/\//.test(k.url) || typeof k.sayfa !== "number" || !Number.isInteger(k.sayfa) || k.sayfa < 1) return sonuc("kaynak_yok");
+  if (!k.bent || !k.bent.trim()) return sonuc("bent_yok");
+  if (!k.alinti || k.alinti.trim().length < ALINTI_EN_AZ || k.alinti.length > ALINTI_EN_COK) return sonuc("alinti_yok");
+  const belge = belgeler.find((b) => b.url === k.url);
+  if (!belge) return sonuc("belge_yok");
+  if (k.sayfa > belge.sayfalar.length) return sonuc("sayfa_yok");
+  const a = anahtar(k.alinti);
+  if (!anahtar(belge.sayfalar[k.sayfa - 1]).includes(a)) {
+    const baska = belge.sayfalar.findIndex((s) => anahtar(s).includes(a));
+    return sonuc("alinti_sayfada_yok", {
+      bulunduguSayfa: baska >= 0 ? baska + 1 : null,
+      aciklama: baska >= 0 ? `Alıntı s. ${k.sayfa}'de değil, s. ${baska + 1}'de geçiyor` : "Alıntı belgenin hiçbir sayfasında geçmiyor",
+    });
+  }
+  const eksik = y.sayilar.filter((n) => !sayiGeciyor(k.alinti!, n));
+  if (eksik.length) return sonuc("sayi_alintida_yok", { eksikSayilar: eksik, aciklama: `Kuralın sayısı alıntıda geçmiyor: ${eksik.join(", ")}` });
+  return sonuc("tamam");
+}
+
+export type KaynakDenetimi = { sonuclar: KaynakSonucu[]; tamam: number; sorunlu: number };
+
+export function kaynaklariDenetle(k: KriterKurallari, belgeler: BelgeMetni[]): KaynakDenetimi {
+  const sonuclar = kurallarinKaynaklari(k).map((y) => kaynagiDenetle(y, belgeler));
+  const tamam = sonuclar.filter((s) => s.durum === "tamam").length;
+  return { sonuclar, tamam, sorunlu: sonuclar.length - tamam };
+}

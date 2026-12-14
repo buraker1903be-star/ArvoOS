@@ -69,6 +69,9 @@ const nextConfig: NextConfig = {
             /* ArvoLab ara paylaşımı (14.12.2026): ARVOOS_ONIZLEME_ARVOLAB_DIZIN
                verilirse ArvoLab şemasını kuran ikinci PGlite'a bağlanır. */
             "@/lib/arvolab-ara-istemci": "./scripts/onizleme/arvolab-ara-istemci.ts",
+            /* ArvoAI kriter taslağı (14.12.2026): önizlemede model çağrılmaz,
+               kayıtlı yanıt döner (yalnızca kayıtlı ÜAK belgesi için). */
+            "@/lib/docentlik/arvoai": "./scripts/onizleme/docentlik-arvoai.ts",
           },
         },
       }

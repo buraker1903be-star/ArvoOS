@@ -26,6 +26,14 @@
      onaylayamaz; atamayı yalnızca owner/admin yapar, operasyoncu ve dış
      kişi atanamaz; istemci tabloya kendini yazamaz; atama kaldırılınca
      onay yeniden kapanır.
+  9. (20261214095849) Onay için her kural yüklenen ÜAK PDF'inin
+     gösterilen SAYFASINDA geçen bir alıntıya bağlı: PDF yüklenmemişse,
+     alıntı başka sayfadaysa ya da bent yoksa onay reddedilir. Belgeyi
+     yalnızca yönetici yükler.
+ 10. (20261214095849) Bekleyen teslim, aynı alan + dönemin onaylı setiyle
+     yalnızca service_role üzerinden puanlanır (istemci kendi puanını
+     yazamaz); uzman madde madde hesap girer, fark AÇIKKEN değerlendirme
+     kapanmaz, kapandıktan sonra hesap değişmez; deneme formu kapanmaz.
 */
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,8 +52,10 @@ const SATIS_CALISAN = "00000000-0000-4000-8000-000000000fb2";
 const FIRSAT = "00000000-0000-4000-8000-000000000fc1";
 const DIS_FIRSAT = "00000000-0000-4000-8000-000000000fc2";
 const ANAHTAR = "a".repeat(40);
-// Onaylanacak set: resmî ÜAK tablosundan (her madde kaynaklı). Örnek (demo) set kaynaksız.
-const KURALLAR = readFileSync(new URL("../../lib/docentlik/resmi/saglik-bilimleri.json", import.meta.url), "utf8");
+// Onaylanacak set: ÜAK tablosundan, her kural sayfa + bent + alıntıyla (ArvoAI kaydı). Örnek (demo) set kaynaksız.
+const KAYIT = JSON.parse(readFileSync(new URL("../fixtures/docentlik-arvoai-kaydi.json", import.meta.url), "utf8"));
+const KURALLAR = JSON.stringify(KAYIT.kurallar);
+const SAYFALAR = JSON.parse(readFileSync(new URL("../fixtures/uak/sayfa-metinleri.json", import.meta.url), "utf8"));
 const DEMO_KURALLAR = readFileSync(new URL("../fixtures/docentlik-saglik-kurallari.json", import.meta.url), "utf8");
 const BELGE = "https://www.uak.gov.tr/documents/documents/6acce41f4f9a0.pdf";
 
@@ -77,8 +87,17 @@ const olustur = async (kullanici, { gun = 14, anahtar = ANAHTAR, firsat = FIRSAT
   return (await tek(`select public.docentlik_formu_olustur($1,'Dr. Ayşe Demir','a@x.com','Sağlık Bilimleri','2027-03',$2,$3,$4) as id`, [firsat, gun, anahtar, deneme])).id;
 };
 
+/** Sahip, kaydın iki ÜAK belgesinin sayfa metnini yükler (PDF'ten çıkarılmış hâli). */
+async function belgeleriYukle() {
+  await rol(db, "authenticated", SAHIP);
+  for (const b of KAYIT.belgeler) {
+    await db.query(`select public.docentlik_kriter_belgesi_kaydet($1,$2,$3,$4,$5::jsonb)`, [KURUM, b.url, b.ad, b.sha256, JSON.stringify(SAYFALAR[b.url])]);
+  }
+}
+
 /** Sahip taslak set açar, isteğe bağlı doğrular; set kimliği döner. */
-async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, kurallar = KURALLAR } = {}) {
+async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, kurallar = KURALLAR, pdf = true } = {}) {
+  if (pdf) await belgeleriYukle();
   await rol(db, "authenticated", SAHIP);
   const { id } = await tek(`select public.docentlik_kriter_taslagi_kaydet($1,null,'Sağlık Bilimleri',$2,'Sağlık Bilimleri · ÜAK',$3::jsonb,$4) as id`, [KURUM, donem, kurallar, belge]);
   if (dogrula) await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
@@ -303,5 +322,104 @@ describe("doçentlik ön değerlendirme", () => {
     await db.query(onayla, [set]);
     await rol(db, "postgres");
     assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [set])).durum, "dogrulandi");
+  }));
+  test("onay için her kural PDF sayfasında geçen alıntıya bağlı; belgeyi yalnızca yönetici yükler", () => islem(db, async () => {
+    await tohum();
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_belgesi_kaydet($1,$2,'ÜAK','${"a".repeat(64)}','["x"]'::jsonb)`, [KURUM, BELGE], /yalnızca yönetici/);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `select public.docentlik_kriter_belgesi_kaydet($1,$2,'ÜAK','${"a".repeat(64)}','[1]'::jsonb)`, [KURUM, BELGE], /metin listesi/);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+    const onayla = `select public.docentlik_kriter_setini_dogrula($1,'ÜAK Sağlık Bilimleri','${BELGE}',current_date,null)`;
+
+    // PDF yüklenmeden: alıntı denetlenemez.
+    const yuklenmeden = await kriterSeti({ dogrula: false, pdf: false });
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, onayla, [yuklenmeden], /PDF yüklenmedi/);
+
+    // Alıntı başka sayfada (Madde 1 a'nın Q1 satırı s. 2 diye gösterilmiş) ve bent eksik.
+    const bozuk = structuredClone(KAYIT.kurallar);
+    bozuk.yayin_puanlari[10].kaynak.sayfa = 2;
+    delete bozuk.atif.kaynak.bent;
+    const yanlis = await kriterSeti({ dogrula: false, kurallar: JSON.stringify(bozuk) });
+    await rol(db, "authenticated", SAHIP);
+    const hata = await reddedilir(db, onayla, [yanlis], /alıntıya bağlı/);
+    assert.match(String(hata?.message ?? hata), /yayin:11 \(alıntı s\. 2 metninde yok\)/);
+    assert.match(String(hata?.message ?? hata), /atif \(bent yok\)/);
+
+    // Doğru kayıt: 74 kuralın hepsi sayfasında; onaylanır. İstemci belge tablosuna yazamaz.
+    const dogru = await kriterSeti({ dogrula: false });
+    await rol(db, "authenticated", SAHIP);
+    await db.query(onayla, [dogru]);
+    await rol(db, "postgres");
+    assert.equal((await tek(`select count(*)::int as n from private.arvo_docentlik_kural_kaynaklari($1::jsonb)`, [KURALLAR])).n, 74);
+    assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [dogru])).durum, "dogrulandi");
+    // Aynı belge ikinci kez yüklenince tek satır kalır.
+    assert.equal((await tek(`select count(*)::int as n from public.docentlik_kriter_belgeleri where organization_id=$1`, [KURUM])).n, 2);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `insert into public.docentlik_kriter_belgeleri (organization_id,url,ad,sha256,sayfalar) values ($1,$2,'x x','${"b".repeat(64)}','["x"]')`, [KURUM, BELGE], /permission denied/);
+    await rol(db, "authenticated", SATIS);
+    assert.equal((await db.query(`select url from public.docentlik_kriter_belgeleri`)).rows.length, 2, "kurum üyesi kaynağı okur");
+  }));
+
+  test("bekleyen teslim onaylı setle yalnızca sunucuda puanlanır; uzman madde hesabı; fark açıkken kabul kapanmaz", () => islem(db, async () => {
+    await tohum();
+    const id = await olustur(SATIS);
+    await rol(db, "service_role");
+    assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x') as d`, [ANAHTAR])).d, "bekleniyor");
+    const set = await kriterSeti();
+    const baskaDonem = await kriterSeti({ donem: "2026-10" });
+    const puan = (setId, m1 = 30) => JSON.stringify({ kriter: { id: setId }, toplam: m1 + 10, doktoraSonrasi: m1, maddeler: [{ kod: "m1", ad: "1. Uluslararası makale", sayilan: m1 }, { kod: "m5", ad: "5. Atıf", sayilan: 10 }] });
+    const puanla = `select public.docentlik_onayli_setle_puanla($1,$2,$3::jsonb,$4)`;
+
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, puanla, [id, set, puan(set), SEF], /permission denied/);
+    await rol(db, "service_role");
+    await reddedilir(db, puanla, [id, set, puan(set), SATIS], /yetkili uzman/);
+    await reddedilir(db, puanla, [id, baskaDonem, puan(baskaDonem), SEF], /onayladığı kriter seti yok/);
+    await reddedilir(db, puanla, [id, set, puan(baskaDonem), SEF], /bu kriter setiyle hesaplanmamış/);
+    await db.query(puanla, [id, set, puan(set), SEF]);
+    await reddedilir(db, puanla, [id, set, puan(set), SEF], /bekleyen teslim/);
+    await rol(db, "postgres");
+    assert.deepEqual(await tek(`select kriter_durumu, kriter_set_id, puanlama_at is not null as zaman from public.docentlik_formlari where id=$1`, [id]), { kriter_durumu: "dogrulandi", kriter_set_id: set, zaman: true });
+    await reddedilir(db, `update public.docentlik_formlari set on_puan=$2::jsonb where id=$1`, [id, puan(set, 99)], /değiştirilemez/);
+
+    const kaydet = `select public.docentlik_uzman_hesabi_kaydet($1,$2::jsonb,$3::jsonb,'not')`;
+    const kapat = `select public.docentlik_degerlendirmeyi_kapat($1)`;
+    await rol(db, "authenticated", SATIS);
+    await reddedilir(db, kaydet, [id, '{"m1":30,"m5":10}', "{}"], /yetkili uzman/);
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, kapat, [id], /Uzman hesabı girilmeden/);
+    await reddedilir(db, kaydet, [id, '{"m1":30}', "{}"], /bütün maddelerini/);
+    await reddedilir(db, kaydet, [id, '{"m1":30,"m5":"on"}', "{}"], /0 ile 1000/);
+    // Uzman Q dilimini farklı görüyor: m1 30 → 20. Fark açık, kabul kapanmaz.
+    await db.query(kaydet, [id, '{"m1":20,"m5":10}', "{}"]);
+    await reddedilir(db, kapat, [id], /Puan farkı açık: 1\. Uluslararası makale/);
+    await db.query(kaydet, [id, '{"m1":20,"m5":10}', '{"m1":"kısa"}']);
+    await reddedilir(db, kapat, [id], /Puan farkı açık/);
+    await rol(db, "postgres");
+    assert.equal((await tek(`select uzman_puan::text from public.docentlik_formlari where id=$1`, [id])).uzman_puan, "30.00", "uzman toplamı madde puanlarının toplamı");
+    await reddedilir(db, `update public.docentlik_formlari set uzman_puan=40 where id=$1`, [id], /madde hesabından gelir/);
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_uzman_puani_kaydet($1,40,'tek toplam')`, [id], /madde hesabından gelir/);
+    // Gerekçe yazılınca fark kapanır, kabul kapanır; sonra hesap değişmez.
+    await db.query(kaydet, [id, '{"m1":20,"m5":10}', '{"m1":"2. yayın JIF Q2, belge ekte; birim 20"}']);
+    await db.query(kapat, [id]);
+    await reddedilir(db, kapat, [id], /zaten kabul/);
+    await reddedilir(db, kaydet, [id, '{"m1":30,"m5":10}', "{}"], /kabul edilip kapatıldı/);
+    await rol(db, "postgres");
+    assert.deepEqual(await tek(`select kabul_user_id, uzman_puan::text from public.docentlik_formlari where id=$1`, [id]), { kabul_user_id: SEF, uzman_puan: "30.00" });
+    await reddedilir(db, `update public.docentlik_formlari set uzman_gerekceler='{}'::jsonb where id=$1`, [id], /Kabul edilen/);
+
+    // Deneme (demo) formu: uzman hesabı girilir ama kabul kapanmaz.
+    const { id: demo } = await tek(`insert into public.docentlik_kriter_setleri (organization_id,temel_alan,donem,surum,ad,kurallar,tur)
+      values ($1,'Sağlık Bilimleri','2027-03',9,'Örnek tablo',$2::jsonb,'demo') returning id`, [KURUM, DEMO_KURALLAR]);
+    const denemeAnahtar = "f".repeat(40);
+    const deneme = await olustur(SATIS, { anahtar: denemeAnahtar, deneme: true });
+    await rol(db, "service_role");
+    await db.query(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'Demo')`, [denemeAnahtar, demo, puan(demo)]);
+    await rol(db, "authenticated", SEF);
+    await db.query(kaydet, [deneme, '{"m1":30,"m5":10}', "{}"]);
+    await reddedilir(db, kapat, [deneme], /Deneme formunun/);
   }));
 });

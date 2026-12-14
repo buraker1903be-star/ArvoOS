@@ -1,12 +1,18 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { kimlikMi } from "@/lib/kimlik";
-import { docentlikBaglami, kriterUzmanlari } from "@/lib/docentlik/erisim";
-import { kaynaksizlar, kurallariDenetle } from "@/lib/docentlik/puan";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
+import { kaynaksizlar, kurallariDenetle, onPuanHesapla, type KriterKurallari, type OnPuan } from "@/lib/docentlik/puan";
+import { kaynaklariDenetle, kurallarinKaynaklari } from "@/lib/docentlik/kaynak-denetimi";
+import { uzmanHesabiniOku } from "@/lib/docentlik/karsilastirma";
+import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
+import { pdfSayfaMetinleri } from "@/lib/pdf/sayfa-metni";
+import type { AdayBeyani } from "@/lib/docentlik/beyan";
 
 /*
   DOÇENTLİK HESAPLAYICISI · PANEL İŞLEMLERİ (13.12.2026, 20261213200910).
@@ -139,6 +145,15 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   const { kurallar } = kurallariDenetle(s.kurallar);
   const eksik = kurallar ? kaynaksizlar(kurallar) : ["kurallar"];
   if (eksik.length) throw new Error(`Her madde ve koşulun kaynak bağlantısı ve sayfası olmalı (eksik: ${eksik.slice(0, 6).join(", ")}).`);
+  /*
+    Kaynak denetimi (14.12.2026): her kural yüklenen ÜAK PDF'inin
+    sayfasına, bendine ve o sayfada geçen bir alıntıya bağlı olmalı; kuralın
+    SAYISI da alıntıda geçmeli. Veritabanı sayfa + bent + alıntıyı yeniden
+    denetler; sayı denetimi (Türkçe yazıyla sayılar dahil) yalnızca burada.
+  */
+  const sonuc = kaynaklariDenetle(kurallar!, await kriterBelgeleri(supabase, membership.organization_id, kurallarinKaynaklari(kurallar!).map((y) => y.kaynak?.url ?? "")));
+  const sorunlu = sonuc.sonuclar.filter((r) => r.durum !== "tamam");
+  if (sorunlu.length) throw new Error(`Kaynak denetimi geçmedi (${sorunlu.length} kural): ${sorunlu.slice(0, 4).map((r) => `${r.etiket} — ${r.aciklama}`).join("; ")}.`);
   if (formData.get("karsilastirdim") !== "on") throw new Error("Resmî metinle madde madde karşılaştırdığınızı onaylayın.");
   const url = metin(formData, "kaynak_url", 500);
   if (!/^https:\/\/\S+\.\S+/.test(url)) throw new Error("Resmî kaynağın https ile başlayan adresini yazın.");
@@ -169,4 +184,164 @@ async function kriterUzmaniAta__impl(formData: FormData): Promise<void> {
 }
 export async function kriterUzmaniAta(formData: FormData) {
   return runPanelAction(() => kriterUzmaniAta__impl(formData));
+}
+
+/*
+  ArvoAI · ÜAK PDF'İNDEN KRİTER TASLAĞI (14.12.2026). Yönetici tablonun
+  (ve isteğe bağlı kılavuzun) PDF'ini yükler; sunucu metni SAYFA SAYFA
+  çıkarır (lib/pdf/sayfa-metni.ts, bağımlılıksız), belgeyi sha256 ile
+  kaydeder, ArvoAI'dan her kuralı {url, sayfa, bent, alıntı} ile taslak
+  ister ve taslağı HEMEN aynı metinle denetler. Taslak her zaman
+  taslaktır: sorunlu kural ekranda işaretlenir, set bu hâlde onaylanamaz.
+  PDF'in kendisi saklanmaz (adresi ÜAK'ta); saklanan, denetimin dayandığı
+  sayfa metni ve özetidir.
+*/
+const PDF_TOPLAM_SINIR = 5 * 1024 * 1024; // sunucu işlemi gövdesi 6 MB (next.config.ts)
+
+async function pdfOku(fd: FormData, alan: string, urlAlani: string, zorunlu: boolean): Promise<ArvoaiBelgesi | null> {
+  const dosya = fd.get(alan);
+  const url = metin(fd, urlAlani, 500);
+  if (!(dosya instanceof File) || dosya.size === 0) {
+    if (zorunlu) throw new Error("ÜAK tablosunun PDF'ini seçin.");
+    if (url) throw new Error("Kılavuz adresi yazıldı ama PDF'i seçilmedi.");
+    return null;
+  }
+  if (!/^https:\/\/\S+\.\S+/.test(url)) throw new Error(`${dosya.name}: belgenin ÜAK'taki https adresini yazın (kurallar bu adrese bağlanır).`);
+  const veri = new Uint8Array(await dosya.arrayBuffer());
+  // pdfSayfaMetinleri başlığı da denetliyor; burada dosya adıyla daha anlaşılır bir hata için.
+  if (new TextDecoder("latin1").decode(veri.subarray(0, 1024)).indexOf("%PDF-") < 0) throw new Error(`${dosya.name} bir PDF değil.`);
+  let sayfalar: string[];
+  try {
+    ({ sayfalar } = pdfSayfaMetinleri(veri));
+  } catch (e) {
+    throw new Error(`${dosya.name}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { url, ad: dosya.name.slice(0, 200), sha256: createHash("sha256").update(veri).digest("hex"), sayfalar };
+}
+
+async function kriterTaslagiPdften__impl(formData: FormData): Promise<void> {
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kriter");
+  const durum = arvoaiDurumu();
+  if (!durum.acik) throw new Error(durum.neden ?? "ArvoAI kapalı.");
+  const temelAlan = metin(formData, "temel_alan", 120);
+  const donem = metin(formData, "donem", 7);
+  const ad = metin(formData, "ad", 200);
+  if (temelAlan.length < 2) throw new Error("Temel alanı seçin.");
+  if (!/^\d{4}-(03|10)$/.test(donem)) throw new Error("Başvuru dönemini seçin.");
+  if (ad.length < 3) throw new Error("Kriter setine bir ad verin.");
+  const donemBelgesi = metin(formData, "donem_belgesi_url", 500);
+  if (donemBelgesi && !/^https:\/\/\S+\.\S+/.test(donemBelgesi)) throw new Error("Dönem belgesinin adresi https ile başlamalı.");
+  const toplam = ["tablo_pdf", "kilavuz_pdf"].reduce((t, a) => t + ((formData.get(a) as File | null)?.size ?? 0), 0);
+  if (toplam > PDF_TOPLAM_SINIR) throw new Error("PDF'lerin toplamı 5 MB'ı geçmemeli.");
+  const belgeler = [await pdfOku(formData, "tablo_pdf", "tablo_url", true), await pdfOku(formData, "kilavuz_pdf", "kilavuz_url", false)]
+    .filter((b): b is ArvoaiBelgesi => b !== null);
+  if (new Set(belgeler.map((b) => b.url)).size !== belgeler.length) throw new Error("Tablo ve kılavuzun adresleri farklı olmalı.");
+
+  for (const b of belgeler) {
+    const { error } = await supabase.rpc("docentlik_kriter_belgesi_kaydet", {
+      p_organization: membership.organization_id, p_url: b.url, p_ad: b.ad, p_sha256: b.sha256, p_sayfalar: b.sayfalar,
+    });
+    if (error) throw new Error(`${b.ad} kaydedilemedi: ${error.message}`);
+  }
+
+  const cikti = await kriterTaslagiCikar({ temelAlan, belgeler });
+  const { kurallar, hatalar } = kurallariDenetle(cikti.kurallar);
+  if (!kurallar) throw new Error("ArvoAI'nın taslağı eksik ya da hatalı; kaydedilmedi: " + hatalar.slice(0, 4).join(" "));
+  const denetim = kaynaklariDenetle(kurallar, belgeler);
+  const tablo = belgeler[0];
+  const kilavuz = belgeler[1];
+  const taslak: KriterKurallari = {
+    ...kurallar,
+    belge: { ad: tablo.ad, tablo_url: tablo.url, ...(kilavuz ? { kilavuz_url: kilavuz.url } : {}), not: `ArvoAI ile ${belgeler.length} PDF'ten çıkarıldı; uzman her kuralı sayfasındaki alıntıyla karşılaştırmalı.` },
+    cikarim: {
+      saglayici: cikti.saglayici, model: cikti.model, tarih: new Date().toISOString(),
+      pdfler: belgeler.map((b) => ({ url: b.url, ad: b.ad, sha256: b.sha256, sayfa_sayisi: b.sayfalar.length })),
+      tamam: denetim.tamam, sorunlu: denetim.sorunlu,
+    },
+  };
+  const { error } = await supabase.rpc("docentlik_kriter_taslagi_kaydet", {
+    p_organization: membership.organization_id, p_id: null, p_temel_alan: temelAlan, p_donem: donem, p_ad: ad, p_kurallar: taslak,
+    p_donem_belgesi_url: donemBelgesi || null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  await flashSuccess(denetim.sorunlu
+    ? `Taslak çıkarıldı: ${denetim.tamam} kural doğrulandı, ${denetim.sorunlu} kural işaretli (onaydan önce düzeltin)`
+    : `Taslak çıkarıldı: ${denetim.tamam} kuralın hepsi sayfa, bent ve alıntıyla doğrulandı; uzman onayı bekliyor`);
+}
+export async function kriterTaslagiPdften(formData: FormData) {
+  return runPanelAction(() => kriterTaslagiPdften__impl(formData));
+}
+
+type PuanlanacakForm = { id: string; organization_id: string; teslim_at: string | null; kriter_durumu: string | null; temel_alan: string | null; donem: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null };
+
+async function formuOku(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["supabase"], kurum: string, id: string): Promise<PuanlanacakForm> {
+  const { data, error } = await supabase.from("docentlik_formlari").select("id,organization_id,teslim_at,kriter_durumu,temel_alan,donem,teslim,on_puan")
+    .eq("id", id).eq("organization_id", kurum).maybeSingle();
+  if (error) throw new Error("Form okunamadı: " + error.message);
+  if (!data) throw new Error("Form bulunamadı.");
+  return data as PuanlanacakForm;
+}
+
+/*
+  Kriter doğrulaması bekleyen teslimi ONAYLI setle puanla (14.12.2026).
+  Puan yalnızca sunucuda hesaplanır (onPuanHesapla) ve yalnızca
+  service_role'ün çağırabildiği işlevle yazılır: istemci kendi puanını
+  kaydedemez. Set: bu formun alanı + dönemi için atanmış kriter onay
+  uzmanının onayladığı resmî set; veritabanı aynı koşulu yeniden sınar.
+*/
+async function onayliSetlePuanla__impl(formData: FormData): Promise<void> {
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.uzman");
+  const id = metin(formData, "form_id", 80);
+  if (!kimlikMi(id)) throw new Error("Form bulunamadı.");
+  const f = await formuOku(supabase, membership.organization_id, id);
+  if (!f.teslim_at || f.kriter_durumu !== "bekleniyor" || !f.teslim || !f.temel_alan || !f.donem) throw new Error("Yalnızca kriter doğrulaması bekleyen teslim puanlanır.");
+  const set = await dogrulanmisKriterSeti(supabase, membership.organization_id, f.temel_alan, f.donem);
+  if (!set) throw new Error("Bu alan ve dönem için atanmış uzmanın onayladığı kriter seti yok.");
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Sunucu anahtarı (SUPABASE_SERVICE_ROLE_KEY) tanımlı değil; puanlama yapılamıyor.");
+  const { error } = await admin.rpc("docentlik_onayli_setle_puanla", { p_form: f.id, p_kriter_set: set.id, p_on_puan: onPuanHesapla(f.teslim, set), p_user: userId });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  revalidatePath(`/panel/docentlik/${f.id}`);
+}
+export async function onayliSetlePuanla(formData: FormData) {
+  return runPanelAction(() => onayliSetlePuanla__impl(formData), "Ön puan onaylı kriter setiyle hesaplandı; uzman hesabını madde madde girin");
+}
+
+/* Uzman hesabı: madde madde puan + fark gerekçesi. Toplamı veritabanı maddelerden yazar. */
+async function uzmanHesabiKaydet__impl(formData: FormData): Promise<void> {
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.uzman");
+  const id = metin(formData, "form_id", 80);
+  if (!kimlikMi(id)) throw new Error("Form bulunamadı.");
+  const f = await formuOku(supabase, membership.organization_id, id);
+  if (!f.on_puan) throw new Error("Form puanlanmadan uzman hesabı girilemez.");
+  const { hesap, hatalar } = uzmanHesabiniOku(f.on_puan.maddeler.map((m) => m.kod), (ad) => String(formData.get(ad) ?? ""));
+  if (hatalar.length) {
+    const adlar = hatalar.map((k) => f.on_puan!.maddeler.find((m) => m.kod === k)?.ad ?? k);
+    throw new Error(`Her maddeye 0 ile 1000 arasında bir puan yazın (eksik ya da hatalı: ${adlar.slice(0, 4).join(", ")}).`);
+  }
+  const { error } = await supabase.rpc("docentlik_uzman_hesabi_kaydet", {
+    p_form: f.id, p_maddeler: hesap.maddeler, p_gerekceler: hesap.gerekceler, p_notu: metin(formData, "uzman_notu", 2000) || null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  revalidatePath(`/panel/docentlik/${f.id}`);
+}
+export async function uzmanHesabiKaydet(formData: FormData) {
+  return runPanelAction(() => uzmanHesabiKaydet__impl(formData), "Uzman hesabı kaydedildi; sistemle madde madde karşılaştırıldı");
+}
+
+/* Değerlendirmeyi kabul et: puan farkı açıkken veritabanı reddeder (docentlik_degerlendirmeyi_kapat). */
+async function degerlendirmeyiKapat__impl(formData: FormData): Promise<void> {
+  const { supabase } = await docentlikBaglami("crm.docentlik.uzman");
+  const id = metin(formData, "form_id", 80);
+  if (!kimlikMi(id)) throw new Error("Form bulunamadı.");
+  const { error } = await supabase.rpc("docentlik_degerlendirmeyi_kapat", { p_form: id });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  revalidatePath(`/panel/docentlik/${id}`);
+}
+export async function degerlendirmeyiKapat(formData: FormData) {
+  return runPanelAction(() => degerlendirmeyiKapat__impl(formData), "Değerlendirme kabul edildi; uzman hesabı artık değiştirilemez");
 }

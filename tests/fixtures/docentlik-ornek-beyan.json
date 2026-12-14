@@ -1,0 +1,141 @@
+{
+ "kisisel": {
+  "ad": "Dr. Elif Kaya",
+  "unvan": "Dr. Öğr. Üyesi",
+  "eposta": "elif.kaya@ornek.test",
+  "telefon": "",
+  "kurum": "Örnek Üniversitesi",
+  "fakulte": "Tıp Fakültesi",
+  "bolum": "Halk Sağlığı",
+  "orcid": "",
+  "profil_url": "",
+  "lisans": "",
+  "lisans_yil": "",
+  "yl": "",
+  "yl_yil": "",
+  "doktora_turu": "Tıpta uzmanlık",
+  "doktora_kurum": "Örnek Üniversitesi",
+  "doktora_tarihi": "2018-09-01",
+  "tez_basligi": ""
+ },
+ "basvuru": {
+  "temel_alan": "Sağlık Bilimleri",
+  "bilim_alani": "Halk Sağlığı",
+  "donem": "2027-03",
+  "onceki": "h",
+  "onceki_donem": "",
+  "onceki_sonuc": "",
+  "aciklama": ""
+ },
+ "yayinlar": [
+  {
+   "baslik": "Kırsal bölgede aşılama oranlarının belirleyicileri",
+   "tur": "mak",
+   "indeks": "scie",
+   "q": "1",
+   "durum": "yay",
+   "yazar_sayisi": 2,
+   "sira": 1,
+   "sorumlu": false,
+   "tezden": false,
+   "tarih": "2020-05-10"
+  },
+  {
+   "baslik": "Birinci basamakta diyabet taraması: kohort çalışması",
+   "tur": "mak",
+   "indeks": "scie",
+   "q": "2",
+   "durum": "yay",
+   "yazar_sayisi": 4,
+   "sira": 1,
+   "sorumlu": true,
+   "tezden": false,
+   "tarih": "2021-03-02"
+  },
+  {
+   "baslik": "Hemşirelik öğrencilerinde tükenmişlik",
+   "tur": "mak",
+   "indeks": "ssci",
+   "q": "3",
+   "durum": "yay",
+   "yazar_sayisi": 3,
+   "sira": 2,
+   "sorumlu": false,
+   "tezden": false,
+   "tarih": "2022-11-20"
+  },
+  {
+   "baslik": "Toplum sağlığında dijital izlem",
+   "tur": "der",
+   "indeks": "scie",
+   "q": "1",
+   "durum": "yay",
+   "yazar_sayisi": 1,
+   "sira": 1,
+   "sorumlu": false,
+   "tezden": false,
+   "tarih": "2023-06-15"
+  },
+  {
+   "baslik": "Yaşlılarda düşme riski ölçeğinin Türkçe geçerliği",
+   "tur": "mak",
+   "indeks": "trd",
+   "q": "",
+   "durum": "yay",
+   "yazar_sayisi": 2,
+   "sira": 1,
+   "sorumlu": false,
+   "tezden": false,
+   "tarih": "2021-09-01"
+  },
+  {
+   "baslik": "Uzmanlık tezinden: gebelikte D vitamini",
+   "tur": "mak",
+   "indeks": "scie",
+   "q": "2",
+   "durum": "yay",
+   "yazar_sayisi": 3,
+   "sira": 1,
+   "sorumlu": false,
+   "tezden": true,
+   "tarih": "2019-02-01"
+  }
+ ],
+ "atif": {
+  "wos": 18,
+  "scopus": 6,
+  "bkci": 0,
+  "trd": 4,
+  "diger": 0
+ },
+ "ders": {
+  "yariyil": 6
+ },
+ "faaliyet": {
+  "proje_yurutucu": 0,
+  "proje_arastirmaci": 1,
+  "proje_danisman": 0,
+  "proje_uluslararasi": 0,
+  "proje_arge": 0,
+  "bap_yurutucu": 0,
+  "doktora_tez": 0,
+  "yl_tez": 1,
+  "editor_indeksli_yil": 0,
+  "editor_kitap": 0,
+  "editor_trd_yil": 0,
+  "patent_uluslararasi": 0,
+  "patent_ulusal": 0,
+  "faydali_model": 0,
+  "patent_basvuru": 0,
+  "odul": 0,
+  "h5": false,
+  "yurtdisi": false
+ },
+ "dil": {
+  "tur": "yds",
+  "puan": 72.5,
+  "tarih": "2023-04-01"
+ },
+ "notlar": "",
+ "beyan": true
+}

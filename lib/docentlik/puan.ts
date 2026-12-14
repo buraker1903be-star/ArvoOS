@@ -43,23 +43,37 @@ export type YayinSuzgeci = {
   tek_yazar?: boolean;
 };
 
-/** Resmî belgedeki yer: uzman onayının ön şartı (her madde ve koşulda). */
-export type Kaynak = { url: string; sayfa: number; bent?: string };
+/**
+  Resmî belgedeki yer: uzman onayının ön şartı. 14.12.2026'dan beri HER
+  kuralda (madde, yayın puanı, faaliyet, atıf, ortak yazarlık, grup tavanı,
+  koşul) ve bent + alıntıyla: alıntının o sayfada geçtiği yüklenen PDF'in
+  metniyle denetlenir (lib/docentlik/kaynak-denetimi.ts). Eskiden yalnızca
+  madde ve koşullarda bağlantı + sayfa isteniyordu.
+*/
+export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string };
 
 export type KriterKurallari = {
   /** Setin hazırlandığı resmî belge (yalnızca gösterim). */
   belge?: { ad: string; tablo_url: string; liste_url?: string; kilavuz_url?: string; hazirlanan_donem?: string; not?: string };
+  /**
+    Taslak ArvoAI ile PDF'ten çıkarıldıysa iz (14.12.2026): hangi sağlayıcı,
+    hangi PDF'ler (sha256) ve çıkarım anındaki kaynak denetimi. Yalnızca
+    gösterim; onayda denetim yüklenen PDF'lerle YENİDEN yapılır.
+  */
+  cikarim?: { saglayici: string; model: string | null; tarih: string; pdfler: { url: string; ad: string; sha256: string; sayfa_sayisi: number }[]; tamam: number; sorunlu: number };
   maddeler: { kod: string; ad: string; tavan: number | null; kaynak?: Kaynak; not?: string }[];
   /** İlk eşleşen satır uygulanır; hiçbiri eşleşmezse yayın puanlanmaz. */
   yayin_puanlari: { madde: string; puan: number; ad: string; turler: YayinTuru[]; indeksler: Indeks[]; q?: string[]; tezden?: boolean; grup?: string; kaynak?: Kaynak }[];
   /** Madde içi alt tavan (ör. "g ve h bentlerinden en çok 5 puan"): grup adı → tavan. */
   grup_tavanlari?: Record<string, number>;
+  /** Grup tavanlarının kaynağı (grup adı → kaynak). */
+  grup_tavan_kaynaklari?: Record<string, Kaynak>;
   ortak_yazarlik:
-    | { kural: "esit" }
-    | { kural: "baslica"; turler: YayinTuru[]; iki_baslica: number; iki_diger: number; cok_baslica: number; cok_diger_toplam: number };
+    | { kural: "esit"; kaynak?: Kaynak }
+    | { kural: "baslica"; turler: YayinTuru[]; iki_baslica: number; iki_diger: number; cok_baslica: number; cok_diger_toplam: number; kaynak?: Kaynak };
   sayilan_durumlar: YayinDurumu[];
-  atif: { madde: string; wos: number; scopus: number; bkci: number; trd: number; diger: number };
-  faaliyetler: { alan: FaaliyetAlani | "ders_yariyil" | "h5" | "yurtdisi"; madde: string; puan: number; blok?: number }[];
+  atif: { madde: string; wos: number; scopus: number; bkci: number; trd: number; diger: number; kaynak?: Kaynak };
+  faaliyetler: { alan: FaaliyetAlani | "ders_yariyil" | "h5" | "yurtdisi"; madde: string; puan: number; blok?: number; kaynak?: Kaynak }[];
   /** Doktora sonrası puana katılmayan maddeler (ör. lisansüstü tezden üretilen yayın). */
   doktora_sonrasi_haric?: string[];
   kosullar: { kod: string; ad: string; aciklama: string; olcut: Olcut; eylem?: string; kaynak?: Kaynak }[];

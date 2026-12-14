@@ -313,11 +313,25 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <div className="talep-izgara personel-iki abk-izgara">
       <section className="panel-card abk-kart" aria-label="Aboneliklerim">
         <header className="phr-bas abk-bas">
-          <h2>Aboneliklerim <small className="pu-sayi">{subscriptions.length}</small></h2>
+          <h2>Aboneliklerim <small className="pu-sayi">{subscriptions.filter((p) => p.abone).length}</small></h2>
           <small>{kartAcik && yenilemeAcik ? "kartla ya da havaleyle · otomatik yenileme isteğe bağlı" : "kartla ya da havaleyle"}</small>
         </header>
         <ul className="abk-urunler">
-          {subscriptions.map((product) => {
+          {/*
+            KOMPAKT DÜZEN (14.12.2026): abone olunan ürünler önce ve kart
+            olarak; abone olunmayanlar tek satır (rozet · ad · "Abone değil" ·
+            Paketler). Eskiden her biri ayrı bir kart ve iki satırlık aynı
+            açıklamayı taşıyordu; ArvoOS'tan sonra ekran iki boş kartla uzuyordu.
+          */}
+          {[...subscriptions].sort((a, b) => Number(b.abone) - Number(a.abone)).map((product) => {
+            if (!product.abone) return <li key={product.code} className="abk-urun abk-urun-kisa" data-urun={product.code}>
+              <div className="abk-urun-bas">
+                <span className="abk-rozet" aria-hidden="true">{product.badge}</span>
+                <div><b>{product.name}</b><small>{product.description}</small></div>
+                <span className="status-pill" data-tone="neutral">Abone değil</span>
+                <a className="abk-urun-paket-baglanti" href="#paketler">Paketler</a>
+              </div>
+            </li>;
             const yenileme = aktifYenilemeler.find((y) => y.product === product.code);
             const yenilemeKarti = yenileme ? kartlar.find((k) => k.id === yenileme.kart_id) : null;
             const acik = product.status !== null && ["active", "trialing"].includes(product.status);
@@ -340,7 +354,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </div> : null}
               {/* Mevcut TL abonelik USD kataloğuna OTOMATİK geçmez (13.12.2026, kurum sahibinin kararı). */}
               {product.abone && product.feeBirimi === "TRY" && product.fee > 0 ? <p className="abk-satir-not abk-tl-not">TL abonelik · kendi fiyatı, dönemi{product.code === "arvoos" ? " ve kullanıcı kotasıyla" : "yle"} sürer; yeni USD fiyatları otomatik uygulanmaz.</p> : null}
-              {!product.abone ? <p className="abk-satir-not"><a href="#paketler">Paketleri karşılaştır</a> ya da aşağıdan teklif isteyin. Bu ürünün aboneliği öteki ürünlerinizi etkilemez.</p> : null}
               {/* Tarih yoksa yalnızca "—" değil, bilinen neden (OS-05). */}
               {product.abone && product.donem.aciklama ? <p className="abk-satir-not" data-tone={product.donem.bilinmiyor ? "warning" : undefined}>{product.donem.aciklama}</p> : null}
               {product.code === "arvoos" ? (
@@ -375,6 +388,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </li>;
           })}
         </ul>
+        {subscriptions.some((p) => !p.abone) ? <p className="ek-not">Abone olmadığınız ürünleri aşağıda paketlerle karşılaştırıp teklif isteyebilirsiniz; bir ürünün aboneliği ötekileri etkilemez.</p> : null}
         {/*
           ÖDEME ÖZETİ (13.12.2026): ArvoOS'un dönem tutarı satır satır — paket bedeli, ek kullanıcı, kurulum.
           Eskiden ek koltuk ücreti ürün kartındaki tek rakama gömülüydü (lib/license-checkout aynı toplamı çekiyor).

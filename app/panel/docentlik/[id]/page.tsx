@@ -6,7 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DurumEtiketi, DugmeBaglanti, Girdi, MetinAlani } from "../../components/ui";
 import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { KopyalaDugmesi } from "../../accounts/kopyala-dugmesi";
-import { docentlikBaglami } from "@/lib/docentlik/erisim";
+import { docentlikBaglami, dogrulanmisKriterSeti } from "@/lib/docentlik/erisim";
+import { karsilastir, type Karsilastirma } from "@/lib/docentlik/karsilastirma";
 import { BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, gunYazisi, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, formDurumu } from "@/lib/docentlik/form-durumu";
 import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
@@ -15,7 +16,7 @@ import { hostFromHeaders } from "@/lib/site/host-rules";
 import { kimlikMi } from "@/lib/kimlik";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { simdi } from "../../os/genel-bakis";
-import { baglantiIptal, uzmanPuaniKaydet } from "../actions";
+import { baglantiIptal, degerlendirmeyiKapat, onayliSetlePuanla, uzmanHesabiKaydet } from "../actions";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
@@ -28,6 +29,7 @@ type Form = {
   son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null;
   kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean; uzman_puan: number | string | null; uzman_notu: string | null;
   uzman_ad: string | null; uzman_at: string | null; olusturan_ad: string | null; created_at: string; taslak_at: string | null;
+  uzman_maddeler: Record<string, number> | null; uzman_gerekceler: Record<string, string> | null; puanlama_at: string | null; kabul_at: string | null; kabul_ad: string | null;
   crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
 };
 
@@ -45,7 +47,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
   if (!kimlikMi(id)) notFound();
   const { supabase, membership, izin } = await docentlikBaglami("crm.docentlik.kullan");
   const { data, error } = await supabase.from("docentlik_formlari")
-    .select("id,organization_id,opportunity_id,aday_ad,aday_eposta,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,teslim,on_puan,kriter_set_id,kriter_durumu,uzman_puan,uzman_notu,uzman_ad,uzman_at,olusturan_ad,created_at,taslak_at,deneme,crm_opportunities(title,customer_name)")
+    .select("id,organization_id,opportunity_id,aday_ad,aday_eposta,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,teslim,on_puan,kriter_set_id,kriter_durumu,uzman_puan,uzman_notu,uzman_ad,uzman_at,olusturan_ad,created_at,taslak_at,deneme,uzman_maddeler,uzman_gerekceler,puanlama_at,kabul_at,kabul_ad,crm_opportunities(title,customer_name)")
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (error) throw new Error("Form okunamadı: " + error.message);
   if (!data) notFound();
@@ -86,6 +88,10 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
   const p = f.kriter_durumu === "dogrulandi" || demo ? f.on_puan : null;
   const b = f.teslim;
   const uzmanGirer = izin("crm.docentlik.uzman");
+  // Bekleyen teslim için onaylı set çıktıysa uzman "Onaylı setle puanla" der (puan sunucuda hesaplanır).
+  const onayliSet = durum === "teslim" && f.kriter_durumu === "bekleniyor" && f.temel_alan && f.donem
+    ? await dogrulanmisKriterSeti(supabase, membership.organization_id, f.temel_alan, f.donem) : null;
+  const kars = p ? karsilastir(p, f.uzman_maddeler ? { maddeler: f.uzman_maddeler, gerekceler: f.uzman_gerekceler ?? {} } : null) : null;
 
   return (
     <main className="talep dct dct-sonuc">
@@ -147,7 +153,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
             <div className="dct-serit-kutu" data-tur="uzman">
               <small>Uzman onaylı puan</small>
               {f.uzman_puan != null ? <b>{puanYazisi(Number(f.uzman_puan))}</b> : <b className="dct-bos">Henüz yok</b>}
-              <span>{f.uzman_at ? `${f.uzman_ad ?? "Uzman"} · ${istanbulDateTime(f.uzman_at, { dateStyle: "medium" })}` : "Ön puandan ayrı tutulur"}</span>
+              <span>{f.kabul_at ? `Kabul edildi · ${f.kabul_ad ?? "Uzman"}` : f.uzman_at ? `${f.uzman_ad ?? "Uzman"} · ${istanbulDateTime(f.uzman_at, { dateStyle: "medium" })}` : "Ön puandan ayrı tutulur"}</span>
             </div>
             <div className="dct-serit-kutu">
               <small>Teslim</small>
@@ -159,8 +165,22 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
           {!p ? (
             <section className="panel-card dct-kart">
               <h2>Kriter doğrulaması bekleniyor</h2>
-              <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için AkademikMerkez&apos;in yetkili uzmanının onayladığı resmî kriter seti yok; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Resmî set ÜAK belgesiyle karşılaştırılıp onaylandıktan sonra uzman değerlendirmesi yapılabilir.</p>
-              <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
+              {onayliSet ? (
+                <>
+                  <p className="dct-not" data-ton="bilgi">{f.temel_alan} · {donemAdi(f.donem)} için atanmış kriter onay uzmanının onayladığı set artık var: <b>{onayliSet.ad} · sürüm {onayliSet.surum}</b>. Ön puan bu setle sunucuda hesaplanır; aday ya da satışçı puanı değiştiremez.</p>
+                  {uzmanGirer ? (
+                    <form action={onayliSetlePuanla}>
+                      <input type="hidden" name="form_id" value={f.id} />
+                      <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Hesaplanıyor…">Onaylı setle puanla</GonderDugmesi>
+                    </form>
+                  ) : <p className="dct-alt">Puanlamayı yetkili uzman başlatır.</p>}
+                </>
+              ) : (
+                <>
+                  <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için AkademikMerkez&apos;in yetkili uzmanının onayladığı resmî kriter seti yok; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Resmî set ÜAK belgesiyle karşılaştırılıp onaylandıktan sonra uzman değerlendirmesi yapılabilir.</p>
+                  <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
+                </>
+              )}
             </section>
           ) : (
             <>
@@ -238,21 +258,14 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
             </>
           )}
 
-          <section className="panel-card dct-kart" aria-label="Uzman onaylı puan">
-            <h2>Uzman onaylı puan</h2>
-            <p className="dct-not" data-ton="bilgi">Uzman puanı belgeler incelendikten sonra ayrı tutulur; beyana dayalı ön puan değişmez ve satışçı adaya ne söylendiğini her zaman görür.</p>
-            {f.uzman_puan != null ? (
-              <p className="dct-uzman"><b>{puanYazisi(Number(f.uzman_puan))}</b> · {f.uzman_ad ?? "Uzman"} · {f.uzman_at ? istanbulDateTime(f.uzman_at, { dateStyle: "medium", timeStyle: "short" }) : ""}{f.uzman_notu ? <span>{f.uzman_notu}</span> : null}</p>
-            ) : null}
-            {uzmanGirer ? (
-              <form action={uzmanPuaniKaydet} className="panel-form kayit-formu dct-uzman-form">
-                <input type="hidden" name="form_id" value={f.id} />
-                <Girdi etiket="Uzman onaylı puan" name="uzman_puan" inputMode="decimal" required defaultValue={f.uzman_puan != null ? String(f.uzman_puan).replace(".", ",") : ""} />
-                <MetinAlani etiket="Uzman notu" name="uzman_notu" rows={3} maxLength={2000} defaultValue={f.uzman_notu ?? ""} />
-                <div className="kayit-formu-eylem"><GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kaydediliyor…">{f.uzman_puan != null ? "Uzman puanını güncelle" : "Uzman puanını kaydet"}</GonderDugmesi></div>
-              </form>
-            ) : f.uzman_puan == null ? <p className="dct-alt">Uzman puanı henüz girilmedi.</p> : null}
-          </section>
+          {p && kars ? (
+            <UzmanKarsilastirmasi f={f} p={p} kars={kars} uzmanGirer={uzmanGirer} demo={demo} />
+          ) : f.uzman_puan != null ? (
+            <section className="panel-card dct-kart" aria-label="Uzman onaylı puan">
+              <h2>Uzman onaylı puan</h2>
+              <p className="dct-uzman"><b>{puanYazisi(Number(f.uzman_puan))}</b> · {f.uzman_ad ?? "Uzman"}{f.uzman_notu ? <span>{f.uzman_notu}</span> : null}</p>
+            </section>
+          ) : null}
 
           {b ? <BeyanOzeti b={b} /> : null}
         </>
@@ -305,6 +318,91 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
           </ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+const DURUM_ETIKETI = { esit: "Eşit", gerekceli: "Gerekçeli fark", acik: "Fark açık", girilmedi: "Girilmedi" } as const;
+const DURUM_TONU = { esit: "success", gerekceli: "info", acik: "danger", girilmedi: "warning" } as const;
+const farkYazisi = (n: number | null) => (n === null ? "—" : n === 0 ? "0" : `${n > 0 ? "+" : "−"}${puanYazisi(Math.abs(n))}`);
+
+/*
+  UZMAN HESABI · SİSTEMLE KARŞILAŞTIRMA (14.12.2026, 20261214095849).
+  Eskiden uzman tek bir toplam yazıyordu ve sistemin hesabıyla nerede
+  ayrıştığı görünmüyordu. Artık uzman her maddeyi kendisi puanlar; ekran
+  sistemin (onaylı setle sunucuda hesaplanan) puanıyla madde madde ve
+  toplamda karşılaştırır. Bir maddede fark varsa ya uzman puanı eşitlenir
+  ya da farkın gerekçesi yazılır; fark AÇIKKEN kabul kapalıdır (ekranda
+  düğme, veritabanında docentlik_degerlendirmeyi_kapat). Kabulden sonra
+  uzman hesabı değiştirilemez.
+*/
+function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: OnPuan; kars: Karsilastirma; uzmanGirer: boolean; demo: boolean }) {
+  const duzenlenir = uzmanGirer && !f.kabul_at;
+  const kabulEngeli = f.kabul_at ? null : demo || f.deneme ? "Deneme formunun değerlendirmesi kabul edilmez; yalnızca gerçek adayın onaylı setle hesaplanan puanı kabul edilir." : kars.engel;
+  const tablo = (
+    <div className="dct-tablo">
+      <table className="crm-data-table dct-karsilastirma">
+        <thead><tr><th>Madde</th><th>Sistem</th><th>Uzman</th><th>Fark</th><th>Gerekçe</th><th>Durum</th></tr></thead>
+        <tbody>
+          {kars.satirlar.map((r) => (
+            <tr key={r.kod} data-durum={r.durum === "acik" || r.durum === "girilmedi" ? "eksik" : "tamam"}>
+              <td data-label="Madde"><span className="crm-table-title">{r.ad}</span></td>
+              <td data-label="Sistem">{puanYazisi(r.sistem)}</td>
+              <td data-label="Uzman">
+                {duzenlenir
+                  ? <Girdi etiket={`${r.ad} · uzman puanı`} etiketGizli name={`madde_${r.kod}`} inputMode="decimal" required className="dct-sayi-girdi"
+                      defaultValue={r.uzman !== null ? String(r.uzman).replace(".", ",") : ""} />
+                  : r.uzman !== null ? puanYazisi(r.uzman) : "—"}
+              </td>
+              <td data-label="Fark" className="dct-puan">{farkYazisi(r.fark)}</td>
+              <td data-label="Gerekçe">
+                {duzenlenir
+                  ? <Girdi etiket={`${r.ad} · fark gerekçesi`} etiketGizli name={`gerekce_${r.kod}`} maxLength={1000} defaultValue={r.gerekce ?? ""} placeholder="Fark varsa nedeni" />
+                  : r.gerekce ?? "—"}
+              </td>
+              <td data-label="Durum"><DurumEtiketi ton={DURUM_TONU[r.durum]}>{DURUM_ETIKETI[r.durum]}</DurumEtiketi></td>
+            </tr>
+          ))}
+          <tr className="dct-toplam">
+            <td data-label="Madde"><span className="crm-table-title">Toplam</span></td>
+            <td data-label="Sistem">{puanYazisi(kars.sistemToplam)}</td>
+            <td data-label="Uzman">{kars.uzmanToplam !== null ? puanYazisi(kars.uzmanToplam) : "—"}</td>
+            <td data-label="Fark" className="dct-puan">{farkYazisi(kars.toplamFark)}</td>
+            <td data-label="Gerekçe">{kars.acik ? `${kars.acik} madde açık` : "—"}</td>
+            <td data-label="Durum"><DurumEtiketi ton={kars.engel ? "warning" : "success"}>{kars.engel ? "Kabul kapalı" : "Kabule hazır"}</DurumEtiketi></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <section className="panel-card dct-kart" aria-label="Uzman hesabı ve karşılaştırma">
+      <h2>Uzman hesabı · sistemle karşılaştırma</h2>
+      <p className="dct-not" data-ton="bilgi">Sistem puanı, {p.kriter.ad} · sürüm {p.kriter.surum} ile sunucuda hesaplandı. Uzman her maddeyi belgelere bakarak puanlar; fark olan maddede ya puan eşitlenir ya da gerekçe (en az 10 karakter) yazılır. Puan farkı açıkken değerlendirme kabul edilemez.</p>
+      {duzenlenir ? (
+        <form action={uzmanHesabiKaydet} className="panel-form kayit-formu dct-uzman-form">
+          <input type="hidden" name="form_id" value={f.id} />
+          {tablo}
+          <MetinAlani etiket="Uzman notu" name="uzman_notu" rows={3} maxLength={2000} defaultValue={f.uzman_notu ?? ""} />
+          <div className="kayit-formu-eylem"><GonderDugmesi className={dugmeSinifi({ tur: "ikincil" })} bekleyenEtiket="Kaydediliyor…">{f.uzman_maddeler ? "Uzman hesabını güncelle" : "Uzman hesabını kaydet"}</GonderDugmesi></div>
+        </form>
+      ) : (
+        <>
+          {tablo}
+          {f.uzman_notu ? <p className="dct-uzman"><span>{f.uzman_notu}</span></p> : null}
+        </>
+      )}
+      {f.kabul_at ? (
+        <p className="dct-not" data-ton="tamam">Değerlendirme kabul edildi · {f.kabul_ad ?? "Uzman"} · {istanbulDateTime(f.kabul_at, { dateStyle: "medium", timeStyle: "short" })}. Uzman hesabı artık değiştirilemez.</p>
+      ) : uzmanGirer ? (
+        <div className="dct-kabul">
+          {kabulEngeli ? <p className="dct-not" data-ton="bekliyor">Kabul kapalı: {kabulEngeli}</p> : <p className="dct-not" data-ton="tamam">Sistem ve uzman hesabı uzlaştı; değerlendirme kabul edilebilir.</p>}
+          <form action={degerlendirmeyiKapat}>
+            <input type="hidden" name="form_id" value={f.id} />
+            <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kabul ediliyor…" kapali={Boolean(kabulEngeli)}>Değerlendirmeyi kabul et</GonderDugmesi>
+          </form>
+        </div>
+      ) : kars.engel ? <p className="dct-alt">Uzman değerlendirmesi sürüyor.</p> : null}
     </section>
   );
 }
