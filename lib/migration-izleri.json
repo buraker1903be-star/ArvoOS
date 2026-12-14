@@ -851,6 +851,10 @@
       },
       {
         "tur": "islev",
+        "ad": "private.arvo_docentlik_deneme_seti_mi"
+      },
+      {
+        "tur": "islev",
         "ad": "public.docentlik_kriter_setini_dogrula"
       },
       {
