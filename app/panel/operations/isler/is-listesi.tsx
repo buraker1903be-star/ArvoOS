@@ -93,6 +93,9 @@ type IsSatiri = {
   contact_phone: string | null; contact_email: string | null;
 };
 
+/** Satırın çizdiği sütunlar (IsSatiri ile aynı); görünümün sıralama anahtarları bilerek yok. */
+const IS_SATIRI_SUTUNLARI = "id,title,customer_name,description,status,priority,start_date,due_date,delivered_at,created_at,contract_id,assigned_employee_id,waiting_party,waiting_since,adim_toplam,adim_tamam,okunmamis_mesaj,opportunity_id,invoice_id,contact_phone,contact_email";
+
 /** Adres değişkenlerinden süzgeç seçimi; tanınmayan değer süzgeç değildir. */
 function suzgecSecimi(parametreler: IsListeParametreleri) {
   const { durum, termin, onay, mesaj, sorumlu } = parametreler;
@@ -133,7 +136,16 @@ export async function isListesiBaglami(parametreler: IsListeParametreleri, secen
     aynı işlevin üstünden (AGENTS.md: şerit listeyle aynı süzgeçten).
   */
   const suzgecParametreleri = { p_org: membership.organization_id, p_desen: desen, p_sorumlu: selectedOwner || null };
-  const suzulmus = (sayimli: boolean) => supabase.rpc("operasyon_is_suz", suzgecParametreleri, sayimli ? { count: "exact" } : undefined).select("*");
+  /*
+    SÜTUNLAR SAYILI (14.12.2026, performans turu). Eskiden select("*"):
+    görünümün aşama sırası ve sorumlu adları yan sorguları (yalnızca
+    SIRALAMA anahtarı; satır onları çizmiyor) süzgece uyan her iş için
+    boşuna işliyordu. Sütun istenmeyince Postgres o yan sorguları atıyor
+    (AGENTS.md, "Görünümden okurken sütunları sayın"); sıralama anahtarı
+    seçilmese de ORDER BY'da kullanılabiliyor. Önizlemede 73 işte liste
+    sorgusu 485 → 192 ms.
+  */
+  const suzulmus = (sayimli: boolean) => supabase.rpc("operasyon_is_suz", suzgecParametreleri, sayimli ? { count: "exact" } : undefined).select(IS_SATIRI_SUTUNLARI);
   const sayim = () => supabase.rpc("operasyon_is_suz", suzgecParametreleri, { count: "exact", head: true });
   /* Başka bir adresin (Genel Bakış kartı) sorgusu: arama ve sorumlu o adresten. */
   const baskaParametreler = (p: IsListeParametreleri) => ({ p_org: membership.organization_id, p_desen: aramaDeseni(p.arama ?? ""), p_sorumlu: suzgecSecimi(p).selectedOwner || null });

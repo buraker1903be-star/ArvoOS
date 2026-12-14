@@ -281,6 +281,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   */
   const sozlesmeSorgusu = sozlesmeOnayGerekli(supabase, userId);
 
+  /* Canlı bildirim aboneliğinin kapsamı sunucudan prop ile (live.ts'teki nota bakın). */
+  const bildirimKapsami = { organizationId: organization.id, userId, isPlatformOwner };
   const roleName = isPlatformOwner ? "Kurucu / Owner" : roleNames[membership.role] ?? "Kurum Kullanıcısı";
   const hasMessages = modules.some((module) => module.code.replaceAll("-", "_").toLowerCase() === "messages");
   // Toplu bildirimlerde okundu bilgisi kişiye özel; kurum sayacı veritabanı
@@ -583,7 +585,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
                 üst çubuğun altına, sağa çıkıyor (os-shell.css). */}
             {postaGorunur && postaUyarisiAcik ? <OsPostaUyarisi organizationId={membership.organization_id} /> : null}
             {messagesInit ? <MessagesDrawer init={messagesInit} /> : null}
-            <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} />
+            <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} kapsam={bildirimKapsami} />
             <ThemeToggle />
           </div>
           <OsMenuKapat />
@@ -719,7 +721,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       <div className="os-bar-right">
         <OsSaat />
         <div className="os-bar-actions">
-          <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} />
+          <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} kapsam={bildirimKapsami} />
           <ThemeToggle />
         </div>
         <OsMenuKapat />

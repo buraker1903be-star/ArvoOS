@@ -177,15 +177,6 @@ export async function fetchNotificationFeed(secim: { okunmamis?: boolean } = {})
 }
 
 /** Canlı bildirim aboneliğinin kapsamı (live.ts): etkin çalışma alanı ve kullanıcı. */
-export async function fetchNotificationLiveScope(): Promise<{ ok: true; userId: string; organizationId: string; isPlatformOwner: boolean } | { ok: false }> {
-  try {
-    const { userId, organization, isPlatformOwner } = await getPanelContext();
-    return { ok: true, userId, organizationId: organization.id, isPlatformOwner };
-  } catch {
-    return { ok: false };
-  }
-}
-
 export async function markNotificationReadFromDrawer(notificationId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const formData = new FormData();

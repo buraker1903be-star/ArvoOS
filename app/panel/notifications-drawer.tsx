@@ -9,7 +9,7 @@ import { Dugme } from "./components/ui";
 import { fetchNotificationFeed } from "./notifications/actions";
 import { groupFeedByDay, type NotificationFeedItem } from "./notifications/feed";
 import { bildirimSayfasiAdresi, BILDIRIM_SAYFASI } from "./notifications/filters";
-import { useLiveNotifications } from "./notifications/live";
+import { useLiveNotifications, type BildirimKapsami } from "./notifications/live";
 import { NotificationIcon } from "./notifications/notification-icon";
 import { BildirimGrubu, BildirimSatiri } from "./notifications/bildirim-satiri";
 import { bildirimiOku, hepsiniOku, useOkunanlar } from "./notifications/bildirim-islemleri";
@@ -204,7 +204,7 @@ function CekmeceIcerigi({ yedek }: { yedek: number }) {
   );
 }
 
-export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
+export function NotificationsDrawer({ unreadCount, kapsam }: { unreadCount: number; kapsam: BildirimKapsami }) {
   const pathname = usePathname();
   const router = useRouter();
   const onPage = isOnPage(pathname);
@@ -247,7 +247,7 @@ export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
       return true;
     }
     return false;
-  });
+  }, kapsam);
 
   const label = `Bildirimler${unread ? `, ${unread} okunmamış` : ""}`;
   const badge = unread ? <span key={arrivals} className={`panel-unread-badge${popClass(arrivals)}`}>{badgeText(unread)}</span> : null;
