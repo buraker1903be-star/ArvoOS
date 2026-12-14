@@ -40,11 +40,11 @@
 .dct-onay { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.4; cursor: pointer; }
 
 /* Kriter setleri */
-.dct-kriterler { display: grid; gap: var(--sp-3, 12px); align-content: start; }
+.dct-kriterler { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
 .dct-kriter-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dct-kriter-bas .dct-not { flex: 1 1 380px; }
 .dct-set-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.dct-set { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-r-kart, 12px); background: var(--surface); }
+.dct-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-r-kart, 12px); background: var(--surface); }
 .dct-set[data-durum="dogrulandi"] { border-color: color-mix(in srgb, var(--os5-basari) 40%, var(--line)); }
 .dct-set[data-durum="geri_cekildi"] { opacity: .75; }
 .dct-set-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink); font-size: var(--os5-fs-govde); }
