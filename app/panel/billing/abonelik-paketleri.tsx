@@ -86,7 +86,7 @@ export function AbonelikPaketleri({ urunler, yonetebilir, varsayilan }: { urunle
               <p className="abk-paket-alt">{donem === "yillik" ? `aylık ${usdYaz(s.aylikSent)} yerine` : `yıllık ödemede ${usdYaz(s.yillikSent)}`}</p>
               <div className="abk-pk-eylem">
                 {eylem === "mevcut" ? (
-                  <button type="button" className={dugmeSinifi({ tur: "ikincil", boyut: "sik", tamGenislik: true })} disabled>Mevcut paketiniz</button>
+                  <button type="button" className={dugmeSinifi({ tur: "ikincil", tamGenislik: true })} disabled>Mevcut paketiniz</button>
                 ) : yonetebilir ? (
                   <form action={satinAlmaTalebiOlustur}>
                     <input type="hidden" name="urun" value={urun.kod} />
@@ -95,11 +95,11 @@ export function AbonelikPaketleri({ urunler, yonetebilir, varsayilan }: { urunle
                     {/* Tek düğme standardı (14.12.2026): Satın al, Paketi yükselt ve Paketi değiştir AYNI bileşen ve stil
                         (ArvoCal'daki satın alma düğmesi: dolu birincil, tam genişlik). Eskiden "değiştir" ikincil (beyaz)
                         çiziliyordu; Özel kurum kataloğun dışına çıkınca ArvoOS'un üç düğmesi de beyaz kaldı. */}
-                    <GonderDugmesi className={dugmeSinifi({ tur: "birincil", boyut: "sik", tamGenislik: true })} bekleyenEtiket="Talep oluşturuluyor…">
+                    <GonderDugmesi className={dugmeSinifi({ tur: "birincil", tamGenislik: true })} bekleyenEtiket="Talep oluşturuluyor…">
                       {USD_ODEME.acik ? EYLEM_ADI[eylem] : "Satın alma talebi oluştur"}
                     </GonderDugmesi>
                   </form>
-                ) : <button type="button" className={dugmeSinifi({ tur: "ikincil", boyut: "sik", tamGenislik: true })} disabled title="Abonelik yönetme yetkisi gerekir">{EYLEM_ADI[eylem]}</button>}
+                ) : <button type="button" className={dugmeSinifi({ tur: "ikincil", tamGenislik: true })} disabled title="Abonelik yönetme yetkisi gerekir">{EYLEM_ADI[eylem]}</button>}
                 {eylem !== "mevcut" ? <small className="abk-pk-eylem-not">{EYLEM_ADI[eylem]}{USD_ODEME.acik ? "" : " · ödeme henüz etkin değil"}</small> : <small className="abk-pk-eylem-not">{urun.kod === "arvoos" ? "TL aboneliğiniz kendi fiyatıyla sürer" : "Aboneliğiniz sürer"}</small>}
               </div>
               <ul className="abk-paket-maddeler">

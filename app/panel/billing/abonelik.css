@@ -230,8 +230,6 @@
   .os-root .abk-urun-tutar{grid-area:tutar;flex-direction:row;align-items:baseline;gap:6px}
   .os-root .abk-urun-durum{grid-area:durum;min-width:0}
 }
-/* "Satın alma talebi oluştur" dar paket sütununda kesiliyordu (165 px düğme); iki satıra dengeli kırılır. */
-.panel-root.os-yanli .abk-pk-eylem button{height:auto;min-height:var(--os5-kontrol-h-sik,32px);padding-block:6px;line-height:1.2;white-space:normal;text-wrap:balance}
 .os-root .abk-pk-mevcut{margin:0;padding:6px var(--sp-3);border-left:3px solid var(--success);border-radius:var(--r-sm);background:var(--success-soft);color:var(--ink-soft);font-size:var(--fs-sm)}
 .os-root .abk-pk-mevcut b{color:var(--ink);font-weight:var(--fw-semibold)}
 
@@ -239,13 +237,23 @@
   PAKET KARTLARI AYNI HİZADA (14.12.2026). Üç kart alt ızgaraya (subgrid)
   oturuyor: başlık, fiyat, alt satır, eylem ve maddeler her kartta aynı
   satırda; "Mevcut paketiniz" etiketi ya da iki satıra kırılan bir alt
-  yazı bir kartın düğmesini aşağı itmiyor. Düğmeler aynı yükseklikte:
-  iki satırlık "Satın alma talebi oluştur" ile tek satırlık "Mevcut
-  paketiniz" aynı 48 px kutuda (iki satır + iç boşluk), yazı ortada.
+  yazı bir kartın düğmesini aşağı itmiyor.
+
+  DÜĞME BOYU PANELİN BİRİNCİL DÜĞMESİ (14.12.2026). Masaüstünde
+  --os5-kontrol-h (40 px), telefonda ve dokunmatikte en az
+  --os5-kontrol-h-dokunma (44 px). Eskiden paket düğmeleri ayrıca 48 px'e
+  sabitlenmişti: dar sütunda iki satıra kırılan "Satın alma talebi
+  oluştur" ile tek satırlık düğmeler aynı boyda dursun diye; panelin
+  geri kalanından büyük görünüyordu. Şimdi yükseklik sabit 40 px, uzun
+  metin bu kutunun İÇİNDE iki satıra dengeli kırılıyor (satır yüksekliği
+  1,15 → iki satır 32 px), böylece bütün düğmeler yine aynı boyda.
 */
 .os-root .abk-pk-paketler{grid-template-rows:repeat(5,auto);row-gap:0}
 .os-root .abk-pk-paket{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:var(--sp-1)}
-.panel-root.os-yanli .abk-pk-eylem button{min-height:48px;align-items:center;justify-content:center}
+.panel-root.os-yanli .abk-pk-eylem .os5-dugme{height:var(--os5-kontrol-h);min-height:var(--os5-kontrol-h);padding-block:0;padding-inline:var(--sp-2);line-height:1.15;white-space:normal;text-wrap:balance;align-items:center;justify-content:center}
+@media (max-width:760px),(pointer:coarse){
+  .panel-root.os-yanli .abk-pk-eylem .os5-dugme{height:auto;min-height:var(--os5-kontrol-h-dokunma)}
+}
 @media (max-width:640px){
   .os-root .abk-pk-paketler{grid-template-rows:none;row-gap:var(--sp-2)}
   .os-root .abk-pk-paket{display:flex;grid-row:auto}
