@@ -60,3 +60,54 @@ export function siradakiAdim(g: {
   }
   return g.genelSiradaki ?? "Teslim";
 }
+
+/*
+  GENEL BAKIŞ KARTLARI (14.12.2026, onaylı portal tasarımı). Mockup'ta İş
+  planı kartı yalnızca ÜÇ aşama satırı gösteriyor: en son biten, şu anki ve
+  sıradaki. Bütün listeyi basmak 12 aşamalı bir kurumda kartı ödeme
+  özetinin iki katı boya çıkarıyordu; tam liste İş Planı bölümünde.
+*/
+export type PlanSatiri = { ad: string; durum: "done" | "current" | "upcoming" };
+
+export function planPenceresi(asamalar: PlanSatiri[]): PlanSatiri[] {
+  if (asamalar.length <= 3) return asamalar;
+  const i = asamalar.findIndex((a) => a.durum === "current");
+  if (i >= 0) {
+    const bas = Math.max(0, Math.min(i - 1, asamalar.length - 3));
+    return asamalar.slice(bas, bas + 3);
+  }
+  // Şu anki yoksa: hiç başlamadıysa ilk üç, hepsi bittiyse son üç.
+  const ilkBekleyen = asamalar.findIndex((a) => a.durum === "upcoming");
+  if (ilkBekleyen < 0) return asamalar.slice(-3);
+  const bas = Math.max(0, Math.min(ilkBekleyen - 1, asamalar.length - 3));
+  return asamalar.slice(bas, bas + 3);
+}
+
+/** Kurum görev tanımlarını açtıysa görev, açmadıysa aşama sayılır; ikisi de yoksa null (sayaç gösterilmez). */
+export function ilerlemeSayaci(a: { toplam?: number; tamamlanan?: number; gorevToplam?: number; gorevTamamlanan?: number } | null): { tamamlanan: number; toplam: number; birim: "görev" | "aşama" } | null {
+  if (!a) return null;
+  if (a.gorevToplam && a.gorevToplam > 0) return { tamamlanan: a.gorevTamamlanan ?? 0, toplam: a.gorevToplam, birim: "görev" };
+  if (a.toplam && a.toplam > 0) return { tamamlanan: a.tamamlanan ?? 0, toplam: a.toplam, birim: "aşama" };
+  return null;
+}
+
+/**
+ * Sonraki ödeme: ödenmemiş ilk taksit (sıra numarasına göre). Tarihi yoksa
+ * tetikleyicisi ("Teslimde" gibi) yazılır. Hepsi ödendiyse "tamam".
+ */
+export function sonrakiOdeme(odemeler: { sequence: number; due_date: string | null; trigger: string | null; status: string | null; amount: number }[]):
+  { tur: "tarih"; gun: string; tutar: number } | { tur: "tetik"; metin: string; tutar: number } | { tur: "tamam" } | { tur: "yok" } {
+  if (!odemeler.length) return { tur: "yok" };
+  const acik = [...odemeler].sort((a, b) => a.sequence - b.sequence).find((o) => o.status !== "paid");
+  if (!acik) return { tur: "tamam" };
+  if (acik.due_date) return { tur: "tarih", gun: acik.due_date, tutar: acik.amount };
+  return { tur: "tetik", metin: acik.trigger ?? "Tarih bildirilecek", tutar: acik.amount };
+}
+
+/** "Sizden beklenen" şeridinin düğmesi: en acil beklenenin eylemi. */
+export function beklenenEylemi(liste: Beklenen[]): string | null {
+  const acil = liste.filter((b) => !(b.tur === "soru" && b.baslik.includes("netleşince")));
+  const ilk = acil[0] ?? liste[0];
+  if (!ilk) return null;
+  return { soru: "Soruları yanıtla", imza: "Sözleşmeyi imzala", teklif: "Teklifi incele", ek_protokol: "Ek protokolü incele" }[ilk.tur];
+}

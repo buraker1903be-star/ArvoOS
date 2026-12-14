@@ -389,6 +389,14 @@ on conflict (organization_id, product) do update set status = 'active', current_
 alter table public.crm_contracts disable trigger arvo_contract_tracking_code;
 update public.crm_contracts set tracking_code = 'AKM7L1' where id = 'abab4000-0000-4000-8000-000000001053';
 alter table public.crm_contracts enable trigger arvo_contract_tracking_code;
+-- Portalın onaylı tasarımı (14.12.2026) "Sizden beklenen · 2 soru" ile çizildi: aynı dosyada iki bekleyen
+-- operasyon sorusu, ki önizleme şeridi, "Soruları yanıtla" akışını ve sorulu ara sürümü birlikte göstersin.
+insert into public.musteri_sorulari (id, organization_id, contract_id, opportunity_id, kaynak, soran_ad, soru, tur, secenekler, created_at) values
+  ('abab7200-0000-4000-8000-000000000101', '${AKADEMIK}', 'abab4000-0000-4000-8000-000000001053', 'abab2000-0000-4000-8000-000000000004',
+   'operasyon', 'Emre Kaya', 'Etik kurul onay yazınızın tarihi nedir?', 'tarih', '{}', now() - interval '2 days'),
+  ('abab7200-0000-4000-8000-000000000102', '${AKADEMIK}', 'abab4000-0000-4000-8000-000000001053', 'abab2000-0000-4000-8000-000000000004',
+   'operasyon', 'Emre Kaya', 'Kaynakçada kullanılacak atıf biçimi hangisi?', 'secenek', '{"APA 7","Vancouver","Kurumunuzun yazım kılavuzu"}', now() - interval '1 day')
+on conflict (id) do nothing;
 `;
 
 /*
