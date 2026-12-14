@@ -166,11 +166,13 @@ html[data-theme="dark"] .prt-birincil{background:#2f6ae0}
   .prt-marka-metin h1{font-size:26px}
   .prt-marka-metin p,.prt-marka-alt{display:none}
   .prt-form-alani{align-items:flex-start;padding-top:20px}
-  .prt-yerlesim{grid-template-columns:1fr}
+  /* minmax(0,1fr): WebKit 1fr'nin alt sınırını yatay menünün tüm genişliği sayıyordu ve
+     390 px'lik telefonda sayfa 700 px'e açılıyordu (14.12.2026, WebKit öykünmesi). */
+  .prt-yerlesim{grid-template-columns:minmax(0,1fr)}
   .prt-yan{position:sticky;top:0;z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;height:auto;padding:12px var(--trk-pad-r) 10px var(--trk-pad-l);border-right:0;border-bottom:1px solid color-mix(in srgb,#fff 8%,transparent)}
   .prt-yan-kurum{flex:1 1 auto;padding:0;font-size:18px}
   .prt-yan-yeni{order:2;margin:0;min-height:44px;padding:0 14px;font-size:15px}
-  .prt-yan-menu{order:3;display:flex;flex:1 0 100%;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .prt-yan-menu{order:3;display:flex;flex:1 0 100%;min-width:0;max-width:100%;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .prt-yan-menu::-webkit-scrollbar{display:none}
   .prt-yan-oge{flex:none;gap:8px;min-height:44px;padding:0 12px;font-size:15px;white-space:nowrap}
   .prt-yol{min-height:52px}
