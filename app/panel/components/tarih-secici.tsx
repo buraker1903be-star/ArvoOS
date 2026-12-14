@@ -90,7 +90,8 @@ export function TarihSecici(props: Props) {
   const takvimRef = useRef<HTMLDivElement>(null);
   const takvimId = useId();
   const istemci = useSyncExternalStore(bos, () => true, () => false);
-  const hedef = istemci ? (document.querySelector(".panel-root") ?? document.body) : null;
+  // Panel dışında kullanan sayfa (aday formu) kökünü .tsc-kapsam ile işaretler; takvimin kuralları orada geçerli.
+  const hedef = istemci ? (document.querySelector(".panel-root, .tsc-kapsam") ?? document.body) : null;
 
   const sec = useCallback((yeni: string) => {
     if (yeni && !aralikta(yeni, min, max)) return;

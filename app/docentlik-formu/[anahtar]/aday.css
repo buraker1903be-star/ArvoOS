@@ -144,10 +144,13 @@ html:has(.dfa) { scroll-padding-bottom: calc(var(--dfa-cubuk-h, 76px) + 16px); }
 .dfa-istege { color: var(--trk-ink-soft); font-weight: 400; }
 .dfa-aciklama { color: var(--trk-muted); font-size: 13px; line-height: 1.4; }
 /* Ham alanlar: iOS 16 px altındaki yazıda odakta yakınlaştırdığı için 16 px; yükseklik panelin dokunma ölçüsü. */
-.dfa-alan :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+/* Tarih seçicinin görünmez yerel kutusu (.tsc-yerel) dışarıda: o, kutunun altında ikinci bir alan gibi çiziliyordu (14.12.2026; kuralları tarih-secici.css, .tsc-kapsam). */
+.dfa-alan :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.tsc-yerel), select, textarea) {
   width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--os5-kontrol-kenarlik); border-radius: var(--dfa-r);
   background: var(--os5-kontrol-zemin); color: var(--trk-ink); font: 400 16px/1.35 var(--dfa-font); scroll-margin-bottom: calc(var(--dfa-cubuk-h) + 16px);
 }
+/* Tarih kutusunda yazı takvim ikonunun altına girmesin (ikon 32 px, sağdan 4 px). */
+.dfa-alan .tsc :is(input.tsc-kutu:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.tsc-yerel)) { padding-right: 40px; }
 .dfa-alan select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 .dfa-alan textarea { resize: vertical; }
 .dfa-alan input[type="file"] { min-height: 44px; padding: 8px 0; color: var(--trk-ink-soft); font: 400 14px var(--dfa-font); }

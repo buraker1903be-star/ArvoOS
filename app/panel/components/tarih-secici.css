@@ -17,74 +17,84 @@
   ya da gün adı ("Bugün", "Perşembe") vardı; dar kutuda tarihin üstüne
   biniyordu (Cari Ekstre) ve kutudan kutuya farklı genişlikte duruyordu.
   Gün adı takvimin alt satırında okunuyor.
+
+  KAPSAM (14.12.2026): kurallar `.panel-root` YA DA `.tsc-kapsam` altında.
+  Seçici panelin dışında da kullanılıyor (aday formu, /docentlik-formu):
+  orada `.panel-root` yok ve hiçbir kural uygulanmıyordu — görünmez olması
+  gereken yerel tarih kutusu ikinci bir boş kutu olarak alanın altında
+  duruyor, takvim ikonu kutudan kopuyordu. Telefonda "Devam et"e basarken
+  sayfa kayıyor ve parmak kalktığında altta bu yerel kutu kalıyordu:
+  dokunuş tıklamaya dönüşmüyor, adım ilerlemiyordu. Panel dışında
+  kullanan sayfa kökünü `tsc-kapsam` ile işaretler (değişkenleri kendisi
+  tanımlar); takvim de oraya çizilir.
 */
-.panel-root .tsc{position:relative;display:flex;align-items:center;width:100%;min-width:150px}
-.panel-root .tsc .tsc-kutu{width:100%;height:var(--os5-kontrol-h,42px);min-height:var(--os5-kontrol-h,42px);margin:0;padding:0 40px 0 var(--os5-kontrol-dolgu,12px);box-sizing:border-box;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,12px);background:var(--os5-kontrol-zemin,var(--surface));color:var(--os5-kontrol-yazi,var(--ink));font:inherit;font-size:var(--os5-fs-govde,14px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;box-shadow:none;cursor:pointer;transition:border-color var(--os5-sure-hizli,.18s) ease,box-shadow var(--os5-sure-hizli,.18s) ease}
-.panel-root .tsc .tsc-kutu::placeholder{color:var(--os5-kontrol-ipucu,var(--muted));font-weight:400;letter-spacing:.02em;opacity:1}
-.panel-root .tsc:not([data-kapali="evet"]) .tsc-kutu:hover:not(:focus){border-color:var(--os5-kontrol-kenarlik-hover,var(--line))}
-.panel-root .tsc .tsc-kutu:focus,.panel-root .tsc[data-acik="evet"] .tsc-kutu{outline:none;border-color:var(--os5-kontrol-odak,color-mix(in srgb,var(--accent) 55%,var(--line)));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent));cursor:text}
-.panel-root .tsc[data-kapali="evet"] .tsc-kutu{background:var(--os5-kontrol-zemin-pasif,var(--surface-2));color:var(--os5-kontrol-ipucu,var(--muted));cursor:not-allowed}
+:is(.panel-root,.tsc-kapsam) .tsc{position:relative;display:flex;align-items:center;width:100%;min-width:150px}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-kutu{width:100%;height:var(--os5-kontrol-h,42px);min-height:var(--os5-kontrol-h,42px);margin:0;padding:0 40px 0 var(--os5-kontrol-dolgu,12px);box-sizing:border-box;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,12px);background:var(--os5-kontrol-zemin,var(--surface));color:var(--os5-kontrol-yazi,var(--ink));font:inherit;font-size:var(--os5-fs-govde,14px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;box-shadow:none;cursor:pointer;transition:border-color var(--os5-sure-hizli,.18s) ease,box-shadow var(--os5-sure-hizli,.18s) ease}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-kutu::placeholder{color:var(--os5-kontrol-ipucu,var(--muted));font-weight:400;letter-spacing:.02em;opacity:1}
+:is(.panel-root,.tsc-kapsam) .tsc:not([data-kapali="evet"]) .tsc-kutu:hover:not(:focus){border-color:var(--os5-kontrol-kenarlik-hover,var(--line))}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-kutu:focus,:is(.panel-root,.tsc-kapsam) .tsc[data-acik="evet"] .tsc-kutu{outline:none;border-color:var(--os5-kontrol-odak,color-mix(in srgb,var(--accent) 55%,var(--line)));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent));cursor:text}
+:is(.panel-root,.tsc-kapsam) .tsc[data-kapali="evet"] .tsc-kutu{background:var(--os5-kontrol-zemin-pasif,var(--surface-2));color:var(--os5-kontrol-ipucu,var(--muted));cursor:not-allowed}
 /* Gönderimden sonra boş kalan zorunlu tarih: Girdi'nin hata kenarlığıyla aynı. */
-.panel-root .tsc:has(.tsc-yerel:user-invalid) .tsc-kutu{border-color:var(--os5-hata,var(--danger))}
+:is(.panel-root,.tsc-kapsam) .tsc:has(.tsc-yerel:user-invalid) .tsc-kutu{border-color:var(--os5-hata,var(--danger))}
 /* Takvim ikonu: kutunun sağında, dikeyde ortalı; her boyda kutunun kenarından aynı uzaklıkta. */
-.panel-root .tsc .tsc-dugme{position:absolute;top:50%;right:4px;display:grid;place-items:center;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:var(--os5-kontrol-r,9px);background:transparent;color:var(--os5-kontrol-ipucu,var(--muted));cursor:pointer;transform:translateY(-50%)}
-.panel-root .tsc .tsc-dugme svg{display:block}
-.panel-root .tsc .tsc-dugme:hover{background:var(--surface-2);color:var(--ink)}
-.panel-root .tsc[data-acik="evet"] .tsc-dugme{background:var(--primary-soft);color:var(--primary-strong)}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-dugme{position:absolute;top:50%;right:4px;display:grid;place-items:center;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:var(--os5-kontrol-r,9px);background:transparent;color:var(--os5-kontrol-ipucu,var(--muted));cursor:pointer;transform:translateY(-50%)}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-dugme svg{display:block}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-dugme:hover{background:var(--surface-2);color:var(--ink)}
+:is(.panel-root,.tsc-kapsam) .tsc[data-acik="evet"] .tsc-dugme{background:var(--primary-soft);color:var(--primary-strong)}
 /* Formun asıl alanı: görünmez ama yerinde — zorunlu alan uyarısı kutunun üstünde çıksın.
    min-height:0: genel form kuralı (42 px alt sınır) onu kabuğun dışına taşırıyordu. */
-.panel-root .tsc .tsc-yerel{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+:is(.panel-root,.tsc-kapsam) .tsc .tsc-yerel{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
 /* Dar yerler (süzgeç çubuğu, tablo satırı, açılır termin): yalnızca
    genişlik daralır; boy, köşe, yazı ve ikon standart kutuyla aynı.
    Eskiden 34 px ve 10 px köşeliydi: Raporlar'ın özel dönem satırında
    yanındaki 40 px'lik Uygula düğmesinden kısa duruyordu. Satırın kendi
    ortak boyu olan yerler (iş detayı, --ff-boy) boyu orada yazar. */
-.panel-root .tsc.tsc-kucuk{min-width:132px}
+:is(.panel-root,.tsc-kapsam) .tsc.tsc-kucuk{min-width:132px}
 /* Telefonda ve dokunmatik ekranda dokunma hedefi (Girdi ile aynı kural). */
 @media (max-width: 760px), (pointer: coarse) {
   .panel-root.os-yanli .panel-content .tsc .tsc-kutu{height:auto;min-height:var(--os5-kontrol-h-dokunma,44px)}
 }
-@media (prefers-reduced-motion:reduce){.panel-root .tsc .tsc-kutu{transition:none}}
+@media (prefers-reduced-motion:reduce){:is(.panel-root,.tsc-kapsam) .tsc .tsc-kutu{transition:none}}
 
-.panel-root .tsc-takvim{position:fixed;z-index:1200;width:312px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 24px 60px -18px rgb(15 23 42 / .35),0 4px 14px -6px rgb(15 23 42 / .18);color:var(--ink);animation:tsc-ac .14s ease-out}
-.panel-root .tsc-takvim[data-yukari="evet"]{animation-name:tsc-ac-yukari}
+:is(.panel-root,.tsc-kapsam) .tsc-takvim{position:fixed;z-index:1200;width:312px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 24px 60px -18px rgb(15 23 42 / .35),0 4px 14px -6px rgb(15 23 42 / .18);color:var(--ink);animation:tsc-ac .14s ease-out}
+:is(.panel-root,.tsc-kapsam) .tsc-takvim[data-yukari="evet"]{animation-name:tsc-ac-yukari}
 @keyframes tsc-ac{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes tsc-ac-yukari{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.panel-root .tsc-takvim{animation:none}}
-.panel-root .tsc-takvim button{font:inherit;cursor:pointer}
-.panel-root .tsc-bas{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.panel-root .tsc-baslik{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:15px !important;font-weight:700}
-.panel-root .tsc-baslik span{color:var(--muted);font-weight:600}
-.panel-root .tsc-baslik:hover{background:var(--surface-2)}
-.panel-root .tsc-oklar{display:flex;gap:4px}
-.panel-root .tsc-oklar button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);color:var(--ink-soft)}
-.panel-root .tsc-oklar button:hover{border-color:var(--line);background:var(--surface-2);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){:is(.panel-root,.tsc-kapsam) .tsc-takvim{animation:none}}
+:is(.panel-root,.tsc-kapsam) .tsc-takvim button{font:inherit;cursor:pointer}
+:is(.panel-root,.tsc-kapsam) .tsc-bas{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+:is(.panel-root,.tsc-kapsam) .tsc-baslik{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:15px !important;font-weight:700}
+:is(.panel-root,.tsc-kapsam) .tsc-baslik span{color:var(--muted);font-weight:600}
+:is(.panel-root,.tsc-kapsam) .tsc-baslik:hover{background:var(--surface-2)}
+:is(.panel-root,.tsc-kapsam) .tsc-oklar{display:flex;gap:4px}
+:is(.panel-root,.tsc-kapsam) .tsc-oklar button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);color:var(--ink-soft)}
+:is(.panel-root,.tsc-kapsam) .tsc-oklar button:hover{border-color:var(--line);background:var(--surface-2);color:var(--ink)}
 
-.panel-root .tsc-izgara{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.panel-root .tsc-gun-adi{display:grid;place-items:center;height:28px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.panel-root .tsc-gun-adi[data-hafta-sonu="evet"]{color:color-mix(in srgb,var(--muted) 70%,var(--danger))}
-.panel-root .tsc-gun{position:relative;display:grid;place-items:center;height:38px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:14px !important;font-weight:500;font-variant-numeric:tabular-nums;transition:background .12s,color .12s}
-.panel-root .tsc-gun[data-hafta-sonu="evet"]{color:var(--ink-soft)}
-.panel-root .tsc-gun[data-disari="evet"]{color:var(--muted);opacity:.55}
-.panel-root .tsc-gun:hover:not(:disabled){background:var(--surface-2)}
-.panel-root .tsc-gun:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus)}
-.panel-root .tsc-gun[data-bugun="evet"]{color:var(--primary-strong);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--primary)}
-.panel-root .tsc-gun[data-bugun="evet"]::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--primary)}
-.panel-root .tsc-gun[data-secili="evet"],.panel-root .tsc-gun[data-secili="evet"]:hover{background:var(--primary);color:var(--surface);font-weight:700;opacity:1;box-shadow:0 6px 14px -6px var(--primary)}
-.panel-root .tsc-gun[data-secili="evet"]::after{background:var(--surface)}
-.panel-root .tsc-gun:disabled{color:var(--muted);opacity:.35;cursor:not-allowed;text-decoration:line-through}
+:is(.panel-root,.tsc-kapsam) .tsc-izgara{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+:is(.panel-root,.tsc-kapsam) .tsc-gun-adi{display:grid;place-items:center;height:28px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+:is(.panel-root,.tsc-kapsam) .tsc-gun-adi[data-hafta-sonu="evet"]{color:color-mix(in srgb,var(--muted) 70%,var(--danger))}
+:is(.panel-root,.tsc-kapsam) .tsc-gun{position:relative;display:grid;place-items:center;height:38px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:14px !important;font-weight:500;font-variant-numeric:tabular-nums;transition:background .12s,color .12s}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-hafta-sonu="evet"]{color:var(--ink-soft)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-disari="evet"]{color:var(--muted);opacity:.55}
+:is(.panel-root,.tsc-kapsam) .tsc-gun:hover:not(:disabled){background:var(--surface-2)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-bugun="evet"]{color:var(--primary-strong);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--primary)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-bugun="evet"]::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--primary)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-secili="evet"],:is(.panel-root,.tsc-kapsam) .tsc-gun[data-secili="evet"]:hover{background:var(--primary);color:var(--surface);font-weight:700;opacity:1;box-shadow:0 6px 14px -6px var(--primary)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun[data-secili="evet"]::after{background:var(--surface)}
+:is(.panel-root,.tsc-kapsam) .tsc-gun:disabled{color:var(--muted);opacity:.35;cursor:not-allowed;text-decoration:line-through}
 
-.panel-root .tsc-secim-izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0}
-.panel-root .tsc-secim-izgara button{height:46px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);color:var(--ink);font-size:14px !important;font-weight:600}
-.panel-root .tsc-secim-izgara button:hover{border-color:var(--line);background:var(--surface-2)}
-.panel-root .tsc-secim-izgara button[data-bugun="evet"]{border-color:var(--primary);color:var(--primary-strong)}
-.panel-root .tsc-secim-izgara button[data-secili="evet"]{border-color:var(--primary);background:var(--primary);color:var(--surface)}
+:is(.panel-root,.tsc-kapsam) .tsc-secim-izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0}
+:is(.panel-root,.tsc-kapsam) .tsc-secim-izgara button{height:46px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);color:var(--ink);font-size:14px !important;font-weight:600}
+:is(.panel-root,.tsc-kapsam) .tsc-secim-izgara button:hover{border-color:var(--line);background:var(--surface-2)}
+:is(.panel-root,.tsc-kapsam) .tsc-secim-izgara button[data-bugun="evet"]{border-color:var(--primary);color:var(--primary-strong)}
+:is(.panel-root,.tsc-kapsam) .tsc-secim-izgara button[data-secili="evet"]{border-color:var(--primary);background:var(--primary);color:var(--surface)}
 
-.panel-root .tsc-kisayol{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
-.panel-root .tsc-kisayol button{height:32px;padding:0 4px;border:1px solid var(--line-soft);border-radius:999px;background:var(--surface-2);color:var(--ink-soft);font-size:12px !important;font-weight:600;white-space:nowrap}
-.panel-root .tsc-kisayol button:hover:not(:disabled){border-color:var(--line);background:var(--surface);color:var(--ink)}
-.panel-root .tsc-kisayol button[data-secili="evet"]{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-strong)}
-.panel-root .tsc-kisayol button:disabled{opacity:.4;cursor:not-allowed}
-.panel-root .tsc-alt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-top:10px;color:var(--muted);font-size:12px}
-.panel-root .tsc-alt button{padding:4px 8px;border:0;border-radius:8px;background:transparent;color:var(--danger);font-size:12px !important;font-weight:600}
-.panel-root .tsc-alt button:hover{background:var(--danger-soft)}
+:is(.panel-root,.tsc-kapsam) .tsc-kisayol{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
+:is(.panel-root,.tsc-kapsam) .tsc-kisayol button{height:32px;padding:0 4px;border:1px solid var(--line-soft);border-radius:999px;background:var(--surface-2);color:var(--ink-soft);font-size:12px !important;font-weight:600;white-space:nowrap}
+:is(.panel-root,.tsc-kapsam) .tsc-kisayol button:hover:not(:disabled){border-color:var(--line);background:var(--surface);color:var(--ink)}
+:is(.panel-root,.tsc-kapsam) .tsc-kisayol button[data-secili="evet"]{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-strong)}
+:is(.panel-root,.tsc-kapsam) .tsc-kisayol button:disabled{opacity:.4;cursor:not-allowed}
+:is(.panel-root,.tsc-kapsam) .tsc-alt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-top:10px;color:var(--muted);font-size:12px}
+:is(.panel-root,.tsc-kapsam) .tsc-alt button{padding:4px 8px;border:0;border-radius:8px;background:transparent;color:var(--danger);font-size:12px !important;font-weight:600}
+:is(.panel-root,.tsc-kapsam) .tsc-alt button:hover{background:var(--danger-soft)}

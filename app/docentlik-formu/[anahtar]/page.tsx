@@ -33,7 +33,7 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
     // AGENTS.md: eksik ortam değişkeni uygulamayı düşürmez, özelliği kapalı gösterir ve nedenini yazar.
     console.error("[docentlik-aday] SUPABASE_SERVICE_ROLE_KEY tanımlı değil; aday formu açılamıyor.");
     return (
-      <div className="status-lookup-shell dfa">
+      <div className="status-lookup-shell dfa tsc-kapsam">
         <main className="dfa-ekran">
           <section className="dfa-durum" role="status">
             <h1>Form şu anda açılamıyor</h1>
@@ -53,7 +53,7 @@ export default async function DocentlikFormuSayfasi({ params }: { params: Promis
   if (f.donem && !donemler.includes(f.donem)) donemler.unshift(f.donem);
 
   return (
-    <div className="status-lookup-shell dfa">
+    <div className="status-lookup-shell dfa tsc-kapsam">
       {/* Sade üst çubuk (onaylı tasarım, 14.12.2026): solda kurum adı METİN, sağda bağlantının süresi tek satır.
           Eskiden monogram + iki satırlık marka vardı ve form başlığı üç kez yazıyordu (sekme, üst çubuk, h1). */}
       <header className="dfa-ust">
