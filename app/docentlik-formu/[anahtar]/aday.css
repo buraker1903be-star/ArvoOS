@@ -244,3 +244,9 @@ html[data-theme="dark"] .dfa { --dfa-birincil: #2f6ae0; --dfa-birincil-hover: #4
 .trk-topbar-title .dfa-logo-harf { display: inline-grid; color: var(--dfa-birincil-yazi); font: 700 16px var(--trk-font); }
 /* Kurum adı da aynı kuralın soluk span'inin içinde kalıyordu; ad, başlığın asıl metni. */
 .trk-topbar-title.dfa-kurum strong { color: var(--trk-ink); }
+/* Özet flex olduğu için Chromium yerleşik üçgeni çizmiyor, Safari/WebKit ise ::-webkit-details-marker'ı
+   AYRI bir satırda metnin üstüne koyuyordu. Yerleşik işaret iki motorda da gizli; açılır olduğu kendi okumuzla. */
+.dfa-kvkk > summary { list-style: none; }
+.dfa-kvkk > summary::-webkit-details-marker { display: none; }
+.dfa-kvkk > summary > span:first-child::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--trk-ink-soft); }
+.dfa-kvkk[open] > summary > span:first-child::before { content: "▾"; }
