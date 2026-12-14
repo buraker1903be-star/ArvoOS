@@ -609,8 +609,18 @@ function rpcVeya(ifade: string, params: unknown[]): string {
   süzgeç, sıralama ve aralık SQL'e yazılıyor; sayım aralıktan önceki
   kümeden.
 */
-export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string }, istekBozuk: readonly string[] = []) {
+export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secenek?: { count?: string; head?: boolean }, istekBozuk: readonly string[] = []) {
   let tek = false;
+  /*
+    SÜTUN SEÇİMİ VE head (14.12.2026, performans turu). Eskiden RPC'de
+    select() hiçbir şey yapmıyordu (her zaman `select *`) ve head:true
+    sayımı yine bütün satırları okuyordu. PostgREST ikisini de uyguluyor:
+    istenmeyen sütunun yan sorgusu hiç işlemiyor, head'de satır gelmiyor.
+    Önizleme bu yüzden sütun sayan bir listeyi canlıdan YAVAŞ ölçüyordu
+    (İşler: görünümün sıralama yan sorguları her işte). Yalnızca düz sütun
+    listesi çevriliyor; gömme ya da takma ad içeren seçim eskisi gibi `*`.
+  */
+  let secilen: string | null = null;
   /*
     RPC SONUCUNA UYGULANAN İŞLEMLER (30.11.2026, iki dalda ayrı ayrı).
 
@@ -660,8 +670,10 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
       /* Takma ad YALNIZCA süzgeç/sıralama/sınır varken: skaler dönüşlü
          işlevde "as r" sütunun adını da "r" yapıyor ve tek değer
          algılanmıyordu. */
-      const kaynak = parcalar.length || siralar.length || sinir ? `${cagri} as r` : cagri;
-      const { rows, fields } = await db.query(`select * from ${kaynak}${nerede}${sira}${sinir}`, params);
+      const kaynak = parcalar.length || siralar.length || sinir || secilen ? `${cagri} as r` : cagri;
+      const { rows, fields } = secenek?.head
+        ? { rows: [] as Record<string, unknown>[], fields: [] as { name: string; dataTypeID: number }[] }
+        : await db.query(`select ${secilen ?? "*"} from ${kaynak}${nerede}${sira}${sinir}`, params);
       let count: number | null = null;
       if (secenek?.count === "exact") {
         const say = await db.query(`select count(*)::int as n from ${kaynak}${nerede}`, params);
@@ -676,7 +688,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
          termin rozeti önizlemede "NaN gün kaldı" yazıyordu (03.12.2026). Canlıda PostgREST zaten gün verir. */
       const gunler = new Set((fields ?? []).filter((f) => f.dataTypeID === 1082).map((f) => f.name));
       const cevrili = rows.map((r) => gunlerIndir(jsonlastir(r) as Satir, gunler) as Record<string, unknown>);
-      const veri = tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
+      const veri = secenek?.head ? null : tekSutun ? cevrili[0][ad] : tek ? (cevrili[0] ?? null) : cevrili;
       return { data: veri, error: null, count };
     } catch (hata) {
       const mesaj = hata instanceof Error ? hata.message : String(hata);
@@ -687,8 +699,11 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
   const yontemler: Record<string, unknown> = {
     single: () => { tek = true; return kurucu; },
     maybeSingle: () => { tek = true; return kurucu; },
-    /* select RPC'de sütun seçmiyor: fonksiyon ne döndürüyorsa o. */
-    select: () => kurucu,
+    select: (liste?: string) => {
+      const ham = (liste ?? "*").trim();
+      if (ham !== "*" && /^[a-z_][a-z0-9_]*(\s*,\s*[a-z_][a-z0-9_]*)*$/i.test(ham)) secilen = ham.split(",").map((c) => `r.${alinti(c.trim())}`).join(", ");
+      return kurucu;
+    },
     eq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "eq", deger }); return kurucu; },
     in: (sutun: string, liste: unknown[]) => { kosullar.push({ sutun, islec: "in", deger: liste }); return kurucu; },
     neq: (sutun: string, deger: unknown) => { kosullar.push({ sutun, islec: "neq", deger }); return kurucu; },
