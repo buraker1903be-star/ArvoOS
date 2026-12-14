@@ -140,6 +140,30 @@ export function raporOlustur(girdi: {
     const kisaBaslik = kisalt(y.baslik, 80);
     if (!puanli || !k || !onPuan) {
       satirlar.push({ bolum: "Yayın", beyan: yayinBeyani(y), madde: null, bent: null, hesaplama: "Kriter doğrulaması bekleniyor", puan: null, durum: "kriter_bekleniyor", not: null, kaynak: null });
+      /*
+        Kriter beklenirken de sorulur (14.12.2026): yayın tarihi ve SCIE/SSCI
+        çeyrek dilimi HER ÜAK tablosunda gerekiyor; satışçı set onayını
+        beklemeden toplayabilsin. Eskiden kriter beklenirken yayınlar için
+        hiç ek soru çıkmıyordu, set onaylanınca adaya ikinci tur soru gidiyordu.
+        Madde etiketi set yokken genel: hangi bendin uygulanacağı henüz belli değil.
+      */
+      const bekleyenMadde = "ÜAK tablosu (kriter doğrulaması bekleniyor)";
+      if ((y.indeks === "scie" || y.indeks === "ssci") && !y.q && y.durum === "yay") {
+        soruEkle({
+          anahtar: `q:${i}`, madde: bekleyenMadde,
+          eksik: `“${kisaBaslik}” için derginin JCR çeyrek dilimi (Q1–Q4)`,
+          soru: soru(`“${kisaBaslik}” başlıklı makalenizin yayımlandığı yıl için derginin JCR çeyrek dilimi (Q1–Q4) nedir? Dilimi gösteren JCR sayfasını paylaşabilir misiniz?`),
+          neden: "ÜAK tabloları SCIE/SSCI makaleleri çeyrek dilime göre puanlıyor; dilim olmadan makale doğru bentle puanlanamaz.",
+        });
+      }
+      if (drTarihi && !y.tarih) {
+        soruEkle({
+          anahtar: `tarih:${i}`, madde: `${bekleyenMadde} · Doktora sonrası koşulu`,
+          eksik: `“${kisaBaslik}” için ilk yayımlanma tarihi`,
+          soru: soru(`“${kisaBaslik}” başlıklı yayınınızın ilk yayımlanma tarihi nedir? Tarihi gösteren yayın sayfasını paylaşabilir misiniz?`),
+          neden: "Doktora sonrası puan, yayının doktora/uzmanlık bitiş tarihinden sonra yayımlanıp yayımlanmadığına göre hesaplanır; tarih olmadan bu yayın doktora sonrası koşuluna sayılamaz.",
+        });
+      }
       return;
     }
     const s = onPuan.yayinlar[i];

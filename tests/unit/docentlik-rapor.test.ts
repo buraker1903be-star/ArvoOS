@@ -72,6 +72,15 @@ describe("doçentlik ÜAK raporu", () => {
     assert.equal(r.maddeler.length, 0);
   });
 
+  test("kriter beklenirken de yayın tarihi ve JCR dilimi sorulur (set onayını beklemeden)", () => {
+    const b: AdayBeyani = { ...BEYAN, kisisel: { ...BEYAN.kisisel, doktora_tarihi: "2018-06-01" }, yayinlar: [yayin({ baslik: "Tarihsiz dilimsiz", q: "", tarih: "" })] };
+    const { r } = rapor(b, "bekleniyor");
+    const anahtarlar = r.ekSorular.map((x) => x.anahtar);
+    assert.ok(anahtarlar.includes("q:0") && anahtarlar.includes("tarih:0"), anahtarlar.join(","));
+    assert.match(r.ekSorular.find((x) => x.anahtar === "tarih:0")!.madde, /kriter doğrulaması bekleniyor/);
+    assert.equal(r.satirlar[0].puan, null);
+  });
+
   test("ArvoAI ek soru girdisi yalnızca madde + eksik; sorular adayın iletişim bilgisini taşımaz ve 300 karakteri aşmaz", () => {
     const b: AdayBeyani = {
       ...BEYAN,

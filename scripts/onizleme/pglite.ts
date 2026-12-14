@@ -2258,7 +2258,14 @@ export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus
 function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string): string {
   const kurallar = JSON.stringify(JSON.parse(demoJson)).replace(/'/g, "''");
   const resmi = JSON.stringify(JSON.parse(resmiJson)).replace(/'/g, "''");
-  const beyan = JSON.stringify(JSON.parse(beyanJson)).replace(/'/g, "''");
+  /*
+    D3'ün (Dr. Elif Kaya) dördüncü makalesinin JCR dilimi BOŞ (14.12.2026): onaylı setle puanlanınca rapor
+    o satırı "Bilgi bekleniyor" yazar (0 değil), toplamı "hariç" diye etiketler ve dilimi soran ek soruyu
+    hazırlar. Birim testlerin fikstürü (docentlik-ornek-beyan.json) değişmez; yalnızca önizleme tohumu.
+  */
+  const beyanNesnesi = JSON.parse(beyanJson) as { yayinlar: { q: string }[] };
+  if (beyanNesnesi.yayinlar[3]) beyanNesnesi.yayinlar[3].q = "";
+  const beyan = JSON.stringify(beyanNesnesi).replace(/'/g, "''");
   return `
 insert into public.docentlik_kurum_ayarlari (organization_id, acik) values ('${AKADEMIK}', true) on conflict do nothing;
 -- KVKK aydınlatma metni (14.12.2026, 20261214175317): KAYDEDİLMİŞ ama ONAYLANMAMIŞ. Kabul akışı kurumun
