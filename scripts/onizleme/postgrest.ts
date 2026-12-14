@@ -458,7 +458,7 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
         ilike/eq tanıyordu ve sekiz raporun altısı önizlemede "Bir sorun
         oluştu" veriyordu.
       */
-      const ISLEC: Record<string, string> = { ilike: "ilike", eq: "=", gte: ">=", gt: ">", lte: "<=", lt: "<" };
+      const ISLEC: Record<string, string> = { ilike: "ilike", like: "like", eq: "=", gte: ">=", gt: ">", lte: "<=", lt: "<" };
       // Parantez içindeki virgül bölünmez: "status.in.(a,b),x.eq.y".
       const bolunmus: string[] = [];
       let derinlik = 0, bas = 0;
@@ -481,9 +481,12 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
           degerler.push(liste[2].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean));
           return `${alinti(liste[1])} = any(?)`;
         }
-        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|eq|gte|gt|lte|lt)\.([\s\S]*)$/);
+        // like (14.12.2026): Abonelik "Taleplerim" teklif VE satın alma taleplerini konu önekiyle
+        // birlikte okuyor (subject.like.Teklif talebi · *). Eskiden yalnız ilike vardı; sayfa
+        // "taklit edilmiyor" ile düşüyordu.
+        const m = parca.trim().match(/^([\w.>-]+?)\.(ilike|like|eq|gte|gt|lte|lt)\.([\s\S]*)$/);
         if (!m) throw new Error(`[onizleme] or(${parca}) taklit edilmiyor`);
-        degerler.push(m[2] === "ilike" ? m[3].replace(/\*/g, "%") : m[3]);
+        degerler.push(m[2] === "ilike" || m[2] === "like" ? m[3].replace(/\*/g, "%") : m[3]);
         return `${alinti(m[1])} ${ISLEC[m[2]]} ?`;
       });
       kosullar.push({ sql: `(${parcalar.join(" or ")})`, degerler });
