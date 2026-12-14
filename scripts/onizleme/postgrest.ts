@@ -19,6 +19,8 @@
   günlüğe düşer.
 */
 
+import { olc } from "./sayac";
+
 type Pg = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; fields?: { name: string; dataTypeID: number }[] }> };
 type Satir = Record<string, unknown>;
 
@@ -522,7 +524,7 @@ export function pgSorgu(db: Pg, tablo: string, istekBozuk: readonly string[] = [
     update: (v: Satir) => { yazma = { tur: "update", veri: [v] }; return kurucu; },
     delete: () => { yazma = { tur: "delete" }; return kurucu; },
     then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) =>
-      calistir().then(coz, (hata) => {
+      olc("tablo", tablo, calistir).then(coz, (hata) => {
         /* Supabase hata FIRLATMIYOR, `error` alanına yazıyor:
            uygulamanın hata yolları ancak böyle sınanır. */
         const mesaj = hata instanceof Error ? hata.message : String(hata);
@@ -712,7 +714,7 @@ export function pgRpc(db: Pg, ad: string, args?: Record<string, unknown>, secene
     },
     limit: (n: number) => { sinirSayi = Math.max(0, Math.floor(Number(n))); return kurucu; },
     range: (bas: number, son: number) => { aralik = [bas, son]; return kurucu; },
-    then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => calistir().then(coz).catch(red),
+    then: (coz: (s: unknown) => unknown, red?: (h: unknown) => unknown) => olc("rpc", ad, calistir).then(coz).catch(red),
   };
   const kurucu: Record<string, unknown> = new Proxy(yontemler, {
     get: (h, a) => {
