@@ -8,6 +8,7 @@ import { donemAdi } from "@/lib/docentlik/beyan";
 import { kaynaksizlar, kurallariDenetle, type KriterKurallari } from "@/lib/docentlik/puan";
 import { DEMO_ETIKETI, type KriterSetiSatiri, type KriterUzmani } from "@/lib/docentlik/erisim";
 import type { KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
+import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
 import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta } from "./actions";
 import "../components/kayit-formu.css";
 import "./docentlik.css";
@@ -96,7 +97,7 @@ export function KriterSetleri({ setler, denetimler, arvoai, duzenleyebilir, onay
     <section className="panel-card talep-bilgi dct-kriterler" aria-label="Kriter setleri">
       <div className="dct-kriter-bas">
         <p className="dct-not" data-ton="bilgi">
-          Gerçek adayın ön puanı yalnızca yetkili uzmanın <b>onayladığı resmî</b> setle hesaplanır. Resmî set ÜAK belgesinden hazırlanır, her madde kaynak bağlantısı ve sayfasını taşır; başvuru döneminin belgesi yayımlanmadan onaylanamaz. Onaylı set yoksa teslim “Kriter doğrulaması bekleniyor” olarak kalır. Demo set yalnızca deneme (test verisi) formlarını puanlar.
+          Gerçek adayın ön puanı yalnızca yetkili uzmanın <b>onayladığı resmî</b> setle hesaplanır. Resmî set ÜAK belgesinden hazırlanır, her madde kaynak bağlantısı ve sayfasını taşır; başvuru döneminin belgesi yayımlanmadan onaylanamaz. Onaylı set yoksa teslim “Kriter doğrulaması bekleniyor” olarak kalır. Başka dönemin tablosundan hazırlanan set <b>Deneme</b>dir; demo set gibi gerçek adayda kullanılmaz.
         </p>
         {duzenleyebilir ? (
           <div className="dct-set-eylem">
@@ -108,63 +109,76 @@ export function KriterSetleri({ setler, denetimler, arvoai, duzenleyebilir, onay
       {duzenleyebilir && !arvoai.acik ? <p className="dct-not" data-ton="bekliyor">{arvoai.neden}</p> : null}
       <UzmanAtamalari uzmanlar={uzmanlar} atanabilir={atanabilir} atayabilir={duzenleyebilir} />
       {setler.length ? (
-        <ul className="dct-set-liste">
-          {setler.map((s) => {
-            const { kurallar } = kurallariDenetle(s.kurallar);
-            const denetim = denetimler[s.id] ?? null;
-            const engel = onayEngeli(s, kurallar, denetim);
-            return (
-              <li key={s.id} className="dct-set" data-durum={s.durum} data-tur={s.tur}>
-                <div className="dct-set-bas">
-                  <div>
-                    <b>{s.temel_alan} · {donemAdi(s.donem)}</b>
-                    <small>{s.ad} · sürüm {s.surum}</small>
-                  </div>
-                  <DurumEtiketi ton={s.tur === "demo" ? "warning" : DURUM_TONU[s.durum]}>{setEtiketi(s)}</DurumEtiketi>
-                </div>
-                {s.durum !== "taslak" ? (
-                  <p className="dct-set-kaynak">
-                    Kaynak: {s.kaynak_url ? <a href={s.kaynak_url} target="_blank" rel="noreferrer">{s.kaynak_adi}</a> : s.kaynak_adi}
-                    {s.kaynak_tarihi ? ` · yayım ${istanbulDateTime(`${s.kaynak_tarihi}T12:00:00Z`, { dateStyle: "medium" })}` : ""}
-                    {s.dogrulama_at ? ` · doğrulayan ${s.dogrulayan_ad ?? "—"}, ${istanbulDateTime(s.dogrulama_at, { dateStyle: "medium", timeStyle: "short" })}` : ""}
-                  </p>
-                ) : s.tur === "demo"
-                  ? <p className="dct-set-kaynak">Örnek tablo: yalnızca deneme (test verisi) formlarında demo puan üretir; gerçek adayda kullanılmaz.</p>
-                  : <p className="dct-set-kaynak">Onaylanmadı: gerçek adayın ön puanında kullanılmaz.</p>}
-                {kurallar?.belge ? (
-                  <p className="dct-set-kaynak">
-                    Belge: <a href={kurallar.belge.tablo_url} target="_blank" rel="noreferrer">{kurallar.belge.ad}</a>
-                    {kurallar.belge.hazirlanan_donem ? ` · ${donemAdi(kurallar.belge.hazirlanan_donem)} tablosundan hazırlandı` : ""}
-                    {s.donem_belgesi_url ? <> · <a href={s.donem_belgesi_url} target="_blank" rel="noreferrer">{donemAdi(s.donem)} dönem belgesi</a></> : ""}
-                    {kurallar.belge.not ? <span className="dct-set-belge-not">{kurallar.belge.not}</span> : null}
-                  </p>
-                ) : null}
-                {kurallar?.cikarim ? (
-                  <p className="dct-set-kaynak">
-                    {kurallar.cikarim.saglayici} · {istanbulDateTime(kurallar.cikarim.tarih, { dateStyle: "medium", timeStyle: "short" })} · {kurallar.cikarim.pdfler.map((p) => `${p.ad} (${p.sayfa_sayisi} sayfa)`).join(", ")}
-                  </p>
-                ) : null}
-                {kurallar && denetim ? (
-                  <details className="dct-set-ayrinti" open={s.durum === "taslak" && s.tur === "resmi" && denetim.sorunlu > 0}>
-                    <summary>
-                      {kurallar.maddeler.length} madde · {kurallar.kosullar.length} koşul · {denetim.sonuclar.length} kural: {denetim.tamam} doğrulandı{denetim.sorunlu ? `, ${denetim.sorunlu} sorunlu` : ""}
-                    </summary>
-                    <KuralTablosu denetim={denetim} />
-                  </details>
-                ) : <p className="dct-not" data-ton="bekliyor">Kurallar okunamıyor; bu set onaylanamaz.</p>}
-                {s.durum === "taslak" && s.tur === "resmi" && engel ? <p className="dct-not" data-ton="bekliyor">Onaylanamaz: {engel}</p> : null}
-                {s.durum === "taslak" && s.tur === "resmi" && !engel && !onaylayabilir ? <p className="dct-not" data-ton="bekliyor">Onay bekliyor: yalnızca atanmış kriter onay uzmanı onaylayabilir.</p> : null}
-                {duzenleyebilir || (onaylayabilir && !engel && s.durum === "taslak") ? (
-                  <div className="dct-set-eylem">
-                    {duzenleyebilir && s.durum === "taslak" ? <TaslakCekmecesi baslik="Taslağı düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /> : null}
-                    {onaylayabilir && s.durum === "taslak" && !engel && kurallar ? <DogrulaCekmecesi set={s} belge={kurallar.belge?.ad ?? null} /> : null}
-                    {duzenleyebilir && s.durum !== "taslak" ? <TaslakCekmecesi baslik="Yeni sürüm" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        /*
+          SET TABLOSU (14.12.2026): Alan ve dönem / Sürüm / Durum / Kaynak /
+          İşlemler. Eskiden her set alt alta bir kart ve dört paragraftı;
+          iki set ekranı dolduruyor, sürüm ve durum karşılaştırılamıyordu.
+          Her set kendi <tbody>'sinde: ilk satır özet, ikinci satır uyarı
+          ve açılır kural tablosu (sayfa · bent · alıntı · denetim).
+        */
+        <div className="dct-set-tablo-kap">
+          <table className="dct-set-tablo">
+            <thead><tr><th>Alan ve dönem</th><th>Sürüm</th><th>Durum</th><th>Kaynak</th><th>İşlemler</th></tr></thead>
+            {setler.map((s) => {
+              const { kurallar } = kurallariDenetle(s.kurallar);
+              const denetim = denetimler[s.id] ?? null;
+              const deneme = denemeSetiAciklamasi(s);
+              const engel = deneme ? null : onayEngeli(s, kurallar, denetim);
+              const islemVar = (duzenleyebilir && s.durum === "taslak") || (onaylayabilir && s.durum === "taslak" && !engel && !deneme && kurallar) || (duzenleyebilir && s.durum !== "taslak");
+              return (
+                <tbody key={s.id} className="dct-set" data-durum={s.durum} data-tur={deneme ? "deneme" : s.tur}>
+                  <tr className="dct-set-ozet">
+                    <td data-label="Alan ve dönem">
+                      <b>{s.temel_alan} · {donemAdi(s.donem)}</b>
+                      <small>{s.ad}</small>
+                    </td>
+                    <td data-label="Sürüm" className="dct-set-surum">{s.surum}</td>
+                    <td data-label="Durum">
+                      <span className="dct-set-etiketler">
+                        {deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}
+                        <DurumEtiketi ton={s.tur === "demo" ? "warning" : DURUM_TONU[s.durum]}>{setEtiketi(s)}</DurumEtiketi>
+                      </span>
+                    </td>
+                    <td data-label="Kaynak" className="dct-set-kaynak">
+                      {kurallar?.belge
+                        ? <><a href={kurallar.belge.tablo_url} target="_blank" rel="noreferrer">{kurallar.belge.ad}</a>{kurallar.belge.hazirlanan_donem ? <small>{donemAdi(kurallar.belge.hazirlanan_donem)} tablosu</small> : null}</>
+                        : s.kaynak_url ? <a href={s.kaynak_url} target="_blank" rel="noreferrer">{s.kaynak_adi}</a> : <span>{s.kaynak_adi ?? "—"}</span>}
+                      {s.dogrulama_at ? <small>Onay {s.dogrulayan_ad ?? "—"} · {istanbulDateTime(s.dogrulama_at, { dateStyle: "medium" })}</small> : null}
+                      {kurallar?.cikarim ? <small>{kurallar.cikarim.saglayici} · {kurallar.cikarim.pdfler.map((x) => `${x.ad} (${x.sayfa_sayisi} s.)`).join(", ")}</small> : null}
+                    </td>
+                    <td data-label="İşlemler" className="dct-set-islem">
+                      {islemVar ? (
+                        <span className="dct-set-eylem">
+                          {onaylayabilir && s.durum === "taslak" && !engel && !deneme && kurallar ? <DogrulaCekmecesi set={s} belge={kurallar.belge?.ad ?? null} /> : null}
+                          {duzenleyebilir && s.durum === "taslak" ? <TaslakCekmecesi baslik="Düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /> : null}
+                          {duzenleyebilir && s.durum !== "taslak" ? <TaslakCekmecesi baslik="Yeni sürüm" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
+                        </span>
+                      ) : <span className="dct-bos">—</span>}
+                    </td>
+                  </tr>
+                  <tr className="dct-set-ayrinti-satir">
+                    <td colSpan={5}>
+                      {deneme ? <p className="dct-not" data-ton="bekliyor">Deneme seti: {deneme}</p>
+                        : s.tur === "demo" ? <p className="dct-not" data-ton="bilgi">Örnek tablo: yalnızca deneme (test verisi) formlarında demo puan üretir; gerçek adayda kullanılmaz.</p>
+                        : s.durum === "taslak" && engel ? <p className="dct-not" data-ton="bekliyor">Onaylanamaz: {engel}</p>
+                        : s.durum === "taslak" && !onaylayabilir ? <p className="dct-not" data-ton="bekliyor">Onay bekliyor: yalnızca atanmış kriter onay uzmanı onaylayabilir.</p>
+                        : null}
+                      {kurallar && denetim ? (
+                        <details className="dct-set-ayrinti" open={s.durum === "taslak" && s.tur === "resmi" && !deneme && denetim.sorunlu > 0}>
+                          <summary>
+                            {kurallar.maddeler.length} madde · {kurallar.kosullar.length} koşul · {denetim.sonuclar.length} kural: {denetim.tamam} doğrulandı{denetim.sorunlu ? `, ${denetim.sorunlu} sorunlu` : ""}
+                          </summary>
+                          {kurallar.belge?.not ? <p className="dct-set-belge-not">{kurallar.belge.not}</p> : null}
+                          <KuralTablosu denetim={denetim} />
+                        </details>
+                      ) : <p className="dct-not" data-ton="bekliyor">Kurallar okunamıyor; bu set onaylanamaz.</p>}
+                    </td>
+                  </tr>
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
       ) : <div className="dct-bos-durum"><b>Kriter seti yok</b><p>Yönetici resmî ÜAK belgesinden bir taslak hazırlayıp yetkili uzman onaylayana kadar teslimler “Kriter doğrulaması bekleniyor” olarak kalır.</p></div>}
     </section>
   );
@@ -292,6 +306,10 @@ function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler }: { arvoai: { acik: b
             {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
           <Girdi etiket="Set adı" name="ad" required maxLength={200} placeholder="ÜAK Tablo 10 · Sağlık Bilimleri" />
+          <Secim etiket="Tablonun ait olduğu dönem" name="tablo_donemi" defaultValue="" aciklama="PDF hangi dönemin tablosu? Başvuru döneminden farklıysa set Deneme olur: onaylanamaz, gerçek adayda kullanılmaz.">
+            <option value="">Başvuru dönemiyle aynı</option>
+            {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+          </Secim>
           <Girdi etiket="Temel alan tablosu (PDF)" name="tablo_pdf" type="file" accept="application/pdf" required className="dct-dosya" />
           <Girdi etiket="Tablonun ÜAK adresi" name="tablo_url" type="url" required maxLength={500} placeholder="https://www.uak.gov.tr/documents/…pdf"
             aciklama="Kurallar bu adrese ve sayfa numarasına bağlanır." />

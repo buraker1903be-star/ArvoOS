@@ -7,7 +7,7 @@ import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
 import { docentlikBaglami, KRITER_SUTUNLARI, kriterBelgeleri, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kaynaklariDenetle, kurallarinKaynaklari, type KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
 import { arvoaiDurumu } from "@/lib/docentlik/arvoai";
-import { donemAdi, donemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
+import { donemAdi, donemSecenekleri, kriterDonemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, FORM_SEKMELERI, formDurumu, formSekmesi, type FormSekmesi } from "@/lib/docentlik/form-durumu";
 import { kurallariDenetle, puanYazisi } from "@/lib/docentlik/puan";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
@@ -140,13 +140,13 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       ]} />
 
       {kriterSekmesi ? (
-        <KriterSetleri setler={setler} denetimler={denetimler} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+        <KriterSetleri setler={setler} denetimler={denetimler} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">
             {FORM_SEKMELERI.map((s, i) => (
               <Link key={s.kod} href={sekmeAdresi(s.kod)} className="dct-durum" aria-current={secili === s.kod ? "page" : undefined}>
-                {s.ad} <small>{sayimlar[i]?.count ?? 0}</small>
+                <span>{s.ad}</span><small className="dct-durum-sayi">{sayimlar[i]?.count ?? 0}</small>
               </Link>
             ))}
           </nav>
@@ -154,26 +154,42 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
             <SayfaBulunamadi ilkSayfa={sayfasizAdres("/panel/docentlik", parametreler)} />
           ) : formlar.length ? (
             <div className="talep-tablo">
-              <table className="crm-data-table">
-                <thead><tr><th>Aday</th><th>Talep</th><th>Alan · dönem</th><th>Durum</th><th>Ön puan</th><th>Uzman</th><th className="crm-col-date">Tarih</th><th></th></tr></thead>
+              {/*
+                LİSTE DÜZENİ (14.12.2026): Aday sütunu geniş ve ad tek satırda;
+                talebin müşteri adı aday adıyla aynıysa tekrar yazılmaz (eskiden
+                her satırda iki kez "Dr. Ayşe Demir" vardı); oluşturan kişi
+                tarihin altına indi. Puan sütunları sağa hizalı ve eşit genişlikte
+                rakamlarla: ön puan ile uzman puanı alt alta karşılaştırılabilsin.
+                Durum zaten "Teslim edildi" dediği için tarih yalnızca günü yazar.
+              */}
+              <table className="crm-data-table dct-liste">
+                <colgroup><col className="dct-col-aday" /><col /><col className="dct-col-alan" /><col className="dct-col-durum" /><col className="dct-col-puan" /><col className="dct-col-puan" /><col className="dct-col-tarih" /><col className="dct-col-ok" /></colgroup>
+                <thead><tr><th>Aday</th><th>Talep</th><th>Alan · dönem</th><th>Durum</th><th className="dct-sayi">Ön puan</th><th className="dct-sayi">Uzman puanı</th><th className="crm-col-date">Tarih</th><th></th></tr></thead>
                 <tbody>
                   {formlar.map((f) => {
                     const durum = formDurumu(f, anSayi);
                     const talep = Array.isArray(f.crm_opportunities) ? f.crm_opportunities[0] : f.crm_opportunities;
+                    const musteri = talep?.customer_name && talep.customer_name.trim() !== f.aday_ad.trim() ? talep.customer_name : null;
                     const onPuan = (f.kriter_durumu === "dogrulandi" || f.kriter_durumu === "demo") && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
                     // Demo puan rakamı tek başına yazılmaz: resmî puan sanılmasın.
                     const puanYazi = durum !== "teslim" ? "—" : onPuan ? (f.kriter_durumu === "demo" ? `${onPuan} · Demo` : onPuan) : "Kriter doğrulaması bekleniyor";
-                    const tarih = durum === "teslim" ? `Teslim ${istanbulDateTime(f.teslim_at!, { dateStyle: "medium" })}` : durum === "acik" ? `Son gün ${istanbulDateTime(f.son_gecerlilik, { dateStyle: "medium" })}` : istanbulDateTime(f.created_at, { dateStyle: "medium" });
+                    const tarihTuru = durum === "teslim" ? "teslim" : durum === "acik" ? "son gün" : "oluşturuldu";
+                    const gun = istanbulDateTime(durum === "teslim" ? f.teslim_at! : durum === "acik" ? f.son_gecerlilik : f.created_at, { dateStyle: "medium" });
+                    const tarih = `${tarihTuru === "oluşturuldu" ? "" : tarihTuru === "teslim" ? "Teslim " : "Son gün "}${gun}`;
                     const href = `/panel/docentlik/${f.id}`;
                     return (
                       <tr key={f.id} data-href={href}>
-                        <td data-label="Aday"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}{f.olusturan_ad ? <small>{f.olusturan_ad}</small> : null}</td>
-                        <td data-label="Talep"><span className="crm-table-title">{talep?.title ?? "Talep"}</span><small>{talep?.customer_name ?? ""}</small></td>
+                        <td data-label="Aday"><span className="dct-aday-ad"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}</span></td>
+                        <td data-label="Talep"><span className="crm-table-title">{talep?.title ?? "Talep"}</span>{musteri ? <small>{musteri}</small> : null}</td>
                         <td data-label="Alan · dönem"><span className="crm-table-title">{f.temel_alan ?? "Aday seçecek"}</span><small>{donemAdi(f.donem)}</small></td>
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
-                        <td data-label="Ön puan"><span className={onPuan ? "crm-table-title dct-puan" : "dct-bekleniyor"}>{puanYazi}</span></td>
-                        <td data-label="Uzman">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
-                        <td className="crm-col-date" data-label="Tarih">{tarih}</td>
+                        <td data-label="Ön puan" className="dct-sayi">
+                          {durum !== "teslim" ? <span className="dct-bos">—</span>
+                            : onPuan ? <span className="crm-table-title dct-puan">{onPuan}{f.kriter_durumu === "demo" ? <small className="dct-puan-not">Demo</small> : null}</span>
+                            : <span className="dct-bekleniyor" title="Bu alan ve dönem için uzman onaylı resmî kriter seti yok">Kriter bekleniyor</span>}
+                        </td>
+                        <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
+                        <td className="crm-col-date" data-label="Tarih"><span>{gun}</span><small>{tarihTuru}{f.olusturan_ad ? ` · ${f.olusturan_ad}` : ""}</small></td>
                         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                         <MobilSatir href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
                           alt={[talep?.title ?? "Talep", durum === "teslim" ? `Ön puan: ${puanYazi}` : tarih]} />

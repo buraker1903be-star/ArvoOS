@@ -275,6 +275,25 @@ export function donemSecenekleri(bugun: string, adet = 4): string[] {
   return liste;
 }
 
+/*
+  Kriter seti dönemleri (14.12.2026): başvuru bağlantısı yalnızca gelecek
+  dönemleri sunar, ama başvurusu yapılmış ve değerlendirmesi süren önceki
+  dönem (ör. Aralık'ta Ekim dönemi) için de kriter seti gerekir; tablonun
+  ait olduğu dönem de çoğu zaman geçmiş bir dönemdir. Önceki iki dönem
+  listenin başına eklenir.
+*/
+export function kriterDonemSecenekleri(bugun: string, adet = 4): string[] {
+  const [yil, ay] = bugun.split("-").map(Number) as [number, number];
+  const onceki: string[] = [];
+  let y = yil; let a = ay >= 10 ? 10 : ay >= 3 ? 3 : 0;
+  if (a === 0) { y -= 1; a = 10; }
+  while (onceki.length < 2) {
+    onceki.unshift(`${y}-${String(a).padStart(2, "0")}`);
+    if (a === 10) a = 3; else { a = 10; y -= 1; }
+  }
+  return [...onceki, ...donemSecenekleri(bugun, adet).filter((d) => !onceki.includes(d))];
+}
+
 /** "2018-03-15" → "15.03.2018". Beyan ve döküm ekranlarında ISO gün yazılmasın; tanınmayan değer olduğu gibi döner. */
 export function gunYazisi(gun: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(gun ?? "");

@@ -322,8 +322,9 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
   );
 }
 
-const DURUM_ETIKETI = { esit: "Eşit", gerekceli: "Gerekçeli fark", acik: "Fark açık", girilmedi: "Girilmedi" } as const;
-const DURUM_TONU = { esit: "success", gerekceli: "info", acik: "danger", girilmedi: "warning" } as const;
+/* "Gerekçeli fark" da kabulü kapatır (14.12.2026): gerekçe kayıtta, fark yine açık. */
+const DURUM_ETIKETI = { esit: "Eşleşti", gerekceli: "Fark · gerekçe kayıtlı", acik: "Fark açık", girilmedi: "Girilmedi" } as const;
+const DURUM_TONU = { esit: "success", gerekceli: "danger", acik: "danger", girilmedi: "warning" } as const;
 const farkYazisi = (n: number | null) => (n === null ? "—" : n === 0 ? "0" : `${n > 0 ? "+" : "−"}${puanYazisi(Math.abs(n))}`);
 
 /*
@@ -331,10 +332,11 @@ const farkYazisi = (n: number | null) => (n === null ? "—" : n === 0 ? "0" : `
   Eskiden uzman tek bir toplam yazıyordu ve sistemin hesabıyla nerede
   ayrıştığı görünmüyordu. Artık uzman her maddeyi kendisi puanlar; ekran
   sistemin (onaylı setle sunucuda hesaplanan) puanıyla madde madde ve
-  toplamda karşılaştırır. Bir maddede fark varsa ya uzman puanı eşitlenir
-  ya da farkın gerekçesi yazılır; fark AÇIKKEN kabul kapalıdır (ekranda
-  düğme, veritabanında docentlik_degerlendirmeyi_kapat). Kabulden sonra
-  uzman hesabı değiştirilemez.
+  toplamda karşılaştırır. Kabul için her madde ve toplam BİREBİR eşleşmeli
+  (ekranda düğme, veritabanında docentlik_degerlendirmeyi_kapat). Gerekçe
+  farkı kayda alır, kabulü açmaz; eskiden 10 karakterlik bir gerekçe farkı
+  "kapalı" sayıp kabulü açıyordu. Kabulden sonra uzman hesabı
+  değiştirilemez.
 */
 function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: OnPuan; kars: Karsilastirma; uzmanGirer: boolean; demo: boolean }) {
   const duzenlenir = uzmanGirer && !f.kabul_at;
@@ -345,7 +347,7 @@ function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: On
         <thead><tr><th>Madde</th><th>Sistem</th><th>Uzman</th><th>Fark</th><th>Gerekçe</th><th>Durum</th></tr></thead>
         <tbody>
           {kars.satirlar.map((r) => (
-            <tr key={r.kod} data-durum={r.durum === "acik" || r.durum === "girilmedi" ? "eksik" : "tamam"}>
+            <tr key={r.kod} data-durum={r.durum === "esit" ? "tamam" : "eksik"}>
               <td data-label="Madde"><span className="crm-table-title">{r.ad}</span></td>
               <td data-label="Sistem">{puanYazisi(r.sistem)}</td>
               <td data-label="Uzman">
@@ -357,7 +359,7 @@ function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: On
               <td data-label="Fark" className="dct-puan">{farkYazisi(r.fark)}</td>
               <td data-label="Gerekçe">
                 {duzenlenir
-                  ? <Girdi etiket={`${r.ad} · fark gerekçesi`} etiketGizli name={`gerekce_${r.kod}`} maxLength={1000} defaultValue={r.gerekce ?? ""} placeholder="Fark varsa nedeni" />
+                  ? <Girdi etiket={`${r.ad} · fark gerekçesi`} etiketGizli name={`gerekce_${r.kod}`} maxLength={1000} defaultValue={r.gerekce ?? ""} placeholder="Fark varsa nedeni (kayda alınır)" />
                   : r.gerekce ?? "—"}
               </td>
               <td data-label="Durum"><DurumEtiketi ton={DURUM_TONU[r.durum]}>{DURUM_ETIKETI[r.durum]}</DurumEtiketi></td>
@@ -368,7 +370,7 @@ function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: On
             <td data-label="Sistem">{puanYazisi(kars.sistemToplam)}</td>
             <td data-label="Uzman">{kars.uzmanToplam !== null ? puanYazisi(kars.uzmanToplam) : "—"}</td>
             <td data-label="Fark" className="dct-puan">{farkYazisi(kars.toplamFark)}</td>
-            <td data-label="Gerekçe">{kars.acik ? `${kars.acik} madde açık` : "—"}</td>
+            <td data-label="Gerekçe">{kars.acik ? `${kars.acik} madde eşleşmiyor` : "—"}</td>
             <td data-label="Durum"><DurumEtiketi ton={kars.engel ? "warning" : "success"}>{kars.engel ? "Kabul kapalı" : "Kabule hazır"}</DurumEtiketi></td>
           </tr>
         </tbody>
@@ -378,7 +380,7 @@ function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: On
   return (
     <section className="panel-card dct-kart" aria-label="Uzman hesabı ve karşılaştırma">
       <h2>Uzman hesabı · sistemle karşılaştırma</h2>
-      <p className="dct-not" data-ton="bilgi">Sistem puanı, {p.kriter.ad} · sürüm {p.kriter.surum} ile sunucuda hesaplandı. Uzman her maddeyi belgelere bakarak puanlar; fark olan maddede ya puan eşitlenir ya da gerekçe (en az 10 karakter) yazılır. Puan farkı açıkken değerlendirme kabul edilemez.</p>
+      <p className="dct-not" data-ton="bilgi">Sistem puanı, {p.kriter.ad} · sürüm {p.kriter.surum} ile sunucuda hesaplandı. Uzman her maddeyi belgelere bakarak puanlar. Kabul için her madde ve toplam birebir eşleşmeli; farkın gerekçesi kayda alınır ama kabulü açmaz. Fark, sistem hesabı (beyan ya da kriter seti) düzeltilip yeniden puanlanarak ya da uzman hesabı düzeltilerek kapanır.</p>
       {duzenlenir ? (
         <form action={uzmanHesabiKaydet} className="panel-form kayit-formu dct-uzman-form">
           <input type="hidden" name="form_id" value={f.id} />
@@ -396,7 +398,7 @@ function UzmanKarsilastirmasi({ f, p, kars, uzmanGirer, demo }: { f: Form; p: On
         <p className="dct-not" data-ton="tamam">Değerlendirme kabul edildi · {f.kabul_ad ?? "Uzman"} · {istanbulDateTime(f.kabul_at, { dateStyle: "medium", timeStyle: "short" })}. Uzman hesabı artık değiştirilemez.</p>
       ) : uzmanGirer ? (
         <div className="dct-kabul">
-          {kabulEngeli ? <p className="dct-not" data-ton="bekliyor">Kabul kapalı: {kabulEngeli}</p> : <p className="dct-not" data-ton="tamam">Sistem ve uzman hesabı uzlaştı; değerlendirme kabul edilebilir.</p>}
+          {kabulEngeli ? <p className="dct-not" data-ton="bekliyor">Kabul kapalı: {kabulEngeli}</p> : <p className="dct-not" data-ton="tamam">Her madde ve toplam birebir eşleşti; değerlendirme kabul edilebilir.</p>}
           <form action={degerlendirmeyiKapat}>
             <input type="hidden" name="form_id" value={f.id} />
             <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kabul ediliyor…" kapali={Boolean(kabulEngeli)}>Değerlendirmeyi kabul et</GonderDugmesi>

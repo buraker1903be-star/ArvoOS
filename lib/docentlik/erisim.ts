@@ -1,4 +1,5 @@
 import "server-only";
+import { denemeSetiMi } from "./deneme-seti";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
@@ -100,6 +101,8 @@ export async function dogrulanmisKriterSeti(supabase: Supabase, kurumId: string,
   const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
     .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("donem", donem).eq("tur", "resmi").eq("durum", "dogrulandi").maybeSingle();
   if (error) throw new Error("Kriter seti okunamadı: " + error.message);
+  // Deneme seti (başka dönemin tablosu) gerçek adayı puanlamaz; veritabanı onayı da puanlamayı da reddeder, bu ikinci kapı.
+  if (data && denemeSetiMi(data as KriterSetiSatiri)) return null;
   return data ? setiOku(data as KriterSetiSatiri) : null;
 }
 

@@ -16,6 +16,27 @@
 .dct-durum { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 600; text-decoration: none; }
 .dct-durum[aria-current="page"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .dct-durum:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+/* Sayaç adın yanında ayrı bir hap: eskiden "Tümü3" diye bitişik okunuyordu (14.12.2026). */
+.dct-durum { gap: 8px; }
+.dct-durum-sayi { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dct-durum[aria-current="page"] .dct-durum-sayi { background: var(--primary); color: var(--surface); }
+
+/*
+  Aday listesi (14.12.2026): Aday sütunu geniş, ad tek satırda (eskiden
+  "Dr. Ayşe / Demir" iki satıra kırılıyordu); puan sütunları sağa hizalı,
+  eşit genişlikte rakamlarla.
+*/
+.dct-liste .dct-col-aday { width: 22%; }
+.dct-liste .dct-col-alan { width: 13%; }
+.dct-liste .dct-col-durum { width: 12%; }
+.dct-liste .dct-col-puan { width: 9%; }
+.dct-liste .dct-col-tarih { width: 13%; }
+.dct-liste .dct-col-ok { width: 32px; }
+.dct-aday-ad { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dct-aday-ad .crm-table-title { white-space: nowrap; }
+.dct-liste th.dct-sayi, .dct-liste td.dct-sayi { text-align: right; font-variant-numeric: tabular-nums; }
+.dct-liste td.dct-sayi .dct-puan { display: inline-flex; align-items: baseline; gap: 6px; }
+.dct-puan-not { color: var(--warning); font-size: 11px; font-weight: 700; }
 
 .dct-puan { font-variant-numeric: tabular-nums; }
 .dct-bekleniyor { color: var(--warning); font-weight: 600; }
@@ -43,22 +64,31 @@
 .dct-kriterler { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
 .dct-kriter-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dct-kriter-bas .dct-not { flex: 1 1 380px; }
-.dct-set-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.dct-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-r-kart, 12px); background: var(--surface); }
-.dct-set[data-durum="dogrulandi"] { border-color: color-mix(in srgb, var(--os5-basari) 40%, var(--line)); }
-.dct-set[data-durum="geri_cekildi"] { opacity: .75; }
-.dct-set-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink); font-size: var(--os5-fs-govde); }
-.dct-set-bas b { font-weight: 650; }
-/* Eskiden set adı başlıkla aynı satıra boşluksuz yapışıyordu ("Mart 2027Sağlık…"): alt satırda. */
-.dct-set-bas > div > small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
-/* .dct-set ile: kartın "p" kuralı (talep-bilgi) özgüllükte yeniyor, satır 14 px, içindeki not 12 px kalıyordu (14.12.2026). */
-.dct-set .dct-set-kaynak { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; overflow-wrap: anywhere; }
-.dct-set-kaynak a { color: var(--primary); }
+/*
+  Kriter seti tablosu (14.12.2026): Alan ve dönem / Sürüm / Durum / Kaynak /
+  İşlemler. Her set bir <tbody>: özet satırı + uyarı ve kural tablosu
+  satırı. Eskiden her set dört paragraflık bir karttı.
+*/
+.dct-set-tablo-kap { overflow-x: auto; }
+.dct-set-tablo { width: 100%; border-collapse: collapse; font-size: var(--os5-fs-govde); }
+.dct-set-tablo th { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; text-align: left; white-space: nowrap; }
+.dct-set-tablo td { padding: 10px; vertical-align: top; line-height: 1.4; }
+.dct-set-tablo tbody + tbody { border-top: 1px solid var(--line); }
+.dct-set-ozet td small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-set-ozet b { color: var(--ink); font-weight: 650; }
+.dct-set-tablo td.dct-set-surum { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.dct-set-etiketler { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dct-set-tablo td.dct-set-kaynak { color: var(--ink-soft); font-size: var(--os5-fs-meta); overflow-wrap: anywhere; }
+.dct-set-kaynak a { color: var(--primary); font-weight: 600; }
+.dct-set-tablo td.dct-set-islem { width: 1%; white-space: nowrap; }
+.dct-set-ayrinti-satir td { display: grid; gap: 8px; padding-top: 0; }
+.dct-set[data-durum="geri_cekildi"] .dct-set-ozet { opacity: .75; }
+.dct-set[data-tur="deneme"] .dct-set-ozet td:first-child { box-shadow: inset 3px 0 0 var(--muted); }
 .dct-set-ayrinti { font-size: var(--os5-fs-meta); color: var(--ink-soft); }
 .dct-set-ayrinti summary { cursor: pointer; color: var(--primary); font-weight: 600; }
 .dct-set-ayrinti ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
 .dct-set-ayrinti pre { max-height: 320px; margin: 8px 0 0; padding: 10px; overflow: auto; border-radius: var(--os5-kontrol-r); background: var(--surface-2); font-size: 12px; }
-.dct-set-belge-not { display: block; margin-top: 4px; color: var(--ink-soft); font-size: var(--os5-fs-meta); }
+.dct-set-belge-not { margin: 6px 0 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
 /* Madde/koşul → kaynak (bağlantı + sayfa): uzman onayında resmî belgeyle yan yana okunur. */
 .dct-kaynak-tablo { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--os5-fs-meta); }
 .dct-kaynak-tablo th { padding: 6px 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
@@ -166,6 +196,12 @@
   .dct-tablo .crm-data-table td small { flex: 1 0 100%; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
   .dct-tablo .crm-data-table td .os5-alan, .dct-tablo .crm-data-table td > div { flex: 1 1 auto; max-width: 60%; }
   .dct-karsilastirma .dct-sayi-girdi { width: 100%; }
+  .dct-set-tablo thead { display: none; }
+  .dct-set-tablo, .dct-set-tablo tbody, .dct-set-tablo tr { display: block; width: 100%; }
+  .dct-set-ozet td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; width: auto !important; padding: 4px 0; text-align: left !important; white-space: normal !important; }
+  .dct-set-ozet td::before { content: attr(data-label); color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+  .dct-set-ayrinti-satir td { padding: 6px 0 12px; }
+  .dct-set-tablo tbody { padding: 8px 0; }
   .dct-kural-tablo { min-width: 0; }
   .dct-kural-tablo thead { display: none; }
   .dct-kural-tablo, .dct-kural-tablo tbody, .dct-kural-tablo tr { display: block; width: 100%; }

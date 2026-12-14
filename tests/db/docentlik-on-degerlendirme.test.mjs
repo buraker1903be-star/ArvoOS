@@ -96,8 +96,11 @@ async function belgeleriYukle() {
 }
 
 /** Sahip taslak set açar, isteğe bağlı doğrular; set kimliği döner. */
-async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, kurallar = KURALLAR, pdf = true } = {}) {
+/* tabloDonemi: setin hazırlandığı ÜAK tablosunun dönemi; varsayılan setin kendi dönemi (başka dönemse Deneme seti). */
+async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, kurallar = KURALLAR, pdf = true, tabloDonemi = donem } = {}) {
   if (pdf) await belgeleriYukle();
+  const k = JSON.parse(kurallar);
+  if (k.belge) { k.belge.hazirlanan_donem = tabloDonemi; kurallar = JSON.stringify(k); }
   await rol(db, "authenticated", SAHIP);
   const { id } = await tek(`select public.docentlik_kriter_taslagi_kaydet($1,null,'Sağlık Bilimleri',$2,'Sağlık Bilimleri · ÜAK',$3::jsonb,$4) as id`, [KURUM, donem, kurallar, belge]);
   if (dogrula) await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
@@ -362,6 +365,25 @@ describe("doçentlik ön değerlendirme", () => {
     assert.equal((await db.query(`select url from public.docentlik_kriter_belgeleri`)).rows.length, 2, "kurum üyesi kaynağı okur");
   }));
 
+  /* 14.12.2026: Ekim 2026 tablosundan hazırlanan Mart 2027 seti Deneme'dir; onaylanamaz, gerçek adayı puanlayamaz. */
+  test("başka dönemin tablosundan hazırlanan resmî set (Deneme) onaylanamaz ve gerçek adayı puanlayamaz", () => islem(db, async () => {
+    await tohum();
+    const id = await olustur(SATIS);
+    await rol(db, "service_role");
+    await db.query(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x')`, [ANAHTAR]);
+    const deneme = await kriterSeti({ dogrula: false, tabloDonemi: "2026-10" });
+    await rol(db, "authenticated", SAHIP);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','${BELGE}',current_date,null)`, [deneme], /2026-10 döneminin tablosundan hazırlandı; Deneme setidir/);
+    await rol(db, "postgres");
+    assert.equal((await tek(`select private.arvo_docentlik_deneme_seti_mi(tur,donem,kurallar) as d from public.docentlik_kriter_setleri where id=$1`, [deneme])).d, true);
+    // Veritabanına elle "onaylı" yazılmış olsa bile puanlama reddeder.
+    await db.query(`update public.docentlik_kriter_setleri set durum='dogrulandi', dogrulayan_user_id=$2, dogrulama_at=now(), kaynak_adi='ÜAK x', kaynak_url='${BELGE}', kaynak_tarihi=current_date where id=$1`, [deneme, SAHIP]);
+    await rol(db, "service_role");
+    const puan = JSON.stringify({ kriter: { id: deneme }, toplam: 40, doktoraSonrasi: 30, maddeler: [{ kod: "m1", ad: "1. Uluslararası makale", sayilan: 30 }, { kod: "m5", ad: "5. Atıf", sayilan: 10 }] });
+    await reddedilir(db, `select public.docentlik_onayli_setle_puanla($1,$2,$3::jsonb,$4)`, [id, deneme, puan, SEF], /onayladığı kriter seti yok/);
+  }));
+
   test("bekleyen teslim onaylı setle yalnızca sunucuda puanlanır; uzman madde hesabı; fark açıkken kabul kapanmaz", () => islem(db, async () => {
     await tohum();
     const id = await olustur(SATIS);
@@ -394,21 +416,26 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, kaydet, [id, '{"m1":30,"m5":"on"}', "{}"], /0 ile 1000/);
     // Uzman Q dilimini farklı görüyor: m1 30 → 20. Fark açık, kabul kapanmaz.
     await db.query(kaydet, [id, '{"m1":20,"m5":10}', "{}"]);
-    await reddedilir(db, kapat, [id], /Puan farkı açık: 1\. Uluslararası makale/);
-    await db.query(kaydet, [id, '{"m1":20,"m5":10}', '{"m1":"kısa"}']);
-    await reddedilir(db, kapat, [id], /Puan farkı açık/);
+    await reddedilir(db, kapat, [id], /eşleşmiyor: 1\. Uluslararası makale/);
+    // 14.12.2026: gerekçe farkı KAYDA ALIR ama kabulü açmaz (eskiden ≥ 10 karakterlik gerekçe kapatıyordu).
+    await db.query(kaydet, [id, '{"m1":20,"m5":10}', '{"m1":"2. yayın JIF Q2, belge ekte; birim 20"}']);
+    await reddedilir(db, kapat, [id], /gerekçe farkı kayda alır, kabulü açmaz/);
+    await rol(db, "postgres");
+    assert.equal((await tek(`select uzman_gerekceler->>'m1' as g from public.docentlik_formlari where id=$1`, [id])).g, "2. yayın JIF Q2, belge ekte; birim 20");
+    await rol(db, "authenticated", SEF);
     await rol(db, "postgres");
     assert.equal((await tek(`select uzman_puan::text from public.docentlik_formlari where id=$1`, [id])).uzman_puan, "30.00", "uzman toplamı madde puanlarının toplamı");
     await reddedilir(db, `update public.docentlik_formlari set uzman_puan=40 where id=$1`, [id], /madde hesabından gelir/);
     await rol(db, "authenticated", SEF);
     await reddedilir(db, `select public.docentlik_uzman_puani_kaydet($1,40,'tek toplam')`, [id], /madde hesabından gelir/);
-    // Gerekçe yazılınca fark kapanır, kabul kapanır; sonra hesap değişmez.
-    await db.query(kaydet, [id, '{"m1":20,"m5":10}', '{"m1":"2. yayın JIF Q2, belge ekte; birim 20"}']);
+    // Her madde ve toplam birebir eşleşince kabul kapanır; sonra hesap değişmez.
+    await reddedilir(db, kapat, [id], /eşleşmiyor/);
+    await db.query(kaydet, [id, '{"m1":30.001,"m5":10}', '{"m1":"Belgeler yeniden incelendi; sistemle aynı"}']);
     await db.query(kapat, [id]);
     await reddedilir(db, kapat, [id], /zaten kabul/);
     await reddedilir(db, kaydet, [id, '{"m1":30,"m5":10}', "{}"], /kabul edilip kapatıldı/);
     await rol(db, "postgres");
-    assert.deepEqual(await tek(`select kabul_user_id, uzman_puan::text from public.docentlik_formlari where id=$1`, [id]), { kabul_user_id: SEF, uzman_puan: "30.00" });
+    assert.deepEqual(await tek(`select kabul_user_id, uzman_puan::text from public.docentlik_formlari where id=$1`, [id]), { kabul_user_id: SEF, uzman_puan: "40.00" });
     await reddedilir(db, `update public.docentlik_formlari set uzman_gerekceler='{}'::jsonb where id=$1`, [id], /Kabul edilen/);
 
     // Deneme (demo) formu: uzman hesabı girilir ama kabul kapanmaz.

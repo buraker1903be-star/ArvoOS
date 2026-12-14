@@ -26,10 +26,15 @@
 
   3. UZMAN HESABI. Eskiden uzman tek bir toplam giriyordu. Artık madde
      madde puan ve fark gerekçesi girer (uzman_maddeler, uzman_gerekceler);
-     uzman_puan bunların toplamıdır. Değerlendirme (kabul) yalnızca bütün
-     madde farkları kapalıysa kapanır: puan eşit ya da farkın gerekçesi
-     yazılı (≥ 10 karakter). Kapandıktan sonra uzman hesabı değişmez.
+     uzman_puan bunların toplamıdır. Değerlendirme (kabul) yalnızca her
+     madde VE toplam sistemle birebir eşleşirse kapanır; gerekçe farkı
+     kayda alır, kabulü açmaz. Kapandıktan sonra uzman hesabı değişmez.
      Kural lib/docentlik/karsilastirma.ts ile aynı.
+
+  4. DENEME SETİ. Başka bir dönemin ÜAK tablosundan hazırlanan resmî set
+     (kurallar.belge.hazirlanan_donem <> donem; ör. Ekim 2026 tablosuyla
+     Mart 2027 seti) onaylanamaz ve gerçek adayı puanlayamaz. Kural
+     lib/docentlik/deneme-seti.ts ile aynı.
 */
 
 -- 1. PDF sayfa metinleri ----------------------------------------------------------
@@ -197,7 +202,27 @@ revoke all on function private.arvo_docentlik_alinti_denetimi(uuid, jsonb) from 
 grant execute on function private.arvo_docentlik_alinti_denetimi(uuid, jsonb) to authenticated, service_role;
 
 /*
-  Onay. Gövde 20261214060010 ile aynı; eklenen tek adım alıntı denetimi:
+  Deneme seti: resmî set başka bir dönemin tablosundan hazırlandıysa
+  (kurallar.belge.hazirlanan_donem yazılı ve setin döneminden farklı).
+  Eskiden böyle bir set, dönem belgesi alanına eski dönemin adresi
+  yazılınca onaylanıp gerçek adayı puanlayabiliyordu.
+*/
+create or replace function private.arvo_docentlik_deneme_seti_mi(p_tur text, p_donem text, p_kurallar jsonb)
+returns boolean
+language sql
+immutable
+set search_path to ''
+as $function$
+  select p_tur = 'resmi'
+     and coalesce(p_kurallar->'belge'->>'hazirlanan_donem', '') ~ '^\d{4}-(03|10)$'
+     and (p_kurallar->'belge'->>'hazirlanan_donem') <> p_donem;
+$function$;
+revoke all on function private.arvo_docentlik_deneme_seti_mi(text, text, jsonb) from public, anon;
+grant execute on function private.arvo_docentlik_deneme_seti_mi(text, text, jsonb) to authenticated, service_role;
+
+/*
+  Onay. Gövde 20261214060010 ile aynı; eklenen iki adım: alıntı denetimi
+  ve deneme seti engeli. Alıntı denetimi:
   her kural yüklenen PDF'in gösterilen sayfasında geçen bir alıntıya bağlı
   olmalı. Eski "kaynaksız" denetimi (bağlantı + sayfa) yerinde kalıyor.
 */
@@ -225,6 +250,10 @@ begin
   end if;
   if s.tur = 'demo' then
     raise exception 'Demo kriter seti onaylanamaz; resmî ÜAK belgesinden bir set hazırlayın.' using errcode = 'check_violation';
+  end if;
+  if private.arvo_docentlik_deneme_seti_mi(s.tur, s.donem, s.kurallar) then
+    raise exception 'Bu set % döneminin tablosundan hazırlandı; Deneme setidir, onaylanamaz ve gerçek adayın puanında kullanılamaz.',
+      s.kurallar->'belge'->>'hazirlanan_donem' using errcode = 'check_violation';
   end if;
   if s.durum <> 'taslak' then
     raise exception 'Yalnızca taslak kriter seti doğrulanabilir.' using errcode = 'check_violation';
@@ -373,7 +402,7 @@ begin
   select * into s from public.docentlik_kriter_setleri
   where id = p_kriter_set and organization_id = f.organization_id;
   if s.id is null or s.tur <> 'resmi' or s.durum <> 'dogrulandi' or s.temel_alan <> f.temel_alan or s.donem <> f.donem
-     or s.dogrulayan_user_id is null then
+     or s.dogrulayan_user_id is null or private.arvo_docentlik_deneme_seti_mi(s.tur, s.donem, s.kurallar) then
     raise exception 'Bu alan ve dönem için atanmış uzmanın onayladığı kriter seti yok.' using errcode = 'check_violation';
   end if;
   if p_on_puan is null or jsonb_typeof(p_on_puan) <> 'object' or jsonb_typeof(p_on_puan->'maddeler') <> 'array'
@@ -467,8 +496,10 @@ grant execute on function public.docentlik_uzman_hesabi_kaydet(uuid, jsonb, json
 
 /*
   Değerlendirmeyi kabul edip kapat. Fark açıkken KAPANMAZ: her maddede
-  uzman puanı sistemle eşit (2 hane, 0,005 hoşgörü) ya da farkın gerekçesi
-  en az 10 karakter. Deneme (demo) formu kabul edilmez.
+  her madde VE toplam sistemle birebir eşit (2 haneye yuvarlı; 0,005
+  hoşgörü yalnızca kayan nokta için). Gerekçe farkı kayda alır, kabulü
+  açmaz (14.12.2026; eskiden ≥ 10 karakterlik gerekçe farkı kapatıyordu).
+  Deneme (demo) formu kabul edilmez.
 */
 create or replace function public.docentlik_degerlendirmeyi_kapat(p_form uuid)
 returns void
@@ -494,10 +525,13 @@ begin
   select string_agg(coalesce(m->>'ad', m->>'kod'), ', ') into v_acik
   from jsonb_array_elements(f.on_puan->'maddeler') m
   where (f.uzman_maddeler->>(m->>'kod')) is null
-     or (abs(round((f.uzman_maddeler->>(m->>'kod'))::numeric, 2) - round((m->>'sayilan')::numeric, 2)) > 0.005
-         and char_length(btrim(coalesce(f.uzman_gerekceler->>(m->>'kod'), ''))) < 10);
+     or abs(round((f.uzman_maddeler->>(m->>'kod'))::numeric, 2) - round((m->>'sayilan')::numeric, 2)) > 0.005;
   if v_acik is not null then
-    raise exception 'Puan farkı açık: %. Uzman puanını sistemle eşitleyin ya da farkın gerekçesini yazın.', v_acik using errcode = 'check_violation';
+    raise exception 'Sistem ve uzman puanı eşleşmiyor: %. Kabul için her madde birebir aynı olmalı; gerekçe farkı kayda alır, kabulü açmaz.', v_acik using errcode = 'check_violation';
+  end if;
+  if abs(round(coalesce(f.uzman_puan, -1)::numeric, 2) - round((f.on_puan->>'toplam')::numeric, 2)) > 0.005 then
+    raise exception 'Toplam puan eşleşmiyor (sistem %, uzman %). Kabul için toplam da birebir aynı olmalı.',
+      f.on_puan->>'toplam', f.uzman_puan using errcode = 'check_violation';
   end if;
   select coalesce(nullif(btrim(e.full_name), ''), u.email) into v_ad
   from auth.users u

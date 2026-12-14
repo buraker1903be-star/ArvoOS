@@ -2311,6 +2311,8 @@ insert into public.docentlik_form_baglantilari (form_id, anahtar)
 values ('abab7300-0000-4000-8000-000000000001', '${DOCENTLIK_SURESI_DOLMUS_ANAHTAR}') on conflict do nothing;
 -- 14.12.2026: GERÇEK (deneme olmayan) bir aday teslim etti ama alan + dönem için onaylı set yok → "Kriter
 -- doğrulaması bekleniyor". Kabul akışı: PDF'ten taslak → Selin onaylar → "Onaylı setle puanla" → uzman hesabı.
+-- Dönemi EKİM 2026: elimizdeki ÜAK tablosu o dönemin belgesi. Eskiden Mart 2027'ydi ve önizlemede Ekim 2026
+-- belgesiyle hazırlanan Mart 2027 seti onaylanıp gerçek adayı puanlıyordu; o set artık Deneme (onaylanamaz).
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)
@@ -2322,7 +2324,7 @@ insert into public.docentlik_formlari
   (id, organization_id, opportunity_id, aday_ad, aday_eposta, temel_alan, donem, son_gecerlilik,
    teslim, teslim_at, kriter_durumu, olusturan_user_id, olusturan_ad, created_at, updated_at)
 values ('abab7300-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d3', 'Dr. Elif Kaya', 'elif.kaya@ornek.test',
-  'Sağlık Bilimleri', '2027-03', now() + interval '10 days', '${beyan}'::jsonb, now() - interval '2 days', 'bekleniyor',
+  'Sağlık Bilimleri', '2026-10', now() + interval '10 days', '${beyan}'::jsonb, now() - interval '2 days', 'bekleniyor',
   '${AKADEMIK_SATIS}', 'Merve Arslan', now() - interval '4 days', now() - interval '2 days')
 on conflict (id) do nothing;
 `;

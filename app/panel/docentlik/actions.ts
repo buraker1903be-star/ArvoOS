@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
 import { kimlikMi } from "@/lib/kimlik";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
@@ -13,6 +14,7 @@ import { uzmanHesabiniOku } from "@/lib/docentlik/karsilastirma";
 import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
 import { pdfSayfaMetinleri } from "@/lib/pdf/sayfa-metni";
 import type { AdayBeyani } from "@/lib/docentlik/beyan";
+import { donemAdi } from "@/lib/docentlik/beyan";
 
 /*
   DOÇENTLİK HESAPLAYICISI · PANEL İŞLEMLERİ (13.12.2026, 20261213200910).
@@ -135,12 +137,15 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   }
   const id = metin(formData, "set_id", 80);
   if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
-  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem_belgesi_url,kurallar")
+  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem,donem_belgesi_url,kurallar")
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (okumaHatasi) throw new Error("Kriter seti okunamadı: " + okumaHatasi.message);
-  const s = set as { tur: string; durum: string; donem_belgesi_url: string | null; kurallar: unknown } | null;
+  const s = set as { tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown } | null;
   if (!s) throw new Error("Kriter seti bulunamadı.");
   if (s.tur === "demo") throw new Error("Demo kriter seti onaylanamaz; resmî ÜAK belgesinden bir set hazırlayın.");
+  // Başka dönemin tablosundan hazırlanan set Deneme'dir (veritabanı da reddeder: arvo_docentlik_deneme_seti_mi).
+  const deneme = denemeSetiAciklamasi(s);
+  if (deneme) throw new Error(`Deneme seti onaylanamaz: ${deneme}`);
   if (!s.donem_belgesi_url) throw new Error("Bu başvuru döneminin resmî belgesi henüz yayımlanmadı; set taslakta kalır.");
   const { kurallar } = kurallariDenetle(s.kurallar);
   const eksik = kurallar ? kaynaksizlar(kurallar) : ["kurallar"];
@@ -231,6 +236,9 @@ async function kriterTaslagiPdften__impl(formData: FormData): Promise<void> {
   if (ad.length < 3) throw new Error("Kriter setine bir ad verin.");
   const donemBelgesi = metin(formData, "donem_belgesi_url", 500);
   if (donemBelgesi && !/^https:\/\/\S+\.\S+/.test(donemBelgesi)) throw new Error("Dönem belgesinin adresi https ile başlamalı.");
+  /* Tablonun ait olduğu dönem (14.12.2026): başvuru döneminden farklıysa set Deneme olur (lib/docentlik/deneme-seti). */
+  const tabloDonemiDegeri = metin(formData, "tablo_donemi", 7) || donem;
+  if (!/^\d{4}-(03|10)$/.test(tabloDonemiDegeri)) throw new Error("Tablonun ait olduğu dönemi seçin.");
   const toplam = ["tablo_pdf", "kilavuz_pdf"].reduce((t, a) => t + ((formData.get(a) as File | null)?.size ?? 0), 0);
   if (toplam > PDF_TOPLAM_SINIR) throw new Error("PDF'lerin toplamı 5 MB'ı geçmemeli.");
   const belgeler = [await pdfOku(formData, "tablo_pdf", "tablo_url", true), await pdfOku(formData, "kilavuz_pdf", "kilavuz_url", false)]
@@ -252,7 +260,7 @@ async function kriterTaslagiPdften__impl(formData: FormData): Promise<void> {
   const kilavuz = belgeler[1];
   const taslak: KriterKurallari = {
     ...kurallar,
-    belge: { ad: tablo.ad, tablo_url: tablo.url, ...(kilavuz ? { kilavuz_url: kilavuz.url } : {}), not: `ArvoAI ile ${belgeler.length} PDF'ten çıkarıldı; uzman her kuralı sayfasındaki alıntıyla karşılaştırmalı.` },
+    belge: { ad: tablo.ad, tablo_url: tablo.url, ...(kilavuz ? { kilavuz_url: kilavuz.url } : {}), hazirlanan_donem: tabloDonemiDegeri, not: `ArvoAI ile ${belgeler.length} PDF'ten çıkarıldı; uzman her kuralı sayfasındaki alıntıyla karşılaştırmalı.` },
     cikarim: {
       saglayici: cikti.saglayici, model: cikti.model, tarih: new Date().toISOString(),
       pdfler: belgeler.map((b) => ({ url: b.url, ad: b.ad, sha256: b.sha256, sayfa_sayisi: b.sayfalar.length })),
@@ -265,9 +273,10 @@ async function kriterTaslagiPdften__impl(formData: FormData): Promise<void> {
   });
   if (error) throw new Error(error.message);
   revalidatePath("/panel/docentlik");
-  await flashSuccess(denetim.sorunlu
+  const denemeNotu = tabloDonemiDegeri !== donem ? ` · ${donemAdi(tabloDonemiDegeri)} tablosundan: Deneme seti, gerçek adayda kullanılmaz` : "";
+  await flashSuccess((denetim.sorunlu
     ? `Taslak çıkarıldı: ${denetim.tamam} kural doğrulandı, ${denetim.sorunlu} kural işaretli (onaydan önce düzeltin)`
-    : `Taslak çıkarıldı: ${denetim.tamam} kuralın hepsi sayfa, bent ve alıntıyla doğrulandı; uzman onayı bekliyor`);
+    : `Taslak çıkarıldı: ${denetim.tamam} kuralın hepsi sayfa, bent ve alıntıyla doğrulandı; uzman onayı bekliyor`) + denemeNotu);
 }
 export async function kriterTaslagiPdften(formData: FormData) {
   return runPanelAction(() => kriterTaslagiPdften__impl(formData));
