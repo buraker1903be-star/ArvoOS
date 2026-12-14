@@ -302,6 +302,15 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
     };
   }, [open, yiginKimligi]);
   const ustte = useSyncExternalStore(yiginaAbone, () => !acikYigin.length || acikYigin[acikYigin.length - 1] === yiginKimligi, () => true);
+  /*
+    Yığındaki sıra katmanı da belirler (14.12.2026). Eskiden bütün açık
+    çekmeceler aynı z-index'teydi ve üstte olan, DOM'da sonra gelen
+    oluyordu. Bir çekmece ötekinin İÇİNDE yazıldığında (iş detayındaki mesaj
+    çekmecesinin başlığında "Müşteriye sor") iç portal dıştakinden ÖNCE
+    eklendiği için açılan soru formu mesaj çekmecesinin arkasında kalıyor,
+    tıklamaları alttaki çekmecenin perdesi yutuyordu.
+  */
+  const yiginSirasi = useSyncExternalStore(yiginaAbone, () => acikYigin.lastIndexOf(yiginKimligi), () => -1);
 
   /* Klavye penceredeyken dışarı kaçmasın (components/odak-tuzagi). */
   /*
@@ -390,7 +399,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
   }, [open, yiginKimligi]);
 
   const drawer = (
-    <div ref={kokRef} className={open ? "panel-drawer-root open" : "panel-drawer-root"} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
+    <div ref={kokRef} className={open ? "panel-drawer-root open" : "panel-drawer-root"} style={open && yiginSirasi > 0 ? { zIndex: 1010 + yiginSirasi } : undefined} aria-hidden={!open} data-yerlesim={yerlesim === "sag" ? "sag" : undefined}>
       <button className="panel-drawer-backdrop" type="button" aria-label="Pencereyi kapat" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
       {/* tabIndex -1: açılışta odak buraya alınır, ilk Tab pencerenin
           kendi ilk alanına geçer. */}
