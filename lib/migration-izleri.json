@@ -791,5 +791,26 @@
         "sutun": "deneme"
       }
     ]
+  },
+  {
+    "migration": "20261214060010_docentlik_kriter_onay_atamasi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_uzmanlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_uzmani_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_uzmani_ata"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      }
+    ]
   }
 ]

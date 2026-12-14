@@ -6,8 +6,8 @@ import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { donemAdi } from "@/lib/docentlik/beyan";
 import { kaynaksizlar, kurallariDenetle, type Kaynak, type KriterKurallari } from "@/lib/docentlik/puan";
-import { DEMO_ETIKETI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
-import { kriterSetiniDogrula, kriterTaslagiKaydet } from "./actions";
+import { DEMO_ETIKETI, type KriterSetiSatiri, type KriterUzmani } from "@/lib/docentlik/erisim";
+import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterUzmaniAta } from "./actions";
 import "../components/kayit-formu.css";
 import "./docentlik.css";
 
@@ -48,11 +48,13 @@ function KaynakBaglantisi({ k }: { k?: Kaynak }) {
   tarihi 25.11.2026"); o eşikler burada güncel kural sayılmaz, yalnızca
   taslağın başlangıcı olabilir.
 */
-export function KriterSetleri({ setler, duzenleyebilir, onaylayabilir, temelAlanlar, donemler }: {
+export function KriterSetleri({ setler, duzenleyebilir, onaylayabilir, uzmanlar, atanabilir, temelAlanlar, donemler }: {
   setler: KriterSetiSatiri[];
   duzenleyebilir: boolean;
-  /** Yetkili uzman (crm.docentlik.uzman): resmî seti onaylar. */
+  /** Oturumdaki kişi kurumun AÇIKÇA atadığı kriter onay uzmanı mı (rol yetmez). */
   onaylayabilir: boolean;
+  uzmanlar: KriterUzmani[];
+  atanabilir: { user_id: string; ad: string }[];
   temelAlanlar: string[];
   donemler: { deger: string; ad: string }[];
 }) {
@@ -65,6 +67,7 @@ export function KriterSetleri({ setler, duzenleyebilir, onaylayabilir, temelAlan
         </p>
         {duzenleyebilir ? <TaslakCekmecesi baslik="Yeni kriter seti" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={ornek ?? null} yeni /> : null}
       </div>
+      <UzmanAtamalari uzmanlar={uzmanlar} atanabilir={atanabilir} atayabilir={duzenleyebilir} />
       {setler.length ? (
         <ul className="dct-set-liste">
           {setler.map((s) => {
@@ -116,6 +119,7 @@ export function KriterSetleri({ setler, duzenleyebilir, onaylayabilir, temelAlan
                   </details>
                 ) : <p className="dct-not" data-ton="bekliyor">Kurallar okunamıyor; bu set onaylanamaz.</p>}
                 {s.durum === "taslak" && s.tur === "resmi" && engel ? <p className="dct-not" data-ton="bekliyor">Onaylanamaz: {engel}</p> : null}
+                {s.durum === "taslak" && s.tur === "resmi" && !engel && !onaylayabilir ? <p className="dct-not" data-ton="bekliyor">Onay bekliyor: yalnızca atanmış kriter onay uzmanı onaylayabilir.</p> : null}
                 {duzenleyebilir || (onaylayabilir && !engel && s.durum === "taslak") ? (
                   <div className="dct-set-eylem">
                     {duzenleyebilir && s.durum === "taslak" ? <TaslakCekmecesi baslik="Taslağı düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /> : null}
@@ -129,6 +133,47 @@ export function KriterSetleri({ setler, duzenleyebilir, onaylayabilir, temelAlan
         </ul>
       ) : <div className="dct-bos-durum"><b>Kriter seti yok</b><p>Yönetici resmî ÜAK belgesinden bir taslak hazırlayıp yetkili uzman onaylayana kadar teslimler “Kriter doğrulaması bekleniyor” olarak kalır.</p></div>}
     </section>
+  );
+}
+
+/*
+  Kriter onay uzmanları (14.12.2026). Eskiden onayı rol veriyordu; artık
+  kurum, resmî seti yayımlayabilecek kişiyi ADIYLA atar. Kurum Sahibi de
+  atanmadıkça onaylayamaz ama kendini atayabilir (kilitlenme yok).
+*/
+function UzmanAtamalari({ uzmanlar, atanabilir, atayabilir }: { uzmanlar: KriterUzmani[]; atanabilir: { user_id: string; ad: string }[]; atayabilir: boolean }) {
+  return (
+    <div className="dct-uzmanlar" aria-label="Kriter onay uzmanları">
+      <div className="dct-uzmanlar-bas">
+        <b>Kriter onay uzmanları</b>
+        <small>Resmî kriter setini yalnızca burada adıyla atanan kişi onaylar; rol tek başına onay yetkisi vermez.</small>
+      </div>
+      {uzmanlar.length ? (
+        <ul className="dct-uzman-liste">
+          {uzmanlar.map((u) => (
+            <li key={u.user_id}>
+              <span>{u.uzman_ad ?? "Personel"}<small>{u.atayan_ad ? `Atayan ${u.atayan_ad}` : ""}{u.created_at ? ` · ${istanbulDateTime(u.created_at, { dateStyle: "medium" })}` : ""}</small></span>
+              {atayabilir ? (
+                <form action={kriterUzmaniAta}>
+                  <input type="hidden" name="user_id" value={u.user_id} />
+                  <input type="hidden" name="islem" value="kaldir" />
+                  <GonderDugmesi className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} bekleyenEtiket="Kaldırılıyor…">Kaldır</GonderDugmesi>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="dct-not" data-ton="bekliyor">Atanmış kriter onay uzmanı yok: hiçbir resmî set onaylanamaz.</p>}
+      {atayabilir && atanabilir.length ? (
+        <form action={kriterUzmaniAta} className="dct-uzman-ata">
+          <Secim etiket="Uzman ata" name="user_id" required defaultValue="">
+            <option value="">Personel seçin</option>
+            {atanabilir.map((k) => <option key={k.user_id} value={k.user_id}>{k.ad}</option>)}
+          </Secim>
+          <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Atanıyor…">Uzman olarak ata</GonderDugmesi>
+        </form>
+      ) : null}
+    </div>
   );
 }
 

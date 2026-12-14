@@ -2223,6 +2223,11 @@ values
    'Sağlık Bilimleri · ÜAK Tablo 10 (2026 Ekim tablosundan)', '${resmi}'::jsonb, 'taslak', 'resmi', null,
    '${AKADEMIK_YONETICI}', now() - interval '1 day', now() - interval '1 day')
 on conflict (id) do nothing;
+-- Kriter onay uzmanı AÇIK atamayla (20261214060010): Selin (şef) atanmış, Deniz (Kurum Sahibi) atanmamış —
+-- rol tek başına onay vermiyor. Mart 2027 seti dönem belgesi olmadığı için Selin'e de kapalı.
+insert into public.docentlik_kriter_uzmanlari (organization_id, user_id, uzman_ad, atayan_user_id, atayan_ad, created_at)
+values ('${AKADEMIK}', '${AKADEMIK_SEF}', 'Selin Aydın', '${AKADEMIK_YONETICI}', 'Deniz Yılmaz', now() - interval '1 day')
+on conflict do nothing;
 insert into public.crm_opportunities
   (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
    source, assigned_employee_id, created_by, created_at, updated_at, request_details)

@@ -22,6 +22,10 @@
      dönem belgesi ve madde kaynağı olmadan onaylanamaz; onayı yetkili
      uzman (manager dahil) verir, satış üyesi veremez. Deneme işareti
      sonradan değişmez.
+  8. (20261214060010) Onay rolden gelmez: atanmamış Kurum Sahibi ve şef
+     onaylayamaz; atamayı yalnızca owner/admin yapar, operasyoncu ve dış
+     kişi atanamaz; istemci tabloya kendini yazamaz; atama kaldırılınca
+     onay yeniden kapanır.
 */
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -77,6 +81,7 @@ const olustur = async (kullanici, { gun = 14, anahtar = ANAHTAR, firsat = FIRSAT
 async function kriterSeti({ dogrula = true, donem = "2027-03", belge = BELGE, kurallar = KURALLAR } = {}) {
   await rol(db, "authenticated", SAHIP);
   const { id } = await tek(`select public.docentlik_kriter_taslagi_kaydet($1,null,'Sağlık Bilimleri',$2,'Sağlık Bilimleri · ÜAK',$3::jsonb,$4) as id`, [KURUM, donem, kurallar, belge]);
+  if (dogrula) await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
   if (dogrula) await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK Doçentlik Başvuru Şartları — Sağlık Bilimleri','https://www.uak.gov.tr/ornek',$2::date,'Madde madde karşılaştırıldı')`, [id, "2026-11-01"]);
   return id;
 }
@@ -220,7 +225,7 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, `select * from public.docentlik_formlari`, [], /permission denied/);
   }));
 
-  test("demo set onaylanamaz, yalnızca deneme formunu puanlar; resmî set dönem belgesi ve madde kaynağı olmadan onaylanamaz; onay yetkili uzmanda", () => islem(db, async () => {
+  test("demo set onaylanamaz, yalnızca deneme formunu puanlar; resmî set dönem belgesi ve madde kaynağı olmadan onaylanamaz; onay atanmış uzmanda", () => islem(db, async () => {
     await tohum();
     await rol(db, "postgres");
     const { id: demo } = await tek(`insert into public.docentlik_kriter_setleri (organization_id,temel_alan,donem,surum,ad,kurallar,tur)
@@ -228,6 +233,8 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, `update public.docentlik_kriter_setleri set durum='dogrulandi', kaynak_adi='x x', kaynak_url='https://a.b', kaynak_tarihi=current_date, dogrulama_at=now(), donem_belgesi_url='https://a.b' where id=$1`, [demo], /demo_check/);
     await reddedilir(db, `update public.docentlik_kriter_setleri set tur='resmi' where id=$1`, [demo], /türü değiştirilemez/);
     await rol(db, "authenticated", SAHIP);
+    // Sahip kendini kriter onay uzmanı atar: aşağıdaki retler atamadan değil, setin kendisinden.
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
     await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [demo], /Demo kriter seti onaylanamaz/);
 
     // Dönem belgesi yayımlanmadı: resmî set taslakta kalır.
@@ -254,14 +261,47 @@ describe("doçentlik ön değerlendirme", () => {
     const bildirim = await tek(`select message from public.notifications where metadata->>'form_id'=$1`, [deneme]);
     assert.match(bildirim.message, /deneme formu, demo puan/);
 
-    // Onay: satış üyesi veremez, şef (yetkili uzman) verir.
+    // Onay: satış üyesi ve ATANMAMIŞ şef veremez; sahip şefi atayınca şef verir.
     const resmi = await kriterSeti({ dogrula: false });
     await rol(db, "authenticated", SATIS);
-    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [resmi], /yetkili uzman/);
+    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [resmi], /kriter onay uzmanı/);
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_setini_dogrula($1,'ÜAK','https://www.uak.gov.tr/x',current_date,null)`, [resmi], /kriter onay uzmanı/);
+    await rol(db, "authenticated", SAHIP);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SEF]);
     await rol(db, "authenticated", SEF);
     await db.query(`select public.docentlik_kriter_setini_dogrula($1,'ÜAK Sağlık Bilimleri',$2,current_date,'Madde madde karşılaştırıldı')`, [resmi, BELGE]);
     await rol(db, "postgres");
     assert.deepEqual(await tek(`select durum, dogrulayan_user_id from public.docentlik_kriter_setleri where id=$1`, [resmi]), { durum: "dogrulandi", dogrulayan_user_id: SEF });
     await reddedilir(db, `update public.docentlik_kriter_setleri set donem_belgesi_url=null where id=$1`, [resmi], /değiştirilemez/);
+  }));
+
+  test("onay rolden gelmez: atanmamış sahip onaylayamaz; atamayı yalnızca yönetici yapar; kaldırılınca onay kapanır", () => islem(db, async () => {
+    await tohum();
+    const set = await kriterSeti({ dogrula: false });
+    const onayla = `select public.docentlik_kriter_setini_dogrula($1,'ÜAK Sağlık Bilimleri','${BELGE}',current_date,null)`;
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, onayla, [set], /kriter onay uzmanı/);
+    // Atama: satış ve şef yapamaz; operasyoncu ve başka kurumun kişisi atanamaz.
+    await rol(db, "authenticated", SATIS);
+    await reddedilir(db, `select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SATIS], /yalnızca yönetici/);
+    await rol(db, "authenticated", SEF);
+    await reddedilir(db, `select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SEF], /yalnızca yönetici/);
+    await reddedilir(db, `insert into public.docentlik_kriter_uzmanlari (organization_id,user_id) values ($1,$2)`, [KURUM, SEF], /permission denied/);
+    await rol(db, "authenticated", SAHIP);
+    await reddedilir(db, `select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, OPS], /Operasyon rolündeki/);
+    await reddedilir(db, `select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, DIS], /etkin üyesi değil/);
+    // Sahip KENDİNİ atayabilir (kilitlenme yok), sonra onaylar.
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+    await rol(db, "authenticated", SATIS);
+    assert.deepEqual((await db.query(`select user_id, atayan_user_id from public.docentlik_kriter_uzmanlari`)).rows, [{ user_id: SAHIP, atayan_user_id: SAHIP }], "üye kimin onaylayabildiğini görür");
+    // Atama kaldırılınca onay yeniden kapanır.
+    await rol(db, "authenticated", SAHIP);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,false)`, [KURUM, SAHIP]);
+    await reddedilir(db, onayla, [set], /kriter onay uzmanı/);
+    await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);
+    await db.query(onayla, [set]);
+    await rol(db, "postgres");
+    assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [set])).durum, "dogrulandi");
   }));
 });

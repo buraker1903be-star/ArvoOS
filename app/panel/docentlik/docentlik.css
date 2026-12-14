@@ -112,3 +112,13 @@
 .dct-beyan div { display: grid; gap: 2px; min-width: 0; }
 .dct-beyan dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
 .dct-beyan dd { margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Kriter onay uzmanları: onay rolden değil açık atamadan (14.12.2026). */
+.dct-uzmanlar { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+.dct-uzmanlar-bas { display: grid; gap: 2px; font-size: var(--os5-fs-govde); }
+.dct-uzmanlar-bas small { color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-uzman-liste { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dct-uzman-liste li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--os5-fs-govde); }
+.dct-uzman-liste li small { display: block; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-uzman-ata { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.dct-uzman-ata > :first-child { width: min(320px, 100%); }

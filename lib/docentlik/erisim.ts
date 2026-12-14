@@ -123,3 +123,18 @@ export async function puanlamaSeti(supabase: Supabase, kurumId: string, temelAla
   const set = data ? setiOku(data as KriterSetiSatiri) : null;
   return set ? { set, demo: true } : null;
 }
+
+export type KriterUzmani = { user_id: string; uzman_ad: string | null; atayan_ad: string | null; created_at: string };
+
+/*
+  Kriter onay uzmanları (14.12.2026, 20261214060010): onayı ROL değil
+  açık atama verir. Eskiden owner/admin/manager olan herkes onaylayabiliyordu.
+  Okuma düşerse fırlatır: "kimse atanmamış" sanılıp onay düğmesi gizlenmesi
+  bir şey, atanmış biri varken "atanmamış" yazmak başka bir yanlış.
+*/
+export async function kriterUzmanlari(supabase: Supabase, kurumId: string): Promise<KriterUzmani[]> {
+  const { data, error } = await supabase.from("docentlik_kriter_uzmanlari").select("user_id,uzman_ad,atayan_ad,created_at")
+    .eq("organization_id", kurumId).order("created_at");
+  if (error) throw new Error("Kriter onay uzmanları okunamadı: " + error.message);
+  return (data ?? []) as KriterUzmani[];
+}

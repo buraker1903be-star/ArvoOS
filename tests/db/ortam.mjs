@@ -144,6 +144,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   // 13.12.2026: Doçentlik ön değerlendirme (kurum ayarı, sürümlü ve doğrulanan kriter setleri, adaya özel süreli form, sunucuda ön puan, ayrı uzman puanı, belge kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261213200910_docentlik_on_degerlendirme.sql",
   "20261213213533_docentlik_demo_ve_resmi_kaynak.sql",
+  // 14.12.2026: kriter seti onayı rol yerine açık atamaya bağlı (docentlik_kriter_uzmanlari). Canlıya UYGULANMADI.
+  "20261214060010_docentlik_kriter_onay_atamasi.sql",
 ];
 
 /*

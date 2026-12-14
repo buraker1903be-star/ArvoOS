@@ -4,7 +4,7 @@ import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
-import { docentlikBaglami, KRITER_SUTUNLARI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
+import { docentlikBaglami, KRITER_SUTUNLARI, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { donemAdi, donemSecenekleri, TEMEL_ALANLAR } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, FORM_SEKMELERI, formDurumu, formSekmesi, type FormSekmesi } from "@/lib/docentlik/form-durumu";
 import { puanYazisi } from "@/lib/docentlik/puan";
@@ -37,7 +37,7 @@ type FormSatiri = {
 export default async function DocentlikSayfasi({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const parametreler = await searchParams;
   const context = await docentlikBaglami("crm.docentlik.kullan");
-  const { supabase, membership, izin } = context;
+  const { supabase, membership, izin, userId } = context;
   const kurum = membership.organization_id;
   const kriterSekmesi = parametreler.sekme === "kriterler";
   const secili: FormSekmesi = formSekmesi(parametreler.durum);
@@ -77,6 +77,17 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const dogrulanmis = new Set(setler.filter((s) => s.tur === "resmi" && s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
   const demolar = new Set(setler.filter((s) => s.tur === "demo" && s.durum === "taslak").map((s) => `${s.temel_alan}|${s.donem}`));
 
+  // Kriter onay uzmanları (açık atama) ve atanabilecek kişiler (yalnızca atama yetkisi olana).
+  const uzmanlar = kriterSekmesi ? await kriterUzmanlari(supabase, kurum) : [];
+  let atanabilir: { user_id: string; ad: string }[] = [];
+  if (kriterSekmesi && izin("crm.docentlik.kriter")) {
+    const { data: kisiler, error: kisiHatasi } = await supabase.from("hr_employees").select("user_id,full_name")
+      .eq("organization_id", kurum).eq("employment_status", "active").not("user_id", "is", null).order("full_name");
+    if (kisiHatasi) throw new Error("Personel okunamadı: " + kisiHatasi.message);
+    atanabilir = ((kisiler ?? []) as { user_id: string; full_name: string | null }[])
+      .filter((k) => !uzmanlar.some((u) => u.user_id === k.user_id)).map((k) => ({ user_id: k.user_id, ad: k.full_name ?? "Personel" }));
+  }
+
   // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
   const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
     .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300);
@@ -114,7 +125,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       ]} />
 
       {kriterSekmesi ? (
-        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={izin("crm.docentlik.uzman")} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
+        <KriterSetleri setler={setler} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">

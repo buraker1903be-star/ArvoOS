@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flashSuccess, runPanelAction } from "@/lib/panel-action";
 import { kimlikMi } from "@/lib/kimlik";
-import { docentlikBaglami } from "@/lib/docentlik/erisim";
+import { docentlikBaglami, kriterUzmanlari } from "@/lib/docentlik/erisim";
 import { kaynaksizlar, kurallariDenetle } from "@/lib/docentlik/puan";
 
 /*
@@ -115,13 +115,18 @@ export async function kriterTaslagiKaydet(formData: FormData) {
 }
 
 /*
-  Uzman onayı. Eskiden kriter düzenleme yetkisiyle (owner/admin) ve yalnızca
-  kaynak adı + adresiyle onaylanıyordu. Artık yetkili uzman
-  (crm.docentlik.uzman) onaylar; demo set, dönem belgesi girilmemiş set ve
-  kaynağı eksik maddesi olan set burada da (veritabanında da) reddedilir.
+  Kriter seti onayı. Eskiden önce kriter düzenleme yetkisi (owner/admin),
+  sonra rol (crm.docentlik.uzman: owner/admin/manager) yetiyordu. Artık
+  YALNIZCA kurumun açıkça atadığı kriter onay uzmanı onaylar (Kurum Sahibi
+  dahil, atanmadıkça). Kontrol burada ve veritabanında
+  (private.arvo_docentlik_kriter_uzmani_mi); demo set, dönem belgesi
+  girilmemiş set ve kaynağı eksik maddesi olan set ikisinde de reddedilir.
 */
 async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
-  const { supabase, membership } = await docentlikBaglami("crm.docentlik.uzman");
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.kullan");
+  if (!(await kriterUzmanlari(supabase, membership.organization_id)).some((u) => u.user_id === userId)) {
+    throw new Error("Kriter setini yalnızca kurumun atadığı kriter onay uzmanı onaylayabilir.");
+  }
   const id = metin(formData, "set_id", 80);
   if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
   const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem_belgesi_url,kurallar")
@@ -149,4 +154,19 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
 }
 export async function kriterSetiniDogrula(formData: FormData) {
   return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır");
+}
+
+/* Kriter onay uzmanı ata / kaldır: yönetim kararı (crm.docentlik.kriter, RLS'te owner/admin). */
+async function kriterUzmaniAta__impl(formData: FormData): Promise<void> {
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kriter");
+  const kisi = metin(formData, "user_id", 80);
+  if (!kimlikMi(kisi)) throw new Error("Atanacak kişiyi seçin.");
+  const ata = formData.get("islem") !== "kaldir";
+  const { error } = await supabase.rpc("docentlik_kriter_uzmani_ata", { p_organization: membership.organization_id, p_user: kisi, p_ata: ata });
+  if (error) throw new Error(error.message);
+  revalidatePath("/panel/docentlik");
+  await flashSuccess(ata ? "Kriter onay uzmanı atandı" : "Kriter onay uzmanlığı kaldırıldı");
+}
+export async function kriterUzmaniAta(formData: FormData) {
+  return runPanelAction(() => kriterUzmaniAta__impl(formData));
 }
