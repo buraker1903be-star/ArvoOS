@@ -76,6 +76,15 @@ const nextConfig: NextConfig = {
         },
       }
     : {}),
+  /*
+    TESLİM PAKETİ YAZI TİPİ (14.12.2026). PDF'e gömülen yazı tipi rota
+    çalışırken diskten okunuyor (lib/teslim-paketi/yazi-tipi-yukle.ts); dosya
+    hiçbir modülde import edilmediği için izleyici onu dağıtıma koymaz ve
+    rota canlıda "dosya yok" ile düşerdi. Yolu açıkça ekliyoruz.
+  */
+  outputFileTracingIncludes: {
+    "/panel/operations/\\[id\\]/teslim-paketi": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",

@@ -318,6 +318,18 @@ html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
   --os5-odak-halka:0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
   --os5-hata:var(--danger);
   --os5-hata-zemin:var(--danger-soft);
+  /*
+    ARVOLAB MARKA DÜĞMESİ (14.12.2026, iş detayı "ArvoLab ile yaz ▾").
+    Zemin ArvoLab logosundaki "Lab" yeşili, yazı logodaki "Arvo"
+    laciverti; kaynak ArvoLab app/styles/tokens.css (--accent-500 #6f9548
+    "logo yeşili", --brand-800 #002045 "logo laciverti"). Beyaz yazı bu
+    yeşilde 3,5:1 kalıyor (AA'nın altında); lacivert 4,7:1, üzerine
+    gelinmiş açık tonda 5,8:1. Koyu temada da aynı değerler: düğme kendi
+    zeminini taşıyor, sayfa zeminine dayanmıyor.
+  */
+  --os5-arvolab-lab:#6f9548;
+  --os5-arvolab-lab-hover:#7ea657;
+  --os5-arvolab-yazi:#002045;
   --os5-fs-govde:14px;
   --os5-fs-meta:12px;
   --os5-sure-hizli:120ms;

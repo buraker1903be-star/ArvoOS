@@ -31,7 +31,7 @@ import { MarkCustomerMessagesRead } from "./mark-messages-read";
 import { KanalDugmesi } from "../../crm/kayit-detay/kanal-dugmesi";
 import { ozetZamani } from "../../crm/kayit-detay/akis-kanallari";
 import { MusteriSohbeti } from "./musteri-sohbet";
-import { ArvolabKarti } from "./arvolab-karti";
+import { ArvolabDugmesi } from "./arvolab-dugmesi";
 import { AnindaForm, AnindaYedek } from "./aninda";
 import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
 import { TEAM_BUCKET } from "../team-files-shared";
@@ -529,6 +529,11 @@ export default async function OperationDetailPage({
               </form>
             </PanelDrawer>
           ) : null}
+          {/* "ArvoLab ile yaz ▾" termin düğmesinin hemen yanında (14.12.2026, arvolab-dugmesi.tsx); lisans yoksa ya da takipçiyse çizilmez. */}
+          <Suspense fallback={null}>
+            <ArvolabDugmesi organizationId={organizationId} isId={workflow.id} takip={takip} isAdi={formatSubject(workflow.title)}
+              musteriBaglantisi={contract?.tracking_code && takipAdresi ? `${takipAdresi}?code=${encodeURIComponent(contract.tracking_code)}` : null} />
+          </Suspense>
           {canArchive && workflow.status === "completed" ? (
             <form action={archiveWorkflow}>
               <input type="hidden" name="workflow_id" value={workflow.id} />
@@ -682,6 +687,11 @@ export default async function OperationDetailPage({
         (≤760 px) dört kart tek sütunda alt alta, sayfa parmakla doğal
         kayar (08.12.2026). 07.12–08.12 arasında telefonda üstte bir kart
         seçici vardı ve aynı anda tek kart görünüyordu.
+        14.12.2026: dört karta geri dönüldü (kurum sahibinin 7f397dce
+        önizlemesindeki İŞ-1004 çizimi). 13–14.12 arasında "Müşteri
+        soruları" ve "ArvoLab çalışması" ayrı kartlardı ve düzeni altıya
+        çıkarıyordu: sorular Müşteri mesajları çekmecesine ("Müşteriye
+        sor"), ArvoLab başlıktaki "ArvoLab ile yaz ▾" düğmesine taşındı.
         Eskiden (v5) sayfa uzuyordu, telefonda dört kart alt alta diziliyordu
         ve İş bilgileri kartının altında "Evrak teslimi" düğmesi vardı (o
         özellik aynı gün kaldırıldı). v4'te (03.11) solda müşteri/iletişim/
@@ -930,30 +940,6 @@ export default async function OperationDetailPage({
           </div>
         </section>
 
-        {contract ? (
-          <section id="opd-kart-soru" className="panel-card opd-kart5" aria-labelledby="opd-soru-baslik">
-            <header className="opd-kart5-bas">
-              <span className="opd-kart5-simge" aria-hidden="true"><SimgeBalon boyut={16} /></span>
-              <h2 id="opd-soru-baslik">Müşteri soruları</h2>
-              <span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>
-              {!takip ? (
-                <div className="opd-kart5-eylem">
-                  <SoruGonderCekmecesi sozlesmeId={contract.id} isId={workflow.id} sablonlar={soruSablonlari} hizmetAdi={workflow.hizmet_turu ?? null} musteri={musteriAdi ?? workflow.title} etiket="Takip sorusu sor" baslangicAcik={acilacakPencere === "soru"} />
-                </div>
-              ) : null}
-            </header>
-            <div className="opd-kart5-govde msoru-bolum">
-              {musteriSorulari.length ? <SoruOzeti sorular={musteriSorulari} /> : null}
-              <SoruListesi sorular={musteriSorulari} bos={takip ? "Müşteriye soru gönderilmedi." : "Müşteriye soru gönderilmedi. Takip sorusu müşterinin takip ekranında “Sizden beklenenler” altında görünür."} />
-            </div>
-          </section>
-        ) : null}
-
-        {/* ArvoLab çalışması ve müşteriye yorumlu ara paylaşım (14.12.2026); lisans kapalıysa kart çizilmez. */}
-        <Suspense fallback={null}>
-          <ArvolabKarti organizationId={organizationId} isId={workflow.id} takip={takip} portalVar={Boolean(contract?.tracking_code)} />
-        </Suspense>
-
         {/*
           MÜŞTERİ MESAJLARI (07.12.2026). Kartta son üç mesajın önizlemesi;
           yazışma ve yanıt sağdan açılan çekmecede (telefonda tam ekran).
@@ -990,9 +976,31 @@ export default async function OperationDetailPage({
                 icerikAcikkenCiz
                 kompakt
                 baslikEki={<span className="opd-cip5"><SimgeGoz boyut={13} />Müşteri görür</span>}
+                /*
+                  MÜŞTERİYE SOR (14.12.2026). Yapılandırılmış soru formu
+                  (şablonlar + serbest soru) mesaj çekmecesinin başlığından
+                  açılıyor; gönderilen sorular, bekleyen yanıtlar ve gelen
+                  cevaplar sohbetin üstündeki "Müşteri soruları" bölümünde.
+                  Eskiden ayrı bir "Müşteri soruları" kartıydı. Takipçi
+                  soruları görür, soramaz (soru işlemi de reddediyor).
+                */
+                baslikEylemi={contract && !takip ? (
+                  <SoruGonderCekmecesi sozlesmeId={contract.id} isId={workflow.id} sablonlar={soruSablonlari} hizmetAdi={workflow.hizmet_turu ?? null} musteri={musteriAdi ?? workflow.title} etiket="Müşteriye sor" baslangicAcik={acilacakPencere === "soru"} />
+                ) : undefined}
                 title={musteriAdi ?? "Müşteri mesajları"}
               >
                 <div className="opd-cekmece-sohbet">
+                  {contract ? (
+                    <details className="opd-msoru msoru-bolum" open={musteriSorulari.some((s) => s.durum !== "yanitlandi") || acilacakPencere === "soru"}>
+                      <summary>
+                        <span className="opd-msoru-baslik">Müşteri soruları</span>
+                        {musteriSorulari.length ? <SoruOzeti sorular={musteriSorulari} /> : <small>Henüz soru yok</small>}
+                      </summary>
+                      <div className="opd-msoru-liste">
+                        <SoruListesi sorular={musteriSorulari} bos={takip ? "Müşteriye soru gönderilmedi." : "Müşteriye soru gönderilmedi. “Müşteriye sor” ile gönderilen soru müşterinin takip ekranında “Sizden beklenenler” altında görünür."} />
+                      </div>
+                    </details>
+                  ) : null}
                   {/* Takipçi okur; okundu işareti ve yanıt işi yürütenin (actions.ts isErisimKipi, 08.12.2026). */}
                   {!takip ? <MarkCustomerMessagesRead workflowId={workflow.id} unread={unreadCustomerMessages} /> : null}
                   <MusteriSohbeti workflowId={workflow.id} messages={customerMessages} customerName={customerName} canReply={Boolean(contract) && !takip} yanitKapaliNedeni={takip ? "Bu işi takip ediyorsunuz; müşteriye yanıtı işin operasyon sorumluları verir." : undefined} bugun={bugunIstanbul} currentUserId={userId} simdi={simdiMs} />

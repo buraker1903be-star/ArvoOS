@@ -190,9 +190,10 @@ export function crc32(veri: Buffer): number {
   return (c ^ -1) >>> 0;
 }
 
-type ZipGirdisi = { ad: string; icerik: Buffer };
+export type ZipGirdisi = { ad: string; icerik: Buffer };
 
-function zipYaz(girdiler: ZipGirdisi[]): Buffer {
+/** Teslim paketi de bu yazıcıyı kullanır (lib/teslim-paketi): depoda ZIP kütüphanesi yok, ikinci bir yazıcı yazılmasın. */
+export function zipYaz(girdiler: ZipGirdisi[]): Buffer {
   const yerel: Buffer[] = [];
   const merkez: Buffer[] = [];
   let konum = 0;

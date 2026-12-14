@@ -21,6 +21,8 @@ export type BelgeMetni = { metin: string; kalin?: boolean; italik?: boolean; alt
 export type BelgeBlogu = {
   tur: "paragraf" | "baslik" | "liste" | "sirali" | "madde" | "alinti" | "tablo" | "satir" | "hucre" | "blok";
   seviye?: number;
+  /** Tablo başlık hücresi (TipTap tableHeader). Teslim paketinin erişilebilir HTML'i ve Word tablosu başlık satırını buradan bilir. */
+  basHucre?: boolean;
   cocuklar: (BelgeBlogu | BelgeMetni)[];
 };
 
@@ -65,7 +67,7 @@ export function belgeyiCoz(belge: unknown): BelgeBlogu[] {
       ? d.content.map((c) => coz(c, derinlik + 1)).filter((c): c is BelgeBlogu | BelgeMetni => c !== null)
       : [];
     const seviyeHam = dugumMu(d.attrs) ? Number((d.attrs as { level?: unknown }).level) : NaN;
-    return { tur, ...(tur === "baslik" ? { seviye: Math.min(6, Math.max(1, Number.isFinite(seviyeHam) ? seviyeHam : 2)) } : {}), cocuklar };
+    return { tur, ...(tur === "baslik" ? { seviye: Math.min(6, Math.max(1, Number.isFinite(seviyeHam) ? seviyeHam : 2)) } : {}), ...(d.type === "tableHeader" ? { basHucre: true } : {}), cocuklar };
   };
   const kok = coz(belge, 0);
   if (!kok || !("cocuklar" in kok)) return [];

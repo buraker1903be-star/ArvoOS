@@ -54,6 +54,8 @@ const BILINEN = [
   "ArvoLab'a yansıtılmamış",
   "başka bir kuruma bağlı",
   "en az 3 karakter",
+  "Kaydedilecek metin yok",
+  "sürüm bu işin",
 ];
 
 function hataMetni(baglam: string, error: { message: string; code?: string }, genel: string) {
@@ -139,6 +141,52 @@ export async function araSurumYorumla(organizationId: string, isId: string, payl
   });
   if (error) return { ok: false, hata: hataMetni("müşteri yorumu kaydedilemedi", error, "Yorumunuz kaydedilemedi, lütfen tekrar deneyin.") };
   return { ok: true, veri: String(data) };
+}
+
+/*
+  TESLİM PAKETİ SÜRÜMLERİ (14.12.2026, ArvoLab migration 20261214142451).
+  Paket seçilen sürümden üretilir; liste paylaşılan sürümü ve canlı metnin
+  son sürümden sonra değişip değişmediğini de söyler.
+*/
+export type TeslimSurumOzeti = { id: string; created_at: string; tur: string; etiket: string | null; kelime: number; paylasimda: boolean; ayarli: boolean };
+export type TeslimSurumleri = {
+  calisma_id: string;
+  baslik: string;
+  canli_kelime: number;
+  canli_guncellendi: string | null;
+  canli_bos: boolean;
+  canli_kaydedilmedi: boolean;
+  surumler: TeslimSurumOzeti[];
+};
+export type TeslimSurumIcerigi = { id: string; created_at: string; tur: string; etiket: string | null; kelime: number; baslik: string; content: unknown; settings: unknown };
+
+/** null → çalışma yok. */
+export async function teslimSurumleri(organizationId: string, isId: string): Promise<Sonuc<TeslimSurumleri | null>> {
+  const lab = arvolabClient();
+  if (!lab) return kapali;
+  const { data, error } = await lab.rpc("arvoos_surumler", { p_organization_id: organizationId, p_is_id: isId });
+  if (error) return { ok: false, hata: hataMetni("sürümler okunamadı", error, "ArvoLab sürümleri okunamadı.") };
+  return { ok: true, veri: (data ?? null) as TeslimSurumleri | null };
+}
+
+export async function teslimSurumIcerigi(organizationId: string, isId: string, surumId: string): Promise<Sonuc<TeslimSurumIcerigi>> {
+  const lab = arvolabClient();
+  if (!lab) return kapali;
+  const { data, error } = await lab.rpc("arvoos_surum_icerigi", { p_organization_id: organizationId, p_is_id: isId, p_surum: surumId });
+  if (error) return { ok: false, hata: hataMetni("sürüm içeriği okunamadı", error, "Seçilen sürüm okunamadı.") };
+  if (!data) return { ok: false, hata: "Seçilen sürüm okunamadı." };
+  return { ok: true, veri: data as TeslimSurumIcerigi };
+}
+
+/** Güncel metni "Teslim için kaydedildi" sürümü yapar; son sürümle aynıysa onu döndürür (yeni: false). */
+export async function teslimSurumuKaydet(organizationId: string, isId: string): Promise<Sonuc<{ surumId: string; yeni: boolean }>> {
+  const lab = arvolabClient();
+  if (!lab) return kapali;
+  const { data, error } = await lab.rpc("arvoos_surum_kaydet", { p_organization_id: organizationId, p_is_id: isId });
+  if (error) return { ok: false, hata: hataMetni("sürüm kaydedilemedi", error, "Güncel metin sürüm olarak kaydedilemedi.") };
+  const satir = (Array.isArray(data) ? data[0] : data) as { surum_id: string; yeni: boolean } | null;
+  if (!satir?.surum_id) return { ok: false, hata: "Güncel metin sürüm olarak kaydedilemedi." };
+  return { ok: true, veri: { surumId: satir.surum_id, yeni: Boolean(satir.yeni) } };
 }
 
 const ACIK_LISANSLAR = new Set(["active", "trialing", "past_due"]);
