@@ -21,6 +21,21 @@ export async function GET(istek: Request) {
   const olarak = adres.searchParams.get("olarak") === "oturum" ? cerez : null;
   if (adres.searchParams.get("olarak") === "oturum" && !olarak) return Response.json({ hata: "oturum çerezi yok" }, { status: 400 });
   if (!/^\s*select\s/i.test(sql)) return Response.json({ hata: "yalnızca select" }, { status: 400 });
+  /* `veritabani=arvolab` (14.12.2026, ara paylaşım): ArvoLab kopyasının PGlite'ı, sahip rolüyle.
+     "Aynı işten ikinci çalışma açılmadı" ArvoLab'daki satır sayısıyla ölçülüyor. */
+  if (adres.searchParams.get("veritabani") === "arvolab") {
+    if (!process.env.ARVOOS_ONIZLEME_ARVOLAB_DIZIN) return Response.json({ hata: "ArvoLab kopyası yok" }, { status: 400 });
+    const { arvolabKilitli, arvolabVeritabani } = await import("@/scripts/onizleme/arvolab-ara-istemci");
+    return arvolabKilitli(async () => {
+      const db = await arvolabVeritabani();
+      await db.exec("reset role");
+      try {
+        return Response.json({ rows: (await db.query(sql)).rows });
+      } catch (hata) {
+        return Response.json({ hata: hata instanceof Error ? hata.message : String(hata) }, { status: 500 });
+      }
+    });
+  }
   const { veritabani, oturumAc, kilitli } = await import("@/scripts/onizleme/pglite");
   /* Oturum + sorgu tek kilit altında (pglite.ts → kilitli): tek bağlantı. */
   return kilitli(async () => {
