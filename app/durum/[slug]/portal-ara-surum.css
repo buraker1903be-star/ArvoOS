@@ -28,5 +28,9 @@
   /* Telefonda seçim yapılınca yorum kutusu ekranın altına sabitlenir: kutu
      metnin ALTINDA olduğu için sticky işlemiyordu, müşteri seçip aşağı
      kaydırırken seçimi kaybediyordu. */
-  .prt-ara-form-kart.is-secili{position:fixed;left:var(--trk-pad-l);right:var(--trk-pad-r);bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;max-height:60dvh;overflow:auto;box-shadow:var(--trk-shadow-lg)}
+  .prt-ara-form-kart.is-secili{position:fixed;left:var(--trk-pad-l);right:var(--trk-pad-r);bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;max-height:48dvh;overflow:auto;padding:14px 16px;box-shadow:var(--trk-shadow-lg)}
+  /* Sabit kutu ekranın yarısını geçmesin: seçilen metin üstte görünür kalmalı. Ad alanı telefonda yok (isteğe bağlıydı). */
+  .prt-ara-form-kart.is-secili .trk-card-head{display:none}
+  .prt-ara-form-kart.is-secili .prt-ara-ad{display:none}
+  .prt-ara-form-kart.is-secili textarea{min-height:64px}
 }

@@ -125,12 +125,13 @@ export function PortalAraSurum({ kod, ilk }: { kod: string; ilk: TakipAraSurumu 
               <span className="trk-sr">Yorumunuz</span>
               <textarea className="prt-girdi" name="metin" rows={3} maxLength={YORUM_EN_COK} required value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Ör. Bu cümleyi daha sade yazabilir miyiz?" disabled={!alinti} />
             </label>
-            <label className="prt-alan">
+            <label className="prt-alan prt-ara-ad">
               <span className="prt-ara-etiket">Adınız (isteğe bağlı)</span>
               <input className="prt-girdi" name="yazan" maxLength={120} autoComplete="name" disabled={!alinti} />
             </label>
             {yerelHata || durum.error ? <p className="trk-inline-error" role="alert">{yerelHata ?? durum.error}</p> : null}
-            {durum.success && !yerelHata ? <p className="trk-inline-success" role="status">{durum.success}</p> : null}
+            {/* Yeni bir seçim yapılınca önceki "iletildi" yazısı kalkar. */}
+            {durum.success && !yerelHata && !alinti ? <p className="trk-inline-success" role="status">{durum.success}</p> : null}
             <div className="prt-soru-eylem">{alinti ? <Gonder /> : null}</div>
           </form>
         </section>
