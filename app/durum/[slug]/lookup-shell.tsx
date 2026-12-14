@@ -1,26 +1,36 @@
+import "@/app/login/login-konsol.css";
+import "./portal.css";
+
 /* 13.12.2026: kurum portalının kabuğu portal-giris.tsx'e taşındı (iki
    sütunlu giriş + dosya detayı); burada yalnızca yükleme iskeleti kaldı.
    Eskiden OrgLookupShell tek kartlık sorgu ekranını çiziyordu. */
 
-/* Kurum bilgisi gelene kadar gösterilen iskelet (loading.tsx). */
+/*
+  Kurum bilgisi gelene kadar gösterilen iskelet (loading.tsx). Girişle
+  aynı .kg-* yerleşimi (14.12.2026): solda marka alanı, sağda 400 px'lik
+  sütunda başlık, alan ve düğme yerleri. Eskiden iskelet eski tek kartlık
+  ekranın biçimindeydi; sayfa açılınca kart kayboluyor, iki sütun
+  beliriyordu.
+*/
 export function OrgLookupLoading() {
   return (
-    <main className="status-lookup-shell" aria-busy="true">
-      <div className="trk-topbar">
-        <div className="trk-topbar-inner"><span className="trk-skel" style={{ width: 132, height: 24 }} /></div>
-      </div>
-      <div className="trk-org-page">
-        <section className="trk-card trk-lookup-card">
-          <span className="trk-sr" role="status">Sayfa yükleniyor…</span>
-          <div className="trk-skeleton" aria-hidden="true">
-            <span className="trk-skel" style={{ width: 48, height: 48, borderRadius: 14 }} />
-            <span className="trk-skel" style={{ width: "55%", height: 28 }} />
-            <span className="trk-skel" style={{ width: "90%", height: 16 }} />
-            <span className="trk-skel" style={{ height: 60, borderRadius: 14 }} />
-            <span className="trk-skel" style={{ height: 52, borderRadius: 14 }} />
+    <div className="kg-kimlik prt-kg" aria-busy="true">
+      <div className="kg-form">
+        <div className="kg-arac" />
+        <main className="kg-icerik">
+          <div className="kg-kutu">
+            <span className="prt-kg-sr" role="status">Sayfa yükleniyor…</span>
+            <div className="prt-kg-iskelet" aria-hidden="true">
+              <span style={{ width: "70%", height: 30 }} />
+              <span style={{ width: "90%", height: 16 }} />
+              <span style={{ width: "30%", height: 14, marginTop: 12 }} />
+              <span style={{ height: 40 }} />
+              <span style={{ height: 40, marginTop: 8 }} />
+            </div>
           </div>
-        </section>
+        </main>
       </div>
-    </main>
+      <aside className="kg-marka" aria-hidden="true" />
+    </div>
   );
 }
