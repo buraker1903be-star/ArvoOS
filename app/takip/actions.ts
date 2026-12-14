@@ -8,7 +8,6 @@ import type { TakipAsamalari } from "../durum/[slug]/status-view";
 import { installmentLabel } from "@/lib/payment-schedule";
 import { cevapSorunu, sorulariCoz, type MusteriSorusu } from "@/lib/musteri-sorulari";
 import { araSurumMusteri, araSurumYorumla as arvolabYorumYaz } from "@/lib/arvolab-ara-surum";
-import { arvolabConfigured } from "@/lib/arvolab";
 import { alintiSorunu, alintiyiTemizle, YORUM_EN_COK } from "@/lib/arvolab-belge";
 
 // DİKKAT: "use server" dosyasında `export type { X }` (yeniden dışa aktarma)
@@ -276,8 +275,8 @@ async function sorulariOku(supabase: SupabaseClient, code: string): Promise<Must
 
 /**
  * Takip kodunun işi ve o işin ArvoLab ara sürümü. İş kimliği istemciden
- * alınmaz, koddan türetilir (arvo_tracking_is). ArvoLab yapılandırılmamışsa
- * ya da iş yoksa null; okuma hatası günlüğe yazılır ve sekme gösterilmez
+ * alınmaz, koddan türetilir (arvo_tracking_is). İş yoksa, ArvoLab
+ * yapılandırılmamışsa ya da paylaşım yoksa null; okuma hatası günlüğe yazılır ve sekme gösterilmez
  * (dosyanın geri kalanı açılmaya devam eder).
  */
 async function takipIsi(supabase: SupabaseClient, code: string): Promise<{ workflowId: string; organizationId: string } | null> {
@@ -291,7 +290,7 @@ async function takipIsi(supabase: SupabaseClient, code: string): Promise<{ workf
 }
 
 async function araSurumuOku(supabase: SupabaseClient, code: string): Promise<TakipAraSurumu | null> {
-  if (!arvolabConfigured()) return null;
+  /* ArvoLab yapılandırılmamışsa araSurumMusteri "kapalı" döner; ayrıca env'e bakılmıyor (önizlemede istemci başka yoldan kurulur). */
   const is = await takipIsi(supabase, code);
   if (!is) return null;
   const sonuc = await araSurumMusteri(is.organizationId, is.workflowId);
