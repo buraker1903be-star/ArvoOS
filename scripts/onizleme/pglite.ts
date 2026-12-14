@@ -109,6 +109,7 @@ async function kur(): Promise<Pg> {
     ));
   }
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
+  await istatistikTopla(db);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
 }
@@ -170,6 +171,23 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (process.env.ARVOOS_ONIZLEME_ERISIM_KAPALI === "1") await db.exec(ERISIM_KAPALI_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
+  await istatistikTopla(db);
+}
+
+/*
+  PLANLAYICI İSTATİSTİĞİ (14.12.2026, performans turu). Tohum yazıldıktan
+  sonra ANALYZE. Eskiden hiç alınmıyordu: PGlite'ta otomatik analiz
+  (autovacuum) yok, her tablo "satır sayısı bilinmiyor" (reltuples -1)
+  görünüyordu ve planlayıcı İşler görünümünde sözleşme/fırsat tablolarını
+  her iş için baştan tarıyordu (hash join yerine iç içe döngü). İşler
+  listesi önizlemede 7,2 s sürüyordu; aynı sorgu ANALYZE'dan sonra
+  2,8 s → 0,4 s. Canlıda Supabase'in otomatik analizi bunu zaten yapıyor;
+  bu satır önizlemeyi canlının planlayıcısına yaklaştırıyor, ürünü
+  hızlandırmıyor — ölçüm raporunda ayrı yazılır.
+*/
+async function istatistikTopla(db: Pg) {
+  await db.exec("reset role");
+  await db.exec("analyze");
 }
 
 /*
