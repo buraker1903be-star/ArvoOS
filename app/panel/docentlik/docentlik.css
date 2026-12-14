@@ -160,6 +160,9 @@
   .dct-tablo { overflow-x: visible; }
   .dct-tablo .crm-data-table { display: block; width: 100%; min-width: 0; max-width: 100%; border-collapse: separate; }
   .dct-tablo .crm-data-table tbody tr { box-shadow: none; }
+  /* Değerin altındaki açıklama (Eksik → eylem, yayın notu) kendi satırına iner; yoksa tek satırda kesiliyordu. */
+  .dct-tablo .crm-data-table td { flex-wrap: wrap; }
+  .dct-tablo .crm-data-table td small { flex: 1 0 100%; text-align: right; }
   .dct-tablo .crm-data-table td .os5-alan, .dct-tablo .crm-data-table td > div { flex: 1 1 auto; max-width: 60%; }
   .dct-karsilastirma .dct-sayi-girdi { width: 100%; }
   .dct-kural-tablo { min-width: 0; }
