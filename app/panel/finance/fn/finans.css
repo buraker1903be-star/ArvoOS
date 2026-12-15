@@ -15,8 +15,6 @@
 /* Özet kartları: dört eşit gösterge. */
 .fn-ozet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .fn-sayi{position:relative;display:flex;align-items:flex-start;gap:14px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color var(--os5-sure-hizli,120ms) ease}
-a.fn-sayi:hover{border-color:var(--os5-kontrol-kenarlik-hover,var(--muted))}
-a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-sayi-simge{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:8px;background:var(--surface-2);color:var(--muted)}
 .fn-sayi[data-ton="tehlike"] .fn-sayi-simge{background:var(--danger-soft);color:var(--danger)}
 .fn-sayi[data-ton="uyari"] .fn-sayi-simge{background:var(--warning-soft,var(--surface-2));color:var(--warning,var(--muted))}
@@ -39,9 +37,26 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-sayi-metin > span{font-size:var(--os5-fs-meta,13px);line-height:1.25}
 .fn-sayi-metin strong{font-size:21px;line-height:1.15;white-space:nowrap}
 .fn-sayi small{line-height:1.3}
-/* TCMB karşılığı (15.12.2026): tutarların altında bilgi satırı; tutar değil, sayıya karışmasın diye ince. */
-.fn-sayi .fn-sayi-karsilik{color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.fn-sayi .fn-sayi-karsilik-parca{white-space:nowrap}
+/* Kartın bağlantısı adında; ::after kartın tamamını kaplar (kart = liste),
+   bilgi düğmesi üstünde durur. Eskiden kartın kendisi <a> idi ve içine
+   düğme konamıyordu. */
+.fn-sayi-bas{display:flex;align-items:center;gap:4px;min-width:0}
+.fn-sayi .fn-sayi-bag{color:inherit;text-decoration:none;outline:none;min-width:0}
+.fn-sayi .fn-sayi-bag::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.fn-sayi:has(.fn-sayi-bag:hover){border-color:var(--os5-kontrol-kenarlik-hover,var(--muted))}
+.fn-sayi:has(.fn-sayi-bag:focus-visible){box-shadow:var(--os5-odak-halka)}
+.fn-sayi-bilgi{position:relative;z-index:1;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin:-2px 0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+.fn-sayi-bilgi:hover,.fn-sayi-bilgi[aria-expanded="true"]{color:var(--ink)}
+.fn-sayi-bilgi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+/* Telefonda dokunma alanı 44 px; görünen simge aynı kalır, satır yüksekliği değişmez. */
+@media (pointer:coarse){.fn-sayi-bilgi::before{content:"";position:absolute;inset:-12px}}
+.panel-root .fn-sayi-bilgi-kutu{position:fixed;inset:auto;top:var(--bilgi-y,0);left:var(--bilgi-x,0);box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));margin:0;padding:10px 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:6px;background:var(--surface-raised,var(--surface));box-shadow:var(--shadow-lg);color:var(--ink);font-size:var(--os5-fs-meta,12px);line-height:1.4}
+.panel-root .fn-sayi-bilgi-kutu:popover-open{display:grid;gap:8px}
+.fn-sayi-bilgi-kutu p{display:grid;gap:1px;margin:0}
+.fn-sayi-bilgi-kutu b{color:var(--muted);font-weight:600}
+.fn-sayi-bilgi-kutu span{font-variant-numeric:tabular-nums}
+/* "≈" tutardan ince: rakam okunur kalsın, telefonda satıra sığsın. */
+.fn-sayi-metin .fn-sayi-yaklasik{color:var(--muted);font-weight:500;font-size:.8em}
 .fn-sayi .fn-sayi-kur{color:var(--dim,var(--muted));font-size:11px}
 .fn-sayi .fn-sayi-kur[data-yok]{color:var(--muted)}
 

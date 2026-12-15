@@ -3,17 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { arsivAdresi, bultenGunu, gunBulteni, gunlukKarsilik, karsilikHesapla, tcmbBulteniOku, type TcmbBulteni } from "../../lib/finans/tcmb-kur.ts";
 
-/* 15.12.2026: Finans Genel Bakış kartlarında TCMB döviz satış kuruyla TL / USD karşılığı. */
+/* 15.12.2026: Finans Genel Bakış kartlarında TCMB döviz ALIŞ kuruyla TL / USD karşılığı
+   (aynı gün satıştan alışa çevrildi: kurumun talimatı alış kuruydu). */
 const XML = fs.readFileSync(new URL("../fixtures/tcmb-kurlar-ornek.xml", import.meta.url), "utf8");
-const b = (gun: string, usd: number, ek: Record<string, number> = {}): TcmbBulteni => ({ gun, satis: { USD: usd, ...ek } });
+const b = (gun: string, usd: number, ek: Record<string, number> = {}): TcmbBulteni => ({ gun, kur: { USD: usd, ...ek } });
 
 describe("TCMB bülteni", () => {
-  test("gerçek bülten (14.12.2026): gün, USD/EUR döviz satış; JPY 100 birime bölünür", () => {
+  test("gerçek bülten (14.12.2026): gün, USD/EUR döviz ALIŞ (satış değil); JPY 100 birime bölünür", () => {
     const x = tcmbBulteniOku(XML)!;
     assert.equal(x.gun, "2026-12-14");
-    assert.equal(x.satis.USD, 51.2305);
-    assert.equal(x.satis.EUR, 55.1522);
-    assert.ok(x.satis.JPY > 0 && x.satis.JPY < 1, "JPY birim başına (Unit=100)");
+    assert.equal(x.kur.USD, 51.1383, "ForexBuying; ForexSelling 51,2305 olurdu");
+    assert.equal(x.kur.EUR, 55.053);
+    assert.ok(x.kur.JPY > 0 && x.kur.JPY < 1, "JPY birim başına (Unit=100)");
   });
   test("tarihsiz ya da USD'siz dosya okunmaz (çağıran 'kur alınamadı' der)", () => {
     assert.equal(tcmbBulteniOku("<html>bakım</html>"), null);

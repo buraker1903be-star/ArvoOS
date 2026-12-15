@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { randomUUID } from "node:crypto";
 import { paraYaz } from "@/lib/para";
-import { TekrarDene } from "./istemci";
+import { KartBilgisi, TekrarDene } from "./istemci";
 import "../../components/ui/os5-bilesenler.css";
 import "../../components/kayit-formu.css";
 import "./finans.css";
@@ -46,11 +46,22 @@ export type Ton = "tehlike" | "uyari" | "basari" | "bilgi";
   kart listeden küçük, sayısı (kalem/tahsilat) tutarından büyüktü.
 */
 /*
-  TL / USD KARŞILIĞI (15.12.2026). Kartın ayrı para birimi tutarları
-  olduğu gibi kalır; altına TCMB döviz satış kuruyla "≈ ₺… · ≈ $…" bilgi
-  satırı ve kurun kaynağı (bülten günü ya da "tahsilat günlerinin kuru")
-  yazılır. Kur alınamadıysa satır yerine neden yazar; tutarlar etkilenmez.
-  Hesap lib/finans/tcmb-kur.ts'te.
+  TL / USD KARŞILIĞI (15.12.2026). Kur alınabildiyse kartın ana satırı
+  kayıtların TCMB döviz alış kuruyla BİRLEŞİK TL toplamı, altında aynı
+  toplamın USD karşılığı, üçüncü satırda sayı (müşteri / kalem /
+  tahsilat). Kaydın özgün dağılımı (₺… + … USD) ve kur bilgisi başlıktaki
+  bilgi düğmesinde. Eskiden (aynı günün ilk sürümü) ayrı birim tutarları
+  yerinde kalıp altına "≈ ₺… · ≈ … USD" ve kur kaynağı satırları
+  ekleniyordu: kart 97 px'ten 158 px'e uzuyor, telefonda iki kez
+  kırılıyordu. "≈" yalnızca çevrilen bir tutar varsa: yalnız TL kaydı
+  olan kartın TL'si kesin tutardır.
+  Kur alınamadıysa kart kayıt birimleriyle (₺… ve "+ … USD") kalır ve
+  nedenini yazar; tutarlar kurdan bağımsızdır. Hesap lib/finans/tcmb-kur.ts'te.
+
+  Kart = liste: kartın tamamı yine listeyi açar. Bağlantı kartın adında,
+  ::after ile kartın bütün yüzeyini kaplar; bilgi düğmesi onun üstünde
+  durur. Eskiden kartın kendisi <a> idi — bir düğme bağlantının içine
+  konamaz (iç içe etkileşimli öğe).
 */
 export type KartKarsiligi = { tl: number; usd: number; kaynak: string } | { yok: string };
 
@@ -66,30 +77,41 @@ export function FnSayi({ ad, sonuc, href, ton, simge, alt, karsilik }: { ad: str
   }
   const ana = sonuc.veri.find((x) => x.birim === "TRY") ?? { birim: "TRY", tutar: 0 };
   const doviz = sonuc.veri.filter((x) => x.birim !== "TRY");
-  const yazi = [tl(ana.tutar), ...doviz.map((x) => tl(x.tutar, x.birim))].join(" + ")
-    + (karsilik && !("yok" in karsilik) ? `; yaklaşık ${tl(karsilik.tl)}, ${tl(karsilik.usd, "USD")}` : "");
+  const dagilim = [tl(ana.tutar), ...doviz.map((x) => tl(x.tutar, x.birim))].join(" + ");
+  const birlesik = karsilik && !("yok" in karsilik) ? karsilik : null;
+  const yaklasik = doviz.length > 0;
+  const yazi = birlesik
+    ? `${yaklasik ? "yaklaşık " : ""}${tl(birlesik.tl)}, yaklaşık ${tl(birlesik.usd, "USD")}${alt ? `, ${alt}` : ""}`
+    : `${dagilim}${alt ? `, ${alt}` : ""}`;
+  const bilgi = karsilik
+    ? [
+        { baslik: "Kayıt dağılımı", metin: doviz.length ? dagilim : `${dagilim} (yalnız TL)` },
+        { baslik: "Kur", metin: "yok" in karsilik ? karsilik.yok : karsilik.kaynak },
+      ]
+    : null;
   return (
-    <Link href={href} className="fn-sayi" data-ton={ton} aria-label={`${ad}: ${yazi}`}>
+    <div className="fn-sayi" data-ton={ton}>
       <span className="fn-sayi-simge"><Simge ad={simge} /></span>
       <span className="fn-sayi-metin">
-        <span>{ad}</span>
-        <strong data-birim="TRY">{tl(ana.tutar)}</strong>
-        {doviz.map((x) => <em key={x.birim} className="fn-sayi-doviz" data-birim={x.birim}>+ {tl(x.tutar, x.birim)}</em>)}
+        <span className="fn-sayi-bas">
+          <Link href={href} className="fn-sayi-bag" aria-label={`${ad}: ${yazi}`}>{ad}</Link>
+          {bilgi ? <KartBilgisi ad={ad} satirlar={bilgi} /> : null}
+        </span>
+        {birlesik ? (
+          <>
+            <strong data-birim="TRY" data-birlesik="">{yaklasik ? <span className="fn-sayi-yaklasik">≈ </span> : null}{tl(birlesik.tl)}</strong>
+            <em className="fn-sayi-doviz" data-birim="USD" data-birlesik="">≈ {tl(birlesik.usd, "USD")}</em>
+          </>
+        ) : (
+          <>
+            <strong data-birim="TRY">{tl(ana.tutar)}</strong>
+            {doviz.map((x) => <em key={x.birim} className="fn-sayi-doviz" data-birim={x.birim}>+ {tl(x.tutar, x.birim)}</em>)}
+          </>
+        )}
         {alt ? <small>{alt}</small> : null}
         {karsilik && "yok" in karsilik ? <small className="fn-sayi-kur" data-yok="">{karsilik.yok}</small> : null}
-        {karsilik && !("yok" in karsilik) ? (
-          <>
-            {/* İki parça ayrı ayrı kırılmaz, aralarındaki "·"den kırılır. Eskiden satırın
-                tamamı nowrap'tı ve 390 px'te iki sütunlu kartın dışına taşıp
-                USD tutarını kesiyordu ("≈ 32.158,8…"). */}
-            <small className="fn-sayi-karsilik">
-              <span className="fn-sayi-karsilik-parca">≈ {tl(karsilik.tl)}</span> · <span className="fn-sayi-karsilik-parca">≈ {tl(karsilik.usd, "USD")}</span>
-            </small>
-            <small className="fn-sayi-kur">{karsilik.kaynak}</small>
-          </>
-        ) : null}
       </span>
-    </Link>
+    </div>
   );
 }
 

@@ -41,14 +41,15 @@ import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn
 const KART_SATIRI = 3;
 
 /*
-  TCMB KARŞILIĞI (15.12.2026). Kurum kararı: döviz satış kuru; üç bakiye
+  TCMB KARŞILIĞI (15.12.2026). Kurum kararı: döviz ALIŞ kuru (eskiden ilk sürümde satış); üç bakiye
   kartı güncel bültenle, "Bu ay tahsil edilen" her tahsilatın kendi
   gününün bülteniyle (hafta sonu → önceki iş günü). Kur alınamazsa son
-  alınan bülten tarihiyle; o da yoksa "kur alınamadı". Kartın sayısı ve
-  açtığı liste DEĞİŞMEZ (kart = liste kuralı): karşılık yalnızca bilgi.
+  alınan bülten tarihiyle; o da yoksa "kur alınamadı". Kartın ana rakamı
+  bu birleşik karşılık, özgün TL / USD dağılımı bilgi düğmesinde; kartın
+  açtığı liste ve sayısı DEĞİŞMEZ (kart = liste kuralı).
 */
 const kurYazisi = (n: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(n);
-const KUR_YOK: KartKarsiligi = { yok: "TL/USD karşılığı: TCMB kuru alınamadı" };
+const KUR_YOK: KartKarsiligi = { yok: "TCMB kuru alınamadı" };
 
 export default async function FinansGenelBakis() {
   const ctx = await finansBaglami();
@@ -74,14 +75,14 @@ export default async function FinansGenelBakis() {
     const k = karsilikHesapla(birimler, kur.bulten);
     return {
       tl: k.tl, usd: k.usd,
-      kaynak: `TCMB döviz satış · 1 USD = ₺${kurYazisi(kur.bulten.satis.USD)} · ${bultenGunu(kur.bulten.gun)}${kur.yedek ? " (son alınan kur)" : ""}${k.eksik.length ? ` · ${k.eksik.join(", ")} hariç` : ""}`,
+      kaynak: `TCMB döviz alış · 1 USD = ₺${kurYazisi(kur.bulten.kur.USD)} · ${bultenGunu(kur.bulten.gun)}${kur.yedek ? " (son alınan kur)" : ""}${k.eksik.length ? ` · ${k.eksik.join(", ")} hariç` : ""}`,
     };
   };
   const tahsilatKarsiligi = ((): KartKarsiligi | undefined => {
     if (!v || !gunluk || !buAy.some((t) => Number(t.amount))) return undefined;
     if (!gunluk.bultenler.length) return KUR_YOK;
     const k = gunlukKarsilik(buAy.map((t) => ({ gun: t.transaction_date.slice(0, 10), birim: t.currency, tutar: Number(t.amount) })), gunluk.bultenler);
-    return { tl: k.tl, usd: k.usd, kaynak: `TCMB döviz satış · her tahsilat kendi gününün kuruyla${k.eksik.length ? ` · kuru alınamayan ${k.eksik.join(", ")} hariç` : ""}` };
+    return { tl: k.tl, usd: k.usd, kaynak: `TCMB döviz alış · her tahsilat kendi gününün kuruyla${k.eksik.length ? ` · kuru alınamayan ${k.eksik.join(", ")} hariç` : ""}` };
   })();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
 

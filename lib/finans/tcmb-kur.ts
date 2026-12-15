@@ -1,8 +1,11 @@
 /*
   TCMB KURU İLE TL / USD KARŞILIĞI (15.12.2026, Finans Genel Bakış).
 
-  Kurum kararı: kaynak TCMB gösterge kurlarının DÖVİZ SATIŞ kuru
-  (ForexSelling). Bakiye kartları (açık alacak, vadesi geçen, bu hafta
+  Kurum kararı: kaynak TCMB gösterge kurlarının DÖVİZ ALIŞ kuru
+  (ForexBuying). Eskiden (ilk sürüm, aynı gün) döviz satış kuru
+  okunuyordu; kurumun asıl talimatı alış kuruydu ve kartlardaki
+  karşılık alış ile satış arasındaki makas kadar (~%0,2) yüksek
+  çıkıyordu. Bakiye kartları (açık alacak, vadesi geçen, bu hafta
   beklenen) güncel kurla; "Bu ay tahsil edilen" her tahsilatın KENDİ
   günündeki kurla çevrilir. Ayrı para birimi tutarları olduğu gibi
   kalır; karşılık yalnızca altına yazılan bir bilgi satırıdır, hiçbir
@@ -20,8 +23,8 @@ import type { BirimToplami } from "./liste-motoru";
 export type TcmbBulteni = {
   /** Bülten günü (YYYY-MM-DD). TCMB 15:30'da yayımlar; hafta sonu ve tatilde bülten yok. */
   gun: string;
-  /** 1 birim döviz için TL (döviz satış). */
-  satis: Record<string, number>;
+  /** 1 birim döviz için TL (döviz alış). */
+  kur: Record<string, number>;
 };
 
 const GUN_ESLE = /<Tarih_Date[^>]*\bTarih="(\d{2})\.(\d{2})\.(\d{4})"/;
@@ -30,16 +33,16 @@ const GUN_ESLE = /<Tarih_Date[^>]*\bTarih="(\d{2})\.(\d{2})\.(\d{4})"/;
 export function tcmbBulteniOku(xml: string): TcmbBulteni | null {
   const g = GUN_ESLE.exec(xml);
   if (!g) return null;
-  const satis: Record<string, number> = {};
+  const kur: Record<string, number> = {};
   for (const blok of xml.match(/<Currency\b[^>]*>[\s\S]*?<\/Currency>/g) ?? []) {
     const kod = /CurrencyCode="([A-Z]{3})"/.exec(blok)?.[1];
     const birim = Number(/<Unit>\s*([\d.]+)\s*<\/Unit>/.exec(blok)?.[1]);
-    const deger = Number(/<ForexSelling>\s*([\d.]+)\s*<\/ForexSelling>/.exec(blok)?.[1]);
-    // Bazı birimlerin (ör. SDR) döviz satışı boş gelir; o birim kursuz sayılır.
-    if (kod && birim > 0 && deger > 0) satis[kod] = deger / birim;
+    const deger = Number(/<ForexBuying>\s*([\d.]+)\s*<\/ForexBuying>/.exec(blok)?.[1]);
+    // Bazı birimlerin (ör. SDR) döviz alışı boş gelir; o birim kursuz sayılır.
+    if (kod && birim > 0 && deger > 0) kur[kod] = deger / birim;
   }
-  if (!satis.USD) return null;
-  return { gun: `${g[3]}-${g[2]}-${g[1]}`, satis };
+  if (!kur.USD) return null;
+  return { gun: `${g[3]}-${g[2]}-${g[1]}`, kur };
 }
 
 /** Bir gün için kullanılacak bülten: o gün ya da ÖNCESİNDE yayımlanan en son bülten (hafta sonu → cuma). */
@@ -70,12 +73,12 @@ const bos = (): Karsilik => ({ tl: 0, usd: 0, eksik: [] });
    dönünce sentlik yuvarlama farkı çıkıyordu); TRY tutar TL'ye aynen. */
 function ekle(k: Karsilik, birim: string, tutar: number, b: TcmbBulteni): void {
   const pb = (birim || "TRY").toUpperCase();
-  if (pb === "TRY") { k.tl += tutar; k.usd += tutar / b.satis.USD; return; }
-  const kur = b.satis[pb];
-  if (!kur) { if (!k.eksik.includes(pb)) k.eksik.push(pb); return; }
-  const tl = tutar * kur;
+  if (pb === "TRY") { k.tl += tutar; k.usd += tutar / b.kur.USD; return; }
+  const oran = b.kur[pb];
+  if (!oran) { if (!k.eksik.includes(pb)) k.eksik.push(pb); return; }
+  const tl = tutar * oran;
   k.tl += tl;
-  k.usd += pb === "USD" ? tutar : tl / b.satis.USD;
+  k.usd += pb === "USD" ? tutar : tl / b.kur.USD;
 }
 
 const yuvarla = (k: Karsilik): Karsilik => ({ tl: Math.round(k.tl), usd: Math.round(k.usd), eksik: k.eksik.sort() });
