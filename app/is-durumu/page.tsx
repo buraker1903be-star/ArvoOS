@@ -9,7 +9,8 @@ import { PortalGiris } from "../durum/[slug]/portal-giris";
 import "../durum/[slug]/status-lookup.css";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { alanAdiKurumu } from "@/lib/alan-adi-kurumu";
-import { kurumMarkasi } from "@/lib/takip-markasi";
+import { girisMarkasi, kurumMarkasi } from "@/lib/takip-markasi";
+import { logoAdresiMi } from "@/lib/kurum-logo-adresi";
 
 /*
   Sekme başlığı ve simgesi kurumun: kendi alan adında açılan bu ekran
@@ -40,11 +41,15 @@ export default async function CustomDomainStatusLookupPage({ searchParams }: { s
 
   /* Varlık denetimi YERLEŞİMDE (yumuşak 404 notu orada); burada
      marka yalnızca okunuyor ve aynı istekte tek sorgu yapılıyor. */
-  const org = await kurumMarkasi(supabase, organizationId);
+  const [org, marka] = await Promise.all([
+    kurumMarkasi(supabase, organizationId),
+    // Alan adı buraya çözüldüyse doğrulanmış demektir; karar yine de aynı işlevden (tek kural).
+    girisMarkasi(supabase, { organizationId }, logoAdresiMi),
+  ]);
   if (!org) notFound();
 
   return (
     /* Kurum portalı (13.12.2026): /durum/<kurum> ile aynı giriş ve dosya detayı. */
-    <PortalGiris org={org} orgSlug={org.slug} prefillCode={code} />
+    <PortalGiris org={org} marka={marka} orgSlug={org.slug} prefillCode={code} />
   );
 }

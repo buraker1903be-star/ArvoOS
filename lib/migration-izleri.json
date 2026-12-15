@@ -1057,5 +1057,23 @@
         "sutun": "kural_incelemeleri"
       }
     ]
+  },
+  {
+    "migration": "20261215071440_portal_giris_markasi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.get_public_portal_branding"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurum_sahibi_guncelleme_siniri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organizations",
+        "sutun": "logo_acik_url"
+      }
+    ]
   }
 ]

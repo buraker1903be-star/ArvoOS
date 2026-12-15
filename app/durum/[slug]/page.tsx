@@ -3,7 +3,8 @@ import { kurumOnizlemesi } from "@/lib/kurum-onizleme";
 import { requestOrigin } from "@/app/_components/request-origin";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { slugMarkasi } from "@/lib/takip-markasi";
+import { girisMarkasi, slugMarkasi } from "@/lib/takip-markasi";
+import { logoAdresiMi } from "@/lib/kurum-logo-adresi";
 import { PortalGiris } from "./portal-giris";
 import "./status-lookup.css";
 
@@ -32,9 +33,11 @@ export default async function StatusLookupPage({params,searchParams}:{params:Pro
  const {slug}=await params;const {code}=await searchParams;const supabase=await createClient();
  /* Kurumun varlığı YERLEŞİMDE denetleniyor (yumuşak 404 notu
     orada); buradaki kontrol yalnızca tipi daraltıyor. */
- const org=await slugMarkasi(supabase,slug);if(!org)notFound();
+ const [org,marka]=await Promise.all([slugMarkasi(supabase,slug),girisMarkasi(supabase,{slug},logoAdresiMi)]);if(!org)notFound();
+ /* Sol üstteki marka adresteki kurum adından DEĞİL, kurumun alan adı
+    doğrulamasından (lib/takip-markasi → girisMarkasi). */
  return (
   /* Portal (13.12.2026): iki sütunlu giriş ve aynı sayfada dosya detayı (portal-giris.tsx). Eskiden yalnızca durum kartı. */
-  <PortalGiris org={org} orgSlug={slug} prefillCode={code}/>
+  <PortalGiris org={org} marka={marka} orgSlug={slug} prefillCode={code}/>
  );
 }

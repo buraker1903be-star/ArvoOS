@@ -5,6 +5,7 @@ import { portalDosyasiniAc, type TakipState } from "../../takip/actions";
 import { IconAlert, IconLock } from "./status-view";
 import { PortalDosya } from "./portal-dosya";
 import { GonderDugmesi } from "@/app/login/giris-formu";
+import type { GirisMarkasi } from "@/lib/takip-markasi";
 import TemaSecici from "@/app/login/tema-secici";
 import "@/app/login/login-konsol.css";
 import "./portal.css";
@@ -23,12 +24,17 @@ import "./portal.css";
   kalın başlık, formun üstünde renkli logo) ve ArvoLab'la hiçbir ölçüsü
   ortak değildi.
 
-  KURUM ADI METİN: kurumların yalnızca tek (renkli) logosu var
-  (organizations.logo_url); beyaz varyant için alan yok. Renkli logo koyu
-  zeminde okunmuyor, beyaza boyamak (filter) kurumun logosunu değiştirmek
-  olur. Orijinal beyaz logo gelene kadar marka alanında kurum ADI beyaz
-  metin olarak yazılıyor; formun üstündeki renkli logo kaldırıldı
-  (ArvoLab'da formun üstünde logo yok).
+  SOL ÜSTTEKİ MARKA (15.12.2026) kurumun özel alan adına bağlı; karar
+  sunucuda (lib/takip-markasi → girisMarkasi), bu bileşen yalnızca çizer:
+   • Doğrulanmış alan adı → kurumun logosu: koyu zemin için yüklenmiş açık
+     renk sürümü (logo_acik_url) varsa o; yoksa asıl logo açık bir levhada
+     (panelin sol menüsündeki gibi; logo boyanmaz). Logo da yoksa kurum adı
+     beyaz metin. Altında küçük "Powered by" + resmî ArvoOS logosu.
+   • Değilse → yalnızca resmî ArvoOS logosu (koyu zemin sürümü).
+  Eskiden adresteki kurum adı tek başına yetiyordu: her kurumun girişinde
+  sol üstte kurum adı yazıyordu, alan adı olsun olmasın. Logolar yalnızca
+  genişlik/yükseklik tavanıyla sınırlanır, oran height:auto ile korunur.
+  Formun üstünde logo yok (ArvoLab'da da yok).
 
   HATA ALANIN ALTINDA: form `noValidate`; eksik ya da biçimsiz kodu da
   sunucu yanıtlıyor ("Lütfen size gönderilen takip kodunu eksiksiz
@@ -40,13 +46,13 @@ export type PortalMarkasi = { name: string; logo_url?: string | null; primary_co
 
 const bos: TakipState = { error: null, result: null };
 
-export function PortalGiris({ org, orgSlug, prefillCode }: { org: PortalMarkasi; orgSlug: string; prefillCode?: string }) {
+export function PortalGiris({ org, marka, orgSlug, prefillCode }: { org: PortalMarkasi; marka: GirisMarkasi; orgSlug: string; prefillCode?: string }) {
   // "Yeni sorgu" sayfayı yeniden yüklemeden baştan başlatır (anahtar değişince form sıfırlanır).
   const [oturum, setOturum] = useState(0);
-  return <PortalOturumu key={oturum} org={org} orgSlug={orgSlug} prefillCode={oturum ? undefined : prefillCode} onCikis={() => setOturum((n) => n + 1)} />;
+  return <PortalOturumu key={oturum} org={org} marka={marka} orgSlug={orgSlug} prefillCode={oturum ? undefined : prefillCode} onCikis={() => setOturum((n) => n + 1)} />;
 }
 
-function PortalOturumu({ org, orgSlug, prefillCode, onCikis }: { org: PortalMarkasi; orgSlug: string; prefillCode?: string; onCikis: () => void }) {
+function PortalOturumu({ org, marka, orgSlug, prefillCode, onCikis }: { org: PortalMarkasi; marka: GirisMarkasi; orgSlug: string; prefillCode?: string; onCikis: () => void }) {
   const [state, formAction] = useActionState(portalDosyasiniAc.bind(null, orgSlug), bos);
   const stil = org.primary_color ? ({ "--status-accent": org.primary_color } as CSSProperties) : undefined;
 
@@ -123,14 +129,43 @@ function PortalOturumu({ org, orgSlug, prefillCode, onCikis }: { org: PortalMark
         </main>
         <footer className="kg-yasal kg-yasal--form">{yasal}</footer>
       </div>
-      <aside className="kg-marka" aria-label={org.name}>
-        <p className="prt-kg-kurum">{org.name}</p>
+      <aside className="kg-marka" aria-label={marka.tur === "kurum" ? marka.ad : "ArvoOS"}>
+        <GirisMarkaAlani marka={marka} />
         <div className="kg-marka-govde">
           <p className="kg-marka-baslik">Dosyanız her an elinizin altında.</p>
           <p className="kg-marka-metin">İş planınızı, belgelerinizi, ödemelerinizi ve ekibinizle yazışmalarınızı tek ekranda görün.</p>
         </div>
         <footer className="kg-yasal kg-yasal--marka">{yasal}</footer>
       </aside>
+    </div>
+  );
+}
+
+/* Resmî ArvoOS logosu, koyu zemin sürümü; dosyalar mürekkep kutusuna kırpılı (app/login/page.tsx ile aynı set). */
+const ARVOOS_KOYU_SRCSET = "/brand/arvoos-on-dark-160.png 160w, /brand/arvoos-on-dark-320.png 320w, /brand/arvoos-on-dark-480.png 480w";
+
+function GirisMarkaAlani({ marka }: { marka: GirisMarkasi }) {
+  if (marka.tur === "arvoos") {
+    return (
+      <img className="kg-logo" src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_SRCSET}
+        sizes="(max-width: 900px) 128px, 160px" alt="ArvoOS" width={320} height={61} data-marka="arvoos" />
+    );
+  }
+  const durum = marka.acikLogo ? "kurum-acik-logo" : marka.logo ? "kurum-logo" : "kurum-ad";
+  return (
+    <div className="prt-kg-marka" data-marka={durum}>
+      {marka.acikLogo ? (
+        <img className="prt-kg-logo" src={marka.acikLogo} alt={marka.ad} />
+      ) : marka.logo ? (
+        <span className="prt-kg-levha"><img className="prt-kg-logo" src={marka.logo} alt={marka.ad} /></span>
+      ) : (
+        <p className="prt-kg-kurum">{marka.ad}</p>
+      )}
+      <p className="prt-kg-imza">
+        <span>Powered by</span>
+        <img src="/brand/arvoos-on-dark-160.png" srcSet="/brand/arvoos-on-dark-160.png 1x, /brand/arvoos-on-dark-320.png 2x, /brand/arvoos-on-dark-480.png 3x"
+          alt="ArvoOS" width={63} height={12} />
+      </p>
     </div>
   );
 }

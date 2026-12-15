@@ -124,12 +124,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   /* İki kurum okuması birlikte: ayrı ayrı beklendiğinde sayfa iki tur
      sürüyordu. Resmi/banka alanları ayrı sorguda kalıyor — migration
      uygulanmadıysa sayfanın geri kalanı çalışmaya devam etsin. */
-  const [{ data: orgRow }, { data: legalRow, error: legalError }, { data: faviconRow, error: faviconError }] = await Promise.all([
+  const [{ data: orgRow }, { data: legalRow, error: legalError }, { data: faviconRow, error: faviconError }, { data: acikLogoRow, error: acikLogoError }] = await Promise.all([
     supabase.from("organizations").select("logo_url,primary_color,document_footer,contact_email,contact_phone,website_url,signature_stamp_url,custom_domain,custom_domain_status,custom_domain_verification,custom_domain_updated_at,revision_days,tracking_show_phases").eq("id", membership.organization_id).single(),
     supabase.from("organizations").select(ORGANIZATION_LEGAL_COLUMNS).eq("id", membership.organization_id).maybeSingle(),
     // Sekme simgesi ayrı: sütun 20261012111830 ile geldi, migration'dan önce de sayfa açılsın.
     bolum === "kurumsal-kimlik" ? supabase.from("organizations").select("favicon_url").eq("id", membership.organization_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    // Açık renk logo da ayrı (20261215071440): migration canlıda yokken alan gizlenir, form çalışır.
+    bolum === "kurumsal-kimlik" ? supabase.from("organizations").select("logo_acik_url").eq("id", membership.organization_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
+  const acikLogoAcik = bolum === "kurumsal-kimlik" && !acikLogoError;
+  const acikLogoUrl = (acikLogoRow as { logo_acik_url: string | null } | null)?.logo_acik_url ?? null;
   const faviconAcik = bolum === "kurumsal-kimlik" && !faviconError;
   const faviconUrl = (faviconRow as { favicon_url: string | null } | null)?.favicon_url ?? null;
   const legalAvailable=!legalError;
@@ -307,6 +311,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </div>
           <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!kurumDuzenler} /></label>
+          {/* Açık renk logo (15.12.2026): müşteri takip portalının lacivert giriş
+              alanında, kurumun doğrulanmış alan adı varsa kullanılır. Yüklenmezse
+              asıl logo beyaz bir levhanın üstünde gösterilir (boyanmaz). */}
+          {acikLogoAcik ? <div className="wide stg-signature">
+            <label>Koyu zemin için açık renk logo <small className="stg-optional">isteğe bağlı</small>
+              <input name="logo_acik_file" type="file" accept="image/png,image/webp" disabled={!kurumDuzenler} />
+              <small>Logonuzun beyaz ya da açık renk, şeffaf arka planlı sürümü (PNG veya WEBP). Kendi alan adınızdaki müşteri takip portalının lacivert giriş alanında görünür.</small>
+            </label>
+            <div className="stg-signature-preview stg-acik-logo">
+              {acikLogoUrl ? <img src={acikLogoUrl} alt="Açık renk logo önizlemesi" /> : <span>Henüz yüklenmedi.</span>}
+            </div>
+            {acikLogoUrl ? <label className="stg-check"><input name="remove_logo_acik" type="checkbox" disabled={!kurumDuzenler} />Açık renk logoyu kaldır</label> : null}
+          </div> : null}
           {/* Sekme simgesi: yatay logo tarayıcı sekmesinde 16×16'ya
               sıkışıp okunmuyordu (lib/kurum-simgesi). Yüklenmezse
               kurumun baş harfi kendi renginde gösteriliyor. */}

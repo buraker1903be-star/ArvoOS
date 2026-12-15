@@ -100,6 +100,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MESAJ === "1") await db.exec(MESAJ_TOHUMU);
   /* Müşteri portalı ve soru-cevap devri (13.12.2026, 20261213191828): şablonlar + takip kodu sabit iki imzalı sözleşme. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_MARKA_TOHUMU);
   /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910 + 20261213213533): kurumda açık, demo + resmî taslak set, iki aday talebi. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_DOCENTLIK === "1") {
     const { readFileSync } = await import("node:fs");
@@ -2185,6 +2186,34 @@ const MESAJ_DIS_KULLANICI = "abab8e00-0000-4000-8000-000000000001";
   Kod tetikleyicide verilen değerle kalır (arvo_contract_tracking_code).
   Ayrı bayrak: öteki kabullerin sözleşme ve kazanım sayıları değişmesin.
 */
+/*
+  TAKİP PORTALI GİRİŞ MARKASI (15.12.2026) — `ARVOOS_ONIZLEME_PORTAL=1` ile.
+  Giriş ekranının sol üstü kurumun doğrulanmış özel alan adına bağlı
+  (lib/takip-markasi → girisMarkasi). AkademikMerkez'in alan adı yok:
+  /durum/akademikmerkez yalnızca ArvoOS logosunu gösterir. Doğrulanmış
+  hâller için üç kurgusal kurum (logolar gömülü SVG, dış adrese gitmez):
+    bilgeakademi → doğrulanmış + renkli logo + koyu zemin için beyaz sürüm
+    mavitez      → doğrulanmış + yalnızca renkli, kareye yakın logo (açık levha)
+    atlastez     → doğrulanmış, logo yok (kurum adı metin)
+  Bir de alan adı tanımlı ama doğrulanmamış kurum: bekleyentez (ArvoOS).
+*/
+const PORTAL_MARKA_TOHUMU = `
+insert into public.organizations
+  (id, name, slug, sector, status, plan_code, created_at, updated_at,
+   provisioning_state, primary_color, kind, tracking_show_phases, grup_markasi,
+   custom_domain, custom_domain_status, logo_url, logo_acik_url)
+values
+  ('abab7300-0000-4000-8000-000000000001', 'Bilge Akademi', 'bilgeakademi', 'akademik', 'active', 'enterprise', now() - interval '90 days', now(), 'active', '#c8102e', 'customer', true, false,
+   'takip.bilgeakademi.test', 'verified', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCAzMDAgNjAiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjI0IiBmaWxsPSIjYzgxMDJlIi8+PHBhdGggZD0iTTE4IDQwIEwzMCAxNiBMNDIgNDAgWiIgZmlsbD0iI2ZmZiIvPjx0ZXh0IHg9IjY2IiB5PSIzOSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjN2EwYTFjIj5CaWxnZSBBa2FkZW1pPC90ZXh0Pjwvc3ZnPg==', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCAzMDAgNjAiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjI0IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE4IDQwIEwzMCAxNiBMNDIgNDAgWiIgZmlsbD0iIzA4MTQyYSIvPjx0ZXh0IHg9IjY2IiB5PSIzOSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5CaWxnZSBBa2FkZW1pPC90ZXh0Pjwvc3ZnPg=='),
+  ('abab7300-0000-4000-8000-000000000002', 'Mavi Tez Danışmanlık', 'mavitez', 'akademik', 'active', 'enterprise', now() - interval '80 days', now(), 'active', '#0a6c74', 'customer', true, false,
+   'takip.mavitez.test', 'verified', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMTIwIDEwMCI+PHJlY3QgeD0iMzUiIHk9IjYiIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCIgcng9IjEwIiBmaWxsPSIjMGE2Yzc0Ii8+PHRleHQgeD0iNjAiIHk9IjQwIiBmb250LWZhbWlseT0iQXJpYWwsSGVsdmV0aWNhLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk08L3RleHQ+PHRleHQgeD0iNjAiIHk9Ijg2IiBmb250LWZhbWlseT0iQXJpYWwsSGVsdmV0aWNhLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMwYTZjNzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk1hdmkgVGV6PC90ZXh0Pjwvc3ZnPg==', null),
+  ('abab7300-0000-4000-8000-000000000003', 'Atlas Tez Merkezi', 'atlastez', 'akademik', 'active', 'enterprise', now() - interval '70 days', now(), 'active', '#1b3050', 'customer', true, false,
+   'takip.atlastez.test', 'verified', null, null),
+  ('abab7300-0000-4000-8000-000000000004', 'Bekleyen Tez Ofisi', 'bekleyentez', 'akademik', 'active', 'enterprise', now() - interval '60 days', now(), 'active', '#1b3050', 'customer', true, false,
+   'takip.bekleyentez.test', 'pending', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCAzMDAgNjAiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjI0IiBmaWxsPSIjYzgxMDJlIi8+PHBhdGggZD0iTTE4IDQwIEwzMCAxNiBMNDIgNDAgWiIgZmlsbD0iI2ZmZiIvPjx0ZXh0IHg9IjY2IiB5PSIzOSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjN2EwYTFjIj5CaWxnZSBBa2FkZW1pPC90ZXh0Pjwvc3ZnPg==', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCAzMDAgNjAiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjI0IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE4IDQwIEwzMCAxNiBMNDIgNDAgWiIgZmlsbD0iIzA4MTQyYSIvPjx0ZXh0IHg9IjY2IiB5PSIzOSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5CaWxnZSBBa2FkZW1pPC90ZXh0Pjwvc3ZnPg==')
+on conflict (id) do nothing;
+`;
+
 const PORTAL_TOHUMU = `
 insert into public.musteri_soru_sablonlari (id, organization_id, hizmet_adi, soru, tur, secenekler, sira) values
   ('abab7100-0000-4000-8000-000000000001', '${AKADEMIK}', null, 'Verileriniz hazır mı?', 'secenek', '{"Evet, hazır","Kısmen hazır","Hayır, henüz değil"}', 10),

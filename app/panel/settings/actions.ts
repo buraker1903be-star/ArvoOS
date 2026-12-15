@@ -79,11 +79,20 @@ async function updateDocumentBranding__impl(formData: FormData) {
     ? { favicon_url: uploadedFavicon }
     : formData.get("remove_favicon") === "on" ? { favicon_url: null } : {};
 
+  /* Koyu zemin için açık renk logo (takip portalı girişi, 20261215071440).
+     Sekme simgesi gibi yalnızca yüklenince ya da kaldırılınca yazılıyor:
+     her kayıtta yazılsaydı migration canlıya uygulanmadan bütün formu düşürürdü. */
+  const uploadedAcikLogo = await uploadOrganizationImage(supabase, membership.organization_id, formData.get("logo_acik_file"), "logo-acik", "Açık renk logo");
+  const acikLogoDegisimi = uploadedAcikLogo
+    ? { logo_acik_url: uploadedAcikLogo }
+    : formData.get("remove_logo_acik") === "on" ? { logo_acik_url: null } : {};
+
   const { data: saved, error } = await supabase
     .from("organizations")
     .update({
       logo_url: uploadedLogo ?? (text(formData, "logo_url", 1000) || null),
       ...faviconDegisimi,
+      ...acikLogoDegisimi,
       primary_color: primaryColor,
       document_footer: text(formData, "document_footer", 500) || null,
       contact_email: text(formData, "contact_email", 240) || null,
