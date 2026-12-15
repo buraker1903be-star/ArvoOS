@@ -72,9 +72,10 @@ function PortalOturumu({ org, marka, orgSlug, prefillCode, onCikis }: { org: Por
 
   if (state.result) {
     return (
-      <main className="status-lookup-shell prt-kabuk" style={stil}>
-        <PortalDosya org={org} row={state.result} onCikis={onCikis} />
-      </main>
+      /* Sarmalayıcı div: dosya ekranı kendi <main>'ini taşıyor (tek sayfa portal, 15.12.2026). */
+      <div className="status-lookup-shell prt-kabuk" style={stil}>
+        <PortalDosya marka={marka} row={state.result} onCikis={onCikis} />
+      </div>
     );
   }
 

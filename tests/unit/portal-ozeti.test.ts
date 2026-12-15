@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { beklenenEylemi, beklenenOzeti, ilerlemeSayaci, planPenceresi, siradakiAdim, sizdenBeklenenler, sonrakiOdeme } from "../../lib/portal-ozeti.ts";
+import { BEKLENEN_EYLEMI, beklenenEylemi, beklenenOzeti, beklenenSatirlari, ilerlemeSayaci, planPenceresi, siradakiAdim, sizdenBeklenenler, sonrakiOdeme } from "../../lib/portal-ozeti.ts";
 
 const yok = { bekleyenSoru: 0, belliDegilSoru: 0, imzaBekliyor: false, teklifOnayBekliyor: false, ekProtokolBekliyor: false };
 
@@ -64,5 +64,19 @@ describe("portal üst şeridi", () => {
     assert.equal(beklenenEylemi(sizdenBeklenenler({ ...yok, imzaBekliyor: true, bekleyenSoru: 1 })), "Sözleşmeyi imzala");
     assert.equal(beklenenEylemi(sizdenBeklenenler({ ...yok, belliDegilSoru: 1 })), "Soruları yanıtla");
     assert.equal(beklenenEylemi([]), null);
+  });
+
+  test("tek sayfa portal: yorumsuz ara sürüm 'incelemenizi bekliyor', düğmesi İncele", () => {
+    const l = sizdenBeklenenler({ ...yok, bekleyenSoru: 2, paylasimBekliyor: true });
+    assert.deepEqual(l.map((b) => b.baslik), ["2 soru yanıtınızı bekliyor", "1 paylaşım incelemenizi bekliyor"]);
+    assert.equal(BEKLENEN_EYLEMI[l[1].tur], "İncele");
+    assert.deepEqual(sizdenBeklenenler({ ...yok, paylasimBekliyor: false }), []);
+    // Eski çağıranlar (alan yok) paylaşımı beklenen saymaz.
+    assert.deepEqual(sizdenBeklenenler(yok), []);
+  });
+
+  test("şerit satırları: 'netleşince' soruları acil olanların ardından", () => {
+    const l = sizdenBeklenenler({ ...yok, belliDegilSoru: 1, paylasimBekliyor: true });
+    assert.deepEqual(beklenenSatirlari(l).map((b) => b.tur + ":" + b.baslik), ["paylasim:1 paylaşım incelemenizi bekliyor", "soru:1 soru netleşince"]);
   });
 });

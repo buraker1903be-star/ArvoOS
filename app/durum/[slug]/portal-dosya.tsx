@@ -1,50 +1,45 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { respondToProposalFromTracking, type ProposalDecisionState, type TakipState } from "../../takip/actions";
 import { TakipSohbeti } from "../../takip/takip-sohbet";
 import { PortalSorular } from "./portal-sorular";
 import { PortalAraSurum } from "./portal-ara-surum";
-import type { PortalMarkasi } from "./portal-giris";
+import { PortalCekmece } from "./portal-cekmece";
+import { formatDateTime } from "./status-view";
+import type { GirisMarkasi } from "@/lib/takip-markasi";
 import {
-  clampPercent, currentPhaseLabel, describeStatus, FinanceSummary, IconChat, IconCheck, IconChevron, IconClock, IconDoc, IconLock,
+  clampPercent, currentPhaseLabel, describeStatus, FinanceSummary, IconChat, IconCheck, IconChevron, IconClock, IconLock,
   PHASES, phaseProgress, PhaseTimeline, StatusPill,
 } from "./status-view";
 import { acikSorular, type MusteriSorusu } from "@/lib/musteri-sorulari";
-import { beklenenEylemi, beklenenOzeti, ilerlemeSayaci, planPenceresi, siradakiAdim, sizdenBeklenenler, sonrakiOdeme } from "@/lib/portal-ozeti";
+import { BEKLENEN_EYLEMI, beklenenSatirlari, ilerlemeSayaci, planPenceresi, siradakiAdim, sizdenBeklenenler, sonrakiOdeme, type Beklenen } from "@/lib/portal-ozeti";
 
 /*
-  PORTAL DOSYA DETAYI. 13.12.2026'da üstte üç kutu + yatay sekmelerdi;
-  14.12.2026'da kurumun onayladığı tasarıma geçti: solda kalıcı menü
-  (Genel Bakış, İş Planı, Dosyalar ve Belgeler, Ödemeler, Mesajlar, Ara
-  Sürüm), üstte "Müşteri Takip Portalı / …" yolu, Genel Bakış'ta tek satır
-  "Sizden beklenen" şeridi, yan yana İş planı / Ödeme özeti ve altta Son
-  paylaşılan / Operasyon ekibi. Veri /takip ile aynı okumadan
-  (takip/actions takipSonucuOku); yazışma da aynı bileşen (TakipSohbeti).
-  Bölüm adrese yazılmaz: kod adres çubuğunda bulunmadığı için sayfa
-  yenilenince zaten giriş ekranı açılır.
+  PORTAL DOSYA DETAYI — TEK SAYFA (15.12.2026, kurumun onayladığı mockup).
+  Menü ve sekme yok. Üstte kompakt başlık (kurum markası, dosya adı,
+  sözleşme no, durum, Yeni sorgu); altında "Sizden beklenen" şeridi (yalnızca
+  müşteriden bir şey bekleniyorsa); dört kart masaüstünde iki, telefonda tek
+  sütun: İş planı, Ödeme özeti, Paylaşımlar ve belgeler, Mesajlar. Kart kısa
+  özet gösterir, ayrıntı sağ çekmecede (portal-cekmece.tsx; telefonda tam
+  ekran). ArvoLab ara sürümü "Paylaşımlar ve belgeler" kartında "İncele ve
+  yorum yaz" ile kendi çekmecesinde açılır.
+  Eskiden (14.12.2026) solda kalıcı menü (Genel Bakış, İş Planı, Dosyalar,
+  Ödemeler, Mesajlar, Ara Sürüm) ve her biri ayrı ekrandı; müşteri ödeme
+  planına bakmak için genel bakıştan çıkıyordu.
+  Veri /takip ile aynı okumadan (takip/actions takipSonucuOku); yazışma da
+  aynı bileşen (TakipSohbeti). Kod adres çubuğunda tutulmaz; sayfa
+  yenilenince giriş ekranı açılır.
 */
 type Row = NonNullable<TakipState["result"]>;
-type Sekme = "genel" | "plan" | "belgeler" | "odemeler" | "mesajlar" | "ara";
+type Cekmece = "beklenen" | "plan" | "odeme" | "belgeler" | "mesajlar" | "ara";
 
 type IkonP = { size?: number };
 const ik = (size: number) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true, focusable: false });
-const IkonEv = ({ size = 20 }: IkonP) => <svg {...ik(size)}><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19Z" /></svg>;
-const IkonTakvim = ({ size = 20 }: IkonP) => <svg {...ik(size)}><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M8 3.5v4M16 3.5v4M4 10h16M8 14h3" /></svg>;
-const IkonKart = ({ size = 20 }: IkonP) => <svg {...ik(size)}><rect x="3.5" y="6" width="17" height="12.5" rx="2.5" /><path d="M3.5 10.5h17M7 15h4" /></svg>;
-const IkonKatman = ({ size = 20 }: IkonP) => <svg {...ik(size)}><path d="m12 4 8.5 4.5L12 13 3.5 8.5Z" /><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5" /></svg>;
 const IkonArti = ({ size = 18 }: IkonP) => <svg {...ik(size)} strokeWidth={2}><path d="M12 5v14M5 12h14" /></svg>;
 const IkonYorum = ({ size = 18 }: IkonP) => <svg {...ik(size)}><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5v-9A1.5 1.5 0 0 1 5.5 5Z" /><path d="M8 9.5h8M8 12.5h5" /></svg>;
 
-const BOLUMLER: { id: Sekme; ad: string; ikon: (p: IkonP) => ReactNode }[] = [
-  { id: "genel", ad: "Genel Bakış", ikon: IkonEv },
-  { id: "plan", ad: "İş Planı", ikon: IkonTakvim },
-  { id: "belgeler", ad: "Dosyalar ve Belgeler", ikon: IconDoc },
-  { id: "odemeler", ad: "Ödemeler", ikon: IkonKart },
-  { id: "mesajlar", ad: "Mesajlar", ikon: IconChat },
-  /* ArvoLab ara sürümü (14.12.2026); yalnızca ekip bir sürüm paylaştıysa görünür. */
-  { id: "ara", ad: "Ara Sürüm", ikon: IkonKatman },
-];
+
 
 // İş planı tarihleri "YYYY-AA-GG"; öğlen saatiyle okunur ki saat dilimi günü kaydırmasın.
 const planGunu = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
@@ -54,14 +49,11 @@ const guncellemeGunu = (value: string) => new Intl.DateTimeFormat("tr-TR", { tim
 const kararBos: ProposalDecisionState = { error: null, success: null, documents: null };
 const DURUM_ETIKETI = { done: "Tamamlandı", current: "Devam ediyor", upcoming: "Sıradaki" } as const;
 
-export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Row; onCikis: () => void }) {
-  const [sekme, setSekme] = useState<Sekme>("genel");
-  const [mesajOdak, setMesajOdak] = useState(false);
-  const [beklenenAcik, setBeklenenAcik] = useState(false);
+export function PortalDosya({ marka, row, onCikis }: { marka: GirisMarkasi; row: Row; onCikis: () => void }) {
+  const [cekmece, setCekmece] = useState<Cekmece | null>(null);
   const [sorular, setSorular] = useState<MusteriSorusu[] | null>(row.sorular ?? null);
   const [karar, kararAction, kararBekliyor] = useActionState(respondToProposalFromTracking, kararBos);
   const baslikRef = useRef<HTMLHeadingElement>(null);
-  const beklenenRef = useRef<HTMLElement>(null);
 
   useEffect(() => { baslikRef.current?.focus({ preventScroll: true }); }, []);
 
@@ -84,6 +76,7 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     imzaBekliyor: Boolean(imzaAdresi),
     teklifOnayBekliyor: teklifOnayiAcik,
     ekProtokolBekliyor: Boolean(plan?.pendingAddendum),
+    paylasimBekliyor: Boolean(row.araSurum && !row.araSurum.yorumlar.length),
   });
   const genel = phaseProgress(row.progress_percentage, status.tone);
   /* "Şu an": iş açılmadan önce sözleşmenin durumu ("İmzalandı"); genel beş
@@ -110,35 +103,43 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
   const sayac = ilerlemeSayaci(row.asamalar);
   const yuzde = clampPercent(row.progress_percentage);
   const sonraki = sonrakiOdeme(plan?.payments ?? []);
-  const eylem = beklenenEylemi(beklenenler);
   const belgeler = [
     ...(links?.proposal_share_token ? [{ href: `/teklif/${links.proposal_share_token}`, ad: "Teklif belgesi", alt: links.proposal_no }] : []),
     ...(links?.contract_share_token ? [{ href: `/sozlesme/${links.contract_share_token}`, ad: "Sözleşme belgesi", alt: links.contract_no }] : []),
   ];
-  const bolumler = row.araSurum ? BOLUMLER : BOLUMLER.filter((s) => s.id !== "ara");
-  const bolumAdi = sekme === "genel" ? "Dosya detayı" : bolumler.find((b) => b.id === sekme)?.ad ?? "Dosya detayı";
-  const git = (hedef: Sekme) => { setSekme(hedef); setMesajOdak(hedef === "mesajlar"); if (typeof window !== "undefined") window.scrollTo({ top: 0 }); };
-  /* Şeridin düğmesi soruları/onayları AÇAR ve oraya götürür. Tasarımda Genel Bakış'ta form yok; formu
-     her zaman açık bırakmak iki kartı ekranın altına itiyordu. */
-  const beklenenleriAc = () => {
-    setBeklenenAcik(true);
-    requestAnimationFrame(() => { beklenenRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); beklenenRef.current?.focus({ preventScroll: true }); });
+  const kapat = () => setCekmece(null);
+  const paylasimSayisi = belgeler.length + (row.araSurum ? 1 : 0);
+  const odenenTaksit = plan?.payments.filter((p) => p.status === "paid").length ?? 0;
+  const sonMesajlar = row.messages.slice(-2).reverse();
+  /* Şeridin her satırı kendi işini açar: sorular/teklif çekmecede, imza ve ek protokol belgenin kendisinde, paylaşım ara sürümde. */
+  const beklenenEylem = (b: Beklenen) => {
+    if (b.tur === "imza" && imzaAdresi) return <a className="prt-dugme prt-dugme-sik" href={imzaAdresi} target="_blank" rel="noreferrer">{BEKLENEN_EYLEMI.imza}</a>;
+    if (b.tur === "ek_protokol" && links?.contract_share_token) return <a className="prt-dugme prt-dugme-ikincil prt-dugme-sik" href={`/sozlesme/${links.contract_share_token}#ek-protokoller`} target="_blank" rel="noreferrer">{BEKLENEN_EYLEMI.ek_protokol}</a>;
+    if (b.tur === "paylasim") return <button type="button" className="prt-dugme prt-dugme-ikincil prt-dugme-sik" onClick={() => setCekmece("ara")}>{BEKLENEN_EYLEMI.paylasim}</button>;
+    return <button type="button" className="prt-dugme prt-dugme-sik" onClick={() => setCekmece("beklenen")}>{BEKLENEN_EYLEMI[b.tur]}</button>;
   };
 
-  const belgeListesi = belgeler.length ? (
-    <ul className="trk-list">
+  const belgeSatirlari = (
+    <>
+      {row.araSurum ? (
+        <li className="prt-belge" data-tur="arvolab">
+          <span className="prt-belge-ikon" aria-hidden="true">AL</span>
+          <span className="prt-belge-metin">
+            <b>Çalışma metni · Ara sürüm</b>
+            <small>ArvoLab · {guncellemeGunu(row.araSurum.paylasildi)} paylaşıldı{row.araSurum.yorumlar.length ? ` · ${row.araSurum.yorumlar.length} yorumunuz` : ""}</small>
+          </span>
+          <button type="button" className="prt-dugme prt-dugme-sik" onClick={() => setCekmece("ara")}><IkonYorum size={16} />İncele ve yorum yaz</button>
+        </li>
+      ) : null}
       {belgeler.map((b) => (
-        <li key={b.href}>
-          <a href={b.href} target="_blank" rel="noreferrer">
-            <span className="trk-doc-icon" aria-hidden="true"><IconDoc /></span>
-            <span className="trk-doc-text"><b>{b.ad}</b>{b.alt ? <small>{b.alt}</small> : null}</span>
-            <span className="trk-sr">(yeni sekmede açılır)</span>
-            <span className="trk-chevron" aria-hidden="true"><IconChevron /></span>
-          </a>
+        <li key={b.href} className="prt-belge">
+          <span className="prt-belge-ikon" aria-hidden="true">PDF</span>
+          <span className="prt-belge-metin"><b>{b.ad}</b>{b.alt ? <small>{b.alt}</small> : null}</span>
+          <a className="prt-metin-bag" href={b.href} target="_blank" rel="noreferrer">Görüntüle<span className="trk-sr"> (yeni sekmede açılır)</span></a>
         </li>
       ))}
-    </ul>
-  ) : <p className="prt-bos">Henüz paylaşılan belge yok.</p>;
+    </>
+  );
 
   const odemeTakvimi = plan?.payments.length ? (
     <ul className="trk-plan-pay">
@@ -151,208 +152,215 @@ export function PortalDosya({ org, row, onCikis }: { org: PortalMarkasi; row: Ro
     </ul>
   ) : null;
 
-  const beklenenKarti = (
-    <section ref={beklenenRef} tabIndex={-1} className="trk-card prt-beklenen" aria-labelledby="prt-beklenen-baslik">
-      <div className="trk-card-head"><h2 id="prt-beklenen-baslik">Sizden beklenenler</h2>{beklenenler.length ? <span className="trk-badge is-wait">{beklenenler.length}</span> : null}</div>
-      {beklenenler.length ? null : <p className="prt-bos">Şu an sizden beklenen bir şey yok. Yeni bir soru ya da onay gerektiğinde burada görünür.</p>}
-      {teklifOnayiAcik && teklif ? (
-        <form action={kararAction} className="prt-beklenen-oge">
-          <input type="hidden" name="tracking_code" value={row.tracking_code} />
-          <div><b>Teklifinizi onaylayın</b><span>{teklif.no ? `${teklif.no} numaralı teklif` : "Teklif"} onayınızı bekliyor.</span></div>
-          {links?.proposal_share_token ? <a className="prt-ikincil" href={`/teklif/${links.proposal_share_token}`} target="_blank" rel="noreferrer">Teklifi görüntüle</a> : null}
-          <button type="submit" name="decision" value="accept" className="prt-birincil" disabled={kararBekliyor}>{kararBekliyor ? "Kaydediliyor…" : "Teklifi kabul ediyorum"}</button>
-        </form>
-      ) : null}
-      {karar.success ? <p className="trk-inline-success" role="status">{karar.success}</p> : null}
-      {karar.error ? <p className="trk-inline-error" role="alert">{karar.error}</p> : null}
-      {imzaAdresi ? (
-        <div className="prt-beklenen-oge">
-          <div><b>Sözleşmenizi imzalayın</b><span>İmzaladığınızda çalışma planlanır ve başlar.</span></div>
-          <a className="prt-birincil" href={imzaAdresi} target="_blank" rel="noreferrer">Sözleşmeyi incele ve imzala</a>
-        </div>
-      ) : null}
-      {plan?.pendingAddendum && links?.contract_share_token ? (
-        <div className="prt-beklenen-oge">
-          <div><b>Ek protokolü onaylayın</b><span>Güncellenen takvimi inceleyip onaylayın.</span></div>
-          <a className="prt-ikincil" href={`/sozlesme/${links.contract_share_token}#ek-protokoller`} target="_blank" rel="noreferrer">Ek protokolü aç</a>
-        </div>
-      ) : null}
-      {sorular?.length ? <PortalSorular kod={row.tracking_code} sorular={sorular} onGuncel={setSorular} /> : null}
-    </section>
+  const asamaListesiGorunumu = (liste: typeof pencere) => (
+    <ol className="prt-asamalar" aria-label="Aşamalar">
+      {liste.map((a, i) => (
+        <li key={`${a.ad}-${i}`} data-durum={a.durum} aria-current={a.durum === "current" ? "step" : undefined}>
+          <span className="prt-asama-nokta" aria-hidden="true">{a.durum === "done" ? <IconCheck size={12} /> : null}</span>
+          <span className="prt-asama-ad">{a.ad}</span>
+          <span className="prt-asama-durum" data-durum={a.durum}>{DURUM_ETIKETI[a.durum]}</span>
+        </li>
+      ))}
+    </ol>
   );
 
   return (
-    <div className="prt-dosya prt-yerlesim">
-      <aside className="prt-yan" aria-label="Portal menüsü">
-        {/* Kurumun beyaz logosu hazır olana kadar ad METİN olarak (kurum kararı, 14.12.2026); koyu zeminde renkli logo okunmuyordu. */}
-        <p className="prt-yan-kurum">{org.name}</p>
-        <nav className="prt-yan-menu" aria-label="Dosya bölümleri">
-          {bolumler.map((b) => (
-            <button key={b.id} type="button" className="prt-yan-oge" aria-current={sekme === b.id ? "page" : undefined} onClick={() => git(b.id)}>
-              <b.ikon size={20} />
-              <span>{b.ad}</span>
-              {b.id === "genel" && beklenenler.length ? <span className="prt-rozet" aria-label={`${beklenenler.length} bekleyen`}>{beklenenler.length}</span> : null}
-              {b.id === "mesajlar" && row.messages.length ? <span className="prt-sayi">{row.messages.length}</span> : null}
-              {b.id === "ara" && row.araSurum?.yorumlar.length ? <span className="prt-sayi">{row.araSurum.yorumlar.length}</span> : null}
-            </button>
-          ))}
-        </nav>
-        <button type="button" className="prt-yan-yeni" onClick={onCikis}><IkonArti /><span>Yeni sorgu</span></button>
-      </aside>
-
-      <div className="prt-ana">
-        <nav className="prt-yol" aria-label="Bulunduğunuz yer">
-          <ol>
-            <li><button type="button" onClick={() => git("genel")}>Müşteri Takip Portalı</button></li>
-            <li aria-current="page">{bolumAdi}</li>
-          </ol>
-        </nav>
-
-        <div className="prt-ekran">
-          <div className="prt-bas">
+    <div className="prt-tek">
+      <header className="prt-ust">
+        <div className="prt-ust-ic">
+          <PortalMarkasiAlani marka={marka} />
+          <span className="prt-ust-ayrac" aria-hidden="true" />
+          <div className="prt-ust-dosya">
             <h1 ref={baslikRef} tabIndex={-1}>{row.contract_title}</h1>
-            <div className="prt-bas-meta">
-              <span className="trk-contract-no">{row.contract_no}</span>
+            <p className="prt-ust-meta">
+              <span className="prt-ust-no">{row.contract_no}</span>
               <StatusPill status={status} />
-              <span>Güncelleme: {guncellemeGunu(row.last_update)}</span>
-            </div>
+              <span>Güncelleme {guncellemeGunu(row.last_update)}</span>
+            </p>
           </div>
+          <button type="button" className="prt-dugme prt-dugme-ikincil prt-dugme-sik prt-ust-yeni" onClick={onCikis}><IkonArti size={16} />Yeni sorgu</button>
+        </div>
+      </header>
 
-          {sekme === "genel" ? (
-            <>
-              <section className="prt-uyari" data-ton={beklenenler.length ? "bekliyor" : "tamam"} aria-label="Sizden beklenen">
-                <span className="prt-uyari-ikon" aria-hidden="true">{beklenenler.length ? <IconClock size={22} /> : <IconCheck size={18} />}</span>
-                <b className="prt-uyari-etiket">Sizden beklenen</b>
-                <span className="prt-uyari-metin">{beklenenOzeti(beklenenler)}</span>
-                {eylem ? <button type="button" className="prt-birincil prt-uyari-dugme" aria-expanded={beklenenAcik} aria-controls="prt-beklenen-alani" onClick={beklenenleriAc}>{eylem}</button> : null}
-              </section>
-              {/* Açıldıktan sonra son soru yanıtlansa da kart kalır: "cevabınız alındı" ve yanıtlananlar orada; yoksa onay mesajı kartla birlikte kayboluyordu. */}
-              {beklenenAcik ? <div id="prt-beklenen-alani">{beklenenKarti}</div> : null}
+      <main className="prt-govde">
+        {beklenenler.length ? (
+          <section className="prt-bekl" aria-labelledby="prt-bekl-baslik">
+            <h2 id="prt-bekl-baslik"><IconClock size={18} />Sizden beklenen</h2>
+            <ul>
+              {beklenenSatirlari(beklenenler).map((b) => (
+                <li key={`${b.tur}-${b.baslik}`} data-tur={b.tur}><span>{b.baslik}</span>{beklenenEylem(b)}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {karar.success ? <p className="trk-inline-success" role="status">{karar.success}</p> : null}
 
-              <div className="prt-ikili">
-                <section className="trk-card" aria-labelledby="prt-plan-ozet-baslik">
-                  <h2 id="prt-plan-ozet-baslik">İş planı</h2>
-                  <dl className="prt-plan-ikili">
-                    <div><dt>Şu an</dt><dd>{suAn}</dd></div>
-                    <div><dt>Sıradaki adım</dt><dd>{siradaki}</dd></div>
-                  </dl>
-                  {imzaBekliyor || !row.workflow_status ? <p className="prt-not">{status.note}</p> : (
-                    <>
-                      <div className="prt-ilerleme">
-                        <div className="prt-ilerleme-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={yuzde} aria-label="Genel ilerleme">
-                          <span style={{ width: `${Math.max(yuzde, 8)}%` }}>%{yuzde}</span>
-                        </div>
-                        {sayac ? <span className="prt-ilerleme-sayac">{sayac.tamamlanan} / {sayac.toplam} {sayac.birim} tamamlandı</span> : null}
-                      </div>
-                      {pencere.length ? (
-                        <ol className="prt-asamalar" aria-label="Aşamalar">
-                          {pencere.map((a, i) => (
-                            <li key={`${a.ad}-${i}`} data-durum={a.durum} aria-current={a.durum === "current" ? "step" : undefined}>
-                              <span className="prt-asama-nokta" aria-hidden="true">{a.durum === "done" ? <IconCheck size={12} /> : null}</span>
-                              <span className="prt-asama-ad">{a.ad}</span>
-                              <span className="prt-asama-durum" data-durum={a.durum}>{DURUM_ETIKETI[a.durum]}</span>
-                            </li>
-                          ))}
-                        </ol>
-                      ) : null}
-                    </>
-                  )}
-                </section>
-
-                <section className="trk-card" aria-labelledby="prt-odeme-ozet-baslik">
-                  <h2 id="prt-odeme-ozet-baslik">Ödeme özeti</h2>
-                  <div className="prt-odeme-bakiye">
-                    <strong>{para(row.remaining_amount)}</strong>
-                    <span>Kalan bakiye</span>
+        <div className="prt-izgara">
+          <section className="prt-kart" aria-labelledby="prt-plan-baslik">
+            <div className="prt-kart-bas">
+              <h2 id="prt-plan-baslik">İş planı</h2>
+              <button type="button" className="prt-metin-bag" onClick={() => setCekmece("plan")} aria-haspopup="dialog">Ayrıntı<IconChevron size={14} /></button>
+            </div>
+            <dl className="prt-plan-ikili">
+              <div><dt>Şu an</dt><dd>{suAn}</dd></div>
+              <div><dt>Sıradaki adım</dt><dd>{siradaki}</dd></div>
+            </dl>
+            {imzaBekliyor || !row.workflow_status ? <p className="prt-not">{status.note}</p> : (
+              <>
+                <div className="prt-ilerleme">
+                  <div className="prt-ilerleme-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={yuzde} aria-label="Genel ilerleme">
+                    <span style={{ width: `${Math.max(yuzde, 4)}%` }} />
                   </div>
-                  <div className="prt-odeme-sonraki">
-                    <span>Sonraki ödeme</span>
-                    <strong>
-                      {sonraki.tur === "tarih" ? planGunu(sonraki.gun)
-                        : sonraki.tur === "tetik" ? sonraki.metin
-                        : sonraki.tur === "tamam" || (row.total_amount > 0 && row.remaining_amount <= 0) ? "Ödeme tamamlandı"
-                        : "Taksit takvimi yok"}
-                    </strong>
-                    {sonraki.tur === "tarih" || sonraki.tur === "tetik" ? <small>{para(sonraki.tutar)}{sonraki.tur === "tarih" && sonraki.gun < bugun() ? <b className="prt-odeme-gecikme"> · Vadesi geçti</b> : null}</small> : null}
-                  </div>
-                  <button type="button" className="prt-metin-bag prt-odeme-bag" onClick={() => git("odemeler")}>Ödeme planı<IconChevron size={14} /></button>
-                </section>
-              </div>
-
-              <div className="prt-ikili prt-ikili-alt">
-                <section className="trk-card" aria-labelledby="prt-son-baslik">
-                  <h2 id="prt-son-baslik">Son paylaşılan</h2>
-                  <ul className="prt-son-liste">
-                    {row.araSurum ? (
-                      <li>
-                        <span className="prt-son-ikon" aria-hidden="true"><IconDoc size={22} /></span>
-                        <span className="prt-son-ad"><b>Çalışma metni</b><span aria-hidden="true"> · </span><span>Ara sürüm · {guncellemeGunu(row.araSurum.paylasildi)}</span></span>
-                        <button type="button" className="prt-son-eylem" onClick={() => git("ara")}><IkonYorum />İncele ve yorum yaz</button>
-                      </li>
-                    ) : null}
-                    {belgeler.map((b) => (
-                      <li key={b.href}>
-                        <span className="prt-son-ikon" aria-hidden="true"><IconDoc size={22} /></span>
-                        <span className="prt-son-ad"><b>{b.ad}</b>{b.alt ? <><span aria-hidden="true"> · </span><span>{b.alt}</span></> : null}</span>
-                        <a className="prt-son-eylem" href={b.href} target="_blank" rel="noreferrer">Görüntüle<span className="trk-sr"> (yeni sekmede açılır)</span></a>
-                      </li>
-                    ))}
-                  </ul>
-                  {!row.araSurum && !belgeler.length ? <p className="prt-bos">Henüz paylaşılan bir şey yok.</p> : null}
-                </section>
-
-                <section className="trk-card prt-mesaj-kisayol" aria-labelledby="prt-mesaj-ozet">
-                  <h2 id="prt-mesaj-ozet">Operasyon ekibi</h2>
-                  <p className="prt-not">Dosyanızla ilgilenen ekibe buradan yazın; yanıt bu ekranda görünür.</p>
-                  <button type="button" className="prt-birincil" onClick={() => git("mesajlar")}><IconChat size={20} />Mesaj yaz</button>
-                </section>
-              </div>
-            </>
-          ) : sekme === "plan" ? (
-            <section className="trk-card trk-plan-card" aria-labelledby="prt-plan-baslik">
-              <div className="trk-card-head"><h2 id="prt-plan-baslik">İş planı</h2><span>{plan?.source === "addendum" ? "Onaylı ek protokole göre" : "Sözleşmenize göre"}</span></div>
-              {!imzaBekliyor ? <PhaseTimeline progress={row.progress_percentage} tone={status.tone} asamalar={row.asamalar} /> : null}
-              {plan?.items.length ? (
-                <ol className="trk-plan-list">
-                  {plan.items.map((item) => (
-                    <li key={item.sequence} className={item.due_date < bugun() ? "is-past" : undefined}>
-                      <span className="trk-plan-dot" aria-hidden="true" />
-                      <div><b>{item.title}</b><time dateTime={item.due_date}>{planGunu(item.due_date)}</time></div>
-                    </li>
-                  ))}
-                </ol>
-              ) : <p className="trk-plan-empty">Ara teslim takvimi henüz paylaşılmadı.</p>}
-            </section>
-          ) : sekme === "ara" && row.araSurum ? (
-            <PortalAraSurum kod={row.tracking_code} ilk={row.araSurum} />
-          ) : sekme === "belgeler" ? (
-            <section className="trk-card trk-docs-card" aria-labelledby="prt-belgeler-baslik">
-              <div className="trk-card-head"><h2 id="prt-belgeler-baslik">Dosyalar ve belgeler</h2></div>
-              {belgeListesi}
-              <p className="prt-not">Teklif ve sözleşme belgeleriniz her zaman burada. Ekip size dosya iletirse Mesajlar&apos;da görürsünüz.</p>
-            </section>
-          ) : sekme === "odemeler" ? (
-            <section className="trk-card trk-finance-card" aria-labelledby="prt-odemeler-baslik">
-              <div className="trk-card-head"><h2 id="prt-odemeler-baslik">Ödemeler</h2></div>
-              <FinanceSummary total={row.total_amount} paid={row.paid_amount} remaining={row.remaining_amount} />
-              {odemeTakvimi ? <><h3 className="trk-plan-sub">Ödeme takvimi</h3>{odemeTakvimi}</> : <p className="prt-not">Peşin ödemeli sözleşme; taksit takvimi yok.</p>}
-            </section>
-          ) : null}
-
-          {/* Yazışma bölüm değişince SÖKÜLMEZ: 20 sn'lik yenileme ve gönderilen mesajlar geri dönünce kaybolmasın. */}
-          <section className="prt-panel" aria-label="Mesajlar" hidden={sekme !== "mesajlar"}>
-            <TakipSohbeti
-              kod={row.tracking_code}
-              ilkMesajlar={row.messages}
-              baslik={imzaBekliyor ? "Ekibimize sorun" : "Operasyon ekibine sorun"}
-              aciklama={imzaBekliyor ? "Müşteri temsilciniz panel üzerinden bilgilendirilir." : "Operasyon sorumlunuz panel üzerinden bilgilendirilir."}
-              odak={mesajOdak && sekme === "mesajlar"}
-            />
+                  <span className="prt-ilerleme-sayac">{sayac ? `${sayac.tamamlanan} / ${sayac.toplam} ${sayac.birim}` : `%${yuzde}`}</span>
+                </div>
+                {pencere.length ? asamaListesiGorunumu(pencere) : null}
+              </>
+            )}
           </section>
 
-          <p className="trk-note"><IconLock size={14} /><span>Bu bilgiler yalnızca size özel takip koduyla görüntülenir. Kodunuzu kimseyle paylaşmayın.</span></p>
+          <section className="prt-kart" aria-labelledby="prt-odeme-baslik">
+            <div className="prt-kart-bas">
+              <h2 id="prt-odeme-baslik">Ödeme özeti</h2>
+              <button type="button" className="prt-metin-bag" onClick={() => setCekmece("odeme")} aria-haspopup="dialog">Ödeme planı<IconChevron size={14} /></button>
+            </div>
+            <div className="prt-bakiye">
+              <strong>{para(row.remaining_amount)}</strong>
+              <span>Kalan bakiye · toplam {para(row.total_amount)}</span>
+            </div>
+            <dl className="prt-satirlar">
+              <div>
+                <dt>Sonraki ödeme</dt>
+                <dd>
+                  {sonraki.tur === "tarih" ? `${planGunu(sonraki.gun)} · ${para(sonraki.tutar)}`
+                    : sonraki.tur === "tetik" ? `${sonraki.metin} · ${para(sonraki.tutar)}`
+                    : sonraki.tur === "tamam" || (row.total_amount > 0 && row.remaining_amount <= 0) ? "Ödeme tamamlandı"
+                    : "Taksit takvimi yok"}
+                  {sonraki.tur === "tarih" && sonraki.gun < bugun() ? <b className="prt-odeme-gecikme"> · Vadesi geçti</b> : null}
+                </dd>
+              </div>
+              <div><dt>Ödenen</dt><dd>{para(row.paid_amount)}{odenenTaksit ? ` · ${odenenTaksit} taksit` : ""}</dd></div>
+            </dl>
+          </section>
+
+          <section className="prt-kart" aria-labelledby="prt-paylasim-baslik">
+            <div className="prt-kart-bas">
+              <h2 id="prt-paylasim-baslik">Paylaşımlar ve belgeler</h2>
+              {paylasimSayisi ? <button type="button" className="prt-metin-bag" onClick={() => setCekmece("belgeler")} aria-haspopup="dialog">Tümü ({paylasimSayisi})<IconChevron size={14} /></button> : null}
+            </div>
+            {paylasimSayisi ? <ul className="prt-belgeler">{belgeSatirlari}</ul> : <p className="prt-bos">Henüz paylaşılan bir şey yok.</p>}
+          </section>
+
+          <section className="prt-kart" aria-labelledby="prt-mesaj-baslik">
+            <div className="prt-kart-bas">
+              <h2 id="prt-mesaj-baslik">Mesajlar{row.messages.length ? <span className="prt-sayi"> · {row.messages.length}</span> : null}</h2>
+              {row.messages.length ? <button type="button" className="prt-metin-bag" onClick={() => setCekmece("mesajlar")} aria-haspopup="dialog">Tümü<IconChevron size={14} /></button> : null}
+            </div>
+            {sonMesajlar.length ? (
+              <ul className="prt-mesajlar">
+                {sonMesajlar.map((mm, i) => (
+                  <li key={`${mm.created_at}-${i}`}>
+                    <small>{mm.sender_type === "customer" ? "Siz" : mm.sender_name} · {formatDateTime(mm.created_at)}</small>
+                    <p>{mm.deleted ? "Bu mesaj silindi" : mm.body}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="prt-bos">{imzaBekliyor ? "Sorunuz varsa ekibimize buradan yazın." : "Dosyanızla ilgilenen ekibe buradan yazın; yanıt bu ekranda görünür."}</p>}
+            <button type="button" className="prt-dugme prt-dugme-ikincil" onClick={() => setCekmece("mesajlar")} aria-haspopup="dialog"><IconChat size={18} />Mesaj yaz</button>
+          </section>
         </div>
+
+        <p className="trk-note"><IconLock size={14} /><span>Bu bilgiler yalnızca size özel takip koduyla görüntülenir. Kodunuzu kimseyle paylaşmayın.</span></p>
+      </main>
+
+      <PortalCekmece id="prt-c-beklenen" acik={cekmece === "beklenen"} onKapat={kapat} ust="SİZDEN BEKLENEN" baslik="Yanıtınızı bekleyenler" aciklama="Sorulara verdiğiniz cevaplar ve onaylarınız doğrudan ekibinize iletilir.">
+        <div className="prt-beklenen">
+          {teklifOnayiAcik && teklif ? (
+            <form action={kararAction} className="prt-beklenen-oge">
+              <input type="hidden" name="tracking_code" value={row.tracking_code} />
+              <div><b>Teklifinizi onaylayın</b><span>{teklif.no ? `${teklif.no} numaralı teklif` : "Teklif"} onayınızı bekliyor.</span></div>
+              {links?.proposal_share_token ? <a className="prt-dugme prt-dugme-ikincil" href={`/teklif/${links.proposal_share_token}`} target="_blank" rel="noreferrer">Teklifi görüntüle</a> : null}
+              <button type="submit" name="decision" value="accept" className="prt-dugme" disabled={kararBekliyor}>{kararBekliyor ? "Kaydediliyor…" : "Teklifi kabul ediyorum"}</button>
+            </form>
+          ) : null}
+          {karar.error ? <p className="trk-inline-error" role="alert">{karar.error}</p> : null}
+          {sorular?.length ? <PortalSorular kod={row.tracking_code} sorular={sorular} onGuncel={setSorular} /> : null}
+          {!teklifOnayiAcik && !sorular?.length ? <p className="prt-bos">Şu an sizden beklenen bir yanıt yok.</p> : null}
+        </div>
+      </PortalCekmece>
+
+      <PortalCekmece id="prt-c-plan" acik={cekmece === "plan"} onKapat={kapat} ust="İŞ PLANI" baslik={row.contract_title} aciklama={plan?.source === "addendum" ? "Onaylı ek protokole göre" : "Sözleşmenize göre"}>
+        <dl className="prt-plan-ikili">
+          <div><dt>Şu an</dt><dd>{suAn}</dd></div>
+          <div><dt>Sıradaki adım</dt><dd>{siradaki}</dd></div>
+        </dl>
+        {!imzaBekliyor ? <PhaseTimeline progress={row.progress_percentage} tone={status.tone} asamalar={row.asamalar} /> : null}
+        <h3 className="trk-plan-sub">Ara teslimler</h3>
+        {plan?.items.length ? (
+          <ol className="trk-plan-list">
+            {plan.items.map((item) => (
+              <li key={item.sequence} className={item.due_date < bugun() ? "is-past" : undefined}>
+                <span className="trk-plan-dot" aria-hidden="true" />
+                <div><b>{item.title}</b><time dateTime={item.due_date}>{planGunu(item.due_date)}</time></div>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="trk-plan-empty">Ara teslim takvimi henüz paylaşılmadı.</p>}
+      </PortalCekmece>
+
+      <PortalCekmece id="prt-c-odeme" acik={cekmece === "odeme"} onKapat={kapat} ust="ÖDEMELER" baslik="Ödeme planı" aciklama={row.contract_no}>
+        <FinanceSummary total={row.total_amount} paid={row.paid_amount} remaining={row.remaining_amount} />
+        {odemeTakvimi ? <><h3 className="trk-plan-sub">Ödeme takvimi</h3>{odemeTakvimi}</> : <p className="prt-not">Peşin ödemeli sözleşme; taksit takvimi yok.</p>}
+      </PortalCekmece>
+
+      <PortalCekmece id="prt-c-belgeler" acik={cekmece === "belgeler"} onKapat={kapat} ust="PAYLAŞIMLAR VE BELGELER" baslik="Paylaşımlar ve belgeler" aciklama="Teklif ve sözleşme belgeleriniz ve ekibinizin paylaştığı ara sürümler.">
+        {paylasimSayisi ? <ul className="prt-belgeler">{belgeSatirlari}</ul> : <p className="prt-bos">Henüz paylaşılan bir şey yok.</p>}
+      </PortalCekmece>
+
+      <PortalCekmece id="prt-c-mesajlar" acik={cekmece === "mesajlar"} onKapat={kapat} ust="MESAJLAR" baslik={imzaBekliyor ? "Ekibimize sorun" : "Operasyon ekibine sorun"}>
+        {/* Çekmece kapanınca da SÖKÜLMEZ: 20 sn'lik yenileme ve gönderilen mesajlar kaybolmasın. */}
+        <TakipSohbeti
+          kod={row.tracking_code}
+          ilkMesajlar={row.messages}
+          baslik={imzaBekliyor ? "Ekibimize sorun" : "Operasyon ekibine sorun"}
+          aciklama={imzaBekliyor ? "Müşteri temsilciniz panel üzerinden bilgilendirilir." : "Operasyon sorumlunuz panel üzerinden bilgilendirilir."}
+          odak={cekmece === "mesajlar"}
+        />
+      </PortalCekmece>
+
+      {row.araSurum ? (
+        <PortalCekmece id="prt-c-ara" acik={cekmece === "ara"} onKapat={kapat} ust="ARVOLAB · ARA SÜRÜM" baslik="Çalışma metni" aciklama={`${guncellemeGunu(row.araSurum.paylasildi)} paylaşıldı · ${row.araSurum.kelime.toLocaleString("tr-TR")} kelime`}>
+          <p className="prt-bilgi">Yalnızca sizinle paylaşılan bu sürüm açılır. Yorum yazmak için metinden bir bölüm seçin; yorumunuz operasyon ekibine iletilir.</p>
+          <PortalAraSurum kod={row.tracking_code} ilk={row.araSurum} />
+        </PortalCekmece>
+      ) : null}
+    </div>
+  );
+}
+
+/* Resmî ArvoOS logosu, koyu zemin sürümü (giriş ekranıyla aynı set). */
+const ARVOOS_KOYU_SRCSET = "/brand/arvoos-on-dark-160.png 160w, /brand/arvoos-on-dark-320.png 320w, /brand/arvoos-on-dark-480.png 480w";
+
+/*
+  ÜST ŞERİTTEKİ MARKA — giriş ekranının kuralıyla (lib/takip-markasi →
+  girisMarkasi; karar sunucuda): kurumun alan adı doğrulanmışsa ters logosu
+  ya da adı, değilse yalnızca ArvoOS. Şerit iki temada da koyu; ters logo
+  koyu zemin için. Eskiden dosya ekranının sol menüsünde alan adına
+  bakılmadan kurum adı yazıyordu, girişle dosya ekranı farklı marka
+  gösteriyordu.
+*/
+function PortalMarkasiAlani({ marka }: { marka: GirisMarkasi }) {
+  if (marka.tur === "arvoos") {
+    return (
+      <div className="prt-ust-marka" data-marka="arvoos">
+        <img className="prt-ust-logo" src="/brand/arvoos-on-dark-320.png" srcSet={ARVOOS_KOYU_SRCSET} sizes="112px" alt="ArvoOS" width={320} height={61} />
+        <small>Müşteri Takip Portalı</small>
       </div>
+    );
+  }
+  return (
+    <div className="prt-ust-marka" data-marka={marka.tersLogo ? "kurum-ters-logo" : "kurum-ad"}>
+      {marka.tersLogo ? <img className="prt-ust-logo" src={marka.tersLogo} alt={marka.ad} /> : <b>{marka.ad}</b>}
+      <small>Müşteri Takip Portalı</small>
     </div>
   );
 }
