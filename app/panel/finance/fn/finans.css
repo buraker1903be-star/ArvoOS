@@ -39,6 +39,10 @@ a.fn-sayi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 .fn-sayi-metin > span{font-size:var(--os5-fs-meta,13px);line-height:1.25}
 .fn-sayi-metin strong{font-size:21px;line-height:1.15;white-space:nowrap}
 .fn-sayi small{line-height:1.3}
+/* TCMB karşılığı (15.12.2026): tutarların altında bilgi satırı; tutar değil, sayıya karışmasın diye ince. */
+.fn-sayi .fn-sayi-karsilik{color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-sayi .fn-sayi-kur{color:var(--dim,var(--muted));font-size:11px}
+.fn-sayi .fn-sayi-kur[data-yok]{color:var(--muted)}
 
 /* Kartlar ve ızgara */
 .fn-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}

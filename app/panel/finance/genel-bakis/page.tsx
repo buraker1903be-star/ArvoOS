@@ -9,7 +9,9 @@ import { alacakVarsayilanSirasi, tahsilatVarsayilanSirasi } from "../fn/liste/ta
 import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanBirimleri, tahsilatDonemde, tahsilatlariKur, tahsilatBirimleri, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type Okuma } from "../fn/ortak";
+import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type KartKarsiligi, type Okuma } from "../fn/ortak";
+import { bultenGunu, gunlukKarsilik, karsilikHesapla } from "@/lib/finans/tcmb-kur";
+import { guncelBulten, gunlerinBultenleri } from "@/lib/finans/tcmb-kur-oku";
 import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn/adresler";
 
 /*
@@ -38,6 +40,16 @@ import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn
 */
 const KART_SATIRI = 3;
 
+/*
+  TCMB KARŞILIĞI (15.12.2026). Kurum kararı: döviz satış kuru; üç bakiye
+  kartı güncel bültenle, "Bu ay tahsil edilen" her tahsilatın kendi
+  gününün bülteniyle (hafta sonu → önceki iş günü). Kur alınamazsa son
+  alınan bülten tarihiyle; o da yoksa "kur alınamadı". Kartın sayısı ve
+  açtığı liste DEĞİŞMEZ (kart = liste kuralı): karşılık yalnızca bilgi.
+*/
+const kurYazisi = (n: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(n);
+const KUR_YOK: KartKarsiligi = { yok: "TL/USD karşılığı: TCMB kuru alınamadı" };
+
 export default async function FinansGenelBakis() {
   const ctx = await finansBaglami();
   const veri = await oku("finans verisi", () => finansVerisi(ctx));
@@ -53,6 +65,24 @@ export default async function FinansGenelBakis() {
   const buHafta = bekleyen.filter((a) => vadeUyar(a.vade, "bu-hafta", bugun));
   const buAy = tahsilatlar.filter((t) => tahsilatDonemde(t, "bu-ay", bugun));
   /* Satır menüsünde "Tahsilat kaydet" Tahsilatlar listesiyle aynı koşulda. */
+  const [kur, gunluk] = v
+    ? await Promise.all([guncelBulten(bugun), gunlerinBultenleri(buAy.map((t) => t.transaction_date.slice(0, 10)), bugun)])
+    : [null, null];
+  const bakiyeKarsiligi = (birimler: BirimToplami[]): KartKarsiligi | undefined => {
+    if (!v || !birimler.some((x) => x.tutar)) return undefined;
+    if (!kur?.bulten) return KUR_YOK;
+    const k = karsilikHesapla(birimler, kur.bulten);
+    return {
+      tl: k.tl, usd: k.usd,
+      kaynak: `TCMB döviz satış · 1 USD = ₺${kurYazisi(kur.bulten.satis.USD)} · ${bultenGunu(kur.bulten.gun)}${kur.yedek ? " (son alınan kur)" : ""}${k.eksik.length ? ` · ${k.eksik.join(", ")} hariç` : ""}`,
+    };
+  };
+  const tahsilatKarsiligi = ((): KartKarsiligi | undefined => {
+    if (!v || !gunluk || !buAy.some((t) => Number(t.amount))) return undefined;
+    if (!gunluk.bultenler.length) return KUR_YOK;
+    const k = gunlukKarsilik(buAy.map((t) => ({ gun: t.transaction_date.slice(0, 10), birim: t.currency, tutar: Number(t.amount) })), gunluk.bultenler);
+    return { tl: k.tl, usd: k.usd, kaynak: `TCMB döviz satış · her tahsilat kendi gününün kuruyla${k.eksik.length ? ` · kuru alınamayan ${k.eksik.join(", ")} hariç` : ""}` };
+  })();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
 
   return (
@@ -60,10 +90,10 @@ export default async function FinansGenelBakis() {
       <FnBaslik baslik="Genel Bakış" aciklama="Açık alacaklar, vadeler ve tahsilatlar" />
       <h2 id="fn-gb-baslik" className="fn-gizli">Finans özeti</h2>
       <section className="fn-ozet" aria-label="Özet">
-        <FnSayi ad="Açık alacak" simge="alacak" sonuc={sonuc(() => kalanBirimleri(acikAlacaklar(alacaklar)))} href={tahsilatAdresi({ sekme: "acik" })} alt={v ? `${new Set(acikAlacaklar(alacaklar).map((a) => a.partyId)).size} müşteri` : undefined} />
-        <FnSayi ad="Vadesi geçen" simge="uyari" ton="tehlike" sonuc={sonuc(() => kalanBirimleri(geciken))} href={tahsilatAdresi({ sekme: "vadesi-gecen" })} alt={v ? `${geciken.length} kalem` : undefined} />
-        <FnSayi ad="Bu hafta beklenen" simge="takvim" ton="uyari" sonuc={sonuc(() => kalanBirimleri(buHafta))} href={tahsilatAdresi({ sekme: "bekleyen", vade: "bu-hafta" })} alt={v ? `${buHafta.length} kalem · pazara kadar` : undefined} />
-        <FnSayi ad="Bu ay tahsil edilen" simge="tamam" ton="basari" sonuc={sonuc(() => tahsilatBirimleri(buAy))} href={tahsilatAdresi({ sekme: "tahsil-edildi", donem: "bu-ay" })} alt={v ? `${buAy.length} tahsilat` : undefined} />
+        <FnSayi ad="Açık alacak" simge="alacak" sonuc={sonuc(() => kalanBirimleri(acikAlacaklar(alacaklar)))} karsilik={bakiyeKarsiligi(kalanBirimleri(acikAlacaklar(alacaklar)))} href={tahsilatAdresi({ sekme: "acik" })} alt={v ? `${new Set(acikAlacaklar(alacaklar).map((a) => a.partyId)).size} müşteri` : undefined} />
+        <FnSayi ad="Vadesi geçen" simge="uyari" ton="tehlike" sonuc={sonuc(() => kalanBirimleri(geciken))} karsilik={bakiyeKarsiligi(kalanBirimleri(geciken))} href={tahsilatAdresi({ sekme: "vadesi-gecen" })} alt={v ? `${geciken.length} kalem` : undefined} />
+        <FnSayi ad="Bu hafta beklenen" simge="takvim" ton="uyari" sonuc={sonuc(() => kalanBirimleri(buHafta))} karsilik={bakiyeKarsiligi(kalanBirimleri(buHafta))} href={tahsilatAdresi({ sekme: "bekleyen", vade: "bu-hafta" })} alt={v ? `${buHafta.length} kalem · pazara kadar` : undefined} />
+        <FnSayi ad="Bu ay tahsil edilen" simge="tamam" ton="basari" sonuc={sonuc(() => tahsilatBirimleri(buAy))} karsilik={tahsilatKarsiligi} href={tahsilatAdresi({ sekme: "tahsil-edildi", donem: "bu-ay" })} alt={v ? `${buAy.length} tahsilat` : undefined} />
       </section>
 
       <div className="fn-izgara">

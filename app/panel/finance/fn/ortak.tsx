@@ -45,7 +45,16 @@ export type Ton = "tehlike" | "uyari" | "basari" | "bilgi";
   küme. Eskiden kart yalnızca TRY'yi gösteriyordu; USD alacağı olan kurumda
   kart listeden küçük, sayısı (kalem/tahsilat) tutarından büyüktü.
 */
-export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc: Okuma<readonly { birim: string; tutar: number }[]>; href: string; ton?: Ton; simge: SimgeAdi; alt?: string }) {
+/*
+  TL / USD KARŞILIĞI (15.12.2026). Kartın ayrı para birimi tutarları
+  olduğu gibi kalır; altına TCMB döviz satış kuruyla "≈ ₺… · ≈ $…" bilgi
+  satırı ve kurun kaynağı (bülten günü ya da "tahsilat günlerinin kuru")
+  yazılır. Kur alınamadıysa satır yerine neden yazar; tutarlar etkilenmez.
+  Hesap lib/finans/tcmb-kur.ts'te.
+*/
+export type KartKarsiligi = { tl: number; usd: number; kaynak: string } | { yok: string };
+
+export function FnSayi({ ad, sonuc, href, ton, simge, alt, karsilik }: { ad: string; sonuc: Okuma<readonly { birim: string; tutar: number }[]>; href: string; ton?: Ton; simge: SimgeAdi; alt?: string; karsilik?: KartKarsiligi }) {
   if (sonuc.hata) {
     return (
       <div className="fn-sayi" data-hata="" data-ton={ton}>
@@ -57,7 +66,8 @@ export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc
   }
   const ana = sonuc.veri.find((x) => x.birim === "TRY") ?? { birim: "TRY", tutar: 0 };
   const doviz = sonuc.veri.filter((x) => x.birim !== "TRY");
-  const yazi = [tl(ana.tutar), ...doviz.map((x) => tl(x.tutar, x.birim))].join(" + ");
+  const yazi = [tl(ana.tutar), ...doviz.map((x) => tl(x.tutar, x.birim))].join(" + ")
+    + (karsilik && !("yok" in karsilik) ? `; yaklaşık ${tl(karsilik.tl)}, ${tl(karsilik.usd, "USD")}` : "");
   return (
     <Link href={href} className="fn-sayi" data-ton={ton} aria-label={`${ad}: ${yazi}`}>
       <span className="fn-sayi-simge"><Simge ad={simge} /></span>
@@ -66,6 +76,13 @@ export function FnSayi({ ad, sonuc, href, ton, simge, alt }: { ad: string; sonuc
         <strong data-birim="TRY">{tl(ana.tutar)}</strong>
         {doviz.map((x) => <em key={x.birim} className="fn-sayi-doviz" data-birim={x.birim}>+ {tl(x.tutar, x.birim)}</em>)}
         {alt ? <small>{alt}</small> : null}
+        {karsilik && "yok" in karsilik ? <small className="fn-sayi-kur" data-yok="">{karsilik.yok}</small> : null}
+        {karsilik && !("yok" in karsilik) ? (
+          <>
+            <small className="fn-sayi-karsilik">≈ {tl(karsilik.tl)} · ≈ {tl(karsilik.usd, "USD")}</small>
+            <small className="fn-sayi-kur">{karsilik.kaynak}</small>
+          </>
+        ) : null}
       </span>
     </Link>
   );
