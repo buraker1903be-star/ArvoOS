@@ -69,6 +69,8 @@ export default async function FinansGenelBakis() {
   const [kur, gunluk] = v
     ? await Promise.all([guncelBulten(bugun), gunlerinBultenleri(buAy.map((t) => t.transaction_date.slice(0, 10)), bugun)])
     : [null, null];
+  // Yedek (kaynak kesik): kur ve tarih SON DOĞRULANAN bültenin kendisi; eskiden "(son alınan kur)"
+  // yazıyordu ve kaynağa şu an ulaşılamadığı söylenmiyordu.
   // "1 USD = ₺…" bölünmez boşlukla tek parça: bilgi balonunda "1 USD / = ₺51,1383" diye kırılıyordu.
   const bakiyeKarsiligi = (birimler: BirimToplami[]): KartKarsiligi | undefined => {
     if (!v || !birimler.some((x) => x.tutar)) return undefined;
@@ -76,7 +78,7 @@ export default async function FinansGenelBakis() {
     const k = karsilikHesapla(birimler, kur.bulten);
     return {
       tl: k.tl, usd: k.usd,
-      kaynak: `TCMB döviz alış · 1\u00a0USD\u00a0=\u00a0₺${kurYazisi(kur.bulten.kur.USD)} · ${bultenGunu(kur.bulten.gun)}${kur.yedek ? " (son alınan kur)" : ""}${k.eksik.length ? ` · ${k.eksik.join(", ")} hariç` : ""}`,
+      kaynak: `TCMB döviz alış · 1\u00a0USD\u00a0=\u00a0₺${kurYazisi(kur.bulten.kur.USD)} · ${bultenGunu(kur.bulten.gun)}${kur.yedek ? " · son doğrulanan kur, TCMB'ye şu an ulaşılamıyor" : ""}${k.eksik.length ? ` · ${k.eksik.join(", ")} hariç` : ""}`,
     };
   };
   const tahsilatKarsiligi = ((): KartKarsiligi | undefined => {

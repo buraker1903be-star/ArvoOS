@@ -12,13 +12,20 @@
   günlüğe yazılır ve sonuçta `hata` olarak döner.
 
   Adres yalnızca ortamdan değişir (TCMB_KUR_ADRESI; kabul testinde
-  erişilemeyen bir adresle "kur yok" hâli denenir); kullanıcı girdisi
+  erişilemeyen bir adresle "kur yok" hâli, kesilebilen yerel bir
+  aktarıcıyla "son doğrulanan kur" hâli denenir); kullanıcı girdisi
   buraya ulaşmaz.
 */
 import { arsivAdresi, gunBulteni, tcmbBulteniOku, type TcmbBulteni } from "./tcmb-kur";
 
 const TABAN = () => (process.env.TCMB_KUR_ADRESI || "https://www.tcmb.gov.tr/kurlar").replace(/\/$/, "");
-const GUNCEL_SURE_MS = 30 * 60_000;
+/* Güncel bülten 30 dakika saklanır. TCMB_KUR_GUNCEL_SN yalnızca kabul testi için
+   (ör. 5 sn): "kur alındı, sonra kaynak kesildi" hâli 30 dakika beklemeden ekranda
+   denenebilsin. Geçersiz ya da boş değer varsayılana döner. */
+const GUNCEL_SURE_MS = () => {
+  const sn = Number(process.env.TCMB_KUR_GUNCEL_SN);
+  return Number.isFinite(sn) && sn > 0 ? sn * 1000 : 30 * 60_000;
+};
 const GERI_GUN = 10;
 
 /* Arşiv bülteni değişmez: bir kez okununca sunucu örneği ömrünce saklanır.
@@ -75,7 +82,7 @@ export async function guncelBulten(bugun: string): Promise<KurOkumasi> {
     const xml = await getir(`${TABAN()}/today.xml`);
     const b = xml ? tcmbBulteniOku(xml) : await gunIcinArsiv(bugun, bugun);
     if (!b) throw new Error("TCMB güncel bülteni okunamadı");
-    guncel = { b, bitis: Date.now() + GUNCEL_SURE_MS };
+    guncel = { b, bitis: Date.now() + GUNCEL_SURE_MS() };
     hatirla(b);
     return { bulten: b, yedek: false, hata: false };
   } catch (e) {
