@@ -120,6 +120,17 @@ describe("sürüm farkı (v1 → 2027 Mart test kopyası)", () => {
     const f = surumFarki(v1(), b);
     assert.equal(f.eklenen.length + f.degisen.length + f.kaldirilan.length, 0);
   });
+
+  test("önceki sürümde uzmanın çözdüğü desteklenmeyen kural 'değişti' sayılmaz", () => {
+    // Önizleme kabulünde (092ad482) ölçüldü: v1 onaylanırken yedi kurala karar yazıldı, fark 2 yerine 9 değişen gösterdi.
+    const eski = v1();
+    for (const d of eski.desteklenmeyen ?? []) d.cozum = { karar: "elle", notu: "Uzman elle değerlendirir." };
+    const f = surumFarki(eski, v2());
+    assert.equal(f.degisen.length, 2);
+    const metin = v1();
+    metin.desteklenmeyen![0].aciklama += " (ÜAK metni değişti)";
+    assert.equal(surumFarki(metin, v1()).degisen.length, 1);
+  });
 });
 
 /* ---------- Örnek aday: motor hesabı ile uzmanın elle hesabı bent bent ---------- */

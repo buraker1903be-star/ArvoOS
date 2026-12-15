@@ -44,6 +44,14 @@ function kurallar(k: KriterKurallari): Kural[] {
       const m = k.maddeler.find((x) => `madde:${x.kod}` === r.yer);
       return { anahtar: r.yer, etiket: `Madde ${r.yer.slice(7)} · ${r.etiket}`, deger, imza: `${m?.tavan ?? "yok"}` };
     }
+    if (r.yer.startsWith("destek:")) {
+      // İmza kuralın KENDİSİ (ad + açıklama), uzmanın kararı değil. Eskiden
+      // görünen değer imza sayılıyordu ve onda "· Uzman: elle değerlendirilir"
+      // de yazıyor: önceki sürümde çözülmüş yedi kural, ÜAK metni aynı
+      // olduğu hâlde yeni dönem taslağında "değişti" görünüyordu (2 yerine 9).
+      const d = k.desteklenmeyen?.find((x) => `destek:${x.kod}` === r.yer);
+      return { anahtar: r.yer, etiket: r.etiket, deger, imza: `${d?.ad ?? ""}|${d?.aciklama ?? ""}` };
+    }
     return { anahtar: r.yer, etiket: r.etiket, deger, imza: deger };
   });
 }

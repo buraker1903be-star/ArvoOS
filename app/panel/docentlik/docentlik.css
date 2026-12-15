@@ -158,7 +158,8 @@
 .dct-kural-suzgec input { position: absolute; opacity: 0; pointer-events: none; }
 .dct-kural-suzgec label:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
 .dct-kural-suzgec label:has(input:focus-visible) { box-shadow: var(--os5-odak-halka, 0 0 0 2px var(--primary)); }
-.dct-kural-suzgec small { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Boy etiketten: tarayıcının "smaller" varsayılanı 12 px etiketi 9,6 px sayaca indiriyordu (inceleme sayfası kabulü, 15.12.2026). */
+.dct-kural-suzgec small { color: var(--muted); font-size: inherit; font-variant-numeric: tabular-nums; }
 .dct-kurallar:has(input[value="incelenmemis"]:checked) tbody tr:not([data-incelenmemis="evet"]),
 .dct-kurallar:has(input[value="uyusmazlik"]:checked) tbody tr:not([data-kume="uyusmazlik"]),
 .dct-kurallar:has(input[value="belirsiz"]:checked) tbody tr:not([data-belirsiz="evet"]) { display: none; }
