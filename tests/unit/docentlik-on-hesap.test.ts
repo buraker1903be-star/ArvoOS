@@ -111,7 +111,11 @@ describe("ön hesaplama: denetimi geçen kurallar", () => {
     k.atif.kaynak!.belirsiz = "WoS ve Scopus sütunları kaymış";
     const p = onHesapla(aday(), set(k), belge, HEDEF);
     assert.match(p.maddeler.find((m) => m.kod === k.atif.madde)!.inceleme ?? "", /Okunamadı: WoS ve Scopus/);
-    assert.equal(p.maddeler.find((m) => m.kod === k.atif.madde)!.ham, 0, "atıf puanı sayılmadı");
+    // 15.12.2026'dan beri madde dışarıda ve olası puanı yazılı; eskiden puanlar sıfırlanıyor, madde "0" görünüyordu.
+    const m5 = p.maddeler.find((m) => m.kod === k.atif.madde)!;
+    assert.equal(m5.sayilan, 0, "atıf puanı sayılmadı");
+    assert.match(m5.disarida ?? "", /doğrulanmadı · Atıf puanları: Okunamadı/);
+    assert.ok((m5.olasi ?? 0) > 0, "olası puan yazılı");
     const k2 = kurallar();
     k2.kosullar.find((c) => c.kod === "m1_q")!.kaynak!.celiski = "İki PDF'te farklı eşik";
     const p2 = onHesapla(aday(), set(k2), belge, HEDEF);

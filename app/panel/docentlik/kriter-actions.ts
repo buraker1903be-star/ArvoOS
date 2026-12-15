@@ -8,7 +8,7 @@ import { kimlikMi } from "@/lib/kimlik";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { docentlikBaglami, kriterBelgeleri, kriterUzmanlari, KRITER_SUTUNLARI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kurallariDenetle, type KriterKurallari, type Kaynak } from "@/lib/docentlik/puan";
-import { genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
+import { alintilariTamamla, genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
 import { belirsizleriIncelemeyeAl } from "@/lib/docentlik/sayfa-kapsami";
 import { bekleyenleriHesapla } from "@/lib/docentlik/yeniden-hesap";
 import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
@@ -77,6 +77,8 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   // Okunamayan / belirsiz hükümler (sayfa raporu) uzman incelemesine: desteklenmeyen kural olarak (15.12.2026).
   const belirsizSayisi = belirsizleriIncelemeyeAl(kurallar, cikti.sayfalar);
   const duzeltilen = sayfalariDuzelt(kurallar, [belge]);
+  // Sayfa düzeltmesinden SONRA: alıntı doğru sayfada aranır.
+  const tamamlanan = alintilariTamamla(kurallar, [belge]);
   const kapsamDisi = genelKapsamiDenetle(kurallar);
   const denetim = kaynaklariDenetle(kurallar, [belge]);
 
@@ -88,6 +90,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   if (cikti.kimlik?.tablo_no && cikti.kimlik.tablo_no !== kimlik.tabloNo) notlar.push(`ArvoAI tablo ${cikti.kimlik.tablo_no} okudu; PDF başlığı tablo ${kimlik.tabloNo}.`);
   if (cikti.kimlik?.donem && cikti.kimlik.donem !== donemPdf) notlar.push(`ArvoAI ${donemAdi(cikti.kimlik.donem)} dönemini önerdi ama PDF metninde böyle bir dönem ifadesi bulunamadı; dönem personelce doğrulanacak.`);
   if (kapsamDisi.length) notlar.push(`${kapsamDisi.length} genel kuralın kaynağı tek bir maddeye ait; "İnceleme gerekli" işaretlendi.`);
+  if (tamamlanan) notlar.push(`${tamamlanan} kuralın alıntısı PDF'in sonraki satırlarıyla tamamlandı; sayıları alıntıda (kuralda işaretli).`);
   if (duzeltilen) notlar.push(`${duzeltilen} kuralın alıntısı başka sayfada bulundu; sayfası düzeltildi (kuralda işaretli).`);
   if (belirsizSayisi) notlar.push(`${belirsizSayisi} hüküm okunamadı ya da anlamı belirsiz; uzman incelemesine alındı.`);
 

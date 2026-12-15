@@ -5,7 +5,7 @@ import { pdfSayfaMetinleri } from "../../lib/pdf/sayfa-metni.ts";
 import { adayBeyaniniOku, teslimEksikleri, type AdayBeyani, type AdayYayini } from "../../lib/docentlik/beyan.ts";
 import { ansiklopediBolumleri, kurallariDenetle, onPuanHesapla, type KriterKurallari, type KriterSeti } from "../../lib/docentlik/puan.ts";
 import { onHesapla, sonucDurumu, type OnHesapSeti } from "../../lib/docentlik/on-hesap.ts";
-import { kaynaklariDenetle, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
+import { alintilariTamamla, kaynaklariDenetle, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
 import { belirsizleriIncelemeyeAl, belirsizYeri, sayfaKapsami, sayfaRaporuOku } from "../../lib/docentlik/sayfa-kapsami.ts";
 
 /*
@@ -329,5 +329,43 @@ describe("yalnız doktora sonrası dersler (Madde 9)", () => {
   test("bilinmeyen maddeye bağlanan kural yapı hatası", () => {
     const k = kurallar(); k.genel!.ders_doktora_sonrasi = { madde: "m99" };
     assert.ok(kurallariDenetle(k).hatalar.some((h) => /ders_doktora_sonrasi/.test(h)));
+  });
+});
+
+describe("kısa alıntı: PDF'in kendi satırlarıyla tamamlama; doğrulanmayan atıf dışarıda", () => {
+  /* Gerçek ArvoAI kabulü 0eb13bc9: atıf puanları (3, 2, 2, 1) doğru, alıntı yalnız a) bendi → Madde 5 0/8, toplam 99,5. */
+  const kisa = () => { const k = kurallar(); k.atif.kaynak = { url: URL_, sayfa: 2, bent: "Madde 5 a", alinti: "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamında yapılan atıf  3" }; return k; };
+  const tam = (): AdayBeyani => {
+    const b: AdayBeyani = JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+    b.atif.teyit = true; b.faaliyet.doktora_tez_es = 0; b.faaliyet.yl_tez_es = 0; b.ders.yillik_yil = 0; b.ders.kadro_yil = 0; b.patentler = [];
+    b.yayinlar.forEach((y, i) => Object.assign(y, { kitap: "K", toplanti: `T${i}`, ders_kitabi: false, editor_yoksis: false, komite_temsilci: true }));
+    return b;
+  };
+
+  test("alıntı sayfada birebir ama sayılar eksik: sonraki satırlarla, aynı maddede kalarak tamamlanır", () => {
+    const k = kisa();
+    assert.equal(kaynaklariDenetle(k, belge).sonuclar.find((r) => r.yer === "atif")!.durum, "sayi_alintida_yok");
+    assert.equal(alintilariTamamla(k, belge), 1);
+    assert.match(k.atif.kaynak!.alinti!, /^a\) SCIE.*b\) BKCI.*c\) TR Dizin.*d\) Diğer uluslararası\/ulusal kitap veya dergide yapılan atıf 1$/);
+    assert.equal(k.atif.kaynak!.alinti_tamamlandi, "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamında yapılan atıf  3");
+    assert.equal(kaynaklariDenetle(k, belge).sonuclar.find((r) => r.yer === "atif")!.durum, "tamam");
+    assert.equal(alintilariTamamla(k, belge), 0, "ikinci kez dokunmaz");
+  });
+  test("sayfada olmayan alıntı ve madde başlığına kadar bulunamayan sayı: değişmez", () => {
+    const k = kurallar();
+    k.atif.kaynak = { url: URL_, sayfa: 2, bent: "Madde 5", alinti: "uydurma bir atıf hükmü cümlesi" };
+    const fazla = kisa(); fazla.atif.diger = 7;
+    assert.equal(alintilariTamamla(k, belge) + alintilariTamamla(fazla, belge), 0);
+    assert.equal(fazla.atif.kaynak!.alinti_tamamlandi, undefined);
+  });
+  test("tamamlanamayan atıf kuralı: Madde 5 dışarıda, olası puanı yazılı (Kısmi)", () => {
+    const k = kisa(); k.atif.diger = 7;
+    const p = onHesapla(tam(), ON(k), belge, HEDEF);
+    const m5 = p.disarida?.find((d) => d.madde === "m5");
+    assert.ok(m5, JSON.stringify(p.disarida));
+    assert.match(m5!.neden, /doğrulanmadı · Atıf puanları: Kuralın sayısı alıntıda geçmiyor/);
+    assert.ok(m5!.olasi > 0);
+    assert.equal(p.toplam, 107.5 - 8);
+    assert.equal(p.hesap?.durum, "kismi");
   });
 });

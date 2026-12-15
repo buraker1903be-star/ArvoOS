@@ -232,6 +232,48 @@ export function genelKapsamiDenetle(k: KriterKurallari): string[] {
   return isaretlenen;
 }
 
+/*
+  ALINTI TAMAMLAMA (15.12.2026). Gerçek ArvoAI kabulünde (0eb13bc9) atıf
+  kuralının dört puanı (3, 2, 2, 1) doğru okundu ama alıntı yalnız a)
+  bendiydi ("… atıf 3"); denetim "2, 1 alıntıda geçmiyor" dedi ve Madde 5
+  ön puandan düştü (107,5 yerine 99,5). Alıntı sayfada birebir geçiyorsa
+  devamı PDF'in KENDİ metninden alınır: sonraki satırlar, bir sonraki
+  madde başlığına ("6. Lisansüstü …") ya da sekiz satıra kadar, kuralın
+  bütün sayıları geçene dek. Sayılar o aralıkta yoksa hiçbir şey
+  değişmez; uydurma ya da başka sayfadaki alıntıya dokunulmaz. Kurallar
+  yerinde değiştirilir; tamamlanan kural sayısı döner.
+*/
+const MADDE_BASLIGI = /^\s*\d{1,2}\.\s+\p{Lu}/u;
+/* anahtar() ile aynı karakter birliği, boşluklar korunarak: tamamlanan alıntı sayfa metnine anahtar() eşitliğiyle bağlı kalır. */
+const duzle = (m: string) => m.normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[“”„]/g, "\"").replace(/[–—−]/g, "-").replace(/\u00ad/g, "");
+export function alintilariTamamla(k: KriterKurallari, belgeler: BelgeMetni[]): number {
+  let n = 0;
+  for (const y of kurallarinKaynaklari(k)) {
+    const kaynak = y.kaynak;
+    if (!kaynak?.alinti || kaynagiDenetle(y, belgeler).durum !== "sayi_alintida_yok") continue;
+    const sayfa = belgeler.find((b) => b.url === kaynak.url)?.sayfalar[kaynak.sayfa - 1];
+    if (!sayfa) continue;
+    const metin = duzle(sayfa);
+    const harfler = [...anahtar(kaynak.alinti)].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const bulunan = new RegExp(harfler.join("\\s*"), "u").exec(metin);
+    if (!bulunan) continue;
+    let aday = bulunan[0];
+    for (const satir of metin.slice(bulunan.index + aday.length).split("\n").slice(0, 9)) {
+      if (MADDE_BASLIGI.test(satir)) break;
+      const sonraki = `${aday}${aday.endsWith(" ") ? "" : " "}${satir.trim()}`.replace(/\s+/g, " ").trim();
+      if (sonraki.length > ALINTI_EN_COK) break;
+      aday = sonraki;
+      if (y.sayilar.every((s) => sayiGeciyor(aday, s))) {
+        kaynak.alinti_tamamlandi = kaynak.alinti;
+        kaynak.alinti = aday;
+        n++;
+        break;
+      }
+    }
+  }
+  return n;
+}
+
 export function sayfalariDuzelt(k: KriterKurallari, belgeler: BelgeMetni[]): number {
   let n = 0;
   for (const y of kurallarinKaynaklari(k)) {

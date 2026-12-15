@@ -66,7 +66,7 @@ export type YayinSuzgeci = {
   (tablo sütunu kaymış, iki okuma mümkün) nedenini buraya yazar. Böyle
   bir kural uzman incelemesine düşer; "doğrulandı" sayılmaz.
 */
-export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string; belirsiz?: string; celiski?: string; sayfa_duzeltildi?: number };
+export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string; belirsiz?: string; celiski?: string; sayfa_duzeltildi?: number; alinti_tamamlandi?: string };
 
 /*
   `sayfa_duzeltildi` (15.12.2026, ArvoLab kaynak sohbetindeki sayfa
@@ -74,6 +74,11 @@ export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: strin
   alıntı belgenin BAŞKA bir sayfasında birebir geçiyorsa sayfa düzeltilir,
   ArvoAI'nın yazdığı sayfa burada kalır ve ekranda görünür. Alıntı hiçbir
   sayfada yoksa düzeltilmez (uydurma alıntı uyuşmazlık olarak kalır).
+
+  `alinti_tamamlandi` aynı ruhla: alıntı sayfada birebir geçiyor ama
+  kuralın sayıları içinde yoksa (ör. atıf a–d bentlerinden yalnız a
+  alıntılanmış), alıntı PDF'in kendi sonraki satırlarıyla, aynı maddenin
+  içinde kalarak tamamlanır; ArvoAI'nın kısa alıntısı burada kalır.
 */
 
 /*

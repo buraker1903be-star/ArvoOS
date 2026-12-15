@@ -62,7 +62,7 @@ const SISTEM = `Sen ArvoAI'sın: ÜAK (Üniversitelerarası Kurul) doçentlik ba
 
 KESİN KURALLAR
 - Yalnızca belgede YAZAN değerleri kullan. Metinde olmayan hiçbir sayı, madde ya da koşul yazma; emin olmadığın satırı atla.
-- HER kural bir "kaynak" taşır: {"url": belgenin adresi, "sayfa": sayfa numarası (1'den başlar, "--- SAYFA n ---" işaretine göre), "bent": "Madde 3 a" gibi bent etiketi, "alinti": o sayfadan BİREBİR kopyalanmış 20–300 karakterlik metin}.
+- HER kural bir "kaynak" taşır: {"url": belgenin adresi, "sayfa": sayfa numarası (1'den başlar, "--- SAYFA n ---" işaretine göre), "bent": "Madde 3 a" gibi bent etiketi, "alinti": o sayfadan BİREBİR kopyalanmış 20–300 karakterlik metin}. Alıntı kuralın BÜTÜN sayılarını içermeli: birden çok puan taşıyan kuralda (ör. "atif": a–d bentlerinin dört puanı) bütün bent satırlarını alıntıla, yalnız ilkini değil.
 - Alıntı, kuralın sayısını (puan, tavan, asgari) içermeli ve sayfada harfi harfine geçmeli; satır sonlarını tek boşlukla birleştir, başka hiçbir şeyi değiştirme. Sayı başka sayfadaysa (ör. madde tavanı bir sonraki sayfada) o sayfayı göster.
 - Değeri metinden kesin okuyamıyorsan (tablo sütunu kaymış, iki okuma mümkün, sayı belirsiz) kuralı yine yaz ama kaynağına "belirsiz": "kısa neden" ekle; uzman bu satırı ayrıca inceler. Tahminini kesinmiş gibi yazma.
 

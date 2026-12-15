@@ -206,7 +206,13 @@ export function onHesapla(beyan: AdayBeyani, set: OnHesapSeti, belgeler: BelgeMe
   const disaridaKural = new Set<string>();
   kopya.yayin_puanlari.forEach((r, i) => { if (gecmedi(`yayin:${i + 1}`)) { r.puan = 0; disaridaKural.add(`yayin:${i + 1}`); } });
   for (const f of kopya.faaliyetler) if (gecmedi(`faaliyet:${f.alan}`)) { f.puan = 0; disaridaKural.add(`faaliyet:${f.alan}`); }
-  if (gecmedi("atif")) { Object.assign(kopya.atif, { wos: 0, scopus: 0, bkci: 0, trd: 0, diger: 0 }); disaridaKural.add("atif"); }
+  /*
+    Atıf maddesi tek kuraldan oluşur: kaynağı doğrulanmazsa madde DIŞARIDA
+    kalır ve olası puanı yazılır. Eskiden dört puan sıfırlanıyordu; madde
+    "0" görünüyor, Kısmi listesinde yer almıyor, olası puan hiç yazılmıyordu
+    (gerçek ArvoAI kabulü 0eb13bc9: Madde 5 0/8).
+  */
+  const atifDogrulanmadi = gecmedi("atif");
   /* Kaynağı doğrulanmayan "almış sayılır" kuralı puan eklemez (kadro yılı); ötekiler yapı kuralı gibi uygulanır. */
   if (kopya.genel?.kadro_yili && gecmedi("genel:kadro_yili")) { kopya.genel.kadro_yili.puan = 0; disaridaKural.add("genel:kadro_yili"); }
 
@@ -220,6 +226,7 @@ export function onHesapla(beyan: AdayBeyani, set: OnHesapSeti, belgeler: BelgeMe
   const ilk = onPuanHesapla(beyan, { ...set, kurallar: kopya });
   const ilkKullanim = kullanimlar(beyan, kopya, ilk);
   const disarida = new Map<string, string>();
+  if (atifDogrulanmadi && ilkKullanim.get(k.atif.madde)?.has("atif")) disarida.set(k.atif.madde, `Kural PDF'le doğrulanmadı · ${neden("atif")}`);
   const motor = new Map<string, string[]>();
   /*
     Yeri bilinen çözülmemiş kural (16.12.2026): etkisi O KURALA göre.

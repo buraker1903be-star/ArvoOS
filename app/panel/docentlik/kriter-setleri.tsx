@@ -331,6 +331,7 @@ function KuralSatiri({ setId, r, deger, inceleme, incelenebilir, gosterUzman, du
       <td data-label="Sayfa">{r.kaynak?.url ? <a href={`${r.kaynak.url}#page=${r.kaynak.sayfa}`} target="_blank" rel="noreferrer">s. {r.kaynak.sayfa}</a> : <span className="dct-bekleniyor">Kaynak yok</span>}
         {r.kaynak?.sayfa_duzeltildi ? <small className="dct-sayfa-duzeltildi" title="ArvoAI başka sayfa yazmıştı; alıntı bu sayfada bulundu">ArvoAI: s. {r.kaynak.sayfa_duzeltildi}</small> : null}</td>
       <td data-label="Kaynak alıntısı">{r.kaynak?.alinti ? <q className="dct-alinti">{r.kaynak.alinti}</q> : "—"}
+        {r.kaynak?.alinti_tamamlandi ? <small className="dct-sayfa-duzeltildi" title="ArvoAI'nın alıntısı kuralın bütün sayılarını içermiyordu; PDF'in sonraki satırlarıyla tamamlandı">ArvoAI alıntısı: “{r.kaynak.alinti_tamamlandi}”</small> : null}
         {r.kaynak?.belirsiz ? <small className="dct-belirsiz">Okunamadı / belirsiz: {r.kaynak.belirsiz}</small> : null}
         {r.kaynak?.celiski ? <small className="dct-belirsiz" data-tur="celiski">Çelişkili: {r.kaynak.celiski}</small> : null}</td>
       <td data-label="Doğrulama" className="dct-kural-karar">
