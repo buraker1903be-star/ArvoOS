@@ -45,7 +45,8 @@
 .fn-sayi .fn-sayi-bag::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .fn-sayi:has(.fn-sayi-bag:hover){border-color:var(--os5-kontrol-kenarlik-hover,var(--muted))}
 .fn-sayi:has(.fn-sayi-bag:focus-visible){box-shadow:var(--os5-odak-halka)}
-.fn-sayi-bilgi{position:relative;z-index:1;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin:-2px 0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+/* Dikey pay -3px: düğme ad satırından (15 px) yüksek olmasın; eskiden -2px ile kart 1 px uzuyordu. */
+.fn-sayi-bilgi{position:relative;z-index:1;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin:-3px 0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
 .fn-sayi-bilgi:hover,.fn-sayi-bilgi[aria-expanded="true"]{color:var(--ink)}
 .fn-sayi-bilgi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
 /* Telefonda dokunma alanı 44 px; görünen simge aynı kalır, satır yüksekliği değişmez. */
