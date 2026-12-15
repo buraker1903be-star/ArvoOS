@@ -9,6 +9,7 @@ import { AramaliSecici, Girdi, OnayKutusu, Secim } from "../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { baglantiOlustur } from "./actions";
 import "../components/kayit-formu.css";
+import "../crm/talep-kontrolleri.css";
 import "./docentlik.css";
 
 type Talep = { id: string; baslik: string; musteri: string; eposta: string };
@@ -45,6 +46,7 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
   const [donem, setDonem] = useState("");
   const [deneme, setDeneme] = useState(false);
   const kriterVar = alan && donem ? dogrulanmis.includes(`${alan}|${donem}`) : null;
+  const secilenTalep = talepler.find((t) => t.id === talep);
   const demoVar = alan && donem ? demolar.includes(`${alan}|${donem}`) : false;
 
   const talepSecildi = (id: string) => {
@@ -58,40 +60,51 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
       triggerLabel="Yeni form bağlantısı"
       triggerClassName={dugmeSinifi({})}
       yerlesim="sag"
-      kompakt
       baslangicAcik={Boolean(ilk)}
       kicker="DOÇENTLİK · ADAY FORMU"
       title="Yeni form bağlantısı"
       description="Adaya özel, süreli ve iptal edilebilir bir bağlantı. Aday formu adım adım doldurur, taslak kaydedebilir ve belge ekleyebilir."
     >
-      <form action={baglantiOlustur} className="panel-form kayit-formu dct-form">
-        <div className="dct-form-govde">
-          {aydinlatmaOnayli ? null : (
-            <p className="dct-not" data-ton="bekliyor" role="status">
-              KVKK aydınlatma metni onaylı değil: bağlantı oluşturulamaz ve aday formu açılmaz. <Link href="/panel/docentlik?sekme=aydinlatma">Aydınlatma metnine git</Link>
-            </p>
-          )}
+      {/*
+        ÇEKMECE DÜZENİ (15.12.2026, panel standardı: Talep Girişi ve Yeni iş
+        ile aynı `cekmece-formu`). Eskiden form `panel-form`un çekmecedeki
+        iki sütunlu ızgarasına düşüyordu: bütün alanlar tek bir sarmalayıcıyla
+        sol sütuna sıkışıyor, Vazgeç ve Bağlantıyı oluştur sağ sütunun
+        ortasında kalıyordu. Artık başlık üstte, iki kısa bölüm ortada
+        kayıyor, işlem düğmeleri yapışık alt çubukta.
+      */}
+      <form action={baglantiOlustur} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
+        {aydinlatmaOnayli ? null : (
+          <p className="dct-not dct-kvkk-engel" data-ton="bekliyor" role="status">
+            <b>KVKK aydınlatma metni onaylı değil.</b> Bağlantı oluşturulamaz ve aday formu açılmaz. Kurum Sahibi ya da yönetici metni onaylayınca bu düğme açılır.{" "}
+            <Link href="/panel/docentlik?sekme=aydinlatma">Aydınlatma metnine git</Link>
+          </p>
+        )}
+        <fieldset className="talep-bolum" data-bolum="aday">
+          <legend className="kayit-formu-bolum">Aday bilgileri</legend>
           <label className="dct-etiket">
             <span>CRM talebi<b className="req" aria-hidden="true">*</b></span>
             <AramaliSecici kip="secim" name="opportunity_id" listeEtiketi="CRM talepleri" placeholder="Müşteri ya da talep adıyla arayın"
-              secenekler={talepler.map((t) => ({ deger: t.id, etiket: t.musteri || t.baslik, aciklama: t.baslik }))}
+              secenekler={talepler.map((t) => ({ deger: t.id, etiket: t.musteri || t.baslik, aciklama: t.musteri ? t.baslik : undefined }))}
               deger={talep} onSecim={talepSecildi} required
               bosListe="Görebildiğiniz bir CRM talebi yok." />
           </label>
+          {secilenTalep?.musteri ? <p className="dct-secili-talep" title={secilenTalep.baslik}>Talep: {secilenTalep.baslik}</p> : null}
           <Girdi etiket="Adayın adı soyadı" name="aday_ad" required value={ad} onChange={(e) => setAd(e.target.value)} maxLength={120} />
           <Girdi etiket="Adayın e-postası" name="aday_eposta" type="email" value={eposta} onChange={(e) => setEposta(e.target.value)} maxLength={200} aciklama="Bağlantıyı siz gönderirsiniz; e-posta yalnızca kayıt içindir." />
-          <Secim etiket="Temel alan (isteğe bağlı)" name="temel_alan" value={alan} onChange={(e) => setAlan(e.target.value)}>
-            <option value="">Aday seçsin</option>
-            {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
-          </Secim>
-          <Secim etiket="Başvuru dönemi (isteğe bağlı)" name="donem" value={donem} onChange={(e) => setDonem(e.target.value)}>
-            <option value="">Aday seçsin</option>
-            {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
-          </Secim>
-          <label className="dct-onay">
-            <OnayKutusu name="deneme" checked={deneme} onChange={(e) => setDeneme(e.target.checked)} />
-            <span>Deneme (test verisi) — gerçek aday için işaretlemeyin</span>
-          </label>
+        </fieldset>
+        <fieldset className="talep-bolum" data-bolum="ayarlar">
+          <legend className="kayit-formu-bolum">Bağlantı ayarları</legend>
+          <div className="dct-ikili">
+            <Secim etiket="Temel alan (isteğe bağlı)" name="temel_alan" value={alan} onChange={(e) => setAlan(e.target.value)}>
+              <option value="">Aday seçsin</option>
+              {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
+            </Secim>
+            <Secim etiket="Başvuru dönemi (isteğe bağlı)" name="donem" value={donem} onChange={(e) => setDonem(e.target.value)}>
+              <option value="">Aday seçsin</option>
+              {donemler.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+            </Secim>
+          </div>
           {kriterVar === true ? <p className="dct-not" data-ton="tamam">Bu alan ve dönem için yetkili uzmanın onayladığı resmî kriter seti var; teslimde ön puan otomatik hesaplanır.</p> : null}
           {kriterVar === false && deneme && demoVar ? <p className="dct-not" data-ton="bekliyor">Deneme formu: onaylı resmî set yok; teslim demo kriter setiyle puanlanır ve sonuç “Demo · Resmî doğrulama bekliyor” olarak gösterilir.</p> : null}
           {kriterVar === false && !(deneme && demoVar) ? <p className="dct-not" data-ton="bekliyor">Kriter doğrulaması bekleniyor: bu alan ve dönem için onaylı resmî kriter seti yok. Form teslim alınır, ön puan hesaplanmaz.</p> : null}
@@ -101,10 +114,15 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
             <option value="14">14 gün</option>
             <option value="30">30 gün</option>
           </Secim>
-        </div>
-        <div className="panel-form-actions kayit-formu-eylem">
+          <label className="dct-onay">
+            <OnayKutusu name="deneme" checked={deneme} onChange={(e) => setDeneme(e.target.checked)} />
+            <span>Deneme (test verisi) — gerçek aday için işaretlemeyin</span>
+          </label>
+        </fieldset>
+        {/* KVKK onayı yoksa düğme pasif; sunucu da aynı engeli ayrıca uyguluyor (actions.ts → baglantiOlustur). */}
+        <div className="panel-form-actions kayit-formu-eylem talep-eylem">
           <VazgecDugmesi />
-          <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Oluşturuluyor…">Bağlantıyı oluştur</GonderDugmesi>
+          <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Oluşturuluyor…" kapali={!aydinlatmaOnayli}>Bağlantıyı oluştur</GonderDugmesi>
         </div>
       </form>
     </PanelDrawer>

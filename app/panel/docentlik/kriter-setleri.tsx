@@ -1,7 +1,7 @@
 import { PanelDrawer } from "../components/panel-drawer";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { VazgecDugmesi } from "../components/vazgec-dugmesi";
-import { DurumEtiketi, Girdi, MetinAlani, OnayKutusu, Secim, TarihAlani } from "../components/ui";
+import { AramaliSecici, DurumEtiketi, Girdi, MetinAlani, OnayKutusu, Secim, TarihAlani } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import { ListeSuzgeci } from "../crm/liste-suzgeci";
@@ -21,6 +21,7 @@ import { DigerIslemler, SetAcDugmesi } from "./kriter-istemci";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../components/kayit-formu.css";
+import "../crm/talep-kontrolleri.css";
 import "./docentlik.css";
 
 const JSON_OLAYI = "dct-json-yeni";
@@ -246,14 +247,20 @@ function SetDetayi({ g, onaylayabilir, duzenleyebilir, temelAlanlar, donemler, s
         {kurallar && denetim && ozet ? <KuralListesi setId={s.id} kurallar={kurallar} denetim={denetim} incelemeler={incelemeler} ozet={ozet} incelenebilir={incelenebilir} gosterUzman={kod !== "deneme"} /> : null}
 
         {onaylanabilir ? <OnayFormu set={s} belge={kurallar?.belge?.ad ?? null} /> : null}
-        {duzenleyebilir && s.durum === "taslak" ? (
-          <div className="dct-detay-eylem"><TaslakCekmecesi baslik="JSON'u düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /></div>
-        ) : null}
-        {/* Onaylı sete değişiklik yeni sürümle başlar; telefonda satırda İşlemler hücresi olmadığı için burada da. */}
-        {duzenleyebilir && (kod === "onayli" || kod === "eski") ? (
-          <div className="dct-detay-eylem"><TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /></div>
-        ) : null}
       </div>
+      {/*
+        Alt çubuk (15.12.2026): setin işlemleri diğer çekmecelerdeki gibi
+        yapışık tek çubukta. Eskiden düğme 70 kurallık tablonun ALTINDAYDI;
+        görmek için listenin sonuna inmek gerekiyordu. Onaylı sete değişiklik
+        yeni sürümle başlar; telefonda satırda İşlemler hücresi olmadığı için
+        burada da.
+      */}
+      {duzenleyebilir && (s.durum === "taslak" || kod === "onayli" || kod === "eski") ? (
+        <div className="panel-form-actions kayit-formu-eylem talep-eylem dct-detay-cubuk">
+          {s.durum === "taslak" ? <TaslakCekmecesi baslik="JSON'u düzenle" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} /> : null}
+          {kod === "onayli" || kod === "eski" ? <TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
+        </div>
+      ) : null}
     </PanelDrawer>
   );
 }
@@ -360,7 +367,7 @@ function OnayFormu({ set, belge }: { set: KriterSetiSatiri; belge: string | null
         <MetinAlani etiket="Not (isteğe bağlı)" name="notu" rows={2} maxLength={1000} />
         <label className="dct-onay"><OnayKutusu name="karsilastirdim" required /> <span>Her kuralı ÜAK belgesindeki sayfası ve alıntısıyla karşılaştırdım.</span></label>
       </div>
-      <div className="panel-form-actions kayit-formu-eylem">
+      <div className="kayit-formu-eylem dct-onay-eylem">
         <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Onaylanıyor…">Onayla</GonderDugmesi>
       </div>
     </form>
@@ -375,35 +382,53 @@ function OnayFormu({ set, belge }: { set: KriterSetiSatiri; belge: string | null
   çekmecede (eskiden listenin üstünde herkese açık bir kutuydu).
 */
 function UzmanCekmecesi({ uzmanlar, atanabilir }: { uzmanlar: KriterUzmani[]; atanabilir: { user_id: string; ad: string }[] }) {
+  /*
+    İki bölüm (15.12.2026): "Atanmış uzmanlar" listesi ve "Uzman ata"
+    formu. Eskiden ikisi aynı kutudaydı; personel seçimi 320 px'lik yerel
+    bir açılır listeydi ve düğme kutunun altında yalnız kalıyordu. Seçim
+    artık panelin aramalı seçicisi, düğme çekmecenin alt çubuğunda. Atama
+    ve kaldırma sunucuda crm.docentlik.kriter yetkisini ve
+    docentlik_kriter_uzmani_ata işlevinin kendi denetimini geçer.
+  */
   return (
-    <PanelDrawer triggerLabel="Onay uzmanlarını yönet" triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} yerlesim="sag" kompakt basaridaAcikKal
+    <PanelDrawer triggerLabel="Onay uzmanlarını yönet" triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} yerlesim="sag" basaridaAcikKal
       kicker="DOÇENTLİK · KRİTER ONAYI" title="Kriter onay uzmanları"
       description="Resmî kriter setini yalnızca burada adıyla atanan kişi inceler ve onaylar; rol tek başına onay yetkisi vermez.">
-      <div className="dct-uzmanlar">
+      <section className="dct-cekmece-bolum" aria-labelledby="dct-uzman-atanmis">
+        <h3 className="dct-cekmece-bolum-baslik" id="dct-uzman-atanmis">Atanmış uzmanlar <small>{uzmanlar.length}</small></h3>
         {uzmanlar.length ? (
           <ul className="dct-uzman-liste">
             {uzmanlar.map((u) => (
               <li key={u.user_id}>
-                <span>{u.uzman_ad ?? "Personel"}<small>{u.atayan_ad ? `Atayan ${u.atayan_ad}` : ""}{u.created_at ? ` · ${istanbulDateTime(u.created_at, { dateStyle: "medium" })}` : ""}</small></span>
+                <span className="dct-uzman-kisi"><b>{u.uzman_ad ?? "Personel"}</b><small>{u.atayan_ad ? `Atayan ${u.atayan_ad}` : ""}{u.created_at ? ` · ${istanbulDateTime(u.created_at, { dateStyle: "medium" })}` : ""}</small></span>
                 <form action={kriterUzmaniAta}>
                   <input type="hidden" name="user_id" value={u.user_id} />
                   <input type="hidden" name="islem" value="kaldir" />
-                  <GonderDugmesi className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} bekleyenEtiket="Kaldırılıyor…">Kaldır</GonderDugmesi>
+                  <GonderDugmesi className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} bekleyenEtiket="Kaldırılıyor…" ariaLabel={`${u.uzman_ad ?? "Personel"} uzmanlığını kaldır`}>Kaldır</GonderDugmesi>
                 </form>
               </li>
             ))}
           </ul>
         ) : <p className="dct-not" data-ton="bekliyor">Atanmış kriter onay uzmanı yok: hiçbir resmî set onaylanamaz.</p>}
-        {atanabilir.length ? (
-          <form action={kriterUzmaniAta} className="dct-uzman-ata">
-            <Secim etiket="Uzman ata" name="user_id" required defaultValue="">
-              <option value="">Personel seçin</option>
-              {atanabilir.map((k) => <option key={k.user_id} value={k.user_id}>{k.ad}</option>)}
-            </Secim>
-            <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Atanıyor…">Uzman olarak ata</GonderDugmesi>
-          </form>
-        ) : null}
-      </div>
+      </section>
+      {atanabilir.length ? (
+        <form action={kriterUzmaniAta} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
+          <fieldset className="talep-bolum" data-bolum="ata">
+            <legend className="kayit-formu-bolum">Uzman ata</legend>
+            <label className="dct-etiket">
+              <span>Personel<b className="req" aria-hidden="true">*</b></span>
+              <AramaliSecici kip="secim" name="user_id" listeEtiketi="Personel" placeholder="Ad ile arayın" required
+                secenekler={atanabilir.map((k) => ({ deger: k.user_id, etiket: k.ad }))}
+                bosListe="Atanabilecek personel yok." />
+            </label>
+            <p className="dct-alan-not">Atanan kişi kural kural inceler ve seti onaylar. Kurum Sahibi de atanmadıkça onaylayamaz.</p>
+          </fieldset>
+          <div className="panel-form-actions kayit-formu-eylem talep-eylem">
+            <VazgecDugmesi />
+            <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Atanıyor…">Uzman olarak ata</GonderDugmesi>
+          </div>
+        </form>
+      ) : <p className="dct-not" data-ton="bilgi">Atanabilecek başka personel yok.</p>}
     </PanelDrawer>
   );
 }
@@ -417,25 +442,34 @@ function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false,
       tetikleyicisiz={Boolean(acmaOlayi)} acmaOlayi={acmaOlayi}
       kicker="DOÇENTLİK · KRİTER SETİ" title={baslik}
       description={yeni ? "Yeni sürüm taslak olarak kaydedilir; kural incelemesi sıfırdan başlar ve atanmış uzman onaylamadan puanlamada kullanılmaz." : "Yalnızca taslak düzenlenebilir; kurallar değişince uzman incelemesi sıfırlanır."}>
-      <form action={kriterTaslagiKaydet} className="panel-form kayit-formu dct-form">
+      <form action={kriterTaslagiKaydet} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
         {!yeni && kaynak ? <input type="hidden" name="set_id" value={kaynak.id} /> : null}
-        <div className="dct-form-govde">
-          <Secim etiket="Temel alan" name="temel_alan" defaultValue={kaynak?.temel_alan ?? ""} required disabled={!yeni}>
-            <option value="">Seçin</option>
-            {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
-          </Secim>
-          {!yeni && kaynak ? <><input type="hidden" name="temel_alan" value={kaynak.temel_alan} /><input type="hidden" name="donem" value={kaynak.donem} /></> : null}
-          <Secim etiket="Başvuru dönemi" name="donem" defaultValue={kaynak?.donem ?? ""} required disabled={!yeni}>
-            <option value="">Seçin</option>
-            {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
-          </Secim>
+        {!yeni && kaynak ? <><input type="hidden" name="temel_alan" value={kaynak.temel_alan} /><input type="hidden" name="donem" value={kaynak.donem} /></> : null}
+        <fieldset className="talep-bolum" data-bolum="set">
+          <legend className="kayit-formu-bolum">Set bilgileri</legend>
+          <div className="dct-ikili">
+            <Secim etiket="Temel alan" name="temel_alan" defaultValue={kaynak?.temel_alan ?? ""} required disabled={!yeni}>
+              <option value="">Seçin</option>
+              {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
+            </Secim>
+            <Secim etiket="Başvuru dönemi" name="donem" defaultValue={kaynak?.donem ?? ""} required disabled={!yeni}>
+              <option value="">Seçin</option>
+              {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+            </Secim>
+          </div>
           <Girdi etiket="Set adı" name="ad" required maxLength={200} defaultValue={kaynak?.ad ?? ""} />
           <Girdi etiket="Dönem belgesinin adresi" name="donem_belgesi_url" type="url" maxLength={500} defaultValue={kaynak?.donem_belgesi_url ?? ""}
             placeholder="https://www.uak.gov.tr/documents/…" aciklama="ÜAK bu dönem için tabloyu yayımlamadıysa boş bırakın; set “Dönem belgesi bekleniyor”da kalır." />
-          <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={14} className="dct-json" defaultValue={kaynak ? JSON.stringify(kaynak.kurallar, null, 2) : ""}
-            aciklama="Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her kuralda kaynak {url, sayfa, bent, alinti}. Kaydederken denetlenir." />
-        </div>
-        <div className="panel-form-actions kayit-formu-eylem">
+        </fieldset>
+        <fieldset className="talep-bolum" data-bolum="kurallar">
+          <legend className="kayit-formu-bolum">Kurallar</legend>
+          {/* Sarmalayıcı: MetinAlani kendi sınıfını yazıyor, verilen className'i taşımıyor. Eskiden "dct-json" bu yüzden hiç uygulanmıyor, JSON orantılı yazıyla görünüyordu. */}
+          <div className="dct-json">
+            <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={16} spellCheck={false} defaultValue={kaynak ? JSON.stringify(kaynak.kurallar, null, 2) : ""}
+              aciklama="Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her kuralda kaynak {url, sayfa, bent, alinti}. Kaydederken denetlenir." />
+          </div>
+        </fieldset>
+        <div className="panel-form-actions kayit-formu-eylem talep-eylem">
           <VazgecDugmesi />
           <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="Kaydediliyor…">Taslak olarak kaydet</GonderDugmesi>
         </div>
@@ -461,21 +495,27 @@ function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler, onSecim }: {
     <PanelDrawer triggerLabel={etiket} triggerClassName={dugmeSinifi({ boyut: "sik" })} yerlesim="sag" baslangicAcik={Boolean(onSecim)}
       kicker={`DOÇENTLİK · ${arvoai.saglayici.toLocaleUpperCase("tr-TR")}`} title="ÜAK PDF'inden kriter taslağı"
       description="Her kural PDF'in sayfasına, bendine ve o sayfadan birebir alıntıya bağlanır; alıntı yüklenen PDF'te denetlenir. ArvoAI'nın emin olmadığı değerler “belirsiz” işaretlenir ve uzman incelemesine düşer.">
-      <form action={kriterTaslagiPdften} className="panel-form kayit-formu dct-form">
-        <div className="dct-form-govde">
-          <Secim etiket="Temel alan" name="temel_alan" defaultValue={onSecim?.temel_alan ?? ""} required>
-            <option value="">Seçin</option>
-            {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
-          </Secim>
-          <Secim etiket="Başvuru dönemi (hedef)" name="donem" defaultValue={onSecim?.donem ?? ""} required>
-            <option value="">Seçin</option>
-            {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
-          </Secim>
+      <form action={kriterTaslagiPdften} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
+        <fieldset className="talep-bolum" data-bolum="hedef">
+          <legend className="kayit-formu-bolum">Hedef set</legend>
+          <div className="dct-ikili">
+            <Secim etiket="Temel alan" name="temel_alan" defaultValue={onSecim?.temel_alan ?? ""} required>
+              <option value="">Seçin</option>
+              {temelAlanlar.map((a) => <option key={a} value={a}>{a}</option>)}
+            </Secim>
+            <Secim etiket="Başvuru dönemi (hedef)" name="donem" defaultValue={onSecim?.donem ?? ""} required>
+              <option value="">Seçin</option>
+              {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
+            </Secim>
+          </div>
           <Girdi etiket="Set adı" name="ad" required maxLength={200} defaultValue={onSecim ? onSecim.ad : ""} placeholder="ÜAK Tablo 10 · Sağlık Bilimleri" />
           <Secim etiket="PDF'in ait olduğu dönem (kaynak)" name="tablo_donemi" defaultValue="" aciklama="Hedef dönemden farklıysa set “Dönem belgesi bekleniyor”da kalır: onaylanamaz, gerçek adayda kullanılmaz.">
             <option value="">Hedef dönemle aynı</option>
             {donemListesi.map((d) => <option key={d.deger} value={d.deger}>{d.ad}</option>)}
           </Secim>
+        </fieldset>
+        <fieldset className="talep-bolum" data-bolum="belgeler">
+          <legend className="kayit-formu-bolum">ÜAK belgeleri</legend>
           <Girdi etiket="Temel alan tablosu (PDF)" name="tablo_pdf" type="file" accept="application/pdf" required className="dct-dosya" />
           <Girdi etiket="Tablonun ÜAK adresi" name="tablo_url" type="url" required maxLength={500} placeholder="https://www.uak.gov.tr/documents/…pdf"
             aciklama="Kurallar bu adrese ve sayfa numarasına bağlanır." />
@@ -485,8 +525,8 @@ function ArvoaiCekmecesi({ arvoai, temelAlanlar, donemler, onSecim }: {
           <Girdi etiket="Dönem belgesinin adresi" name="donem_belgesi_url" type="url" maxLength={500} placeholder="https://www.uak.gov.tr/documents/…"
             aciklama="ÜAK hedef dönem için tabloyu yayımlamadıysa boş bırakın; set onaylanamaz." />
           <p className="dct-not" data-ton="bilgi">PDF&apos;lerin toplamı en çok 5 MB. Metin sunucuda sayfa sayfa çıkarılır; taranmış (resim) PDF okunamaz.</p>
-        </div>
-        <div className="panel-form-actions kayit-formu-eylem">
+        </fieldset>
+        <div className="panel-form-actions kayit-formu-eylem talep-eylem">
           <VazgecDugmesi />
           <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="ArvoAI okuyor…">Taslağı çıkar</GonderDugmesi>
         </div>

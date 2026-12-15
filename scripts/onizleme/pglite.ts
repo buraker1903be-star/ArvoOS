@@ -2349,6 +2349,11 @@ values
    '{"service_type":"Doçentlik danışmanlığı"}'::jsonb),
   ('abab2000-0000-4000-8000-0000000000d2', '${AKADEMIK}', 'Doçentlik ön değerlendirme', 'Dr. Murat Yıldız', '0532 700 10 02', 'murat.yildiz@ornek.test',
    'pre_review', 0, 30, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '5 days', now(),
+   '{"service_type":"Doçentlik danışmanlığı"}'::jsonb),
+  -- D5 (15.12.2026): UZUN ad ve başlık. Bağlantı çekmecesinin talep seçicisi uzun metni kutuda "…" ile kısaltıyor mu, listede tamamını gösteriyor mu.
+  ('abab2000-0000-4000-8000-0000000000d5', '${AKADEMIK}', 'Doçentlik başvurusu için Mart 2027 dönemi Eğitim Bilimleri temel alanında kapsamlı ön değerlendirme, yayın puanlaması ve eksik belge danışmanlığı',
+   'Prof. Dr. Ayşe Nur Karaosmanoğlu-Büyükçekmeceli', '0532 700 10 05', 'aysenur.karaosmanoglu@ornek.test',
+   'pre_review', 0, 30, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '1 day', now(),
    '{"service_type":"Doçentlik danışmanlığı"}'::jsonb)
 on conflict (id) do nothing;
 insert into public.crm_proposals
