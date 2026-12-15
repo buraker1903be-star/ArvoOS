@@ -194,4 +194,7 @@ html[data-theme="dark"] .prt-birincil{background:#2f6ae0}
   .prt-kart{padding:22px 18px}
   .prt-ekran{gap:12px;padding-top:14px}
   .prt-soru-eylem > *{flex:1 1 auto}
+  /* Güncelleme tarihi telefonda kendi satırında, ayraçsız. Eskiden satır
+     kırılınca dikey ayraç alt satırın BAŞINDA yalnız kalıyordu ("| Güncelleme: …"). */
+  .prt-bas-meta > :last-child{flex-basis:100%;padding-left:0;border-left:0}
 }
