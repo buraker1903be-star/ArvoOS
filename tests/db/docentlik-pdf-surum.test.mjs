@@ -57,7 +57,7 @@ async function yukle(kim, kayit, { donem, durum, kanit = null }) {
   await db.query(`select public.docentlik_kriter_belgesi_kaydet($1,$2,$3,$4,$5::jsonb)`, [KURUM, b.url, b.ad ?? "ÜAK", b.sha256, JSON.stringify(SAYFALAR[b.url])]);
   const k = structuredClone(kayit.kurallar);
   k.belge = { ad: "Tablo 1 · Eğitim Bilimleri", tablo_url: b.url, hazirlanan_donem: donem };
-  k.cikarim = { saglayici: "test", model: null, tarih: "2026-12-15T09:00:00Z", pdfler: [{ url: b.url, ad: "x", sha256: b.sha256, sayfa_sayisi: 5 }], tamam: 93, sorunlu: 0 };
+  k.cikarim = { saglayici: "test", model: null, tarih: "2026-12-15T09:00:00Z", pdfler: [{ url: b.url, ad: "x", sha256: b.sha256, sayfa_sayisi: 5 }], tamam: 94, sorunlu: 0 };
   return tek(`select * from public.docentlik_kriter_pdf_taslagi($1,'Eğitim Bilimleri',1,$2,$3,$4::jsonb,'Eğitim Bilimleri · ÜAK Tablo 1',$5::jsonb,$6)`,
     [KURUM, donem, durum, kanit ? JSON.stringify(kanit) : null, JSON.stringify(k), b.sha256]);
 }
@@ -100,7 +100,7 @@ describe("doçentlik ÜAK PDF taslağı", () => {
     assert.equal((await tek(`select count(*)::int n from public.docentlik_kriter_setleri where organization_id=$1`, [KURUM])).n, 1);
     const s = await satir(ilk.id);
     assert.deepEqual([s.durum, s.tur, s.tablo_no, s.donem_durumu, s.donem_belgesi_url, s.surum], ["taslak", "resmi", 1, "dogrulanacak", null, 1]);
-    assert.equal((await yerler(ilk.id)).length, 93, "kural kaynakları lib/docentlik/kaynak-denetimi.ts ile aynı sayıda (genel.*, yayın şartları, nitel şartlar dahil)");
+    assert.equal((await yerler(ilk.id)).length, 94, "kural kaynakları lib/docentlik/kaynak-denetimi.ts ile aynı sayıda (genel.*, yayın şartları, nitel şartlar dahil)");
   }));
 
   test("dönem PDF'te yoksa: gönderilemez ve onaylanamaz; personel doğrular; sonra dönem değişmez", () => islem(db, async () => {

@@ -331,7 +331,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
           <h3>5. Eğitim ve ders verme</h3>
           <div className="dfa-izgara">
             <Alan etiket="Doktora sonrası ders verdiğiniz yarıyıl (Güz/Bahar) sayısı"><input name="ders_yariyil" inputMode="numeric" defaultValue={String(t?.ders.yariyil ?? 0)} /></Alan>
-            <Alan etiket="Yıllık programlarda ders verdiğiniz farklı yıl sayısı" aciklama="Dönemlik değil yıllık program yürüten bölümler için."><input name="ders_yillik_yil" inputMode="numeric" defaultValue={String(t?.ders.yillik_yil ?? 0)} /></Alan>
+            <Alan etiket="Doktora sonrası yıllık programlarda ders verdiğiniz farklı yıl sayısı" aciklama="Dönemlik değil yıllık program yürüten bölümler için. Yalnız doktora sonrası yıllar sayılır."><input name="ders_yillik_yil" inputMode="numeric" defaultValue={String(t?.ders.yillik_yil ?? 0)} /></Alan>
             <Alan etiket="Doktora sonrası kadrolu öğretim elemanı olarak geçen tam yıl" aciklama="Yükseköğretim kurumunda kadrolu görev süresi."><input name="ders_kadro_yil" inputMode="numeric" defaultValue={String(t?.ders.kadro_yil ?? 0)} /></Alan>
           </div>
         </section>

@@ -242,6 +242,7 @@ export function kuralDegeri(k: KriterKurallari, yer: string): string {
   if (yer === "genel:es_danisman" && g.es_danisman) return `İkinci / eş danışman puanın ${sayi(g.es_danisman.carpan)} katını alır`;
   if (yer === "genel:ansiklopedi" && g.ansiklopedi) return `Aynı ansiklopediden ${sayi(g.ansiklopedi.adet)} madde bir kitap bölümü sayılır (madde ${maddeNo(g.ansiklopedi.madde)})`;
   if (yer === "genel:kadro_yili" && g.kadro_yili) return `Doktora sonrası en az ${sayi(g.kadro_yili.asgari_yil)} yıl kadrolu: madde ${maddeNo(g.kadro_yili.madde)}'dan ${sayi(g.kadro_yili.puan)} puan almış sayılır`;
+  if (yer === "genel:ders_doktora_sonrasi" && g.ders_doktora_sonrasi) return `Madde ${maddeNo(g.ders_doktora_sonrasi.madde)}: yalnız doktora sonrası dersler (aday formu yalnız doktora sonrasını sorar)`;
   if (yer === "genel:patent_kisi_bolme") return "Patent puanı buluşçu sayısına bölünür";
   if (yer === "genel:yayimlanmis_tanimi") return `Sayılan yayın durumları: ${(k.sayilan_durumlar ?? []).join(", ")}`;
   if (yer === "genel:q_tanimi") return g.q_tanimi?.aciklama ? `Q dilimi: ${g.q_tanimi.aciklama}` : "Q diliminin tanımı";

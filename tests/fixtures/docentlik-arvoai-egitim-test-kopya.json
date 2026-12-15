@@ -1170,6 +1170,15 @@
           "alinti": "Doktora ünvanının alınmasından sonra, yükseköğretim kurumlarında en az 2 yıl kadrolu öğretim elemanı olarak görev yapanlar 2 puan almış sayılır."
         }
       },
+      "ders_doktora_sonrasi": {
+        "madde": "m9",
+        "kaynak": {
+          "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+          "sayfa": 3,
+          "bent": "Madde 9",
+          "alinti": "9. Eğitim - Öğretim Doktora eğitimini tamamladıktan sonra,"
+        }
+      },
       "patent_kisi_bolme": {
         "alanlar": [
           "patent_uluslararasi",

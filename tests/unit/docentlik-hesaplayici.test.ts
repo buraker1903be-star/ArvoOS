@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pdfSayfaMetinleri } from "../../lib/pdf/sayfa-metni.ts";
 import { adayBeyaniniOku, teslimEksikleri, type AdayBeyani, type AdayYayini } from "../../lib/docentlik/beyan.ts";
-import { ansiklopediBolumleri, onPuanHesapla, type KriterKurallari, type KriterSeti } from "../../lib/docentlik/puan.ts";
+import { ansiklopediBolumleri, kurallariDenetle, onPuanHesapla, type KriterKurallari, type KriterSeti } from "../../lib/docentlik/puan.ts";
 import { onHesapla, sonucDurumu, type OnHesapSeti } from "../../lib/docentlik/on-hesap.ts";
 import { kaynaklariDenetle, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
 import { belirsizleriIncelemeyeAl, belirsizYeri, sayfaKapsami, sayfaRaporuOku } from "../../lib/docentlik/sayfa-kapsami.ts";
@@ -311,5 +311,23 @@ describe("belirsiz alıntının bağlı olduğu kural (belirsizYeri)", () => {
   test("kısa ya da hiçbir kurala benzemeyen alıntı: yer yok (madde ya da genel neden)", () => {
     assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: "kısa" }), null);
     assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: "Bu cümle belgede hiçbir kurala benzemeyen uydurma bir hükümdür, eşleşmemeli." }), null);
+  });
+});
+
+describe("yalnız doktora sonrası dersler (Madde 9)", () => {
+  /* Gerçek ArvoAI kabulünde (e9073498) bu hüküm "desteklenmeyen" yazıldı ve Madde 9'u (4 puan) dışarıda bıraktı; form ders sorularını zaten yalnız doktora sonrası için soruyor. */
+  test("kural maddenin dayanağında görünür, puanı değiştirmez; ders girmeyen adayda dayanak değil", () => {
+    const b = aday((x) => { x.ders.yariyil = 4; });
+    const ile = onHesapla(b, ON(), belge, HEDEF).maddeler.find((m) => m.kod === "m9")!;
+    const k = kurallar(); delete k.genel!.ders_doktora_sonrasi;
+    const olmadan = onHesapla(b, ON(k), belge, HEDEF).maddeler.find((m) => m.kod === "m9")!;
+    assert.ok(ile.yerler?.includes("genel:ders_doktora_sonrasi"));
+    assert.equal(ile.sayilan, olmadan.sayilan);
+    assert.ok(ile.sayilan > 0);
+    assert.ok(!onHesapla(aday(), ON(), belge, HEDEF).maddeler.find((m) => m.kod === "m9")?.yerler?.includes("genel:ders_doktora_sonrasi"));
+  });
+  test("bilinmeyen maddeye bağlanan kural yapı hatası", () => {
+    const k = kurallar(); k.genel!.ders_doktora_sonrasi = { madde: "m99" };
+    assert.ok(kurallariDenetle(k).hatalar.some((h) => /ders_doktora_sonrasi/.test(h)));
   });
 });

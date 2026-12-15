@@ -147,6 +147,7 @@ function kullanimlar(beyan: AdayBeyani, k: KriterKurallari, sonuc: OnPuan): Map<
   if (g.es_danisman) for (const f of k.faaliyetler) if ((f.alan === "doktora_tez" || f.alan === "yl_tez") && (beyan.faaliyet[`${f.alan}_es`] ?? 0) > 0) kullan(f.madde, "genel:es_danisman");
   if (g.patent_kisi_bolme) for (const f of k.faaliyetler) if (g.patent_kisi_bolme.alanlar.includes(f.alan as never) && faaliyetAdedi(beyan, f.alan) > 0) kullan(f.madde, "genel:patent_kisi_bolme");
   if (g.kadro_yili && g.kadro_yili.asgari_yil <= (beyan.ders.kadro_yil ?? 0)) kullan(g.kadro_yili.madde, "genel:kadro_yili");
+  if (g.ders_doktora_sonrasi && k.faaliyetler.some((f) => f.madde === g.ders_doktora_sonrasi!.madde && (f.alan === "ders_yariyil" || f.alan === "ders_yillik") && faaliyetAdedi(beyan, f.alan) > 0)) kullan(g.ders_doktora_sonrasi.madde, "genel:ders_doktora_sonrasi");
   beyan.yayinlar.forEach((y, i) => { const r = yayinSiniflandir(k, ans.bolum.has(i) ? { ...y, tur: "bol" } : y); if (r?.sart) kullan(r.madde, `yayin_sart:${k.yayin_puanlari.indexOf(r) + 1}`); });
   for (const m of sonuc.maddeler) { const y = kullanilan.get(m.kod); if (y) m.yerler = [...y]; }
   return kullanilan;

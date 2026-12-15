@@ -70,11 +70,11 @@ describe("ÜAK PDF kimliği", () => {
 });
 
 describe("örnek kuralların kaynak denetimi", () => {
-  /* 15.12.2026: 81 → 93; yedi desteklenmeyen kural motor kuralı oldu, şartlar, tanımlar ve nitel şartlar eklendi. */
-  test("v1: yapı hatasız, 93 kuralın hepsi gerçek PDF'te sayfasında ve sayısıyla", () => {
+  /* 15.12.2026: 81 → 93; yedi desteklenmeyen kural motor kuralı oldu, şartlar, tanımlar ve nitel şartlar eklendi. Aynı gün 94: ansiklopedi desteklenmeyenden genel kurala geçti (sayı aynı), "yalnız doktora sonrası dersler" eklendi. */
+  test("v1: yapı hatasız, 94 kuralın hepsi gerçek PDF'te sayfasında ve sayısıyla", () => {
     assert.deepEqual(kurallariDenetle(v1()).hatalar, []);
     const d = kaynaklariDenetle(v1(), belge1);
-    assert.equal(d.sonuclar.length, 93);
+    assert.equal(d.sonuclar.length, 94);
     assert.deepEqual(d.sonuclar.filter((s) => s.durum !== "tamam").map((s) => `${s.yer}: ${s.aciklama}`), []);
   });
 

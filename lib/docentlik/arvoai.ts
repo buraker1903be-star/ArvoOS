@@ -76,6 +76,7 @@ KESİN KURALLAR
   · "Kendi eserlerine atıf sayılmaz", "aynı yayındaki birden çok atıf tek sayılır" → genel.atif_sayimi {"kendi_haric": true, "ayni_yayin_tek": true}
   · "İkinci/eş danışman puanın yarısını alır" → genel.es_danisman {"carpan": 0.5} (asıl danışman faaliyetleri doktora_tez / yl_tez; eş danışman için AYRI faaliyet satırı YAZMA)
   · "Doktora sonrası en az N yıl kadrolu … P puan almış sayılır" → genel.kadro_yili {"madde", "asgari_yil": N, "puan": P}
+  · "Doktora eğitimini tamamladıktan sonra" verilen dersler (Eğitim-Öğretim maddesinin başı) → genel.ders_doktora_sonrasi {"madde": "m9"} (aday formu ders sorularını yalnız doktora sonrası için sorar; motor böylece uygular)
   · "Patentlerde puan kişi sayısına bölünür" → genel.patent_kisi_bolme {"alanlar": [bölünen faaliyet alanları]}
   · "Üç veya daha çok ansiklopedi maddesi bir kitap bölümü kabul edilir" → genel.ansiklopedi {"madde": "m4", "adet": 3} (yayın türü "ans" = ansiklopedi maddesi; bölüm, ansiklopedinin indeksine göre bölüm satırıyla puanlanır)
   · "Yıllık programlarda iki farklı yılda ders" → faaliyet {"alan":"ders_yillik","blok":2,…}
@@ -98,7 +99,7 @@ KESİN KURALLAR
  "faaliyetler": [{"alan":"doktora_tez","madde":"m6","puan":5,"kaynak":{…}}, {"alan":"ders_yariyil","madde":"m9","puan":2,"blok":4,"kaynak":{…}}],
  "doktora_sonrasi_haric": ["m3"],
  "doktora_sonrasi_haric_kaynak": {…kaynak},
- "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}, "aday_istisnasi": {…}, "kitap_kisitlari": {…}, "ayni_toplanti_tek": {…}, "atif_sayimi": {…}, "es_danisman": {…}, "kadro_yili": {…}, "patent_kisi_bolme": {…}, "ansiklopedi": {"madde":"m4","adet":3,"kaynak":{…}}, "yayimlanmis_tanimi": {"kaynak":{…}}, "q_tanimi": {"aciklama":"…","kaynak":{…}}} (yalnızca belgede olanlar),
+ "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}, "aday_istisnasi": {…}, "kitap_kisitlari": {…}, "ayni_toplanti_tek": {…}, "atif_sayimi": {…}, "es_danisman": {…}, "kadro_yili": {…}, "ders_doktora_sonrasi": {"madde":"m9","kaynak":{…}}, "patent_kisi_bolme": {…}, "ansiklopedi": {"madde":"m4","adet":3,"kaynak":{…}}, "yayimlanmis_tanimi": {"kaynak":{…}}, "q_tanimi": {"aciklama":"…","kaynak":{…}}} (yalnızca belgede olanlar),
  "nitel_sartlar": [{"kod":"bilim_alani","ad":"kısa ad","aciklama":"tek cümle","kaynak":{…}}],
  "desteklenmeyen": [{"kod":"m13_x","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
  "sayfalar": [{"sayfa":1,"icerik":["genel_hukum","kural_tablosu","dipnot","tanim","kisaltma","bos"] (geçenler),"ozet":"bu sayfada ne var, tek cümle","belirsiz":[{"alinti":"birebir","neden":"neden okunamadı","madde":"m4","yer":"kosul:K6"}]}] (belgenin HER sayfası için bir satır),

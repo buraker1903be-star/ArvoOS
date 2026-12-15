@@ -137,6 +137,15 @@ export type GenelKurallar = {
   es_danisman?: { carpan: number; kaynak?: Kaynak };
   /** Doktora sonrası en az `asgari_yil` yıl kadrolu öğretim elemanı: maddeden `puan` almış sayılır (madde 9). */
   kadro_yili?: { madde: string; asgari_yil: number; puan: number; kaynak?: Kaynak };
+  /**
+    "Doktora eğitimini tamamladıktan sonra" verilen dersler (Eğitim-Öğretim
+    maddesi). Aday formu ders sorularını baştan (b987369d) yalnız doktora
+    sonrası için soruyor, yani beyan kuralı zaten sağlıyor; kural puanı
+    değiştirmez, maddenin dayanağı olarak görünür. 15.12.2026'dan önce
+    "desteklenmeyen" yazılıyordu ve gerçek ArvoAI kabulünde Madde 9'u (4 puan)
+    dışarıda bırakıyordu.
+  */
+  ders_doktora_sonrasi?: { madde: string; kaynak?: Kaynak };
   /** Puanı buluşçu sayısına bölünen faaliyetler (madde 10: "Patentlerde puan kişi sayısına bölünür"). */
   patent_kisi_bolme?: { alanlar: FaaliyetAlani[]; kaynak?: Kaynak };
   /**
@@ -165,6 +174,7 @@ export const GENEL_KURAL_ADLARI: Record<keyof GenelKurallar, string> = {
   atif_sayimi: "Kendine atıf ve aynı yayında tek atıf",
   es_danisman: "İkinci / eş danışman puanı",
   kadro_yili: "Kadrolu öğretim elemanı yılı",
+  ders_doktora_sonrasi: "Yalnız doktora sonrası dersler",
   patent_kisi_bolme: "Patent puanı kişi sayısına bölünür",
   ansiklopedi: "Ansiklopedi maddeleri bölüm sayılır",
   yayimlanmis_tanimi: "Yayımlanmış makale tanımı",
@@ -660,6 +670,7 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
     if (x && (!Array.isArray(x.maddeler) || !x.maddeler.length || x.maddeler.some((m) => !kodlar.has(m)))) hatalar.push(`genel.${ad}: madde listesi geçersiz.`);
   }
   if (gn.kadro_yili && (!kodlar.has(gn.kadro_yili.madde) || typeof gn.kadro_yili.puan !== "number" || typeof gn.kadro_yili.asgari_yil !== "number")) hatalar.push("genel.kadro_yili: madde, asgari_yil ve puan gerekli.");
+  if (gn.ders_doktora_sonrasi && !kodlar.has(gn.ders_doktora_sonrasi.madde)) hatalar.push(`genel.ders_doktora_sonrasi: bilinmeyen madde "${gn.ders_doktora_sonrasi.madde}".`);
   if (gn.es_danisman && !(typeof gn.es_danisman.carpan === "number" && gn.es_danisman.carpan > 0 && gn.es_danisman.carpan <= 1)) hatalar.push("genel.es_danisman.carpan 0 ile 1 arasında olmalı.");
   if (gn.aday_istisnasi && (!(o.kosullar ?? []).some((c) => c?.kod === gn.aday_istisnasi!.kosul) || !gn.aday_istisnasi.olcut)) hatalar.push("genel.aday_istisnasi: bilinmeyen koşul ya da ölçüt yok.");
   if (gn.ansiklopedi && (!kodlar.has(gn.ansiklopedi.madde) || !(typeof gn.ansiklopedi.adet === "number" && gn.ansiklopedi.adet >= 1))) hatalar.push("genel.ansiklopedi: madde ve adet (≥ 1) gerekli.");

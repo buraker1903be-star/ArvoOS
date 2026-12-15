@@ -68,7 +68,7 @@ async function pdfTaslagi(donem, durum = "pdf") {
   await db.query(`select public.docentlik_kriter_belgesi_kaydet($1,$2,$3,$4,$5::jsonb)`, [KURUM, b.url, b.ad ?? "ÜAK", b.sha256, JSON.stringify(SAYFALAR[b.url])]);
   const k = structuredClone(V1.kurallar);
   k.belge = { ad: "Tablo 1 · Eğitim Bilimleri", tablo_url: b.url, hazirlanan_donem: donem };
-  k.cikarim = { saglayici: "test", model: null, tarih: "2026-12-15T09:00:00Z", pdfler: [{ url: b.url, ad: "x", sha256: b.sha256, sayfa_sayisi: 5 }], tamam: 93, sorunlu: 0 };
+  k.cikarim = { saglayici: "test", model: null, tarih: "2026-12-15T09:00:00Z", pdfler: [{ url: b.url, ad: "x", sha256: b.sha256, sayfa_sayisi: 5 }], tamam: 94, sorunlu: 0 };
   return (await tek(`select * from public.docentlik_kriter_pdf_taslagi($1,$2,1,$3,$4,null,'Eğitim Bilimleri · ÜAK Tablo 1',$5::jsonb,$6)`,
     [KURUM, ALAN, donem, durum, JSON.stringify(k), b.sha256])).id;
 }
