@@ -2,7 +2,7 @@ import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import { ListeyeDon } from "../../crm/listeye-don";
 import Link from "next/link";
 import { kimlikMi } from "@/lib/kimlik";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
 import { IsFinansOzeti } from "./is-finans-ozeti";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
@@ -37,6 +37,7 @@ import { SahaDosyalari, type EkipDosyasi } from "./saha-dosyalari";
 import { TEAM_BUCKET } from "../team-files-shared";
 import "../operations.css";
 import "../../crm/request-page.css";
+import "../../components/ui/kart.css";
 import "./detail.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
@@ -47,6 +48,7 @@ import { GorevCekmecesiIcerik, gorevSatirlariKur } from "./gorev-cekmecesi";
 import { SimgeBalon, SimgeGenislet, SimgeGorevler, SimgeGoz, SimgeKalem, SimgeKatman, SimgeKilit, SimgeTakvim } from "../../components/konsol-simgeler";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../../components/ui/os5-bilesenler.css";
+import { IlerlemeCubugu } from "../../components/ui/ilerleme-cubugu";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { DurumEtiketi } from "../../components/ui/durum-etiketi";
 import { KayitGecmisi, type GecmisOlayi } from "./kayit-gecmisi";
@@ -768,11 +770,7 @@ export default async function OperationDetailPage({
             </div>
           </header>
           <div className="opd-kart5-govde">
-            <div className="opd-ilerleme">
-              <span><b>{completedCount} / {steps.length}</b> tamamlandı</span>
-              <strong>%{progress}</strong>
-              <div className="opd-bar" aria-hidden="true"><i style={{ "--p": `${progress}%` } as CSSProperties} /></div>
-            </div>
+            <IlerlemeCubugu yuzde={progress} etiket="Görev ilerlemesi"><b>{completedCount} / {steps.length}</b> tamamlandı</IlerlemeCubugu>
             {steps.length ? (
               <GorevListesi gorunum="ozet" satirlar={ozetSatirlari} workflowId={workflow.id} sutunAgirliklari={gorevSutunAgirliklari(gorevSutunTercihi.genislik)} saltOkunur={takip} />
             ) : (

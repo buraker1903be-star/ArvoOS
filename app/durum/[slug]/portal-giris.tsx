@@ -8,7 +8,10 @@ import { GonderDugmesi } from "@/app/login/giris-formu";
 import type { GirisMarkasi } from "@/lib/takip-markasi";
 import TemaSecici from "@/app/login/tema-secici";
 import "@/app/login/login-konsol.css";
+/* Dosya ekranı panelin bileşenleriyle çiziliyor: panelin CSS yığını aynı sırayla (panel-gorunumu.ts). */
+import "@/app/panel/panel-gorunumu";
 import "./portal.css";
+import { tenantTheme } from "@/lib/tenant-theme";
 
 /*
   MÜŞTERİ TAKİP PORTALI (13.12.2026). /durum/<kurum> ve kurumun kendi
@@ -56,7 +59,6 @@ export function PortalGiris({ org, marka, orgSlug, prefillCode }: { org: PortalM
 
 function PortalOturumu({ org, marka, orgSlug, prefillCode, onCikis }: { org: PortalMarkasi; marka: GirisMarkasi; orgSlug: string; prefillCode?: string; onCikis: () => void }) {
   const [state, formAction] = useActionState(portalDosyasiniAc.bind(null, orgSlug), bos);
-  const stil = org.primary_color ? ({ "--status-accent": org.primary_color } as CSSProperties) : undefined;
 
   // Kod adres çubuğunda bırakılmaz (tarayıcı geçmişi, Referer, erişim günlükleri); alana zaten dolduruldu.
   useEffect(() => {
@@ -72,8 +74,10 @@ function PortalOturumu({ org, marka, orgSlug, prefillCode, onCikis }: { org: Por
 
   if (state.result) {
     return (
-      /* Sarmalayıcı div: dosya ekranı kendi <main>'ini taşıyor (tek sayfa portal, 15.12.2026). */
-      <div className="status-lookup-shell prt-kabuk" style={stil}>
+      /* Sarmalayıcı div: dosya ekranı kendi <main>'ini taşıyor (tek sayfa portal, 15.12.2026).
+         Kök panelin kökü (.panel-root.os-root.os-yanli): tema, yazı ve bileşen değişkenleri panelden;
+         kurum rengi panelde olduğu gibi tenantTheme ile (--tenant-accent). Çekmeceler buraya portallanır. */
+      <div className="panel-root os-root os-yanli prt-kok" style={tenantTheme(org.primary_color) as CSSProperties}>
         <PortalDosya marka={marka} row={state.result} onCikis={onCikis} />
       </div>
     );

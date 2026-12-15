@@ -5,6 +5,7 @@ import { formatPersonName } from "@/lib/format-name";
 import { initials } from "@/lib/table-format";
 import { distributeStepDates } from "../actions";
 import { GorevListesi, type GorevSatiri } from "./gorev-listesi";
+import "../../components/ui/ilerleme-cubugu.css";
 import "./detail.css";
 import "../../components/kayit-formu.css";
 

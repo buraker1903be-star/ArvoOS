@@ -1,6 +1,9 @@
 "use client";
 
 import "./portal-ara-surum.css";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import "@/app/panel/components/ui/kart.css";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { araSurumYorumla, type AraSurumYorumState, type TakipAraSurumu } from "../../takip/actions";
@@ -50,7 +53,7 @@ function Blok({ b }: { b: BelgeBlogu }) {
 
 function Gonder() {
   const { pending } = useFormStatus();
-  return <button type="submit" className="prt-birincil" disabled={pending}>{pending ? "Gönderiliyor…" : "Yorumu gönder"}</button>;
+  return <button type="submit" className={dugmeSinifi()} disabled={pending} aria-busy={pending || undefined}>{pending ? "Gönderiliyor…" : "Yorumu gönder"}</button>;
 }
 
 const bos: AraSurumYorumState = { error: null, success: null, araSurum: undefined };
@@ -85,7 +88,7 @@ export function PortalAraSurum({ kod, ilk }: { kod: string; ilk: TakipAraSurumu 
   }
 
   if (!surum) {
-    return <section className="trk-card"><p className="prt-bos">Ekibiniz paylaşımı kaldırdı; yeni bir sürüm paylaşıldığında burada görünür.</p></section>;
+    return <section className="panel-card opd-kart5"><p className="prt-bos">Ekibiniz paylaşımı kaldırdı; yeni bir sürüm paylaşıldığında burada görünür.</p></section>;
   }
 
   const bloklar = belgeyiCoz(surum.content);
@@ -96,8 +99,8 @@ export function PortalAraSurum({ kod, ilk }: { kod: string; ilk: TakipAraSurumu 
 
   return (
     <div className="prt-ara">
-      <section className="trk-card prt-ara-belge-kart" aria-labelledby="prt-ara-baslik">
-        <div className="trk-card-head">
+      <section className="panel-card opd-kart5 prt-ara-belge-kart" aria-labelledby="prt-ara-baslik">
+        <div className="opd-kart5-bas">
           <h2 id="prt-ara-baslik">Ara sürüm</h2>
           <span>{formatDateTime(surum.paylasildi)} · {surum.kelime.toLocaleString("tr-TR")} kelime</span>
         </div>
@@ -108,8 +111,8 @@ export function PortalAraSurum({ kod, ilk }: { kod: string; ilk: TakipAraSurumu 
       </section>
 
       <aside className="prt-ara-yan" aria-label="Yorumlar">
-        <section className={alinti ? "trk-card prt-ara-form-kart is-secili" : "trk-card prt-ara-form-kart"} aria-labelledby="prt-ara-yorum-baslik">
-          <div className="trk-card-head"><h2 id="prt-ara-yorum-baslik">Yorum yazın</h2></div>
+        <section className={alinti ? "panel-card opd-kart5 prt-ara-form-kart is-secili" : "panel-card opd-kart5 prt-ara-form-kart"} aria-labelledby="prt-ara-yorum-baslik">
+          <div className="opd-kart5-bas"><h2 id="prt-ara-yorum-baslik">Yorum yazın</h2></div>
           <form action={eylem} onSubmit={gonder} className="prt-ara-form">
             <input type="hidden" name="tracking_code" value={kod} />
             <input type="hidden" name="paylasim_id" value={surum.paylasimId} />
@@ -122,22 +125,22 @@ export function PortalAraSurum({ kod, ilk }: { kod: string; ilk: TakipAraSurumu 
               </div>
             ) : <p className="prt-bos">Metinden yorumlamak istediğiniz bölümü seçin.</p>}
             <label className="prt-alan">
-              <span className="trk-sr">Yorumunuz</span>
-              <textarea className="prt-girdi" name="metin" rows={3} maxLength={YORUM_EN_COK} required value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Ör. Bu cümleyi daha sade yazabilir miyiz?" disabled={!alinti} />
+              <span className="prt-gizli">Yorumunuz</span>
+              <textarea className="os5-metin prt-girdi" name="metin" rows={3} maxLength={YORUM_EN_COK} required value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Ör. Bu cümleyi daha sade yazabilir miyiz?" disabled={!alinti} />
             </label>
             <label className="prt-alan prt-ara-ad">
               <span className="prt-ara-etiket">Adınız (isteğe bağlı)</span>
-              <input className="prt-girdi" name="yazan" maxLength={120} autoComplete="name" disabled={!alinti} />
+              <input className="os5-girdi prt-girdi" name="yazan" maxLength={120} autoComplete="name" disabled={!alinti} />
             </label>
-            {yerelHata || durum.error ? <p className="trk-inline-error" role="alert">{yerelHata ?? durum.error}</p> : null}
+            {yerelHata || durum.error ? <p className="prt-hata" role="alert">{yerelHata ?? durum.error}</p> : null}
             {/* Yeni bir seçim yapılınca önceki "iletildi" yazısı kalkar. */}
-            {durum.success && !yerelHata && !alinti ? <p className="trk-inline-success" role="status">{durum.success}</p> : null}
+            {durum.success && !yerelHata && !alinti ? <p className="prt-basari" role="status">{durum.success}</p> : null}
             <div className="prt-soru-eylem">{alinti ? <Gonder /> : null}</div>
           </form>
         </section>
 
-        <section className="trk-card" aria-labelledby="prt-ara-yorumlar-baslik">
-          <div className="trk-card-head"><h2 id="prt-ara-yorumlar-baslik">Yorumlarınız</h2>{surum.yorumlar.length ? <span>{surum.yorumlar.length}</span> : null}</div>
+        <section className="panel-card opd-kart5" aria-labelledby="prt-ara-yorumlar-baslik">
+          <div className="opd-kart5-bas"><h2 id="prt-ara-yorumlar-baslik">Yorumlarınız</h2>{surum.yorumlar.length ? <span>{surum.yorumlar.length}</span> : null}</div>
           {surum.yorumlar.length ? (
             <ol className="prt-ara-yorumlar">
               {surum.yorumlar.map((y) => (

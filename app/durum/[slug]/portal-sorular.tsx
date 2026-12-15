@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import { useFormStatus } from "react-dom";
 import { soruYanitla, type SoruYanitState } from "../../takip/actions";
 import { cevapYazisi, CEVAP_EN_UZUN, type MusteriSorusu } from "@/lib/musteri-sorulari";
@@ -24,7 +26,7 @@ export function PortalSorular({ kod, sorular, onGuncel }: { kod: string; sorular
   const sonuc = (yeni: MusteriSorusu[], mesaj: string | null) => { onGuncel(yeni); setBildirim(mesaj); };
   return (
     <div className="prt-sorular">
-      {bildirim ? <p className="trk-inline-success" role="status">{bildirim}</p> : null}
+      {bildirim ? <p className="prt-basari" role="status">{bildirim}</p> : null}
       {acik.length ? (
         <ol className="prt-soru-liste">
           {acik.map((s) => <SoruFormu key={s.id} kod={kod} soru={s} onSonuc={sonuc} />)}
@@ -67,7 +69,7 @@ function SoruFormu({ kod, soru, onSonuc }: { kod: string; soru: MusteriSorusu; o
         {soru.durum === "belli_degil" ? <p className="prt-soru-durum">“Henüz belli değil” dediniz · netleşince cevaplayın</p> : null}
         {soru.tur === "secenek" ? (
           <fieldset className="prt-secenekler">
-            <legend className="trk-sr">{soru.soru}</legend>
+            <legend className="prt-gizli">{soru.soru}</legend>
             {soru.secenekler.map((s) => (
               <label key={s} className="prt-secenek" data-secili={secim === s ? "" : undefined}>
                 <input type="radio" name="cevap" value={s} checked={secim === s} onChange={() => setSecim(s)} />
@@ -77,23 +79,23 @@ function SoruFormu({ kod, soru, onSonuc }: { kod: string; soru: MusteriSorusu; o
           </fieldset>
         ) : soru.tur === "tarih" ? (
           <label className="prt-alan">
-            <span className="trk-sr">Tarih</span>
+            <span className="prt-gizli">Tarih</span>
             {/* Kamusal sayfa: panelin TarihSecici bileşeni burada yok; telefonun kendi tarih seçicisi açılır. */}
-            <input type="date" name="cevap" className="prt-girdi" />
+            <input type="date" name="cevap" className="os5-girdi prt-girdi" />
           </label>
         ) : (
           <label className="prt-alan">
-            <span className="trk-sr">Cevabınız</span>
-            <textarea name="cevap" rows={2} maxLength={CEVAP_EN_UZUN} className="prt-girdi" placeholder="Cevabınızı yazın" />
+            <span className="prt-gizli">Cevabınız</span>
+            <textarea name="cevap" rows={2} maxLength={CEVAP_EN_UZUN} className="os5-metin prt-girdi" placeholder="Cevabınızı yazın" />
           </label>
         )}
         <div className="prt-soru-eylem">
           <GonderDugmesi />
           {soru.durum !== "belli_degil" ? (
-            <button type="submit" name="belli_degil" value="1" className="prt-ikincil" formNoValidate>Henüz belli değil</button>
+            <button type="submit" name="belli_degil" value="1" className={dugmeSinifi({ tur: "ikincil" })} formNoValidate>Henüz belli değil</button>
           ) : null}
         </div>
-        {state.error ? <p className="trk-inline-error" role="alert">{state.error}</p> : null}
+        {state.error ? <p className="prt-hata" role="alert">{state.error}</p> : null}
       </form>
     </li>
   );
@@ -102,8 +104,8 @@ function SoruFormu({ kod, soru, onSonuc }: { kod: string; soru: MusteriSorusu; o
 function GonderDugmesi() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="prt-birincil" disabled={pending} aria-busy={pending || undefined}>
-      {pending ? <span className="trk-spinner" aria-hidden="true" /> : null}
+    <button type="submit" className={dugmeSinifi()} disabled={pending} aria-busy={pending || undefined}>
+      {pending ? <span className="os5-dugme-donen" aria-hidden="true" /> : null}
       <span>{pending ? "Gönderiliyor…" : "Cevabı gönder"}</span>
     </button>
   );

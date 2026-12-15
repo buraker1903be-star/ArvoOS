@@ -8,6 +8,7 @@ import { SimgeBalon, SimgeUcNokta } from "../../components/konsol-simgeler";
 import { AcilirMenu } from "../../components/acilir-menu";
 import { HAZIR_YANITLAR, yanitaEkle } from "@/lib/hazir-yanitlar";
 import { kalanSure } from "@/lib/mesaj-duzenleme";
+import { SohbetGorunumu, type SohbetSatiri } from "../../components/sohbet/sohbet-gorunumu";
 
 export type SohbetMesaji = {
   id: string;
@@ -27,29 +28,6 @@ export type SohbetMesaji = {
   süre bitiminde birkaç saniye açık kalır ve sunucu isteği gerekçesiyle
   reddeder — hata metni bildirim olarak görünür.
 */
-
-const TZ = "Europe/Istanbul";
-const saat = new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const gunUzun = new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
-const gunAnahtar = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-
-/** "Bugün" / "Dün" / "12 Ekim 2026" — uzun yazışmada tarih ayracı. */
-function gunEtiketi(tarih: Date, bugun: string, dun: string) {
-  const anahtar = gunAnahtar.format(tarih);
-  if (anahtar === bugun) return "Bugün";
-  if (anahtar === dun) return "Dün";
-  return gunUzun.format(tarih);
-}
-
-/** "2026-10-01" → "2026-09-30". Saf: Date.now() okumuyor. */
-function oncekiGun_(gun: string) {
-  const d = new Date(`${gun}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
-const basHarfler = (ad: string) =>
-  ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
 
 function KucukGonder({ etiket, bekle, sinif }: { etiket: string; bekle: string; sinif: string }) {
   const { pending } = useFormStatus();
@@ -268,67 +246,54 @@ export function MusteriSohbeti({
     });
   };
 
-  const dun = oncekiGun_(bugun);
   const ilkOkunmamis = messages.find((m) => m.sender_type === "customer" && !m.read_at)?.id ?? null;
-
-  let oncekiGun = "";
-  let oncekiGonderen = "";
+  const satirlar: SohbetSatiri[] = messages.map((m) => ({
+    id: m.id,
+    kendi: m.sender_type === "staff",
+    ad: m.sender_type === "customer" ? customerName : m.sender_name,
+    govde: m.body,
+    zaman: m.created_at,
+    silindi: Boolean(m.deleted_at),
+    duzenlendi: Boolean(m.edited_at),
+  }));
+  const kimin = new Map(messages.map((m) => [m.id, m]));
+  /* Kendi mesajının kalan düzenleme süresi; başkasınınkinde ya da süre dolunca null. */
+  const kalanFor = (id: string) => {
+    const m = kimin.get(id);
+    if (!m || m.sender_type !== "staff" || !currentUserId || m.sender_user_id !== currentUserId || m.deleted_at) return null;
+    return kalanSure(m.created_at, simdi);
+  };
 
   return (
-    <div className="opd-sohbet">
-      <div className="opd-sohbet-liste" ref={listeRef} role="log" aria-label="Müşteri yazışması">
-        {messages.length ? messages.map((mesaj) => {
-          const tarih = new Date(mesaj.created_at);
-          const gun = gunAnahtar.format(tarih);
-          const gunDegisti = gun !== oncekiGun;
-          const musteri = mesaj.sender_type === "customer";
-          const gonderen = musteri ? "customer" : mesaj.sender_name;
-          /* Gün değişince blok da kırılır: ayracın altında ad yeniden yazılsın. */
-          const blokBasi = gunDegisti || gonderen !== oncekiGonderen;
-          const yeniBurada = mesaj.id === ilkOkunmamis;
-          oncekiGun = gun;
-          oncekiGonderen = gonderen;
-          const ad = musteri ? customerName : mesaj.sender_name;
-          const silindi = Boolean(mesaj.deleted_at);
-          const kendi = !musteri && Boolean(currentUserId) && mesaj.sender_user_id === currentUserId;
-          const kalan = kendi && !silindi ? kalanSure(mesaj.created_at, simdi) : null;
-          const duzenleniyor = duzenlenen === mesaj.id && kalan !== null;
-          return (
-            <div key={mesaj.id}>
-              {gunDegisti ? <div className="opd-sohbet-gun"><span>{gunEtiketi(tarih, bugun, dun)}</span></div> : null}
-              {yeniBurada ? <div className="opd-sohbet-yeni" ref={yeniRef}><span>Yeni mesajlar</span></div> : null}
-              <div className={`opd-sohbet-satir${musteri ? "" : " is-staff"}${blokBasi ? " is-bas" : ""}${silindi ? " is-silindi" : ""}`} data-mesaj={mesaj.id}>
-                <i className="opd-sohbet-avatar" aria-hidden="true">{blokBasi ? basHarfler(ad) : ""}</i>
-                <div className="opd-sohbet-govde">
-                  {blokBasi ? <b>{ad}</b> : null}
-                  {duzenleniyor ? (
-                    <form action={editCustomerFileMessage} className="opd-sohbet-duzenle" onSubmit={() => requestAnimationFrame(() => setDuzenlenen(null))}>
-                      <input type="hidden" name="message_id" value={mesaj.id} />
-                      <textarea name="body" defaultValue={mesaj.body} required minLength={2} maxLength={2000} rows={3} aria-label="Mesajı düzenle" autoFocus />
-                      <div>
-                        <small>{kalan} kaldı</small>
-                        <button type="button" className="panel-secondary" onClick={() => setDuzenlenen(null)}>Vazgeç</button>
-                        <KucukGonder sinif="panel-primary" etiket="Kaydet" bekle="Kaydediliyor…" />
-                      </div>
-                    </form>
-                  ) : silindi ? (
-                    <p><em>Bu mesaj silindi</em><time dateTime={mesaj.created_at}>{saat.format(tarih)}</time></p>
-                  ) : (
-                    <p>{mesaj.body}<time dateTime={mesaj.created_at}>{mesaj.edited_at ? <span className="opd-sohbet-duzenlendi">Düzenlendi · </span> : null}{saat.format(tarih)}</time></p>
-                  )}
-                </div>
-                {kalan !== null && !duzenleniyor ? <MesajMenusu mesajId={mesaj.id} kalan={kalan} duzenle={() => setDuzenlenen(mesaj.id)} /> : null}
-              </div>
+    <SohbetGorunumu
+      mesajlar={satirlar}
+      bugun={bugun}
+      ilkOkunmamis={ilkOkunmamis}
+      etiket="Müşteri yazışması"
+      bos={{ baslik: "Henüz mesaj yok", metin: "Takip kodunu paylaştığınızda müşteri buradan yazabilir; yanıtlarınız aynı ekranda görünür." }}
+      listeRef={listeRef}
+      yeniRef={yeniRef}
+      govdeYerine={(m) => {
+        const kalan = duzenlenen === m.id ? kalanFor(m.id) : null;
+        if (kalan === null) return null;
+        return (
+          <form action={editCustomerFileMessage} className="opd-sohbet-duzenle" onSubmit={() => requestAnimationFrame(() => setDuzenlenen(null))}>
+            <input type="hidden" name="message_id" value={m.id} />
+            <textarea name="body" defaultValue={m.govde} required minLength={2} maxLength={2000} rows={3} aria-label="Mesajı düzenle" autoFocus />
+            <div>
+              <small>{kalan} kaldı</small>
+              <button type="button" className="panel-secondary" onClick={() => setDuzenlenen(null)}>Vazgeç</button>
+              <KucukGonder sinif="panel-primary" etiket="Kaydet" bekle="Kaydediliyor…" />
             </div>
-          );
-        }) : (
-          <p className="opd-sohbet-bos">
-            <b>Henüz mesaj yok</b>
-            <span>Takip kodunu paylaştığınızda müşteri buradan yazabilir; yanıtlarınız aynı ekranda görünür.</span>
-          </p>
-        )}
-      </div>
-
+          </form>
+        );
+      }}
+      satirSonu={(m) => {
+        const kalan = kalanFor(m.id);
+        if (kalan === null || duzenlenen === m.id) return null;
+        return <MesajMenusu mesajId={m.id} kalan={kalan} duzenle={() => setDuzenlenen(m.id)} />;
+      }}
+    >
       {canReply ? (
         <form className="opd-sohbet-yaz" action={replyCustomerFileMessage} onSubmit={gonderildi} ref={formRef} data-gonderim-kilidi="kendi">
           {/* data-gonderim-kilidi="kendi": kendi kilidi var (gonderildi boş mesajı ve 20 sn içindeki ikinci
@@ -359,6 +324,6 @@ export function MusteriSohbeti({
       ) : (
         <p className="opd-sohbet-kapali">{yanitKapaliNedeni ?? "Bu iş bir sözleşmeye bağlı olmadığı için müşteri mesajlaşması kapalı."}</p>
       )}
-    </div>
+    </SohbetGorunumu>
   );
 }
