@@ -192,7 +192,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       {kvkkSekmesi ? (
         <AydinlatmaAyariBolumu ayar={ayar} kurum={kurumBilgisi} duzenleyebilir={izin("crm.docentlik.kriter")} />
       ) : kriterSekmesi ? (
-        <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} />
+        <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} pdfYukleAcik={kriterSekmesi && parametreler.islem === "pdf-yukle"} />
       ) : (
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">

@@ -18,6 +18,14 @@
 */
 import { TEMEL_ALANLAR } from "./beyan";
 
+/*
+  Bir yüklemede en çok kaç PDF, toplam kaç bayt. Sunucu işlemi
+  (kriter-actions.ts) ve yükleme çekmecesinin dosya seçicisi AYNI değeri
+  okur: eskiden çekmece sınırı kendi yazısında ("en çok 6", "5 MB")
+  tekrarlıyordu, sunucu sabiti ayrıydı. Gövde sınırı 6 MB (next.config.ts).
+*/
+export const UAK_PDF_SINIRI = { adet: 6, toplam: 5 * 1024 * 1024 } as const;
+
 export type DonemKaniti = { donem: string; sayfa: number; metin: string };
 export type BelgeKimligi = {
   tabloNo: number | null;

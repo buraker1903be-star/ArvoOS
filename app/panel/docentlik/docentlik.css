@@ -309,14 +309,23 @@
 .dct-kvkk-oku b { font-size: var(--os5-fs-govde); }
 .dct-kvkk-oku p { margin: 2px 0 0; white-space: pre-line; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.5; }
 
-/* Kural satırındaki düzeltme formu (kriter-setleri.tsx → DuzeltFormu; liste çekmecesi de inceleme sayfası da kullanır) ve sayfa düzeltme izi. */
-.dct-duzelt-form { min-width: 0; }
-.dct-duzelt-ikili { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
-/* Tablonun son sütununda form sütuna sığar, alanlar alt alta. Eskiden form en az 260 px istiyordu
-   (sütun 200 px): açılınca tablo kendi kabında yana kayıyor, bent adları solda, formun sağı
-   (sayfa kutusu, işaret onayı) kesik görünüyordu (önizleme kabulü, 15.12.2026). */
-.dct-kural-tablo .dct-duzelt-ikili { grid-template-columns: minmax(0, 1fr); }
-.dct-kural-tablo .dct-duzelt-form :is(input, textarea) { min-width: 0; width: 100%; }
+/*
+  Kural düzeltme çekmecesi (kriter-istemci.tsx → KuralDuzeltIcerigi,
+  15.12.2026): üstte mevcut kural, altta tam genişlikte düzeltme alanları.
+  Eskiden form tablonun son sütununda açılıyor, satırı uzatıp alanları
+  200 px'e sıkıştırıyordu.
+*/
+.dct-duzelt-mevcut { display: grid; gap: 10px; }
+.dct-duzelt-mevcut h3 { margin: 0; }
+.dct-duzelt-mevcut dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--os5-kontrol-r); background: var(--surface-2); }
+.dct-duzelt-mevcut dl > div { display: grid; gap: 2px; min-width: 0; }
+.dct-duzelt-mevcut dl > .dct-duzelt-genis { grid-column: 1 / -1; }
+.dct-duzelt-mevcut dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-duzelt-mevcut dd { display: grid; gap: 4px; justify-items: start; margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.45; overflow-wrap: anywhere; }
+.dct-duzelt-mevcut dd small { color: var(--ink-soft); font-size: var(--os5-fs-meta); }
+.dct-duzelt-pdf-yok { display: grid; gap: 8px; justify-items: start; }
+.dct-duzelt-pdf-yok p { margin: 0; }
+@media (max-width: 760px) { .dct-duzelt-mevcut dl { grid-template-columns: minmax(0, 1fr); } }
 .dct-sayfa-duzeltildi { display: block; color: var(--muted); font-size: 11px; }
 .dct-belirsiz[data-tur="celiski"] { color: var(--os5-uyari); }
 .dct-pdf-dosyalar { display: grid; gap: var(--os5-alan-aralik, 14px); }

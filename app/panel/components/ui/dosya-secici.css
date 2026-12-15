@@ -1,0 +1,52 @@
+/*
+  DOSYA SEÇİCİ (dosya-secici.tsx, 15.12.2026): kutu Girdi'nin kontrol
+  değişkenleriyle, kesik kenarlıkla (bırakma alanı gibi okunur); altında
+  seçilen dosyaların adı + boyutu ve toplam. Özgüllük (0,3,0) bilerek:
+  formların genel `.cekmece-formu input` kuralları kutuyu 40 px'lik düz
+  girdiye çeviriyordu.
+*/
+.panel-root.os-yanli input.os5-dosya {
+  width: 100%;
+  min-height: var(--os5-kontrol-h);
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 1px dashed var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background-color: var(--os5-kontrol-zemin);
+  color: var(--os5-kontrol-ipucu);
+  font: inherit;
+  font-size: var(--os5-fs-govde);
+  cursor: pointer;
+}
+.panel-root.os-yanli input.os5-dosya::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--os5-kontrol-kenarlik);
+  border-radius: var(--os5-kontrol-r);
+  background: var(--surface-2);
+  color: var(--os5-kontrol-yazi);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel-root.os-yanli input.os5-dosya:hover:not(:disabled, :focus) { border-color: var(--os5-kontrol-kenarlik-hover); }
+.panel-root.os-yanli input.os5-dosya:focus-visible { outline: none; border-color: var(--os5-kontrol-odak); box-shadow: var(--os5-odak-halka); }
+.panel-root.os-yanli input.os5-dosya[aria-invalid="true"] { border-color: var(--os5-hata); border-style: solid; }
+
+.panel-root.os-yanli .os5-dosya-ozet {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--os5-kontrol-r);
+  background: var(--surface-2);
+  font-size: var(--os5-fs-meta);
+}
+.panel-root.os-yanli .os5-dosya-ozet[data-hata="evet"] { border-color: var(--os5-hata); }
+.panel-root.os-yanli .os5-dosya-ozet ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.panel-root.os-yanli .os5-dosya-ozet li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.panel-root.os-yanli .os5-dosya-ad { min-width: 0; overflow: hidden; color: var(--os5-kontrol-yazi); text-overflow: ellipsis; white-space: nowrap; }
+.panel-root.os-yanli .os5-dosya-boyut { flex: none; color: var(--os5-kontrol-ipucu); font-variant-numeric: tabular-nums; }
+.panel-root.os-yanli .os5-dosya-ozet p { margin: 0; padding-top: 6px; border-top: 1px solid var(--line-soft); color: var(--os5-kontrol-yazi); font-variant-numeric: tabular-nums; }
+.panel-root.os-yanli .os5-dosya-ozet p span { color: var(--os5-kontrol-ipucu); }

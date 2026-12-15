@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AcilirMenu } from "../components/acilir-menu";
-import { Girdi } from "../components/ui";
-import { uakAdresiOnerisi } from "@/lib/docentlik/uak-belge";
+import { usePanelCekmece } from "../components/cekmece-baglami";
+import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
+import { GonderDugmesi } from "../components/gonder-dugmesi";
+import { VazgecDugmesi } from "../components/vazgec-dugmesi";
+import { DosyaSecici, DugmeBaglanti, DurumEtiketi, Girdi, MetinAlani, OnayKutusu, type DosyaSecimi } from "../components/ui";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import { uakAdresiOnerisi, UAK_PDF_SINIRI } from "@/lib/docentlik/uak-belge";
 import "../components/acilir-menu.css";
 
 /*
@@ -40,24 +45,128 @@ export function DigerIslemler({ islemler }: { islemler: { olay: string; etiket: 
 }
 
 /*
-  PDF yükle alanı (15.12.2026). Personel bir ya da birden fazla ÜAK PDF'i
-  seçer; her dosya için ÜAK adresi ayrı satırda istenir, çünkü kurallar
-  bu adrese ve sayfa numarasına bağlanır. Dosya adı ÜAK'ın
+  ÜAK PDF'İ YÜKLE FORMU (15.12.2026). Personel bir ya da birden fazla ÜAK
+  PDF'i seçer; her dosya için ÜAK adresi ayrı satırda istenir, çünkü
+  kurallar bu adrese ve sayfa numarasına bağlanır. Dosya adı ÜAK'ın
   /documents/documents/<onaltılık>.pdf kalıbındaysa adres önerilir
   (değiştirilebilir); değilse boş kalır, uydurma adres üretilmez. Adres
   kutuları dosya sırasıyla gönderilir: sunucu i. dosyayı i. adresle eşler.
+
+  Dosya alanı ortak DosyaSecici: seçilen dosyaların adı, toplam boyutu ve
+  sınır hatası gönderimden ÖNCE görünür; "Yükle ve taslağı çıkar" yalnızca
+  geçerli seçimde açılır. Eskiden yerel dosya kutusuydu ve 5 MB'ı aşan
+  ya da PDF olmayan seçim ancak yüklemeden sonra sunucu hatasıyla
+  öğreniliyordu; düğme her zaman açıktı.
 */
-export function PdfDosyalari({ sinir }: { sinir: number }) {
-  const [dosyalar, setDosyalar] = useState<string[]>([]);
+export function PdfYukleFormu({ eylem }: { eylem: (formData: FormData) => Promise<void> }) {
+  const [secim, setSecim] = useState<DosyaSecimi | null>(null);
+  const gecerli = Boolean(secim?.gecerli);
   return (
-    <div className="dct-pdf-dosyalar">
-      <Girdi etiket="ÜAK PDF'leri" name="pdf" type="file" accept="application/pdf" multiple required className="dct-dosya"
-        aciklama={`Bir ya da birden fazla temel alan tablosu (en çok ${sinir}). Temel alan, tablo numarası ve dönem PDF'in kendi metninden okunur.`}
-        onChange={(e) => setDosyalar(Array.from(e.currentTarget.files ?? []).map((f) => f.name))} />
-      {dosyalar.map((ad, i) => (
-        <Girdi key={`${i}-${ad}`} etiket={`${ad} · ÜAK adresi`} name="pdf_url" type="url" required maxLength={500}
-          defaultValue={uakAdresiOnerisi(ad)} placeholder="https://www.uak.gov.tr/documents/documents/…pdf" />
-      ))}
-    </div>
+    <form action={eylem} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
+      <fieldset className="talep-bolum" data-bolum="pdf">
+        <legend className="kayit-formu-bolum">ÜAK belgeleri</legend>
+        <div className="dct-pdf-dosyalar">
+          <DosyaSecici etiket="ÜAK PDF'leri" name="pdf" accept="application/pdf,.pdf" multiple required
+            kural={{ tur: "pdf", enCokAdet: UAK_PDF_SINIRI.adet, toplamSinir: UAK_PDF_SINIRI.toplam }} onSecim={setSecim}
+            aciklama={`Bir ya da birden fazla temel alan tablosu (en çok ${UAK_PDF_SINIRI.adet}). Temel alan, tablo numarası ve dönem PDF'in kendi metninden okunur.`} />
+          {secim && !secim.hata ? secim.dosyalar.map((d, i) => (
+            <Girdi key={`${i}-${d.ad}`} etiket={`${d.ad} · ÜAK adresi`} name="pdf_url" type="url" required maxLength={500}
+              defaultValue={uakAdresiOnerisi(d.ad)} placeholder="https://www.uak.gov.tr/documents/documents/…pdf" />
+          )) : null}
+        </div>
+        <p className="dct-not" data-ton="bilgi">Aynı temel alan ve tablonun yeni dönem PDF&apos;i önceki sete bağlanır ve farkı inceleme sayfasında gösterilir. Aynı PDF yeniden yüklenirse yeni taslak açılmaz. Taranmış (resim) PDF okunamaz.</p>
+      </fieldset>
+      <div className="panel-form-actions kayit-formu-eylem talep-eylem">
+        {!gecerli ? <p>{secim?.hata ? "Seçimi düzeltin." : "Önce PDF seçin."}</p> : null}
+        <VazgecDugmesi />
+        <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket="ArvoAI okuyor…" kapali={!gecerli}>Yükle ve taslağı çıkar</GonderDugmesi>
+      </div>
+    </form>
+  );
+}
+
+/*
+  KURALI DÜZELT (15.12.2026). Satırdaki "Düzelt" düğmesi kuralın verisiyle
+  ortak sağ çekmeceyi açar (kural listesi başına TEK çekmece: 88 kurallı
+  sette 88 form çizilmesin). Eskiden düzeltme formu Doğrulama hücresinde
+  bir <details> içinde açılıyordu: satır formu sığdırmak için 400 px'e
+  uzuyor, tablo kayıyor, dar sütundaki kutular okunmuyordu.
+*/
+export type KuralDuzeltVerisi = {
+  yer: string;
+  etiket: string;
+  /** Kuralın şimdiki puanı / koşulu, tablodaki yazısıyla. */
+  kural: string;
+  alanEtiket: string | null;
+  alanDeger: string;
+  bent: string;
+  sayfa: number | null;
+  alinti: string;
+  url: string | null;
+  belirsiz: string | null;
+  celiski: string | null;
+  durum: string;
+  aciklama: string | null;
+};
+
+/* Olay adı sunucuda kurulur (kriter-setleri.tsx → kuralDuzeltOlayi) ve buraya metin olarak gelir: "use client"
+   dosyasından dışa açılan bir işlevi sunucu bileşeni ÇAĞIRAMAZ (önizlemede inceleme sayfası böyle çöktü). */
+export function KuralDuzeltDugmesi({ olay, veri }: { olay: string; veri: KuralDuzeltVerisi }) {
+  return (
+    <button type="button" className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} aria-label={`${veri.etiket} kuralını düzelt`}
+      onClick={() => window.dispatchEvent(new CustomEvent(olay, { detail: veri }))}>
+      Düzelt
+    </button>
+  );
+}
+
+/** PDF'i olmayan kural: alıntı ve sayfa denetlenemez, düzeltmeden önce belge yüklenmeli. */
+const pdfYok = (v: KuralDuzeltVerisi) => !v.url || v.durum === "belge_yok" || v.durum === "kaynak_yok";
+
+export function KuralDuzeltIcerigi({ setId, eylem, yuklemeAdresi }: { setId: string; eylem: (formData: FormData) => Promise<void>; yuklemeAdresi: string }) {
+  const cekmece = usePanelCekmece();
+  const v = (cekmece?.acilis.detay ?? null) as KuralDuzeltVerisi | null;
+  const baslikAyarla = cekmece?.baslikAyarla;
+  useEffect(() => {
+    if (v) baslikAyarla?.({ title: `Kuralı düzelt · ${v.etiket}`, description: "Değişiklik yalnızca bu kuralın incelemesini sıfırlar; gerekçe kayda girer." });
+  }, [v, baslikAyarla]);
+  if (!v) return null;
+  const yok = pdfYok(v);
+  return (
+    <form key={cekmece?.acilis.sira} action={eylem} className="panel-form kayit-formu cekmece-formu dct-cekmece-formu">
+      <input type="hidden" name="set_id" value={setId} /><input type="hidden" name="yer" value={v.yer} />
+      <section className="dct-duzelt-mevcut" aria-label="Mevcut kural">
+        <h3 className="kayit-formu-bolum">Mevcut kural</h3>
+        <dl>
+          <div><dt>Kural</dt><dd>{v.etiket}</dd></div>
+          <div><dt>Puan / koşul</dt><dd>{v.kural || "—"}</dd></div>
+          <div><dt>ÜAK bendi</dt><dd>{v.bent || "Bent yazılmamış"}</dd></div>
+          <div><dt>PDF sayfası</dt><dd>{v.url && v.sayfa ? <a href={`${v.url}#page=${v.sayfa}`} target="_blank" rel="noreferrer">PDF&apos;te s. {v.sayfa}&apos;i aç ↗</a> : v.sayfa ? `s. ${v.sayfa} (bağlantı yok)` : "Sayfa yok"}</dd></div>
+          <div className="dct-duzelt-genis"><dt>Kaynak alıntısı</dt><dd>{v.alinti ? <q className="dct-alinti">{v.alinti}</q> : "Alıntı yok"}</dd></div>
+          <div className="dct-duzelt-genis"><dt>Kaynak denetimi</dt><dd>
+            <DurumEtiketi ton={v.durum === "tamam" ? "success" : "danger"}>{v.durum === "tamam" ? "PDF'te bulundu" : "Doğrulanamadı"}</DurumEtiketi>
+            {v.aciklama ? <small>{v.aciklama}</small> : null}
+            {v.belirsiz ? <small className="dct-belirsiz">Belirsiz: {v.belirsiz}</small> : null}
+            {v.celiski ? <small className="dct-belirsiz" data-tur="celiski">Çelişkili: {v.celiski}</small> : null}
+          </dd></div>
+        </dl>
+        {yok ? (
+          <div className="dct-not dct-duzelt-pdf-yok" data-ton="bekliyor" role="note">
+            <p><b>Kaynak PDF yüklenmedi.</b> {v.url ? <>Bu kuralın bağlandığı belge (<a href={v.url} target="_blank" rel="noreferrer">ÜAK bağlantısı</a>) sisteme yüklenmemiş</> : "Bu kuralın ÜAK bağlantısı yok"}; sayfa ve alıntı denetlenemez. Önce ilgili ÜAK PDF&apos;ini yükleyin, sonra düzeltin.</p>
+            <DugmeBaglanti href={yuklemeAdresi} tur="ikincil" boyut="sik">ÜAK PDF&apos;ini yükle</DugmeBaglanti>
+          </div>
+        ) : null}
+      </section>
+      <fieldset className="talep-bolum" data-bolum="duzeltme">
+        <legend className="kayit-formu-bolum">Düzeltme</legend>
+        {v.alanEtiket ? <Girdi etiket={v.alanEtiket} name="deger" inputMode="decimal" defaultValue={v.alanDeger} maxLength={12} /> : null}
+        <Girdi etiket="ÜAK bendi" name="bent" defaultValue={v.bent} maxLength={80} />
+        <Girdi etiket="PDF sayfası" name="sayfa" inputMode="numeric" defaultValue={v.sayfa == null ? "" : String(v.sayfa)} maxLength={3} />
+        <MetinAlani etiket="Kaynak alıntısı (PDF'ten birebir)" name="alinti" rows={4} maxLength={600} defaultValue={v.alinti} />
+        {v.belirsiz || v.celiski ? <label className="dct-onay"><OnayKutusu name="isaret_kaldir" /> <span>Belirsiz / çelişkili işaretini kaldır (belgede doğruladım)</span></label> : null}
+        <MetinAlani etiket="Gerekçe (belgede ne yazıyor?)" name="notu" rows={3} maxLength={500} required />
+      </fieldset>
+      <CekmeceFormEylemi>Düzeltmeyi kaydet</CekmeceFormEylemi>
+    </form>
   );
 }

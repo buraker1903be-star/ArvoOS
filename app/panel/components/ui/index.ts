@@ -16,3 +16,4 @@ export { CokluSecim } from "./coklu-secim";
 export { Kart } from "./kart";
 export { IlerlemeCubugu } from "./ilerleme-cubugu";
 export { BelgeSatiri } from "./belge-satiri";
+export { DosyaSecici, type DosyaSecimi } from "./dosya-secici";

@@ -10,7 +10,7 @@ import { docentlikBaglami, kriterBelgeleri, kriterUzmanlari, KRITER_SUTUNLARI, t
 import { kurallariDenetle, type KriterKurallari, type Kaynak } from "@/lib/docentlik/puan";
 import { genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
 import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
-import { belgeKimligi } from "@/lib/docentlik/uak-belge";
+import { belgeKimligi, UAK_PDF_SINIRI } from "@/lib/docentlik/uak-belge";
 import { donemAdi, donemSecenekleri } from "@/lib/docentlik/beyan";
 import { pdfSayfaMetinleri } from "@/lib/pdf/sayfa-metni";
 
@@ -34,8 +34,8 @@ import { pdfSayfaMetinleri } from "@/lib/pdf/sayfa-metni";
 
 const metin = (fd: FormData, ad: string, sinir = 300) => String(fd.get(ad) ?? "").trim().slice(0, sinir);
 
-const PDF_TOPLAM_SINIR = 5 * 1024 * 1024; // sunucu işlemi gövdesi 6 MB (next.config.ts)
-const PDF_ADET_SINIRI = 6;
+const PDF_TOPLAM_SINIR = UAK_PDF_SINIRI.toplam; // sunucu işlemi gövdesi 6 MB (next.config.ts)
+const PDF_ADET_SINIRI = UAK_PDF_SINIRI.adet;
 
 type YuklemeSonucu = { ad: string; id?: string; yeni?: boolean; donemDogrulanacak?: boolean; tamam?: number; sorunlu?: number; hata?: string };
 
