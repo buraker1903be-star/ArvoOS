@@ -61,7 +61,7 @@ html[data-theme="dark"] .kg-kimlik.prt-kg{--kg-birincil:#2f6ae0;--kg-birincil-ho
 .prt-ust-dosya h1{margin:0;color:#fff;font-size:17px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prt-ust-dosya h1:focus{outline:0}
 .prt-ust-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;color:#9aa8bf;font-size:13px}
-.prt-ust-no{color:#c3ccdb;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.prt-ust-no{color:#c3ccdb;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .prt-ust .trk-pill{font-size:12px}
 .prt-ust-yeni{flex:none;border-color:color-mix(in srgb,#fff 22%,transparent)!important;background:transparent!important;color:#e8edf5!important}
 .prt-ust-yeni:hover{background:color-mix(in srgb,#fff 8%,transparent)!important}
@@ -84,7 +84,16 @@ html[data-theme="light"] .prt-dugme{border-color:var(--trk-brand-700);background
 .prt-bekl li{display:flex;align-items:center;gap:10px;color:var(--trk-ink);font-size:14px;font-weight:600}
 
 .prt-izgara{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+/* Kart: panel kartı (12 px köşe, ince kenarlık, yüzey zemini). Eskiden 445b1420'de bu kural düşmüştü ve kartlar zeminle birleşiyordu. */
+.prt-kart{display:grid;align-content:start;gap:14px;min-width:0;padding:20px;border:1px solid var(--trk-line);border-radius:12px;background:var(--trk-surface);box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .prt-kart-bas{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* "Ayrıntı ›" tek satırda: eskiden ok bağlantının altına kayıyordu. */
+.prt-kart-bas .prt-metin-bag{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
+/* Portalda sayılar panel yazısıyla (Inter, eşit genişlikli rakam); durum ekranının tek aralıklı yazısı panelde yok. */
+.prt-tek .trk-contract-no,.prt-tek .trk-plan-amount,.prt-tek .trk-sign-amount b,.prt-tek .trk-doc-text small{font-family:var(--trk-font);font-variant-numeric:tabular-nums;letter-spacing:0}
+.prt-cekmece .trk-contract-no,.prt-cekmece .trk-plan-amount,.prt-cekmece .trk-sign-amount b,.prt-cekmece .trk-doc-text small{font-family:var(--trk-font);font-variant-numeric:tabular-nums;letter-spacing:0}
+/* Çekmecede açıklama başlıkta yazıyor; ara sürüm kartındaki aynı cümle tekrar olmasın. */
+.prt-cekmece .prt-ara-belge-kart > .prt-not{display:none}
 .prt-kart h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .prt-kart > .prt-dugme{justify-self:start}
 
@@ -236,7 +245,9 @@ html[data-theme="dark"] .prt-birincil{background:#2f6ae0}
   .prt-izgara{grid-template-columns:minmax(0,1fr);gap:14px}
   .prt-kart{padding:16px}
   .prt-dugme{min-height:44px}
-  .prt-dugme-sik{min-height:36px}
+  /* Dokunma hedefi 44 px (Apple HIG). Eskiden sık düğme 36, kart başlığındaki "Ayrıntı" bağlantısı 31 px'ti; telefonda iskalanıyordu. */
+  .prt-dugme-sik{min-height:44px}
+  .prt-kart-bas .prt-metin-bag{display:inline-flex;align-items:center;min-height:44px;margin-block:-6px}
   .prt-bekl{flex-direction:column;align-items:stretch;gap:10px}
   .prt-bekl ul{flex-direction:column;padding:0;border-left:0}
   .prt-bekl li{justify-content:space-between}
