@@ -19,6 +19,9 @@ import { YeniBaglantiCekmecesi } from "./yeni-baglanti";
 import { KriterSetleri, setGorunumu, type KriterSuzgeci } from "./kriter-setleri";
 import { SET_DURUM_SIRASI, type SetDurumKodu } from "@/lib/docentlik/kriter-durumu";
 import { AydinlatmaAyariBolumu } from "./aydinlatma-ayari";
+import { bekleyenTeslimleriHesapla } from "./actions";
+import { GonderDugmesi } from "../components/gonder-dugmesi";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -151,6 +154,14 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     kurumBilgisi = { ad: o.name ?? "Kurum", unvan: o.legal_name ?? null };
   }
 
+  /*
+    Puanı oluşmamış teslimler (15.12.2026): teslim anında alanın kriter seti
+    yoktu. PDF sonradan yüklendiyse personel adaydan yeni form istemeden
+    hepsini tek düğmeyle hesaplatır (PDF yükleme de aynısını kendisi yapar).
+  */
+  const { count: puansiz, error: puansizHatasi } = kriterSekmesi || kvkkSekmesi ? { count: 0, error: null }
+    : await supabase.from("docentlik_formlari").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("kriter_durumu", "bekleniyor").not("teslim_at", "is", null);
+  if (puansizHatasi) throw new Error("Puanı oluşmamış teslimler sayılamadı: " + puansizHatasi.message);
   const sekmeAdresi = (kod: FormSekmesi) => `/panel/docentlik${kod === "tumu" ? "" : `?durum=${kod}`}`;
   const anSayi = simdi();
 
@@ -194,6 +205,15 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       ) : kriterSekmesi ? (
         <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} pdfYukleAcik={kriterSekmesi && parametreler.islem === "pdf-yukle"} />
       ) : (
+        <>
+        {puansiz ? (
+          <div className="dct-not dct-puansiz" data-ton="bekliyor" role="status">
+            <span>{puansiz} teslimin puanı oluşmadı: teslim anında alanın kriter seti yoktu. ÜAK PDF&apos;i yüklendiyse adaydan yeni form istemeden hesaplayın.</span>
+            <form action={bekleyenTeslimleriHesapla}>
+              <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Hesaplanıyor…">Puanı oluşmamış teslimleri hesapla</GonderDugmesi>
+            </form>
+          </div>
+        ) : null}
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">
             {FORM_SEKMELERI.map((s, i) => (
@@ -268,6 +288,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
             </nav>
           ) : null}
         </section>
+        </>
       )}
     </main>
   );

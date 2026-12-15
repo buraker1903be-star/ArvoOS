@@ -1190,5 +1190,22 @@
         "ad": "public.docentlik_onayli_setle_puanla"
       }
     ]
+  },
+  {
+    "migration": "20261215204959_docentlik_on_hesap_yenile",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_on_hesabi_yenile"
+      }
+    ]
   }
 ]

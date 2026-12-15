@@ -19,7 +19,23 @@ const oku = (ad: string) => readFileSync(new URL(`../fixtures/${ad}`, import.met
 const kayit = JSON.parse(oku("docentlik-arvoai-egitim.json").toString("utf8"));
 const sayfalar = pdfSayfaMetinleri(new Uint8Array(oku("uak/tablo1-egitim-bilimleri.pdf"))).sayfalar;
 const belge: BelgeMetni[] = [{ url: kayit.belgeler[0].url, sayfalar }];
-const aday = (): AdayBeyani => JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+/* Fikstür 15.12.2026'dan ÖNCE teslim edilmiş bir beyan (yeni alanlar yok): önizlemedeki D6 formu da bu. */
+const eskiAday = (): AdayBeyani => JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+/* Aynı aday bugünkü formla: atıf teyidi, danışmanlık rolü, kitap/toplantı adı, komite temsilcisi, patent satırları. */
+function aday(): AdayBeyani {
+  const b = eskiAday();
+  b.atif.teyit = true;
+  b.faaliyet.doktora_tez_es = 0; b.faaliyet.yl_tez_es = 0;
+  b.ders.yillik_yil = 0; b.ders.kadro_yil = 0;
+  b.patentler = [];
+  b.basvuru.aday_turu = "";
+  b.yayinlar.forEach((y, i) => {
+    y.kitap = y.tur === "bol" ? "Eğitim Politikaları El Kitabı" : "";
+    y.toplanti = y.tur === "bil" || y.tur === "bilo" ? `Toplantı ${i + 1}` : "";
+    y.ders_kitabi = false; y.editor_yoksis = false; y.komite_temsilci = true;
+  });
+  return b;
+}
 const HEDEF = { temel_alan: "Eğitim Bilimleri", donem: "2026-10" };
 
 /* Desteklenmeyen kurallar uzmanca çözülmüş taslak: yalnızca denetlenen etki görünsün. */
@@ -69,7 +85,8 @@ describe("ön hesaplama: denetimi geçen kurallar", () => {
     assert.ok(p.toplam < tam.toplam);
     assert.match(p.maddeler.find((m) => m.kod === "m1")!.inceleme ?? "", /geçmiyor/);
     assert.match(p.kosullar.find((c) => c.kod === "toplam")!.inceleme ?? "", /Dayandığı madde incelemede/);
-    assert.equal(p.hesap?.durum, "inceleme_gerekli");
+    // 15.12.2026: maddeyle sınırlı sorun sonucun tamamını değil, kısmını etkiler.
+    assert.equal(p.hesap?.durum, "kismi");
     assert.equal(p.hesap!.dayanaklar[y.yer!].gecti, false);
   });
 
@@ -98,6 +115,7 @@ describe("ön hesaplama: denetimi geçen kurallar", () => {
   test("PDF yüklenmemişse hiçbir kural doğrulanamaz: sonuç İnceleme gerekli, puan hesabı yine görünür (yapı kuralları uygulanır)", () => {
     const p = onHesapla(aday(), set(), [], HEDEF);
     assert.equal(p.hesap?.durum, "inceleme_gerekli");
+    assert.match(p.hesap!.nedenler.join(" "), /PDF'i yüklenmedi/);
     assert.equal(p.toplam, 0, "doğrulanmayan puan kuralı sayılmaz");
     const d = Object.values(p.hesap!.dayanaklar);
     assert.ok(d.every((x) => !x.gecti && x.neden), "hiçbiri geçmez, her birinin nedeni yazılı");
@@ -117,12 +135,18 @@ describe("ön hesaplama: dönem, alan ve desteklenmeyen kurallar", () => {
     assert.match(n, /Sosyal Bilimler alanı için; başvuru Eğitim Bilimleri/);
     assert.match(n, /dönemi PDF'te yazmıyor/);
   });
-  test("çözülmemiş desteklenmeyen kural yalnızca kendi maddesini (aday o maddeyi kullanıyorsa) incelemeye düşürür", () => {
+  test("çözülmemiş desteklenmeyen kural yalnızca kendi maddesini (aday o maddeyi kullanıyorsa) dışarıda bırakır: Kısmi ön hesaplama", () => {
     const k = kurallar(false);
+    const tam = onHesapla(aday(), set(), belge, HEDEF);
     const p = onHesapla(aday(), set(k), belge, HEDEF);
-    const m5 = p.maddeler.find((m) => m.kod === "m5")!;
-    assert.match(m5.inceleme ?? "", /Puan motoru hesaplamıyor: Madde 5/);
-    assert.ok(m5.yerler?.includes("destek:m5_kendi"));
+    const m4 = p.maddeler.find((m) => m.kod === "m4")!;
+    assert.match(m4.disarida ?? "", /Puan motoru hesaplamıyor: Madde 4 · ansiklopedi/);
+    assert.ok(m4.yerler?.includes("destek:m4_ansiklopedi"));
+    assert.equal(m4.sayilan, 0, "madde toplama girmedi");
+    assert.equal(m4.olasi, tam.maddeler.find((m) => m.kod === "m4")!.sayilan, "olası puan bilgi olarak");
+    assert.equal(p.toplam, tam.toplam - m4.olasi!);
+    assert.deepEqual(p.disarida?.map((d) => d.madde), ["m4"]);
+    assert.equal(p.hesap?.durum, "kismi");
     assert.equal(p.maddeler.find((m) => m.kod === "m1")!.inceleme ?? null, null, "m1'e bağlı desteklenmeyen kural yok");
     assert.deepEqual(p.hesap!.nedenler, [], "maddesine bağlanan kural genel neden değil");
     // Maddesi bulunamayan kural bütün sonucu etkiler.
@@ -144,7 +168,7 @@ describe("uzman onayı → Doğrulandı", () => {
     assert.equal(p.hesap?.durum, "dogrulandi");
     assert.equal(p.hesap?.mod, "onayli");
     assert.equal(p.kriter.surum, 3);
-    assert.deepEqual(p.hesap?.onceki, { toplam: on.toplam, doktoraSonrasi: on.doktoraSonrasi, kriter: { ad: on.kriter.ad, surum: 2 }, durum: "inceleme_gerekli" });
+    assert.deepEqual(p.hesap?.onceki, { toplam: on.toplam, doktoraSonrasi: on.doktoraSonrasi, kriter: { ad: on.kriter.ad, surum: 2 }, durum: "kismi" });
     assert.ok(p.yayinlar.some((y) => y.yer) && p.maddeler.some((m) => m.yerler?.length));
     assert.ok(Object.values(p.hesap!.dayanaklar).every((d) => d.gecti));
   });

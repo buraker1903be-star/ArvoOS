@@ -22,7 +22,7 @@
 
   Saf modül: tests/unit/docentlik-puan.test.ts.
 */
-import type { AdayBeyani, AdayYayini, FaaliyetAlani, Indeks, YayinDurumu, YayinTuru } from "./beyan";
+import type { AdayBeyani, AdayTuru, AdayYayini, FaaliyetAlani, Indeks, YayinDurumu, YayinTuru } from "./beyan";
 import { gunYazisi } from "./beyan";
 import type { HesapBilgisi } from "./on-hesap";
 
@@ -110,7 +110,62 @@ export type DesteklenmeyenKural = {
 export type GenelKurallar = {
   tez_yayinlari?: { madde: string; kaynak?: Kaynak };
   tek_bolum?: { kaynak?: Kaynak };
+  /*
+    15.12.2026 (Doçentlik Hesaplayıcı uçtan uca): Eğitim Bilimleri Tablo
+    1'in "desteklenmeyen" yedi kuralı motora alındı. Hepsi PDF'te açıkça
+    tanımlı; eskiden beyanda karşılığı olmadığı için set her adayda "puan
+    motoru hesaplamıyor" diyordu. Her biri kaynakla saklanır ve kaynak
+    denetiminden geçer (yer: genel:<ad>).
+  */
+  /** Yabancı uyruklu / denklik adayında koşulun yerine geçen ölçüt (madde 2: TR Dizin yerine 1. madde a–c). Asıl ölçüt VEYA bu. */
+  aday_istisnasi?: { kosul: string; aday_turleri: Exclude<AdayTuru, "">[]; olcut: Olcut; kaynak?: Kaynak };
+  /** Kitap kısıtları (madde 4): ders kitabı puanlanmaz, aynı kitaptan yalnızca bir bölüm puanlanır. */
+  kitap_kisitlari?: { maddeler: string[]; ders_kitabi_haric: boolean; ayni_kitap_tek_bolum: boolean; kaynak?: Kaynak };
+  /** Aynı bilimsel toplantıdan en fazla bir çalışma (madde 8). */
+  ayni_toplanti_tek?: { maddeler: string[]; kaynak?: Kaynak };
+  /** Atıf sayımı (madde 5): kendine atıf sayılmaz, aynı yayındaki birden çok atıf bir sayılır — adayın teyidi istenir. */
+  atif_sayimi?: { kendi_haric: boolean; ayni_yayin_tek: boolean; kaynak?: Kaynak };
+  /** İkinci/eş danışman asıl danışman puanının bu katını alır (madde 6: yarısı → 0,5). */
+  es_danisman?: { carpan: number; kaynak?: Kaynak };
+  /** Doktora sonrası en az `asgari_yil` yıl kadrolu öğretim elemanı: maddeden `puan` almış sayılır (madde 9). */
+  kadro_yili?: { madde: string; asgari_yil: number; puan: number; kaynak?: Kaynak };
+  /** Puanı buluşçu sayısına bölünen faaliyetler (madde 10: "Patentlerde puan kişi sayısına bölünür"). */
+  patent_kisi_bolme?: { alanlar: FaaliyetAlani[]; kaynak?: Kaynak };
+  /** Tanımlar sayfası: "Yayımlanmış makale" (sayilan_durumlar'ın dayanağı). */
+  yayimlanmis_tanimi?: { kaynak?: Kaynak };
+  /** Dipnot: Q dilimi neye göre (ör. "Web of Science Journal Impact Factor (JIF) Quartile"). */
+  q_tanimi?: { aciklama?: string; kaynak?: Kaynak };
 };
+
+/** Genel kural adları (kaynak yeri genel:<ad>); kaynak denetimi ve ekran bu sırayla okur. */
+export const GENEL_KURAL_ADLARI: Record<keyof GenelKurallar, string> = {
+  tez_yayinlari: "Tez yayınları yalnızca kendi maddesinde",
+  tek_bolum: "Her çalışma tek bölümde puanlanır",
+  aday_istisnasi: "Yabancı uyruklu / denklik adayı istisnası",
+  kitap_kisitlari: "Ders kitabı ve aynı kitaptan tek bölüm",
+  ayni_toplanti_tek: "Aynı bilimsel toplantıdan tek çalışma",
+  atif_sayimi: "Kendine atıf ve aynı yayında tek atıf",
+  es_danisman: "İkinci / eş danışman puanı",
+  kadro_yili: "Kadrolu öğretim elemanı yılı",
+  patent_kisi_bolme: "Patent puanı kişi sayısına bölünür",
+  yayimlanmis_tanimi: "Yayımlanmış makale tanımı",
+  q_tanimi: "Q dilimi tanımı",
+};
+
+/** Yayın satırının beyan şartı (ör. "YÖKSİS'e kayıtlı öğretim üyesinin editör olduğu kitap", "düzenleme komitesinde akademisyen temsilci"). */
+export type YayinSarti = { beyan: "editor_yoksis" | "komite_temsilci"; kaynak?: Kaynak };
+export const YAYIN_SARTI_ADI: Record<YayinSarti["beyan"], string> = {
+  editor_yoksis: "Kitabın editörü YÖKSİS'e kayıtlı öğretim üyesi",
+  komite_temsilci: "Düzenleme komitesinde resmî görevli akademisyen temsilci",
+};
+
+/**
+  PDF'in sayfa sayfa işlenişi (15.12.2026): ArvoAI her sayfada ne
+  okuduğunu (kural tablosu, dipnot, tanım, kısaltma, boş) ve okuyamadığı
+  ya da anlamı belirsiz hükmü yazar; hangi sayfanın kaç kurala dayanak
+  olduğu kaynaklardan sayılır (lib/docentlik/sayfa-kapsami.ts).
+*/
+export type SayfaOkumasi = { url: string; sayfa: number; icerik: string[]; ozet: string; belirsiz?: { alinti: string; neden: string; madde?: string }[] };
 
 export type KriterKurallari = {
   /** Setin hazırlandığı resmî belge (yalnızca gösterim). */
@@ -120,10 +175,10 @@ export type KriterKurallari = {
     hangi PDF'ler (sha256) ve çıkarım anındaki kaynak denetimi. Yalnızca
     gösterim; onayda denetim yüklenen PDF'lerle YENİDEN yapılır.
   */
-  cikarim?: { saglayici: string; model: string | null; tarih: string; pdfler: { url: string; ad: string; sha256: string; sayfa_sayisi: number }[]; tamam: number; sorunlu: number };
+  cikarim?: { saglayici: string; model: string | null; tarih: string; pdfler: { url: string; ad: string; sha256: string; sayfa_sayisi: number }[]; tamam: number; sorunlu: number; sayfalar?: SayfaOkumasi[] };
   maddeler: { kod: string; ad: string; tavan: number | null; kaynak?: Kaynak; not?: string }[];
   /** İlk eşleşen satır uygulanır; hiçbiri eşleşmezse yayın puanlanmaz. */
-  yayin_puanlari: { madde: string; puan: number; ad: string; turler: YayinTuru[]; indeksler: Indeks[]; q?: string[]; tezden?: boolean; grup?: string; kaynak?: Kaynak }[];
+  yayin_puanlari: { madde: string; puan: number; ad: string; turler: YayinTuru[]; indeksler: Indeks[]; q?: string[]; tezden?: boolean; grup?: string; kaynak?: Kaynak; sart?: YayinSarti }[];
   /** Madde içi alt tavan (ör. "g ve h bentlerinden en çok 5 puan"): grup adı → tavan. */
   grup_tavanlari?: Record<string, number>;
   /** Grup tavanlarının kaynağı (grup adı → kaynak). */
@@ -133,15 +188,27 @@ export type KriterKurallari = {
     | { kural: "baslica"; turler: YayinTuru[]; iki_baslica: number; iki_diger: number; cok_baslica: number; cok_diger_toplam: number; kaynak?: Kaynak };
   sayilan_durumlar: YayinDurumu[];
   atif: { madde: string; wos: number; scopus: number; bkci: number; trd: number; diger: number; kaynak?: Kaynak };
-  faaliyetler: { alan: FaaliyetAlani | "ders_yariyil" | "h5" | "yurtdisi"; madde: string; puan: number; blok?: number; kaynak?: Kaynak }[];
+  /* ders_yillik (15.12.2026): yıllık programda ders verilen farklı yıl (madde 9 b). */
+  faaliyetler: { alan: FaaliyetKurali; madde: string; puan: number; blok?: number; kaynak?: Kaynak }[];
   /** Doktora sonrası puana katılmayan maddeler (ör. lisansüstü tezden üretilen yayın). */
   doktora_sonrasi_haric?: string[];
   /** doktora_sonrasi_haric'in belgedeki yeri (15.12.2026). */
   doktora_sonrasi_haric_kaynak?: Kaynak;
   genel?: GenelKurallar;
   desteklenmeyen?: DesteklenmeyenKural[];
+  /**
+    Puanı değiştirmeyen ama uzmanın bakması gereken nitel şartlar
+    (15.12.2026): "eserlerin bilim alanıyla ilgili olması", tanım ve
+    dipnotlar. Eskiden ya hiç yazılmıyor ya da "desteklenmeyen"e düşüp
+    her adayın sonucunu incelemeye atıyordu; oysa hiçbir beyan bunları
+    makinece sınayamaz. Kaynaklı satır olarak durur ve CRM'de "uzman
+    değerlendirir" diye görünür; ön hesaplamanın durumunu değiştirmez.
+  */
+  nitel_sartlar?: { kod: string; ad: string; aciklama: string; kaynak?: Kaynak }[];
   kosullar: { kod: string; ad: string; aciklama: string; olcut: Olcut; eylem?: string; kaynak?: Kaynak }[];
 };
+
+export type FaaliyetKurali = FaaliyetAlani | "ders_yariyil" | "ders_yillik" | "h5" | "yurtdisi";
 
 export type KriterSeti = { id: string; ad: string; surum: number; temel_alan: string; donem: string; kurallar: KriterKurallari };
 
@@ -164,7 +231,15 @@ export type YayinSonucu = {
 };
 
 /* `yerler` ve `inceleme` (15.12.2026, ön hesaplama): maddenin puanında kullanılan kurallar ve doğrulanmayan varsa nedeni. */
-export type MaddeSonucu = { kod: string; ad: string; ham: number; sayilan: number; hamSonra: number; sayilanSonra: number; tavan: number | null; yerler?: string[]; inceleme?: string | null };
+export type MaddeSonucu = {
+  kod: string; ad: string; ham: number; sayilan: number; hamSonra: number; sayilanSonra: number; tavan: number | null; yerler?: string[]; inceleme?: string | null;
+  /**
+    Kısmi ön hesaplama (15.12.2026): madde toplama GİRMEDİ, nedeni burada
+    (çözülmemiş kural ya da beyanda olmayan bilgi). `olasi` maddenin o
+    kural olmadan hesaplanan puanı; yalnızca bilgi, toplama katılmaz.
+  */
+  disarida?: string | null; olasi?: number; olasiSonra?: number;
+};
 export type KosulSonucu = { kod: string; ad: string; aciklama: string; karsilaniyor: boolean; mevcut: string; eksik: string | null; eylem: string | null; yer?: string; inceleme?: string | null };
 
 export type OnPuan = {
@@ -179,6 +254,8 @@ export type OnPuan = {
   uyarilar: string[];
   /** Kabul/baskıda/hakemde olup henüz sayılmayan yayınların olası puanı. */
   bekleyenPuan: number;
+  /** Toplama girmeyen maddeler ve nedeni (Kısmi ön hesaplama); boşsa her madde hesaplandı. */
+  disarida?: { madde: string; ad: string; neden: string; olasi: number; olasiSonra: number }[];
   /** Ön hesaplama / onaylı hesap bilgisi: durum, dayanaklar (bent, sayfa, alıntı), kaynak PDF (lib/docentlik/on-hesap.ts). */
   hesap?: HesapBilgisi;
 };
@@ -232,8 +309,31 @@ type Baglam = {
   toplam: number;
   sonra: number;
   maddeler: Map<string, MaddeSonucu>;
+  /** Dışarıda kalan maddelerin yayınları çıkarılmış: koşul ALT sınırla ölçülür. */
   yayinlar: { y: AdayYayini; s: YayinSonucu }[];
 };
+
+/** Koşulun dayandığı madde kodları (toplam ve doktora sonrası: hepsi). */
+export function olcutMaddeleri(o: Olcut, tum: string[], yayinMaddeleri: string[]): string[] {
+  switch (o.tur) {
+    case "toplam": case "doktora_sonrasi": return tum;
+    case "madde": return [o.madde];
+    case "yayin_sayisi": case "yayin_puani": return o.suzgec.maddeler ?? yayinMaddeleri;
+    case "ve": case "veya": return [...new Set(o.olcutler.flatMap((x) => olcutMaddeleri(x, tum, yayinMaddeleri)))];
+    default: return [];
+  }
+}
+
+/** Faaliyet kuralının beyandaki adedi. */
+export function faaliyetAdedi(beyan: AdayBeyani, alan: FaaliyetKurali): number {
+  if (alan === "ders_yariyil") return beyan.ders.yariyil;
+  if (alan === "ders_yillik") return beyan.ders.yillik_yil ?? 0;
+  if (alan === "h5") return beyan.faaliyet.h5 ? 1 : 0;
+  if (alan === "yurtdisi") return beyan.faaliyet.yurtdisi ? 1 : 0;
+  return beyan.faaliyet[alan] ?? 0;
+}
+
+const kitapAnahtari = (m: string | undefined) => (m ?? "").normalize("NFC").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, "");
 
 function olcutDegerlendir(o: Olcut, b: Baglam): { tamam: boolean; mevcut: string; eksik: string | null } {
   switch (o.tur) {
@@ -281,8 +381,21 @@ function olcutDegerlendir(o: Olcut, b: Baglam): { tamam: boolean; mevcut: string
   }
 }
 
-export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
+export type HesapSecenegi = {
+  /** Çağıranın dışarıda bıraktığı maddeler (ör. çözülmemiş desteklenmeyen kural): madde kodu → neden. */
+  disarida?: Map<string, string>;
+};
+
+export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti, secenek: HesapSecenegi = {}): OnPuan {
   const k = set.kurallar;
+  const g = k.genel ?? {};
+  const disarida = new Map(secenek.disarida ?? []);
+  const disaridaBirak = (madde: string, neden: string) => {
+    if (!k.maddeler.some((m) => m.kod === madde)) return;
+    const onceki = disarida.get(madde);
+    if (!onceki) disarida.set(madde, neden);
+    else if (!onceki.includes(neden)) disarida.set(madde, `${onceki} · ${neden}`);
+  };
   const drTarihi = beyan.kisisel.doktora_tarihi;
   const haric = new Set(k.doktora_sonrasi_haric ?? []);
   const uyarilar: string[] = [];
@@ -314,12 +427,14 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
 
   let bekleyen = 0;
   let tarihsiz = 0;
-  const yayinlar = beyan.yayinlar.map((y, i) => {
+  const kitapK = g.kitap_kisitlari;
+  const toplantiK = g.ayni_toplanti_tek;
+  const hesaplanan = beyan.yayinlar.map((y, i) => {
     const kural = yayinSiniflandir(k, y);
     const katsayi = paylasimKatsayisi(k.ortak_yazarlik, y);
     const puan = kural ? yuvarla(kural.puan * katsayi) : 0;
     const sonra = drTarihi ? doktoraSonrasiMi(y.tarih, drTarihi) : null;
-    const sayildi = Boolean(kural) && k.sayilan_durumlar.includes(y.durum);
+    let sayildi = Boolean(kural) && k.sayilan_durumlar.includes(y.durum);
     const notlar: string[] = [];
     if (!kural) notlar.push("Bu tür ve indeks seçili kriter tablosunda puanlanmıyor");
     if (kural && !sayildi) { notlar.push("Henüz yayımlanmadı; puana katılmadı"); bekleyen += puan; }
@@ -329,6 +444,47 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
       notlar.push(kural ? "Q dilimi bilinmiyor; tablonun en düşük dilimi uygulandı" : "Q dilimi bilinmiyor; dilim girilmeden puanlanmaz");
     }
     if (drTarihi && !y.tarih) { notlar.push("Yayın tarihi yok; doktora sonrasına sayılmadı"); tarihsiz++; }
+    /*
+      Satır şartı (15.12.2026): "YÖKSİS'e kayıtlı öğretim üyesinin editör
+      olduğu kitap", "düzenleme komitesinde akademisyen temsilci". Şart
+      sağlanmıyorsa yayın puanlanmaz; beyanda hiç yoksa (eski teslim)
+      madde dışarıda kalır — varsayımla puan verilmez.
+    */
+    if (kural?.sart && sayildi) {
+      const deger = y[kural.sart.beyan];
+      if (deger === undefined) disaridaBirak(kural.madde, `${YAYIN_SARTI_ADI[kural.sart.beyan]} bilgisi beyanda yok`);
+      else if (!deger) { sayildi = false; notlar.push(`Şart sağlanmadı: ${YAYIN_SARTI_ADI[kural.sart.beyan]}`); }
+    }
+    if (kural && sayildi && kitapK?.ders_kitabi_haric && kitapK.maddeler.includes(kural.madde) && y.tur === "kit") {
+      if (y.ders_kitabi === undefined) disaridaBirak(kural.madde, "Kitabın ders kitabı olup olmadığı beyanda yok");
+      else if (y.ders_kitabi) { sayildi = false; notlar.push("Ders kitabı bu maddede puanlanmaz"); }
+    }
+    return { y, i, kural, katsayi, puan, sonra, sayildi, notlar };
+  });
+
+  /*
+    Aynı kitaptan tek bölüm / aynı toplantıdan tek çalışma (15.12.2026):
+    aynı anahtarlı çalışmalardan EN YÜKSEK puanlısı sayılır, ötekiler
+    notla dışarıda. Anahtar (kitap/toplantı adı) yoksa ve maddede birden
+    çok çalışma varsa kural uygulanamaz: madde dışarıda kalır.
+  */
+  const tekle = (maddeler: string[], turler: YayinTuru[], alan: "kitap" | "toplanti", neden: string, not: string) => {
+    const adaylar = hesaplanan.filter((h) => h.kural && h.sayildi && maddeler.includes(h.kural.madde) && turler.includes(h.y.tur));
+    if (adaylar.length < 2) return;
+    const anahtarsiz = adaylar.filter((h) => !kitapAnahtari(h.y[alan]));
+    for (const h of anahtarsiz) disaridaBirak(h.kural!.madde, neden);
+    const gruplar = new Map<string, typeof adaylar>();
+    for (const h of adaylar) { const a = kitapAnahtari(h.y[alan]); if (a) gruplar.set(a, [...(gruplar.get(a) ?? []), h]); }
+    for (const grup of gruplar.values()) {
+      if (grup.length < 2) continue;
+      const en = grup.reduce((a, b) => (b.puan > a.puan ? b : a));
+      for (const h of grup) if (h !== en) { h.sayildi = false; h.notlar.push(not); }
+    }
+  };
+  if (kitapK?.ayni_kitap_tek_bolum) tekle(kitapK.maddeler, ["bol"], "kitap", "Kitap bölümlerinin kitap adı beyanda yok; aynı kitaptan tek bölüm kuralı uygulanamadı", "Aynı kitaptan yalnızca bir bölüm puanlanır");
+  if (toplantiK) tekle(toplantiK.maddeler, ["bil", "bilo"], "toplanti", "Bildirilerin toplantı adı beyanda yok; aynı toplantıdan tek çalışma kuralı uygulanamadı", "Aynı bilimsel toplantıdan yalnızca bir çalışma puanlanır");
+
+  const yayinlar = hesaplanan.map(({ y, i, kural, katsayi, puan, sonra, sayildi, notlar }) => {
     if (kural && sayildi) {
       const giren = ekle(kural.madde, puan, sonra === true, kural.grup);
       if (giren < puan) notlar.push(`Bent alt tavanı doldu; ${puanYazisi(giren)} puan sayıldı`);
@@ -341,27 +497,69 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
 
   // Atıflar: yalnızca doktora sonrası eserlere yapılanlar soruluyor, iki puana da katılır.
   const a = beyan.atif;
+  const atifToplam = a.wos + a.scopus + a.bkci + a.trd + a.diger;
+  /* Kendine atıf / aynı yayında tek atıf (15.12.2026): sayı ancak aday bu kurala göre saydığını teyit ettiyse puanlanır. */
+  if (g.atif_sayimi && atifToplam > 0 && a.teyit !== true) disaridaBirak(k.atif.madde, "Atıf sayılarının kendine atıf hariç ve aynı yayında tek atıf sayılarak verildiği teyit edilmedi");
   ekle(k.atif.madde, a.wos * k.atif.wos + a.scopus * k.atif.scopus + a.bkci * k.atif.bkci + a.trd * k.atif.trd + a.diger * k.atif.diger, true);
 
+  const patentBol = new Set<string>(g.patent_kisi_bolme?.alanlar ?? []);
   for (const f of k.faaliyetler) {
-    const adet = f.alan === "ders_yariyil" ? beyan.ders.yariyil
-      : f.alan === "h5" ? (beyan.faaliyet.h5 ? 1 : 0)
-      : f.alan === "yurtdisi" ? (beyan.faaliyet.yurtdisi ? 1 : 0)
-      : beyan.faaliyet[f.alan] ?? 0;
-    const puan = f.blok && f.blok > 1 ? Math.floor(adet / f.blok) * f.puan : adet * f.puan;
+    const adet = faaliyetAdedi(beyan, f.alan);
+    let puan = f.blok && f.blok > 1 ? Math.floor(adet / f.blok) * f.puan : adet * f.puan;
+    /* Patent puanı buluşçu sayısına bölünür (15.12.2026); satırları olmayan eski beyanda bölünemez → madde dışarıda. */
+    if (patentBol.has(f.alan) && adet > 0) {
+      if (beyan.patentler) puan = yuvarla(beyan.patentler.filter((p) => p.tur === f.alan).reduce((t, p) => t + f.puan / Math.max(1, p.kisi), 0));
+      else disaridaBirak(f.madde, "Patentlerin buluşçu sayısı beyanda yok; puan kişi sayısına bölünemedi");
+    }
+    /* İkinci/eş danışman (15.12.2026): asıl danışman puanının `carpan` katı. Eski beyanda rol yok → madde dışarıda. */
+    if (g.es_danisman && (f.alan === "doktora_tez" || f.alan === "yl_tez")) {
+      const es = beyan.faaliyet[`${f.alan}_es`];
+      if (es === undefined) { if (adet > 0) disaridaBirak(f.madde, "Tez danışmanlığının asıl mı ikinci/eş mi olduğu beyanda yok"); }
+      else puan = yuvarla(puan + es * f.puan * g.es_danisman.carpan);
+    }
     ekle(f.madde, puan, true);
+  }
+  /* Kadro yılı (15.12.2026): doktora sonrası en az N yıl kadrolu öğretim elemanı → maddeden P puan almış sayılır. */
+  if (g.kadro_yili) {
+    if (beyan.ders.kadro_yil === undefined) uyarilar.push(`Doktora sonrası kadrolu görev yılı beyan edilmedi; "${g.kadro_yili.puan} puan almış sayılır" kuralı uygulanmadı.`);
+    else if (beyan.ders.kadro_yil >= g.kadro_yili.asgari_yil) ekle(g.kadro_yili.madde, g.kadro_yili.puan, true);
   }
 
   let toplam = 0, sonra = 0, ham = 0;
+  const disaridakiler: NonNullable<OnPuan["disarida"]> = [];
   for (const m of maddeler.values()) {
     m.sayilan = m.tavan !== null ? Math.min(m.ham, m.tavan) : m.ham;
     m.sayilanSonra = m.tavan !== null ? Math.min(m.hamSonra, m.tavan) : m.hamSonra;
+    /*
+      Dışarıda kalan madde (Kısmi ön hesaplama, 15.12.2026) toplama ve
+      koşullara GİRMEZ: kural uygulanamadan hesaplanan puan şişkin
+      olabilir (kendine atıf, aynı kitabın ikinci bölümü). Olası puan
+      bilgi olarak kalır.
+    */
+    const neden = disarida.get(m.kod);
+    if (neden) {
+      m.disarida = neden; m.olasi = m.sayilan; m.olasiSonra = m.sayilanSonra;
+      disaridakiler.push({ madde: m.kod, ad: m.ad, neden, olasi: m.sayilan, olasiSonra: m.sayilanSonra });
+      m.sayilan = 0; m.sayilanSonra = 0;
+      continue;
+    }
     toplam += m.sayilan; sonra += m.sayilanSonra; ham += m.ham;
   }
-  const baglam: Baglam = { beyan, toplam: yuvarla(toplam), sonra: yuvarla(sonra), maddeler, yayinlar };
+  const baglam: Baglam = { beyan, toplam: yuvarla(toplam), sonra: yuvarla(sonra), maddeler, yayinlar: yayinlar.filter(({ s }) => !s.madde || !disarida.has(s.madde)) };
+  const tum = k.maddeler.map((m) => m.kod);
+  const yayinMaddeleri = [...new Set(k.yayin_puanlari.map((r) => r.madde))];
+  const istisna = g.aday_istisnasi;
+  const adayTuru = beyan.basvuru.aday_turu ?? "";
   const kosullar = k.kosullar.map((c): KosulSonucu => {
-    const d = olcutDegerlendir(c.olcut, baglam);
-    return { kod: c.kod, ad: c.ad, aciklama: c.aciklama, karsilaniyor: d.tamam, mevcut: d.mevcut, eksik: d.tamam ? null : d.eksik, eylem: d.tamam ? null : c.eylem ?? null };
+    /* Yabancı uyruklu / denklik adayı (15.12.2026): asıl ölçüt ya da istisnanın ölçütü. */
+    const istisnali = istisna && istisna.kosul === c.kod && adayTuru !== "" && istisna.aday_turleri.includes(adayTuru);
+    const olcut: Olcut = istisnali ? { tur: "veya", olcutler: [c.olcut, istisna.olcut] } : c.olcut;
+    const d = olcutDegerlendir(olcut, baglam);
+    const sonuc: KosulSonucu = { kod: c.kod, ad: c.ad, aciklama: c.aciklama, karsilaniyor: d.tamam, mevcut: istisnali ? `${d.mevcut} (yabancı uyruklu / denklik istisnası)` : d.mevcut, eksik: d.tamam ? null : d.eksik, eylem: d.tamam ? null : c.eylem ?? null };
+    /* Alt sınırla karşılanmıyor ve dışarıda kalan maddeye bağlıysa sonuç bilinemez: eksik değil, inceleme. */
+    const bagli = d.tamam ? [] : olcutMaddeleri(olcut, tum, yayinMaddeleri).filter((x) => disarida.has(x));
+    if (bagli.length) sonuc.inceleme = `Dışarıda kalan maddeye bağlı: ${bagli.map((x) => maddeler.get(x)?.ad ?? x).join(", ")}`;
+    return sonuc;
   });
 
   return {
@@ -375,6 +573,7 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti): OnPuan {
     eksikler: kosullar.filter((c) => !c.karsilaniyor).map((c) => `${c.ad}: ${c.eksik ?? "karşılanmıyor"}`),
     uyarilar,
     bekleyenPuan: yuvarla(bekleyen),
+    disarida: disaridakiler,
   };
 }
 
@@ -411,6 +610,15 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
   for (const f of o.faaliyetler ?? []) if (!kodlar.has(f?.madde)) hatalar.push(`faaliyetler: bilinmeyen madde "${f?.madde}".`);
   if (!Array.isArray(o.kosullar)) hatalar.push("kosullar listesi yok.");
   if (o.genel?.tez_yayinlari && !kodlar.has(o.genel.tez_yayinlari.madde)) hatalar.push(`genel.tez_yayinlari: bilinmeyen madde "${o.genel.tez_yayinlari.madde}".`);
+  const gn = o.genel ?? {};
+  for (const [ad, x] of [["kitap_kisitlari", gn.kitap_kisitlari], ["ayni_toplanti_tek", gn.ayni_toplanti_tek]] as const) {
+    if (x && (!Array.isArray(x.maddeler) || !x.maddeler.length || x.maddeler.some((m) => !kodlar.has(m)))) hatalar.push(`genel.${ad}: madde listesi geçersiz.`);
+  }
+  if (gn.kadro_yili && (!kodlar.has(gn.kadro_yili.madde) || typeof gn.kadro_yili.puan !== "number" || typeof gn.kadro_yili.asgari_yil !== "number")) hatalar.push("genel.kadro_yili: madde, asgari_yil ve puan gerekli.");
+  if (gn.es_danisman && !(typeof gn.es_danisman.carpan === "number" && gn.es_danisman.carpan > 0 && gn.es_danisman.carpan <= 1)) hatalar.push("genel.es_danisman.carpan 0 ile 1 arasında olmalı.");
+  if (gn.aday_istisnasi && (!(o.kosullar ?? []).some((c) => c?.kod === gn.aday_istisnasi!.kosul) || !gn.aday_istisnasi.olcut)) hatalar.push("genel.aday_istisnasi: bilinmeyen koşul ya da ölçüt yok.");
+  if (gn.patent_kisi_bolme && (!Array.isArray(gn.patent_kisi_bolme.alanlar) || !gn.patent_kisi_bolme.alanlar.length)) hatalar.push("genel.patent_kisi_bolme.alanlar boş.");
+  for (const r of o.yayin_puanlari ?? []) if (r?.sart && !(r.sart.beyan in YAYIN_SARTI_ADI)) hatalar.push(`yayin_puanlari: "${r.ad}" için bilinmeyen şart "${r.sart.beyan}".`);
   for (const h of o.doktora_sonrasi_haric ?? []) if (!kodlar.has(h)) hatalar.push(`doktora_sonrasi_haric: bilinmeyen madde "${h}".`);
   if (o.desteklenmeyen !== undefined && !Array.isArray(o.desteklenmeyen)) hatalar.push("desteklenmeyen bir liste olmalı.");
   const dKodlar = new Set<string>();
@@ -419,6 +627,7 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
     else if (dKodlar.has(d.kod)) hatalar.push(`desteklenmeyen: "${d.kod}" iki kez.`);
     else dKodlar.add(d.kod);
   }
+  if (o.nitel_sartlar !== undefined && (!Array.isArray(o.nitel_sartlar) || o.nitel_sartlar.some((n) => !n?.kod || typeof n.kod !== "string"))) hatalar.push("nitel_sartlar kodlu bir liste olmalı.");
   return { kurallar: hatalar.length ? null : (o as KriterKurallari), hatalar };
 }
 

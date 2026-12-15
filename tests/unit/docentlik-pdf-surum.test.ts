@@ -63,14 +63,15 @@ describe("ÜAK PDF kimliği", () => {
 });
 
 describe("örnek kuralların kaynak denetimi", () => {
-  test("v1: yapı hatasız, 81 kuralın hepsi gerçek PDF'te sayfasında ve sayısıyla", () => {
+  /* 15.12.2026: 81 → 93; yedi desteklenmeyen kural motor kuralı oldu, şartlar, tanımlar ve nitel şartlar eklendi. */
+  test("v1: yapı hatasız, 93 kuralın hepsi gerçek PDF'te sayfasında ve sayısıyla", () => {
     assert.deepEqual(kurallariDenetle(v1()).hatalar, []);
     const d = kaynaklariDenetle(v1(), belge1);
-    assert.equal(d.sonuclar.length, 81);
+    assert.equal(d.sonuclar.length, 93);
     assert.deepEqual(d.sonuclar.filter((s) => s.durum !== "tamam").map((s) => `${s.yer}: ${s.aciklama}`), []);
   });
 
-  test("v2: test kopyasında 81/81", () => {
+  test("v2: test kopyasında hepsi tamam", () => {
     assert.deepEqual(kurallariDenetle(v2()).hatalar, []);
     const d = kaynaklariDenetle(v2(), belge2);
     assert.deepEqual(d.sonuclar.filter((s) => s.durum !== "tamam").map((s) => s.yer), []);
@@ -136,7 +137,16 @@ describe("sürüm farkı (v1 → 2027 Mart test kopyası)", () => {
 /* ---------- Örnek aday: motor hesabı ile uzmanın elle hesabı bent bent ---------- */
 
 /* Örnek aday önizleme tohumuyla ORTAK fikstürde (scripts/onizleme/pglite.ts → Dr. Can Öztürk): önizlemede uzman aynı adayı elle hesaplar. */
-const ornekAday = (): AdayBeyani => JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+/* Fikstür eski biçimde (15.12.2026 öncesi teslim); uzman hesabı bugünkü formun cevaplarıyla: atıf teyitli, her bildiri ayrı toplantıda ve komitede temsilci var. */
+const ornekAday = (): AdayBeyani => {
+  const b: AdayBeyani = JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+  b.atif.teyit = true;
+  b.faaliyet.doktora_tez_es = 0; b.faaliyet.yl_tez_es = 0;
+  b.ders.yillik_yil = 0; b.ders.kadro_yil = 0;
+  b.patentler = [];
+  b.yayinlar.forEach((y, i) => Object.assign(y, { kitap: y.tur === "bol" ? "Eğitim Politikaları El Kitabı" : "", toplanti: `Toplantı ${i + 1}`, ders_kitabi: false, editor_yoksis: false, komite_temsilci: true }));
+  return b;
+};
 
 describe("örnek aday · Eğitim Bilimleri v1", () => {
   const set: KriterSeti = { id: "e1", ad: "Eğitim Bilimleri · ÜAK Tablo 1", surum: 1, temel_alan: "Eğitim Bilimleri", donem: "2026-10", kurallar: v1() };
@@ -205,8 +215,9 @@ describe("set durumu ve onay engeli", () => {
     const s = { ...taban, kurallar: k, donem_durumu: "dogrulandi", incelemeye_gonderildi_at: "2026-12-15T10:00:00Z" };
     const sonuclar = kaynaklariDenetle(k, belge1).sonuclar;
     const hepsi = Object.fromEntries(sonuclar.map((r) => [r.yer, { karar: "uygun" as const }]));
-    assert.equal(cozulmemisDesteklenmeyen(k).length, 7);
-    assert.match(onayEngeli(s, dogrulamaOzeti(sonuclar, hepsi))!, /7 kural çözülmedi/);
+    // 15.12.2026'dan beri tek desteklenmeyen kural (ansiklopedi maddeleri); eskiden yedi.
+    assert.equal(cozulmemisDesteklenmeyen(k).length, 1);
+    assert.match(onayEngeli(s, dogrulamaOzeti(sonuclar, hepsi))!, /1 kural çözülmedi/);
     for (const d of k.desteklenmeyen!) d.cozum = { karar: "elle", notu: "uzman bakar" };
     assert.equal(onayEngeli(s, dogrulamaOzeti(sonuclar, hepsi)), null);
   });

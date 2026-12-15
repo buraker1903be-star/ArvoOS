@@ -13,9 +13,11 @@ import { join } from "node:path";
 
 export type ArvoaiBelgesi = { url: string; ad: string; sha256: string; sayfalar: string[] };
 export type ArvoaiKimligi = { temel_alan: string | null; tablo_no: number | null; donem: string | null; donem_alinti: string | null };
-export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null };
+type SayfaOkumasi = { url: string; sayfa: number; icerik: string[]; ozet: string; belirsiz?: { alinti: string; neden: string; madde?: string }[] };
+export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null; sayfalar: SayfaOkumasi[] };
 
-type Kayit = { belgeler: { url: string; sha256: string }[]; kimlik?: ArvoaiKimligi; kurallar: unknown };
+/* `sayfalar` (15.12.2026): kayıttaki sayfa raporu; yüklenen belgenin adresiyle döner. */
+type Kayit = { belgeler: { url: string; sha256: string }[]; kimlik?: ArvoaiKimligi; kurallar: unknown; sayfalar?: Omit<SayfaOkumasi, "url">[] };
 
 /*
   15.12.2026: kayıtlar birden çok (Sağlık Tablo 10, Eğitim Tablo 1 ve
@@ -49,7 +51,9 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string | null; belg
   const kurallar = structuredClone(kayit.kurallar) as { faaliyetler?: { alan: string; kaynak?: { belirsiz?: string } }[] };
   const h5 = kayit.kimlik ? undefined : kurallar.faaliyetler?.find((f) => f.alan === "h5");
   if (h5?.kaynak) h5.kaynak.belirsiz = "Önizleme örneği: tablodaki puan sütunu bu satırda iki satıra bölünmüş; uzman sayfayla karşılaştırmalı.";
-  return { kurallar, kimlik: kayit.kimlik ?? null, saglayici: "ArvoAI · önizleme kaydı (elle hazırlanmış örnek kurallar)", model: null };
+  const url = girdi.belgeler.find((b) => kayit.belgeler.some((x) => x.sha256 === b.sha256))?.url ?? "";
+  const sayfalar = (kayit.sayfalar ?? []).map((x) => ({ ...x, url }));
+  return { kurallar, kimlik: kayit.kimlik ?? null, saglayici: "ArvoAI · önizleme kaydı (elle hazırlanmış örnek kurallar)", model: null, sayfalar };
 }
 
 /* Ek soru taslağı önizlemede ÇAĞRILMAZ: kayıtlı bir yanıt yok ve sahte bir "ArvoAI yazdı" üretilmez. */

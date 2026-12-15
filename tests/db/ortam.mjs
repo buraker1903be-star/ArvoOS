@@ -160,6 +160,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261215090859_docentlik_pdf_donem_ve_surum.sql",
   // 15.12.2026: doçentlik formu teslimde PDF'ten çıkarılmış taslak setle otomatik ön hesaplanır ('on_hesap'); uzman seti onaylayınca 'dogrulandi'ya geçer, atanmış kriter uzmanı da puanlatabilir. Canlıya UYGULANMADI.
   "20261215103927_docentlik_otomatik_on_hesap.sql",
+  // 15.12.2026: teslim değişmeden ön hesaplamayı yenile (puanı oluşmamış 'bekleniyor' ve eski 'on_hesap' → 'on_hesap'), koruma geçişi; kural kaynakları genel.*, yayin_sart ve nitel şartları da sayar. Canlıya UYGULANMADI.
+  "20261215204959_docentlik_on_hesap_yenile.sql",
 ];
 
 /*

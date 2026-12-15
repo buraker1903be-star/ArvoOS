@@ -12,6 +12,7 @@ import { kurallariDenetle, puanYazisi, type KriterKurallari, type OnPuan } from 
 import { kaynaklariDenetle, kurallarinKaynaklari, type KaynakSonucu } from "@/lib/docentlik/kaynak-denetimi";
 import { cozulmemisDesteklenmeyen, kuralDegeri, SET_DURUM_ADI, SET_DURUM_TONU } from "@/lib/docentlik/kriter-durumu";
 import { surumFarki, type FarkSatiri } from "@/lib/docentlik/surum-farki";
+import { sayfaKapsami } from "@/lib/docentlik/sayfa-kapsami";
 import { KuralListesi, OnayFormu, setGorunumu, TaslakCekmecesi } from "../../kriter-setleri";
 import { desteklenmeyenCoz, kriterDonemiDogrula, kriterIncelemeyeGonder } from "../../kriter-actions";
 import "../../../crm/crm.css";
@@ -74,6 +75,9 @@ export default async function KriterIncelemesi({ params }: { params: Promise<{ i
   const belgeler = kurallar ? await kriterBelgeleri(supabase, kurum, kurallarinKaynaklari(kurallar).map((y) => y.kaynak?.url ?? "")) : [];
   const g = setGorunumu(s, kurallar ? kaynaklariDenetle(kurallar, belgeler) : null);
   const { kod, denetim, incelemeler, ozet, engel } = g;
+  /* İşlenen sayfalar (15.12.2026): ArvoAI'nın sayfa raporu + kaynakların sayfası; kurala bağlanmayan hüküm sayfası "incelemede" kalır. */
+  const sayfalar = kurallar ? sayfaKapsami(kurallar, belgeler) : [];
+  const islenen = sayfalar.filter((x) => x.durum === "islendi").length;
 
   const uzman = uzmanlar.some((u) => u.user_id === userId);
   const kriterYoneticisi = izin("crm.docentlik.kriter");
@@ -140,6 +144,35 @@ export default async function KriterIncelemesi({ params }: { params: Promise<{ i
         {kanit?.metin ? <p className="dct-not" data-ton="tamam">Dönem kanıtı: {kanit.kaynak === "pdf" ? `PDF s. ${kanit.sayfa}` : "ÜAK duyurusu"} · “{kanit.metin}”{kanit.url ? <> · <a href={kanit.url} target="_blank" rel="noreferrer">duyuru</a></> : null}</p> : null}
         {kurallar?.belge?.not ? <p className="dct-set-belge-not">{kurallar.belge.not}</p> : null}
       </section>
+
+      {sayfalar.length ? (
+        <section className="panel-card dct-kart" aria-label="İşlenen sayfalar">
+          <h2>İşlenen sayfalar <small>{islenen}/{sayfalar.length}</small></h2>
+          <p className="dct-not" data-ton={islenen === sayfalar.length ? "tamam" : "bekliyor"}>
+            {islenen === sayfalar.length
+              ? "PDF'in her sayfası okundu; tablolar, dipnotlar ve genel hükümler kurallara bağlandı."
+              : "Okunamayan ya da anlamı belirsiz hüküm içeren sayfalar incelemede; ilgili hükümler aşağıda Puan motorunun hesaplamadığı kurallar listesinde."}
+          </p>
+          <div className="dct-tablo">
+            <table className="crm-data-table dct-ki-sayfalar">
+              <thead><tr><th>Sayfa</th><th>ArvoAI okuması</th><th>Kural</th><th>Durum</th></tr></thead>
+              <tbody>
+                {sayfalar.map((x) => (
+                  <tr key={`${x.url}#${x.sayfa}`} data-durum={x.durum === "islendi" ? "tamam" : "eksik"}>
+                    <td data-label="Sayfa"><a href={`${x.url}#page=${x.sayfa}`} target="_blank" rel="noreferrer">s. {x.sayfa}</a>{sayfalar.some((y) => y.url !== x.url) ? <small>{x.ad}</small> : null}</td>
+                    <td data-label="ArvoAI okuması">{x.okuma?.ozet || "Sayfa raporu yok"}{x.okuma?.icerik.length ? <small>{x.okuma.icerik.join(" · ")}</small> : null}</td>
+                    <td data-label="Kural">{x.kural}</td>
+                    <td data-label="Durum">
+                      <DurumEtiketi ton={x.durum === "islendi" ? "success" : "warning"}>{x.durum === "islendi" ? "İşlendi" : "İncelemede"}</DurumEtiketi>
+                      {x.neden ? <small>{x.neden}</small> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       {s.donem_durumu === "dogrulanacak" && taslak ? (
         <section className="panel-card dct-kart" aria-label="Dönem doğrulaması">

@@ -3,8 +3,8 @@
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import {
-  BELGE_TURLERI, DIL_SINAVLARI, DOKTORA_TURLERI, FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, UNVANLAR,
-  YAYIN_DURUMLARI, YAYIN_TURLERI, adayBeyaniniOku, gunYazisi, type AdayBeyani, type AdayYayini,
+  ADAY_TURLERI, BELGE_TURLERI, DIL_SINAVLARI, DOKTORA_TURLERI, FAALIYET_ALANLARI, INDEKSLER, PATENT_TURLERI, TEMEL_ALANLAR, UNVANLAR,
+  YAYIN_DURUMLARI, YAYIN_TURLERI, adayBeyaniniOku, gunYazisi, type AdayBeyani, type AdayPatenti, type AdayYayini, type YayinTuru,
 } from "@/lib/docentlik/beyan";
 import { AYDINLATMA_BOLUMLERI, type AydinlatmaMetni } from "@/lib/docentlik/aydinlatma";
 import type { AdayIslemDurumu, BelgeDurumu, RizaDurumu } from "../actions";
@@ -33,6 +33,8 @@ export type KvkkBilgisi = { okunduAt: string; metin: AydinlatmaMetni; acikRizaMe
 function eksikAdimi(eksik: string): number {
   if (/Adınızı/.test(eksik)) return 0;
   if (/temel alan|başvuru dönemi/i.test(eksik)) return 1;
+  if (/^Yayın \d+/.test(eksik)) return 2;
+  if (/Atıf sayılarının/.test(eksik)) return 3;
   return ADIMLAR.length - 1;
 }
 
@@ -105,6 +107,18 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
   const ilkYayinlar: (AdayYayini | null)[] = t?.yayinlar.length ? t.yayinlar : [null];
   const [yayinlar, setYayinlar] = useState(() => ilkYayinlar.map((y, i) => ({ n: i, y })));
   const [sonraki, setSonraki] = useState(ilkYayinlar.length);
+  /*
+    Yayın türüne göre ek alanlar (15.12.2026): kitap bölümünde kitabın adı,
+    bildiride toplantının adı, kitapta "ders kitabı mı". ÜAK "aynı kitaptan
+    tek bölüm", "aynı toplantıdan tek çalışma" ve "ders kitabı puanlanmaz"
+    diyor; eskiden bu bilgiler sorulmadığı için puan motoru bu kuralları
+    uygulayamıyordu. Tür seçimi izlenir ki yalnızca ilgili alan görünsün.
+  */
+  const [turler, setTurler] = useState<Record<number, YayinTuru>>(() => Object.fromEntries(ilkYayinlar.map((y, i) => [i, y?.tur ?? "mak"])));
+  /* Patent satırları (15.12.2026): ÜAK patent puanını buluşçu sayısına bölüyor; eskiden yalnızca "kaç patent" soruluyordu. */
+  const ilkPatentler: AdayPatenti[] = t?.patentler ?? [];
+  const [patentler, setPatentler] = useState<{ n: number; p: AdayPatenti | null }[]>(() => ilkPatentler.map((p, i) => ({ n: i, p })));
+  const [sonrakiPatent, setSonrakiPatent] = useState(ilkPatentler.length);
   const [onceki, setOnceki] = useState(t?.basvuru.onceki ?? "");
 
   /* Teslim hatası gelince ilgili adıma git: durum değişimi çizim sırasında izlenir (set-state-in-effect yok). */
@@ -235,6 +249,9 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
               </Alan>
             )}
             <Alan etiket="Başvuracağınız bilim alanı" genis><input name="bilim_alani" defaultValue={t?.basvuru.bilim_alani ?? ""} maxLength={200} placeholder="ÜAK listesindeki bilim alanı ve anahtar kelimeler" /></Alan>
+            <Alan etiket="Başvuru türü" genis aciklama="Yabancı uyruklu ve yurt dışı denklik adaylarında bazı koşulların yerine ÜAK'ın tanımladığı istisna aranır.">
+              <select name="aday_turu" defaultValue={t?.basvuru.aday_turu ?? ""}>{ADAY_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select>
+            </Alan>
           </div>
           <fieldset className="dfa-secenekler">
             <legend>Daha önce doçentlik başvurusu yaptınız mı?</legend>
@@ -269,7 +286,7 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
                 </div>
                 <div className="dfa-izgara">
                   <Alan etiket="Başlık" genis><input name={`yayin_${n}_baslik`} defaultValue={y?.baslik ?? ""} maxLength={400} /></Alan>
-                  <Alan etiket="Tür"><select name={`yayin_${n}_tur`} defaultValue={y?.tur ?? "mak"}>{YAYIN_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
+                  <Alan etiket="Tür"><select name={`yayin_${n}_tur`} defaultValue={y?.tur ?? "mak"} onChange={(e) => { const v = e.currentTarget.value as YayinTuru; setTurler((x) => ({ ...x, [n]: v })); }}>{YAYIN_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
                   <Alan etiket="İndeks"><select name={`yayin_${n}_indeks`} defaultValue={y?.indeks ?? "yok"}>{INDEKSLER.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
                   <Alan etiket="Çeyrek (SCIE/SSCI)"><select name={`yayin_${n}_q`} defaultValue={y?.q ?? ""}><option value="">Bilmiyorum / yok</option>{["1", "2", "3", "4"].map((q) => <option key={q} value={q}>Q{q}</option>)}</select></Alan>
                   <Alan etiket="Durum"><select name={`yayin_${n}_durum`} defaultValue={y?.durum ?? "yay"}>{YAYIN_DURUMLARI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
@@ -278,11 +295,24 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
                   <Alan etiket="Yayın tarihi"><TarihSecici name={`yayin_${n}_tarih`} defaultValue={y?.tarih || null} /></Alan>
                   <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_sorumlu`} defaultChecked={y?.sorumlu ?? false} /> Sorumlu yazar / danışmanım</label>
                   <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_tezden`} defaultChecked={y?.tezden ?? false} /> Lisansüstü tezimden üretildi</label>
+                  {turler[n] === "bol" ? (
+                    <>
+                      <Alan etiket="Bölümün yer aldığı kitap" zorunlu genis aciklama="Kitabın adı ya da ISBN'i. ÜAK aynı kitaptaki bölümlerden yalnızca birini puanlar."><input name={`yayin_${n}_kitap`} defaultValue={y?.kitap ?? ""} maxLength={300} /></Alan>
+                      <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_editor_yoksis`} defaultChecked={y?.editor_yoksis ?? false} /> Kitabın editörü YÖKSİS&apos;e kayıtlı öğretim üyesi</label>
+                    </>
+                  ) : null}
+                  {turler[n] === "kit" ? <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_ders_kitabi`} defaultChecked={y?.ders_kitabi ?? false} /> Ders kitabıdır (özgün bilimsel kitap değil)</label> : null}
+                  {turler[n] === "bil" || turler[n] === "bilo" ? (
+                    <>
+                      <Alan etiket="Sunulduğu bilimsel toplantı" zorunlu genis aciklama="Toplantının adı ve yılı. ÜAK aynı toplantıdan en fazla bir çalışmayı puanlar."><input name={`yayin_${n}_toplanti`} defaultValue={y?.toplanti ?? ""} maxLength={300} /></Alan>
+                      <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_komite_temsilci`} defaultChecked={y?.komite_temsilci ?? false} /> Düzenleme komitesinde resmî görevlendirilmiş akademisyen temsilci vardı</label>
+                    </>
+                  ) : null}
                 </div>
               </li>
             ))}
           </ol>
-          <button type="button" className="dfa-ikincil" onClick={() => { setYayinlar((l) => [...l, { n: sonraki, y: null }]); setSonraki((s) => s + 1); }}>+ Yayın ekle</button>
+          <button type="button" className="dfa-ikincil" onClick={() => { setYayinlar((l) => [...l, { n: sonraki, y: null }]); setTurler((x) => ({ ...x, [sonraki]: "mak" })); setSonraki((s) => s + 1); }}>+ Yayın ekle</button>
         </section>
 
         <section className="dfa-adim-kart" hidden={adim !== 3} aria-labelledby="dfa-adim-3">
@@ -295,19 +325,42 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
             <Alan etiket="TR Dizin"><input name="atif_trd" inputMode="numeric" defaultValue={String(t?.atif.trd ?? 0)} /></Alan>
             <Alan etiket="Diğer (Google Scholar vb.)"><input name="atif_diger" inputMode="numeric" defaultValue={String(t?.atif.diger ?? 0)} /></Alan>
           </div>
+          <label className="dfa-isaret"><input type="checkbox" name="atif_teyit" defaultChecked={t?.atif.teyit ?? false} /> Sayılar kendi eserlerime yaptığım atıfları içermiyor; bir eserime aynı yayında yapılan birden çok atıfı bir saydım.</label>
           <h3>5. Eğitim ve ders verme</h3>
           <div className="dfa-izgara">
             <Alan etiket="Doktora sonrası ders verdiğiniz yarıyıl (Güz/Bahar) sayısı"><input name="ders_yariyil" inputMode="numeric" defaultValue={String(t?.ders.yariyil ?? 0)} /></Alan>
+            <Alan etiket="Yıllık programlarda ders verdiğiniz farklı yıl sayısı" aciklama="Dönemlik değil yıllık program yürüten bölümler için."><input name="ders_yillik_yil" inputMode="numeric" defaultValue={String(t?.ders.yillik_yil ?? 0)} /></Alan>
+            <Alan etiket="Doktora sonrası kadrolu öğretim elemanı olarak geçen tam yıl" aciklama="Yükseköğretim kurumunda kadrolu görev süresi."><input name="ders_kadro_yil" inputMode="numeric" defaultValue={String(t?.ders.kadro_yil ?? 0)} /></Alan>
           </div>
         </section>
 
         <section className="dfa-adim-kart" hidden={adim !== 4} aria-labelledby="dfa-adim-4">
           <h2 id="dfa-adim-4">{ADIMLAR[4]}</h2>
           <div className="dfa-izgara">
-            {FAALIYET_ALANLARI.map(([k, a]) => <Alan key={k} etiket={a}><input name={`faaliyet_${k}`} inputMode="numeric" defaultValue={String(t?.faaliyet[k] ?? 0)} /></Alan>)}
+            {FAALIYET_ALANLARI.filter(([k]) => !PATENT_TURLERI.some(([p]) => p === k)).map(([k, a]) => <Alan key={k} etiket={a}><input name={`faaliyet_${k}`} inputMode="numeric" defaultValue={String(t?.faaliyet[k] ?? 0)} /></Alan>)}
             <label className="dfa-isaret"><input type="checkbox" name="faaliyet_h5" defaultChecked={t?.faaliyet.h5 ?? false} /> h-indeksim 5 veya üzeri</label>
             <label className="dfa-isaret"><input type="checkbox" name="faaliyet_yurtdisi" defaultChecked={t?.faaliyet.yurtdisi ?? false} /> İlk 300 üniversiteden birinde en az 6 ay araştırma</label>
           </div>
+          <h3>Patent ve faydalı model</h3>
+          <p className="dfa-not">Her tescil ya da başvuruyu ayrı satırda girin; puan buluşçu sayısına bölünür.</p>
+          <input type="hidden" name="patent_satirlari" value="1" />
+          {patentler.length ? (
+            <ol className="dfa-yayinlar">
+              {patentler.map(({ n, p }, sira) => (
+                <li key={n} className="dfa-yayin">
+                  <div className="dfa-yayin-bas">
+                    <b>Patent {sira + 1}</b>
+                    <button type="button" className="dfa-bag" onClick={() => setPatentler((l) => l.filter((x) => x.n !== n))}>Kaldır</button>
+                  </div>
+                  <div className="dfa-izgara">
+                    <Alan etiket="Tür"><select name={`patent_${n}_tur`} defaultValue={p?.tur ?? "patent_ulusal"}>{PATENT_TURLERI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
+                    <Alan etiket="Buluşçu sayısı (siz dahil)"><input name={`patent_${n}_kisi`} inputMode="numeric" defaultValue={String(p?.kisi ?? 1)} maxLength={3} /></Alan>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <button type="button" className="dfa-ikincil" onClick={() => { setPatentler((l) => [...l, { n: sonrakiPatent, p: null }]); setSonrakiPatent((x) => x + 1); }}>+ Patent / faydalı model ekle</button>
           <h3>7. Yabancı dil bilgisi</h3>
           <div className="dfa-izgara">
             <Alan etiket="Sınav"><select name="dil_tur" defaultValue={t?.dil.tur ?? ""}><option value="">Seçiniz</option>{DIL_SINAVLARI.map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></Alan>
@@ -417,7 +470,7 @@ export function AydinlatmaMetniGoster({ metin }: { metin: AydinlatmaMetni }) {
 /* Son adım: beyan ve ekler. Değerler formun o anki alanlarından (adayBeyaniniOku, sunucuyla aynı okuma). */
 function Gozden({ ozet, belgeler, donemler, duzenle }: { ozet: AdayBeyani; belgeler: Belge[]; donemler: { deger: string; ad: string }[]; duzenle: (adim: number) => void }) {
   const k = ozet.kisisel;
-  const faaliyet = FAALIYET_ALANLARI.filter(([x]) => ozet.faaliyet[x] > 0).map(([x, a]) => `${a}: ${ozet.faaliyet[x]}`);
+  const faaliyet = FAALIYET_ALANLARI.filter(([x]) => ozet.faaliyet[x] > 0 && !PATENT_TURLERI.some(([p]) => p === x)).map(([x, a]) => `${a}: ${ozet.faaliyet[x]}`);
   if (ozet.faaliyet.h5) faaliyet.push("h-indeksi 5 ve üzeri");
   if (ozet.faaliyet.yurtdisi) faaliyet.push("İlk 300 üniversitede en az 6 ay araştırma");
   const atif = ozet.atif.wos + ozet.atif.scopus + ozet.atif.bkci + ozet.atif.trd + ozet.atif.diger;
@@ -432,22 +485,26 @@ function Gozden({ ozet, belgeler, donemler, duzenle }: { ozet: AdayBeyani; belge
       <GzBolum baslik="Başvuru" adim={1} duzenle={duzenle}>
         <Gz ad="Temel alan" deger={ozet.basvuru.temel_alan || bos} />
         <Gz ad="Dönem" deger={donemler.find((d) => d.deger === ozet.basvuru.donem)?.ad ?? bos} />
+        <Gz ad="Başvuru türü" deger={ADAY_TURLERI.find(([x]) => x === (ozet.basvuru.aday_turu ?? ""))?.[1] ?? bos} />
       </GzBolum>
       <GzBolum baslik={`Yayınlar (${ozet.yayinlar.length})`} adim={2} duzenle={duzenle}>
         {ozet.yayinlar.length ? (
           <ol className="dfa-gz-liste">
             {ozet.yayinlar.map((y, i) => (
-              <li key={i}><b>{y.baslik}</b><span>{[YAYIN_TURLERI.find(([x]) => x === y.tur)?.[1], (INDEKSLER.find(([x]) => x === y.indeks)?.[1] ?? "") + (y.q ? ` Q${y.q}` : ""), YAYIN_DURUMLARI.find(([x]) => x === y.durum)?.[1], y.tarih ? gunYazisi(y.tarih) : "tarih yok"].filter(Boolean).join(" · ")}</span></li>
+              <li key={i}><b>{y.baslik}</b><span>{[YAYIN_TURLERI.find(([x]) => x === y.tur)?.[1], (INDEKSLER.find(([x]) => x === y.indeks)?.[1] ?? "") + (y.q ? ` Q${y.q}` : ""), YAYIN_DURUMLARI.find(([x]) => x === y.durum)?.[1], y.tarih ? gunYazisi(y.tarih) : "tarih yok", y.tur === "bol" && y.kitap ? `kitap: ${y.kitap}` : "", (y.tur === "bil" || y.tur === "bilo") && y.toplanti ? `toplantı: ${y.toplanti}` : "", y.tur === "kit" && y.ders_kitabi ? "ders kitabı" : ""].filter(Boolean).join(" · ")}</span></li>
             ))}
           </ol>
         ) : <p className="dfa-gz-bos">Yayın girilmedi</p>}
       </GzBolum>
       <GzBolum baslik="Atıf ve ders" adim={3} duzenle={duzenle}>
-        <Gz ad="Atıf (doktora sonrası)" deger={atif ? `${atif} atıf` : bos} />
+        <Gz ad="Atıf (doktora sonrası)" deger={atif ? `${atif} atıf${ozet.atif.teyit ? " · kendine atıf hariç, aynı yayında tek sayıldı" : " · teyit edilmedi"}` : bos} />
         <Gz ad="Ders verilen yarıyıl" deger={ozet.ders.yariyil ? String(ozet.ders.yariyil) : bos} />
+        <Gz ad="Yıllık programda ders (yıl)" deger={ozet.ders.yillik_yil ? String(ozet.ders.yillik_yil) : bos} />
+        <Gz ad="Kadrolu görev (yıl)" deger={ozet.ders.kadro_yil ? String(ozet.ders.kadro_yil) : bos} />
       </GzBolum>
       <GzBolum baslik="Diğer faaliyetler ve dil" adim={4} duzenle={duzenle}>
         <Gz ad="Faaliyetler" deger={faaliyet.length ? faaliyet.join(" · ") : bos} />
+        <Gz ad="Patent / faydalı model" deger={ozet.patentler?.length ? ozet.patentler.map((p) => `${PATENT_TURLERI.find(([x]) => x === p.tur)?.[1]} (${p.kisi} buluşçu)`).join(" · ") : bos} />
         <Gz ad="Yabancı dil" deger={ozet.dil.tur ? `${DIL_SINAVLARI.find(([x]) => x === ozet.dil.tur)?.[1]} · ${String(ozet.dil.puan).replace(".", ",")}${ozet.dil.tarih ? ` · ${gunYazisi(ozet.dil.tarih)}` : ""}` : bos} />
       </GzBolum>
       <GzBolum baslik={`Ekler (${belgeler.length})`} adim={5} duzenle={duzenle}>

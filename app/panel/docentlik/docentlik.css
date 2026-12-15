@@ -333,3 +333,6 @@
 
 /* Ön hesaplama kartında onaylı setle yeniden puanlama satırı (15.12.2026). */
 .dct-on-onay { display: grid; gap: 8px; margin-top: 10px; }
+/* Puanı oluşmamış teslimler şeridi (15.12.2026): metin ve toplu hesapla düğmesi aynı satırda. */
+.dct-puansiz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.dct-puansiz form { flex: 0 0 auto; }

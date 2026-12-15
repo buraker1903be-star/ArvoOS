@@ -9,6 +9,8 @@ import { todayInIstanbul } from "@/lib/istanbul-date";
 import { docentlikBaglami, kriterBelgeleri, kriterUzmanlari, KRITER_SUTUNLARI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kurallariDenetle, type KriterKurallari, type Kaynak } from "@/lib/docentlik/puan";
 import { genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
+import { belirsizleriIncelemeyeAl } from "@/lib/docentlik/sayfa-kapsami";
+import { bekleyenleriHesapla } from "@/lib/docentlik/yeniden-hesap";
 import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
 import { belgeKimligi, UAK_PDF_SINIRI } from "@/lib/docentlik/uak-belge";
 import { donemAdi, donemSecenekleri } from "@/lib/docentlik/beyan";
@@ -72,6 +74,8 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   const cikti = await kriterTaslagiCikar({ temelAlan: kimlik.temelAlan, belgeler: [belge] });
   const { kurallar, hatalar } = kurallariDenetle(cikti.kurallar);
   if (!kurallar) return { ad, hata: "ArvoAI'nın taslağı eksik ya da hatalı; kaydedilmedi: " + hatalar.slice(0, 4).join(" ") };
+  // Okunamayan / belirsiz hükümler (sayfa raporu) uzman incelemesine: desteklenmeyen kural olarak (15.12.2026).
+  const belirsizSayisi = belirsizleriIncelemeyeAl(kurallar, cikti.sayfalar);
   const duzeltilen = sayfalariDuzelt(kurallar, [belge]);
   const kapsamDisi = genelKapsamiDenetle(kurallar);
   const denetim = kaynaklariDenetle(kurallar, [belge]);
@@ -85,6 +89,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   if (cikti.kimlik?.donem && cikti.kimlik.donem !== donemPdf) notlar.push(`ArvoAI ${donemAdi(cikti.kimlik.donem)} dönemini önerdi ama PDF metninde böyle bir dönem ifadesi bulunamadı; dönem personelce doğrulanacak.`);
   if (kapsamDisi.length) notlar.push(`${kapsamDisi.length} genel kuralın kaynağı tek bir maddeye ait; "İnceleme gerekli" işaretlendi.`);
   if (duzeltilen) notlar.push(`${duzeltilen} kuralın alıntısı başka sayfada bulundu; sayfası düzeltildi (kuralda işaretli).`);
+  if (belirsizSayisi) notlar.push(`${belirsizSayisi} hüküm okunamadı ya da anlamı belirsiz; uzman incelemesine alındı.`);
 
   const taslak: KriterKurallari = {
     ...kurallar,
@@ -95,6 +100,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
     cikarim: {
       saglayici: cikti.saglayici, model: cikti.model, tarih: new Date().toISOString(),
       pdfler: [{ url, ad, sha256: belge.sha256, sayfa_sayisi: sayfalar.length }], tamam: denetim.tamam, sorunlu: denetim.sorunlu,
+      sayfalar: cikti.sayfalar,
     },
   };
   const { data, error } = await supabase.rpc("docentlik_kriter_pdf_taslagi", {
@@ -110,7 +116,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
 }
 
 async function kriterPdfYukle__impl(formData: FormData): Promise<void> {
-  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kullan");
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.kullan");
   const durum = arvoaiDurumu();
   if (!durum.acik) throw new Error(durum.neden ?? "ArvoAI kapalı.");
   const dosyalar = formData.getAll("pdf").filter((d): d is File => d instanceof File && d.size > 0);
@@ -126,10 +132,24 @@ async function kriterPdfYukle__impl(formData: FormData): Promise<void> {
 
   const basarili = sonuclar.filter((s) => s.id);
   if (!basarili.length) throw new Error(sonuclar.map((s) => `${s.ad}: ${s.hata}`).join(" · "));
+  /*
+    Puanı oluşmamış teslimler (15.12.2026): yeni taslak çıkınca alanın
+    'bekleniyor' teslimleri adaydan yeni form istenmeden hesaplanır.
+    Düşerse yükleme geri alınmaz; sayı bildirime yazılır, form ekranındaki
+    "Yeniden hesapla" ile tekrar denenir.
+  */
+  let yenilenen = "";
+  try {
+    const r = await bekleyenleriHesapla(supabase, membership.organization_id, userId);
+    if (r.tamam || r.hata) yenilenen = ` · puanı oluşmamış ${r.tamam} teslim hesaplandı${r.hata ? `, ${r.hata} teslim hesaplanamadı` : ""}`;
+  } catch (e) {
+    console.error("[docentlik] bekleyen teslimler hesaplanamadı:", e instanceof Error ? e.message : e);
+    yenilenen = " · puanı oluşmamış teslimler okunamadı";
+  }
   const ozet = sonuclar.map((s) => !s.id ? `${s.ad}: ${s.hata}`
     : !s.yeni ? `${s.ad}: bu PDF zaten yüklenmiş, var olan taslak açıldı (yeni taslak açılmadı)`
     : `${s.ad}: taslak çıkarıldı (${s.tamam} kural doğrulandı${s.sorunlu ? `, ${s.sorunlu} kural işaretli` : ""})${s.donemDogrulanacak ? "; PDF'te dönem yazmıyor, dönemi doğrulayın" : ""}`);
-  await flashSuccess(ozet.join(" · "));
+  await flashSuccess(ozet.join(" · ") + yenilenen);
   redirect(basarili.length === 1 ? `/panel/docentlik/kriter/${basarili[0].id}` : "/panel/docentlik?sekme=kriterler");
 }
 export async function kriterPdfYukle(formData: FormData) {
@@ -237,6 +257,13 @@ async function kuralDuzelt__impl(formData: FormData): Promise<void> {
       if (!("asgari" in c.olcut)) throw new Error("Bileşik koşulun sayısı formdan düzeltilmez; teknik menüden JSON ile düzenlenir.");
       const yeni = sayiOku(false)!;
       if (yeni !== c.olcut.asgari) { degisiklikler.push({ alan: "asgari", eski: c.olcut.asgari, yeni }); c.olcut.asgari = yeni; }
+    } else if (yer === "genel:es_danisman" && kurallar.genel?.es_danisman) {
+      const yeni = sayiOku(false)!;
+      if (yeni <= 0 || yeni > 1) throw new Error("İkinci danışmanın payı 0 ile 1 arasında olmalı (yarısı: 0,5).");
+      if (yeni !== kurallar.genel.es_danisman.carpan) { degisiklikler.push({ alan: "pay", eski: kurallar.genel.es_danisman.carpan, yeni }); kurallar.genel.es_danisman.carpan = yeni; }
+    } else if (yer === "genel:kadro_yili" && kurallar.genel?.kadro_yili) {
+      const yeni = sayiOku(false)!;
+      if (yeni !== kurallar.genel.kadro_yili.puan) { degisiklikler.push({ alan: "puan", eski: kurallar.genel.kadro_yili.puan, yeni }); kurallar.genel.kadro_yili.puan = yeni; }
     }
   }
 

@@ -10,6 +10,7 @@ import { kimlikMi } from "@/lib/kimlik";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aydinlatmaAyari, docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari, setinBelgeleri } from "@/lib/docentlik/erisim";
 import { onayliHesapla } from "@/lib/docentlik/on-hesap";
+import { bekleyenleriHesapla, teslimiYenidenHesapla, YENILENECEK_SUTUNLAR, type YenilenecekForm } from "@/lib/docentlik/yeniden-hesap";
 import { kaynaksizlar, kurallariDenetle, type KriterKurallari, type OnPuan } from "@/lib/docentlik/puan";
 import { kaynaklariDenetle, kurallarinKaynaklari } from "@/lib/docentlik/kaynak-denetimi";
 import { uzmanHesabiniOku } from "@/lib/docentlik/karsilastirma";
@@ -408,6 +409,42 @@ async function onayliSetlePuanla__impl(formData: FormData): Promise<void> {
 }
 export async function onayliSetlePuanla(formData: FormData) {
   return runPanelAction(() => onayliSetlePuanla__impl(formData), "Ön puan onaylı kriter setiyle hesaplandı; uzman hesabını madde madde girin");
+}
+
+/*
+  Ön hesaplamayı yenile (15.12.2026, 20261215204959): tek form (form
+  detayı ve CRM talebindeki özet) ya da kurumun puanı oluşmamış bütün
+  teslimleri. Adaydan formu yeniden istemeden; lib/docentlik/yeniden-hesap.ts.
+*/
+async function onHesabiYenile__impl(formData: FormData): Promise<void> {
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.kullan");
+  const id = metin(formData, "form_id", 80);
+  if (!kimlikMi(id)) throw new Error("Form bulunamadı.");
+  const { data, error } = await supabase.from("docentlik_formlari").select(`${YENILENECEK_SUTUNLAR},opportunity_id`).eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
+  if (error) throw new Error("Form okunamadı: " + error.message);
+  if (!data) throw new Error("Form bulunamadı.");
+  const f = data as YenilenecekForm & { opportunity_id: string | null };
+  const r = await teslimiYenidenHesapla(supabase, membership.organization_id, f, userId);
+  if (!r.tamam) throw new Error(r.neden);
+  revalidatePath("/panel/docentlik");
+  revalidatePath(`/panel/docentlik/${f.id}`);
+  if (f.opportunity_id) revalidatePath(`/panel/crm/requests/${f.opportunity_id}`);
+  await flashSuccess(`Ön hesaplama yenilendi: ${r.puan.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} puan${r.puan.disarida?.length ? ` · ${r.puan.disarida.length} madde dışarıda (Kısmi)` : ""}`);
+}
+export async function onHesabiYenile(formData: FormData) {
+  return runPanelAction(() => onHesabiYenile__impl(formData));
+}
+
+async function bekleyenleriHesapla__impl(): Promise<void> {
+  const { supabase, membership, userId } = await docentlikBaglami("crm.docentlik.kullan");
+  const r = await bekleyenleriHesapla(supabase, membership.organization_id, userId);
+  revalidatePath("/panel/docentlik", "layout");
+  if (!r.tamam && !r.hata) { await flashSuccess("Puanı oluşmamış teslim yok"); return; }
+  if (!r.tamam) throw new Error(`Hiçbir teslim hesaplanamadı: ${r.nedenler.slice(0, 2).join(" · ")}`);
+  await flashSuccess(`${r.tamam} teslim adaydan yeni form istenmeden hesaplandı${r.hata ? ` · ${r.hata} teslim hesaplanamadı (${r.nedenler.slice(0, 2).join(" · ")})` : ""}`);
+}
+export async function bekleyenTeslimleriHesapla() {
+  return runPanelAction(() => bekleyenleriHesapla__impl());
 }
 
 /* Uzman hesabı: madde madde puan + fark gerekçesi. Toplamı veritabanı maddelerden yazar. */

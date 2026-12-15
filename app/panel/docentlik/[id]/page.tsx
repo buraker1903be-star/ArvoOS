@@ -10,7 +10,7 @@ import { GonderDugmesi } from "../../components/gonder-dugmesi";
 import { KopyalaDugmesi } from "../../accounts/kopyala-dugmesi";
 import { docentlikBaglami, dogrulanmisKriterSeti } from "@/lib/docentlik/erisim";
 import { karsilastir, type Karsilastirma } from "@/lib/docentlik/karsilastirma";
-import { BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, gunYazisi, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
+import { ADAY_TURLERI, BELGE_TURLERI, donemAdi, DIL_SINAVLARI, FAALIYET_ALANLARI, gunYazisi, INDEKSLER, PATENT_TURLERI, YAYIN_DURUMLARI, YAYIN_TURLERI, type AdayBeyani } from "@/lib/docentlik/beyan";
 import { FORM_DURUMU_ADLARI, FORM_DURUMU_TONLARI, formDurumu } from "@/lib/docentlik/form-durumu";
 import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
 import { istanbulDateTime } from "@/lib/istanbul-date";
@@ -18,7 +18,7 @@ import { hostFromHeaders } from "@/lib/site/host-rules";
 import { kimlikMi } from "@/lib/kimlik";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { simdi } from "../../os/genel-bakis";
-import { baglantiIptal, degerlendirmeyiKapat, onayliSetlePuanla, uzmanHesabiKaydet } from "../actions";
+import { baglantiIptal, degerlendirmeyiKapat, onayliSetlePuanla, onHesabiYenile, uzmanHesabiKaydet } from "../actions";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
@@ -97,6 +97,18 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
   const onayliSet = durum === "teslim" && (f.kriter_durumu === "bekleniyor" || onHesap) && f.temel_alan && f.donem
     ? await dogrulanmisKriterSeti(supabase, membership.organization_id, f.temel_alan, f.donem) : null;
   // Uzman hesabı yalnızca onaylı setle puanlanmış sonuçta (veritabanı da ister); ön hesaplama önce doğrulanır.
+  /*
+    Yeniden hesapla (15.12.2026): teslim edilmiş beyan, alanın güncel ön
+    hesaplama setiyle sunucuda yeniden hesaplanır; adaydan form istenmez.
+    Onaylı set varsa gösterilmez — o durumda yol "Onaylı setle puanla".
+  */
+  const yenilenir = durum === "teslim" && (f.kriter_durumu === "bekleniyor" || onHesap) && !onayliSet;
+  const yenileFormu = yenilenir ? (
+    <form action={onHesabiYenile}>
+      <input type="hidden" name="form_id" value={f.id} />
+      <GonderDugmesi className={dugmeSinifi({ tur: p ? "ikincil" : "birincil", boyut: "sik" })} bekleyenEtiket="Hesaplanıyor…">{p ? "Yeniden hesapla" : "Şimdi hesapla"}</GonderDugmesi>
+    </form>
+  ) : null;
   const kars = p && !onHesap ? karsilastir(p, f.uzman_maddeler ? { maddeler: f.uzman_maddeler, gerekceler: f.uzman_gerekceler ?? {} } : null) : null;
 
   return (
@@ -189,7 +201,12 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
                     </form>
                   ) : null}
                 </div>
-              ) : onHesap ? <p className="dct-alt">Uzman bu alan ve dönemin kriter setini onaylayınca sonuç onaylı setle yeniden hesaplanır ve Doğrulandı olur; uzman hesabı ondan sonra girilir.</p> : null}
+              ) : onHesap ? (
+                <div className="dct-on-onay">
+                  <p className="dct-alt">Kriter seti yeni sürüm aldıysa ön hesaplamayı adaydan form istemeden yenileyin. Uzman bu alan ve dönemin kriter setini onaylayınca sonuç onaylı setle yeniden hesaplanır ve Doğrulandı olur; uzman hesabı ondan sonra girilir.</p>
+                  {yenileFormu}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -209,7 +226,11 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
               ) : (
                 <>
                   <p className="dct-not" data-ton="bekliyor">{f.temel_alan} · {donemAdi(f.donem)} için AkademikMerkez&apos;in yetkili uzmanının onayladığı resmî kriter seti yok; ön puan hesaplanmadı. Beyan aşağıda eksiksiz duruyor. Resmî set ÜAK belgesiyle karşılaştırılıp onaylandıktan sonra uzman değerlendirmesi yapılabilir.</p>
-                  <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
+                  <p className="dct-alt">Alanın ÜAK PDF&apos;i Kriter setleri sekmesinden yüklendiyse puanı adaydan yeni form istemeden hesaplayın.</p>
+                  <div className="dct-baglanti-eylem">
+                    {yenileFormu}
+                    <DugmeBaglanti href="/panel/docentlik?sekme=kriterler" tur="ikincil" boyut="sik">Kriter setlerine git</DugmeBaglanti>
+                  </div>
                 </>
               )}
             </section>
@@ -248,7 +269,7 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
                           <td data-label="Madde"><span className="crm-table-title">{m.ad}</span></td>
                           <td data-label="Ham">{puanYazisi(m.ham)}</td>
                           <td data-label="Tavan">{m.tavan ?? "—"}</td>
-                          <td data-label="Sayılan"><b>{puanYazisi(m.sayilan)}</b></td>
+                          <td data-label="Sayılan">{m.disarida ? <><DurumEtiketi ton="warning" title={m.disarida}>Dışarıda</DurumEtiketi><small>olası {puanYazisi(m.olasi ?? 0)}</small></> : <b>{puanYazisi(m.sayilan)}</b>}</td>
                           <td data-label="Doktora sonrası">{puanYazisi(m.sayilanSonra)}</td>
                         </tr>
                       ))}
@@ -332,9 +353,12 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
         {satir("Kurum", [k.kurum, k.fakulte, k.bolum].filter(Boolean).join(" · "))}{satir("ORCID", k.orcid)}{satir("Profil", k.profil_url)}
         {satir("Doktora / uzmanlık", [k.doktora_turu, k.doktora_kurum].filter(Boolean).join(" · "))}{satir("Doktora bitiş", gunYazisi(k.doktora_tarihi))}{satir("Tez", k.tez_basligi)}
         {satir("Bilim alanı", b.basvuru.bilim_alani)}
+        {satir("Aday türü", b.basvuru.aday_turu ? ad(ADAY_TURLERI, b.basvuru.aday_turu) : "")}
         {satir("Önceki başvuru", b.basvuru.onceki === "e" ? `Evet · ${b.basvuru.onceki_donem} · ${b.basvuru.onceki_sonuc}` : b.basvuru.onceki === "h" ? "Hayır, ilk başvuru" : "")}
         {satir("Atıf (doktora sonrası)", `WoS ${b.atif.wos} · Scopus ${b.atif.scopus} · BKCI ${b.atif.bkci} · TR Dizin ${b.atif.trd} · diğer ${b.atif.diger}`)}
-        {satir("Ders (doktora sonrası)", `${b.ders.yariyil} yarıyıl`)}
+        {satir("Atıf teyidi", b.atif.teyit === true ? "Kendine atıf hariç, aynı yayında tek atıf sayıldı" : b.atif.teyit === false ? "Teyit edilmedi" : "")}
+        {satir("Ders (doktora sonrası)", [`${b.ders.yariyil} yarıyıl`, b.ders.yillik_yil ? `${b.ders.yillik_yil} yıllık ders yılı` : "", b.ders.kadro_yil ? `${b.ders.kadro_yil} yıl öğretim elemanı kadrosu` : ""].filter(Boolean).join(" · "))}
+        {satir("Patentler", (b.patentler ?? []).map((x) => `${ad(PATENT_TURLERI, x.tur)} · ${x.kisi} buluşçu`).join(" · "))}
         {satir("Yabancı dil", b.dil.tur ? `${ad(DIL_SINAVLARI, b.dil.tur)} · ${puanYazisi(b.dil.puan)}${b.dil.tarih ? ` · ${gunYazisi(b.dil.tarih)}` : ""}` : "Beyan edilmedi")}
         {satir("Diğer faaliyetler", [...FAALIYET_ALANLARI.filter(([x]) => b.faaliyet[x] > 0).map(([x, e]) => `${e}: ${b.faaliyet[x]}`), b.faaliyet.h5 ? "h-indeksi ≥ 5" : "", b.faaliyet.yurtdisi ? "Yurt dışında ≥ 6 ay araştırma" : ""].filter(Boolean).join(" · ") || "Beyan edilmedi")}
         {satir("Notlar", b.notlar)}
@@ -344,7 +368,7 @@ function BeyanOzeti({ b }: { b: AdayBeyani }) {
           <summary>Beyan edilen {b.yayinlar.length} yayın</summary>
           <ul>
             {b.yayinlar.map((y, i) => (
-              <li key={i}>{y.baslik} — {ad(YAYIN_TURLERI, y.tur)} · {ad(INDEKSLER, y.indeks)}{y.q ? ` Q${y.q}` : ""} · {ad(YAYIN_DURUMLARI, y.durum)} · {y.yazar_sayisi} yazar, {y.sira}. sıra{y.sorumlu ? " (sorumlu)" : ""}{y.tezden ? " · tezden" : ""}{y.tarih ? ` · ${gunYazisi(y.tarih)}` : ""}</li>
+              <li key={i}>{y.baslik} — {ad(YAYIN_TURLERI, y.tur)} · {ad(INDEKSLER, y.indeks)}{y.q ? ` Q${y.q}` : ""} · {ad(YAYIN_DURUMLARI, y.durum)} · {y.yazar_sayisi} yazar, {y.sira}. sıra{y.sorumlu ? " (sorumlu)" : ""}{y.tezden ? " · tezden" : ""}{y.tarih ? ` · ${gunYazisi(y.tarih)}` : ""}{y.kitap ? ` · kitap: ${y.kitap}` : ""}{y.ders_kitabi ? " · ders kitabı" : ""}{y.toplanti ? ` · toplantı: ${y.toplanti}` : ""}{y.editor_yoksis ? " · editör YÖKSİS'te" : ""}{y.komite_temsilci ? " · komitede temsilci" : ""}</li>
             ))}
           </ul>
         </details>

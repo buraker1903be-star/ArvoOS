@@ -35,6 +35,7 @@ describe("doçentlik beyanı", () => {
     fd.set("atif_wos", "-4");
     fd.set("atif_trd", "2,7");
     fd.set("faaliyet_h5", "on");
+    fd.set("atif_teyit", "on");
     fd.set("beyan", "on");
     const b = adayBeyaniniOku(fd);
     assert.equal(b.kisisel.ad, "Dr. Ayşe Demir");

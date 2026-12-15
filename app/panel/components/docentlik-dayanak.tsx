@@ -31,16 +31,17 @@ function DayanakSatiri({ yer, d }: { yer: string; d: Dayanak }) {
   );
 }
 
-export function DocentlikDayanak({ p, durum, acik = false }: { p: OnPuan; durum: HesapDurumu; acik?: boolean }) {
+/* `uyariYok`: CRM özeti uyarıyı ve PDF sayfasını puanın yanında kendisi gösterir; şerit ikinci kez çizilmez. */
+export function DocentlikDayanak({ p, durum, acik = false, uyariYok = false }: { p: OnPuan; durum: HesapDurumu; acik?: boolean; uyariYok?: boolean }) {
   const h = p.hesap;
   const pdf = h?.pdfler[0] ?? null;
   const dayanaklar = h?.dayanaklar ?? {};
   const onHesap = durum !== "dogrulandi";
   const maddeler = p.maddeler.filter((m) => m.yerler?.length);
-  const incelemedeki = maddeler.filter((m) => m.inceleme).length + p.kosullar.filter((c) => c.inceleme).length;
+  const incelemedeki = maddeler.filter((m) => m.inceleme || m.disarida).length + p.kosullar.filter((c) => c.inceleme).length;
   return (
     <div className="ddy" data-durum={durum}>
-      {onHesap ? (
+      {onHesap && uyariYok ? null : onHesap ? (
         <div className="ddy-uyari" role="note">
           <span className="ddy-uyari-metin">
             <b>Ön hesaplama · PDF ile kontrol edin</b>
@@ -65,6 +66,15 @@ export function DocentlikDayanak({ p, durum, acik = false }: { p: OnPuan; durum:
           {h.nedenler.map((n) => <li key={n}>{n}</li>)}
         </ul>
       ) : null}
+      {/* Kısmi ön hesaplama (15.12.2026): toplama girmeyen her madde, nedeni ve olası puanıyla AÇIKTA yazılır — ayrıntı kapalıyken de görünsün. */}
+      {p.disarida?.length ? (
+        <div className="ddy-disarida" role="note">
+          <b>Toplama girmeyen {p.disarida.length} madde</b>
+          <ul>
+            {p.disarida.map((d) => <li key={d.madde}><b>{d.ad}</b> · {d.neden} · olası {puanYazisi(d.olasi)} puan</li>)}
+          </ul>
+        </div>
+      ) : null}
       {maddeler.length || p.kosullar.length ? (
         <details className="ddy-ayrinti" open={acik}>
           <summary>
@@ -73,13 +83,14 @@ export function DocentlikDayanak({ p, durum, acik = false }: { p: OnPuan; durum:
           </summary>
           <ol className="ddy-maddeler">
             {maddeler.map((m) => (
-              <li key={m.kod} className="ddy-madde" data-inceleme={m.inceleme ? "evet" : undefined}>
+              <li key={m.kod} className="ddy-madde" data-inceleme={m.inceleme || m.disarida ? "evet" : undefined}>
                 <p className="ddy-madde-bas">
                   <b>{m.ad}</b>
-                  <span className="ddy-puan">{puanYazisi(m.sayilan)} puan{m.tavan != null ? ` · tavan ${puanYazisi(m.tavan)}` : ""}</span>
-                  {m.inceleme ? <DurumEtiketi ton="warning" title={m.inceleme}>İnceleme gerekli</DurumEtiketi> : null}
+                  <span className="ddy-puan">{m.disarida ? `toplama girmedi · olası ${puanYazisi(m.olasi ?? 0)}` : `${puanYazisi(m.sayilan)} puan`}{m.tavan != null ? ` · tavan ${puanYazisi(m.tavan)}` : ""}</span>
+                  {m.disarida ? <DurumEtiketi ton="warning" title={m.disarida}>Dışarıda</DurumEtiketi>
+                    : m.inceleme ? <DurumEtiketi ton="warning" title={m.inceleme}>İnceleme gerekli</DurumEtiketi> : null}
                 </p>
-                {m.inceleme ? <p className="ddy-neden">{m.inceleme}</p> : null}
+                {m.disarida ? <p className="ddy-neden">Dışarıda kaldı · {m.disarida}</p> : m.inceleme ? <p className="ddy-neden">{m.inceleme}</p> : null}
                 <ul className="ddy-kurallar">
                   {(m.yerler ?? []).filter((y) => dayanaklar[y]).map((y) => <DayanakSatiri key={y} yer={y} d={dayanaklar[y]} />)}
                 </ul>
@@ -113,6 +124,23 @@ export function DocentlikDayanak({ p, durum, acik = false }: { p: OnPuan; durum:
                       </p>
                       {c.inceleme ? <p className="ddy-neden">{c.inceleme}</p> : null}
                       {d ? <ul className="ddy-kurallar"><DayanakSatiri yer={c.yer!} d={d} /></ul> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+          {h?.nitel?.length ? (
+            <>
+              <p className="ddy-alt-bas">Uzmanın değerlendireceği şartlar (puanı değiştirmez)</p>
+              <ul className="ddy-kosullar">
+                {h.nitel.map((n) => {
+                  const d = dayanaklar[`nitel:${n.kod}`];
+                  return (
+                    <li key={n.kod}>
+                      <p className="ddy-madde-bas"><b>{n.ad}</b><DurumEtiketi ton="neutral">Uzman değerlendirir</DurumEtiketi></p>
+                      {n.aciklama ? <p className="ddy-puan">{n.aciklama}</p> : null}
+                      {d ? <ul className="ddy-kurallar"><DayanakSatiri yer={`nitel:${n.kod}`} d={d} /></ul> : null}
                     </li>
                   );
                 })}

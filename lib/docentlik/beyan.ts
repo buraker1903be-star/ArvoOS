@@ -106,7 +106,45 @@ export type AdayYayini = {
   tezden: boolean;
   /** YYYY-MM-DD; bilinmiyorsa boş. */
   tarih: string;
+  /*
+    15.12.2026 (Doçentlik Hesaplayıcı uçtan uca): ÜAK tablolarının "aynı
+    kitaptan tek bölüm", "ders kitabı puanlanmaz", "aynı toplantıdan tek
+    çalışma", "YÖKSİS'e kayıtlı editör" ve "düzenleme komitesinde
+    akademisyen temsilci" kuralları için. Eskiden beyanda yoktu ve bu
+    kurallar "puan motoru hesaplamıyor" diye bütün sonucu incelemeye
+    düşürüyordu. İsteğe bağlı (?): bu tarihten önce teslim edilmiş
+    beyanlarda alan YOK; motor o durumda kuralı uygulayamadığını yazar
+    (Kısmi ön hesaplama), yanlış bir varsayımla puanlamaz.
+  */
+  /** Kitap bölümü: bölümün yer aldığı kitabın adı (ISBN de olur). */
+  kitap?: string;
+  /** Kitap: ders kitabı mı (özgün bilimsel kitap değil). */
+  ders_kitabi?: boolean;
+  /** Bildiri: sunulduğu bilimsel toplantının adı. */
+  toplanti?: string;
+  /** Kitap bölümü: kitabın editörü YÖKSİS'e kayıtlı öğretim üyesi. */
+  editor_yoksis?: boolean;
+  /** Bildiri: toplantının düzenleme komitesinde resmî görevli akademisyen temsilci var. */
+  komite_temsilci?: boolean;
 };
+
+/** Patent ve faydalı model satırı: puan buluşçu sayısına bölünebilir (ÜAK "Patentlerde puan kişi sayısına bölünür"). */
+export const PATENT_TURLERI = [
+  ["patent_uluslararasi", "Tescilli uluslararası patent"],
+  ["patent_ulusal", "Tescilli ulusal patent"],
+  ["faydali_model", "Tescilli faydalı model"],
+  ["patent_basvuru", "Kişisel patent başvurusu"],
+] as const;
+export type PatentTuru = (typeof PATENT_TURLERI)[number][0];
+export type AdayPatenti = { tur: PatentTuru; kisi: number };
+
+/** Başvuru türü: yabancı uyruklu ya da yurt dışı doçentlik denkliği başvurusu (ÜAK tablolarındaki istisnalar). */
+export const ADAY_TURLERI = [
+  ["", "T.C. uyruklu, Türkiye'de doçentlik başvurusu"],
+  ["yabanci", "Yabancı uyruklu aday"],
+  ["denklik", "Yurt dışı doçentlik denkliği başvurusu"],
+] as const;
+export type AdayTuru = (typeof ADAY_TURLERI)[number][0];
 
 export const FAALIYET_ALANLARI = [
   ["proje_yurutucu", "Tamamlanmış TÜBİTAK/AB vb. proje – yürütücü"],
@@ -115,8 +153,11 @@ export const FAALIYET_ALANLARI = [
   ["proje_uluslararasi", "Tamamlanmış uluslararası destekli proje"],
   ["proje_arge", "Tamamlanmış kamu/özel Ar-Ge / Ür-Ge projesi"],
   ["bap_yurutucu", "Tamamlanmış BAP projesi – yürütücü"],
-  ["doktora_tez", "Tamamlanmış doktora tez danışmanlığı"],
-  ["yl_tez", "Tamamlanmış yüksek lisans tez danışmanlığı"],
+  // 15.12.2026: asıl ve ikinci/eş danışman ayrı; ÜAK ikinci danışmana puanın yarısını veriyor.
+  ["doktora_tez", "Tamamlanmış doktora tez danışmanlığı (asıl danışman)"],
+  ["doktora_tez_es", "Tamamlanmış doktora tez danışmanlığı (ikinci / eş danışman)"],
+  ["yl_tez", "Tamamlanmış yüksek lisans tez danışmanlığı (asıl danışman)"],
+  ["yl_tez_es", "Tamamlanmış yüksek lisans tez danışmanlığı (ikinci / eş danışman)"],
   // Eskiden "(yıl)" yazıyordu; ÜAK tablosu editörlüğü görev başına puanlıyor.
   ["editor_indeksli_yil", "SCIE/SSCI/AHCI/ESCI/Scopus dergide editörlük"],
   ["editor_kitap", "BKCI/Scopus kitapta editörlük"],
@@ -139,13 +180,25 @@ export type AdayBeyani = {
   basvuru: {
     temel_alan: string; bilim_alani: string; donem: string;
     onceki: "" | "h" | "e"; onceki_donem: string; onceki_sonuc: string; aciklama: string;
+    /** 15.12.2026; eski beyanda yok (T.C. uyruklu sayılır: istisna uygulanmaz). */
+    aday_turu?: AdayTuru;
   };
   yayinlar: AdayYayini[];
-  /** Doktora SONRASI eserlere yapılan atıf sayıları. */
-  atif: { wos: number; scopus: number; bkci: number; trd: number; diger: number };
-  /** Doktora sonrası ders verilen yarıyıl (Güz/Bahar) sayısı. */
-  ders: { yariyil: number };
+  /**
+    Doktora SONRASI eserlere yapılan atıf sayıları. `teyit` (15.12.2026):
+    aday sayıların kendi eserlerine yaptığı atıfları içermediğini ve aynı
+    yayındaki birden çok atıfı bir saydığını onayladı. Eski beyanda yok.
+  */
+  atif: { wos: number; scopus: number; bkci: number; trd: number; diger: number; teyit?: boolean };
+  /**
+    Doktora sonrası ders verilen yarıyıl (Güz/Bahar) sayısı; 15.12.2026'dan
+    beri yıllık programda ders verilen farklı yıl ve doktora sonrası
+    kadrolu öğretim elemanı olarak geçen tam yıl da. Eski beyanda yok.
+  */
+  ders: { yariyil: number; yillik_yil?: number; kadro_yil?: number };
   faaliyet: Record<FaaliyetAlani, number> & { h5: boolean; yurtdisi: boolean };
+  /** Patent / faydalı model satırları (15.12.2026); eski beyanda yok, yalnızca faaliyet sayısı vardı. */
+  patentler?: AdayPatenti[];
   dil: { tur: "" | DilSinavi; puan: number; tarih: string };
   notlar: string;
   beyan: boolean;
@@ -207,12 +260,41 @@ function yayinlariOku(fd: FormOkur): AdayYayini[] {
       sorumlu: isaret(fd, `${p}sorumlu`),
       tezden: isaret(fd, `${p}tezden`),
       tarih: tarih(fd, `${p}tarih`),
+      kitap: metin(fd, `${p}kitap`, 300),
+      ders_kitabi: isaret(fd, `${p}ders_kitabi`),
+      toplanti: metin(fd, `${p}toplanti`, 300),
+      editor_yoksis: isaret(fd, `${p}editor_yoksis`),
+      komite_temsilci: isaret(fd, `${p}komite_temsilci`),
     }];
   }).slice(0, YAYIN_SINIRI);
 }
 
+export const PATENT_SINIRI = 40;
+
+/* Patent satırları `patent_<n>_tur` / `patent_<n>_kisi`; yayın satırları gibi numara boşluklu olabilir. */
+function patentleriOku(fd: FormOkur): AdayPatenti[] {
+  const numaralar = new Set<number>();
+  for (const ad of fd.keys()) {
+    const m = /^patent_(\d{1,3})_tur$/.exec(ad);
+    if (m) numaralar.add(Number(m[1]));
+  }
+  return [...numaralar].sort((a, b) => a - b).flatMap((n): AdayPatenti[] => {
+    const tur = PATENT_TURLERI.find(([k]) => k === metin(fd, `patent_${n}_tur`, 30))?.[0];
+    if (!tur) return [];
+    return [{ tur, kisi: Math.max(1, sayi(fd, `patent_${n}_kisi`, 100) || 1) }];
+  }).slice(0, PATENT_SINIRI);
+}
+
 export function adayBeyaniniOku(fd: FormOkur): AdayBeyani {
   const faaliyet = Object.fromEntries(FAALIYET_ALANLARI.map(([k]) => [k, sayi(fd, `faaliyet_${k}`, 100)])) as Record<FaaliyetAlani, number>;
+  /*
+    Patent sayısı satırlardan (15.12.2026): her patentin buluşçu sayısı
+    ayrı, puan ona bölünüyor. Eskiden dört ayrı "kaç patent" kutusu vardı;
+    satırlar geldiyse kutular yok sayılır (ikisi birden sayılmasın).
+  */
+  const patentler = patentleriOku(fd);
+  if (patentler.length || fd.get("patent_satirlari") === "1") for (const [k] of PATENT_TURLERI) faaliyet[k] = patentler.filter((p) => p.tur === k).length;
+  const adayTuru = ADAY_TURLERI.find(([k]) => k && k === metin(fd, "aday_turu", 10))?.[0] ?? "";
   const onceki = metin(fd, "onceki", 1);
   return {
     kisisel: {
@@ -229,11 +311,13 @@ export function adayBeyaniniOku(fd: FormOkur): AdayBeyani {
       donem: /^\d{4}-(03|10)$/.test(metin(fd, "donem", 7)) ? metin(fd, "donem", 7) : "",
       onceki: onceki === "e" || onceki === "h" ? onceki : "",
       onceki_donem: metin(fd, "onceki_donem", 40), onceki_sonuc: metin(fd, "onceki_sonuc", 120), aciklama: metin(fd, "onceki_aciklama", 1000),
+      aday_turu: adayTuru,
     },
     yayinlar: yayinlariOku(fd),
-    atif: { wos: sayi(fd, "atif_wos", 5000), scopus: sayi(fd, "atif_scopus", 5000), bkci: sayi(fd, "atif_bkci", 5000), trd: sayi(fd, "atif_trd", 5000), diger: sayi(fd, "atif_diger", 5000) },
-    ders: { yariyil: sayi(fd, "ders_yariyil", 60) },
+    atif: { wos: sayi(fd, "atif_wos", 5000), scopus: sayi(fd, "atif_scopus", 5000), bkci: sayi(fd, "atif_bkci", 5000), trd: sayi(fd, "atif_trd", 5000), diger: sayi(fd, "atif_diger", 5000), teyit: isaret(fd, "atif_teyit") },
+    ders: { yariyil: sayi(fd, "ders_yariyil", 60), yillik_yil: sayi(fd, "ders_yillik_yil", 30), kadro_yil: sayi(fd, "ders_kadro_yil", 50) },
     faaliyet: { ...faaliyet, h5: isaret(fd, "faaliyet_h5"), yurtdisi: isaret(fd, "faaliyet_yurtdisi") },
+    patentler,
     dil: { tur: (DIL_SINAVLARI.find(([k]) => k === metin(fd, "dil_tur", 10))?.[0] ?? "") as AdayBeyani["dil"]["tur"], puan: ondalik(fd, "dil_puan", 200), tarih: tarih(fd, "dil_tarih") },
     notlar: metin(fd, "notlar", 2000),
     beyan: isaret(fd, "beyan"),
@@ -246,6 +330,13 @@ export function teslimEksikleri(b: AdayBeyani): string[] {
   if (b.kisisel.ad.length < 2) eksik.push("Adınızı ve soyadınızı yazın.");
   if (!b.basvuru.temel_alan) eksik.push("Başvurmayı planladığınız temel alanı seçin.");
   if (!b.basvuru.donem) eksik.push("Hedeflediğiniz başvuru dönemini seçin.");
+  /* 15.12.2026: ÜAK atıfta kendine atfı ve aynı yayındaki ikinci atfı saymıyor; sayının buna göre verildiği teyit edilmeden atıf puanlanamaz. */
+  if (b.atif.wos + b.atif.scopus + b.atif.bkci + b.atif.trd + b.atif.diger > 0 && !b.atif.teyit) eksik.push("Atıf sayılarının kendi eserlerinize yaptığınız atıfları içermediğini ve aynı yayındaki birden çok atıfı bir saydığınızı onaylayın.");
+  /* 15.12.2026: kitap bölümünün kitabı ve bildirinin toplantısı; ÜAK aynı kitaptan / toplantıdan tek çalışma puanlıyor. */
+  b.yayinlar.forEach((y, i) => {
+    if (y.tur === "bol" && !y.kitap) eksik.push(`Yayın ${i + 1}: bölümün yer aldığı kitabın adını yazın.`);
+    if ((y.tur === "bil" || y.tur === "bilo") && !y.toplanti) eksik.push(`Yayın ${i + 1}: bildirinin sunulduğu toplantının adını yazın.`);
+  });
   if (!b.beyan) eksik.push("Bilgilerin doğruluğuna ilişkin beyanı onaylayın.");
   return eksik;
 }

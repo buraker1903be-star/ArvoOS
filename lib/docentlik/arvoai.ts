@@ -1,5 +1,7 @@
 import "server-only";
 import { FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, YAYIN_DURUMLARI, YAYIN_TURLERI } from "./beyan";
+import type { SayfaOkumasi } from "./puan";
+import { sayfaRaporuOku } from "./sayfa-kapsami";
 import { sayfaSusunuAyikla } from "./uak-belge";
 
 /*
@@ -34,7 +36,8 @@ export type ArvoaiBelgesi = { url: string; ad: string; sha256: string; sayfalar:
   dönemi ise modelden ASLA kesin almaz (kanıt alıntısı sayfada yoksa yok sayar).
 */
 export type ArvoaiKimligi = { temel_alan: string | null; tablo_no: number | null; donem: string | null; donem_alinti: string | null };
-export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null };
+/* `sayfalar` (15.12.2026): modelin sayfa sayfa raporu (ne okudu, neyi okuyamadı); lib/docentlik/sayfa-kapsami.ts. */
+export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null; sayfalar: SayfaOkumasi[] };
 
 const MODEL = "claude-opus-5-5";
 const anahtar = () => process.env.ARVOAI_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || "";
@@ -65,7 +68,20 @@ KESİN KURALLAR
 
 - Belgede aynı kural iki farklı değerle geçiyorsa (ör. iki belge farklı puan veriyor) kuralı yaz ve kaynağına "celiski": "iki değer ve yerleri" ekle.
 - Belgenin TAMAMINA uygulanan genel kurallar ("genel.tek_bolum", "genel.tez_yayinlari", "ortak_yazarlik"): kaynak, kapsamı belgenin tamamı olarak AÇIKÇA yazan hükümdür; çoğunlukla tablonun başındaki başvuru şartları metnindedir (ör. "Her çalışma, Tablo 1'de sadece bir bölümde puanlandırılır."). Bent etiketi "Genel" ya da "Başvuru Şartları" olsun. Bir maddenin içindeki benzer cümleyi ("Bu madde kapsamında …", "aynı kitaptaki bölümlerden sadece biri") genel kuralın kaynağı YAPMA: o cümle yalnız o maddenin kuralıdır, gerekiyorsa "desteklenmeyen"e kendi kaynağıyla yazılır. Kapsamı belgenin tamamı olarak yazan bir hüküm bulamazsan ya da bulduğun hükmün kuralı doğrudan desteklediğinden emin değilsen, kuralı yine yaz ama kaynağına "belirsiz": "kapsamı belgenin tamamı olarak açıkça yazmıyor" ekle.
-- Puan motorunun ifade edemediği kuralları (ör. "ikinci danışman yarısını alır", "yabancı uyruklu adaylar için…", "aynı kitaptan tek bölüm", "kendine atıf sayılmaz", "puan kişi sayısına bölünür") başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla yaz.
+- BELGENİN TAMAMINI işle: her sayfayı, her tabloyu, her dipnotu (*, **), kısaltma ve tanım listesini, genel hükümleri. Her sayfa için "sayfalar" listesine bir satır yaz: ne içerdiği ve okuyamadığın ya da anlamını kesinleştiremediğin hükümler ("belirsiz": birebir alıntı + kısa neden + varsa maddesi "m4"). Okuyamadığın bir hükmü atlama, tahminle kurala da çevirme: "belirsiz"e yaz.
+- Aşağıdaki kısıt ve istisnalar puan motorunda VAR; belgede geçiyorsa "desteklenmeyen"e DEĞİL buraya, kaynağıyla yaz:
+  · "Yabancı uyruklu / yurt dışı denklik adayı için bir koşulun yerine başka ölçüt" → genel.aday_istisnasi {"kosul": koşul kodu, "aday_turleri": ["yabanci","denklik"], "olcut": istisnanın ÖLÇÜTÜ (asıl ölçütün yerine geçen hâli; motor asıl VEYA istisna diye bakar)}
+  · "Ders kitabı puanlanmaz" ve/veya "aynı kitaptaki bölümlerden yalnızca biri" → genel.kitap_kisitlari {"maddeler": [hangi maddelerde], "ders_kitabi_haric": true|false, "ayni_kitap_tek_bolum": true|false}
+  · "Aynı bilimsel toplantıda sunulan en fazla bir çalışma" → genel.ayni_toplanti_tek {"maddeler": [...]}
+  · "Kendi eserlerine atıf sayılmaz", "aynı yayındaki birden çok atıf tek sayılır" → genel.atif_sayimi {"kendi_haric": true, "ayni_yayin_tek": true}
+  · "İkinci/eş danışman puanın yarısını alır" → genel.es_danisman {"carpan": 0.5} (asıl danışman faaliyetleri doktora_tez / yl_tez; eş danışman için AYRI faaliyet satırı YAZMA)
+  · "Doktora sonrası en az N yıl kadrolu … P puan almış sayılır" → genel.kadro_yili {"madde", "asgari_yil": N, "puan": P}
+  · "Patentlerde puan kişi sayısına bölünür" → genel.patent_kisi_bolme {"alanlar": [bölünen faaliyet alanları]}
+  · "Yıllık programlarda iki farklı yılda ders" → faaliyet {"alan":"ders_yillik","blok":2,…}
+  · Bir bendin yalnızca bir şartla kabul edildiği hükümler: "… YÖKSİS'e kayıtlı öğretim üyelerinin editör olduğu kitap kabul edilir" → o yayın satırına "sart": {"beyan":"editor_yoksis","kaynak":{…}}; "düzenleme komitesinde … akademisyen temsilcisi bulunması zorunludur" → "sart": {"beyan":"komite_temsilci","kaynak":{…}}
+  · Tanım ve dipnotlar: "Yayımlanmış makale" tanımı → genel.yayimlanmis_tanimi (ve sayilan_durumlar buna göre), Q diliminin dipnotu → genel.q_tanimi {"aciklama": "…"}
+- Puanı değiştirmeyen, uzman takdirine bağlı nitel şartlar (eserlerin bilim alanıyla ilgisi, kabul edilen sıralama kuruluşları listesi, patent tanımı gibi) → "nitel_sartlar" listesine kaynağıyla; bunları "desteklenmeyen"e YAZMA.
+- Yukarıdakilerin hiçbirine uymayan ve puanı değiştiren kuralları başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla ve kod ön ekinde maddesiyle ("m4_ansiklopedi") yaz.
 - Belgenin dönemi: yalnızca metinde açıkça yazıyorsa ("2027 Mart Dönemi") "kimlik.donem" alanına "YYYY-03" ya da "YYYY-10" ve "donem_alinti"ye o ifadeyi birebir yaz; yazmıyorsa ikisi de null. Dönem TAHMİN ETME.
 
 ÇIKTI: yalnızca şu biçimde TEK bir JSON nesnesi, başka hiçbir metin yazma:
@@ -81,8 +97,10 @@ KESİN KURALLAR
  "faaliyetler": [{"alan":"doktora_tez","madde":"m6","puan":5,"kaynak":{…}}, {"alan":"ders_yariyil","madde":"m9","puan":2,"blok":4,"kaynak":{…}}],
  "doktora_sonrasi_haric": ["m3"],
  "doktora_sonrasi_haric_kaynak": {…kaynak},
- "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}},
- "desteklenmeyen": [{"kod":"m6_es","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
+ "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}, "aday_istisnasi": {…}, "kitap_kisitlari": {…}, "ayni_toplanti_tek": {…}, "atif_sayimi": {…}, "es_danisman": {…}, "kadro_yili": {…}, "patent_kisi_bolme": {…}, "yayimlanmis_tanimi": {"kaynak":{…}}, "q_tanimi": {"aciklama":"…","kaynak":{…}}} (yalnızca belgede olanlar),
+ "nitel_sartlar": [{"kod":"bilim_alani","ad":"kısa ad","aciklama":"tek cümle","kaynak":{…}}],
+ "desteklenmeyen": [{"kod":"m4_ansiklopedi","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
+ "sayfalar": [{"sayfa":1,"icerik":["genel_hukum","kural_tablosu","dipnot","tanim","kisaltma","bos"] (geçenler),"ozet":"bu sayfada ne var, tek cümle","belirsiz":[{"alinti":"birebir","neden":"neden okunamadı","madde":"m4"}]}] (belgenin HER sayfası için bir satır),
  "kosullar": [{"kod":"K1","ad":"kısa ad","aciklama":"tek cümle","olcut":ÖLÇÜT,"eylem":"adaya kısa öneri","kaynak":{…}}]
 }
 ÖLÇÜT biçimleri: {"tur":"toplam","asgari":100} · {"tur":"doktora_sonrasi","asgari":90} · {"tur":"madde","madde":"m5","asgari":5,"donem":"sonra"|"tum"} · {"tur":"yayin_sayisi","asgari":3,"donem":"sonra"|"tum","suzgec":{"maddeler":["m1"],"indeksler":["scie"],"q":["1","2"],"turler":["mak"],"baslica":true}} · {"tur":"yayin_puani","asgari":30,"donem":"sonra","suzgec":{…aynı süzgeç}} (süzülen yayınların puan toplamı) · {"tur":"dil","asgari":55} · {"tur":"doktora_unvani"} · {"tur":"ve"|"veya","olcutler":[ÖLÇÜT,…]}
@@ -91,7 +109,8 @@ KESİN KURALLAR
 - Yayın türleri: ${liste(YAYIN_TURLERI)}
 - İndeksler: ${liste(INDEKSLER)}
 - Yayın durumları: ${liste(YAYIN_DURUMLARI)}
-- Faaliyet alanları: ${liste(FAALIYET_ALANLARI)}, ders_yariyil (dönemlik programda ders, blok: kaç yarıyıl), h5 (h-indeksi en az 5), yurtdisi (yurt dışı araştırma)
+- Faaliyet alanları: ${liste(FAALIYET_ALANLARI.filter(([k]) => !k.endsWith("_es")))}, ders_yariyil (dönemlik programda ders, blok: kaç yarıyıl), ders_yillik (yıllık programda ders, blok: kaç yıl), h5 (h-indeksi en az 5), yurtdisi (yurt dışı araştırma)
+- Aday türleri (aday_istisnasi): yabanci (yabancı uyruklu), denklik (yurt dışı doçentlik denkliği)
 Madde kodları m1, m2, … belgedeki madde numarasıyla; koşul kodları K1, K2, ….`;
 
 function kullaniciMetni(temelAlan: string | null, belgeler: ArvoaiBelgesi[]): string {
@@ -136,14 +155,15 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string | null; belg
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 32000,
+      // 15.12.2026: sayfa raporu ve yeni kural türleriyle yanıt uzadı (32 000 sınırına yaklaşıyordu).
+      max_tokens: 48000,
       fallbacks: "default",
       output_config: { effort: "high" },
       system: SISTEM,
       messages: [{ role: "user", content: kullaniciMetni(girdi.temelAlan, girdi.belgeler) }],
     }),
     // Uzun belge + uzun JSON: dört dakikadan uzun süren çağrı kesilir, kullanıcı yeniden dener.
-    signal: AbortSignal.timeout(240_000),
+    signal: AbortSignal.timeout(420_000),
   });
   const govde = (await yanit.json().catch(() => null)) as {
     content?: { type: string; text?: string }[]; stop_reason?: string; model?: string; error?: { message?: string };
@@ -153,8 +173,9 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string | null; belg
   if (govde?.stop_reason === "max_tokens") throw new Error("ArvoAI yanıtı uzunluk sınırında kesildi; belgeyi bölerek yükleyin.");
   const metin = (govde?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
   const json = jsonNesnesi(metin) as Record<string, unknown>;
-  const { kimlik, ...kurallar } = json;
-  return { kurallar, kimlik: kimlikOku(kimlik), saglayici: `ArvoAI · ${govde?.model ?? MODEL}`, model: govde?.model ?? MODEL };
+  const { kimlik, sayfalar, ...kurallar } = json;
+  const belge = girdi.belgeler[0];
+  return { kurallar, kimlik: kimlikOku(kimlik), saglayici: `ArvoAI · ${govde?.model ?? MODEL}`, model: govde?.model ?? MODEL, sayfalar: belge ? sayfaRaporuOku(sayfalar, belge.url, belge.sayfalar.length) : [] };
 }
 
 /*

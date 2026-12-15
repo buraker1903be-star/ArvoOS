@@ -32,3 +32,7 @@
 .ddy-yayinlar li { display: grid; gap: 1px; padding: 4px 0 0 10px; border-top: 1px dashed var(--line); font-size: var(--os5-fs-meta); color: var(--ink-soft); }
 .ddy-yayinlar li[data-inceleme] { color: var(--muted); }
 .ddy-alt-bas { margin: 10px 0 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 650; }
+/* Kısmi ön hesaplama: toplama girmeyen maddeler ayrıntı kapalıyken de görünür. */
+.ddy-disarida { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--warning); border-radius: var(--os5-kontrol-r); background: var(--surface); font-size: var(--os5-fs-meta); color: var(--ink-soft); }
+.ddy-disarida > b { color: var(--ink); font-weight: 650; }
+.ddy-disarida ul { display: grid; gap: 3px; margin: 0; padding-left: 18px; line-height: 1.45; }

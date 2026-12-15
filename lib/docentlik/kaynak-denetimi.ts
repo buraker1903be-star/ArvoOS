@@ -17,7 +17,7 @@
 
   Saf modül; testi tests/unit/docentlik-kaynak-denetimi.test.ts.
 */
-import type { Kaynak, KriterKurallari, Olcut } from "./puan";
+import { GENEL_KURAL_ADLARI, YAYIN_SARTI_ADI, type GenelKurallar, type Kaynak, type KriterKurallari, type Olcut } from "./puan";
 
 export type KuralYeri = { yer: string; etiket: string; kaynak: Kaynak | undefined; sayilar: number[] };
 
@@ -49,20 +49,39 @@ export function kurallarinKaynaklari(k: KriterKurallari): KuralYeri[] {
     PDF'ten gelen sette kaynak eksikse kural işaretli görünür.
   */
   if (k.doktora_sonrasi_haric?.length && (k.doktora_sonrasi_haric_kaynak || k.cikarim)) out.push({ yer: "haric", etiket: `Doktora sonrası puana katılmaz: ${k.doktora_sonrasi_haric.join(", ")}`, kaynak: k.doktora_sonrasi_haric_kaynak, sayilar: [] });
-  if (k.genel?.tez_yayinlari) out.push({ yer: "genel:tez_yayinlari", etiket: "Tez yayınları yalnızca kendi maddesinde", kaynak: k.genel.tez_yayinlari.kaynak, sayilar: [] });
-  if (k.genel?.tek_bolum) out.push({ yer: "genel:tek_bolum", etiket: "Her çalışma tek bölümde puanlanır", kaynak: k.genel.tek_bolum.kaynak, sayilar: [] });
+  /*
+    Genel kurallar (15.12.2026'dan beri adıyla: genel:<ad>). Eskiden yalnızca
+    tez_yayinlari ve tek_bolum vardı; Eğitim Bilimleri'nin yedi
+    "desteklenmeyen" kuralı motora alınınca hepsi buradan kaynaklı satır
+    oldu. Veritabanındaki arvo_docentlik_kural_kaynaklari genel nesnesinin
+    BÜTÜN anahtarlarını aynı adla sayar.
+  */
+  for (const ad of Object.keys(GENEL_KURAL_ADLARI) as (keyof GenelKurallar)[]) {
+    const x = k.genel?.[ad];
+    if (!x || typeof x !== "object") continue;
+    out.push({ yer: `genel:${ad}`, etiket: GENEL_KURAL_ADLARI[ad], kaynak: x.kaynak, sayilar: genelSayilari(k.genel!, ad) });
+  }
+  (k.yayin_puanlari ?? []).forEach((y, i) => { if (y.sart) out.push({ yer: `yayin_sart:${i + 1}`, etiket: `${y.ad} · şart: ${YAYIN_SARTI_ADI[y.sart.beyan] ?? y.sart.beyan}`, kaynak: y.sart.kaynak, sayilar: [] }); });
   for (const d of k.desteklenmeyen ?? []) out.push({ yer: `destek:${d.kod}`, etiket: d.ad, kaynak: d.kaynak, sayilar: [] });
+  for (const n of k.nitel_sartlar ?? []) out.push({ yer: `nitel:${n.kod}`, etiket: n.ad, kaynak: n.kaynak, sayilar: [] });
   return out;
 }
 
 const FAALIYET_ETIKETI: Record<string, string> = {
   doktora_tez: "Doktora tez danışmanlığı", yl_tez: "Yüksek lisans tez danışmanlığı", proje_yurutucu: "Proje yürütücülüğü",
   proje_arastirmaci: "Proje araştırmacılığı", proje_danisman: "Proje danışmanlığı", proje_uluslararasi: "Uluslararası proje",
-  proje_arge: "Ar-Ge projesi", bap_yurutucu: "BAP yürütücülüğü", ders_yariyil: "Ders (yarıyıl)", patent_uluslararasi: "Uluslararası patent",
+  proje_arge: "Ar-Ge projesi", bap_yurutucu: "BAP yürütücülüğü", ders_yariyil: "Ders (yarıyıl)", ders_yillik: "Ders (yıllık program, yıl)", patent_uluslararasi: "Uluslararası patent",
   patent_ulusal: "Ulusal patent", faydali_model: "Faydalı model", patent_basvuru: "Patent başvurusu", odul: "Ödül",
   editor_indeksli_yil: "İndeksli dergi editörlüğü", editor_kitap: "Kitap editörlüğü", editor_trd_yil: "TR Dizin dergi editörlüğü",
   h5: "h-indeksi", yurtdisi: "Yurt dışı araştırma",
 };
+
+/* Genel kuralın alıntıda geçmesi gereken sayıları (yarı = 0,5 yazıyla da geçer). */
+function genelSayilari(g: GenelKurallar, ad: keyof GenelKurallar): number[] {
+  if (ad === "kadro_yili" && g.kadro_yili) return [...new Set([g.kadro_yili.asgari_yil, g.kadro_yili.puan])];
+  if (ad === "es_danisman" && g.es_danisman) return [g.es_danisman.carpan];
+  return [];
+}
 
 function olcutSayilari(o: Olcut): number[] {
   if (o.tur === "ve" || o.tur === "veya") return [...new Set(o.olcutler.flatMap(olcutSayilari))];
@@ -113,6 +132,8 @@ export function sayiGeciyor(alinti: string, n: number): boolean {
     diye reddediliyordu. Yalnızca tam sözcük "biri".
   */
   if (n === 1 && /(^|[^\p{L}])biri([^\p{L}]|$)/u.test(metin.toLocaleLowerCase("tr"))) return true;
+  /* "yarısını alır" 0,5'tir (15.12.2026, eş danışman kuralı); "yarıyıl" yarım sayılmasın. */
+  if (n === 0.5 && /(^|[^\p{L}])yarı(sı|sını|sın|m)?([^\p{L}]|$)/u.test(metin.toLocaleLowerCase("tr"))) return true;
   const s = sayiSozcugu(n);
   if (!s) return false;
   // Ek alabilir ("ikisinde", "üçü"); yalnızca "bir" ve "on" ek almaz ("birlikte", "önce" yanlış eşleşmesin).

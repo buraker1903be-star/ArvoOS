@@ -35,7 +35,7 @@ export async function docentlikAcikMi(supabase: Supabase, kurumId: string): Prom
   return Boolean((data as { acik: boolean } | null)?.acik);
 }
 
-export const OZET_SUTUNLARI = "id,aday_ad,temel_alan,donem,teslim_at,kriter_durumu,on_puan,uzman_puan,uzman_ad,deneme";
+export const OZET_SUTUNLARI = "id,aday_ad,temel_alan,donem,teslim_at,kriter_durumu,on_puan,uzman_puan,uzman_ad,deneme,teslim";
 
 /*
   Talebin SON teslim edilmiş doçentlik formu (13.12.2026): talep detayı ve

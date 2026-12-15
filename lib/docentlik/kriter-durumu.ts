@@ -35,7 +35,7 @@
 import { donemAdi } from "./beyan";
 import { tabloDonemi } from "./deneme-seti";
 import type { KaynakDurumu, KaynakSonucu } from "./kaynak-denetimi";
-import type { KriterKurallari } from "./puan";
+import { YAYIN_SARTI_ADI, type KriterKurallari } from "./puan";
 
 export type SetDurumKodu = "deneme" | "donem_dogrulama" | "personel_incelemesi" | "donem_belgesi" | "uzman_incelemesi" | "onayli" | "eski";
 export type Ton = "neutral" | "warning" | "success" | "info" | "danger";
@@ -232,6 +232,23 @@ export function kuralDegeri(k: KriterKurallari, yer: string): string {
   if (tur === "haric") return `Doktora sonrası puana katılmaz: madde ${(k.doktora_sonrasi_haric ?? []).map(maddeNo).join(", ")}`;
   if (yer === "genel:tez_yayinlari") return `Tez yayını yalnızca madde ${maddeNo(k.genel?.tez_yayinlari?.madde ?? "?")} kapsamında puanlanır; diğer maddelerde puanlanmaz`;
   if (yer === "genel:tek_bolum") return "Her yayın tek bentte puanlanır (ilk eşleşen satır)";
+  /* 15.12.2026: motora alınan genel kurallar ve yayın satırı şartları. */
+  const g = k.genel ?? {};
+  const maddeler = (l?: string[]) => (l ?? []).map(maddeNo).join(", ");
+  if (yer === "genel:aday_istisnasi" && g.aday_istisnasi) return `Yabancı uyruklu / denklik adayında "${k.kosullar.find((c) => c.kod === g.aday_istisnasi!.kosul)?.ad ?? g.aday_istisnasi.kosul}" koşulu yerine istisna ölçütü de geçerli`;
+  if (yer === "genel:kitap_kisitlari" && g.kitap_kisitlari) return [g.kitap_kisitlari.ders_kitabi_haric ? "ders kitabı puanlanmaz" : "", g.kitap_kisitlari.ayni_kitap_tek_bolum ? "aynı kitaptan yalnızca bir bölüm" : ""].filter(Boolean).join("; ") + ` (madde ${maddeler(g.kitap_kisitlari.maddeler)})`;
+  if (yer === "genel:ayni_toplanti_tek" && g.ayni_toplanti_tek) return `Aynı toplantıdan en çok bir çalışma (madde ${maddeler(g.ayni_toplanti_tek.maddeler)})`;
+  if (yer === "genel:atif_sayimi") return "Kendine atıf sayılmaz; aynı yayındaki birden çok atıf bir sayılır (aday teyit eder)";
+  if (yer === "genel:es_danisman" && g.es_danisman) return `İkinci / eş danışman puanın ${sayi(g.es_danisman.carpan)} katını alır`;
+  if (yer === "genel:kadro_yili" && g.kadro_yili) return `Doktora sonrası en az ${sayi(g.kadro_yili.asgari_yil)} yıl kadrolu: madde ${maddeNo(g.kadro_yili.madde)}'dan ${sayi(g.kadro_yili.puan)} puan almış sayılır`;
+  if (yer === "genel:patent_kisi_bolme") return "Patent puanı buluşçu sayısına bölünür";
+  if (yer === "genel:yayimlanmis_tanimi") return `Sayılan yayın durumları: ${(k.sayilan_durumlar ?? []).join(", ")}`;
+  if (yer === "genel:q_tanimi") return g.q_tanimi?.aciklama ? `Q dilimi: ${g.q_tanimi.aciklama}` : "Q diliminin tanımı";
+  if (tur === "nitel") return `Uzman değerlendirir: ${k.nitel_sartlar?.find((x) => x.kod === ad)?.aciklama ?? "—"}`;
+  if (tur === "yayin_sart") {
+    const r = k.yayin_puanlari[Number(ad) - 1];
+    return r?.sart ? `${r.ad} yalnızca şu şartla puanlanır: ${YAYIN_SARTI_ADI[r.sart.beyan] ?? r.sart.beyan}` : "—";
+  }
   if (tur === "destek") {
     const d = k.desteklenmeyen?.find((x) => x.kod === ad);
     if (!d) return "—";

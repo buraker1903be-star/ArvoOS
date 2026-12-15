@@ -393,6 +393,9 @@ function duzeltmeAlani(k: KriterKurallari, yer: string): DuzeltmeAlani {
     const c = k.kosullar.find((x) => x.kod === ad);
     return c && "asgari" in c.olcut ? { etiket: "Asgari", deger: yaz(c.olcut.asgari) } : { etiket: null, deger: "" };
   }
+  // 15.12.2026: sayılı genel kurallar da formdan düzeltilir (JSON'a inmeden).
+  if (yer === "genel:es_danisman") return { etiket: "İkinci danışmanın payı (ör. 0,5 = yarısı)", deger: yaz(k.genel?.es_danisman?.carpan) };
+  if (yer === "genel:kadro_yili") return { etiket: "Almış sayılan puan", deger: yaz(k.genel?.kadro_yili?.puan) };
   return { etiket: null, deger: "" };
 }
 

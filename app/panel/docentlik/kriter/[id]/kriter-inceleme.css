@@ -56,3 +56,6 @@
   .dct-ki-raporlar li { grid-template-columns: minmax(0, 1fr) auto; }
   .dct-ki-raporlar li > span:not(.dct-sayi), .dct-ki-raporlar li > small { grid-column: 1 / -1; }
 }
+/* İşlenen sayfalar (15.12.2026): okuma özeti geniş, sayfa ve kural sütunları dar. */
+.dct-ki-sayfalar td:nth-child(2) { min-width: 260px; }
+.dct-ki-sayfalar td:first-child, .dct-ki-sayfalar td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
