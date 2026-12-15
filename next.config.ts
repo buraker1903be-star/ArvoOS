@@ -70,8 +70,14 @@ const nextConfig: NextConfig = {
                verilirse ArvoLab şemasını kuran ikinci PGlite'a bağlanır. */
             "@/lib/arvolab-ara-istemci": "./scripts/onizleme/arvolab-ara-istemci.ts",
             /* ArvoAI kriter taslağı (14.12.2026): önizlemede model çağrılmaz,
-               kayıtlı yanıt döner (yalnızca kayıtlı ÜAK belgesi için). */
-            "@/lib/docentlik/arvoai": "./scripts/onizleme/docentlik-arvoai.ts",
+               kayıtlı yanıt döner (yalnızca kayıtlı ÜAK belgesi için).
+               GERÇEK KABUL (15.12.2026): ARVOOS_ONIZLEME_GERCEK_ARVOAI=1 ile
+               derlenen ayrı bir yuvada gerçek modül kalır; anahtar yalnızca o
+               sürecin ortamına verilir. Eskiden önizlemede gerçek çıkarımı
+               sınamanın hiçbir yolu yoktu, bütün kabuller kayıtla koşuyordu. */
+            ...(process.env.ARVOOS_ONIZLEME_GERCEK_ARVOAI === "1"
+              ? {}
+              : { "@/lib/docentlik/arvoai": "./scripts/onizleme/docentlik-arvoai.ts" }),
           },
         },
       }
