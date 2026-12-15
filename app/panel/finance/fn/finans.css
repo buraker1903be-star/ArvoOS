@@ -52,7 +52,10 @@
 /* Telefonda dokunma alanı 44 px; görünen simge aynı kalır, satır yüksekliği değişmez. */
 @media (pointer:coarse){.fn-sayi-bilgi::before{content:"";position:absolute;inset:-12px}}
 .panel-root .fn-sayi-bilgi-kutu{position:fixed;inset:auto;top:var(--bilgi-y,0);left:var(--bilgi-x,0);box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));margin:0;padding:10px 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:6px;background:var(--surface-raised,var(--surface));box-shadow:var(--shadow-lg);color:var(--ink);font-size:var(--os5-fs-meta,12px);line-height:1.4}
-.panel-root .fn-sayi-bilgi-kutu:popover-open{display:grid;gap:8px}
+/* Yükseklik açıkça auto ve yerleşim flex: WebKit'te (Safari öykünmesi) popover'ın varsayılan
+   height:fit-content'i grid ile ekran boyunu alıyordu — balon 900 px uzayıp satırları dağıtıyordu. */
+.panel-root .fn-sayi-bilgi-kutu{height:auto;max-height:calc(100vh - 16px);overflow:auto}
+.panel-root .fn-sayi-bilgi-kutu:popover-open{display:flex;flex-direction:column;gap:8px}
 .fn-sayi-bilgi-kutu p{display:grid;gap:1px;margin:0}
 .fn-sayi-bilgi-kutu b{color:var(--muted);font-weight:600}
 .fn-sayi-bilgi-kutu span{font-variant-numeric:tabular-nums}
