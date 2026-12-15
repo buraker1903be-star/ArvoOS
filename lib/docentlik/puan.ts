@@ -30,6 +30,15 @@ export type Olcut =
   | { tur: "doktora_sonrasi"; asgari: number }
   | { tur: "madde"; madde: string; asgari: number; donem?: "tum" | "sonra" }
   | { tur: "yayin_sayisi"; asgari: number; donem?: "tum" | "sonra"; suzgec: YayinSuzgeci }
+  /*
+    Süzülen yayınların SAYILAN puanlarının toplamı (15.12.2026). Eğitim
+    Bilimleri Tablo 1, madde 1: "doktora ünvanının alınmasından sonra, a
+    bendinden Q1, Q2 veya Q3 dergilerde yayımlanmış makalelerden en az 30
+    puan". Eskiden yalnızca maddenin TOPLAMI (madde) ya da yayın SAYISI
+    (yayin_sayisi) ölçülebiliyordu; bentin bir alt kümesinden puan şartı
+    motorda yoktu. Puan, ortak yazarlık payı uygulanmış puandır.
+  */
+  | { tur: "yayin_puani"; asgari: number; donem?: "tum" | "sonra"; suzgec: YayinSuzgeci }
   | { tur: "dil"; asgari: number }
   | { tur: "doktora_unvani" }
   | { tur: "ve"; olcutler: Olcut[] }
@@ -41,6 +50,8 @@ export type YayinSuzgeci = {
   q?: string[];
   baslica?: boolean;
   tek_yazar?: boolean;
+  /** Yayın türü (ör. madde 3'ün "a–h bentleri": bildiriler hariç). */
+  turler?: YayinTuru[];
 };
 
 /**
@@ -54,7 +65,51 @@ export type YayinSuzgeci = {
   (tablo sütunu kaymış, iki okuma mümkün) nedenini buraya yazar. Böyle
   bir kural uzman incelemesine düşer; "doğrulandı" sayılmaz.
 */
-export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string; belirsiz?: string };
+export type Kaynak = { url: string; sayfa: number; bent?: string; alinti?: string; belirsiz?: string; celiski?: string; sayfa_duzeltildi?: number };
+
+/*
+  `sayfa_duzeltildi` (15.12.2026, ArvoLab kaynak sohbetindeki sayfa
+  düzeltmesinin karşılığı): ArvoAI alıntıyı yanlış sayfaya bağladıysa ve
+  alıntı belgenin BAŞKA bir sayfasında birebir geçiyorsa sayfa düzeltilir,
+  ArvoAI'nın yazdığı sayfa burada kalır ve ekranda görünür. Alıntı hiçbir
+  sayfada yoksa düzeltilmez (uydurma alıntı uyuşmazlık olarak kalır).
+*/
+
+/*
+  `celiski` (15.12.2026): ArvoAI ya da uzman aynı kuralın belgede iki
+  farklı değerle geçtiğini gördüyse (ör. iki PDF'te farklı puan) nedeni
+  buraya yazılır. Belirsiz gibi uzman incelemesine düşer; çözülmeden set
+  onaylanmaz.
+*/
+
+/**
+  Puan motorunun HESAPLAYAMADIĞI ama belgede bulunan kural (15.12.2026).
+  Örnek: "ikinci danışman puanın yarısını alır", "yabancı uyruklu adaylar
+  için TR Dizin koşulu yerine…". Eskiden ArvoAI bunları ya hiç yazmıyor
+  ya da desteklenen bir kurala zorla benzetiyordu: set "tam" görünüp
+  sessizce yanlış puanlıyordu. Artık ayrı listelenir ve uzman açıkça
+  çözene kadar (elle değerlendirilir / kapsam dışı) set onaylanamaz.
+*/
+export type DesteklenmeyenKural = {
+  kod: string;
+  ad: string;
+  aciklama: string;
+  kaynak?: Kaynak;
+  cozum?: { karar: "elle" | "kapsam_disi"; notu: string; ad?: string | null; at?: string | null };
+};
+
+/**
+  Tablonun genel kuralları (15.12.2026): sayısı olmayan ama hesabı
+  belirleyen cümleler. Kaynakla saklanır ve motor uygular:
+    - tez_yayinlari: lisansüstü tezden üretilen yayın YALNIZCA bu maddede
+      puanlanır, tezden olmayan yayın bu maddede puanlanmaz;
+    - tek_bolum: her çalışma tabloda tek bölümde puanlanır (motor her
+      yayını ilk eşleşen tek satıra koyar; kural kaynağıyla görünür olsun).
+*/
+export type GenelKurallar = {
+  tez_yayinlari?: { madde: string; kaynak?: Kaynak };
+  tek_bolum?: { kaynak?: Kaynak };
+};
 
 export type KriterKurallari = {
   /** Setin hazırlandığı resmî belge (yalnızca gösterim). */
@@ -80,6 +135,10 @@ export type KriterKurallari = {
   faaliyetler: { alan: FaaliyetAlani | "ders_yariyil" | "h5" | "yurtdisi"; madde: string; puan: number; blok?: number; kaynak?: Kaynak }[];
   /** Doktora sonrası puana katılmayan maddeler (ör. lisansüstü tezden üretilen yayın). */
   doktora_sonrasi_haric?: string[];
+  /** doktora_sonrasi_haric'in belgedeki yeri (15.12.2026). */
+  doktora_sonrasi_haric_kaynak?: Kaynak;
+  genel?: GenelKurallar;
+  desteklenmeyen?: DesteklenmeyenKural[];
   kosullar: { kod: string; ad: string; aciklama: string; olcut: Olcut; eylem?: string; kaynak?: Kaynak }[];
 };
 
@@ -140,8 +199,11 @@ export function paylasimKatsayisi(kural: KriterKurallari["ortak_yazarlik"], y: A
 }
 
 export function yayinSiniflandir(kurallar: KriterKurallari, y: AdayYayini) {
+  /* Tez yayını kuralı (15.12.2026): satırın tezden işareti eksik olsa da tez yayını yalnızca kendi maddesinde puanlanır. */
+  const tezMaddesi = kurallar.genel?.tez_yayinlari?.madde;
   return kurallar.yayin_puanlari.find((r) =>
-    r.turler.includes(y.tur)
+    (tezMaddesi === undefined || (r.madde === tezMaddesi) === Boolean(y.tezden))
+    && r.turler.includes(y.tur)
     && r.indeksler.includes(y.indeks)
     && (r.q === undefined || r.q.includes(y.q))
     && (r.tezden === undefined || r.tezden === y.tezden)) ?? null;
@@ -153,6 +215,7 @@ function yayinSuzgecindenGecer(s: YayinSuzgeci, y: AdayYayini, sonuc: YayinSonuc
   if (s.q && !s.q.includes(y.q)) return false;
   if (s.baslica && !baslicaYazarMi(y)) return false;
   if (s.tek_yazar && y.yazar_sayisi > 1) return false;
+  if (s.turler && !s.turler.includes(y.tur)) return false;
   return true;
 }
 
@@ -180,6 +243,11 @@ function olcutDegerlendir(o: Olcut, b: Baglam): { tamam: boolean; mevcut: string
     case "yayin_sayisi": {
       const sayi = b.yayinlar.filter(({ y, s }) => s.sayildi && s.madde && (o.donem === "tum" || s.doktoraSonrasi === true) && yayinSuzgecindenGecer(o.suzgec, y, s)).length;
       return { tamam: sayi >= o.asgari, mevcut: `${sayi} yayın`, eksik: sayi >= o.asgari ? null : `${o.asgari - sayi} yayın` };
+    }
+    case "yayin_puani": {
+      const toplam = yuvarla(b.yayinlar.filter(({ y, s }) => s.sayildi && s.madde && (o.donem === "tum" || s.doktoraSonrasi === true) && yayinSuzgecindenGecer(o.suzgec, y, s))
+        .reduce((t, { s }) => t + s.puan, 0));
+      return { tamam: toplam >= o.asgari, mevcut: `${puanYazisi(toplam)} puan`, eksik: toplam >= o.asgari ? null : `${puanYazisi(yuvarla(o.asgari - toplam))} puan` };
     }
     case "dil": {
       const d = b.beyan.dil;
@@ -334,6 +402,15 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
   if (!o.atif || !kodlar.has(o.atif.madde)) hatalar.push("atif.madde bilinmeyen bir madde.");
   for (const f of o.faaliyetler ?? []) if (!kodlar.has(f?.madde)) hatalar.push(`faaliyetler: bilinmeyen madde "${f?.madde}".`);
   if (!Array.isArray(o.kosullar)) hatalar.push("kosullar listesi yok.");
+  if (o.genel?.tez_yayinlari && !kodlar.has(o.genel.tez_yayinlari.madde)) hatalar.push(`genel.tez_yayinlari: bilinmeyen madde "${o.genel.tez_yayinlari.madde}".`);
+  for (const h of o.doktora_sonrasi_haric ?? []) if (!kodlar.has(h)) hatalar.push(`doktora_sonrasi_haric: bilinmeyen madde "${h}".`);
+  if (o.desteklenmeyen !== undefined && !Array.isArray(o.desteklenmeyen)) hatalar.push("desteklenmeyen bir liste olmalı.");
+  const dKodlar = new Set<string>();
+  for (const d of o.desteklenmeyen ?? []) {
+    if (!d?.kod || typeof d.kod !== "string") hatalar.push("desteklenmeyen: kodsuz kural.");
+    else if (dKodlar.has(d.kod)) hatalar.push(`desteklenmeyen: "${d.kod}" iki kez.`);
+    else dKodlar.add(d.kod);
+  }
   return { kurallar: hatalar.length ? null : (o as KriterKurallari), hatalar };
 }
 

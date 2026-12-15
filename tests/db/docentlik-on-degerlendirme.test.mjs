@@ -375,10 +375,11 @@ describe("doçentlik ön değerlendirme", () => {
     await rol(db, "postgres");
     assert.equal((await tek(`select durum from public.docentlik_kriter_setleri where id=$1`, [set])).durum, "dogrulandi");
   }));
-  test("onay için her kural PDF sayfasında geçen alıntıya bağlı; belgeyi yalnızca yönetici yükler", () => islem(db, async () => {
+  test("onay için her kural PDF sayfasında geçen alıntıya bağlı; belgeyi personel yükler, operasyoncu yükleyemez", () => islem(db, async () => {
     await tohum();
-    await rol(db, "authenticated", SEF);
-    await reddedilir(db, `select public.docentlik_kriter_belgesi_kaydet($1,$2,'ÜAK','${"a".repeat(64)}','["x"]'::jsonb)`, [KURUM, BELGE], /yalnızca yönetici/);
+    // 15.12.2026 (20261215090859): PDF'i personel yükler (eskiden yalnızca yönetici); operasyoncu yükleyemez.
+    await rol(db, "authenticated", OPS);
+    await reddedilir(db, `select public.docentlik_kriter_belgesi_kaydet($1,$2,'ÜAK','${"a".repeat(64)}','["x"]'::jsonb)`, [KURUM, BELGE], /yalnızca kurum personeli/);
     await rol(db, "authenticated", SAHIP);
     await reddedilir(db, `select public.docentlik_kriter_belgesi_kaydet($1,$2,'ÜAK','${"a".repeat(64)}','[1]'::jsonb)`, [KURUM, BELGE], /metin listesi/);
     await db.query(`select public.docentlik_kriter_uzmani_ata($1,$2,true)`, [KURUM, SAHIP]);

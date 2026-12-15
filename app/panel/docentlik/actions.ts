@@ -129,7 +129,7 @@ async function kriterTaslagiKaydet__impl(formData: FormData): Promise<void> {
     p_donem_belgesi_url: belge || null,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/panel/docentlik");
+  revalidatePath("/panel/docentlik", "layout"); // inceleme sayfası (/panel/docentlik/kriter/[id]) da tazelensin
 }
 export async function kriterTaslagiKaydet(formData: FormData) {
   return runPanelAction(() => kriterTaslagiKaydet__impl(formData), "Kriter seti taslak olarak kaydedildi; ön puanda kullanılması için yetkili uzman onaylamalı");
@@ -190,7 +190,7 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
     p_id: id, p_kaynak_adi: kaynak, p_kaynak_url: url, p_kaynak_tarihi: tarih, p_notu: metin(formData, "notu", 1000) || null,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/panel/docentlik");
+  revalidatePath("/panel/docentlik", "layout"); // inceleme sayfası (/panel/docentlik/kriter/[id]) da tazelensin
 }
 export async function kriterSetiniDogrula(formData: FormData) {
   return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır");
@@ -219,7 +219,7 @@ async function kuralIncele__impl(formData: FormData): Promise<void> {
   if (karar === "uyusmaz" && notu.length < 3) throw new Error("Uyuşmazlığın nedenini yazın (belgede ne yazıyor?).");
   const { error } = await supabase.rpc("docentlik_kriter_kurali_incele", { p_id: id, p_yerler: yerler, p_karar: karar, p_notu: notu || null });
   if (error) throw new Error(error.message);
-  revalidatePath("/panel/docentlik");
+  revalidatePath("/panel/docentlik", "layout"); // inceleme sayfası (/panel/docentlik/kriter/[id]) da tazelensin
   await flashSuccess(karar === "sil" ? "İnceleme kararı geri alındı"
     : karar === "uygun" ? (yerler.length > 1 ? `${yerler.length} kural uygun işaretlendi` : "Kural uygun işaretlendi")
     : "Kural uyuşmazlık olarak işaretlendi; düzeltilmiş yeni taslak gerekir");
@@ -236,7 +236,7 @@ async function kriterUzmaniAta__impl(formData: FormData): Promise<void> {
   const ata = formData.get("islem") !== "kaldir";
   const { error } = await supabase.rpc("docentlik_kriter_uzmani_ata", { p_organization: membership.organization_id, p_user: kisi, p_ata: ata });
   if (error) throw new Error(error.message);
-  revalidatePath("/panel/docentlik");
+  revalidatePath("/panel/docentlik", "layout"); // inceleme sayfası (/panel/docentlik/kriter/[id]) da tazelensin
   await flashSuccess(ata ? "Kriter onay uzmanı atandı" : "Kriter onay uzmanlığı kaldırıldı");
 }
 export async function kriterUzmaniAta(formData: FormData) {

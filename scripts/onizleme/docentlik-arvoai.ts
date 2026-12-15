@@ -12,9 +12,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type ArvoaiBelgesi = { url: string; ad: string; sha256: string; sayfalar: string[] };
-export type ArvoaiSonucu = { kurallar: unknown; saglayici: string; model: string | null };
+export type ArvoaiKimligi = { temel_alan: string | null; tablo_no: number | null; donem: string | null; donem_alinti: string | null };
+export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null };
 
-type Kayit = { belgeler: { url: string; sha256: string }[]; kurallar: unknown };
+type Kayit = { belgeler: { url: string; sha256: string }[]; kimlik?: ArvoaiKimligi; kurallar: unknown };
+
+/*
+  15.12.2026: kayıtlar birden çok (Sağlık Tablo 10, Eğitim Tablo 1 ve
+  onun TEST KOPYASI); yüklenen PDF'in sha256'sına göre seçilir. Eskiden
+  tek kayıt vardı ve temel alan "Sağlık Bilimleri"ne sabitti.
+*/
+const KAYITLAR = ["docentlik-arvoai-kaydi.json", "docentlik-arvoai-egitim.json", "docentlik-arvoai-egitim-test-kopya.json"];
 
 export function arvoaiDurumu(): { acik: boolean; saglayici: string; neden: string | null } {
   return { acik: true, saglayici: "ArvoAI · önizleme kaydı", neden: null };
@@ -24,23 +32,24 @@ export function jsonNesnesi(metin: string): unknown {
   return JSON.parse(metin);
 }
 
-export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: ArvoaiBelgesi[] }): Promise<ArvoaiSonucu> {
-  const kayit = JSON.parse(readFileSync(join(/* turbopackIgnore: true */ process.cwd(), "tests/fixtures/docentlik-arvoai-kaydi.json"), "utf8")) as Kayit;
+export function kimlikOku(v: unknown): ArvoaiKimligi | null {
+  return (v as ArvoaiKimligi | null) ?? null;
+}
+
+export async function kriterTaslagiCikar(girdi: { temelAlan: string | null; belgeler: ArvoaiBelgesi[] }): Promise<ArvoaiSonucu> {
   const yuklenen = new Set(girdi.belgeler.map((b) => b.sha256));
-  if (!kayit.belgeler.some((b) => yuklenen.has(b.sha256))) {
-    throw new Error("Önizlemede ArvoAI çağrılmaz; yalnızca kayıtlı ÜAK belgesi (Tablo 10 · Sağlık Bilimleri) okunabilir.");
-  }
-  if (girdi.temelAlan !== "Sağlık Bilimleri") throw new Error("Önizleme kaydı yalnızca Sağlık Bilimleri temel alanı için.");
+  const kayit = KAYITLAR.map((ad) => JSON.parse(readFileSync(join(/* turbopackIgnore: true */ process.cwd(), "tests/fixtures", ad), "utf8")) as Kayit)
+    .find((k) => k.belgeler.some((b) => yuklenen.has(b.sha256)));
+  if (!kayit) throw new Error("Önizlemede ArvoAI çağrılmaz; yalnızca kayıtlı ÜAK belgeleri (Sağlık Tablo 10, Eğitim Tablo 1 ve test kopyası) okunabilir.");
   /*
-    "Belirsiz" işaretinin akışı önizlemede görünsün diye (14.12.2026) kayıttaki
-    h-indeksi kuralına bir örnek işaret eklenir; metni önizleme örneği olduğunu
-    söyler, ArvoAI'nın gerçek bir okuması gibi sunulmaz. Kural uzman
-    incelemesine düşer; uzman "uygun" deyince kapanır.
+    "Belirsiz" işaretinin akışı önizlemede görünsün diye (14.12.2026) Sağlık
+    kaydındaki h-indeksi kuralına bir örnek işaret eklenir; metni önizleme
+    örneği olduğunu söyler, ArvoAI'nın gerçek bir okuması gibi sunulmaz.
   */
   const kurallar = structuredClone(kayit.kurallar) as { faaliyetler?: { alan: string; kaynak?: { belirsiz?: string } }[] };
-  const h5 = kurallar.faaliyetler?.find((f) => f.alan === "h5");
+  const h5 = kayit.kimlik ? undefined : kurallar.faaliyetler?.find((f) => f.alan === "h5");
   if (h5?.kaynak) h5.kaynak.belirsiz = "Önizleme örneği: tablodaki puan sütunu bu satırda iki satıra bölünmüş; uzman sayfayla karşılaştırmalı.";
-  return { kurallar, saglayici: "ArvoAI · önizleme kaydı", model: null };
+  return { kurallar, kimlik: kayit.kimlik ?? null, saglayici: "ArvoAI · önizleme kaydı (elle hazırlanmış örnek kurallar)", model: null };
 }
 
 /* Ek soru taslağı önizlemede ÇAĞRILMAZ: kayıtlı bir yanıt yok ve sahte bir "ArvoAI yazdı" üretilmez. */

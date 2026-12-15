@@ -18,6 +18,7 @@ describe("kriter kaynak denetimi", () => {
   test("ArvoAI kaydı: 74 kuralın hepsi sayfasında, sayıları alıntıda; resmî taslak aynı kurallar", () => {
     assert.deepEqual(kurallariDenetle(kurallar()).hatalar, []);
     const d = kaynaklariDenetle(kurallar(), belgeler);
+    // 74: bu kayıtta "hariç" listesinin kaynağı yok, ayrı kural sayılmaz (kaynak-denetimi.ts → haric).
     assert.equal(d.sonuclar.length, 74);
     assert.deepEqual(d.sonuclar.filter((s) => s.durum !== "tamam").map((s) => s.yer), []);
     assert.deepEqual(resmi, kayit.kurallar);

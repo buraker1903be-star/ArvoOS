@@ -34,6 +34,24 @@ export function kurallarinKaynaklari(k: KriterKurallari): KuralYeri[] {
   }
   for (const [ad, tavan] of Object.entries(k.grup_tavanlari ?? {})) out.push({ yer: `grup:${ad}`, etiket: `Alt tavan (${ad})`, kaynak: k.grup_tavan_kaynaklari?.[ad], sayilar: [tavan] });
   for (const c of k.kosullar ?? []) out.push({ yer: `kosul:${c.kod}`, etiket: c.ad, kaynak: c.kaynak, sayilar: olcutSayilari(c.olcut) });
+  /*
+    15.12.2026: sayısız genel kurallar ve motorun hesaplamadığı kurallar da
+    kaynaklı birer satır. Eskiden "tez yayını yalnız 3. maddede", "her eser
+    tek bölümde" ve "doktora sonrası puana 3. madde girmez" kuralları
+    kurallarda vardı ama hiçbir sayfaya bağlanmıyordu; uzman onları
+    belgeyle karşılaştıramıyordu.
+  */
+  /*
+    "Hariç" kuralı (15.12.2026) kaynağıyla ayrı bir kural; ama yalnızca
+    kaynağı yazılmışsa ya da set PDF'ten çıkarıldıysa (cikarim). Elle
+    hazırlanmış eski setlerde (Sağlık resmî taslağı) liste kaynaksız
+    duruyordu: onları birden "kaynağı eksik" yapıp onayı kapatmamak için.
+    PDF'ten gelen sette kaynak eksikse kural işaretli görünür.
+  */
+  if (k.doktora_sonrasi_haric?.length && (k.doktora_sonrasi_haric_kaynak || k.cikarim)) out.push({ yer: "haric", etiket: `Doktora sonrası puana katılmaz: ${k.doktora_sonrasi_haric.join(", ")}`, kaynak: k.doktora_sonrasi_haric_kaynak, sayilar: [] });
+  if (k.genel?.tez_yayinlari) out.push({ yer: "genel:tez_yayinlari", etiket: "Tez yayınları yalnızca kendi maddesinde", kaynak: k.genel.tez_yayinlari.kaynak, sayilar: [] });
+  if (k.genel?.tek_bolum) out.push({ yer: "genel:tek_bolum", etiket: "Her çalışma tek bölümde puanlanır", kaynak: k.genel.tek_bolum.kaynak, sayilar: [] });
+  for (const d of k.desteklenmeyen ?? []) out.push({ yer: `destek:${d.kod}`, etiket: d.ad, kaynak: d.kaynak, sayilar: [] });
   return out;
 }
 
@@ -88,6 +106,13 @@ export function sayiGeciyor(alinti: string, n: number): boolean {
     // Başka bir sayının parçası olmasın ("2020" içindeki "20", "10.5" içindeki "10" değil).
     if (new RegExp(`(^|[^0-9.,])${kacis}(?![0-9]|[.,][0-9])`).test(metin)) return true;
   }
+  /*
+    "biri" (= içlerinden bir tanesi) 1'dir: Eğitim Bilimleri Tablo 1,
+    madde 2 "biri a bendinden olmak üzere en az iki yayın". Eskiden "bir"
+    ek almadığı için ("birlikte" yanlış eşleşmesin) bu alıntı "1 geçmiyor"
+    diye reddediliyordu. Yalnızca tam sözcük "biri".
+  */
+  if (n === 1 && /(^|[^\p{L}])biri([^\p{L}]|$)/u.test(metin.toLocaleLowerCase("tr"))) return true;
   const s = sayiSozcugu(n);
   if (!s) return false;
   // Ek alabilir ("ikisinde", "üçü"); yalnızca "bir" ve "on" ek almaz ("birlikte", "önce" yanlış eşleşmesin).
@@ -144,4 +169,22 @@ export function kaynaklariDenetle(k: KriterKurallari, belgeler: BelgeMetni[]): K
   const sonuclar = kurallarinKaynaklari(k).map((y) => kaynagiDenetle(y, belgeler));
   const tamam = sonuclar.filter((s) => s.durum === "tamam").length;
   return { sonuclar, tamam, sorunlu: sonuclar.length - tamam };
+}
+
+/*
+  Sayfa düzeltmesi (15.12.2026): alıntısı gösterilen sayfada değil de
+  belgenin tek bir başka sayfasında geçen kuralın sayfasını düzeltir;
+  orijinal sayfa kaynak.sayfa_duzeltildi'de kalır. Kurallar yerinde
+  değiştirilir; düzeltilen kural sayısı döner.
+*/
+export function sayfalariDuzelt(k: KriterKurallari, belgeler: BelgeMetni[]): number {
+  let n = 0;
+  for (const y of kurallarinKaynaklari(k)) {
+    const sonuc = kaynagiDenetle(y, belgeler);
+    if (sonuc.durum !== "alinti_sayfada_yok" || !sonuc.bulunduguSayfa || !y.kaynak) continue;
+    y.kaynak.sayfa_duzeltildi = y.kaynak.sayfa;
+    y.kaynak.sayfa = sonuc.bulunduguSayfa;
+    n++;
+  }
+  return n;
 }

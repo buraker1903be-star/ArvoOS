@@ -156,6 +156,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261214201205_docentlik_kural_incelemesi.sql",
   // 15.12.2026: takip portalı girişinin markası alan adı doğrulamasına bağlı (get_public_portal_branding) + koyu zemin için açık renk logo (logo_acik_url). Canlıya UYGULANMADI.
   "20261215071440_portal_giris_markasi.sql",
+  // 15.12.2026: ÜAK PDF'inden personelin taslak yüklemesi (aynı PDF tek taslak), dönem PDF'te yoksa personel doğrulaması, önceki dönem setine bağ, uzmanın formdan kural düzeltmesi (yalnız o kuralın incelemesi sıfırlanır) ve desteklenmeyen kural çözülmeden onay yok. Canlıya UYGULANMADI.
+  "20261215090859_docentlik_pdf_donem_ve_surum.sql",
 ];
 
 /*

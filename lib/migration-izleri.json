@@ -1075,5 +1075,99 @@
         "sutun": "logo_acik_url"
       }
     ]
+  },
+  {
+    "migration": "20261215090859_docentlik_pdf_donem_ve_surum",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_incelemesi_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_pdf_onay_kilidi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_personel_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kisi_adi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_onceki_set"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_belgesi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_pdf_taslagi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_donemi_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_incelemeye_gonder"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_kurali_duzelt"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_pdf_onay_kilidi",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "tablo_no"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "onceki_set_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "kaynak_sha256"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_durumu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_kaniti"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "incelemeye_gonderildi_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "incelemeye_gonderen_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "duzeltmeler"
+      }
+    ]
   }
 ]

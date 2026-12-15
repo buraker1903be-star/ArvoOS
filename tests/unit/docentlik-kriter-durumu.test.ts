@@ -68,7 +68,7 @@ describe("kural kümeleri", () => {
     assert.deepEqual(o, { toplam: 3, dogrulandi: 0, inceleme: 3, uyusmazlik: 0, belirsiz: 1, incelenmemis: 3, eksik: 1 });
     assert.match(onayEngeli(set({}), o)!, /1 kuralın kaynağı eksik/);
     o = dogrulamaOzeti(r.slice(0, 2), { a: { karar: "uygun" } });
-    assert.match(onayEngeli(set({}), o)!, /1 kural uzman incelemesi bekliyor \(1 belirsiz değer\)/);
+    assert.match(onayEngeli(set({}), o)!, /1 kural uzman incelemesi bekliyor \(1 belirsiz ya da çelişkili değer\)/);
     o = dogrulamaOzeti(r.slice(0, 2), { a: { karar: "uygun" }, b: { karar: "uygun" } });
     assert.equal(onayEngeli(set({}), o), null);
     assert.equal(ozetYazisi(o), "2/2 doğrulandı");

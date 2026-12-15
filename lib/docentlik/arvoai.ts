@@ -1,5 +1,6 @@
 import "server-only";
-import { FAALIYET_ALANLARI, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI } from "./beyan";
+import { FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, YAYIN_DURUMLARI, YAYIN_TURLERI } from "./beyan";
+import { sayfaSusunuAyikla } from "./uak-belge";
 
 /*
   ArvoAI · ÜAK PDF'İNDEN KRİTER TASLAĞI (14.12.2026). Yüklenen ÜAK
@@ -26,7 +27,14 @@ import { FAALIYET_ALANLARI, INDEKSLER, YAYIN_DURUMLARI, YAYIN_TURLERI } from "./
 */
 
 export type ArvoaiBelgesi = { url: string; ad: string; sha256: string; sayfalar: string[] };
-export type ArvoaiSonucu = { kurallar: unknown; saglayici: string; model: string | null };
+/*
+  `kimlik` (15.12.2026): modelin belgeden okuduğu temel alan, tablo no ve
+  dönem önerisi. Çağıran bunu PDF metninden deterministik okunanla
+  (lib/docentlik/uak-belge.ts) karşılaştırır; farklıysa çelişki gösterir,
+  dönemi ise modelden ASLA kesin almaz (kanıt alıntısı sayfada yoksa yok sayar).
+*/
+export type ArvoaiKimligi = { temel_alan: string | null; tablo_no: number | null; donem: string | null; donem_alinti: string | null };
+export type ArvoaiSonucu = { kurallar: unknown; kimlik: ArvoaiKimligi | null; saglayici: string; model: string | null };
 
 const MODEL = "claude-opus-5-5";
 const anahtar = () => process.env.ARVOAI_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || "";
@@ -47,8 +55,13 @@ KESİN KURALLAR
 - Alıntı, kuralın sayısını (puan, tavan, asgari) içermeli ve sayfada harfi harfine geçmeli; satır sonlarını tek boşlukla birleştir, başka hiçbir şeyi değiştirme. Sayı başka sayfadaysa (ör. madde tavanı bir sonraki sayfada) o sayfayı göster.
 - Değeri metinden kesin okuyamıyorsan (tablo sütunu kaymış, iki okuma mümkün, sayı belirsiz) kuralı yine yaz ama kaynağına "belirsiz": "kısa neden" ekle; uzman bu satırı ayrıca inceler. Tahminini kesinmiş gibi yazma.
 
+- Belgede aynı kural iki farklı değerle geçiyorsa (ör. iki belge farklı puan veriyor) kuralı yaz ve kaynağına "celiski": "iki değer ve yerleri" ekle.
+- Puan motorunun ifade edemediği kuralları (ör. "ikinci danışman yarısını alır", "yabancı uyruklu adaylar için…", "aynı kitaptan tek bölüm", "kendine atıf sayılmaz", "puan kişi sayısına bölünür") başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla yaz.
+- Belgenin dönemi: yalnızca metinde açıkça yazıyorsa ("2027 Mart Dönemi") "kimlik.donem" alanına "YYYY-03" ya da "YYYY-10" ve "donem_alinti"ye o ifadeyi birebir yaz; yazmıyorsa ikisi de null. Dönem TAHMİN ETME.
+
 ÇIKTI: yalnızca şu biçimde TEK bir JSON nesnesi, başka hiçbir metin yazma:
 {
+ "kimlik": {"temel_alan": "${TEMEL_ALANLAR.join(" | ")}" ya da null, "tablo_no": 1, "donem": "2027-03" ya da null, "donem_alinti": "…" ya da null},
  "maddeler": [{"kod":"m1","ad":"1. Uluslararası makale","tavan":null|sayı,"kaynak":{…},"not":"isteğe bağlı kısa not"}],
  "yayin_puanlari": [{"madde":"m1","puan":30,"ad":"SCIE/SSCI Q1 makale","turler":[yayın türleri],"indeksler":[indeksler],"q":["1"] (yalnızca Q dilimli satırlarda),"tezden":true (yalnızca tezden üretilmiş yayın maddesinde),"grup":"m3_gh" (yalnızca alt tavanlı bentlerde),"kaynak":{…}}],
  "grup_tavanlari": {"m3_gh": 5},
@@ -58,9 +71,12 @@ KESİN KURALLAR
  "atif": {"madde":"m5","wos":3,"scopus":3,"bkci":2,"trd":2,"diger":1,"kaynak":{…}},
  "faaliyetler": [{"alan":"doktora_tez","madde":"m6","puan":5,"kaynak":{…}}, {"alan":"ders_yariyil","madde":"m9","puan":2,"blok":4,"kaynak":{…}}],
  "doktora_sonrasi_haric": ["m3"],
+ "doktora_sonrasi_haric_kaynak": {…kaynak},
+ "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}},
+ "desteklenmeyen": [{"kod":"m6_es","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
  "kosullar": [{"kod":"K1","ad":"kısa ad","aciklama":"tek cümle","olcut":ÖLÇÜT,"eylem":"adaya kısa öneri","kaynak":{…}}]
 }
-ÖLÇÜT biçimleri: {"tur":"toplam","asgari":100} · {"tur":"doktora_sonrasi","asgari":90} · {"tur":"madde","madde":"m5","asgari":5,"donem":"sonra"|"tum"} · {"tur":"yayin_sayisi","asgari":3,"donem":"sonra"|"tum","suzgec":{"maddeler":["m1"],"indeksler":["scie"],"baslica":true}} · {"tur":"dil","asgari":55} · {"tur":"doktora_unvani"} · {"tur":"ve"|"veya","olcutler":[ÖLÇÜT,…]}
+ÖLÇÜT biçimleri: {"tur":"toplam","asgari":100} · {"tur":"doktora_sonrasi","asgari":90} · {"tur":"madde","madde":"m5","asgari":5,"donem":"sonra"|"tum"} · {"tur":"yayin_sayisi","asgari":3,"donem":"sonra"|"tum","suzgec":{"maddeler":["m1"],"indeksler":["scie"],"q":["1","2"],"turler":["mak"],"baslica":true}} · {"tur":"yayin_puani","asgari":30,"donem":"sonra","suzgec":{…aynı süzgeç}} (süzülen yayınların puan toplamı) · {"tur":"dil","asgari":55} · {"tur":"doktora_unvani"} · {"tur":"ve"|"veya","olcutler":[ÖLÇÜT,…]}
 
 İZİNLİ DEĞERLER
 - Yayın türleri: ${liste(YAYIN_TURLERI)}
@@ -69,10 +85,10 @@ KESİN KURALLAR
 - Faaliyet alanları: ${liste(FAALIYET_ALANLARI)}, ders_yariyil (dönemlik programda ders, blok: kaç yarıyıl), h5 (h-indeksi en az 5), yurtdisi (yurt dışı araştırma)
 Madde kodları m1, m2, … belgedeki madde numarasıyla; koşul kodları K1, K2, ….`;
 
-function kullaniciMetni(temelAlan: string, belgeler: ArvoaiBelgesi[]): string {
+function kullaniciMetni(temelAlan: string | null, belgeler: ArvoaiBelgesi[]): string {
   const govde = belgeler.map((b, i) =>
-    `=== BELGE ${i + 1}: ${b.ad} · url: ${b.url} ===\n` + b.sayfalar.map((s, j) => `--- SAYFA ${j + 1} ---\n${s}`).join("\n")).join("\n\n");
-  return `Temel alan: ${temelAlan}\n\nAşağıdaki belgelerden kriter setini çıkar. Genel başvuru şartları (doktora unvanı, yabancı dil) kılavuzda olabilir; o kuralların kaynağı kılavuzun adresi olsun.\n\n${govde}`;
+    `=== BELGE ${i + 1}: ${b.ad} · url: ${b.url} ===\n` + b.sayfalar.map((s, j) => `--- SAYFA ${j + 1} ---\n${sayfaSusunuAyikla(s)}`).join("\n")).join("\n\n");
+  return `${temelAlan ? `Temel alan (PDF başlığından okundu): ${temelAlan}` : "Temel alan: belgeden oku"}\n\nAşağıdaki belgelerden kriter setini çıkar. Genel başvuru şartları (doktora unvanı, yabancı dil) kılavuzda olabilir; o kuralların kaynağı kılavuzun adresi olsun.\n\n${govde}`;
 }
 
 /* Yanıttaki ilk JSON nesnesi: model talimata rağmen başa/sona cümle eklerse diye. */
@@ -86,7 +102,18 @@ export function jsonNesnesi(metin: string): unknown {
   }
 }
 
-export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: ArvoaiBelgesi[] }): Promise<ArvoaiSonucu> {
+/* Modelin kimlik önerisi: tanınmayan değer null'a düşer (sessizce başka alana eşlenmez). */
+export function kimlikOku(v: unknown): ArvoaiKimligi | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const alan = typeof o.temel_alan === "string" && (TEMEL_ALANLAR as readonly string[]).includes(o.temel_alan) ? o.temel_alan : null;
+  const tablo = typeof o.tablo_no === "number" && Number.isInteger(o.tablo_no) && o.tablo_no > 0 && o.tablo_no < 40 ? o.tablo_no : null;
+  const donem = typeof o.donem === "string" && /^\d{4}-(03|10)$/.test(o.donem) ? o.donem : null;
+  const alinti = typeof o.donem_alinti === "string" && o.donem_alinti.trim() ? o.donem_alinti.trim().slice(0, 200) : null;
+  return { temel_alan: alan, tablo_no: tablo, donem: donem && alinti ? donem : null, donem_alinti: donem ? alinti : null };
+}
+
+export async function kriterTaslagiCikar(girdi: { temelAlan: string | null; belgeler: ArvoaiBelgesi[] }): Promise<ArvoaiSonucu> {
   const key = anahtar();
   if (!key) throw new Error(arvoaiDurumu().neden!);
   const yanit = await fetch("https://api.anthropic.com/v1/messages", {
@@ -116,7 +143,9 @@ export async function kriterTaslagiCikar(girdi: { temelAlan: string; belgeler: A
   if (govde?.stop_reason === "refusal") throw new Error("ArvoAI bu belgeyi işlemeyi reddetti; taslağı elle girin.");
   if (govde?.stop_reason === "max_tokens") throw new Error("ArvoAI yanıtı uzunluk sınırında kesildi; belgeyi bölerek yükleyin.");
   const metin = (govde?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
-  return { kurallar: jsonNesnesi(metin), saglayici: `ArvoAI · ${govde?.model ?? MODEL}`, model: govde?.model ?? MODEL };
+  const json = jsonNesnesi(metin) as Record<string, unknown>;
+  const { kimlik, ...kurallar } = json;
+  return { kurallar, kimlik: kimlikOku(kimlik), saglayici: `ArvoAI · ${govde?.model ?? MODEL}`, model: govde?.model ?? MODEL };
 }
 
 /*

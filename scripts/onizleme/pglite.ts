@@ -109,6 +109,7 @@ async function kur(): Promise<Pg> {
       readFileSync(join(process.cwd(), "tests/fixtures/docentlik-saglik-kurallari.json"), "utf8"),
       readFileSync(join(process.cwd(), "lib/docentlik/resmi/saglik-bilimleri.json"), "utf8"),
       readFileSync(join(process.cwd(), "tests/fixtures/docentlik-ornek-beyan.json"), "utf8"),
+      readFileSync(join(process.cwd(), "tests/fixtures/docentlik-ornek-beyan-egitim.json"), "utf8"),
     ));
   }
   /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
@@ -2305,7 +2306,8 @@ const AYDINLATMA_TOHUMU = JSON.stringify({
   haklar: "KVKK m.11 uyarınca verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini, silinmesini isteme, itiraz etme ve zararın giderilmesini talep etme haklarına sahipsiniz. Başvuru: kvkk@akademikmerkez.test",
 }).replace(/'/g, "''");
 export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
-function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string): string {
+function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string, egitimBeyanJson: string): string {
+  const egitimBeyan = JSON.stringify(JSON.parse(egitimBeyanJson)).replace(/'/g, "''");
   const kurallar = JSON.stringify(JSON.parse(demoJson)).replace(/'/g, "''");
   const resmi = JSON.stringify(JSON.parse(resmiJson)).replace(/'/g, "''");
   /*
@@ -2403,6 +2405,23 @@ insert into public.docentlik_formlari
 values ('abab7300-0000-4000-8000-000000000003', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d3', 'Dr. Elif Kaya', 'elif.kaya@ornek.test',
   'Sağlık Bilimleri', '2026-10', now() + interval '10 days', '${beyan}'::jsonb, now() - interval '2 days', 'bekleniyor',
   '${AKADEMIK_SATIS}', 'Merve Arslan', now() - interval '4 days', now() - interval '2 days')
+on conflict (id) do nothing;
+-- 15.12.2026: Eğitim Bilimleri adayı (Dr. Can Öztürk, Ekim 2026) teslim etti; Eğitim seti yok → "bekleniyor".
+-- Kabul akışı: Merve ÜAK Tablo 1 PDF'ini yükler → dönemi doğrular → gönderir → Selin onaylar → "Onaylı setle
+-- puanla" → uzman hesabı bent bent. Beyan birim testiyle ORTAK fikstürde (docentlik-ornek-beyan-egitim.json).
+insert into public.crm_opportunities
+  (id, organization_id, title, customer_name, contact_phone, contact_email, stage, estimated_value, probability,
+   source, assigned_employee_id, created_by, created_at, updated_at, request_details)
+values ('abab2000-0000-4000-8000-0000000000d6', '${AKADEMIK}', 'Doçentlik ön değerlendirme · Eğitim Bilimleri', 'Dr. Can Öztürk', '0532 700 10 06', 'can.ozturk@ornek.test',
+   'pre_review', 0, 40, 'Referans', 'abab1000-0000-4000-8000-000000000012', '${AKADEMIK_SATIS}', now() - interval '3 days', now(),
+   '{"service_type":"Doçentlik danışmanlığı"}'::jsonb)
+on conflict (id) do nothing;
+insert into public.docentlik_formlari
+  (id, organization_id, opportunity_id, aday_ad, aday_eposta, temel_alan, donem, son_gecerlilik,
+   teslim, teslim_at, kriter_durumu, olusturan_user_id, olusturan_ad, created_at, updated_at)
+values ('abab7300-0000-4000-8000-000000000006', '${AKADEMIK}', 'abab2000-0000-4000-8000-0000000000d6', 'Dr. Can Öztürk', 'can.ozturk@ornek.test',
+  'Eğitim Bilimleri', '2026-10', now() + interval '10 days', '${egitimBeyan}'::jsonb, now() - interval '1 day', 'bekleniyor',
+  '${AKADEMIK_SATIS}', 'Merve Arslan', now() - interval '3 days', now() - interval '1 day')
 on conflict (id) do nothing;
 `;
 }

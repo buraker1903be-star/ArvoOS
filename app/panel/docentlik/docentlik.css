@@ -306,3 +306,12 @@
 .dct-kvkk-oku { display: grid; gap: 10px; max-width: 820px; }
 .dct-kvkk-oku b { font-size: var(--os5-fs-govde); }
 .dct-kvkk-oku p { margin: 2px 0 0; white-space: pre-line; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.5; }
+
+/* Kural satırındaki düzeltme formu (kriter-setleri.tsx → DuzeltFormu; liste çekmecesi de inceleme sayfası da kullanır) ve sayfa düzeltme izi. */
+.dct-duzelt-form { min-width: 260px; }
+.dct-duzelt-ikili { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
+.dct-sayfa-duzeltildi { display: block; color: var(--muted); font-size: 11px; }
+.dct-belirsiz[data-tur="celiski"] { color: var(--os5-uyari); }
+.dct-pdf-dosyalar { display: grid; gap: var(--os5-alan-aralik, 14px); }
+
+@media (max-width: 760px) { .dct-duzelt-form { min-width: 0; } }

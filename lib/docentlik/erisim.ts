@@ -78,8 +78,11 @@ export type KriterSetiSatiri = {
   dogrulayan_ad: string | null; dogrulama_at: string | null; dogrulama_notu: string | null; created_at: string;
   /** Kural kural uzman incelemesi (20261214201205): yer → karar. Okurken lib/docentlik/kriter-durumu → incelemeleriOku. */
   kural_incelemeleri: unknown;
+  /* PDF'ten taslak (20261215090859): tablo no, PDF özeti, dönemin nereden geldiği, önceki dönem seti, personelin gönderimi, uzman düzeltmeleri. */
+  tablo_no: number | null; kaynak_sha256: string | null; donem_durumu: "pdf" | "dogrulanacak" | "dogrulandi" | null; donem_kaniti: unknown;
+  onceki_set_id: string | null; incelemeye_gonderildi_at: string | null; incelemeye_gonderen_ad: string | null; duzeltmeler: unknown;
 };
-export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,tur,donem_belgesi_url,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at,kural_incelemeleri";
+export const KRITER_SUTUNLARI = "id,temel_alan,donem,surum,ad,kurallar,durum,tur,donem_belgesi_url,kaynak_adi,kaynak_url,kaynak_tarihi,dogrulayan_ad,dogrulama_at,dogrulama_notu,created_at,kural_incelemeleri,tablo_no,kaynak_sha256,donem_durumu,donem_kaniti,onceki_set_id,incelemeye_gonderildi_at,incelemeye_gonderen_ad,duzeltmeler";
 
 /* Demo setin ekrandaki adı: örnek tablo hiçbir yerde resmî kriter gibi görünmesin. */
 export const DEMO_ETIKETI = "Demo · Resmî doğrulama bekliyor";

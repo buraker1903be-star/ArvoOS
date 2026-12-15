@@ -1,0 +1,1298 @@
+{
+ "aciklama": "ÖNİZLEME KAYDI (15.12.2026): TEST KOPYASI (resmî ÜAK belgesi değil) için örnek kurallar: Q1 30→35, atıf tavanı 10→12, madde 13 b kaldırıldı, madde 7'ye zorunlu 3 puan eklendi. Sürüm farkı ve yeni dönem akışını sınar.",
+ "belgeler": [
+  {
+   "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+   "sha256": "d334b49c761f5c5d9732fa69c316b5329dc6559b15368e8eb77f5c7ef0cd4bb2"
+  }
+ ],
+ "kimlik": {
+  "temel_alan": "Eğitim Bilimleri",
+  "tablo_no": 1,
+  "donem": "2027-03",
+  "donem_alinti": "2027 Mart Dönemi"
+ },
+ "kurallar": {
+  "maddeler": [
+   {
+    "kod": "m1",
+    "ad": "Uluslararası Makale",
+    "tavan": null,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1",
+     "alinti": "1. Uluslararası Makale"
+    }
+   },
+   {
+    "kod": "m2",
+    "ad": "Ulusal Makale",
+    "tavan": null,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2",
+     "alinti": "2. Ulusal Makale"
+    }
+   },
+   {
+    "kod": "m3",
+    "ad": "Lisansüstü Tezlerden Üretilmiş Yayın",
+    "tavan": 20,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3",
+     "alinti": "Bu maddeden en fazla 20 puan alınabilir. Bu maddenin g veya h bentlerinden"
+    }
+   },
+   {
+    "kod": "m4",
+    "ad": "Kitap",
+    "tavan": 20,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4",
+     "alinti": "Bu madde kapsamında en fazla 20 puan alınabilir. Bu maddenin c veya d"
+    },
+    "not": ""
+   },
+   {
+    "kod": "m5",
+    "ad": "Atıf",
+    "tavan": 12,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 5",
+     "alinti": "Bu maddeden en fazla 12 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m6",
+    "ad": "Lisansüstü Tez Danışmanlığı",
+    "tavan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 6",
+     "alinti": "b) Yüksek lisans tezi 3 Bu maddeden en fazla 10 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m7",
+    "ad": "Bilimsel Araştırma Projesi",
+    "tavan": 15,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7",
+     "alinti": "Bu maddeden en fazla 15 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m8",
+    "ad": "Bilimsel Toplantı",
+    "tavan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 8",
+     "alinti": "almak zorunludur. Bu maddeden en fazla 10 puan alınabilir. Aynı bilimsel toplantıda"
+    }
+   },
+   {
+    "kod": "m9",
+    "ad": "Eğitim - Öğretim",
+    "tavan": 6,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 9",
+     "alinti": "Bu maddeden en fazla 6 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m10",
+    "ad": "Patent/Faydalı Model",
+    "tavan": null,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10",
+     "alinti": "10. Patent/Faydalı Model"
+    }
+   },
+   {
+    "kod": "m11",
+    "ad": "Ödül",
+    "tavan": 25,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 11",
+     "alinti": "Bu maddeden en fazla 25 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m12",
+    "ad": "Editörlük",
+    "tavan": 4,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 12",
+     "alinti": "Bu maddeden en fazla 4 puan alınabilir."
+    }
+   },
+   {
+    "kod": "m13",
+    "ad": "Diğer",
+    "tavan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 13",
+     "alinti": "olmak 5 Bu maddeden en fazla 10 puan alınabilir."
+    }
+   }
+  ],
+  "yayin_puanlari": [
+   {
+    "madde": "m1",
+    "puan": 35,
+    "ad": "SCIE/SSCI Q1 makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci"
+    ],
+    "q": [
+     "1"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 a) Q1",
+     "alinti": "a) SCIE veya SSCI kapsamındaki dergide yayımlanmış makale Q1* 35"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 20,
+    "ad": "SCIE/SSCI Q2 makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci"
+    ],
+    "q": [
+     "2"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 a) Q2",
+     "alinti": "Q1* 35 Q2* 20 Q3*"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 15,
+    "ad": "SCIE/SSCI Q3 makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci"
+    ],
+    "q": [
+     "3"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 a) Q3",
+     "alinti": "Q3* 15 Q4* 10"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 10,
+    "ad": "SCIE/SSCI Q4 makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci"
+    ],
+    "q": [
+     "4"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 a) Q4",
+     "alinti": "Q3* 15 Q4* 10"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 20,
+    "ad": "AHCI makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "ahci"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 b)",
+     "alinti": "b) AHCI kapsamındaki dergide yayımlanmış makale 20"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 10,
+    "ad": "ESCI/Scopus makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "esci",
+     "scopus"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 c)",
+     "alinti": "c) ESCI veya Scopus kapsamındaki dergide yayımlanmış makale 10"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 5,
+    "ad": "Diğer uluslararası indeksli makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "uld"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 d)",
+     "alinti": "d) Diğer uluslararası indekslerde taranan dergide yayımlanmış makale 5"
+    }
+   },
+   {
+    "madde": "m1",
+    "puan": 3,
+    "ad": "Editöre mektup / not / özet / kitap kritiği (uluslararası)",
+    "turler": [
+     "not"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci",
+     "ahci",
+     "esci",
+     "scopus",
+     "uld"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 e)",
+     "alinti": "araştırma notu, özet veya kitap kritiği 3"
+    }
+   },
+   {
+    "madde": "m2",
+    "puan": 10,
+    "ad": "TR Dizin makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "trd"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2 a)",
+     "alinti": "a) TR Dizin kapsamındaki dergide yayımlanmış makale 10"
+    }
+   },
+   {
+    "madde": "m2",
+    "puan": 4,
+    "ad": "Diğer hakemli dergide makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "ulh"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2 b)",
+     "alinti": "b) Diğer hakemli dergide yayımlanmış makale 4"
+    }
+   },
+   {
+    "madde": "m2",
+    "puan": 2,
+    "ad": "Hakemli dergide mektup / not / özet / kritik",
+    "turler": [
+     "not"
+    ],
+    "indeksler": [
+     "trd",
+     "ulh"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2 c)",
+     "alinti": "c) H akemli dergide yayımlanmış editöre mektup, araştırma notu, özet veya kitap kritiği 2"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 20,
+    "ad": "Tezden SCIE/SSCI/AHCI makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "scie",
+     "ssci",
+     "ahci"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 3 a)",
+     "alinti": "a) SCIE, SSCI veya AHCI kapsamındaki dergide yayımlanmış makale 20"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 10,
+    "ad": "Tezden ESCI/Scopus makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "esci",
+     "scopus"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 b)",
+     "alinti": "b) ESCI veya Scopus kapsamındaki dergide yayımlanmış makale 10"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 5,
+    "ad": "Tezden diğer uluslararası indeksli makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "uld"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 c)",
+     "alinti": "c) Diğer uluslararası indekslerde taranan dergide yayımlanmış makale 5"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 8,
+    "ad": "Tezden TR Dizin makale",
+    "turler": [
+     "mak",
+     "der",
+     "vaka"
+    ],
+    "indeksler": [
+     "trd"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 d)",
+     "alinti": "d) TR Dizin kapsamındaki dergide yayımlanmış makale 8"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 20,
+    "ad": "Tezden BKCI kitap",
+    "turler": [
+     "kit"
+    ],
+    "indeksler": [
+     "bkci"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 e)",
+     "alinti": "e) BKCI kapsamındaki kitap 20 f)"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 10,
+    "ad": "Tezden BKCI kitapta bölüm",
+    "turler": [
+     "bol"
+    ],
+    "indeksler": [
+     "bkci"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 f)",
+     "alinti": "f) BKCI kapsamındaki kitapta bölüm 10 g)"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 5,
+    "ad": "Tezden diğer kitap",
+    "turler": [
+     "kit"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok",
+     "scopus",
+     "esci",
+     "scie",
+     "ssci",
+     "ahci"
+    ],
+    "tezden": true,
+    "grup": "m3_gh",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 g)",
+     "alinti": "g) Diğer uluslararası/ulusal kitap 5 h)"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 3,
+    "ad": "Tezden diğer kitapta bölüm",
+    "turler": [
+     "bol"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok",
+     "scopus",
+     "esci",
+     "scie",
+     "ssci",
+     "ahci"
+    ],
+    "tezden": true,
+    "grup": "m3_gh",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 h)",
+     "alinti": "h) Diğer uluslararası/ulusal kitapta bölüm 3 ı)"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 3,
+    "ad": "Tezden CPCI bildiri",
+    "turler": [
+     "bil",
+     "bilo"
+    ],
+    "indeksler": [
+     "cpci"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 ı)",
+     "alinti": "yayımlanmış çalışma 3 i)"
+    }
+   },
+   {
+    "madde": "m3",
+    "puan": 2,
+    "ad": "Tezden diğer bilimsel toplantı",
+    "turler": [
+     "bil",
+     "bilo"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok"
+    ],
+    "tezden": true,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 i)",
+     "alinti": "akademisyen temsilcisi bulunması zorunludur.) 2 Bu maddenin a - h"
+    }
+   },
+   {
+    "madde": "m4",
+    "puan": 20,
+    "ad": "BKCI kitap",
+    "turler": [
+     "kit"
+    ],
+    "indeksler": [
+     "bkci"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4 a)",
+     "alinti": "a) BKCI kapsamındaki kitap 20 b) BKCI kapsamındaki kitapta bölüm 10 c)"
+    }
+   },
+   {
+    "madde": "m4",
+    "puan": 10,
+    "ad": "BKCI kitapta bölüm",
+    "turler": [
+     "bol"
+    ],
+    "indeksler": [
+     "bkci"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4 b)",
+     "alinti": "a) BKCI kapsamındaki kitap 20 b) BKCI kapsamındaki kitapta bölüm 10 c)"
+    }
+   },
+   {
+    "madde": "m4",
+    "puan": 5,
+    "ad": "Diğer kitap",
+    "turler": [
+     "kit"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok",
+     "scopus",
+     "esci",
+     "scie",
+     "ssci",
+     "ahci"
+    ],
+    "tezden": false,
+    "grup": "m4_cd",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4 c)",
+     "alinti": "c) Diğer uluslararası/ulusal kitap 5 d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu madde kapsamında en fazla 20"
+    }
+   },
+   {
+    "madde": "m4",
+    "puan": 3,
+    "ad": "Diğer kitapta bölüm",
+    "turler": [
+     "bol"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok",
+     "scopus",
+     "esci",
+     "scie",
+     "ssci",
+     "ahci"
+    ],
+    "tezden": false,
+    "grup": "m4_cd",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4 d)",
+     "alinti": "d) Diğer uluslararası/ulusal kitapta bölüm 3 Bu madde kapsamında en fazla 20"
+    }
+   },
+   {
+    "madde": "m8",
+    "puan": 5,
+    "ad": "CPCI bildiri",
+    "turler": [
+     "bil",
+     "bilo"
+    ],
+    "indeksler": [
+     "cpci"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 8 a)",
+     "alinti": "basılı/elektronik olarak yayımlanmış çalışma 5 b)"
+    }
+   },
+   {
+    "madde": "m8",
+    "puan": 3,
+    "ad": "Diğer bilimsel toplantı",
+    "turler": [
+     "bil",
+     "bilo"
+    ],
+    "indeksler": [
+     "uld",
+     "trd",
+     "ulh",
+     "yok"
+    ],
+    "tezden": false,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 8 b)",
+     "alinti": "akademisyen temsilcisi bulunması zorunludur.) 3 Bu ma dde kapsamında"
+    }
+   }
+  ],
+  "grup_tavanlari": {
+   "m3_gh": 5,
+   "m4_cd": 5
+  },
+  "grup_tavan_kaynaklari": {
+   "m3_gh": {
+    "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+    "sayfa": 2,
+    "bent": "Madde 3 (g, h)",
+    "alinti": "Bu maddenin g veya h bentlerinden toplamda en fazla 5 puan alınabilir."
+   },
+   "m4_cd": {
+    "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+    "sayfa": 2,
+    "bent": "Madde 4 (c, d)",
+    "alinti": "Bu maddenin c veya d bentlerinden toplamda en fazla 5 puan alınabilir."
+   }
+  },
+  "ortak_yazarlik": {
+   "kural": "esit",
+   "kaynak": {
+    "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+    "sayfa": 1,
+    "bent": "Genel kural · yazar payı",
+    "alinti": "Tek yazarlı yayınlarda yazar tam puan alır. Çok yazarlı yayınlarda puan yazarlar arasında eşit olarak bölünür."
+   }
+  },
+  "sayilan_durumlar": [
+   "yay",
+   "erken"
+  ],
+  "atif": {
+   "madde": "m5",
+   "wos": 3,
+   "scopus": 3,
+   "bkci": 2,
+   "trd": 2,
+   "diger": 1,
+   "kaynak": {
+    "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+    "sayfa": 2,
+    "bent": "Madde 5 a–d",
+    "alinti": "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamında yapılan atıf 3 b) BKCI kapsamındaki kitapta yapılan atıf 2 c) TR Dizin kapsamındaki dergide yapılan atıf 2 d) Diğer uluslararası/ulusal kitap veya dergide yapılan atıf 1"
+   }
+  },
+  "faaliyetler": [
+   {
+    "alan": "doktora_tez",
+    "madde": "m6",
+    "puan": 5,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 6 a)",
+     "alinti": "a) Doktora tezi 5"
+    }
+   },
+   {
+    "alan": "yl_tez",
+    "madde": "m6",
+    "puan": 3,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 6 b)",
+     "alinti": "b) Yüksek lisans tezi 3"
+    }
+   },
+   {
+    "alan": "proje_yurutucu",
+    "madde": "m7",
+    "puan": 15,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 a) koordinatör",
+     "alinti": "Koordinatör/yürütücü olmak 15"
+    }
+   },
+   {
+    "alan": "proje_arastirmaci",
+    "madde": "m7",
+    "puan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 a) araştırmacı",
+     "alinti": "Araştırmacı olmak 10"
+    }
+   },
+   {
+    "alan": "proje_danisman",
+    "madde": "m7",
+    "puan": 5,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 a) danışman",
+     "alinti": "Danışman olmak 5"
+    }
+   },
+   {
+    "alan": "proje_uluslararasi",
+    "madde": "m7",
+    "puan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 b)",
+     "alinti": "rapor hazırlama çalışmaları hariç) yürütücü/araştırmacı/danışman olmak 10"
+    }
+   },
+   {
+    "alan": "proje_arge",
+    "madde": "m7",
+    "puan": 5,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 c)",
+     "alinti": "Ge’ye dayalı bilimsel araştırma projesinde yürütücü/araştırmacı/danışman olmak 5"
+    }
+   },
+   {
+    "alan": "bap_yurutucu",
+    "madde": "m7",
+    "puan": 3,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 d)",
+     "alinti": "yürütücü olmak 3"
+    }
+   },
+   {
+    "alan": "ders_yariyil",
+    "madde": "m9",
+    "puan": 2,
+    "blok": 4,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 9 a)",
+     "alinti": "a) Dönemlik programlarda dört farklı yarıyılda ön lisans/ lisans/lisansüstü ders vermiş olmak 2"
+    }
+   },
+   {
+    "alan": "patent_uluslararasi",
+    "madde": "m10",
+    "puan": 20,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10 a)",
+     "alinti": "a) Tescil edilmiş uluslararası patent 20"
+    }
+   },
+   {
+    "alan": "patent_ulusal",
+    "madde": "m10",
+    "puan": 10,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10 b)",
+     "alinti": "b) Tescil edilmiş ulusal patent 10"
+    }
+   },
+   {
+    "alan": "faydali_model",
+    "madde": "m10",
+    "puan": 5,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10 c)",
+     "alinti": "c) Tescil edilmiş faydalı model 5"
+    }
+   },
+   {
+    "alan": "patent_basvuru",
+    "madde": "m10",
+    "puan": 2,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10 d)",
+     "alinti": "d) Kişisel patent başvurusunda bulunmuş olmak 2"
+    }
+   },
+   {
+    "alan": "odul",
+    "madde": "m11",
+    "puan": 25,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 11 a–f",
+     "alinti": "a) YÖK Yılın Doktora Tezi Ödülü 25"
+    }
+   },
+   {
+    "alan": "editor_indeksli_yil",
+    "madde": "m12",
+    "puan": 2,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 12 a)",
+     "alinti": "a) SCIE, SSCI, AHCI, ESCI veya Scopus kapsamındaki dergide editörlük 2"
+    }
+   },
+   {
+    "alan": "editor_kitap",
+    "madde": "m12",
+    "puan": 1,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 12 b)",
+     "alinti": "b) BKCI veya Scopus kapsamındaki kitapta editörlük 1"
+    }
+   },
+   {
+    "alan": "editor_trd_yil",
+    "madde": "m12",
+    "puan": 1,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 12 c)",
+     "alinti": "c) TR Dizin kapsamındaki dergide editörlük 1"
+    }
+   },
+   {
+    "alan": "h5",
+    "madde": "m13",
+    "puan": 5,
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 13 a)",
+     "alinti": "a) Web of Science’a göre h - indeksi en az 5 olmak 5"
+    }
+   }
+  ],
+  "doktora_sonrasi_haric": [
+   "m3"
+  ],
+  "doktora_sonrasi_haric_kaynak": {
+   "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+   "sayfa": 1,
+   "bent": "Genel kural · doktora sonrası",
+   "alinti": "(“ 3. Lisansüstü Tezlerden Üretilmiş Yayın ” başlığından alınacak puanlar hariç)"
+  },
+  "genel": {
+   "tez_yayinlari": {
+    "madde": "m3",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Genel kural · tez yayınları",
+     "alinti": "Lisansüstü tezlerden üretilen yayınlar, “Lisansüstü Tezlerden Üretilmiş Yayın” şartı dışında ayrıca puanlanamaz."
+    }
+   },
+   "tek_bolum": {
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Genel kural · tek bölüm",
+     "alinti": "Her çalışma, Tablo 1’de sadece bir bölümde puanlandırılır."
+    }
+   }
+  },
+  "kosullar": [
+   {
+    "kod": "toplam",
+    "ad": "Asgari toplam puan",
+    "aciklama": "En az 100 puan",
+    "olcut": {
+     "tur": "toplam",
+     "asgari": 100
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Genel kural · asgari puan",
+     "alinti": "kayd ıyla asgari yüz (100) puanın sağlanmış olması gerekir."
+    }
+   },
+   {
+    "kod": "doktora_sonrasi",
+    "ad": "Doktora sonrası puan",
+    "aciklama": "En az 90 puan doktora unvanından sonra (madde 3 hariç)",
+    "olcut": {
+     "tur": "doktora_sonrasi",
+     "asgari": 90
+    },
+    "eylem": "Doktora sonrası yayın ve faaliyet ekleyin; 3. madde puanı bu toplama girmez.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Genel kural · doktora sonrası",
+     "alinti": "bu çalışmalardan en az doksan (90) puanın doktora ünvanının alınmasından sonra gerçekleştirilen çalışmalardan"
+    }
+   },
+   {
+    "kod": "m1_q",
+    "ad": "Madde 1 · Q1–Q3 makaleden 30 puan",
+    "aciklama": "Doktora sonrası, a bendinden Q1, Q2 veya Q3 dergilerde yayımlanmış makalelerden en az 30 puan",
+    "olcut": {
+     "tur": "yayin_puani",
+     "asgari": 30,
+     "donem": "sonra",
+     "suzgec": {
+      "maddeler": [
+       "m1"
+      ],
+      "indeksler": [
+       "scie",
+       "ssci"
+      ],
+      "q": [
+       "1",
+       "2",
+       "3"
+      ]
+     }
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 1 · zorunlu",
+     "alinti": "a bendinden Q1, Q2 veya Q3 dergilerde yayımlanmış makalelerden en az 30 puan almak zorunludur"
+    }
+   },
+   {
+    "kod": "m2_iki",
+    "ad": "Madde 2 · iki ulusal yayın",
+    "aciklama": "Doktora sonrası biri TR Dizin (a bendi) olmak üzere en az iki yayın",
+    "olcut": {
+     "tur": "ve",
+     "olcutler": [
+      {
+       "tur": "yayin_sayisi",
+       "asgari": 2,
+       "donem": "sonra",
+       "suzgec": {
+        "maddeler": [
+         "m2"
+        ]
+       }
+      },
+      {
+       "tur": "yayin_sayisi",
+       "asgari": 1,
+       "donem": "sonra",
+       "suzgec": {
+        "maddeler": [
+         "m2"
+        ],
+        "indeksler": [
+         "trd"
+        ]
+       }
+      }
+     ]
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2 · zorunlu",
+     "alinti": "biri a bendinden olmak üzere en az iki yayın zorunludur."
+    }
+   },
+   {
+    "kod": "m3_bir",
+    "ad": "Madde 3 · tezden en az bir yayın",
+    "aciklama": "a–h bentlerinden en az bir yayın",
+    "olcut": {
+     "tur": "yayin_sayisi",
+     "asgari": 1,
+     "donem": "tum",
+     "suzgec": {
+      "maddeler": [
+       "m3"
+      ],
+      "turler": [
+       "mak",
+       "der",
+       "vaka",
+       "kit",
+       "bol"
+      ]
+     }
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 3 · zorunlu",
+     "alinti": "Bu maddenin a - h bentleri kapsamında en az bir yayın zorunludur."
+    }
+   },
+   {
+    "kod": "m5_bes",
+    "ad": "Madde 5 · atıftan 5 puan",
+    "aciklama": "Doktora sonrası yayınlara yapılan atıflardan en az 5 puan",
+    "olcut": {
+     "tur": "madde",
+     "madde": "m5",
+     "asgari": 5,
+     "donem": "sonra"
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 5 · zorunlu",
+     "alinti": "Bu madde kapsamında, doktora ünvanının alınmasından sonra yapılmış yayınlardan en az 5 puan alınması zorunludur."
+    }
+   },
+   {
+    "kod": "m8_bes",
+    "ad": "Madde 8 · bilimsel toplantıdan 5 puan",
+    "aciklama": "Doktora sonrası çalışmalardan en az 5 puan",
+    "olcut": {
+     "tur": "madde",
+     "madde": "m8",
+     "asgari": 5,
+     "donem": "sonra"
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 8 · zorunlu",
+     "alinti": "Bu ma dde kapsamında, doktora ünvanının alınmasından sonra yapılmış çalışmalardan en az 5 puan almak zorunludur."
+    }
+   },
+   {
+    "kod": "m9_iki",
+    "ad": "Madde 9 · eğitim-öğretimden 2 puan",
+    "aciklama": "En az 2 puan",
+    "olcut": {
+     "tur": "madde",
+     "madde": "m9",
+     "asgari": 2
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 9 · zorunlu",
+     "alinti": "Bu madde kapsamında en az 2 puan almak zorunludur."
+    }
+   },
+   {
+    "kod": "m7_uc",
+    "ad": "Madde 7 · projeden 3 puan",
+    "aciklama": "Bilimsel araştırma projesinden en az 3 puan",
+    "olcut": {
+     "tur": "madde",
+     "madde": "m7",
+     "asgari": 3
+    },
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 7 · zorunlu",
+     "alinti": "Bu madde kapsamında en az 3 puan almak zorunludur."
+    }
+   }
+  ],
+  "desteklenmeyen": [
+   {
+    "kod": "m2_yabanci",
+    "ad": "Madde 2 · yabancı uyruklu aday istisnası",
+    "aciklama": "TR Dizin koşulu yerine aynı sayıda 1. madde (a, b, c) yayını aranır; beyanda uyruk/denklik bilgisi yok.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 1,
+     "bent": "Madde 2 · istisna",
+     "alinti": "Yabancı uyruklu adaylar ile yurt dışı doçentlik denkliği başvurusu yapan adaylar"
+    }
+   },
+   {
+    "kod": "m4_tek_bolum",
+    "ad": "Madde 4 · aynı kitaptan tek bölüm",
+    "aciklama": "Aynı kitaptaki bölümlerden yalnızca biri puanlanır; beyanda kitap kimliği yok.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 2,
+     "bent": "Madde 4 · kısıt",
+     "alinti": "aynı kitaptaki bölümlerden sadece biri puanlanabilir."
+    }
+   },
+   {
+    "kod": "m5_kendi",
+    "ad": "Madde 5 · kendine atıf ve aynı yayında tek atıf",
+    "aciklama": "Kendi eserine atıf sayılmaz, aynı yayındaki birden çok atıf tek sayılır; beyan yalnızca atıf sayısını alır.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 5 · kısıt",
+     "alinti": "Bu madde kapsamında adayın kendi eserlerine yaptığı atıf değerlendirmeye alınmaz."
+    }
+   },
+   {
+    "kod": "m6_es",
+    "ad": "Madde 6 · ikinci/eş danışman yarım puan",
+    "aciklama": "İkinci danışman puanın yarısını alır; beyanda danışmanlık rolü yok.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 6 · kısıt",
+     "alinti": "ikinci danışman ise yarısını alır."
+    }
+   },
+   {
+    "kod": "m8_tek",
+    "ad": "Madde 8 · aynı toplantıdan bir çalışma",
+    "aciklama": "Aynı bilimsel toplantıda en fazla bir çalışma puanlanır; beyanda toplantı kimliği yok.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 3,
+     "bent": "Madde 8 · kısıt",
+     "alinti": "Aynı bilimsel toplantıda sunulan en fazla bir çalışma puanlanabilir."
+    }
+   },
+   {
+    "kod": "m9_yillik",
+    "ad": "Madde 9 · yıllık program ve kadro yılı",
+    "aciklama": "Yıllık programda iki farklı yıl ders (2 puan) ve doktora sonrası 2 yıl kadro (2 puan sayılır) beyanda yok.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 9 b) ve kadro",
+     "alinti": "yükseköğretim kurumlarında en az 2 yıl kadrolu öğretim elemanı olarak görev yapanlar 2 puan almış sayılır."
+    }
+   },
+   {
+    "kod": "m10_bolum",
+    "ad": "Madde 10 · patent puanı kişi sayısına bölünür",
+    "aciklama": "Beyan patent sayısını alır, buluşçu sayısını almaz.",
+    "kaynak": {
+     "url": "https://onizleme.arvo-os.test/uak/tablo1-egitim-2027-mart-TEST.pdf",
+     "sayfa": 4,
+     "bent": "Madde 10 · kısıt",
+     "alinti": "Patentlerde puan kişi sayısına bölünür."
+    }
+   }
+  ]
+ }
+}

@@ -37,23 +37,37 @@ import { tabloDonemi } from "./deneme-seti";
 import type { KaynakDurumu, KaynakSonucu } from "./kaynak-denetimi";
 import type { KriterKurallari } from "./puan";
 
-export type SetDurumKodu = "deneme" | "donem_belgesi" | "uzman_incelemesi" | "onayli" | "eski";
+export type SetDurumKodu = "deneme" | "donem_dogrulama" | "personel_incelemesi" | "donem_belgesi" | "uzman_incelemesi" | "onayli" | "eski";
 export type Ton = "neutral" | "warning" | "success" | "info" | "danger";
 
 export const SET_DURUM_ADI: Record<SetDurumKodu, string> = {
   deneme: "Deneme",
+  donem_dogrulama: "Dönem doğrulanmalı",
+  personel_incelemesi: "Taslak · personel incelemesinde",
   donem_belgesi: "Dönem belgesi bekleniyor",
   uzman_incelemesi: "Uzman incelemesi bekleniyor",
   onayli: "Onaylı",
   eski: "Eski sürüm",
 };
 export const SET_DURUM_TONU: Record<SetDurumKodu, Ton> = {
-  deneme: "neutral", donem_belgesi: "warning", uzman_incelemesi: "info", onayli: "success", eski: "neutral",
+  deneme: "neutral", donem_dogrulama: "warning", personel_incelemesi: "neutral", donem_belgesi: "warning", uzman_incelemesi: "info", onayli: "success", eski: "neutral",
 };
 /** Süzgeç sırası: kullanımdaki önce, sonra bekleyenler. */
-export const SET_DURUM_SIRASI: SetDurumKodu[] = ["onayli", "uzman_incelemesi", "donem_belgesi", "deneme", "eski"];
+export const SET_DURUM_SIRASI: SetDurumKodu[] = ["onayli", "uzman_incelemesi", "personel_incelemesi", "donem_dogrulama", "donem_belgesi", "deneme", "eski"];
 
-type SetBilgisi = { tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown };
+/*
+  PDF'ten yüklenen taslağın iki ek alanı (15.12.2026, 20261215…):
+    - donem_durumu: "pdf" (dönem PDF'te yazıyor, kanıtıyla), "dogrulanacak"
+      (PDF'te yok; personel ÜAK duyurusundan doğrulamalı), "dogrulandi"
+      (personel doğruladı). Eski (elle girilen) setlerde null.
+    - incelemeye_gonderildi_at: personel taslağı inceleyip uzmana
+      gönderdi. PDF'ten gelmemiş eski setlerde (kaynak_sha256 yok) adım
+      yoktu; onlar gönderilmiş sayılır.
+*/
+type SetBilgisi = {
+  tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown;
+  donem_durumu?: string | null; kaynak_sha256?: string | null; incelemeye_gonderildi_at?: string | null;
+};
 
 /** Setin hazırlandığı belgenin dönemi: yazılıysa kurallar.belge.hazirlanan_donem, değilse dönem belgesi varsa hedef dönem. */
 export function kaynakDonemi(s: SetBilgisi): string | null {
@@ -64,6 +78,8 @@ export function setDurumu(s: SetBilgisi): SetDurumKodu {
   if (s.tur === "demo") return "deneme";
   if (s.durum === "dogrulandi") return "onayli";
   if (s.durum === "geri_cekildi") return "eski";
+  if (s.donem_durumu === "dogrulanacak") return "donem_dogrulama";
+  if (s.kaynak_sha256 && !s.incelemeye_gonderildi_at) return "personel_incelemesi";
   const kaynak = kaynakDonemi(s);
   if (!s.donem_belgesi_url || (kaynak !== null && kaynak !== s.donem)) return "donem_belgesi";
   return "uzman_incelemesi";
@@ -106,8 +122,15 @@ export function incelemeleriOku(v: unknown): Incelemeler {
   return out;
 }
 
+/** Okunamayan (belirsiz) ya da çelişkili işaretli kural: otomatik denetim geçse de uzman kararı ister. */
 export function belirsizMi(r: Pick<KaynakSonucu, "kaynak">): boolean {
-  return typeof r.kaynak?.belirsiz === "string" && r.kaynak.belirsiz.trim().length > 0;
+  const dolu = (x: unknown) => typeof x === "string" && x.trim().length > 0;
+  return dolu(r.kaynak?.belirsiz) || dolu(r.kaynak?.celiski);
+}
+
+/** Uzmanın henüz çözmediği desteklenmeyen kuralların kodları. */
+export function cozulmemisDesteklenmeyen(k: KriterKurallari | null): string[] {
+  return (k?.desteklenmeyen ?? []).filter((d) => !d.cozum || !["elle", "kapsam_disi"].includes(d.cozum.karar) || (d.cozum.notu ?? "").trim().length < 3).map((d) => d.kod);
 }
 
 export function kuralKumesi(r: KaynakSonucu, inceleme: KuralIncelemesi | undefined): KuralKumesi {
@@ -151,18 +174,28 @@ export function onayEngeli(s: SetBilgisi, ozet: DogrulamaOzeti | null): string |
   const d = setDurumu(s);
   if (d === "deneme") return "Deneme (örnek) set onaylanamaz; yalnızca test formlarını puanlar.";
   if (d === "onayli" || d === "eski") return null;
+  if (d === "donem_dogrulama") return "Başvuru dönemi PDF'te yazmıyor; personel dönemi ÜAK duyurusundan doğrulamalı.";
+  if (d === "personel_incelemesi") return "Taslak henüz uzman onayına gönderilmedi.";
   if (d === "donem_belgesi") return donemBelgesiNedeni(s);
   if (!ozet) return "Kurallar okunamıyor.";
   if (!ozet.toplam) return "Kural tablosu boş.";
   if (ozet.uyusmazlik) return `${ozet.uyusmazlik} kuralda belgeyle uyuşmazlık var; düzeltilmiş yeni taslak gerekir.`;
   if (ozet.eksik) return `${ozet.eksik} kuralın kaynağı eksik (sayfa, bent, alıntı ya da yüklenmiş PDF); düzeltilmiş yeni taslak gerekir.`;
-  if (ozet.inceleme) return `${ozet.inceleme} kural uzman incelemesi bekliyor${ozet.belirsiz ? ` (${ozet.belirsiz} belirsiz değer)` : ""}.`;
+  if (ozet.inceleme) return `${ozet.inceleme} kural uzman incelemesi bekliyor${ozet.belirsiz ? ` (${ozet.belirsiz} belirsiz ya da çelişkili değer)` : ""}.`;
+  const acik = cozulmemisDesteklenmeyen(okunanKurallar(s.kurallar));
+  if (acik.length) return `Puan motorunun hesaplamadığı ${acik.length} kural çözülmedi (${acik.slice(0, 4).join(", ")}): uzman “elle değerlendirilir” ya da “kapsam dışı” demeli.`;
   return null;
+}
+
+function okunanKurallar(v: unknown): KriterKurallari | null {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as KriterKurallari) : null;
 }
 
 /* ---------------- Kuralın değeri (çekmecedeki "Puan / koşul" sütunu) ---------------- */
 
 const sayi = (n: number) => String(n).replace(".", ",");
+/** "m3" → "3" (ekranda "madde 3"). */
+const maddeNo = (kod: string) => kod.replace(/^m/, "");
 
 /*
   Kuralın puanı ya da hesaplama koşulu, yer adından. Uzman bunu alıntıyla
@@ -196,5 +229,14 @@ export function kuralDegeri(k: KriterKurallari, yer: string): string {
     return t == null ? "—" : `Alt tavan en çok ${sayi(t)} puan`;
   }
   if (tur === "kosul") return k.kosullar.find((x) => x.kod === ad)?.aciklama ?? "—";
+  if (tur === "haric") return `Doktora sonrası puana katılmaz: madde ${(k.doktora_sonrasi_haric ?? []).map(maddeNo).join(", ")}`;
+  if (yer === "genel:tez_yayinlari") return `Tez yayını yalnızca madde ${maddeNo(k.genel?.tez_yayinlari?.madde ?? "?")} kapsamında puanlanır; diğer maddelerde puanlanmaz`;
+  if (yer === "genel:tek_bolum") return "Her yayın tek bentte puanlanır (ilk eşleşen satır)";
+  if (tur === "destek") {
+    const d = k.desteklenmeyen?.find((x) => x.kod === ad);
+    if (!d) return "—";
+    const c = d.cozum;
+    return `Motor hesaplamıyor: ${d.aciklama}${c ? ` · Uzman: ${c.karar === "elle" ? "elle değerlendirilir" : "kapsam dışı"}` : ""}`;
+  }
   return "—";
 }
