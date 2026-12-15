@@ -57,6 +57,8 @@ async function arsivBulteni(gun: string, bugun: string): Promise<TcmbBulteni | n
 
 /** `gun` ya da öncesindeki en son bülten (arşivden geriye doğru). */
 async function gunIcinArsiv(gun: string, bugun: string): Promise<TcmbBulteni | null> {
+  // İleri tarihli kayıt (ay sonuna yazılmış tahsilat) bugünün kuruyla: gelecek günün bülteni yok, her istekte 404 aranırdı.
+  if (gun > bugun) gun = bugun;
   for (let i = 0; i <= GERI_GUN; i++) {
     const b = await arsivBulteni(gunGeri(gun, i), bugun);
     if (b) return b;
