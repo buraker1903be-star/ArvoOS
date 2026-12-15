@@ -139,7 +139,8 @@
 /* Setin detay çekmecesi */
 .dct-detay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .dct-detay-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
-.dct-detay-ozet div { display: grid; gap: 2px; min-width: 0; }
+/* align-content: start — komşu hücre (dönem rozeti, iki satırlık PDF) uzayınca fazla boşluk etiketle değer arasına dağılıyor, değer aşağı kayıyordu. */
+.dct-detay-ozet div { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .dct-detay-ozet dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
 .dct-detay-ozet dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); overflow-wrap: anywhere; }
 .dct-detay-ozet a { color: var(--primary); overflow-wrap: anywhere; word-break: break-word; }
@@ -251,7 +252,7 @@
 .dct-kural-tablo td:nth-child(1) b { display: block; color: var(--ink); font-weight: 650; }
 .dct-kural-tablo td:nth-child(2) { width: 150px; }
 .dct-kural-tablo td:nth-child(3) { width: 56px; white-space: nowrap; }
-.dct-kural-tablo td:nth-child(5) { width: 200px; }
+.dct-kural-tablo td:nth-child(5) { width: 240px; }
 .dct-kural-tablo td:last-child { white-space: normal; }
 /* Uyuşmazlık kırmızı zeminde; inceleme bekleyen "sorunlu" değil, yalnızca etiketiyle ayrılır. */
 .dct-kural-tablo tr[data-kume="uyusmazlik"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
@@ -309,10 +310,14 @@
 .dct-kvkk-oku p { margin: 2px 0 0; white-space: pre-line; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.5; }
 
 /* Kural satırındaki düzeltme formu (kriter-setleri.tsx → DuzeltFormu; liste çekmecesi de inceleme sayfası da kullanır) ve sayfa düzeltme izi. */
-.dct-duzelt-form { min-width: 260px; }
+.dct-duzelt-form { min-width: 0; }
 .dct-duzelt-ikili { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
+/* Tablonun son sütununda form sütuna sığar, alanlar alt alta. Eskiden form en az 260 px istiyordu
+   (sütun 200 px): açılınca tablo kendi kabında yana kayıyor, bent adları solda, formun sağı
+   (sayfa kutusu, işaret onayı) kesik görünüyordu (önizleme kabulü, 15.12.2026). */
+.dct-kural-tablo .dct-duzelt-ikili { grid-template-columns: minmax(0, 1fr); }
+.dct-kural-tablo .dct-duzelt-form :is(input, textarea) { min-width: 0; width: 100%; }
 .dct-sayfa-duzeltildi { display: block; color: var(--muted); font-size: 11px; }
 .dct-belirsiz[data-tur="celiski"] { color: var(--os5-uyari); }
 .dct-pdf-dosyalar { display: grid; gap: var(--os5-alan-aralik, 14px); }
 
-@media (max-width: 760px) { .dct-duzelt-form { min-width: 0; } }
