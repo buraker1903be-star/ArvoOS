@@ -4,8 +4,8 @@
   Giriş ekranının sol üstü (app/durum/[slug]/portal-giris.tsx) artık
   kurumun ÖZEL ALAN ADI durumuna göre çiziliyor:
     • alan adı tanımlı ve doğrulanmış (custom_domain_status = 'verified')
-      → kurumun logosu (koyu zemin için açık renk sürümü varsa o; logo
-      yoksa kurum adı) ve altında küçük "Powered by ArvoOS";
+      → kurumun ters logosu (yoksa kurum adı) ve altında küçük
+      "Powered by ArvoOS";
     • değilse → yalnızca resmî ArvoOS logosu.
   Eskiden /durum/<kurum> adresindeki kurum adı tek başına markayı
   açıyordu: her kurum, alan adı olmasa da sol üstte kendi adını
@@ -21,11 +21,11 @@
   ve 404 kararı onlarda kalıyor). Yeni işlev ayrı; uygulama bu işlev
   yokken (migration canlıya uygulanmadan) yalnızca ArvoOS düzenine düşer.
 
-  logo_acik_url: lacivert/koyu zeminde okunacak beyaz ya da açık renk
-  logo (Ayarlar → Kurumsal kimlik). İsteğe bağlı; yoksa giriş, asıl
-  logoyu açık bir levhanın üstünde gösterir (panelin sol menüsündeki
-  gibi). Logo boyanmaz: filtreyle beyaza çevirmek kurumun logosunu
-  değiştirmek olur.
+  logo_acik_url: ters logo — koyu zeminde okunacak beyaz ya da açık renk
+  logo (Ayarlar → Kurumsal kimlik → Koyu zemin için logo). İsteğe bağlı;
+  yoksa giriş kurum adını beyaz metin olarak yazar. Renkli logo lacivert
+  zeminde kullanılmaz ve boyanmaz: filtreyle beyaza çevirmek kurumun
+  logosunu değiştirmek olur.
 */
 
 alter table public.organizations add column if not exists logo_acik_url text;

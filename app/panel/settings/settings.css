@@ -119,7 +119,7 @@
 .stg-signature-preview span{color:var(--muted);font-size:13px}
 /* Sekme simgesi önizlemesi: gerçek boyutuna yakın, kare (sıkışma burada da görünsün). */
 .stg-sekme-simgesi{min-height:110px;gap:8px}
-/* Açık renk logo koyu zeminde önizlenir: portal girişindeki lacivert alanla aynı renk (login-konsol.css --kg-marka-zemin). */
+/* Ters logo koyu zeminde önizlenir (normal logo .stg-signature-preview'in beyaz zemininde): portal girişindeki lacivert alanla aynı renk (login-konsol.css --kg-marka-zemin). */
 .stg-acik-logo{background:#08142a;border-color:#08142a}
 .stg-acik-logo span{color:#9eafc5}
 .stg-sekme-simgesi img{width:64px;height:64px;border-radius:14px;object-fit:cover}

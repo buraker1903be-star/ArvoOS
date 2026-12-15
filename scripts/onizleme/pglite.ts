@@ -76,6 +76,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_ERISIM_KAPALI === "1") await db.exec(ERISIM_KAPALI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_LOGOLAR === "1") await db.exec(LOGOLAR_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
@@ -210,6 +211,17 @@ function markaTohumu(kip: string): string {
   const logo = kip === "alan-logo" ? `'${ORNEK_LOGO}'` : "null";
   return `update public.organizations set custom_domain = 'panel.akademikmerkez.test', custom_domain_status = '${durum}', logo_url = ${logo} where id = '${AKADEMIK}';`;
 }
+
+/*
+  AYARLAR → KURUMSAL KİMLİK LOGOLARI (15.12.2026) — `ARVOOS_ONIZLEME_LOGOLAR=1`.
+  AkademikMerkez'e normal (renkli) logo ve koyu zemin için ters logo:
+  Ayarlar'daki iki önizleme kendi zemininde görülebilsin. Önizlemenin
+  depolama taklidi yüklenen dosyayı saklamadığı için yükleme yoluyla
+  gösterilemiyor. AkademikMerkez'in alan adı yok: takip girişi bu
+  logolarla da yalnızca ArvoOS göstermeli (logo yüklemek markayı açmaz).
+  Kurulum ve belge ekranlarını değiştirdiği için yayında AÇILMAZ.
+*/
+const LOGOLAR_TOHUMU = `update public.organizations set logo_url = '${ORNEK_LOGO}', logo_acik_url = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyODAiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCAyODAgNDgiPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgcng9IjgiIGZpbGw9IiNmZmYiLz48dGV4dCB4PSIyMCIgeT0iMzEiIGZvbnQtZmFtaWx5PSJBcmlhbCxIZWx2ZXRpY2Esc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzBCMkE1QiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QU08L3RleHQ+PHRleHQgeD0iNTAiIHk9IjMxIiBmb250LWZhbWlseT0iQXJpYWwsSGVsdmV0aWNhLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmYiPkFrYWRlbWlrTWVya2V6PC90ZXh0Pjwvc3ZnPg==' where id = '${AKADEMIK}';`;
 
 /*
   ANA EKRAN KURULUM DURUMU (03.12.2026) — `ARVOOS_ONIZLEME_KURULUM=tamam`.
@@ -2192,9 +2204,10 @@ const MESAJ_DIS_KULLANICI = "abab8e00-0000-4000-8000-000000000001";
   (lib/takip-markasi → girisMarkasi). AkademikMerkez'in alan adı yok:
   /durum/akademikmerkez yalnızca ArvoOS logosunu gösterir. Doğrulanmış
   hâller için üç kurgusal kurum (logolar gömülü SVG, dış adrese gitmez):
-    bilgeakademi → doğrulanmış + renkli logo + koyu zemin için beyaz sürüm
-    mavitez      → doğrulanmış + yalnızca renkli, kareye yakın logo (açık levha)
-    atlastez     → doğrulanmış, logo yok (kurum adı metin)
+    bilgeakademi → doğrulanmış + renkli logo + ters (beyaz) logo → ters logo
+    mavitez      → doğrulanmış + yalnızca renkli logo → kurum adı metin
+                   (renkli logo lacivert zeminde kullanılmaz, levha yok)
+    atlastez     → doğrulanmış, logo yok → kurum adı metin
   Bir de alan adı tanımlı ama doğrulanmamış kurum: bekleyentez (ArvoOS).
 */
 const PORTAL_MARKA_TOHUMU = `

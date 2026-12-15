@@ -62,7 +62,11 @@ export function kurumMarkasi(supabase: SupabaseClient, organizationId: string): 
 
   Sol üstte kimin markası görünecek, kurumun ÖZEL ALAN ADINA göre:
   doğrulanmış (custom_domain_status = 'verified') alan adı varsa kurumun
-  logosu ve altında "Powered by ArvoOS", yoksa yalnızca ArvoOS. Eskiden
+  TERS logosu (koyu zemin için, logo_acik_url; yoksa kurum adı metin) ve
+  altında "Powered by ArvoOS", yoksa yalnızca ArvoOS. Renkli (normal) logo
+  burada kullanılmaz: lacivert zeminde okunmuyor; 15.12.2026'nın ilk
+  sürümünde beyaz bir levhanın üstünde gösteriliyordu, kurum sahibinin
+  kararıyla kaldırıldı. Eskiden
   /durum/<kurum> adresindeki kurum adı tek başına yetiyordu: alan adı
   olmayan her kurum da sol üstte kendi adını görüyordu.
 
@@ -74,21 +78,20 @@ export function kurumMarkasi(supabase: SupabaseClient, organizationId: string): 
 */
 export type GirisMarkasi =
   | { tur: "arvoos" }
-  | { tur: "kurum"; ad: string; logo: string | null; acikLogo: string | null };
+  | { tur: "kurum"; ad: string; tersLogo: string | null };
 
-type MarkaSatiri = { name: string; logo_url: string | null; logo_acik_url: string | null; ozel_alan_adi: boolean | null };
+type MarkaSatiri = { name: string; logo_acik_url: string | null; ozel_alan_adi: boolean | null };
 type KararSonucu = { karar: GirisMarkasi; hata: boolean };
 
 const ARVOOS: GirisMarkasi = { tur: "arvoos" };
 
-/** Saf karar: satır → çizilecek marka. Logo adresleri lib/kurum-logo-adresi ölçütünden geçer. */
+/** Saf karar: satır → çizilecek marka. Ters logo adresi lib/kurum-logo-adresi ölçütünden geçer. */
 export function girisMarkasiKarari(satir: MarkaSatiri | null, logoUygun: (adres: string | null | undefined) => boolean): GirisMarkasi {
   if (!satir || satir.ozel_alan_adi !== true) return ARVOOS;
   return {
     tur: "kurum",
     ad: satir.name,
-    logo: logoUygun(satir.logo_url) ? satir.logo_url : null,
-    acikLogo: logoUygun(satir.logo_acik_url) ? satir.logo_acik_url : null,
+    tersLogo: logoUygun(satir.logo_acik_url) ? satir.logo_acik_url : null,
   };
 }
 

@@ -26,14 +26,16 @@ import "./portal.css";
 
   SOL ÜSTTEKİ MARKA (15.12.2026) kurumun özel alan adına bağlı; karar
   sunucuda (lib/takip-markasi → girisMarkasi), bu bileşen yalnızca çizer:
-   • Doğrulanmış alan adı → kurumun logosu: koyu zemin için yüklenmiş açık
-     renk sürümü (logo_acik_url) varsa o; yoksa asıl logo açık bir levhada
-     (panelin sol menüsündeki gibi; logo boyanmaz). Logo da yoksa kurum adı
-     beyaz metin. Altında küçük "Powered by" + resmî ArvoOS logosu.
+   • Doğrulanmış alan adı → kurumun TERS logosu (Ayarlar → Kurumsal kimlik
+     → Koyu zemin için logo; logo_acik_url), yüklenmemişse kurum adı beyaz
+     metin; altında küçük "Powered by" + resmî ArvoOS logosu.
    • Değilse → yalnızca resmî ArvoOS logosu (koyu zemin sürümü).
   Eskiden adresteki kurum adı tek başına yetiyordu: her kurumun girişinde
-  sol üstte kurum adı yazıyordu, alan adı olsun olmasın. Logolar yalnızca
-  genişlik/yükseklik tavanıyla sınırlanır, oran height:auto ile korunur.
+  sol üstte kurum adı yazıyordu, alan adı olsun olmasın. İlk sürümde ters
+  logo yoksa renkli logo beyaz bir levhanın üstünde gösteriliyordu; levha
+  lacivert alanda yabancı bir kutu gibi durduğu için kaldırıldı, renkli
+  logo burada hiç kullanılmıyor. Logo yalnızca genişlik/yükseklik
+  tavanıyla sınırlanır, oranı height:auto korur.
   Formun üstünde logo yok (ArvoLab'da da yok).
 
   HATA ALANIN ALTINDA: form `noValidate`; eksik ya da biçimsiz kodu da
@@ -151,16 +153,9 @@ function GirisMarkaAlani({ marka }: { marka: GirisMarkasi }) {
         sizes="(max-width: 900px) 128px, 160px" alt="ArvoOS" width={320} height={61} data-marka="arvoos" />
     );
   }
-  const durum = marka.acikLogo ? "kurum-acik-logo" : marka.logo ? "kurum-logo" : "kurum-ad";
   return (
-    <div className="prt-kg-marka" data-marka={durum}>
-      {marka.acikLogo ? (
-        <img className="prt-kg-logo" src={marka.acikLogo} alt={marka.ad} />
-      ) : marka.logo ? (
-        <span className="prt-kg-levha"><img className="prt-kg-logo" src={marka.logo} alt={marka.ad} /></span>
-      ) : (
-        <p className="prt-kg-kurum">{marka.ad}</p>
-      )}
+    <div className="prt-kg-marka" data-marka={marka.tersLogo ? "kurum-ters-logo" : "kurum-ad"}>
+      {marka.tersLogo ? <img className="prt-kg-logo" src={marka.tersLogo} alt={marka.ad} /> : <p className="prt-kg-kurum">{marka.ad}</p>}
       <p className="prt-kg-imza">
         <span>Powered by</span>
         <img src="/brand/arvoos-on-dark-160.png" srcSet="/brand/arvoos-on-dark-160.png 1x, /brand/arvoos-on-dark-320.png 2x, /brand/arvoos-on-dark-480.png 3x"

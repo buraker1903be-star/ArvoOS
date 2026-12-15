@@ -307,22 +307,24 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <small>PNG, JPG veya WEBP, en fazla 5 MB. Şeffaf arka planlı yatay logo önerilir. Teklif ve sözleşmelerin üst bilgisinde görünür.</small>
             </label>
             <div className="stg-signature-preview">
-              {branding?.logo_url ? <img src={branding.logo_url} alt="Kurum logosu" /> : <span>Henüz logo yüklenmedi.</span>}
+              {branding?.logo_url ? <img src={branding.logo_url} alt="Kurum logosu önizlemesi (açık zemin)" /> : <span>Henüz logo yüklenmedi.</span>}
             </div>
           </div>
           <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!kurumDuzenler} /></label>
-          {/* Açık renk logo (15.12.2026): müşteri takip portalının lacivert giriş
-              alanında, kurumun doğrulanmış alan adı varsa kullanılır. Yüklenmezse
-              asıl logo beyaz bir levhanın üstünde gösterilir (boyanmaz). */}
+          {/* Ters logo (15.12.2026): koyu zeminler için beyaz/açık renk sürüm.
+              Müşteri takip portalının lacivert giriş alanında, kurumun alan adı
+              doğrulanmışsa kullanılır; yüklenmezse orada kurum adı yazılır
+              (renkli logo koyu zeminde okunmadığı için kullanılmıyor). Her
+              logo kendi zemininde önizlenir: normal logo açık, ters logo koyu. */}
           {acikLogoAcik ? <div className="wide stg-signature">
-            <label>Koyu zemin için açık renk logo <small className="stg-optional">isteğe bağlı</small>
+            <label>Koyu zemin için logo (ters logo) <small className="stg-optional">isteğe bağlı</small>
               <input name="logo_acik_file" type="file" accept="image/png,image/webp" disabled={!kurumDuzenler} />
-              <small>Logonuzun beyaz ya da açık renk, şeffaf arka planlı sürümü (PNG veya WEBP). Kendi alan adınızdaki müşteri takip portalının lacivert giriş alanında görünür.</small>
+              <small>Koyu zeminlerde kullanmak için logonuzun beyaz veya açık renkli, şeffaf arka planlı sürümünü yükleyin.</small>
             </label>
             <div className="stg-signature-preview stg-acik-logo">
-              {acikLogoUrl ? <img src={acikLogoUrl} alt="Açık renk logo önizlemesi" /> : <span>Henüz yüklenmedi.</span>}
+              {acikLogoUrl ? <img src={acikLogoUrl} alt="Ters logo önizlemesi (koyu zemin)" /> : <span>Henüz yüklenmedi.</span>}
             </div>
-            {acikLogoUrl ? <label className="stg-check"><input name="remove_logo_acik" type="checkbox" disabled={!kurumDuzenler} />Açık renk logoyu kaldır</label> : null}
+            {acikLogoUrl ? <label className="stg-check"><input name="remove_logo_acik" type="checkbox" disabled={!kurumDuzenler} />Ters logoyu kaldır</label> : null}
           </div> : null}
           {/* Sekme simgesi: yatay logo tarayıcı sekmesinde 16×16'ya
               sıkışıp okunmuyordu (lib/kurum-simgesi). Yüklenmezse
