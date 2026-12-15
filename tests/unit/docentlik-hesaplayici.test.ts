@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pdfSayfaMetinleri } from "../../lib/pdf/sayfa-metni.ts";
 import { adayBeyaniniOku, teslimEksikleri, type AdayBeyani, type AdayYayini } from "../../lib/docentlik/beyan.ts";
-import { onPuanHesapla, type KriterKurallari, type KriterSeti } from "../../lib/docentlik/puan.ts";
+import { ansiklopediBolumleri, onPuanHesapla, type KriterKurallari, type KriterSeti } from "../../lib/docentlik/puan.ts";
 import { onHesapla, sonucDurumu, type OnHesapSeti } from "../../lib/docentlik/on-hesap.ts";
 import { kaynaklariDenetle, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
-import { belirsizleriIncelemeyeAl, sayfaKapsami, sayfaRaporuOku } from "../../lib/docentlik/sayfa-kapsami.ts";
+import { belirsizleriIncelemeyeAl, belirsizYeri, sayfaKapsami, sayfaRaporuOku } from "../../lib/docentlik/sayfa-kapsami.ts";
 
 /*
   DOÇENTLİK HESAPLAYICI UÇTAN UCA (15.12.2026). Eğitim Bilimleri Tablo
@@ -215,5 +215,101 @@ describe("PDF'in sayfa sayfa işlenişi", () => {
   test("model raporu süzülür: belge dışı sayfa ve kısa alıntı düşer", () => {
     const r = sayfaRaporuOku([{ sayfa: 9, icerik: ["x"] }, { sayfa: 2, icerik: ["kural_tablosu", 4], ozet: "ok", belirsiz: [{ alinti: "kısa", neden: "" }] }, "çöp"], URL_, 5);
     assert.deepEqual(r, [{ url: URL_, sayfa: 2, icerik: ["kural_tablosu"], ozet: "ok", belirsiz: [] }]);
+  });
+});
+
+describe("ansiklopedi maddeleri (Madde 4 · üç madde bir kitap bölümü)", () => {
+  /* Eskiden "puan motoru hesaplamıyor" denen sekizinci kural: gerçek ArvoAI çıkarımında (4b6f3ef8) Madde 4'ü dışarıda bırakıp toplamı 10 puan düşürdü. */
+  const ans = (kitap: string) => yayin({ tur: "ans", indeks: "bkci", q: "", kitap });
+  const bolum = madde(aday((x) => { x.yayinlar = [yayin({ tur: "bol", indeks: "bkci", q: "", kitap: "A" })]; }), "m4").sayilan;
+
+  test("aynı ansiklopediden üç madde bir kitap bölümü kadar puan alır; iki madde puan almaz", () => {
+    assert.ok(bolum > 0);
+    assert.equal(madde(aday((x) => { x.yayinlar = [ans("Eğitim Ansiklopedisi"), ans("eğitim  ansiklopedisi"), ans("Eğitim Ansiklopedisi")]; }), "m4").sayilan, bolum);
+    assert.equal(madde(aday((x) => { x.yayinlar = [ans("E"), ans("E")]; }), "m4").sayilan, 0);
+    const r = onPuanHesapla(aday((x) => { x.yayinlar = [ans("E"), ans("E"), ans("E")]; }), SET()).yayinlar;
+    assert.match(r[2].not ?? "", /bir kitap bölümü olarak puanlandı/);
+    assert.doesNotMatch(r[2].not ?? "", /tek başına puanlanmaz/);
+  });
+  test("altı madde iki bölüm; ama bölümler aynı ansiklopediden olduğu için aynı kitap kuralı tek bölümü sayar", () => {
+    const b = aday((x) => { x.yayinlar = Array.from({ length: 6 }, () => ans("E")); });
+    const r = ansiklopediBolumleri(b, kurallar().genel!.ansiklopedi);
+    assert.deepEqual([...r.bolum], [2, 5]);
+    assert.match(r.not.get(0)!, /3 madde bir kitap bölümü sayılır \(6 madde → 2 bölüm\)/);
+    assert.equal(madde(b, "m4").sayilan, bolum);
+  });
+  test("iki ayrı ansiklopedi ayrı sayılır; kural yoksa her madde notla puansız", () => {
+    const b = aday((x) => { x.yayinlar = [ans("E"), ans("F"), ans("E"), ans("F"), ans("E"), ans("F")]; });
+    assert.deepEqual([...ansiklopediBolumleri(b, kurallar().genel!.ansiklopedi).bolum].sort(), [4, 5]);
+    const r = ansiklopediBolumleri(b, undefined);
+    assert.equal(r.bolum.size, 0);
+    assert.match(r.not.get(0)!, /ansiklopedi maddesi puanlanmıyor/);
+  });
+  test("ansiklopedi adı yazılmamış madde teslimde eksik sayılır", () => {
+    const b = aday((x) => { x.yayinlar = [ans("")]; });
+    assert.ok(teslimEksikleri(b).some((e) => /ansiklopedinin adını yazın/.test(e)));
+  });
+});
+
+describe("belirsiz hüküm yalnız ilgili kuralı etkiler (yer)", () => {
+  /* Gerçek ArvoAI kabulünde (4b6f3ef8) beş sayfadaki belirsiz işaretler madde düzeyinde uygulandı: 107,5 olması gereken aday 80,5 çıktı. */
+  const tam = (ek: (b: AdayBeyani) => void = () => {}): AdayBeyani => {
+    const b: AdayBeyani = JSON.parse(oku("docentlik-ornek-beyan-egitim.json").toString("utf8"));
+    b.atif.teyit = true; b.faaliyet.doktora_tez_es = 0; b.faaliyet.yl_tez_es = 0; b.ders.yillik_yil = 0; b.ders.kadro_yil = 0; b.patentler = [];
+    b.yayinlar.forEach((y, i) => Object.assign(y, { kitap: "K", toplanti: `T${i}`, ders_kitabi: false, editor_yoksis: false, komite_temsilci: true }));
+    ek(b);
+    return b;
+  };
+  const belirsiz = (yer: string): KriterKurallari => {
+    const k = kurallar();
+    (k.desteklenmeyen ??= []).push({ kod: "s_belirsiz", ad: "Belirsiz hüküm", aciklama: "Örnek belirsizlik", yer });
+    return k;
+  };
+
+  test("koşulu niteleyen belirsizlik: puan aynı, yalnız o koşul incelemede (Kısmi)", () => {
+    const p = onHesapla(tam(), ON(belirsiz("kosul:m5_bes")), belge, HEDEF);
+    assert.equal(p.toplam, 107.5);
+    assert.deepEqual(p.disarida, []);
+    assert.match(p.kosullar.find((c) => c.kod === "m5_bes")!.inceleme ?? "", /Belirsiz hüküm: Örnek belirsizlik/);
+    assert.ok(p.kosullar.filter((c) => c.kod !== "m5_bes").every((c) => !c.inceleme));
+    assert.equal(p.hesap?.durum, "kismi");
+    assert.deepEqual(p.hesap?.nedenler, [], "genel neden değil");
+  });
+  test("yabancı aday istisnası belirsizse yalnız istisna adayının koşulu incelemede; T.C. adayı etkilenmez", () => {
+    const tc = onHesapla(tam(), ON(belirsiz("genel:aday_istisnasi")), belge, HEDEF);
+    assert.equal(tc.hesap?.durum, "on_hesap");
+    assert.equal(tc.toplam, 107.5);
+    const yab = onHesapla(tam((b) => { b.basvuru.aday_turu = "yabanci"; }), ON(belirsiz("genel:aday_istisnasi")), belge, HEDEF);
+    assert.match(yab.kosullar.find((c) => c.kod === "m2_iki")!.inceleme ?? "", /Belirsiz hüküm/);
+    assert.deepEqual(yab.disarida, []);
+  });
+  test("'yayımlanmış makale' tanımı belirsizse yalnız henüz sayılmayan yayını olan maddeye not düşer", () => {
+    assert.equal(onHesapla(tam(), ON(belirsiz("genel:yayimlanmis_tanimi")), belge, HEDEF).hesap?.durum, "on_hesap");
+    const p = onHesapla(tam((b) => { b.yayinlar[0].durum = "kabul"; }), ON(belirsiz("genel:yayimlanmis_tanimi")), belge, HEDEF);
+    assert.deepEqual(p.disarida, [], "dışarıda bırakmaz");
+    assert.ok(p.maddeler.some((m) => /Belirsiz hüküm/.test(m.inceleme ?? "")));
+  });
+  test("adayın kullanmadığı kural (patent bölme) sonucu etkilemez; kullanan adayda o madde dışarıda", () => {
+    assert.equal(onHesapla(tam(), ON(belirsiz("genel:patent_kisi_bolme")), belge, HEDEF).hesap?.durum, "on_hesap");
+    const p = onHesapla(tam((b) => { b.patentler = [{ tur: "ulusal", kisi: 2 }] as never; b.faaliyet.patent_ulusal = 1; }), ON(belirsiz("genel:patent_kisi_bolme")), belge, HEDEF);
+    assert.deepEqual(p.disarida?.map((d) => d.madde), ["m10"]);
+  });
+});
+
+describe("belirsiz alıntının bağlı olduğu kural (belirsizYeri)", () => {
+  const k = kurallar();
+  const istisna = k.genel!.aday_istisnasi!.kaynak!;
+  test("modelin verdiği yer geçerliyse o; geçersizse alıntıdan bulunur", () => {
+    assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: "herhangi bir uzun cümle ama yer verilmiş", yer: "kosul:m5_bes" }), "kosul:m5_bes");
+    assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: istisna.alinti!, yer: "kosul:yok" }), "genel:aday_istisnasi");
+  });
+  test("model alıntıyı cümlenin ortasından kesse de (gerçek çıktıdaki gibi) kural bulunur", () => {
+    const a = istisna.alinti!;
+    const parca = a.slice(Math.floor(a.length / 4), Math.floor(a.length / 4) + 60);
+    assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: `… ${parca} …` }), "genel:aday_istisnasi");
+  });
+  test("kısa ya da hiçbir kurala benzemeyen alıntı: yer yok (madde ya da genel neden)", () => {
+    assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: "kısa" }), null);
+    assert.equal(belirsizYeri(k, { sayfa: 1, url: URL_ }, { alinti: "Bu cümle belgede hiçbir kurala benzemeyen uydurma bir hükümdür, eşleşmemeli." }), null);
   });
 });

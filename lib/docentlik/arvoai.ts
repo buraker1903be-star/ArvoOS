@@ -68,7 +68,7 @@ KESİN KURALLAR
 
 - Belgede aynı kural iki farklı değerle geçiyorsa (ör. iki belge farklı puan veriyor) kuralı yaz ve kaynağına "celiski": "iki değer ve yerleri" ekle.
 - Belgenin TAMAMINA uygulanan genel kurallar ("genel.tek_bolum", "genel.tez_yayinlari", "ortak_yazarlik"): kaynak, kapsamı belgenin tamamı olarak AÇIKÇA yazan hükümdür; çoğunlukla tablonun başındaki başvuru şartları metnindedir (ör. "Her çalışma, Tablo 1'de sadece bir bölümde puanlandırılır."). Bent etiketi "Genel" ya da "Başvuru Şartları" olsun. Bir maddenin içindeki benzer cümleyi ("Bu madde kapsamında …", "aynı kitaptaki bölümlerden sadece biri") genel kuralın kaynağı YAPMA: o cümle yalnız o maddenin kuralıdır, gerekiyorsa "desteklenmeyen"e kendi kaynağıyla yazılır. Kapsamı belgenin tamamı olarak yazan bir hüküm bulamazsan ya da bulduğun hükmün kuralı doğrudan desteklediğinden emin değilsen, kuralı yine yaz ama kaynağına "belirsiz": "kapsamı belgenin tamamı olarak açıkça yazmıyor" ekle.
-- BELGENİN TAMAMINI işle: her sayfayı, her tabloyu, her dipnotu (*, **), kısaltma ve tanım listesini, genel hükümleri. Her sayfa için "sayfalar" listesine bir satır yaz: ne içerdiği ve okuyamadığın ya da anlamını kesinleştiremediğin hükümler ("belirsiz": birebir alıntı + kısa neden + varsa maddesi "m4"). Okuyamadığın bir hükmü atlama, tahminle kurala da çevirme: "belirsiz"e yaz.
+- BELGENİN TAMAMINI işle: her sayfayı, her tabloyu, her dipnotu (*, **), kısaltma ve tanım listesini, genel hükümleri. Her sayfa için "sayfalar" listesine bir satır yaz: ne içerdiği ve okuyamadığın ya da anlamını kesinleştiremediğin hükümler ("belirsiz": birebir alıntı + kısa neden + varsa maddesi "m4" + hükmün nitelediği kuralın yeri "yer"). "yer" şunlardan biri: "kosul:<kosul kodu>" (bir başvuru koşulunu niteliyorsa), "genel:<genel kural adı>" (ör. "genel:aday_istisnasi"), "faaliyet:<alan>", "atif", "madde:<kod>"; hangi kurala ait olduğunu bilmiyorsan "yer" yazma. Okuyamadığın bir hükmü atlama, tahminle kurala da çevirme: "belirsiz"e yaz.
 - Aşağıdaki kısıt ve istisnalar puan motorunda VAR; belgede geçiyorsa "desteklenmeyen"e DEĞİL buraya, kaynağıyla yaz:
   · "Yabancı uyruklu / yurt dışı denklik adayı için bir koşulun yerine başka ölçüt" → genel.aday_istisnasi {"kosul": koşul kodu, "aday_turleri": ["yabanci","denklik"], "olcut": istisnanın ÖLÇÜTÜ (asıl ölçütün yerine geçen hâli; motor asıl VEYA istisna diye bakar)}
   · "Ders kitabı puanlanmaz" ve/veya "aynı kitaptaki bölümlerden yalnızca biri" → genel.kitap_kisitlari {"maddeler": [hangi maddelerde], "ders_kitabi_haric": true|false, "ayni_kitap_tek_bolum": true|false}
@@ -77,11 +77,12 @@ KESİN KURALLAR
   · "İkinci/eş danışman puanın yarısını alır" → genel.es_danisman {"carpan": 0.5} (asıl danışman faaliyetleri doktora_tez / yl_tez; eş danışman için AYRI faaliyet satırı YAZMA)
   · "Doktora sonrası en az N yıl kadrolu … P puan almış sayılır" → genel.kadro_yili {"madde", "asgari_yil": N, "puan": P}
   · "Patentlerde puan kişi sayısına bölünür" → genel.patent_kisi_bolme {"alanlar": [bölünen faaliyet alanları]}
+  · "Üç veya daha çok ansiklopedi maddesi bir kitap bölümü kabul edilir" → genel.ansiklopedi {"madde": "m4", "adet": 3} (yayın türü "ans" = ansiklopedi maddesi; bölüm, ansiklopedinin indeksine göre bölüm satırıyla puanlanır)
   · "Yıllık programlarda iki farklı yılda ders" → faaliyet {"alan":"ders_yillik","blok":2,…}
   · Bir bendin yalnızca bir şartla kabul edildiği hükümler: "… YÖKSİS'e kayıtlı öğretim üyelerinin editör olduğu kitap kabul edilir" → o yayın satırına "sart": {"beyan":"editor_yoksis","kaynak":{…}}; "düzenleme komitesinde … akademisyen temsilcisi bulunması zorunludur" → "sart": {"beyan":"komite_temsilci","kaynak":{…}}
   · Tanım ve dipnotlar: "Yayımlanmış makale" tanımı → genel.yayimlanmis_tanimi (ve sayilan_durumlar buna göre), Q diliminin dipnotu → genel.q_tanimi {"aciklama": "…"}
 - Puanı değiştirmeyen, uzman takdirine bağlı nitel şartlar (eserlerin bilim alanıyla ilgisi, kabul edilen sıralama kuruluşları listesi, patent tanımı gibi) → "nitel_sartlar" listesine kaynağıyla; bunları "desteklenmeyen"e YAZMA.
-- Yukarıdakilerin hiçbirine uymayan ve puanı değiştiren kuralları başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla ve kod ön ekinde maddesiyle ("m4_ansiklopedi") yaz.
+- Yukarıdakilerin hiçbirine uymayan ve puanı değiştiren kuralları başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla ve kod ön ekinde maddesiyle ("m13_x") yaz.
 - Belgenin dönemi: yalnızca metinde açıkça yazıyorsa ("2027 Mart Dönemi") "kimlik.donem" alanına "YYYY-03" ya da "YYYY-10" ve "donem_alinti"ye o ifadeyi birebir yaz; yazmıyorsa ikisi de null. Dönem TAHMİN ETME.
 
 ÇIKTI: yalnızca şu biçimde TEK bir JSON nesnesi, başka hiçbir metin yazma:
@@ -97,10 +98,10 @@ KESİN KURALLAR
  "faaliyetler": [{"alan":"doktora_tez","madde":"m6","puan":5,"kaynak":{…}}, {"alan":"ders_yariyil","madde":"m9","puan":2,"blok":4,"kaynak":{…}}],
  "doktora_sonrasi_haric": ["m3"],
  "doktora_sonrasi_haric_kaynak": {…kaynak},
- "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}, "aday_istisnasi": {…}, "kitap_kisitlari": {…}, "ayni_toplanti_tek": {…}, "atif_sayimi": {…}, "es_danisman": {…}, "kadro_yili": {…}, "patent_kisi_bolme": {…}, "yayimlanmis_tanimi": {"kaynak":{…}}, "q_tanimi": {"aciklama":"…","kaynak":{…}}} (yalnızca belgede olanlar),
+ "genel": {"tez_yayinlari": {"madde":"m3","kaynak":{…}}, "tek_bolum": {"kaynak":{…}}, "aday_istisnasi": {…}, "kitap_kisitlari": {…}, "ayni_toplanti_tek": {…}, "atif_sayimi": {…}, "es_danisman": {…}, "kadro_yili": {…}, "patent_kisi_bolme": {…}, "ansiklopedi": {"madde":"m4","adet":3,"kaynak":{…}}, "yayimlanmis_tanimi": {"kaynak":{…}}, "q_tanimi": {"aciklama":"…","kaynak":{…}}} (yalnızca belgede olanlar),
  "nitel_sartlar": [{"kod":"bilim_alani","ad":"kısa ad","aciklama":"tek cümle","kaynak":{…}}],
- "desteklenmeyen": [{"kod":"m4_ansiklopedi","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
- "sayfalar": [{"sayfa":1,"icerik":["genel_hukum","kural_tablosu","dipnot","tanim","kisaltma","bos"] (geçenler),"ozet":"bu sayfada ne var, tek cümle","belirsiz":[{"alinti":"birebir","neden":"neden okunamadı","madde":"m4"}]}] (belgenin HER sayfası için bir satır),
+ "desteklenmeyen": [{"kod":"m13_x","ad":"kısa ad","aciklama":"neden hesaplanamıyor","kaynak":{…}}],
+ "sayfalar": [{"sayfa":1,"icerik":["genel_hukum","kural_tablosu","dipnot","tanim","kisaltma","bos"] (geçenler),"ozet":"bu sayfada ne var, tek cümle","belirsiz":[{"alinti":"birebir","neden":"neden okunamadı","madde":"m4","yer":"kosul:K6"}]}] (belgenin HER sayfası için bir satır),
  "kosullar": [{"kod":"K1","ad":"kısa ad","aciklama":"tek cümle","olcut":ÖLÇÜT,"eylem":"adaya kısa öneri","kaynak":{…}}]
 }
 ÖLÇÜT biçimleri: {"tur":"toplam","asgari":100} · {"tur":"doktora_sonrasi","asgari":90} · {"tur":"madde","madde":"m5","asgari":5,"donem":"sonra"|"tum"} · {"tur":"yayin_sayisi","asgari":3,"donem":"sonra"|"tum","suzgec":{"maddeler":["m1"],"indeksler":["scie"],"q":["1","2"],"turler":["mak"],"baslica":true}} · {"tur":"yayin_puani","asgari":30,"donem":"sonra","suzgec":{…aynı süzgeç}} (süzülen yayınların puan toplamı) · {"tur":"dil","asgari":55} · {"tur":"doktora_unvani"} · {"tur":"ve"|"veya","olcutler":[ÖLÇÜT,…]}

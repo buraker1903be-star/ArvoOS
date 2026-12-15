@@ -80,6 +80,13 @@ function cozulmus(k) {
   return c;
 }
 
+/* Örnek setin desteklenmeyen kuralı kalmadı (15.12.2026, ansiklopedi motor kuralı oldu); onay kilidini sınayan test kendi kuralını ekler. Kaynak gerçek PDF cümlesi. */
+function ornekDestekli(kayit) {
+  const c = structuredClone(kayit);
+  c.kurallar.desteklenmeyen = [...(c.kurallar.desteklenmeyen ?? []), { kod: "m4_ornek", ad: "Madde 4 · örnek kural", aciklama: "Puan motorunun tanımadığı bir hüküm.", kaynak: { url: c.belgeler[0].url, sayfa: 2, bent: "Madde 4 · ansiklopedi", alinti: "ansiklopedi maddelerinin üç veya daha çok maddesi bir kitap bölümü kabul edilir." } }];
+  return c;
+}
+
 describe("doçentlik ÜAK PDF taslağı", () => {
   test("personel yükler, operasyoncu yükleyemez; aynı PDF ikinci kez yeni taslak açmaz", () => islem(db, async () => {
     await tohum();
@@ -116,7 +123,7 @@ describe("doçentlik ÜAK PDF taslağı", () => {
 
   test("onay kilidi: gönderilmemiş taslak ve çözülmemiş desteklenmeyen kural; düzeltme yalnızca o kuralın incelemesini sıfırlar", () => islem(db, async () => {
     await tohum();
-    const { id } = await yukle(SATIS, V1, { donem: "2026-10", durum: "dogrulanacak" });
+    const { id } = await yukle(SATIS, ornekDestekli(V1), { donem: "2026-10", durum: "dogrulanacak" });
     await rol(db, "authenticated", SATIS);
     await db.query(`select public.docentlik_kriter_donemi_dogrula($1,'2026-10',$2)`, [id, DUYURU]);
     const ys = await yerler(id);

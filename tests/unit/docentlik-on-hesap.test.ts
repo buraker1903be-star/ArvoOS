@@ -41,6 +41,12 @@ const HEDEF = { temel_alan: "Eğitim Bilimleri", donem: "2026-10" };
 /* Desteklenmeyen kurallar uzmanca çözülmüş taslak: yalnızca denetlenen etki görünsün. */
 function kurallar(cozulmus = true): KriterKurallari {
   const k: KriterKurallari = structuredClone(kayit.kurallar);
+  /* 15.12.2026'dan beri örnek setin desteklenmeyen kuralı yok (ansiklopedi maddeleri motor kuralı oldu);
+     desteklenmeyen kural davranışı bu örnek kuralla sınanıyor. */
+  (k.desteklenmeyen ??= []).push({
+    kod: "m4_ornek", ad: "Madde 4 · örnek kural", aciklama: "Puan motorunun tanımadığı bir Madde 4 hükmü.",
+    kaynak: { url: "https://www.uak.gov.tr/documents/documents/6acce3cd9d98b.pdf", sayfa: 2, bent: "Madde 4", alinti: "örnek" },
+  });
   if (cozulmus) for (const d of k.desteklenmeyen ?? []) d.cozum = { karar: "elle", notu: "Uzman elle değerlendirir." };
   return k;
 }
@@ -140,8 +146,8 @@ describe("ön hesaplama: dönem, alan ve desteklenmeyen kurallar", () => {
     const tam = onHesapla(aday(), set(), belge, HEDEF);
     const p = onHesapla(aday(), set(k), belge, HEDEF);
     const m4 = p.maddeler.find((m) => m.kod === "m4")!;
-    assert.match(m4.disarida ?? "", /Puan motoru hesaplamıyor: Madde 4 · ansiklopedi/);
-    assert.ok(m4.yerler?.includes("destek:m4_ansiklopedi"));
+    assert.match(m4.disarida ?? "", /Puan motoru hesaplamıyor: Madde 4 · örnek kural/);
+    assert.ok(m4.yerler?.includes("destek:m4_ornek"));
     assert.equal(m4.sayilan, 0, "madde toplama girmedi");
     assert.equal(m4.olasi, tam.maddeler.find((m) => m.kod === "m4")!.sayilan, "olası puan bilgi olarak");
     assert.equal(p.toplam, tam.toplam - m4.olasi!);

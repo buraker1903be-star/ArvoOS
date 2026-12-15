@@ -83,7 +83,9 @@ export function belirsizleriIncelemeyeAl(k: KriterKurallari, okumalar: SayfaOkum
       if (!a || varolan.has(a)) return;
       varolan.add(a);
       const madde = typeof b.madde === "string" && /^m\d+$/.test(b.madde) ? b.madde : null;
+      const yer = belirsizYeri(k, o, b);
       liste.push({
+        ...(yer ? { yer } : {}),
         kod: `s${o.sayfa}_belirsiz_${i + 1}`,
         ad: `Okunamayan / belirsiz hüküm · s. ${o.sayfa}`,
         aciklama: b.neden?.trim() || "ArvoAI bu hükmün anlamını kesinleştiremedi.",
@@ -94,6 +96,40 @@ export function belirsizleriIncelemeyeAl(k: KriterKurallari, okumalar: SayfaOkum
   }
   if (eklenen) k.desteklenmeyen = liste;
   return eklenen;
+}
+
+/*
+  Belirsiz hükmün nitelediği kural (16.12.2026): modelin verdiği yer
+  setteki bir kural yeriyse o; değilse alıntı eşleşmesiyle — belirsiz
+  cümle bir kuralın kaynak alıntısının içinde geçiyorsa (ya da tersi) o
+  kural. Aynı sayfadaki ve en kısa (en özgül) alıntılı kural seçilir.
+  Bulunamazsa null: hüküm eskisi gibi maddesine (madde) bağlanır.
+*/
+export function belirsizYeri(k: KriterKurallari, o: { sayfa: number; url: string }, b: { alinti: string; yer?: string }): string | null {
+  const yerler = kurallarinKaynaklari(k).filter((y) => !y.yer.startsWith("destek:"));
+  if (typeof b.yer === "string" && yerler.some((y) => y.yer === b.yer)) return b.yer;
+  const a = anahtar(b.alinti ?? "");
+  if (a.length < 20) return null;
+  /* Kesişim: biri ötekinin içinde ya da ortak ardışık parça ≥ 40 karakter / kısa alıntının %60'ı (model alıntıyı bazen cümlenin ortasında keser). */
+  const adaylar = yerler.flatMap((y) => {
+    const ka = anahtar(y.kaynak?.alinti ?? "");
+    if (ka.length < 20) return [];
+    const ortak = ka.includes(a) || a.includes(ka) ? Math.min(ka.length, a.length) : enUzunOrtak(a, ka);
+    return ortak >= Math.min(40, Math.ceil(Math.min(a.length, ka.length) * 0.6)) || ortak >= Math.min(a.length, ka.length) * 0.6 ? [{ y, ortak }] : [];
+  });
+  adaylar.sort((x, y) => Number(y.y.kaynak?.sayfa === o.sayfa) - Number(x.y.kaynak?.sayfa === o.sayfa) || y.ortak - x.ortak || (x.y.kaynak?.alinti ?? "").length - (y.y.kaynak?.alinti ?? "").length);
+  return adaylar[0]?.y.yer ?? null;
+}
+
+/* En uzun ortak ardışık parça (iki satırlı dinamik programlama; alıntılar birkaç yüz karakter). */
+function enUzunOrtak(a: string, b: string): number {
+  let onceki = new Array<number>(b.length + 1).fill(0), en = 0;
+  for (let i = 1; i <= a.length; i++) {
+    const simdi = new Array<number>(b.length + 1).fill(0);
+    for (let j = 1; j <= b.length; j++) if (a[i - 1] === b[j - 1]) { simdi[j] = onceki[j - 1] + 1; if (simdi[j] > en) en = simdi[j]; }
+    onceki = simdi;
+  }
+  return en;
 }
 
 /* Modelin sayfa raporunu okur: tanınmayan alan düşer, sayfa numarası belgenin içinde kalır. */
@@ -109,7 +145,7 @@ export function sayfaRaporuOku(v: unknown, url: string, sayfaSayisi: number): Sa
     const belirsiz = Array.isArray(o.belirsiz) ? o.belirsiz.flatMap((b) => {
       const r = b as Record<string, unknown> | null;
       return r && typeof r.alinti === "string" && r.alinti.trim().length >= 8
-        ? [{ alinti: r.alinti.trim().slice(0, 600), neden: typeof r.neden === "string" ? r.neden.trim().slice(0, 300) : "", ...(typeof r.madde === "string" ? { madde: r.madde.slice(0, 6) } : {}) }]
+        ? [{ alinti: r.alinti.trim().slice(0, 600), neden: typeof r.neden === "string" ? r.neden.trim().slice(0, 300) : "", ...(typeof r.madde === "string" ? { madde: r.madde.slice(0, 6) } : {}), ...(typeof r.yer === "string" && /^[a-z_]+(:[\p{L}\p{N}_]+)?$/u.test(r.yer) ? { yer: r.yer.slice(0, 60) } : {}) }]
         : [];
     }).slice(0, 20) : [];
     out.push({ url, sayfa, icerik, ozet: typeof o.ozet === "string" ? o.ozet.trim().slice(0, 400) : "", belirsiz });

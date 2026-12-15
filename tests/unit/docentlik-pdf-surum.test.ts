@@ -30,6 +30,13 @@ const belge1: BelgeMetni[] = [{ url: kayit1.belgeler[0].url, sayfalar: sayfa1 }]
 const belge2: BelgeMetni[] = [{ url: kayit2.belgeler[0].url, sayfalar: sayfa2 }];
 const v1 = (): KriterKurallari => structuredClone(kayit1.kurallar);
 const v2 = (): KriterKurallari => structuredClone(kayit2.kurallar);
+/* Örnek setlerin desteklenmeyen kuralı kalmadı (15.12.2026, ansiklopedi motor kuralı oldu); o davranışı sınayan testler kendi kuralını ekler. */
+function ornekDestekli(k: KriterKurallari): KriterKurallari {
+  // Kaynak gerçek PDF'teki cümle: denetim onu doğrulamalı ki engel "kaynağı eksik" değil "çözülmedi" olsun.
+  const url = k.kosullar[0].kaynak!.url;
+  (k.desteklenmeyen ??= []).push({ kod: "m4_ornek", ad: "Madde 4 · örnek kural", aciklama: "Puan motorunun tanımadığı bir hüküm.", kaynak: { url, sayfa: 2, bent: "Madde 4 · ansiklopedi", alinti: "ansiklopedi maddelerinin üç veya daha çok maddesi bir kitap bölümü kabul edilir." } });
+  return k;
+}
 
 describe("ÜAK PDF kimliği", () => {
   test("gerçek PDF: Tablo 1 · Eğitim Bilimleri, dönem YOK (tahmin edilmez)", () => {
@@ -124,13 +131,13 @@ describe("sürüm farkı (v1 → 2027 Mart test kopyası)", () => {
 
   test("önceki sürümde uzmanın çözdüğü desteklenmeyen kural 'değişti' sayılmaz", () => {
     // Önizleme kabulünde (092ad482) ölçüldü: v1 onaylanırken yedi kurala karar yazıldı, fark 2 yerine 9 değişen gösterdi.
-    const eski = v1();
+    const eski = ornekDestekli(v1());
     for (const d of eski.desteklenmeyen ?? []) d.cozum = { karar: "elle", notu: "Uzman elle değerlendirir." };
-    const f = surumFarki(eski, v2());
+    const f = surumFarki(eski, ornekDestekli(v2()));
     assert.equal(f.degisen.length, 2);
-    const metin = v1();
+    const metin = ornekDestekli(v1());
     metin.desteklenmeyen![0].aciklama += " (ÜAK metni değişti)";
-    assert.equal(surumFarki(metin, v1()).degisen.length, 1);
+    assert.equal(surumFarki(metin, ornekDestekli(v1())).degisen.length, 1);
   });
 });
 
@@ -211,11 +218,11 @@ describe("set durumu ve onay engeli", () => {
   });
 
   test("bütün kurallar uygun olsa da çözülmemiş desteklenmeyen kural onayı kapatır", () => {
-    const k = v1();
+    const k = ornekDestekli(v1());
     const s = { ...taban, kurallar: k, donem_durumu: "dogrulandi", incelemeye_gonderildi_at: "2026-12-15T10:00:00Z" };
     const sonuclar = kaynaklariDenetle(k, belge1).sonuclar;
     const hepsi = Object.fromEntries(sonuclar.map((r) => [r.yer, { karar: "uygun" as const }]));
-    // 15.12.2026'dan beri tek desteklenmeyen kural (ansiklopedi maddeleri); eskiden yedi.
+    // Örnek setin desteklenmeyen kuralı kalmadı (eskiden yedi, sonra bir); örnek kural ekleniyor.
     assert.equal(cozulmemisDesteklenmeyen(k).length, 1);
     assert.match(onayEngeli(s, dogrulamaOzeti(sonuclar, hepsi))!, /1 kural çözülmedi/);
     for (const d of k.desteklenmeyen!) d.cozum = { karar: "elle", notu: "uzman bakar" };

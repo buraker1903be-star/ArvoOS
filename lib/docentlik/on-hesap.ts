@@ -42,7 +42,7 @@ import { donemAdi, type AdayBeyani } from "./beyan";
 import { tabloDonemi } from "./deneme-seti";
 import { kaynaklariDenetle, kurallarinKaynaklari, type BelgeMetni, type KaynakSonucu } from "./kaynak-denetimi";
 import { belirsizMi, cozulmemisDesteklenmeyen } from "./kriter-durumu";
-import { faaliyetAdedi, olcutMaddeleri, onPuanHesapla, puanYazisi, yayinSiniflandir, type KriterKurallari, type KriterSeti, type OnPuan } from "./puan";
+import { ansiklopediBolumleri, faaliyetAdedi, olcutMaddeleri, onPuanHesapla, puanYazisi, yayinSiniflandir, type KriterKurallari, type KriterSeti, type OnPuan } from "./puan";
 
 export type HesapDurumu = "on_hesap" | "kismi" | "inceleme_gerekli" | "dogrulandi";
 
@@ -116,7 +116,12 @@ function pdfListesi(k: KriterKurallari, belgeler: BelgeMetni[]): { url: string; 
 function kullanimlar(beyan: AdayBeyani, k: KriterKurallari, sonuc: OnPuan): Map<string, Set<string>> {
   const kullanilan = new Map<string, Set<string>>();
   const kullan = (madde: string, yer: string) => { if (!kullanilan.has(madde)) kullanilan.set(madde, new Set([`madde:${madde}`])); kullanilan.get(madde)!.add(yer); };
-  beyan.yayinlar.forEach((y, i) => {
+  /* Ansiklopedi maddesi (16.12.2026): grubu tamamlayan satır bölüm olarak sınıflanır (puan motoruyla aynı). */
+  const ans = ansiklopediBolumleri(beyan, k.genel?.ansiklopedi);
+  beyan.yayinlar.forEach((asil, i) => {
+    if (asil.tur === "ans" && k.genel?.ansiklopedi) kullan(k.genel.ansiklopedi.madde, "genel:ansiklopedi");
+    if (asil.tur === "ans" && !ans.bolum.has(i)) return;
+    const y = ans.bolum.has(i) ? { ...asil, tur: "bol" as const } : asil;
     const satir = yayinSiniflandir(k, y);
     const s = sonuc.yayinlar[i];
     if (!satir || !s) return;
@@ -142,7 +147,7 @@ function kullanimlar(beyan: AdayBeyani, k: KriterKurallari, sonuc: OnPuan): Map<
   if (g.es_danisman) for (const f of k.faaliyetler) if ((f.alan === "doktora_tez" || f.alan === "yl_tez") && (beyan.faaliyet[`${f.alan}_es`] ?? 0) > 0) kullan(f.madde, "genel:es_danisman");
   if (g.patent_kisi_bolme) for (const f of k.faaliyetler) if (g.patent_kisi_bolme.alanlar.includes(f.alan as never) && faaliyetAdedi(beyan, f.alan) > 0) kullan(f.madde, "genel:patent_kisi_bolme");
   if (g.kadro_yili && g.kadro_yili.asgari_yil <= (beyan.ders.kadro_yil ?? 0)) kullan(g.kadro_yili.madde, "genel:kadro_yili");
-  beyan.yayinlar.forEach((y) => { const r = yayinSiniflandir(k, y); if (r?.sart) kullan(r.madde, `yayin_sart:${k.yayin_puanlari.indexOf(r) + 1}`); });
+  beyan.yayinlar.forEach((y, i) => { const r = yayinSiniflandir(k, ans.bolum.has(i) ? { ...y, tur: "bol" } : y); if (r?.sart) kullan(r.madde, `yayin_sart:${k.yayin_puanlari.indexOf(r) + 1}`); });
   for (const m of sonuc.maddeler) { const y = kullanilan.get(m.kod); if (y) m.yerler = [...y]; }
   return kullanilan;
 }
@@ -156,7 +161,7 @@ export function genelNedenler(set: OnHesapSeti, hedef: { temel_alan: string; don
   const kaynak = tabloDonemi(set.kurallar);
   if (kaynak && kaynak !== set.donem && set.donem === hedef.donem) n.push(`Set ${donemAdi(kaynak)} belgesinden hazırlandı; ${donemAdi(set.donem)} belgesi doğrulanmadı.`);
   // Bir maddeye bağlanamayan desteklenmeyen kural bütün sonucu etkiler; bağlananlar yalnızca o maddeyi (onHesapla).
-  const genel = acikDesteklenmeyen(set).filter((d) => !destekMaddesi(d, set.kurallar));
+  const genel = acikDesteklenmeyen(set).filter((d) => !d.yer && !destekMaddesi(d, set.kurallar));
   if (genel.length) n.push(`Puan motorunun hesaplamadığı ve bir maddeye bağlanamayan ${genel.length} kural sonuca girmedi (${genel.slice(0, 3).map((d) => d.ad).join("; ")}${genel.length > 3 ? "; …" : ""}).`);
   return n;
 }
@@ -215,7 +220,34 @@ export function onHesapla(beyan: AdayBeyani, set: OnHesapSeti, belgeler: BelgeMe
   const ilkKullanim = kullanimlar(beyan, kopya, ilk);
   const disarida = new Map<string, string>();
   const motor = new Map<string, string[]>();
-  for (const d of destekler) {
+  /*
+    Yeri bilinen çözülmemiş kural (16.12.2026): etkisi O KURALA göre.
+    Aday kuralı kullanmıyorsa sonucuna dokunmaz; koşulu niteliyorsa yalnızca
+    koşul incelemeye düşer; tanım ("yayımlanmış makale") yalnızca henüz
+    sayılmayan yayını olan adayda maddeye not düşer. Ötekiler kuralı
+    kullanan maddeyi dışarıda bırakır. Eskiden madde düzeyinde
+    ölçülüyordu: yabancı aday istisnasının belirsizliği T.C. adayın 2.
+    maddesini, atıf koşulunun belirsizliği atıf puanının tamamını düşürdü.
+  */
+  const g = k.genel ?? {};
+  const istisnaAdayi = Boolean(g.aday_istisnasi && beyan.basvuru.aday_turu && g.aday_istisnasi.aday_turleri.includes(beyan.basvuru.aday_turu as never));
+  const bekleyenYayinMaddeleri = new Set(ilk.yayinlar.filter((y) => y.madde && !y.sayildi && y.puan > 0).map((y) => y.madde!));
+  const kosulBelirsiz = new Map<string, string>();
+  const maddeNotu = new Map<string, string>();
+  const ekleNot = (harita: Map<string, string>, kod: string, metin: string) => harita.set(kod, [harita.get(kod), metin].filter(Boolean).join(" · "));
+  for (const d of destekler.filter((x) => x.yer)) {
+    const yer = d.yer!;
+    const metin = `Belirsiz hüküm: ${d.aciklama || d.ad}`;
+    if (yer.startsWith("kosul:")) { ekleNot(kosulBelirsiz, yer.slice(6), metin); continue; }
+    if (yer === "genel:aday_istisnasi") { if (istisnaAdayi) ekleNot(kosulBelirsiz, g.aday_istisnasi!.kosul, metin); continue; }
+    if (yer === "genel:yayimlanmis_tanimi") { for (const m of bekleyenYayinMaddeleri) ekleNot(maddeNotu, m, metin); continue; }
+    for (const [m, yerler] of ilkKullanim) {
+      if (!yerler.has(yer)) continue;
+      motor.set(m, [...(motor.get(m) ?? []), d.kod]);
+      disarida.set(m, [disarida.get(m), `Puan motoru hesaplamıyor: ${d.ad}`].filter(Boolean).join(" · "));
+    }
+  }
+  for (const d of destekler.filter((x) => !x.yer)) {
     const m = destekMaddesi(d, k);
     if (!m || !ilkKullanim.has(m)) continue;
     motor.set(m, [...(motor.get(m) ?? []), d.kod]);
@@ -238,6 +270,7 @@ export function onHesapla(beyan: AdayBeyani, set: OnHesapSeti, belgeler: BelgeMe
     const sorunlu = [...kurallar].filter((y) => !y.startsWith("destek:") && gecmedi(y)).map(neden);
     if (sorunlu.length) m.inceleme = sorunlu.slice(0, 2).join(" · ") + (sorunlu.length > 2 ? ` · +${sorunlu.length - 2} kural` : "");
   }
+  for (const m of sonuc.maddeler) { const n = maddeNotu.get(m.kod); if (n && !m.disarida) m.inceleme = [m.inceleme, n].filter(Boolean).join(" · "); }
   const tum = sonuc.maddeler.map((m) => m.kod);
   const yayinMaddeleri = [...new Set(k.yayin_puanlari.map((r) => r.madde))];
   const incelemedekiMadde = new Map(sonuc.maddeler.filter((m) => m.inceleme).map((m) => [m.kod, m.ad]));
@@ -245,6 +278,9 @@ export function onHesapla(beyan: AdayBeyani, set: OnHesapSeti, belgeler: BelgeMe
     const tanim = k.kosullar.find((x) => x.kod === c.kod);
     c.yer = `kosul:${c.kod}`;
     if (gecmedi(c.yer)) { c.inceleme = neden(c.yer); continue; }
+    if (kosulBelirsiz.has(c.kod)) { c.inceleme = kosulBelirsiz.get(c.kod)!; continue; }
+    /* İstisna kuralının kaynağı doğrulanmadıysa istisnadaki adayın koşulu incelemede (T.C. adayına dokunmaz). */
+    if (istisnaAdayi && g.aday_istisnasi!.kosul === c.kod && gecmedi("genel:aday_istisnasi")) { c.inceleme = neden("genel:aday_istisnasi"); continue; }
     if (!tanim || c.inceleme) continue;
     const maddeler = olcutMaddeleri(tanim.olcut, tum, yayinMaddeleri).filter((x) => incelemedekiMadde.has(x));
     if (tanim.olcut.tur === "doktora_sonrasi" && gecmedi("haric")) c.inceleme = neden("haric");

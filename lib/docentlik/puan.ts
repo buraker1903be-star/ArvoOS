@@ -97,6 +97,14 @@ export type DesteklenmeyenKural = {
   aciklama: string;
   kaynak?: Kaynak;
   cozum?: { karar: "elle" | "kapsam_disi"; notu: string; ad?: string | null; at?: string | null };
+  /**
+    Kuralın nitelediği kural yeri (16.12.2026): "kosul:K6", "genel:aday_istisnasi",
+    "faaliyet:patent_ulusal" … Varsa etki o kurala göre ölçülür: aday o kuralı
+    kullanmıyorsa sonucuna dokunmaz, koşulsa yalnızca koşul incelemeye düşer.
+    Eskiden belirsiz bir hüküm bağlı olduğu maddenin TAMAMINI dışarıda
+    bırakıyordu (yabancı aday istisnası T.C. adayın 2. maddesini düşürdü).
+  */
+  yer?: string;
 };
 
 /**
@@ -131,6 +139,16 @@ export type GenelKurallar = {
   kadro_yili?: { madde: string; asgari_yil: number; puan: number; kaynak?: Kaynak };
   /** Puanı buluşçu sayısına bölünen faaliyetler (madde 10: "Patentlerde puan kişi sayısına bölünür"). */
   patent_kisi_bolme?: { alanlar: FaaliyetAlani[]; kaynak?: Kaynak };
+  /**
+    Ansiklopedi maddeleri (madde 4, 16.12.2026 gerçek ArvoAI kabulü): "üç
+    veya daha çok ansiklopedi maddesi bir kitap bölümü kabul edilir".
+    Aynı ansiklopedinin her `adet` maddesi o ansiklopedinin bir bölümü
+    sayılır; bölüm, ansiklopedinin indeksine göre bölüm satırıyla puanlanır
+    ve aynı kitaptan tek bölüm kuralına girer. Eskiden beyanda ansiklopedi
+    maddesi türü yoktu ve kural "puan motoru hesaplamıyor" diye her kitap
+    bölümü olan adayın 4. maddesini dışarıda bırakıyordu.
+  */
+  ansiklopedi?: { madde: string; adet: number; kaynak?: Kaynak };
   /** Tanımlar sayfası: "Yayımlanmış makale" (sayilan_durumlar'ın dayanağı). */
   yayimlanmis_tanimi?: { kaynak?: Kaynak };
   /** Dipnot: Q dilimi neye göre (ör. "Web of Science Journal Impact Factor (JIF) Quartile"). */
@@ -148,6 +166,7 @@ export const GENEL_KURAL_ADLARI: Record<keyof GenelKurallar, string> = {
   es_danisman: "İkinci / eş danışman puanı",
   kadro_yili: "Kadrolu öğretim elemanı yılı",
   patent_kisi_bolme: "Patent puanı kişi sayısına bölünür",
+  ansiklopedi: "Ansiklopedi maddeleri bölüm sayılır",
   yayimlanmis_tanimi: "Yayımlanmış makale tanımı",
   q_tanimi: "Q dilimi tanımı",
 };
@@ -165,7 +184,7 @@ export const YAYIN_SARTI_ADI: Record<YayinSarti["beyan"], string> = {
   ya da anlamı belirsiz hükmü yazar; hangi sayfanın kaç kurala dayanak
   olduğu kaynaklardan sayılır (lib/docentlik/sayfa-kapsami.ts).
 */
-export type SayfaOkumasi = { url: string; sayfa: number; icerik: string[]; ozet: string; belirsiz?: { alinti: string; neden: string; madde?: string }[] };
+export type SayfaOkumasi = { url: string; sayfa: number; icerik: string[]; ozet: string; belirsiz?: { alinti: string; neden: string; madde?: string; yer?: string }[] };
 
 export type KriterKurallari = {
   /** Setin hazırlandığı resmî belge (yalnızca gösterim). */
@@ -335,6 +354,28 @@ export function faaliyetAdedi(beyan: AdayBeyani, alan: FaaliyetKurali): number {
 
 const kitapAnahtari = (m: string | undefined) => (m ?? "").normalize("NFC").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, "");
 
+/**
+  Ansiklopedi maddelerinden bölüm sayılan satırlar (genel.ansiklopedi):
+  aynı ansiklopedinin (kitap alanı) maddeleri beyan sırasıyla `adet`lik
+  gruplara ayrılır; grubu TAMAMLAYAN satır bölüm olarak puanlanır. Kural
+  yoksa hiçbir satır bölüm sayılmaz (madde tek başına puanlanmaz).
+*/
+export function ansiklopediBolumleri(beyan: AdayBeyani, kural: GenelKurallar["ansiklopedi"]): { bolum: Set<number>; not: Map<number, string> } {
+  const bolum = new Set<number>(), not = new Map<number, string>();
+  const gruplar = new Map<string, number[]>();
+  beyan.yayinlar.forEach((y, i) => { if (y.tur === "ans") { const a = kitapAnahtari(y.kitap) || `#${i}`; gruplar.set(a, [...(gruplar.get(a) ?? []), i]); } });
+  for (const satirlar of gruplar.values()) {
+    if (!kural) { for (const i of satirlar) not.set(i, "Seçili kriter tablosunda ansiklopedi maddesi puanlanmıyor"); continue; }
+    const adet = Math.max(1, Math.floor(kural.adet));
+    satirlar.forEach((i, sira) => {
+      /* Eskiden bölüm sayılan satırın notu da "tek başına puanlanmaz" diyordu; puanlanan satır bunu söylemeli. */
+      if ((sira + 1) % adet === 0) { bolum.add(i); not.set(i, `Ansiklopedi maddesi: aynı ansiklopediden ${adet} madde bir kitap bölümü olarak puanlandı`); }
+      else not.set(i, `Ansiklopedi maddesi: aynı ansiklopediden ${adet} madde bir kitap bölümü sayılır (${satirlar.length} madde → ${Math.floor(satirlar.length / adet)} bölüm)`);
+    });
+  }
+  return { bolum, not };
+}
+
 function olcutDegerlendir(o: Olcut, b: Baglam): { tamam: boolean; mevcut: string; eksik: string | null } {
   switch (o.tur) {
     case "toplam":
@@ -429,14 +470,18 @@ export function onPuanHesapla(beyan: AdayBeyani, set: KriterSeti, secenek: Hesap
   let tarihsiz = 0;
   const kitapK = g.kitap_kisitlari;
   const toplantiK = g.ayni_toplanti_tek;
-  const hesaplanan = beyan.yayinlar.map((y, i) => {
-    const kural = yayinSiniflandir(k, y);
+  const ans = ansiklopediBolumleri(beyan, g.ansiklopedi);
+  const hesaplanan = beyan.yayinlar.map((asil, i) => {
+    /* Ansiklopedi maddesi: grubu tamamlayan satır o ansiklopedinin bir bölümü olarak puanlanır, ötekiler notla 0. */
+    const y = ans.bolum.has(i) ? { ...asil, tur: "bol" as YayinTuru } : asil;
+    const kural = asil.tur === "ans" && !ans.bolum.has(i) ? undefined : yayinSiniflandir(k, y);
     const katsayi = paylasimKatsayisi(k.ortak_yazarlik, y);
     const puan = kural ? yuvarla(kural.puan * katsayi) : 0;
     const sonra = drTarihi ? doktoraSonrasiMi(y.tarih, drTarihi) : null;
     let sayildi = Boolean(kural) && k.sayilan_durumlar.includes(y.durum);
     const notlar: string[] = [];
-    if (!kural) notlar.push("Bu tür ve indeks seçili kriter tablosunda puanlanmıyor");
+    if (asil.tur === "ans") notlar.push(ans.not.get(i) ?? "Ansiklopedi maddesi tek başına puanlanmaz");
+    if (!kural && (asil.tur !== "ans" || ans.bolum.has(i))) notlar.push("Bu tür ve indeks seçili kriter tablosunda puanlanmıyor");
     if (kural && !sayildi) { notlar.push("Henüz yayımlanmadı; puana katılmadı"); bekleyen += puan; }
     /* Eskiden not, kural eşleşmese de "en düşük dilim uygulandı" diyordu;
        resmî tabloda dilimsiz makale hiç puanlanmıyor. */
@@ -617,6 +662,7 @@ export function kurallariDenetle(x: unknown): { kurallar: KriterKurallari | null
   if (gn.kadro_yili && (!kodlar.has(gn.kadro_yili.madde) || typeof gn.kadro_yili.puan !== "number" || typeof gn.kadro_yili.asgari_yil !== "number")) hatalar.push("genel.kadro_yili: madde, asgari_yil ve puan gerekli.");
   if (gn.es_danisman && !(typeof gn.es_danisman.carpan === "number" && gn.es_danisman.carpan > 0 && gn.es_danisman.carpan <= 1)) hatalar.push("genel.es_danisman.carpan 0 ile 1 arasında olmalı.");
   if (gn.aday_istisnasi && (!(o.kosullar ?? []).some((c) => c?.kod === gn.aday_istisnasi!.kosul) || !gn.aday_istisnasi.olcut)) hatalar.push("genel.aday_istisnasi: bilinmeyen koşul ya da ölçüt yok.");
+  if (gn.ansiklopedi && (!kodlar.has(gn.ansiklopedi.madde) || !(typeof gn.ansiklopedi.adet === "number" && gn.ansiklopedi.adet >= 1))) hatalar.push("genel.ansiklopedi: madde ve adet (≥ 1) gerekli.");
   if (gn.patent_kisi_bolme && (!Array.isArray(gn.patent_kisi_bolme.alanlar) || !gn.patent_kisi_bolme.alanlar.length)) hatalar.push("genel.patent_kisi_bolme.alanlar boş.");
   for (const r of o.yayin_puanlari ?? []) if (r?.sart && !(r.sart.beyan in YAYIN_SARTI_ADI)) hatalar.push(`yayin_puanlari: "${r.ad}" için bilinmeyen şart "${r.sart.beyan}".`);
   for (const h of o.doktora_sonrasi_haric ?? []) if (!kodlar.has(h)) hatalar.push(`doktora_sonrasi_haric: bilinmeyen madde "${h}".`);

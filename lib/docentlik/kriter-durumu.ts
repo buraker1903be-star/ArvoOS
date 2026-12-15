@@ -240,6 +240,7 @@ export function kuralDegeri(k: KriterKurallari, yer: string): string {
   if (yer === "genel:ayni_toplanti_tek" && g.ayni_toplanti_tek) return `Aynı toplantıdan en çok bir çalışma (madde ${maddeler(g.ayni_toplanti_tek.maddeler)})`;
   if (yer === "genel:atif_sayimi") return "Kendine atıf sayılmaz; aynı yayındaki birden çok atıf bir sayılır (aday teyit eder)";
   if (yer === "genel:es_danisman" && g.es_danisman) return `İkinci / eş danışman puanın ${sayi(g.es_danisman.carpan)} katını alır`;
+  if (yer === "genel:ansiklopedi" && g.ansiklopedi) return `Aynı ansiklopediden ${sayi(g.ansiklopedi.adet)} madde bir kitap bölümü sayılır (madde ${maddeNo(g.ansiklopedi.madde)})`;
   if (yer === "genel:kadro_yili" && g.kadro_yili) return `Doktora sonrası en az ${sayi(g.kadro_yili.asgari_yil)} yıl kadrolu: madde ${maddeNo(g.kadro_yili.madde)}'dan ${sayi(g.kadro_yili.puan)} puan almış sayılır`;
   if (yer === "genel:patent_kisi_bolme") return "Patent puanı buluşçu sayısına bölünür";
   if (yer === "genel:yayimlanmis_tanimi") return `Sayılan yayın durumları: ${(k.sayilan_durumlar ?? []).join(", ")}`;

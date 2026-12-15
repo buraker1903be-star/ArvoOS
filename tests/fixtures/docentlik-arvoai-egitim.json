@@ -1196,6 +1196,16 @@
           "alinti": "Patentlerde puan kişi sayısına bölünür."
         }
       },
+      "ansiklopedi": {
+        "madde": "m4",
+        "adet": 3,
+        "kaynak": {
+          "url": "https://www.uak.gov.tr/documents/documents/6acce3cd9d98b.pdf",
+          "sayfa": 2,
+          "bent": "Madde 4",
+          "alinti": "ansiklopedi maddelerinin üç veya daha çok maddesi bir kitap bölümü kabul edilir."
+        }
+      },
       "yayimlanmis_tanimi": {
         "kaynak": {
           "url": "https://www.uak.gov.tr/documents/documents/6acce3cd9d98b.pdf",
@@ -1394,19 +1404,7 @@
         }
       }
     ],
-    "desteklenmeyen": [
-      {
-        "kod": "m4_ansiklopedi",
-        "ad": "Madde 4 · ansiklopedi maddeleri",
-        "aciklama": "Üç ya da daha çok ansiklopedi maddesi bir kitap bölümü sayılır; beyanda ansiklopedi maddesi türü yok.",
-        "kaynak": {
-          "url": "https://www.uak.gov.tr/documents/documents/6acce3cd9d98b.pdf",
-          "sayfa": 2,
-          "bent": "Madde 4 · ansiklopedi",
-          "alinti": "ansiklopedi maddelerinin üç veya daha çok maddesi bir kitap bölümü kabul edilir."
-        }
-      }
-    ],
+    "desteklenmeyen": [],
     "nitel_sartlar": [
       {
         "kod": "bilim_alani",

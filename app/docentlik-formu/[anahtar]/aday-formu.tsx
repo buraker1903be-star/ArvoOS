@@ -295,9 +295,11 @@ export function AdayFormu({ taslakEylemi, teslimEylemi, belgeEylemi, rizaEylemi,
                   <Alan etiket="Yayın tarihi"><TarihSecici name={`yayin_${n}_tarih`} defaultValue={y?.tarih || null} /></Alan>
                   <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_sorumlu`} defaultChecked={y?.sorumlu ?? false} /> Sorumlu yazar / danışmanım</label>
                   <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_tezden`} defaultChecked={y?.tezden ?? false} /> Lisansüstü tezimden üretildi</label>
-                  {turler[n] === "bol" ? (
+                  {turler[n] === "bol" || turler[n] === "ans" ? (
                     <>
-                      <Alan etiket="Bölümün yer aldığı kitap" zorunlu genis aciklama="Kitabın adı ya da ISBN'i. ÜAK aynı kitaptaki bölümlerden yalnızca birini puanlar."><input name={`yayin_${n}_kitap`} defaultValue={y?.kitap ?? ""} maxLength={300} /></Alan>
+                      {turler[n] === "ans"
+                        ? <Alan etiket="Maddenin yer aldığı ansiklopedi" zorunlu genis aciklama="Ansiklopedinin adı ya da ISBN'i. ÜAK aynı ansiklopediden üç maddeyi bir kitap bölümü sayar."><input name={`yayin_${n}_kitap`} defaultValue={y?.kitap ?? ""} maxLength={300} /></Alan>
+                        : <Alan etiket="Bölümün yer aldığı kitap" zorunlu genis aciklama="Kitabın adı ya da ISBN'i. ÜAK aynı kitaptaki bölümlerden yalnızca birini puanlar."><input name={`yayin_${n}_kitap`} defaultValue={y?.kitap ?? ""} maxLength={300} /></Alan>}
                       <label className="dfa-isaret"><input type="checkbox" name={`yayin_${n}_editor_yoksis`} defaultChecked={y?.editor_yoksis ?? false} /> Kitabın editörü YÖKSİS&apos;e kayıtlı öğretim üyesi</label>
                     </>
                   ) : null}
@@ -491,7 +493,7 @@ function Gozden({ ozet, belgeler, donemler, duzenle }: { ozet: AdayBeyani; belge
         {ozet.yayinlar.length ? (
           <ol className="dfa-gz-liste">
             {ozet.yayinlar.map((y, i) => (
-              <li key={i}><b>{y.baslik}</b><span>{[YAYIN_TURLERI.find(([x]) => x === y.tur)?.[1], (INDEKSLER.find(([x]) => x === y.indeks)?.[1] ?? "") + (y.q ? ` Q${y.q}` : ""), YAYIN_DURUMLARI.find(([x]) => x === y.durum)?.[1], y.tarih ? gunYazisi(y.tarih) : "tarih yok", y.tur === "bol" && y.kitap ? `kitap: ${y.kitap}` : "", (y.tur === "bil" || y.tur === "bilo") && y.toplanti ? `toplantı: ${y.toplanti}` : "", y.tur === "kit" && y.ders_kitabi ? "ders kitabı" : ""].filter(Boolean).join(" · ")}</span></li>
+              <li key={i}><b>{y.baslik}</b><span>{[YAYIN_TURLERI.find(([x]) => x === y.tur)?.[1], (INDEKSLER.find(([x]) => x === y.indeks)?.[1] ?? "") + (y.q ? ` Q${y.q}` : ""), YAYIN_DURUMLARI.find(([x]) => x === y.durum)?.[1], y.tarih ? gunYazisi(y.tarih) : "tarih yok", (y.tur === "bol" || y.tur === "ans") && y.kitap ? `${y.tur === "ans" ? "ansiklopedi" : "kitap"}: ${y.kitap}` : "", (y.tur === "bil" || y.tur === "bilo") && y.toplanti ? `toplantı: ${y.toplanti}` : "", y.tur === "kit" && y.ders_kitabi ? "ders kitabı" : ""].filter(Boolean).join(" · ")}</span></li>
             ))}
           </ol>
         ) : <p className="dfa-gz-bos">Yayın girilmedi</p>}

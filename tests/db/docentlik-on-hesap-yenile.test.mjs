@@ -25,7 +25,6 @@ const ANAHTAR = "y".repeat(40);
 const oku = (ad) => JSON.parse(readFileSync(new URL(`../fixtures/${ad}`, import.meta.url), "utf8"));
 const V1 = oku("docentlik-arvoai-egitim.json");
 const SAYFALAR = oku("uak/egitim-sayfa-metinleri.json");
-const DUYURU = "https://www.uak.gov.tr/duyurular/2026-ekim-donemi";
 const ALAN = "Eğitim Bilimleri";
 const AYDINLATMA = {
   veri_sorumlusu: "AM Danışmanlık (veri sorumlusu), örnek adres.",

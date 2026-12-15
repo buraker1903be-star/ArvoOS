@@ -79,6 +79,7 @@ const FAALIYET_ETIKETI: Record<string, string> = {
 /* Genel kuralın alıntıda geçmesi gereken sayıları (yarı = 0,5 yazıyla da geçer). */
 function genelSayilari(g: GenelKurallar, ad: keyof GenelKurallar): number[] {
   if (ad === "kadro_yili" && g.kadro_yili) return [...new Set([g.kadro_yili.asgari_yil, g.kadro_yili.puan])];
+  if (ad === "ansiklopedi" && g.ansiklopedi) return [g.ansiklopedi.adet];
   if (ad === "es_danisman" && g.es_danisman) return [g.es_danisman.carpan];
   return [];
 }

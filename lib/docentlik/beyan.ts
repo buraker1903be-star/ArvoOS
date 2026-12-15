@@ -19,6 +19,8 @@ export const YAYIN_TURLERI = [
   ["not", "Editöre mektup / not / kitap kritiği"],
   ["kit", "Kitap"],
   ["bol", "Kitap bölümü"],
+  /* 16.12.2026: ÜAK "üç veya daha çok ansiklopedi maddesi bir kitap bölümü" sayar (genel.ansiklopedi). */
+  ["ans", "Ansiklopedi maddesi"],
   ["bil", "Bildiri (tam metin)"],
   ["bilo", "Bildiri (özet)"],
 ] as const;
@@ -335,6 +337,7 @@ export function teslimEksikleri(b: AdayBeyani): string[] {
   /* 15.12.2026: kitap bölümünün kitabı ve bildirinin toplantısı; ÜAK aynı kitaptan / toplantıdan tek çalışma puanlıyor. */
   b.yayinlar.forEach((y, i) => {
     if (y.tur === "bol" && !y.kitap) eksik.push(`Yayın ${i + 1}: bölümün yer aldığı kitabın adını yazın.`);
+    if (y.tur === "ans" && !y.kitap) eksik.push(`Yayın ${i + 1}: maddenin yer aldığı ansiklopedinin adını yazın.`);
     if ((y.tur === "bil" || y.tur === "bilo") && !y.toplanti) eksik.push(`Yayın ${i + 1}: bildirinin sunulduğu toplantının adını yazın.`);
   });
   if (!b.beyan) eksik.push("Bilgilerin doğruluğuna ilişkin beyanı onaylayın.");
