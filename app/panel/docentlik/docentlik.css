@@ -73,6 +73,8 @@
 .dct-kvkk-engel a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 /* Seçili talebin adı: uzun adlar kutuyu taşırmasın, tamamı title'da. */
 .dct-secili-talep { margin: -6px 0 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; overflow-wrap: anywhere; }
+/* Onay kutulu satır: bölümün "> label" kuralı (talep-kontrolleri.css) etiketi sütun yapıyor, yazı kutunun altına düşüyordu. */
+.panel-root .cekmece-formu.dct-cekmece-formu .talep-bolum > label.dct-onay { flex-direction: row; align-items: flex-start; gap: 10px; color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 500; line-height: 1.4; }
 .dct-alan-not { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; }
 /* Çekmecede formun dışında kalan bölüm (Atanmış uzmanlar): form bölümüyle aynı başlık dili. */
 .dct-cekmece-bolum { display: grid; gap: 10px; margin-bottom: var(--sp-5, 20px); min-width: 0; }
@@ -83,7 +85,8 @@
 .dct-etiket { display: grid; gap: 6px; min-width: 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 600; }
 /* JSON: tam genişlik, eş aralıklı yazı, satırlar kırılmaz (yatay kaydırma). */
 .dct-json { min-width: 0; }
-.dct-json textarea { min-height: 360px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 2; }
+/* Özgüllük os5-bilesenler.css'teki .panel-root.os-yanli :is(.os5-metin) kuralının üstünde: eskiden yazı tipi Inter kalıyordu. */
+.panel-root.os-yanli .dct-json textarea.os5-metin { min-height: 360px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 2; }
 /* Uzun adresler (yer tutucu, değer) kutuyu ve çekmeceyi taşırmaz. */
 .dct-cekmece-formu .os5-girdi { min-width: 0; text-overflow: ellipsis; }
 /* Setin detay çekmecesinin alt çubuğu: diğer çekmecelerdeki gibi yapışık; gövdenin alt boşluğunu çubuk karşılar. */
