@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adayBeyaniniOku, BELGE_TURLERI, donemAdi, teslimEksikleri } from "@/lib/docentlik/beyan";
 import { onPuanHesapla, teslimOzeti } from "@/lib/docentlik/puan";
-import { puanlamaSeti } from "@/lib/docentlik/erisim";
+import { puanlamaSeti, setinBelgeleri } from "@/lib/docentlik/erisim";
+import { onHesapla, onHesapOzeti } from "@/lib/docentlik/on-hesap";
 
 /*
   ADAY KAPISI · İŞLEMLER (13.12.2026, 20261213200910). Oturum yok; kimlik
@@ -90,7 +91,19 @@ export async function formuTeslimEt(anahtar: string, _onceki: AdayIslemDurumu, f
 
   const secim = await puanlamaSeti(admin, form.organization_id, beyan.basvuru.temel_alan, beyan.basvuru.donem, form.deneme);
   const set = secim?.set ?? null;
-  const sonuc = set ? onPuanHesapla(beyan, set) : null;
+  /*
+    Onaylı set yoksa PDF'ten çıkarılmış taslakla OTOMATİK ön hesaplama
+    (15.12.2026, lib/docentlik/on-hesap.ts): kaynak denetimini geçen
+    kurallar kullanılır, geçmeyenler "İnceleme gerekli". Eskiden bu
+    durumda puan hiç hesaplanmıyordu.
+  */
+  const hedef = { temel_alan: beyan.basvuru.temel_alan, donem: beyan.basvuru.donem };
+  const sonuc = !set ? null
+    : secim?.onHesap ? onHesapla(beyan, secim.onHesap, await setinBelgeleri(admin, form.organization_id, secim.onHesap.kurallar), hedef)
+    : onPuanHesapla(beyan, set);
+  const ozet = secim?.onHesap && sonuc
+    ? onHesapOzeti(beyan.kisisel.ad || form.aday_ad, beyan.basvuru.donem, beyan.basvuru.temel_alan, sonuc)
+    : teslimOzeti(beyan.kisisel.ad || form.aday_ad, donemAdi(beyan.basvuru.donem), beyan.basvuru.temel_alan, sonuc, secim?.demo ?? false);
   const { error } = await admin.rpc("arvo_docentlik_teslim", {
     p_anahtar: anahtar,
     p_veri: beyan,
@@ -98,7 +111,7 @@ export async function formuTeslimEt(anahtar: string, _onceki: AdayIslemDurumu, f
     p_donem: beyan.basvuru.donem,
     p_kriter_set: set?.id ?? null,
     p_on_puan: sonuc,
-    p_ozet: teslimOzeti(beyan.kisisel.ad || form.aday_ad, donemAdi(beyan.basvuru.donem), beyan.basvuru.temel_alan, sonuc, secim?.demo ?? false),
+    p_ozet: ozet,
   });
   if (error) return { durum: "hata", mesaj: adayHatasi(error, "teslim"), eksikler: [], an: null };
   redirect(`/docentlik-formu/${anahtar}`);

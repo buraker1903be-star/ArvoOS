@@ -1,3 +1,5 @@
+import { sonucDurumu } from "@/lib/docentlik/on-hesap";
+import { DocentlikDayanak, HesapDurumEtiketi } from "../../components/docentlik-dayanak";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -27,7 +29,7 @@ export const metadata: Metadata = { title: "Doçentlik ön değerlendirmesi" };
 type Form = {
   id: string; organization_id: string; opportunity_id: string; aday_ad: string; aday_eposta: string | null; temel_alan: string | null; donem: string | null;
   son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null;
-  kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean; uzman_puan: number | string | null; uzman_notu: string | null;
+  kriter_set_id: string | null; kriter_durumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor" | null; deneme: boolean; uzman_puan: number | string | null; uzman_notu: string | null;
   uzman_ad: string | null; uzman_at: string | null; olusturan_ad: string | null; created_at: string; taslak_at: string | null;
   uzman_maddeler: Record<string, number> | null; uzman_gerekceler: Record<string, string> | null; puanlama_at: string | null; kabul_at: string | null; kabul_ad: string | null;
   crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
@@ -85,13 +87,17 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
 
   // Demo sonuç (yalnızca deneme formu) aynı tabloyla gösterilir, üstünde ayrı şeritle.
   const demo = f.kriter_durumu === "demo";
-  const p = f.kriter_durumu === "dogrulandi" || demo ? f.on_puan : null;
+  /* 15.12.2026: otomatik ön hesaplama ('on_hesap') da gösterilir; durumu ve her puanın dayanağı ayrı kartta. */
+  const onHesap = f.kriter_durumu === "on_hesap";
+  const p = f.kriter_durumu === "dogrulandi" || demo || onHesap ? f.on_puan : null;
+  const hesapDurumu = sonucDurumu(f.kriter_durumu, p);
   const b = f.teslim;
   const uzmanGirer = izin("crm.docentlik.uzman");
   // Bekleyen teslim için onaylı set çıktıysa uzman "Onaylı setle puanla" der (puan sunucuda hesaplanır).
-  const onayliSet = durum === "teslim" && f.kriter_durumu === "bekleniyor" && f.temel_alan && f.donem
+  const onayliSet = durum === "teslim" && (f.kriter_durumu === "bekleniyor" || onHesap) && f.temel_alan && f.donem
     ? await dogrulanmisKriterSeti(supabase, membership.organization_id, f.temel_alan, f.donem) : null;
-  const kars = p ? karsilastir(p, f.uzman_maddeler ? { maddeler: f.uzman_maddeler, gerekceler: f.uzman_gerekceler ?? {} } : null) : null;
+  // Uzman hesabı yalnızca onaylı setle puanlanmış sonuçta (veritabanı da ister); ön hesaplama önce doğrulanır.
+  const kars = p && !onHesap ? karsilastir(p, f.uzman_maddeler ? { maddeler: f.uzman_maddeler, gerekceler: f.uzman_gerekceler ?? {} } : null) : null;
 
   return (
     <main className="talep dct dct-sonuc">
@@ -151,8 +157,9 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
           ) : null}
           <section className="dct-serit" aria-label="Puan özeti">
             <div className="dct-serit-kutu" data-tur="on">
-              <small>{demo ? "Demo puan" : "Beyana dayalı ön puan"}</small>
+              <small>{demo ? "Demo puan" : onHesap ? "Ön hesaplama" : "Beyana dayalı ön puan"}</small>
               {p ? <b>{puanYazisi(p.toplam)}</b> : <b className="dct-bekleniyor">Kriter doğrulaması bekleniyor</b>}
+              {hesapDurumu ? <HesapDurumEtiketi durum={hesapDurumu} /> : null}
               <span>{p ? `Ham ${puanYazisi(p.hamToplam)} · tavanlar uygulandı` : "Bu alan ve dönem için uzman onaylı resmî kriter seti yok"}</span>
             </div>
             {p ? <div className="dct-serit-kutu"><small>Doktora sonrası</small><b>{puanYazisi(p.doktoraSonrasi)}</b><span>Tezden üretilen yayınlar hariç</span></div> : null}
@@ -167,6 +174,24 @@ export default async function DocentlikSonucu({ params }: { params: Promise<{ id
               <span>{p ? `${p.kriter.ad} · sürüm ${p.kriter.surum}` : "Kriter seti bekleniyor"}</span>
             </div>
           </section>
+
+          {p && hesapDurumu && p.hesap ? (
+            <section className="panel-card dct-kart" aria-label="Sonucun dayanağı">
+              <h2>{onHesap ? "Ön hesaplama ve dayanakları" : "Sonucun dayanağı"}</h2>
+              <DocentlikDayanak p={p} durum={hesapDurumu} acik />
+              {onHesap && onayliSet ? (
+                <div className="dct-on-onay">
+                  <p className="dct-not" data-ton="bilgi">{f.temel_alan} · {donemAdi(f.donem)} için onaylı set artık var: <b>{onayliSet.ad} · sürüm {onayliSet.surum}</b>. Onaylı setle yeniden hesaplanınca sonuç Doğrulandı olur.</p>
+                  {uzmanGirer ? (
+                    <form action={onayliSetlePuanla}>
+                      <input type="hidden" name="form_id" value={f.id} />
+                      <GonderDugmesi className={dugmeSinifi({ boyut: "sik" })} bekleyenEtiket="Hesaplanıyor…">Onaylı setle puanla</GonderDugmesi>
+                    </form>
+                  ) : null}
+                </div>
+              ) : onHesap ? <p className="dct-alt">Uzman bu alan ve dönemin kriter setini onaylayınca sonuç onaylı setle yeniden hesaplanır ve Doğrulandı olur; uzman hesabı ondan sonra girilir.</p> : null}
+            </section>
+          ) : null}
 
           {!p ? (
             <section className="panel-card dct-kart">

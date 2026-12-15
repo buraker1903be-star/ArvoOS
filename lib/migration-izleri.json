@@ -1169,5 +1169,26 @@
         "sutun": "duzeltmeler"
       }
     ]
+  },
+  {
+    "migration": "20261215103927_docentlik_otomatik_on_hesap",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_on_hesap_seti_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_onayli_setle_puanla"
+      }
+    ]
   }
 ]

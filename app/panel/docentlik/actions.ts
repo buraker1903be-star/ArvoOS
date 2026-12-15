@@ -8,8 +8,9 @@ import { denemeSetiAciklamasi } from "@/lib/docentlik/deneme-seti";
 import { dogrulamaOzeti, incelemeleriOku, onayEngeli } from "@/lib/docentlik/kriter-durumu";
 import { kimlikMi } from "@/lib/kimlik";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { aydinlatmaAyari, docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari } from "@/lib/docentlik/erisim";
-import { kaynaksizlar, kurallariDenetle, onPuanHesapla, type KriterKurallari, type OnPuan } from "@/lib/docentlik/puan";
+import { aydinlatmaAyari, docentlikBaglami, dogrulanmisKriterSeti, kriterBelgeleri, kriterUzmanlari, setinBelgeleri } from "@/lib/docentlik/erisim";
+import { onayliHesapla } from "@/lib/docentlik/on-hesap";
+import { kaynaksizlar, kurallariDenetle, type KriterKurallari, type OnPuan } from "@/lib/docentlik/puan";
 import { kaynaklariDenetle, kurallarinKaynaklari } from "@/lib/docentlik/kaynak-denetimi";
 import { uzmanHesabiniOku } from "@/lib/docentlik/karsilastirma";
 import { arvoaiDurumu, ekSorulariTaslakla, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
@@ -150,10 +151,10 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
   }
   const id = metin(formData, "set_id", 80);
   if (!kimlikMi(id)) throw new Error("Kriter seti bulunamadı.");
-  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,donem,donem_belgesi_url,kurallar,kural_incelemeleri")
+  const { data: set, error: okumaHatasi } = await supabase.from("docentlik_kriter_setleri").select("tur,durum,temel_alan,donem,donem_belgesi_url,kurallar,kural_incelemeleri")
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (okumaHatasi) throw new Error("Kriter seti okunamadı: " + okumaHatasi.message);
-  const s = set as { tur: string; durum: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown; kural_incelemeleri: unknown } | null;
+  const s = set as { tur: string; durum: string; temel_alan: string; donem: string; donem_belgesi_url: string | null; kurallar: unknown; kural_incelemeleri: unknown } | null;
   if (!s) throw new Error("Kriter seti bulunamadı.");
   if (s.tur === "demo") throw new Error("Demo kriter seti onaylanamaz; resmî ÜAK belgesinden bir set hazırlayın.");
   // Başka dönemin tablosundan hazırlanan set Deneme'dir (veritabanı da reddeder: arvo_docentlik_deneme_seti_mi).
@@ -190,10 +191,47 @@ async function kriterSetiniDogrula__impl(formData: FormData): Promise<void> {
     p_id: id, p_kaynak_adi: kaynak, p_kaynak_url: url, p_kaynak_tarihi: tarih, p_notu: metin(formData, "notu", 1000) || null,
   });
   if (error) throw new Error(error.message);
+  const d = await onHesaplariDogrula(supabase, membership.organization_id, s.temel_alan, s.donem, userId);
   revalidatePath("/panel/docentlik", "layout"); // inceleme sayfası (/panel/docentlik/kriter/[id]) da tazelensin
+  await flashSuccess("Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır"
+    + (d.tamam ? ` · ${d.tamam} ön hesaplama doğrulandı` : "")
+    + (d.hata ? ` · ${d.hata} form doğrulanamadı, formdan “Onaylı setle puanla” ile yeniden deneyin` : ""));
 }
 export async function kriterSetiniDogrula(formData: FormData) {
-  return runPanelAction(() => kriterSetiniDogrula__impl(formData), "Kriter seti onaylandı; bu alan ve dönemin teslimleri artık ön puan alır");
+  return runPanelAction(() => kriterSetiniDogrula__impl(formData));
+}
+
+/*
+  Set onaylanınca aynı alan + dönemin ÖN HESAPLAMALARI onaylı setle yeniden
+  hesaplanır ve "Doğrulandı" olur (15.12.2026, 20261215103927). Beyan aynı;
+  kullanılan kriter sürümü on_puan.kriter'de, ön hesabın özeti
+  on_puan.hesap.onceki'de kalır. Onay geri alınmaz: bir formun yazılması
+  düşerse sebep günlüğe yazılır, sayısı bildirime girer, form "Ön
+  hesaplama"da kalır ve formdaki "Onaylı setle puanla" ile yeniden denenir.
+  Formların okunması düşerse fırlatılır — "doğrulanacak form yok" demek
+  yanlış olurdu.
+*/
+async function onHesaplariDogrula(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["supabase"], kurum: string, temelAlan: string, donem: string, userId: string): Promise<{ tamam: number; hata: number }> {
+  const set = await dogrulanmisKriterSeti(supabase, kurum, temelAlan, donem);
+  if (!set) return { tamam: 0, hata: 0 };
+  const { data, error } = await supabase.from("docentlik_formlari").select("id,teslim,on_puan")
+    .eq("organization_id", kurum).eq("temel_alan", temelAlan).eq("donem", donem).eq("kriter_durumu", "on_hesap");
+  if (error) throw new Error("Ön hesaplanmış formlar okunamadı: " + error.message);
+  const formlar = (data ?? []) as { id: string; teslim: AdayBeyani | null; on_puan: OnPuan | null }[];
+  if (!formlar.length) return { tamam: 0, hata: 0 };
+  const admin = createAdminClient();
+  if (!admin) {
+    console.error("[docentlik] SUPABASE_SERVICE_ROLE_KEY yok; ön hesaplamalar doğrulanamadı.");
+    return { tamam: 0, hata: formlar.length };
+  }
+  const belgeler = await setinBelgeleri(supabase, kurum, set.kurallar);
+  let tamam = 0, hata = 0;
+  for (const f of formlar) {
+    if (!f.teslim) { hata++; continue; }
+    const { error: e } = await admin.rpc("docentlik_onayli_setle_puanla", { p_form: f.id, p_kriter_set: set.id, p_on_puan: onayliHesapla(f.teslim, set, belgeler, f.on_puan), p_user: userId });
+    if (e) { console.error(`[docentlik] ön hesaplama ${f.id} doğrulanamadı:`, e.message); hata++; } else tamam++;
+  }
+  return { tamam, hata };
 }
 
 /*
@@ -346,7 +384,7 @@ async function formuOku(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["
 
 /*
   Kriter doğrulaması bekleyen teslimi ONAYLI setle puanla (14.12.2026).
-  Puan yalnızca sunucuda hesaplanır (onPuanHesapla) ve yalnızca
+  Puan yalnızca sunucuda hesaplanır (onPuanHesapla; ön hesaplanmışsa onayliHesapla) ve yalnızca
   service_role'ün çağırabildiği işlevle yazılır: istemci kendi puanını
   kaydedemez. Set: bu formun alanı + dönemi için atanmış kriter onay
   uzmanının onayladığı resmî set; veritabanı aynı koşulu yeniden sınar.
@@ -356,12 +394,14 @@ async function onayliSetlePuanla__impl(formData: FormData): Promise<void> {
   const id = metin(formData, "form_id", 80);
   if (!kimlikMi(id)) throw new Error("Form bulunamadı.");
   const f = await formuOku(supabase, membership.organization_id, id);
-  if (!f.teslim_at || f.kriter_durumu !== "bekleniyor" || !f.teslim || !f.temel_alan || !f.donem) throw new Error("Yalnızca kriter doğrulaması bekleyen teslim puanlanır.");
+  // 15.12.2026: ön hesaplanmış ('on_hesap') teslim de onaylı setle yeniden puanlanır (→ Doğrulandı).
+  if (!f.teslim_at || (f.kriter_durumu !== "bekleniyor" && f.kriter_durumu !== "on_hesap") || !f.teslim || !f.temel_alan || !f.donem) throw new Error("Yalnızca kriter doğrulaması bekleyen ya da ön hesaplanmış teslim puanlanır.");
   const set = await dogrulanmisKriterSeti(supabase, membership.organization_id, f.temel_alan, f.donem);
   if (!set) throw new Error("Bu alan ve dönem için atanmış uzmanın onayladığı kriter seti yok.");
   const admin = createAdminClient();
   if (!admin) throw new Error("Sunucu anahtarı (SUPABASE_SERVICE_ROLE_KEY) tanımlı değil; puanlama yapılamıyor.");
-  const { error } = await admin.rpc("docentlik_onayli_setle_puanla", { p_form: f.id, p_kriter_set: set.id, p_on_puan: onPuanHesapla(f.teslim, set), p_user: userId });
+  const onPuan = onayliHesapla(f.teslim, set, await setinBelgeleri(supabase, membership.organization_id, set.kurallar), f.kriter_durumu === "on_hesap" ? f.on_puan : null);
+  const { error } = await admin.rpc("docentlik_onayli_setle_puanla", { p_form: f.id, p_kriter_set: set.id, p_on_puan: onPuan, p_user: userId });
   if (error) throw new Error(error.message);
   revalidatePath("/panel/docentlik");
   revalidatePath(`/panel/docentlik/${f.id}`);

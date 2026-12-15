@@ -155,7 +155,8 @@ async function hepsiUygun(id, uzman) {
   await db.query(`select public.docentlik_kriter_kurali_incele($1,$2::text[],'uygun',null)`, [id, y]);
 }
 
-const ON_PUAN = JSON.stringify({ toplam: 72, doktoraSonrasi: 60, eksikler: ["Toplam puan: 28 puan"] });
+/* 20261215103927: ön puan hangi setle hesaplandığını taşımalı (kriter.id = teslim edilen set). */
+const onPuan = (set) => JSON.stringify({ kriter: { id: set }, toplam: 72, doktoraSonrasi: 60, eksikler: ["Toplam puan: 28 puan"] });
 
 describe("doçentlik ön değerlendirme", () => {
   test("kapalı kurumda bağlantı yok; operasyoncu ve talebi göremeyen üye oluşturamaz; temsilci oluşturur", () => islem(db, async () => {
@@ -213,7 +214,7 @@ describe("doçentlik ön değerlendirme", () => {
     const taslakSet = await kriterSeti({ dogrula: false });
     const id = await olustur(SATIS);
     await rol(db, "service_role");
-    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, taslakSet, ON_PUAN], /doğrulanmış değil/);
+    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, taslakSet, onPuan(taslakSet)], /doğrulanmış değil/);
 
     const ikinci = "c".repeat(40);
     const id2 = await olustur(SATIS, { anahtar: ikinci });
@@ -221,10 +222,11 @@ describe("doçentlik ön değerlendirme", () => {
     assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-10',null,null,'Bekleniyor özeti') as d`, [ikinci])).d, "bekleniyor");
 
     const set = await kriterSeti({ dogrula: true });
-    // Başka dönemin doğrulanmış seti bu teslimde kullanılamaz.
+    // Başka dönemin doğrulanmış seti bu teslimi "doğrulandı" yapmaz; 20261215103927'den beri yalnızca
+    // ön hesaplama olarak (on_puan.hesap ile) kabul edilir — hesap bilgisi olmayan sonuç reddedilir.
     await rol(db, "service_role");
-    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-10',$2,$3::jsonb,'x')`, [ANAHTAR, set, ON_PUAN], /doğrulanmış değil/);
-    assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'Ön puan 72') as d`, [ANAHTAR, set, ON_PUAN])).d, "dogrulandi");
+    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-10',$2,$3::jsonb,'x')`, [ANAHTAR, set, onPuan(set)], /hesaplanamadı/);
+    assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'Ön puan 72') as d`, [ANAHTAR, set, onPuan(set)])).d, "dogrulandi");
     await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'x')`, [ANAHTAR], /zaten teslim/);
 
     await rol(db, "postgres");
@@ -245,7 +247,7 @@ describe("doçentlik ön değerlendirme", () => {
     await rol(db, "authenticated", SEF);
     await reddedilir(db, `select public.docentlik_uzman_puani_kaydet($1,80,'not')`, [id], /henüz teslim/);
     await rol(db, "service_role");
-    await db.query(`select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, set, ON_PUAN]);
+    await db.query(`select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, set, onPuan(set)]);
     await rol(db, "authenticated", SATIS);
     await reddedilir(db, `select public.docentlik_uzman_puani_kaydet($1,80,'not')`, [id], /yetkili uzman/);
     await rol(db, "authenticated", SEF);
@@ -321,8 +323,8 @@ describe("doçentlik ön değerlendirme", () => {
     const denemeAnahtar = "e".repeat(40);
     const deneme = await olustur(SATIS, { anahtar: denemeAnahtar, deneme: true });
     await rol(db, "service_role");
-    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, demo, ON_PUAN], /doğrulanmış değil/);
-    assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'Demo') as d`, [denemeAnahtar, demo, ON_PUAN])).d, "demo");
+    await reddedilir(db, `select public.arvo_docentlik_teslim($1,'{}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'x')`, [ANAHTAR, demo, onPuan(demo)], /doğrulanmış değil/);
+    assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',$2,$3::jsonb,'Demo') as d`, [denemeAnahtar, demo, onPuan(demo)])).d, "demo");
     assert.equal((await tek(`select public.arvo_docentlik_teslim($1,'{"a":1}'::jsonb,'Sağlık Bilimleri','2027-03',null,null,'Bekleniyor') as d`, [ANAHTAR])).d, "bekleniyor");
     await rol(db, "postgres");
     assert.deepEqual(await tek(`select kriter_durumu, (on_puan->>'toplam')::int as toplam from public.docentlik_formlari where id=$1`, [deneme]), { kriter_durumu: "demo", toplam: 72 });
@@ -453,7 +455,7 @@ describe("doçentlik ön değerlendirme", () => {
     await reddedilir(db, puanla, [id, baskaDonem, puan(baskaDonem), SEF], /onayladığı kriter seti yok/);
     await reddedilir(db, puanla, [id, set, puan(baskaDonem), SEF], /bu kriter setiyle hesaplanmamış/);
     await db.query(puanla, [id, set, puan(set), SEF]);
-    await reddedilir(db, puanla, [id, set, puan(set), SEF], /bekleyen teslim/);
+    await reddedilir(db, puanla, [id, set, puan(set), SEF], /bekleyen ya da ön hesaplanmış teslim/);
     await rol(db, "postgres");
     assert.deepEqual(await tek(`select kriter_durumu, kriter_set_id, puanlama_at is not null as zaman from public.docentlik_formlari where id=$1`, [id]), { kriter_durumu: "dogrulandi", kriter_set_id: set, zaman: true });
     await reddedilir(db, `update public.docentlik_formlari set on_puan=$2::jsonb where id=$1`, [id, puan(set, 99)], /değiştirilemez/);

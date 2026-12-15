@@ -24,6 +24,7 @@
 */
 import type { AdayBeyani, AdayYayini, FaaliyetAlani, Indeks, YayinDurumu, YayinTuru } from "./beyan";
 import { gunYazisi } from "./beyan";
+import type { HesapBilgisi } from "./on-hesap";
 
 export type Olcut =
   | { tur: "toplam"; asgari: number }
@@ -156,10 +157,15 @@ export type YayinSonucu = {
   doktoraSonrasi: boolean | null;
   sayildi: boolean;
   not: string | null;
+  /** Dayandığı kural (yayin:3); ön hesapta dayanak bu anahtarla okunur (15.12.2026). */
+  yer?: string;
+  /** Ön hesapta kuralı doğrulanmadı: puan sayılmadı, nedeni burada. */
+  inceleme?: string | null;
 };
 
-export type MaddeSonucu = { kod: string; ad: string; ham: number; sayilan: number; hamSonra: number; sayilanSonra: number; tavan: number | null };
-export type KosulSonucu = { kod: string; ad: string; aciklama: string; karsilaniyor: boolean; mevcut: string; eksik: string | null; eylem: string | null };
+/* `yerler` ve `inceleme` (15.12.2026, ön hesaplama): maddenin puanında kullanılan kurallar ve doğrulanmayan varsa nedeni. */
+export type MaddeSonucu = { kod: string; ad: string; ham: number; sayilan: number; hamSonra: number; sayilanSonra: number; tavan: number | null; yerler?: string[]; inceleme?: string | null };
+export type KosulSonucu = { kod: string; ad: string; aciklama: string; karsilaniyor: boolean; mevcut: string; eksik: string | null; eylem: string | null; yer?: string; inceleme?: string | null };
 
 export type OnPuan = {
   kriter: { id: string; ad: string; surum: number; temel_alan: string; donem: string };
@@ -173,6 +179,8 @@ export type OnPuan = {
   uyarilar: string[];
   /** Kabul/baskıda/hakemde olup henüz sayılmayan yayınların olası puanı. */
   bekleyenPuan: number;
+  /** Ön hesaplama / onaylı hesap bilgisi: durum, dayanaklar (bent, sayfa, alıntı), kaynak PDF (lib/docentlik/on-hesap.ts). */
+  hesap?: HesapBilgisi;
 };
 
 const YUVARLA = 1e6;

@@ -18,7 +18,7 @@ import type { AdayBeyani } from "./beyan";
 export type RaporFormu = {
   id: string; opportunity_id: string; aday_ad: string; temel_alan: string | null; donem: string | null;
   teslim_at: string | null; teslim: AdayBeyani | null; on_puan: OnPuan | null; kriter_set_id: string | null;
-  kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean; rapor_no: string | null;
+  kriter_durumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor" | null; deneme: boolean; rapor_no: string | null;
   uzman_puan: number | string | null; uzman_ad: string | null; uzman_at: string | null;
   uzman_maddeler: Record<string, number> | null; uzman_gerekceler: Record<string, string> | null;
   kabul_at: string | null; kabul_ad: string | null; olusturan_ad: string | null;
@@ -52,8 +52,15 @@ export async function raporVerisi(supabase: SupabaseClient, kurumId: string, for
     setSurumu = { ad: (set as { ad: string }).ad, surum: (set as { surum: number }).surum };
   }
 
-  const rapor = raporOlustur({ beyan: form.teslim, onPuan: form.on_puan, kurallar, kriterDurumu: form.kriter_durumu });
-  const karsilastirma = rapor.toplam !== null && form.on_puan
+  /*
+    Ön hesaplama (15.12.2026, 'on_hesap') müşteriye giden rapora GİRMEZ: kurallar
+    uzman onayı bekleyen taslaktan. Rapor onu "kriter doğrulaması bekleniyor"
+    gibi okur; personel ön hesaplamayı panelde dayanaklarıyla görür.
+  */
+  const onHesap = form.kriter_durumu === "on_hesap";
+  const kriterDurumu = form.kriter_durumu === "on_hesap" ? "bekleniyor" : form.kriter_durumu;
+  const rapor = raporOlustur({ beyan: form.teslim, onPuan: onHesap ? null : form.on_puan, kurallar, kriterDurumu });
+  const karsilastirma = rapor.toplam !== null && form.on_puan && !onHesap
     ? karsilastir(form.on_puan, form.uzman_maddeler ? { maddeler: form.uzman_maddeler, gerekceler: form.uzman_gerekceler ?? {} } : null)
     : null;
   return { form, kurum: { ad: o.name ?? "Kurum", unvan: o.legal_name ?? null, logo: o.logo_url ?? null }, rapor, karsilastirma, setSurumu };

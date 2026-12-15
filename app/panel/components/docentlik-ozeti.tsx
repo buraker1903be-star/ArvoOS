@@ -3,6 +3,8 @@ import { DugmeBaglanti, DurumEtiketi } from "./ui";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { donemAdi } from "@/lib/docentlik/beyan";
 import { puanYazisi, type OnPuan } from "@/lib/docentlik/puan";
+import { sonucDurumu } from "@/lib/docentlik/on-hesap";
+import { DocentlikDayanak, HesapDurumEtiketi } from "./docentlik-dayanak";
 import "./docentlik-ozeti.css";
 
 export type DocentlikOzetVerisi = {
@@ -11,7 +13,7 @@ export type DocentlikOzetVerisi = {
   temel_alan: string | null;
   donem: string | null;
   teslim_at: string | null;
-  kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null;
+  kriter_durumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor" | null;
   on_puan: OnPuan | null;
   uzman_puan: number | string | null;
   uzman_ad: string | null;
@@ -28,7 +30,9 @@ export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetV
   const p = veri.on_puan;
   // Demo puan (yalnızca deneme formu) gösterilir ama resmî ön puan gibi değil: etiketi ayrı.
   const demo = veri.kriter_durumu === "demo";
-  const dogrulandi = (veri.kriter_durumu === "dogrulandi" || demo) && p;
+  /* 15.12.2026: PDF taslağıyla otomatik ön hesaplama ('on_hesap') da puan gösterir; durumu ve dayanağı ayrı (DocentlikDayanak). */
+  const dogrulandi = (veri.kriter_durumu === "dogrulandi" || veri.kriter_durumu === "on_hesap" || demo) && p;
+  const durum = sonucDurumu(veri.kriter_durumu, p);
   return (
     <div className="dozet" data-durum={veri.kriter_durumu ?? "bekliyor"}>
       <p className="dozet-bas">
@@ -40,7 +44,7 @@ export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetV
       <dl className="dozet-puanlar">
         <div>
           <dt>{demo ? "Demo puan · Resmî doğrulama bekliyor" : "Beyana dayalı ön puan"}</dt>
-          <dd>{dogrulandi ? puanYazisi(p.toplam) : <DurumEtiketi ton="warning">Kriter doğrulaması bekleniyor</DurumEtiketi>}</dd>
+          <dd className="dozet-puan">{dogrulandi ? puanYazisi(p.toplam) : <DurumEtiketi ton="warning">Kriter doğrulaması bekleniyor</DurumEtiketi>}{durum ? <HesapDurumEtiketi durum={durum} /> : null}</dd>
         </div>
         {dogrulandi ? <div><dt>Doktora sonrası</dt><dd>{puanYazisi(p.doktoraSonrasi)}</dd></div> : null}
         <div>
@@ -60,7 +64,9 @@ export function DocentlikOzeti({ veri, baglanti = true }: { veri: DocentlikOzetV
           </>
         ) : <p className="dozet-tamam">Ön değerlendirmede eksik görünmüyor.</p>
       ) : null}
-      {dogrulandi ? <p className="dozet-kriter">{p.kriter.ad} · sürüm {p.kriter.surum}</p> : null}
+      {dogrulandi && durum && p.hesap ? <DocentlikDayanak p={p} durum={durum} /> : null}
+      {dogrulandi && !(durum && p.hesap) ? <p className="dozet-kriter">{p.kriter.ad} · sürüm {p.kriter.surum}</p> : null}
+      {dogrulandi && durum && p.hesap && durum !== "dogrulandi" ? <p className="dozet-kriter">Kriter: {p.kriter.ad} · sürüm {p.kriter.surum} · {p.hesap.setDurumu === "dogrulandi" ? "onaylı (başka dönem)" : "taslak, uzman onayı bekliyor"}</p> : null}
       {/* Rapor (14.12.2026): teslim edilmiş formda, kriter beklense de açılır — rapor "Kriter doğrulaması
           bekleniyor" ve ek soruları gösterir; satışçı eksikleri doğrulamayı beklemeden sorabilir. */}
       {baglanti ? (

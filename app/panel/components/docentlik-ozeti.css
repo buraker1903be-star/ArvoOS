@@ -13,6 +13,7 @@
 .dozet-puanlar div { display: grid; gap: 2px; }
 .dozet-puanlar dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
 .dozet-puanlar dd { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dozet-puan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .dozet-yok { color: var(--muted); font-size: var(--os5-fs-govde); font-weight: 500; }
 .dozet-eksik-bas { margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 650; }
 .dozet-eksikler { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: var(--danger); font-size: var(--os5-fs-meta); line-height: 1.45; }

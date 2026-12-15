@@ -321,3 +321,6 @@
 .dct-belirsiz[data-tur="celiski"] { color: var(--os5-uyari); }
 .dct-pdf-dosyalar { display: grid; gap: var(--os5-alan-aralik, 14px); }
 
+
+/* Ön hesaplama kartında onaylı setle yeniden puanlama satırı (15.12.2026). */
+.dct-on-onay { display: grid; gap: 8px; margin-top: 10px; }

@@ -5,6 +5,8 @@ import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import type { KriterKurallari, KriterSeti } from "./puan";
 import { kurallariDenetle } from "./puan";
+import { kurallarinKaynaklari } from "./kaynak-denetimi";
+import type { OnHesapSeti } from "./on-hesap";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DocentlikOzetVerisi } from "@/app/panel/components/docentlik-ozeti";
@@ -120,16 +122,48 @@ export async function dogrulanmisKriterSeti(supabase: Supabase, kurumId: string,
       SON demo seti ("demo" sonucu; veritabanı da yalnızca deneme formunda
       kabul eder).
 */
-export async function puanlamaSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string, deneme: boolean): Promise<{ set: KriterSeti; demo: boolean } | null> {
+export async function puanlamaSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string, deneme: boolean): Promise<{ set: KriterSeti; demo: boolean; onHesap: OnHesapSeti | null } | null> {
   const resmi = await dogrulanmisKriterSeti(supabase, kurumId, temelAlan, donem);
-  if (resmi) return { set: resmi, demo: false };
+  if (resmi) return { set: resmi, demo: false, onHesap: null };
+  /* 15.12.2026: onaylı set yoksa PDF'ten çıkarılmış taslakla ön hesaplama (deneme formunda da demo tablodan önce: gerçek PDF'in kuralları örnek tablodan iyidir). */
+  const on = await onHesapSeti(supabase, kurumId, temelAlan, donem);
+  if (on) return { set: on, demo: false, onHesap: on };
   if (!deneme) return null;
   const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
     .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("donem", donem).eq("tur", "demo").eq("durum", "taslak")
     .order("surum", { ascending: false }).limit(1).maybeSingle();
   if (error) throw new Error("Demo kriter seti okunamadı: " + error.message);
   const set = data ? setiOku(data as KriterSetiSatiri) : null;
-  return set ? { set, demo: true } : null;
+  return set ? { set, demo: true, onHesap: null } : null;
+}
+
+/*
+  OTOMATİK ÖN HESAPLAMA SETİ (15.12.2026, 20261215103927). Alanın onaylı
+  seti yoksa sırayla:
+    1. aynı dönemin PDF'ten çıkarılmış taslağı (en yüksek sürüm),
+    2. başka dönemin onaylı seti (en yeni dönem) — sonuç "İnceleme gerekli",
+    3. başka dönemin PDF taslağı (en yeni dönem, en yüksek sürüm) — aynı.
+  Elle girilmiş eski taslak (kaynak_sha256 yok) ve demo setler girmez.
+  Şema denetiminden geçmeyen set atlanır (setiOku nedenini günlüğe yazar);
+  okuma düşerse fırlatır: "set yok" demek adayı yanlışlıkla bekletirdi.
+*/
+export async function onHesapSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string): Promise<OnHesapSeti | null> {
+  const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
+    .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("tur", "resmi").in("durum", ["taslak", "dogrulandi"]);
+  if (error) throw new Error("Ön hesaplama kriter seti okunamadı: " + error.message);
+  const satirlar = ((data ?? []) as KriterSetiSatiri[]).filter((s) => (s.durum === "taslak" && s.kaynak_sha256) || (s.durum === "dogrulandi" && s.donem !== donem));
+  const sira = (s: KriterSetiSatiri) => (s.donem === donem ? 0 : s.durum === "dogrulandi" ? 1 : 2);
+  satirlar.sort((x, y) => sira(x) - sira(y) || y.donem.localeCompare(x.donem) || y.surum - x.surum);
+  for (const s of satirlar) {
+    const set = setiOku(s);
+    if (set) return { ...set, durum: s.durum === "dogrulandi" ? "dogrulandi" : "taslak", donem_durumu: s.donem_durumu };
+  }
+  return null;
+}
+
+/** Setin kural kaynaklarının yüklenmiş PDF metinleri (ön hesaplamada kaynak denetimi için). */
+export async function setinBelgeleri(supabase: Supabase, kurumId: string, k: KriterKurallari): Promise<KriterBelgesi[]> {
+  return kriterBelgeleri(supabase, kurumId, kurallarinKaynaklari(k).map((y) => y.kaynak?.url ?? "").filter(Boolean));
 }
 
 export type KriterUzmani = { user_id: string; uzman_ad: string | null; atayan_ad: string | null; created_at: string };

@@ -158,6 +158,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261215071440_portal_giris_markasi.sql",
   // 15.12.2026: ÜAK PDF'inden personelin taslak yüklemesi (aynı PDF tek taslak), dönem PDF'te yoksa personel doğrulaması, önceki dönem setine bağ, uzmanın formdan kural düzeltmesi (yalnız o kuralın incelemesi sıfırlanır) ve desteklenmeyen kural çözülmeden onay yok. Canlıya UYGULANMADI.
   "20261215090859_docentlik_pdf_donem_ve_surum.sql",
+  // 15.12.2026: doçentlik formu teslimde PDF'ten çıkarılmış taslak setle otomatik ön hesaplanır ('on_hesap'); uzman seti onaylayınca 'dogrulandi'ya geçer, atanmış kriter uzmanı da puanlatabilir. Canlıya UYGULANMADI.
+  "20261215103927_docentlik_otomatik_on_hesap.sql",
 ];
 
 /*

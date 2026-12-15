@@ -29,12 +29,14 @@ type Talep = { id: string; baslik: string; musteri: string; eposta: string };
   ilgisi olmayan sekmede kalabalık, bağlantıyı oluşturan kişinin baktığı
   yerde yoktu.
 */
-export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, demolar, onSecili, aydinlatmaOnayli }: {
+export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrulanmis, demolar, onHesaplar, onSecili, aydinlatmaOnayli }: {
   talepler: Talep[];
   temelAlanlar: string[];
   donemler: { deger: string; ad: string }[];
   dogrulanmis: string[];
   demolar: string[];
+  /** "alan|dönem|durum": PDF'ten çıkarılmış taslak ya da onaylı resmî set. */
+  onHesaplar: string[];
   onSecili: string;
   aydinlatmaOnayli: boolean;
 }) {
@@ -48,6 +50,12 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
   const kriterVar = alan && donem ? dogrulanmis.includes(`${alan}|${donem}`) : null;
   const secilenTalep = talepler.find((t) => t.id === talep);
   const demoVar = alan && donem ? demolar.includes(`${alan}|${donem}`) : false;
+  // 15.12.2026: onaylı set yoksa aynı alanın PDF taslağıyla (ya da başka dönemin onaylı setiyle) ön hesaplama yapılır.
+  // Eskiden burada "ön puan hesaplanmaz" yazıyordu; otomatik ön hesaplamadan sonra satışçıyı yanıltıyordu.
+  const onHesapVar = alan && donem ? onHesaplar.some((x) => {
+    const [a, d, durum] = x.split("|");
+    return a === alan && (durum === "taslak" || d !== donem);
+  }) : false;
 
   const talepSecildi = (id: string) => {
     setTalep(id);
@@ -107,7 +115,8 @@ export function YeniBaglantiCekmecesi({ talepler, temelAlanlar, donemler, dogrul
           </div>
           {kriterVar === true ? <p className="dct-not" data-ton="tamam">Bu alan ve dönem için yetkili uzmanın onayladığı resmî kriter seti var; teslimde ön puan otomatik hesaplanır.</p> : null}
           {kriterVar === false && deneme && demoVar ? <p className="dct-not" data-ton="bekliyor">Deneme formu: onaylı resmî set yok; teslim demo kriter setiyle puanlanır ve sonuç “Demo · Resmî doğrulama bekliyor” olarak gösterilir.</p> : null}
-          {kriterVar === false && !(deneme && demoVar) ? <p className="dct-not" data-ton="bekliyor">Kriter doğrulaması bekleniyor: bu alan ve dönem için onaylı resmî kriter seti yok. Form teslim alınır, ön puan hesaplanmaz.</p> : null}
+          {kriterVar === false && !(deneme && demoVar) && onHesapVar ? <p className="dct-not" data-ton="bekliyor">Onaylı resmî set henüz yok: teslimde ÜAK PDF’inden çıkarılan kurallarla ön puan otomatik hesaplanır ve “Ön hesaplama · PDF ile kontrol edin” olarak gösterilir. Uzman seti onaylayınca sonuç Doğrulandı olur.</p> : null}
+          {kriterVar === false && !(deneme && demoVar) && !onHesapVar ? <p className="dct-not" data-ton="bekliyor">Kriter doğrulaması bekleniyor: bu alan için ÜAK PDF’i yüklenmedi ve onaylı resmî kriter seti yok. Form teslim alınır, ön puan hesaplanmaz.</p> : null}
           <Secim etiket="Bağlantı geçerliliği" name="gun" defaultValue="14">
             <option value="3">3 gün</option>
             <option value="7">7 gün</option>

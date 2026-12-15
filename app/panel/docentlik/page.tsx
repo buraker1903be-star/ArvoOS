@@ -1,3 +1,4 @@
+import { DURUM_ADI, sonucDurumu } from "@/lib/docentlik/on-hesap";
 import type { Metadata } from "next";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
@@ -27,8 +28,8 @@ export const metadata: Metadata = { title: "Doçentlik Puan Hesaplayıcısı" };
 
 type FormSatiri = {
   id: string; opportunity_id: string; aday_ad: string; temel_alan: string | null; donem: string | null;
-  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; kriter_durumu: "dogrulandi" | "demo" | "bekleniyor" | null; deneme: boolean;
-  on_puan: { toplam?: number } | null; uzman_puan: number | string | null; olusturan_ad: string | null; created_at: string;
+  son_gecerlilik: string; iptal_at: string | null; teslim_at: string | null; kriter_durumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor" | null; deneme: boolean;
+  on_puan: { toplam?: number; hesap?: { durum: "on_hesap" | "inceleme_gerekli" | "dogrulandi" } } | null; uzman_puan: number | string | null; olusturan_ad: string | null; created_at: string;
   crm_opportunities: { title: string | null; customer_name: string | null } | { title: string | null; customer_name: string | null }[] | null;
 };
 
@@ -81,6 +82,9 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const setler = (setVerisi ?? []) as KriterSetiSatiri[];
   const dogrulanmis = new Set(setler.filter((s) => s.tur === "resmi" && s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
   const demolar = new Set(setler.filter((s) => s.tur === "demo" && s.durum === "taslak").map((s) => `${s.temel_alan}|${s.donem}`));
+  // Ön hesaplamaya girebilecek setler (erisim.ts → onHesapSeti ile aynı kural): PDF'ten çıkarılmış taslak ya da onaylı set.
+  // Çekmece "başka dönemin onaylı seti"ni dönem seçimine göre kendisi ayırır.
+  const onHesaplar = setler.filter((s) => s.tur === "resmi" && ((s.durum === "taslak" && s.kaynak_sha256) || s.durum === "dogrulandi")).map((s) => `${s.temel_alan}|${s.donem}|${s.durum}`);
 
   // Kriter onay uzmanları (açık atama) ve atanabilecek kişiler (yalnızca atama yetkisi olana).
   const uzmanlar = kriterSekmesi ? await kriterUzmanlari(supabase, kurum) : [];
@@ -156,7 +160,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
         <div className="talep-bas-metin">
           <small className="panel-kicker">UYGULAMALAR · CRM&apos;E BAĞLI</small>
           <h1>Doçentlik Puan Hesaplayıcısı</h1>
-          <p className="dct-alt">Adaya özel form bağlantısı gönderin; teslim edilen beyan bağlı CRM talebine yazılır ve yetkili uzmanın onayladığı resmî kriter setiyle ön puan hesaplanır.</p>
+          <p className="dct-alt">Adaya özel form bağlantısı gönderin; teslim edilen beyan bağlı CRM talebine yazılır; ön puan uzmanın onayladığı resmî setle, onaylı set yoksa ÜAK PDF’inden çıkarılan kurallarla ön hesaplama olarak otomatik hesaplanır.</p>
         </div>
         <div className="talep-bas-eylem">
           <YeniBaglantiCekmecesi
@@ -165,6 +169,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
             donemler={donemler.map((d) => ({ deger: d, ad: donemAdi(d) }))}
             dogrulanmis={[...dogrulanmis]}
             demolar={[...demolar]}
+            onHesaplar={onHesaplar}
             onSecili={onSecili}
             aydinlatmaOnayli={Boolean(ayar.onayAt)}
           />
@@ -217,9 +222,11 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                     const durum = formDurumu(f, anSayi);
                     const talep = Array.isArray(f.crm_opportunities) ? f.crm_opportunities[0] : f.crm_opportunities;
                     const musteri = talep?.customer_name && talep.customer_name.trim() !== f.aday_ad.trim() ? talep.customer_name : null;
-                    const onPuan = (f.kriter_durumu === "dogrulandi" || f.kriter_durumu === "demo") && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
-                    // Demo puan rakamı tek başına yazılmaz: resmî puan sanılmasın.
-                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (f.kriter_durumu === "demo" ? `${onPuan} · Demo` : onPuan) : "Kriter doğrulaması bekleniyor";
+                    const onPuan = (f.kriter_durumu === "dogrulandi" || f.kriter_durumu === "demo" || f.kriter_durumu === "on_hesap") && typeof f.on_puan?.toplam === "number" ? puanYazisi(f.on_puan.toplam) : null;
+                    // Demo ve ön hesaplama rakamı tek başına yazılmaz: doğrulanmış puan sanılmasın (15.12.2026: ön hesaplama).
+                    const hesap = sonucDurumu(f.kriter_durumu, f.on_puan);
+                    const ek = f.kriter_durumu === "demo" ? "Demo" : hesap && hesap !== "dogrulandi" ? DURUM_ADI[hesap] : null;
+                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (ek ? `${onPuan} · ${ek}` : onPuan) : "Kriter doğrulaması bekleniyor";
                     const tarihTuru = durum === "teslim" ? "teslim" : durum === "acik" ? "son gün" : "oluşturuldu";
                     const gun = istanbulDateTime(durum === "teslim" ? f.teslim_at! : durum === "acik" ? f.son_gecerlilik : f.created_at, { dateStyle: "medium" });
                     const tarih = `${tarihTuru === "oluşturuldu" ? "" : tarihTuru === "teslim" ? "Teslim " : "Son gün "}${gun}`;
@@ -232,7 +239,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
                         <td data-label="Ön puan" className="dct-sayi">
                           {durum !== "teslim" ? <span className="dct-bos">—</span>
-                            : onPuan ? <span className="crm-table-title dct-puan">{onPuan}{f.kriter_durumu === "demo" ? <small className="dct-puan-not">Demo</small> : null}</span>
+                            : onPuan ? <span className="crm-table-title dct-puan">{onPuan}{ek ? <small className="dct-puan-not" data-durum={hesap ?? "demo"}>{ek}</small> : null}</span>
                             : <span className="dct-bekleniyor" title="Bu alan ve dönem için uzman onaylı resmî kriter seti yok">Kriter bekleniyor</span>}
                         </td>
                         <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
