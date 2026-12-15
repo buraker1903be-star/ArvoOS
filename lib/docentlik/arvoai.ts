@@ -47,6 +47,14 @@ export function arvoaiDurumu(): { acik: boolean; saglayici: string; neden: strin
 
 const liste = (l: readonly (readonly [string, string])[]) => l.map(([k, a]) => `${k} (${a})`).join(", ");
 
+/*
+  Genel kuralın kaynağı (15.12.2026): eskiden istem yalnızca "her kural
+  bir kaynak taşır" diyordu; gerçek koşuda (Eğitim Bilimleri Tablo 1)
+  "tek bölüm" kuralı s. 1'deki genel hüküm yerine Madde 4'ün kendi
+  cümlesine bağlandı. İstem artık kapsamı belgenin tamamı olan hükmü
+  ister; uymazsa kaynak-denetimi.ts → genelKapsamiDenetle "belirsiz"
+  işaretler.
+*/
 const SISTEM = `Sen ArvoAI'sın: ÜAK (Üniversitelerarası Kurul) doçentlik başvuru şartları belgesini yapılandırılmış bir kriter setine çeviren bir veri çıkarma aracısın.
 
 KESİN KURALLAR
@@ -56,6 +64,7 @@ KESİN KURALLAR
 - Değeri metinden kesin okuyamıyorsan (tablo sütunu kaymış, iki okuma mümkün, sayı belirsiz) kuralı yine yaz ama kaynağına "belirsiz": "kısa neden" ekle; uzman bu satırı ayrıca inceler. Tahminini kesinmiş gibi yazma.
 
 - Belgede aynı kural iki farklı değerle geçiyorsa (ör. iki belge farklı puan veriyor) kuralı yaz ve kaynağına "celiski": "iki değer ve yerleri" ekle.
+- Belgenin TAMAMINA uygulanan genel kurallar ("genel.tek_bolum", "genel.tez_yayinlari", "ortak_yazarlik"): kaynak, kapsamı belgenin tamamı olarak AÇIKÇA yazan hükümdür; çoğunlukla tablonun başındaki başvuru şartları metnindedir (ör. "Her çalışma, Tablo 1'de sadece bir bölümde puanlandırılır."). Bent etiketi "Genel" ya da "Başvuru Şartları" olsun. Bir maddenin içindeki benzer cümleyi ("Bu madde kapsamında …", "aynı kitaptaki bölümlerden sadece biri") genel kuralın kaynağı YAPMA: o cümle yalnız o maddenin kuralıdır, gerekiyorsa "desteklenmeyen"e kendi kaynağıyla yazılır. Kapsamı belgenin tamamı olarak yazan bir hüküm bulamazsan ya da bulduğun hükmün kuralı doğrudan desteklediğinden emin değilsen, kuralı yine yaz ama kaynağına "belirsiz": "kapsamı belgenin tamamı olarak açıkça yazmıyor" ekle.
 - Puan motorunun ifade edemediği kuralları (ör. "ikinci danışman yarısını alır", "yabancı uyruklu adaylar için…", "aynı kitaptan tek bölüm", "kendine atıf sayılmaz", "puan kişi sayısına bölünür") başka bir kurala BENZETME: "desteklenmeyen" listesine kaynağıyla yaz.
 - Belgenin dönemi: yalnızca metinde açıkça yazıyorsa ("2027 Mart Dönemi") "kimlik.donem" alanına "YYYY-03" ya da "YYYY-10" ve "donem_alinti"ye o ifadeyi birebir yaz; yazmıyorsa ikisi de null. Dönem TAHMİN ETME.
 

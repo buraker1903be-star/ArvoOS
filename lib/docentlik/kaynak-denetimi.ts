@@ -177,6 +177,39 @@ export function kaynaklariDenetle(k: KriterKurallari, belgeler: BelgeMetni[]): K
   orijinal sayfa kaynak.sayfa_duzeltildi'de kalır. Kurallar yerinde
   değiştirilir; düzeltilen kural sayısı döner.
 */
+/*
+  GENEL KURALIN KAPSAMI (15.12.2026). "Her çalışma tek bölümde puanlanır",
+  "tez yayını yalnız kendi maddesinde" ve "ortak yazar payı" belgenin
+  TAMAMINA uygulanır; kaynakları da kapsamı böyle yazan hüküm olmalı.
+  Eskiden yalnız alıntının sayfada geçtiğine bakılıyordu: gerçek ArvoAI
+  koşusunda (Eğitim Bilimleri Tablo 1) tek bölüm kuralı s. 1'deki genel
+  hüküm yerine s. 2'deki "Bu madde kapsamında … aynı kitaptaki
+  bölümlerden sadece biri" cümlesine bağlandı — alıntı sayfada birebir
+  geçtiği için denetimden "tamam" diye geçti. Kaynak bir maddeye aitse
+  (bent "Madde n…" ya da alıntı "Bu madde…") kural "belirsiz" işaretlenir:
+  silinmez, uzman PDF'te doğru hükmü bulup düzeltir. Model istemi aynı
+  şeyi ister (arvoai.ts); bu denetim modelin uymadığı durum için.
+  Kurallar yerinde değiştirilir; işaretlenen kuralların yer adları döner.
+*/
+const MADDE_BENDI = /^\s*madde\s*\d/i;
+const MADDE_ALINTISI = /\bbu\s+madde(nin|den|si)?\b/i;
+export function genelKapsamiDenetle(k: KriterKurallari): string[] {
+  const yerler: [string, Kaynak | undefined][] = [
+    ["genel:tek_bolum", k.genel?.tek_bolum?.kaynak],
+    ["genel:tez_yayinlari", k.genel?.tez_yayinlari?.kaynak],
+    ["ortak_yazarlik", k.ortak_yazarlik?.kaynak],
+  ];
+  const isaretlenen: string[] = [];
+  for (const [yer, kaynak] of yerler) {
+    if (!kaynak || kaynak.belirsiz?.trim() || kaynak.celiski?.trim()) continue;
+    const bent = MADDE_BENDI.test(kaynak.bent ?? "");
+    if (!bent && !MADDE_ALINTISI.test(kaynak.alinti ?? "")) continue;
+    kaynak.belirsiz = `Kaynak yalnız bir maddeye ait (${(kaynak.bent ?? "").trim() || `s. ${kaynak.sayfa}`}); belgenin tamamına uygulandığını yazan hükmü PDF'te gösterin.`;
+    isaretlenen.push(yer);
+  }
+  return isaretlenen;
+}
+
 export function sayfalariDuzelt(k: KriterKurallari, belgeler: BelgeMetni[]): number {
   let n = 0;
   for (const y of kurallarinKaynaklari(k)) {

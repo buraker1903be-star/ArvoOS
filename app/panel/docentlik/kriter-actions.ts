@@ -8,7 +8,7 @@ import { kimlikMi } from "@/lib/kimlik";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { docentlikBaglami, kriterBelgeleri, kriterUzmanlari, KRITER_SUTUNLARI, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kurallariDenetle, type KriterKurallari, type Kaynak } from "@/lib/docentlik/puan";
-import { kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
+import { genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayfalariDuzelt } from "@/lib/docentlik/kaynak-denetimi";
 import { arvoaiDurumu, kriterTaslagiCikar, type ArvoaiBelgesi } from "@/lib/docentlik/arvoai";
 import { belgeKimligi } from "@/lib/docentlik/uak-belge";
 import { donemAdi, donemSecenekleri } from "@/lib/docentlik/beyan";
@@ -73,6 +73,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   const { kurallar, hatalar } = kurallariDenetle(cikti.kurallar);
   if (!kurallar) return { ad, hata: "ArvoAI'nın taslağı eksik ya da hatalı; kaydedilmedi: " + hatalar.slice(0, 4).join(" ") };
   const duzeltilen = sayfalariDuzelt(kurallar, [belge]);
+  const kapsamDisi = genelKapsamiDenetle(kurallar);
   const denetim = kaynaklariDenetle(kurallar, [belge]);
 
   // Dönem yalnızca PDF metninden; ArvoAI'nın önerisi farklıysa yalnızca not.
@@ -82,6 +83,7 @@ async function tekPdf(supabase: Awaited<ReturnType<typeof docentlikBaglami>>["su
   if (cikti.kimlik?.temel_alan && cikti.kimlik.temel_alan !== kimlik.temelAlan) notlar.push(`ArvoAI temel alanı "${cikti.kimlik.temel_alan}" okudu; PDF başlığı "${kimlik.temelAlan}" diyor (başlık esas alındı).`);
   if (cikti.kimlik?.tablo_no && cikti.kimlik.tablo_no !== kimlik.tabloNo) notlar.push(`ArvoAI tablo ${cikti.kimlik.tablo_no} okudu; PDF başlığı tablo ${kimlik.tabloNo}.`);
   if (cikti.kimlik?.donem && cikti.kimlik.donem !== donemPdf) notlar.push(`ArvoAI ${donemAdi(cikti.kimlik.donem)} dönemini önerdi ama PDF metninde böyle bir dönem ifadesi bulunamadı; dönem personelce doğrulanacak.`);
+  if (kapsamDisi.length) notlar.push(`${kapsamDisi.length} genel kuralın kaynağı tek bir maddeye ait; "İnceleme gerekli" işaretlendi.`);
   if (duzeltilen) notlar.push(`${duzeltilen} kuralın alıntısı başka sayfada bulundu; sayfası düzeltildi (kuralda işaretli).`);
 
   const taslak: KriterKurallari = {

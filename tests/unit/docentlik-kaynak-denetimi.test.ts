@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { anahtar, kaynaklariDenetle, kurallarinKaynaklari, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
+import { anahtar, genelKapsamiDenetle, kaynaklariDenetle, kurallarinKaynaklari, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
 import { kurallariDenetle, type KriterKurallari } from "../../lib/docentlik/puan.ts";
 
 /*
@@ -82,3 +82,49 @@ describe("kriter kaynak denetimi", () => {
     assert.equal(anahtar("Tablo 10’da – x"), "Tablo10'da-x");
   });
 });
+
+/*
+  GENEL KURALIN KAPSAMI (15.12.2026): gerçek ArvoAI koşusunda "tek bölüm"
+  kuralı s. 1'deki genel hüküm yerine Madde 4'ün kendi cümlesine bağlandı;
+  alıntı sayfada birebir geçtiği için denetimden "tamam" geçiyordu.
+*/
+describe("genel kuralın kapsamı", () => {
+  const gercek = (): KriterKurallari => structuredClone(JSON.parse(readFileSync(new URL("../fixtures/docentlik-arvoai-gercek-egitim.json", import.meta.url), "utf8")).kurallar);
+  const egitim = (): KriterKurallari => structuredClone(JSON.parse(readFileSync(new URL("../fixtures/docentlik-arvoai-egitim.json", import.meta.url), "utf8")).kurallar);
+
+  test("gerçek koşu: Madde 4 cümlesine bağlanan tek bölüm kuralı 'belirsiz' işaretlenir, ötekiler dokunulmaz", () => {
+    const k = gercek();
+    assert.deepEqual(genelKapsamiDenetle(k), ["genel:tek_bolum"]);
+    assert.match(k.genel!.tek_bolum!.kaynak!.belirsiz!, /yalnız bir maddeye ait \(Madde 4\)/);
+    assert.equal(k.genel!.tez_yayinlari!.kaynak!.belirsiz, undefined);
+    assert.equal(k.ortak_yazarlik!.kaynak!.belirsiz, undefined);
+  });
+
+  test("işaret kuralı silmez: kural ve alıntısı yerinde, uzman PDF'ten düzeltir", () => {
+    const k = gercek();
+    const once = structuredClone(k.genel!.tek_bolum!.kaynak);
+    genelKapsamiDenetle(k);
+    const sonra = structuredClone(k.genel!.tek_bolum!.kaynak!);
+    delete sonra.belirsiz;
+    assert.deepEqual(sonra, once);
+  });
+
+  test("s. 1 genel hükmüne bağlı kayıtlar (Eğitim, Sağlık) işaretlenmez", () => {
+    assert.deepEqual(genelKapsamiDenetle(egitim()), []);
+    assert.deepEqual(genelKapsamiDenetle(kurallar()), []);
+  });
+
+  test("model zaten 'belirsiz' ya da 'celiski' yazdıysa gerekçesi korunur", () => {
+    const k = gercek();
+    k.genel!.tek_bolum!.kaynak!.belirsiz = "modelin gerekçesi";
+    assert.deepEqual(genelKapsamiDenetle(k), []);
+    assert.equal(k.genel!.tek_bolum!.kaynak!.belirsiz, "modelin gerekçesi");
+  });
+
+  test("bent 'Genel' olsa da alıntı 'Bu madde …' ise işaretlenir", () => {
+    const k = egitim();
+    k.ortak_yazarlik!.kaynak!.alinti = "Bu maddenin d bendi kapsamında puan kişi sayısına bölünür.";
+    assert.deepEqual(genelKapsamiDenetle(k), ["ortak_yazarlik"]);
+  });
+});
+
