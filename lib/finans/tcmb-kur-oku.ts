@@ -16,7 +16,7 @@
   aktarıcıyla "son doğrulanan kur" hâli denenir); kullanıcı girdisi
   buraya ulaşmaz.
 */
-import { arsivAdresi, gunBulteni, tcmbBulteniOku, type TcmbBulteni } from "./tcmb-kur";
+import { arsivAdresi, tcmbBulteniOku, type TcmbBulteni } from "./tcmb-kur";
 
 const TABAN = () => (process.env.TCMB_KUR_ADRESI || "https://www.tcmb.gov.tr/kurlar").replace(/\/$/, "");
 /* Güncel bülten 30 dakika saklanır. TCMB_KUR_GUNCEL_SN yalnızca kabul testi için
@@ -62,15 +62,33 @@ async function arsivBulteni(gun: string, bugun: string): Promise<TcmbBulteni | n
   return b;
 }
 
-/** `gun` ya da öncesindeki en son bülten (arşivden geriye doğru). */
-async function gunIcinArsiv(gun: string, bugun: string): Promise<TcmbBulteni | null> {
+/**
+ * `gun` ya da öncesindeki en son bülten (arşivden geriye doğru; 404 = o gün
+ * bülten yok, bir önceki güne bakılır). Ağ hatası 404 DEĞİLDİR: o günün
+ * bülteni var olabilir, daha eskisine geçmek yanlış kurla çevirmek olur —
+ * hata fırlatılır. Tek istisna BUGÜN: bugünün bülteni ya henüz yok (15:30)
+ * ya da güncel bültenin kendisi; kaynağa ulaşılamıyorsa son doğrulanan
+ * bülten kullanılır ve `yedek` işaretlenir (bakiye kartlarıyla aynı kural).
+ * Eskiden bugünün isteği düşünce gün atlanıyor, sonuç listesinde kalan en
+ * eski bülten sessizce kullanılıyordu.
+ */
+async function gunIcinArsiv(gun: string, bugun: string): Promise<{ b: TcmbBulteni | null; yedek: boolean }> {
   // İleri tarihli kayıt (ay sonuna yazılmış tahsilat) bugünün kuruyla: gelecek günün bülteni yok, her istekte 404 aranırdı.
   if (gun > bugun) gun = bugun;
   for (let i = 0; i <= GERI_GUN; i++) {
-    const b = await arsivBulteni(gunGeri(gun, i), bugun);
-    if (b) return b;
+    const g = gunGeri(gun, i);
+    try {
+      const b = await arsivBulteni(g, bugun);
+      if (b) return { b, yedek: false };
+    } catch (e) {
+      if (g === bugun && sonBasarili && sonBasarili.gun <= bugun) {
+        console.error("[finans] TCMB bugünün bülteni alınamadı, son doğrulanan kur kullanılıyor:", e);
+        return { b: sonBasarili, yedek: true };
+      }
+      throw e;
+    }
   }
-  return null;
+  return { b: null, yedek: false };
 }
 
 export type KurOkumasi = { bulten: TcmbBulteni | null; yedek: boolean; hata: boolean };
@@ -80,7 +98,7 @@ export async function guncelBulten(bugun: string): Promise<KurOkumasi> {
   if (guncel && guncel.bitis > Date.now()) return { bulten: guncel.b, yedek: false, hata: false };
   try {
     const xml = await getir(`${TABAN()}/today.xml`);
-    const b = xml ? tcmbBulteniOku(xml) : await gunIcinArsiv(bugun, bugun);
+    const b = xml ? tcmbBulteniOku(xml) : (await gunIcinArsiv(bugun, bugun)).b;
     if (!b) throw new Error("TCMB güncel bülteni okunamadı");
     guncel = { b, bitis: Date.now() + GUNCEL_SURE_MS() };
     hatirla(b);
@@ -91,16 +109,22 @@ export async function guncelBulten(bugun: string): Promise<KurOkumasi> {
   }
 }
 
-/** Günlerin bültenleri (tahsilat kartı). Okunamayan gün sonuca girmez; `hata` işaretlenir. */
-export async function gunlerinBultenleri(gunler: readonly string[], bugun: string): Promise<{ bultenler: TcmbBulteni[]; hata: boolean }> {
+/**
+ * Günlerin bültenleri (tahsilat kartı): gün → o gün için kullanılacak bülten.
+ * Okunamayan gün eşlemeye GİRMEZ (`hata`); bugünün bülteni yerine son
+ * doğrulanan kullanıldıysa `yedek`.
+ */
+export async function gunlerinBultenleri(gunler: readonly string[], bugun: string): Promise<{ eslesme: Record<string, TcmbBulteni>; yedek: boolean; hata: boolean }> {
   const tekil = [...new Set(gunler)].sort();
   let hata = false;
-  const sonuc = await Promise.all(tekil.map(async (g) => {
-    try { return await gunIcinArsiv(g, bugun); }
-    catch (e) { hata = true; console.error(`[finans] TCMB ${g} kuru alınamadı:`, e); return null; }
+  let yedek = false;
+  const eslesme: Record<string, TcmbBulteni> = {};
+  await Promise.all(tekil.map(async (g) => {
+    try {
+      const r = await gunIcinArsiv(g, bugun);
+      if (r.b) eslesme[g] = r.b; else hata = true;
+      if (r.yedek) yedek = true;
+    } catch (e) { hata = true; console.error(`[finans] TCMB ${g} kuru alınamadı:`, e); }
   }));
-  const bultenler = [...new Map(sonuc.filter((b): b is TcmbBulteni => Boolean(b)).map((b) => [b.gun, b])).values()];
-  // Her gün kendi (ya da önceki) bültenini bulabiliyor mu? Bulamayan varsa hata sayılır.
-  if (tekil.some((g) => !gunBulteni(bultenler, g))) hata = true;
-  return { bultenler, hata };
+  return { eslesme, yedek, hata };
 }

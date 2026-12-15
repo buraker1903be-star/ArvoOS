@@ -92,16 +92,27 @@ export function karsilikHesapla(birimler: readonly BirimToplami[], b: TcmbBulten
 
 /**
  * Kayıtları KENDİ günlerinin bülteniyle çevirir (tahsilat kartı: günlük kur).
- * Bülteni bulunamayan kaydın birimi `eksik`e girer; tutar karşılığa katılmaz.
+ * `eslesme` gün → o gün için kullanılacak bülten (hafta sonu → önceki iş günü,
+ * eşlemeyi kuran taraf seçer). Eşlemesi OLMAYAN günün kaydı karşılığa katılmaz,
+ * birimi `eksik`e girer: eskiden listedeki en yakın ESKİ bülten kullanılıyordu
+ * ve kaynak kesikken bugünün tahsilatı sessizce 11.12'nin kuruyla çevriliyordu
+ * (15.12.2026 kabulünde ölçüldü: USD karşılığı 2.069,31 → 2.069,45).
  */
-export function gunlukKarsilik(kayitlar: readonly { gun: string; birim: string; tutar: number }[], bultenler: readonly TcmbBulteni[]): Karsilik {
+export function gunlukKarsilikEslesme(kayitlar: readonly { gun: string; birim: string; tutar: number }[], eslesme: Readonly<Record<string, TcmbBulteni>>): Karsilik {
   const k = bos();
   for (const x of kayitlar) {
-    const b = gunBulteni(bultenler, x.gun);
+    const b = eslesme[x.gun];
     if (!b) { const pb = (x.birim || "TRY").toUpperCase(); if (!k.eksik.includes(pb)) k.eksik.push(pb); continue; }
     ekle(k, x.birim, x.tutar, b);
   }
   return yuvarla(k);
+}
+
+/** Bülten LİSTESİ eksiksizse (her gün ya da önceki iş günü listede) kolaylık: eşlemeyi gunBulteni kurar. */
+export function gunlukKarsilik(kayitlar: readonly { gun: string; birim: string; tutar: number }[], bultenler: readonly TcmbBulteni[]): Karsilik {
+  const eslesme: Record<string, TcmbBulteni> = {};
+  for (const x of kayitlar) { const b = gunBulteni(bultenler, x.gun); if (b) eslesme[x.gun] = b; }
+  return gunlukKarsilikEslesme(kayitlar, eslesme);
 }
 
 /** "15.12.2026" (bülten günü ekranda). */

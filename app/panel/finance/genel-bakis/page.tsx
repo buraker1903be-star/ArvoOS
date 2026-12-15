@@ -10,7 +10,7 @@ import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansV
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
 import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type KartKarsiligi, type Okuma } from "../fn/ortak";
-import { bultenGunu, gunlukKarsilik, karsilikHesapla } from "@/lib/finans/tcmb-kur";
+import { bultenGunu, gunlukKarsilikEslesme, karsilikHesapla } from "@/lib/finans/tcmb-kur";
 import { guncelBulten, gunlerinBultenleri } from "@/lib/finans/tcmb-kur-oku";
 import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn/adresler";
 
@@ -83,9 +83,11 @@ export default async function FinansGenelBakis() {
   };
   const tahsilatKarsiligi = ((): KartKarsiligi | undefined => {
     if (!v || !gunluk || !buAy.some((t) => Number(t.amount))) return undefined;
-    if (!gunluk.bultenler.length) return KUR_YOK;
-    const k = gunlukKarsilik(buAy.map((t) => ({ gun: t.transaction_date.slice(0, 10), birim: t.currency, tutar: Number(t.amount) })), gunluk.bultenler);
-    return { tl: k.tl, usd: k.usd, kaynak: `TCMB döviz alış · her tahsilat kendi gününün kuruyla${k.eksik.length ? ` · kuru alınamayan ${k.eksik.join(", ")} hariç` : ""}` };
+    if (!Object.keys(gunluk.eslesme).length) return KUR_YOK;
+    const k = gunlukKarsilikEslesme(buAy.map((t) => ({ gun: t.transaction_date.slice(0, 10), birim: t.currency, tutar: Number(t.amount) })), gunluk.eslesme);
+    // Bugünün bülteni yerine son doğrulanan kullanıldıysa söylenir (bakiye kartlarıyla aynı kural).
+    const yedekGun = gunluk.yedek ? Object.entries(gunluk.eslesme).find(([g]) => g >= bugun)?.[1].gun : undefined;
+    return { tl: k.tl, usd: k.usd, kaynak: `TCMB döviz alış · her tahsilat kendi gününün kuruyla${yedekGun ? ` · bugünkü tahsilat son doğrulanan kurla (${bultenGunu(yedekGun)}), TCMB'ye şu an ulaşılamıyor` : ""}${k.eksik.length ? ` · kuru alınamayan ${k.eksik.join(", ")} hariç` : ""}` };
   })();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
 

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { arsivAdresi, bultenGunu, gunBulteni, gunlukKarsilik, karsilikHesapla, tcmbBulteniOku, type TcmbBulteni } from "../../lib/finans/tcmb-kur.ts";
+import { arsivAdresi, bultenGunu, gunBulteni, gunlukKarsilik, gunlukKarsilikEslesme, karsilikHesapla, tcmbBulteniOku, type TcmbBulteni } from "../../lib/finans/tcmb-kur.ts";
 
 /* 15.12.2026: Finans Genel Bakış kartlarında TCMB döviz ALIŞ kuruyla TL / USD karşılığı
    (aynı gün satıştan alışa çevrildi: kurumun talimatı alış kuruydu). */
@@ -63,5 +63,12 @@ describe("karşılık (kuruş / sent)", () => {
   test("bülteni bulunmayan günün tahsilatı karşılığa girmez, birimi eksik", () => {
     const k = gunlukKarsilik([{ gun: "2026-12-01", birim: "TRY", tutar: 100 }], [b("2026-12-11", 50)]);
     assert.deepEqual(k, { tl: 0, usd: 0, eksik: ["TRY"] });
+  });
+  test("eşlemesi olmayan gün ESKİ bültenle çevrilmez, karşılığa katılmaz (kaynak kesikken 15.12 tahsilatı 11.12 kuruyla çevriliyordu)", () => {
+    const k = gunlukKarsilikEslesme([
+      { gun: "2026-12-11", birim: "USD", tutar: 10_000 },
+      { gun: "2026-12-15", birim: "TRY", tutar: 520_000 }, // bülteni okunamadı
+    ], { "2026-12-11": b("2026-12-11", 50) });
+    assert.deepEqual(k, { tl: 500_000, usd: 10_000, eksik: ["TRY"] });
   });
 });
