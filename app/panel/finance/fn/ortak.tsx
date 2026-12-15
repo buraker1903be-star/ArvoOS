@@ -79,7 +79,12 @@ export function FnSayi({ ad, sonuc, href, ton, simge, alt, karsilik }: { ad: str
         {karsilik && "yok" in karsilik ? <small className="fn-sayi-kur" data-yok="">{karsilik.yok}</small> : null}
         {karsilik && !("yok" in karsilik) ? (
           <>
-            <small className="fn-sayi-karsilik">≈ {tl(karsilik.tl)} · ≈ {tl(karsilik.usd, "USD")}</small>
+            {/* İki parça ayrı ayrı kırılmaz, aralarındaki "·"den kırılır. Eskiden satırın
+                tamamı nowrap'tı ve 390 px'te iki sütunlu kartın dışına taşıp
+                USD tutarını kesiyordu ("≈ 32.158,8…"). */}
+            <small className="fn-sayi-karsilik">
+              <span className="fn-sayi-karsilik-parca">≈ {tl(karsilik.tl)}</span> · <span className="fn-sayi-karsilik-parca">≈ {tl(karsilik.usd, "USD")}</span>
+            </small>
             <small className="fn-sayi-kur">{karsilik.kaynak}</small>
           </>
         ) : null}
