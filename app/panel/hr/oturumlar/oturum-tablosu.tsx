@@ -76,7 +76,7 @@ export function OturumTablosu({ kisiler, aralikAdi }: { kisiler: KisiSatiri[]; a
           </thead>
           <tbody>
             {kisiler.length ? kisiler.map((k) => (
-              <tr key={k.id} className="oturum-satir" data-durum={k.durum} onClick={() => ac(k.id)}>
+              <tr key={k.id} className="oturum-satir" data-durum={k.durum} data-kisi={k.id} onClick={() => ac(k.id)}>
                 <td data-label="Personel">
                   <button type="button" className="oturum-kisi" onClick={(e) => { e.stopPropagation(); ac(k.id); }} aria-haspopup="dialog"
                     aria-label={`${k.ad}: oturum geçmişini aç`}>

@@ -8,6 +8,7 @@ import {
   type Kapanis, type OturumSatiri, type PersonelDurumu,
 } from "@/lib/personel-oturumlari";
 import { formatPersonName } from "@/lib/format-name";
+import { roleNames } from "../role-names";
 import { SekmeBaglantilari } from "../../components/ui";
 import { HrIcon } from "../hr-icons";
 import { OturumAraligi } from "./oturum-araligi";
@@ -113,12 +114,12 @@ export default async function PersonelOturumlariSayfasi({ searchParams }: { sear
   if (calisanHata) throw new Error("Personel kayıtları okunamadı: " + calisanHata.message);
   const uyeler = (uyeVeri ?? []) as Uye[];
   const calisan = new Map(((calisanVeri ?? []) as Calisan[]).map((c) => [c.user_id!, c]));
-  /* Personel kaydı olmayan üye (ör. sonradan davet edilmiş Yönetici) için ad profilden; okunamazsa "Adı girilmemiş". */
+  /* Personel kaydı olmayan üye (ör. sonradan davet edilmiş Yönetici) için ad profilden. */
   const adsiz = uyeler.filter((u) => !calisan.has(u.user_id)).map((u) => u.user_id);
   const { data: profilVeri, error: profilHata } = adsiz.length
     ? await supabase.from("profiles").select("id,full_name").in("id", adsiz)
     : { data: [] as { id: string; full_name: string | null }[], error: null };
-  // hata-tamam: profil adı yalnızca görüntü; okunamazsa satır "Adı girilmemiş" yazar, sayılar etkilenmez.
+  // hata-tamam: profil adı yalnızca görüntü; okunamazsa satır "Adı personel kaydında yok" yazar, sayılar etkilenmez.
   if (profilHata) console.error("[oturumlar] profil adları okunamadı", profilHata.message);
   const profilAdi = new Map(((profilVeri ?? []) as { id: string; full_name: string | null }[]).map((p) => [p.id, p.full_name]));
 
@@ -127,13 +128,14 @@ export default async function PersonelOturumlariSayfasi({ searchParams }: { sear
 
   const kisiler: KisiSatiri[] = uyeler.map((u) => {
     const c = calisan.get(u.user_id);
-    const ad = formatPersonName(c?.full_name ?? profilAdi.get(u.user_id) ?? "") || "Adı girilmemiş";
+    // Ad ne personel kaydında ne profilde: Yetkilendirme ekranıyla aynı cümle, altında rolü (aynı adsız iki kişi ayırt edilsin).
+    const ad = formatPersonName(c?.full_name ?? profilAdi.get(u.user_id) ?? "") || "Adı personel kaydında yok";
     const o = personelOzeti(kisininki.get(u.user_id) ?? [], aralik, bugunBas, simdi);
     const son = o.sonKapanis;
     return {
       id: u.user_id,
       ad,
-      unvan: c?.job_title ?? null,
+      unvan: c?.job_title ?? roleNames[u.role] ?? null,
       durum: o.durum,
       durumAdi: PERSONEL_DURUM_ADI[o.durum],
       durumTonu: DURUM_TONU[o.durum],
