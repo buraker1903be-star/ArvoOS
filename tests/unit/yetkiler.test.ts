@@ -26,9 +26,11 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
   const member = etkinYetkiler({ rol: "member" });
   const operasyoncu = etkinYetkiler({ rol: "operasyoncu" });
 
-  // Yönetici: her şey, yalnızca kurum bilgilerini KAYDETMEK hariç — RLS onu
-  // Kurum Sahibine ayırıyor (20261212202715; aşağıdaki ayrı test).
-  assert.deepEqual(TUM_YETKILER.filter((y) => !admin.has(y.key)).map((y) => y.key), ["settings.kurum.duzenle"]);
+  // Yönetici: her şey, iki istisna: kurum bilgilerini KAYDETMEK — RLS onu
+  // Kurum Sahibine ayırıyor (20261212202715) — ve Personel oturumları
+  // (16.12.2026): yeni bir izleme ekranı, varsayılan olarak yalnız Kurum
+  // Sahibinde; Yöneticiye Yetkilendirme'den verilir (aşağıdaki ayrı testler).
+  assert.deepEqual(TUM_YETKILER.filter((y) => !admin.has(y.key)).map((y) => y.key), ["hr.oturum.gor", "settings.kurum.duzenle"]);
 
   // Yönetici (sınırlı): yönetim + şeflik işleri var, silme ve kurum ayarı yok
   assert.ok(manager.has("crm.kayit.ata"));
@@ -260,4 +262,21 @@ test("grup kimlikleri tekil ve her yetki tam bir grupta", () => {
 test("tanınmayan grup boş dizi döner (sessizce yazmasın)", () => {
   assert.deepEqual([...grubunYetkileri("yok")], []);
   assert.deepEqual([...grubunYetkileri(null)], []);
+});
+
+test("Personel oturumları: varsayılanı yalnız Kurum Sahibi; yalnız Yöneticilere açılabilir (RLS'in okuttuğu küme)", () => {
+  // 16.12.2026. Varsayılan kapalı ama rlsBagli değil: admin/manager'a verilebilmeli.
+  for (const rol of ["admin", "manager", "member", "operasyoncu"]) assert.equal(etkinYetkiler({ rol }).has("hr.oturum.gor"), false, rol);
+  assert.equal(etkinYetkiler({ rol: "owner" }).has("hr.oturum.gor"), true);
+  const ac = [{ capability_key: "hr.oturum.gor", allowed: true }];
+  assert.equal(etkinYetkiler({ rol: "admin", rolKurallari: ac }).has("hr.oturum.gor"), true);
+  assert.equal(etkinYetkiler({ rol: "manager", kisiKurallari: ac }).has("hr.oturum.gor"), true);
+  // Satış/operasyon personeline açılsa RLS yalnız kendi satırını okuturdu: ekran "kimse girmedi" derdi.
+  assert.equal(etkinYetkiler({ rol: "member", rolKurallari: ac, kisiKurallari: ac }).has("hr.oturum.gor"), false);
+  assert.equal(etkinYetkiler({ rol: "operasyoncu", kisiKurallari: ac }).has("hr.oturum.gor"), false);
+  assert.equal(acilabilirMi("admin", "hr.oturum.gor"), true);
+  assert.equal(acilabilirMi("manager", "hr.oturum.gor"), true);
+  assert.equal(acilabilirMi("member", "hr.oturum.gor"), false);
+  // İK modülü kapalıysa verilmiş olsa da kapalı.
+  assert.equal(etkinYetkiler({ rol: "admin", rolKurallari: ac, gizliModuller: new Set(["hr"]) }).has("hr.oturum.gor"), false);
 });

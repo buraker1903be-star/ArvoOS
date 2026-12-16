@@ -48,6 +48,18 @@ export type YetkiTanimi = {
    * yönünde hiçbir etkisi yok: varsayılan kapalıysa kapalı kalır.
    */
   rlsBagli?: true;
+  /**
+   * Yetki YALNIZCA bu rollere açılabilir (rol ya da kişi düzeyinde); öteki
+   * rollerde kurum açsa da kapalı kalır, matris o hücrede kilit gösterir.
+   *
+   * `rlsBagli`'nin "varsayılanı kapalıysa hiç açılmaz" kuralı, varsayılanı
+   * yalnız Kurum Sahibi olan ama Yöneticilere VERİLEBİLEN bir yetkiyi
+   * yazmaya izin vermiyordu. Personel Oturumları (16.12.2026) böyle:
+   * oturum kayıtlarını RLS owner/admin/manager'a okutuyor; Satış Personeli'ne
+   * açılsaydı ekran yalnız kendi satırını gösterip "kimse giriş yapmadı"
+   * derdi. Küme RLS'in izin verdiği rollerle aynı yazılır.
+   */
+  rlsRolleri?: readonly string[];
 };
 
 const YONETIM = ["admin"] as const;              // owner zaten her şeyi yapar
@@ -191,6 +203,10 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "hr.prim.kural.yonet", modul: "hr", label: "Prim kuralları", aciklama: "Satış ve operasyon prim kurallarını tanımlar, değiştirir", varsayilan: YONETIM },
       { key: "hr.prim.onayla", modul: "hr", label: "Prim onayı", aciklama: "Aylık prim dökümünü onaylar ve Hakedişler'e aktarır", varsayilan: YONETIM },
       { key: "hr.hareket.gor", modul: "hr", label: "Personel hareketleri", aciklama: "Personelin panel hareket geçmişini görür", varsayilan: YONETIM_VE_SEF },
+      /* Personel Oturumları (16.12.2026): varsayılanı yalnız Kurum Sahibi;
+         Yöneticilere (admin, manager) Yetkilendirme'den verilir. RLS'te
+         oturum kayıtlarını okuyan küme aynı (session_logs_select_own_or_manager). */
+      { key: "hr.oturum.gor", modul: "hr", label: "Personel oturumları", aciklama: "Personelin oturum açma-kapama saatlerini ve açık oturum süresini görür", varsayilan: [], rlsRolleri: ["admin", "manager"] },
       { key: "hr.gizlilik.gor", modul: "hr", label: "Gizlilik arşivi", aciklama: "İmzalı gizlilik sözleşmelerini görür", varsayilan: YONETIM_VE_SEF },
     ],
   },
@@ -325,6 +341,7 @@ export function etkinYetkiler(girdi: {
     // RLS de aynı kuralı uyguluyorsa açma yönünde etkisi olamaz: panel
     // düğmeyi gösterir, veritabanı satırı eler, kullanıcı sebebini bilmez.
     if (yetki.rlsBagli && !varsayilanAcik) acik = false;
+    if (yetki.rlsRolleri && !yetki.rlsRolleri.includes(girdi.rol)) acik = false;
     if (acik && yetki.modul && gizli.has(yetki.modul)) acik = false;
     if (acik) sonuc.add(yetki.key);
   }
@@ -344,6 +361,7 @@ export function varsayilanAcikMi(rol: string, key: string): boolean {
 export function acilabilirMi(rol: string, key: string): boolean {
   const tanim = YETKI_HARITASI.get(key);
   if (!tanim) return false;
+  if (tanim.rlsRolleri && !tanim.rlsRolleri.includes(rol)) return false;
   return !tanim.rlsBagli || tanim.varsayilan.includes(rol);
 }
 

@@ -31,6 +31,12 @@ test("İK menüsü dört bölüm: departman, maaş ve hakediş sekmelere taşın
   assert.deepEqual(ikBolumleri({ modules: [], yetkiler: new Set(["hr.maas.yonet"]) }).map((b) => b.key), beklenen);
 });
 
+test("İK: Personel Oturumları yalnızca hr.oturum.gor ile (16.12.2026)", () => {
+  assert.equal(ikBolumleri({ modules: [], yetkiler: new Set(["hr.hareket.gor"]) }).some((b) => b.key === "oturumlar"), false);
+  const b = ikBolumleri({ modules: [], yetkiler: new Set(["hr.oturum.gor"]) }).find((x) => x.key === "oturumlar");
+  assert.deepEqual([b?.href, b?.label], ["/panel/hr/oturumlar", "Personel Oturumları"]);
+});
+
 test("İK: eski adresler yeni bölümü etkin gösterir", () => {
   const ucret = ikBolumleri().find((b) => b.key === "ucret")!;
   assert.ok(ucret.altYollar?.includes("/panel/hr/maaslar") && ucret.altYollar.includes("/panel/hr/hakedisler"));

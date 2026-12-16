@@ -147,6 +147,7 @@ describe("modül kapısı (panel yerleşimi)", () => {
       "app/panel/hr/ucret/maaslar-bolumu.tsx": "/panel/hr/ucret",
       "app/panel/hr/ucret/prim-hesaplama-bolumu.tsx": "/panel/hr/ucret",
       "app/panel/hr/hedefler/page.tsx": "/panel/hr/hedefler",
+      "app/panel/hr/oturumlar/page.tsx": "/panel/hr/oturumlar",
       "app/panel/crm/talep-listesi.tsx": "/panel/crm",
       "app/panel/crm/genel-bakis/page.tsx": "/panel/crm/genel-bakis",
       "app/panel/crm/contracts/sozlesme-listesi.tsx": "/panel/crm/contracts",

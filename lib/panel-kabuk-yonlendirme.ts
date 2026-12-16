@@ -134,7 +134,7 @@ export const MODUL_KAPILARI: readonly ModulKapisi[] = [
   { desen: /^\/panel\/documents(\/[^/]+\/[^/]+(\/access-logs)?)?$/, kod: "documents", rolYolu: "/panel/documents",
     acik: (m) => m.has("documents") || m.has("crm") },
   { desen: new RegExp(`^/panel/operations(/(isler|arsiv|pano|takvim|ekip|${U}))?$`, "i"), kod: "operations", rolYolu: "/panel/operations", acik: var_("operations") },
-  { desen: new RegExp(`^/panel/hr(/(genel-bakis|hedefler|ucret|${U}|${U}/prim-yazdir))?$`, "i"), kod: "hr", rolYolu: "/panel/hr", acik: var_("hr") },
+  { desen: new RegExp(`^/panel/hr(/(genel-bakis|hedefler|ucret|oturumlar|${U}|${U}/prim-yazdir))?$`, "i"), kod: "hr", rolYolu: "/panel/hr", acik: var_("hr") },
   /* Raporlar: Finans yerleşiminin erişim kartı önce (finance.gor yoksa kart
      çiziliyor, sayfa hiç çizilmiyor); sonra modül, sonra rapor yetkisi. */
   { desen: /^\/panel\/finance\/raporlar$/, kod: "reporting", rolYolu: "/panel/finance", acik: var_("reporting"),

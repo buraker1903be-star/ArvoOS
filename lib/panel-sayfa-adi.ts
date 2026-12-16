@@ -47,6 +47,7 @@ const ADLAR: Record<string, string> = {
   "/panel/hr/genel-bakis": "İK · Genel bakış",
   "/panel/hr/departmanlar": "Departmanlar",
   "/panel/hr/ucret": "Ücret ve hakediş",
+  "/panel/hr/oturumlar": "Personel oturumları",
   "/panel/hr/confidentiality": "Gizlilik sözleşmeleri",
   "/panel/posta": "Posta",
   "/panel/posta/:id": "Posta yazışması",
