@@ -221,7 +221,7 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
     if (!oturumKartta) return null;
     if (!e.user_id) return { metin: "Panel hesabı yok", ton: "sessiz" };
     const d = oturumOzeti(e.user_id).durum;
-    return { metin: `Oturum: ${PERSONEL_DURUM_ADI[d]}`, ton: d === "acik" ? "basari" : d === "girmedi" ? "uyari" : "sessiz" };
+    return { metin: PERSONEL_DURUM_ADI[d], ton: d === "acik" ? "basari" : d === "girmedi" ? "uyari" : "sessiz" };
   }
 
   function satir(e: Employee): ReactNode {
