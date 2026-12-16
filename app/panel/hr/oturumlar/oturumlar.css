@@ -24,6 +24,8 @@
 .oturum-kisi small,.oturum-kesik small,.oturum-kesin small,.oturum-sure small{color:var(--muted);font-size:11.5px;line-height:1.35}
 .oturum-kesik,.oturum-kesin{display:inline-flex;flex-direction:column;gap:1px}
 .oturum-kesik>span{color:var(--ink-soft)}
+/* Aynı mobil kural Çıkış hücresinin iki satırını da bitiştiriyordu ("18:43Tahmini kapanış"). */
+.oturum-kesik>*,.oturum-kesin>*{display:block}
 .oturum-soluk{color:var(--muted)}
 .oturum-sure{font-variant-numeric:tabular-nums;white-space:nowrap}
 .oturum-sure b{display:block;color:var(--ink);font-weight:var(--fw-semibold)}
