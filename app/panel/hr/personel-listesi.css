@@ -15,5 +15,7 @@
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title,
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { display: block; }
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title { white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* Açıklama satırı kesilmez, alt satıra kayar ("Tahmini kapanış · kesin çıkış kaydı yok"). */
-.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; min-width: 9ch; }
+/* Açıklama satırı kesilmez, alt satıra kayar ("Tahmini kapanış · kesin çıkış kaydı yok"). Liste
+   sayfalarının alt satırı tek satıra kırpan kuralı (crm-liste.css, main.talepler … -webkit-line-clamp: 1)
+   aynı zincirle eziliyor: Eskiden daha kısa seçiciyle yazılmıştı, kırpma kalıyor ve "Tahmini…" yazıyordu. */
+.panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.ik-oturum-hucre > .crm-table-sub { -webkit-line-clamp: unset; line-clamp: none; display: block; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; min-width: 9ch; }
