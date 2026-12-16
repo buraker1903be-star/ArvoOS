@@ -159,6 +159,18 @@ export function personelOzeti(satirlar: readonly OturumSatiri[], aralik: { alt: 
   };
 }
 
+/*
+  Üst çubuktaki çevrimiçi ekip için: kişinin şu an AÇIK oturumları kaç
+  cihaz/tarayıcıda ve en erkeni ne zamandan beri açık. Aynı özetten
+  türetilir ki üst çubuk ile Personel Oturumları ekranı aynı kişiyi
+  aynı anda "açık" saysın.
+*/
+export function acikOturumBilgisi(o: PersonelOzeti): { cihazSayisi: number; beri: Date | null } {
+  const acik = o.oturumlar.filter((x) => x.kapanis.tur === "acik");
+  const beri = acik.reduce<Date | null>((m, x) => (!m || x.giris < m ? x.giris : m), null);
+  return { cihazSayisi: acik.length, beri };
+}
+
 /** "2 sa 05 dk", "12 dk", "45 sn". Saniye yalnızca bir dakikanın altında. */
 export function sureYazisi(ms: number): string {
   if (ms <= 0) return "0 dk";

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACIK_ESIGI_MS, aralikCoz, birlesikSure, cihazAdi, kapanis, personelOzeti, sureYazisi, type OturumSatiri,
+  ACIK_ESIGI_MS, acikOturumBilgisi, aralikCoz, birlesikSure, cihazAdi, kapanis, personelOzeti, sureYazisi, type OturumSatiri,
 } from "../../lib/personel-oturumlari.ts";
 
 /*
@@ -106,5 +106,22 @@ describe("aralık ve yazılar", () => {
     assert.equal(cihazAdi("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"), "Chrome · Windows");
     assert.equal(cihazAdi("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"), "Safari · iOS");
     assert.equal(cihazAdi(null), "Bilinmeyen tarayıcı");
+  });
+});
+
+describe("üst çubuk: açık oturum bilgisi", () => {
+  test("iki cihazda açık: cihaz sayısı 2, en erken girişten beri; kapanan oturum sayılmaz", () => {
+    const o = personelOzeti([
+      satir("a", "08:00", "09:00", "09:00", "manual"),
+      satir("b", "10:00", "11:59"),
+      satir("c", "11:10", "11:58"),
+    ], GUN, BUGUN, SIMDI);
+    const b = acikOturumBilgisi(o);
+    assert.equal(b.cihazSayisi, 2);
+    assert.equal(b.beri?.toISOString(), new Date(t("10:00")).toISOString());
+  });
+  test("bağlantısı kesilen kişi açık değil: cihaz 0, beri yok", () => {
+    const b = acikOturumBilgisi(personelOzeti([satir("a", "09:00", "09:40")], GUN, BUGUN, SIMDI));
+    assert.deepEqual(b, { cihazSayisi: 0, beri: null });
   });
 });

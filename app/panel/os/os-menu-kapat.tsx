@@ -14,7 +14,8 @@ import { usePathname } from "next/navigation";
   ayrıca menüden bir işlem seçilince menü kapanır (açılan çekmece sayfanın
   kökünde olduğu için açık kalır).
 */
-const SECICI = "details.os-user[open], details.os-menu[open]";
+/* details.os-cevrimici: üst çubuktaki çevrimiçi ekip listesi (os-cevrimici.tsx), aynı kapanma kuralı. */
+const SECICI = "details.os-user[open], details.os-menu[open], details.os-cevrimici[open]";
 
 /* Panelin ekran kenarıyla arasında kalması istenen en az boşluk. */
 const KENAR = 8;

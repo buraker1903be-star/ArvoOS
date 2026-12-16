@@ -555,7 +555,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
         <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
         <div className="os-bar-right">
-          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} />
+          {/* Personel Oturumları'nı görebilen kişi çevrimiçi ekibi oturum kayıtlarından, ayrıntılı listeyle görür (os/os-cevrimici.tsx). Sunucu işlemi yetkiyi yeniden sorar. */}
+          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} oturumGorunumu={izin("hr.oturum.gor") && modules.some((m) => m.code === "hr")} />
           <OsSaat />
           <div className="os-bar-actions">
             {postaGorunur ? <OsPostaDugmesi okunmamis={postaOkunmamis} /> : null}

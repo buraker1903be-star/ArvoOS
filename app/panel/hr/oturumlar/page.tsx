@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
-import { istanbulDateTime, istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
+import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
 import {
   ACIK_ESIGI_MS, ARALIKLAR, KAPANIS_ADI, PERSONEL_DURUM_ADI, SINYAL_ARALIGI_MS, aralikCoz, personelOzeti, sureYazisi,
-  type Kapanis, type OturumSatiri, type PersonelDurumu,
+  type Kapanis, type PersonelDurumu,
 } from "@/lib/personel-oturumlari";
-import { formatPersonName } from "@/lib/format-name";
-import { roleNames } from "../role-names";
 import { SekmeBaglantilari } from "../../components/ui";
 import { HrIcon } from "../hr-icons";
 import { OturumAraligi } from "./oturum-araligi";
+import { ekipOku, kisiyeGore, oturumlariOku, tarihSaatYaz } from "./oturum-verisi";
 import { OturumTablosu, type KisiSatiri, type OturumSatiriGorunumu } from "./oturum-tablosu";
 import "../hr.css";
 import "../../crm/crm.css";
@@ -45,42 +44,10 @@ export const metadata: Metadata = { title: "Personel Oturumları" };
 */
 
 type Arama = { aralik?: string; bas?: string; bit?: string };
-type Uye = { user_id: string; role: string };
-type Calisan = { user_id: string | null; full_name: string; job_title: string | null; employment_status: string };
-
-const SAYFA = 1000;
-const saatYaz = (d: Date | null) => istanbulDateTime(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const tarihSaatYaz = (d: Date | null, bugunAnahtari: string) => {
-  if (!d) return "—";
-  return todayInIstanbul(d) === bugunAnahtari ? `Bugün ${saatYaz(d)}` : istanbulDateTime(d, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-};
 
 // Saate bağlı değer bileşen gövdesinde okunmaz (react-hooks/purity).
 function simdiOku() {
   return new Date();
-}
-
-async function oturumlariOku(supabase: Awaited<ReturnType<typeof getPanelContext>>["supabase"], org: string, alt: Date, ust: Date) {
-  const satirlar: OturumSatiri[] = [];
-  for (let bas = 0; ; bas += SAYFA) {
-    /*
-      Aralığa DOKUNAN her oturum: girişi aralığın sonundan önce, ve son
-      sinyali ya da çıkışı aralığın başından sonra. Dünden açık kalan
-      oturum da bugüne girer.
-    */
-    const { data, error } = await supabase
-      .from("user_session_logs")
-      .select("id,user_id,login_at,last_seen_at,logout_at,logout_reason,user_agent")
-      .eq("organization_id", org)
-      .lt("login_at", ust.toISOString())
-      .or(`last_seen_at.gte.${alt.toISOString()},logout_at.gte.${alt.toISOString()}`)
-      .order("login_at", { ascending: false })
-      .order("id")
-      .range(bas, bas + SAYFA - 1);
-    if (error) throw new Error("Oturum kayıtları okunamadı: " + error.message);
-    satirlar.push(...((data ?? []) as OturumSatiri[]));
-    if (!data || data.length < SAYFA) return satirlar;
-  }
 }
 
 function kapanisGorunumu(k: Kapanis, bugun: string): OturumSatiriGorunumu["kapanis"] {
@@ -111,52 +78,17 @@ export default async function PersonelOturumlariSayfasi({ searchParams }: { sear
   */
   const okumaAlt = aralik.alt < bugunBas ? aralik.alt : bugunBas;
 
-  const [{ data: uyeVeri, error: uyeHata }, { data: calisanVeri, error: calisanHata }, oturumlar] = await Promise.all([
-    supabase.from("organization_memberships").select("user_id,role").eq("organization_id", org).eq("is_active", true),
-    supabase.from("hr_employees").select("user_id,full_name,job_title,employment_status").eq("organization_id", org).not("user_id", "is", null),
-    oturumlariOku(supabase, org, okumaAlt, simdi),
-  ]);
-  if (uyeHata) throw new Error("Panel üyelikleri okunamadı: " + uyeHata.message);
-  if (calisanHata) throw new Error("Personel kayıtları okunamadı: " + calisanHata.message);
-  const calisanlar = (calisanVeri ?? []) as Calisan[];
-  const calisan = new Map(calisanlar.map((c) => [c.user_id!, c]));
-  /*
-    EKİP LİSTESİ ÜÇ KAYNAKTAN. Üyelik tablosunun RLS'i Kurum Sahibi ve
-    Yönetici (admin) dışındakilere yalnızca KENDİ satırını okutuyor: bu
-    yetki verilen Yönetici (manager) eskiden ekranda yalnız kendini
-    görüyordu (16.12.2026 kabulü). Liste: okunabilen aktif üyelikler +
-    panel hesabı olan çalışan personel (aktif/izinli) + dönemde oturumu
-    olan herkes. Rol, üyelik okunabiliyorsa oradan.
-  */
-  const rolu = new Map(((uyeVeri ?? []) as Uye[]).map((u) => [u.user_id, u.role]));
-  const kimlikler = new Set<string>([
-    ...rolu.keys(),
-    ...calisanlar.filter((c) => c.employment_status === "active" || c.employment_status === "on_leave").map((c) => c.user_id!),
-    ...oturumlar.map((o) => o.user_id),
-  ]);
-  const uyeler = [...kimlikler].map((user_id) => ({ user_id, role: rolu.get(user_id) ?? "" }));
-  /* Personel kaydı olmayan üye (ör. sonradan davet edilmiş Yönetici) için ad profilden. */
-  const adsiz = uyeler.filter((u) => !calisan.has(u.user_id)).map((u) => u.user_id);
-  const { data: profilVeri, error: profilHata } = adsiz.length
-    ? await supabase.from("profiles").select("id,full_name").in("id", adsiz)
-    : { data: [] as { id: string; full_name: string | null }[], error: null };
-  // hata-tamam: profil adı yalnızca görüntü; okunamazsa satır "Adı personel kaydında yok" yazar, sayılar etkilenmez.
-  if (profilHata) console.error("[oturumlar] profil adları okunamadı", profilHata.message);
-  const profilAdi = new Map(((profilVeri ?? []) as { id: string; full_name: string | null }[]).map((p) => [p.id, p.full_name]));
-
-  const kisininki = new Map<string, OturumSatiri[]>();
-  for (const s of oturumlar) kisininki.set(s.user_id, [...(kisininki.get(s.user_id) ?? []), s]);
+  const oturumlar = await oturumlariOku(supabase, org, okumaAlt, simdi);
+  const uyeler = await ekipOku(supabase, org, oturumlar);
+  const kisininki = kisiyeGore(oturumlar);
 
   const kisiler: KisiSatiri[] = uyeler.map((u) => {
-    const c = calisan.get(u.user_id);
-    // Ad ne personel kaydında ne profilde: Yetkilendirme ekranıyla aynı cümle, altında rolü (aynı adsız iki kişi ayırt edilsin).
-    const ad = formatPersonName(c?.full_name ?? profilAdi.get(u.user_id) ?? "") || "Adı personel kaydında yok";
-    const o = personelOzeti(kisininki.get(u.user_id) ?? [], aralik, bugunBas, simdi);
+    const o = personelOzeti(kisininki.get(u.id) ?? [], aralik, bugunBas, simdi);
     const son = o.sonKapanis;
     return {
-      id: u.user_id,
-      ad,
-      unvan: c?.job_title ?? roleNames[u.role] ?? null,
+      id: u.id,
+      ad: u.ad,
+      unvan: u.unvan,
       durum: o.durum,
       durumAdi: PERSONEL_DURUM_ADI[o.durum],
       durumTonu: DURUM_TONU[o.durum],
