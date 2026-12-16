@@ -30,13 +30,17 @@
 .dct-liste .dct-col-alan { width: 13%; }
 .dct-liste .dct-col-durum { width: 12%; }
 .dct-liste .dct-col-puan { width: 9%; }
+/* Ön puan sütunu "Kısmi ön hesaplama" rozetini tek satırda taşıyacak genişlikte (17.12.2026; eskiden 9 %, rozet kırılıyordu). */
+.dct-liste .dct-col-onpuan { width: 172px; }
 .dct-liste .dct-col-tarih { width: 13%; }
 .dct-liste .dct-col-ok { width: 32px; }
 .dct-aday-ad { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .dct-aday-ad .crm-table-title { white-space: nowrap; }
 .dct-liste th.dct-sayi, .dct-liste td.dct-sayi { text-align: right; font-variant-numeric: tabular-nums; }
-.dct-liste td.dct-sayi .dct-puan { display: inline-flex; align-items: baseline; gap: 6px; }
-.dct-puan-not { color: var(--warning); font-size: 11px; font-weight: 700; }
+.dct-liste td.dct-sayi .dct-puan { font-weight: 600; }
+/* Ön puan hücresi: puan üstte, rozet 4 px altında, ikisi de sağa yaslı (sayı sütunu başlığıyla aynı kenar). */
+.dct-puan-hucre { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.dct-puan-hucre small { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; max-width: 24ch; }
 
 .dct-puan { font-variant-numeric: tabular-nums; }
 .dct-bekleniyor { color: var(--warning); font-weight: 600; }
@@ -336,6 +340,7 @@
 /* Puanı oluşmamış teslimler şeridi (15.12.2026): metin ve toplu hesapla düğmesi aynı satırda. */
 .dct-puansiz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .dct-puansiz form { flex: 0 0 auto; }
-/* Puanı oluşmamış teslimin nedeni (16.12.2026): Ön puan hücresinde iki satır; sayı sütunu sağa hizalı, neden metni sola akar. */
-.dct-puansiz-neden { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.dct-puansiz-neden small { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; max-width: 28ch; }
+/* Telefon satırı (17.12.2026): puan ve rozet işaret satırında, neden metni kendi satırında kırılarak akar; eskiden alt satırın üç noktasında kesiliyordu. */
+.dct-mobil-puan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; flex: 1 1 100%; }
+.dct-mobil-puan b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.dct-mobil-puan small { flex: 1 1 100%; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; }

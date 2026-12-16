@@ -1,4 +1,4 @@
-import { DURUM_ADI, sonucDurumu } from "@/lib/docentlik/on-hesap";
+import { DURUM_ADI, DURUM_TONU, sonucDurumu } from "@/lib/docentlik/on-hesap";
 import type { Metadata } from "next";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
@@ -237,7 +237,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                 Durum zaten "Teslim edildi" dediği için tarih yalnızca günü yazar.
               */}
               <table className="crm-data-table dct-liste">
-                <colgroup><col className="dct-col-aday" /><col /><col className="dct-col-alan" /><col className="dct-col-durum" /><col className="dct-col-puan" /><col className="dct-col-puan" /><col className="dct-col-tarih" /><col className="dct-col-ok" /></colgroup>
+                <colgroup><col className="dct-col-aday" /><col /><col className="dct-col-alan" /><col className="dct-col-durum" /><col className="dct-col-onpuan" /><col className="dct-col-puan" /><col className="dct-col-tarih" /><col className="dct-col-ok" /></colgroup>
                 <thead><tr><th>Aday</th><th>Talep</th><th>Alan · dönem</th><th>Durum</th><th className="dct-sayi">Ön puan</th><th className="dct-sayi">Uzman puanı</th><th className="crm-col-date">Tarih</th><th></th></tr></thead>
                 <tbody>
                   {formlar.map((f) => {
@@ -250,7 +250,26 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                     const ek = f.kriter_durumu === "demo" ? "Demo" : hesap && hesap !== "dogrulandi" ? DURUM_ADI[hesap] : null;
                     /* 16.12.2026: puanı oluşmamış teslimin satırı NEDENİNİ yazar (alan, dönem, dışarıda kalan set). Eskiden yalnız "Kriter bekleniyor". */
                     const puansiz = durum === "teslim" && !onPuan && f.kriter_durumu === "bekleniyor" ? puansizNedeni(setler, f.temel_alan, f.donem) : null;
-                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (ek ? `${onPuan} · ${ek}` : onPuan) : puansiz ? `Hesaplanamadı: ${puansiz}` : "Hesaplanabilir: Puanı oluşmamış teslimleri hesapla";
+                    /*
+                      17.12.2026: Ön puan hücresi iki katlı — puan üstte, hesap türü altında panelin
+                      rozetiyle (DurumEtiketi; kısmi uyarı, ön hesaplama bilgi tonu, CRM özetindeki
+                      dayanakla aynı DURUM_TONU). Eskiden puan ile küçük renkli yazı aynı satırda
+                      bitişikti ("88Kısmi ön") ve dar sütunda etiket alta kırılıyordu. Puanı
+                      oluşmamış teslim "Kriter bekleniyor" (uygun set var, hesap bekliyor) ya da
+                      "Hesaplanamadı" + neden yazar; teslime ulaşmamış satır "—".
+                    */
+                    const puanEtiketi = ek ? { metin: ek, ton: f.kriter_durumu === "demo" ? "neutral" : DURUM_TONU[hesap!] } : null;
+                    const puansizEtiketi = durum === "teslim" && !onPuan
+                      ? puansiz ? { metin: "Hesaplanamadı", ton: "danger", neden: puansiz } : { metin: "Kriter bekleniyor", ton: "neutral", neden: f.kriter_durumu === "bekleniyor" ? "Uygun kriter seti var; şeritteki düğmeyle hesaplayın" : null }
+                      : null;
+                    const mobilPuan = durum !== "teslim" ? null : (
+                      <span className="dct-mobil-puan">
+                        {onPuan ? <b>Ön puan {onPuan}</b> : null}
+                        {puanEtiketi ? <DurumEtiketi ton={puanEtiketi.ton}>{puanEtiketi.metin}</DurumEtiketi> : null}
+                        {puansizEtiketi ? <DurumEtiketi ton={puansizEtiketi.ton}>{puansizEtiketi.metin}</DurumEtiketi> : null}
+                        {puansizEtiketi?.neden ? <small>{puansizEtiketi.neden}</small> : null}
+                      </span>
+                    );
                     const tarihTuru = durum === "teslim" ? "teslim" : durum === "acik" ? "son gün" : "oluşturuldu";
                     const gun = istanbulDateTime(durum === "teslim" ? f.teslim_at! : durum === "acik" ? f.son_gecerlilik : f.created_at, { dateStyle: "medium" });
                     const tarih = `${tarihTuru === "oluşturuldu" ? "" : tarihTuru === "teslim" ? "Teslim " : "Son gün "}${gun}`;
@@ -263,14 +282,14 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
                         <td data-label="Ön puan" className="dct-sayi">
                           {durum !== "teslim" ? <span className="dct-bos">—</span>
-                            : onPuan ? <span className="crm-table-title dct-puan">{onPuan}{ek ? <small className="dct-puan-not" data-durum={hesap ?? "demo"}>{ek}</small> : null}</span>
-                            : <span className="dct-puansiz-neden"><span className="dct-bekleniyor">{puansiz ? "Hesaplanamadı" : "Hesaplanabilir"}</span><small>{puansiz ?? "Uygun kriter seti var; şeritteki düğmeyle hesaplayın"}</small></span>}
+                            : onPuan ? <span className="dct-puan-hucre"><span className="crm-table-title dct-puan">{onPuan}</span>{puanEtiketi ? <DurumEtiketi ton={puanEtiketi.ton}>{puanEtiketi.metin}</DurumEtiketi> : null}</span>
+                            : <span className="dct-puan-hucre">{puansizEtiketi ? <DurumEtiketi ton={puansizEtiketi.ton}>{puansizEtiketi.metin}</DurumEtiketi> : null}{puansizEtiketi?.neden ? <small>{puansizEtiketi.neden}</small> : null}</span>}
                         </td>
                         <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
                         <td className="crm-col-date" data-label="Tarih"><span>{gun}</span><small>{tarihTuru}{f.olusturan_ad ? ` · ${f.olusturan_ad}` : ""}</small></td>
                         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                         <MobilSatir href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
-                          alt={[talep?.title ?? "Talep", durum === "teslim" ? `Ön puan: ${puanYazi}` : tarih]} />
+                          alt={[talep?.title ?? "Talep", tarih]} uyarilar={mobilPuan} />
                       </tr>
                     );
                   })}
