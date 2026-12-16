@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AdayBeyani } from "./beyan";
-import { dogrulanmisKriterSeti, onHesapSeti, setinBelgeleri } from "./erisim";
+import { dogrulanmisKriterSeti, onHesapSetiVeNedeni, setinBelgeleri } from "./erisim";
 import { onHesapla, onHesapOzeti } from "./on-hesap";
 import type { OnPuan } from "./puan";
 
@@ -31,8 +31,10 @@ export async function teslimiYenidenHesapla(supabase: Supabase, kurum: string, f
   if (!f.teslim || !f.temel_alan || !f.donem) return { tamam: false, neden: "Formun teslimi okunamadı." };
   if (f.kriter_durumu !== "bekleniyor" && f.kriter_durumu !== "on_hesap") return { tamam: false, neden: "Yalnızca puanı oluşmamış ya da ön hesaplanmış teslim yeniden hesaplanır." };
   if (await dogrulanmisKriterSeti(supabase, kurum, f.temel_alan, f.donem)) return { tamam: false, neden: "Bu alan ve dönemin onaylı kriter seti var; uzman \"Onaylı setle puanla\" ile puanlar." };
-  const set = await onHesapSeti(supabase, kurum, f.temel_alan, f.donem);
-  if (!set) return { tamam: false, neden: `${f.temel_alan} için ÜAK PDF'inden çıkarılmış kriter seti yok; önce Kriter setleri sekmesinden PDF'i yükleyin.` };
+  const secim = await onHesapSetiVeNedeni(supabase, kurum, f.temel_alan, f.donem);
+  // 16.12.2026: neden adayın alanını ve DÖNEMİNİ, dışarıda kalan seti ve sebebini yazar. Eskiden yalnız "kriter seti yok" diyordu.
+  if (!("set" in secim)) return { tamam: false, neden: secim.neden };
+  const set = secim.set;
   const admin = createAdminClient();
   if (!admin) return { tamam: false, neden: "Sunucu anahtarı (SUPABASE_SERVICE_ROLE_KEY) tanımlı değil; yeniden hesaplanamıyor." };
   const puan = onHesapla(f.teslim, set, await setinBelgeleri(supabase, kurum, set.kurallar), { temel_alan: f.temel_alan, donem: f.donem });
@@ -56,7 +58,8 @@ export async function bekleyenleriHesapla(supabase: Supabase, kurum: string, use
   const nedenler = new Set<string>();
   for (const f of (data ?? []) as YenilenecekForm[]) {
     const r = await teslimiYenidenHesapla(supabase, kurum, f, userId);
-    if (r.tamam) tamam++; else { hata++; nedenler.add(r.neden); }
+    // Aday adıyla: iki aday aynı nedenle düşse de kimin hesaplanmadığı okunur (16.12.2026).
+    if (r.tamam) tamam++; else { hata++; nedenler.add(`${f.aday_ad}: ${r.neden}`); }
   }
   return { tamam, hata, nedenler: [...nedenler] };
 }

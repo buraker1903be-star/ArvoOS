@@ -18,6 +18,8 @@ import { simdi } from "../os/genel-bakis";
 import { YeniBaglantiCekmecesi } from "./yeni-baglanti";
 import { KriterSetleri, setGorunumu, type KriterSuzgeci } from "./kriter-setleri";
 import { SET_DURUM_SIRASI, type SetDurumKodu } from "@/lib/docentlik/kriter-durumu";
+import { puansizNedeni } from "@/lib/docentlik/set-secimi";
+import { denemeSetiMi } from "@/lib/docentlik/deneme-seti";
 import { AydinlatmaAyariBolumu } from "./aydinlatma-ayari";
 import { bekleyenTeslimleriHesapla } from "./actions";
 import { GonderDugmesi } from "../components/gonder-dugmesi";
@@ -87,7 +89,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const demolar = new Set(setler.filter((s) => s.tur === "demo" && s.durum === "taslak").map((s) => `${s.temel_alan}|${s.donem}`));
   // Ön hesaplamaya girebilecek setler (erisim.ts → onHesapSeti ile aynı kural): PDF'ten çıkarılmış taslak ya da onaylı set.
   // Çekmece "başka dönemin onaylı seti"ni dönem seçimine göre kendisi ayırır.
-  const onHesaplar = setler.filter((s) => s.tur === "resmi" && ((s.durum === "taslak" && s.kaynak_sha256) || s.durum === "dogrulandi")).map((s) => `${s.temel_alan}|${s.donem}|${s.durum}`);
+  const onHesaplar = setler.filter((s) => s.tur === "resmi" && !denemeSetiMi(s) && ((s.durum === "taslak" && s.kaynak_sha256) || s.durum === "dogrulandi")).map((s) => `${s.temel_alan}|${s.donem}|${s.durum}`);
 
   // Kriter onay uzmanları (açık atama) ve atanabilecek kişiler (yalnızca atama yetkisi olana).
   const uzmanlar = kriterSekmesi ? await kriterUzmanlari(supabase, kurum) : [];
@@ -246,7 +248,9 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                     // Demo ve ön hesaplama rakamı tek başına yazılmaz: doğrulanmış puan sanılmasın (15.12.2026: ön hesaplama).
                     const hesap = sonucDurumu(f.kriter_durumu, f.on_puan);
                     const ek = f.kriter_durumu === "demo" ? "Demo" : hesap && hesap !== "dogrulandi" ? DURUM_ADI[hesap] : null;
-                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (ek ? `${onPuan} · ${ek}` : onPuan) : "Kriter doğrulaması bekleniyor";
+                    /* 16.12.2026: puanı oluşmamış teslimin satırı NEDENİNİ yazar (alan, dönem, dışarıda kalan set). Eskiden yalnız "Kriter bekleniyor". */
+                    const puansiz = durum === "teslim" && !onPuan && f.kriter_durumu === "bekleniyor" ? puansizNedeni(setler, f.temel_alan, f.donem) : null;
+                    const puanYazi = durum !== "teslim" ? "—" : onPuan ? (ek ? `${onPuan} · ${ek}` : onPuan) : puansiz ? `Hesaplanamadı: ${puansiz}` : "Hesaplanabilir: Puanı oluşmamış teslimleri hesapla";
                     const tarihTuru = durum === "teslim" ? "teslim" : durum === "acik" ? "son gün" : "oluşturuldu";
                     const gun = istanbulDateTime(durum === "teslim" ? f.teslim_at! : durum === "acik" ? f.son_gecerlilik : f.created_at, { dateStyle: "medium" });
                     const tarih = `${tarihTuru === "oluşturuldu" ? "" : tarihTuru === "teslim" ? "Teslim " : "Son gün "}${gun}`;
@@ -260,7 +264,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                         <td data-label="Ön puan" className="dct-sayi">
                           {durum !== "teslim" ? <span className="dct-bos">—</span>
                             : onPuan ? <span className="crm-table-title dct-puan">{onPuan}{ek ? <small className="dct-puan-not" data-durum={hesap ?? "demo"}>{ek}</small> : null}</span>
-                            : <span className="dct-bekleniyor" title="Bu alan ve dönem için uzman onaylı resmî kriter seti yok">Kriter bekleniyor</span>}
+                            : <span className="dct-puansiz-neden"><span className="dct-bekleniyor">{puansiz ? "Hesaplanamadı" : "Hesaplanabilir"}</span><small>{puansiz ?? "Uygun kriter seti var; şeritteki düğmeyle hesaplayın"}</small></span>}
                         </td>
                         <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
                         <td className="crm-col-date" data-label="Tarih"><span>{gun}</span><small>{tarihTuru}{f.olusturan_ad ? ` · ${f.olusturan_ad}` : ""}</small></td>

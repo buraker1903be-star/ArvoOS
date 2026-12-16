@@ -1,5 +1,6 @@
 import "server-only";
 import { denemeSetiMi } from "./deneme-seti";
+import { onHesapAdaylari, puansizNedeni } from "./set-secimi";
 import { notFound } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
 import { assertModuleKeyAccess } from "@/lib/role-permissions";
@@ -148,17 +149,21 @@ export async function puanlamaSeti(supabase: Supabase, kurumId: string, temelAla
   okuma düşerse fırlatır: "set yok" demek adayı yanlışlıkla bekletirdi.
 */
 export async function onHesapSeti(supabase: Supabase, kurumId: string, temelAlan: string, donem: string): Promise<OnHesapSeti | null> {
+  const r = await onHesapSetiVeNedeni(supabase, kurumId, temelAlan, donem);
+  return "set" in r ? r.set : null;
+}
+
+/* Seçim kuralı ve "neden yok" cümlesi tek yerde: lib/docentlik/set-secimi.ts (16.12.2026). */
+export async function onHesapSetiVeNedeni(supabase: Supabase, kurumId: string, temelAlan: string, donem: string): Promise<{ set: OnHesapSeti } | { neden: string }> {
   const { data, error } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
     .eq("organization_id", kurumId).eq("temel_alan", temelAlan).eq("tur", "resmi").in("durum", ["taslak", "dogrulandi"]);
   if (error) throw new Error("Ön hesaplama kriter seti okunamadı: " + error.message);
-  const satirlar = ((data ?? []) as KriterSetiSatiri[]).filter((s) => (s.durum === "taslak" && s.kaynak_sha256) || (s.durum === "dogrulandi" && s.donem !== donem));
-  const sira = (s: KriterSetiSatiri) => (s.donem === donem ? 0 : s.durum === "dogrulandi" ? 1 : 2);
-  satirlar.sort((x, y) => sira(x) - sira(y) || y.donem.localeCompare(x.donem) || y.surum - x.surum);
-  for (const s of satirlar) {
+  const satirlar = (data ?? []) as KriterSetiSatiri[];
+  for (const s of onHesapAdaylari(satirlar, temelAlan, donem)) {
     const set = setiOku(s);
-    if (set) return { ...set, durum: s.durum === "dogrulandi" ? "dogrulandi" : "taslak", donem_durumu: s.donem_durumu };
+    if (set) return { set: { ...set, durum: s.durum === "dogrulandi" ? "dogrulandi" : "taslak", donem_durumu: s.donem_durumu } };
   }
-  return null;
+  return { neden: puansizNedeni(satirlar, temelAlan, donem) ?? `${temelAlan} kriter setinin kuralları okunamadı` };
 }
 
 /** Setin kural kaynaklarının yüklenmiş PDF metinleri (ön hesaplamada kaynak denetimi için). */

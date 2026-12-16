@@ -111,6 +111,11 @@ async function kur(): Promise<Pg> {
       readFileSync(join(process.cwd(), "tests/fixtures/docentlik-ornek-beyan.json"), "utf8"),
       readFileSync(join(process.cwd(), "tests/fixtures/docentlik-ornek-beyan-egitim.json"), "utf8"),
     ));
+    /* Ekim 2026 PDF test setleri (16.12.2026). Gerçek ArvoAI kabulü boş başlamak ister (PDF'i kendisi yükler): ARVOOS_ONIZLEME_DOCENTLIK_SETSIZ=1. */
+    if (process.env.ARVOOS_ONIZLEME_DOCENTLIK_SETSIZ !== "1") {
+      const oku = (ad: string) => readFileSync(join(process.cwd(), "tests/fixtures", ad), "utf8");
+      await db.exec(docentlikPdfSetleriTohumu(oku("docentlik-arvoai-egitim.json"), oku("uak/egitim-sayfa-metinleri.json"), oku("docentlik-arvoai-kaydi.json"), oku("uak/saglik-sayfa-metinleri.json")));
+    }
   }
   /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_ARVOLAB_DIZIN) await db.exec(ARVOLAB_ARA_TOHUMU);
@@ -2305,6 +2310,50 @@ const AYDINLATMA_TOHUMU = JSON.stringify({
   aktarim: "Bilgileriniz yalnızca danışmanınız ve değerlendirmeyi yapan uzmanlarla paylaşılır. Yapay zekâ hizmetine kişisel verileriniz ve belgeleriniz gönderilmez; yalnızca ÜAK'ın yayımladığı kriter belgesi işlenir.",
   haklar: "KVKK m.11 uyarınca verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini, silinmesini isteme, itiraz etme ve zararın giderilmesini talep etme haklarına sahipsiniz. Başvuru: kvkk@akademikmerkez.test",
 }).replace(/'/g, "''");
+/*
+  EKİM 2026 PDF TEST SETLERİ (16.12.2026). Ortak önizlemede "Puanı
+  oluşmamış teslimleri hesapla" iki adayda da düşüyordu:
+    - Dr. Can Öztürk (Eğitim Bilimleri · Ekim 2026): alanın HİÇ seti yoktu
+      (kabul akışı PDF'i elle yüklüyordu);
+    - Dr. Elif Kaya (Sağlık Bilimleri · Ekim 2026): set vardı ama Mart
+      2027 dönemine Ekim 2026 tablosundan elle girilmiş Deneme setiydi
+      (PDF'ten çıkarılmamış, kaynak_sha256 yok) — ön hesaplamaya girmez.
+  İki set de dönemin ÜAK PDF'inden hazırlanmış kayıtlardan (Eğitim:
+  docentlik-arvoai-egitim.json, Sağlık: docentlik-arvoai-kaydi.json);
+  belgenin sayfa metinleri de yükleniyor ki kural kaynakları gerçek PDF
+  metniyle denetlensin (Sağlık 74/74, Eğitim 94/94; Sağlık'ın iki koşulu
+  ÜAK 2025 Ekim kılavuzunda, SHA-256'sı kayıttakiyle aynı). Dönem
+  doğrulanmış, uzman incelemesine gönderilmiş, ONAYLANMAMIŞ: ön hesaplama
+  uzman onayı beklemeden çalışır, onay ayrı adımdır.
+*/
+const UAK_LISTE = "https://www.uak.gov.tr/page/docentlik-basvuru-sartlari-kLPHX";
+function docentlikPdfSetleriTohumu(egitimJson: string, egitimSayfaJson: string, saglikJson: string, saglikSayfaJson: string): string {
+  const q = (v: unknown) => JSON.stringify(v).replace(/'/g, "''");
+  const egitim = JSON.parse(egitimJson) as { belgeler: { url: string; sha256: string }[]; kurallar: Record<string, unknown> };
+  const saglik = JSON.parse(saglikJson) as { belgeler: { url: string; sha256: string; ad: string }[]; kurallar: Record<string, unknown> };
+  const egitimSayfa = JSON.parse(egitimSayfaJson) as Record<string, string[]>;
+  const saglikSayfa = JSON.parse(saglikSayfaJson) as Record<string, string[]>;
+  const eb = egitim.belgeler[0];
+  // Eğitim PDF'i dönem yazmıyor (s. 1); personelin doğruladığı dönem Ekim 2026, tablo o dönemin belgesi (Deneme değil).
+  const egitimKurallari = { ...egitim.kurallar, belge: { ad: "TABLO 1. EĞİTİM BİLİMLERİ TEMEL ALAN", tablo_url: eb.url, liste_url: UAK_LISTE, hazirlanan_donem: "2026-10", not: "Ekim 2026 dönemi tablosundan hazırlanmış PDF test seti; dönem ÜAK başvuru şartları sayfasından doğrulandı." } };
+  const belgeler: { url: string; ad: string; sha: string; sayfalar: string[] }[] = [
+    { url: eb.url, ad: "ÜAK Tablo 1 · Eğitim Bilimleri", sha: eb.sha256, sayfalar: egitimSayfa[eb.url] },
+    ...saglik.belgeler.map((b) => ({ url: b.url, ad: b.ad, sha: b.sha256, sayfalar: saglikSayfa[b.url] })),
+  ];
+  for (const b of belgeler) if (!b.sayfalar?.length) throw new Error(`Önizleme tohumu: ${b.url} sayfa metni fikstürde yok`);
+  const set = (id: string, alan: string, tablo: number, ad: string, kurallar: unknown, sha: string) => `
+  ('${id}', '${AKADEMIK}', '${alan}', '2026-10', 1, '${ad}', '${q(kurallar)}'::jsonb, 'taslak', 'resmi',
+   ${tablo}, '${sha}', 'dogrulandi', '${UAK_LISTE}', now() - interval '1 day', 'Merve Arslan', '${AKADEMIK_SATIS}', now() - interval '2 days', now() - interval '1 day')`;
+  return `
+insert into public.docentlik_kriter_belgeleri (organization_id, url, ad, sha256, sayfalar, yukleyen_ad, created_at)
+values ${belgeler.map((b) => `('${AKADEMIK}', '${b.url}', '${q(b.ad).slice(1, -1)}', '${b.sha}', '${q(b.sayfalar)}'::jsonb, 'Merve Arslan', now() - interval '2 days')`).join(",\n       ")};
+insert into public.docentlik_kriter_setleri
+  (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, tur,
+   tablo_no, kaynak_sha256, donem_durumu, donem_belgesi_url, incelemeye_gonderildi_at, incelemeye_gonderen_ad, created_by, created_at, updated_at)
+values ${set("abab7200-0000-4000-8000-000000000011", "Eğitim Bilimleri", 1, "Eğitim Bilimleri · ÜAK Tablo 1 (Ekim 2026 PDF test seti)", egitimKurallari, eb.sha256)},
+${set("abab7200-0000-4000-8000-000000000012", "Sağlık Bilimleri", 10, "Sağlık Bilimleri · ÜAK Tablo 10 (Ekim 2026 PDF test seti)", saglik.kurallar, saglik.belgeler[0].sha256)}
+on conflict (id) do nothing;`;
+}
 export const DOCENTLIK_SURESI_DOLMUS_ANAHTAR = "onizleme_docentlik_suresi_dolmus_0000000001";
 function docentlikTohumu(demoJson: string, resmiJson: string, beyanJson: string, egitimBeyanJson: string): string {
   const egitimBeyan = JSON.stringify(JSON.parse(egitimBeyanJson)).replace(/'/g, "''");
