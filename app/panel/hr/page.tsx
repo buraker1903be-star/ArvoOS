@@ -21,6 +21,7 @@ import { PersonelSekmeleri } from "./ik-sekmeleri";
 import { DepartmanlarBolumu } from "./departmanlar-bolumu";
 import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
 import "../crm/tablo/tablo-sutunlari.css";
+import { TabloSutunlari } from "@/app/panel/crm/tablo/tablo-sutunlari";
 import { DAVET_DURUM_ADLARI } from "./davet-durumu";
 import { DEPARTMANSIZ, DURUM_SECENEKLERI, EKSIK_SECENEKLERI, personelGrubu, personelListesiBaglami, personelParametreleri } from "./personel-listesi";
 import { personelleriYukle } from "./personel-liste-actions";
@@ -188,7 +189,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
 
       {ilkGrup.satirlar.length ? (
         <div className="talep-tablo">
-          <table className="crm-data-table" data-cols="team">
+          <table className="crm-data-table" data-cols="team" data-tablo="ik_personel">
             <TabloBasligi sutunlar={sutunlar} siralama={siralama} siralamaAdresi={(k) => adres(sonrakiSiralama(siralama, k))} />
             <tbody>
               {ilkGrup.satirlar.map((s) => s.satir)}
@@ -196,6 +197,8 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
             </tbody>
           </table>
           <SatirTiklama tamSayfa />
+          {/* CRM tablolarının sütun menüsü (sağ tık, uzun basma, Enter / Shift+F10); katalog yetkiye göre süzülmüş geliyor. */}
+          <TabloSutunlari tablo="ik_personel" katalog={b.katalog} baslangic={b.tercih} />
         </div>
       ) : (
         <div className="crm-empty-state talep-bos-kutu ek-bos">

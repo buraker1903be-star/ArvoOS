@@ -1,8 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
-import { siralamaCoz, type Siralama, type Sutun } from "@/lib/tablo-tercihleri";
+import { gorunurSutunlar, kullaniciKatalogu, siralamaCoz, type Siralama } from "@/lib/tablo-tercihleri";
+import { tabloTercihiOku } from "@/app/panel/crm/tablo/tablo-tercih-sunucu";
+import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
+import { personelOzeti, sureYazisi, PERSONEL_DURUM_ADI, type OturumSatiri, type PersonelOzeti } from "@/lib/personel-oturumlari";
+import { kisiyeGore, oturumlariOku, tarihSaatYaz } from "./oturumlar/oturum-verisi";
 import { grupAraligi, devamVarMi } from "@/lib/sonsuz-liste";
 import { MobilSatir } from "../crm/table-cells";
 import { KayitMenusu } from "@/app/panel/crm/kayit-menusu/kayit-menusu";
@@ -65,6 +69,7 @@ export const DURUM_SECENEKLERI = [
 /** Süzgeçte departmanı olmayan (ya da silinmiş departmana bağlı) personel. */
 export const DEPARTMANSIZ = "yok";
 const basHarfler = (ad: string) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toLocaleUpperCase("tr-TR")).join("") || "?";
+const OTURUM_TONU: Record<string, "success" | "neutral" | "warning"> = { acik: "success", kapali: "neutral", girmedi: "warning" };
 const pasifMi = (e: Employee) => e.employment_status === "inactive" || e.employment_status === "terminated";
 
 export function personelParametreleri(q: Record<string, string | undefined>): PersonelParametreleri {
@@ -77,7 +82,7 @@ export function personelParametreleri(q: Record<string, string | undefined>): Pe
 }
 
 export async function personelListesiBaglami(p: PersonelParametreleri) {
-  const { supabase, membership, modules, izin, isPlatformOwner, yetkiler } = await getPanelContext();
+  const { supabase, membership, modules, izin, isPlatformOwner, yetkiler, userId } = await getPanelContext();
   modulGerek(modules, "hr");
   const org = membership.organization_id;
   const canManageTeam = izin("hr.ekip.yonet");
@@ -120,14 +125,49 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
   const sinir = Date.now() - 2 * 60 * 1000;
   const cevrimici = new Set(((vR.data ?? []) as { user_id: string; last_seen_at: string }[]).filter((v) => Date.parse(v.last_seen_at) >= sinir).map((v) => v.user_id));
 
-  const sutunlar: Sutun[] = [
-    { anahtar: "personel", ad: "Personel", sira: { kolon: "full_name", tur: "metin" } },
-    { anahtar: "departman", ad: "Departman", sira: { kolon: "departman", tur: "metin" } },
-    { anahtar: "gorev", ad: "Pozisyon", sira: { kolon: "job_title", tur: "metin" } },
-    ...(canManageTeam ? [{ anahtar: "erisim", ad: "Panel erişimi" } as Sutun] : []),
-    { anahtar: "durum", ad: "Çalışma durumu", sira: { kolon: "employment_status", tur: "metin" } },
-  ];
+  /*
+    SÜTUNLAR CRM TABLOLARININ SİSTEMİNDEN (16.12.2026): katalog
+    lib/tablo-tercihleri.ts → ik_personel, kullanıcıya göre (Panel erişimi
+    hr.ekip.yonet, oturum sütunları hr.oturum.gor ister); tercih
+    panel_tablo_tercihleri'nden, katalogla kesiştirilerek. Başlıkta sağ
+    tık / uzun basma / Enter–Shift+F10 menüsü, sürükleyerek taşıma ve
+    genişlik CRM'deki bileşenlerle (TabloSutunlari, TabloBasligi).
+    Eskiden sütunlar burada sabit bir listeydi.
+  */
+  const katalog = kullaniciKatalogu("ik_personel", null, izin);
+  const tercih = await tabloTercihiOku({ supabase, membership, userId }, "ik_personel", katalog);
+  const sutunlar = gorunurSutunlar(katalog, tercih);
   const siralama: Siralama | null = siralamaCoz(sutunlar, p.sirala, p.yon);
+  /*
+    OTURUM SÜTUNLARI: veri yalnız yetki VARSA ve en az bir oturum sütunu
+    GÖRÜNÜYORSA okunur (yetkisizin kataloğunda bu sütunlar hiç yok; sunucu
+    işlemi personelleriYukle de bu bağlamdan geçiyor). Okuma ve hesap
+    Personel Oturumları'nın kendisi (oturum-verisi.ts + personelOzeti):
+    durum ve "Bugünkü açık oturum süresi" bugüne göre, örtüşen oturumlar
+    bir kez; son giriş / son görülme / son çıkış son 30 günden (daha
+    eskisi "Son 30 günde yok" yazar — kurumun bütün geçmişini her
+    açılışta okumamak için).
+  */
+  const OTURUM_SUTUNLARI = ["oturumDurumu", "sonGiris", "sonGorulme", "sonCikis", "bugunSure"];
+  const oturumGorur = izin("hr.oturum.gor") && sutunlar.some((s) => OTURUM_SUTUNLARI.includes(s.anahtar));
+  const an = new Date(simdi());
+  const bugun = todayInIstanbul(an);
+  const bugunBas = istanbulMidnight(bugun);
+  const oturumSatirlari: OturumSatiri[] = oturumGorur ? await oturumlariOku(supabase, org, new Date(bugunBas.getTime() - 30 * 86_400_000), an) : [];
+  const kisininOturumlari = kisiyeGore(oturumSatirlari);
+  const ozetCache = new Map<string, PersonelOzeti>();
+  const oturumOzeti = (kullanici: string) => {
+    let o = ozetCache.get(kullanici);
+    if (!o) { o = personelOzeti(kisininOturumlari.get(kullanici) ?? [], { alt: bugunBas, ust: an }, bugunBas, an); ozetCache.set(kullanici, o); }
+    return o;
+  };
+  /* Son giriş / görülme bugünün aralığından değil 30 günden: ayrı özet (süre bugüne kırpılı olanda). */
+  const genisCache = new Map<string, PersonelOzeti>();
+  const genisOzet = (kullanici: string) => {
+    let o = genisCache.get(kullanici);
+    if (!o) { o = personelOzeti(kisininOturumlari.get(kullanici) ?? [], { alt: new Date(bugunBas.getTime() - 30 * 86_400_000), ust: an }, bugunBas, an); genisCache.set(kullanici, o); }
+    return o;
+  };
   const aranan = p.arama.trim().toLocaleLowerCase("tr-TR");
   const gorunen = employees.filter((e) =>
     (!p.durum || (p.durum === "pasif" ? pasifMi(e) : e.employment_status === p.durum)) &&
@@ -147,12 +187,49 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
     return { ad: "Yok", ton: "neutral" };
   };
 
+  /* Oturum hücreleri: panel hesabı yoksa hepsinde "Panel hesabı yok"; çıkışta normal çıkış ile tahmini kapanış ayrı. */
+  function oturumHucreleri(e: Employee): Record<string, ReactNode> {
+    if (!e.user_id) {
+      const yok = (ad: string) => <td data-label={ad} className="ik-oturum-hucre" data-hesapsiz=""><span className="crm-table-sub">Panel hesabı yok</span></td>;
+      return { oturumDurumu: yok("Oturum durumu"), sonGiris: yok("Son giriş"), sonGorulme: yok("Son görülme"), sonCikis: yok("Son çıkış"), bugunSure: yok("Bugünkü açık oturum süresi") };
+    }
+    const o = oturumOzeti(e.user_id);
+    const g = genisOzet(e.user_id);
+    const k = g.sonKapanis;
+    const yok30 = <span className="crm-table-sub">Son 30 günde yok</span>;
+    const cikis = !k ? yok30
+      : k.tur === "acik" ? <span className="crm-table-sub">Oturum açık</span>
+      : k.tur === "kesildi" ? <><span className="crm-table-title">{tarihSaatYaz(k.tahminiKapanis, bugun)}</span><span className="crm-table-sub">Tahmini kapanış · kesin çıkış kaydı yok</span></>
+      : <><span className="crm-table-title">{tarihSaatYaz(k.zaman, bugun)}</span><span className="crm-table-sub">{k.tur === "cikis" ? "Çıkış yap" : "Çalışma alanı değişti"}</span></>;
+    return {
+      oturumDurumu: <td data-label="Oturum durumu" className="ik-oturum-hucre"><DurumEtiketi ton={OTURUM_TONU[o.durum]}>{PERSONEL_DURUM_ADI[o.durum]}</DurumEtiketi></td>,
+      sonGiris: <td data-label="Son giriş" className="ik-oturum-hucre">{g.sonGiris ? <span className="crm-table-title">{tarihSaatYaz(g.sonGiris, bugun)}</span> : yok30}</td>,
+      sonGorulme: <td data-label="Son görülme" className="ik-oturum-hucre">{g.sonEtkinlik ? <span className="crm-table-title">{tarihSaatYaz(g.sonEtkinlik, bugun)}</span> : yok30}</td>,
+      sonCikis: <td data-label="Son çıkış" className="ik-oturum-hucre" data-kapanis={k?.tur}>{cikis}</td>,
+      bugunSure: (
+        <td data-label="Bugünkü açık oturum süresi" className="ik-oturum-hucre">
+          <span className="crm-table-title">{sureYazisi(o.acikOturumSuresiMs)}</span>
+          {o.hamToplamMs > o.acikOturumSuresiMs ? <span className="crm-table-sub" title="Aynı anda açık oturumlar bir kez sayıldı">Örtüşme bir kez sayıldı</span> : null}
+        </td>
+      ),
+    };
+  }
+
+  /* Telefonda başlık (ve sütun menüsü) yok, CRM'deki gibi kart: Oturum durumu sütunu açıksa kartta da bir işaret. */
+  const oturumKartta = oturumGorur && sutunlar.some((s) => s.anahtar === "oturumDurumu");
+  function oturumIsareti(e: Employee): { metin: string; ton: "basari" | "uyari" | "bilgi" | "sessiz" } | null {
+    if (!oturumKartta) return null;
+    if (!e.user_id) return { metin: "Panel hesabı yok", ton: "sessiz" };
+    const d = oturumOzeti(e.user_id).durum;
+    return { metin: `Oturum: ${PERSONEL_DURUM_ADI[d]}`, ton: d === "acik" ? "basari" : d === "girmedi" ? "uyari" : "sessiz" };
+  }
+
   function satir(e: Employee): ReactNode {
     const dep = e.department_id ? depAdi.get(e.department_id) ?? null : null;
     const er = canManageTeam ? erisim(e) : null;
     const online = !!e.user_id && cevrimici.has(e.user_id);
-    return (
-      <tr key={e.id} className={pasifMi(e) ? "is-pasif" : undefined}>
+    const hucreler: Record<string, ReactNode> = {
+      personel: (
         <td data-label="Personel">
           <Link className="crm-row-link ek-kisi" href={`/panel/hr/${e.id}`} data-tam-sayfa="" aria-label={`${e.full_name} detayını aç`}>
             <span className="ek-avatar" aria-hidden="true">{basHarfler(e.full_name)}{online ? <i className="ek-nokta" /> : null}</span>
@@ -162,10 +239,16 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
             </span>
           </Link>
         </td>
-        <td data-label="Departman">{dep ? <span className="crm-table-title">{dep}</span> : <span className="crm-table-sub">Departmansız</span>}</td>
-        <td data-label="Pozisyon">{e.job_title ? <span className="crm-table-title">{e.job_title}</span> : <span className="crm-table-sub">—</span>}</td>
-        {er ? <td data-label="Panel erişimi"><span title={er.ipucu}><DurumEtiketi ton={er.ton}>{er.ad}</DurumEtiketi></span></td> : null}
-        <td data-label="Çalışma durumu"><DurumEtiketi ton={DURUM_TONU[e.employment_status] ?? "neutral"}>{DURUM_ADI[e.employment_status] ?? e.employment_status}</DurumEtiketi></td>
+      ),
+      departman: <td data-label="Departman">{dep ? <span className="crm-table-title">{dep}</span> : <span className="crm-table-sub">Departmansız</span>}</td>,
+      gorev: <td data-label="Pozisyon">{e.job_title ? <span className="crm-table-title">{e.job_title}</span> : <span className="crm-table-sub">—</span>}</td>,
+      erisim: er ? <td data-label="Panel erişimi"><span title={er.ipucu}><DurumEtiketi ton={er.ton}>{er.ad}</DurumEtiketi></span></td> : null,
+      durum: <td data-label="Çalışma durumu"><DurumEtiketi ton={DURUM_TONU[e.employment_status] ?? "neutral"}>{DURUM_ADI[e.employment_status] ?? e.employment_status}</DurumEtiketi></td>,
+      ...(oturumGorur ? oturumHucreleri(e) : {}),
+    };
+    return (
+      <tr key={e.id} className={pasifMi(e) ? "is-pasif" : undefined}>
+        {sutunlar.map((s) => <Fragment key={s.anahtar}>{hucreler[s.anahtar] ?? <td data-label={s.ad} />}</Fragment>)}
         <td className="crm-table-actions">
           {/* CRM/Operasyon'daki satır menüsü: "Detayı aç" satır tıklamasıyla aynı tam sayfaya, dönüş kaydını yazarak. */}
           <KayitMenusu kayit={{ tur: "finans", id: e.id, no: e.full_name, musteri: e.full_name, konu: e.job_title ?? "", detay: `/panel/hr/${e.id}`, talepId: "" }}
@@ -177,12 +260,12 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
         <MobilSatir href={`/panel/hr/${e.id}`} tamSayfa baslik={e.full_name}
           durum={e.employment_status === "active" ? null : { etiket: DURUM_ADI[e.employment_status] ?? e.employment_status, ton: DURUM_TONU[e.employment_status] ?? "neutral" }}
           alt={[e.job_title || "Pozisyon belirtilmedi", dep ?? "Departmansız"]}
-          isaretler={[online ? { metin: "Çevrimiçi", ton: "basari" } : null, er ? { metin: `Panel erişimi: ${er.ad}`, ton: er.ton === "warning" ? "uyari" : er.ton === "info" ? "bilgi" : "sessiz" } : null]} />
+          isaretler={[online ? { metin: "Çevrimiçi", ton: "basari" } : null, er ? { metin: `Panel erişimi: ${er.ad}`, ton: er.ton === "warning" ? "uyari" : er.ton === "info" ? "bilgi" : "sessiz" } : null, oturumIsareti(e)]} />
       </tr>
     );
   }
 
-  return { canManageTeam, hareketGorur, sozlesmeGorur, eksik, employees, departments, davetler, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
+  return { canManageTeam, hareketGorur, sozlesmeGorur, eksik, employees, departments, davetler, katalog, tercih, sutunlar, siralama, gorunen, satir, cevrimiciSayisi: employees.filter((e) => e.user_id && cevrimici.has(e.user_id)).length };
 }
 
 export type PersonelBaglami = Awaited<ReturnType<typeof personelListesiBaglami>>;

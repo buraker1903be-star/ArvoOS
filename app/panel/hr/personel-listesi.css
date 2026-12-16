@@ -6,3 +6,12 @@
 */
 .os-root .ek-panel-baslik { margin: 0 0 var(--sp-2); font-size: var(--fs-small, 13px); font-weight: var(--fw-semibold, 600); }
 .os-root .ek-panel + .ek-panel { margin-top: var(--sp-4); }
+
+/*
+  Oturum sütunları (16.12.2026, CRM sütun menüsünden açılıyor; varsayılan
+  kapalı). Hücrede iki satır: değer ve altında açıklama (tahmini kapanış,
+  çıkış türü, örtüşme notu) — dar sütunda alt alta kalsın, saat bölünmesin.
+*/
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title,
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { display: block; }
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title { white-space: nowrap; font-variant-numeric: tabular-nums; }

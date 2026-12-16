@@ -94,3 +94,20 @@ test("operasyon_isler: varsayılan İş, Müşteri, Aşama, Sorumlu, Teslim, Dur
   /* Yalnızca görünümde karşılığı olmayan sütun sıralanmıyor. */
   assert.equal(siralamaCoz(k, "sonTemas", "artan"), null);
 });
+
+test("İK Personel Listesi: oturum sütunları varsayılan kapalı, yalnız hr.oturum.gor ile seçilebilir", () => {
+  const OTURUM = ["oturumDurumu", "sonGiris", "sonGorulme", "sonCikis", "bugunSure"];
+  const yetkili = kullaniciKatalogu("ik_personel", null, () => true);
+  // Varsayılan düzen eskisiyle aynı: oturum sütunları menüde var, tabloda yok.
+  assert.deepEqual(anahtarlar(gorunurSutunlar(yetkili, BOS_TERCIH)), ["personel", "departman", "gorev", "erisim", "durum"]);
+  assert.ok(OTURUM.every((a) => yetkili.some((s) => s.anahtar === a)));
+  // Oturum durumu ile Çalışma durumu ayrı sütun.
+  assert.notEqual(yetkili.find((s) => s.anahtar === "oturumDurumu")?.ad, yetkili.find((s) => s.anahtar === "durum")?.ad);
+  const acik = tercihTemizle({ acik: OTURUM }, yetkili);
+  assert.deepEqual(anahtarlar(gorunurSutunlar(yetkili, acik)).slice(-5), OTURUM);
+  // Yetkisiz: katalogda yok; daha önce kaydedilmiş (ya da elle yazılmış) tercih de açamaz.
+  const yetkisiz = kullaniciKatalogu("ik_personel", null, (y) => y !== "hr.oturum.gor");
+  assert.ok(OTURUM.every((a) => !yetkisiz.some((s) => s.anahtar === a)));
+  assert.deepEqual(anahtarlar(gorunurSutunlar(yetkisiz, tercihTemizle({ acik: OTURUM }, yetkisiz))), ["personel", "departman", "gorev", "erisim", "durum"]);
+  assert.ok(tabloMu("ik_personel"));
+});

@@ -31,10 +31,12 @@
 */
 export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler" | "operasyon_gorev_ozeti"
   | "finans_musteriler" | "finans_alacaklar" | "finans_tahsilatlar" | "finans_maliyetler" | "finans_odemeler" | "finans_odeme_kayitlari" | "finans_faturalar"
-  | "rapor_satis_buyuk" | "rapor_crm_degerli" | "rapor_teklif_bekleyen" | "rapor_tahsilat_musteri" | "rapor_operasyon_geciken";
+  | "rapor_satis_buyuk" | "rapor_crm_degerli" | "rapor_teklif_bekleyen" | "rapor_tahsilat_musteri" | "rapor_operasyon_geciken"
+  | "ik_personel";
 export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler", "operasyon_gorev_ozeti",
   "finans_musteriler", "finans_alacaklar", "finans_tahsilatlar", "finans_maliyetler", "finans_odemeler", "finans_odeme_kayitlari", "finans_faturalar",
-  "rapor_satis_buyuk", "rapor_crm_degerli", "rapor_teklif_bekleyen", "rapor_tahsilat_musteri", "rapor_operasyon_geciken"];
+  "rapor_satis_buyuk", "rapor_crm_degerli", "rapor_teklif_bekleyen", "rapor_tahsilat_musteri", "rapor_operasyon_geciken",
+  "ik_personel"];
 
 export type VeriTuru = "metin" | "tarih" | "sayi";
 
@@ -281,6 +283,28 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "bekleyen", ad: "Kim bekleniyor", sira: m("bekleyen") },
     { anahtar: "termin", ad: "Termin", sira: t("termin") },
     { anahtar: "gecikme", ad: "Gecikme", sira: s("gecikme"), sag: true },
+  ],
+  /*
+    İK → PERSONEL LİSTESİ (16.12.2026). Varsayılan beş sütun eskisi gibi
+    (Panel erişimi yalnız ekip yöneticisine). Oturum sütunları Personel
+    Oturumları'nın verisi ve hesabıyla (app/panel/hr/oturumlar), YALNIZ
+    hr.oturum.gor'u olanın kataloğunda ve VARSAYILAN GİZLİ: yetkisi
+    olmayanda menüde de yok, kayıtlı tercih onları açamaz (kural 1).
+    "Oturum durumu" (panelde mi) ile "Çalışma durumu" (aktif / izinli /
+    ayrıldı) ayrı bilgiler, ayrı sütunlar. Oturum sütunları sıralanmıyor:
+    değerleri sayfada hesaplanıyor.
+  */
+  ik_personel: [
+    { anahtar: "personel", ad: "Personel", sabit: true, sira: m("full_name") },
+    { anahtar: "departman", ad: "Departman", sira: m("departman") },
+    { anahtar: "gorev", ad: "Pozisyon", sira: m("job_title") },
+    { anahtar: "erisim", ad: "Panel erişimi", yetki: "hr.ekip.yonet" },
+    { anahtar: "durum", ad: "Çalışma durumu", sira: m("employment_status") },
+    { anahtar: "oturumDurumu", ad: "Oturum durumu", varsayilanGizli: true, yetki: "hr.oturum.gor" },
+    { anahtar: "sonGiris", ad: "Son giriş", varsayilanGizli: true, yetki: "hr.oturum.gor" },
+    { anahtar: "sonGorulme", ad: "Son görülme", varsayilanGizli: true, yetki: "hr.oturum.gor" },
+    { anahtar: "sonCikis", ad: "Son çıkış", varsayilanGizli: true, yetki: "hr.oturum.gor" },
+    { anahtar: "bugunSure", ad: "Bugünkü açık oturum süresi", varsayilanGizli: true, yetki: "hr.oturum.gor" },
   ],
 };
 
