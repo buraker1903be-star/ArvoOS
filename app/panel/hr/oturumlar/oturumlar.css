@@ -17,6 +17,9 @@
 .oturum-satir:hover td{background:var(--surface-2)}
 .oturum-kisi{all:unset;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer;border-radius:var(--os5-kontrol-r)}
 .oturum-kisi:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* Ad ve unvan kendi satırında: panelin mobil kartı hücredeki düğmeyi display:block yapıyor (mobil-uygulama.css),
+   düğmenin flex sütunu düşüyor ve telefonda "Merve ArslanSatış Uzmanı" bitişik çıkıyordu. */
+.oturum-kisi b,.oturum-kisi small{display:block}
 .oturum-kisi b{color:var(--ink);font-weight:var(--fw-semibold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oturum-kisi small,.oturum-kesik small,.oturum-kesin small,.oturum-sure small{color:var(--muted);font-size:11.5px;line-height:1.35}
 .oturum-kesik,.oturum-kesin{display:inline-flex;flex-direction:column;gap:1px}
@@ -26,7 +29,7 @@
 .oturum-sure b{display:block;color:var(--ink);font-weight:var(--fw-semibold)}
 .oturum-sure small{display:block}
 .oturum-bos{padding:var(--sp-5);color:var(--muted);text-align:center}
-.oturum-olcut{margin:var(--sp-3) 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.oturum-olcut{margin:var(--sp-4) 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
 .oturum-olcut b{color:var(--ink-soft);font-weight:var(--fw-semibold)}
 
 /* Çekmece: özet şeridi, örtüşme notu, oturum kartları. */
