@@ -2,7 +2,7 @@ import "server-only";
 import { FAALIYET_ALANLARI, INDEKSLER, TEMEL_ALANLAR, YAYIN_DURUMLARI, YAYIN_TURLERI } from "./beyan";
 import type { SayfaOkumasi } from "./puan";
 import { sayfaRaporuOku } from "./sayfa-kapsami";
-import { sayfaSusunuAyikla } from "./uak-belge";
+import { sayfaSusunuAyikla, temelAlanAdi } from "./uak-belge";
 
 /*
   ArvoAI · ÜAK PDF'İNDEN KRİTER TASLAĞI (14.12.2026). Yüklenen ÜAK
@@ -132,11 +132,16 @@ export function jsonNesnesi(metin: string): unknown {
   }
 }
 
-/* Modelin kimlik önerisi: tanınmayan değer null'a düşer (sessizce başka alana eşlenmez). */
+/*
+  Modelin kimlik önerisi: tanınmayan değer null'a düşer (sessizce başka
+  alana eşlenmez). Yazım farkı (şapka, büyük harf) tanınmama sayılmaz:
+  model PDF'teki "Beşeri" yazımını aktarırsa eskiden null oluyor ve
+  belgeyle "çelişki" gibi görünüyordu (16.12.2026).
+*/
 export function kimlikOku(v: unknown): ArvoaiKimligi | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const alan = typeof o.temel_alan === "string" && (TEMEL_ALANLAR as readonly string[]).includes(o.temel_alan) ? o.temel_alan : null;
+  const alan = typeof o.temel_alan === "string" ? temelAlanAdi(o.temel_alan) : null;
   const tablo = typeof o.tablo_no === "number" && Number.isInteger(o.tablo_no) && o.tablo_no > 0 && o.tablo_no < 40 ? o.tablo_no : null;
   const donem = typeof o.donem === "string" && /^\d{4}-(03|10)$/.test(o.donem) ? o.donem : null;
   const alinti = typeof o.donem_alinti === "string" && o.donem_alinti.trim() ? o.donem_alinti.trim().slice(0, 200) : null;

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { pdfSayfaMetinleri } from "../../lib/pdf/sayfa-metni.ts";
-import { belgeKimligi, uakAdresiOnerisi } from "../../lib/docentlik/uak-belge.ts";
+import { belgeKimligi, temelAlanAdi, uakAdresiOnerisi } from "../../lib/docentlik/uak-belge.ts";
+import { TEMEL_ALANLAR } from "../../lib/docentlik/beyan.ts";
 import { kaynaklariDenetle, sayfalariDuzelt, sayiGeciyor, type BelgeMetni } from "../../lib/docentlik/kaynak-denetimi.ts";
 import { surumFarki } from "../../lib/docentlik/surum-farki.ts";
 import { kuralDegeri, onayEngeli, setDurumu, dogrulamaOzeti, cozulmemisDesteklenmeyen } from "../../lib/docentlik/kriter-durumu.ts";
@@ -61,6 +62,31 @@ describe("ÜAK PDF kimliği", () => {
     const f = JSON.parse(oku("uak/egitim-sayfa-metinleri.json").toString("utf8"));
     assert.deepEqual(f[kayit1.belgeler[0].url], sayfa1);
     assert.deepEqual(f[kayit2.belgeler[0].url], sayfa2);
+  });
+
+  /*
+    16.12.2026: ÜAK Tablo 11'in başlığı "SOSYAL, BEŞERİ VE İDARİ BİLİMLER"
+    (şapkasız); listedeki ad "Beşerî". Eskiden belge reddediliyordu.
+  */
+  test("gerçek PDF: Tablo 11 · Sosyal, Beşerî ve İdari Bilimler (başlıktaki şapkasız yazım tanınır)", () => {
+    const pdf11 = oku("uak/tablo11-sosyal-beseri-idari.pdf");
+    assert.equal(createHash("sha256").update(pdf11).digest("hex"), "2db064f6762165d614e60fd04524b1efbf53c08c55e03f71f91d3f1dbf35cba9");
+    const s = pdfSayfaMetinleri(new Uint8Array(pdf11)).sayfalar;
+    assert.equal(s.length, 6);
+    const k = belgeKimligi(s);
+    assert.equal(k.tabloNo, 11);
+    assert.equal(k.temelAlan, "Sosyal, Beşerî ve İdari Bilimler");
+    assert.match(k.baslik ?? "", /BEŞERİ VE İDARİ/);
+    assert.equal(k.donem, null);
+  });
+
+  test("temel alan adı: şapka, büyük harf ve boşluk farkı aynı alana; başka alana kaymaz", () => {
+    assert.equal(temelAlanAdi("Sosyal, Beşeri ve İdari Bilimler"), "Sosyal, Beşerî ve İdari Bilimler");
+    assert.equal(temelAlanAdi("SOSYAL, BEŞERİ VE İDARİ BİLİMLER"), "Sosyal, Beşerî ve İdari Bilimler");
+    assert.equal(temelAlanAdi("Sosyal,  Beşerî ve İdari  Bilimler"), "Sosyal, Beşerî ve İdari Bilimler");
+    for (const a of TEMEL_ALANLAR) assert.equal(temelAlanAdi(a), a);
+    assert.equal(temelAlanAdi("Sosyal Bilimler"), null);
+    assert.equal(temelAlanAdi("Egitim Bilimleri"), null); // ğ ayırt edici, düşürülmez
   });
 
   test("ÜAK adresi yalnızca ÜAK dosya adı kalıbında önerilir", () => {

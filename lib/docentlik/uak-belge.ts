@@ -41,7 +41,27 @@ export type BelgeKimligi = {
 /* PDF çıkarıcısı sözcük içine boşluk koyabiliyor ("E ğ itim", "kayd ıyla"): karşılaştırmada boşluk yok, harfler Türkçe büyük. */
 const sikistir = (m: string) => m.normalize("NFC").replace(/\s+/g, "").toLocaleUpperCase("tr");
 
-const ALANLAR = TEMEL_ALANLAR.map((a) => ({ ad: a, anahtar: sikistir(a) }));
+/*
+  Alan adı karşılaştırması şapkayı (â, î, û) yok sayar. ÜAK kendi
+  belgesinde iki yazımı da kullanıyor: Tablo 11'in başlığı "SOSYAL,
+  BEŞERİ VE İDARİ BİLİMLER", listemizdeki ad "Sosyal, Beşerî ve İdari
+  Bilimler". Eskiden (16.12.2026'ya kadar) "Î" ile "İ" ayrı harf
+  sayılıyordu: Sosyal Bilimler PDF'i "başlıkta temel alan okunamadı"
+  diye reddediliyor, hiçbir sosyal bilimler seti yüklenemiyordu. Yalnızca
+  şapka indirilir; ğ, ş, ç, ö, ü ve İ'nin noktası alan adlarını
+  ayırdığı için kalır. İndirme büyük harfe çevirmeden ÖNCE yapılır:
+  "Î" Unicode'da noktasız I'nın şapkalısı, Türkçede ise karşılığı "İ".
+*/
+const SAPKASIZ: Record<string, string> = { â: "a", î: "i", û: "u", Â: "A", Î: "İ", Û: "U" };
+const alanAnahtari = (m: string) => sikistir(m.normalize("NFC").replace(/[âîûÂÎÛ]/g, (h) => SAPKASIZ[h]));
+
+const ALANLAR = TEMEL_ALANLAR.map((a) => ({ ad: a, anahtar: alanAnahtari(a) }));
+
+/** Bir yazımı listedeki temel alan adına çevirir (boşluk, büyük/küçük harf ve şapka farkı yok sayılır); tanınmazsa null. */
+export function temelAlanAdi(ad: string): (typeof TEMEL_ALANLAR)[number] | null {
+  const anahtar = alanAnahtari(ad);
+  return ALANLAR.find((a) => a.anahtar === anahtar)?.ad ?? null;
+}
 
 export function belgeKimligi(sayfalar: string[]): BelgeKimligi {
   let tabloNo: number | null = null;
@@ -53,7 +73,7 @@ export function belgeKimligi(sayfalar: string[]): BelgeKimligi {
     if (!m) continue;
     tabloNo = Number(m[1]);
     baslik = m[0].replace(/\s+/g, " ").trim();
-    const ad = sikistir(m[2]);
+    const ad = alanAnahtari(m[2]);
     // En uzun eşleşen alan ("Eğitim Bilimleri ve Öğretmen Yetiştirme" eski adı da Eğitim Bilimleri'ne düşer).
     temelAlan = ALANLAR.filter((a) => ad.startsWith(a.anahtar)).sort((x, y) => y.anahtar.length - x.anahtar.length)[0]?.ad ?? null;
     void i;
