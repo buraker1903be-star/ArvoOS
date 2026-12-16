@@ -46,7 +46,7 @@ export const metadata: Metadata = { title: "Personel Oturumları" };
 
 type Arama = { aralik?: string; bas?: string; bit?: string };
 type Uye = { user_id: string; role: string };
-type Calisan = { user_id: string | null; full_name: string; job_title: string | null };
+type Calisan = { user_id: string | null; full_name: string; job_title: string | null; employment_status: string };
 
 const SAYFA = 1000;
 const saatYaz = (d: Date | null) => istanbulDateTime(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -102,18 +102,39 @@ export default async function PersonelOturumlariSayfasi({ searchParams }: { sear
   const bugun = todayInIstanbul(simdi);
   const bugunBas = istanbulMidnight(bugun);
   const aralik = aralikCoz(q, bugun);
-  // Durum "bugün"e göre: seçili aralık geçmişte olsa da bugünün satırları okunur.
+  /*
+    Okuma aralığın başından ŞİMDİYE kadar: durum, son giriş, son etkinlik
+    ve çıkış bugünün gerçeği; süre ise personelOzeti'nde seçili aralıkla
+    kırpılır. Eskiden üst sınır aralığın sonuydu: geçmiş bir gün seçilince
+    bugünün oturumları hiç okunmuyor, panelde olan herkes "Bugün giriş
+    yapmadı" görünüyordu (16.12.2026 kabulünde ölçüldü).
+  */
   const okumaAlt = aralik.alt < bugunBas ? aralik.alt : bugunBas;
 
   const [{ data: uyeVeri, error: uyeHata }, { data: calisanVeri, error: calisanHata }, oturumlar] = await Promise.all([
     supabase.from("organization_memberships").select("user_id,role").eq("organization_id", org).eq("is_active", true),
-    supabase.from("hr_employees").select("user_id,full_name,job_title").eq("organization_id", org).not("user_id", "is", null),
-    oturumlariOku(supabase, org, okumaAlt, aralik.ust > simdi ? simdi : aralik.ust),
+    supabase.from("hr_employees").select("user_id,full_name,job_title,employment_status").eq("organization_id", org).not("user_id", "is", null),
+    oturumlariOku(supabase, org, okumaAlt, simdi),
   ]);
   if (uyeHata) throw new Error("Panel üyelikleri okunamadı: " + uyeHata.message);
   if (calisanHata) throw new Error("Personel kayıtları okunamadı: " + calisanHata.message);
-  const uyeler = (uyeVeri ?? []) as Uye[];
-  const calisan = new Map(((calisanVeri ?? []) as Calisan[]).map((c) => [c.user_id!, c]));
+  const calisanlar = (calisanVeri ?? []) as Calisan[];
+  const calisan = new Map(calisanlar.map((c) => [c.user_id!, c]));
+  /*
+    EKİP LİSTESİ ÜÇ KAYNAKTAN. Üyelik tablosunun RLS'i Kurum Sahibi ve
+    Yönetici (admin) dışındakilere yalnızca KENDİ satırını okutuyor: bu
+    yetki verilen Yönetici (manager) eskiden ekranda yalnız kendini
+    görüyordu (16.12.2026 kabulü). Liste: okunabilen aktif üyelikler +
+    panel hesabı olan çalışan personel (aktif/izinli) + dönemde oturumu
+    olan herkes. Rol, üyelik okunabiliyorsa oradan.
+  */
+  const rolu = new Map(((uyeVeri ?? []) as Uye[]).map((u) => [u.user_id, u.role]));
+  const kimlikler = new Set<string>([
+    ...rolu.keys(),
+    ...calisanlar.filter((c) => c.employment_status === "active" || c.employment_status === "on_leave").map((c) => c.user_id!),
+    ...oturumlar.map((o) => o.user_id),
+  ]);
+  const uyeler = [...kimlikler].map((user_id) => ({ user_id, role: rolu.get(user_id) ?? "" }));
   /* Personel kaydı olmayan üye (ör. sonradan davet edilmiş Yönetici) için ad profilden. */
   const adsiz = uyeler.filter((u) => !calisan.has(u.user_id)).map((u) => u.user_id);
   const { data: profilVeri, error: profilHata } = adsiz.length
