@@ -162,6 +162,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261215103927_docentlik_otomatik_on_hesap.sql",
   // 15.12.2026: teslim değişmeden ön hesaplamayı yenile (puanı oluşmamış 'bekleniyor' ve eski 'on_hesap' → 'on_hesap'), koruma geçişi; kural kaynakları genel.*, yayin_sart ve nitel şartları da sayar. Canlıya UYGULANMADI.
   "20261215204959_docentlik_on_hesap_yenile.sql",
+  // 16.12.2026: müşteri portalı oturumları sekme başına (crm_portal_oturumlari); üst çubuktaki "Müşteri · N" sayacı. Okuma sözleşmeyi görebilene, yazma yalnız sunucu. Canlıya UYGULANMADI.
+  "20261216184731_portal_oturumlari.sql",
 ];
 
 /*

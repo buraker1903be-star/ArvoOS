@@ -188,14 +188,12 @@ const BILINEN_BORC = new Set([
   "flowx", // kanca (section) — app/(site)/_components/story-stage.tsx
   "flowx-copy", // yalnız: öğenin hiç stili yok — app/(site)/_components/story-stage.tsx
   "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/sozlesme-listesi.tsx
-  "kisi-yetki-ozet", // kanca (stg-muted) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "kisi-yetkileri", // kanca (stg) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "login-card-logo", // yalnız: öğenin hiç stili yok — app/auth/dogrula/page.tsx
   "ml-side", // kanca (ml-col) — app/(site)/_components/mock-lab.tsx
   "panel-form-error", // kanca (wide kayit-formu-hata) — app/panel/crm/contract-addendum-form.tsx
   "panel-form-success", // kanca (wide kayit-formu-basari) — app/panel/crm/contract-addendum-form.tsx
   "panel-page", // kanca (sozlesmelerim) — app/panel/sozlesmelerim/page.tsx
-  "personel-sayfalar", // kanca (hr-act-sayfalar) — app/panel/hr/personel-hareketleri.tsx
   "pillars", // kanca (section) — app/(site)/_views/home.tsx
   "posta-govde-metin", // yalnız: öğenin hiç stili yok — app/panel/posta/posta-govde.tsx
   "posta-konusma", // kanca (talep cari) — app/panel/posta/[threadId]/page.tsx

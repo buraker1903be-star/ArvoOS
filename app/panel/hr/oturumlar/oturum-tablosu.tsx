@@ -23,6 +23,8 @@ export type OturumSatiriGorunumu = {
   kapanis: { tur: "acik" | "cikis" | "alan_degisti" | "kesildi"; ad: string; saat: string | null; sonGorulme: string | null; tahmini: string | null };
   sure: string;
   cihaz: string;
+  /** Görüntüleme: oturumun son gördüğü panel sayfası; kayıtsa açılabilir (16.12.2026). */
+  sonSayfa?: { ad: string; kayit: string | null } | null;
 };
 
 export type KisiSatiri = {
@@ -153,6 +155,7 @@ export function OturumGecmisiGovdesi({ k, aralikAdi }: { k: KisiSatiri; aralikAd
                   <div><dt>Kapanış</dt><dd>{o.kapanis.tur === "acik" ? "Oturum açık" : o.kapanis.saat}{o.kapanis.tur === "alan_degisti" ? <small> çalışma alanı değişti</small> : o.kapanis.tur === "cikis" ? <small> Çıkış yap</small> : null}</dd></div>
                 )}
                 <div><dt>Süre</dt><dd>{o.sure}{o.kapanis.tur === "acik" ? <small> sürüyor</small> : o.kapanis.tur === "kesildi" ? <small> son görülmeye kadar</small> : null}</dd></div>
+                {o.sonSayfa ? <div><dt>Son sayfa</dt><dd>{o.sonSayfa.kayit ? <a href={o.sonSayfa.kayit}>{o.sonSayfa.ad}</a> : o.sonSayfa.ad}</dd></div> : null}
               </dl>
             </li>
           ))}

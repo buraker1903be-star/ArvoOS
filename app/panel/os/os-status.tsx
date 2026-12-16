@@ -62,6 +62,7 @@ export function OsCanli({
   baslangic,
   sunucuAni,
   oturumGorunumu = false,
+  musteriGorunumu = false,
 }: {
   organizationId: string;
   benimId: string;
@@ -75,6 +76,12 @@ export function OsCanli({
     (os-cevrimici.tsx). Diğerleri eski adsız avatar şeridini görür.
   */
   oturumGorunumu?: boolean;
+  /**
+    CRM modülü açık kişi (16.12.2026): "Müşteri · N" sayacı, portalda
+    dosyası açık müşteriler. Yalnızca İSTEK kararı; kapsam ve yetki
+    sunucuda (portal-cevrimici-actions.ts, RLS).
+  */
+  musteriGorunumu?: boolean;
 }) {
   const [durum, setDurum] = useState<"baglaniyor" | "canli" | "kopuk">("baglaniyor");
   const [gorulme, setGorulme] = useState<Record<string, string>>(baslangic);
@@ -154,7 +161,7 @@ export function OsCanli({
         <i aria-hidden="true" />
         {durum === "canli" ? (taze ? "Güncellendi" : "Canlı") : durum === "kopuk" ? "Bağlantı yok" : "Bağlanıyor"}
       </span>
-      {oturumGorunumu ? <OsCevrimiciEkip tetik={varlikTetik} yetkisizse={eskiSerit} /> : eskiSerit}
+      {oturumGorunumu || musteriGorunumu ? <OsCevrimiciEkip tetik={varlikTetik} yetkisizse={eskiSerit} personelGorur={oturumGorunumu} musteriGorur={musteriGorunumu} /> : eskiSerit}
     </div>
   );
 }

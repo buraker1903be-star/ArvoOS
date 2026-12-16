@@ -1207,5 +1207,14 @@
         "ad": "public.docentlik_on_hesabi_yenile"
       }
     ]
+  },
+  {
+    "migration": "20261216184731_portal_oturumlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.crm_portal_oturumlari"
+      }
+    ]
   }
 ]

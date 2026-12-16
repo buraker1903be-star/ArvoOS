@@ -1,4 +1,5 @@
 import "server-only";
+import { panelSayfaAdi } from "@/lib/panel-sayfa-adi";
 import type { getPanelContext } from "@/lib/panel-context";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
 import {
@@ -50,7 +51,7 @@ export async function oturumlariOku(supabase: Supabase, org: string, alt: Date, 
     */
     let sorgu = supabase
       .from("user_session_logs")
-      .select("id,user_id,login_at,last_seen_at,logout_at,logout_reason,user_agent")
+      .select("id,user_id,login_at,last_seen_at,logout_at,logout_reason,user_agent,current_path")
       .eq("organization_id", org);
     /* Tek kişinin geçmişi (personel detayı / üst çubuk çekmecesi). */
     if (kisi) sorgu = sorgu.eq("user_id", kisi);
@@ -146,6 +147,6 @@ export function kisiSatiriYap(kisi: EkipKisisi, satirlar: readonly OturumSatiri[
     sure: sureYazisi(o.acikOturumSuresiMs),
     hamSure: sureYazisi(o.hamToplamMs),
     ortusmeVar: o.hamToplamMs > o.acikOturumSuresiMs,
-    oturumlar: o.oturumlar.map((x) => ({ id: x.id, giris: tarihSaatYaz(x.giris, bugun), kapanis: kapanisGorunumu(x.kapanis, bugun), sure: sureYazisi(x.sureMs), cihaz: x.cihaz })),
+    oturumlar: o.oturumlar.map((x) => ({ id: x.id, giris: tarihSaatYaz(x.giris, bugun), kapanis: kapanisGorunumu(x.kapanis, bugun), sure: sureYazisi(x.sureMs), cihaz: x.cihaz, sonSayfa: panelSayfaAdi(x.sonSayfa) })),
   };
 }

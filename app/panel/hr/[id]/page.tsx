@@ -245,7 +245,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
     genel: true,
     bagli: crmVar || opsVar,
     ozluk: ozlukYonetir || gizlilikGorur,
-    erisim: canManageTeam || hareketGorur || yetkiYonetir,
+    erisim: canManageTeam || hareketGorur || yetkiYonetir || oturumGorur,
     ucret: primGorebilir || primDokumu || maasGorur || oranGorur,
   };
   const istenen = sekmeCoz(arama);
@@ -576,22 +576,30 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
     );
   };
 
-  const erisim = () => (
-    <div className="ik-detay-yigin">
-      {canManageTeam || !employee.user_id ? (
-        !employee.user_id && !pendingInvite ? (
-          /* Hesap yok: tek ana işlem. Yetki ve hareket bölümleri hesap olmadan anlamsız, çizilmez. */
-          <section className="panel-card ik-bos-durum" aria-label="Panel erişimi">
-            <span className="ik-bos-durum-simge"><HrIcon name="user" size={28} /></span>
-            <div>
-              <h2>Panel hesabı yok</h2>
-              <p>Bu personelin ArvoOS panel erişimi bulunmuyor.{davetEdilebilir ? " Panele davet ederek erişim açabilir; rol ve yetkileri daha sonra düzenleyebilirsiniz." : ""}</p>
-              {davetEdilebilir ? davetCekmecesi({ sinif: "panel-primary ik-simgeli-dugme", etiket: "Panele davet et", icerik: <><HrIcon name="mail" size={16} /><span>Panele davet et</span></> }) : null}
-            </div>
-          </section>
-        ) : canManageTeam ? (
-          <Bolum baslik="Panel erişimi" aciklama="Panel rolü, erişimin açılıp kapanması ve davet. Personel kaydından ayrı yönetilir."
-            eylem={<DurumEtiketi ton={hesap.ton}>{hesap.ad === "Var" && member ? `Var · ${roleNames[member.role] ?? member.role}` : hesap.ad}</DurumEtiketi>}>
+  /*
+    ERİŞİM VE YETKİLER (16.12.2026): masaüstünde Panel erişimi ve Yetkiler
+    YAN YANA, telefonda alt alta (.ik-erisim-izgara); altında Panel
+    hareketleri özeti. Eskiden üç bölüm alt alta ve Yetkiler kartı
+    düzenleyicinin tamamını taşıyordu: düzenlenebilir bir personelde sekme
+    7000 px'i aşıyordu, Kurum Sahibi'nde ise geniş, kesik çizgili boş bir
+    kutu kalıyordu. Artık Yetkiler kartı kısa özet (rol, istisna, görebildiği
+    modüller) ve "Yetkileri düzenle" — düzenleyici aynı bileşenle sağ
+    çekmecede; Kurum Sahibi'nde tek bilgi satırı. Panel erişimindeki rol,
+    erişimi kapat/aç, profil ve davet işlemleri aynı yerde, yarım genişlikte.
+    Hesabı olmayan personelde de aynı iki kart (eskiden tek, geniş bir boş
+    durum kutusuydu): erişim kartında davet, yetki kartında kısa açıklama.
+  */
+  const panelErisimKarti = canManageTeam || !employee.user_id ? (
+    !employee.user_id && !pendingInvite ? (
+      <Bolum baslik="Panel erişimi" aciklama="Panel rolü, erişimin açılıp kapanması ve davet." eylem={<DurumEtiketi ton="neutral">Yok</DurumEtiketi>}>
+        <div className="ik-erisim" data-hesapsiz="">
+          <p className="ik-not">Bu personelin panel hesabı yok.{davetEdilebilir ? " Panele davet ederek erişim açabilirsiniz; rol ve yetkiler daha sonra düzenlenir." : ""}</p>
+          {davetEdilebilir ? <div className="ik-eylemler">{davetCekmecesi({ sinif: "panel-primary ik-simgeli-dugme", etiket: "Panele davet et", icerik: <><HrIcon name="mail" size={16} /><span>Panele davet et</span></> })}</div> : null}
+        </div>
+      </Bolum>
+    ) : canManageTeam ? (
+      <Bolum baslik="Panel erişimi" aciklama="Panel rolü, erişimin açılıp kapanması ve davet. Personel kaydından ayrı yönetilir."
+        eylem={<DurumEtiketi ton={hesap.ton}>{hesap.ad === "Var" && member ? `Var · ${roleNames[member.role] ?? member.role}` : hesap.ad}</DurumEtiketi>}>
             <div className="ik-erisim">
               {member ? (
                 employee.user_id === userId ? (
@@ -655,17 +663,29 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
                 </div>
               ) : null}
             </div>
-          </Bolum>
-        ) : null
-      ) : null}
-      {yetkiYonetir && employee.user_id ? (
-        <Bolum baslik="Yetkiler" aciklama="Görebildiği modüller ve yapabildiği işlemler; rol kuralı ya da kişiye özel istisna.">
+      </Bolum>
+    ) : null
+  ) : null;
+
+  const yetkiKarti = yetkiYonetir ? (
+    <Bolum baslik="Yetkiler" aciklama="Görebildiği modüller ve yapabildiği işlemler; rol kuralı ya da kişiye özel istisna."
+      eylem={employee.user_id && member && member.role !== "owner" ? (
+        <PanelDrawer triggerLabel="Yetkileri düzenle" triggerClassName="panel-secondary" yerlesim="sag" kicker="YETKİLER" title={`${employee.full_name} · yetkiler`}
+          description="Hazır profil, modül erişimi ve işlem yetkileri. Boş bırakılan satır rolden gelir.">
           <KisiYetkileri hedef={employee.user_id} />
-        </Bolum>
-      ) : null}
-      {hareketGorur && employee.user_id ? (
-        <Bolum baslik="Panel hareketleri" aciklama="Giriş, görüntüleme ve işlem kayıtları.">
-          <PersonelHareketleri supabase={supabase} orgId={org} userId={employee.user_id} temelAdres={temelAdres} aralik={arama.hareket} sayfa={arama.hsayfa} />
+        </PanelDrawer>
+      ) : null}>
+      {employee.user_id ? <KisiYetkileri hedef={employee.user_id} kip="ozet" /> : <p className="ik-not">Panel hesabı olmadığı için yetki tanımlanmaz; davet kabul edilince buradan düzenlenir.</p>}
+    </Bolum>
+  ) : null;
+
+  const erisim = () => (
+    <div className="ik-detay-yigin">
+      {panelErisimKarti || yetkiKarti ? <div className="ik-erisim-izgara">{panelErisimKarti}{yetkiKarti}</div> : null}
+      {hareketGorur || oturumGorur ? (
+        <Bolum baslik="Panel hareketleri" aciklama="Çevrimiçi durum, son görülme ve açık oturum süresi; ayrıntılar oturum geçmişinde.">
+          <PersonelHareketleri supabase={supabase} orgId={org} userId={employee.user_id} personelId={employee.id} ad={employee.full_name} temelAdres={temelAdres}
+            aralik={arama.hareket} oturumGorur={oturumGorur} denetimGorur={izin("settings.denetim.gor")} />
         </Bolum>
       ) : null}
     </div>

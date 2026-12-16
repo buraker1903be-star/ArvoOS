@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type CSSProperties } from "react";
 import { portalDosyasiniAc, type TakipState } from "../../takip/actions";
+import { portalOturumSinyali } from "./portal-oturum-actions";
 import { IconAlert, IconLock } from "./status-view";
 import { PortalDosya } from "./portal-dosya";
 import { GonderDugmesi } from "@/app/login/giris-formu";
@@ -72,13 +73,34 @@ function PortalOturumu({ org, marka, orgSlug, prefillCode, onCikis }: { org: Por
     }
   }, []);
 
+  /*
+    PORTAL OTURUMU SİNYALİ (16.12.2026): dosyası açılmış her sekme kendi
+    kimliğiyle 20 sn'de bir sinyal verir (arka plandayken de: aynı müşterinin
+    ikinci sekmesi de açık sayılsın), "Yeni sorgu"da çıkışını yazar. Panelin
+    üst çubuğundaki "Müşteri · N" buradan (portal-oturum-actions.ts). Yeni
+    sorgu bileşeni anahtarla yeniden kurduğu için sonraki dosyanın kimliği yeni.
+  */
+  const [sekme] = useState(sekmeKimligi);
+  const kod = state.result?.tracking_code ?? null;
+  useEffect(() => {
+    if (!kod) return;
+    const gonder = () => { void portalOturumSinyali(kod, sekme, "nabiz").catch(() => {}); };
+    gonder();
+    const z = window.setInterval(gonder, 20_000);
+    return () => window.clearInterval(z);
+  }, [kod, sekme]);
+  const cikis = () => {
+    if (kod) void portalOturumSinyali(kod, sekme, "cikis").catch(() => {});
+    onCikis();
+  };
+
   if (state.result) {
     return (
       /* Sarmalayıcı div: dosya ekranı kendi <main>'ini taşıyor (tek sayfa portal, 15.12.2026).
          Kök panelin kökü (.panel-root.os-root.os-yanli): tema, yazı ve bileşen değişkenleri panelden;
          kurum rengi panelde olduğu gibi tenantTheme ile (--tenant-accent). Çekmeceler buraya portallanır. */
       <div className="panel-root os-root os-yanli prt-kok" style={tenantTheme(org.primary_color) as CSSProperties}>
-        <PortalDosya marka={marka} row={state.result} onCikis={onCikis} />
+        <PortalDosya marka={marka} row={state.result} onCikis={cikis} />
       </div>
     );
   }
@@ -168,4 +190,15 @@ function GirisMarkaAlani({ marka }: { marka: GirisMarkasi }) {
       </p>
     </div>
   );
+}
+
+/* Sekme kimliği: randomUUID güvenli bağlam ister; yoksa aynı biçimde rastgele baytlardan. */
+function sekmeKimligi(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }

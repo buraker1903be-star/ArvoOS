@@ -43,6 +43,8 @@ export type OturumSatiri = {
   logout_at: string | null;
   logout_reason: string | null;
   user_agent?: string | null;
+  /** Oturumun son gördüğü panel sayfası (görüntüleme bilgisi; 16.12.2026). */
+  current_path?: string | null;
 };
 
 export type Kapanis =
@@ -113,6 +115,7 @@ export type OturumAyrintisi = {
   /** Seçili aralıkta sayılan süre (kırpılmış, bu oturum tek başına). */
   sureMs: number;
   cihaz: string;
+  sonSayfa: string | null;
 };
 
 export type PersonelOzeti = {
@@ -155,7 +158,7 @@ export function personelOzeti(satirlar: readonly OturumSatiri[], aralik: { alt: 
     hamToplamMs: aralikta.reduce((t, x) => t + tek(x), 0),
     oturumlar: aralikta
       .sort((x, y) => y.bas.getTime() - x.bas.getTime())
-      .map((x) => ({ id: x.s.id, giris: x.bas, kapanis: x.kapanis, sureMs: tek(x), cihaz: cihazAdi(x.s.user_agent ?? null) })),
+      .map((x) => ({ id: x.s.id, giris: x.bas, kapanis: x.kapanis, sureMs: tek(x), cihaz: cihazAdi(x.s.user_agent ?? null), sonSayfa: x.s.current_path ?? null })),
   };
 }
 

@@ -130,3 +130,25 @@
 @media (max-width:600px){
   .os-root .ik-profil-ozet[data-sayi]{grid-template-columns:minmax(0,1fr)}
 }
+
+/*
+  Erişim ve Yetkiler (16.12.2026): Panel erişimi ve Yetkiler masaüstünde
+  yan yana, dar ekranda alt alta; tek kart kalırsa (yetkiye göre) satırı
+  doldurur. Kartlar aynı satırda eşit boyda (stretch).
+*/
+.os-root .ik-erisim-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:stretch}
+.os-root .ik-erisim-izgara>:only-child{grid-column:1/-1}
+.os-root .ik-erisim-izgara .ik-rol-secimi{min-width:0}
+@media (max-width:1100px){.os-root .ik-erisim-izgara{grid-template-columns:minmax(0,1fr)}}
+
+/* Panel hareketleri özeti (personel-hareketleri.tsx). */
+.os-root .phr-kart{display:flex;flex-direction:column;gap:var(--sp-3)}
+.os-root .phr-kart-durum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.os-root .phr-kart-durum small{color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .phr-kart-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-3);margin:0}
+.os-root .phr-kart-ozet>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--surface-2)}
+.os-root .phr-kart-ozet dt{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .phr-kart-ozet dd{margin:0;color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.os-root .phr-kart-ozet dd small{display:block;color:var(--muted);font-size:var(--fs-micro);font-weight:400}
+.os-root .phr-kart-eylem{margin:0}
+.os-root .phr-kart-not,.os-root .phr-hesapsiz{margin:0}

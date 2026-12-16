@@ -41,7 +41,14 @@ function UcDurum({ ad, deger, rolDegeri, etiket }: { ad: string; deger: "rolden"
   );
 }
 
-export async function KisiYetkileri({ hedef }: { hedef: string }) {
+/*
+  kip "ozet" (16.12.2026, personel detayı → Erişim ve Yetkiler): kartın
+  içinde tek satır — rol, erişim, görebildiği modüller, istisna sayısı;
+  düzenleyicinin tamamı sağ çekmecede (kip "tam"). Kurum Sahibi'nde
+  eskiden geniş, kesik çizgili boş bir kutu vardı; özet kipinde kısa bilgi
+  satırı. Okuma ve yetki denetimi iki kipte aynı.
+*/
+export async function KisiYetkileri({ hedef, kip = "tam" }: { hedef: string; kip?: "tam" | "ozet" }) {
   const { supabase, membership, izin } = await getPanelContext();
   if (!izin("settings.yetki.yonet")) {
     return <div className="stg-empty"><StgIcon name="lock" size={22} /><p>Kişi yetkilerini görüntüleme yetkiniz yok.</p></div>;
@@ -59,6 +66,7 @@ export async function KisiYetkileri({ hedef }: { hedef: string }) {
   const uyelik = uyelikVerisi as { user_id: string; role: string; is_active: boolean };
 
   if (uyelik.role === "owner") {
+    if (kip === "ozet") return <p className="stg-muted kisi-yetki-ozet" data-sahip="">Kurum Sahibi kısıtlanamaz: bütün modüller ve işlemler açık. Kurumun tek yetkilisi kendini dışarıda bırakamasın diye.</p>;
     return <div className="stg-empty"><StgIcon name="shield" size={22} /><p>Kurum Sahibi kısıtlanamaz: kurumun tek kalan yetkilisi kendini dışarıda bırakabilirse kurum yönetilemez hâle gelir.</p></div>;
   }
 
@@ -103,6 +111,15 @@ export async function KisiYetkileri({ hedef }: { hedef: string }) {
   const departmanNotu = departmanTuru(departmanAdi)
     ? `Departmanı (${departmanAdi}) için uygun profil gösteriliyor.`
     : "Departmanı satış ya da operasyon olarak tanınmadığı için iki profil de gösteriliyor.";
+
+  if (kip === "ozet") {
+    return (
+      <div className="kisi-yetki-kisa">
+        <p className="stg-muted kisi-yetki-ozet"><b>{rolAdi}</b>{uyelik.is_active ? "" : " · erişim kapalı"}{istisnaSayisi ? ` · ${istisnaSayisi} kişisel istisna` : " · kişisel istisna yok"}</p>
+        <p className="stg-muted">Görebildiği modüller: {acikModuller.length ? acikModuller.join(", ") : "hiçbiri"}</p>
+      </div>
+    );
+  }
 
   return <div className="stg kisi-yetkileri">
     <p className="stg-muted kisi-yetki-ozet">

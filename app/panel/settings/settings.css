@@ -345,3 +345,7 @@
 .domain-yardim ul{margin:var(--sp-2) 0 0;padding-left:1.1rem;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
 .domain-yardim li+li{margin-top:4px}
 .domain-son-kontrol{color:var(--muted);font-size:var(--fs-micro)}
+
+/* Kişi yetkileri özet kipi (kisi-yetkileri.tsx kip="ozet", personel detayındaki Yetkiler kartı, 16.12.2026). */
+.kisi-yetki-kisa{display:flex;flex-direction:column;gap:var(--sp-1)}
+.kisi-yetki-kisa>p,p.kisi-yetki-ozet[data-sahip]{margin:0}
