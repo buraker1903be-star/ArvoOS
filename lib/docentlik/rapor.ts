@@ -28,8 +28,10 @@ import {
   type AdayBeyani, type AdayYayini,
 } from "./beyan";
 import { puanYazisi, yayinSiniflandir, type Kaynak, type KriterKurallari, type OnPuan } from "./puan";
+import { DURUM_ADI, type HesapDurumu } from "./on-hesap";
 
-export type SatirDurumu = "sayildi" | "sayilmadi" | "bilgi_bekleniyor" | "kriter_bekleniyor";
+/* "disarida" (17.12.2026): satırın maddesi Kısmi ön hesaplamada toplama girmedi; puan yazılmaz, olası puan ve gerekçe nottadır. */
+export type SatirDurumu = "sayildi" | "sayilmadi" | "bilgi_bekleniyor" | "kriter_bekleniyor" | "disarida";
 
 export type RaporSatiri = {
   bolum: "Yayın" | "Atıf" | "Faaliyet";
@@ -46,7 +48,13 @@ export type RaporSatiri = {
   kaynak: { url: string; sayfa: number } | null;
 };
 
-export type RaporMaddesi = { kod: string; ad: string; ham: number; sayilan: number; tavan: number | null; bent: string | null; kaynak: { url: string; sayfa: number } | null };
+export type RaporMaddesi = {
+  kod: string; ad: string; ham: number; sayilan: number; tavan: number | null; bent: string | null; kaynak: { url: string; sayfa: number } | null;
+  /** Kısmi ön hesaplamada toplama girmediyse nedeni ve olası puanı (yalnız bilgi). */
+  disarida: string | null; olasi: number | null;
+};
+/** Toplama girmeyen madde: rapordaki ayrı tablo (gerekçe + olası puan + kaynak). */
+export type RaporDisarida = { kod: string; ad: string; neden: string; olasi: number; bent: string | null; kaynak: { url: string; sayfa: number } | null };
 export type RaporKosulu = { kod: string; ad: string; karsilaniyor: boolean; mevcut: string; eksik: string | null; bent: string | null; kaynak: { url: string; sayfa: number } | null };
 
 export type EkSoru = {
@@ -63,7 +71,16 @@ export type EkSoru = {
 };
 
 export type DocentlikRaporu = {
-  kriterDurumu: "dogrulandi" | "demo" | "bekleniyor";
+  /*
+    "on_hesap" (17.12.2026): uzman onayı bekleyen, ÜAK PDF'inden çıkarılmış
+    setle yapılan ön hesaplama rapora AYNI kayıttan geçer. Eskiden rapor
+    onu "kriter doğrulaması bekleniyor" sayıyordu: aday detayı 88 (Kısmi)
+    derken aynı adayın PDF'i hiçbir puan göstermiyordu.
+  */
+  kriterDurumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor";
+  /** Kayıttaki hesap durumu (Ön hesaplama / Kısmi / İnceleme gerekli / Doğrulandı); hesap bilgisi yoksa null. */
+  hesapDurumu: HesapDurumu | null;
+  disarida: RaporDisarida[];
   kriter: OnPuan["kriter"] | null;
   satirlar: RaporSatiri[];
   maddeler: RaporMaddesi[];
@@ -126,11 +143,18 @@ export function raporOlustur(girdi: {
   beyan: AdayBeyani;
   onPuan: OnPuan | null;
   kurallar: KriterKurallari | null;
-  kriterDurumu: "dogrulandi" | "demo" | "bekleniyor" | null;
+  kriterDurumu: "dogrulandi" | "demo" | "on_hesap" | "bekleniyor" | null;
 }): DocentlikRaporu {
   const { beyan, onPuan } = girdi;
   const k = girdi.kurallar;
-  const puanli = Boolean(onPuan && k && (girdi.kriterDurumu === "dogrulandi" || girdi.kriterDurumu === "demo"));
+  const puanli = Boolean(onPuan && k && (girdi.kriterDurumu === "dogrulandi" || girdi.kriterDurumu === "demo" || girdi.kriterDurumu === "on_hesap"));
+  /* Kısmi ön hesaplamada toplama girmeyen maddeler: o maddeye düşen satır puan değil "Toplama girmedi" yazar. */
+  const disaridaMadde = new Map((puanli ? onPuan?.disarida ?? [] : []).map((d) => [d.madde, d]));
+  const dayanak = (yer: string) => onPuan?.hesap?.dayanaklar?.[yer] ?? null;
+  const disaridaNotu = (kod: string | null | undefined) => {
+    const d = kod ? disaridaMadde.get(kod) : undefined;
+    return d ? `Toplama girmedi (madde olası ${puanYazisi(d.olasi)} puan): ${d.neden}` : null;
+  };
   const satirlar: RaporSatiri[] = [];
   const ekSorular: EkSoru[] = [];
   const soruEkle = (s: EkSoru) => { if (!ekSorular.some((x) => x.anahtar === s.anahtar)) ekSorular.push(s); };
@@ -214,6 +238,8 @@ export function raporOlustur(girdi: {
       }
     }
     if (s?.not && durum === "sayildi") notlar.push(s.not);
+    const yayinDisarida = disaridaNotu(s?.madde ?? kural?.madde);
+    if (yayinDisarida && durum === "sayildi") { durum = "disarida"; puan = null; notlar.push(yayinDisarida); }
     if (puanli && drTarihi && !y.tarih) {
       notlar.push("Yayın tarihi yok: doktora sonrası puana katılmadı (bilgi bekleniyor)");
       soruEkle({
@@ -243,7 +269,8 @@ export function raporOlustur(girdi: {
       const parcalar = ([["wos", a.wos, t.wos], ["scopus", a.scopus, t.scopus], ["bkci", a.bkci, t.bkci], ["trd", a.trd, t.trd], ["diger", a.diger, t.diger]] as const)
         .filter(([, n]) => n > 0).map(([, n, b]) => `${n} × ${puanYazisi(b)}`);
       const p = a.wos * t.wos + a.scopus * t.scopus + a.bkci * t.bkci + a.trd * t.trd + a.diger * t.diger;
-      satirlar.push({ bolum: "Atıf", beyan: beyanMetni, madde: maddeEtiketi(k, t.madde), bent: t.kaynak?.bent ?? null, hesaplama: parcalar.length ? `${parcalar.join(" + ")} = ${puanYazisi(p)}` : "Atıf beyan edilmedi", puan: p, durum: "sayildi", not: null, kaynak: kaynakYeri(t.kaynak) });
+      const atifDisarida = disaridaNotu(t.madde);
+      satirlar.push({ bolum: "Atıf", beyan: beyanMetni, madde: maddeEtiketi(k, t.madde), bent: t.kaynak?.bent ?? null, hesaplama: parcalar.length ? `${parcalar.join(" + ")} = ${puanYazisi(p)}` : "Atıf beyan edilmedi", puan: atifDisarida ? null : p, durum: atifDisarida ? "disarida" : "sayildi", not: atifDisarida, kaynak: kaynakYeri(t.kaynak) });
     } else {
       satirlar.push({ bolum: "Atıf", beyan: beyanMetni, madde: null, bent: null, hesaplama: "Kriter doğrulaması bekleniyor", puan: null, durum: "kriter_bekleniyor", not: null, kaynak: null });
     }
@@ -267,14 +294,26 @@ export function raporOlustur(girdi: {
       const n = adet(alan);
       const p = f.blok && f.blok > 1 ? Math.floor(n / f.blok) * f.puan : n * f.puan;
       const hesap = f.blok && f.blok > 1 ? `⌊${n} / ${f.blok}⌋ × ${puanYazisi(f.puan)} = ${puanYazisi(p)}` : `${n} × ${puanYazisi(f.puan)} = ${puanYazisi(p)}`;
-      satirlar.push({ bolum: "Faaliyet", beyan: `${faaliyetAdi(alan)}: ${n}`, madde: maddeEtiketi(k, f.madde), bent: f.kaynak?.bent ?? null, hesaplama: hesap, puan: p, durum: "sayildi", not: null, kaynak: kaynakYeri(f.kaynak) });
+      /* Ön hesaplamada kaynağı PDF'le doğrulanmayan faaliyet kuralı puana girmedi (on-hesap.ts): rapor da saymaz. */
+      const dogrulanmadi = dayanak(`faaliyet:${alan}`)?.gecti === false;
+      const faaliyetDisarida = disaridaNotu(f.madde);
+      satirlar.push({
+        bolum: "Faaliyet", beyan: `${faaliyetAdi(alan)}: ${n}`, madde: maddeEtiketi(k, f.madde), bent: f.kaynak?.bent ?? null, hesaplama: hesap,
+        puan: faaliyetDisarida ? null : dogrulanmadi ? 0 : p, durum: faaliyetDisarida ? "disarida" : dogrulanmadi ? "sayilmadi" : "sayildi",
+        not: faaliyetDisarida ?? (dogrulanmadi ? "Kural PDF'le doğrulanmadı; puan sayılmadı" : null), kaynak: kaynakYeri(f.kaynak),
+      });
     }
   }
 
   const maddeler: RaporMaddesi[] = puanli && k && onPuan
     ? onPuan.maddeler.map((m) => {
       const km = k.maddeler.find((x) => x.kod === m.kod);
-      return { kod: m.kod, ad: m.ad, ham: m.ham, sayilan: m.sayilan, tavan: m.tavan, bent: km?.kaynak?.bent ?? null, kaynak: kaynakYeri(km?.kaynak) };
+      const d = dayanak(`madde:${m.kod}`);
+      return {
+        kod: m.kod, ad: m.ad, ham: m.ham, sayilan: m.sayilan, tavan: m.tavan,
+        bent: km?.kaynak?.bent ?? d?.bent ?? null, kaynak: kaynakYeri(km?.kaynak) ?? (d?.url && d.sayfa ? { url: d.url, sayfa: d.sayfa } : null),
+        disarida: m.disarida ?? null, olasi: m.disarida ? m.olasi ?? 0 : null,
+      };
     })
     : [];
   const kosullar: RaporKosulu[] = puanli && k && onPuan
@@ -309,11 +348,24 @@ export function raporOlustur(girdi: {
     });
   }
 
+  const disarida: RaporDisarida[] = (puanli && onPuan ? onPuan.disarida ?? [] : []).map((d) => {
+    const m = maddeler.find((x) => x.kod === d.madde);
+    return { kod: d.madde, ad: d.ad, neden: d.neden, olasi: d.olasi, bent: m?.bent ?? null, kaynak: m?.kaynak ?? null };
+  });
+  const hesapDurumu = puanli && onPuan?.hesap ? onPuan.hesap.durum : null;
+
   const bilgiBekleyen = satirlar.filter((s) => s.durum === "bilgi_bekleniyor").length;
   const uyarilar = [...(puanli && onPuan ? onPuan.uyarilar : [])];
   if (bilgiBekleyen) uyarilar.unshift(`${bilgiBekleyen} satır bilgi bekliyor; toplam bu satırlar HARİÇ hesaplandı, sıfır sayılmadı.`);
+  if (girdi.kriterDurumu === "on_hesap" && puanli && onPuan) {
+    /* Ekrandaki "Ön hesaplama · PDF ile kontrol edin" ile aynı cümle; raporun BAŞINDA durur. */
+    for (const n of [...(onPuan.hesap?.nedenler ?? [])].reverse()) uyarilar.unshift(`İnceleme gerekli: ${n}`);
+    if (disarida.length) uyarilar.unshift(`${disarida.length} madde toplama girmedi (olası ${puanYazisi(disarida.reduce((t, d) => t + d.olasi, 0))} puan); gerekçeleri “Toplama girmeyen maddeler” tablosunda.`);
+    uyarilar.unshift(`Ön hesaplama · PDF ile kontrol edin: kurallar ÜAK PDF'inden çıkarıldı, uzman onayı bekleniyor (${hesapDurumu ? DURUM_ADI[hesapDurumu] : DURUM_ADI.on_hesap}). Uzman onaylı puan değildir.`);
+  }
   return {
     kriterDurumu: girdi.kriterDurumu ?? "bekleniyor",
+    hesapDurumu, disarida,
     kriter: puanli && onPuan ? onPuan.kriter : null,
     satirlar, maddeler, kosullar,
     toplam: puanli && onPuan ? onPuan.toplam : null,
@@ -332,4 +384,5 @@ export const SATIR_DURUM_ADI: Record<SatirDurumu, string> = {
   sayilmadi: "Sayılmadı",
   bilgi_bekleniyor: "Bilgi bekleniyor",
   kriter_bekleniyor: "Kriter doğrulaması bekleniyor",
+  disarida: "Toplama girmedi",
 };

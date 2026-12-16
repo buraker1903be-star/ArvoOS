@@ -74,6 +74,31 @@ class Kalem {
   }
 }
 
+/*
+  TABLO SÜTUN GENİŞLİKLERİ (17.12.2026). Oranlar istenen genişliği verir;
+  en uzun kelimesi sığmayan sütun bu en aza büyütülür, fark payı olan
+  sütunlardan oranlarıyla alınır. Eskiden genişlik yalnızca orandan
+  geliyordu ve dar sütunda tek kelime harf harf bölünüyordu: doçentlik
+  raporunun "Sayılan puan" sütununda "Kriter doğrulaması bekleniyor"
+  "doğrulama / sı" diye kırılıyordu. En azların toplamı sayfaya sığmıyorsa
+  istenen genişlik korunur ve satırla yine harf harf böler (son çare).
+*/
+export function sutunEnleri(istenen: number[], enAz: number[], toplam: number): number[] {
+  if (enAz.reduce((a, b) => a + b, 0) > toplam) return istenen;
+  const enler = [...istenen];
+  const sabit = new Set<number>();
+  for (let tur = 0; tur < enler.length; tur++) {
+    const dar = enler.map((e, i) => (!sabit.has(i) && e < enAz[i] - 1e-6 ? i : -1)).filter((i) => i >= 0);
+    if (!dar.length) break;
+    for (const i of dar) { sabit.add(i); enler[i] = enAz[i]; }
+    const serbest = enler.map((_, i) => i).filter((i) => !sabit.has(i));
+    const kalan = toplam - [...sabit].reduce((a, i) => a + enler[i], 0);
+    const oranToplami = serbest.reduce((a, i) => a + istenen[i], 0);
+    for (const i of serbest) enler[i] = oranToplami > 0 ? (kalan * istenen[i]) / oranToplami : kalan / serbest.length;
+  }
+  return enler;
+}
+
 export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTipleri, bilgi: { baslik: string; yazar?: string; uretici?: string }, antet?: PdfAnteti): Buffer {
   const kalemler = { duz: new Kalem(yt.duz), kalin: new Kalem(yt.kalin) };
   const kalem = (s: Stil) => (s.kalin ? kalemler.kalin : kalemler.duz);
@@ -187,12 +212,16 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
     const toplam = sag - sol;
     const oranlar = t.oranlar && t.oranlar.length === sutun ? t.oranlar : Array.from({ length: sutun }, () => 1);
     const oranToplami = oranlar.reduce((a, b) => a + b, 0);
-    const enler = oranlar.map((o) => (toplam * o) / oranToplami);
-    const xler = enler.map((_, i) => sol + enler.slice(0, i).reduce((a, b) => a + b, 0));
     const bosluk = 4;
     const boy = t.boy ?? GOVDE - 1;
-    for (const satir of t.satirlar) {
-      const hucreSatirlari = satir.hucreler.map((h, i) => satirla(kutula(h, { boy, kalin: satir.bas }), enler[i] - bosluk * 2, boy));
+    const kutulu = t.satirlar.map((satir) => satir.hucreler.map((h) => kutula(h, { boy, kalin: satir.bas })));
+    /* Sütun en uzun KELİMESİNİ taşıyacak kadar geniş (17.12.2026): bkz. sutunEnleri. */
+    const enAz = Array.from({ length: sutun }, (_, i) => Math.max(0, ...kutulu.flatMap((hs) => (hs[i] ?? []).map((kel) =>
+      kel[0] === "kesme" ? 0 : (kel as Kutu[]).reduce((tt, k) => tt + k.en, 0)))) + bosluk * 2 + 0.5);
+    const enler = sutunEnleri(oranlar.map((o) => (toplam * o) / oranToplami), enAz, toplam);
+    const xler = enler.map((_, i) => sol + enler.slice(0, i).reduce((a, b) => a + b, 0));
+    for (const [sira, satir] of t.satirlar.entries()) {
+      const hucreSatirlari = kutulu[sira].map((kel, i) => satirla(kel, enler[i] - bosluk * 2, boy));
       const yukseklik = Math.max(...hucreSatirlari.map((ss) => ss.reduce((tt, s) => tt + s.yukseklik, 0))) + bosluk * 2;
       if (y - yukseklik < alt && y < ust) yeniSayfa();
       hucreSatirlari.forEach((ss, i) => {

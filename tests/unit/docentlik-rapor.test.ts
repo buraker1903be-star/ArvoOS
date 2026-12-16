@@ -105,13 +105,14 @@ describe("doçentlik raporu · ekran ve PDF aynı metin", async () => {
     uzmanPuan: null, uzmanAd: null, kabulAd: null, ...ek,
   });
 
-  test("ayrı alanlar: temel alan/dönem, set sürümü, ön puan, uzman puanı, zorunlu koşullar", () => {
+  test("ayrı alanlar: temel alan/dönem, set sürümü, ön puan, doktora sonrası, uzman puanı, zorunlu koşullar", () => {
     const { r } = rapor(BEYAN);
     const alanlar = raporAlanlari(girdi(r));
-    assert.deepEqual(alanlar.map((a) => a.etiket), ["Temel alan / dönem", "Kriter seti sürümü", "Beyana dayalı ön puan", "Uzman onaylı puan", "Zorunlu koşullar"]);
+    assert.deepEqual(alanlar.map((a) => a.etiket), ["Temel alan / dönem", "Kriter seti sürümü", "Beyana dayalı ön puan", "Doktora sonrası puan", "Uzman onaylı puan", "Zorunlu koşullar"]);
     assert.equal(alanlar[0].deger, "Sağlık Bilimleri · Ekim 2026");
+    assert.equal(alanlar[1].deger, "Sağlık Bilimleri · Ekim 2026 · sürüm 1");
     assert.equal(alanlar[2].deger, onPuanYazisi(r));
-    assert.equal(alanlar[3].deger, "Uzman değerlendirmesi bekleniyor");
+    assert.equal(alanlar[4].deger, "Uzman değerlendirmesi bekleniyor");
   });
 
   test("kriter beklenirken hiçbir yerde sayı yok: 'Kriter doğrulaması bekleniyor'", () => {

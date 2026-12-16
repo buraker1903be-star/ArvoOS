@@ -1,7 +1,8 @@
 import type { AkisOgesi, Parca } from "@/lib/teslim-paketi/akis";
 import { donemAdi } from "./beyan";
 import { puanYazisi } from "./puan";
-import { SATIR_DURUM_ADI, type DocentlikRaporu, type RaporSatiri } from "./rapor";
+import { SATIR_DURUM_ADI, type DocentlikRaporu, type RaporMaddesi, type RaporSatiri } from "./rapor";
+import { DURUM_ADI } from "./on-hesap";
 import type { Karsilastirma } from "./karsilastirma";
 
 /*
@@ -33,29 +34,47 @@ export function onPuanYazisi(r: DocentlikRaporu): string {
   return `${puanYazisi(r.toplam)} puan`;
 }
 
+/** "Kısmi ön hesaplama" gibi hesap durumu; doğrulanmış ya da hesap bilgisi olmayan sonuçta yok. */
+export const hesapDurumuYazisi = (r: DocentlikRaporu) => (r.hesapDurumu && r.hesapDurumu !== "dogrulandi" ? DURUM_ADI[r.hesapDurumu] : null);
+
+/** Madde toplamlarında sayılan puan; toplama girmeyen maddede puan değil durum ve olası puan. */
+export const maddeSayilanYazisi = (x: RaporMaddesi) =>
+  x.disarida ? `Toplama girmedi · olası ${puanYazisi(x.olasi ?? 0)}` : `${puanYazisi(x.sayilan)}${x.tavan !== null ? ` / tavan ${puanYazisi(x.tavan)}` : ""}`;
+
 /** Ayrı alanlar: temel alan/dönem, kriter seti sürümü, beyana dayalı ön puan, uzman onaylı puan, zorunlu koşullar. */
 export function raporAlanlari(g: RaporBelgesiGirdisi): RaporAlani[] {
   const r = g.rapor;
   const karsilanan = r.kosullar.filter((k) => k.karsilaniyor).length;
   const kars = g.karsilastirma;
+  const durum = hesapDurumuYazisi(r);
+  const onHesap = r.kriterDurumu === "on_hesap";
   return [
     { etiket: "Temel alan / dönem", deger: `${g.temelAlan ?? "—"} · ${donemAdi(g.donem)}` },
     {
+      /* 17.12.2026: alan · dönem · sürüm kayıttaki hesaptan (on_puan.kriter); setin adı notta. Eskiden yalnız setin adı ve sürümü. */
       etiket: "Kriter seti sürümü",
-      deger: g.setSurumu ? `${g.setSurumu.ad} · sürüm ${g.setSurumu.surum}` : "Kriter doğrulaması bekleniyor",
-      not: r.kriterDurumu === "demo" ? "Demo tablo: yalnızca deneme (test verisi) formunda; resmî sonuç değildir." : undefined,
+      deger: r.kriter ? `${r.kriter.temel_alan} · ${donemAdi(r.kriter.donem)} · sürüm ${r.kriter.surum}` : g.setSurumu ? `${g.setSurumu.ad} · sürüm ${g.setSurumu.surum}` : "Kriter doğrulaması bekleniyor",
+      not: r.kriterDurumu === "demo" ? "Demo tablo: yalnızca deneme (test verisi) formunda; resmî sonuç değildir."
+        : onHesap ? `${r.kriter?.ad ?? g.setSurumu?.ad ?? "Kriter seti"} · ÜAK PDF'inden çıkarıldı, uzman onayı bekliyor.`
+        : r.kriter ? r.kriter.ad : undefined,
     },
     {
-      etiket: "Beyana dayalı ön puan",
-      deger: onPuanYazisi(r),
-      not: r.toplam !== null && r.bilgiBekleyen > 0 ? `${r.bilgiBekleyen} satır bilgi bekliyor; toplam bu satırlar HARİÇ, sıfır sayılmadı.` : undefined,
+      etiket: onHesap ? "Beyana dayalı ön puan (ön hesaplama)" : "Beyana dayalı ön puan",
+      deger: durum && r.toplam !== null ? `${onPuanYazisi(r)} · ${durum}` : onPuanYazisi(r),
+      not: [
+        onHesap ? "Ön hesaplama · PDF ile kontrol edin" : null,
+        r.disarida.length ? `${r.disarida.length} madde toplama girmedi (olası ${puanYazisi(r.disarida.reduce((t, d) => t + d.olasi, 0))} puan).` : null,
+        r.toplam !== null && r.bilgiBekleyen > 0 ? `${r.bilgiBekleyen} satır bilgi bekliyor; toplam bu satırlar HARİÇ, sıfır sayılmadı.` : null,
+      ].filter(Boolean).join(" ") || undefined,
     },
+    ...(r.doktoraSonrasi !== null ? [{ etiket: "Doktora sonrası puan", deger: `${puanYazisi(r.doktoraSonrasi)} puan`, not: "Tezden üretilen yayınlar hariç." }] : []),
     {
       etiket: "Uzman onaylı puan",
       deger: g.uzmanPuan !== null ? `${puanYazisi(g.uzmanPuan)} puan${g.uzmanAd ? ` · ${g.uzmanAd}` : ""}` : "Uzman değerlendirmesi bekleniyor",
       not: kars
         ? kars.uzmanToplam === null ? "Uzman madde hesabı girilmedi; kabul açık."
           : kars.engel ? `Kabul açık: ${kars.engel}` : g.kabulAd ? `Madde ve toplamda birebir; kabulü kapatan: ${g.kabulAd}.` : "Madde ve toplamda birebir eşleşiyor."
+        : onHesap ? "Ön hesaplama uzman puanı değildir; uzman, kriter seti onaylanıp onaylı setle yeniden hesaplandıktan sonra puan girer."
         : undefined,
     },
     {
@@ -106,8 +125,18 @@ export function raporAkisi(g: RaporBelgesiGirdisi, ust: { raporNo: string; tarih
       tur: "tablo", boy: 8.5, oranlar: [3, 1.3, 1, 1, 1.3],
       satirlar: [
         { bas: true, hucreler: [m("Madde"), m("ÜAK bendi"), m("Ham"), m("Sayılan"), m("PDF kaynak sayfası")] },
-        ...r.maddeler.map((x) => ({ bas: false, hucreler: [m(`${x.kod} · ${x.ad}`), m(x.bent ?? "—"), m(puanYazisi(x.ham)), m(`${puanYazisi(x.sayilan)}${x.tavan !== null ? ` / tavan ${puanYazisi(x.tavan)}` : ""}`, true), m(kaynakYazisi(x))] })),
+        ...r.maddeler.map((x) => ({ bas: false, hucreler: [m(`${x.kod} · ${x.ad}`), m(x.bent ?? "—"), m(puanYazisi(x.ham)), m(maddeSayilanYazisi(x), !x.disarida), m(kaynakYazisi(x))] })),
         { bas: true, hucreler: [m("Toplam"), m(""), m(""), m(onPuanYazisi(r)), m("")] },
+      ],
+    });
+  }
+  if (r.disarida.length) {
+    akis.push(b("Toplama girmeyen maddeler"));
+    akis.push({
+      tur: "tablo", boy: 8.5, oranlar: [1.8, 3.6, 1, 1.2, 1.2],
+      satirlar: [
+        { bas: true, hucreler: [m("Madde"), m("Gerekçe"), m("Olası puan"), m("ÜAK bendi"), m("PDF kaynak sayfası")] },
+        ...r.disarida.map((d) => ({ bas: false, hucreler: [m(`${d.kod} · ${d.ad}`), m(d.neden), m(puanYazisi(d.olasi)), m(d.bent ?? "—"), m(kaynakYazisi(d))] })),
       ],
     });
   }

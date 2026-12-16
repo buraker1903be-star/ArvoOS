@@ -4,7 +4,7 @@ import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { DugmeBaglanti } from "../../../components/ui";
 import { docentlikBaglami } from "@/lib/docentlik/erisim";
 import { raporVerisi } from "@/lib/docentlik/rapor-verisi";
-import { kaynakYazisi, onPuanYazisi, raporAlanlari, satirPuanYazisi, type RaporBelgesiGirdisi } from "@/lib/docentlik/rapor-belgesi";
+import { kaynakYazisi, maddeSayilanYazisi, onPuanYazisi, raporAlanlari, satirPuanYazisi, type RaporBelgesiGirdisi } from "@/lib/docentlik/rapor-belgesi";
 import { puanYazisi } from "@/lib/docentlik/puan";
 import { SATIR_DURUM_ADI } from "@/lib/docentlik/rapor";
 import { arvoaiDurumu } from "@/lib/docentlik/arvoai";
@@ -115,14 +115,33 @@ export default async function DocentlikRaporu({ params }: { params: Promise<{ id
                 <thead><tr><th scope="col">Madde</th><th scope="col">ÜAK bendi</th><th scope="col">Ham</th><th scope="col">Sayılan</th><th scope="col">PDF kaynak sayfası</th></tr></thead>
                 <tbody>
                   {r.maddeler.map((m) => (
-                    <tr key={m.kod}>
+                    <tr key={m.kod} data-durum={m.disarida ? "disarida" : undefined}>
                       <td>{m.kod} · {m.ad}</td><td>{m.bent ?? "—"}</td><td className="dct-rapor-puan">{puanYazisi(m.ham)}</td>
-                      <td className="dct-rapor-puan"><b>{puanYazisi(m.sayilan)}</b>{m.tavan !== null ? <small>tavan {puanYazisi(m.tavan)}</small> : null}</td>
+                      <td className="dct-rapor-puan">{m.disarida ? <span className="dct-rapor-bekliyor">{maddeSayilanYazisi(m)}</span> : <><b>{puanYazisi(m.sayilan)}</b>{m.tavan !== null ? <small>tavan {puanYazisi(m.tavan)}</small> : null}</>}</td>
                       <td>{m.kaynak ? <a href={`${m.kaynak.url}#page=${m.kaynak.sayfa}`} target="_blank" rel="noreferrer">{kaynakYazisi(m)}</a> : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot><tr><th scope="row" colSpan={3}>Toplam</th><td className="dct-rapor-puan"><b>{onPuanYazisi(r)}</b></td><td /></tr></tfoot>
+              </table>
+            </div>
+          </>
+        ) : null}
+
+        {r.disarida.length ? (
+          <>
+            <h3>Toplama girmeyen maddeler</h3>
+            <div className="dct-rapor-tablo-kap">
+              <table className="dct-rapor-tablo">
+                <thead><tr><th scope="col">Madde</th><th scope="col">Gerekçe</th><th scope="col">Olası puan</th><th scope="col">ÜAK bendi</th><th scope="col">PDF kaynak sayfası</th></tr></thead>
+                <tbody>
+                  {r.disarida.map((d) => (
+                    <tr key={d.kod} data-durum="disarida">
+                      <td>{d.kod} · {d.ad}</td><td>{d.neden}</td><td className="dct-rapor-puan">{puanYazisi(d.olasi)}</td><td>{d.bent ?? "—"}</td>
+                      <td>{d.kaynak ? <a href={`${d.kaynak.url}#page=${d.kaynak.sayfa}`} target="_blank" rel="noreferrer">{kaynakYazisi(d)}</a> : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             </div>
           </>
