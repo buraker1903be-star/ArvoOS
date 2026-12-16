@@ -37,7 +37,8 @@
 .dct-aday-ad { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .dct-aday-ad .crm-table-title { white-space: nowrap; }
 .dct-liste th.dct-sayi, .dct-liste td.dct-sayi { text-align: right; font-variant-numeric: tabular-nums; }
-.dct-liste td.dct-sayi .dct-puan { font-weight: 600; }
+/* Puan crm-table-title taşımaz: o sınıf liste başlığı içindir ve mobil-uygulama.css onu 500 ağırlığa, soluk renge indiriyordu (17.12.2026 ölçümü). */
+.dct-liste td.dct-sayi .dct-puan { color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 600; line-height: 20px; }
 /* Ön puan hücresi: puan üstte, rozet 4 px altında, ikisi de sağa yaslı (sayı sütunu başlığıyla aynı kenar). */
 .dct-puan-hucre { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
 .dct-puan-hucre small { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; max-width: 24ch; }

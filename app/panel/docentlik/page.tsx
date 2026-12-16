@@ -282,10 +282,10 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
                         <td data-label="Ön puan" className="dct-sayi">
                           {durum !== "teslim" ? <span className="dct-bos">—</span>
-                            : onPuan ? <span className="dct-puan-hucre"><span className="crm-table-title dct-puan">{onPuan}</span>{puanEtiketi ? <DurumEtiketi ton={puanEtiketi.ton}>{puanEtiketi.metin}</DurumEtiketi> : null}</span>
+                            : onPuan ? <span className="dct-puan-hucre"><span className="dct-puan">{onPuan}</span>{puanEtiketi ? <DurumEtiketi ton={puanEtiketi.ton}>{puanEtiketi.metin}</DurumEtiketi> : null}</span>
                             : <span className="dct-puan-hucre">{puansizEtiketi ? <DurumEtiketi ton={puansizEtiketi.ton}>{puansizEtiketi.metin}</DurumEtiketi> : null}{puansizEtiketi?.neden ? <small>{puansizEtiketi.neden}</small> : null}</span>}
                         </td>
-                        <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="crm-table-title dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
+                        <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
                         <td className="crm-col-date" data-label="Tarih"><span>{gun}</span><small>{tarihTuru}{f.olusturan_ad ? ` · ${f.olusturan_ad}` : ""}</small></td>
                         <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
                         <MobilSatir href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
