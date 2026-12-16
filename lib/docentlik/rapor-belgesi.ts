@@ -62,7 +62,7 @@ export function raporAlanlari(g: RaporBelgesiGirdisi): RaporAlani[] {
       etiket: onHesap ? "Beyana dayalı ön puan (ön hesaplama)" : "Beyana dayalı ön puan",
       deger: durum && r.toplam !== null ? `${onPuanYazisi(r)} · ${durum}` : onPuanYazisi(r),
       not: [
-        onHesap ? "Ön hesaplama · PDF ile kontrol edin" : null,
+        onHesap ? "Ön hesaplama · PDF ile kontrol edin." : null,
         r.disarida.length ? `${r.disarida.length} madde toplama girmedi (olası ${puanYazisi(r.disarida.reduce((t, d) => t + d.olasi, 0))} puan).` : null,
         r.toplam !== null && r.bilgiBekleyen > 0 ? `${r.bilgiBekleyen} satır bilgi bekliyor; toplam bu satırlar HARİÇ, sıfır sayılmadı.` : null,
       ].filter(Boolean).join(" ") || undefined,
