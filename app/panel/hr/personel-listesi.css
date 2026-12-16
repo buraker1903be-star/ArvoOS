@@ -15,3 +15,5 @@
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title,
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { display: block; }
 .os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Açıklama satırı kesilmez, alt satıra kayar ("Tahmini kapanış · kesin çıkış kaydı yok"). */
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; min-width: 9ch; }

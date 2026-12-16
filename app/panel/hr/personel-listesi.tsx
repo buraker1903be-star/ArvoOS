@@ -187,11 +187,18 @@ export async function personelListesiBaglami(p: PersonelParametreleri) {
     return { ad: "Yok", ton: "neutral" };
   };
 
+  const ilkOturumSutunu = sutunlar.find((s) => OTURUM_SUTUNLARI.includes(s.anahtar))?.anahtar;
   /* Oturum hücreleri: panel hesabı yoksa hepsinde "Panel hesabı yok"; çıkışta normal çıkış ile tahmini kapanış ayrı. */
   function oturumHucreleri(e: Employee): Record<string, ReactNode> {
     if (!e.user_id) {
-      const yok = (ad: string) => <td data-label={ad} className="ik-oturum-hucre" data-hesapsiz=""><span className="crm-table-sub">Panel hesabı yok</span></td>;
-      return { oturumDurumu: yok("Oturum durumu"), sonGiris: yok("Son giriş"), sonGorulme: yok("Son görülme"), sonCikis: yok("Son çıkış"), bugunSure: yok("Bugünkü açık oturum süresi") };
+      /* Bilgi görünen İLK oturum sütununda bir kez; ötekilerde "—" (aynı ipucuyla). Eskiden (önizleme
+         kabulünde) beş hücrede de yazıyordu: satır kalabalıklaşıyor, dar sütunda kesiliyordu. */
+      const yok = (anahtar: string, ad: string) => (
+        <td data-label={ad} className="ik-oturum-hucre" data-hesapsiz="" title="Panel hesabı yok">
+          <span className="crm-table-sub">{anahtar === ilkOturumSutunu ? "Panel hesabı yok" : "—"}</span>
+        </td>
+      );
+      return { oturumDurumu: yok("oturumDurumu", "Oturum durumu"), sonGiris: yok("sonGiris", "Son giriş"), sonGorulme: yok("sonGorulme", "Son görülme"), sonCikis: yok("sonCikis", "Son çıkış"), bugunSure: yok("bugunSure", "Bugünkü açık oturum süresi") };
     }
     const o = oturumOzeti(e.user_id);
     const g = genisOzet(e.user_id);
