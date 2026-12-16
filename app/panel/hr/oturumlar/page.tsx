@@ -4,14 +4,13 @@ import { getPanelContext } from "@/lib/panel-context";
 import { modulGerek } from "@/lib/modul-kapisi";
 import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
 import {
-  ACIK_ESIGI_MS, ARALIKLAR, KAPANIS_ADI, PERSONEL_DURUM_ADI, SINYAL_ARALIGI_MS, aralikCoz, personelOzeti, sureYazisi,
-  type Kapanis, type PersonelDurumu,
+  ACIK_ESIGI_MS, ARALIKLAR, SINYAL_ARALIGI_MS, aralikCoz, sureYazisi, type PersonelDurumu,
 } from "@/lib/personel-oturumlari";
 import { SekmeBaglantilari } from "../../components/ui";
 import { HrIcon } from "../hr-icons";
 import { OturumAraligi } from "./oturum-araligi";
-import { ekipOku, kisiyeGore, oturumlariOku, tarihSaatYaz } from "./oturum-verisi";
-import { OturumTablosu, type KisiSatiri, type OturumSatiriGorunumu } from "./oturum-tablosu";
+import { ekipOku, kisiSatiriYap, kisiyeGore, oturumlariOku } from "./oturum-verisi";
+import { OturumTablosu, type KisiSatiri } from "./oturum-tablosu";
 import "../hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
@@ -28,7 +27,7 @@ export const metadata: Metadata = { title: "Personel Oturumları" };
   kapanış türü (Çıkış yap / çalışma alanı / bağlantı kesildi) ve aynı
   kişinin örtüşen oturumlarını bir kez sayan "Açık oturum süresi".
 
-  YETKİ ÜÇ YERDE: menüde (os-bolumler → oturumlariGorur), burada
+  YETKİ ÜÇ YERDE: erişim noktalarında (üst çubuk listesi, personel detayı → İşlemler; İK menüsünde 16.12.2026'dan beri yok), burada
   (izin + notFound) ve RLS'te (session_logs_select_own_or_manager:
   owner/admin/manager). Yetenek varsayılanı yalnız Kurum Sahibi, yalnız
   Yönetici rollerine açılabilir (lib/yetkiler.ts → rlsRolleri). Kurum
@@ -49,14 +48,6 @@ type Arama = { aralik?: string; bas?: string; bit?: string };
 function simdiOku() {
   return new Date();
 }
-
-function kapanisGorunumu(k: Kapanis, bugun: string): OturumSatiriGorunumu["kapanis"] {
-  if (k.tur === "acik") return { tur: k.tur, ad: KAPANIS_ADI.acik, saat: null, sonGorulme: null, tahmini: null };
-  if (k.tur === "kesildi") return { tur: k.tur, ad: KAPANIS_ADI.kesildi, saat: null, sonGorulme: tarihSaatYaz(k.sonGorulme, bugun), tahmini: tarihSaatYaz(k.tahminiKapanis, bugun) };
-  return { tur: k.tur, ad: KAPANIS_ADI[k.tur], saat: tarihSaatYaz(k.zaman, bugun), sonGorulme: null, tahmini: null };
-}
-
-const DURUM_TONU: Record<PersonelDurumu, string> = { acik: "success", kapali: "neutral", girmedi: "warning" };
 
 export default async function PersonelOturumlariSayfasi({ searchParams }: { searchParams: Promise<Arama> }) {
   const q = await searchParams;
@@ -82,26 +73,7 @@ export default async function PersonelOturumlariSayfasi({ searchParams }: { sear
   const uyeler = await ekipOku(supabase, org, oturumlar);
   const kisininki = kisiyeGore(oturumlar);
 
-  const kisiler: KisiSatiri[] = uyeler.map((u) => {
-    const o = personelOzeti(kisininki.get(u.id) ?? [], aralik, bugunBas, simdi);
-    const son = o.sonKapanis;
-    return {
-      id: u.id,
-      ad: u.ad,
-      unvan: u.unvan,
-      durum: o.durum,
-      durumAdi: PERSONEL_DURUM_ADI[o.durum],
-      durumTonu: DURUM_TONU[o.durum],
-      sonGiris: tarihSaatYaz(o.sonGiris, bugun),
-      sonEtkinlik: tarihSaatYaz(o.sonEtkinlik, bugun),
-      cikis: son ? kapanisGorunumu(son, bugun) : null,
-      sureMs: o.acikOturumSuresiMs,
-      sure: sureYazisi(o.acikOturumSuresiMs),
-      hamSure: sureYazisi(o.hamToplamMs),
-      ortusmeVar: o.hamToplamMs > o.acikOturumSuresiMs,
-      oturumlar: o.oturumlar.map((x) => ({ id: x.id, giris: tarihSaatYaz(x.giris, bugun), kapanis: kapanisGorunumu(x.kapanis, bugun), sure: sureYazisi(x.sureMs), cihaz: x.cihaz })),
-    };
-  });
+  const kisiler: KisiSatiri[] = uyeler.map((u) => kisiSatiriYap(u, kisininki.get(u.id) ?? [], aralik, bugunBas, simdi, bugun));
   const sira: Record<PersonelDurumu, number> = { acik: 0, kapali: 1, girmedi: 2 };
   kisiler.sort((a, b) => sira[a.durum] - sira[b.durum] || b.sureMs - a.sureMs || a.ad.localeCompare(b.ad, "tr"));
 

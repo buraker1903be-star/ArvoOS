@@ -25,7 +25,11 @@
 .os-cevrimici-bas b{font-weight:var(--fw-semibold)}
 .os-cevrimici-bas small,.os-cevrimici-alt small{color:var(--muted);font-size:var(--fs-micro)}
 .os-cevrimici-liste{list-style:none;margin:0;padding:var(--sp-1) 0;max-height:min(360px,60vh);overflow-y:auto}
-.os-cevrimici-kisi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4)}
+.os-cevrimici-liste>li{display:block}
+/* Satır bir düğme: kişinin oturum geçmişini açar (16.12.2026). */
+.os-cevrimici-kisi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);width:100%;min-height:44px;padding:var(--sp-2) var(--sp-4);border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.os-cevrimici-kisi:hover{background:var(--surface-2)}
+.os-cevrimici-kisi:focus-visible{outline:none;box-shadow:inset var(--shadow-glow)}
 .os-cevrimici-kisi>.os-avatar--sm{border-color:var(--surface-raised)}
 .os-cevrimici-kim,.os-cevrimici-sure{display:flex;flex-direction:column;min-width:0}
 .os-cevrimici-kim b{font-size:var(--fs-sm);font-weight:var(--fw-semibold);overflow-wrap:anywhere}

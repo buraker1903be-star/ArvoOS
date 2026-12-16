@@ -115,6 +115,15 @@ function OturumGecmisi({ kisiler, aralikAdi }: { kisiler: KisiSatiri[]; aralikAd
     if (k) baslikAyarla?.({ title: k.ad, description: `${aralikAdi} · ${k.durumAdi}` });
   }, [k, aralikAdi, baslikAyarla]);
   if (!k) return <p className="oturum-soluk">Personel seçilmedi.</p>;
+  return <OturumGecmisiGovdesi k={k} aralikAdi={aralikAdi} />;
+}
+
+/*
+  Çekmecenin gövdesi; liste çekmecesi ve tek kişilik geçmiş çekmecesi
+  (oturum-gecmisi-cekmecesi.tsx: personel detayı, üst çubuk) aynı çizimi
+  kullanır.
+*/
+export function OturumGecmisiGovdesi({ k, aralikAdi }: { k: KisiSatiri; aralikAdi: string }) {
   return (
     <div className="oturum-gecmis">
       <dl className="oturum-gecmis-ozet">

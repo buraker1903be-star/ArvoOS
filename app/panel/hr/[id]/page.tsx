@@ -52,6 +52,7 @@ import "../../crm/kayit-detay/kayit-detay.css";
 import "../../components/kayit-formu.css";
 import "../../finance/fn/finans.css";
 import "../../finance/fn/liste/fn-liste.css";
+import { OturumGecmisiIslemi } from "./oturum-gecmisi-islemi";
 import "./personel-detay.css";
 
 /*
@@ -228,6 +229,8 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
   const personelYonetir = izin("hr.personel.yonet");
   const ozlukYonetir = izin("hr.ozluk.yonet");
   const primGorebilir = isPlatformOwner || izin("hr.prim.gor");
+  /* Oturum geçmişi işlemi (İK modülü bu sayfada zaten açık). */
+  const oturumGorur = izin("hr.oturum.gor");
   const primDokumu = primTumunuGorur(yetkiler);
   const matrahGorur = primMatrahiGorur(yetkiler);
   const gizlilikGorur = izin("hr.gizlilik.gor");
@@ -386,6 +389,8 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
     if (canManageTeam && member) islemler.push(islem("erisim", "key", "Erişim ve rolü yönet", sekmeAdresi("erisim")));
     if (gorunur.ozluk) islemler.push(islem("ozluk", "doc", "Özlük belgelerini aç", sekmeAdresi("ozluk")));
     if (primDokumu) islemler.push(islem("prim", "wallet", "Prim dökümünü aç", sekmeAdresi("ucret")));
+    /* Oturum geçmişi kabuktaki tek kişilik sağ çekmecede (hr/oturumlar/oturum-gecmisi-cekmecesi.tsx); yetki ve kurum kapsamı sunucu işleminde yeniden sorulur. */
+    if (oturumGorur) islemler.push(<li key="oturum"><OturumGecmisiIslemi personel={employee.id} ad={employee.full_name}><HrIcon name="clock" size={18} /><span>Oturum geçmişini aç</span><HrChevron /></OturumGecmisiIslemi></li>);
 
     return (
       <div className="ik-detay-yigin">

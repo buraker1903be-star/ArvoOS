@@ -46,6 +46,7 @@ import { OsYanProfil } from "./os/os-yan-profil";
 import { OsMenuKapat } from "./os/os-menu-kapat";
 import { BaslikGorunur } from "./os/baslik-gorunur";
 import { OsCanliSayfa } from "./os/os-canli-yenile";
+import { KisiOturumCekmecesi } from "./hr/oturumlar/oturum-gecmisi-cekmecesi";
 import { CustomerLookupHost } from "./crm/customer-lookup";
 /* Panelin CSS yığını tek modülde (panel-gorunumu.ts): Müşteri Takip Portalı
    da aynı sırayla yüklüyor (15.12.2026). */
@@ -313,6 +314,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     ? supabase.from("mail_threads").select("thread_id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("okunmamis", true).is("silindi_at", null)
     : Promise.resolve({ count: 0 });
   const ucDakikaOnce = cevrimiciEsigi();
+  /* Personel Oturumları yetkisi: üst çubuktaki çevrimiçi ekip ve tek kişilik oturum çekmecesi. */
+  const oturumGorur = !konsolHostu && izin("hr.oturum.gor") && modules.some((m) => m.code === "hr");
   /*
     KABUK TEK ÇAĞRIDA (20261013114758). Aşağıdaki on dört okuma (bildirim,
     personel kaydı, gizlilik, lisanslar, posta sayısı, çevrimiçi ekip, ekip
@@ -556,7 +559,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
         <OsAramaDugmesi />
         <div className="os-bar-right">
           {/* Personel Oturumları'nı görebilen kişi çevrimiçi ekibi oturum kayıtlarından, ayrıntılı listeyle görür (os/os-cevrimici.tsx). Sunucu işlemi yetkiyi yeniden sorar. */}
-          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} oturumGorunumu={izin("hr.oturum.gor") && modules.some((m) => m.code === "hr")} />
+          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} oturumGorunumu={oturumGorur} />
           <OsSaat />
           <div className="os-bar-actions">
             {postaGorunur ? <OsPostaDugmesi okunmamis={postaOkunmamis} /> : null}
@@ -608,6 +611,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       <OsUygulamaKabugu />
       {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} ayarSayfalari={ayarSayfalari} />}
       <OsCanliSayfa organizationId={membership.organization_id} />
+      {/* Tek kişinin oturum geçmişi (personel detayı → İşlemler, üst çubuk listesi); yetki sunucu işleminde yeniden sorulur. */}
+      {oturumGorur && !sozlesmeGerekli ? <KisiOturumCekmecesi /> : null}
       {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görüp müşteri sorgulama yeteneği olana (crm.musteri.sorgula). */}
       {uygulamalar.some((u) => u.key === "crm") && izin("crm.musteri.sorgula") ? <CustomerLookupHost /> : null}
     </main></div>;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cevrimiciEkipOku, type CevrimiciEkip } from "../hr/oturumlar/cevrimici-actions";
+import { kisiOturumGecmisiniAc } from "../hr/oturumlar/oturum-gecmisi-cekmecesi";
 import { basHarfler } from "./os-apps";
 import { OsSimge } from "./os-icons";
 import "./os-cevrimici.css";
@@ -100,16 +101,20 @@ export function OsCevrimiciEkip({ tetik, yetkisizse }: {
         {sayi ? (
           <ul className="os-cevrimici-liste">
             {veri.kisiler.map((k) => (
-              <li key={k.id} className="os-cevrimici-kisi" data-kisi={k.id}>
-                <span className="os-avatar os-avatar--sm">{basHarfler(k.ad)}</span>
-                <span className="os-cevrimici-kim">
-                  <b>{k.ad}{k.ben ? <em> · Siz</em> : null}</b>
-                  {k.unvan ? <small>{k.unvan}</small> : null}
-                </span>
-                <span className="os-cevrimici-sure">
-                  <b>{k.sureBugun}</b>
-                  <small>{k.beri}’den beri{k.cihazSayisi > 1 ? ` · ${k.cihazSayisi} cihaz` : ""}</small>
-                </span>
+              <li key={k.id}>
+                {/* Kişiye basınca oturum geçmişi sağ çekmecede (oturum-gecmisi-cekmecesi.tsx); liste kapanır. */}
+                <button type="button" className="os-cevrimici-kisi" data-kisi={k.id} aria-haspopup="dialog" aria-label={`${k.ad}: oturum geçmişini aç`}
+                  onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); kisiOturumGecmisiniAc({ kullanici: k.id, ad: k.ad }); }}>
+                  <span className="os-avatar os-avatar--sm">{basHarfler(k.ad)}</span>
+                  <span className="os-cevrimici-kim">
+                    <b>{k.ad}{k.ben ? <em> · Siz</em> : null}</b>
+                    {k.unvan ? <small>{k.unvan}</small> : null}
+                  </span>
+                  <span className="os-cevrimici-sure">
+                    <b>{k.sureBugun}</b>
+                    <small>{k.beri}’den beri{k.cihazSayisi > 1 ? ` · ${k.cihazSayisi} cihaz` : ""}</small>
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -123,9 +128,9 @@ export function OsCevrimiciEkip({ tetik, yetkisizse }: {
           </p>
         ) : null}
         <footer className="os-cevrimici-alt">
-          <small>Süre bugünkü açık oturum süresi; aynı kişinin iki cihazı bir kez sayılır.</small>
+          <small>Kişiye basınca oturum geçmişi açılır. Süre bugünkü açık oturum süresi; aynı kişinin iki cihazı bir kez sayılır.</small>
           <Link href="/panel/hr/oturumlar" className="os-cevrimici-git">
-            Personel Oturumları <OsSimge ad="chevron-right" boyut={16} />
+            Tüm ekip · Personel Oturumları <OsSimge ad="chevron-right" boyut={16} />
           </Link>
         </footer>
       </div>

@@ -1,7 +1,11 @@
 import "server-only";
 import type { getPanelContext } from "@/lib/panel-context";
 import { istanbulDateTime, todayInIstanbul } from "@/lib/istanbul-date";
-import type { OturumSatiri } from "@/lib/personel-oturumlari";
+import {
+  KAPANIS_ADI, PERSONEL_DURUM_ADI, personelOzeti, sureYazisi,
+  type Kapanis, type OturumSatiri, type PersonelDurumu,
+} from "@/lib/personel-oturumlari";
+import type { KisiSatiri, OturumSatiriGorunumu } from "./oturum-tablosu";
 import { formatPersonName } from "@/lib/format-name";
 import { roleNames } from "../role-names";
 
@@ -36,7 +40,7 @@ export const tarihSaatYaz = (d: Date | null, bugunAnahtari: string) => {
   RLS'e ek olarak; birden fazla kurumu olan kişi yalnız bu çalışma
   alanının kayıtlarını görür.
 */
-export async function oturumlariOku(supabase: Supabase, org: string, alt: Date, ust: Date) {
+export async function oturumlariOku(supabase: Supabase, org: string, alt: Date, ust: Date, kisi?: string) {
   const satirlar: OturumSatiri[] = [];
   for (let bas = 0; ; bas += SAYFA) {
     /*
@@ -44,10 +48,13 @@ export async function oturumlariOku(supabase: Supabase, org: string, alt: Date, 
       sinyali ya da çıkışı aralığın başından sonra. Dünden açık kalan
       oturum da bugüne girer.
     */
-    const { data, error } = await supabase
+    let sorgu = supabase
       .from("user_session_logs")
       .select("id,user_id,login_at,last_seen_at,logout_at,logout_reason,user_agent")
-      .eq("organization_id", org)
+      .eq("organization_id", org);
+    /* Tek kişinin geçmişi (personel detayı / üst çubuk çekmecesi). */
+    if (kisi) sorgu = sorgu.eq("user_id", kisi);
+    const { data, error } = await sorgu
       .lt("login_at", ust.toISOString())
       .or(`last_seen_at.gte.${alt.toISOString()},logout_at.gte.${alt.toISOString()}`)
       .order("login_at", { ascending: false })
@@ -107,4 +114,38 @@ export function kisiyeGore(oturumlar: readonly OturumSatiri[]) {
   const m = new Map<string, OturumSatiri[]>();
   for (const s of oturumlar) m.set(s.user_id, [...(m.get(s.user_id) ?? []), s]);
   return m;
+}
+
+function kapanisGorunumu(k: Kapanis, bugun: string): OturumSatiriGorunumu["kapanis"] {
+  if (k.tur === "acik") return { tur: k.tur, ad: KAPANIS_ADI.acik, saat: null, sonGorulme: null, tahmini: null };
+  if (k.tur === "kesildi") return { tur: k.tur, ad: KAPANIS_ADI.kesildi, saat: null, sonGorulme: tarihSaatYaz(k.sonGorulme, bugun), tahmini: tarihSaatYaz(k.tahminiKapanis, bugun) };
+  return { tur: k.tur, ad: KAPANIS_ADI[k.tur], saat: tarihSaatYaz(k.zaman, bugun), sonGorulme: null, tahmini: null };
+}
+
+const DURUM_TONU: Record<PersonelDurumu, string> = { acik: "success", kapali: "neutral", girmedi: "warning" };
+
+/*
+  Bir kişinin liste satırı ve çekmece içeriği. Personel Oturumları
+  listesi ile tek kişilik geçmiş çekmecesi (personel detayı, üst çubuk)
+  AYNI satırı üretir: aynı kişi iki yerde farklı süre göstermesin.
+*/
+export function kisiSatiriYap(kisi: EkipKisisi, satirlar: readonly OturumSatiri[], aralik: { alt: Date; ust: Date }, bugunBas: Date, simdi: Date, bugun: string): KisiSatiri {
+  const o = personelOzeti(satirlar, aralik, bugunBas, simdi);
+  const son = o.sonKapanis;
+  return {
+    id: kisi.id,
+    ad: kisi.ad,
+    unvan: kisi.unvan,
+    durum: o.durum,
+    durumAdi: PERSONEL_DURUM_ADI[o.durum],
+    durumTonu: DURUM_TONU[o.durum],
+    sonGiris: tarihSaatYaz(o.sonGiris, bugun),
+    sonEtkinlik: tarihSaatYaz(o.sonEtkinlik, bugun),
+    cikis: son ? kapanisGorunumu(son, bugun) : null,
+    sureMs: o.acikOturumSuresiMs,
+    sure: sureYazisi(o.acikOturumSuresiMs),
+    hamSure: sureYazisi(o.hamToplamMs),
+    ortusmeVar: o.hamToplamMs > o.acikOturumSuresiMs,
+    oturumlar: o.oturumlar.map((x) => ({ id: x.id, giris: tarihSaatYaz(x.giris, bugun), kapanis: kapanisGorunumu(x.kapanis, bugun), sure: sureYazisi(x.sureMs), cihaz: x.cihaz })),
+  };
 }

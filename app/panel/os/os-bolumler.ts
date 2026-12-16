@@ -120,10 +120,15 @@ export const maasGorur = (e: BolumErisimi) => e.yetkiler.has("hr.maas.yonet");
   görünür: maaş/hakediş/kural sekmeleri kendi yetkisiyle, Prim Hesaplama
   yetkisi olmayana yalnızca KENDİ onaylı primini gösteriyor.
 */
-/** Personel Oturumları (16.12.2026): sayfanın kendi yetkisiyle aynı; görmeyene menüde de yok. */
-export const oturumlariGorur = (e?: BolumErisimi) => Boolean(e?.yetkiler.has("hr.oturum.gor"));
+/*
+  Personel Oturumları İK menüsünde YOK (16.12.2026, kurum sahibinin
+  kararı). Kişi bazında geçmiş personel detayı → İşlemler ve üst
+  çubuktaki çevrimiçi listeden açılıyor; ekip geneli ekranının erişim
+  noktası üst çubuk listesinin altındaki bağlantı. Sayfa yetkisi
+  (hr.oturum.gor) değişmedi.
+*/
 
-export function ikBolumleri(e?: BolumErisimi): Bolum[] {
+export function ikBolumleri(_e?: BolumErisimi): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/hr/genel-bakis", label: "Genel Bakış" },
     /* Prim, gizlilik sözleşmesi ve personel hareketleri 2026-10'dan beri
@@ -133,7 +138,6 @@ export function ikBolumleri(e?: BolumErisimi): Bolum[] {
        "hedef verisi yok" diyordu ve hedefi girecek hiçbir yer yoktu. */
     { key: "hedefler", href: "/panel/hr/hedefler", label: "Hedefler" },
     { key: "ucret", href: "/panel/hr/ucret", label: "Ücret ve Hakediş", altYollar: ["/panel/hr/maaslar", "/panel/hr/hakedisler"] },
-    ...(oturumlariGorur(e) ? [{ key: "oturumlar", href: "/panel/hr/oturumlar", label: "Personel Oturumları" }] : []),
   ];
 }
 
