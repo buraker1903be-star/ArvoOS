@@ -10,6 +10,7 @@ import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { PanelDrawer } from "../../components/panel-drawer";
 import { WorkflowCreateForm } from "../workflow-create-form";
 import { activeStatuses, workflowStatusNames } from "../ops-shared";
+import { buHaftaAraligi } from "@/lib/operasyon-termin";
 import { IsIslemleri } from "./is-islemleri";
 import { isListesiBaglami, isSatirlariGetir, listeParametreleri, LISTE_DEGISKENLERI } from "./is-listesi";
 import { isleriYukle } from "./liste-actions";
@@ -70,24 +71,38 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
   const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner, kaynakDevir, siralama, sutunKatalogu, sutunTercihi, gorunen, employees, canManage, bugun, suzgecParametreleri, sayim, terminSuz, onayIdleri } = b;
   const { supabase, membership, izin } = b.context;
 
-  const [
-    ilkGrup,
-    { data: seritVerisi, error: seritHatasi },
-    { count: haftaSayisi, error: haftaHatasi },
-    { count: onaySayisi, error: onaySayimHatasi },
-    { count: archivedCount, error: arsivHatasi },
-  ] = await Promise.all([
+  /*
+    ŞERİT VE KART SAYILARI TEK TARAMADA (16.12.2026, performans turu 2,
+    20261216195258). Eskiden şerit (operasyon_is_serit, içeride iki
+    tarama) + "Bu hafta teslim" + "Onay bekleyen" sayımları süzgeç
+    işlevini dört kez tarıyordu. operasyon_is_serit_ozeti aynı süzgeci bir
+    kez tarar. İşlev yoksa (migration canlıya uygulanmadan önce) eski üç
+    çağrı: sayılar aynı kaynaktan, yalnızca daha yavaş.
+  */
+  type Serit = { tum?: number; geciken?: number; durumlar?: Record<string, number>; bu_hafta?: number; onay?: number };
+  const seritOku = async (): Promise<Serit> => {
+    const hafta = buHaftaAraligi(bugun);
+    const { data, error } = await supabase.rpc("operasyon_is_serit_ozeti", { ...suzgecParametreleri, p_bugun: bugun, p_hafta_bas: hafta.bas, p_hafta_son: hafta.son, p_onay: onayIdleri });
+    if (!error) return (data ?? {}) as Serit;
+    if (error.code !== "PGRST202" && error.code !== "42883") throw new Error("İş sayıları okunamadı: " + error.message);
+    const [{ data: seritVerisi, error: seritHatasi }, { count: haftaSayisi, error: haftaHatasi }, { count: onaySayisi, error: onaySayimHatasi }] = await Promise.all([
+      supabase.rpc("operasyon_is_serit", { ...suzgecParametreleri, p_bugun: bugun }),
+      terminSuz(sayim(), "bu-hafta"),
+      sayim().in("status", [...activeStatuses]).in("id", onayIdleri),
+    ]);
+    if (seritHatasi) throw new Error("İş sayıları okunamadı: " + seritHatasi.message);
+    if (haftaHatasi) throw new Error("Bu hafta teslim sayısı okunamadı: " + haftaHatasi.message);
+    if (onaySayimHatasi) throw new Error("Onay bekleyen iş sayısı okunamadı: " + onaySayimHatasi.message);
+    return { ...((seritVerisi ?? {}) as Serit), bu_hafta: Number(haftaSayisi ?? 0), onay: Number(onaySayisi ?? 0) };
+  };
+  const [ilkGrup, serit, { count: archivedCount, error: arsivHatasi }] = await Promise.all([
     isSatirlariGetir(b, 0, true),
-    supabase.rpc("operasyon_is_serit", { ...suzgecParametreleri, p_bugun: bugun }),
-    terminSuz(sayim(), "bu-hafta"),
-    sayim().in("status", [...activeStatuses]).in("id", onayIdleri),
+    seritOku(),
     supabase.from("operation_workflows").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("status", "archived"),
   ]);
-  if (seritHatasi) throw new Error("İş sayıları okunamadı: " + seritHatasi.message);
-  if (haftaHatasi) throw new Error("Bu hafta teslim sayısı okunamadı: " + haftaHatasi.message);
-  if (onaySayimHatasi) throw new Error("Onay bekleyen iş sayısı okunamadı: " + onaySayimHatasi.message);
   if (arsivHatasi) throw new Error("Arşiv sayısı okunamadı: " + arsivHatasi.message);
-  const serit = (seritVerisi ?? {}) as { tum?: number; geciken?: number; durumlar?: Record<string, number> };
+  const haftaSayisi = serit.bu_hafta;
+  const onaySayisi = serit.onay;
   const durumSayisi = (d: string) => Number(serit.durumlar?.[d] ?? 0);
   const tumSayi = Number(serit.tum ?? 0);
   const aktifSayi = activeStatuses.reduce((t, d) => t + durumSayisi(d), 0);

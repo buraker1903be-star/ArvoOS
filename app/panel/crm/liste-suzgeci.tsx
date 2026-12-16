@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { SekmeBaglantilari } from "../components/ui/sekme-baglantilari";
 import { DugmeBaglanti, Girdi, Secici, type SeciciSecenek } from "../components/ui";
 import "../components/ui/os5-bilesenler.css";
@@ -19,6 +20,13 @@ import "./crm-liste.css";
   Enter ile. Durum ve sıralama gizli alanlarla korunuyor. Adres
   parametrelerinin adları sayfadan geliyor (Talepler "arama"/"durum",
   ötekiler "search"/"status"): kayıtlı yer imleri bozulmasın.
+
+  Form next/form (16.12.2026, performans turu 2): arama Enter'ı ve
+  seçicilerin otomatik gönderimi (requestSubmit) istemci tarafında
+  gezinir. Eskiden düz <form> GET'i bütün sayfayı yeniden indiriyordu
+  (kabuk, üst çubuk, sayaçlar, varlık kaydı): Talepler'de arama 17 istek
+  / 33 sorgu, Personel'de durum seçimi 33 istek. Adres ve parametre
+  adları aynı; JavaScript yokken form yine düz GET olarak çalışır.
 
   Kurucu konsolu bunu KULLANMIYOR: orada önceki satır olduğu gibi kalıyor
   (os5 sınıfları yalnızca müşteri panelinde tanımlı).
@@ -60,13 +68,13 @@ export function ListeSuzgeci({
       {/* Sekmeler panelin ortak sekme bileşeninden (10.12.2026, SekmeBaglantilari); eskiden bu satırın kendi alt çizgili bağlantılarıydı. Adresler ve davranış aynı. */}
       {sekmeler.length ? <SekmeBaglantilari etiket="Liste görünümü" className="liste-suzgec-sekmeler" sekmeler={sekmeler.map((s) => ({ kimlik: s.etiket, etiket: s.etiket, href: s.href, secili: s.aktif, sayi: s.sayi }))} /> : null}
       {durumEtiketi ? <span className="talep-suzgec-etiket">{durumEtiketi}</span> : null}
-      <form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
+      <Form action={eylem} className="talep-ara liste-suzgec-arac" role="search">
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
         {ekSecimler.map((x) => <Secici key={x.ad} name={x.ad} deger={x.deger} secenekler={x.secenekler} etiket={x.etiket} otomatikGonder className="liste-suzgec-temsilci" />)}
         {temsilci ? <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" /> : null}
         {arama ? <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" /> : null}
         {temizle ? <DugmeBaglanti tur="ikincil" href={temizle} className="liste-suzgec-temizle">Filtreleri temizle</DugmeBaglanti> : null}
-      </form>
+      </Form>
     </div>
   );
 }

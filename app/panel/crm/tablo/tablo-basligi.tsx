@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Siralama, Sutun } from "@/lib/tablo-tercihleri";
 
 /*
@@ -13,6 +14,13 @@ import type { Siralama, Sutun } from "@/lib/tablo-tercihleri";
   süzgecini koruyup sayfayı başa alıyor (adresi sayfa kuruyor).
   Sıralanamayan başlık (sayfa başına hesaplanan sütunlar) odaklanabilir
   bir hücre: Enter menüyü açar.
+
+  Bağlantı next/link (16.12.2026, performans turu 2). Eskiden düz <a>
+  idi: her sıralama tıklaması BÜTÜN sayfayı yeniden indiriyordu — kabuk,
+  yan menü, üst çubuk, sayaçların sunucu işlemleri, varlık kaydı. Talepler
+  sıralaması 17 istek / 32 sorgu sürüyordu, aynı listenin durum sekmesi
+  (zaten Link) 3 istek / 15 sorgu. Ön yükleme kapalı: başlıkta altı-yedi
+  sıralama bağlantısı var ve her biri listeyi sunucuda baştan kurardı.
 
   Hücrelerin sınıfları (crm-col-rep, crm-col-takip…) mevcut duyarlı
   kurallar için korunuyor.
@@ -57,11 +65,11 @@ export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
                 : "Taşımak için başlığı sürükleyin. Sütun seçenekleri: sağ tık, uzun basma ya da Enter. Genişlik: kenarı sürükleyin veya Alt+←/→."}
             >
               {siralanir ? (
-                <a className="sutun-sirala" draggable={false} href={siralamaAdresi!(s.anahtar)} data-yon={aktif ? (siralama!.artan ? "artan" : "azalan") : undefined}>
+                <Link prefetch={false} className="sutun-sirala" draggable={false} href={siralamaAdresi!(s.anahtar)} data-yon={aktif ? (siralama!.artan ? "artan" : "azalan") : undefined}>
                   <span className="sutun-basligi-ad">{s.ad}</span>
                   <span className="sutun-sirala-ok" aria-hidden="true">{aktif ? (siralama!.artan ? "↑" : "↓") : "↕"}</span>
                   {aktif ? <span className="sutun-gizli">{siralama!.artan ? " (artan sıralı)" : " (azalan sıralı)"}</span> : null}
-                </a>
+                </Link>
               ) : <span className="sutun-basligi-ad">{s.ad}</span>}
               <span className="sutun-tutamac" aria-hidden="true" />
             </th>

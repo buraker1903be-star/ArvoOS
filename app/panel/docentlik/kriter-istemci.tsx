@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AcilirMenu } from "../components/acilir-menu";
 import { usePanelCekmece } from "../components/cekmece-baglami";
 import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
@@ -17,13 +18,54 @@ import "../components/acilir-menu.css";
   yalnızca onları açan olayı yayan iki düğme var.
 */
 
-/** Setin detay çekmecesini açar (satır tıklaması da bunu `.satir-ac` üzerinden tetikler: crm/satir-tiklama.tsx). */
+/*
+  Setin detay çekmecesini açar (satır tıklaması da bunu `.satir-ac`
+  üzerinden tetikler: crm/satir-tiklama.tsx).
+
+  ADRESLE AÇILIR (16.12.2026, performans turu 2): ?set=<kimlik>. Sunucu
+  yalnızca o setin çekmecesini çiziyor. Eskiden her setin çekmecesi
+  (bütün kuralları, kaynak alıntıları, uzman formları ve JSON düzenleme
+  kutuları) kapalıyken de sayfaya gömülüydü: önizlemede 4 sette sekmenin
+  yükü 610 KB, açılışı 1,2 sn idi. Aynı set kapanıp hemen yeniden
+  istenirse çekmece ağaçta kapalı duruyor olabilir (baslangicAcik ilk
+  çizimde okunur): ona açma olayı da gönderilir; dinleyen yoksa bir şey
+  olmaz (operasyon/isler/cekmece-yonlendirici.tsx ile aynı kalıp).
+*/
 export function SetAcDugmesi({ olay, children, etiket }: { olay: string; children: React.ReactNode; etiket: string }) {
+  const router = useRouter();
+  const ac = () => {
+    const id = olay.slice(olay.indexOf(":") + 1);
+    const url = new URL(window.location.href);
+    url.searchParams.set("set", id);
+    router.push(`${url.pathname}?${url.searchParams.toString()}`, { scroll: false });
+    window.dispatchEvent(new CustomEvent(olay));
+  };
   return (
-    <button type="button" className="satir-ac dct-set-ac" aria-label={etiket} onClick={() => window.dispatchEvent(new CustomEvent(olay))}>
+    <button type="button" className="satir-ac dct-set-ac" aria-label={etiket} onClick={ac}>
       {children}
     </button>
   );
+}
+
+/* Set çekmecesi kapanınca ?set düşer: adres hemen (geri tuşu ve kopyalanan adres kapanmış çekmeceyi açmasın), ağaç ardından. */
+export function SetCekmeceYonlendirici() {
+  const router = useRouter();
+  useEffect(() => {
+    const kapandi = (olay: Event) => {
+      const ad = (olay as CustomEvent<{ olay: string | null }>).detail?.olay ?? "";
+      if (!ad.startsWith("dct-set-ac:")) return;
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has("set")) return;
+      url.searchParams.delete("set");
+      const q = url.searchParams.toString();
+      const hedef = q ? `${url.pathname}?${q}` : url.pathname;
+      window.history.replaceState(window.history.state, "", hedef);
+      router.replace(hedef, { scroll: false });
+    };
+    window.addEventListener("panel-drawer-kapandi", kapandi);
+    return () => window.removeEventListener("panel-drawer-kapandi", kapandi);
+  }, [router]);
+  return null;
 }
 
 /*

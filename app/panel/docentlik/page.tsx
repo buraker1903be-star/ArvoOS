@@ -68,10 +68,51 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const sayac = (sekme: FormSekmesi) => suz(temel("id", true, true), sekme);
 
   const [bas, son] = sayfaAraligi(sayfaNo);
-  const [liste, ...sayimlar] = await Promise.all([
-    suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,deneme,crm_opportunities(title,customer_name)", true), secili)
-      .order("created_at", { ascending: false }).range(bas, son),
-    ...FORM_SEKMELERI.map((s) => sayac(s.kod)),
+  /*
+    BAĞIMSIZ OKUMALAR TEK TURDA (16.12.2026, performans turu 2). Eskiden
+    liste + sayılar, kriter setleri, uzmanlar, personel, talepler, KVKK
+    ayarı, kurum bilgisi ve puansız sayımı ALTI ayrı turda sırayla
+    bekleniyordu; hiçbiri ötekinin sonucuna bakmıyor (uzmanları personelden
+    ayıklamak okumadan SONRA, bellekte). Yalnızca kaynak belgeleri setlerin
+    kurallarından türediği için ikinci turda kalıyor.
+  */
+  const kisiSozu = kriterSekmesi && izin("crm.docentlik.kriter")
+    ? supabase.from("hr_employees").select("user_id,full_name")
+      .eq("organization_id", kurum).eq("employment_status", "active").not("user_id", "is", null).order("full_name")
+    : Promise.resolve({ data: null, error: null });
+  const orgSozu = kvkkSekmesi
+    ? supabase.from("organizations").select("name,legal_name").eq("id", kurum).maybeSingle()
+    : Promise.resolve({ data: null, error: null });
+  const puansizSozu = kriterSekmesi || kvkkSekmesi ? Promise.resolve({ count: 0, error: null })
+    : supabase.from("docentlik_formlari").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("kriter_durumu", "bekleniyor").not("teslim_at", "is", null);
+  const [[liste, ...sayimlar], { data: setVerisi, error: setHatasi }, uzmanlar, { data: kisiler, error: kisiHatasi }, { data: talepVerisi, error: talepHatasi }, ayar, { data: org, error: orgHatasi }, { count: puansiz, error: puansizHatasi }] = await Promise.all([
+    Promise.all([
+      suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,deneme,crm_opportunities(title,customer_name)", true), secili)
+        .order("created_at", { ascending: false }).range(bas, son),
+      ...FORM_SEKMELERI.map((s) => sayac(s.kod)),
+    ]),
+    // Kriter setleri: sekme için tam liste, form çekmecesi için "doğrulanmış mı" bilgisi.
+    supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
+      .eq("organization_id", kurum).order("temel_alan").order("donem").order("surum", { ascending: false }),
+    // Kriter onay uzmanları (açık atama) ve atanabilecek kişiler (yalnızca atama yetkisi olana).
+    kriterSekmesi ? kriterUzmanlari(supabase, kurum) : Promise.resolve([] as Awaited<ReturnType<typeof kriterUzmanlari>>),
+    kisiSozu,
+    // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
+    supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
+      .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300),
+    /*
+      KVKK aydınlatma metni (14.12.2026): onay durumu her sekmede gerekir —
+      formlar sekmesi onaysızken uyarı gösterir (bağlantı açılamaz). Kurum
+      adı/unvanı yalnızca şablonu doldurmak için, metin sekmesinde okunur.
+    */
+    aydinlatmaAyari(supabase, kurum),
+    orgSozu,
+    /*
+      Puanı oluşmamış teslimler (15.12.2026): teslim anında alanın kriter seti
+      yoktu. PDF sonradan yüklendiyse personel adaydan yeni form istemeden
+      hepsini tek düğmeyle hesaplatır (PDF yükleme de aynısını kendisi yapar).
+    */
+    puansizSozu,
   ]);
   // Aralık dışı sayfa yönlendirilmez, yerinde "Bu sayfa bulunamadı" çizilir (sayfa içi redirect panelde React #310 bırakıyordu).
   const aralikDisi = aralikDisiMi(liste.error);
@@ -80,9 +121,6 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const formlar = (liste.data ?? []) as unknown as FormSatiri[];
   const sonSayfa = sonSayfaNo(liste.count, formlar.length, sayfaNo);
 
-  // Kriter setleri: sekme için tam liste, form çekmecesi için "doğrulanmış mı" bilgisi.
-  const { data: setVerisi, error: setHatasi } = await supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
-    .eq("organization_id", kurum).order("temel_alan").order("donem").order("surum", { ascending: false });
   if (setHatasi) throw new Error("Kriter setleri okunamadı: " + setHatasi.message);
   const setler = (setVerisi ?? []) as KriterSetiSatiri[];
   const dogrulanmis = new Set(setler.filter((s) => s.tur === "resmi" && s.durum === "dogrulandi").map((s) => `${s.temel_alan}|${s.donem}`));
@@ -91,12 +129,8 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   // Çekmece "başka dönemin onaylı seti"ni dönem seçimine göre kendisi ayırır.
   const onHesaplar = setler.filter((s) => s.tur === "resmi" && !denemeSetiMi(s) && ((s.durum === "taslak" && s.kaynak_sha256) || s.durum === "dogrulandi")).map((s) => `${s.temel_alan}|${s.donem}|${s.durum}`);
 
-  // Kriter onay uzmanları (açık atama) ve atanabilecek kişiler (yalnızca atama yetkisi olana).
-  const uzmanlar = kriterSekmesi ? await kriterUzmanlari(supabase, kurum) : [];
   let atanabilir: { user_id: string; ad: string }[] = [];
   if (kriterSekmesi && izin("crm.docentlik.kriter")) {
-    const { data: kisiler, error: kisiHatasi } = await supabase.from("hr_employees").select("user_id,full_name")
-      .eq("organization_id", kurum).eq("employment_status", "active").not("user_id", "is", null).order("full_name");
     if (kisiHatasi) throw new Error("Personel okunamadı: " + kisiHatasi.message);
     atanabilir = ((kisiler ?? []) as { user_id: string; full_name: string | null }[])
       .filter((k) => !uzmanlar.some((u) => u.user_id === k.user_id)).map((k) => ({ user_id: k.user_id, ad: k.full_name ?? "Personel" }));
@@ -134,35 +168,18 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     : [];
   const cikar = kriterSekmesi && kimlikMi(parametreler.cikar ?? "") ? setler.find((s) => s.id === parametreler.cikar) ?? null : null;
 
-  // Bağlantı çekmecesinin talep seçicisi: kişinin gördüğü (RLS) son talepler.
-  const { data: talepVerisi, error: talepHatasi } = await supabase.from("crm_opportunities").select("id,title,customer_name,contact_email")
-    .eq("organization_id", kurum).order("updated_at", { ascending: false }).limit(300);
   if (talepHatasi) throw new Error("Talepler okunamadı: " + talepHatasi.message);
   const talepler = (talepVerisi ?? []) as { id: string; title: string | null; customer_name: string | null; contact_email: string | null }[];
   const onSecili = kimlikMi(parametreler.talep ?? "") ? parametreler.talep! : "";
   const donemler = donemSecenekleri(todayInIstanbul());
 
-  /*
-    KVKK aydınlatma metni (14.12.2026): onay durumu her sekmede gerekir —
-    formlar sekmesi onaysızken uyarı gösterir (bağlantı açılamaz). Kurum
-    adı/unvanı yalnızca şablonu doldurmak için, metin sekmesinde okunur.
-  */
-  const ayar = await aydinlatmaAyari(supabase, kurum);
   let kurumBilgisi = { ad: "Kurum", unvan: null as string | null };
   if (kvkkSekmesi) {
-    const { data: org, error: orgHatasi } = await supabase.from("organizations").select("name,legal_name").eq("id", kurum).maybeSingle();
     if (orgHatasi) throw new Error("Kurum bilgisi okunamadı: " + orgHatasi.message);
     const o = (org ?? {}) as { name?: string | null; legal_name?: string | null };
     kurumBilgisi = { ad: o.name ?? "Kurum", unvan: o.legal_name ?? null };
   }
 
-  /*
-    Puanı oluşmamış teslimler (15.12.2026): teslim anında alanın kriter seti
-    yoktu. PDF sonradan yüklendiyse personel adaydan yeni form istemeden
-    hepsini tek düğmeyle hesaplatır (PDF yükleme de aynısını kendisi yapar).
-  */
-  const { count: puansiz, error: puansizHatasi } = kriterSekmesi || kvkkSekmesi ? { count: 0, error: null }
-    : await supabase.from("docentlik_formlari").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("kriter_durumu", "bekleniyor").not("teslim_at", "is", null);
   if (puansizHatasi) throw new Error("Puanı oluşmamış teslimler sayılamadı: " + puansizHatasi.message);
   const sekmeAdresi = (kod: FormSekmesi) => `/panel/docentlik${kod === "tumu" ? "" : `?durum=${kod}`}`;
   const anSayi = simdi();
@@ -205,7 +222,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       {kvkkSekmesi ? (
         <AydinlatmaAyariBolumu ayar={ayar} kurum={kurumBilgisi} duzenleyebilir={izin("crm.docentlik.kriter")} />
       ) : kriterSekmesi ? (
-        <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} pdfYukleAcik={kriterSekmesi && parametreler.islem === "pdf-yukle"} />
+        <KriterSetleri gorunumler={gorunumler} toplamSet={setler.length} arvoai={arvoaiDurumu()} duzenleyebilir={izin("crm.docentlik.kriter")} onaylayabilir={uzmanlar.some((u) => u.user_id === userId)} uzmanlar={uzmanlar} atanabilir={atanabilir} temelAlanlar={[...TEMEL_ALANLAR]} donemler={kriterDonemSecenekleri(todayInIstanbul()).map((d) => ({ deger: d, ad: donemAdi(d) }))} suzgec={kriterSuzgeci} cikar={cikar} pdfYukleAcik={kriterSekmesi && parametreler.islem === "pdf-yukle"} acikSet={kimlikMi(parametreler.set ?? "") ? parametreler.set! : null} />
       ) : (
         <>
         {puansiz ? (

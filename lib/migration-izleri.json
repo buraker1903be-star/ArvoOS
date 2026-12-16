@@ -1216,5 +1216,14 @@
         "ad": "public.crm_portal_oturumlari"
       }
     ]
+  },
+  {
+    "migration": "20261216195258_is_serit_tek_tarama",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_serit_ozeti"
+      }
+    ]
   }
 ]

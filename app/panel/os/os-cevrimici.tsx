@@ -100,13 +100,25 @@ export function OsCevrimiciEkip({ tetik, yetkisizse, personelGorur, musteriGorur
   const personelVar = ekip != null;
   const musteriVar = musteri != null;
   if (ekip === null && musteri === null) return <>{yetkisizse}</>;
-  /* İlk okuma bitmeden yer tutmaz: hidrasyonda sunucuyla aynı (boş) çizim. */
-  if (!personelVar && !musteriVar) return hata.personel || hata.musteri ? <>{yetkisizse}</> : null;
+  /*
+    İLK OKUMA BİTMEDEN YER TUTAR (16.12.2026, performans turu 2): sayaç
+    "–" ile çizilir, sayı gelince yalnızca rakam değişir. Eskiden ilk
+    okuma bitene kadar hiçbir şey çizilmiyordu ve sayaçlar gelince
+    üst çubuğun sağ tarafı (arama, marka) sola kayıyordu: her panel
+    açılışında iki-üç küçük yerleşim kayması (CLS 0,001–0,002 her biri).
+    Başlangıç durumu sunucuda ve tarayıcıda aynı (görme yetkisinden),
+    hidrasyon tutarlı kalır. Okuma düşerse yer tutucu kalkar.
+  */
+  const personelBekliyor = ekip === undefined && !hata.personel;
+  const musteriBekliyor = musteri === undefined && !hata.musteri;
+  const personelGoster = personelVar || personelBekliyor;
+  const musteriGoster = musteriVar || musteriBekliyor;
+  if (!personelGoster && !musteriGoster) return hata.personel || hata.musteri ? <>{yetkisizse}</> : null;
 
-  const etkin: Sekme = sekme === "personel" && !personelVar ? "musteri" : sekme === "musteri" && !musteriVar ? "personel" : sekme;
+  const etkin: Sekme = sekme === "personel" && !personelGoster ? "musteri" : sekme === "musteri" && !musteriGoster ? "personel" : sekme;
   const personelSayi = ekip?.kisiler.length ?? 0;
   const musteriSayi = musteri?.musteriler.length ?? 0;
-  const ozet = [personelVar ? `Personel ${personelSayi}` : null, musteriVar ? `Müşteri ${musteriSayi}` : null].filter(Boolean).join(", ");
+  const ozet = [personelVar ? `Personel ${personelSayi}` : null, musteriVar ? `Müşteri ${musteriSayi}` : null].filter(Boolean).join(", ") || "yükleniyor";
 
   const sayactanAc = (e: React.MouseEvent<HTMLElement>) => {
     const hedef = (e.target as HTMLElement).closest<HTMLElement>("[data-sekme]")?.dataset.sekme as Sekme | undefined;
@@ -164,14 +176,14 @@ export function OsCevrimiciEkip({ tetik, yetkisizse, personelGorur, musteriGorur
   return (
     <details ref={detay} className="os-cevrimici" onToggle={(o) => { if ((o.currentTarget as HTMLDetailsElement).open) { void ekipYenile(); void musteriYenile(); } }}>
       <summary aria-label={`Çevrimiçi: ${ozet}`} title={`Çevrimiçi · ${ozet}`} onClick={sayactanAc}>
-        {personelVar ? (
-          <span className="os-cevrimici-sayac" data-sekme="personel" data-secili={etkin === "personel" ? "" : undefined}>
-            <OsSimge ad="hr" boyut={16} /><i aria-hidden="true" /><span className="os-cevrimici-ad">Personel ·</span> <b>{personelSayi}</b>
+        {personelGoster ? (
+          <span className="os-cevrimici-sayac" data-sekme="personel" data-secili={etkin === "personel" ? "" : undefined} data-yukleniyor={personelVar ? undefined : ""}>
+            <OsSimge ad="hr" boyut={16} /><i aria-hidden="true" /><span className="os-cevrimici-ad">Personel ·</span> <b>{personelVar ? personelSayi : "–"}</b>
           </span>
         ) : null}
-        {musteriVar ? (
-          <span className="os-cevrimici-sayac" data-sekme="musteri" data-secili={etkin === "musteri" ? "" : undefined}>
-            <OsSimge ad="crm" boyut={16} /><i aria-hidden="true" /><span className="os-cevrimici-ad">Müşteri ·</span> <b>{musteriSayi}</b>
+        {musteriGoster ? (
+          <span className="os-cevrimici-sayac" data-sekme="musteri" data-secili={etkin === "musteri" ? "" : undefined} data-yukleniyor={musteriVar ? undefined : ""}>
+            <OsSimge ad="crm" boyut={16} /><i aria-hidden="true" /><span className="os-cevrimici-ad">Müşteri ·</span> <b>{musteriVar ? musteriSayi : "–"}</b>
           </span>
         ) : null}
       </summary>

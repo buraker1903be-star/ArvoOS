@@ -164,6 +164,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261215204959_docentlik_on_hesap_yenile.sql",
   // 16.12.2026: müşteri portalı oturumları sekme başına (crm_portal_oturumlari); üst çubuktaki "Müşteri · N" sayacı. Okuma sözleşmeyi görebilene, yazma yalnız sunucu. Canlıya UYGULANMADI.
   "20261216184731_portal_oturumlari.sql",
+  // İşler şeridi + Bu hafta / Onay bekleyen kartları tek taramada (performans turu 2).
+  "20261216195258_is_serit_tek_tarama.sql",
 ];
 
 /*

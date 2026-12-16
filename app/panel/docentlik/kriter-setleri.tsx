@@ -18,7 +18,7 @@ import {
 } from "@/lib/docentlik/kriter-durumu";
 import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta, kuralIncele } from "./actions";
 import { kriterPdfYukle, kuralDuzelt } from "./kriter-actions";
-import { DigerIslemler, KuralDuzeltDugmesi, KuralDuzeltIcerigi, PdfYukleFormu, SetAcDugmesi, type KuralDuzeltVerisi } from "./kriter-istemci";
+import { DigerIslemler, KuralDuzeltDugmesi, KuralDuzeltIcerigi, PdfYukleFormu, SetAcDugmesi, SetCekmeceYonlendirici, type KuralDuzeltVerisi } from "./kriter-istemci";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../components/kayit-formu.css";
@@ -82,7 +82,7 @@ function kisaNeden(g: SetGorunumu, sonrakiSurum: number | null): string {
   uyarısı taşır (lib/docentlik/on-hesap). Onay ve kural incelemesi yetkisi ROL değil açık uzman atamasıdır; ikisi
   de sunucuda (işlem + veritabanı) ayrıca sorulur.
 */
-export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, onaylayabilir, uzmanlar, atanabilir, temelAlanlar, donemler, suzgec, cikar, pdfYukleAcik = false }: {
+export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, onaylayabilir, uzmanlar, atanabilir, temelAlanlar, donemler, suzgec, cikar, pdfYukleAcik = false, acikSet = null }: {
   gorunumler: SetGorunumu[];
   /** Süzgeçten önceki set sayısı (boş durum cümlesi için). */
   toplamSet: number;
@@ -99,6 +99,8 @@ export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, o
   cikar: KriterSetiSatiri | null;
   /** Adresle açılış (`?islem=pdf-yukle`): yükleme çekmecesi açık gelir. */
   pdfYukleAcik?: boolean;
+  /** ?set=<kimlik>: çekmecesi açık çizilecek set (yalnızca o; ötekiler sayfaya gömülmez). */
+  acikSet?: string | null;
 }) {
   const sonOnayli = (s: KriterSetiSatiri) => gorunumler
     .filter((g) => g.kod === "onayli" && g.s.temel_alan === s.temel_alan && g.s.donem === s.donem && g.s.surum > s.surum)
@@ -184,9 +186,11 @@ export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, o
         </div>
       )}
 
-      {gorunumler.map((g) => (
+      {/* Yalnızca adresteki set (?set=): kapalı çekmeceler artık sayfaya gömülmüyor (kriter-istemci.tsx → SetAcDugmesi). */}
+      {gorunumler.filter((g) => g.s.id === acikSet).map((g) => (
         <SetDetayi key={g.s.id} g={g} onaylayabilir={onaylayabilir} duzenleyebilir={duzenleyebilir} temelAlanlar={temelAlanlar} donemler={donemler} sonrakiSurum={sonOnayli(g.s)} />
       ))}
+      <SetCekmeceYonlendirici />
       {duzenleyebilir ? <ArvoaiCekmecesi arvoai={arvoai} temelAlanlar={temelAlanlar} donemler={donemler} onSecim={cikar} acmaOlayi={ELLE_PDF_OLAYI} /> : null}
       {duzenleyebilir ? <TaslakCekmecesi baslik="JSON ile yeni set" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={ornek} yeni acmaOlayi={JSON_OLAYI} /> : null}
     </section>
@@ -227,7 +231,7 @@ function SetDetayi({ g, onaylayabilir, duzenleyebilir, temelAlanlar, donemler, s
   const onaylanabilir = onaylayabilir && kod === "uzman_incelemesi" && !engel;
   const donemNedeni = donemBelgesiNedeni(s);
   return (
-    <PanelDrawer triggerLabel="Kriter seti" tetikleyicisiz acmaOlayi={setOlayi(s.id)} yerlesim="sag" genis basaridaAcikKal
+    <PanelDrawer triggerLabel="Kriter seti" tetikleyicisiz acmaOlayi={setOlayi(s.id)} yerlesim="sag" genis basaridaAcikKal baslangicAcik
       kicker="DOÇENTLİK · KRİTER SETİ" title={`${s.temel_alan} · ${donemAdi(s.donem)} · sürüm ${s.surum}`}
       baslikEki={<DurumEtiketi ton={SET_DURUM_TONU[kod]}>{SET_DURUM_ADI[kod]}</DurumEtiketi>}>
       <div className="dct-detay">
