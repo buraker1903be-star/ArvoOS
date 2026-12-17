@@ -204,14 +204,20 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
   finans_maliyetler: [
     { anahtar: "tarih", ad: "Tarih", sira: t("tarih") },
     { anahtar: "aciklama", ad: "Açıklama", sabit: true, sira: m("aciklama") },
+    /* 17.12.2026: Kategori varsayılan görünür (eskiden eklenebilir sütundu). Kayıtlı
+       tercihte "gizli"ye alan kullanıcı için gizli kalır; sırası kayıtlıysa korunur. */
+    { anahtar: "kategori", ad: "Kategori", sira: m("kategori") },
     { anahtar: "is", ad: "Bağlı iş", sira: m("is") },
     { anahtar: "tedarikci", ad: "Tedarikçi", sira: m("tedarikci") },
     { anahtar: "toplam", ad: "Toplam", sira: s("toplam"), sag: true },
+    /* TCMB döviz alış kuruyla, giderin kendi günü (lib/finans/kur-karsilik.ts). */
+    { anahtar: "tl_karsilik", ad: "TL Karşılığı", sira: s("tl_karsilik"), sag: true },
+    { anahtar: "usd_karsilik", ad: "USD Karşılığı", sira: s("usd_karsilik"), sag: true },
+    { anahtar: "kur_tarihi", ad: "Kur tarihi", sira: t("kur_tarihi") },
     { anahtar: "odenen", ad: "Ödenen", sira: s("odenen"), sag: true },
     { anahtar: "kalan", ad: "Kalan", sira: s("kalan"), sag: true },
     { anahtar: "yansitilan", ad: "Yansıtılan", sira: s("yansitilan"), sag: true },
     { anahtar: "durum", ad: "Durum", sira: m("durum") },
-    { anahtar: "kategori", ad: "Kategori", varsayilanGizli: true, sira: m("kategori") },
     { anahtar: "kapsam", ad: "Kapsam", varsayilanGizli: true, sira: m("kapsam") },
   ],
   finans_odemeler: [

@@ -54,10 +54,13 @@ export type MaliyetSatiri = {
   durum: MaliyetDurumu;
   odemeler: Odeme[];
   paraBirimi: string;
+  /** TCMB karşılığının günü (17.12.2026): listedeki Tarih; o da yoksa kaydın açıldığı gün (Türkiye). */
+  kurGunu: string;
 };
 export type OdemeSatiri = Odeme & { maliyet: MaliyetSatiri | null };
 
-export async function maliyetVerisi(ctx: FinansBaglami) {
+/* Rapor da okur (Finans → Raporlar, Excel): finansBaglami'nın tamamını değil, istemciyi ve kurumu ister. */
+export async function maliyetVerisi(ctx: Pick<FinansBaglami, "supabase"> & { membership: { organization_id: string } }) {
   const { supabase, membership } = ctx;
   const org = membership.organization_id;
   const [kalemler, giderler, odemeler, sozlesmeler, taraflar] = await Promise.all([
@@ -98,6 +101,7 @@ export async function maliyetVerisi(ctx: FinansBaglami) {
       kaynak: `kalem:${k.id}`, id: k.id, kapsam: "is", aciklama: k.description, kategori: k.category, tedarikci: (k.tedarikci_id && ad.get(k.tedarikci_id)) || k.supplier, tedarikciId: k.tedarikci_id,
       sozlesme: s, musteriAdi: s?.party_id ? ad.get(s.party_id) ?? null : null, vade: k.cost_date, toplam, odenen, kalan: toplam - odenen,
       yansitilan: Number(k.musteriye_yansitilan ?? 0), yansitmaHareketiId: k.yansitma_hareketi_id, durum: durum(toplam - odenen, odenen, null), odemeler: od, paraBirimi: "TRY",
+      kurGunu: k.cost_date || todayInIstanbul(new Date(k.created_at)),
     });
   }
   for (const g of giderler) {
@@ -110,6 +114,7 @@ export async function maliyetVerisi(ctx: FinansBaglami) {
       kaynak: `gider:${g.id}`, id: g.id, kapsam: "genel", aciklama: g.title, kategori: g.category ?? "Genel gider", tedarikci: (g.tedarikci_id && ad.get(g.tedarikci_id)) || g.counterparty, tedarikciId: g.tedarikci_id,
       sozlesme: null, musteriAdi: null, vade, toplam, odenen, kalan: toplam - odenen, yansitilan: 0, yansitmaHareketiId: null,
       durum: durum(toplam - odenen, odenen, vade), odemeler: od, paraBirimi: g.currency || "TRY",
+      kurGunu: vade ?? todayInIstanbul(new Date(g.created_at)),
     });
   }
   satirlar.sort((a, b) => (b.vade ?? "").localeCompare(a.vade ?? "") || a.aciklama.localeCompare(b.aciklama, "tr"));

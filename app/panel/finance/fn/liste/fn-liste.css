@@ -16,6 +16,8 @@
 .fn-ortak-tablo .crm-data-table td.crm-col-amount b { font-weight: var(--fw-semibold); color: var(--ink); }
 .fn-ortak-tablo .crm-data-table td .fn-hucre-alt { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; white-space: normal; }
 .fn-ortak-tablo .crm-data-table td.crm-col-amount .fn-hucre-alt { white-space: nowrap; }
+/* TCMB karşılığı çevrilemedi (17.12.2026): tutar yerine uyarı, toplamda da sayısı yazar. */
+.fn-ortak-tablo .crm-data-table td .fn-kur-yok { color: var(--warning, var(--muted)); font-size: 12px; font-weight: 500; }
 .fn-ortak-tablo .crm-data-table td[data-bos] { color: var(--muted); }
 .fn-ortak-tablo .crm-data-table .fn-birimli { white-space: nowrap; }
 .fn-ortak-tablo .crm-data-table tbody tr[data-secili] > td { background: var(--primary-soft); }
@@ -135,3 +137,5 @@
    kayıttan 33px aşağı itiyordu (09.12.2026 aday kabulü). Uzun listede
    gözcü satırı yerinde: kaydırdıkça yüklemenin durumu orada. */
 .os-root .talep-tablo.fn-ortak-tablo[data-kisa] tbody tr.sonsuz-gozcu{display:none}
+/* Kur okunamadığında listenin üstündeki not (17.12.2026). */
+.fn-liste .fn-kur-uyari { margin: 0 0 8px; color: var(--muted); font-size: 12px; }

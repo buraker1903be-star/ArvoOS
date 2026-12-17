@@ -26,7 +26,7 @@ import { maliyetleriYukle } from "../fn/liste/liste-actions";
   fn/liste/*): ortak süzgeç satırı, sütun tercihleri, sıralama,
   kaydırdıkça yükleme, dişli ve sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { kapsam?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string; bolum?: string; islem?: string };
+type Sorgu = { kapsam?: string; kategori?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string; bolum?: string; islem?: string };
 
 export default async function MaliyetlerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -35,7 +35,7 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
   if (!b.yetkili) {
     return <main className="talep liste-sayfa fn-liste"><header className="talep-bas"><div className="talep-bas-metin"><small className="panel-kicker">FİNANS</small><h1>Giderler</h1></div></header><GiderSekmeleri secili="maliyetler" maliyet={false} /><div className="fn-hata" role="alert"><p><b>Bu ekran için maliyet yetkisi gerekli.</b> Kurum yöneticinizden “Maliyetleri yönet” yetkisini isteyin.</p></div></main>;
   }
-  const { v, cariYonetir, kapsam, ara, mevcut, siralama } = b;
+  const { v, cariYonetir, kapsam, kategori, ara, mevcut, siralama } = b;
   const ilkGrup = v ? maliyetSatirlari(b, 0, q.maliyet ? maliyetAnahtari(q.maliyet) : null) : { satirlar: [], devam: false };
   const secili = v && q.maliyet ? v.satirlar.find((s) => s.kaynak === maliyetAnahtari(q.maliyet!)) ?? null : null;
 
@@ -65,8 +65,12 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
               ...(kapsam ? [["kapsam", kapsam] as [string, string]] : []),
               ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
             ]}
+            /* Kategori süzgeci (17.12.2026): seçenekler kurumun gider kategorileri; boş kategori "Kategorisiz". */
+            ekSecimler={[{ ad: "kategori", etiket: "Kategori", deger: kategori, secenekler: [{ deger: "", etiket: "Tüm kategoriler" }, ...b.kategoriler.map((k) => ({ deger: k, etiket: k }))] }]}
             arama={{ ad: "ara", deger: ara, ipucu: "Açıklama, tedarikçi, sözleşme, müşteri", etiket: "Maliyet ara" }}
+            temizle={kategori || ara ? adresKur(MALIYETLER, { kapsam: mevcut.kapsam }, {}) : null}
           />
+          {b.kurHatasi ? <p className="fn-kur-uyari" role="status">TCMB kuruna ulaşılamayan günler var: o giderler “Kur bulunamadı” olarak gösterilir ve karşılık toplamına girmez.</p> : null}
           {!v ? <FnKartHatasi ad="Maliyetler" /> : ilkGrup.satirlar.length ? (
             <FinansTablosu
               tablo="finans_maliyetler"
@@ -83,7 +87,7 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
             />
           ) : (
             <div className="crm-empty-state talep-bos-kutu">
-              <h2>{ara ? "Aramaya uyan maliyet yok" : "Bu kapsamda maliyet yok"}</h2>
+              <h2>{ara || kategori ? "Süzgece uyan maliyet yok" : "Bu kapsamda maliyet yok"}</h2>
               <p>{ara ? "Aramayı değiştirip yeniden deneyin." : "İşe bağlı maliyetler ve genel giderler burada listelenir."}</p>
               {ara ? <div className="crm-empty-actions"><DugmeBaglanti tur="ikincil" href={adresKur(MALIYETLER, { kapsam: mevcut.kapsam }, {})}>Aramayı temizle</DugmeBaglanti></div> : null}
             </div>

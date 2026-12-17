@@ -7,6 +7,8 @@ import { MALIYET_DURUM_ADI, maliyetVerisi, type MaliyetSatiri, type OdemeSatiri 
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
 import { aramayaUyar, birimToplamlari, finansGrubu, finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
 import { maliyetEylemleri } from "@/lib/finans/satir-eylemleri";
+import { giderKarsiliklari } from "@/lib/finans/gider-karsiligi";
+import { karsilikToplami, kategoriSecenekleri, kategoriyeUyar, kurNotu, type KarsilikToplami, type SatirKarsiligi } from "@/lib/finans/kur-karsilik";
 import { adresKur, gunYaz, oku, tl } from "../ortak";
 import { maliyetTonu } from "../maliyet-cekmecesi";
 import { MALIYETLER, ODEMELER } from "../adresler";
@@ -27,9 +29,12 @@ import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, listeParamet
 
 const maliyetYetkisi = (ctx: Awaited<ReturnType<typeof finansBaglami>>) => ctx.isPlatformOwner || ctx.izin("finance.maliyet.yonet");
 const maliyetAra = (s: MaliyetSatiri, ara: string) => aramayaUyar(ara, [s.aciklama, s.tedarikci, s.sozlesme?.contract_no, s.musteriAdi, s.kategori]);
+/* Giderler listesindeki satır: TCMB karşılığı yalnız orada hesaplanır (Ödemeler'de yok). */
+type KarsilikliSatir = MaliyetSatiri & { karsilik?: SatirKarsiligi };
 const isAdi = (s: MaliyetSatiri | null | undefined) => (s?.sozlesme ? s.sozlesme.contract_no : s?.kapsam === "genel" ? "Genel gider" : null);
 
-const MALIYET_SIRA: SiraAnahtarlari<MaliyetSatiri> = {
+const MALIYET_SIRA: SiraAnahtarlari<KarsilikliSatir> = {
+  tl_karsilik: (s) => s.karsilik?.tl ?? null, usd_karsilik: (s) => s.karsilik?.usd ?? null, kur_tarihi: (s) => s.karsilik?.kurGunu ?? null,
   tarih: (s) => s.vade, vade: (s) => s.vade, aciklama: (s) => s.aciklama, maliyet: (s) => s.aciklama, is: (s) => isAdi(s), tedarikci: (s) => s.tedarikci,
   toplam: (s) => s.toplam, odenen: (s) => s.odenen, kalan: (s) => s.kalan, yansitilan: (s) => (s.kapsam === "is" ? s.yansitilan : null),
   durum: (s) => MALIYET_DURUM_ADI[s.durum], kategori: (s) => s.kategori, kapsam: (s) => (s.kapsam === "is" ? "İşe bağlı" : "Genel gider"),
@@ -42,7 +47,7 @@ const ODEME_SIRA: SiraAnahtarlari<OdemeKaydi> = {
 
 /* ── İş Maliyetleri ─────────────────────────────────────────────── */
 
-export const MALIYET_LISTE_DEGISKENLERI = ["kapsam", "ara", "sirala", "yon"] as const;
+export const MALIYET_LISTE_DEGISKENLERI = ["kapsam", "kategori", "ara", "sirala", "yon"] as const;
 export type MaliyetListeParametreleri = Partial<Record<(typeof MALIYET_LISTE_DEGISKENLERI)[number], string>>;
 export const maliyetParametreleri = (ham: Record<string, string | string[] | undefined>) => listeParametreleri(ham, MALIYET_LISTE_DEGISKENLERI);
 
@@ -58,12 +63,25 @@ export async function maliyetListesiBaglami(p: MaliyetListeParametreleri) {
     ? await Promise.all([oku("maliyet verisi", () => maliyetVerisi(ctx)), tabloTercihiOku({ supabase: ctx.supabase, membership: ctx.membership, userId: ctx.userId }, "finans_maliyetler", katalog)])
     : [{ veri: null, hata: true } as const, null];
   const v = veri.hata ? null : veri.veri;
-  const tumu = v ? v.satirlar.filter((s) => maliyetAra(s, ara)) : [];
+  /* Kategori süzgeci (17.12.2026): seçenekler kurumun giderlerinden; süzgeç şerit
+     sayılarına da girer (sekme sayısı listeyle aynı kümeden). */
+  const kategoriler = v ? kategoriSecenekleri(v.satirlar.map((s) => s.kategori)) : [];
+  const kategori = p.kategori && kategoriler.includes(p.kategori) ? p.kategori : "";
+  const tumu = v ? v.satirlar.filter((s) => maliyetAra(s, ara) && kategoriyeUyar(s.kategori, kategori)) : [];
+  const kapsamli = tumu.filter((s) => !kapsam || s.kapsam === kapsam);
+  /* TCMB karşılıkları SÜZGEÇTEN SONRA, sayfalamadan ÖNCE: alt toplam süzgece uyan
+     bütün kayıtları kapsar, kademeli yükleme toplamı değiştirmez. */
+  const kur = await giderKarsiliklari(kapsamli);
   /* Varsayılan sıra eskisi gibi: okumanın sırası (en yeni üstte). */
   const sira = new Map(tumu.map((s, i) => [s.kaynak, i]));
-  const liste = finansSirala(tumu.filter((s) => !kapsam || s.kapsam === kapsam).map((s) => ({ ...s, id: s.kaynak })), siralama, MALIYET_SIRA, (a, b) => (sira.get(a.kaynak) ?? 0) - (sira.get(b.kaynak) ?? 0));
+  const liste = finansSirala(kapsamli.map((s) => ({ ...s, id: s.kaynak, karsilik: kur.karsilik.get(s.kaynak) })), siralama, MALIYET_SIRA, (a, b) => (sira.get(a.kaynak) ?? 0) - (sira.get(b.kaynak) ?? 0));
+  const karsilikToplam = karsilikToplami(liste.map((s) => s.karsilik!).filter(Boolean));
   const toplam: FinansToplami = {
     etiket: `Toplam · ${liste.length} maliyet`,
+    ek: {
+      tl_karsilik: <KarsilikToplamHucresi t={karsilikToplam} birim="TRY" />,
+      usd_karsilik: <KarsilikToplamHucresi t={karsilikToplam} birim="USD" />,
+    },
     sutunlar: {
       toplam: birimToplamlari(liste, (s) => s.paraBirimi, (s) => s.toplam),
       odenen: birimToplamlari(liste, (s) => s.paraBirimi, (s) => s.odenen),
@@ -72,9 +90,9 @@ export async function maliyetListesiBaglami(p: MaliyetListeParametreleri) {
       yansitilan: birimToplamlari(liste.filter((s) => s.kapsam === "is"), () => "TRY", (s) => s.yansitilan),
     },
   };
-  const mevcut: Record<string, string | undefined> = { kapsam: kapsam || undefined, ara: ara || undefined, sirala: siralama?.anahtar, yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
+  const mevcut: Record<string, string | undefined> = { kapsam: kapsam || undefined, kategori: kategori || undefined, ara: ara || undefined, sirala: siralama?.anahtar, yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
   return {
-    ctx, v, yetkili, cariYonetir, kapsam, ara, katalog, siralama, tercih: tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }, gorunen: gorunurSutunlar(katalog, tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }),
+    ctx, v, yetkili, cariYonetir, kapsam, kategori, kategoriler, kurHatasi: kur.hata, kurYedek: kur.yedek, karsilikToplam, ara, katalog, siralama, tercih: tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }, gorunen: gorunurSutunlar(katalog, tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }),
     sayilar: { tumu: tumu.length, is: tumu.filter((s) => s.kapsam === "is").length, genel: tumu.filter((s) => s.kapsam === "genel").length },
     liste, toplam, mevcut,
   };
@@ -146,7 +164,29 @@ export function odemeSatirlari(b: OdemeListesiBaglami, baslangic: number, secili
 
 /* ── Satırlar ───────────────────────────────────────────────────── */
 
-function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: MaliyetSatiri; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; tablo: "maliyet" | "odeme" }) {
+/* Alt toplamdaki karşılık: çevrilen kayıtların toplamı; çevrilemeyen kayıt toplama
+   girmez, yanında sayısı yazar (TL ve USD ayrı sayılır: TRY gider kursuz da TL'dir). */
+function KarsilikToplamHucresi({ t, birim }: { t: KarsilikToplami; birim: "TRY" | "USD" }) {
+  const eksik = birim === "TRY" ? t.tlEksik : t.usdEksik;
+  return (
+    <>
+      <b>{tl(birim === "TRY" ? t.tl : t.usd, birim)}</b>
+      {eksik ? <small className="fn-hucre-alt" data-kur-eksik="">{eksik} kayıt çevrilemedi · Kur bulunamadı</small> : null}
+      {t.tahmini ? <small className="fn-hucre-alt">{t.tahmini} tahmini karşılık dahil</small> : null}
+    </>
+  );
+}
+
+/* Kur tarihinin altındaki not: günlük kurda boş; tam not (kurNotu) satırın başlığında. */
+const KUR_ALT_NOTU: Record<SatirKarsiligi["durum"], string | null> = { gunluk: null, onceki: "Gider günü yayımlanmadı", tahmini: "Tahmini karşılık", yok: null };
+
+function KarsilikHucresi({ k, birim, etiket }: { k: SatirKarsiligi | undefined; birim: "TRY" | "USD"; etiket: string }) {
+  const deger = k ? (birim === "TRY" ? k.tl : k.usd) : null;
+  if (deger === null) return <TutarHucresi etiket={etiket}><span className="fn-kur-yok">Kur bulunamadı</span></TutarHucresi>;
+  return <TutarHucresi etiket={etiket} alt={k?.durum === "tahmini" ? "Tahmini karşılık" : null}>{tl(deger, birim)}</TutarHucresi>;
+}
+
+function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: KarsilikliSatir; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; tablo: "maliyet" | "odeme" }) {
   const cekmece = adres(s.kaynak);
   const ton = maliyetTonu(s.durum);
   const baglanti = (
@@ -167,6 +207,9 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: MaliyetS
     yansitilan: <TutarHucresi etiket="Yansıtılan">{s.kapsam === "is" ? tl(s.yansitilan) : "—"}</TutarHucresi>,
     durum: <td data-label="Durum"><DurumEtiketi ton={durumEtiketTonu(ton)}>{MALIYET_DURUM_ADI[s.durum]}</DurumEtiketi></td>,
     kategori: <MetinHucresi etiket="Kategori">{s.kategori}</MetinHucresi>,
+    tl_karsilik: <KarsilikHucresi k={s.karsilik} birim="TRY" etiket="TL Karşılığı" />,
+    usd_karsilik: <KarsilikHucresi k={s.karsilik} birim="USD" etiket="USD Karşılığı" />,
+    kur_tarihi: <MetinHucresi etiket="Kur tarihi" alt={s.karsilik ? KUR_ALT_NOTU[s.karsilik.durum] : null}>{s.karsilik?.kurGunu ? <span title={kurNotu(s.karsilik)}>{gunYaz(s.karsilik.kurGunu)}</span> : s.karsilik ? "Kur bulunamadı" : null}</MetinHucresi>,
     kapsam: <MetinHucresi etiket="Kapsam">{s.kapsam === "is" ? "İşe bağlı" : "Genel gider"}</MetinHucresi>,
   };
   return (
@@ -188,6 +231,7 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: MaliyetS
           { metin: `Kalan ${tl(s.kalan, s.paraBirimi)}`, ton: "guclu" },
           { metin: `${tablo === "odeme" ? "Vade" : "Tarih"} ${gunYaz(s.vade)}`, ton: s.durum === "vadesi_gecen" ? mobilTon(ton) : "sessiz" },
           { metin: `Toplam ${tl(s.toplam, s.paraBirimi)}`, ton: "sessiz" },
+          ...(s.karsilik ? [{ metin: s.karsilik.tl === null || s.karsilik.usd === null ? "Kur bulunamadı" : `${tl(s.karsilik.tl)} · ${tl(s.karsilik.usd, "USD")}${s.karsilik.durum === "tahmini" ? " · Tahmini" : ""}`, ton: "sessiz" as const }] : []),
         ],
       }}
     />
