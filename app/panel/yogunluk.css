@@ -11,7 +11,11 @@
   başına); Sıkı'nın kuralları Kompakt oldu, eski Standart Rahat oldu.
 */
 @media (min-width:761px){
-  .panel-root[data-tablo="kompakt"] .talep-tablo .crm-data-table tbody td{height:42px;padding-block:var(--sp-1)}
+  /* Seçici bilerek ağır: liste sayfalarının kendi satır dolgusu
+     (.panel-root.os-yanli main.talepler … td:not(.mobil-satir), 8 px)
+     Eskiden (Panelim "Sıkı") bu kuralı eziyordu ve Sıkı yalnızca 4 px
+     kısaltıyordu; 17.12.2026 kabulünde ölçüldü. */
+  .panel-root.os-root[data-tablo="kompakt"] .panel-content main .talep-tablo .crm-data-table tbody td:not(.mobil-satir){height:42px;padding-block:var(--sp-1)}
   .panel-root[data-tablo="kompakt"] :is(.panel-table,.commission-table-wrap,.activity-table-wrap,.confidentiality-table) td{padding-block:var(--sp-2)}
 }
 @media (min-width:1101px){
