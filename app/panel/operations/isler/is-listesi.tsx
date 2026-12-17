@@ -88,13 +88,23 @@ type IsSatiri = {
   status: string; priority: string; start_date: string | null; due_date: string | null;
   delivered_at: string | null; created_at: string; contract_id: string | null;
   assigned_employee_id: string | null; waiting_party: string; waiting_since: string | null;
-  adim_toplam: number; adim_tamam: number; okunmamis_mesaj: number;
+  okunmamis_mesaj: number;
   opportunity_id: string | null; invoice_id: string | null;
   contact_phone: string | null; contact_email: string | null;
 };
 
 /** Satırın çizdiği sütunlar (IsSatiri ile aynı); görünümün sıralama anahtarları bilerek yok. */
-const IS_SATIRI_SUTUNLARI = "id,title,customer_name,description,status,priority,start_date,due_date,delivered_at,created_at,contract_id,assigned_employee_id,waiting_party,waiting_since,adim_toplam,adim_tamam,okunmamis_mesaj,opportunity_id,invoice_id,contact_phone,contact_email";
+/*
+  ADIM SAYILARI LİSTE SORGUSUNDAN ÇIKTI (17.12.2026, performans turu 4).
+  adim_toplam/adim_tamam görünümün yan sorgusu: süzgece uyan HER iş için
+  (sayfalamadan önce) görevleri RLS'le sayıyordu — önizlemede aktif
+  işlerin ilk 25'inde liste sorgusu 169 ms, bu iki sütun olmadan 76 ms
+  (Deniz, RLS'li ölçüm). Satırın ilerleme yüzdesi artık grubun görev
+  okumasından (operasyon_is_asamalari) sayılıyor: aynı politika, aynı
+  görevler, yalnızca gösterilen işler için. Eskiden aynı görevler iki kez
+  okunuyordu (yan sorgu + Aşama sütunu).
+*/
+const IS_SATIRI_SUTUNLARI = "id,title,customer_name,description,status,priority,start_date,due_date,delivered_at,created_at,contract_id,assigned_employee_id,waiting_party,waiting_since,okunmamis_mesaj,opportunity_id,invoice_id,contact_phone,contact_email";
 
 /** Adres değişkenlerinden süzgeç seçimi; tanınmayan değer süzgeç değildir. */
 function suzgecSecimi(parametreler: IsListeParametreleri) {
@@ -387,16 +397,22 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
         atanmisMi: Boolean(workflow.assigned_employee_id || ekIdler.length), yorumVar: Boolean(talebi(workflow)),
       }, izin),
     };
-    return { id: workflow.id, satir: <IsSatirCizimi key={workflow.id} workflow={workflow} b={b} menu={menu} sorumlu={sorumluYazisi(workflow)} canAct={canActOn(workflow)} takip={takipMi(workflow)} arsiveHazir={readyForArchive(workflow)} ilerlemeAdim={Number(workflow.adim_toplam)} lastContact={workflow.opportunity_id ? lastContacts.get(workflow.opportunity_id) ?? null : null} mesajlar={mesajlar.get(workflow.id) ?? []} yorum={talebi(workflow) ? yorumlar.get(talebi(workflow)!) ?? null : null} /> };
+    return { id: workflow.id, satir: <IsSatirCizimi key={workflow.id} workflow={workflow} b={b} menu={menu} sorumlu={sorumluYazisi(workflow)} canAct={canActOn(workflow)} takip={takipMi(workflow)} arsiveHazir={readyForArchive(workflow)} ilerleme={adimSayilari(adimlar.get(workflow.id))} lastContact={workflow.opportunity_id ? lastContacts.get(workflow.opportunity_id) ?? null : null} mesajlar={mesajlar.get(workflow.id) ?? []} yorum={talebi(workflow) ? yorumlar.get(talebi(workflow)!) ?? null : null} /> };
   });
   return { satirlar, toplam, devam: devamVarMi(toplam, bas, workflows.length, GRUP_BOYU) };
 }
 
-function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir, ilerlemeAdim, lastContact, mesajlar, yorum }: {
+/** Grubun görev okumasından işin görev sayıları (görünümün eski adim_toplam/adim_tamam'ıyla aynı sayım). */
+function adimSayilari(adimlar: { is_completed: boolean }[] | undefined) {
+  const liste = adimlar ?? [];
+  return { toplam: liste.length, tamam: liste.filter((a) => a.is_completed).length };
+}
+
+function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir, ilerleme, lastContact, mesajlar, yorum }: {
   workflow: IsSatiri; b: IsListesiBaglami; menu: SatirMenusu; sorumlu: string | null; canAct: boolean; takip: boolean; arsiveHazir: boolean;
-  ilerlemeAdim: number; lastContact: Parameters<typeof LastContactCell>[0]["contact"]; mesajlar: string[]; yorum: { baskalari: string[]; sonum: string } | null;
+  ilerleme: { toplam: number; tamam: number }; lastContact: Parameters<typeof LastContactCell>[0]["contact"]; mesajlar: string[]; yorum: { baskalari: string[]; sonum: string } | null;
 }) {
-  const { done, percentage } = adimIlerlemesi(Number(workflow.adim_tamam), ilerlemeAdim);
+  const { done, percentage } = adimIlerlemesi(ilerleme.tamam, ilerleme.toplam);
   const tamamlandi = workflow.status === "completed";
   /* Termin metni ops-shared/dueBadge'den: pano, genel bakış ve iş detayı da aynı fonksiyonu kullanıyor. */
   const terminRozeti = dueBadge(workflow.due_date, b.bugun, workflow.status);
@@ -456,7 +472,7 @@ function IsSatirCizimi({ workflow, b, menu, sorumlu, canAct, takip, arsiveHazir,
           workflow.due_date
             ? { metin: terminRozeti.label, ton: terminRozeti.tone === "danger" ? "tehlike" : terminRozeti.tone === "warning" ? "uyari" : terminRozeti.tone === "success" ? "basari" : "bilgi" }
             : { metin: "Termin yok", ton: "sessiz" },
-          asama ? { metin: asama, ton: "sessiz" } : { metin: ilerlemeAdim ? `${done}/${ilerlemeAdim} adım` : "Görev yok", ton: "sessiz" },
+          asama ? { metin: asama, ton: "sessiz" } : { metin: ilerleme.toplam ? `${done}/${ilerleme.toplam} adım` : "Görev yok", ton: "sessiz" },
           !tamamlandi && bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? { metin: beklemeOzeti(workflow.waiting_party, workflow.waiting_since, b.bugun), ton: "uyari" } : null,
           /* Masaüstündeki "Takip" etiketinin telefondaki karşılığı (08.12.2026). */
           takip ? { metin: "Takip", ton: "sessiz" } : null,
