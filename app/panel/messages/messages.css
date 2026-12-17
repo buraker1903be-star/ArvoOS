@@ -266,8 +266,10 @@
   .msg-icon-btn.msg-back,.panel-root .msg-app .msg-icon-btn.msg-back{display:grid}
   .msg-sidebar{border-right:0}
   .msg-stack{max-width:82%}
-  /* iOS 16 px altındaki kutuya odaklanınca sayfayı büyütüyor. */
-  .msg-input textarea{font-size:16px}
+  /* iOS 16 px altındaki kutuya odaklanınca sayfayı büyütüyor. 16 px'lik satır
+     (23 px) 9 px dolguyla kutuyu 43 px'e çıkarıyor, gönder düğmesi 40 px'te
+     kalıyordu: dolgu 7 px, yükseklik yine min-height'tan (kontrol boyu). */
+  .msg-input textarea,.panel-root .msg-app .msg-input textarea{font-size:16px;padding-block:7px}
 }
 
 @keyframes msg-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}

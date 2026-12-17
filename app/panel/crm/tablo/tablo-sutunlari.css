@@ -179,7 +179,16 @@
     background-color: var(--surface);
     box-shadow: inset 1px 0 0 var(--line-soft);
   }
+  /* display: table-cell — crm.css `.crm-table-actions{display:flex}` hücreyi
+     tablo hücresi olmaktan çıkarıyordu: tarayıcı onu anonim bir hücreye
+     sarıyor, kutu içerik kadar (44 px) kalıyor ve başlık sütunu daha
+     genişse (Teklifler 53, Personel 64, Finans 75 px) dişli sola yaslanıp
+     sağda zeminsiz bir boşluk bırakıyordu. Dişliyi sağa text-align taşır. */
   .crm-data-table:has(.kayit-disli) > tbody > tr > td.crm-table-actions {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
     position: sticky;
     right: 0;
     z-index: 1;

@@ -36,6 +36,19 @@ describe("işlem (dişli) sütunu sağa yapışık", () => {
     assert.match(blok, /\.crm-data-table:has\(\.kayit-disli\) > tbody > tr > td\.crm-table-actions \{[^}]*position: sticky;[^}]*right: 0;[^}]*background-color: var\(--surface\);/);
     assert.match(blok, /tr:hover > td\.crm-table-actions \{ background-color: var\(--surface-2\); \}/);
   });
+
+  test("işlem hücresi tablo hücresi kalır (crm.css flex'i başlıktan dar bir anonim hücre üretiyordu)", () => {
+    const css = oku("app/panel/crm/tablo/tablo-sutunlari.css");
+    const blok = css.slice(css.indexOf("DİŞLİ SÜTUNU SAĞDA SABİT"));
+    assert.match(blok, /> tbody > tr > td\.crm-table-actions \{[^}]*display: table-cell;[^}]*text-align: right;/);
+  });
+});
+
+describe("Mesajlar yazma alanı", () => {
+  test("telefonda 16 px yazı kutuyu 40 px'in üstüne çıkarmaz", () => {
+    const css = oku("app/panel/messages/messages.css");
+    assert.match(css, /\.msg-input textarea\{font-size:16px;padding-block:7px\}/);
+  });
 });
 
 describe("Doçentlik tabloları CRM standardında", () => {
