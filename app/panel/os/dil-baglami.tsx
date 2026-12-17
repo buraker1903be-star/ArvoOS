@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import { ceviriciKur, etiket, type Cevirici, type Dil } from "@/lib/panel-dil";
 
 /*
@@ -12,6 +12,8 @@ import { ceviriciKur, etiket, type Cevirici, type Dil } from "@/lib/panel-dil";
 const DilBaglami = createContext<Dil>("tr");
 
 export function PanelDilSaglayici({ dil, children }: { dil: Dil; children: React.ReactNode }) {
+  // <html lang> kök yerleşimde "tr"; ilk boyamayı yerleşimdeki küçük betik, dil değişikliğini bu efekt düzeltir.
+  useEffect(() => { document.documentElement.lang = dil; }, [dil]);
   return <DilBaglami.Provider value={dil}>{children}</DilBaglami.Provider>;
 }
 
