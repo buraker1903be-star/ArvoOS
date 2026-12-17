@@ -119,6 +119,8 @@ async function kur(): Promise<Pg> {
     if (process.env.ARVOOS_ONIZLEME_DOCENTLIK_SETSIZ !== "1") {
       const oku = (ad: string) => readFileSync(join(process.cwd(), "tests/fixtures", ad), "utf8");
       await db.exec(docentlikPdfSetleriTohumu(oku("docentlik-arvoai-egitim.json"), oku("uak/egitim-sayfa-metinleri.json"), oku("docentlik-arvoai-kaydi.json"), oku("uak/saglik-sayfa-metinleri.json")));
+      /* Onaylı + eski set (17.12.2026, performans turu 4): yalnız ölçüm ve kabul için, varsayılan tohumu değiştirmez. */
+      if (process.env.ARVOOS_ONIZLEME_KRITER_ONAYLI === "1") await db.exec(KRITER_ONAYLI_TOHUMU);
     }
   }
   /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
@@ -2781,3 +2783,33 @@ begin
 end
 $primtohum$;
 `;
+
+/*
+  ONAYLI VE ESKİ KRİTER SETİ (17.12.2026, performans turu 4). Varsayılan
+  tohumdaki bütün setler taslak; Kriter setleri sekmesinin onaylı ve eski
+  satırlarına ait "Yeni sürüm oluştur" çekmecesi önizlemede hiç
+  görünmüyordu, yükü de ölçülemiyordu. Bayrakla (ARVOOS_ONIZLEME_KRITER_ONAYLI=1)
+  Sağlık Bilimleri Mart 2026 için iki sürüm eklenir: sürüm 1 geri çekilmiş
+  (eski), sürüm 2 onaylı. Kurallar Tablo 10 PDF test setinin (…012)
+  kopyası. Onay ve geri çekme tetikleyicileri UPDATE'te çalıştığı için
+  satırlar bu durumlarla EKLENİYOR (onaylı/geri çekilmiş satır kaynak adı,
+  https adresi, tarihi ve dönem belgesi ister: _dogrulama_check, _dogrulanmis_belge_check); uzman onayının kendisi burada
+  sınanmıyor (kriter-kabul onu arayüzden yapıyor). Adayların dönemi Mart
+  2026 değil: ön puanlar değişmez.
+*/
+const KRITER_ONAYLI_TOHUMU = `
+insert into public.docentlik_kriter_setleri
+  (id, organization_id, temel_alan, donem, surum, ad, kurallar, durum, tur, tablo_no, donem_durumu,
+   kaynak_adi, kaynak_url, kaynak_tarihi, donem_belgesi_url,
+   dogrulayan_user_id, dogrulayan_ad, dogrulama_at, created_by, created_at, updated_at)
+select v.id::uuid, s.organization_id, s.temel_alan, '2026-03', v.surum, v.ad, s.kurallar, v.durum, 'resmi', s.tablo_no, 'dogrulandi',
+       'ÜAK Tablo 10 · Sağlık Bilimleri', coalesce(s.donem_belgesi_url, 'https://www.uak.gov.tr/'), (now() - (v.gun + 2) * interval '1 day')::date,
+       coalesce(s.donem_belgesi_url, 'https://www.uak.gov.tr/'),
+       '${AKADEMIK_SEF}', 'Selin Aydın', now() - v.gun * interval '1 day', '${AKADEMIK_YONETICI}', now() - (v.gun + 1) * interval '1 day', now() - v.gun * interval '1 day'
+from public.docentlik_kriter_setleri s
+cross join (values
+  ('abab7200-0000-4000-8000-000000000021', 1, 'Sağlık Bilimleri · ÜAK Tablo 10 (Mart 2026, sürüm 1)', 'geri_cekildi', 40),
+  ('abab7200-0000-4000-8000-000000000022', 2, 'Sağlık Bilimleri · ÜAK Tablo 10 (Mart 2026, sürüm 2)', 'dogrulandi', 20)
+) as v(id, surum, ad, durum, gun)
+where s.id = 'abab7200-0000-4000-8000-000000000012'
+on conflict (id) do nothing;`;
