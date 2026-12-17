@@ -36,3 +36,15 @@ describe("Doçentlik", () => {
     assert.ok(govde.includes(`docentlikBaglami("crm.docentlik.kriter")`), "okuma, yazmayla aynı yetkiyi istemeli");
   });
 });
+
+describe("Üst çubuk", () => {
+  test("birleşik ilk okuma bağlamı bir kez okur; bağlam alan yardımcılar dışa açık eylem DEĞİL", () => {
+    const eylem = oku("app/panel/os/os-cevrimici-actions.ts");
+    assert.equal((eylem.match(/getPanelContext\(\)/g) ?? []).length, 1);
+    for (const f of ["app/panel/hr/oturumlar/cevrimici-veri.ts", "app/panel/crm/portal-cevrimici-veri.ts"]) {
+      const k = oku(f);
+      assert.ok(!/^["']use server["'];?\s*$/m.test(k), `${f} sahte bağlamla çağrılabilir olmamalı`);
+      assert.ok(k.startsWith('import "server-only";'), f);
+    }
+  });
+});

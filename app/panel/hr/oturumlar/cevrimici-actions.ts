@@ -1,10 +1,11 @@
 "use server";
 
 import { getPanelContext } from "@/lib/panel-context";
+import { cevrimiciEkipVerisi } from "./cevrimici-veri";
 import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
-import { acikOturumBilgisi, aralikCoz, personelOzeti, sureYazisi } from "@/lib/personel-oturumlari";
+import { aralikCoz } from "@/lib/personel-oturumlari";
 import { formatPersonName } from "@/lib/format-name";
-import { ekipOku, kisiSatiriYap, kisiyeGore, oturumlariOku, saatYaz, type EkipKisisi } from "./oturum-verisi";
+import { ekipOku, kisiSatiriYap, oturumlariOku, type EkipKisisi } from "./oturum-verisi";
 import type { KisiSatiri } from "./oturum-tablosu";
 
 export type CevrimiciKisi = {
@@ -34,24 +35,7 @@ export type CevrimiciEkip = { kisiler: CevrimiciKisi[]; ekipSayisi: number; gunc
   çağırmaz, istemci açıldıktan sonra ister.
 */
 export async function cevrimiciEkipOku(): Promise<CevrimiciEkip | null> {
-  const { supabase, membership, modules, izin, userId } = await getPanelContext();
-  if (!membership || !izin("hr.oturum.gor") || !modules.some((m) => m.code === "hr")) return null;
-  const org = membership.organization_id;
-  const simdi = new Date();
-  const bugunBas = istanbulMidnight(todayInIstanbul(simdi));
-  const oturumlar = await oturumlariOku(supabase, org, bugunBas, simdi);
-  const ekip = await ekipOku(supabase, org, oturumlar);
-  const kisininki = kisiyeGore(oturumlar);
-  const kisiler: CevrimiciKisi[] = [];
-  for (const k of ekip) {
-    const o = personelOzeti(kisininki.get(k.id) ?? [], { alt: bugunBas, ust: simdi }, bugunBas, simdi);
-    if (o.durum !== "acik") continue;
-    const b = acikOturumBilgisi(o);
-    kisiler.push({ id: k.id, ad: k.ad, unvan: k.unvan, beri: saatYaz(b.beri), cihazSayisi: b.cihazSayisi, sureBugun: sureYazisi(o.acikOturumSuresiMs), ben: k.id === userId });
-  }
-  /* Kişinin kendisi sonda: listeye bakan "başka kim var"ı arıyor. */
-  kisiler.sort((a, b) => Number(a.ben) - Number(b.ben) || a.ad.localeCompare(b.ad, "tr"));
-  return { kisiler, ekipSayisi: ekip.length, guncellendi: saatYaz(simdi) };
+  return cevrimiciEkipVerisi(await getPanelContext());
 }
 
 export type GecmisAraligi = "bugun" | "7" | "30";
