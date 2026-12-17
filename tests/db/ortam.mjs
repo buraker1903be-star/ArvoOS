@@ -172,6 +172,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   // Doçentlik sekme sayıları + puansız tek taramada (performans turu 4, 17.12.2026). Canlıya uygulanmadı.
   "20261217134646_docentlik_form_sayilari.sql",
   "20261217175757_tcmb_kur_gunleri.sql",
+  // Oturum kapısı RPC + dosya deposu (17.12.2026): PostgREST ön isteği ve storage.objects kısıtlayıcı politikası. Canlıya uygulanmadı.
+  "20261217190014_oturum_kapisi_rpc_depo.sql",
 ];
 
 /*

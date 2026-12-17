@@ -210,6 +210,56 @@ describe("oturumlar", () => {
   }));
 });
 
+/*
+  20261217190014: PostgREST her isteğin başında public.oturum_kapisi()'ni
+  istek rolüyle çağırıyor. Eskiden definer RPC'ler RLS'i atladığı için
+  kapatılmış oturum get_my_workspaces'ten kurumu okuyabiliyordu (izole
+  Supabase yığınında gerçek girişle ölçüldü). Burada isteğin yolunu
+  PostgREST gibi request.path'e yazıp kapının kararını sınıyoruz.
+*/
+describe("oturum kapısı (PostgREST ön isteği)", () => {
+  const kapi = async (yol) => {
+    await db.query(`select set_config('request.path', $1, true)`, [yol]);
+    return db.query("select public.oturum_kapisi()");
+  };
+
+  test("kapatılan oturum iş RPC'si çağıramaz; giriş/çıkış işlevleri ve tablo yolu kapıdan geçer", () => islem(db, async () => {
+    await oturum(AYSE, O1); await tek("select public.hesap_oturum_denetle(null)");
+    await oturum(AYSE, O2); await tek("select public.hesap_oturum_denetle(null)");
+    await tek("select public.hesap_oturum_kapat($1)", [O1]);
+
+    await oturum(AYSE, O1);
+    await reddedilir(db, `select set_config('request.path', '/rpc/get_my_workspaces', true), public.oturum_kapisi()`, [], /ikinci adım|oturum kapalı/);
+    await reddedilir(db, `select set_config('request.path', '/rpc/Get_My_Workspaces', true), public.oturum_kapisi()`, [], /oturum kapalı/);
+    for (const yol of ["/rpc/hesap_oturum_denetle", "/rpc/hesap_oturumu_sonlandir", "/rpc/iki_adim_giris_dogrula", "/organizations"]) {
+      await kapi(yol); // fırlatmamalı
+    }
+    // Geçerli oturum etkilenmez.
+    await oturum(AYSE, O2);
+    await kapi("/rpc/get_my_workspaces");
+  }));
+
+  test("2FA etkin hesapta ikinci adımı bekleyen oturum durur, adımı geçince açılır", () => islem(db, async () => {
+    await oturum(AYSE, O1); await tek("select public.hesap_oturum_denetle(null)");
+    const { gizli } = await tek("select public.iki_adim_kurulum_baslat() as gizli");
+    assert.equal((await tek("select public.iki_adim_kurulum_tamamla($1) as s", [totp(gizli)])).s.tamam, true);
+
+    await oturum(AYSE, O2);
+    assert.equal((await tek("select public.hesap_oturum_denetle(null) as d")).d, "iki_adim");
+    await reddedilir(db, `select set_config('request.path', '/rpc/hesap_oturumlarim', true), public.oturum_kapisi()`, [], /ikinci adım/);
+    await kapi("/rpc/iki_adim_durumu");
+    assert.equal((await tek("select public.iki_adim_giris_dogrula($1) as s", [totp(gizli, 1)])).s.tamam, true);
+    await kapi("/rpc/hesap_oturumlarim");
+  }));
+
+  test("anonim istek ve oturumsuz anahtar kapıdan etkilenmez; anon kapıyı çağırabilir", () => islem(db, async () => {
+    await db.exec("reset role");
+    await db.query(`select set_config('request.jwt.claims', '', true)`);
+    await db.exec("set local role anon");
+    await kapi("/rpc/get_public_crm_proposal");
+  }));
+});
+
 describe("tercihler", () => {
   test("kişi yalnız kendi satırını okur/yazar; değerler sınırlı", () => islem(db, async () => {
     await oturum(AYSE, O1);

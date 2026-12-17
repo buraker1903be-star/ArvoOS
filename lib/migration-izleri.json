@@ -1354,5 +1354,14 @@
         "ad": "public.tcmb_kur_gunleri"
       }
     ]
+  },
+  {
+    "migration": "20261217190014_oturum_kapisi_rpc_depo",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.oturum_kapisi"
+      }
+    ]
   }
 ]
