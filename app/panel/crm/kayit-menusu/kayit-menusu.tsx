@@ -43,7 +43,7 @@ const GEZINME: Record<string, (k: KayitOzeti) => string | null> = {
 };
 
 /* "… numaralı teklifi silinecek": iyelik eki, cümle edilgen. */
-const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi", is: "işi", finans: "kaydı" } as const;
+const TUR_ADI = { talep: "talebi", teklif: "teklifi", sozlesme: "sözleşmesi", is: "işi", finans: "kaydı", docentlik: "kaydı" } as const;
 
 const hicbirSey = () => () => undefined;
 
@@ -152,6 +152,8 @@ export function KayitMenusu({ kayit, eylemler: tumEylemler, detayda = false, sun
     /* İşte "Düzenle" listedeki düzenleme çekmecesini açar (termin + durum, operations/isler/is-islemleri.tsx); iş detayında ayrı bir düzenleme ekranı yok. */
     /* Adres taşıyan işlem (Finans): aynı sayfadaki çekmece kaydırmayı bozmadan açılır (satir-tiklama.tsx ile aynı kural). */
     if (eylem.href && eylem.yeniSekme) { kapat(); window.open(eylem.href, "_blank", "noopener"); return; }
+    /* Olay taşıyan işlem (Doçentlik): sayfadaki çekmece olayla açılır; menü kapanıp odak dişliye döndükten sonra, çekmece kapanınca odak yine oraya gelsin. */
+    if (eylem.olay) { const ad = eylem.olay; kapat(); cekmeceAcaniBildir(dugme.current); requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(ad, { detail: eylem.olayDetay }))); return; }
     /* Detayı aç (listelerde): kaydın tam sayfası, satır tıklamasıyla aynı yer; listeye dönüş kaydedilir (liste-donusu.ts). */
     if (eylem.anahtar === "ac" && eylem.tamSayfa && kayit.detay) { kapat(false); listeDonusunuKaydet(kayit.detay); router.push(kayit.detay); return; }
     /* "Tam sayfada aç" (sözleşme çekmecesi): kayıt açılışını atlar; yoksa aynı kaydı yine çekmecede açardı. */

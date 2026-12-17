@@ -40,6 +40,14 @@ export type KayitEylemi = {
   alanlar?: Record<string, string>;
   /** Finans: sunucu işleminden önce sorulacak onay. */
   onay?: { baslik: string; metin: string };
+  /*
+    Doçentlik (17.12.2026): işlem, sayfadaki sunucuda çizilmiş bir çekmeceyi
+    açan pencere olayını yayar (kriter seti ayrıntısı, kural düzeltme, yeni
+    sürüm). Olay adı ve ayrıntısı düz veri: menü istemcide, çekmece sunucuda
+    çiziliyor ve aralarından işlev geçemez.
+  */
+  olay?: string;
+  olayDetay?: unknown;
 };
 
 /** Sayfanın `izin()` işlevinin daraltılmış hâli: testte düz bir küme yetiyor. */

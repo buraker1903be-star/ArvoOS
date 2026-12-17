@@ -151,3 +151,40 @@
 
 /* Eklenebilir sütunların hücresi: dar ekranda varsayılan sütunlar gibi gizlenmez; telefonda kart görünümü (mobil-satir) zaten tek hücre. */
 .talep-tablo .crm-data-table td.crm-col-ek { white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/*
+  DİŞLİ SÜTUNU SAĞDA SABİT (17.12.2026). Satır işlemi (dişli) olan her
+  panel tablosunda işlem sütunu kaydırma kutusunun sağ kenarına yapışır:
+  sütun genişletilince, taşınınca ya da gizlenince ve tablo yatay
+  kaydırılınca dişli görünür alanda kalır. Eskiden işlem sütunu tablonun
+  son sütunuydu ve genişleyen sütunlar onu kutunun dışına itiyordu;
+  dişliye ulaşmak için tabloyu sonuna kadar kaydırmak gerekiyordu.
+
+  Kural ortak başlık bileşeninin CSS'inde (tablo-basligi.tsx bu dosyayı
+  kendisi import ediyor). Seçici :has(.kayit-disli) ile yalnız dişlisi olan
+  tablolar; başlık hücresi TabloBasligi'nin son hücresi (crm-col-islem).
+
+  Zemin OPAK: kayan metin altından görünmesin. Satırın normal zemini kartın
+  rengi (--surface), üzerine gelince --surface-2 (panel-ui.css'teki satır
+  kuralının aynısı). Uyarı tonlu satırlar (İşler: okunmamış mesaj/yorum)
+  kendi daha özgül kurallarıyla bu hücreyi de boyar; o tonlar da opak.
+  Telefonda tablo kart görünümünde: kural yalnızca 761 px ve üstü.
+*/
+@media (min-width: 761px) {
+  .crm-data-table:has(.kayit-disli) > thead > tr > th:last-child,
+  .crm-data-table:has(.kayit-disli) > thead > tr > th.crm-col-islem {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    background-color: var(--surface);
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+  .crm-data-table:has(.kayit-disli) > tbody > tr > td.crm-table-actions {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--surface);
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+  .crm-data-table:has(.kayit-disli) > tbody > tr:hover > td.crm-table-actions { background-color: var(--surface-2); }
+}

@@ -241,7 +241,8 @@
 .panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok, .msg-send, .ntf-btn, .tk-bugun, .ops-archive-btn, .ops-unarchive-btn, .aninda-kaydet, .posta-toplu-birak):disabled { cursor: not-allowed; opacity: .55; }
 .panel-root.os-yanli :is(.panel-modal-close, .onay-kapat, .crm-lookup-close, .crm-history-close, .wa-hazir-kapat, .os-kabuk-kapat, .panel-toast-close, .ntd-icon-btn, .msg-icon-btn, .tk-ok, .msg-send, .ntf-btn, .tk-bugun, .ops-archive-btn, .ops-unarchive-btn, .aninda-kaydet, .posta-toplu-birak)[aria-busy="true"] { cursor: progress; opacity: .72; }
 /* Mesaj gönder birincil kare: eskiden degrade yuvarlak. */
-.panel-root.os-yanli .msg-send { border-color: transparent; background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
+/* Gönder, yanındaki yazma kutusuyla aynı boyda (40 px; 17.12.2026): eskiden 32 px kalıp kutunun alt kenarından taşıyordu. */
+.panel-root.os-yanli .msg-send { width: var(--os5-kontrol-h); min-width: var(--os5-kontrol-h); height: var(--os5-kontrol-h); min-height: var(--os5-kontrol-h); border-color: transparent; background: var(--os5-dugme-birincil); color: var(--os5-dugme-birincil-yazi); }
 .panel-root.os-yanli .msg-send:is(:hover, :active):not(:disabled) { background: var(--os5-dugme-birincil-hover); transform: none; }
 
 @media (prefers-reduced-motion: reduce) {

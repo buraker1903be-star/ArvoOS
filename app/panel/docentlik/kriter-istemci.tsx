@@ -63,8 +63,18 @@ export function SetCekmeceYonlendirici() {
       window.history.replaceState(window.history.state, "", hedef);
       router.replace(hedef, { scroll: false });
     };
+    /* Dişli menüsünün "Ayrıntıyı aç"ı (17.12.2026): satır tıklamasıyla aynı yol, ?set= + açma olayı. */
+    const istek = (olay: Event) => {
+      const id = String((olay as CustomEvent<string>).detail ?? "");
+      if (!id) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("set", id);
+      router.push(`${url.pathname}?${url.searchParams.toString()}`, { scroll: false });
+      window.dispatchEvent(new CustomEvent(`dct-set-ac:${id}`));
+    };
     window.addEventListener("panel-drawer-kapandi", kapandi);
-    return () => window.removeEventListener("panel-drawer-kapandi", kapandi);
+    window.addEventListener("dct-set-istek", istek);
+    return () => { window.removeEventListener("panel-drawer-kapandi", kapandi); window.removeEventListener("dct-set-istek", istek); };
   }, [router]);
   return null;
 }
@@ -151,17 +161,6 @@ export type KuralDuzeltVerisi = {
   durum: string;
   aciklama: string | null;
 };
-
-/* Olay adı sunucuda kurulur (kriter-setleri.tsx → kuralDuzeltOlayi) ve buraya metin olarak gelir: "use client"
-   dosyasından dışa açılan bir işlevi sunucu bileşeni ÇAĞIRAMAZ (önizlemede inceleme sayfası böyle çöktü). */
-export function KuralDuzeltDugmesi({ olay, veri }: { olay: string; veri: KuralDuzeltVerisi }) {
-  return (
-    <button type="button" className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} aria-label={`${veri.etiket} kuralını düzelt`}
-      onClick={() => window.dispatchEvent(new CustomEvent(olay, { detail: veri }))}>
-      Düzelt
-    </button>
-  );
-}
 
 /** PDF'i olmayan kural: alıntı ve sayfa denetlenemez, düzeltmeden önce belge yüklenmeli. */
 const pdfYok = (v: KuralDuzeltVerisi) => !v.url || v.durum === "belge_yok" || v.durum === "kaynak_yok";

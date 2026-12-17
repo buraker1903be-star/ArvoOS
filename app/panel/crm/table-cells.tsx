@@ -45,7 +45,15 @@ export function CustomerCell({
   return (
     <td data-label="Müşteri">
       {href ? (
-        <Link className="crm-table-title crm-musteri-link" href={href} title={baglanti === "kayit" ? `${display}: kaydı aç` : `${display}: müşteri sayfası`}>{display}</Link>
+        /*
+          17.12.2026: "kayit" bağlantısı kaydın TAM SAYFASINA gider (data-tam-sayfa),
+          satırın ilk hücresindeki bağlantıyla ve satır tıklamasıyla aynı yere.
+          Eskiden işaret yoktu; panelin kayıt yakalayıcısı (components/kayit-gezinme.tsx)
+          tıklamayı `?kayit_ac=` ile sağ çekmeceye çeviriyordu: müşterinin adı çekmece,
+          satırın geri kalanı detay sayfası açıyordu. Gerçek bağlantı olduğu için klavye
+          (Tab + Enter) ve "yeni sekmede aç" de aynı sayfaya gider.
+        */
+        <Link className="crm-table-title crm-musteri-link" href={href} data-tam-sayfa={baglanti === "kayit" ? "" : undefined} title={baglanti === "kayit" ? `${display}: kaydı aç` : `${display}: müşteri sayfası`}>{display}</Link>
       ) : (
         <span className="crm-table-title" title={display}>{display}</span>
       )}

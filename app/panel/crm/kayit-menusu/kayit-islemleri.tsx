@@ -13,7 +13,7 @@ import { HatirlaticiFormu } from "../takip/hatirlatici-formu";
 import { kayitIslemOlayi, type KayitOzeti, type KayitTuru } from "./tipler";
 
 /* CRM kayıtları; işin çekmeceleri ayrı (operations/isler/is-islemleri.tsx), hatırlatıcısı yok. */
-type CrmKayitTuru = Exclude<KayitTuru, "is" | "finans">;
+type CrmKayitTuru = Exclude<KayitTuru, "is" | "finans" | "docentlik">;
 import "../../components/kayit-formu.css";
 import "./kayit-menusu.css";
 

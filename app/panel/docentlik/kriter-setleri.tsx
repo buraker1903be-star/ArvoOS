@@ -4,6 +4,10 @@ import { VazgecDugmesi } from "../components/vazgec-dugmesi";
 import { AramaliSecici, DugmeBaglanti, DurumEtiketi, Girdi, MetinAlani, OnayKutusu, Secim, TarihAlani } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
+import { TabloBasligi } from "../crm/tablo/tablo-basligi";
+import { KayitMenusu } from "../crm/kayit-menusu/kayit-menusu";
+import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
+import type { Sutun } from "@/lib/tablo-tercihleri";
 import { ListeSuzgeci } from "../crm/liste-suzgeci";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { istanbulDateTime } from "@/lib/istanbul-date";
@@ -18,7 +22,7 @@ import {
 } from "@/lib/docentlik/kriter-durumu";
 import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta, kuralIncele } from "./actions";
 import { kriterPdfYukle, kuralDuzelt } from "./kriter-actions";
-import { DigerIslemler, KuralDuzeltDugmesi, KuralDuzeltIcerigi, PdfYukleFormu, SetAcDugmesi, SetCekmeceYonlendirici, type KuralDuzeltVerisi } from "./kriter-istemci";
+import { DigerIslemler, KuralDuzeltIcerigi, PdfYukleFormu, SetAcDugmesi, SetCekmeceYonlendirici, type KuralDuzeltVerisi } from "./kriter-istemci";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../components/kayit-formu.css";
@@ -32,6 +36,32 @@ export const PDF_YUKLE_OLAYI = "dct-pdf-yukle";
 export const PDF_YUKLE_ADRESI = "/panel/docentlik?sekme=kriterler&islem=pdf-yukle";
 const setOlayi = (id: string) => `dct-set-ac:${id}`;
 const kuralDuzeltOlayi = (setId: string) => `dct-kural-duzelt:${setId}`;
+const yeniSurumOlayi = (id: string) => `dct-yeni-surum:${id}`;
+/* Dişli menüsünden set ayrıntısı: kriter-istemci.tsx → SetCekmeceYonlendirici adrese ?set= yazar ve çekmeceyi açar. */
+const SET_ISTEK_OLAYI = "dct-set-istek";
+
+/*
+  KRİTER SETLERİ VE KURAL TABLOLARI CRM STANDARDINDA (17.12.2026): başlık
+  TabloBasligi, işlemler satır sonundaki dişli menüsünde (KayitMenusu; sağa
+  yapışık işlem sütunu). Eskiden "İşlemler" sütununda yan yana "İncele" /
+  "Ayrıntı" / "Yeni sürüm oluştur" düğmeleri vardı ve sütun genişliği satıra
+  göre değişiyordu. Satıra tıklamak yine ?set= çekmecesini açar
+  (SetAcDugmesi, .satir-ac).
+*/
+const SET_SUTUNLARI: Sutun[] = [
+  { anahtar: "set", ad: "Alan ve dönem" },
+  { anahtar: "surum", ad: "Sürüm", sag: true },
+  { anahtar: "durum", ad: "Durum" },
+  { anahtar: "dogrulama", ad: "Kural doğrulaması" },
+  { anahtar: "belge", ad: "Kaynak belge" },
+];
+const KURAL_SUTUNLARI: Sutun[] = [
+  { anahtar: "bent", ad: "ÜAK bendi" },
+  { anahtar: "puan", ad: "Puan / koşul" },
+  { anahtar: "sayfa", ad: "Sayfa" },
+  { anahtar: "alinti", ad: "Kaynak alıntısı" },
+  { anahtar: "dogrulama", ad: "Doğrulama" },
+];
 
 export type KriterSuzgeci = { alan: string; donem: string; durum: SetDurumKodu | "" };
 
@@ -135,7 +165,7 @@ export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, o
         <div className="talep-tablo">
           <table className="crm-data-table dct-set-tablo">
             <colgroup><col className="dct-col-set" /><col className="dct-col-surum" /><col className="dct-col-durum" /><col className="dct-col-dogrulama" /><col className="dct-col-belge" /><col className="dct-col-islem" /></colgroup>
-            <thead><tr><th>Alan ve dönem</th><th className="dct-sayi">Sürüm</th><th>Durum</th><th>Kural doğrulaması</th><th>Kaynak belge</th><th className="dct-sag">İşlemler</th></tr></thead>
+            <TabloBasligi sutunlar={SET_SUTUNLARI} />
             <tbody>
               {gorunumler.map((g) => {
                 const { s } = g;
@@ -164,11 +194,10 @@ export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, o
                         : s.kaynak_url ? <a href={s.kaynak_url} target="_blank" rel="noreferrer">{s.kaynak_adi}</a> : <span>{s.kaynak_adi ?? "—"}</span>}
                       {g.kurallar?.cikarim ? <small>{g.kurallar.cikarim.saglayici} · {g.kurallar.cikarim.pdfler.length} PDF</small> : null}
                     </td>
-                    <td className="crm-table-actions dct-sag" data-label="İşlemler">
-                      <span className="dct-set-eylem">
-                        {s.kaynak_sha256 ? <DugmeBaglanti href={`/panel/docentlik/kriter/${s.id}`} boyut="sik" tur="ikincil">İncele</DugmeBaglanti> : <SetAcDugmesiMetin olay={setOlayi(s.id)} />}
-                        {duzenleyebilir && (g.kod === "onayli" || g.kod === "eski") ? <TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni /> : null}
-                      </span>
+                    <td className="crm-table-actions">
+                      <KayitMenusu kayit={{ tur: "docentlik", id: s.id, no: `${s.temel_alan} · sürüm ${s.surum}`, musteri: s.temel_alan, konu: donemAdi(s.donem), detay: `/panel/docentlik/kriter/${s.id}`, talepId: "" }}
+                        eylemler={setEylemleri(s, duzenleyebilir && (g.kod === "onayli" || g.kod === "eski"))} />
+                      {duzenleyebilir && (g.kod === "onayli" || g.kod === "eski") ? <TaslakCekmecesi baslik="Yeni sürüm oluştur" temelAlanlar={temelAlanlar} donemler={donemler} kaynak={s} yeni acmaOlayi={yeniSurumOlayi(s.id)} /> : null}
                     </td>
                     <MobilSatir baslik={`${s.temel_alan} · ${s.donem_durumu === "dogrulanacak" ? "dönem doğrulanmalı" : donemAdi(s.donem)} · sürüm ${s.surum}`} durum={{ etiket: SET_DURUM_ADI[g.kod], ton: SET_DURUM_TONU[g.kod] }}
                       alt={[neden, g.ozet && g.kod !== "deneme" ? ozetYazisi(g.ozet) : null]} ok />
@@ -197,9 +226,12 @@ export function KriterSetleri({ gorunumler, toplamSet, arvoai, duzenleyebilir, o
   );
 }
 
-/* Satırın sağındaki "Ayrıntı": satırın kendisi de aynı çekmeceyi açar, bu klavye ve görünürlük için. */
-function SetAcDugmesiMetin({ olay }: { olay: string }) {
-  return <SetAcDugmesi olay={olay} etiket="Ayrıntı"><span className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })}>Ayrıntı</span></SetAcDugmesi>;
+/* Set satırının dişli menüsü: ayrıntı çekmecesi (?set=), PDF'li sette kaynak incelemesi sayfası, onaylı/eski sette yeni sürüm çekmecesi. */
+function setEylemleri(s: KriterSetiSatiri, yeniSurum: boolean): KayitEylemi[] {
+  const e: KayitEylemi[] = [{ anahtar: "ac", etiket: "Ayrıntıyı aç", ton: "normal", olay: SET_ISTEK_OLAYI, olayDetay: s.id }];
+  if (s.kaynak_sha256) e.push({ anahtar: "ekstre", etiket: "Kaynak incelemesini aç", ton: "normal", href: `/panel/docentlik/kriter/${s.id}`, tamSayfa: true });
+  if (yeniSurum) e.push({ anahtar: "revizyonlar", etiket: "Yeni sürüm oluştur", ton: "normal", olay: yeniSurumOlayi(s.id) });
+  return e;
 }
 
 function DogrulamaHucresi({ ozet }: { ozet: DogrulamaOzeti }) {
@@ -305,8 +337,8 @@ export function KuralListesi({ setId, kurallar, denetim, incelemeler, ozet, ince
         </fieldset>
       ) : null}
       <div className="dct-kural-tablo-kap">
-        <table className="dct-kaynak-tablo dct-kural-tablo">
-          <thead><tr><th>ÜAK bendi</th><th>Puan / koşul</th><th>Sayfa</th><th>Kaynak alıntısı</th><th>Doğrulama</th></tr></thead>
+        <table className="crm-data-table dct-kaynak-tablo dct-kural-tablo">
+          <TabloBasligi sutunlar={KURAL_SUTUNLARI} />
           <tbody>
             {denetim.sonuclar.map((r) => (
               <KuralSatiri key={r.yer} setId={setId} r={r} deger={kuralDegeri(kurallar, r.yer)} inceleme={incelemeler[r.yer]} incelenebilir={incelenebilir} gosterUzman={gosterUzman} duzelt={duzeltilebilir ? duzeltmeVerisi(kurallar, r) : null} />
@@ -343,10 +375,22 @@ function KuralSatiri({ setId, r, deger, inceleme, incelenebilir, gosterUzman, du
         {r.durum !== "tamam" ? <small>{r.aciklama}</small> : <small>Alıntı sayfada, sayı alıntıda</small>}
         {inceleme ? <small>Uzman: {inceleme.karar === "uygun" ? "uygun" : "uyuşmuyor"}{inceleme.ad ? ` · ${inceleme.ad}` : ""}{inceleme.notu ? ` — ${inceleme.notu}` : ""}</small> : null}
         {incelenebilir ? <IncelemeFormlari setId={setId} yer={r.yer} karar={inceleme?.karar ?? null} otomatikTamam={r.durum === "tamam"} /> : null}
-        {duzelt && r.kaynak ? <KuralDuzeltDugmesi olay={kuralDuzeltOlayi(setId)} veri={duzelt} /> : null}
+      </td>
+      {/* İşlem sütunu: "Kuralı düzelt" ortak sağ çekmeceyi (KuralDuzeltIcerigi) olayla açar; sayfa bağlantısı PDF'i yeni sekmede. Eskiden "Düzelt" doğrulama hücresinde inceleme düğmelerinin arasındaydı. */}
+      <td className="crm-table-actions">
+        {kuralEylemleri(setId, r, duzelt).length ? (
+          <KayitMenusu kayit={{ tur: "docentlik", id: `${setId}:${r.yer}`, no: r.kaynak?.bent || r.yer, musteri: r.etiket, konu: r.etiket, detay: "", talepId: "" }} eylemler={kuralEylemleri(setId, r, duzelt)} />
+        ) : null}
       </td>
     </tr>
   );
+}
+
+function kuralEylemleri(setId: string, r: KaynakSonucu, duzelt: KuralDuzeltVerisi | null): KayitEylemi[] {
+  const e: KayitEylemi[] = [];
+  if (duzelt && r.kaynak) e.push({ anahtar: "duzenle", etiket: "Kuralı düzelt", ton: "normal", olay: kuralDuzeltOlayi(setId), olayDetay: duzelt });
+  if (r.kaynak?.url) e.push({ anahtar: "ekstre", etiket: `Kaynağı aç (s. ${r.kaynak.sayfa})`, ton: "normal", href: `${r.kaynak.url}#page=${r.kaynak.sayfa}`, yeniSekme: true });
+  return e;
 }
 
 /*

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Siralama, Sutun } from "@/lib/tablo-tercihleri";
+/* Başlığın sınıfları (sıralama oku, tutamaç, sağa yapışık işlem sütunu) burada: başlığı kullanan her rota CSS'i bileşenle birlikte alır. */
+import "./tablo-sutunlari.css";
 
 /*
   Tablonun başlık satırı GÖRÜNEN sütunlardan, kullanıcının sırasıyla
@@ -75,7 +77,8 @@ export function TabloBasligi({ sutunlar, siralama, siralamaAdresi }: {
             </th>
           );
         })}
-        <th aria-label="İşlemler" />
+        {/* İşlem sütunu (dişli): satır işlemi olan tablolarda sağa yapışık (tablo-sutunlari.css → "DİŞLİ SÜTUNU SAĞDA SABİT"). */}
+        <th className="crm-col-islem" aria-label="İşlemler" />
       </tr>
     </thead>
   );

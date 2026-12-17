@@ -15,6 +15,8 @@ import { surumFarki, type FarkSatiri } from "@/lib/docentlik/surum-farki";
 import { sayfaKapsami } from "@/lib/docentlik/sayfa-kapsami";
 import { KuralListesi, OnayFormu, setGorunumu, TaslakCekmecesi } from "../../kriter-setleri";
 import { desteklenmeyenCoz, kriterDonemiDogrula, kriterIncelemeyeGonder } from "../../kriter-actions";
+import { TabloBasligi } from "../../../crm/tablo/tablo-basligi";
+import { KayitMenusu } from "../../../crm/kayit-menusu/kayit-menusu";
 import "../../../crm/crm.css";
 import "../../../crm/kayit-detay/kayit-detay.css";
 import "../../../components/kayit-formu.css";
@@ -220,8 +222,9 @@ export default async function KriterIncelemesi({ params }: { params: Promise<{ i
         <section className="panel-card dct-kart" aria-label="Genel hesaplama kuralları">
           <h2>Genel hesaplama kuralları</h2>
           <div className="dct-kural-tablo-kap">
-            <table className="dct-kaynak-tablo dct-kural-tablo">
-              <thead><tr><th>ÜAK bendi</th><th>Puan / koşul</th><th>Sayfa</th><th>Kaynak alıntısı</th><th>Kaynak denetimi</th></tr></thead>
+            {/* 17.12.2026: CRM tablo başlığı ve dişli (kaynağı aç), kural listesiyle (kriter-setleri.tsx → KuralListesi) aynı standart. */}
+            <table className="crm-data-table dct-kaynak-tablo dct-kural-tablo">
+              <TabloBasligi sutunlar={[{ anahtar: "bent", ad: "ÜAK bendi" }, { anahtar: "puan", ad: "Puan / koşul" }, { anahtar: "sayfa", ad: "Sayfa" }, { anahtar: "alinti", ad: "Kaynak alıntısı" }, { anahtar: "denetim", ad: "Kaynak denetimi" }]} />
               <tbody>
                 {genel.map((r) => (
                   <tr key={r.yer} data-yer={r.yer}>
@@ -230,6 +233,10 @@ export default async function KriterIncelemesi({ params }: { params: Promise<{ i
                     <td data-label="Sayfa">{r.kaynak ? <a href={`${r.kaynak.url}#page=${r.kaynak.sayfa}`} target="_blank" rel="noreferrer">s. {r.kaynak.sayfa}</a> : "—"}</td>
                     <td data-label="Kaynak alıntısı">{r.kaynak?.alinti ? <q className="dct-alinti">{r.kaynak.alinti}</q> : "—"}</td>
                     <td data-label="Kaynak denetimi"><DurumEtiketi ton={r.durum === "tamam" ? "success" : "danger"}>{r.durum === "tamam" ? "PDF'te bulundu" : "Bulunamadı"}</DurumEtiketi></td>
+                    <td className="crm-table-actions">
+                      {r.kaynak?.url ? <KayitMenusu kayit={{ tur: "docentlik", id: `${s.id}:${r.yer}`, no: r.kaynak.bent || r.yer, musteri: r.etiket, konu: r.etiket, detay: "", talepId: "" }}
+                        eylemler={[{ anahtar: "ekstre", etiket: `Kaynağı aç (s. ${r.kaynak.sayfa})`, ton: "normal", href: `${r.kaynak.url}#page=${r.kaynak.sayfa}`, yeniSekme: true }]} /> : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>

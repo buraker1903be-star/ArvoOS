@@ -259,6 +259,13 @@
 .dct-kural-tablo td:nth-child(3) { width: 56px; white-space: nowrap; }
 .dct-kural-tablo td:nth-child(5) { width: 240px; }
 .dct-kural-tablo td:last-child { white-space: normal; }
+/*
+  İşlem sütunu (17.12.2026, dişli): hücre TABLO HÜCRESİ kalmalı. Ortak liste
+  kuralı işlem hücresini flex yapıyor; burada solundaki doğrulama hücresi de
+  grid olduğu için tarayıcı ikisini TEK anonim hücrede alt alta diziyordu
+  (dişli doğrulama sütununun altına düşüyordu).
+*/
+.dct-kural-tablo td.crm-table-actions { display: table-cell; width: 52px; text-align: right; vertical-align: middle; }
 /* Uyuşmazlık kırmızı zeminde; inceleme bekleyen "sorunlu" değil, yalnızca etiketiyle ayrılır. */
 .dct-kural-tablo tr[data-kume="uyusmazlik"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
 .dct-alinti { color: var(--ink-soft); font-style: italic; overflow-wrap: anywhere; }
@@ -303,6 +310,9 @@
   .dct-kural-tablo tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .dct-kural-tablo td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; width: auto !important; padding: 3px 0; border: 0; white-space: normal !important; }
   .dct-kural-tablo td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+  /* Telefon kartında dişli kartın sağında, etiketsiz. */
+  .dct-kural-tablo td.crm-table-actions { display: flex; justify-content: flex-end; width: auto; }
+  .dct-kural-tablo td.crm-table-actions::before { content: none; }
 }
 
 /* KVKK aydınlatma metni sekmesi (14.12.2026). */

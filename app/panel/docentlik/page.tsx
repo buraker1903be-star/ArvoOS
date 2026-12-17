@@ -4,6 +4,9 @@ import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import { DurumEtiketi, SekmeBaglantilari } from "../components/ui";
 import { MobilSatir } from "../crm/table-cells";
 import { SatirTiklama } from "../crm/satir-tiklama";
+import { TabloBasligi } from "../crm/tablo/tablo-basligi";
+import { KayitMenusu } from "../crm/kayit-menusu/kayit-menusu";
+import type { Sutun } from "@/lib/tablo-tercihleri";
 import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
 import { aydinlatmaAyari, docentlikBaglami, KRITER_SUTUNLARI, kriterBelgeleri, kriterUzmanlari, type KriterSetiSatiri } from "@/lib/docentlik/erisim";
 import { kaynaklariDenetle, kurallarinKaynaklari, type KaynakDenetimi } from "@/lib/docentlik/kaynak-denetimi";
@@ -44,6 +47,27 @@ type FormSatiri = {
   kriter setleri. Süzgeç, sayma ve sayfalama sunucuda; sekme sayıları
   listeyle AYNI süzgeç kurucudan (AGENTS.md → Liste sayfaları).
 */
+/*
+  ADAY FORMLARI TABLOSU CRM STANDARDINDA (17.12.2026): başlık TabloBasligi
+  (CRM listeleriyle aynı başlık hücresi ve sağa yapışık işlem sütunu), satır
+  aday detayının TAM SAYFASINI açar (crm-row-link + data-tam-sayfa, liste
+  dönüşü kaydedilir), satır sonundaki dişli kaydın işlem menüsü (KayitMenusu).
+  Eskiden başlık elle yazılmıştı, satırın bağlantısı crm-row-link taşımadığı
+  için satırın boş alanına tıklamak hiçbir şey açmıyordu ve sonda yalnızca
+  süs bir "›" vardı. Puan sütunları sağa hizalı (sag → crm-col-amount);
+  tarih sütununun anahtarı "teslim": crm-col-date'in dar ekran kuralı başlık
+  ile hücreyi birlikte gizlesin.
+*/
+const ADAY_SUTUNLARI: Sutun[] = [
+  { anahtar: "aday", ad: "Aday" },
+  { anahtar: "talep", ad: "Talep" },
+  { anahtar: "alan", ad: "Alan · dönem" },
+  { anahtar: "durum", ad: "Durum" },
+  { anahtar: "on_puan", ad: "Ön puan", sag: true },
+  { anahtar: "uzman_puan", ad: "Uzman puanı", sag: true },
+  { anahtar: "teslim", ad: "Tarih" },
+];
+
 export default async function DocentlikSayfasi({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const parametreler = await searchParams;
   const context = await docentlikBaglami("crm.docentlik.kullan");
@@ -255,7 +279,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
               */}
               <table className="crm-data-table dct-liste">
                 <colgroup><col className="dct-col-aday" /><col /><col className="dct-col-alan" /><col className="dct-col-durum" /><col className="dct-col-onpuan" /><col className="dct-col-puan" /><col className="dct-col-tarih" /><col className="dct-col-ok" /></colgroup>
-                <thead><tr><th>Aday</th><th>Talep</th><th>Alan · dönem</th><th>Durum</th><th className="dct-sayi">Ön puan</th><th className="dct-sayi">Uzman puanı</th><th className="crm-col-date">Tarih</th><th></th></tr></thead>
+                <TabloBasligi sutunlar={ADAY_SUTUNLARI} />
                 <tbody>
                   {formlar.map((f) => {
                     const durum = formDurumu(f, anSayi);
@@ -293,7 +317,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                     const href = `/panel/docentlik/${f.id}`;
                     return (
                       <tr key={f.id} data-href={href}>
-                        <td data-label="Aday"><span className="dct-aday-ad"><Link href={href} className="crm-table-title">{f.aday_ad}</Link>{f.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}</span></td>
+                        <td data-label="Aday"><span className="dct-aday-ad"><Link href={href} className="crm-table-title crm-row-link" data-tam-sayfa="">{f.aday_ad}</Link>{f.deneme ? <DurumEtiketi ton="neutral">Deneme</DurumEtiketi> : null}</span></td>
                         <td data-label="Talep"><span className="crm-table-title">{talep?.title ?? "Talep"}</span>{musteri ? <small>{musteri}</small> : null}</td>
                         <td data-label="Alan · dönem"><span className="crm-table-title">{f.temel_alan ?? "Aday seçecek"}</span><small>{donemAdi(f.donem)}</small></td>
                         <td data-label="Durum"><DurumEtiketi ton={FORM_DURUMU_TONLARI[durum]}>{FORM_DURUMU_ADLARI[durum]}</DurumEtiketi></td>
@@ -304,15 +328,18 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
                         </td>
                         <td data-label="Uzman puanı" className="dct-sayi">{f.uzman_puan != null ? <span className="dct-puan">{puanYazisi(Number(f.uzman_puan))}</span> : <span className="dct-bos">—</span>}</td>
                         <td className="crm-col-date" data-label="Tarih"><span>{gun}</span><small>{tarihTuru}{f.olusturan_ad ? ` · ${f.olusturan_ad}` : ""}</small></td>
-                        <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
-                        <MobilSatir href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
+                        <td className="crm-table-actions">
+                          <KayitMenusu kayit={{ tur: "docentlik", id: f.id, no: f.aday_ad, musteri: f.aday_ad, konu: talep?.title ?? "Doçentlik formu", detay: href, talepId: f.opportunity_id }}
+                            eylemler={[{ anahtar: "ac", etiket: "Aday detayını aç", ton: "normal", tamSayfa: true }, { anahtar: "talep", etiket: "Bağlı talebi aç", ton: "normal" }]} />
+                        </td>
+                        <MobilSatir tamSayfa href={href} baslik={f.aday_ad} durum={{ etiket: FORM_DURUMU_ADLARI[durum], ton: FORM_DURUMU_TONLARI[durum] }}
                           alt={[talep?.title ?? "Talep", tarih]} uyarilar={mobilPuan} />
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-              <SatirTiklama />
+              <SatirTiklama tamSayfa />
             </div>
           ) : (
             <div className="dct-bos-durum">
