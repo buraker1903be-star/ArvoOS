@@ -123,7 +123,10 @@ function AyarArama({ girdiler }: { girdiler: AyarAramaGirdisi[] }) {
         onChange={(e) => { setSorgu(e.target.value); setEtkin(0); setAcik(true); }}
         onTemizle={() => { setSorgu(""); setEtkin(0); }}
         onFocus={() => setAcik(true)}
-        onBlur={() => setTimeout(() => setAcik(false), 120)}
+        /* Gecikme: sonuca tıklama, liste kapanmadan işlesin. Odak bu arada kutuya
+           döndüyse kapatılmaz — eskiden Shift+Tab/Tab ile hemen geri gelip yazınca
+           eski zamanlayıcı listeyi sonradan kapatıyor, sonuçlar görünmüyordu. */
+        onBlur={() => setTimeout(() => { if (document.activeElement !== kutu.current) setAcik(false); }, 120)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setAcik(true); setEtkin((i) => Math.min(i + 1, Math.max(sirali.length - 1, 0))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setEtkin((i) => Math.max(i - 1, 0)); }

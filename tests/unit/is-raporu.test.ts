@@ -91,7 +91,7 @@ describe("iş raporu: özet, sıra, tutar", () => {
     assert.match(acik, /12\.345,00/);
   });
   test("dosya adı ve e-posta metni; HTML kaçırılır", () => {
-    assert.match(raporDosyaAdi(model([], false)), /\.pdf$/);
+    assert.equal(raporDosyaAdi(model([], false)), "İş raporu 2026-12-01 2026-12-31 - Merve Arslan.pdf");
     assert.match(varsayilanMesaj(model([satir(1, "devam")], false), "Selin Aydın"), /Merhaba Selin Aydın,/);
     assert.equal(mesajHtml("a <b> & c").includes("&lt;b&gt; &amp; c"), true);
   });

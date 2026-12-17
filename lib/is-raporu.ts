@@ -179,7 +179,7 @@ export function toplamTutarlar(isler: readonly RaporIsi[]): RaporModeli["toplamT
 /** PDF dosya adı: Türkçe adı korur, başlık için ASCII yedeği çağıranda. */
 export function raporDosyaAdi(m: Pick<RaporModeli, "donem" | "hazirlayan">): string {
   const temiz = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
-  return `Is raporu ${m.donem.bas} ${m.donem.son} - ${temiz(m.hazirlayan)}.pdf`;
+  return `İş raporu ${m.donem.bas} ${m.donem.son} - ${temiz(m.hazirlayan)}.pdf`;
 }
 
 /*
