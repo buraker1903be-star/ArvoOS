@@ -24,23 +24,18 @@
 .fn-ortak-tablo .crm-data-table tbody td:has(> a.crm-row-link) { min-width: 180px; }
 .fn-satir-eylem { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
-/* Toplam satırı (finans-tablosu.tsx → ToplamSatiri): tablonun kendi alt
-   satırı. Hücreler kaydırma alanının dibine yapışık (sticky HÜCREDE, tfoot'ta
-   değil); kısa listede son satırın hemen altında. TRY ve döviz alt alta. */
+/* Toplam satırı: yapışma, katman, opak zemin ve sağdaki işlem hücresi
+   ORTAK kuralda (crm/tablo/tablo-sutunlari.css → "TOPLAM SATIRI").
+   Eskiden burada z-index 1 ile yazılıydı: dişli sütunuyla aynı katman,
+   arkadaki satırın dişlisi sağ alt köşede görünüyordu. Burada yalnızca
+   Finans'ın iç boşluğu ve yazısı. TRY ve döviz alt alta. */
 .fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   padding: 10px 16px;
-  border-top: 1px solid var(--line);
-  border-bottom: 0;
-  background: var(--surface-2);
   color: var(--ink);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
   vertical-align: top;
 }
-.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.mobil-satir { display: none; }
 .fn-ortak-tablo .crm-data-table tfoot .fn-toplam-etiket b { color: var(--ink-soft); font-weight: var(--fw-semibold); white-space: nowrap; }
 .fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli { display: block; font-weight: var(--fw-semibold); white-space: nowrap; }
 .fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli + .fn-birimli { margin-top: 2px; }

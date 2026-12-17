@@ -6,6 +6,7 @@ import { SatirTiklama } from "../../../crm/satir-tiklama";
 import { KayitMenusu } from "../../../crm/kayit-menusu/kayit-menusu";
 import { MobilSatir } from "../../../crm/table-cells";
 import { EkHucre } from "../../../crm/tablo/ek-hucreler";
+import { ToplamSatiri } from "../../../crm/tablo/toplam-satiri";
 import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
 import type { KayitOzeti } from "../../../crm/kayit-menusu/tipler";
 import type { Siralama, Sutun, TabloAnahtari, Tercih } from "@/lib/tablo-tercihleri";
@@ -48,8 +49,12 @@ import "./fn-liste.css";
 
 export type FinansGrubu = { satirlar: [string, ReactNode][]; devam: boolean };
 
-/** Alt toplam: etiket + sütun anahtarı → para birimi başına toplamlar. */
-export type FinansToplami = { etiket: string; sutunlar: Record<string, BirimToplami[]> };
+/**
+ * Alt toplam: etiket + sütun anahtarı → para birimi başına toplamlar.
+ * `ek`: para birimi toplamı olmayan sütunun hazır toplam hücresi (ör. TL/USD
+ * karşılığı ve çevrilemeyen kayıt sayısı); verilen sütunda `sutunlar`ın önüne geçer.
+ */
+export type FinansToplami = { etiket: string; sutunlar: Record<string, BirimToplami[]>; ek?: Record<string, ReactNode> };
 
 export function FinansTablosu({
   tablo, katalog, tercih, gorunen, siralama, siralamaAdresi, ilkGrup, yukle, listeAnahtari, birim, toplam,
@@ -66,7 +71,7 @@ export function FinansTablosu({
   listeAnahtari: string;
   birim: string;
   /** Alt toplam: etiket + sütun anahtarı → para birimi başına toplamlar. */
-  toplam?: { etiket: string; sutunlar: Record<string, BirimToplami[]> } | null;
+  toplam?: FinansToplami | null;
 }) {
   const kisa = kisaListeMi(ilkGrup);
   return (
@@ -77,7 +82,7 @@ export function FinansTablosu({
           {ilkGrup.satirlar.map(([id, satir]) => <Fragment key={id}>{satir}</Fragment>)}
           <SonsuzSatirlar key={listeAnahtari} yukle={yukle} baslangicIdleri={ilkGrup.satirlar.map(([id]) => id)} devam={ilkGrup.devam} sutunSayisi={gorunen.length + 2} birim={birim} />
         </tbody>
-        {toplam ? <ToplamSatiri gorunen={gorunen} toplam={toplam} /> : null}
+        {toplam ? <FinansToplamSatiri gorunen={gorunen} toplam={toplam} /> : null}
       </table>
       <SatirTiklama />
       <TabloSutunlari tablo={tablo} katalog={katalog} baslangic={tercih} />
@@ -91,27 +96,17 @@ export function BirimliTutar({ toplamlar }: { toplamlar: BirimToplami[] }) {
   return <>{toplamlar.map((t, i) => <span key={t.birim} className="fn-birimli" data-birim={t.birim}>{i ? <br /> : null}{tl(t.tutar, t.birim)}</span>)}</>;
 }
 
-function ToplamSatiri({ gorunen, toplam }: { gorunen: Sutun[]; toplam: FinansToplami }) {
-  /* Yalnızca GÖRÜNEN tutar sütunlarının toplamı, tablodaki sırasıyla: kullanıcının gizlediği sütunun toplamı da kalkar.
-     Etiket hücresi ilk tutar sütununa kadar olan sütunları kaplar. */
-  const ilkTutar = gorunen.findIndex((s) => toplam.sutunlar[s.anahtar]);
-  const etiketGenisligi = Math.max(1, ilkTutar);
+/* Toplam satırı ortak bileşende (crm/tablo/toplam-satiri.tsx): Finans yalnızca görünen sütunların toplamını ve para birimi biçimini verir. */
+function FinansToplamSatiri({ gorunen, toplam }: { gorunen: Sutun[]; toplam: FinansToplami }) {
   const tutar = (s: Sutun) => (toplam.sutunlar[s.anahtar].length ? toplam.sutunlar[s.anahtar] : [{ birim: "TRY", tutar: 0 }])
     .map((x) => <span key={x.birim} className="fn-birimli" data-birim={x.birim}>{tl(x.tutar, x.birim)}</span>);
   return (
-    <tfoot className="fn-toplam-satiri" aria-label="Süzgece uyan kayıtların toplamı">
-      <tr>
-        <td colSpan={etiketGenisligi} className="fn-toplam-etiket">
-          <b>{toplam.etiket}</b>
-          {ilkTutar === 0 ? <span className="fn-toplam-tutar" data-label={gorunen[0].ad}>{tutar(gorunen[0])}</span> : null}
-        </td>
-        {gorunen.slice(etiketGenisligi).map((s) => toplam.sutunlar[s.anahtar]
-          ? <td key={s.anahtar} className="crm-col-amount fn-toplam-tutar" data-sutun={s.anahtar} data-label={s.ad}>{tutar(s)}</td>
-          : <td key={s.anahtar} data-bos="" />)}
-        <td className="crm-table-actions" data-bos="" />
-        <td className="mobil-satir" data-bos="" />
-      </tr>
-    </tfoot>
+    <ToplamSatiri
+      etiket={toplam.etiket}
+      hucreler={gorunen.map((s) => ({ anahtar: s.anahtar, etiket: s.ad, icerik: toplam.ek?.[s.anahtar] ?? (toplam.sutunlar[s.anahtar] ? tutar(s) : null) }))}
+      islemSutunu
+      mobilSutunu
+    />
   );
 }
 

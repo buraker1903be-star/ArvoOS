@@ -21,6 +21,7 @@ import { BosSatir, KisiHucresi, OzetKarti } from "./ucret-ortak";
 import { CekmeceFormEylemi } from "../../components/cekmece-form-eylemi";
 import { MusavirDosyasi } from "../maaslar/musavir-dosyasi";
 import { csvTutar } from "@/lib/csv";
+import { ToplamSatiri } from "../../crm/tablo/toplam-satiri";
 import "../hr.css";
 import "../../components/kayit-formu.css";
 import "../../crm/crm.css";
@@ -315,14 +316,21 @@ export async function PrimHesaplamaBolumu({ arama, sekmeler }: { arama: Arama; s
             })}
           </tbody>
           {satirlar.length ? (
-            <tfoot className="fn-toplam-satiri" aria-label="Süzgece uyan primlerin toplamı">
-              <tr>
-                <td colSpan={matrahGorur ? 5 : 4} className="fn-toplam-etiket">Toplam (para birimine göre ayrı)</td>
-                <td className="crm-col-amount fn-toplam-tutar" data-label="Taslak">{bekleyen.length ? <BirimliTutar toplamlar={aktarilacak} /> : "—"}</td>
-                <td className="crm-col-amount fn-toplam-tutar" data-label="Onaylı">{onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—"}</td>
-                <td data-bos />
-              </tr>
-            </tfoot>
+            /* Ortak toplam satırı (crm/tablo/toplam-satiri.tsx): süzgece uyan bütün satırların toplamı. */
+            <ToplamSatiri
+              etiket="Toplam (para birimine göre ayrı)"
+              aciklama="Süzgece uyan primlerin toplamı"
+              hucreler={[
+                { anahtar: "personel", etiket: "Personel", icerik: null },
+                { anahtar: "kaynak", etiket: "Kaynak işlem", icerik: null },
+                { anahtar: "olay", etiket: "Olay tarihi", icerik: null },
+                ...(matrahGorur ? [{ anahtar: "esas", etiket: "Hesaplama esası", icerik: null }] : []),
+                { anahtar: "oran", etiket: "Oran", icerik: null },
+                { anahtar: "taslak", etiket: "Taslak", icerik: bekleyen.length ? <BirimliTutar toplamlar={aktarilacak} /> : "—" },
+                { anahtar: "onayli", etiket: "Onaylı", icerik: onayliToplam.length ? <BirimliTutar toplamlar={onayliToplam} /> : "—" },
+                { anahtar: "durum", etiket: "Durum", icerik: null },
+              ]}
+            />
           ) : null}
         </table>
       </div>

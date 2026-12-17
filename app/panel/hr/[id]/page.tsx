@@ -46,6 +46,7 @@ import { dokumToplami, kuralDokumu } from "@/lib/prim-kural-dokumu";
 import { primMatrahiGorur, primTumunuGorur } from "@/lib/ik-sekmeleri";
 import { primKaynaklari } from "../ucret/prim-kaynaklari";
 import { primAdresi } from "../ucret/prim-hesaplama-bolumu";
+import { ToplamSatiri } from "../../crm/tablo/toplam-satiri";
 import "../hr.css";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
@@ -738,13 +739,17 @@ export default async function EmployeeDetailPage({ params, searchParams }: { par
                   }) : <BosSatir sutun={primSutunlari}>{ayEtiketi(donemBasi)} için bu personele hesaplanan prim yok.</BosSatir>}
                 </tbody>
                 {dokum.length ? (
-                  <tfoot className="fn-toplam-satiri">
-                    <tr>
-                      <td className="fn-toplam-etiket"><b>Toplam prim</b></td>
-                      {matrahGorur ? <td data-bos="" /> : null}
-                      <td className="crm-col-amount fn-toplam-tutar" data-label="Toplam prim">{dokumToplami(dokum).map(([birim, tutar]) => <span key={birim} className="fn-birimli">{para(tutar, birim)}</span>)}</td>
-                    </tr>
-                  </tfoot>
+                  /* Ortak toplam satırı (crm/tablo/toplam-satiri.tsx); telefon kartı hücresi satırlarla aynı sayıda. */
+                  <ToplamSatiri
+                    etiket="Toplam prim"
+                    aciklama="Dönemin prim toplamı"
+                    mobilSutunu
+                    hucreler={[
+                      { anahtar: "kural", etiket: "Kural", icerik: null },
+                      ...(matrahGorur ? [{ anahtar: "matrah", etiket: "Matrah", icerik: null }] : []),
+                      { anahtar: "prim", etiket: "Toplam prim", icerik: dokumToplami(dokum).map(([birim, tutar]) => <span key={birim} className="fn-birimli">{para(tutar, birim)}</span>) },
+                    ]}
+                  />
                 ) : null}
               </table>
             </div>

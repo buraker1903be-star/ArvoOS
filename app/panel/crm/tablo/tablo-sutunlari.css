@@ -197,3 +197,40 @@
   }
   .crm-data-table:has(.kayit-disli) > tbody > tr:hover > td.crm-table-actions { background-color: var(--surface-2); }
 }
+
+/*
+  TOPLAM SATIRI (17.12.2026, toplam-satiri.tsx). Satır ilk görünür
+  sütundan tablonun sağ kenarına kadar kesintisiz ve OPAK; kaydırma
+  alanının dibine yapışık (sticky HÜCREDE: tfoot'a verilen sticky
+  Chromium'da satırı tablo düzeninden çıkarıp sola kaydırıyordu).
+  Hücreler dişli sütununun (z-index 1) üstünde: kayan satırın dişlisi ve
+  metni toplamın altında kalır. İşlem hücresi hem sağa hem alta yapışık
+  ve en üstte (köşe); `display: table-cell` crm.css'in
+  `.crm-table-actions{display:flex}` kuralını geri alır — eskiden o
+  kural boş hücreyi tablo hücresi olmaktan çıkarıyor, sağ alt köşede
+  arkadaki satırın dişlisi görünüyordu. Telefonda toplam kart görünümünde
+  (fn-liste.css): işlem hücresi boş olduğu için gizli.
+*/
+.crm-data-table > tfoot.tablo-toplam-satiri > tr > td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background-color: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.crm-data-table > tfoot.tablo-toplam-satiri > tr > td.mobil-satir { display: none; }
+@media (min-width: 761px) {
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td.tablo-toplam-islem {
+    display: table-cell;
+    right: 0;
+    z-index: 4;
+    padding: 0;
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+}
+@media (max-width: 760px) {
+  /* Telefonda tablo kart görünümünde, sayfa kayıyor: toplam ekranın dibine yapışmasın, listenin sonunda dursun. */
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td { position: static; }
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td.tablo-toplam-islem { display: none; }
+}
