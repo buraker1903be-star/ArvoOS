@@ -15,7 +15,7 @@
 .hsp-mesaj.is-ok{color:var(--success)}
 .hsp-mesaj.is-hata{color:var(--danger)}
 .hsp-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3)}
-.hsp-satir>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hsp-satir>div:not(.hsp-secenekler):not(.hsp-eylem){display:flex;flex-direction:column;gap:2px;min-width:0}
 .hsp-satir b{color:var(--ink);font-weight:var(--fw-medium)}
 .hsp-satir small{color:var(--muted);font-size:var(--fs-sm)}
 .hsp-ayrac{margin:0;border:0;border-top:1px solid var(--line-soft)}
