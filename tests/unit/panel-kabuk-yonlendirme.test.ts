@@ -122,6 +122,15 @@ describe("modül kapısı (panel yerleşimi)", () => {
     assert.equal(modulKapisiYonlendirmesi("/panel/arsiv/teklifler/x/pdf", durum({ moduller: [] })), null, "pdf kapısız");
     assert.equal(modulKapisiYonlendirmesi("/panel/crm/whatsapp", durum({ moduller: [] })), null, "whatsapp kapısız");
   });
+  test("Arşiv yetkisi kapalı kişi: yerleşimin hata ekranı yerine sebep=yetki (17.12.2026)", () => {
+    const gizli = durum({ gizli: ["/panel/arsiv"] });
+    for (const y of ["/panel/arsiv/teklifler", `/panel/arsiv/sozlesmeler/${U}`, `/panel/arsiv/teklifler/${U}/preview`, `/panel/arsiv/sozlesmeler/${U}/pdf`, `/panel/arsiv/sozlesmeler/${U}/access-logs`]) {
+      assert.equal(modulKapisiYonlendirmesi(y, gizli), "/panel/modul-kapali?modul=documents&sebep=yetki", y);
+    }
+    assert.equal(modulKapisiYonlendirmesi(`/panel/arsiv/teklifler/${U}/preview`, durum()), null, "yetkiliye önizleme açık");
+    // Diğer modüllerde davranış değişmedi: rol kapısı yerleşimde.
+    assert.equal(modulKapisiYonlendirmesi("/panel/crm", durum({ gizli: ["/panel/crm"] })), null);
+  });
   test("yetki eksik: sebep=yetki", () => {
     assert.equal(modulKapisiYonlendirmesi("/panel/analitik", durum({ yetkiler: [] })), "/panel/modul-kapali?modul=analitik&sebep=yetki");
     // Ayarlar → Analitik Kurulumu: görme yetkisi yetmez, analitik.yonet gerekir (17.12.2026).

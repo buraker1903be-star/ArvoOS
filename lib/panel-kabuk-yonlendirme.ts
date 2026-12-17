@@ -118,6 +118,8 @@ type ModulKapisi = {
   rolOncesi?: boolean;
   /** Bu kapıdan önce aşılması gereken başka bir kapı (Finans erişim kartı). */
   onKosul?: (d: ModulKapisiDurumu) => boolean;
+  /** Rol/kişi kapısından geçemeyen de buradan "yetki yok" ekranına (yerleşimin fırlatmasına bırakılmaz). */
+  rolEkrani?: boolean;
 };
 const var_ = (kod: string) => (m: ReadonlySet<string>) => m.has(kod);
 export const MODUL_KAPILARI: readonly ModulKapisi[] = [
@@ -137,8 +139,13 @@ export const MODUL_KAPILARI: readonly ModulKapisi[] = [
      menü de aynı kuralla (panel-navigation-config acanKodlar). pdf/önizleme
      kapısız (yükleyici kendi denetliyor). Eski /panel/documents adresleri
      ara katmanda buraya yönleniyor (lib/arsiv-adresleri.ts). */
+  /* 17.12.2026 kabulü: Arşiv yetkisi kapalı kişi (rol ya da kişi düzeyinde) doğrudan
+     adreste yerleşimin fırlattığı "Bir sorun oluştu" ekranını görüyordu; erişim
+     kapalıydı ama ekran yanlıştı. Artık "yetki yok" ekranına 307 (rolEkrani). */
   { desen: /^\/panel\/arsiv\/(teklifler|sozlesmeler)(\/[^/]+(\/access-logs)?)?$/, kod: "documents", rolYolu: "/panel/arsiv",
-    acik: (m) => m.has("documents") || m.has("crm") },
+    acik: (m) => m.has("documents") || m.has("crm"), rolEkrani: true },
+  /* Önizleme ve PDF modül kapısız (yükleyici kendi denetliyor) ama Arşiv yerleşiminin rol kapısı altında. */
+  { desen: /^\/panel\/arsiv(\/.*)?$/, kod: "documents", rolYolu: "/panel/arsiv", acik: () => true, rolEkrani: true },
   { desen: new RegExp(`^/panel/operations(/(isler|arsiv|pano|takvim|ekip|${U}))?$`, "i"), kod: "operations", rolYolu: "/panel/operations", acik: var_("operations") },
   { desen: new RegExp(`^/panel/hr(/(genel-bakis|hedefler|ucret|oturumlar|${U}|${U}/prim-yazdir))?$`, "i"), kod: "hr", rolYolu: "/panel/hr", acik: var_("hr") },
   /* Raporlar: Finans yerleşiminin erişim kartı önce (finance.gor yoksa kart
@@ -164,7 +171,7 @@ export function modulKapisiYonlendirmesi(hamYol: string | null | undefined, d: M
   if (!kapi) return null;
   const kapali = `/panel/modul-kapali?modul=${encodeURIComponent(kapi.kod)}`;
   if (kapi.rolOncesi && !kapi.acik(d.acikModuller)) return kapali;
-  if (kapi.rolYolu && !d.rolGecer(kapi.rolYolu)) return null;
+  if (kapi.rolYolu && !d.rolGecer(kapi.rolYolu)) return kapi.rolEkrani ? `${kapali}&sebep=yetki` : null;
   if (kapi.onKosul && !kapi.onKosul(d)) return null;
   if (!kapi.acik(d.acikModuller)) return kapali;
   if (kapi.yetki && !kapi.yetki(d)) return `${kapali}&sebep=yetki`;
