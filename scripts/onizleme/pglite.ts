@@ -1967,6 +1967,16 @@ begin
     bugun - 3, '${AKADEMIK_YONETICI}', (bugun - 4)::timestamp, (bugun - 4)::timestamp, 'abab8a00-0000-4000-8000-000000000014', 'abab8a00-0000-4000-8000-000000000014');
   insert into public.tedarikci_odemeleri (organization_id, gider_id, tutar, odeme_tarihi, odeme_yontemi, created_by)
   values ('${AKADEMIK}', gider, 15000, bugun - 3, 'kredi_karti', '${AKADEMIK_YONETICI}');
+  /* TCMB karşılığı kabulü (17.12.2026): geçen haftanın CUMARTESİ günü (TCMB bülten yayımlamaz →
+     önceki cuma kuru) ve 20 gün İLERİ tarihli (son yayımlanan kurla "Tahmini karşılık") iki USD gider. */
+  insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+  values ('${AKADEMIK}', 'expense', 'planned', 'Bulut sunucu yenilemesi (hafta sonu, USD)', 'Bulut İletişim A.Ş.', 'Yazılım', 4200, 'USD',
+    bugun - (extract(isodow from bugun)::int + 1), '${AKADEMIK_YONETICI}', now() - interval '10 days', now() - interval '10 days', 'abab8a00-0000-4000-8000-000000000014', 'abab8a00-0000-4000-8000-000000000014');
+  insert into public.finance_transactions (organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at, tedarikci_id, party_id)
+  values ('${AKADEMIK}', 'expense', 'planned', 'Yurt dışı danışmanlık (ileri tarih, USD)', 'Atlas Çeviri Hizmetleri', 'Dış hizmet', 30000, 'USD',
+    bugun + 20, '${AKADEMIK_YONETICI}', now(), now(), null, null);
 end
 $doviz$;
 
