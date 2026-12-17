@@ -171,6 +171,7 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261217120000_hesap_guvenligi.sql",
   // Doçentlik sekme sayıları + puansız tek taramada (performans turu 4, 17.12.2026). Canlıya uygulanmadı.
   "20261217134646_docentlik_form_sayilari.sql",
+  "20261217175757_tcmb_kur_gunleri.sql",
 ];
 
 /*

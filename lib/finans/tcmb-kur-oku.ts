@@ -17,6 +17,7 @@
   buraya ulaşmaz.
 */
 import { arsivAdresi, tcmbBulteniOku, type TcmbBulteni } from "./tcmb-kur";
+import { depodanOku, depoyaYaz } from "./tcmb-kur-deposu";
 
 const TABAN = () => (process.env.TCMB_KUR_ADRESI || "https://www.tcmb.gov.tr/kurlar").replace(/\/$/, "");
 /* Güncel bülten 30 dakika saklanır. TCMB_KUR_GUNCEL_SN yalnızca kabul testi için
@@ -27,6 +28,7 @@ const GUNCEL_SURE_MS = () => {
   return Number.isFinite(sn) && sn > 0 ? sn * 1000 : 30 * 60_000;
 };
 const GERI_GUN = 10;
+const ESZAMANLI = 6;
 
 /* Arşiv bülteni değişmez: bir kez okununca sunucu örneği ömrünce saklanır.
    `null` = o gün bülten yok (404). Hata saklanmaz. */
@@ -57,7 +59,11 @@ async function arsivBulteni(gun: string, bugun: string): Promise<TcmbBulteni | n
   const b = xml === null ? null : tcmbBulteniOku(xml);
   if (xml !== null && !b) throw new Error(`TCMB ${gun} bülteni okunamadı`);
   // Bugünün arşivi 15:30'dan önce yok: bugünün 404'ü saklanırsa akşam da "yok" sanılırdı.
-  if (gun < bugun || b) arsiv.set(gun, b);
+  if (gun < bugun || b) {
+    arsiv.set(gun, b);
+    // Kesinleşmiş gün kalıcı önbelleğe de (tcmb_kur_gunleri): soğuk açılan örnek TCMB'ye yeniden gitmesin.
+    await depoyaYaz(gun, b);
+  }
   if (b) hatirla(b);
   return b;
 }
@@ -119,12 +125,31 @@ export async function gunlerinBultenleri(gunler: readonly string[], bugun: strin
   let hata = false;
   let yedek = false;
   const eslesme: Record<string, TcmbBulteni> = {};
-  await Promise.all(tekil.map(async (g) => {
-    try {
-      const r = await gunIcinArsiv(g, bugun);
-      if (r.b) eslesme[g] = r.b; else hata = true;
-      if (r.yedek) yedek = true;
-    } catch (e) { hata = true; console.error(`[finans] TCMB ${g} kuru alınamadı:`, e); }
-  }));
+  if (!tekil.length) return { eslesme, yedek, hata };
+  /* Kalıcı önbellekten aralığı TEK sorguda al (geriye GERI_GUN dahil: hafta
+     sonu günü önceki cumaya bakar). Bellekte olan gün ezilmez. Bugünün
+     "yok"u depoya hiç yazılmadığı için buradan gelmez. */
+  const ilk = gunGeri(tekil[0], GERI_GUN);
+  const son = tekil[tekil.length - 1] > bugun ? bugun : tekil[tekil.length - 1];
+  if (ilk <= son) {
+    for (const [g, b] of await depodanOku(ilk, son)) {
+      if (!arsiv.has(g)) arsiv.set(g, b);
+      if (b) hatirla(b);
+    }
+  }
+  /* Aynı anda en çok ESZAMANLI gün ağa gider: Giderler listesi yüzlerce gün
+     isteyebilir; hepsini birden açmak TCMB'nin hız sınırına çarpıyordu. */
+  let sira = 0;
+  const isci = async () => {
+    while (sira < tekil.length) {
+      const g = tekil[sira++];
+      try {
+        const r = await gunIcinArsiv(g, bugun);
+        if (r.b) eslesme[g] = r.b; else hata = true;
+        if (r.yedek) yedek = true;
+      } catch (e) { hata = true; console.error(`[finans] TCMB ${g} kuru alınamadı:`, e); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(ESZAMANLI, tekil.length) }, isci));
   return { eslesme, yedek, hata };
 }

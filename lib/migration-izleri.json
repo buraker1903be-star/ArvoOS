@@ -1345,5 +1345,14 @@
         "ad": "public.docentlik_form_sayilari"
       }
     ]
+  },
+  {
+    "migration": "20261217175757_tcmb_kur_gunleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.tcmb_kur_gunleri"
+      }
+    ]
   }
 ]
