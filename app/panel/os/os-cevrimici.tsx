@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cevrimiciEkipOku, type CevrimiciEkip } from "../hr/oturumlar/cevrimici-actions";
 import { cevrimiciMusterilerOku, type CevrimiciMusteriler } from "../crm/portal-cevrimici-actions";
+import { cevrimiciIlkOku } from "./os-cevrimici-actions";
 import { kisiOturumGecmisiniAc } from "../hr/oturumlar/oturum-gecmisi-cekmecesi";
 import { basHarfler } from "./os-apps";
 import { OsSimge } from "./os-icons";
@@ -80,15 +81,35 @@ export function OsCevrimiciEkip({ tetik, yetkisizse, personelGorur, musteriGorur
     }
   }, [musteriGorur]);
 
+  /* İki taraf da görülüyorsa ilk okuma TEK istek (os-cevrimici-actions.ts); yetki her tarafta ayrı denetleniyor. */
+  const ilkOku = useCallback(async () => {
+    if (!personelGorur || !musteriGorur) { void ekipYenile(); void musteriYenile(); return; }
+    const p = ++istek.current.personel;
+    const m = ++istek.current.musteri;
+    try {
+      const { ekip: e, musteri: mu } = await cevrimiciIlkOku();
+      if (p === istek.current.personel) {
+        if (e.tamam) setEkip(e.deger);
+        setHata((h) => ({ ...h, personel: !e.tamam }));
+      }
+      if (m === istek.current.musteri) {
+        if (mu.tamam) setMusteri(mu.deger);
+        setHata((h) => ({ ...h, musteri: !mu.tamam }));
+      }
+    } catch {
+      if (p === istek.current.personel) setHata((h) => ({ ...h, personel: true }));
+      if (m === istek.current.musteri) setHata((h) => ({ ...h, musteri: true }));
+    }
+  }, [personelGorur, musteriGorur, ekipYenile, musteriYenile]);
+
   useEffect(() => {
-    void ekipYenile(); // eslint-disable-line react-hooks/set-state-in-effect -- dış kaynaktan ilk okuma bilerek etkide
-    void musteriYenile();
+    void ilkOku(); // eslint-disable-line react-hooks/set-state-in-effect -- dış kaynaktan ilk okuma bilerek etkide
     const p = window.setInterval(() => { if (!document.hidden) void ekipYenile(); }, PERSONEL_YENILEME_MS);
     const m = window.setInterval(() => { if (!document.hidden) void musteriYenile(); }, MUSTERI_YENILEME_MS);
-    const gorunur = () => { if (!document.hidden) { void ekipYenile(); void musteriYenile(); } };
+    const gorunur = () => { if (!document.hidden) void ilkOku(); };
     document.addEventListener("visibilitychange", gorunur);
     return () => { window.clearInterval(p); window.clearInterval(m); document.removeEventListener("visibilitychange", gorunur); };
-  }, [ekipYenile, musteriYenile]);
+  }, [ilkOku, ekipYenile, musteriYenile]);
 
   /* Varlık değişikliği art arda gelebilir (her sekme dakikada bir yazar); 4 sn içinde tek okuma. */
   useEffect(() => {
