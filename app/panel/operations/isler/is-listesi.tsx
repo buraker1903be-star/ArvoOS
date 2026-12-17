@@ -12,7 +12,7 @@ import { gorunurSutunlar, kullaniciKatalogu, siralamaCoz } from "@/lib/tablo-ter
 import { KayitMenusu } from "../../crm/kayit-menusu/kayit-menusu";
 import type { SatirMenusu } from "../../crm/kayit-menusu/tipler";
 import { isEylemleri } from "@/lib/crm-kayit-eylemleri";
-import { isAsamalari, type OperasyonAdimi } from "@/lib/operasyon-panosu";
+import { isAsamalari, type AsamaAdimi } from "@/lib/operasyon-panosu";
 import { aramaDeseni } from "@/lib/liste-arama";
 import { aralikDisiMi } from "@/lib/liste-sayfalama";
 import { GRUP_BOYU, devamVarMi, grupAraligi } from "@/lib/sonsuz-liste";
@@ -298,7 +298,17 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
       : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
     supabase.from("operation_workflow_assignees").select("workflow_id,employee_id").in("workflow_id", isIdleri),
     fetchLastContacts(supabase, membership.organization_id, talepIdleri),
-    supabase.from("operation_steps").select("id,workflow_id,title,phase_title,sort_order,due_date,is_completed,assigned_employee_id,status").in("workflow_id", isIdleri),
+    /*
+      Görevler yalnızca Aşama sütunu için (isAsamalari: başlık, aşama, sıra, bitti mi). İŞ BAŞINA
+      DENETİMLE (17.12.2026, 20261217045048): tablodan okununca görev politikası her GÖREV satırı için
+      işliyordu (önizlemede 51 iş / 267 görev: RLS'li 130 ms, RLS'siz 16 ms); operasyon_is_asamalari
+      aynı politikayı (tam erişim VEYA satış takibi, modül kapısı dahil) iş başına bir kez işletiyor.
+      İşlev yoksa (migration canlıya uygulanmadan) eski tablo okuması.
+    */
+    supabase.rpc("operasyon_is_asamalari", { p_isler: isIdleri }).then((r) =>
+      r.error && (r.error.code === "PGRST202" || r.error.code === "42883")
+        ? supabase.from("operation_steps").select("workflow_id,title,phase_title,sort_order,is_completed").in("workflow_id", isIdleri)
+        : r),
     /* Okunmamış müşteri mesajı: iş detayındaki rozetle aynı koşul (müşteriden, read_at boş). */
     supabase.from("customer_file_messages").select("workflow_id,created_at")
       .eq("organization_id", membership.organization_id).in("workflow_id", isIdleri).eq("sender_type", "customer").is("read_at", null),
@@ -326,8 +336,8 @@ export async function isSatirlariGetir(b: IsListesiBaglami, baslangic: number, s
     if (!workflow.invoice_id) return workflow.opportunity_id !== null;
     return paidInvoiceIds.has(workflow.invoice_id);
   };
-  const adimlar = new Map<string, OperasyonAdimi[]>();
-  for (const adim of (adimVerisi ?? []) as (OperasyonAdimi & { workflow_id: string })[]) {
+  const adimlar = new Map<string, AsamaAdimi[]>();
+  for (const adim of (adimVerisi ?? []) as (AsamaAdimi & { workflow_id: string })[]) {
     adimlar.set(adim.workflow_id, [...(adimlar.get(adim.workflow_id) ?? []), adim]);
   }
   const ekSorumlular = new Map<string, string[]>();

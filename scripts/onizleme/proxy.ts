@@ -16,6 +16,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { eskiKonsolAdresi } from "../../lib/konsol/eski-adresler";
 import { PANEL_YOL_BASLIGI } from "../../lib/panel-kabuk-yonlendirme";
 import { eskiPanelAdresi } from "../../lib/panel-eski-adresler";
+import { calismaAlaniCerezSecenekleri, ilkZiyaretCereziGerekirMi, ilkZiyaretKurumuOku, WORKSPACE_COOKIE } from "../../lib/calisma-alani-secimi";
+/* Takma ad önizlemenin host kuralına çevirir (bağlamla aynı karar). */
+import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
+import { dbIstemcisi, OTURUM_COOKIE } from "./db-istemci";
 
 export async function updateSession(request: NextRequest) {
   const eski = eskiKonsolAdresi({
@@ -29,7 +33,26 @@ export async function updateSession(request: NextRequest) {
   /* Bulunulan yol panel yerleşimine — gerçek ara katmanla AYNI başlık
      (lib/supabase/proxy.ts, React #310 düzeltmesi). Burada yazılmasaydı
      önizlemede yerleşim yolu bilmez, kabul betiği düzeltmeyi sınayamazdı. */
+  /* İlk ziyaret çerezi — gerçek ara katmanla AYNI kural (lib/supabase/proxy.ts,
+     17.12.2026). Yalnızca veritabanı kipinde: sahte istemcide bağlam zaten
+     tek okumada. Burada yazılmasaydı önizleme ilk açılışın tekrarlı
+     okumalarını hep eski hâliyle gösterir, düzeltme ölçülemezdi. */
+  let kurum: string | null = null;
+  const oturum = request.cookies.get(OTURUM_COOKIE)?.value?.trim();
+  if (process.env.ARVOOS_ONIZLEME_DB === "1" && ilkZiyaretCereziGerekirMi({
+    yol: request.nextUrl.pathname,
+    oturumVar: true,
+    cerezVar: Boolean(request.cookies.get(WORKSPACE_COOKIE)?.value),
+    yonetimHostu: isManagementHost(hostFromHeaders(request.headers)),
+    kurumAlanAdi: false,
+  })) {
+    const istemci = dbIstemcisi(oturum && /^[0-9a-f-]{36}$/i.test(oturum) ? oturum : undefined) as unknown as { rpc: (ad: string) => PromiseLike<{ data: unknown; error: unknown }> };
+    kurum = await ilkZiyaretKurumuOku(() => istemci.rpc("get_my_workspaces"));
+    if (kurum) request.cookies.set(WORKSPACE_COOKIE, kurum);
+  }
   const basliklar = new Headers(request.headers);
   basliklar.set(PANEL_YOL_BASLIGI, request.nextUrl.pathname);
-  return NextResponse.next({ request: { headers: basliklar } });
+  const yanit = NextResponse.next({ request: { headers: basliklar } });
+  if (kurum) yanit.cookies.set(WORKSPACE_COOKIE, kurum, calismaAlaniCerezSecenekleri(false));
+  return yanit;
 }

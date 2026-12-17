@@ -8,6 +8,7 @@ import { eskiKonsolAdresi } from "@/lib/konsol/eski-adresler";
 import { eskiPanelAdresi } from "@/lib/panel-eski-adresler";
 import { PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
 import { supabaseAyarlari } from "./yapilandirma";
+import { calismaAlaniCerezSecenekleri, ilkZiyaretCereziGerekirMi, ilkZiyaretKurumuOku, WORKSPACE_COOKIE } from "@/lib/calisma-alani-secimi";
 
 // arvo-os.com'da oturum/kurum sorgusu gerektirmeyen yollar: pazarlama
 // sayfaları (ROUTES) ve SEO dosyaları. Bunlar için Supabase'e gidilmez.
@@ -16,7 +17,6 @@ function isStaticSitePath(pathname: string): boolean {
   return pathname === "/" || SITE_FILE_PATHS.has(pathname) || pathname.startsWith("/og/") || resolvePath(pathname) !== null;
 }
 
-const WORKSPACE_COOKIE = "arvo_workspace_v2";
 const DEFAULT_APP_HOST = "app.arvo-os.com";
 
 export async function updateSession(request: NextRequest) {
@@ -178,6 +178,40 @@ export async function updateSession(request: NextRequest) {
   if (supabase && !isAppHost && !yonetimHostu && host) {
     // 60 sn önbellekli (lib/alan-adi-kurumu): her istekte ayrı RPC gidiyordu.
     customDomainOrgId = await alanAdiKurumu(supabase, host);
+  }
+
+  /*
+    İLK ZİYARET ÇEREZİ (17.12.2026, performans turu 3). Panel bağlamı
+    çerezdeki kurum belliyse modülleri, yetkileri ve lisansı tek çağrıda
+    okuyor (arvo_panel_baglami); çerez yoksa önce çalışma alanlarını, sonra
+    modül, lisans ve (sahip değilse) dört yetki tablosunu ayrı ayrı okuyor.
+    App alan adında çerezi yalnızca /api/varlik yazıyordu, o da ilk sayfa
+    çizildikten SONRA çağrılıyor. Eskiden ilk açılışta belge ve üst
+    çubuğun aynı anda giden iki sunucu işlemi üçü birden yavaş yoldan
+    geçiyordu (önizlemede ölçüldü: get_my_workspaces, organization_modules
+    ve organization_licenses üçer kez; sahip olmayan kullanıcıda yetki
+    tabloları da üçer kez). Burada kurum bir kez okunup çerez hem bu
+    isteğe (bağlam hızlı yoldan geçsin) hem yanıta (ardından gelen
+    istekler de) yazılıyor. Seçim kuralı bağlamınkiyle AYNI işlev
+    (lib/calisma-alani-secimi.ts). Çerez yetki vermez: bağlam her istekte
+    üyelikle doğruluyor. Okuma düşerse çerez yazılmaz, bağlam eski yoldan
+    seçer.
+  */
+  if (supabase && ilkZiyaretCereziGerekirMi({
+    yol: pathname,
+    oturumVar: Boolean(data?.claims),
+    cerezVar: Boolean(request.cookies.get(WORKSPACE_COOKIE)?.value),
+    yonetimHostu,
+    kurumAlanAdi: Boolean(customDomainOrgId),
+  })) {
+    const kurum = await ilkZiyaretKurumuOku(() => supabase.rpc("get_my_workspaces"));
+    if (kurum) {
+      request.cookies.set(WORKSPACE_COOKIE, kurum);
+      const onceki = response;
+      response = NextResponse.next({ request });
+      for (const cerez of onceki.cookies.getAll()) response.cookies.set(cerez);
+      response.cookies.set(WORKSPACE_COOKIE, kurum, calismaAlaniCerezSecenekleri(process.env.NODE_ENV === "production"));
+    }
   }
 
   // Çalışma alanı çerezi yalnızca alan adına giriş anında (kök yol) veya

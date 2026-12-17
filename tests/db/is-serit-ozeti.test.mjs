@@ -82,6 +82,23 @@ describe("operasyon_is_serit_ozeti", () => {
     assert.deepEqual(j.durumlar, { planned: 2, in_progress: 2, blocked: 1, completed: 1 });
   });
 
+  /* 17.12.2026: ana ekranın "Bu hafta teslim" ve "Geciken işler" sayıları da bu özetten
+     (lib/bekleyen-sayilar → operasyonBekleyenSayilari). Eski iki sayımın koşuluyla birebir. */
+  test("ana ekran sayıları eski iki sayımla aynı (buHaftaTeslimSayisi, gecikenIsSayisi)", async () => {
+    const r = await islem(db, async () => {
+      await rol(db, "authenticated", SAHIP);
+      const j = await yeniYol(KURUM, null, null, []);
+      const teslim = (await db.query(`select count(*)::int n from public.operasyon_is_suz($1,null,null) w
+        where w.status <> 'completed' and w.due_date is not null and w.due_date >= $2 and w.due_date <= $3`, [KURUM, HAFTA.bas, HAFTA.son])).rows[0].n;
+      const geciken = (await db.query(`select count(*)::int n from public.operasyon_is_suz($1,null,null) w
+        where w.status <> 'completed' and w.due_date is not null and w.due_date < $2`, [KURUM, BUGUN])).rows[0].n;
+      return { j, teslim, geciken };
+    });
+    assert.equal(r.j.bu_hafta, r.teslim);
+    assert.equal(r.j.geciken, r.geciken);
+    assert.ok(r.geciken > 0 && r.teslim > 0, "tohum iki sayıyı da sıfırdan büyük kurmalı");
+  });
+
   test("başka kurumun üyesi sıfır görür; anon çağıramaz", async () => {
     const j = await islem(db, async () => { await rol(db, "authenticated", YABANCI); return yeniYol(KURUM, null, null, [IS(1)]); });
     assert.equal(j.tum, 0);

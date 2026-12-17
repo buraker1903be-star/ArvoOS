@@ -33,15 +33,16 @@ import "../components/acilir-menu.css";
 */
 export function SetAcDugmesi({ olay, children, etiket }: { olay: string; children: React.ReactNode; etiket: string }) {
   const router = useRouter();
+  const id = olay.slice(olay.indexOf(":") + 1);
   const ac = () => {
-    const id = olay.slice(olay.indexOf(":") + 1);
     const url = new URL(window.location.href);
     url.searchParams.set("set", id);
     router.push(`${url.pathname}?${url.searchParams.toString()}`, { scroll: false });
     window.dispatchEvent(new CustomEvent(olay));
   };
+  /* data-set: kabul betiği satırı kimlikle bulup GERÇEK tıklamayla açıyor (eskiden olayı elle gönderiyordu, ?set= akışını sınamıyordu). */
   return (
-    <button type="button" className="satir-ac dct-set-ac" aria-label={etiket} onClick={ac}>
+    <button type="button" className="satir-ac dct-set-ac" aria-label={etiket} data-set={id} onClick={ac}>
       {children}
     </button>
   );

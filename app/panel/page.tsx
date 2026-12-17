@@ -21,7 +21,7 @@ import { BELGEDE_ZORUNLU, eksikResmiAlanlar, legalDetailsFrom, validateLegalDeta
 import { gunlukSeri } from "@/lib/gunluk-seri";
 import { AnaEkranEylemleri, talepFormuVerisi } from "./ana-ekran-eylemleri";
 import { AnaSayiKartlari, type AnaSayiKarti } from "./os/ana-sayi-kartlari";
-import { BEKLEYEN_LISTELER, buHaftaTeslimSayisi, crmBekleyenSayilari, gecikenIsSayisi } from "@/lib/bekleyen-sayilar";
+import { BEKLEYEN_LISTELER, crmBekleyenSayilari, operasyonBekleyenSayilari } from "@/lib/bekleyen-sayilar";
 import { kurulumIlerlemesi } from "@/lib/kurulum-ilerlemesi";
 import { GenelBakis, SeriKarti, seriBaslangici, simdi } from "./os/genel-bakis";
 /* Ana ekranın tek ekran düzeni (.dash-ana); dashboard.css'ten SONRA gelmeli. */
@@ -98,9 +98,9 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
   /* Sayı kartları (os/ana-sayi-kartlari.tsx): CRM'in üçü CRM açık ve görünürse,
      "Bu hafta teslim" operasyon açık ve görünürse; ana turla aynı anda okunur. */
   const crmSayilariSozu = talepGirebilir ? sure.olc("crm_sayilari", crmBekleyenSayilari(supabase, organizationId)) : Promise.resolve(null);
-  const teslimSayisiSozu = canSeeOperations ? sure.olc("teslim_sayisi", buHaftaTeslimSayisi(supabase, organizationId, today)) : Promise.resolve(null);
-  /* Geciken işler: Yaklaşan teslimler başlığındaki bağlantının sayısı (lib/bekleyen-sayilar). */
-  const gecikenSozu = canSeeOperations ? sure.olc("geciken_isler", gecikenIsSayisi(supabase, organizationId, today)) : Promise.resolve(null);
+  /* "Bu hafta teslim" kartı ve Yaklaşan teslimler başlığındaki "Geciken işler" bağlantısı TEK taramadan
+     (lib/bekleyen-sayilar → operasyonBekleyenSayilari). Eskiden iki ayrı operasyon_is_suz taramasıydı. */
+  const operasyonSayilariSozu = canSeeOperations ? sure.olc("operasyon_sayilari", operasyonBekleyenSayilari(supabase, organizationId, today)) : Promise.resolve(null);
   /*
     ÖNCELİKLER + YAKLAŞAN TESLİMLER (os/ana-oncelikler). Öncelikler CRM
     takipleri: sayı kartlarıyla aynı kapı (CRM görünür ve modül açık); kimin
@@ -224,7 +224,9 @@ export default async function PanelPage({ searchParams }: { searchParams?: Promi
 
   const { greeting, date } = greetingLine();
   const firstName = formatPersonName(me?.full_name).split(" ")[0];
-  const [talepFormu, crmSayilari, teslimSayisi, gecikenSayisi] = await Promise.all([talepFormuSozu, crmSayilariSozu, teslimSayisiSozu, gecikenSozu]);
+  const [talepFormu, crmSayilari, operasyonSayilari] = await Promise.all([talepFormuSozu, crmSayilariSozu, operasyonSayilariSozu]);
+  const teslimSayisi = operasyonSayilari?.teslim ?? null;
+  const gecikenSayisi = operasyonSayilari?.geciken ?? null;
   const sayiKartlari: AnaSayiKarti[] = [
     ...(crmSayilari ? [
       { anahtar: "talep" as const, baslik: "Yeni talepler", href: BEKLEYEN_LISTELER.talep, sonuc: crmSayilari.talep },

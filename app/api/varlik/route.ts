@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getPanelContextErisimdenBagimsiz, WORKSPACE_COOKIE } from "@/lib/panel-context";
+import { calismaAlaniCerezSecenekleri } from "@/lib/calisma-alani-secimi";
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { firstForwardedIp } from "@/app/_components/request-origin";
 
@@ -67,7 +68,7 @@ export async function POST(istek: Request) {
     alan adındaki seçimi değiştirmemeli.
   */
   if (!cerezler.get(WORKSPACE_COOKIE)?.value && !isManagementHost(hostFromHeaders(h))) {
-    cerezler.set(WORKSPACE_COOKIE, membership.organization_id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    cerezler.set(WORKSPACE_COOKIE, membership.organization_id, calismaAlaniCerezSecenekleri(process.env.NODE_ENV === "production"));
   }
   if (oturum && oturum !== onceki) {
     cerezler.set(OTURUM_CEREZI, oturum, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 });

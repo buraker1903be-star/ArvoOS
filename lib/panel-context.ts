@@ -6,6 +6,7 @@ import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { createClient } from "@/lib/supabase/server";
 import { erisimKapaliMi } from "@/lib/erisim-kapisi";
 import { etkinYetkiler, gizliModulleriHesapla, type ModulKurali, type YetkiKurali } from "@/lib/yetkiler";
+import { varsayilanCalismaAlani, WORKSPACE_COOKIE } from "@/lib/calisma-alani-secimi";
 
 export type PanelModule = { code: string; name: string; description: string };
 export const panelModules: Record<string, PanelModule & { icon: string }> = {
@@ -20,7 +21,8 @@ export const panelModules: Record<string, PanelModule & { icon: string }> = {
   analitik: { code: "analitik", name: "Analitik", description: "Web sitesi trafiği, kaynaklar ve dönüşüm", icon: "AN" },
 };
 
-export const WORKSPACE_COOKIE = "arvo_workspace_v2";
+/* Ad ve varsayılan seçim lib/calisma-alani-secimi.ts'te: ara katman ilk ziyarette aynı kuralla yazıyor. */
+export { WORKSPACE_COOKIE };
 
 type PanelOrganization = {
   id: string;
@@ -116,8 +118,7 @@ const panelBaglaminiKur = cache(async () => {
   */
   const selectedWorkspace = (yonetimHostu ? workspaces.find((item) => item.organization.slug === "arvo-os") : null)
     ?? workspaces.find((item) => item.organizationId === requestedOrganizationId)
-    ?? workspaces.find((item) => item.organization.slug === "akademikmerkez")
-    ?? workspaces.find((item) => item.organization.slug === "arvo-os")
+    ?? varsayilanCalismaAlani(workspaces.map((item) => ({ organization_id: item.organizationId, slug: item.organization.slug, item })))?.item
     ?? workspaces[0];
 
   const membership = {

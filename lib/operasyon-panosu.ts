@@ -409,7 +409,10 @@ export interface TasimaPlani {
  * güncel aşama yok (tamamlandı). Seçenekler adım sırasıyla, tekrarsız —
  * moveWorkflowToStage bunlardan birini (ya da "__tamamlandi__") kabul ediyor.
  */
-export function isAsamalari(adimlar: OperasyonAdimi[]): { secenekler: string[]; guncel: string | null } {
+/** Aşama hesabının okuduğu alanlar (İşler listesi yalnızca bunları çekiyor: operasyon_is_asamalari). */
+export type AsamaAdimi = Pick<OperasyonAdimi, "title" | "sort_order" | "is_completed" | "phase_title">;
+
+export function isAsamalari(adimlar: AsamaAdimi[]): { secenekler: string[]; guncel: string | null } {
   const sirali = [...adimlar].sort((a, b) => a.sort_order - b.sort_order);
   const gorulen = new Set<string>();
   const secenekler: string[] = [];

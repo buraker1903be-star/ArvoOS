@@ -1225,5 +1225,14 @@
         "ad": "public.operasyon_is_serit_ozeti"
       }
     ]
+  },
+  {
+    "migration": "20261217045048_is_asamalari_tek_denetim",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_asamalari"
+      }
+    ]
   }
 ]

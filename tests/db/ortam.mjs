@@ -166,6 +166,7 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261216184731_portal_oturumlari.sql",
   // İşler şeridi + Bu hafta / Onay bekleyen kartları tek taramada (performans turu 2).
   "20261216195258_is_serit_tek_tarama.sql",
+  "20261217045048_is_asamalari_tek_denetim.sql",
 ];
 
 /*
