@@ -392,6 +392,13 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
     .filter((e) => (e.employment_status === "active" && e.can_receive_sales_requests) || atananlar.has(e.id))
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
   const filtered = Boolean(search || temsilci || status);
+  /*
+    Şerit sayıları arama ve temsilci süzgecini de uyguluyor: aramada sonuç
+    yoksa tumSayi 0 olur. Eskiden boş durum bu yüzden "Henüz sözleşme yok" ve
+    "ilk kaydı oluşturun" diyordu (17.12.2026, önizlemede ölçüldü); kayıt
+    var, yalnızca eşleşmiyor. "Henüz" yalnızca süzgeçsiz boşlukta.
+  */
+  const hicKayitYok = tumSayi === 0 && !search && !temsilci;
   const seciliEtiket = status === "signed" ? "İmzalı" : GRUPLAR.includes(status as SozlesmeGrubu) ? SOZLESME_GRUP_ADLARI[status as SozlesmeGrubu] : null;
 
   /* Kurucu konsolu kapsam dışında: istatistik kartı ve önceki süzgeç satırı orada kalıyor (Talepler'deki konuSutunu ile aynı kural). */
@@ -564,9 +571,9 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
             </div>
           ) : (
             <div className="crm-empty-state talep-bos-kutu">
-              <h2>{tumSayi === 0 ? "Henüz sözleşme yok" : filtered ? "Eşleşen sözleşme yok" : "Aktif sözleşme yok"}</h2>
+              <h2>{hicKayitYok ? "Henüz sözleşme yok" : filtered ? "Eşleşen sözleşme yok" : "Aktif sözleşme yok"}</h2>
               <p>
-                {tumSayi === 0
+                {hicKayitYok
                   ? "Sözleşmeler kabul edilen bir tekliften “Sözleşmeye dönüştür” ile ya da talep sayfasındaki “Direkt sözleşme” ile hazırlanır."
                   : filtered
                     ? "Aramayı veya süzgeci değiştirip yeniden deneyin."
@@ -574,7 +581,7 @@ async function sozlesmeListesi(p: SozlesmeParametreleri, parca: number | null): 
               </p>
               <div className="crm-empty-actions">
                 {filtered ? <DugmeBaglanti tur="ikincil" href="/panel/crm/contracts">Süzgeci temizle</DugmeBaglanti> : null}
-                {tumSayi === 0 ? <DugmeBaglanti href="/panel/crm/proposals">Tekliflere git</DugmeBaglanti> : null}
+                {hicKayitYok ? <DugmeBaglanti href="/panel/crm/proposals">Tekliflere git</DugmeBaglanti> : null}
               </div>
             </div>
           )}

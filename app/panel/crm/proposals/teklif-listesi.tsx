@@ -405,6 +405,13 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
   const aktifSayisi = AKTIF.reduce((toplam, grup) => toplam + (seritSayilari[SERIT.indexOf(grup)] ?? 0), 0);
   const tumSayi = seritSayilari.reduce((toplam, adet) => toplam + adet, 0);
   const filtered = Boolean(search || temsilci || status);
+  /*
+    Şerit sayıları arama ve temsilci süzgecini de uyguluyor: aramada sonuç
+    yoksa tumSayi 0 olur. Eskiden boş durum bu yüzden "Henüz teklif yok" ve
+    "ilk kaydı oluşturun" diyordu (17.12.2026, önizlemede ölçüldü); kayıt
+    var, yalnızca eşleşmiyor. "Henüz" yalnızca süzgeçsiz boşlukta.
+  */
+  const hicKayitYok = tumSayi === 0 && !search && !temsilci;
 
   /* Kurucu konsolu kapsam dışında: istatistik kartı ve önceki süzgeç satırı orada kalıyor (Talepler'deki konuSutunu ile aynı kural). */
   const musteriPaneli = !isManagementHost(hostFromHeaders(await headers()));
@@ -567,9 +574,9 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
             </div>
           ) : (
             <div className="crm-empty-state talep-bos-kutu">
-              <h2>{tumSayi === 0 ? "Henüz teklif yok" : filtered ? "Eşleşen teklif yok" : "Aktif teklif yok"}</h2>
+              <h2>{hicKayitYok ? "Henüz teklif yok" : filtered ? "Eşleşen teklif yok" : "Aktif teklif yok"}</h2>
               <p>
-                {tumSayi === 0
+                {hicKayitYok
                   ? "Teklifler bir talepten hazırlanır: talebi açın ve “Teklif oluştur”u kullanın. Hazırladığınız teklifler burada listelenir."
                   : filtered
                     ? "Aramayı veya süzgeci değiştirip yeniden deneyin."
@@ -577,7 +584,7 @@ async function teklifListesi(p: TeklifParametreleri, parca: number | null): Prom
               </p>
               <div className="crm-empty-actions">
                 {filtered ? <DugmeBaglanti tur="ikincil" href="/panel/crm/proposals">Süzgeci temizle</DugmeBaglanti> : null}
-                {tumSayi === 0 ? <DugmeBaglanti href="/panel/crm">Taleplere git</DugmeBaglanti> : null}
+                {hicKayitYok ? <DugmeBaglanti href="/panel/crm">Taleplere git</DugmeBaglanti> : null}
               </div>
             </div>
           )}

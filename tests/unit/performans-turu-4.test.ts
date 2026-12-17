@@ -48,3 +48,13 @@ describe("Üst çubuk", () => {
     }
   });
 });
+
+describe("Boş durum", () => {
+  test("Teklif/Sözleşme: aramada sonuç yokken 'Henüz … yok' denmez", () => {
+    for (const f of ["app/panel/crm/proposals/teklif-listesi.tsx", "app/panel/crm/contracts/sozlesme-listesi.tsx"]) {
+      const k = oku(f);
+      assert.ok(k.includes("const hicKayitYok = tumSayi === 0 && !search && !temsilci;"), f);
+      assert.ok(!/tumSayi === 0 \?/.test(k), `${f}: boş durum hâlâ süzgeçli sayıya bakıyor`);
+    }
+  });
+});
