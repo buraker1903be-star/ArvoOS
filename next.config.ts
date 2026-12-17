@@ -126,6 +126,10 @@ const nextConfig: NextConfig = {
       /* Analitik Kurulumu (17.12.2026): Analitik → Kurulum, Ayarlar →
          Analitik Kurulumu'na taşındı. Aynı sebeple burada (307). Yetki
          hedefte denetlenir: yetkisiz kişi oradan modül kapısına düşer. */
+      /* Arşiv (17.12.2026): kökün kendi ekranı yok; menü kişinin erişebildiği
+         ilk alt sayfayı açıyor. Elle yazılan kök Teklifler'e iner (307). Eski
+         /panel/documents adresleri sorguya bağlı: lib/panel-eski-adresler.ts. */
+      { source: "/panel/arsiv", destination: "/panel/arsiv/teklifler", permanent: false },
       { source: "/panel/analitik/kurulum", destination: "/panel/settings/analitik-kurulumu", permanent: false },
       /* Pano (17.12.2026): Operasyon menüsünden kaldırıldı; aşama ve durum takibi
          İşler listesinde. Kayıtlı bağlantılar ve yer imleri İşler'e iner (307). */

@@ -42,6 +42,7 @@ export const ETIKETLER_EN: Readonly<Record<string, string>> = {
   "Finans": "Finance",
   "İnsan Kaynakları": "Human Resources",
   "Dokümanlar": "Documents",
+  "Arşiv": "Archive",
   "Analitik": "Analytics",
   "Genel Bakış": "Overview",
   "Talepler": "Requests",

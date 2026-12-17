@@ -54,7 +54,7 @@ export const YETKI_PROFILLERI: readonly YetkiProfili[] = [
     label: "Operasyon Müdürü",
     aciklama:
       "Bütün işleri görür, personele atar, arşivler ve ekip yükünü kişi kişi izler. " +
-      "CRM, Finans, İnsan Kaynakları, Raporlar ve Dokümanlar kapalıdır; Posta açık kalır.",
+      "CRM, Finans, İnsan Kaynakları, Raporlar ve Arşiv kapalıdır; Posta açık kalır.",
     rol: "manager",
     acikModuller: ["operations", "posta"],
     acikYetkiler: [
@@ -70,7 +70,7 @@ export const YETKI_PROFILLERI: readonly YetkiProfili[] = [
     label: "Satış Müdürü",
     aciklama:
       "Bütün talepleri, teklifleri ve sözleşmeleri görür, personele atar, ekibin takvimini ve müşteri geçmişini izler. " +
-      "Operasyon, Finans, İnsan Kaynakları ve Raporlar kapalıdır; Dokümanlar ve Posta açık kalır.",
+      "Operasyon, Finans, İnsan Kaynakları ve Raporlar kapalıdır; Arşiv ve Posta açık kalır.",
     rol: "manager",
     acikModuller: ["crm", "documents", "posta"],
     acikYetkiler: [

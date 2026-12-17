@@ -27,7 +27,7 @@ test("kayıt adresleri tanınır", () => {
 
 test("liste ve gezinme adresleri kayıt sayılmaz (sayfaya gidilir)", () => {
   for (const a of ["/panel/crm", "/panel/operations/isler", "/panel/operations/pano", "/panel/finance/tahsilatlar?sekme=acik", "/panel/finance",
-    `/panel/crm/proposals/${ID}/revisions`, `/panel/documents/contract/${ID}/preview`, `/panel/finance/faturalar/${ID}/pdf`, "/panel/operations/bozuk-kimlik", "https://ornek.com/x"]) {
+    `/panel/crm/proposals/${ID}/revisions`, `/panel/arsiv/sozlesmeler/${ID}/preview`, `/panel/finance/faturalar/${ID}/pdf`, "/panel/operations/bozuk-kimlik", "https://ornek.com/x"]) {
     assert.equal(kayitCoz(a), null, a);
   }
 });

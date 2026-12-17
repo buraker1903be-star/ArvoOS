@@ -20,7 +20,8 @@ const modules = [
 test("kurumun açık modülleri sırayla uygulama olur; ana ekran başta, ayarlar sonda", () => {
   const keys = osUygulamalari({ modules, role: "admin" }).map((u) => u.key);
   // WhatsApp yalnızca başlatıcıda (CRM açıksa), ayarlardan önce.
-  assert.deepEqual(keys, ["home", "crm", "operations", "finance", "hr", "whatsapp", "settings"]);
+  /* Arşiv (documents) CRM açıkken de görünür: sayfası "documents ya da crm" ile açılıyor (17.12.2026). */
+  assert.deepEqual(keys, ["home", "crm", "operations", "finance", "hr", "documents", "whatsapp", "settings"]);
 });
 
 test("rol için gizlenen modül dock'ta görünmez; owner hiç kısıtlanmaz", () => {
@@ -31,7 +32,20 @@ test("rol için gizlenen modül dock'ta görünmez; owner hiç kısıtlanmaz", (
 
 test("açık olmayan modülün uygulaması yok", () => {
   const keys = osUygulamalari({ modules: [{ code: "crm", name: "CRM" }], role: "admin" }).map((u) => u.key);
-  assert.deepEqual(keys, ["home", "crm", "whatsapp", "settings"]);
+  assert.deepEqual(keys, ["home", "crm", "documents", "whatsapp", "settings"]);
+  assert.deepEqual(osUygulamalari({ modules: [{ code: "operations", name: "Operasyon" }], role: "admin" }).map((u) => u.key), ["home", "operations", "settings"],
+    "CRM ve Belgeler yoksa Arşiv de yok");
+});
+
+test("Arşiv: menü sayfanın kapısıyla aynı; ilk erişilebilir alt sayfayı açar, eski adresler Arşiv'de", () => {
+  const arsiv = osUygulamalari({ modules: [{ code: "crm", name: "CRM" }], role: "admin" }).find((u) => u.key === "documents");
+  assert.equal(arsiv?.label, "Arşiv");
+  assert.equal(arsiv?.href, "/panel/arsiv/teklifler");
+  assert.deepEqual(arsiv?.bolumler?.map((b) => [b.label, b.href]), [["Teklifler", "/panel/arsiv/teklifler"], ["Sözleşmeler", "/panel/arsiv/sozlesmeler"]]);
+  const apps = osUygulamalari({ modules: [{ code: "documents", name: "Belgeler" }], role: "admin" });
+  assert.equal(etkinUygulama(apps, "/panel/arsiv/sozlesmeler/abc/preview")?.key, "documents");
+  // Rolün "Arşiv" modül yetkisi kapalıysa menüde yok (sayfa: arsiv/layout.tsx assertModuleAccess).
+  assert.ok(!osUygulamalari({ modules: [{ code: "crm", name: "CRM" }], role: "member", hiddenModuleKeys: ["documents"] }).some((u) => u.key === "documents"));
 });
 
 test("posta ve mesajlar yalnızca verildiğinde, rozetiyle", () => {
@@ -107,7 +121,7 @@ test("mobil alt çubuk: ana ekran + öncelik sırasıyla en fazla üç uygulama;
   const { birincil, digerleri } = mobilAltCubuk(liste);
   assert.deepEqual(birincil.map((u) => u.key), ["home", "crm", "operations", "finance"]);
   /* Ayarlar 13.12.2026'dan beri yalnızca profil menüsünde: "Daha fazla" penceresinde de yok, listede (Ctrl+K, üst konum) var. */
-  assert.deepEqual(digerleri.map((u) => u.key), ["hr", "whatsapp", "posta"]);
+  assert.deepEqual(digerleri.map((u) => u.key), ["hr", "documents", "whatsapp", "posta"]);
   assert.ok(liste.find((u) => u.key === "settings")?.profilMenusunde);
   assert.equal(birincil.length + digerleri.length, liste.length - 1, "Ayarlar dışında hiçbir uygulama kaybolmuyor");
 });

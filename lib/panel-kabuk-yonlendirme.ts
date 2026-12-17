@@ -133,8 +133,11 @@ export const MODUL_KAPILARI: readonly ModulKapisi[] = [
   { desen: new RegExp(`^/panel/crm(/(genel-bakis|contracts|proposals|contract-templates))?$`), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
   { desen: new RegExp(`^/panel/crm/(contracts|proposals|requests|musteri)/${U}$`, "i"), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
   { desen: new RegExp(`^/panel/crm/proposals/${U}/revisions$`, "i"), kod: "crm", rolYolu: "/panel/crm", acik: var_("crm") },
-  /* Belge Merkezi "documents YA DA crm" istiyor. pdf/önizleme kapısız. */
-  { desen: /^\/panel\/documents(\/[^/]+\/[^/]+(\/access-logs)?)?$/, kod: "documents", rolYolu: "/panel/documents",
+  /* Arşiv (eski Belge Merkezi, 17.12.2026) "documents YA DA crm" istiyor;
+     menü de aynı kuralla (panel-navigation-config acanKodlar). pdf/önizleme
+     kapısız (yükleyici kendi denetliyor). Eski /panel/documents adresleri
+     ara katmanda buraya yönleniyor (lib/arsiv-adresleri.ts). */
+  { desen: /^\/panel\/arsiv\/(teklifler|sozlesmeler)(\/[^/]+(\/access-logs)?)?$/, kod: "documents", rolYolu: "/panel/arsiv",
     acik: (m) => m.has("documents") || m.has("crm") },
   { desen: new RegExp(`^/panel/operations(/(isler|arsiv|pano|takvim|ekip|${U}))?$`, "i"), kod: "operations", rolYolu: "/panel/operations", acik: var_("operations") },
   { desen: new RegExp(`^/panel/hr(/(genel-bakis|hedefler|ucret|oturumlar|${U}|${U}/prim-yazdir))?$`, "i"), kod: "hr", rolYolu: "/panel/hr", acik: var_("hr") },

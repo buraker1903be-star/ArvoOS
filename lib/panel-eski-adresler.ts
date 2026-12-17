@@ -25,10 +25,17 @@
   görür (platform sayfaları kurucu değilse 404).
 */
 
+import { eskiBelgeAdresi } from "./arsiv-adresleri";
+
 /** Eski panel adresinin yeni hedefi; eşleşme yoksa null. */
 export function eskiPanelAdresi(girdi: { pathname: string; search?: string }): string | null {
   const yol = girdi.pathname.replace(/\/+$/, "") || "/";
   const p = new URLSearchParams(girdi.search ?? "");
+
+  /* Dokümanlar → Arşiv (17.12.2026): liste (?tab=), yaşam döngüsü,
+     önizleme, PDF ve erişim geçmişi. Kural lib/arsiv-adresleri.ts'te. */
+  const arsiv = eskiBelgeAdresi(girdi);
+  if (arsiv) return arsiv;
 
   /* Eski iş maliyeti detayı → İş Maliyetleri çekmecesi (08.12.2026). */
   const maliyet = yol.match(/^\/panel\/finance\/costs\/([^/]+)$/);

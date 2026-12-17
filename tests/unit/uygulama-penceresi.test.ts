@@ -18,7 +18,7 @@ const apps = osUygulamalari({ modules, role: "admin" });
 
 test("pencerede Ayarlar yok (profil menüsünde); WhatsApp CRM'e bağlı", () => {
   const keys = pencereModulleri(apps).map((u) => u.key);
-  assert.deepEqual(keys, ["home", "crm", "operations", "finance", "hr", "whatsapp"]);
+  assert.deepEqual(keys, ["home", "crm", "operations", "finance", "hr", "documents", "whatsapp"]);
   const crmsiz = osUygulamalari({ modules: [{ code: "finance", name: "Finans" }], role: "admin" });
   assert.ok(!pencereModulleri(crmsiz).some((u) => u.key === "whatsapp"));
 });

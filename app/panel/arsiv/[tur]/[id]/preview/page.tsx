@@ -11,6 +11,7 @@ import { SOZLESME_GRUP_ADLARI, sozlesmeGrubu, type SozlesmeGrubu } from "@/lib/s
 import { loadPanelDocument } from "../load";
 import "../../../../crm/crm.css";
 import "../../../../crm/kayit-detay/kayit-detay.css";
+import { arsivBelgeAdresi, arsivListeAdresi, belgeTuru } from "@/lib/arsiv-adresleri";
 
 /*
   BELGE ÖNİZLEMESİ (12.10.2026): panelin başlığıyla. Müşteriye giden
@@ -27,12 +28,13 @@ import "../../../../crm/kayit-detay/kayit-detay.css";
 const TEKLIF_TONU: Record<TeklifGrubu, string> = { draft: "neutral", sent: "info", accepted: "success", rejected: "danger", expired: "warning", eski: "neutral", arsiv: "neutral" };
 const SOZLESME_TONU: Record<SozlesmeGrubu, string> = { draft: "neutral", sent: "info", imzali: "warning", operasyonda: "success", tamam: "neutral", rejected: "danger", cancelled: "danger" };
 
-export default async function DocumentPreviewPage({ params }: { params: Promise<{ type: string; id: string }> }) {
-  const { type, id } = await params;
+export default async function DocumentPreviewPage({ params }: { params: Promise<{ tur: string; id: string }> }) {
+  const { tur, id } = await params;
+  const type = belgeTuru(tur);
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
-  if (!["proposal", "contract"].includes(type)) notFound();
+  if (!type) notFound();
   const document = await loadPanelDocument(type, id);
   if (!document) notFound();
   const { supabase } = await getPanelContext();
@@ -51,7 +53,7 @@ export default async function DocumentPreviewPage({ params }: { params: Promise<
   const durum = sozlesmeMi
     ? (() => { const grup = sozlesmeGrubu({ status: String(row.status ?? ""), workflow_id: row.workflow_id ?? null }, false); return { ad: SOZLESME_GRUP_ADLARI[grup], ton: SOZLESME_TONU[grup] }; })()
     : TEKLIF_GRUP_ADLARI[teklifDurumu as TeklifGrubu] ? { ad: TEKLIF_GRUP_ADLARI[teklifDurumu as TeklifGrubu], ton: TEKLIF_TONU[teklifDurumu as TeklifGrubu] } : null;
-  const pdfHref = `/panel/documents/${type}/${id}/pdf`;
+  const pdfHref = arsivBelgeAdresi(type, id, "pdf");
 
   return <div className="talep cari belge-onizleme">
     <header className="talep-bas">
@@ -65,10 +67,10 @@ export default async function DocumentPreviewPage({ params }: { params: Promise<
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
-            <Link className="os-menu-item" href={`/panel/documents/${type}/${id}`}>Yaşam döngüsü</Link>
-            <Link className="os-menu-item" href={`/panel/documents/${type}/${id}/access-logs`}>Erişim geçmişi</Link>
+            <Link className="os-menu-item" href={arsivBelgeAdresi(type, id)}>Yaşam döngüsü</Link>
+            <Link className="os-menu-item" href={arsivBelgeAdresi(type, id, "access-logs")}>Erişim geçmişi</Link>
             <Link className="os-menu-item" href={sozlesmeMi ? `/panel/crm/contracts/${id}` : `/panel/crm/proposals/${id}`}>{sozlesmeMi ? "Sözleşmeye git" : "Teklife git"}</Link>
-            <Link className="os-menu-item" href="/panel/documents">Belge Merkezi</Link>
+            <Link className="os-menu-item" href={arsivListeAdresi(type)}>{sozlesmeMi ? "Sözleşme arşivi" : "Teklif arşivi"}</Link>
           </div>
         </details>
       </div>

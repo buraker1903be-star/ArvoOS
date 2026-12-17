@@ -31,7 +31,7 @@ describe("aralık dışı sayfa", () => {
       const govde = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       assert.ok(!/aralikDisiMi\([^)]*\)\)\s*redirect\(/.test(govde), `${f}: aralık dışında redirect() var`);
     }
-    for (const f of ["app/panel/documents/page.tsx", "app/panel/documents/[type]/[id]/access-logs/page.tsx",
+    for (const f of ["app/panel/arsiv/[tur]/page.tsx", "app/panel/arsiv/[tur]/[id]/access-logs/page.tsx",
       "app/panel/operations/arsiv/page.tsx", "app/panel/notifications/page.tsx", "app/panel/posta/page.tsx"]) {
       assert.ok(readFileSync(f, "utf8").includes("<SayfaBulunamadi ilkSayfa="), `${f}: SayfaBulunamadi çizilmiyor`);
     }

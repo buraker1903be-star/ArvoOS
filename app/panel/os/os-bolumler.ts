@@ -142,10 +142,22 @@ export function ikBolumleri(_e?: BolumErisimi): Bolum[] {
   ];
 }
 
-export function dokumanBolumleri(): Bolum[] {
+/*
+  Arşiv (17.12.2026): iki alt menü, her biri kendi adresinde. Görünürlük
+  sayfanın kapısıyla aynı: kurumda "documents" ya da "crm" modülü (sayfa:
+  modulGerekKosullu; menü grubu: panel-navigation-config acanKodlar) ve
+  rolün "Arşiv" modül yetkisi (grup resolveNavigationGroups'ta, sayfa
+  arsiv/layout.tsx assertModuleAccess). İki alt menünün bugün ayrı bir
+  yeteneği yok; biri eklenirse burada süzülür ve Arşiv girdisi kendiliğinden
+  erişilebilen ilk alt sayfayı açar (os-apps.ts).
+*/
+export const arsivModuluAcik = (e: Pick<BolumErisimi, "modules">) =>
+  e.modules.some((m) => m.code === "documents" || m.code === "crm");
+export function arsivBolumleri(e?: BolumErisimi): Bolum[] {
+  if (e && !arsivModuluAcik(e)) return [];
   return [
-    { key: "teklifler", href: "/panel/documents?tab=teklifler", label: "Teklifler" },
-    { key: "sozlesmeler", href: "/panel/documents?tab=sozlesmeler", label: "Sözleşmeler" },
+    { key: "teklifler", href: "/panel/arsiv/teklifler", label: "Teklifler" },
+    { key: "sozlesmeler", href: "/panel/arsiv/sozlesmeler", label: "Sözleşmeler" },
   ];
 }
 
@@ -173,7 +185,7 @@ export function uygulamaBolumleri(uygulama: string, e: BolumErisimi): Bolum[] {
     case "operations": return operasyonBolumleri();
     case "finance": return finansBolumleri(e);
     case "hr": return ikBolumleri(e);
-    case "documents": return dokumanBolumleri();
+    case "documents": return arsivBolumleri(e);
     case "analitik": return analitikBolumleri();
     default: return [];
   }

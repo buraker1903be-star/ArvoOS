@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ContractDocument } from "@/app/_components/contract-document";
 import { ProposalDocument } from "@/app/_components/proposal-document";
-import type { PanelDocument } from "@/app/panel/documents/[type]/[id]/load";
+import type { PanelDocument } from "@/app/panel/arsiv/[tur]/[id]/load";
 import type { SablonBlogu } from "@/lib/belge-sablonu";
 
 /*

@@ -11,6 +11,7 @@ import { IstatistikKarti } from "../../../../crm/istatistik-karti";
 import "../../../../crm/crm.css";
 import "../../../../crm/kayit-detay/kayit-detay.css";
 import { modulGerekKosullu } from "@/lib/modul-kapisi";
+import { arsivBelgeAdresi, arsivListeAdresi, belgeTuru } from "@/lib/arsiv-adresleri";
 
 /*
   BELGE ERİŞİM GEÇMİŞİ (10.10.2026): panelin liste kalıbında; kütük
@@ -72,16 +73,17 @@ const alanAdi = (adres: string | null) => {
 };
 
 export default async function BelgeErisimGecmisi({ params, searchParams }: {
-  params: Promise<{ type: string; id: string }>;
+  params: Promise<{ tur: string; id: string }>;
   searchParams: Promise<{ tur?: string; sayfa?: string }>;
 }) {
-  const { type, id } = await params;
+  const { tur, id } = await params;
+  const type = belgeTuru(tur);
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
   const parametreler = await searchParams;
   const { tur: turSuzgeci, sayfa } = parametreler;
-  if (!["proposal", "contract"].includes(type)) notFound();
+  if (!type) notFound();
   const sozlesmeMi = type === "contract";
 
   const { supabase, membership, modules } = await getPanelContext();
@@ -119,7 +121,7 @@ export default async function BelgeErisimGecmisi({ params, searchParams }: {
      redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
      doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
   const aralikDisi = aralikDisiMi(error);
-  const ilkSayfaAdresi = sayfasizAdres(`/panel/documents/${type}/${id}/access-logs`, parametreler);
+  const ilkSayfaAdresi = sayfasizAdres(arsivBelgeAdresi(type, id, "access-logs"), parametreler);
   if (error && !aralikDisi) throw new Error(`Erişim kayıtları okunamadı: ${error.message}`);
   const sayimHatasi = toplamSonucu.error ?? turSonuclari.find((sonuc) => sonuc.error)?.error;
   if (sayimHatasi) throw new Error(`Erişim sayıları okunamadı: ${sayimHatasi.message}`);
@@ -141,7 +143,7 @@ export default async function BelgeErisimGecmisi({ params, searchParams }: {
     const t = "tur" in degisen ? degisen.tur : secilenTur;
     if (t) p.set("tur", t);
     if (degisen.sayfa && degisen.sayfa > 1) p.set("sayfa", String(degisen.sayfa));
-    return `/panel/documents/${type}/${id}/access-logs${p.size ? `?${p}` : ""}`;
+    return `${arsivBelgeAdresi(type, id, "access-logs")}${p.size ? `?${p}` : ""}`;
   };
   const seritKutusu = (ad: string, deger: number, kod: string) => (
     <div className={secilenTur === kod ? "is-active" : undefined}>
@@ -157,13 +159,13 @@ export default async function BelgeErisimGecmisi({ params, searchParams }: {
         <h1>{belge.title || belgeNo}</h1>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-primary" href={`/panel/documents/${type}/${id}/preview`}>Önizle / PDF</Link>
+        <Link className="panel-primary" href={arsivBelgeAdresi(type, id, "preview")}>Önizle / PDF</Link>
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
-            <Link className="os-menu-item" href={`/panel/documents/${type}/${id}`}>Yaşam döngüsü</Link>
+            <Link className="os-menu-item" href={arsivBelgeAdresi(type, id)}>Yaşam döngüsü</Link>
             <Link className="os-menu-item" href={sozlesmeMi ? `/panel/crm/contracts/${id}` : `/panel/crm/proposals/${id}`}>{sozlesmeMi ? "Sözleşmeye git" : "Teklife git"}</Link>
-            <Link className="os-menu-item" href="/panel/documents">Belge Merkezi</Link>
+            <Link className="os-menu-item" href={arsivListeAdresi(type)}>{sozlesmeMi ? "Sözleşme arşivi" : "Teklif arşivi"}</Link>
           </div>
         </details>
       </div>

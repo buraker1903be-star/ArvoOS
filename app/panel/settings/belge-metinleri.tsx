@@ -11,6 +11,7 @@ import {
 } from "./belge-metni-actions";
 import "../components/kayit-formu.css";
 import "./belge-metinleri.css";
+import { arsivBelgeAdresi } from "@/lib/arsiv-adresleri";
 
 /*
   AYARLAR → BELGE METİNLERİ (12.10.2026). Kurum sözleşme ve teklifteki
@@ -91,7 +92,7 @@ export async function BelgeMetinleri({ tur }: { tur: BelgeTuru }) {
     {error ? <p className="stg-muted"><StgIcon name="lock" size={16} />Belge metinleri için veritabanı güncellemesi (20261012083920_belge_metinleri) henüz uygulanmadı. Uygulanınca bu bölüm açılır.</p> : <>
       <p className="bm-not">
         Değişiklik, henüz imzalanmamış {tur === "contract" ? "sözleşmelerde" : "tekliflerde"} hemen görünür. {tur === "contract" ? "İmzalanmış sözleşme" : "Kabul ya da ret edilmiş teklif"} onaylandığı metinle kalır.
-        {ornek?.id ? <> <Link href={`/panel/documents/${tur}/${ornek.id}/preview`} target="_blank">Son {belge.toLocaleLowerCase("tr")} üzerinde gör →</Link></> : null}
+        {ornek?.id ? <> <Link href={arsivBelgeAdresi(tur, ornek.id, "preview")} target="_blank">Son {belge.toLocaleLowerCase("tr")} üzerinde gör →</Link></> : null}
       </p>
 
       <ol className="bm-liste">

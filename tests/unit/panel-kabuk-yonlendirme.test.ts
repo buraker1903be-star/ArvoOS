@@ -116,8 +116,10 @@ describe("modül kapısı (panel yerleşimi)", () => {
     assert.equal(modulKapisiYonlendirmesi(`/panel/operations/${U}`, durum({ moduller: [] })), "/panel/modul-kapali?modul=operations");
     assert.equal(modulKapisiYonlendirmesi(`/panel/hr/${U}/prim-yazdir`, durum({ moduller: [] })), "/panel/modul-kapali?modul=hr");
     assert.equal(modulKapisiYonlendirmesi("/panel/messages", durum({ moduller: ["Messages"] })), null);
-    assert.equal(modulKapisiYonlendirmesi("/panel/documents", durum({ moduller: ["crm"] })), null, "belge: crm de yeter");
-    assert.equal(modulKapisiYonlendirmesi("/panel/documents/proposal/x/pdf", durum({ moduller: [] })), null, "pdf kapısız");
+    assert.equal(modulKapisiYonlendirmesi("/panel/arsiv/teklifler", durum({ moduller: ["crm"] })), null, "arşiv: crm de yeter");
+    assert.equal(modulKapisiYonlendirmesi("/panel/arsiv/sozlesmeler", durum({ moduller: [] })), "/panel/modul-kapali?modul=documents", "arşiv: modül yoksa kapı");
+    assert.equal(modulKapisiYonlendirmesi(`/panel/arsiv/sozlesmeler/${U}/access-logs`, durum({ moduller: [] })), "/panel/modul-kapali?modul=documents");
+    assert.equal(modulKapisiYonlendirmesi("/panel/arsiv/teklifler/x/pdf", durum({ moduller: [] })), null, "pdf kapısız");
     assert.equal(modulKapisiYonlendirmesi("/panel/crm/whatsapp", durum({ moduller: [] })), null, "whatsapp kapısız");
   });
   test("yetki eksik: sebep=yetki", () => {
@@ -137,9 +139,9 @@ describe("modül kapısı (panel yerleşimi)", () => {
   test("sayfalardaki her modül kapısı çağrısı tabloda bir yoldan geçer", () => {
     // Dosya → o kapının çalıştığı örnek yol. Yeni bir çağrı eklenince bu test onu ister.
     const ORNEK: Record<string, string> = {
-      "app/panel/documents/page.tsx": "/panel/documents",
-      "app/panel/documents/[type]/[id]/page.tsx": "/panel/documents/proposal/x",
-      "app/panel/documents/[type]/[id]/access-logs/page.tsx": "/panel/documents/proposal/x/access-logs",
+      "app/panel/arsiv/[tur]/page.tsx": "/panel/arsiv/teklifler",
+      "app/panel/arsiv/[tur]/[id]/page.tsx": "/panel/arsiv/sozlesmeler/x",
+      "app/panel/arsiv/[tur]/[id]/access-logs/page.tsx": "/panel/arsiv/teklifler/x/access-logs",
       "app/panel/hr/personel-listesi.tsx": "/panel/hr",
       "app/panel/hr/departmanlar-bolumu.tsx": "/panel/hr",
       "app/panel/hr/genel-bakis/page.tsx": "/panel/hr/genel-bakis",

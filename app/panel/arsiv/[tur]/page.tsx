@@ -1,19 +1,21 @@
 import Link from "next/link";
 import { getPanelContext } from "@/lib/panel-context";
-import { CustomerCell, DateCell, MobilSatir, kisaTarih } from "../crm/table-cells";
-import { OtomatikSecim } from "../crm/otomatik-secim";
-import { IstatistikKarti, degisimYazisi, kisaPara } from "../crm/istatistik-karti";
+import { CustomerCell, DateCell, MobilSatir, kisaTarih } from "../../crm/table-cells";
+import { OtomatikSecim } from "../../crm/otomatik-secim";
+import { IstatistikKarti, degisimYazisi, kisaPara } from "../../crm/istatistik-karti";
 import { aylikDilimler, oran } from "@/lib/liste-istatistik";
 import { aramaDeseni, telefonAnahtari } from "@/lib/liste-arama";
-import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
+import { SayfaBulunamadi } from "../../components/sayfa-bulunamadi";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { TEKLIF_GRUP_ADLARI, type TeklifGrubu } from "@/lib/teklif-grubu";
 import { SOZLESME_GRUP_ADLARI, type SozlesmeGrubu } from "@/lib/sozlesme-grubu";
-import { simdi } from "../os/genel-bakis";
-import { SatirTiklama } from "../crm/satir-tiklama";
-import "../crm/crm.css";
-import "../crm/kayit-detay/kayit-detay.css";
+import { simdi } from "../../os/genel-bakis";
+import { SatirTiklama } from "../../crm/satir-tiklama";
+import "../../crm/crm.css";
+import "../../crm/kayit-detay/kayit-detay.css";
 import { modulGerekKosullu } from "@/lib/modul-kapisi";
+import { notFound } from "next/navigation";
+import { arsivBelgeAdresi, arsivListeAdresi, belgeTuru } from "@/lib/arsiv-adresleri";
 
 /*
   BELGE MERKEZİ (10.10.2026): panelin liste kalıbında. Üstte başlık,
@@ -79,11 +81,27 @@ const SOZLESME_GRUPLARI = Object.keys(SOZLESME_GRUP_ADLARI) as SozlesmeGrubu[];
 /** Sözleşmede "imzalı" süzgeci: imzalanmış her sözleşme (iş açılmamış, operasyonda, tamamlanmış). */
 const IMZALI_GRUPLAR: SozlesmeGrubu[] = ["imzali", "operasyonda", "tamam"];
 
-export default async function BelgelerSayfasi({ searchParams }: {
-  searchParams: Promise<{ tab?: string; status?: string; search?: string; sayfa?: string }>;
+/*
+  ARŞİV (17.12.2026): Belge Merkezi ana navigasyonda "Arşiv" adıyla iki alt
+  menüye ayrıldı. Tür artık sorgu değişkeni (?tab=sozlesmeler) değil, yolun
+  kendisi: /panel/arsiv/teklifler ve /panel/arsiv/sozlesmeler. Eskiden
+  menüdeki iki bölüm aynı sayfanın iki sekmesiydi ve menü yalnızca
+  "documents" modülü açık kurumda görünüyordu; sayfa ise "documents ya da
+  crm" ile açılıyordu — CRM'i olup Belgeler modülü olmayan kurum ekranı
+  adresle açabiliyor, menüde hiç göremiyordu. Menü ve sayfa artık aynı
+  kuraldan (os-bolumler.ts arsivBolumleri, lib/panel-kabuk-yonlendirme
+  MODUL_KAPILARI). Eski adresler ara katmanda 307 ile buraya iniyor
+  (lib/arsiv-adresleri.ts eskiBelgeAdresi).
+*/
+export default async function BelgelerSayfasi({ params: yolParametreleri, searchParams }: {
+  params: Promise<{ tur: string }>;
+  searchParams: Promise<{ status?: string; search?: string; sayfa?: string }>;
 }) {
-  const params = await searchParams;
-  const sozlesmeMi = params.tab === "sozlesmeler";
+  const [{ tur }, params] = await Promise.all([yolParametreleri, searchParams]);
+  const belgeTur = belgeTuru(tur);
+  if (!belgeTur) notFound();
+  const sozlesmeMi = belgeTur === "contract";
+  const listeAdresi = arsivListeAdresi(belgeTur);
   const gorunum = sozlesmeMi ? "crm_sozlesme_liste" : "crm_teklif_liste";
   const grupSutunu = sozlesmeMi ? "sozlesme_grubu" : "teklif_grubu";
   const noSutunu = sozlesmeMi ? "contract_no" : "proposal_no";
@@ -150,7 +168,7 @@ export default async function BelgelerSayfasi({ searchParams }: {
      redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
      doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
   const aralikDisi = aralikDisiMi(listeHatasi);
-  const ilkSayfaAdresi = sayfasizAdres("/panel/documents", params);
+  const ilkSayfaAdresi = sayfasizAdres(listeAdresi, params);
   if (listeHatasi && !aralikDisi) throw new Error("Belgeler okunamadı: " + listeHatasi.message);
   // Sayım hatası "0" değildir: rozetteki sayı yanlış olurdu.
   const sayimHatasi = teklifSayimHatasi ?? sozlesmeSayimHatasi ?? grupSayimlari.find((sonuc) => sonuc.error)?.error;
@@ -180,15 +198,14 @@ export default async function BelgelerSayfasi({ searchParams }: {
     : oran(sayi(ozet.kabul), sayi(ozet.karara));
   const durumDagilimi = gruplar.map((grup) => ({ ad: grupAdi(grup), adet: grupSayisi(grup) })).filter((satir) => satir.adet > 0);
 
-  const adres = (degisen: { tab?: string; status?: string; search?: string; sayfa?: string }) => {
+  const adres = (degisen: { status?: string; search?: string; sayfa?: string }) => {
     const p = new URLSearchParams();
-    const al = (ad: "tab" | "status" | "search" | "sayfa", simdiki: string) => (ad in degisen ? degisen[ad] : simdiki) || "";
-    const t = al("tab", sozlesmeMi ? "sozlesmeler" : ""), d = al("status", durum), a = al("search", arama), s = al("sayfa", "");
-    if (t === "sozlesmeler") p.set("tab", t);
+    const al = (ad: "status" | "search" | "sayfa", simdiki: string) => (ad in degisen ? degisen[ad] : simdiki) || "";
+    const d = al("status", durum), a = al("search", arama), s = al("sayfa", "");
     if (d) p.set("status", d);
     if (a) p.set("search", a);
     if (s) p.set("sayfa", s);
-    return p.size ? `/panel/documents?${p}` : "/panel/documents";
+    return p.size ? `${listeAdresi}?${p}` : listeAdresi;
   };
   const seritKutusu = (ad: string, deger: number, kod: string) => (
     <div className={durum === kod ? "is-active" : undefined}>
@@ -201,8 +218,8 @@ export default async function BelgelerSayfasi({ searchParams }: {
   return <main className="talep cari ekip talepler teklifler liste-sayfa">
     <header className="talep-bas">
       <div className="talep-bas-metin">
-        <small className="panel-kicker">DOKÜMANLAR</small>
-        <h1>Belge Merkezi</h1>
+        <small className="panel-kicker">ARŞİV</small>
+        <h1>{sozlesmeMi ? "Sözleşmeler" : "Teklifler"}</h1>
       </div>
       <div className="talep-bas-eylem">
         {/* Belge burada oluşturulmuyor: teklif talepten, sözleşme kabul
@@ -219,11 +236,11 @@ export default async function BelgelerSayfasi({ searchParams }: {
       <dl>
         <div className={!sozlesmeMi ? "is-active" : undefined}>
           <dt>Teklifler</dt>
-          <dd><Link href={adres({ tab: "", status: "", sayfa: "" })}>{teklifSayisi ?? 0}</Link></dd>
+          <dd><Link href={arsivListeAdresi("proposal")}>{teklifSayisi ?? 0}</Link></dd>
         </div>
         <div className={sozlesmeMi ? "is-active" : undefined}>
           <dt>Sözleşmeler</dt>
-          <dd><Link href={adres({ tab: "sozlesmeler", status: "", sayfa: "" })}>{sozlesmeSayisi ?? 0}</Link></dd>
+          <dd><Link href={arsivListeAdresi("contract")}>{sozlesmeSayisi ?? 0}</Link></dd>
         </div>
         {sozlesmeMi ? <>
           {seritKutusu("İmza bekleyen", grupSayisi("sent"), "sent")}
@@ -246,8 +263,7 @@ export default async function BelgelerSayfasi({ searchParams }: {
             Tümü <small>{tumSayi}</small>
           </Link>
           {/* Durum süzgeci seçimle uygulanıyor; sekme ve arama korunuyor. */}
-          <form action="/panel/documents" className="talep-ara talep-ara--secimli" role="search">
-            {sozlesmeMi ? <input type="hidden" name="tab" value="sozlesmeler" /> : null}
+          <form action={listeAdresi} className="talep-ara talep-ara--secimli" role="search">
             <OtomatikSecim name="status" defaultValue={durum} className="talep-temsilci-sec" label="Durum">
               <option value="">Tüm durumlar</option>
               {sozlesmeMi ? <option value="signed">İmzalı (tümü)</option> : null}
@@ -279,13 +295,12 @@ export default async function BelgelerSayfasi({ searchParams }: {
                   const altMetin = sozlesmeMi
                     ? satir.title || "Konusuz sözleşme"
                     : `${satir.title || "Konusuz teklif"}${satir.revision_no ? ` · R${satir.revision_no}` : ""}`;
-                  const tur = sozlesmeMi ? "contract" : "proposal";
-                  return (
+                                    return (
                     <tr key={satir.id}>
                       {/* Satırın tamamı bu bağlantıyla tıklanır (kayit-detay.css, ilk hücre);
                           belgenin yaşam döngüsü sayfası açılır. */}
                       <td data-label="Belge">
-                        <Link className="crm-row-link" href={`/panel/documents/${tur}/${satir.id}`} aria-label={`${no} belgesini aç`}>
+                        <Link className="crm-row-link" href={arsivBelgeAdresi(belgeTur, satir.id)} aria-label={`${no} belgesini aç`}>
                           <span className="crm-table-title" title={no}>{no}</span>
                           <span className="crm-table-sub" title={altMetin}>{altMetin}</span>
                         </Link>
@@ -297,10 +312,10 @@ export default async function BelgelerSayfasi({ searchParams }: {
                       <td className="crm-table-actions">
                         {/* Önizleme satırda kalıyor: belgeyi görmek en sık yapılan iş,
                             yaşam döngüsü sayfasına uğramayı şart koşmak bir adım fazlaydı. */}
-                        <Link className="panel-secondary" href={`/panel/documents/${tur}/${satir.id}/preview`}>Önizle</Link>
+                        <Link className="panel-secondary" href={arsivBelgeAdresi(belgeTur, satir.id, "preview")}>Önizle</Link>
                       </td>
                       <MobilSatir
-                        href={`/panel/documents/${tur}/${satir.id}`}
+                        href={arsivBelgeAdresi(belgeTur, satir.id)}
                         baslik={satir.customer_name ?? "Müşteri"}
                         durum={{ etiket: grupAdi(grup), ton: grupTonu(grup) }}
                         alt={[altMetin]}

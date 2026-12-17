@@ -1,7 +1,7 @@
 "use client";
 
 type PrintDocumentButtonProps = {
-  /** A4 yazdırma (PDF) rotası: /teklif/<token>/pdf, /sozlesme/<token>/pdf, /panel/documents/<tür>/<id>/pdf */
+  /** A4 yazdırma (PDF) rotası: /teklif/<token>/pdf, /sozlesme/<token>/pdf, /panel/arsiv/<teklifler|sozlesmeler>/<id>/pdf */
   href: string;
   documentType?: "proposal" | "contract";
   /** Yalnızca panelde verilir; oturumlu erişim kaydı için. */

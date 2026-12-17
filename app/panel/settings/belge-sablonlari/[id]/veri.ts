@@ -3,7 +3,7 @@ import { getPanelContext } from "@/lib/panel-context";
 import { kimlikMi } from "@/lib/kimlik";
 import { sablonCoz, type SablonBlogu, type SablonTuru } from "@/lib/belge-sablonu";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { loadPanelDocument, type PanelDocument } from "@/app/panel/documents/[type]/[id]/load";
+import { loadPanelDocument, type PanelDocument } from "@/app/panel/arsiv/[tur]/[id]/load";
 import type { DocumentRow } from "@/app/_components/legal/format";
 
 /*

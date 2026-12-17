@@ -97,7 +97,7 @@ export function osUygulamalari({
 }): OsUygulama[] {
   const bolumErisimi: BolumErisimi = { modules, yetkiler: erisim?.yetkiler ?? new Set(), isPlatformOwner: erisim?.isPlatformOwner };
   const gruplar = resolveNavigationGroups(modules, role, new Set(hiddenModuleKeys ?? []))
-    .filter((grup) => grup.items.length > 0);
+    .filter((grup) => grup.acik);
 
   const uygulamalar: OsUygulama[] = [
     { key: "home", label: "Ana ekran", href: "/panel", ikon: "home", yollar: [] },
@@ -105,13 +105,17 @@ export function osUygulamalari({
   for (const grup of gruplar) {
     /* Analitik yetenekle (os-bolumler.ts analitikGorur): modül ve rol açık olsa da yeteneği olmayana menüde yok. */
     if (grup.key === "analitik" && !analitikGorur(bolumErisimi)) continue;
-    const href = resolveGroupHref(grup);
+    const bolumler = uygulamaBolumleri(grup.key, bolumErisimi);
+    /* Arşiv'in kendi ekranı yok: girdi kişinin erişebildiği İLK alt sayfayı
+       açar; erişebildiği alt sayfa yoksa menüde de yok. */
+    if (grup.key === "documents" && !bolumler.length) continue;
+    const href = grup.key === "documents" ? bolumler[0].href : resolveGroupHref(grup);
     const yollar = [...new Set([
       `/panel/${grup.key}`,
+      ...(grup.key === "documents" ? ["/panel/arsiv"] : []),
       ...grup.items.map((item) => `/panel/${item.code}`),
       ...grup.items.map((item) => `/panel/${normalizeModuleCode(item.code)}`),
     ])];
-    const bolumler = uygulamaBolumleri(grup.key, bolumErisimi);
     uygulamalar.push({ key: grup.key, label: grup.label, href, ikon: GRUP_IKONU[grup.key] ?? "apps", yollar, ...(bolumler.length ? { bolumler } : {}) });
   }
   /*

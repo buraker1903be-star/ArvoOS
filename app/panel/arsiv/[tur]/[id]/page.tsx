@@ -11,6 +11,7 @@ import { cariTaksitSonuclari, taksitDurumu } from "../../../crm/contracts/taksit
 import "../../../crm/crm.css";
 import "../../../crm/kayit-detay/kayit-detay.css";
 import { modulGerekKosullu } from "@/lib/modul-kapisi";
+import { arsivBelgeAdresi, arsivListeAdresi, belgeTuru } from "@/lib/arsiv-adresleri";
 
 /*
   BELGE YAŞAM DÖNGÜSÜ (10.10.2026): panelin kayıt detayı kalıbında.
@@ -61,12 +62,13 @@ type Sozlesme = {
   signed_at: string | null; signed_name: string | null; workflow_id: string | null; payment_plan_id: string | null; due_date: string | null;
 };
 
-export default async function BelgeYasamDongusu({ params }: { params: Promise<{ type: string; id: string }> }) {
-  const { type, id } = await params;
+export default async function BelgeYasamDongusu({ params }: { params: Promise<{ tur: string; id: string }> }) {
+  const { tur, id } = await params;
+  const type = belgeTuru(tur);
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur: Postgres uuid olmayan değeri
      22P02 ile reddediyor ve sayfa onu çökme ekranına çeviriyordu. */
   if (!kimlikMi(id)) notFound();
-  if (!["proposal", "contract"].includes(type)) notFound();
+  if (!type) notFound();
   const sozlesmeMi = type === "contract";
 
   const { supabase, membership, modules } = await getPanelContext();
@@ -153,7 +155,7 @@ export default async function BelgeYasamDongusu({ params }: { params: Promise<{ 
       detail: `${t.proposal_no} · ${para(t.amount, t.currency)}${t.revision_note ? ` · ${t.revision_note}` : ""}`,
       at: t.created_at,
       status: grup === "draft" ? "current" : "complete",
-      href: `/panel/documents/proposal/${t.id}`,
+      href: arsivBelgeAdresi("proposal", t.id),
     });
     if (t.sent_at) olaylar.push({ key: `teklif-gonderim-${t.id}`, title: "Teklif müşteriye gönderildi", detail: t.proposal_no, at: t.sent_at, status: grup === "sent" ? "current" : "complete" });
     if (t.first_viewed_at) olaylar.push({ key: `teklif-goruntu-${t.id}`, title: "Müşteri teklifi açtı", detail: `${t.proposal_no}${t.view_count && t.view_count > 1 ? ` · ${t.view_count} kez görüntülendi` : ""}`, at: t.first_viewed_at, status: "complete" });
@@ -215,14 +217,14 @@ export default async function BelgeYasamDongusu({ params }: { params: Promise<{ 
         <h1>{belgeKonusu}</h1>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-primary" href={`/panel/documents/${type}/${id}/preview`}>Önizle / PDF</Link>
+        <Link className="panel-primary" href={arsivBelgeAdresi(type, id, "preview")}>Önizle / PDF</Link>
         <details className="os-menu talep-menu">
           <summary className="panel-secondary" aria-label="Diğer işlemler">⋯</summary>
           <div className="os-menu-list" role="menu">
             <Link className="os-menu-item" href={sozlesmeMi ? `/panel/crm/contracts/${id}` : `/panel/crm/proposals/${id}`}>{sozlesmeMi ? "Sözleşmeye git" : "Teklife git"}</Link>
-            <Link className="os-menu-item" href={`/panel/documents/${type}/${id}/access-logs`}>Erişim geçmişi</Link>
+            <Link className="os-menu-item" href={arsivBelgeAdresi(type, id, "access-logs")}>Erişim geçmişi</Link>
             {!sozlesmeMi && buTeklif && (buTeklif.revision_no > 0 || teklifler.length > 1) ? <Link className="os-menu-item" href={`/panel/crm/proposals/${id}/revisions`}>Revizyon geçmişi</Link> : null}
-            <Link className="os-menu-item" href="/panel/documents">Belge Merkezi</Link>
+            <Link className="os-menu-item" href={arsivListeAdresi(type)}>{sozlesmeMi ? "Sözleşme arşivi" : "Teklif arşivi"}</Link>
           </div>
         </details>
       </div>
@@ -296,10 +298,10 @@ export default async function BelgeYasamDongusu({ params }: { params: Promise<{ 
           <ul>
             <li><Link href={`/panel/crm/requests/${firsat.id}`}><span className="talep-gecmis-metin"><b>Talep</b><small>{firsat.title}</small></span></Link></li>
             {teklifler.filter((t) => t.id !== id).map((t) => (
-              <li key={t.id}><Link href={`/panel/documents/proposal/${t.id}`}><span className="talep-gecmis-metin"><b>Teklif {t.proposal_no}{t.revision_no ? ` · R${t.revision_no}` : ""}</b><small>{TEKLIF_GRUP_ADLARI[grupOf(t)]} · {para(t.amount, t.currency)}</small></span></Link></li>
+              <li key={t.id}><Link href={arsivBelgeAdresi("proposal", t.id)}><span className="talep-gecmis-metin"><b>Teklif {t.proposal_no}{t.revision_no ? ` · R${t.revision_no}` : ""}</b><small>{TEKLIF_GRUP_ADLARI[grupOf(t)]} · {para(t.amount, t.currency)}</small></span></Link></li>
             ))}
             {sozlesmeler.filter((s) => s.id !== id).map((s) => (
-              <li key={s.id}><Link href={`/panel/documents/contract/${s.id}`}><span className="talep-gecmis-metin"><b>Sözleşme {s.contract_no}</b><small>{para(s.amount, s.currency)}</small></span></Link></li>
+              <li key={s.id}><Link href={arsivBelgeAdresi("contract", s.id)}><span className="talep-gecmis-metin"><b>Sözleşme {s.contract_no}</b><small>{para(s.amount, s.currency)}</small></span></Link></li>
             ))}
             {is ? <li><Link href={`/panel/operations/${is.id}`}><span className="talep-gecmis-metin"><b>İş</b><small>{IS_DURUMU[is.status] ?? is.status}</small></span></Link></li> : null}
           </ul>

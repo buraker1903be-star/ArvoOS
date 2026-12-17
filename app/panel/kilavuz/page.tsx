@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Kullanım kılavuzu", robots: { inde
 export default async function KilavuzSayfasi() {
   const { membership, modules, hiddenModuleKeys, yetkiler, izin } = await getPanelContext();
   const gruplar = resolveNavigationGroups(modules, membership.role, hiddenModuleKeys)
-    .filter((g) => g.items.length > 0)
+    .filter((g) => g.acik)
     .map((g) => g.key);
   const erisim: KilavuzErisimi = {
     uygulamalar: new Set([...gruplar, ...(izin("posta.gor") ? ["posta"] : [])]),

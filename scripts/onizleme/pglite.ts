@@ -1205,7 +1205,11 @@ insert into public.arvo_modules (code, name, description, sort_order, is_active)
   /* İK: personel detayındaki "açık talepler" sayacı ekranda doğrulanabilsin.
      Kapalıyken sayfa modül kapısına yönleniyor ve geliştirme sunucusunda
      istemci Router'ı "Rendered more hooks" ile çöküyor (ayrı iş). */
-  ('hr', 'İnsan Kaynakları', 'Personel', 40, true)
+  ('hr', 'İnsan Kaynakları', 'Personel', 40, true),
+  /* Arşiv (eski Belge Merkezi): canlı katalogda var ve 3 kurumda açık
+     (17.12.2026). Önizleme kataloğunda HİÇ yoktu; menü grubu yalnızca bu
+     koda bakıyordu ve Dokümanlar önizlemede hiç görünmüyordu. */
+  ('documents', 'Belgeler', 'Teklif ve sözleşme arşivi', 45, true)
 on conflict do nothing;
 
 insert into auth.users (id, email) values
@@ -1236,7 +1240,15 @@ update public.organization_licenses
  where organization_id = '${AKADEMIK}';
 
 insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
-select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr')
+select '${AKADEMIK}', code, true, '{}'::jsonb, now() from public.arvo_modules where code in ('crm', 'operations', 'finance', 'hr', 'documents')
+on conflict do nothing;
+
+/* Arşiv'in yetkisiz hesabı (17.12.2026): Emre (Satış Personeli) için kişiye
+   özel "Arşiv" (documents) modül yetkisi kapalı. Kabulde menüde görünmediği
+   ve doğrudan adresin reddedildiği bu hesapla ölçülüyor; aynı roldeki Merve
+   açık kalıyor (kişi düzeyi kural rolü ezmiyor, yalnızca o kişiyi kısıtlıyor). */
+insert into public.member_module_permissions (organization_id, user_id, module_key, can_access, updated_at)
+values ('${AKADEMIK}', '${AKADEMIK_SATIS2}', 'documents', false, now())
 on conflict do nothing;
 
 insert into public.organization_crm_stages (organization_id, code, name, probability, sort_order, is_terminal, is_active) values

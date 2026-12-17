@@ -78,6 +78,7 @@ import { isErisimKipi } from "@/lib/is-takibi";
 import { devirAlanTuruMu, type DevirAlani } from "@/lib/operasyon-devri";
 import { hizmetSablonlariniOku, sozlesmeSorulariniOku } from "@/lib/musteri-sorulari-oku";
 import { SoruGonderCekmecesi, SoruListesi, SoruOzeti } from "../../../components/musteri-sorulari";
+import { arsivBelgeAdresi } from "@/lib/arsiv-adresleri";
 
 /*
   SÖZLEŞME DETAYI (2026-10): talep ve teklif detayıyla aynı üç sütun.
@@ -608,7 +609,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           <PanelModal triggerLabel={locked || !imzayaGonderir ? "Sözleşme maddeleri" : "Sözleşme maddelerini düzenle"} kicker={`SÖZLEŞME · ${no}`} title="Sözleşme maddeleri" description={locked ? "İmzalanan metin; değişiklik ancak ek protokolle." : "Maddeleri yalnızca bu sözleşme için değiştirin; kurum metni değişmez."} triggerClassName="panel-secondary" boy="buyuk">
             <SozlesmeMaddeleri contractId={data.id} duzenlenebilir={!locked && imzayaGonderir} />
           </PanelModal>
-          <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
+          <Link className="panel-secondary" href={arsivBelgeAdresi("contract", data.id, "preview")} target="_blank">Önizle</Link>
         </div>
       </Bolum>
       <Bolum id="musteri-ayrinti" baslik="Müşteri ve fatura bilgileri" simge="kisi">
@@ -815,7 +816,7 @@ export default async function ContractDetailPage({ params, searchParams }: Props
           {isBaglantisi ? <Link className="panel-primary" href={isBaglantisi}>{isKipi === "takip" ? "Operasyon işini takip et" : "İşe git"}</Link>
             : data.workflow_id ? null
             : taslakGonderilebilir ? (shareUrl ? <OlayDugmesi olay={SOZLESME_GONDER_OLAYI}>Müşteriye gönder</OlayDugmesi> : linkOlustur) : null}
-          <Link className="panel-secondary" href={`/panel/documents/contract/${data.id}/preview`} target="_blank">Önizle</Link>
+          <Link className="panel-secondary" href={arsivBelgeAdresi("contract", data.id, "preview")} target="_blank">Önizle</Link>
         </>}
         menu={<KayitMenusu kayit={kayitOzeti} eylemler={menuEylemleri} detayda />}
         uyari={<>

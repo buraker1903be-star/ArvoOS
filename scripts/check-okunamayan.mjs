@@ -63,6 +63,8 @@ const EKRANLAR = [
   "app/panel/operations/isler/is-listesi.tsx",
   "app/panel/operations/ekip/page.tsx",
   "app/panel/operations/arsiv/page.tsx",
+  /* Arşiv (eski Belge Merkezi, 17.12.2026): şerit ve süzgeç sayıları birer sonuç. */
+  "app/panel/arsiv/[tur]/page.tsx",
   "app/panel/finance/page.tsx",
   "app/panel/finance/raporlar/page.tsx",
   "app/panel/hr/page.tsx",

@@ -196,9 +196,9 @@ export const KILAVUZ: KilavuzBolumu[] = [
   },
   {
     id: "belgeler",
-    baslik: "Belge Merkezi",
+    baslik: "Arşiv",
     uygulama: "documents",
-    giris: "Bütün teklif ve sözleşme belgeleri tek listede: hangisi yanıt ya da imza bekliyor, müşteri ne zaman açtı.",
+    giris: "Bütün teklif ve sözleşme belgeleri Arşiv’in iki alt menüsünde (Teklifler, Sözleşmeler): hangisi yanıt ya da imza bekliyor, müşteri ne zaman açtı.",
     konular: [
       {
         id: "belge",
@@ -207,7 +207,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
           "Satırdaki \"Önizle\" belgeyi açar, \"PDF olarak indir\" ile kaydedersiniz. Belge detayında talepten tahsilata bütün süreç ve taksitlerin durumu görünür.",
           "\"Erişim geçmişi\" müşterinin belgeyi ne zaman, hangi cihazdan açtığını, PDF aldığını ve bağlantının ne zaman paylaşıldığını listeler.",
         ],
-        baglanti: { href: "/panel/documents", etiket: "Belge Merkezi" },
+        baglanti: { href: "/panel/arsiv/teklifler", etiket: "Arşiv" },
       },
     ],
   },
