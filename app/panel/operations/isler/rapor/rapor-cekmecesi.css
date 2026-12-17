@@ -1,54 +1,44 @@
-/* RAPOR HAZIRLA ÇEKMECESİ (17.12.2026). Panel tokenları; kontroller ui bileşenlerinden. */
-.panel-root .isr { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
-.panel-root .isr-bolum { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
-.panel-root .isr-bolum-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.panel-root .isr-baslik { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
+/* RAPOR HAZIRLA ÇEKMECESİ (17.12.2026, Excel sürümü). Panel tokenları; kontroller ui bileşenlerinden. */
+.panel-root .isr { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.panel-root .isr-ust { display: flex; flex-direction: column; gap: var(--sp-2); }
+.panel-root .isr-bolum-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
 .panel-root .isr-tumu { display: inline-flex; gap: 4px; }
-.panel-root .isr-donem { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); align-items: start; }
 .panel-root .isr-ipucu { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .panel-root .isr-bos { margin: 0; padding: var(--sp-3); border: 1px dashed var(--line); border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-sm); }
 .panel-root .isr-sayac { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .panel-root .isr-sayac strong { color: var(--ink); font-weight: var(--fw-semibold); }
 .panel-root .isr-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
 .panel-root .isr-cip { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink); }
-.panel-root .isr-liste { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
-.panel-root .isr-liste[aria-busy] { opacity: 0.6; }
-.panel-root .isr-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.panel-root .isr-tablo th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); text-align: left; font-weight: var(--fw-medium); color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.panel-root .isr-liste { max-height: min(62vh, 640px); overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.panel-root .isr-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); table-layout: fixed; }
+.panel-root .isr-tablo th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); text-align: left; font-weight: var(--fw-medium); color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .panel-root .isr-tablo td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
 .panel-root .isr-tablo tr:last-child td { border-bottom: 0; }
-.panel-root .isr-tablo tr:not([data-secili]) td:not(:first-child) { color: var(--muted); text-decoration: line-through; }
-.panel-root .isr-tablo .isr-is { font-weight: var(--fw-medium); overflow-wrap: anywhere; }
-.panel-root .isr-tablo .isr-tarih, .panel-root .isr-tablo .isr-tutar { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.panel-root .isr-tablo .isr-tutar { text-align: right; }
+.panel-root .isr-tablo .isr-sec { width: 44px; }
+.panel-root .isr-tablo th:nth-child(2) { width: 32%; }
+.panel-root .isr-tablo th:nth-child(3) { width: 24%; }
+.panel-root .isr-tablo tr[data-secili] td { background: var(--accent-soft); }
+.panel-root .isr-musteri span { display: block; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.panel-root .isr-musteri small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.panel-root .isr-adim { overflow-wrap: anywhere; }
+/* Not hücresi tablonun en geniş sütunu; kutu hücreye sığsın diye en küçük genişlik sıfır. */
+.panel-root .isr-not { min-width: 0; }
 .panel-root .isr-eylem { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
 .panel-root .isr-uyari, .panel-root .isr-basari { margin: 0; padding: 10px 12px; border-radius: var(--r-md); font-size: var(--fs-sm); }
 .panel-root .isr-uyari { background: var(--danger-soft); color: var(--danger); }
-.panel-root .isr-basari { background: var(--success-soft); color: var(--success); }
+.panel-root .isr-basari { background: var(--success-soft); color: var(--success); overflow-wrap: anywhere; }
 .panel-root .isr-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.panel-root .isr-onizleme { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.panel-root .isr-o-bas small { color: var(--muted); font-size: var(--fs-sm); }
-.panel-root .isr-o-bas h3 { margin: 2px 0 var(--sp-2); font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--ink); }
-.panel-root .isr-o-bas dl, .panel-root .isr-ozet-liste { display: grid; gap: 4px; margin: 0; font-size: var(--fs-sm); }
-.panel-root .isr-o-bas dl > div, .panel-root .isr-ozet-liste > div { display: grid; grid-template-columns: 130px 1fr; gap: var(--sp-2); }
-.panel-root .isr-o-bas dt, .panel-root .isr-ozet-liste dt { color: var(--muted); }
-.panel-root .isr-o-bas dd, .panel-root .isr-ozet-liste dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.panel-root .isr-o-ozet { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); }
-.panel-root .isr-o-ozet > div { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
-.panel-root .isr-o-ozet strong { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--ink); font-variant-numeric: tabular-nums; }
-.panel-root .isr-o-ozet span { font-size: var(--fs-sm); color: var(--muted); }
-.panel-root .isr-o-not h4 { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--ink); }
-.panel-root .isr-o-not p { margin: 0; white-space: pre-wrap; font-size: var(--fs-sm); color: var(--ink); }
-.panel-root .isr-gonderim { display: flex; flex-direction: column; gap: var(--sp-3); }
-.panel-root .isr-ek { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
-.panel-root .isr-ek > span:last-child { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-sm); color: var(--ink); overflow-wrap: anywhere; }
-.panel-root .isr-ek small { color: var(--muted); }
-.panel-root .isr-ek-simge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-micro); font-weight: var(--fw-bold); }
-
+/* Telefonda tablo kartlara döner: müşteri ve adım üstte, not alanı tam genişlik. */
 @media (max-width: 760px) {
-  .panel-root .isr-o-ozet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .panel-root .isr-o-bas dl > div, .panel-root .isr-ozet-liste > div { grid-template-columns: 1fr; gap: 0; }
+  .panel-root .isr-liste { max-height: none; overflow: visible; border: 0; }
+  .panel-root .isr-tablo, .panel-root .isr-tablo tbody { display: block; }
+  .panel-root .isr-tablo thead { display: none; }
+  .panel-root .isr-tablo tr { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 8px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--r-md); }
+  .panel-root .isr-tablo td { padding: 0; border: 0; background: none; }
+  .panel-root .isr-tablo tr[data-secili] { background: var(--accent-soft); }
+  .panel-root .isr-tablo tr[data-secili] td { background: none; }
+  .panel-root .isr-tablo .isr-sec { grid-row: span 3; width: auto; }
+  .panel-root .isr-adim::before { content: "Görev Adımı: "; color: var(--muted); }
   .panel-root .isr-eylem > * { flex: 1 1 auto; }
-  .panel-root .isr-liste { max-height: 50vh; }
 }

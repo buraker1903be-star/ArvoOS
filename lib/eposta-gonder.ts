@@ -42,12 +42,6 @@ export async function epostaGonder(girdi: {
   metin: string;
   html: string;
   yanitAdresi?: string | null;
-  /*
-    EKLER (17.12.2026, iş raporu PDF'i). Resend eki base64 içerikle alır.
-    Ek içeriği günlüğe ya da hata metnine yazılmaz; hata yalnızca
-    sağlayıcının mesajını taşır.
-  */
-  ekler?: readonly { ad: string; tur: string; veri: Buffer }[];
 }): Promise<EpostaSonucu> {
   const anahtar = process.env.RESEND_API_KEY;
   if (!anahtar) return { ok: false, hata: "E-posta gönderimi ayarlı değil (RESEND_API_KEY tanımlı değil)." };
@@ -63,9 +57,8 @@ export async function epostaGonder(girdi: {
         text: girdi.metin,
         html: girdi.html,
         ...(girdi.yanitAdresi ? { reply_to: girdi.yanitAdresi } : {}),
-        ...(girdi.ekler?.length ? { attachments: girdi.ekler.map((e) => ({ filename: e.ad, content: e.veri.toString("base64"), content_type: e.tur })) } : {}),
       }),
-      signal: AbortSignal.timeout(girdi.ekler?.length ? 30_000 : 15_000),
+      signal: AbortSignal.timeout(15_000),
     });
     const govde = (await yanit.json().catch(() => null)) as { id?: string; message?: string } | null;
     if (!yanit.ok) return { ok: false, hata: `E-posta gönderilemedi (${yanit.status}): ${govde?.message ?? "sağlayıcı yanıtı okunamadı"}`.slice(0, 500) };

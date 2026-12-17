@@ -29,8 +29,7 @@ export type AkisPara = {
 
 /* oranlar: sütun genişlik oranları (verilmezse eşit); boy: tablo yazı boyu (verilmezse gövdeden 1 pt küçük).
    İkisi de doçentlik raporu için eklendi (14.12.2026): altı sütunlu dökümde eşit sütun beyanı ezer. */
-/** basTekrar (17.12.2026, iş raporu): tablo sayfaya bölünürse baştaki başlık satırları yeni sayfada yeniden basılır. */
-export type AkisTablo = { tur: "tablo"; satirlar: { bas: boolean; hucreler: Parca[][] }[]; oranlar?: number[]; boy?: number; basTekrar?: boolean };
+export type AkisTablo = { tur: "tablo"; satirlar: { bas: boolean; hucreler: Parca[][] }[]; oranlar?: number[]; boy?: number };
 export type AkisOgesi = AkisPara | AkisTablo;
 
 export type SayfaAyarlari = {

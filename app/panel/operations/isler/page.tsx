@@ -159,10 +159,11 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
             Çekmece adresi değiştirmiyor: süzgeçler ve sayfa yerinde kalıyor; kapanınca
             liste kaydırması geri yazılıyor ve odak bu düğmeye dönüyor (panel-drawer.tsx).
             Eskiden ortada açılan pencereydi, arkadaki liste 10 px bulanıklaşıyordu. */}
-        {/* Rapor Hazırla (17.12.2026): Operasyon'a erişen herkese (personel kendi
-            görebildiği işlerin raporunu hazırlar; kapsam RLS + liste süzgeci,
-            sunucuda yeniden denetlenir). Çekmece listenin süzgeçleriyle açılır;
-            süzgeç değişince key değişir ve çekmece yeni süzgeçle kurulur. */}
+        {/* Rapor Hazırla (17.12.2026): Operasyon'a erişen herkese. Personel görebildiği
+            işlerden seçip satır notuyla Excel indirir (Müşteri · Görev Adımı · Not);
+            her iş sunucuda kurum + RLS ile doğrulanır. Çekmece listenin süzgeçleriyle
+            açılır; süzgeç değişince key değişir ve çekmece yeni süzgeçle kurulur.
+            İçerik yalnızca açıkken çizilir: kapanınca notlar silinir (rapora özel). */}
         <PanelDrawer triggerLabel="Rapor Hazırla" triggerClassName={dugmeSinifi({ tur: "ikincil" })} title="Rapor Hazırla" yerlesim="sag" genis kompakt icerikAcikkenCiz basaridaAcikKal>
           <RaporCekmecesi key={JSON.stringify(parametreler)} suzgec={parametreler} />
         </PanelDrawer>

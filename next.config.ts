@@ -94,9 +94,6 @@ const nextConfig: NextConfig = {
     "/panel/operations/\\[id\\]/teslim-paketi": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
     // Doçentlik antetli raporu aynı yazı tiplerini kullanır (14.12.2026).
     "/panel/docentlik/\\[id\\]/rapor/pdf": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
-    // İş raporu PDF'i (rota + e-posta eki üreten sunucu işlemi İşler sayfasında) aynı yazı tipleri (17.12.2026).
-    "/panel/operations/isler/rapor/pdf": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
-    "/panel/operations/isler": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
   },
   experimental: {
     serverActions: {
