@@ -218,6 +218,12 @@
 .an-ekran--genel .an-trend-cubuk{border-radius:var(--r-xs) var(--r-xs) 0 0;background:color-mix(in srgb,var(--os5-dugme-birincil, var(--primary)) 45%,transparent)}
 .an-ekran--genel .an-trend-cubuklar li:hover .an-trend-cubuk,
 .an-ekran--genel .an-trend-cubuklar li.is-bugun .an-trend-cubuk:not([data-bos]){background:var(--os5-dugme-birincil, var(--primary))}
+/* Alt kartlar dört satırı 1440 × 900'de kesmeden göstersin: satır 30 px, orta sıra biraz daha alçak. */
+@media (min-width:901px){
+  .an-ekran--genel .an-orta{flex-grow:1.1}
+  .an-ekran--genel .an-satir{min-height:30px}
+  .an-ekran--genel .opd-kart5{gap:var(--sp-2)}
+}
 .an-ekran--genel .an-satir::after{background:color-mix(in srgb,var(--os5-dugme-birincil, var(--primary)) 10%,transparent)}
 
 @media (max-width:900px){

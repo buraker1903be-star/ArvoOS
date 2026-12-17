@@ -95,7 +95,8 @@ function DagilimListesi({ bos, satirlar, toplam, ekSutun }: { bos: string; satir
   Değişim önceki AYNI UZUNLUKTAKİ dönemle; önceki dönem boşsa yüzde
   yazılmıyor (sıfırdan büyümenin yüzdesi yok).
 */
-export type OzetKutusu = { etiket: string; deger: string; degisimYuzde?: number | null; alt?: string; ton?: "success" };
+/** alt: bağlam satırları; birden çoksa her biri kendi satırında (tek satıra sıkışıp "…" ile kesilmesin). */
+export type OzetKutusu = { etiket: string; deger: string; degisimYuzde?: number | null; alt?: string[]; ton?: "success" };
 export function OzetSeridi({ etiket, kutular }: { etiket: string; kutular: OzetKutusu[] }) {
   return (
     <section className="panel-card an-ozet" aria-label={etiket}>
@@ -110,7 +111,7 @@ export function OzetSeridi({ etiket, kutular }: { etiket: string; kutular: OzetK
                   : `${k.degisimYuzde > 0 ? "▲" : k.degisimYuzde < 0 ? "▼" : "•"} %${Math.abs(k.degisimYuzde)} önceki döneme göre`}
               </dd>
             ) : null}
-            {k.alt ? <dd className="an-ozet-alt">{k.alt}</dd> : null}
+            {k.alt?.map((a) => <dd key={a} className="an-ozet-alt">{a}</dd>)}
           </div>
         ))}
       </dl>

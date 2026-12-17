@@ -103,9 +103,9 @@ export default async function AnalitikGenelBakis({ searchParams }: { searchParam
 
       <OzetSeridi etiket={`Son ${gun} gün`} kutular={[
         { etiket: "Ziyaretçi", deger: sayiYaz(ozet.ziyaretci), degisimYuzde: degisim(ozet.ziyaretci, onceki.ziyaretci) },
-        { etiket: "Sayfa görüntüleme", deger: sayiYaz(ozet.sayfa), degisimYuzde: degisim(ozet.sayfa, onceki.sayfa), alt: `ziyaret başına ${sayfaBasina} sayfa` },
+        { etiket: "Sayfa görüntüleme", deger: sayiYaz(ozet.sayfa), degisimYuzde: degisim(ozet.sayfa, onceki.sayfa), alt: [`ziyaret başına ${sayfaBasina} sayfa`] },
         { etiket: "Form gönderimi", deger: sayiYaz(ozet.form), degisimYuzde: degisim(ozet.form, onceki.form), ton: ozet.form ? "success" : undefined },
-        { etiket: "Dönüşüm oranı", deger: yuzde(ozet.formZiyaretci, ozet.ziyaretci), alt: `formu dolduran ziyaretçi · tek sayfada çıkan ${yuzde(ozet.tekSayfa, ozet.ziyaretci)}` },
+        { etiket: "Dönüşüm oranı", deger: yuzde(ozet.formZiyaretci, ozet.ziyaretci), alt: ["formu dolduran ziyaretçi", `tek sayfada çıkan ${yuzde(ozet.tekSayfa, ozet.ziyaretci)}`] },
       ]} />
 
       <section className="an-orta" aria-label="Trend ve kaynaklar">
@@ -114,7 +114,7 @@ export default async function AnalitikGenelBakis({ searchParams }: { searchParam
           eylem={<span className="an-lejant"><i aria-hidden="true" />Form gönderilen gün</span>}>
           <TrendGrafigi gunler={gunler} enCok={enCok} />
         </Kart>
-        <DagilimKarti baslik="Kaynaklar" alt="Nereden geldi · formu dolduran" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" sinir={6}
+        <DagilimKarti baslik="Kaynaklar" alt="Nereden geldi" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" sinir={6}
           satirlar={kaynakSatirlari}
           ayrinti={<>
             <DagilimBolumu baslik="Kaynaklar" alt="Ziyaretçi nereden geldi · formu dolduran ve oranı" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" satirlar={kaynakSatirlari} />
