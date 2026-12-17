@@ -187,24 +187,26 @@ export async function oncelikTakipleri(context: PanelContext, simdi: Date, { sat
   const an = simdi.toISOString();
   const gunSonu = bugununSonu(simdi).toISOString();
   const haftaSonu = haftaninSonu(simdi).toISOString();
-  const temel = (sayim = false) => {
-    let q = sayim
-      ? supabase.from("crm_appointments").select("id", { count: "exact", head: true })
-      : supabase.from("crm_appointments").select(SUTUNLAR);
+  /*
+    LİSTE VE SAYI AYNI İSTEKTE (17.12.2026, performans turu 4). Eskiden her
+    sekmenin listesi ve toplamı iki ayrı istekti (Ana Ekran'da
+    crm_appointments × 6); `count: "exact"` toplamı listeyle aynı süzgeçten,
+    limitten bağımsız döndürür (Content-Range). Sayı yine listenin kendi
+    süzgecinden geliyor, yalnızca istek sayısı yarıya indi.
+  */
+  const temel = () => {
+    let q = supabase.from("crm_appointments").select(SUTUNLAR, { count: "exact" });
     q = q.eq("organization_id", orgId).eq("status", "planned");
     if (kapsam) q = q.eq("employee_id", kapsam);
     return q;
   };
   /* Geciken en eskisi üstte (en çok bekleyen); Bugün ve Bu hafta en yakını üstte. Hepsi artan zaman. */
-  const [bugun, bugunSayi, geciken, gecikenSayi, hafta, haftaSayi] = await Promise.all([
+  const [bugun, geciken, hafta] = await Promise.all([
     temel().gte("starts_at", an).lt("starts_at", gunSonu).order("starts_at", { ascending: true }).limit(satir),
-    temel(true).gte("starts_at", an).lt("starts_at", gunSonu),
     temel().lt("starts_at", an).order("starts_at", { ascending: true }).limit(satir),
-    temel(true).lt("starts_at", an),
     temel().gte("starts_at", an).lt("starts_at", haftaSonu).order("starts_at", { ascending: true }).limit(satir),
-    temel(true).gte("starts_at", an).lt("starts_at", haftaSonu),
   ]);
-  const hata = bugun.error ?? bugunSayi.error ?? geciken.error ?? gecikenSayi.error ?? hafta.error ?? haftaSayi.error;
+  const hata = bugun.error ?? geciken.error ?? hafta.error;
   if (hata) throw new Error("Takipler okunamadı: " + hata.message);
 
   const hepsi = [...(bugun.data ?? []), ...(geciken.data ?? []), ...(hafta.data ?? [])] as Takip[];
@@ -239,8 +241,8 @@ export async function oncelikTakipleri(context: PanelContext, simdi: Date, { sat
     return { ...t, kayit_turu: tur, musteri: firsat?.customer_name || t.contact_name, kayitBasligi, kayitDurumu };
   };
   return {
-    bugun: { takipler: ((bugun.data ?? []) as Takip[]).map(zenginlestir), toplam: bugunSayi.count ?? 0 },
-    geciken: { takipler: ((geciken.data ?? []) as Takip[]).map(zenginlestir), toplam: gecikenSayi.count ?? 0 },
-    hafta: { takipler: ((hafta.data ?? []) as Takip[]).map(zenginlestir), toplam: haftaSayi.count ?? 0 },
+    bugun: { takipler: ((bugun.data ?? []) as Takip[]).map(zenginlestir), toplam: bugun.count ?? 0 },
+    geciken: { takipler: ((geciken.data ?? []) as Takip[]).map(zenginlestir), toplam: geciken.count ?? 0 },
+    hafta: { takipler: ((hafta.data ?? []) as Takip[]).map(zenginlestir), toplam: hafta.count ?? 0 },
   };
 }
