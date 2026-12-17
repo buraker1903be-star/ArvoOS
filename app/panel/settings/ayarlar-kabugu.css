@@ -6,22 +6,25 @@
   formda gezinme kaybolmuyor, iki ayrı kaydırma da olmuyor.
 */
 .ayar-merkez{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
-.ayar-merkez-bas{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+/* Başlık solda menüyle, arama sağda içerik sütununun sağ kenarıyla hizalı; aynı satırda dikey ortalı. */
+.ayar-merkez-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
 .ayar-merkez-baslik h1{margin:0;color:var(--ink);font-size:24px;font-weight:700;letter-spacing:-.01em}
 .ayar-merkez-baslik p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
 
-.ayar-arama{position:relative;display:flex;align-items:center;gap:8px;width:min(340px,100%);min-height:var(--os5-kontrol-h,38px);padding:0 10px 0 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,var(--r-md));background:var(--os5-kontrol-zemin,var(--surface));color:var(--muted)}
-.ayar-arama:focus-within{border-color:var(--accent);box-shadow:var(--shadow-glow)}
-.ayar-arama input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px}
-.ayar-arama input::-webkit-search-cancel-button{display:none}
-.ayar-arama kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:var(--r-xs);background:var(--surface-2);color:var(--muted);font:600 11.5px/1 var(--font-body)}
-.ayar-arama-sonuc{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;margin:0;padding:6px;list-style:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-md,0 12px 32px rgb(0 0 0/.14));max-height:min(60vh,420px);overflow:auto}
-.ayar-arama-sonuc li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-md);cursor:pointer}
-.ayar-arama-sonuc li b{color:var(--ink);font-size:13.5px;font-weight:600}
-.ayar-arama-sonuc li small{color:var(--muted);font-size:12px}
-.ayar-arama-sonuc li.is-active{background:var(--accent-soft)}
-.ayar-arama-sonuc li.is-active b{color:var(--accent-strong)}
-.ayar-arama-sonuc .ayar-arama-bos{cursor:default;color:var(--muted);font-size:13px}
+/*
+  ARAMA (17.12.2026): kutu panelin ortak AramaKutusu'su (components/ui);
+  burada yalnızca genişlik ve sonuç listesi. Sonuçlar ayar başlığı altında
+  gruplu. Eskiden .ayar-arama kendi çerçevesini çiziyordu ve panelin genel
+  girdi kuralı içteki kutuya ikinci bir çerçeve ekliyordu (iç içe iki kutu).
+*/
+.ayar-arama{position:relative;flex:0 1 420px;min-width:260px}
+.ayar-arama-sonuc{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;display:flex;flex-direction:column;gap:2px;margin:0;padding:6px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-md,0 12px 32px rgb(0 0 0/.14));max-height:min(60vh,440px);overflow:auto}
+.ayar-arama-grup{display:flex;flex-direction:column}
+.ayar-arama-grup+.ayar-arama-grup{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.ayar-arama-grup-ad{padding:6px 10px 4px;color:var(--muted);font-size:12px;font-weight:600}
+.ayar-arama-oge{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:var(--r-md);color:var(--ink);font-size:13.5px;font-weight:500;cursor:pointer}
+.ayar-arama-oge.is-active{background:var(--accent-soft);color:var(--accent-strong)}
+.ayar-arama-bos{padding:10px;color:var(--muted);font-size:13px}
 
 .ayar-merkez-govde{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--sp-4);align-items:start}
 .ayar-merkez-menu{position:sticky;top:var(--sp-2);display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-xs)}
@@ -51,14 +54,10 @@
   .ayar-merkez-menu{position:static;flex-direction:row;padding:4px;overflow-x:auto;scrollbar-width:none}
   .ayar-merkez-menu::-webkit-scrollbar{display:none}
   .ayar-merkez-menu a{flex:none;min-height:36px;white-space:nowrap}
-  .ayar-arama{width:100%}
-  .ayar-arama kbd{display:none}
+  .ayar-arama{flex:1 1 100%;min-width:0}
 }
 @media (prefers-reduced-motion:no-preference){
   .ayar-merkez-menu a,.ayar-alt-sekmeler a{transition:background-color .15s,color .15s}
 }
 .ayar-salt-okunur{display:flex;justify-content:flex-end}
 .ayar-aciklama{margin:0;color:var(--muted);font-size:13.5px}
-/* Panelin genel girdi kuralı (kenarlık, iç boşluk, zemin) aramanın içindeki kutuyu ikinci bir çerçeveyle çiziyordu; çerçeve dıştaki .ayar-arama. */
-.panel-root .ayar-merkez .ayar-arama input{width:auto;height:auto;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0}
-.panel-root .ayar-merkez .ayar-arama input:is(:focus,:focus-visible){outline:0;box-shadow:none;border:0}

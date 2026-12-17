@@ -164,7 +164,6 @@ describe("modül kapısı (panel yerleşimi)", () => {
       "app/panel/operations/arsiv/page.tsx": "/panel/operations/arsiv",
       "app/panel/operations/[id]/page.tsx": `/panel/operations/${U}`,
       "app/panel/operations/isler/is-listesi.tsx": "/panel/operations/isler",
-      "app/panel/operations/pano/page.tsx": "/panel/operations/pano",
       "app/panel/operations/takvim/page.tsx": "/panel/operations/takvim",
       "app/panel/operations/ekip/page.tsx": "/panel/operations/ekip",
       "app/panel/analitik/layout.tsx": "/panel/analitik",

@@ -61,7 +61,9 @@ export function crmBolumleri(): Bolum[] {
   ];
 }
 
-/* Operasyon menüsü üç öğe: Genel Bakış → İşler → Pano (06.12.2026).
+/* Operasyon menüsü iki öğe: Genel Bakış → İşler (17.12.2026; Pano
+   kaldırıldı, eski adresi İşler'e yönlenir — next.config.ts). Eskiden
+   üç öğeydi: Genel Bakış → İşler → Pano (06.12.2026).
    Takvim ve Ekip Yükü menüden çıktı; Arşiv'e İşler başlığındaki
    "Arşiv (n)" düğmesinden gidiliyor; adım şablonları Ayarlar →
    Operasyon → Adım şablonları altında (eski adres oraya yönleniyor).
@@ -71,7 +73,6 @@ export function operasyonBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/operations", label: "Genel Bakış" },
     { key: "is-akisi", href: "/panel/operations/isler", label: "İşler" },
-    { key: "pano", href: "/panel/operations/pano", label: "Pano" },
   ];
 }
 

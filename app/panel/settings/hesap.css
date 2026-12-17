@@ -4,9 +4,21 @@
   ve seçenek düğmeleri. Kontrollerin boyu, köşesi ve odağı ortak
   bileşenlerden (--os5-kontrol-*); burada yalnız yerleşim.
 */
-.hsp{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0;max-width:880px}
+/*
+  Genişlik (17.12.2026): kart yığını içerik sütununun TAMAMINI kullanır.
+  Eskiden 880 px'e sınırlıydı: kartların sağ kenarı üstteki aramanın sağ
+  kenarıyla hizalanmıyor, geniş ekranda sağda boş bir şerit kalıyordu.
+  Form alanları kendi ızgarasında (auto-fit) geniş ekranda yan yana dizilir.
+*/
+.hsp{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
 .hsp-bas{display:flex;flex-direction:column;gap:var(--sp-1)}
-.hsp-bas h2{margin:0;font-size:var(--fs-lg);color:var(--ink)}
+.hsp-bas h2{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);line-height:1.3;letter-spacing:-.005em;color:var(--ink)}
+/* Aramadan gelinen kart (#hsp-…) üst çubuğun altında kalmasın ve kısa süre vurgulansın. */
+.hsp [id^="hsp-"]{scroll-margin-top:72px}
+@media (prefers-reduced-motion:no-preference){
+  .hsp [id^="hsp-"]:target{animation:hsp-hedef 1.8s ease-out}
+}
+@keyframes hsp-hedef{0%,40%{box-shadow:0 0 0 2px var(--accent)}100%{box-shadow:0 0 0 2px transparent}}
 .hsp-bas p,.hsp-not{margin:0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
 .hsp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-3);align-items:start}
 .hsp-eylem{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2)}

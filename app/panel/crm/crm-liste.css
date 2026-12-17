@@ -349,7 +349,7 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
 /* Arama kalan yeri alıyor (esas boy 0): seçici seçili adı tam gösterecek genişlikte kalsın, "Tüm temsilci…" diye kesilmesin.
    Etiketi gizli alan (os5-alan--satir) display: contents; esneyen kutu doğrudan girdi. */
 .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { flex: 0 0 200px; min-width: 0; }
-.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac .os5-girdi { flex: 1 1 0; width: auto; min-width: 0; }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { flex: 1 1 0; width: auto; min-width: 0; }
 @media (max-width: 760px) {
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac {
     display: grid;
@@ -357,7 +357,7 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
     flex: 1 1 100%;
     margin-left: 0;
   }
-  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac .os5-girdi { order: -1; width: 100%; }
+  .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { order: -1; width: 100%; }
   .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-temsilci { width: 100%; min-width: 0; }
 }
 
@@ -368,7 +368,7 @@ html[data-theme="dark"] .panel-root.os-yanli main.talepler .talep-ara :is(input,
   seçici varsa kutu içeriği kadar genişler, arama kalan yeri alır.
 */
 .panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) { flex: 1 1 auto; }
-.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .os5-girdi { min-width: 180px; }
+.panel-root.os-yanli main.talepler .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { min-width: 180px; }
 
 /* Liste süzgecinin sekmeleri (10.12.2026): görünüm ortak sekme bileşeninde (os5-bilesenler.css); burada yalnızca satırdaki yeri. */
 .liste-suzgec > .liste-suzgec-sekmeler { flex: 0 1 auto; }

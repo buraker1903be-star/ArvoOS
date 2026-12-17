@@ -275,13 +275,6 @@ export const KILAVUZ: KilavuzBolumu[] = [
         ],
       },
       {
-        id: "pano",
-        baslik: "Pano (sürükle-bırak)",
-        metin: ["Her sütun bir aşamadır; kartı sürükleyerek işi ilerletirsiniz. İleri bir sütuna bırakmak aradaki aşamaları da kapatır, sürüklerken kaç aşamanın kapanacağı yazar. Telefonda kartın \"Tamamla\" ve \"←\" düğmeleri kullanılır."],
-        notlar: ["Kartı yalnızca yöneticiler ve işin sorumlusu taşıyabilir."],
-        baglanti: { href: "/panel/operations/pano", etiket: "Pano" },
-      },
-      {
         id: "arsiv",
         baslik: "Arşiv",
         metin: ["Yalnızca \"Tamamlandı\" durumundaki iş arşivlenir (iş detayı menüsü → \"Arşivle\"). Arşivdeki iş aktif listelerde görünmez ve değiştirilemez; \"Arşivden çıkar\" ile geri gelir. Arşive İşler ekranının başlığındaki \"Arşiv\" düğmesinden ulaşılır."],

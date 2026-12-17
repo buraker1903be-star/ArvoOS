@@ -130,7 +130,6 @@ export default async function EkipYukuPage() {
       </div>
       <div className="talep-bas-eylem">
         <Link className="panel-secondary" href={ISLER}>Tüm işler</Link>
-        <Link className="panel-secondary" href="/panel/operations/pano">Pano</Link>
       </div>
     </header>
 

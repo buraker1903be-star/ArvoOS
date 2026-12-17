@@ -35,12 +35,11 @@ describe("operasyon termini tek kaynakta", () => {
     assert.deepEqual(dueBadge("2026-09-01", BUGUN, "archived"), { tone: "success", label: "Tamamlandı", late: false });
   });
 
-  test("dört ekran da bu fonksiyonu çağırıyor", () => {
+  test("üç ekran da bu fonksiyonu çağırıyor (Pano 17.12.2026 kaldırıldı)", () => {
     const ekranlar = [
       "app/panel/operations/page.tsx",
       "app/panel/operations/isler/is-listesi.tsx", // 08.12.2026'dan beri satırlar burada çiziliyor
       "app/panel/operations/[id]/page.tsx",
-      "app/panel/operations/pano/pano-tahtasi.tsx",
     ];
     for (const ekran of ekranlar) {
       assert.match(fs.readFileSync(kok(ekran), "utf8"), /dueBadge\s*\(/, `${ekran} dueBadge çağırmalı`);

@@ -88,6 +88,16 @@ export const ETIKETLER_EN: Readonly<Record<string, string>> = {
   "Analitik Kurulumu": "Analytics Setup",
   "Siteler ve takip kodu": "Sites and tracking code",
   "Teklif ve sözleşme şablonları": "Proposal and contract templates",
+  // Hesabım / Güvenlik / Tercihler içindeki tek tek ayarlar (arama sonuçları)
+  "Profil bilgileri": "Profile details",
+  "Parola değiştir": "Change password",
+  "İki adımlı doğrulama (2FA)": "Two-step verification (2FA)",
+  "Açık oturumlar": "Open sessions",
+  "Kurtarma kodları": "Recovery codes",
+  "Tema": "Theme",
+  "Dil": "Language",
+  "Tablo görünümü": "Table view",
+  "Bildirim tercihleri": "Notification preferences",
   // Ayar başlıklarının açıklamaları (arama sonuçları ve özet)
   "Dikkat gerektiren ayarlar ve son değişiklikler": "Settings that need attention and recent changes",
   "Kurum bilgileri, resmi bilgiler, kurumsal kimlik ve alan adı": "Organisation details, legal details, brand identity and domain",

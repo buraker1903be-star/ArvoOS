@@ -55,12 +55,13 @@ test("kayıt adresi", () => {
 /* 02.12.2026: Takvim CRM navigasyonundan çıktı (takip kaydın üstünde).
    06.12.2026: Operasyon menüsü üç öğe — Takvim, Ekip Yükü, Arşiv ve Adım Şablonu çıktı
    (Arşiv İşler'deki düğmeden, şablonlar Ayarlar'dan). Ekip yükü yetkisi olan da görmüyor. */
-test("CRM bölümlerinde Takvim yok; Operasyon yalnızca Genel Bakış → İşler → Pano", async () => {
+/* 17.12.2026: Pano menüden kalktı (eski adres İşler'e yönlenir, next.config.ts). */
+test("CRM bölümlerinde Takvim yok; Operasyon yalnızca Genel Bakış → İşler", async () => {
   const { crmBolumleri, operasyonBolumleri } = await import("../../app/panel/os/os-bolumler");
   assert.ok(!crmBolumleri().some((b) => b.key === "takvim" || b.href.includes("takvim")));
-  assert.deepEqual(operasyonBolumleri().map((b) => b.label), ["Genel Bakış", "İşler", "Pano"]);
+  assert.deepEqual(operasyonBolumleri().map((b) => b.label), ["Genel Bakış", "İşler"]);
   const { uygulamaBolumleri } = await import("../../app/panel/os/os-bolumler");
-  assert.deepEqual(uygulamaBolumleri("operations", { modules: [], yetkiler: new Set(["operations.ekip.gor", "operations.sablon.yonet"]) }).map((b) => b.href), ["/panel/operations", "/panel/operations/isler", "/panel/operations/pano"]);
+  assert.deepEqual(uygulamaBolumleri("operations", { modules: [], yetkiler: new Set(["operations.ekip.gor", "operations.sablon.yonet"]) }).map((b) => b.href), ["/panel/operations", "/panel/operations/isler"]);
 });
 
 /* 02.12.2026: Ctrl+K sayfaları bölümlerden besleniyor; CRM takvimi orada da yok, operasyonun takvimi var. */

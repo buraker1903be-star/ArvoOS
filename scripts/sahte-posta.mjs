@@ -15,6 +15,7 @@
   node scripts/sahte-posta.mjs [--port=3129]
 */
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 
 const bayrak = (ad, v) => {
   const e = process.argv.slice(2).find((x) => x.startsWith(`--${ad}=`));
@@ -43,7 +44,14 @@ const sunucu = createServer(async (istek, yanit) => {
     yanit.end(JSON.stringify(govde));
   };
   try {
-    if (yol === "/__kayit" && istek.method === "GET") return cevap(200, { kayit, dusenDesen });
+    if (yol === "/__kayit" && istek.method === "GET") return cevap(200, { kayit: kayit.map((k) => ({ ...k, ekler: (k.ekler ?? []).map((e) => ({ ad: e.ad, tur: e.tur, boyut: e.boyut, sha256: e.sha256 })) })), dusenDesen });
+    if (yol === "/__ek" && istek.method === "GET") {
+      const q = new URL(istek.url, "http://localhost").searchParams;
+      const ek = kayit[Number(q.get("mektup"))]?.ekler?.[Number(q.get("ek") ?? 0)];
+      if (!ek) return cevap(404, { message: "ek yok" });
+      yanit.writeHead(200, { "Content-Type": ek.tur || "application/octet-stream" });
+      return yanit.end(ek.veri);
+    }
     if (yol === "/__sifirla" && istek.method === "POST") { kayit.length = 0; return cevap(200, { ok: true }); }
     if (yol === "/__ayar" && istek.method === "POST") {
       const g = await govdeOku(istek);
@@ -54,7 +62,12 @@ const sunucu = createServer(async (istek, yanit) => {
       const g = await govdeOku(istek);
       const kime = [].concat(g?.to ?? []);
       if (dusurulurMu(kime)) return cevap(500, { message: "sahte sağlayıcı: geçici hata" });
-      kayit.push({ kime, konu: g?.konu ?? g?.subject ?? "", an: new Date().toISOString() });
+      /* Ekler (17.12.2026, iş raporu kabulü): adı, türü, boyu ve SHA-256'sı kayıtta; içerik /__ek'ten iner. */
+      const ekler = [].concat(g?.attachments ?? []).map((e) => {
+        const veri = Buffer.from(String(e?.content ?? ""), "base64");
+        return { ad: e?.filename ?? "", tur: e?.content_type ?? "", boyut: veri.length, sha256: createHash("sha256").update(veri).digest("hex"), veri };
+      });
+      kayit.push({ kime, konu: g?.konu ?? g?.subject ?? "", metin: g?.text ?? "", yanitAdresi: g?.reply_to ?? null, gonderen: g?.from ?? "", ekler, an: new Date().toISOString() });
       return cevap(200, { id: `sahte-${kayit.length}` });
     }
     if (yol === "/emails/batch" && istek.method === "POST") {

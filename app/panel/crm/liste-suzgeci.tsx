@@ -1,6 +1,6 @@
 import Form from "next/form";
 import { SekmeBaglantilari } from "../components/ui/sekme-baglantilari";
-import { DugmeBaglanti, Girdi, Secici, type SeciciSecenek } from "../components/ui";
+import { AramaKutusu, DugmeBaglanti, Secici, type SeciciSecenek } from "../components/ui";
 import "../components/ui/os5-bilesenler.css";
 import "./crm-liste.css";
 
@@ -72,7 +72,8 @@ export function ListeSuzgeci({
         {gizli.map(([ad, deger]) => <input key={ad} type="hidden" name={ad} value={deger} />)}
         {ekSecimler.map((x) => <Secici key={x.ad} name={x.ad} deger={x.deger} secenekler={x.secenekler} etiket={x.etiket} otomatikGonder className="liste-suzgec-temsilci" />)}
         {temsilci ? <Secici name={temsilci.ad ?? "temsilci"} deger={temsilci.deger} secenekler={temsilci.secenekler} etiket={temsilci.etiket ?? "Satış temsilcisi"} otomatikGonder className="liste-suzgec-temsilci" /> : null}
-        {arama ? <Girdi etiket={arama.etiket} etiketGizli name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} enterKeyHint="search" /> : null}
+        {/* Arama panelin ortak kutusu (17.12.2026, AramaKutusu): simge ve temizle içinde; temizle dolu açılmış listeyi aramasız hâline gönderir. */}
+        {arama ? <AramaKutusu key={arama.deger} etiket={arama.etiket} name={arama.ad} defaultValue={arama.deger} placeholder={arama.ipucu} /> : null}
         {temizle ? <DugmeBaglanti tur="ikincil" href={temizle} className="liste-suzgec-temizle">Filtreleri temizle</DugmeBaglanti> : null}
       </Form>
     </div>

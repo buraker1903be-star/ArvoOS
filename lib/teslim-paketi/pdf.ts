@@ -220,10 +220,22 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
       kel[0] === "kesme" ? 0 : (kel as Kutu[]).reduce((tt, k) => tt + k.en, 0)))) + bosluk * 2 + 0.5);
     const enler = sutunEnleri(oranlar.map((o) => (toplam * o) / oranToplami), enAz, toplam);
     const xler = enler.map((_, i) => sol + enler.slice(0, i).reduce((a, b) => a + b, 0));
-    for (const [sira, satir] of t.satirlar.entries()) {
+    /*
+      BAŞLIK TEKRARI (17.12.2026, iş raporu). Çok sayfalı tabloda ikinci
+      sayfadan sonra sütunların ne olduğu görünmüyordu. basTekrar verilirse
+      tablonun başındaki başlık satırları her yeni sayfada önce basılır.
+      Başlık satırı da kendi başına sayfa sonuna düşmez: başlık + ilk veri
+      satırı sığmıyorsa ikisi birlikte yeni sayfaya geçer.
+    */
+    const basSayisi = t.basTekrar ? t.satirlar.findIndex((s) => !s.bas) : 0;
+    const olcu = t.satirlar.map((_, sira) => {
       const hucreSatirlari = kutulu[sira].map((kel, i) => satirla(kel, enler[i] - bosluk * 2, boy));
-      const yukseklik = Math.max(...hucreSatirlari.map((ss) => ss.reduce((tt, s) => tt + s.yukseklik, 0))) + bosluk * 2;
-      if (y - yukseklik < alt && y < ust) yeniSayfa();
+      return { hucreSatirlari, yukseklik: Math.max(...hucreSatirlari.map((ss) => ss.reduce((tt, s) => tt + s.yukseklik, 0))) + bosluk * 2 };
+    });
+    const basYuksekligi = basSayisi > 0 ? olcu.slice(0, basSayisi).reduce((a, o) => a + o.yukseklik, 0) : 0;
+    const satirCiz = (sira: number) => {
+      const satir = t.satirlar[sira];
+      const { hucreSatirlari, yukseklik } = olcu[sira];
       hucreSatirlari.forEach((ss, i) => {
         const x0 = xler[i];
         sayfa.push(`0.6 w ${satir.bas ? "0.94 g " : ""}${sayi(x0)} ${sayi(y - yukseklik)} ${sayi(enler[i])} ${sayi(yukseklik)} re ${satir.bas ? "B 0 g" : "S"}`);
@@ -235,6 +247,17 @@ export function pdfUret(akis: AkisOgesi[], ayar: SayfaAyarlari, yt: PdfYaziTiple
         }
       });
       y -= yukseklik;
+    };
+    for (let sira = 0; sira < t.satirlar.length; sira++) {
+      const { yukseklik } = olcu[sira];
+      const basta = sira < basSayisi;
+      /* Tekrarlanan başlığın altına en az bir veri satırı sığmalı. */
+      const gereken = basta && sira === basSayisi - 1 && olcu[sira + 1] ? yukseklik + olcu[sira + 1].yukseklik : yukseklik;
+      if (y - gereken < alt && y < ust) {
+        yeniSayfa();
+        if (basSayisi > 0 && !basta && y - basYuksekligi - yukseklik >= alt) for (let b = 0; b < basSayisi; b++) satirCiz(b);
+      }
+      satirCiz(sira);
     }
     y -= GOVDE * 0.8;
   };

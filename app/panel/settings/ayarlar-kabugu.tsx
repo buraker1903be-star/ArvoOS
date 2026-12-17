@@ -3,8 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ayarAra, etkinAyarBolumu, type AyarAltBolum, type AyarAramaGirdisi, type AyarBolumu } from "@/lib/ayarlar-gezinme";
+import { ayarAra, ayarAramaGruplari, etkinAyarBolumu, type AyarAltBolum, type AyarAramaGirdisi, type AyarBolumu } from "@/lib/ayarlar-gezinme";
 import { StgIcon } from "./settings-ui";
+import { AramaKutusu } from "../components/ui/arama-kutusu";
 import { useT } from "../os/dil-baglami";
 import "./ayarlar-kabugu.css";
 
@@ -66,7 +67,14 @@ export function AyarlarKabugu({ bolumler, aramaGirdileri, children }: { bolumler
   Ayar araması: yalnızca kişinin erişebildiği ekranlar (girdiler sunucuda
   süzüldü). "/" kısayolu kutuya odaklar — Ctrl+K panelin genel araması
   olarak kalıyor, ikisi çakışmasın. Ok tuşları ve Enter ile seçilir,
-  Escape kapatır. Sonuçlar listbox: ekran okuyucu etkin seçeneği duyar.
+  Escape önce listeyi kapatır, ikinci Escape kutuyu boşaltır. Sonuçlar
+  listbox: ekran okuyucu etkin seçeneği duyar.
+
+  17.12.2026: kutu panelin ortak AramaKutusu'su (tek çerçeve, simge,
+  temizle, odak halkası); eskiden kendi çerçevesinin içinde panelin genel
+  girdi kuralıyla çizilen ikinci bir kutu vardı. Sonuçlar ayar başlığı
+  altında gruplu (Hesabım, Güvenlik, Tercihler, kurum ayarları); arama
+  Türkçe ve İngilizce karşılıklarla eşleşir (lib/ayarlar-gezinme.ts).
 */
 function AyarArama({ girdiler }: { girdiler: AyarAramaGirdisi[] }) {
   const [sorgu, setSorgu] = useState("");
@@ -76,9 +84,7 @@ function AyarArama({ girdiler }: { girdiler: AyarAramaGirdisi[] }) {
   const router = useRouter();
   const kimlik = useId();
   const { t, e: et } = useT();
-  // "Ayarlar › Kurum ve Marka" yolunun her parçası ayrı ad.
-  const yolCevir = (yol: string) => yol.split(" › ").map(et).join(" › ");
-  const sonuclar = useMemo(() => ayarAra(girdiler, sorgu), [girdiler, sorgu]);
+  const { gruplar, sirali } = useMemo(() => ayarAramaGruplari(ayarAra(girdiler, sorgu)), [girdiler, sorgu]);
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -100,42 +106,51 @@ function AyarArama({ girdiler }: { girdiler: AyarAramaGirdisi[] }) {
   };
 
   const gorunur = acik && sorgu.trim().length > 0;
+  let sira = -1;
   return (
     <div className="ayar-arama" role="search">
-      <StgIcon name="search" size={16} />
-      <input
-        ref={kutu}
-        type="search"
-        value={sorgu}
+      <AramaKutusu
+        girdiRef={kutu}
+        etiket={t({ tr: "Ayarlarda ara", en: "Search settings" })}
         placeholder={t({ tr: "Ayarlarda ara", en: "Search settings" })}
-        aria-label={t({ tr: "Ayarlarda ara", en: "Search settings" })}
+        kisayol="/"
+        value={sorgu}
         role="combobox"
         aria-expanded={gorunur}
         aria-controls={`${kimlik}-sonuc`}
-        aria-activedescendant={gorunur && sonuclar[etkin] ? `${kimlik}-${etkin}` : undefined}
-        autoComplete="off"
+        aria-activedescendant={gorunur && sirali[etkin] ? `${kimlik}-${etkin}` : undefined}
+        data-testid="ayar-arama"
         onChange={(e) => { setSorgu(e.target.value); setEtkin(0); setAcik(true); }}
+        onTemizle={() => { setSorgu(""); setEtkin(0); }}
         onFocus={() => setAcik(true)}
         onBlur={() => setTimeout(() => setAcik(false), 120)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowDown") { e.preventDefault(); setEtkin((i) => Math.min(i + 1, Math.max(sonuclar.length - 1, 0))); }
+          if (e.key === "ArrowDown") { e.preventDefault(); setAcik(true); setEtkin((i) => Math.min(i + 1, Math.max(sirali.length - 1, 0))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setEtkin((i) => Math.max(i - 1, 0)); }
-          else if (e.key === "Enter" && sonuclar[etkin]) { e.preventDefault(); git(sonuclar[etkin]); }
-          else if (e.key === "Escape") { setAcik(false); }
+          else if (e.key === "Enter" && sirali[etkin]) { e.preventDefault(); git(sirali[etkin]); }
+          else if (e.key === "Escape" && gorunur) { e.preventDefault(); setAcik(false); }
         }}
       />
-      <kbd aria-hidden="true">/</kbd>
       {gorunur ? (
-        <ul className="ayar-arama-sonuc" id={`${kimlik}-sonuc`} role="listbox" aria-label={t({ tr: "Ayar arama sonuçları", en: "Settings search results" })}>
-          {sonuclar.length ? sonuclar.map((g, i) => (
-            <li key={g.href} id={`${kimlik}-${i}`} role="option" aria-selected={i === etkin}
-              className={i === etkin ? "is-active" : undefined}
-              onMouseDown={(e) => { e.preventDefault(); git(g); }}
-              onMouseEnter={() => setEtkin(i)}>
-              <b>{et(g.baslik)}</b><small>{yolCevir(g.yol)}</small>
-            </li>
-          )) : <li className="ayar-arama-bos" role="presentation">{t({ tr: "Erişebildiğiniz ayarlarda sonuç yok.", en: "No results in the settings you can access." })}</li>}
-        </ul>
+        <div className="ayar-arama-sonuc" id={`${kimlik}-sonuc`} role="listbox" aria-label={t({ tr: "Ayar arama sonuçları", en: "Settings search results" })} data-testid="ayar-arama-sonuc">
+          {sirali.length ? gruplar.map((grup) => (
+            <div key={grup.grup} role="group" aria-labelledby={`${kimlik}-g-${grup.girdiler[0].sira}`} className="ayar-arama-grup" data-grup={grup.grup}>
+              <div className="ayar-arama-grup-ad" id={`${kimlik}-g-${grup.girdiler[0].sira}`} role="presentation">{et(grup.grup)}</div>
+              {grup.girdiler.map((g) => {
+                sira += 1;
+                const i = sira;
+                return (
+                  <div key={g.href + g.baslik} id={`${kimlik}-${i}`} role="option" aria-selected={i === etkin}
+                    className={i === etkin ? "ayar-arama-oge is-active" : "ayar-arama-oge"} data-href={g.href}
+                    onMouseDown={(e) => { e.preventDefault(); git(g); }}
+                    onMouseEnter={() => setEtkin(i)}>
+                    {et(g.baslik)}
+                  </div>
+                );
+              })}
+            </div>
+          )) : <div className="ayar-arama-bos" role="presentation">{t({ tr: "Erişebildiğiniz ayarlarda sonuç yok.", en: "No results in the settings you can access." })}</div>}
+        </div>
       ) : null}
     </div>
   );

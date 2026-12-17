@@ -17,6 +17,7 @@ import { isleriYukle } from "./liste-actions";
 import { IsCekmecesi } from "./is-cekmecesi";
 import { isPenceresiMi } from "./is-pencereleri";
 import { IsCekmeceYonlendirici } from "./cekmece-yonlendirici";
+import { RaporCekmecesi } from "./rapor/rapor-cekmecesi";
 import "../../crm/crm.css";
 import "../../crm/crm-liste.css";
 import "../operations.css";
@@ -158,6 +159,13 @@ export default async function OperationsJobsPage({ searchParams }: { searchParam
             Çekmece adresi değiştirmiyor: süzgeçler ve sayfa yerinde kalıyor; kapanınca
             liste kaydırması geri yazılıyor ve odak bu düğmeye dönüyor (panel-drawer.tsx).
             Eskiden ortada açılan pencereydi, arkadaki liste 10 px bulanıklaşıyordu. */}
+        {/* Rapor Hazırla (17.12.2026): Operasyon'a erişen herkese (personel kendi
+            görebildiği işlerin raporunu hazırlar; kapsam RLS + liste süzgeci,
+            sunucuda yeniden denetlenir). Çekmece listenin süzgeçleriyle açılır;
+            süzgeç değişince key değişir ve çekmece yeni süzgeçle kurulur. */}
+        <PanelDrawer triggerLabel="Rapor Hazırla" triggerClassName={dugmeSinifi({ tur: "ikincil" })} title="Rapor Hazırla" yerlesim="sag" genis kompakt icerikAcikkenCiz basaridaAcikKal>
+          <RaporCekmecesi key={JSON.stringify(parametreler)} suzgec={parametreler} />
+        </PanelDrawer>
         {canManage ? <PanelDrawer triggerLabel="Yeni iş" triggerClassName={dugmeSinifi({})} title="Yeni iş" yerlesim="sag"><WorkflowCreateForm /></PanelDrawer> : null}
       </div>
     </header>

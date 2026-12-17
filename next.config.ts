@@ -94,6 +94,9 @@ const nextConfig: NextConfig = {
     "/panel/operations/\\[id\\]/teslim-paketi": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
     // Doçentlik antetli raporu aynı yazı tiplerini kullanır (14.12.2026).
     "/panel/docentlik/\\[id\\]/rapor/pdf": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
+    // İş raporu PDF'i (rota + e-posta eki üreten sunucu işlemi İşler sayfasında) aynı yazı tipleri (17.12.2026).
+    "/panel/operations/isler/rapor/pdf": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
+    "/panel/operations/isler": ["./lib/teslim-paketi/yazi-tipi/*.ttf"],
   },
   experimental: {
     serverActions: {
@@ -127,6 +130,9 @@ const nextConfig: NextConfig = {
          Analitik Kurulumu'na taşındı. Aynı sebeple burada (307). Yetki
          hedefte denetlenir: yetkisiz kişi oradan modül kapısına düşer. */
       { source: "/panel/analitik/kurulum", destination: "/panel/settings/analitik-kurulumu", permanent: false },
+      /* Pano (17.12.2026): Operasyon menüsünden kaldırıldı; aşama ve durum takibi
+         İşler listesinde. Kayıtlı bağlantılar ve yer imleri İşler'e iner (307). */
+      { source: "/panel/operations/pano", destination: "/panel/operations/isler", permanent: false },
       { source: "/panel/hr/activity", destination: "/panel/hr", permanent: false },
       { source: "/panel/ekip", destination: "/panel/hr", permanent: false },
       { source: "/panel/hr/confidentiality", destination: "/panel/hr", permanent: false },

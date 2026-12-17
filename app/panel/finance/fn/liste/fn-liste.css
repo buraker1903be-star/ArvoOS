@@ -66,9 +66,9 @@
 */
 .panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) { flex-basis: 640px; }
 .panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .liste-suzgec-temsilci { flex-basis: 180px; }
-.panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .os5-girdi { min-width: 200px; }
+.panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { min-width: 200px; }
 @media (max-width: 760px) {
-  .panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .os5-girdi { min-width: 0; }
+  .panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { min-width: 0; }
 }
 
 /*

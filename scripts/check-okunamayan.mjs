@@ -61,7 +61,6 @@ const EKRANLAR = [
   "app/panel/crm/proposals/teklif-listesi.tsx",
   "app/panel/operations/isler/page.tsx",
   "app/panel/operations/isler/is-listesi.tsx",
-  "app/panel/operations/pano/page.tsx",
   "app/panel/operations/ekip/page.tsx",
   "app/panel/operations/arsiv/page.tsx",
   "app/panel/finance/page.tsx",
