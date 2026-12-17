@@ -38,6 +38,10 @@ alter table public.tcmb_kur_gunleri enable row level security;
 drop policy if exists "tcmb_kur_gunleri_okuma" on public.tcmb_kur_gunleri;
 create policy "tcmb_kur_gunleri_okuma" on public.tcmb_kur_gunleri
   for select to authenticated using (true);
+-- Kapatılmış oturum / tamamlanmamış ikinci adım bu tabloyu da okuyamaz (20261217120000 kuralı: her RLS tablosunda).
+drop policy if exists hesap_oturumu_gecerli on public.tcmb_kur_gunleri;
+create policy hesap_oturumu_gecerli on public.tcmb_kur_gunleri as restrictive for all to authenticated
+  using ((select public.hesap_oturumu_gecerli())) with check ((select public.hesap_oturumu_gecerli()));
 
 revoke all on table public.tcmb_kur_gunleri from public, anon, authenticated;
 grant select on table public.tcmb_kur_gunleri to authenticated;
