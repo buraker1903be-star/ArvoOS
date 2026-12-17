@@ -20,7 +20,12 @@ export async function login(formData: FormData) {
     ortam değişkeni eksik — kullanıcıya da bu yazılır, "parolanız
     hatalı" değil.
   */
-  if (!supabaseAyarlari()) redirect("/login?error=yapilandirma");
+  /* Önizlemenin veritabanı kipinde (ARVOOS_ONIZLEME_DB) istemci PGlite'a
+     bağlanır ve parola auth.users'ta doğrulanır (scripts/onizleme); orada
+     Supabase ortam değişkeni bilerek yok. 17.12.2026'ya kadar önizlemede
+     gerçek giriş hiç denenmiyordu (oturum çerezle seçiliyordu). */
+  const onizlemeDb = process.env.ARVOOS_ONIZLEME === "1" && process.env.ARVOOS_ONIZLEME_DB === "1";
+  if (!supabaseAyarlari() && !onizlemeDb) redirect("/login?error=yapilandirma");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
