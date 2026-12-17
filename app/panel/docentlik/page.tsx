@@ -90,6 +90,47 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     return q;
   };
   const sayac = (sekme: FormSekmesi) => suz(temel("id", true, true), sekme);
+  const formSekmesiAcik = !kriterSekmesi && !kvkkSekmesi;
+
+  /*
+    SEKME SAYILARI TEK TARAMADA (17.12.2026, performans turu 4). Eskiden
+    dört sekme sayısı ve puansız teslim sayısı BEŞ ayrı `head` sorgusuydu;
+    Kriter setleri ve Aydınlatma sekmeleri yalnızca "Aday formları (N)"
+    etiketi için de dört sayım + görünmeyen bir liste okuyordu.
+    docentlik_form_sayilari aynı süzgeçleri (suz ile birebir, testi
+    tests/db/docentlik-form-sayilari.test.mjs) tek taramada sayar; RLS
+    çağıranın yetkisiyle (security invoker). İşlev yoksa (migration canlıya
+    uygulanmadan: PGRST202 / 42883) eski sayımlar — form sekmesinde
+    hepsi, diğer sekmelerde yalnızca Tümü.
+  */
+  type Sayilar = Record<FormSekmesi | "puansiz", number>;
+  const sayilariOku = async (): Promise<Sayilar> => {
+    const { data, error } = await supabase.rpc("docentlik_form_sayilari", { p_org: kurum, p_an: anIso });
+    if (!error) {
+      const d = (data ?? {}) as Partial<Sayilar>;
+      const al = (k: keyof Sayilar): number => {
+        const v = d[k];
+        if (typeof v !== "number") throw new Error("Form sayıları beklenen alanı taşımıyor: " + k);
+        return v;
+      };
+      return { tumu: al("tumu"), acik: al("acik"), teslim: al("teslim"), kapali: al("kapali"), puansiz: al("puansiz") };
+    }
+    if (error.code !== "PGRST202" && error.code !== "42883") throw new Error("Form sayıları okunamadı: " + error.message);
+    const kodlar: FormSekmesi[] = formSekmesiAcik ? FORM_SEKMELERI.map((s) => s.kod) : ["tumu"];
+    const [puansizSayim, ...sayimlar] = await Promise.all([
+      formSekmesiAcik
+        ? supabase.from("docentlik_formlari").select("id", { count: "exact", head: true }).eq("organization_id", kurum).eq("kriter_durumu", "bekleniyor").not("teslim_at", "is", null)
+        : Promise.resolve({ count: 0, error: null }),
+      ...kodlar.map((k) => sayac(k)),
+    ]);
+    if (puansizSayim.error) throw new Error("Puanı oluşmamış teslimler sayılamadı: " + puansizSayim.error.message);
+    const sonuc: Sayilar = { tumu: 0, acik: 0, teslim: 0, kapali: 0, puansiz: puansizSayim.count ?? 0 };
+    sayimlar.forEach((r, i) => {
+      if (r.error) throw new Error("Form sayıları okunamadı: " + r.error.message);
+      sonuc[kodlar[i]] = r.count ?? 0;
+    });
+    return sonuc;
+  };
 
   const [bas, son] = sayfaAraligi(sayfaNo);
   /*
@@ -107,14 +148,13 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
   const orgSozu = kvkkSekmesi
     ? supabase.from("organizations").select("name,legal_name").eq("id", kurum).maybeSingle()
     : Promise.resolve({ data: null, error: null });
-  const puansizSozu = kriterSekmesi || kvkkSekmesi ? Promise.resolve({ count: 0, error: null })
-    : supabase.from("docentlik_formlari").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("kriter_durumu", "bekleniyor").not("teslim_at", "is", null);
-  const [[liste, ...sayimlar], { data: setVerisi, error: setHatasi }, uzmanlar, { data: kisiler, error: kisiHatasi }, { data: talepVerisi, error: talepHatasi }, ayar, { data: org, error: orgHatasi }, { count: puansiz, error: puansizHatasi }] = await Promise.all([
-    Promise.all([
-      suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,deneme,crm_opportunities(title,customer_name)", true), secili)
-        .order("created_at", { ascending: false }).range(bas, son),
-      ...FORM_SEKMELERI.map((s) => sayac(s.kod)),
-    ]),
+  const [liste, sayilar, { data: setVerisi, error: setHatasi }, uzmanlar, { data: kisiler, error: kisiHatasi }, { data: talepVerisi, error: talepHatasi }, ayar, { data: org, error: orgHatasi }] = await Promise.all([
+    // Liste yalnızca Aday formları sekmesinde çizilir; öteki sekmelerde okunmaz.
+    formSekmesiAcik
+      ? suz(temel("id,opportunity_id,aday_ad,temel_alan,donem,son_gecerlilik,iptal_at,teslim_at,kriter_durumu,on_puan,uzman_puan,olusturan_ad,created_at,deneme,crm_opportunities(title,customer_name)", true), secili)
+        .order("created_at", { ascending: false }).range(bas, son)
+      : Promise.resolve({ data: [], error: null, count: 0 }),
+    sayilariOku(),
     // Kriter setleri: sekme için tam liste, form çekmecesi için "doğrulanmış mı" bilgisi.
     supabase.from("docentlik_kriter_setleri").select(KRITER_SUTUNLARI)
       .eq("organization_id", kurum).order("temel_alan").order("donem").order("surum", { ascending: false }),
@@ -131,17 +171,16 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     */
     aydinlatmaAyari(supabase, kurum),
     orgSozu,
-    /*
-      Puanı oluşmamış teslimler (15.12.2026): teslim anında alanın kriter seti
-      yoktu. PDF sonradan yüklendiyse personel adaydan yeni form istemeden
-      hepsini tek düğmeyle hesaplatır (PDF yükleme de aynısını kendisi yapar).
-    */
-    puansizSozu,
   ]);
+  /*
+    Puanı oluşmamış teslimler (15.12.2026): teslim anında alanın kriter seti
+    yoktu. PDF sonradan yüklendiyse personel adaydan yeni form istemeden
+    hepsini tek düğmeyle hesaplatır (PDF yükleme de aynısını kendisi yapar).
+  */
+  const puansiz = formSekmesiAcik ? sayilar.puansiz : 0;
   // Aralık dışı sayfa yönlendirilmez, yerinde "Bu sayfa bulunamadı" çizilir (sayfa içi redirect panelde React #310 bırakıyordu).
   const aralikDisi = aralikDisiMi(liste.error);
   if (liste.error && !aralikDisi) throw new Error("Doçentlik formları okunamadı: " + liste.error.message);
-  for (const s of sayimlar) if (s.error) throw new Error("Form sayıları okunamadı: " + s.error.message);
   const formlar = (liste.data ?? []) as unknown as FormSatiri[];
   const sonSayfa = sonSayfaNo(liste.count, formlar.length, sayfaNo);
 
@@ -204,7 +243,6 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
     kurumBilgisi = { ad: o.name ?? "Kurum", unvan: o.legal_name ?? null };
   }
 
-  if (puansizHatasi) throw new Error("Puanı oluşmamış teslimler sayılamadı: " + puansizHatasi.message);
   const sekmeAdresi = (kod: FormSekmesi) => `/panel/docentlik${kod === "tumu" ? "" : `?durum=${kod}`}`;
   const anSayi = simdi();
 
@@ -231,7 +269,7 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
       </header>
 
       <SekmeBaglantilari etiket="Doçentlik hesaplayıcısı" sekmeler={[
-        { kimlik: "formlar", etiket: "Aday formları", href: "/panel/docentlik", secili: !kriterSekmesi && !kvkkSekmesi, sayi: sayimlar[0]?.count ?? 0 },
+        { kimlik: "formlar", etiket: "Aday formları", href: "/panel/docentlik", secili: !kriterSekmesi && !kvkkSekmesi, sayi: sayilar.tumu },
         { kimlik: "kriterler", etiket: "Kriter setleri", href: "/panel/docentlik?sekme=kriterler", secili: kriterSekmesi, sayi: setler.length },
         { kimlik: "aydinlatma", etiket: ayar.onayAt ? "Aydınlatma metni" : "Aydınlatma metni · onay bekliyor", href: "/panel/docentlik?sekme=aydinlatma", secili: kvkkSekmesi },
       ]} />
@@ -259,9 +297,9 @@ export default async function DocentlikSayfasi({ searchParams }: { searchParams:
         ) : null}
         <section className="panel-card talep-bilgi" aria-label="Aday formları">
           <nav className="dct-durumlar" aria-label="Form durumu">
-            {FORM_SEKMELERI.map((s, i) => (
+            {FORM_SEKMELERI.map((s) => (
               <Link key={s.kod} href={sekmeAdresi(s.kod)} className="dct-durum" aria-current={secili === s.kod ? "page" : undefined}>
-                <span>{s.ad}</span><small className="dct-durum-sayi">{sayimlar[i]?.count ?? 0}</small>
+                <span>{s.ad}</span><small className="dct-durum-sayi">{sayilar[s.kod]}</small>
               </Link>
             ))}
           </nav>

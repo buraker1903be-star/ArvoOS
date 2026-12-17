@@ -169,6 +169,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261217045048_is_asamalari_tek_denetim.sql",
   /* Hesap güvenliği (17.12.2026): 2FA, oturumlar, kısıtlayıcı RLS, kişisel tercihler. Canlıya uygulanmadı. */
   "20261217120000_hesap_guvenligi.sql",
+  // Doçentlik sekme sayıları + puansız tek taramada (performans turu 4, 17.12.2026). Canlıya uygulanmadı.
+  "20261217134646_docentlik_form_sayilari.sql",
 ];
 
 /*

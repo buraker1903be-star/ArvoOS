@@ -1336,5 +1336,14 @@
         "sutun": "kapali_kategoriler"
       }
     ]
+  },
+  {
+    "migration": "20261217134646_docentlik_form_sayilari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_form_sayilari"
+      }
+    ]
   }
 ]
