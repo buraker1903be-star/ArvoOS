@@ -329,3 +329,25 @@ async function desteklenmeyenCoz__impl(formData: FormData): Promise<void> {
 export async function desteklenmeyenCoz(formData: FormData) {
   return runPanelAction(() => desteklenmeyenCoz__impl(formData));
 }
+
+/*
+  "YENİ SÜRÜM" ÇEKMECESİNİN KURALLARI AÇILIŞTA (17.12.2026, performans
+  turu 4). Eskiden onaylı ve eski her setin satırındaki çekmece, setin
+  kurallarını (biçimli JSON, set başına ~40 KB) sayfanın içinde taşıyordu:
+  çekmece hiç açılmasa da Kriter setleri sekmesi iki setle 378 KB'a
+  çıkıyordu. Artık metin çekmece açılınca okunur.
+
+  Yetki, yazma işlemiyle (actions.ts → kriterTaslagiKaydet) AYNI:
+  crm.docentlik.kriter; okuma RLS'ten (kurumun setleri) geçer. Set
+  bulunamazsa ya da okunamazsa hata METNİ döner, boş kural değil —
+  boş bir alanla "Taslak olarak kaydet" kullanıcıyı yanlış sete götürür.
+*/
+export async function kriterKurallariOku(setId: string): Promise<{ kurallar: string } | { hata: string }> {
+  if (!kimlikMi(setId)) return { hata: "Kriter seti bulunamadı." };
+  const { supabase, membership } = await docentlikBaglami("crm.docentlik.kriter");
+  const { data, error } = await supabase.from("docentlik_kriter_setleri").select("kurallar")
+    .eq("organization_id", membership.organization_id).eq("id", setId).maybeSingle();
+  if (error) return { hata: "Kurallar okunamadı: " + error.message };
+  if (!data) return { hata: "Kriter seti bulunamadı." };
+  return { kurallar: JSON.stringify((data as { kurallar: unknown }).kurallar, null, 2) };
+}

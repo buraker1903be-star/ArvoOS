@@ -22,7 +22,7 @@ import {
 } from "@/lib/docentlik/kriter-durumu";
 import { kriterSetiniDogrula, kriterTaslagiKaydet, kriterTaslagiPdften, kriterUzmaniAta, kuralIncele } from "./actions";
 import { kriterPdfYukle, kuralDuzelt } from "./kriter-actions";
-import { DigerIslemler, KuralDuzeltIcerigi, PdfYukleFormu, SetAcDugmesi, SetCekmeceYonlendirici, type KuralDuzeltVerisi } from "./kriter-istemci";
+import { DigerIslemler, KuralDuzeltIcerigi, KurallarJsonAlani, PdfYukleFormu, SetAcDugmesi, SetCekmeceYonlendirici, type KuralDuzeltVerisi } from "./kriter-istemci";
 import "../crm/crm.css";
 import "../crm/crm-liste.css";
 import "../components/kayit-formu.css";
@@ -546,6 +546,8 @@ function UzmanCekmecesi({ uzmanlar, atanabilir }: { uzmanlar: KriterUzmani[]; at
   );
 }
 
+const KURALLAR_ACIKLAMASI = "Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her kuralda kaynak {url, sayfa, bent, alinti}. Kaydederken denetlenir.";
+
 export function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni = false, acmaOlayi }: {
   baslik: string; temelAlanlar: string[]; donemler: { deger: string; ad: string }[]; kaynak: KriterSetiSatiri | null; yeni?: boolean; acmaOlayi?: string;
 }) {
@@ -578,8 +580,11 @@ export function TaslakCekmecesi({ baslik, temelAlanlar, donemler, kaynak, yeni =
           <legend className="kayit-formu-bolum">Kurallar</legend>
           {/* Sarmalayıcı: MetinAlani kendi sınıfını yazıyor, verilen className'i taşımıyor. Eskiden "dct-json" bu yüzden hiç uygulanmıyor, JSON orantılı yazıyla görünüyordu. */}
           <div className="dct-json">
-            <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={16} spellCheck={false} defaultValue={kaynak ? JSON.stringify(kaynak.kurallar, null, 2) : ""}
-              aciklama="Maddeler, yayın puanları, ortak yazarlık, atıf, faaliyet puanları ve asgari koşullar; her kuralda kaynak {url, sayfa, bent, alinti}. Kaydederken denetlenir." />
+            {/* Yeni sürümde kurallar açılışta okunur (KurallarJsonAlani); taslağın kendi JSON'u ve boş şablon sayfayla gelir. */}
+            {yeni && kaynak ? <KurallarJsonAlani setId={kaynak.id} aciklama={KURALLAR_ACIKLAMASI} /> : (
+              <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={16} spellCheck={false} defaultValue={kaynak ? JSON.stringify(kaynak.kurallar, null, 2) : ""}
+                aciklama={KURALLAR_ACIKLAMASI} />
+            )}
           </div>
         </fieldset>
         <div className="panel-form-actions kayit-formu-eylem talep-eylem">

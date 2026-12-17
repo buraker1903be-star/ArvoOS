@@ -18,3 +18,21 @@ describe("İşler listesi", () => {
     assert.ok(!/adim_toplam|adim_tamam|ilerleme_yuzdesi|asama_sirasi|sorumlu_adlari/.test(sutunlar), sutunlar);
   });
 });
+
+describe("Doçentlik", () => {
+  test("sekme sayıları tek işlevden; liste yalnızca Aday formları sekmesinde okunur", () => {
+    const kaynak = oku("app/panel/docentlik/page.tsx");
+    assert.ok(kaynak.includes(`supabase.rpc("docentlik_form_sayilari"`), "tek taramalı sayım çağrılmıyor");
+    // Eskiden sayımlar her sekmede FORM_SEKMELERI.map ile ayrı ayrı istekti; artık yalnızca işlev yokken (geri dönüş).
+    assert.ok(!/\.\.\.FORM_SEKMELERI\.map\(\(s\) => sayac\(s\.kod\)\)/.test(kaynak));
+    assert.ok(/formSekmesiAcik\s*\n?\s*\?\s*suz\(temel\(/.test(kaynak), "liste sekmeden bağımsız okunuyor");
+  });
+
+  test("'Yeni sürüm' çekmecesi kuralları sayfaya gömmez, açılışta okur", () => {
+    const kaynak = oku("app/panel/docentlik/kriter-setleri.tsx");
+    assert.ok(/yeni && kaynak \? <KurallarJsonAlani setId=\{kaynak\.id\}/.test(kaynak));
+    const eylem = oku("app/panel/docentlik/kriter-actions.ts");
+    const govde = eylem.slice(eylem.indexOf("export async function kriterKurallariOku"));
+    assert.ok(govde.includes(`docentlikBaglami("crm.docentlik.kriter")`), "okuma, yazmayla aynı yetkiyi istemeli");
+  });
+});

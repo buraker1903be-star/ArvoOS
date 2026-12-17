@@ -9,6 +9,7 @@ import { GonderDugmesi } from "../components/gonder-dugmesi";
 import { VazgecDugmesi } from "../components/vazgec-dugmesi";
 import { DosyaSecici, DugmeBaglanti, DurumEtiketi, Girdi, MetinAlani, OnayKutusu, type DosyaSecimi } from "../components/ui";
 import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
+import { kriterKurallariOku } from "./kriter-actions";
 import { uakAdresiOnerisi, UAK_PDF_SINIRI } from "@/lib/docentlik/uak-belge";
 import "../components/acilir-menu.css";
 
@@ -210,5 +211,44 @@ export function KuralDuzeltIcerigi({ setId, eylem, yuklemeAdresi }: { setId: str
       </fieldset>
       <CekmeceFormEylemi>Düzeltmeyi kaydet</CekmeceFormEylemi>
     </form>
+  );
+}
+
+/*
+  "Yeni sürüm" çekmecesinin JSON alanı (17.12.2026, performans turu 4):
+  kurallar sayfayla gelmez, çekmece İLK açıldığında sunucudan okunur
+  (kriter-actions.ts → kriterKurallariOku, aynı yetki). İçerik çekmece
+  kapalıyken de çizili kaldığı için açılışı bağlamın sayacından anlıyoruz;
+  bir kez okunan metin ve kullanıcının düzenlemesi kapatıp açınca kalır.
+  Okunana kadar alan boş ve kilitli: "required" boş gönderimi durdurur.
+*/
+export function KurallarJsonAlani({ setId, aciklama }: { setId: string; aciklama: string }) {
+  const acilis = usePanelCekmece()?.acilis.sira ?? 0;
+  // Sonuç hangi denemeye ait: deneme artınca eski hata "yükleniyor"a döner (durum türetilir, effect içinde eşzamanlı set yok).
+  const [deneme, setDeneme] = useState(0);
+  const [sonuc, setSonuc] = useState<{ deneme: number; metin: string; hata: boolean } | null>(null);
+  const istendi = acilis > 0;
+  const guncel = sonuc && sonuc.deneme === deneme ? sonuc : null;
+  const okundu = sonuc && !sonuc.hata ? sonuc : null;
+  useEffect(() => {
+    if (!istendi || okundu) return;
+    let iptal = false;
+    kriterKurallariOku(setId).then(
+      (r) => { if (!iptal) setSonuc("kurallar" in r ? { deneme, metin: r.kurallar, hata: false } : { deneme, metin: r.hata, hata: true }); },
+      () => { if (!iptal) setSonuc({ deneme, metin: "Kurallar okunamadı. Bağlantınızı denetleyip yeniden deneyin.", hata: true }); },
+    );
+    return () => { iptal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca ilk açılış ve "Tekrar dene" okur; okunan metin kalır
+  }, [istendi, deneme, setId]);
+  if (okundu) {
+    return <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={16} spellCheck={false} defaultValue={okundu.metin} aciklama={aciklama} />;
+  }
+  const hata = guncel?.hata ? guncel.metin : null;
+  return (
+    <>
+      <MetinAlani etiket="Kurallar (JSON)" name="kurallar" required rows={16} spellCheck={false} disabled defaultValue=""
+        aciklama={hata ?? "Kurallar yükleniyor…"} />
+      {hata ? <button type="button" className={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} onClick={() => setDeneme((d) => d + 1)}>Tekrar dene</button> : null}
+    </>
   );
 }
