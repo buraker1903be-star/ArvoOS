@@ -114,7 +114,7 @@ export default async function AnalitikGenelBakis({ searchParams }: { searchParam
           eylem={<span className="an-lejant"><i aria-hidden="true" />Form gönderilen gün</span>}>
           <TrendGrafigi gunler={gunler} enCok={enCok} />
         </Kart>
-        <DagilimKarti baslik="Kaynaklar" alt="Nereden geldi" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" sinir={5}
+        <DagilimKarti baslik="Kaynaklar" alt="Nereden geldi" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" sinir={4}
           satirlar={kaynakSatirlari}
           ayrinti={<>
             <DagilimBolumu baslik="Kaynaklar" alt="Ziyaretçi nereden geldi · formu dolduran ve oranı" bos="Bu aralıkta ziyaret yok." toplam={ozet.ziyaretci} ekSutun="Form" satirlar={kaynakSatirlari} />
