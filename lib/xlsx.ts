@@ -23,7 +23,8 @@ import { deflateRawSync } from "node:zlib";
   Saf modül: testi tests/unit/xlsx.test.ts.
 */
 
-export type HucreBicimi = "metin" | "sayi" | "para" | "yuzde" | "tarih";
+/* "usd" (17.12.2026): Giderlerin USD karşılığı; "para" ₺ işaretini hücre biçiminde taşıdığı için USD'yi ona yazmak "1.234,00 ₺" gösterirdi. */
+export type HucreBicimi = "metin" | "sayi" | "para" | "yuzde" | "tarih" | "usd";
 
 /*
   HÜCRE BİÇİMİ SÜTUNDAN GELİR, AMA BİR SÜTUNDA HER SATIR AYNI ŞEY
@@ -91,7 +92,7 @@ export function sekmeAdi(ham: string): string {
   return (temiz || "Sayfa").slice(0, 31);
 }
 
-const BICIM_STILI: Record<HucreBicimi, number> = { metin: 0, sayi: 0, para: 2, yuzde: 3, tarih: 4 };
+const BICIM_STILI: Record<HucreBicimi, number> = { metin: 0, sayi: 0, para: 2, yuzde: 3, tarih: 4, usd: 5 };
 
 /*
   TARİH METİN DEĞİL TARİH (2026-10-24).
@@ -168,7 +169,7 @@ function sayfaXml(sayfa: Sayfa): string {
   sütun toplanamazdı.
 */
 const STILLER = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;₺&quot;"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;₺&quot;"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd\\.mm\\.yyyy"/><numFmt numFmtId="167" formatCode="#,##0.00\\ &quot;$&quot;"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
 
 /* ---------- ZIP ---------- */
 

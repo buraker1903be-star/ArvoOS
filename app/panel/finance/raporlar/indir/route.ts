@@ -15,6 +15,8 @@ import { satisVerisi } from "../satis-raporu";
 import { tahsilatVerisi } from "../tahsilat-raporu";
 import { teklifVerisi } from "../teklif-raporu";
 import { finansVerisi } from "../finans-raporu";
+import { giderKarsilikRaporu } from "@/lib/finans/gider-karsilik-raporu";
+import { giderKarsilikSayfalari } from "@/lib/finans/gider-karsilik-sayfalari";
 import { crmVerisi } from "../crm-raporu";
 import { operasyonVerisi } from "../operasyon-raporu";
 import { personelVerisi } from "../personel-raporu";
@@ -118,8 +120,12 @@ export async function GET(istek: Request) {
     case "finans":
       {
         const g = adres.searchParams.get("gorunum");
-        const model = await finansVerisi({ ...girdi, gorunum: g === "aylik" || g === "yillik" ? g : undefined });
-        sayfalar = dovizSekmesiyle(finansSayfalari({ model, donemEtiket }), model.doviz);
+        const [model, giderler] = await Promise.all([
+          finansVerisi({ ...girdi, gorunum: g === "aylik" || g === "yillik" ? g : undefined }),
+          /* Gider karşılıkları (17.12.2026): ekrandaki bölümle aynı model ve aynı kategori süzgeci. */
+          giderKarsilikRaporu(girdi, adres.searchParams.get("gider_kategori")),
+        ]);
+        sayfalar = [...dovizSekmesiyle(finansSayfalari({ model, donemEtiket }), model.doviz), ...giderKarsilikSayfalari(giderler)];
       }
       break;
     case "crm":

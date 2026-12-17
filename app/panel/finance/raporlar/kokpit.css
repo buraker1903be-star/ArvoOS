@@ -275,3 +275,10 @@
 .rpq-akis th{white-space:normal}
 .rpq-akis td:nth-child(2){color:var(--muted)}
 .rpq-akis tr[data-tone="warning"] td:nth-child(n+3){color:var(--warning,#b7791f);font-weight:600}
+/* Giderler · TCMB karşılığı (17.12.2026, gider-karsilik-bolumu.tsx). */
+.rpg-suzgec{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rpg .rpg-not{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:400;white-space:normal}
+.rpg .rpg-yok{color:var(--warning,var(--muted));font-weight:500}
+.rpg .rpk-tablo tfoot th,.rpg .rpk-tablo tfoot td{border-top:1px solid var(--line);background:var(--surface-2)}
+.rpg .rpg-dokum th[scope="row"]{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.rpg .rpg-kategori th[scope="row"]{min-width:160px}

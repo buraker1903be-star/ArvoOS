@@ -79,7 +79,7 @@ const INDIRILEBILIR = new Set<RaporAnahtari>([
 export default async function ReportingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string; dokum_sirala?: string; dokum_yon?: string }>;
+  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string; gider_kategori?: string; dokum_sirala?: string; dokum_yon?: string }>;
 }) {
   const params = await searchParams;
   const { membership, organization, modules, yetkiler, izin, supabase, userId } = await getPanelContext();
@@ -138,6 +138,8 @@ export default async function ReportingPage({
     if (key === "ozel") { p.set("baslangic", startKey); p.set("bitis", endKey); }
     // Finansal Performans'ın Aylık/Yıllık seçimi dosyaya da taşınır (ekran = Excel).
     if (anahtar === "finans" && gorunum) p.set("gorunum", gorunum);
+    // Gider kategorisi süzgeci de (17.12.2026): ekrandaki gider karşılıkları dosyada aynı kümeyle.
+    if (anahtar === "finans" && params.gider_kategori) p.set("gider_kategori", params.gider_kategori);
     /* Döküm ekranda başka sütuna göre dizilmişse dosya da o sırayla iner
        (09.12.2026; eskiden dosya hep varsayılan sıradaydı). */
     if (params.dokum_sirala) p.set("dokum_sirala", params.dokum_sirala);

@@ -11,6 +11,7 @@ import { ayYazisi, gunYazisi } from "@/lib/rapor-donemi";
 import "./kokpit.css";
 import { finansTutarliligi } from "@/lib/rapor-tutarlilik";
 import type { RaporGirdisi } from "./rapor-girdisi";
+import { GiderKarsilikBolumu } from "./gider-karsilik-bolumu";
 import { birimde, dovizBirimleri, dovizKirilimi, dovizYaz, ESAS_PARA_BIRIMI, type DovizliModel, type DovizSatiri } from "@/lib/rapor-para-birimi";
 
 /*
@@ -302,6 +303,9 @@ export async function FinansRaporu(girdi: RaporGirdisi) {
       <KategoriBloku girdi={girdi} anahtar="finans_maliyet_kat" baslik="Ödenmiş iş maliyeti kategorileri" altyazi="Belirli işlere bağlı, ödenmiş"
         satirlar={m.maliyetKategorileri} bos="Dönemde ödenmiş iş maliyeti yok." ton="warning" />
     </div>
+
+    {/* Gider karşılıkları (17.12.2026): her gider kendi gününün TCMB kuruyla TL ve USD'ye. */}
+    <GiderKarsilikBolumu girdi={girdi} />
 
     {/* Döviz en sonda: TRY toplamlarına katılmaz, kura çevrilmez (09.12.2026 kuralı). */}
     <DovizTablosu satirlar={m.doviz} />
