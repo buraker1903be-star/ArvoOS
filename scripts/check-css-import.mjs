@@ -181,7 +181,6 @@ console.log(`✓ CSS import denetimi: ${sayfalar.filter((s) => s.endsWith("page.
 const BILINEN_BORC = new Set([
   "abk", // kanca (talep cari liste-sayfa) — app/panel/billing/page.tsx
   "abk-belgeler", // kanca (pu-liste) — app/panel/billing/page.tsx
-  "an-dagilim", // kanca (dash-card dash-col) — app/panel/analitik/page.tsx
   "bm-cikar", // kanca (panel-secondary) — app/panel/settings/belge-metinleri.tsx
   "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/talep-listesi.tsx
   "dp", // kanca (talep cari liste-sayfa) — app/panel/hr/departmanlar/page.tsx

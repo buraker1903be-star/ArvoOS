@@ -137,11 +137,11 @@
     min-height:600px;
   }
   .an-ekran > *{flex:0 0 auto}
-  .an-ekran .dash-card{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .an-ekran :is(.dash-card,.panel-card.an-dagilim,.an-trend-kart){min-height:0;overflow:hidden;display:flex;flex-direction:column}
   .an-ekran .an-satirlar{overflow:hidden}
 
   .an-ekran--genel .an-orta{flex:1.3 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:var(--sp-3)}
-  .an-ekran--genel .an-alt{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3)}
+  .an-ekran--genel .an-alt{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
 
   .an-ekran--canli .an-canli{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);gap:var(--sp-3)}
   .an-ekran--canli .an-harita-kart{grid-row:1 / 3}
@@ -177,3 +177,54 @@
 /* Ek sütun ve sayı sabit genişlikte (03.11.2026): her satır ayrı ızgara, "auto" sütunlar satırdan satıra kayıyor, başlıkla sayılar hizalanmıyordu. */
 .an-satir-ek,.an-satir-baslik>small:first-of-type{width:72px;text-align:right}
 .an-satir>b,.an-satir-baslik>small:last-of-type{width:64px;text-align:right}
+
+/*
+  PANEL STANDARDI (17.12.2026). Genel bakış panelin başlıklı kartı (Kart),
+  sık ikincil düğme ve sağ çekmeceyle çiziliyor; aşağıdakiler yalnızca
+  modüle özgü iç parçalar. Renk, köşe ve yazı boyu panel token'larından.
+*/
+/* Başlık satırı: site adı başlığın altında, tarih sekmeleri sağda. */
+.an-ekran--genel .an-site-adi{margin:2px 0 0;color:var(--ink-soft);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.an-ekran--genel .an-site-sekme{margin-top:var(--sp-2)}
+
+/* Kart başlığının yanındaki soluk açıklama ("Son 14 gün") */
+.an-kart-alt{margin-left:var(--sp-2);color:var(--muted);font-size:var(--fs-sm);font-weight:400}
+.an-bos{margin:0;padding:var(--sp-3) 0;color:var(--muted);font-size:var(--fs-sm)}
+
+/* Özet şeridi: tek kart, dört eşit sütun, sütunlar ince çizgiyle ayrık */
+.an-ozet{padding:var(--sp-3) 0}
+.an-ozet dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.an-ozet dl>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 var(--sp-5)}
+.an-ozet dl>div+div{border-left:1px solid var(--line-soft)}
+.an-ozet dt{color:var(--ink-soft);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.an-ozet dd{margin:0;min-width:0}
+.an-ozet-deger{color:var(--ink);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;line-height:1.2}
+.an-ozet-deger[data-tone="success"]{color:var(--success)}
+.an-ozet-alt{overflow:hidden;color:var(--muted);font-size:var(--os5-fs-meta, 12px);text-overflow:ellipsis;white-space:nowrap}
+.an-ozet-alt[data-yon="artis"]{color:var(--success)}
+.an-ozet-alt[data-yon="dusus"]{color:var(--danger)}
+
+/* Trend lejantı: form noktası */
+.an-lejant{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--os5-fs-meta, 12px)}
+.an-lejant i{width:7px;height:7px;border-radius:50%;background:var(--success)}
+
+/* Çekmece bölümleri: başlık + tam liste, yan yana sığmıyorsa alt alta */
+.an-bolum{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.an-bolum header h3{margin:0;color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold)}
+.an-bolum header p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm)}
+
+/* Sadeleşen grafik: çubuk panelin birincil rengi, kılavuz çizgisi tek (taban) */
+.an-ekran--genel .an-trend-cubuklar{background:linear-gradient(var(--line),var(--line)) 0 calc(100% - 22px)/100% 1px no-repeat}
+.an-ekran--genel .an-trend-cubuk{border-radius:var(--r-xs) var(--r-xs) 0 0;background:color-mix(in srgb,var(--os5-dugme-birincil, var(--primary)) 45%,transparent)}
+.an-ekran--genel .an-trend-cubuklar li:hover .an-trend-cubuk,
+.an-ekran--genel .an-trend-cubuklar li.is-bugun .an-trend-cubuk:not([data-bos]){background:var(--os5-dugme-birincil, var(--primary))}
+.an-ekran--genel .an-satir::after{background:color-mix(in srgb,var(--os5-dugme-birincil, var(--primary)) 10%,transparent)}
+
+@media (max-width:900px){
+  .an-ozet{padding:var(--sp-2) 0}
+  .an-ozet dl{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--sp-3)}
+  .an-ozet dl>div{padding:0 var(--sp-4)}
+  .an-ozet dl>div:nth-child(odd){border-left:0}
+  .an-ozet-alt{white-space:normal}
+  .an-ekran--genel .dash-hero-eylem{width:100%}
+}

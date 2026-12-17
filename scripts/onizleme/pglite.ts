@@ -102,6 +102,8 @@ async function kur(): Promise<Pg> {
   /* Müşteri portalı ve soru-cevap devri (13.12.2026, 20261213191828): şablonlar + takip kodu sabit iki imzalı sözleşme. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_PORTAL === "1") await db.exec(PORTAL_MARKA_TOHUMU);
+  /* Analitik (17.12.2026): canlıda 20261022092820 modül satırını ve her kuruma KAPALI satırı yazıyor; döküm veri taşımadığı için önizlemede modül HİÇ yoktu ve sayfa her rolde "modül kapalı"ya düşüyordu. */
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ANALITIK === "1") await db.exec(ANALITIK_TOHUMU);
   /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910 + 20261213213533): kurumda açık, demo + resmî taslak set, iki aday talebi. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_DOCENTLIK === "1") {
     const { readFileSync } = await import("node:fs");
@@ -2474,6 +2476,54 @@ values ('abab7300-0000-4000-8000-000000000006', '${AKADEMIK}', 'abab2000-0000-40
 on conflict (id) do nothing;
 `;
 }
+
+/*
+  ANALİTİK (17.12.2026) — `ARVOOS_ONIZLEME_ANALITIK=1` (AKADEMIK ile).
+  Modül satırı canlı migration'ın aynısı (20261022092820: arvo_modules +
+  kurumda satır); AkademikMerkez'de AÇIK, öteki kurumlarda kapalı satır
+  yok (modül kapısı "satır yok"u kapalı sayıyor). Yetki rolden:
+  analitik.gor varsayılanı sahip + yönetici + şef (lib/yetkiler.ts).
+  Bir site ve son 60 güne yayılmış, belirlenimci (rastgele değil) olaylar:
+  aynı tohum her koşuda aynı sayıları verir, ölçüm karşılaştırılabilir.
+  Zaman now()'dan GERİYE: gelecekte damgalı olay Canlı ekranını bozardı;
+  analitik_ozet günü Türkiye saatine göre diliyor.
+*/
+const ANALITIK_TOHUMU = `
+insert into public.arvo_modules (code, name, description, sort_order, is_active)
+values ('analitik', 'Analitik', 'Web sitesi trafiği: ziyaretçi, kaynak, kampanya, ülke ve dönüşüm', 95, true)
+on conflict (code) do update set is_active = true;
+insert into public.organization_modules (organization_id, module_code, is_enabled, configuration, enabled_at)
+values ('${AKADEMIK}', 'analitik', true, '{}'::jsonb, now())
+on conflict (organization_id, module_code) do update set is_enabled = true;
+insert into public.analitik_siteler (id, organization_id, ad, alan_adi, anahtar, ilk_olay_at, son_olay_at, created_at)
+values ('abab7400-0000-4000-8000-000000000001', '${AKADEMIK}', 'AkademikMerkez web sitesi', 'akademikmerkez.com', 'onizlemeanalitik0001', now() - interval '60 days', now() - interval '5 minutes', now() - interval '61 days')
+on conflict (id) do nothing;
+insert into public.analitik_olaylar (site_id, organization_id, created_at, tur, yol, kaynak, kampanya, ortam, ulke, sehir, cihaz, tarayici, ziyaretci)
+select 'abab7400-0000-4000-8000-000000000001', '${AKADEMIK}',
+  now() - make_interval(days => d) - make_interval(mins => (v * 37 + s * 7) % 1200),
+  'sayfa',
+  (array['/', '/hizmetler', '/docentlik', '/iletisim', '/blog/docentlik-basvurusu', '/fiyatlar'])[1 + (v + s + d) % 6],
+  (array['Google', 'Doğrudan', 'Instagram', 'LinkedIn', 'Google', 'Facebook'])[1 + (v * 3 + d) % 6],
+  case when (v + d) % 9 = 0 then 'aralik-docentlik' end,
+  case when (v + d) % 9 = 0 then 'sosyal' end,
+  (array['TR', 'TR', 'TR', 'TR', 'DE', 'NL', 'US'])[1 + (v * 5 + d) % 7],
+  (array['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Berlin', 'Amsterdam', 'New York'])[1 + (v * 5 + d) % 7],
+  (array['mobil', 'masaustu', 'mobil', 'tablet', 'masaustu'])[1 + (v * 7 + d) % 5],
+  (array['Chrome', 'Safari', 'Instagram', 'Firefox', 'Edge'])[1 + (v * 11 + d) % 5],
+  md5('onizleme-' || d || '-' || v)
+from generate_series(0, 59) d
+cross join lateral generate_series(1, 18 + (d * 7) % 15) v
+cross join lateral generate_series(1, 1 + (v + d) % 3) s;
+insert into public.analitik_olaylar (site_id, organization_id, created_at, tur, yol, kaynak, ulke, sehir, cihaz, tarayici, ziyaretci)
+select 'abab7400-0000-4000-8000-000000000001', '${AKADEMIK}',
+  now() - make_interval(days => d) - make_interval(mins => (v * 37) % 1200),
+  'form', '/iletisim',
+  (array['Google', 'Doğrudan', 'Instagram', 'LinkedIn', 'Google', 'Facebook'])[1 + (v * 3 + d) % 6],
+  'TR', 'İstanbul', 'mobil', 'Chrome', md5('onizleme-' || d || '-' || v)
+from generate_series(0, 59) d
+cross join lateral generate_series(1, 18 + (d * 7) % 15) v
+where (v * 7 + d) % 11 = 0;
+`;
 
 const MESAJ_TOHUMU = `
 insert into public.arvo_modules (code, name, description, sort_order, is_active)

@@ -137,3 +137,17 @@ test("Doçentlik hesaplayıcısı yalnızca başlatıcıda ve Ctrl+K'da; ana nav
   assert.ok(!osUygulamalari({ modules, role: "member" }).some((u) => u.key === "docentlik"));
   assert.ok(!osUygulamalari({ modules: modules.filter((m) => !["crm", "proposals"].includes(m.code)), role: "member", docentlik: true }).some((u) => u.key === "docentlik"));
 });
+
+/*
+  Analitik menüde yetenekle (17.12.2026): sayfa kapısı analitik.gor ya da
+  analitik.yonet istiyor; eskiden menü yalnızca modüle ve role bakıyor,
+  yeteneği olmayan satış personeli Analitik'i görüp "erişim yok"a düşüyordu.
+  Kurulum bölümü yalnız analitik.yonet ile.
+*/
+test("Analitik uygulaması yalnızca analitik.gor/yonet yeteneğiyle; Kurulum yalnız yonet", () => {
+  const am = [...modules, { code: "analitik", name: "Analitik" }];
+  const uyg = (yetkiler: string[]) => osUygulamalari({ modules: am, role: "member", erisim: { yetkiler: new Set(yetkiler) } }).find((u) => u.key === "analitik");
+  assert.equal(uyg([]), undefined);
+  assert.deepEqual(uyg(["analitik.gor"])?.bolumler?.map((b) => b.key), ["genel-bakis", "canli"]);
+  assert.deepEqual(uyg(["analitik.yonet"])?.bolumler?.map((b) => b.key), ["genel-bakis", "canli", "kurulum"]);
+});

@@ -16,7 +16,7 @@ import {
   resolveNavigationGroups,
   type PanelModule,
 } from "../panel-navigation-config";
-import { uygulamaBolumleri, type Bolum, type BolumErisimi } from "./os-bolumler";
+import { analitikGorur, uygulamaBolumleri, type Bolum, type BolumErisimi } from "./os-bolumler";
 
 export type OsIkon =
   | "home" | "crm" | "operations" | "finance" | "hr" | "documents" | "analitik"
@@ -103,6 +103,8 @@ export function osUygulamalari({
     { key: "home", label: "Ana ekran", href: "/panel", ikon: "home", yollar: [] },
   ];
   for (const grup of gruplar) {
+    /* Analitik yetenekle (os-bolumler.ts analitikGorur): modül ve rol açık olsa da yeteneği olmayana menüde yok. */
+    if (grup.key === "analitik" && !analitikGorur(bolumErisimi)) continue;
     const href = resolveGroupHref(grup);
     const yollar = [...new Set([
       `/panel/${grup.key}`,
