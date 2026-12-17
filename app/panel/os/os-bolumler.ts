@@ -150,17 +150,18 @@ export function dokumanBolumleri(): Bolum[] {
 
 /*
   Analitik (17.12.2026): sayfanın kapısı (analitik/layout.tsx) "analitik.gor
-  ya da analitik.yonet" istiyor, Kurulum'un site ekleme/silme ve takip kodu
-  kısmı analitik.yonet. Eskiden menü yalnızca modüle ve role bakıyordu:
-  yeteneği olmayan satış personeli Analitik'i menüde görüp tıklayınca
-  "erişim yok" ekranına düşüyordu.
+  ya da analitik.yonet" istiyor. Eskiden menü yalnızca modüle ve role
+  bakıyordu: yeteneği olmayan satış personeli Analitik'i menüde görüp
+  tıklayınca "erişim yok" ekranına düşüyordu. Kurulum sekmesi de
+  (analitik.yonet) buradaydı; 17.12.2026'da Ayarlar → Analitik Kurulumu'na
+  taşındı (lib/ayarlar-gezinme.ts), masaüstü ve mobil menü bu listeden
+  beslendiği için ikisinden birden kalktı.
 */
 export const analitikGorur = (e: Pick<BolumErisimi, "yetkiler">) => e.yetkiler.has("analitik.gor") || e.yetkiler.has("analitik.yonet");
-export function analitikBolumleri(e: Pick<BolumErisimi, "yetkiler">): Bolum[] {
+export function analitikBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/analitik", label: "Genel Bakış" },
     { key: "canli", href: "/panel/analitik/canli", label: "Canlı" },
-    ...(e.yetkiler.has("analitik.yonet") ? [{ key: "kurulum", href: "/panel/analitik/kurulum", label: "Kurulum" }] : []),
   ];
 }
 
@@ -172,7 +173,7 @@ export function uygulamaBolumleri(uygulama: string, e: BolumErisimi): Bolum[] {
     case "finance": return finansBolumleri(e);
     case "hr": return ikBolumleri(e);
     case "documents": return dokumanBolumleri();
-    case "analitik": return analitikBolumleri(e);
+    case "analitik": return analitikBolumleri();
     default: return [];
   }
 }

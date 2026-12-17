@@ -165,7 +165,7 @@ export function KurulumUyarisi({ baslik, metin, yonetebilir }: { baslik: string;
       <h2>{baslik}</h2>
       <p>{metin}</p>
       {yonetebilir
-        ? <Link className="panel-primary" href="/panel/analitik/kurulum">Kuruluma git</Link>
+        ? <Link className="panel-primary" href="/panel/settings/analitik-kurulumu">Analitik Kurulumu’na git</Link>
         : <p className="an-not">Kurulumu kurum sahibi ya da yönetici yapabilir.</p>}
     </section>
   );

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { OnayPenceresi } from "../../components/onay-penceresi";
-import { siteSil } from "../actions";
+import { siteSil } from "../../analitik/actions";
 
 /* Silme geri alınamaz ve bütün ziyaret kayıtlarını götürür: önce sorulur. */
 export function SiteSilDugmesi({ siteId, ad, alanAdi }: { siteId: string; ad: string; alanAdi: string }) {

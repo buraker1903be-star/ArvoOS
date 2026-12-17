@@ -43,7 +43,7 @@ const EKRANLAR = [
   "app/panel/settings/denetim/page.tsx",
   "app/panel/analitik/page.tsx",
   "app/panel/analitik/canli/page.tsx",
-  "app/panel/analitik/kurulum/page.tsx",
+  "app/panel/settings/analitik-kurulumu/page.tsx",
   "app/panel/platform/saglik/page.tsx",
   "app/panel/platform/tahsilat/page.tsx",
   "app/panel/platform/billing/page.tsx",

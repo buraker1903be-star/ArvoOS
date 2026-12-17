@@ -512,10 +512,10 @@ export const KILAVUZ: KilavuzBolumu[] = [
         baslik: "Siteyi bağlamak",
         yetki: "analitik.yonet",
         adimlar: [
-          "Analitik → Kurulum → site adını ve alan adını yazıp \"Siteyi ekle\".",
+          "Ayarlar → Analitik Kurulumu → site adını ve alan adını yazıp \"Siteyi ekle\".",
           "Verilen kodu sitenizin <head> bölümüne yapıştırın. Kod çerez kullanmaz.",
         ],
-        baglanti: { href: "/panel/analitik/kurulum", etiket: "Kurulum" },
+        baglanti: { href: "/panel/settings/analitik-kurulumu", etiket: "Analitik Kurulumu" },
       },
       {
         id: "okumak",

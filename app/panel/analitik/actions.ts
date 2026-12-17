@@ -36,6 +36,7 @@ async function siteEkle__impl(formData: FormData) {
     throw new Error("Site eklenemedi: " + error.message);
   }
   revalidatePath("/panel/analitik", "layout");
+  revalidatePath("/panel/settings/analitik-kurulumu");
 }
 
 /*
@@ -53,6 +54,7 @@ async function siteSil__impl(formData: FormData) {
   if (error) throw new Error("Site silinemedi: " + error.message);
   if (!data?.length) throw new Error("Site bulunamadı ya da silme yetkiniz yok.");
   revalidatePath("/panel/analitik", "layout");
+  revalidatePath("/panel/settings/analitik-kurulumu");
 }
 
 export async function siteEkle(...args: Parameters<typeof siteEkle__impl>) {

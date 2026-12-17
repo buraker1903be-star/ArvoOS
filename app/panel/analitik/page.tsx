@@ -98,7 +98,7 @@ export default async function AnalitikGenelBakis({ searchParams }: { searchParam
       eylem={<AralikSekmeleri yol="/panel/analitik" site={site} gun={gun} gunler={GUNLER} />}>
       {!secili.ilk_olay_at ? (
         <KurulumUyarisi baslik="Takip kodundan henüz veri gelmedi" yonetebilir={yonetebilir}
-          metin={`${secili.alan_adi} için kod sitenize eklendiyse sitenizi bir kez açın; ilk ziyaret birkaç saniye içinde görünür. Eklenmediyse Kurulum sayfasındaki adımları izleyin.`} />
+          metin={`${secili.alan_adi} için kod sitenize eklendiyse sitenizi bir kez açın; ilk ziyaret birkaç saniye içinde görünür. Eklenmediyse Ayarlar → Analitik Kurulumu’ndaki adımları izleyin.`} />
       ) : null}
 
       <OzetSeridi etiket={`Son ${gun} gün`} kutular={[

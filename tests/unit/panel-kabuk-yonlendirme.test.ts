@@ -122,6 +122,10 @@ describe("modül kapısı (panel yerleşimi)", () => {
   });
   test("yetki eksik: sebep=yetki", () => {
     assert.equal(modulKapisiYonlendirmesi("/panel/analitik", durum({ yetkiler: [] })), "/panel/modul-kapali?modul=analitik&sebep=yetki");
+    // Ayarlar → Analitik Kurulumu: görme yetkisi yetmez, analitik.yonet gerekir (17.12.2026).
+    assert.equal(modulKapisiYonlendirmesi("/panel/settings/analitik-kurulumu", durum({ yetkiler: ["analitik.gor"] })), "/panel/modul-kapali?modul=analitik&sebep=yetki");
+    assert.equal(modulKapisiYonlendirmesi("/panel/settings/analitik-kurulumu", durum({ yetkiler: ["analitik.gor", "analitik.yonet"] })), null);
+    assert.equal(modulKapisiYonlendirmesi("/panel/settings/analitik-kurulumu", durum({ moduller: [], yetkiler: ["analitik.yonet"] })), "/panel/modul-kapali?modul=analitik");
     assert.equal(modulKapisiYonlendirmesi("/panel/finance/raporlar", durum({ raporGorur: false })), "/panel/modul-kapali?modul=reporting&sebep=yetki");
   });
   test("sıra korunur: rol kapısı ve finans kartı önce, Analitik'te modül önce", () => {
@@ -164,6 +168,7 @@ describe("modül kapısı (panel yerleşimi)", () => {
       "app/panel/operations/takvim/page.tsx": "/panel/operations/takvim",
       "app/panel/operations/ekip/page.tsx": "/panel/operations/ekip",
       "app/panel/analitik/layout.tsx": "/panel/analitik",
+      "app/panel/settings/analitik-kurulumu/layout.tsx": "/panel/settings/analitik-kurulumu",
       "app/panel/messages/page.tsx": "/panel/messages",
       "app/panel/finance/raporlar/page.tsx": "/panel/finance/raporlar",
       "app/panel/support/page.tsx": "/panel/support",

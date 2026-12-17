@@ -121,6 +121,10 @@ const nextConfig: NextConfig = {
          ("This page couldn't load", ~1,4 sn sonra meta yenileme). Burada
          render'dan önce gerçek 307. Sayfalardaki yönlendirme yedek.
          Gerekçe: lib/panel-kabuk-yonlendirme.ts. */
+      /* Analitik Kurulumu (17.12.2026): Analitik → Kurulum, Ayarlar →
+         Analitik Kurulumu'na taşındı. Aynı sebeple burada (307). Yetki
+         hedefte denetlenir: yetkisiz kişi oradan modül kapısına düşer. */
+      { source: "/panel/analitik/kurulum", destination: "/panel/settings/analitik-kurulumu", permanent: false },
       { source: "/panel/hr/activity", destination: "/panel/hr", permanent: false },
       { source: "/panel/ekip", destination: "/panel/hr", permanent: false },
       { source: "/panel/hr/confidentiality", destination: "/panel/hr", permanent: false },

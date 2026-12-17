@@ -74,21 +74,8 @@
 .an-akis-ana small{color:var(--muted)}
 
 
-/* Kurulum */
-.an-kurulum{display:flex;flex-direction:column;gap:var(--sp-4)}
-.an-site{display:flex;flex-direction:column;gap:var(--sp-3)}
-.an-site-bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--sp-2)}
-.an-site-bas h2{margin:0;font-size:var(--fs-md)}
-.an-site-bas p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm)}
-.an-adim{margin:0;color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.6}
-.an-adim code{overflow-wrap:anywhere}
-.an-kod{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
-.an-kod code{flex:1 1 280px;overflow-wrap:anywhere;font-size:var(--fs-sm);user-select:all}
-.an-site-alt{display:flex;justify-content:flex-end}
-.an-site-formu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-3);align-items:end}
-.an-rehber details{border-top:1px solid var(--line-soft)}
-.an-rehber summary{padding:var(--sp-3) var(--sp-2);cursor:pointer;font-weight:var(--fw-medium)}
-.an-rehber ol{margin:0 0 var(--sp-3);padding-left:calc(var(--sp-4) + var(--sp-2));color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.6}
+/* Kurulum ekranının kuralları Ayarlar'a taşındı (17.12.2026):
+   app/panel/settings/analitik-kurulumu/analitik-kurulumu.css. */
 
 /* Genel bakış ızgaraları: üç kart; ilk sıranın ilk kartı (kaynaklar) geniş */
 

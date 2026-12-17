@@ -123,6 +123,9 @@ const var_ = (kod: string) => (m: ReadonlySet<string>) => m.has(kod);
 export const MODUL_KAPILARI: readonly ModulKapisi[] = [
   { desen: /^\/panel\/analitik(\/.*)?$/, kod: "analitik", rolYolu: "/panel/analitik", acik: var_("analitik"), rolOncesi: true,
     yetki: (d) => d.izin("analitik.gor") || d.izin("analitik.yonet") },
+  /* Ayarlar → Analitik Kurulumu (17.12.2026): Analitik yerleşiminin sırası, yetki yonet. */
+  { desen: /^\/panel\/settings\/analitik-kurulumu$/, kod: "analitik", rolYolu: "/panel/analitik", acik: var_("analitik"), rolOncesi: true,
+    yetki: (d) => d.izin("analitik.yonet") },
   /* Mesajlar kodu normalleştiriyor (app/panel/messages/page.tsx). */
   { desen: /^\/panel\/messages$/, kod: "messages",
     acik: (m) => [...m].some((k) => k.replaceAll("-", "_").toLowerCase() === "messages") },

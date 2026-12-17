@@ -5,9 +5,24 @@ import { AYAR_BOLUMLERI, ayarAra, ayarAramaGirdileri, etkinAyarBolumu, gorunenAy
 const yonetici = { yetkiler: new Set(["settings.kurum.yonet", "settings.yetki.yonet", "settings.denetim.gor"]), moduller: new Set(["crm", "operations"]) };
 const satisci = { yetkiler: new Set<string>(), moduller: new Set(["crm"]) };
 
-test("ayarlar: dokuz başlık onaylı sırayla", () => {
-  assert.deepEqual(AYAR_BOLUMLERI.map((b) => b.label), ["Genel Bakış", "Panelim", "Kurum ve Marka", "Hizmet Kataloğu", "İş Akışları", "Belge Şablonları", "Erişim ve Yetkiler", "Entegrasyonlar", "Denetim"]);
+test("ayarlar: başlıklar onaylı sırayla (Analitik Kurulumu sonda, yalnızca yetkiliye)", () => {
+  assert.deepEqual(AYAR_BOLUMLERI.map((b) => b.label), ["Genel Bakış", "Panelim", "Kurum ve Marka", "Hizmet Kataloğu", "İş Akışları", "Belge Şablonları", "Erişim ve Yetkiler", "Entegrasyonlar", "Denetim", "Analitik Kurulumu"]);
+  // Analitik modülü kapalı → kurulum başlığı yok.
   assert.equal(gorunenAyarBolumleri(yonetici).length, 9);
+});
+
+test("ayarlar: Analitik Kurulumu yalnızca modül açık + analitik.yonet", () => {
+  const anahtar = (e: { yetkiler: Set<string>; moduller: Set<string> }) => gorunenAyarBolumleri(e).some((b) => b.key === "analitik-kurulumu");
+  const sahip = { yetkiler: new Set(["analitik.gor", "analitik.yonet"]), moduller: new Set(["analitik"]) };
+  assert.equal(anahtar(sahip), true);
+  // Yönetici rolü (analitik.gor, yonet yok): Genel Bakış/Canlı'yı görür, kurulumu görmez.
+  assert.equal(anahtar({ yetkiler: new Set(["analitik.gor"]), moduller: new Set(["analitik"]) }), false);
+  // Yetki var, modül kapalı → görünmez.
+  assert.equal(anahtar({ yetkiler: new Set(["analitik.yonet"]), moduller: new Set<string>() }), false);
+  assert.ok(ayarAra(ayarAramaGirdileri(sahip), "takip kodu").some((g) => g.href === "/panel/settings/analitik-kurulumu"));
+  assert.equal(ayarAra(ayarAramaGirdileri({ yetkiler: new Set(["analitik.gor"]), moduller: new Set(["analitik"]) }), "takip kodu").length, 0);
+  const b = gorunenAyarBolumleri(sahip);
+  assert.equal(etkinAyarBolumu(b, "/panel/settings/analitik-kurulumu", null).bolum?.key, "analitik-kurulumu");
 });
 
 test("ayarlar: satış personeli yetki, entegrasyon, denetim ve kapalı modülün akışlarını görmez", () => {

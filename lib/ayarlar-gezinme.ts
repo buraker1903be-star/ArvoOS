@@ -4,7 +4,8 @@
 
   Dokuz başlık: Genel Bakış, Panelim, Kurum ve Marka, Hizmet Kataloğu,
   İş Akışları, Belge Şablonları, Erişim ve Yetkiler, Entegrasyonlar,
-  Denetim. Mevcut ayar ekranları bu başlıkların ALT bölümleri oldu; eski
+  Denetim (17.12.2026: + Analitik Kurulumu, yalnızca analitik.yonet).
+  Mevcut ayar ekranları bu başlıkların ALT bölümleri oldu; eski
   adresler (/panel/settings?bolum=resmi-bilgiler, …/permissions) aynen
   çalışıyor, yalnızca hangi başlığın altında göründükleri burada.
 
@@ -47,6 +48,11 @@ const yetki = (k: string) => (e: AyarErisimi) => e.yetkiler.has(k);
 const modul = (k: string) => (e: AyarErisimi) => e.moduller.has(k);
 /* Bağlantı formları yalnızca kurumu yönetene açılır (sayfa da entegrasyon verisini yalnızca ona okur). */
 const entegrasyonGorur = (e: AyarErisimi) => e.yetkiler.has("settings.kurum.yonet") || e.yetkiler.has("settings.entegrasyon.yonet");
+/* Analitik Kurulumu (17.12.2026): modül açık VE analitik.yonet. Sayfanın
+   yerleşimi (app/panel/settings/analitik-kurulumu/layout.tsx) ve site
+   ekle/sil işlemleri (app/panel/analitik/actions.ts) aynı kuralı
+   sunucuda ayrıca uygular. */
+const analitikKurulumGorur = (e: AyarErisimi) => e.moduller.has("analitik") && e.yetkiler.has("analitik.yonet");
 
 export const AYAR_BOLUMLERI: readonly AyarBolumu[] = [
   {
@@ -119,6 +125,16 @@ export const AYAR_BOLUMLERI: readonly AyarBolumu[] = [
     gorur: yetki("settings.denetim.gor"),
     alt: [{ id: "denetim", label: "Denetim kayıtları", href: "/panel/settings/denetim", sozcukler: ["denetim", "geçmiş", "log", "kim değiştirdi"] }],
   },
+  /* Eskiden Analitik → Kurulum (/panel/analitik/kurulum) modülün kendi
+     menüsündeydi; site ve takip kodu bir kez kurulan bir ayar olduğu için
+     17.12.2026'da Ayarlar'a taşındı. Eski adres buraya yönlenir (307,
+     next.config.ts). */
+  {
+    key: "analitik-kurulumu", label: "Analitik Kurulumu", ikon: "chart", href: "/panel/settings/analitik-kurulumu",
+    aciklama: "Takip edilen siteler ve web sitesine eklenecek takip kodu",
+    gorur: analitikKurulumGorur,
+    alt: [{ id: "analitik-kurulumu", label: "Siteler ve takip kodu", href: "/panel/settings/analitik-kurulumu", sozcukler: ["analitik", "kurulum", "site", "takip kodu", "script", "head", "web sitesi", "ziyaretçi"] }],
+  },
 ];
 
 export function gorunenAyarBolumleri(e: AyarErisimi): AyarBolumu[] {
@@ -126,7 +142,7 @@ export function gorunenAyarBolumleri(e: AyarErisimi): AyarBolumu[] {
 }
 
 /*
-  Açık ekranın başlığı. Kendi rotası olanlar (permissions, denetim) yoldan;
+  Açık ekranın başlığı. Kendi rotası olanlar (permissions, denetim, analitik-kurulumu) yoldan;
   settings sayfası ?bolum= değerinden. Tanınmayan ya da görünmeyen bolum
   değeri Genel Bakış sayılır (sayfa da öyle çiziyor).
 */
@@ -139,6 +155,10 @@ export function etkinAyarBolumu(bolumler: readonly AyarBolumu[], yol: string, bo
   if (yol.startsWith("/panel/settings/belge-sablonlari")) {
     const b = bolumler.find((x) => x.key === "sablon") ?? null;
     return { bolum: b, alt: b?.alt.find((a) => a.id === "belge-sablonlari") ?? null };
+  }
+  if (yol.startsWith("/panel/settings/analitik-kurulumu")) {
+    const b = bolumler.find((x) => x.key === "analitik-kurulumu") ?? null;
+    return { bolum: b, alt: b?.alt[0] ?? null };
   }
   if (yol.startsWith("/panel/settings/denetim")) {
     const b = bolumler.find((x) => x.key === "denetim") ?? null;
