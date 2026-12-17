@@ -7,11 +7,14 @@ import { etkinSira, kurumMetniCoz, type BelgeTuru } from "@/lib/belge-metni";
 import { islemAdi, modulAdi } from "@/lib/ayar-denetimi";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { panelTercihleriniOku } from "@/lib/panel-tercihleri-sunucu";
-import { VURGU_RENKLERI, YOGUNLUKLAR } from "@/lib/panel-tercihleri";
+import { VURGU_RENKLERI } from "@/lib/panel-tercihleri";
 import { belgeVarsayilanlari } from "./belge-metni-varsayilan";
 import { legalDetailsFrom, validateLegalDetails } from "./legal-details";
 import { StgIcon } from "./settings-ui";
 import "./ayar-genel-bakis.css";
+import { hesapTercihleriniOku } from "@/lib/hesap-tercihleri-sunucu";
+import { TABLO_GORUNUMLERI } from "@/lib/hesap-tercihleri";
+import { PANEL_DIL_ADLARI } from "@/lib/panel-dil";
 
 /*
   AYARLAR → GENEL BAKIŞ (12.12.2026, onaylı yerleşim görseli).
@@ -168,9 +171,11 @@ export async function AyarGenelBakis() {
   if (okunamayan.length) console.error("[ayarlar] genel bakış okunamadı", { org, okunamayan, hatalar: [kurumO?.hata, hizmetO.hata, akisO?.hata, davetO?.hata].filter(Boolean) });
 
   const t = panelim.tercihler;
-  const temaAdi = t.tema === "dark" ? "Koyu" : t.tema === "light" ? "Açık" : "Sistem";
+  // Tema, dil ve tablo 17.12.2026'dan beri hesap tercihi (Ayarlar → Tercihler); vurgu ve menü Panel düzeni'nde.
+  const hesap = await hesapTercihleriniOku({ tema: t.tema, yogunluk: t.yogunluk });
+  const temaAdi = hesap.tema === "dark" ? "Koyu" : hesap.tema === "light" ? "Açık" : "Sistem";
   const vurgu = VURGU_RENKLERI.find((v) => v.kod === t.vurgu)!;
-  const yogunluk = YOGUNLUKLAR.find((y) => y.kod === t.yogunluk)!;
+  const tabloAdi = TABLO_GORUNUMLERI.find((y) => y.kod === hesap.tablo)!.ad.tr;
 
   return (
     <div className="agb">
@@ -192,11 +197,12 @@ export async function AyarGenelBakis() {
         </section>
 
         <section className="panel-card agb-kart" aria-labelledby="agb-panelim">
-          <header><h2 id="agb-panelim"><StgIcon name="monitor" size={17} />Panelim</h2><Link href="/panel/settings?bolum=panelim" className="agb-bag">Düzenle</Link></header>
+          <header><h2 id="agb-panelim"><StgIcon name="monitor" size={17} />Tercihler</h2><Link href="/panel/settings/tercihler" className="agb-bag">Düzenle</Link></header>
           <dl className="agb-ozet">
             <div><dt>Tema</dt><dd>{temaAdi}</dd></div>
             <div><dt>Vurgu rengi</dt><dd><i className="agb-renk" style={{ background: vurgu.hex ?? organization.brand_color ?? "var(--accent)" }} />{vurgu.ad}</dd></div>
-            <div><dt>Tablo yoğunluğu</dt><dd>{yogunluk.ad}</dd></div>
+            <div><dt>Dil</dt><dd>{PANEL_DIL_ADLARI[hesap.dil]}</dd></div>
+            <div><dt>Tablo görünümü</dt><dd>{tabloAdi}</dd></div>
             <div><dt>Menüde gizli</dt><dd>{t.menuGizli.length ? `${t.menuGizli.length} modül` : "Yok"}</dd></div>
           </dl>
           {panelim.okunamadi ? <p className="agb-hata">Kişisel tercihler okunamadı; varsayılanlar gösteriliyor.</p> : null}

@@ -64,9 +64,21 @@ export async function logout() {
     }
   }
 
+  /* Oturum listesinden düşsün (Ayarlar → Güvenlik). Okunamazsa çıkış yine olur. */
+  if (userId) {
+    const { error: kapatmaHatasi } = await supabase.rpc("hesap_oturumu_sonlandir");
+    if (kapatmaHatasi) console.error("[cikis] oturum satırı kapatılamadı", kapatmaHatasi.message);
+  }
+
   cookieStore.delete("arvo_presence_session");
   cookieStore.delete(WORKSPACE_COOKIE);
   cookieStore.delete("arvo_workspace");
-  await supabase.auth.signOut();
+  /*
+    YALNIZCA BU OTURUM (17.12.2026). Eskiden varsayılan kapsam ("global")
+    kişinin BÜTÜN cihazlarındaki oturumları kapatıyordu: telefondan çıkan
+    masaüstünde de düşüyordu. Oturumlar artık Güvenlik ekranında tek tek
+    görünüp kapatılıyor; "Çıkış yap" yalnızca bu tarayıcıyı kapatır.
+  */
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

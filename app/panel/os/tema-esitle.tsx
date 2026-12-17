@@ -3,14 +3,16 @@
 import { useEffect, useRef } from "react";
 import type { TemaTercihi } from "@/lib/konsol-giris/tema";
 import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
-import { temaKaydet } from "../settings/panelim-actions";
+import { hesapTercihKaydet } from "../settings/tercihler/actions";
 import { temaEsitlemesiAtlaniyor } from "./tema-esitle-durum";
 
 /*
-  TEMA EŞİTLEME (Panelim, 12.12.2026). Tema eskiden yalnızca bu cihazın
-  localStorage'ındaydı: başka cihazda ya da depolama temizlenince sistem
-  temasına dönüyordu. Artık kişinin kaydı (panel_kullanici_tercihleri)
-  asıl kaynak:
+  TEMA EŞİTLEME (Panelim, 12.12.2026; hesap düzeyi 17.12.2026). Tema
+  eskiden yalnızca bu cihazın localStorage'ındaydı: başka cihazda ya da
+  depolama temizlenince sistem temasına dönüyordu. Sonra kurum başına
+  Panelim satırına yazıldı; artık kişinin HESAP tercihi
+  (hesap_tercihleri, Ayarlar → Tercihler) asıl kaynak — Panelim'de eski
+  bir değer varsa okumada geri düşülüyor:
   - Kayıt varsa ve cihazdaki seçim farklıysa kayıt uygulanır (ilk boyamayı
     yerleşimdeki küçük betik yapıyor; bu, istemci içi gezinme içindir).
   - Kişi temayı üst çubuktan, profil menüsünden ya da Ctrl+K'dan
@@ -36,9 +38,9 @@ export function TemaEsitle({ kayitli }: { kayitli: TemaTercihi | null }) {
       const kayit = sonKayit.current;
       if (simdiki === kayit || (kayit === null && simdiki === "system")) return;
       sonKayit.current = simdiki;
-      temaKaydet(simdiki).then((s) => {
-        if (!s.ok) console.error("[panelim] tema kaydedilemedi", s.hata);
-      }, (e) => console.error("[panelim] tema kaydedilemedi", e));
+      hesapTercihKaydet({ tema: simdiki }).then((s) => {
+        if (!s.ok) console.error("[tercihler] tema kaydedilemedi", s.hata);
+      }, (e) => console.error("[tercihler] tema kaydedilemedi", e));
     });
   }, []);
 

@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
             /* Ara katman oturumu çerezden çözüyor; önizlemede her panel
                isteği /login'e inerdi. */
             "@/lib/supabase/proxy": "./scripts/onizleme/proxy.ts",
+            /* Hesabım → mevcut parola (17.12.2026): önizlemede auth.users'ta pgcrypto ile. */
+            "@/lib/hesap-guvenligi/parola-dogrula": "./scripts/onizleme/parola-dogrula.ts",
             /* Konsol kabuğu yönetim host'una bağlı; önizlemede
                localhost da yönetim host'u sayılıyor. */
             "@/lib/site/host-rules": "./scripts/onizleme/host-rules.ts",

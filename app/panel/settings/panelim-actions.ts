@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getPanelContext } from "@/lib/panel-context";
-import { panelTercihleriniOku, panelimBaglami } from "@/lib/panel-tercihleri-sunucu";
+import { panelimBaglami } from "@/lib/panel-tercihleri-sunucu";
 import { ANA_KARTLAR, kayitNesnesi, tercihleriCoz } from "@/lib/panel-tercihleri";
-import { TEMA_TERCIHLERI, type TemaTercihi } from "@/lib/konsol-giris/tema";
 
 /*
   Panelim sunucu işlemleri (12.12.2026). Tercih KİŞİNİN kendi satırıdır:
@@ -60,14 +59,4 @@ export async function panelimVarsayilan(): Promise<PanelimSonucu> {
   return { ok: true };
 }
 
-/*
-  Üst çubuktaki tema düğmesi, profil menüsü ve Ctrl+K da temayı değiştirir;
-  TemaEsitle bu değişikliği buradan kaydeder ki yenilemede ve başka
-  cihazda aynı tema gelsin. Diğer tercihlere dokunulmaz.
-*/
-export async function temaKaydet(tema: TemaTercihi): Promise<PanelimSonucu> {
-  if (!(TEMA_TERCIHLERI as readonly string[]).includes(tema)) return { ok: false, hata: "Geçersiz tema." };
-  const { tercihler } = await panelTercihleriniOku();
-  if (tercihler.tema === tema) return { ok: true };
-  return yaz(kayitNesnesi({ ...tercihler, tema }));
-}
+/* Tema 17.12.2026'dan beri hesap tercihi: app/panel/settings/tercihler/actions.ts → hesapTercihKaydet. */

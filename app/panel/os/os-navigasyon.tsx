@@ -13,6 +13,7 @@ import { masaustuAbone, masaustuMu, yanMenuAbone, yanMenuDarMi, yanMenuTercihini
 import "./os-navigasyon.css";
 import "./os-yanmenu.css";
 import "./os-musteri-kabugu.css";
+import { C, usePanelDili } from "./dil-baglami";
 
 /*
   ETİKETLİ DOCK + UYGULAMALAR PANELİ (10.11.2026, ürün kararı).
@@ -103,6 +104,7 @@ export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar
    */
   yanProfil?: ReactNode;
 }) {
+  const dilEn = usePanelDili() === "en";
   /*
     MESAJ ROZETİ CANLI (13.12.2026). Sayı sunucudan sayfa açılırken
     geliyordu; mesaj okununca ya da yeni mesaj gelince üst çubuktaki
@@ -251,7 +253,7 @@ export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar
               href={u.href}
               className={acik ? "os-dock-oge is-active" : "os-dock-oge"}
               aria-current={acik ? "page" : undefined}
-              aria-label={u.rozet ? `${u.label}, ${u.rozet} okunmamış` : undefined}
+              aria-label={u.rozet ? `${u.label}, ${u.rozet} ${dilEn ? "unread" : "okunmamış"}` : undefined}
             >
               <OsSimge ad={u.ikon} boyut={20} />
               <span className="os-dock-ad">{u.label}</span>
@@ -264,11 +266,11 @@ export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar
           className={panelEtkin ? "os-dock-oge is-active" : "os-dock-oge"}
           aria-haspopup="dialog"
           onClick={() => ac()}
-          aria-label={panelRozeti ? `Uygulamalar, ${panelRozeti} okunmamış` : undefined}
+          aria-label={panelRozeti ? dilEn ? `Apps, ${panelRozeti} unread` : `Uygulamalar, ${panelRozeti} okunmamış` : undefined}
         >
           <OsSimge ad="apps" boyut={20} />
           {/* Masaüstünde "Uygulamalar", telefonda "Daha fazla" (os-navigasyon.css). */}
-          <span className="os-dock-ad"><span className="os-dock-ad-genis">Uygulamalar</span><span className="os-dock-ad-dar">Daha fazla</span></span>
+          <span className="os-dock-ad"><span className="os-dock-ad-genis"><C tr="Uygulamalar" en="Apps" /></span><span className="os-dock-ad-dar"><C tr="Daha fazla" en="More" /></span></span>
           {panelRozeti ? <b className="os-dock-rozet" aria-hidden="true">{rozetMetni(panelRozeti)}</b> : null}
         </button>
       </nav>
@@ -296,11 +298,11 @@ export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar
           {acikModul ? (
             <button ref={geriRef} type="button" className="os-uygulamalar-geri" onClick={anaMenuyeDon}>
               <OsSimge ad="chevron-left" boyut={18} />
-              <span>Ana menüye dön</span>
+              <span><C tr="Ana menüye dön" en="Back to main menu" /></span>
             </button>
           ) : null}
-          <h2 id="os-uygulamalar-baslik">{acikModul ? acikModul.label : "Uygulamalar"}</h2>
-          <button type="button" className="os-icon-btn" aria-label="Kapat" onClick={kapat}>
+          <h2 id="os-uygulamalar-baslik">{acikModul ? acikModul.label : <C tr="Uygulamalar" en="Apps" />}</h2>
+          <button type="button" className="os-icon-btn" aria-label={dilEn ? "Close" : "Kapat"} onClick={kapat}>
             <OsSimge ad="close" boyut={18} />
           </button>
         </header>
@@ -311,8 +313,8 @@ export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar
               type="search"
               value={arama}
               onChange={(olay) => setArama(olay.target.value)}
-              placeholder="Modül ya da bölüm adı"
-              aria-label="Uygulamalarda ara"
+              placeholder={dilEn ? "Module or section name" : "Modül ya da bölüm adı"}
+              aria-label={dilEn ? "Search apps" : "Uygulamalarda ara"}
               autoComplete="off"
               enterKeyHint="search"
             />
@@ -535,7 +537,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
             onClick={() => { odakIstegi.current = "modul"; setAltKapali(etkinKey ?? null); }}
           >
             <span className="os-yan-simge" aria-hidden="true"><OsSimge ad="chevron-left" boyut={18} /></span>
-            <span className="os-yan-etiket">Ana menüye dön</span>
+            <span className="os-yan-etiket"><C tr="Ana menüye dön" en="Back to main menu" /></span>
           </button>
           {/* Hangi modülün içindeyiz: başlık listenin erişilebilir adı
               da oluyor (aria-labelledby), yoksa ekran okuyucuda iki
@@ -649,7 +651,7 @@ function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAci
           title="Uygulamalar"
         >
           <span className="os-yan-simge"><OsSimge ad="apps" boyut={20} /></span>
-          <span className="os-yan-etiket">Uygulamalar</span>
+          <span className="os-yan-etiket"><C tr="Uygulamalar" en="Apps" /></span>
           {panelRozeti ? <b className="os-yan-rozet" aria-hidden="true">{rozetMetni(panelRozeti)}</b> : null}
         </button>
 

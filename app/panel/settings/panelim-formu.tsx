@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dugme, OnayKutusu, Secim } from "../components/ui";
-import { ANA_KARTLAR, SABIT_MENU, VARSAYILAN_TERCIHLER, VURGU_RENKLERI, YOGUNLUKLAR, menuSirala, type AnaKartKodu, type PanelTercihleri } from "@/lib/panel-tercihleri";
+import { ANA_KARTLAR, SABIT_MENU, VARSAYILAN_TERCIHLER, VURGU_RENKLERI, menuSirala, type AnaKartKodu, type PanelTercihleri } from "@/lib/panel-tercihleri";
 import type { TemaTercihi } from "@/lib/konsol-giris/tema";
 import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
 import { temaEsitlemesiniAtla } from "../os/tema-esitle-durum";
@@ -14,11 +15,6 @@ import "./panelim.css";
 
 type Durum = Required<Pick<PanelTercihleri, "vurgu" | "yogunluk" | "baslangic" | "menuSirasi" | "menuGizli" | "anaKartlarGizli" | "postaUyarisi">> & { tema: TemaTercihi | null };
 
-const TEMALAR: { kod: TemaTercihi; ad: string }[] = [
-  { kod: "light", ad: "Açık" },
-  { kod: "dark", ad: "Koyu" },
-  { kod: "system", ad: "Sistem" },
-];
 const KOYU = "(prefers-color-scheme: dark)";
 function sistemAbone(degisti: () => void) {
   const m = window.matchMedia(KOYU);
@@ -29,13 +25,16 @@ const sabitMi = (k: string) => (SABIT_MENU as readonly string[]).includes(k);
 const ayni = (a: Durum, b: Durum) => JSON.stringify(a) === JSON.stringify(b);
 
 /*
-  Panelim formu: değişiklik önizlemede ANINDA görünür (masaüstü ve telefon
+  Panelim formu (17.12.2026'dan beri Ayarlar → Tercihler → Panel düzeni):
+  tema, tablo yoğunluğu ve bildirimler hesap tercihi oldu ve Tercihler'e
+  taşındı; burada kurum başına menü, başlangıç, vurgu ve kartlar kaldı.
+  Değişiklik önizlemede ANINDA görünür (masaüstü ve telefon
   çerçevesi), panele Kaydet ile uygulanır. Böylece kişi bir rengi ya da
   menü sırasını denerken çalıştığı ekran altından değişmez; Kaydet'ten
   sonra sayfa sunucudan yenilenir ve tercih kabukta (menü, vurgu,
   yoğunluk) görünür. Varsayılana dön kaydı siler.
 */
-export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller, baslangiclar, kurumRengi, kurumAdi, anlikBildirim }: {
+export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller, baslangiclar, kurumRengi, kurumAdi }: {
   baslangicTercihleri: PanelTercihleri;
   kayitli: boolean;
   okunamadi: boolean;
@@ -43,7 +42,6 @@ export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller
   baslangiclar: PanelimSecenegi[];
   kurumRengi: string | null;
   kurumAdi: string;
-  anlikBildirim: ReactNode;
 }) {
   const router = useRouter();
   const ilk: Durum = useMemo(() => ({
@@ -116,15 +114,7 @@ export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller
     <div className="pnl">
       <div className="pnl-form">
         <section className="panel-card pnl-kart" aria-labelledby="pnl-gorunum">
-          <header><h2 id="pnl-gorunum">Görünüm</h2><p>Yalnızca sizin ekranınız; kurumdaki diğer kişileri etkilemez.</p></header>
-          <fieldset className="pnl-grup">
-            <legend>Tema</legend>
-            <div className="pnl-secenekler" role="radiogroup" aria-label="Tema">
-              {TEMALAR.map((t) => (
-                <button key={t.kod} type="button" role="radio" aria-checked={etkinTema === t.kod} className={etkinTema === t.kod ? "is-active" : undefined} onClick={() => guncelle({ tema: t.kod })}>{t.ad}</button>
-              ))}
-            </div>
-          </fieldset>
+          <header><h2 id="pnl-gorunum">Panel düzeni</h2><p>Yalnızca sizin ekranınız ve bu kurum; kurumdaki diğer kişileri etkilemez. Tema, dil, tablo görünümü ve bildirimler <Link href="/panel/settings/tercihler">Tercihler</Link>’de, hesabınızda saklanır.</p></header>
           <fieldset className="pnl-grup">
             <legend>Vurgu rengi</legend>
             <div className="pnl-renkler" role="radiogroup" aria-label="Vurgu rengi">
@@ -138,14 +128,6 @@ export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller
               ))}
             </div>
             <small className="pnl-not">{VURGU_RENKLERI.find((v) => v.kod === d.vurgu)?.ad}{d.vurgu === "kurum" ? ` · ${kurumAdi} marka rengi` : ""}</small>
-          </fieldset>
-          <fieldset className="pnl-grup">
-            <legend>Tablo yoğunluğu</legend>
-            <div className="pnl-secenekler" role="radiogroup" aria-label="Tablo yoğunluğu">
-              {YOGUNLUKLAR.map((y) => (
-                <button key={y.kod} type="button" role="radio" aria-checked={d.yogunluk === y.kod} className={d.yogunluk === y.kod ? "is-active" : undefined} onClick={() => guncelle({ yogunluk: y.kod })}>{y.ad}</button>
-              ))}
-            </div>
           </fieldset>
           <div className="pnl-grup">
             <Secim etiket="Başlangıç sayfası" aciklama="Girişten ve ana ekrana eklenen uygulamadan sonra açılan sayfa." value={d.baslangic} onChange={(e) => guncelle({ baslangic: e.target.value })}>
@@ -188,14 +170,6 @@ export function PanelimFormu({ baslangicTercihleri, kayitli, okunamadi, moduller
               <label key={k.kod}><OnayKutusu checked={!d.anaKartlarGizli.includes(k.kod)} onChange={(e) => kartAc(k.kod, e.target.checked)} />{k.ad}</label>
             ))}
           </div>
-        </section>
-
-        <section className="panel-card pnl-kart" aria-labelledby="pnl-bildirim">
-          <header><h2 id="pnl-bildirim">Bildirim tercihleri</h2></header>
-          <div className="pnl-kutular">
-            <label><OnayKutusu checked={d.postaUyarisi} onChange={(e) => guncelle({ postaUyarisi: e.target.checked })} />Yeni posta geldiğinde üst çubukta uyarı göster</label>
-          </div>
-          <div className="pnl-anlik">{anlikBildirim}</div>
         </section>
 
         <div className="pnl-eylem kayit-formu-eylem">

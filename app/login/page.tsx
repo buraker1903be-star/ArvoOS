@@ -74,9 +74,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; oturum?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, oturum } = await searchParams;
   /*
     Yönetim görünümü YALNIZCA yönetim konağında: /login kiracılarla
     paylaşımlı ve kurum markasıyla açılıyor. Kiracı ekranı bu teslimde
@@ -123,6 +123,8 @@ export default async function LoginPage({
           <h2>Panele hoş geldiniz</h2>
           <p>Size tanımlanan kurumsal e-posta adresiyle giriş yapın.</p>
           {error && <div className="login-error" role="alert">{LOGIN_HATASI[error] ?? LOGIN_HATASI.invalid}</div>}
+          {/* Ara katman kapatılan oturumu buraya getirir (Ayarlar → Güvenlik → oturumu kapat). */}
+          {!error && oturum === "kapatildi" ? <div className="login-error" role="status">Bu oturum hesabınızın başka bir oturumundan kapatıldı. Devam etmek için yeniden giriş yapın.</div> : null}
           <label>E-posta adresi<input name="email" type="email" autoComplete="email" required placeholder="adiniz@kurum.com" defaultValue={eposta} /></label>
           <label>Parola<input name="password" type="password" autoComplete="current-password" required placeholder="••••••••" /></label>
           <button type="submit">Giriş Yap <b>→</b></button>

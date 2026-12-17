@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { kayittaAc } from "../components/kayit-gezinme";
 import { aramaAnahtari, MUSTERI_SORGU_OLAYI, osSayfalari, type OsUygulama } from "./os-apps";
 import { OsSimge, type OsIkonAdi } from "./os-icons";
+import { C, usePanelDili } from "./dil-baglami";
 
 /* Öğeler düz veri; ne yapacakları calistir() içinde. Kapanış fonksiyonu
    taşıyan öğeler çizim sırasında ref okuyor sayılıyordu (react-hooks/refs). */
@@ -55,6 +56,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
   */
   kayitAramasi?: { etiket: string; ipucu: string; adresOneki: string };
 }) {
+  const dilEn = usePanelDili() === "en";
   const router = useRouter();
   const pencere = useRef<HTMLDialogElement>(null);
   const kutu = useRef<HTMLInputElement>(null);
@@ -155,7 +157,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
     <dialog
       ref={pencere}
       className="os-palette"
-      aria-label="Ara veya komut çalıştır"
+      aria-label={dilEn ? "Search or run a command" : "Ara veya komut çalıştır"}
       onClick={(olay) => { if (olay.target === pencere.current) kapat(); }}
     >
       <div className="os-palette-input">
@@ -165,8 +167,8 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
           value={sorgu}
           onChange={(olay) => { setSorgu(olay.target.value); setSecili(0); }}
           onKeyDown={klavye}
-          placeholder="Uygulama, sayfa, komut ya da müşteri ara"
-          aria-label="Ara"
+          placeholder={dilEn ? "Search apps, pages, commands or customers" : "Uygulama, sayfa, komut ya da müşteri ara"}
+          aria-label={dilEn ? "Search" : "Ara"}
           aria-controls="os-palette-list"
           aria-activedescendant={sonuc[etkin] ? `os-oge-${etkin}` : undefined}
           role="combobox"
@@ -209,10 +211,11 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu =
 
 /* Durum çubuğundaki arama kutusu: paleti açar. */
 export function OsAramaDugmesi() {
+  const dilEn = usePanelDili() === "en";
   return (
-    <button type="button" className="os-search" onClick={() => window.dispatchEvent(new Event("os:ara"))} aria-label="Ara veya komut çalıştır (Ctrl+K)">
+    <button type="button" className="os-search" onClick={() => window.dispatchEvent(new Event("os:ara"))} aria-label={dilEn ? "Search or run a command (Ctrl+K)" : "Ara veya komut çalıştır (Ctrl+K)"}>
       <OsSimge ad="search" boyut={18} />
-      <span className="os-search-text">Ara veya komut çalıştır</span>
+      <span className="os-search-text"><C tr="Ara veya komut çalıştır" en="Search or run a command" /></span>
       <kbd>Ctrl K</kbd>
     </button>
   );

@@ -2,9 +2,10 @@
   AYARLAR GEZİNMESİ VE ARAMASI — tek kaynak (12.12.2026, Ayarlar yönetim
   merkezi, onaylı yerleşim görseli).
 
-  Dokuz başlık: Genel Bakış, Panelim, Kurum ve Marka, Hizmet Kataloğu,
-  İş Akışları, Belge Şablonları, Erişim ve Yetkiler, Entegrasyonlar,
-  Denetim (17.12.2026: + Analitik Kurulumu, yalnızca analitik.yonet).
+  Başlıklar: Genel Bakış, Hesabım, Güvenlik, Tercihler (17.12.2026;
+  Panelim, Tercihler'in "Panel düzeni" alt bölümü oldu), Kurum ve Marka,
+  Hizmet Kataloğu, İş Akışları, Belge Şablonları, Erişim ve Yetkiler,
+  Entegrasyonlar, Denetim, Analitik Kurulumu (yalnızca analitik.yonet).
   Mevcut ayar ekranları bu başlıkların ALT bölümleri oldu; eski
   adresler (/panel/settings?bolum=resmi-bilgiler, …/permissions) aynen
   çalışıyor, yalnızca hangi başlığın altında göründükleri burada.
@@ -61,11 +62,31 @@ export const AYAR_BOLUMLERI: readonly AyarBolumu[] = [
     gorur: herkes,
     alt: [{ id: "genel-bakis", label: "Genel Bakış", href: "/panel/settings", sozcukler: ["dikkat", "özet", "görevler"] }],
   },
+  /* Hesabım / Güvenlik / Tercihler (17.12.2026): kişinin KENDİ hesabı —
+     herkese açık, kurum yetkisi istemez. Eskiden tema ve tablo yoğunluğu
+     Panelim'de (kurum başına) duruyordu; hesap düzeyine taşındı.
+     Panelim'in kalanı (menü, başlangıç, vurgu, kartlar) Tercihler'in
+     "Panel düzeni" alt bölümü oldu, adresi (?bolum=panelim) aynı. */
   {
-    key: "panelim", label: "Panelim", ikon: "monitor", href: "/panel/settings?bolum=panelim",
-    aciklama: "Tema, vurgu rengi, menü ve bildirim tercihleriniz",
+    key: "hesabim", label: "Hesabım", ikon: "user", href: "/panel/settings/hesabim",
+    aciklama: "Profil ve parola",
     gorur: herkes,
-    alt: [{ id: "panelim", label: "Panelim", href: "/panel/settings?bolum=panelim", sozcukler: ["tema", "koyu", "açık", "karanlık", "vurgu rengi", "renk", "tablo yoğunluğu", "sıkı", "başlangıç sayfası", "menü sırası", "menü görünürlüğü", "ana ekran kartları", "bildirim tercihleri", "posta uyarısı", "anlık bildirim"] }],
+    alt: [{ id: "hesabim", label: "Profil ve parola", href: "/panel/settings/hesabim", sozcukler: ["profil", "ad soyad", "telefon", "e-posta", "parola", "şifre", "parola değiştir"] }],
+  },
+  {
+    key: "guvenlik", label: "Güvenlik", ikon: "shield", href: "/panel/settings/guvenlik",
+    aciklama: "İki adımlı doğrulama ve oturumlar",
+    gorur: herkes,
+    alt: [{ id: "guvenlik", label: "İki adımlı doğrulama ve oturumlar", href: "/panel/settings/guvenlik", sozcukler: ["2fa", "iki adımlı", "doğrulama uygulaması", "authenticator", "qr", "kurtarma kodu", "oturum", "cihaz", "oturumu kapat"] }],
+  },
+  {
+    key: "tercihler", label: "Tercihler", ikon: "monitor", href: "/panel/settings/tercihler",
+    aciklama: "Tema, dil, bildirimler, tablo",
+    gorur: herkes,
+    alt: [
+      { id: "tercihler", label: "Tema, dil, bildirimler, tablo", href: "/panel/settings/tercihler", sozcukler: ["tema", "koyu", "açık", "karanlık", "sistem", "dil", "ingilizce", "english", "türkçe", "bildirim tercihleri", "anlık bildirim", "posta uyarısı", "tablo görünümü", "kompakt", "rahat", "yoğunluk"] },
+      { id: "panelim", label: "Panel düzeni", href: "/panel/settings?bolum=panelim", sozcukler: ["panelim", "vurgu rengi", "renk", "başlangıç sayfası", "menü sırası", "menü görünürlüğü", "ana ekran kartları"] },
+    ],
   },
   {
     key: "kurum", label: "Kurum ve Marka", ikon: "building", href: "/panel/settings?bolum=genel",
@@ -159,6 +180,12 @@ export function etkinAyarBolumu(bolumler: readonly AyarBolumu[], yol: string, bo
   if (yol.startsWith("/panel/settings/analitik-kurulumu")) {
     const b = bolumler.find((x) => x.key === "analitik-kurulumu") ?? null;
     return { bolum: b, alt: b?.alt[0] ?? null };
+  }
+  for (const k of ["hesabim", "guvenlik", "tercihler"]) {
+    if (yol.startsWith(`/panel/settings/${k}`)) {
+      const b = bolumler.find((x) => x.key === k) ?? null;
+      return { bolum: b, alt: b?.alt[0] ?? null };
+    }
   }
   if (yol.startsWith("/panel/settings/denetim")) {
     const b = bolumler.find((x) => x.key === "denetim") ?? null;

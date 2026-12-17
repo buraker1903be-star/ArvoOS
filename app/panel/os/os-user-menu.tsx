@@ -4,6 +4,7 @@ import { paketAdi } from "@/lib/paket-adlari";
 import { basHarfler } from "./os-apps";
 import { OsSimge } from "./os-icons";
 import { OsTemaSecimi } from "./os-tema-secimi";
+import { C } from "./dil-baglami";
 
 /*
   Kullanıcı menüsü. Eskiden sağ üstteki çip KURUMUN baş harfini ve rolü
@@ -86,7 +87,7 @@ export function OsKullaniciMenusu({
             yolun kendisinde (app/panel/switch/route.ts).
           */
           <div className="os-user-section">
-            <small className="os-user-label">Çalışma alanı</small>
+            <small className="os-user-label"><C tr="Çalışma alanı" en="Workspace" /></small>
             <ul className="os-ws-list">
               {workspaces.map((alan) => {
                 const ad = alan.organization.display_name || alan.organization.name;
@@ -118,21 +119,21 @@ export function OsKullaniciMenusu({
           seçim sol menünün altındaki profil bloğunda.
         */}
         <div className="os-user-section">
-          <small className="os-user-label">Görünüm</small>
+          <small className="os-user-label"><C tr="Görünüm" en="Appearance" /></small>
           <OsTemaSecimi />
         </div>
         <nav className="os-user-links" aria-label="Hesap">
           {/* Sıra kurum sahibinin isteği (13.12.2026): Ayarlar, Abonelik ve Faturalama, Bildirimler, Kullanım Kılavuzu, Sözleşmelerim.
               Abonelik ve faturalama 29.10.2026'ya kadar panelde hiçbir menüde yoktu. */}
-          {ayarlar ? <Link href="/panel/settings"><OsSimge ad="settings" boyut={16} />Ayarlar</Link> : null}
-          {abonelik ? <Link href="/panel/billing"><OsSimge ad="wallet" boyut={16} />Abonelik ve Faturalama</Link> : null}
-          <Link href="/panel/notifications"><OsSimge ad="bell" boyut={16} />Bildirimler</Link>
-          <Link href="/panel/kilavuz"><OsSimge ad="help" boyut={16} />Kullanım Kılavuzu</Link>
+          {ayarlar ? <Link href="/panel/settings"><OsSimge ad="settings" boyut={16} /><C tr="Ayarlar" en="Settings" /></Link> : null}
+          {abonelik ? <Link href="/panel/billing"><OsSimge ad="wallet" boyut={16} /><C tr="Abonelik ve Faturalama" en="Subscription and Billing" /></Link> : null}
+          <Link href="/panel/notifications"><OsSimge ad="bell" boyut={16} /><C tr="Bildirimler" en="Notifications" /></Link>
+          <Link href="/panel/kilavuz"><OsSimge ad="help" boyut={16} /><C tr="Kullanım Kılavuzu" en="User Guide" /></Link>
           {/* Kişinin kendi sözleşme onayları ve yürürlükteki metin (sözleşmenin 14. maddesi). */}
-          <Link href="/panel/sozlesmelerim"><OsSimge ad="documents" boyut={16} />Sözleşmelerim</Link>
+          <Link href="/panel/sozlesmelerim"><OsSimge ad="documents" boyut={16} /><C tr="Sözleşmelerim" en="My Agreements" /></Link>
         </nav>
         <form action={cikis} className="os-user-logout">
-          <button type="submit"><OsSimge ad="logout" boyut={16} />Çıkış yap</button>
+          <button type="submit"><OsSimge ad="logout" boyut={16} /><C tr="Çıkış yap" en="Sign out" /></button>
         </form>
         {/* Birden çok çalışma alanında paket listede yazıyor; tekrar etme. */}
         {workspaces.length > 1 ? null : <p className="os-user-foot">{paketAdi(paket)} paket</p>}

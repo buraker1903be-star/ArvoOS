@@ -9,6 +9,7 @@ import { useKayitIci } from "./kayit-gezinme";
 import { CekmeceBaglami } from "./cekmece-baglami";
 import { useCekmeceGonderimKilidi } from "./cekmece-gonderim-kilidi";
 import "./panel-drawer.css";
+import { usePanelDili } from "../os/dil-baglami";
 
 export { usePanelCekmece } from "./cekmece-baglami";
 
@@ -142,6 +143,7 @@ function kaydirmaOku() {
 const KENDINI_YONETENLER = ["kayit-menu"] as const;
 
 export function PanelDrawer({ triggerLabel, title, description, kicker, triggerClassName = "panel-primary", genis = false, yerlesim = "orta", acmaOlayi, tetikleyicisiz = false, baslangicAcik = false, tetik, basaridaAcikKal = false, icerikAcikkenCiz = false, kompakt = false, baslikEki, baslikOnu, baslikEylemi, islemiKoru = false, basliksiz = false, children }: PanelDrawerProps) {
+  const dilEn = usePanelDili() === "en";
   const kayitIci = useKayitIci();
   const yiginKimligi = useId();
   const [open, setOpen] = useState(baslangicAcik);
@@ -411,7 +413,7 @@ export function PanelDrawer({ triggerLabel, title, description, kicker, triggerC
           {baslikEylemi ? <span className="panel-drawer-baslik-eylemi">{baslikEylemi}</span> : null}
           </>}
           {/* Kapat: ortak kare ikon düğmesi (dugme-standardi.css); eskiden "×" karakteri, boyu yazı tipine göre değişiyordu. */}
-          <button className="panel-drawer-close" type="button" aria-label="Kapat" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+          <button className="panel-drawer-close" type="button" aria-label={dilEn ? "Close" : "Kapat"} onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
         </header>
         <CekmeceBaglami.Provider value={{ acilis, baslikAyarla: setOzelBaslik, kapat: () => setOpen(false), basaridaKapaniyor: () => basaridaKapaniyor.current, basariylaKapat }}>
           <div className="panel-drawer-body">{icerikAcikkenCiz && !open ? null : children}</div>

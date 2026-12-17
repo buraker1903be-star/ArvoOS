@@ -7,6 +7,9 @@ import { getPanelContextErisimdenBagimsiz as getPanelContext } from "@/lib/panel
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantTheme } from "@/lib/tenant-theme";
 import { panelTercihleriniOku } from "@/lib/panel-tercihleri-sunucu";
+import { hesapTercihleriniOku } from "@/lib/hesap-tercihleri-sunucu";
+import { etiket, uygulamalariCevir } from "@/lib/panel-dil";
+import { PanelDilSaglayici } from "./os/dil-baglami";
 import { menuSirala, vurguHex } from "@/lib/panel-tercihleri";
 import { ayarAramaGirdileri } from "@/lib/ayarlar-gezinme";
 import { TemaEsitle } from "./os/tema-esitle";
@@ -475,6 +478,13 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   */
   const panelim = konsolHostu ? null : await panelTercihleriniOku();
   const tercihler = panelim?.tercihler ?? null;
+  /*
+    Hesap tercihleri (17.12.2026, Ayarlar → Tercihler): tema, dil ve tablo
+    görünümü kişinin hesabında, kurumdan bağımsız. Kayıt yoksa eski
+    Panelim değerleri (tema, yoğunluk) okunur.
+  */
+  const hesap = konsolHostu ? null : await hesapTercihleriniOku(tercihler ? { tema: tercihler.tema, yogunluk: tercihler.yogunluk } : null);
+  const dil = hesap?.dil ?? "tr";
   const tenantStyle = isPlatformOrg ? {} : tenantTheme((tercihler ? vurguHex(tercihler.vurgu) : null) ?? organization.brand_color);
   const agreementBanner = pendingAgreement
     ? <Link href={`/panel/confidentiality/${pendingAgreement.id}`} className="panel-agreement-banner"><span>Gizlilik sözleşmeniz imza bekliyor.</span><b>İncele ve İmzala →</b></Link>
@@ -494,7 +504,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   const docentlikGorur = !konsolHostu && izin("crm.docentlik.kullan") && modules.some((m) => m.code === "crm")
     && await docentlikAcikMi(supabase, membership.organization_id);
   if (!konsolHostu) {
-    const uygulamalar = osUygulamalari({
+    // Menü adları seçili dilde (sol menü, alt çubuk, uygulamalar penceresi, üst konum, Ctrl+K hepsi bu listeden).
+    const uygulamalar = uygulamalariCevir(dil, osUygulamalari({
       modules,
       role: membership.role,
       hiddenModuleKeys,
@@ -502,7 +513,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       mesajlar: messagesInit ? { okunmamis: messageUnreadCount } : null,
       docentlik: docentlikGorur,
       erisim: { yetkiler, isPlatformOwner },
-    });
+    }));
     /*
       Menü tercihi YALNIZCA görünürlüktür: uygulama listesi (Ctrl+K, üst
       konum, bölüm menüsü, modülün kendi sol menüsü) tam kalır, sol menünün
@@ -525,7 +536,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
     const ayarSayfalari = uygulamalar.some((u) => u.key === "settings")
       ? ayarAramaGirdileri({ yetkiler, moduller: new Set(modules.map((m) => m.code)) })
           .filter((g) => g.href !== "/panel/settings")
-          .map((g) => ({ label: g.yol === "Ayarlar" ? g.baslik : `${g.baslik} (${g.yol.replace("Ayarlar › ", "")})`, href: g.href }))
+          .map((g) => ({ label: g.yol === "Ayarlar" ? etiket(dil, g.baslik) : `${etiket(dil, g.baslik)} (${etiket(dil, g.yol.replace("Ayarlar › ", ""))})`, href: g.href }))
       : [];
     const sunucuAni = sunucuAniAl();
     const varlik = Object.fromEntries(((varlikSatirlari ?? []) as { user_id: string; last_seen_at: string }[]).map((s) => [s.user_id, s.last_seen_at]));
@@ -540,7 +551,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       : <i aria-hidden="true">{basHarf(brandName)}</i>;
     sure.bitir();
     /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
-    return <div className="panel-root os-root os-yanli" style={tenantStyle} data-yogunluk={tercihler?.yogunluk ?? "standart"}><OnizlemeSerit />{tercihler?.tema ? <script dangerouslySetInnerHTML={{ __html: kayitliTemaBetigi(tercihler.tema) }} /> : null}<TemaEsitle kayitli={tercihler?.tema ?? null} />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
+    return <PanelDilSaglayici dil={dil}><div className="panel-root os-root os-yanli" style={tenantStyle} data-tablo={hesap?.tablo ?? "rahat"} lang={dil}><OnizlemeSerit />{hesap?.tema ? <script dangerouslySetInnerHTML={{ __html: kayitliTemaBetigi(hesap.tema) }} /> : null}{dil === "tr" ? null : <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(dil)}` }} />}<TemaEsitle kayitli={hesap?.tema ?? null} />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
       <PresenceHeartbeat />
       <NavProgress />
       <GlobalActionFeedback />
@@ -596,7 +607,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
         arvoUrunleri={urunSekmesi}
         yanMenu
         altMenu="kat"
-        yanMenuAdi="Ana menü"
+        yanMenuAdi={dil === "en" ? "Main menu" : "Ana menü"}
         yanMenuUstu={
           <OsYanMarka
             kurumAdi={brandName}
@@ -617,7 +628,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       {oturumGorur && !sozlesmeGerekli ? <KisiOturumCekmecesi /> : null}
       {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görüp müşteri sorgulama yeteneği olana (crm.musteri.sorgula). */}
       {uygulamalar.some((u) => u.key === "crm") && izin("crm.musteri.sorgula") ? <CustomerLookupHost /> : null}
-    </main></div>;
+    </main></div></PanelDilSaglayici>;
   }
 
   /*

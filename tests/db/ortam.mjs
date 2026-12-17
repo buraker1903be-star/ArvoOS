@@ -167,6 +167,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   // İşler şeridi + Bu hafta / Onay bekleyen kartları tek taramada (performans turu 2).
   "20261216195258_is_serit_tek_tarama.sql",
   "20261217045048_is_asamalari_tek_denetim.sql",
+  /* Hesap güvenliği (17.12.2026): 2FA, oturumlar, kısıtlayıcı RLS, kişisel tercihler. Canlıya uygulanmadı. */
+  "20261217120000_hesap_guvenligi.sql",
 ];
 
 /*

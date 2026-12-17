@@ -19,7 +19,9 @@ import { eskiPanelAdresi } from "../../lib/panel-eski-adresler";
 import { calismaAlaniCerezSecenekleri, ilkZiyaretCereziGerekirMi, ilkZiyaretKurumuOku, WORKSPACE_COOKIE } from "../../lib/calisma-alani-secimi";
 /* Takma ad önizlemenin host kuralına çevirir (bağlamla aynı karar). */
 import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
-import { dbIstemcisi, OTURUM_COOKIE } from "./db-istemci";
+import { CIKIS, cerezdenOturum, dbIstemcisi, OTURUM_COOKIE, OTURUM_KIMLIGI_COOKIE } from "./db-istemci";
+import { ANON } from "./pglite";
+import { oturumKapisiniUygula } from "../../lib/hesap-guvenligi/ara-katman";
 
 export async function updateSession(request: NextRequest) {
   const eski = eskiKonsolAdresi({
@@ -39,6 +41,33 @@ export async function updateSession(request: NextRequest) {
      okumalarını hep eski hâliyle gösterir, düzeltme ölçülemezdi. */
   let kurum: string | null = null;
   const oturum = request.cookies.get(OTURUM_COOKIE)?.value?.trim();
+  /*
+    GİRİŞ VE OTURUM KAPISI (17.12.2026). Gerçek ara katmanla aynı karar:
+    çıkış yapılmış tarayıcı korumalı adreste girişe iner; oturumu
+    kapatılmış ya da 2FA'nın ikinci adımını bekleyen tarayıcı
+    lib/hesap-guvenligi/oturum-kapisi.ts'in kararını alır. Yalnızca
+    veritabanı kipinde (sahte istemcide oturum yok).
+  */
+  if (process.env.ARVOOS_ONIZLEME_DB === "1") {
+    const { kullanici, oturum: oturumKimligi } = cerezdenOturum(oturum, request.cookies.get(OTURUM_KIMLIGI_COOKIE)?.value?.trim());
+    const yol = request.nextUrl.pathname;
+    if (kullanici === ANON) {
+      if (yol === "/panel" || yol.startsWith("/panel/") || yol === "/login/iki-adim") {
+        return NextResponse.redirect(new URL("/login", request.url), 307);
+      }
+    } else {
+      const kapi = await oturumKapisiniUygula(
+        request,
+        async () => await (dbIstemcisi(kullanici, oturumKimligi) as unknown as { rpc: (ad: string, a: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }> })
+          .rpc("hesap_oturum_denetle", { p_tarayici: request.headers.get("user-agent") }),
+        (yanit) => {
+          yanit.cookies.set(OTURUM_COOKIE, CIKIS, { path: "/", sameSite: "lax" });
+          yanit.cookies.set(OTURUM_KIMLIGI_COOKIE, "", { path: "/", maxAge: 0 });
+        },
+      );
+      if (kapi) return kapi;
+    }
+  }
   if (process.env.ARVOOS_ONIZLEME_DB === "1" && ilkZiyaretCereziGerekirMi({
     yol: request.nextUrl.pathname,
     oturumVar: true,
@@ -46,7 +75,7 @@ export async function updateSession(request: NextRequest) {
     yonetimHostu: isManagementHost(hostFromHeaders(request.headers)),
     kurumAlanAdi: false,
   })) {
-    const istemci = dbIstemcisi(oturum && /^[0-9a-f-]{36}$/i.test(oturum) ? oturum : undefined) as unknown as { rpc: (ad: string) => PromiseLike<{ data: unknown; error: unknown }> };
+    const istemci = dbIstemcisi(oturum && /^[0-9a-f-]{36}$/i.test(oturum) ? oturum : undefined, null) as unknown as { rpc: (ad: string) => PromiseLike<{ data: unknown; error: unknown }> };
     kurum = await ilkZiyaretKurumuOku(() => istemci.rpc("get_my_workspaces"));
     if (kurum) request.cookies.set(WORKSPACE_COOKIE, kurum);
   }

@@ -1234,5 +1234,107 @@
         "ad": "public.operasyon_is_asamalari"
       }
     ]
+  },
+  {
+    "migration": "20261217120000_hesap_guvenligi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_iki_adim"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_kurtarma_kodlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_oturumlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_tercihleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_kimligi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumu_gecerli"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_denetle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.totp_kodu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.iki_adim_kodu_dene"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_ozeti"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_kodlari_uret"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_kodu_harca"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.iki_adim_sonuc"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_durumu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurulum_baslat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurulum_tamamla"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_giris_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurtarma_kullan"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kapat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurtarma_yenile"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumlarim"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_kapat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumu_sonlandir"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.push_tercihleri",
+        "sutun": "kapali_kategoriler"
+      }
+    ]
   }
 ]

@@ -6,9 +6,9 @@ const yonetici = { yetkiler: new Set(["settings.kurum.yonet", "settings.yetki.yo
 const satisci = { yetkiler: new Set<string>(), moduller: new Set(["crm"]) };
 
 test("ayarlar: başlıklar onaylı sırayla (Analitik Kurulumu sonda, yalnızca yetkiliye)", () => {
-  assert.deepEqual(AYAR_BOLUMLERI.map((b) => b.label), ["Genel Bakış", "Panelim", "Kurum ve Marka", "Hizmet Kataloğu", "İş Akışları", "Belge Şablonları", "Erişim ve Yetkiler", "Entegrasyonlar", "Denetim", "Analitik Kurulumu"]);
+  assert.deepEqual(AYAR_BOLUMLERI.map((b) => b.label), ["Genel Bakış", "Hesabım", "Güvenlik", "Tercihler", "Kurum ve Marka", "Hizmet Kataloğu", "İş Akışları", "Belge Şablonları", "Erişim ve Yetkiler", "Entegrasyonlar", "Denetim", "Analitik Kurulumu"]);
   // Analitik modülü kapalı → kurulum başlığı yok.
-  assert.equal(gorunenAyarBolumleri(yonetici).length, 9);
+  assert.equal(gorunenAyarBolumleri(yonetici).length, 11);
 });
 
 test("ayarlar: Analitik Kurulumu yalnızca modül açık + analitik.yonet", () => {
@@ -27,7 +27,7 @@ test("ayarlar: Analitik Kurulumu yalnızca modül açık + analitik.yonet", () =
 
 test("ayarlar: satış personeli yetki, entegrasyon, denetim ve kapalı modülün akışlarını görmez", () => {
   const anahtarlar = gorunenAyarBolumleri(satisci).map((b) => b.key);
-  assert.deepEqual(anahtarlar, ["genel-bakis", "panelim", "kurum", "hizmet", "sablon"]);
+  assert.deepEqual(anahtarlar, ["genel-bakis", "hesabim", "guvenlik", "tercihler", "kurum", "hizmet", "sablon"]);
 });
 
 test("ayar araması yalnızca erişilebilen ekranları bulur", () => {
@@ -44,7 +44,10 @@ test("ayar araması: Türkçe harf ve aksan duyarsız, alan adlarıyla", () => {
   const g = ayarAramaGirdileri(yonetici);
   assert.equal(ayarAra(g, "iban")[0]?.href, "/panel/settings?bolum=resmi-bilgiler");
   assert.equal(ayarAra(g, "ISIK tema")[0], undefined);
-  assert.equal(ayarAra(g, "koyu tema")[0]?.href, "/panel/settings?bolum=panelim");
+  assert.equal(ayarAra(g, "koyu tema")[0]?.href, "/panel/settings/tercihler");
+  assert.equal(ayarAra(g, "vurgu rengi")[0]?.href, "/panel/settings?bolum=panelim");
+  assert.equal(ayarAra(g, "kurtarma kodu")[0]?.href, "/panel/settings/guvenlik");
+  assert.equal(ayarAra(g, "parola")[0]?.href, "/panel/settings/hesabim");
   assert.equal(ayarAra(g, "İŞ AKIŞI")[0]?.href, "/panel/settings?bolum=adim-sablonlari");
   // 13.12.2026: "şablon" artık tasarımcıyı bulur (A4 düzeni orada); maddelerin metni Belge metinleri'nde.
   assert.equal(ayarAra(g, "sozlesme sablonu")[0]?.href, "/panel/settings?bolum=belge-sablonlari");
@@ -61,5 +64,10 @@ test("ayarlar: eski adresler doğru başlığın altında", () => {
   assert.equal(etkinAyarBolumu(b, "/panel/settings", "devir-formu").bolum?.key, "akis");
   assert.equal(etkinAyarBolumu(b, "/panel/settings/permissions", "yetki-crm").alt?.id, "permissions");
   assert.equal(etkinAyarBolumu(b, "/panel/settings/permissions/abc", null).alt?.id, "permissions-kisiler");
+  // 17.12.2026: Panelim, Tercihler'in "Panel düzeni" alt bölümü; kişinin kendi hesabı üç ayrı rotada.
+  assert.equal(etkinAyarBolumu(b, "/panel/settings", "panelim").bolum?.key, "tercihler");
+  assert.equal(etkinAyarBolumu(b, "/panel/settings/guvenlik", null).bolum?.key, "guvenlik");
+  assert.equal(etkinAyarBolumu(b, "/panel/settings/hesabim", null).bolum?.key, "hesabim");
+  assert.equal(etkinAyarBolumu(b, "/panel/settings/tercihler", null).alt?.id, "tercihler");
   assert.equal(etkinAyarBolumu(gorunenAyarBolumleri(satisci), "/panel/settings", "adim-sablonlari").bolum?.key, "genel-bakis");
 });

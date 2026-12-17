@@ -1,3 +1,4 @@
+import { oturumKapisiniUygula, supabaseCerezleriniSil } from "@/lib/hesap-guvenligi/ara-katman";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { alanAdiKurumu } from "@/lib/alan-adi-kurumu";
@@ -241,6 +242,22 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  /*
+    OTURUM KAPISI (17.12.2026, Ayarlar → Güvenlik). Kapatılan oturum ve
+    2FA'nın ikinci adımını tamamlamamış giriş burada durur: sayfa girişe
+    ya da ikinci adım ekranına, API ve sunucu işlemi 401
+    (lib/hesap-guvenligi/oturum-kapisi.ts). Yalnızca panel, API, ikinci
+    adım ekranı ve sunucu işlemlerinde sorulur.
+  */
+  if (supabase && data?.claims) {
+    const kapi = await oturumKapisiniUygula(
+      request,
+      async () => await supabase.rpc("hesap_oturum_denetle", { p_tarayici: request.headers.get("user-agent") }),
+      supabaseCerezleriniSil(request),
+    );
+    if (kapi) return withWorkspace(kapi);
   }
 
   if (data?.claims && isLogin) {

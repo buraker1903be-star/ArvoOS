@@ -31,6 +31,8 @@ export const MUSTERI = "11111111-1111-4111-8111-111111111111";
 export const MUSTERI2 = "22222222-2222-4222-8222-222222222222";
 /* Akademik müşteri pilotu (ARVOOS_ONIZLEME_AKADEMIK=1): kurum, yönetici ve kısıtlı satışçı. */
 export const AKADEMIK = "abab0000-0000-4000-8000-000000000001";
+/* Önizleme girişinin sabit parolası (yerel PGlite kopyası; gerçek hesap değil). */
+export const ONIZLEME_GIRIS_PAROLASI = "Onizleme-Giris-2026";
 export const AKADEMIK_YONETICI = "abab0000-0000-4000-8000-000000000011";
 export const AKADEMIK_SATIS = "abab0000-0000-4000-8000-000000000012";
 /* İkinci kısıtlı satışçı: talep devri sınaması (#349). */
@@ -122,6 +124,8 @@ async function kur(): Promise<Pg> {
   /* ArvoLab ara paylaşımı (14.12.2026): ArvoLab kopyası verildiyse kurumun ArvoLab lisansı açık, İŞ-1006'nın sözleşmesinde sabit takip kodu. */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_ARVOLAB_DIZIN) await db.exec(ARVOLAB_ARA_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
+  /* Önizleme girişi (17.12.2026): e-postası olan her kullanıcının parolası aynı sabit; yalnızca bu yerel kopyada. */
+  await db.exec(`update auth.users set encrypted_password = extensions.crypt('${ONIZLEME_GIRIS_PAROLASI}', extensions.gen_salt('bf', 4)) where email is not null and encrypted_password is null`);
   await istatistikTopla(db);
   console.warn("[onizleme] PGlite hazır: canlı şema + örnek veri, RLS açık.");
   return db;
@@ -184,6 +188,8 @@ async function sifirlaKilitsiz() {
   if (process.env.ARVOOS_ONIZLEME_KISITLI) await db.exec(kisitliTohum());
   if (process.env.ARVOOS_ONIZLEME_ERISIM_KAPALI === "1") await db.exec(ERISIM_KAPALI_TOHUMU);
   if (grupKurulumu()) await db.exec(grupKurulumu() as string);
+  /* Önizleme girişi (17.12.2026): e-postası olan her kullanıcının parolası aynı sabit; yalnızca bu yerel kopyada. */
+  await db.exec(`update auth.users set encrypted_password = extensions.crypt('${ONIZLEME_GIRIS_PAROLASI}', extensions.gen_salt('bf', 4)) where email is not null and encrypted_password is null`);
   await istatistikTopla(db);
 }
 
@@ -904,10 +910,23 @@ export function kilitli<T>(is: () => Promise<T>): Promise<T> {
 }
 
 /* sifirla ve önizleme sorgu ucu da aynı bağlantıda oturum açıyor; aynı kilidi kullanıyorlar. */
-export async function oturumAc(db: Pg, kullaniciId: string | null) {
+/*
+  OTURUM KİMLİĞİ DE JWT'DE (17.12.2026, Ayarlar → Güvenlik). Supabase
+  JWT'si session_id taşıyor; oturum listesi, "diğer oturumu kapat" ve
+  2FA'nın ikinci adımı ona bağlı (hesap_oturumlari). Önizleme girişi her
+  oturuma yeni bir kimlik verir (db-istemci.ts → signInWithPassword).
+  kullaniciId === ANON: çıkış yapılmış tarayıcı, anon rolüyle.
+*/
+export const ANON = "anon";
+export async function oturumAc(db: Pg, kullaniciId: string | null, oturumId?: string | null) {
   await db.exec("reset role");
+  if (kullaniciId === ANON) {
+    await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ role: "anon" })]);
+    await db.exec("set role anon");
+    return;
+  }
   await db.query("select set_config('request.jwt.claims', $1, false)", [
-    kullaniciId ? JSON.stringify({ sub: kullaniciId, role: "authenticated" }) : "",
+    kullaniciId ? JSON.stringify({ sub: kullaniciId, role: "authenticated", ...(oturumId ? { session_id: oturumId } : {}) }) : "",
   ]);
   if (kullaniciId) await db.exec("set role authenticated");
 }

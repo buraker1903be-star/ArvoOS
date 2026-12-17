@@ -9,6 +9,7 @@ import { etkinBolum } from "./os-bolumler";
 import { OsSimge } from "./os-icons";
 import { modulSayfalari, pencereAra, pencereModulleri, yoldanSayfa, type ArvoUrunu } from "./uygulama-penceresi";
 import "./os-uygulamalar-penceresi.css";
+import { C, usePanelDili } from "./dil-baglami";
 
 /*
   UYGULAMALAR PENCERESİ, MÜŞTERİ PANELİ (13.12.2026).
@@ -44,6 +45,7 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
   urunler: ArvoUrunu[];
   onKapat: () => void;
 }) {
+  const dilEn = usePanelDili() === "en";
   const yol = usePathname();
   const sorgu = useSearchParams();
   const router = useRouter();
@@ -199,8 +201,8 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
       }}
     >
       <header className="os-up-bas">
-        <h2 id={`${kimlik}-baslik`}>Uygulamalar</h2>
-        <button type="button" className="os-icon-btn" aria-label="Kapat" onClick={kapat}>
+        <h2 id={`${kimlik}-baslik`}><C tr="Uygulamalar" en="Apps" /></h2>
+        <button type="button" className="os-icon-btn" aria-label={dilEn ? "Close" : "Kapat"} onClick={kapat}>
           <OsSimge ad="close" boyut={18} />
         </button>
       </header>
@@ -236,7 +238,7 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
               aria-autocomplete="list"
               aria-activedescendant={araniyor && sonuclar.length ? sonucKimligi(etkinSonuc) : undefined}
               aria-label="Modül ya da sayfa ara"
-              placeholder="Modül ya da sayfa ara"
+              placeholder={dilEn ? "Search modules or pages" : "Modül ya da sayfa ara"}
               value={arama}
               onChange={(olay) => { setArama(olay.target.value); setAktifSonuc(0); }}
               onKeyDown={aramaTusu}
@@ -307,7 +309,7 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
                   {/* Yalnızca telefonda görünür (CSS): masaüstünde modül listesi zaten yanda. */}
                   <button ref={geriRef} type="button" className="os-up-geri" onClick={listeyeDon}>
                     <OsSimge ad="chevron-left" boyut={18} />
-                    <span>Modüllere dön</span>
+                    <span><C tr="Modüllere dön" en="Back to modules" /></span>
                   </button>
                   <h3 id={`${kimlik}-modul-adi`}>{seciliModul?.label}</h3>
                 </div>
@@ -318,7 +320,7 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
                       <li key={s.href}>
                         <Link href={s.href} className="os-up-sayfa" aria-current={acik ? "page" : undefined} onClick={kapat}>
                           <span className="os-up-sayfa-ad">{s.label}</span>
-                          {acik ? <span className="os-up-simdi">Şu an buradasınız</span> : null}
+                          {acik ? <span className="os-up-simdi"><C tr="Şu an buradasınız" en="You are here" /></span> : null}
                         </Link>
                       </li>
                     );
@@ -341,14 +343,14 @@ export function UygulamalarPenceresi({ ref, uygulamalar, urunler, onKapat }: {
                   <small>{u.aciklama}</small>
                 </span>
                 {u.durum === "burada" ? (
-                  <span className="os-up-urun-durum">Şu an buradasınız</span>
+                  <span className="os-up-urun-durum"><C tr="Şu an buradasınız" en="You are here" /></span>
                 ) : u.durum === "ac" && u.href ? (
                   <a href={u.href} className="panel-secondary os-up-urun-eylem" onClick={kapat} {...(u.yeniSekme ? { target: "_blank", rel: "noreferrer" } : {})}>
                     Aç{u.yeniSekme ? <><OsSimge ad="external" boyut={14} /><span className="sr-only"> (yeni sekmede açılır)</span></> : null}
                   </a>
                 ) : u.durum === "abonelik" && u.href ? (
                   <span className="os-up-urun-kapali">
-                    <small>Kurumunuzun aboneliği yok</small>
+                    <small><C tr="Kurumunuzun aboneliği yok" en="Your organisation has no subscription" /></small>
                     <Link href={u.href} className="panel-secondary os-up-urun-eylem" onClick={kapat}>Abonelik ve Faturalama</Link>
                   </span>
                 ) : (

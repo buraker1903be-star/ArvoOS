@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BOS_TERCIH, EN_DAR, EN_GENIS, gorunurMu, sirali, sutunuTasi, sutunuYerlestir, type Sutun, type TabloAnahtari, type Tercih } from "@/lib/tablo-tercihleri";
 import { tabloTercihiKaydet, tabloTercihiSifirla } from "./tablo-tercih-actions";
 import "./tablo-sutunlari.css";
+import { C, usePanelDili } from "@/app/panel/os/dil-baglami";
 
 /*
   SÜTUN BAŞLIĞI MENÜSÜ, SIRA VE GENİŞLİK (02.12.2026, CRM tabloları).
@@ -58,6 +59,7 @@ export function sutunKurallari(tablo: string, tercih: Tercih): string {
 }
 
 export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
+  const dilEn = usePanelDili() === "en";
   const [tercih, setTercih] = useState<Tercih>(baslangic);
   const [menu, setMenu] = useState<{ x: number; y: number; th: HTMLElement | null } | null>(null);
   const [hata, setHata] = useState<string | null>(null);
@@ -343,19 +345,19 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
       {/* Sunucu da aynı kuralları basıyor: yenilemede düzen zıplamasın. */}
       {kurallar ? <style>{kurallar}</style> : null}
       {menu ? (
-        <div ref={menuRef} popover="manual" role="menu" aria-label="Sütunlar" className="sutun-menu" onKeyDown={tusla}>
+        <div ref={menuRef} popover="manual" role="menu" aria-label={dilEn ? "Columns" : "Sütunlar"} className="sutun-menu" onKeyDown={tusla}>
           {menuSutunu ? (
             <>
               <button type="button" role="menuitem" className="sutun-menu-oge" aria-disabled={konum <= 0 || undefined} onClick={() => { if (konum > 0) tasi(-1); }}>
-                <span className="sutun-menu-kutu sutun-menu-sifirla" aria-hidden="true">←</span><span>Sola taşı</span>
+                <span className="sutun-menu-kutu sutun-menu-sifirla" aria-hidden="true">←</span><span><C tr="Sola taşı" en="Move left" /></span>
               </button>
               <button type="button" role="menuitem" className="sutun-menu-oge" aria-disabled={konum < 0 || konum >= gorunenSira.length - 1 || undefined} onClick={() => { if (konum >= 0 && konum < gorunenSira.length - 1) tasi(1); }}>
-                <span className="sutun-menu-kutu sutun-menu-sifirla" aria-hidden="true">→</span><span>Sağa taşı</span>
+                <span className="sutun-menu-kutu sutun-menu-sifirla" aria-hidden="true">→</span><span><C tr="Sağa taşı" en="Move right" /></span>
               </button>
               <hr className="sutun-menu-ayirici" />
             </>
           ) : null}
-          <p className="sutun-menu-baslik">Sütunlar</p>
+          <p className="sutun-menu-baslik"><C tr="Sütunlar" en="Columns" /></p>
           {sirali(katalog, tercih).map((s) => {
             const gorunur = gorunurMu(s, tercih);
             return (
@@ -377,7 +379,7 @@ export function TabloSutunlari({ tablo, katalog, baslangic }: Props) {
           <hr className="sutun-menu-ayirici" />
           <button type="button" role="menuitem" className="sutun-menu-oge" onClick={() => { void sifirla(); kapat(); }}>
             <span className="sutun-menu-kutu sutun-menu-sifirla" aria-hidden="true">↺</span>
-            <span>Varsayılana dön</span>
+            <span><C tr="Varsayılana dön" en="Reset to default" /></span>
           </button>
           {hata ? <p className="sutun-menu-hata" role="status">{hata}</p> : null}
         </div>

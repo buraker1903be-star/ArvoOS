@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 // Bileşen kendi CSS'ini import eder (AGENTS.md); dosya kendi kendine yeter.
 import "./onay-penceresi.css";
+import { C, usePanelDili } from "../os/dil-baglami";
 
 /*
   PANELİN ONAY PENCERESİ (15.10.2026; konsolda doğdu, 15.10'da paneldeki
@@ -93,6 +94,7 @@ function OnayGovdesi({ istek, calisiyor, onIptal, onOnay }: {
   onIptal: () => void;
   onOnay: (sebep: string) => void;
 }) {
+  const dilEn = usePanelDili() === "en";
   const [sebep, setSebep] = useState(istek.sebep?.varsayilan ?? "");
   const sebepGerekli = Boolean(istek.sebep);
   const hazir = !calisiyor && (!sebepGerekli || sebep.trim().length > 0);
@@ -107,7 +109,7 @@ function OnayGovdesi({ istek, calisiyor, onIptal, onOnay }: {
           {istek.ust ? <small>{istek.ust}</small> : null}
           <h2>{istek.baslik}</h2>
         </div>
-        <button type="button" className="onay-kapat" aria-label="Kapat" onClick={onIptal}>×</button>
+        <button type="button" className="onay-kapat" aria-label={dilEn ? "Close" : "Kapat"} onClick={onIptal}>×</button>
       </header>
 
       <p className="onay-metin">{istek.metin}</p>
@@ -135,9 +137,9 @@ function OnayGovdesi({ istek, calisiyor, onIptal, onOnay }: {
       ) : null}
 
       <div className="onay-eylem">
-        <button type="button" className="panel-secondary" onClick={onIptal}>Vazgeç</button>
+        <button type="button" className="panel-secondary" onClick={onIptal}><C tr="Vazgeç" en="Cancel" /></button>
         <button type="submit" className={istek.tehlike ? "panel-danger" : "panel-primary"} disabled={!hazir}>
-          {calisiyor ? "Uygulanıyor…" : istek.onayEtiketi}
+          {calisiyor ? (dilEn ? "Applying…" : "Uygulanıyor…") : istek.onayEtiketi}
         </button>
       </div>
     </form>
