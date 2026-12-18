@@ -9,6 +9,21 @@
 // tarayıcı da alıyor, ama müşteri bomboş bir sayfa görüyor — imzaya
 // gönderdiğimiz sözleşme dahil. Hiçbir hata da görünmüyor, teşhisi zor.
 // Yeni sınıf eklerken ad-, ads-, banner-, sponsor- gibi önekleri kullanmayın.
+//
+// TABLO RAKAMI (tabular-nums / "tnum") YAZILMAZ. Eskiden .doc-root'ta
+// font-variant-numeric:tabular-nums vardı. Chromium belgeyi PDF'e basarken
+// Inter'in tablo genişlikli glifleri (rakamlar, boşluk, nokta, virgül, tire)
+// için metin karşılığı (ToUnicode) yazmıyordu: PDF görünüşte kusursuzdu ama
+// arama, kopyalama ve metin çıkarma "₺ 25.000,00" yerine boş karakter
+// (U+0000) veriyordu. Tutar, tarih ve belge numarası PDF'te bulunamıyordu;
+// şablonlu ve şablonsuz akışın ikisinde de (13.12.2026, SZL-P04 ile ölçüldü).
+// Aynı eksik Inter'in bağlamsal alternatiflerinde (calt) de vardı: büyük
+// harf ve rakam yanındaki tire, parantez ve iki nokta ("TKF-2026-000001",
+// "(KDV hariç)", "EFT:") büyük harf biçimine dönüyor ve yine U+0000
+// çıkıyordu; kökte font-variant-ligatures:no-contextual bunu kapatır.
+// Rakamları hizalamak gerekirse tablo sütununu sağa yaslayın; tnum açmayın.
+// Kök değerleri bilerek açık yazıldı: panelden miras gelen bir tnum da kesilsin.
+// font: kısaltması bu iki ayarı sıfırlar; basılan Inter metninde kullanmayın.
 
 const cssString = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ")}"`;
 
@@ -21,7 +36,7 @@ export function documentCss({ footerLeft }: { footerLeft: string }) {
 .doc-root{--doc-ink:#0b1b2e;--doc-ink-2:#23324a;--doc-text:#2a3442;--doc-muted:#626b78;--doc-soft:#8a909a;--doc-line:#e4ded2;--doc-line-2:#eeeae2;--doc-cream:#faf8f3;--doc-gold:#b8955a;--doc-gold-2:#dcc69d;--doc-ok:#1f6b45;--doc-ok-bg:#edf6f0;--doc-bad:#8c332e;--doc-bad-bg:#fbf0ef;
  --doc-font:var(--font-system,-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif);
  --doc-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
- min-height:100vh;padding:28px 12px 56px;background:#e9e5dc;color:var(--doc-ink);font-family:var(--doc-font);font-size:9pt;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-rendering:optimizeLegibility}
+ min-height:100vh;padding:28px 12px 56px;background:#e9e5dc;color:var(--doc-ink);font-family:var(--doc-font);font-size:9pt;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:normal;font-variant-ligatures:no-contextual;font-feature-settings:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-rendering:optimizeLegibility}
 .doc-root *{box-sizing:border-box}
 .doc-root img{max-width:100%}
 .doc-toolbar{width:210mm;max-width:100%;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -47,6 +62,15 @@ export function documentCss({ footerLeft }: { footerLeft: string }) {
 .doc-title{padding:8mm 0 1mm}
 .doc-title h1{margin:1.6mm 0 0;font-size:20pt;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:var(--doc-ink)}
 .doc-title p{margin:2.4mm 0 0;color:var(--doc-muted);font-size:8.8pt;max-width:160mm}
+.doc-logo{display:flex;padding:7mm 0 0}
+.doc-logo img{display:block;max-width:70mm;max-height:20mm;width:auto;height:auto;object-fit:contain}
+.doc-logo .doc-wordmark{font-size:18pt}
+.doc-al-orta{justify-content:center;text-align:center}
+.doc-al-sag{justify-content:flex-end;text-align:right}
+.doc-sablon-metin{padding-top:4mm}
+.doc-sablon-metin p{margin:0 0 2mm;font-size:9pt;line-height:1.6;color:var(--doc-text)}
+.doc-sablon-metin h4{margin:2mm 0 1.5mm;font-size:10pt;color:var(--doc-ink)}
+.doc-sablon-metin .doc-list{font-size:9pt}
 .doc-notice,.doc-error{margin:5mm 0 0;padding:3mm 4mm;border-radius:2mm;font-size:8.6pt;font-weight:600}
 .doc-notice{background:var(--doc-ok-bg);color:var(--doc-ok);border:.2mm solid #cfe5d7}
 .doc-error{background:var(--doc-bad-bg);color:var(--doc-bad);border:.2mm solid #efd0cd}
@@ -103,7 +127,7 @@ export function documentCss({ footerLeft }: { footerLeft: string }) {
 .doc-article h2 em{font-style:normal;color:var(--doc-brand);font-size:7.2pt;letter-spacing:.18em;flex:none}
 .doc-article h4{margin:2.4mm 0 1.2mm;font-size:8.2pt;font-weight:700;color:var(--doc-ink);break-after:avoid;page-break-after:avoid}
 .doc-article p{margin:0 0 1.5mm;text-align:justify;-webkit-hyphens:auto;hyphens:auto;color:var(--doc-text);font-size:8.3pt;line-height:1.62;orphans:3;widows:3}
-.doc-article p .doc-pn{color:var(--doc-ink);font-weight:700;margin-right:1.4mm;font-variant-numeric:tabular-nums}
+.doc-article p .doc-pn{color:var(--doc-ink);font-weight:700;margin-right:1.4mm}
 .doc-article ul,.doc-article ol{margin:0 0 1.8mm;padding-left:7mm;color:var(--doc-text);font-size:8.3pt;line-height:1.58}
 .doc-article li{margin:.6mm 0;text-align:justify}
 .doc-article li::marker{color:var(--doc-brand)}

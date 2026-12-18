@@ -44,80 +44,137 @@ export function crmBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/crm/genel-bakis", label: "Genel Bakış" },
     // Talepler tablosu modülün giriş adresinde: panelin birçok yeri oraya bağlanıyor.
-    { key: "talepler", href: "/panel/crm", label: "Talepler" },
+    /* Talep detayı (/panel/crm/requests/…) da Talepler'in altında: menüde Talepler seçili, konum izinde "Talepler › Talep Detayı". */
+    { key: "talepler", href: "/panel/crm", label: "Talepler", altYollar: ["/panel/crm/requests"] },
     // WhatsApp burada bir bölümdü; artık "Tüm uygulamalar"da ayrı uygulama (os-apps.ts).
     { key: "teklifler", href: "/panel/crm/proposals", label: "Teklifler" },
     { key: "sozlesmeler", href: "/panel/crm/contracts", label: "Sözleşmeler" },
-    { key: "takvim", href: "/panel/crm/takvim", label: "Takvim" },
+    /*
+      Takvim 02.12.2026'da CRM navigasyonundan çıktı: takip kaydın
+      üstünde (detaydaki "Hatırlatıcı ekle", listelerdeki "Takip",
+      Genel Bakış'taki "Bugün ve geciken takipler"). Randevular
+      silinmedi — Genel Bakış'ta kayda bağlı olmayan takip olarak
+      görünüyorlar. Ctrl+K da bölümlerden beslendiği için oradan da
+      çıktı (os-apps.ts osSayfalari); /panel/crm/takvim adresi eski
+      bağlantılar için Genel Bakış'a yönlendiriyor.
+    */
   ];
 }
 
-export function operasyonBolumleri(e: BolumErisimi): Bolum[] {
+/* Operasyon menüsü iki öğe: Genel Bakış → İşler (17.12.2026; Pano
+   kaldırıldı, eski adresi İşler'e yönlenir — next.config.ts). Eskiden
+   üç öğeydi: Genel Bakış → İşler → Pano (06.12.2026).
+   Takvim ve Ekip Yükü menüden çıktı; Arşiv'e İşler başlığındaki
+   "Arşiv (n)" düğmesinden gidiliyor; adım şablonları Ayarlar →
+   Operasyon → Adım şablonları altında (eski adres oraya yönleniyor).
+   Ctrl+K da buradan beslendiği için oradan da çıktılar. Sayfalar
+   silinmedi — doğrudan adresle açılıyorlar. */
+export function operasyonBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/operations", label: "Genel Bakış" },
     { key: "is-akisi", href: "/panel/operations/isler", label: "İşler" },
-    { key: "pano", href: "/panel/operations/pano", label: "Pano" },
-    /* Ekip yükü yalnızca yetkisi olana: operasyon personelinin
-       göreceği şey kendi işi, kurumun kişi kişi dökümü değil. */
-    ...(ekipYukuGorur(e) ? [{ key: "ekip", href: "/panel/operations/ekip", label: "Ekip Yükü" }] : []),
-    { key: "takvim", href: "/panel/operations/takvim", label: "Takvim" },
-    { key: "arsiv", href: "/panel/operations/arsiv", label: "Arşiv" },
-    { key: "sablon", href: "/panel/operations/sablon", label: "Adım Şablonu" },
   ];
 }
 
 export function finansBolumleri(e: BolumErisimi): Bolum[] {
+  /*
+    FİNANS MENÜSÜ (09.12.2026, CRM ve Operasyon kullanım standardı):
+    Genel Bakış, Müşteriler, Tahsilatlar, Giderler, Raporlar.
+
+    Eskiden sekiz satırdı (İş Maliyetleri, Ödemeler, Faturalar ve Abonelik
+    ayrı). Şimdi:
+     - Satış faturaları Tahsilatlar'ın sekmesi, alış faturaları Giderler'in
+       (aynı /panel/finance/faturalar sayfası; tür ?yon=alis ile). Hangi
+       bölümün etkin olduğu altYollar'daki sorguyla seçiliyor.
+     - İş Maliyetleri ve Ödemeler Giderler'in iki sekmesi; adresleri
+       (/maliyetler, /odemeler) DEĞİŞMEDİ, kayıtlı bağlantılar çalışıyor.
+     - Abonelik ve faturalama yalnızca profil menüsünde (os-user-menu,
+       aynı abonelikGorur kuralı) — kurumun Arvo'ya ödemesi, Finans'ın
+       müşteri parası değil.
+    Maliyet yetkisi olmayan kullanıcı Giderler'de yalnızca alış
+    faturalarını görür (eskiden Faturalar herkese açıktı; kural aynı).
+  */
+  const maliyet = maliyetGorur(e);
   return [
     { key: "genel-bakis", href: "/panel/finance/genel-bakis", label: "Genel Bakış" },
-    /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu: cari artık müşteri
-       detayında ortada açılan bir pencere. Anahtar aynı kaldı. */
+    /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu. Anahtar aynı kaldı. */
     { key: "cari", href: "/panel/finance", label: "Müşteriler", altYollar: ["/panel/finance/musteri"] },
-    ...(maliyetGorur(e) ? [{ key: "maliyet", href: "/panel/finance?gorunum=maliyet", label: "İş Maliyetleri" }] : []),
+    { key: "tahsilatlar", href: "/panel/finance/tahsilatlar", label: "Tahsilatlar", altYollar: ["/panel/finance/faturalar"] },
+    {
+      key: "giderler",
+      href: maliyet ? "/panel/finance/maliyetler" : "/panel/finance/faturalar?yon=alis",
+      label: "Giderler",
+      altYollar: ["/panel/finance/giderler", ...(maliyet ? ["/panel/finance/maliyetler", "/panel/finance/odemeler"] : []), "/panel/finance/faturalar?yon=alis"],
+    },
     ...(finansRaporGorur(e) ? [{ key: "raporlar", href: "/panel/finance/raporlar", label: "Raporlar" }] : []),
-    /* Abonelik ve faturalama (29.10.2026): sayfa vardı ama panelde hiçbir
-       bağlantı ona gitmiyordu; yalnızca hatırlatma bildirimi ve erişim
-       kapalı ekranı açıyordu. Ödeme yapabilen (finance.lisans.yonet)
-       görür; kullanıcı menüsünde de aynı kuralla duruyor. */
-    ...(abonelikGorur(e) ? [{ key: "abonelik", href: "/panel/billing", label: "Abonelik" }] : []),
   ];
 }
 
 /** Maaş ve hakediş (30.10.2026): yalnızca yetkisi olana; RLS de aynı kümeye açık. */
 export const maasGorur = (e: BolumErisimi) => e.yetkiler.has("hr.maas.yonet");
 
-export function ikBolumleri(e?: BolumErisimi): Bolum[] {
+/*
+  İK MENÜSÜ DÖRT BÖLÜM (10.12.2026): Genel Bakış, Personel, Hedefler,
+  Ücret ve Hakediş. Eskiden Departmanlar, Maaşlar ve Hakedişler ayrı
+  öğelerdi; artık Personel ve Ücret ve Hakediş sayfalarının sekmeleri
+  (lib/ik-sekmeleri), eski adresler yönleniyor. Ücret ve Hakediş herkese
+  görünür: maaş/hakediş/kural sekmeleri kendi yetkisiyle, Prim Hesaplama
+  yetkisi olmayana yalnızca KENDİ onaylı primini gösteriyor.
+*/
+/*
+  Personel Oturumları İK menüsünde YOK (16.12.2026, kurum sahibinin
+  kararı). Kişi bazında geçmiş personel detayı → İşlemler ve üst
+  çubuktaki çevrimiçi listeden açılıyor; ekip geneli ekranının erişim
+  noktası üst çubuk listesinin altındaki bağlantı. Sayfa yetkisi
+  (hr.oturum.gor) değişmedi.
+*/
+
+export function ikBolumleri(_e?: BolumErisimi): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/hr/genel-bakis", label: "Genel Bakış" },
     /* Prim, gizlilik sözleşmesi ve personel hareketleri 2026-10'dan beri
-       personel detayında (finanstaki Müşteriler düzeni); ayrı bölüm değiller.
-       Görünürlükleri yine primGorur / ikKayitGorur ile, detay sayfasında. */
-    { key: "personel", href: "/panel/hr", label: "Personel" },
-    // Departmanlar 29.10.2026'da kendi sayfasına çıktı (eskiden yalnızca "⋯" menüsünden açılabiliyordu).
-    { key: "departmanlar", href: "/panel/hr/departmanlar", label: "Departmanlar" },
+       personel detayında (finanstaki Müşteriler düzeni). */
+    { key: "personel", href: "/panel/hr", label: "Personel", altYollar: ["/panel/hr/departmanlar"] },
     /* Hedefler 29.10.2026'da eklendi: Personel Performansı raporu
        "hedef verisi yok" diyordu ve hedefi girecek hiçbir yer yoktu. */
     { key: "hedefler", href: "/panel/hr/hedefler", label: "Hedefler" },
-    /* Maaşlar (kadrolu) ve Hakedişler (serbest çalışan) 30.10.2026: bordroyu
-       müşavir hesaplıyor, ArvoOS veriyi topluyor ve ödemeyi kaydediyor. */
-    ...(e && maasGorur(e) ? [
-      { key: "maaslar", href: "/panel/hr/maaslar", label: "Maaşlar" },
-      { key: "hakedisler", href: "/panel/hr/hakedisler", label: "Hakedişler" },
-    ] : []),
+    { key: "ucret", href: "/panel/hr/ucret", label: "Ücret ve Hakediş", altYollar: ["/panel/hr/maaslar", "/panel/hr/hakedisler"] },
   ];
 }
 
-export function dokumanBolumleri(): Bolum[] {
+/*
+  Arşiv (17.12.2026): iki alt menü, her biri kendi adresinde. Görünürlük
+  sayfanın kapısıyla aynı: kurumda "documents" ya da "crm" modülü (sayfa:
+  modulGerekKosullu; menü grubu: panel-navigation-config acanKodlar) ve
+  rolün "Arşiv" modül yetkisi (grup resolveNavigationGroups'ta, sayfa
+  arsiv/layout.tsx assertModuleAccess). İki alt menünün bugün ayrı bir
+  yeteneği yok; biri eklenirse burada süzülür ve Arşiv girdisi kendiliğinden
+  erişilebilen ilk alt sayfayı açar (os-apps.ts).
+*/
+export const arsivModuluAcik = (e: Pick<BolumErisimi, "modules">) =>
+  e.modules.some((m) => m.code === "documents" || m.code === "crm");
+export function arsivBolumleri(e?: BolumErisimi): Bolum[] {
+  if (e && !arsivModuluAcik(e)) return [];
   return [
-    { key: "teklifler", href: "/panel/documents?tab=teklifler", label: "Teklifler" },
-    { key: "sozlesmeler", href: "/panel/documents?tab=sozlesmeler", label: "Sözleşmeler" },
+    { key: "teklifler", href: "/panel/arsiv/teklifler", label: "Teklifler" },
+    { key: "sozlesmeler", href: "/panel/arsiv/sozlesmeler", label: "Sözleşmeler" },
   ];
 }
 
+/*
+  Analitik (17.12.2026): sayfanın kapısı (analitik/layout.tsx) "analitik.gor
+  ya da analitik.yonet" istiyor. Eskiden menü yalnızca modüle ve role
+  bakıyordu: yeteneği olmayan satış personeli Analitik'i menüde görüp
+  tıklayınca "erişim yok" ekranına düşüyordu. Kurulum sekmesi de
+  (analitik.yonet) buradaydı; 17.12.2026'da Ayarlar → Analitik Kurulumu'na
+  taşındı (lib/ayarlar-gezinme.ts), masaüstü ve mobil menü bu listeden
+  beslendiği için ikisinden birden kalktı.
+*/
+export const analitikGorur = (e: Pick<BolumErisimi, "yetkiler">) => e.yetkiler.has("analitik.gor") || e.yetkiler.has("analitik.yonet");
 export function analitikBolumleri(): Bolum[] {
   return [
     { key: "genel-bakis", href: "/panel/analitik", label: "Genel Bakış" },
     { key: "canli", href: "/panel/analitik/canli", label: "Canlı" },
-    { key: "kurulum", href: "/panel/analitik/kurulum", label: "Kurulum" },
   ];
 }
 
@@ -125,13 +182,27 @@ export function analitikBolumleri(): Bolum[] {
 export function uygulamaBolumleri(uygulama: string, e: BolumErisimi): Bolum[] {
   switch (uygulama) {
     case "crm": return crmBolumleri();
-    case "operations": return operasyonBolumleri(e);
+    case "operations": return operasyonBolumleri();
     case "finance": return finansBolumleri(e);
     case "hr": return ikBolumleri(e);
-    case "documents": return dokumanBolumleri();
+    case "documents": return arsivBolumleri(e);
     case "analitik": return analitikBolumleri();
     default: return [];
   }
+}
+
+/*
+  DETAY KIRINTISI (02.12.2026, onaylı detay tasarımı: "CRM › Talepler ›
+  Talep Detayı"). Konum izi bölümün altındaki bir kayıt sayfasında üçüncü
+  halkayı buradan alıyor; bölüm halkası o zaman listeye bağlantı olur.
+*/
+const DETAY_ETIKETLERI: [RegExp, string][] = [
+  [/^\/panel\/crm\/requests\/[^/]+\/?$/, "Talep Detayı"],
+  [/^\/panel\/crm\/proposals\/[^/]+\/?$/, "Teklif Detayı"],
+  [/^\/panel\/crm\/contracts\/[^/]+\/?$/, "Sözleşme Detayı"],
+];
+export function detayEtiketi(yol: string): string | null {
+  return DETAY_ETIKETLERI.find(([desen]) => desen.test(yol))?.[1] ?? null;
 }
 
 /**
@@ -143,17 +214,27 @@ export function etkinBolum(bolumler: Bolum[], yol: string, sorgu = ""): Bolum | 
   const parametreler = new URLSearchParams(sorgu);
   let enIyi: Bolum | null = null;
   let puan = -1;
+  /*
+    Aday: bölümün kendi adresi ve altYolları. altYol da sorgu taşıyabilir
+    (09.12.2026: "/panel/finance/faturalar?yon=alis" Giderler'i,
+    sorgusuz "/panel/finance/faturalar" Tahsilatlar'ı etkin yapar).
+    Puan EŞLEŞEN adaydan: uzun yol önce, aynı yolda sorgu koşulu fazla
+    olan önce. Eskiden puan bölümün kendi adresinden hesaplanıyordu ve
+    altYol'a sorgu yazılamıyordu.
+  */
   for (const bolum of bolumler) {
-    const [bYol, bSorgu = ""] = bolum.href.split("?");
-    const bParam = new URLSearchParams(bSorgu);
-    const sorguTutar = [...bParam.entries()].every(([k, v]) => parametreler.get(k) === v);
-    if (!sorguTutar) continue;
+    const [bYol] = bolum.href.split("?");
     const kokYol = bolumler.some((d) => d !== bolum && d.href.split("?")[0].startsWith(`${bYol}/`));
-    const yolTutar = yol === bYol || (!kokYol && yol.startsWith(`${bYol}/`)) || Boolean(bolum.altYollar?.some((alt) => yol === alt || yol.startsWith(`${alt}/`)));
-    if (!yolTutar) continue;
-    // Sorgu koşulu olan bölüm, aynı yoldaki koşulsuz bölümden önce gelir.
-    const p = bYol.length * 10 + [...bParam.keys()].length;
-    if (p > puan) { enIyi = bolum; puan = p; }
+    const adaylar = [{ adres: bolum.href, kendi: true }, ...(bolum.altYollar ?? []).map((adres) => ({ adres, kendi: false }))];
+    for (const { adres, kendi } of adaylar) {
+      const [aYol, aSorgu = ""] = adres.split("?");
+      const aParam = new URLSearchParams(aSorgu);
+      if (![...aParam.entries()].every(([k, v]) => parametreler.get(k) === v)) continue;
+      const yolTutar = yol === aYol || ((kendi ? !kokYol : true) && yol.startsWith(`${aYol}/`));
+      if (!yolTutar) continue;
+      const p = aYol.length * 10 + [...aParam.keys()].length;
+      if (p > puan) { enIyi = bolum; puan = p; }
+    }
   }
   return enIyi;
 }

@@ -7,6 +7,7 @@ import "../../../crm.css";
 import "../../../kayit-detay/kayit-detay.css";
 import "../../../../settings/settings.css";
 import { modulGerek } from "@/lib/modul-kapisi";
+import { arsivBelgeAdresi } from "@/lib/arsiv-adresleri";
 
 /*
   TEKLİF REVİZYONLARI (10.10.2026): panelin kayıt detayı kalıbında.
@@ -115,8 +116,8 @@ export default async function TeklifRevizyonlari({ params }: { params: Promise<{
       </div>
       <div className="talep-bas-eylem">
         <Link className="panel-secondary" href="/panel/crm/proposals">← Teklifler</Link>
-        {guncel ? <Link className="panel-secondary" href={`/panel/documents/proposal/${guncel.id}`}>Yaşam döngüsü</Link> : null}
-        {guncel ? <Link className="panel-primary" href={`/panel/documents/proposal/${guncel.id}/preview`}>Önizle / PDF</Link> : null}
+        {guncel ? <Link className="panel-secondary" href={arsivBelgeAdresi("proposal", guncel.id)}>Yaşam döngüsü</Link> : null}
+        {guncel ? <Link className="panel-primary" href={arsivBelgeAdresi("proposal", guncel.id, "preview")}>Önizle / PDF</Link> : null}
       </div>
     </header>
 

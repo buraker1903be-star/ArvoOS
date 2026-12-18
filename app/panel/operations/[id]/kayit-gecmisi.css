@@ -1,0 +1,31 @@
+/*
+  İŞİN KAYIT GEÇMİŞİ (kayit-gecmisi.tsx, 08.12.2026). Sağ çekmecenin
+  gövdesinde kompakt akış: gün başlığı gövde kayarken üstte yapışık
+  kalır (çekmecenin kendi başlığı zaten sabit), satır iki satırlık
+  (işlem + saat, kişi + ayrıntı), alan değişiklikleri altta küçük
+  yazıyla. Renkler panel token'larından; açık ve koyu temada aynı kural.
+*/
+.kg{display:flex;flex-direction:column;gap:var(--sp-3)}
+.kg-gun{display:flex;flex-direction:column}
+.kg-gun-bas{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--os5-yuzey-cizgi);background:var(--surface);color:var(--ink-soft);font-size:var(--os5-fs-meta);font-weight:var(--fw-semibold)}
+.kg-gun-bas small{color:var(--muted);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums}
+.kg-liste{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.kg-satir{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.kg-satir:last-child{border-bottom:0}
+.kg-nokta{width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--os5-kontrol-kenarlik)}
+.kg-satir[data-tur="gorev"] .kg-nokta{background:var(--os5-basari)}
+.kg-satir[data-tur="devir"] .kg-nokta,.kg-satir[data-tur="olusturma"] .kg-nokta{background:var(--primary)}
+.kg-satir[data-tur="yorum"] .kg-nokta{background:var(--info)}
+.kg-govde{display:flex;flex-direction:column;gap:2px;min-width:0}
+.kg-ust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);margin:0;color:var(--ink);font-size:var(--os5-fs-govde)}
+.kg-ust b{min-width:0;font-weight:var(--fw-medium);overflow-wrap:anywhere}
+.kg-ust time{flex:none;color:var(--muted);font-size:var(--os5-fs-meta);font-variant-numeric:tabular-nums}
+.kg-alt{margin:0;color:var(--muted);font-size:var(--os5-fs-meta);overflow-wrap:anywhere}
+.kg-alt>span:first-child{color:var(--ink-soft)}
+.kg-degisiklik{display:flex;flex-direction:column;gap:2px;margin:4px 0 0;padding:6px 8px;border-radius:var(--os5-kontrol-r,4px);background:var(--os5-yuzey-duz);list-style:none;font-size:var(--os5-fs-meta)}
+.kg-degisiklik li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;color:var(--muted)}
+.kg-alan{color:var(--ink-soft);font-weight:var(--fw-medium)}
+.kg-eski{text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+.kg-yeni{color:var(--ink)}
+.kg-bos{margin:0;color:var(--muted);font-size:var(--os5-fs-govde)}
+.kg-ayrinti{color:var(--muted)}

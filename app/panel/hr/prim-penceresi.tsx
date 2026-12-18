@@ -1,5 +1,5 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
-import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { getPanelContext } from "@/lib/panel-context";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { PRIM_DONEMLERI, primDonemi } from "@/lib/prim-donemi";
@@ -101,11 +101,8 @@ export async function PrimPenceresi({ veri, employeeId, temelAdres, donemKodu, b
 
   const donemSecici = (kartta?: PrimBolumu) => (
     <div className="pp-suzgec">
-      <nav className="pp-segment" aria-label="Dönem">
-        {PRIM_DONEMLERI.filter(([kod]) => kod !== "ozel").map(([kod, ad]) => (
-          <Link key={kod} href={adres({ kod, kart: kartta })} scroll={false} className={seciliKod === kod ? "is-active" : undefined} aria-current={seciliKod === kod ? "page" : undefined}>{ad}</Link>
-        ))}
-      </nav>
+      {/* Panelin ortak sekme bileşeni (10.12.2026); eskiden pp-segment. */}
+      <SekmeBaglantilari etiket="Dönem" kaydirmasiz sekmeler={PRIM_DONEMLERI.filter(([kod]) => kod !== "ozel").map(([kod, ad]) => ({ kimlik: kod, etiket: ad, href: adres({ kod, kart: kartta }), secili: seciliKod === kod }))} />
       {/* Özel aralık: GET formu, pencere (ve açık ayrıntı) açık kalsın diye taşınıyor. */}
       <form className="pp-aralik" action={temelAdres} method="get">
         <input type="hidden" name="pencere" value="prim" />
@@ -289,10 +286,10 @@ export async function PrimPenceresi({ veri, employeeId, temelAdres, donemKodu, b
             </span>
             {kartSonu}
           </>, <>
-            <nav className="pp-segment" aria-label="İş bazında prim">
-              <Link href={adres({ kart: "is", arsiv: false })} scroll={false} className={!arsivde ? "is-active" : undefined} aria-current={!arsivde ? "page" : undefined}>Açık <small>{acikIsler.length}</small></Link>
-              <Link href={adres({ kart: "is", arsiv: true })} scroll={false} className={arsivde ? "is-active" : undefined} aria-current={arsivde ? "page" : undefined}>Arşiv <small>{kapananIsler.length}</small></Link>
-            </nav>
+            <SekmeBaglantilari etiket="İş bazında prim" kaydirmasiz sekmeler={[
+              { kimlik: "acik", etiket: "Açık", href: adres({ kart: "is", arsiv: false }), secili: !arsivde, sayi: acikIsler.length },
+              { kimlik: "arsiv", etiket: "Arşiv", href: adres({ kart: "is", arsiv: true }), secili: arsivde, sayi: kapananIsler.length },
+            ]} />
             {gosterilenIsler.length ? <ul className="pp-liste pp-isler">{gosterilenIsler.map(isSatiri)}</ul> : (
               <p className="pp-bos">{arsivde ? "Henüz primi tamamen ödenip kapanan iş yok." : isler.length ? "Takip edilecek açık iş yok; bütün işlerin primi ödenmiş. Kapananlar Arşiv'de." : "Henüz prim doğmuş iş yok."}</p>
             )}

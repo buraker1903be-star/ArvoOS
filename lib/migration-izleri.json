@@ -2,5 +2,1366 @@
   {
     "migration": "20261030062700_proforma_arc_urunu",
     "izler": []
+  },
+  {
+    "migration": "20261202113602_crm_kayda_bagli_hatirlatici",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.crm_randevu_kayit_bagi_denetle"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "crm_appointments_kayit_bagi",
+        "tablo": "public.crm_appointments"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "opportunity_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "kayit_turu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_appointments",
+        "sutun": "kayit_id"
+      }
+    ]
+  },
+  {
+    "migration": "20261202144931_panel_tablo_tercihleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.panel_tablo_tercihleri"
+      }
+    ]
+  },
+  {
+    "migration": "20261207095555_musteri_mesaji_duzenleme_silme",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_degistirilebilir_musteri_mesaji"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.edit_customer_file_message"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.delete_customer_file_message"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.list_customer_file_messages"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.customer_file_messages",
+        "sutun": "edited_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.customer_file_messages",
+        "sutun": "deleted_at"
+      }
+    ]
+  },
+  {
+    "migration": "20261208102141_is_liste_siralama_anahtarlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_is_liste"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_suz"
+      }
+    ]
+  },
+  {
+    "migration": "20261208123741_operasyona_devir",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_devir_alanlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_devirleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.operasyona_devret"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.sign_crm_contract"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_guard_contract_signature"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.process_won_crm_opportunity"
+      }
+    ]
+  },
+  {
+    "migration": "20261208151500_satis_temsilcisi_is_takibi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_can_follow_workflow"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_is_erisim_kipleri"
+      }
+    ]
+  },
+  {
+    "migration": "20261208201407_finans_kayitlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.finans_faturalari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_yoneticisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_tedarikci_odemesi_denetle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_tedarikci_odemesi_esitle"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_maliyet_yansit"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_reconcile_party_installments"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_denetle",
+        "tablo": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_esitle",
+        "tablo": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_parties",
+        "sutun": "musteri_tipi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_parties",
+        "sutun": "arsivlendi_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "odeme_yontemi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "contract_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "uygulanan_taksit_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "uygulanan_hareket_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "kaynak_maliyet_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "istek_anahtari"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "tedarikci_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "musteriye_yansitilan"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.contract_cost_items",
+        "sutun": "yansitma_hareketi_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.finance_transactions",
+        "sutun": "tedarikci_id"
+      }
+    ]
+  },
+  {
+    "migration": "20261209035723_cari_hareket_okuma_yetkisi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_yetenek_acik"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_okur"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_kurumlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_cari_hareket_toplamlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.sozlesme_cari_hareket_ozeti"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_tahsilat_hareketleri"
+      }
+    ]
+  },
+  {
+    "migration": "20261210203332_prim_kurallari_ve_hakedis_onayi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_atama_gecmisi"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.operasyon_atama_dogrulamalari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.crm_talep_atama_gecmisi"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.crm_imza_temsilcisi_dogrulamalari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_kurallari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_hesaplari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hr_prim_satirlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_operasyon_atama_gecmisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_atamasini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_imza_temsilcisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_talep_atama_gecmisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.imza_temsilcilerini_gecmisten_yaz"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.imza_temsilcisini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_iade_kaynagi_tutarli"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_tahsilat_hareketleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.kendi_prim_satirlarim"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.prim_hesabini_onayla"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_operasyon_atama_gecmisi",
+        "tablo": "public.operation_workflows"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_imza_temsilcisi",
+        "tablo": "public.crm_contracts"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_talep_atama_gecmisi",
+        "tablo": "public.crm_opportunities"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_iade_kaynagi_tutarli",
+        "tablo": "public.account_entries"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_contracts",
+        "sutun": "imza_temsilcisi_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.account_entries",
+        "sutun": "iade_kaynak_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "para_birimi"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "kaynak"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_ekip"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_donem"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.hr_hakedisler",
+        "sutun": "prim_hesap_id"
+      }
+    ]
+  },
+  {
+    "migration": "20261212190724_ayarlar_merkezi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.panel_kullanici_tercihleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.ayar_denetim_kayitlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.ayar_denetim_degismez"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "ayar_denetim_kayitlari_degismez",
+        "tablo": "public.ayar_denetim_kayitlari"
+      }
+    ]
+  },
+  {
+    "migration": "20261212202715_kurum_sahibi_kurum_ayarlari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.kurum_sahibi_guncelleme_siniri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "kurum_sahibi_guncelleme_siniri",
+        "tablo": "public.organizations"
+      }
+    ]
+  },
+  {
+    "migration": "20261212235711_hizmet_katalogu_akis_surumleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.organization_akis_surumleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_hizmet_alanlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.akis_surumu_yayinla"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.add_standard_operation_steps"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_is_turunu_degistir"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_akis_surumu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_zorunlu_gorev_koru"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_akis_surumu_koru",
+        "tablo": "public.operation_workflows"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_zorunlu_gorev_koru",
+        "tablo": "public.operation_steps"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "sorumlu_rol"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "hedef_sure_gun"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organization_step_templates",
+        "sutun": "zorunlu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_steps",
+        "sutun": "sorumlu_rol"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_steps",
+        "sutun": "zorunlu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "akis_surum_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "hizmet_turu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.operation_workflows",
+        "sutun": "hizmet_alanlari"
+      }
+    ]
+  },
+  {
+    "migration": "20261213102346_hizmet_devri_akis_secimi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_talep_hizmet_yanitlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_anahtari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_akisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.is_akisi_secimi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_workflow_turu_devral"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_talep_hizmet_yanitlari",
+        "tablo": "public.crm_opportunities"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_opportunities",
+        "sutun": "hizmet_alanlari"
+      }
+    ]
+  },
+  {
+    "migration": "20261213131748_belge_sablon_tasarimcisi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.organization_belge_sablonlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_belge_sablon_surumleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.organization_hizmet_belge_sablonlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_sorunu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_blok_adi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_belge_sablonu_taslak"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_hizmet_belge_sablonu_tur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_onizlendi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.belge_sablonu_yayinla"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_belge_sablon_surumu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_public_belge_sablonu"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablonu_taslak",
+        "tablo": "public.organization_belge_sablonlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_hizmet_belge_sablonu_tur",
+        "tablo": "public.organization_hizmet_belge_sablonlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablon_surumu",
+        "tablo": "public.crm_proposals"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "arvo_belge_sablon_surumu",
+        "tablo": "public.crm_contracts"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_proposals",
+        "sutun": "belge_sablon_surum_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.crm_contracts",
+        "sutun": "belge_sablon_surum_id"
+      }
+    ]
+  },
+  {
+    "migration": "20261213191828_musteri_soru_cevap",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.musteri_soru_sablonlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.musteri_sorulari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_musteri_sorusu_gorebilir"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.musteri_sorusu_gonder"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_sorular"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_soru_yanitla"
+      }
+    ]
+  },
+  {
+    "migration": "20261213200910_docentlik_on_degerlendirme",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kurum_ayarlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_formlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_form_baglantilari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_form_belgeleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_rol"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_dondur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_taslagi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_olustur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_iptal"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_uzman_puani_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aday_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik_form"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_taslak_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_belge_ekle"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_belge_sil"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_dondur",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_formu_koru",
+        "tablo": "public.docentlik_formlari"
+      }
+    ]
+  },
+  {
+    "migration": "20261213213533_docentlik_demo_ve_resmi_kaynak",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_dondur"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kaynaksiz"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_taslagi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_formu_olustur"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "tur"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_belgesi_url"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "deneme"
+      }
+    ]
+  },
+  {
+    "migration": "20261214060010_docentlik_kriter_onay_atamasi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_uzmanlari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kriter_uzmani_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_uzmani_ata"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      }
+    ]
+  },
+  {
+    "migration": "20261214083638_arvolab_ara_surum_takip",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_is"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_tracking_ara_surum_yorumu_bildir"
+      }
+    ]
+  },
+  {
+    "migration": "20261214095849_docentlik_pdf_kaynak_ve_uzman_karsilastirma",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.docentlik_kriter_belgeleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_belgesi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_anahtar"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_alinti_denetimi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_deneme_seti_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_setini_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_onayli_setle_puanla"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_uzman_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_uzman_hesabi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_degerlendirmeyi_kapat"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "uzman_maddeler"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "uzman_gerekceler"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "puanlama_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_user_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "kabul_ad"
+      }
+    ]
+  },
+  {
+    "migration": "20261214175317_docentlik_kvkk_aydinlatma_ve_rapor",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kvkk_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_rapor_no"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_aydinlatma_onayli"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_acik_form"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aday_formu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_aydinlatma_okundu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_acik_riza"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_aydinlatma_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_aydinlatma_onayla"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kvkk_koru",
+        "tablo": "public.docentlik_formlari"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_rapor_no",
+        "tablo": "public.docentlik_formlari"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "acik_riza_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_surum"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_kaydeden_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_kayit_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onay_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onaylayan"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kurum_ayarlari",
+        "sutun": "aydinlatma_onaylayan_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_surum"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "aydinlatma_okundu_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_metni"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "acik_riza_geri_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_formlari",
+        "sutun": "rapor_no"
+      }
+    ]
+  },
+  {
+    "migration": "20261214201205_docentlik_kural_incelemesi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_incelemesi_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_kurali_incele"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_inceleme",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "kural_incelemeleri"
+      }
+    ]
+  },
+  {
+    "migration": "20261215071440_portal_giris_markasi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.get_public_portal_branding"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurum_sahibi_guncelleme_siniri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.organizations",
+        "sutun": "logo_acik_url"
+      }
+    ]
+  },
+  {
+    "migration": "20261215090859_docentlik_pdf_donem_ve_surum",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_incelemesi_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_pdf_onay_kilidi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_personel_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kisi_adi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_onceki_set"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_belgesi_kaydet"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_pdf_taslagi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_donemi_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_incelemeye_gonder"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_kriter_kurali_duzelt"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "docentlik_kriter_pdf_onay_kilidi",
+        "tablo": "public.docentlik_kriter_setleri"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "tablo_no"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "onceki_set_id"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "kaynak_sha256"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_durumu"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "donem_kaniti"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "incelemeye_gonderildi_at"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "incelemeye_gonderen_ad"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.docentlik_kriter_setleri",
+        "sutun": "duzeltmeler"
+      }
+    ]
+  },
+  {
+    "migration": "20261215103927_docentlik_otomatik_on_hesap",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_on_hesap_seti_mi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.arvo_docentlik_teslim"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_onayli_setle_puanla"
+      }
+    ]
+  },
+  {
+    "migration": "20261215204959_docentlik_on_hesap_yenile",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_kural_kaynaklari"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_docentlik_formu_koru"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_on_hesabi_yenile"
+      }
+    ]
+  },
+  {
+    "migration": "20261216184731_portal_oturumlari",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.crm_portal_oturumlari"
+      }
+    ]
+  },
+  {
+    "migration": "20261216195258_is_serit_tek_tarama",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_serit_ozeti"
+      }
+    ]
+  },
+  {
+    "migration": "20261217045048_is_asamalari_tek_denetim",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.operasyon_is_asamalari"
+      }
+    ]
+  },
+  {
+    "migration": "20261217120000_hesap_guvenligi",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_iki_adim"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_kurtarma_kodlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_oturumlari"
+      },
+      {
+        "tur": "tablo",
+        "ad": "public.hesap_tercihleri"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_kimligi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumu_gecerli"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_denetle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.totp_kodu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.iki_adim_kodu_dene"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_ozeti"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_kodlari_uret"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.kurtarma_kodu_harca"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.iki_adim_sonuc"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_durumu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurulum_baslat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurulum_tamamla"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_giris_dogrula"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurtarma_kullan"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kapat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.iki_adim_kurtarma_yenile"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumlarim"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturum_kapat"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.hesap_oturumu_sonlandir"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.push_tercihleri",
+        "sutun": "kapali_kategoriler"
+      }
+    ]
+  },
+  {
+    "migration": "20261217134646_docentlik_form_sayilari",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.docentlik_form_sayilari"
+      }
+    ]
+  },
+  {
+    "migration": "20261217175757_tcmb_kur_gunleri",
+    "izler": [
+      {
+        "tur": "tablo",
+        "ad": "public.tcmb_kur_gunleri"
+      }
+    ]
+  },
+  {
+    "migration": "20261217190014_oturum_kapisi_rpc_depo",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.oturum_kapisi"
+      }
+    ]
   }
 ]

@@ -412,7 +412,8 @@ test("pencere de iki katlı: ray ve telefon bölümleri oradan açar", () => {
 
   /* Pencerenin başlığında iki ayrı denetim. */
   assert.match(tsx, /className="os-uygulamalar-geri"[\s\S]{0,200}Ana menüye dön/);
-  assert.match(tsx, /aria-label="Kapat" onClick=\{kapat\}/);
+  // 17.12.2026: etiket panel diline göre ("Kapat" / "Close").
+  assert.match(tsx, /aria-label=\{dilEn \? "Close" : "Kapat"\} onClick=\{kapat\}/);
   /* Geri bir üst kata çıkar, pencereyi KAPATMAZ. */
   assert.match(tsx, /const anaMenuyeDon = \(\) => \{[\s\S]{0,120}setPanelModul\(null\);/);
   assert.doesNotMatch(tsx.slice(tsx.indexOf("const anaMenuyeDon"), tsx.indexOf("useEffect", tsx.indexOf("const anaMenuyeDon"))), /kapat\(\)/);

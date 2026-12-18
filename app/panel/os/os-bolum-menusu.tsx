@@ -62,6 +62,8 @@ export function OsBolumMenusu({ uygulamalar }: { uygulamalar: OsUygulama[] }) {
   if (!gorunur || !uygulama) return null;
   return (
     <nav ref={kutu} className="os-bolumler" aria-label={`${uygulama.label} bölümleri`}>
+      {/* Masaüstünde (≥1200) bu satır gizli: bölümler ana menüde,
+          "CRM › Talepler" üst çubukta (os-baglam-cekmecesi.tsx). */}
       <button
         ref={dugme}
         type="button"

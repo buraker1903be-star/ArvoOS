@@ -24,6 +24,7 @@ export default async function PublicContractPdfPage({ params }: { params: Promis
     workPlan={loaded.workPlan}
     addenda={loaded.addenda}
     kurum={loaded.kurum}
+    sablon={loaded.sablon}
     audit={loaded.audit}
     auditAvailable={loaded.auditAvailable}
     verificationUrl={`${origin}/sozlesme/${token}`}

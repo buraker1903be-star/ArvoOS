@@ -96,5 +96,6 @@ export default async function PublicProposalPage({params,searchParams}:{params:P
   notice={result?resultNotices[result]??null:null}
   actions={actions}
   kurum={kurum}
+  sablon={loaded.sablon}
  />;
 }

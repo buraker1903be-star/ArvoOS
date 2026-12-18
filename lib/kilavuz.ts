@@ -13,6 +13,7 @@
   kılavuzdaki kelimeyi ekranda arıyor.
 */
 import { aramaAnahtari } from "@/app/panel/os/os-apps";
+import { ADIM_SABLONLARI } from "./adim-sablonlari-adresi";
 
 export type KilavuzKonusu = {
   id: string;
@@ -177,9 +178,9 @@ export const KILAVUZ: KilavuzBolumu[] = [
       },
       {
         id: "takvim",
-        baslik: "Satış takvimi",
-        metin: ["CRM → Takvim'de \"Yeni randevu\" ile konu, kiminle, telefon, tarih ve saat girilir (Türkiye saati). Randevu \"Tamamlandı\" ya da \"İptal\" olarak işaretlenir. Yetkisi olan bütün ekibin takvimini görür; diğerleri kendi randevularını."],
-        baglanti: { href: "/panel/crm/takvim", etiket: "Satış takvimi" },
+        baslik: "Takip ve hatırlatıcılar",
+        metin: ["Talep, teklif ya da sözleşme detayında \"Hatırlatıcı ekle\" ile başlık, tarih ve saat girilir (Türkiye saati). Listelerdeki \"Sonraki takip\" sütunu kaydın sonraki takibini, CRM → Genel Bakış'ın üstündeki \"Bugün ve geciken takipler\" tablosu günün işini gösterir (Tümü · Geciken · Bugün); satır kaydı açar, takip oradan ertelenir (yarın, 3 gün, 1 hafta) ya da tamamlanır. Yetkisi olan bütün ekibin takiplerini görür; diğerleri kendilerininkini. Eski randevular da bu bölümde."],
+        baglanti: { href: "/panel/crm/genel-bakis", etiket: "Bugün ve geciken takipler" },
       },
       {
         id: "whatsapp",
@@ -195,9 +196,9 @@ export const KILAVUZ: KilavuzBolumu[] = [
   },
   {
     id: "belgeler",
-    baslik: "Belge Merkezi",
+    baslik: "Arşiv",
     uygulama: "documents",
-    giris: "Bütün teklif ve sözleşme belgeleri tek listede: hangisi yanıt ya da imza bekliyor, müşteri ne zaman açtı.",
+    giris: "Bütün teklif ve sözleşme belgeleri Arşiv’in iki alt menüsünde (Teklifler, Sözleşmeler): hangisi yanıt ya da imza bekliyor, müşteri ne zaman açtı.",
     konular: [
       {
         id: "belge",
@@ -206,7 +207,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
           "Satırdaki \"Önizle\" belgeyi açar, \"PDF olarak indir\" ile kaydedersiniz. Belge detayında talepten tahsilata bütün süreç ve taksitlerin durumu görünür.",
           "\"Erişim geçmişi\" müşterinin belgeyi ne zaman, hangi cihazdan açtığını, PDF aldığını ve bağlantının ne zaman paylaşıldığını listeler.",
         ],
-        baglanti: { href: "/panel/documents", etiket: "Belge Merkezi" },
+        baglanti: { href: "/panel/arsiv/teklifler", etiket: "Arşiv" },
       },
     ],
   },
@@ -266,44 +267,28 @@ export const KILAVUZ: KilavuzBolumu[] = [
       },
       {
         id: "musteri-takip",
-        baslik: "Müşteri takip ekranı, mesajlar ve dosyalar",
+        baslik: "Müşteri takip ekranı, mesajlar ve ekip dosyaları",
         metin: [
           "Her işin bir takip kodu vardır. \"Kodu kopyala\" ile müşteriye gönderin; müşteri takip ekranından işin durumunu görür ve size yazar. \"Takip ekranını aç\" ile müşterinin gördüğünü siz de görürsünüz.",
-          "Sağ sütundaki müşteri mesajlarına yazdığınız yanıt müşterinin takip ekranında görünür (Ctrl+Enter ile gönderilir). Sözleşmesi olmayan işte müşteri mesajlaşması kapalıdır.",
-          "\"Fotoğraf / dosya ekle\" ile dosya \"Ekip içi\" ya da \"Müşteriye gönder\" olarak eklenir. Teslim edilecek son evrak \"Nihai evrak teslimi\" bölümünden yüklenir ve müşterinin \"Dosyalarınız\" alanına düşer (en fazla 50 MB).",
+          "\"Müşteri mesajları\" kartındaki \"Mesajları aç\" ile yazışma açılır; yazdığınız yanıt müşterinin takip ekranında görünür (Enter gönderir, Shift + Enter alt satıra geçer). Sözleşmesi olmayan işte müşteri mesajlaşması kapalıdır.",
+          "\"Fotoğraflar ve dosyalar\" ile sahadan fotoğraf ya da belge işe eklenir; yalnızca ekip görür (en fazla 50 MB).",
         ],
-      },
-      {
-        id: "pano",
-        baslik: "Pano (sürükle-bırak)",
-        metin: ["Her sütun bir aşamadır; kartı sürükleyerek işi ilerletirsiniz. İleri bir sütuna bırakmak aradaki aşamaları da kapatır, sürüklerken kaç aşamanın kapanacağı yazar. Telefonda kartın \"Tamamla\" ve \"←\" düğmeleri kullanılır."],
-        notlar: ["Kartı yalnızca yöneticiler ve işin sorumlusu taşıyabilir."],
-        baglanti: { href: "/panel/operations/pano", etiket: "Pano" },
-      },
-      {
-        id: "takvim-ekip",
-        baslik: "Takvim ve ekip yükü",
-        metin: [
-          "İş takvimi ay görünümünde görevlerin teslim günlerini ve önümüzdeki 14 günü gösterir; sorumluya göre süzülebilir.",
-          "Ekip yükü kişi başına açık işleri, termini geçenleri, bu hafta teslim edilecekleri ve geciken adımları sayar. Kişinin burada görünmesi için İK'da operasyon departmanına bağlı olması gerekir.",
-        ],
-        baglanti: { href: "/panel/operations/takvim", etiket: "İş takvimi" },
       },
       {
         id: "arsiv",
         baslik: "Arşiv",
-        metin: ["Yalnızca \"Tamamlandı\" durumundaki iş arşivlenir (iş detayı menüsü → \"Arşivle\"). Arşivdeki iş aktif listelerde görünmez ve değiştirilemez; \"Arşivden çıkar\" ile geri gelir."],
+        metin: ["Yalnızca \"Tamamlandı\" durumundaki iş arşivlenir (iş detayı menüsü → \"Arşivle\"). Arşivdeki iş aktif listelerde görünmez ve değiştirilemez; \"Arşivden çıkar\" ile geri gelir. Arşive İşler ekranının başlığındaki \"Arşiv\" düğmesinden ulaşılır."],
         baglanti: { href: "/panel/operations/arsiv", etiket: "Arşiv" },
       },
       {
         id: "sablon",
-        baslik: "Adım şablonu: işlerin görev listesi",
+        baslik: "Adım şablonları: işlerin görev listesi",
         yetki: "operations.sablon.yonet",
         metin: [
-          "Yeni açılan her iş görev listesini buradan alır. \"Çalışma türleri\" ile farklı hizmetler için farklı listeler tutabilirsiniz (\"Tür ekle\", \"Öntanımlı yap\"). Her satır bir aşama, görev ve başlangıçtan kaç gün sonra teslim edileceğidir.",
+          "Adım şablonları Ayarlar → Operasyon → Adım şablonları altındadır. Yeni açılan her iş görev listesini buradan alır. \"Çalışma türleri\" ile farklı hizmetler için farklı listeler tutabilirsiniz (\"Tür ekle\", \"Öntanımlı yap\"). Her satır bir aşama, görev ve başlangıçtan kaç gün sonra teslim edileceğidir.",
           "Hangi hizmet türünün hangi çalışma türünü otomatik seçeceğini \"Eşlemeyi kaydet\" ile belirlersiniz. Sözleşmesinde ara teslim takvimi olan iş, görevlerini o takvimden alır.",
         ],
-        baglanti: { href: "/panel/operations/sablon", etiket: "Adım şablonu" },
+        baglanti: { href: ADIM_SABLONLARI, etiket: "Adım şablonları" },
       },
     ],
   },
@@ -352,7 +337,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
         yetki: "finance.maliyet.yonet",
         metin: ["Finans → İş Maliyetleri, sözleşme başına maliyeti, kârı ve kâr oranını gösterir. Satıra tıklayıp \"Maliyet kalemi ekle\" ile kategori (Personel, Dış hizmet, Yazılım, Lisans, Belge, Resmî gider, Diğer), tutar, tarih ve durum (Planlandı / Ödendi) girersiniz."],
         notlar: ["Maaş ve hakediş ödemeleri kendi ekranlarından finansa gider olarak yazılır; ayrıca maliyet kalemi girmeniz gerekmez."],
-        baglanti: { href: "/panel/finance?gorunum=maliyet", etiket: "İş maliyetleri" },
+        baglanti: { href: "/panel/finance/maliyetler", etiket: "İş maliyetleri" },
       },
       {
         id: "raporlar",
@@ -399,8 +384,8 @@ export const KILAVUZ: KilavuzBolumu[] = [
       {
         id: "departman",
         baslik: "Departmanlar",
-        metin: ["İnsan Kaynakları → Departmanlar'da \"Yeni departman\" ile ad ve kısa kod girilir. Adında \"Satış\" ya da \"Operasyon\" geçen departmana o alanın müdür yetki profili atanabilir; operasyon ekibinin Ekip yükü ekranında görünmesi de departmana bağlıdır."],
-        baglanti: { href: "/panel/hr/departmanlar", etiket: "Departmanlar" },
+        metin: ["İnsan Kaynakları → Personel → Departmanlar sekmesinde \"Yeni departman\" ile ad ve kısa kod girilir. Adında \"Satış\" ya da \"Operasyon\" geçen departmana o alanın müdür yetki profili atanabilir; operasyon ekibinin Ekip yükü ekranında görünmesi de departmana bağlıdır."],
+        baglanti: { href: "/panel/hr?sekme=departmanlar", etiket: "Departmanlar" },
       },
       {
         id: "hedef",
@@ -417,7 +402,7 @@ export const KILAVUZ: KilavuzBolumu[] = [
           "\"Müşavir neti\" girilirse ödenecek tutar ondan, girilmezse \"Anlaşılan net\"ten hesaplanır; ek ödeme eklenir, avans ve kesinti düşülür. Eksik gün (ücretsiz izin + rapor) onaylı izinlerden, o ay ödenen prim de prim ödemelerinden kendiliğinden gelir.",
         ],
         adimlar: [
-          "İnsan Kaynakları → Maaşlar'da ayı seçin.",
+          "İnsan Kaynakları → Ücret ve Hakediş → Maaşlar sekmesinde ayı seçin.",
           "Anlaşılan neti girin; geçen ay girdiyseniz \"… maaşlarını kopyala\" ile aktarın.",
           "\"Müşavir dosyası (CSV)\" ile listeyi indirip müşavirinize gönderin; hesapladığı neti \"Müşavir neti\" kutusuna yazın ve \"Maaşları kaydet\".",
           "Ödemeyi yapınca satırdaki \"Öde\" → tarih ve yöntem → \"Ödendi olarak kaydet\". Finansa \"Personel Maaşı\" gideri yazılır.",
@@ -426,15 +411,15 @@ export const KILAVUZ: KilavuzBolumu[] = [
           "Ödenmiş satır değiştirilemez; yanlışsa \"Geri al\" ile ödemeyi (ve finanstaki gideri) kaldırıp düzeltin.",
           "Bu ekranı yalnızca Kurum Sahibi ve Yönetici görür; personel yalnızca kendi kaydını görebilir.",
         ],
-        baglanti: { href: "/panel/hr/maaslar", etiket: "Maaşlar" },
+        baglanti: { href: "/panel/hr/ucret?sekme=maaslar", etiket: "Maaşlar" },
       },
       {
         id: "hakedisler",
         baslik: "Hakedişler (sözleşmeli / serbest çalışan)",
-        yetki: "hr.maas.yonet",
+        yetki: "hr.hakedis.yonet",
         metin: ["Sözleşmeli çalışan bordroya girmez; iş başına ödenir. Hakediş; yapılan iş, tutar, belge (fatura ya da serbest meslek makbuzu) ve müşavirin söylediği stopajla girilir. Ödenecek tutar = tutar − stopaj."],
         adimlar: [
-          "İnsan Kaynakları → Hakedişler → \"Yeni hakediş\".",
+          "İnsan Kaynakları → Ücret ve Hakediş → Hakedişler → \"Yeni hakediş\".",
           "Çalışanı, işi, tutarı ve varsa stopajı girip \"Kaydet\".",
           "Ödeyince satırdaki \"Öde\" ile tarihi ve yöntemi kaydedin; finansa \"Serbest Çalışan Hakedişi\" gideri yazılır.",
         ],
@@ -443,7 +428,18 @@ export const KILAVUZ: KilavuzBolumu[] = [
           "Ödenmiş hakediş silinmez; önce \"Geri al\".",
           "Çalışan listesinde personel kaydında çalışma tipi \"Sözleşmeli\" olanlar çıkar.",
         ],
-        baglanti: { href: "/panel/hr/hakedisler", etiket: "Hakedişler" },
+        baglanti: { href: "/panel/hr/ucret?sekme=hakedisler", etiket: "Hakedişler" },
+      },
+      {
+        id: "prim-kurallari",
+        baslik: "Prim kuralları ve aylık prim onayı",
+        yetki: "hr.prim.gor",
+        metin: [
+          "Ücret ve Hakediş → Prim Kuralları sekmesinde satış ve operasyon prim kuralları tanımlanır: imzalı sözleşme yüzdesi, satış başına sabit, tahsilat yüzdesi, kademeli, hedef ve yeni müşteri primi; operasyonda asıl sorumlu atanan işin sözleşme tutarı yüzdesi (varsayılan %5), iş başına sabit, tamamlanan iş, adet kademesi ve hedef primi.",
+          "Prim Hesaplama sekmesi seçilen ayın taslağını kaynak kayıtlardan hesaplar; doğrulanamayan kayıtlar gerekçesiyle ayrı listededir ve hesaba girmez. \"Seçili dökümü onayla\" primleri yazar ve kişi, ekip ve para birimi başına Hakedişler'e ödeme bekleyen kayıt açar. Onaydan sonra değişen kaynak (sorumlu değişikliği, iptal, iade) bir sonraki taslakta düzeltme olarak gelir.",
+        ],
+        notlar: ["Kuralla onaylanmış prim varsa kuralın hesabı değişmez; kuralı sonlandırıp yenisini açın.", "Prim yetkisi olmayan personel bu sekmede yalnızca kendi onaylı prim sonucunu görür."],
+        baglanti: { href: "/panel/hr/ucret?sekme=prim-hesaplama", etiket: "Prim Hesaplama" },
       },
     ],
   },
@@ -509,10 +505,10 @@ export const KILAVUZ: KilavuzBolumu[] = [
         baslik: "Siteyi bağlamak",
         yetki: "analitik.yonet",
         adimlar: [
-          "Analitik → Kurulum → site adını ve alan adını yazıp \"Siteyi ekle\".",
+          "Ayarlar → Analitik Kurulumu → site adını ve alan adını yazıp \"Siteyi ekle\".",
           "Verilen kodu sitenizin <head> bölümüne yapıştırın. Kod çerez kullanmaz.",
         ],
-        baglanti: { href: "/panel/analitik/kurulum", etiket: "Kurulum" },
+        baglanti: { href: "/panel/settings/analitik-kurulumu", etiket: "Analitik Kurulumu" },
       },
       {
         id: "okumak",

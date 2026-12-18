@@ -104,3 +104,61 @@ export function teklifeGecti(asama: string): boolean {
 export function kazanildi(asama: string): boolean {
   return talepAdimi(asama) === 4;
 }
+
+/*
+  TALEPLER LİSTESİNİN "AKTİF" KURALI (30.11.2026, kurum sahibinin kararı).
+
+  Eskiden Aktif yalnızca `lead` ve `qualified`'dı (crm/page.tsx'te sabit
+  bir küme). Akademik kurumların açık aşamaları — Ön inceleme
+  (`pre_review`), Akademik değerlendirme (`academic_review`), Teklif hazır
+  (`proposal_ready`) — o kümede yoktu: bu aşamadaki talep Aktif listede,
+  "Atanmamış (aktif)" sayacında ve aşama şeridinde HİÇ görünmüyordu;
+  yalnızca "Tümü"ne bakan buluyordu. Örnek akademik veride altı talebin
+  ikisi "aktif" sayılıyordu.
+
+  Liste süzgeci, istatistik işlevine giden `p_aktif` ve şerit aynı
+  kümeden okur; kural SQL'e kopyalanmaz, işleve parametre olarak gider
+  (AGENTS.md → türetilmiş kural).
+
+  ARŞİV VE KAPANMIŞ AYRI: `lost` (Arşivlendi) ve teklife/sözleşmeye
+  geçmiş aşamalar Aktif'e girmez. Şeritte ayrı bir grupta durur.
+*/
+export const TALEP_ACIK_ASAMALARI = ["lead", "qualified", "pre_review", "academic_review", "proposal_ready"] as const;
+
+/** Şeritte açık aşamalardan ayrı gösterilenler: talep sürecinden çıkmış ya da arşivlenmiş. */
+export const TALEP_KAPALI_SERIT = ["proposal", "lost"] as const;
+
+/** Her kurumda şeritte görünen açık aşamalar (genel akış). Akademik olanlar kurumda tanımlıysa ya da kaydı varsa eklenir. */
+const HER_ZAMAN_ACIK = new Set<string>(["lead", "qualified"]);
+
+export const TALEP_SERIT_ADI: Record<string, string> = {
+  lead: "Yeni talep",
+  qualified: "İnceleniyor",
+  pre_review: "Ön inceleme",
+  academic_review: "Akademik değerlendirme",
+  proposal_ready: "Teklif hazır",
+  proposal: "Teklife devredildi",
+  lost: "Arşivlendi",
+};
+
+export function talepAcikMi(asama: string): boolean {
+  return (TALEP_ACIK_ASAMALARI as readonly string[]).includes(asama);
+}
+
+export type SeritAsamasi = { kod: string; ad: string };
+
+/*
+  Şeridin aşamaları. Açık grup: genel akışın iki aşaması her zaman;
+  akademik aşamalar kurumun aşama yapılandırmasında varsa YA DA o
+  aşamada kayıt varsa. İkinci koşul sayıların toplamını garanti ediyor:
+  açık gruptaki sayıların toplamı Aktif sayısına HER ZAMAN eşit —
+  yapılandırmadan kaldırılmış bir aşamada kayıt kalmışsa da görünür.
+*/
+export function talepSeridi(yapilandirilmis: Iterable<string>, sayilar: Record<string, number>): { acik: SeritAsamasi[]; kapali: SeritAsamasi[] } {
+  const tanimli = new Set(yapilandirilmis);
+  const acik = TALEP_ACIK_ASAMALARI
+    .filter((kod) => HER_ZAMAN_ACIK.has(kod) || tanimli.has(kod) || Number(sayilar[kod] ?? 0) > 0)
+    .map((kod) => ({ kod, ad: TALEP_SERIT_ADI[kod] }));
+  const kapali = TALEP_KAPALI_SERIT.map((kod) => ({ kod, ad: TALEP_SERIT_ADI[kod] }));
+  return { acik, kapali };
+}

@@ -193,7 +193,7 @@ test("stil sayfası beş hücre stili ve üç sayı biçimi taşıyor", () => {
   /* Excel sayıları ŞART koşuyor: `cellXfs count` gerçek sayıdan
      küçükse dosya hiç açılmıyor ve hata "onarılamaz içerik" olur. */
   const stil = zipAc(xlsxUret(ORNEK))["xl/styles.xml"];
-  assert.match(stil, /<cellXfs count="5">/);
-  assert.match(stil, /<numFmts count="3">/);
-  assert.equal((stil.match(/<xf numFmtId=/g) ?? []).length, 6, "1 cellStyleXfs + 5 cellXfs");
+  assert.match(stil, /<cellXfs count="6">/);
+  assert.match(stil, /<numFmts count="4">/);
+  assert.equal((stil.match(/<xf numFmtId=/g) ?? []).length, 7, "1 cellStyleXfs + 6 cellXfs (usd dahil)");
 });

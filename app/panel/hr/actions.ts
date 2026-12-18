@@ -10,11 +10,26 @@ import { assertModuleKeyAccess } from "@/lib/role-permissions";
 import { CONFIDENTIALITY_AGREEMENT_TEXT, CONFIDENTIALITY_AGREEMENT_VERSION, confidentialityAgreementNumber } from "@/lib/confidentiality-agreement";
 import { assertYetki } from "@/lib/yetkiler";
 import { kurusOku } from "@/lib/turkish-amount";
+import { topluDegisiklikler } from "@/lib/personel-hedefi";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { primOraniOku } from "@/lib/prim-orani";
 
 const text=(formData:FormData,key:string,max=300)=>String(formData.get(key)??"").trim().slice(0,max);
 const CALISMA_TIPLERI=["full_time","part_time","contractor","intern"];
 const CALISMA_DURUMLARI=["active","on_leave","inactive","terminated"];
-const number=(formData:FormData,key:string)=>Number(String(formData.get(key)??"0").replace(",","."))||0;
+
+/** Yalnızca formda BULUNAN oran alanlarını okur; yoksa boş nesne (sütun yazılmaz). */
+function oranlariOku(formData:FormData):{commission_rate?:number;operation_commission_rate?:number}{
+  const sonuc:{commission_rate?:number;operation_commission_rate?:number}={};
+  for(const ad of ["commission_rate","operation_commission_rate"] as const){
+    if(!formData.has(ad)) continue;
+    /* Sıkı okuma (lib/prim-orani): number() geçersiz yazıyı 0'a çeviriyordu — "abc" yazanın oranı sessizce sıfırlanırdı. */
+    const deger=primOraniOku(formData.get(ad));
+    if(deger===null) throw new Error("Prim oranı 0 ile 100 arasında bir sayı olmalı (en fazla iki ondalık, örn. 2,5).");
+    sonuc[ad]=deger;
+  }
+  return sonuc;
+}
 
 // Bu dosyadaki işlemlerin hepsi (departman, personel ekleme/düzenleme, prim
 // oranları) yönetim işlemi. Eskiden yalnızca modülün açık olmasına
@@ -98,10 +113,9 @@ async function deleteDepartment__impl(formData:FormData){
 async function createEmployee__impl(formData:FormData){
   const {supabase,membership,userId}=await hrContext();
   const fullName=text(formData,"full_name",180);
-  const commissionRate=number(formData,"commission_rate");
-  const operationCommissionRate=number(formData,"operation_commission_rate");
   if(fullName.length<2) throw new Error("Personel adı en az 2 karakter olmalıdır.");
-  if(commissionRate<0||commissionRate>100||operationCommissionRate<0||operationCommissionRate>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+  // Yeni personel 0 oranla açılır; oranlar profilin Ücret ve Prim sekmesinden girilir.
+  const oranlar=oranlariOku(formData);
   // Düzenlemeyle aynı doğrulama (updateEmployee): kısıt hatası İngilizce düşmesin.
   const employmentType=text(formData,"employment_type",30)||"full_time";
   if(!CALISMA_TIPLERI.includes(employmentType)) throw new Error("Çalışma tipi tanınmadı.");
@@ -119,8 +133,9 @@ async function createEmployee__impl(formData:FormData){
     employment_type:employmentType,
     employment_status:"active",
     can_receive_sales_requests:formData.get("can_receive_sales_requests")==="on",
-    commission_rate:commissionRate,
-    operation_commission_rate:operationCommissionRate,
+    commission_rate:0,
+    operation_commission_rate:0,
+    ...oranlar,
     created_by:userId,
   }).select("id").single();
   if(error) throw new Error("Personel oluşturulamadı: "+error.message);
@@ -141,9 +156,16 @@ async function createEmployee__impl(formData:FormData){
 async function updateEmployee__impl(formData:FormData){
   const {supabase,membership}=await hrContext();
   const employeeId=text(formData,"employee_id",80);
-  const commissionRate=number(formData,"commission_rate");
-  const operationCommissionRate=number(formData,"operation_commission_rate");
-  if(commissionRate<0||commissionRate>100||operationCommissionRate<0||operationCommissionRate>100) throw new Error("Prim oranları 0 ile 100 arasında olmalıdır.");
+  /*
+    Prim oranları 11.12.2026'dan beri personel formunda DEĞİL, profilin
+    "Ücret ve Prim" sekmesinde ayrı bir çekmecede (primOranlariniGuncelle).
+    Eskiden form her kayıtta iki oranı da yazıyordu; alanlar formdan
+    kalktığında number() boş alanı 0 okuyacak ve her düzenleme oranları
+    sessizce SIFIRLAYACAKTI — operasyon primi tetikleyicisi
+    (accrue_operation_commission) ve eski prim kütüğü bu oranları hâlâ
+    kullanıyor. Alan formda yoksa oranlar olduğu gibi kalır.
+  */
+  const oranlar=oranlariOku(formData);
   /*
     Personel no, işe giriş ve çalışma tipi 29.10.2026'dan beri düzenleme
     formunda da var. Değerler kısıtla sabit (hr_employees_employment_type_check);
@@ -167,8 +189,7 @@ async function updateEmployee__impl(formData:FormData){
     department_id:text(formData,"department_id",80)||null,
     employment_status:employmentStatus,
     can_receive_sales_requests:formData.get("can_receive_sales_requests")==="on",
-    commission_rate:commissionRate,
-    operation_commission_rate:operationCommissionRate,
+    ...oranlar,
     updated_at:new Date().toISOString(),
   }).eq("id",employeeId).eq("organization_id",membership.organization_id).select("id").maybeSingle();
   if(error) throw new Error("Personel güncellenemedi: "+error.message);
@@ -189,6 +210,29 @@ export async function deleteDepartment(...args: Parameters<typeof deleteDepartme
 }
 export async function createEmployee(...args: Parameters<typeof createEmployee__impl>) {
   return runPanelAction(() => createEmployee__impl(...args), "Personel eklendi");
+}
+/*
+  PRİM ORANLARI (11.12.2026). Personel formundan ayrıldı: oranlar kimlik
+  bilgisi değil, para ayarı; profilin "Ücret ve Prim" sekmesinde, ne işe
+  yaradıkları yazılı olarak duruyor. Yetki eskisiyle aynı
+  (hr.personel.yonet, hrContext) — yalnızca yeri değişti. Değişikliğin
+  geçmişi veritabanında tutulur (hr_employee_commission_rates tetikleyicisi),
+  geçmiş tahsilatlar eski oranla kalır.
+*/
+async function primOranlariniGuncelle__impl(formData:FormData){
+  const {supabase,membership}=await hrContext();
+  const employeeId=text(formData,"employee_id",80);
+  if(!employeeId) throw new Error("Personel seçilmedi.");
+  if(!formData.has("commission_rate")||!formData.has("operation_commission_rate")) throw new Error("İki oran da girilmeli.");
+  const oranlar=oranlariOku(formData);
+  const {data,error}=await supabase.from("hr_employees").update({...oranlar,updated_at:new Date().toISOString()})
+    .eq("id",employeeId).eq("organization_id",membership.organization_id).select("id").maybeSingle();
+  if(error) throw new Error("Prim oranları kaydedilemedi: "+error.message);
+  if(!data) throw new Error("Personel bulunamadı.");
+  revalidatePath("/panel/hr", "layout");
+}
+export async function primOranlariniGuncelle(...args: Parameters<typeof primOranlariniGuncelle__impl>) {
+  return runPanelAction(() => primOranlariniGuncelle__impl(...args), "Prim oranları kaydedildi");
 }
 export async function updateEmployee(...args: Parameters<typeof updateEmployee__impl>) {
   return runPanelAction(() => updateEmployee__impl(...args), "Personel bilgileri güncellendi");
@@ -296,19 +340,20 @@ export async function personelSil(...args: Parameters<typeof personelSil__impl>)
 }
 
 /*
-  AYLIK SATIŞ HEDEFLERİ (29.10.2026).
+  AYLIK SATIŞ HEDEFLERİ (29.10.2026) — TOPLU GİRİŞ.
 
-  Personel Performansı raporu "hedef verisi yok" diyordu ve hedefi
-  girecek hiçbir yer yoktu (docs/RAPORLAMA-ASAMA-1.md §2.1). Hedef
-  kişi × ay başına bir satır; form bütün kadroyu tek seferde yazıyor
-  çünkü hedef tek tek değil, ay başında toplu konur.
+  Hedef kişi × ay başına bir satır (hr_personel_hedefleri).
 
-  BOŞ BIRAKILAN KUTU "SIFIR HEDEF" DEĞİL, "hedef yok": satır
-  siliniyor. Sıfır yazmak kişiyi raporda %0 gerçekleşmeyle
-  gösterirdi. Sıfırı bilerek yazmak isteyen "0" yazar — o satır
-  kalır.
+  12.12.2026: YALNIZCA DEĞİŞEN SATIRLAR YAZILIR, HİÇBİR SATIR SİLİNMEZ.
+  Eskiden form bütün kadroyu gönderiyor, boş kutuyu "hedef yok" sayıp
+  satırı siliyordu (hedefleriKaydet). Ekip süzgeçli çekmecede görünmeyen
+  kişinin ya da yanlışlıkla boşaltılan kutunun hedefi sessizce
+  gidiyordu. Artık boş kutu mevcut hedefi korur; hedefi kaldırmak ayrı,
+  açık bir işlem (hedefKaldir). Hangi satırın değiştiğine sunucu, kayıtlı
+  tutarla karşılaştırarak karar verir (lib/personel-hedefi →
+  topluDegisiklikler): çekmecedeki sayaç da aynı işlevi kullanıyor.
 */
-async function hedefleriKaydet__impl(formData: FormData) {
+async function hedefleriTopluGuncelle__impl(formData: FormData): Promise<void> {
   const context = await getPanelContext();
   if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
   assertYetki(context.yetkiler, "hr.hedef.yonet");
@@ -324,37 +369,120 @@ async function hedefleriKaydet__impl(formData: FormData) {
     Tetikleyici de aynı kuralı veritabanında uyguluyor, bu okuma
     kullanıcıya anlaşılır hata vermek için.
   */
-  const { data: kadro, error: kadroHatasi } = await supabase
-    .from("hr_employees").select("id").eq("organization_id", membership.organization_id);
+  const [{ data: kadro, error: kadroHatasi }, { data: mevcut, error: mevcutHatasi }] = await Promise.all([
+    supabase.from("hr_employees").select("id,full_name").eq("organization_id", membership.organization_id),
+    supabase.from("hr_personel_hedefleri").select("employee_id,tutar").eq("organization_id", membership.organization_id).eq("donem", ay),
+  ]);
   if (kadroHatasi) throw new Error("Personel listesi okunamadı: " + kadroHatasi.message);
+  if (mevcutHatasi) throw new Error("Bu ayın hedefleri okunamadı: " + mevcutHatasi.message);
 
-  const yazilacak: { organization_id: string; employee_id: string; donem: string; tutar: number; olusturan: string }[] = [];
-  const silinecek: string[] = [];
+  const girdiler: [string, string][] = [];
   for (const { id } of kadro ?? []) {
-    const deger = String(formData.get(`hedef_${id}`) ?? "").trim();
-    if (!deger) { silinecek.push(id); continue; }
-    const tutar = kurusOku(deger);
-    if (!Number.isFinite(tutar) || tutar < 0) throw new Error("Hedef tutarı geçersiz: " + deger);
-    yazilacak.push({ organization_id: membership.organization_id, employee_id: id, donem: ay, tutar, olusturan: context.userId });
+    const deger = formData.get(`hedef_${id}`);
+    if (deger !== null) girdiler.push([id, String(deger).slice(0, 30)]);
   }
+  const { degisen, gecersiz } = topluDegisiklikler(new Map((mevcut ?? []).map((m) => [m.employee_id, Number(m.tutar)])), girdiler);
+  if (gecersiz.length) {
+    const ad = new Map((kadro ?? []).map((k) => [k.id, k.full_name]));
+    throw new Error("Hedef tutarı okunamadı: " + gecersiz.map((id) => ad.get(id) ?? id).join(", ") + ". Binlik ayırıcı nokta, kuruş virgül: 150.000,00");
+  }
+  if (!degisen.length) throw new Error("Kaydedilecek değişiklik yok: tutarlar kayıtlı hedeflerle aynı ya da boş.");
 
-  if (yazilacak.length) {
-    const { error } = await supabase.from("hr_personel_hedefleri")
-      .upsert(yazilacak, { onConflict: "organization_id,employee_id,donem" });
-    if (error) throw new Error("Hedefler kaydedilemedi: " + error.message);
-  }
-  if (silinecek.length) {
-    const { error } = await supabase.from("hr_personel_hedefleri").delete()
-      .eq("organization_id", membership.organization_id).eq("donem", ay).in("employee_id", silinecek);
-    if (error) throw new Error("Boşaltılan hedefler kaldırılamadı: " + error.message);
-  }
+  const { error } = await supabase.from("hr_personel_hedefleri").upsert(
+    degisen.map((d) => ({ organization_id: membership.organization_id, employee_id: d.employeeId, donem: ay, tutar: d.tutar, olusturan: context.userId })),
+    { onConflict: "organization_id,employee_id,donem" },
+  );
+  if (error) throw new Error("Hedefler kaydedilemedi: " + error.message);
 
   revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
   revalidatePath("/panel/finance/raporlar");
 }
 
-export async function hedefleriKaydet(...args: Parameters<typeof hedefleriKaydet__impl>) {
-  return runPanelAction(() => hedefleriKaydet__impl(...args), "Hedefler kaydedildi");
+/*
+  HEDEFİ KALDIR (12.12.2026). Toplu girişte boş kutu artık mevcut
+  hedefi koruyor; kaldırma yalnızca bu açık işlemle yapılır.
+
+  Hedef primi kuralına KİMLİĞİYLE bağlı hedef kaldırılmaz: kuralın
+  hedef_idleri listesinde kalan kimlik hiçbir satırı göstermez, aynı ay
+  için yeniden konan hedef yeni kimlik alır ve kural ona sessizce
+  bağlanmamış olur. Kullanıcı önce kuralı düzenler.
+*/
+async function hedefKaldir__impl(formData: FormData) {
+  const context = await getPanelContext();
+  if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
+  assertYetki(context.yetkiler, "hr.hedef.yonet");
+  assertModuleKeyAccess(context.membership.role, "hr", context.hiddenModuleKeys);
+  const { supabase, membership } = context;
+  const org = membership.organization_id;
+  const ay = text(formData, "ay", 10);
+  const kisi = text(formData, "employee_id", 40);
+  if (!/^\d{4}-\d{2}-01$/.test(ay)) throw new Error("Hedef ayı okunamadı.");
+
+  const { data: hedef, error: hHata } = await supabase.from("hr_personel_hedefleri").select("id").eq("organization_id", org).eq("employee_id", kisi).eq("donem", ay).maybeSingle();
+  if (hHata) throw new Error("Hedef okunamadı: " + hHata.message);
+  if (!hedef) throw new Error("Hedef bulunamadı; zaten kaldırılmış olabilir.");
+
+  /*
+    Engelin sorgusu hata yutmaz (AGENTS.md): okunamayan kural listesi "bağlı kural yok" demek değil.
+    Kurallar YÖNETİCİ istemcisiyle okunuyor: hedefi yönetebilen biri prim kurallarını görme yetkisine
+    (hr.prim.gor) sahip olmayabilir; RLS o zaman boş liste döndürür ve engel açık geçerdi. Yetki yukarıda
+    (hr.hedef.yonet) doğrulandı, sorgu kurumla sınırlı ve yalnızca kural adını okuyor.
+  */
+  const yonetici = createAdminClient();
+  if (!yonetici) throw new Error("Hedefe bağlı prim kuralları denetlenemedi: sunucu anahtarı ayarlı değil. Hedef kaldırılmadı.");
+  const { data: kurallar, error: kHata } = await yonetici.from("hr_prim_kurallari").select("ad").eq("organization_id", org).contains("hedef_idleri", [hedef.id]);
+  if (kHata) throw new Error("Hedefe bağlı prim kuralları okunamadı: " + kHata.message);
+  if (kurallar?.length) throw new Error(`Bu hedef ${kurallar.map((k) => `"${k.ad}"`).join(", ")} prim kuralına bağlı. Önce Ücret ve Hakediş → Prim Kuralları'ndan kuralı bu hedeften ayırın.`);
+
+  const { data: silinen, error } = await supabase.from("hr_personel_hedefleri").delete().eq("organization_id", org).eq("id", hedef.id).select("id");
+  if (error) throw new Error("Hedef kaldırılamadı: " + error.message);
+  /* RLS satırı sessizce elerse silme "başarılı" görünür (AGENTS.md "RLS de uyguluyorsa"). */
+  if (!silinen?.length) throw new Error("Hedef kaldırılamadı: bu kaydı silme yetkiniz yok.");
+
+  revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
+  revalidatePath("/panel/finance/raporlar");
+}
+
+export async function hedefKaldir(...args: Parameters<typeof hedefKaldir__impl>) {
+  return runPanelAction(() => hedefKaldir__impl(...args), "Hedef kaldırıldı");
+}
+
+/*
+  TEK HEDEF (10.12.2026, İK sadeleştirme): sağ çekmecedeki "Hedef tanımla"
+  formu. Toplu tablo ay başında bütün kadro için duruyor; bu, aynı tabloya
+  tek kişi × ay yazar (aynı satır kuralı: kişi × ay başına bir hedef).
+  Kişi sunucuda kurumdan doğrulanıyor; tetikleyici de aynı kuralı uyguluyor.
+*/
+async function hedefTanimla__impl(formData: FormData) {
+  const context = await getPanelContext();
+  if (!context.modules.some((module) => module.code === "hr")) throw new Error("İnsan Kaynakları modülüne erişiminiz yok.");
+  assertYetki(context.yetkiler, "hr.hedef.yonet");
+  assertModuleKeyAccess(context.membership.role, "hr", context.hiddenModuleKeys);
+  const { supabase, membership } = context;
+  const ay = text(formData, "ay", 10);
+  const kisi = text(formData, "employee_id", 40);
+  if (!/^\d{4}-\d{2}-01$/.test(ay)) throw new Error("Hedef ayını seçin.");
+  const { data: personel, error: pHata } = await supabase.from("hr_employees").select("id").eq("id", kisi).eq("organization_id", membership.organization_id).maybeSingle();
+  if (pHata) throw new Error("Personel okunamadı: " + pHata.message);
+  if (!personel) throw new Error("Personeli seçin.");
+  const tutar = kurusOku(text(formData, "tutar", 30));
+  if (!Number.isFinite(tutar) || tutar < 0) throw new Error("Hedef tutarı geçersiz.");
+  const { error } = await supabase.from("hr_personel_hedefleri")
+    .upsert({ organization_id: membership.organization_id, employee_id: kisi, donem: ay, tutar, olusturan: context.userId }, { onConflict: "organization_id,employee_id,donem" });
+  if (error) throw new Error("Hedef kaydedilemedi: " + error.message);
+  revalidatePath("/panel/hr/hedefler");
+  revalidatePath("/panel/hr/ucret");
+  revalidatePath("/panel/finance/raporlar");
+}
+
+export async function hedefTanimla(...args: Parameters<typeof hedefTanimla__impl>) {
+  return runPanelAction(() => hedefTanimla__impl(...args), "Hedef kaydedildi");
+}
+
+export async function hedefleriTopluGuncelle(...args: Parameters<typeof hedefleriTopluGuncelle__impl>) {
+  return runPanelAction(() => hedefleriTopluGuncelle__impl(...args), "Hedef değişiklikleri kaydedildi");
 }
 
 /*

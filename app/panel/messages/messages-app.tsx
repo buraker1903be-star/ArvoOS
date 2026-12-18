@@ -58,12 +58,18 @@ export function MessagesApp({
   active = true,
   onClose,
   initialChannelId = null,
+  acilacak = null,
+  yeniSohbet = false,
 }: {
   init: MessagesInit;
   variant: "page" | "drawer";
   active?: boolean;
   onClose?: () => void;
   initialChannelId?: string | null;
+  /** Bildirimden gelen "bu konuşmayı aç" isteği (messages-drawer). */
+  acilacak?: { kanal: string; n: number } | null;
+  /** Sayfa ?yeni=1 ile açıldı (Ctrl+K → Yeni mesaj): yeni sohbet paneli açık gelir. */
+  yeniSohbet?: boolean;
 }) {
   const fallback = useMemo(() => createInitialState(init), [init]);
   const s = useMessagesState(fallback);
@@ -71,7 +77,7 @@ export function MessagesApp({
   const [mobileView, setMobileView] = useState<"list" | "thread">(initialChannelId ? "thread" : "list");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Message[]>([]);
-  const [sheet, setSheet] = useState<null | "new" | "info">(null);
+  const [sheet, setSheet] = useState<null | "new" | "info">(yeniSohbet ? "new" : null);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const sound = useSyncExternalStore(subscribeAlertSettings, soundEnabled, () => true);
   const permission = useSyncExternalStore(subscribeAlertSettings, notificationPermission, () => "unsupported" as const);
@@ -122,11 +128,35 @@ export function MessagesApp({
     return () => window.clearTimeout(timer);
   }, [query]);
 
+  /*
+    LİSTE KONUMU VE ARAMA KORUNUR (13.12.2026). Telefonda liste ve
+    konuşma ayrı görünümler; eskiden konuşma açılınca arama siliniyor,
+    geri dönünce liste en üstten başlıyordu — uzun listede kişi kaldığı
+    yeri arıyordu. Kaydırma konumu açılışta saklanıp dönüşte geri
+    yazılıyor (görünüm gizlenince tarayıcı konumu tutmuyor).
+  */
+  const listRef = useRef<HTMLDivElement>(null);
+  const listeKonumu = useRef(0);
   const open = useCallback((channelId: string) => {
+    listeKonumu.current = listRef.current?.scrollTop ?? 0;
     setSelectedId(channelId);
     setMobileView("thread");
-    setQuery("");
   }, []);
+  const backToList = useCallback(() => {
+    setMobileView("list");
+    window.requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.scrollTop = listeKonumu.current;
+    });
+  }, []);
+
+  /* Bildirimden gelen istek: konuşma depoda yoksa (yeni açılan bire bir)
+     gelince açılsın diye kanal listesi de bağımlılıkta. */
+  const [islenenIstek, setIslenenIstek] = useState(0);
+  if (acilacak && acilacak.n !== islenenIstek && s.channels.some((channel) => channel.id === acilacak.kanal)) {
+    setIslenenIstek(acilacak.n);
+    setSelectedId(acilacak.kanal);
+    setMobileView("thread");
+  }
 
   const startDirect = async (person: Person) => {
     const existing = s.channels.find((channel) => channel.channelType === "direct" && otherUserId(channel, s.userId) === person.userId);
@@ -191,7 +221,7 @@ export function MessagesApp({
             </span>
           </button>
         ) : null}
-        <div className="msg-list" role="list">
+        <div className="msg-list" role="list" ref={listRef}>
           {text && matchingPeople.length ? <p className="msg-list-label">Kişiler</p> : null}
           {matchingPeople.map((person) => (
             <button type="button" role="listitem" className="msg-row" key={`p-${person.userId}`} onClick={() => void startDirect(person)}>
@@ -275,7 +305,7 @@ export function MessagesApp({
           channel={selected}
           s={s}
           people={people}
-          onBack={() => setMobileView("list")}
+          onBack={backToList}
           onInfo={() => setSheet("info")}
           onImage={setLightbox}
         />

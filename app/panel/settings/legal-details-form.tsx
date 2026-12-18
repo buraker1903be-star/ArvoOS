@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { TURKISH_CITIES } from "@/app/_components/legal/format";
 import { digitsOnly, formatIban, isValidTrIban, normalizeIban, taxNumberKind } from "@/app/_components/legal/identifiers";
 import { updateLegalDetails } from "./actions";
+import { StgSahipNotu } from "./settings-ui";
 import { LEGAL_FIELDS, LEGAL_LIMITS, normalizeLegalDetails, validateLegalDetails, type LegalDetailsValues, type LegalField } from "./legal-details";
 
 type Props = {
@@ -97,6 +98,9 @@ export function LegalDetailsForm({ initial, canManage, available, organizationNa
 
   return <div className="slg-layout">
     <form ref={formRef} className="panel-form slg-form" action={updateLegalDetails} onSubmit={onSubmit} noValidate>
+      {/* Eskiden en altta "owner veya admin yetkisi gerektirir" yazıyordu;
+          kayıt 20261212202715'ten beri yalnızca Kurum Sahibine açık. */}
+      {canManage ? null : <StgSahipNotu />}
       {!available ? <div className="wide slg-banner" role="status">Bu bölüm veritabanı güncellemesi (20260912202000_org_legal_bank_details) uygulandıktan sonra kullanılabilir. O zamana kadar belgeler “Belge alt bilgisi” metnini kullanır.</div> : null}
 
       <div className="wide slg-group"><span>01</span><div><strong>Unvan ve adres</strong><small>Sözleşmenin taraflar maddesinde ve tebligat adresinde kullanılır.</small></div></div>
@@ -156,7 +160,7 @@ export function LegalDetailsForm({ initial, canManage, available, organizationNa
 
       {editable
         ? <div className="wide panel-form-actions"><SaveButton disabled={false} /></div>
-        : canManage ? null : <small className="wide slg-hint">Değişiklikler owner veya admin yetkisi gerektirir.</small>}
+        : null}
     </form>
 
     <aside className="slg-preview" aria-label="Belgelerdeki görünüm">

@@ -1,23 +1,20 @@
 "use client";
 
-import { Fragment, startTransition, useActionState, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal, useFormStatus } from "react-dom";
-import { lookupTracking, refreshCustomerFileMessages, refreshCustomerPortalFiles, respondToProposalFromTracking, sendCustomerFileMessage, type CustomerFileMessage, type CustomerMessageState, type ProposalDecisionState, type TakipState, type TrackingDocuments } from "./actions";
+import { lookupTracking, respondToProposalFromTracking, type ProposalDecisionState, type TakipState, type TrackingDocuments } from "./actions";
+import { TakipSohbeti } from "./takip-sohbet";
 import { LookupSubmitButton } from "../durum/[slug]/lookup-controls";
 import { TrkOnayKutusu } from "../durum/[slug]/onay-kutusu";
-import { CustomerFiles } from "../durum/[slug]/customer-files";
 import {
-  describeStatus, FinanceSummary, formatDateTime, formatDay, formatTime,
-  IconArrowUp, IconChat, IconChevron, IconClock, IconDoc, IconLock, IconSearch, IconShield,
+  describeStatus, FinanceSummary, formatDateTime,
+  IconChevron, IconClock, IconDoc, IconLock, IconSearch, IconShield,
   LookupAlert, LookupSkeleton, PhaseTimeline, ProgressOverview, StatusPill,
 } from "../durum/[slug]/status-view";
 
 type TrackingResult = NonNullable<TakipState["result"]>;
-type ThreadMessage = CustomerFileMessage & { pending?: boolean };
 
 const initialState: TakipState = { error: null, result: null };
-const initialMessageState: CustomerMessageState = { error: null, success: null, messages: null };
-const POLL_MS = 20000;
 
 // İş planı tarihleri "YYYY-AA-GG"; öğlen saatiyle okunur ki saat dilimi günü kaydırmasın.
 const planDate = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
@@ -138,23 +135,7 @@ function PendingScreen() {
 }
 
 function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: () => void }) {
-  const [liveMessages, setLiveMessages] = useState<ThreadMessage[]>(row.messages);
-  const [messages, addOptimisticMessage] = useOptimistic(liveMessages, (current: ThreadMessage[], next: ThreadMessage) => [...current, next]);
-  const [messageState, messageAction, messagePending] = useActionState(async (previous: CustomerMessageState, formData: FormData) => {
-    const body = String(formData.get("body") ?? "").trim();
-    if (body.length >= 2 && body.length <= 2000) {
-      // Mesaj anında balon olarak görünür; sunucu yanıtıyla gerçeğiyle değişir.
-      addOptimisticMessage({ sender_type: "customer", sender_name: "Siz", body, created_at: new Date().toISOString(), pending: true });
-    }
-    const next = await sendCustomerFileMessage(previous, formData);
-    const fresh = next.messages;
-    if (fresh) startTransition(() => setLiveMessages(fresh));
-    return next;
-  }, initialMessageState);
-
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const threadRef = useRef<HTMLDivElement>(null);
-  const didInitialScroll = useRef(false);
 
   // Tam ekran katman: arkadaki sayfa kaymaz, klavye ve ekran okuyucu için
   // devre dışı kalır (inert). Layout efekti: "Yeni sorgu"da inert, yeni
@@ -170,32 +151,6 @@ function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: 
       background?.removeAttribute("inert");
     };
   }, []);
-
-  useEffect(() => {
-    const code = row.tracking_code;
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
-      const refreshed = await refreshCustomerFileMessages(code);
-      // Geçici bir hata boş liste döndürür; yazışmayı silmek yerine son hal korunur.
-      setLiveMessages((current) => (refreshed.length || !current.length ? refreshed : current));
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [row.tracking_code]);
-
-  useEffect(() => {
-    const thread = threadRef.current;
-    if (!thread) return;
-    const smooth = didInitialScroll.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    thread.scrollTo({ top: thread.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-    didInitialScroll.current = true;
-  }, [messages.length]);
-
-  const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      event.currentTarget.form?.requestSubmit();
-    }
-  };
 
   const status = describeStatus(row.workflow_status, row.contract_status);
   const accentStyle = row.organization_primary_color ? ({ "--status-accent": row.organization_primary_color } as CSSProperties) : undefined;
@@ -219,20 +174,6 @@ function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: 
     ...(links?.proposal_share_token ? [{ href: `/teklif/${links.proposal_share_token}`, title: "Teklif belgesi", meta: links.proposal_no, badge: proposalBadge(docs?.proposal) }] : []),
     ...(links?.contract_share_token ? [{ href: `/sozlesme/${links.contract_share_token}`, title: "Sözleşme belgesi", meta: links.contract_no, badge: contractBadge(docs?.contract) }] : []),
   ];
-
-  const thread = messages.map((message, index) => {
-    const day = formatDay(message.created_at);
-    const sameGroup = (other?: ThreadMessage) =>
-      !!other && other.sender_type === message.sender_type && other.sender_name === message.sender_name && formatDay(other.created_at) === day;
-    const previous = messages[index - 1];
-    return {
-      message,
-      day,
-      showDay: !previous || formatDay(previous.created_at) !== day,
-      isFirst: !sameGroup(previous),
-      isLast: !sameGroup(messages[index + 1]),
-    };
-  });
 
   return (
     <div className="status-lookup-results" style={accentStyle} role="dialog" aria-modal="true" aria-labelledby="trk-result-title">
@@ -370,69 +311,13 @@ function ResultScreen({ row, onStartOver }: { row: TrackingResult; onStartOver: 
               </section>
             )}
 
-            {row.files && !awaitingSignature ? <CustomerFiles code={row.tracking_code} initialFiles={row.files} onRefresh={refreshCustomerPortalFiles} /> : null}
 
-            <section className="trk-card trk-chat" aria-labelledby="trk-chat-title">
-              <div className="trk-chat-head">
-                <span className="trk-chat-avatar" aria-hidden="true"><IconChat /></span>
-                <div>
-                  <h2 id="trk-chat-title">{awaitingSignature ? "Ekibimize sorun" : "Operasyon ekibine sorun"}</h2>
-                  <p>{awaitingSignature ? "Müşteri temsilciniz panel üzerinden bilgilendirilir." : "Operasyon sorumlunuz panel üzerinden bilgilendirilir."}</p>
-                </div>
-                <span className="trk-count">{liveMessages.length} mesaj</span>
-              </div>
-
-              <div className="trk-thread" ref={threadRef} role="log" aria-live="polite" aria-label="Dosya mesajları" tabIndex={0}>
-                {thread.length ? thread.map(({ message, day, showDay, isFirst, isLast }, index) => {
-                  const mine = message.sender_type === "customer";
-                  const className = ["trk-msg", mine && "is-mine", isFirst && "is-first", isLast && "is-last", message.pending && "is-pending"].filter(Boolean).join(" ");
-                  return (
-                    <Fragment key={`${message.created_at}-${index}`}>
-                      {showDay ? <p className="trk-day">{day}</p> : null}
-                      <div className={className}>
-                        {!mine && isFirst ? <span className="trk-msg-sender" aria-hidden="true">{message.sender_name}</span> : null}
-                        <p className="trk-bubble"><span className="trk-sr">{mine ? "Siz" : message.sender_name}: </span>{message.body}</p>
-                        {isLast ? (
-                          <time className="trk-msg-time" dateTime={message.created_at}>{message.pending ? "Gönderiliyor…" : formatTime(message.created_at)}</time>
-                        ) : null}
-                      </div>
-                    </Fragment>
-                  );
-                }) : (
-                  <div className="trk-thread-empty">
-                    <span aria-hidden="true"><IconChat size={24} /></span>
-                    <b>Henüz mesaj yok</b>
-                    <p>Dosyanızla ilgili ilk sorunuzu aşağıdan iletebilirsiniz.</p>
-                  </div>
-                )}
-              </div>
-
-              <form action={messageAction} className="trk-composer">
-                <input type="hidden" name="tracking_code" value={row.tracking_code} />
-                <label className="trk-sr" htmlFor="trk-message">Mesajınız</label>
-                <div className="trk-composer-row">
-                  <div className="trk-composer-input">
-                    <textarea
-                      id="trk-message"
-                      name="body"
-                      rows={1}
-                      required
-                      minLength={2}
-                      maxLength={2000}
-                      placeholder="Mesajınızı yazın…"
-                      aria-describedby="trk-composer-note"
-                      onKeyDown={onComposerKeyDown}
-                    />
-                  </div>
-                  <button type="submit" className="trk-send" disabled={messagePending} aria-label={messagePending ? "Gönderiliyor" : "Mesajı gönder"}>
-                    {messagePending ? <span className="trk-spinner" aria-hidden="true" /> : <IconArrowUp />}
-                  </button>
-                </div>
-                <p id="trk-composer-note" className="trk-composer-note">Yanıtınız bu ekranda görüntülenecektir.</p>
-                {messageState.error ? <p className="trk-inline-error" role="alert">{messageState.error}</p> : null}
-                {messageState.success && !messagePending ? <p className="trk-inline-success" role="status">{messageState.success}</p> : null}
-              </form>
-            </section>
+            <TakipSohbeti
+              kod={row.tracking_code}
+              ilkMesajlar={row.messages}
+              baslik={awaitingSignature ? "Ekibimize sorun" : "Operasyon ekibine sorun"}
+              aciklama={awaitingSignature ? "Müşteri temsilciniz panel üzerinden bilgilendirilir." : "Operasyon sorumlunuz panel üzerinden bilgilendirilir."}
+            />
           </div>
 
           <aside className="trk-col" aria-label="Özet">

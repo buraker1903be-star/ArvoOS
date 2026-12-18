@@ -1,0 +1,148 @@
+/*
+  Ana ekran bölümleri: Öncelikler, Yaklaşan teslimler (ana-oncelikler.tsx) ve
+  Son etkinlikler'in ortak kabuğu (03.12.2026, mockup). Izgara ve tek ekran
+  düzeni ana-duzen.css'te. Bölüm gövdesi KENDİ İÇİNDE KAYMAZ: satır sayısı
+  sunucuda üç (telefonda CSS bir satır gösterir). Eskiden masaüstünde gövde
+  clamp(168px, 30dvh, 300px) ile kesilip kendi içinde kayıyordu: iç içe
+  ikinci bir kaydırma alanı, tekerlek bölümün üstündeyken sayfa yerine
+  listeyi kaydırıyordu.
+*/
+.ana-bolum {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink);
+}
+/* Teslimler ızgaranın sağ hücresi; uzun başlık sütunu genişletmesin (Öncelikler .ana-bolum ile aynı). */
+.ana-teslimler { min-width: 0; }
+.ana-bolum-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ana-bolum-bas h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
+.ana-bolum-tumu { color: var(--primary); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; }
+.ana-bolum-tumu:hover { text-decoration: underline; }
+.ana-bolum-baglantilar { display: inline-flex; align-items: center; gap: 14px; min-width: 0; }
+/* Geciken işler: Yaklaşan teslimler başlığında, tehlike tonunda kısa bağlantı. */
+.ana-bolum-geciken { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); font-size: var(--fs-sm); font-weight: var(--fw-medium); text-decoration: none; white-space: nowrap; }
+.ana-bolum-geciken small { padding: 0 7px; border-radius: var(--r-pill); background: var(--danger-soft); font-size: var(--fs-micro); font-weight: var(--fw-semibold); line-height: 18px; font-variant-numeric: tabular-nums; }
+.ana-bolum-geciken:hover { text-decoration: underline; }
+.ana-bolum-tumu, .ana-bolum-geciken { border-radius: var(--r-sm); }
+.ana-bolum-tumu:focus-visible, .ana-bolum-geciken:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ana-bolum-govde { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ana-bolum-bos { margin: 0; padding: 18px 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+.ana-bolum-yuklenemedi { color: var(--danger); font-weight: var(--fw-medium); }
+.ana-bolum-not { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.ana-bolum-not a { color: var(--primary); }
+
+/* Sekmeler: mockup'taki bölünmüş düğme; seçili sekme koyu zemin. */
+/* Hafif köşeli parçalı seçim (07.12.2026): panelin öteki denetimleriyle aynı
+   köşe değişkeni. Eskiden hap biçimindeydi; aynı ekrandaki düğmeler 4px. */
+/* Sekmeler (Tümü / Geciken / Bugün): panelin ortak sekme standardı (os5-bilesenler.css, 10.12.2026); burada yalnızca konum. Eskiden 3 px iç boşluklu, 4 px köşeli kendi segmentiydi. */
+.ana-oncelik-sekmeler { align-self: flex-start; }
+
+.ana-oncelik-liste, .ana-teslim-liste { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ana-oncelik-liste > li + li, .ana-teslim-liste > li + li { border-top: 1px solid var(--line-soft); }
+.ana-oncelik-satir, .ana-teslim-satir {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: var(--r-md);
+  color: var(--ink); text-decoration: none;
+}
+a.ana-oncelik-satir:hover, a.ana-teslim-satir:hover { background: var(--primary-soft); }
+a.ana-oncelik-satir:focus-visible, a.ana-teslim-satir:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ana-oncelik-metin, .ana-teslim-metin { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.ana-oncelik-islem, .ana-teslim-baslik { overflow: hidden; font-size: var(--fs-base); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ana-oncelik-ilgili, .ana-teslim-musteri { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ana-oncelik-zaman { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ana-oncelik-zaman[data-gecikti] { color: var(--danger); font-weight: var(--fw-medium); }
+.ana-oncelik-durum {
+  flex: none; padding: 3px 10px; border-radius: var(--r-pill); background: var(--info-soft); color: var(--info);
+  font-size: var(--fs-micro); font-weight: var(--fw-semibold); white-space: nowrap;
+}
+.ana-satir-ok { flex: none; color: var(--muted); }
+
+/* Teslim satırı: soldaki renkli çizgi terminin yakınlığını söylüyor (bugün/3 gün: uyarı, uzak: bilgi). */
+.ana-teslim-satir { position: relative; padding-left: 14px; }
+.ana-teslim-satir::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--info); }
+.ana-teslim-satir[data-ton="warning"]::before { background: var(--warning); }
+.ana-teslim-satir[data-ton="danger"]::before { background: var(--danger); }
+.ana-teslim-simge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.ana-teslim-tarih {
+  flex: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-pill);
+  color: var(--ink-soft); font-size: var(--fs-micro); font-weight: var(--fw-medium); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.ana-teslim-satir[data-ton="warning"] .ana-teslim-tarih { border-color: transparent; background: var(--warning-soft); color: var(--warning); }
+
+/*
+  SEKME DEĞİŞİNCE DÜZEN ZIPLAMASIN (03.12.2026): boş sekmenin cümlesi bir
+  satırdan alçaktı; "Bugün" boşken Geciken'e geçmek alttaki bölümleri
+  masaüstünde 3 px, telefonda 17 px aşağı itiyordu (ölçüldü, Merve). Satır,
+  boş cümle ve gövde SABİT yükseklikte: sekmedeki satır sayısı 0–3 arasında
+  değişse de bölüm ve altındaki sıra yerinde kalır. Hiçbir şey kırpılmaz:
+  satırlar tek satırlık metin (ellipsis).
+
+  MASAÜSTÜ HİZASI (03.12.2026 akşam): Öncelikler ile Yaklaşan teslimler'in
+  başlıkları, ilk satırları ve alt kenarları aynı hizada. İkisinde de satır
+  --ana-satir yüksekliğinde, gövde üç satırlık; Öncelikler'in sekmeleri geniş
+  ekranda başlık satırında (eskiden başlığın altında ayrı satırdı, Öncelikler
+  ilk satırı teslimlerden ~50 px aşağıda başlıyor, 1440×760'ta üçüncü satır
+  sığmıyordu). Sekmede üçten az kayıt varsa sıradaki yerde "başka takip yok"
+  satırı durur: tek kayıtlı Bugün'de altta iki satırlık boşluk kalmıyordu.
+*/
+.ana-izgara { --ana-satir: 52px; --ana-bas: 40px; }
+.ana-oncelik-satir, .ana-teslim-satir { height: var(--ana-satir); padding-block: 0; box-sizing: border-box; }
+.ana-oncelikler .ana-bolum-bos { display: flex; align-items: center; justify-content: center; height: var(--ana-satir); padding-block: 0; box-sizing: border-box; }
+.ana-oncelikler .ana-bolum-govde, .ana-teslimler .ana-bolum-govde { height: calc(var(--ana-satir) * 3 + 2px); }
+/* Boş sekme: cümle üç satırlık gövdenin tamamını alıp ortada durur (altında iki satırlık boşluk kalmıyordu). */
+.ana-oncelikler .ana-bolum-govde > .ana-bolum-bos { height: 100%; }
+@media (min-width: 761px) {
+  .ana-teslimler > .ana-bolum-bos { display: flex; align-items: center; justify-content: center; height: calc(var(--ana-satir) * 3 + 2px); padding-block: 0; box-sizing: border-box; }
+}
+.ana-oncelik-son { display: flex; align-items: center; height: var(--ana-satir); padding: 0 8px; box-sizing: border-box; color: var(--muted); font-size: var(--fs-sm); }
+.ana-oncelikler > .ana-bolum-bas, .ana-teslimler > .ana-bolum-bas { min-height: var(--ana-bas); }
+/* Sekmeler başlık satırında: başlık | sekmeler | Tüm takipler. Dar masaüstünde (≤1199) sığmaz, sekmeler başlığın altında kalır. */
+@media (min-width: 1200px) {
+  .ana-oncelikler { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: start; column-gap: 16px; }
+  .ana-oncelikler > .ana-bolum-bas { display: contents; }
+  .ana-oncelikler > .ana-bolum-bas h2 { grid-column: 1; grid-row: 1; align-self: center; }
+  .ana-oncelikler > .ana-bolum-bas .ana-bolum-tumu { grid-column: 3; grid-row: 1; align-self: center; }
+  .ana-oncelikler > .ana-oncelik-sekmeler { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; }
+  .ana-oncelikler > .ana-bolum-govde, .ana-oncelikler > .ana-bolum-bos { grid-column: 1 / -1; grid-row: 2; }
+  .ana-oncelikler > .ana-bolum-bas h2 { min-height: var(--ana-bas); box-sizing: border-box; }
+  .ana-oncelikler > .ana-bolum-bas h2 { display: flex; align-items: center; }
+}
+/* Kısa dizüstü (1440×760): satırlar biraz alçak, üç satır yine sığar. */
+@media (min-width: 761px) and (max-height: 820px) {
+  .ana-izgara { --ana-satir: 48px; }
+  .ana-bolum { gap: 8px; padding: 12px 16px; }
+  .ana-teslim-simge { width: 32px; height: 32px; }
+}
+/*
+  Telefon: tek satır, kısa. İşlem adı bir satır (kesilirse tam adı satırın
+  açtığı kayıtta); zaman ve durum ikinci satırda. Eskiden dar ekranda adlar
+  iki satıra sarıyor, satır ~90 px tutuyordu; ana ekran artık kaymıyor ve
+  dört bölüm tek ekrana sığmalı.
+*/
+@media (max-width: 760px) {
+  .ana-bolum { gap: 6px; padding: 10px 12px; border-radius: var(--r-md); }
+  .ana-bolum-bas h2 { font-size: var(--fs-base); }
+  .ana-bolum-bos { padding: 6px 0; text-align: start; }
+  .ana-izgara { --ana-bas: 0px; }
+  .ana-oncelik-satir { height: 54px; min-height: 0; }
+  .ana-teslim-satir { height: auto; }
+  .ana-oncelikler .ana-bolum-govde { height: 54px; }
+  .ana-teslimler .ana-bolum-govde { height: auto; }
+  .ana-oncelikler .ana-bolum-bos { justify-content: flex-start; height: 54px; min-height: 0; padding-block: 0; }
+  .ana-oncelik-sekmeler { align-self: stretch; }
+  .ana-oncelik-satir, .ana-teslim-satir { gap: 10px; padding: 6px 4px; }
+  /* Zaman kendi genişliğini alır ve kısalmaz; dar kalırsa durum etiketi kısalır
+     ("2 Ara 21:18 · 1 gün gecikti" uzun bir durumun altında kalıyordu, ölçüldü). */
+  .ana-oncelik-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "metin metin ok" "zaman durum ok"; row-gap: 2px; column-gap: 8px; }
+  .ana-oncelik-durum { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .ana-oncelik-metin { grid-area: metin; }
+  .ana-oncelik-ilgili { display: none; }
+  .ana-oncelik-zaman { grid-area: zaman; font-size: var(--fs-micro); }
+  .ana-oncelik-durum { grid-area: durum; justify-self: end; padding: 1px 8px; }
+  .ana-oncelik-satir .ana-satir-ok { grid-area: ok; }
+  .ana-teslim-satir { padding-left: 12px; }
+  .ana-teslim-simge { width: 30px; height: 30px; border-radius: 8px; }
+  .ana-bolum-baglantilar { gap: 10px; }
+}
+/* Sıra yalnızca DOM'dan (page.tsx): Öncelikler, Yaklaşan teslimler, Talep hareketi, Son etkinlikler.
+   Eskiden burada order: 0/1 vardı; tek ızgarada grafiği Öncelikler'in yanına, teslimleri alt sıraya itiyordu. */
+
+/* Ana ekranın kaydırma düzeni (tek kaydırma alanı) ana-duzen.css'te. */

@@ -11,6 +11,8 @@ import { yonetimDepartmanindaMi } from "@/lib/yonetim-departmani";
 import { syncArcTenantQuietly } from "@/lib/arc-bridge";
 import { syncRandevuTenantQuietly } from "@/lib/randevu-bridge";
 import { syncArvolabMembers } from "@/lib/arvolab";
+import { YETKI_GRUPLARI } from "@/lib/yetkiler";
+import { denetimliCalistir, kisiAdi, kisiYetkiAnligi, rolTablosuAnligi } from "@/lib/ayar-denetimi-sunucu";
 
 const YETKI_YONETIMI = "settings.yetki.yonet";
 
@@ -319,18 +321,32 @@ async function applyPermissionProfile__impl(formData: FormData) {
 }
 
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
+/*
+  Denetim kaydı (12.12.2026): her yetki değişikliği önceki/yeni değerleriyle
+  ayar_denetim_kayitlari'na (lib/ayar-denetimi-sunucu). Rol tablolarında
+  anahtar "rol.modül" / "rol.yetenek"; kişide rol, erişim ve istisnalar.
+*/
+const hedefKisi = (formData: FormData) => String(formData.get("user_id") ?? "").trim();
+const grupAdi = (formData: FormData) => YETKI_GRUPLARI.find((g) => g.id === String(formData.get("grup") ?? ""))?.baslik ?? "Rol yetkileri";
+
 export async function updateModulePermissions(...args: Parameters<typeof updateModulePermissions__impl>) {
-  return runPanelAction(() => updateModulePermissions__impl(...args), "Modül erişimi kaydedildi");
+  return runPanelAction(() => denetimliCalistir({ modul: "yetki", islem: "rol_modul_yetkileri", hedef: "Modül erişimi", anlik: rolTablosuAnligi("role_module_permissions") }, () => updateModulePermissions__impl(...args)), "Modül erişimi kaydedildi");
 }
 
 export async function updateCapabilityPermissions(...args: Parameters<typeof updateCapabilityPermissions__impl>) {
-  return runPanelAction(() => updateCapabilityPermissions__impl(...args), "Yetkiler kaydedildi");
+  return runPanelAction(() => denetimliCalistir({ modul: "yetki", islem: "rol_islem_yetkileri", hedef: grupAdi(args[0]), anlik: rolTablosuAnligi("role_capability_permissions") }, () => updateCapabilityPermissions__impl(...args)), "Yetkiler kaydedildi");
 }
 
 export async function updateMemberPermissions(...args: Parameters<typeof updateMemberPermissions__impl>) {
-  return runPanelAction(() => updateMemberPermissions__impl(...args), "Kişi yetkileri kaydedildi");
+  return runPanelAction(async () => {
+    const hedef = hedefKisi(args[0]);
+    return denetimliCalistir({ modul: "yetki", islem: "kisi_yetkileri", hedef: await kisiAdi(hedef), anlik: kisiYetkiAnligi(hedef) }, () => updateMemberPermissions__impl(...args));
+  }, "Kişi yetkileri kaydedildi");
 }
 
 export async function applyPermissionProfile(...args: Parameters<typeof applyPermissionProfile__impl>) {
-  return runPanelAction(() => applyPermissionProfile__impl(...args), "Profil uygulandı");
+  return runPanelAction(async () => {
+    const hedef = hedefKisi(args[0]);
+    return denetimliCalistir({ modul: "yetki", islem: "yetki_profili", hedef: await kisiAdi(hedef), anlik: kisiYetkiAnligi(hedef) }, () => applyPermissionProfile__impl(...args));
+  }, "Profil uygulandı");
 }

@@ -95,6 +95,9 @@
 .os-user-head{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3)}
 .os-user-head b{display:block;font-weight:var(--fw-semibold)}
 .os-user-head small{display:block;color:var(--muted);font-size:var(--fs-sm)}
+/* Kurum adı rolün altında, ayrı satır (os-user-menu.tsx, 13.12.2026); uzun kurum adı iki satıra iner, kesilmez. */
+.os-user-kimlik{min-width:0}
+.os-user-head .os-user-kurum{margin-top:2px;color:var(--ink-soft);overflow-wrap:anywhere}
 .os-user-section{padding:var(--sp-2) var(--sp-3);border-top:1px solid var(--line-soft)}
 .os-user-links{display:flex;flex-direction:column;padding:var(--sp-1) 0;border-top:1px solid var(--line-soft)}
 .os-user-links a,.os-user-logout button{

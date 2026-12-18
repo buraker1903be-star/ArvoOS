@@ -1,0 +1,21 @@
+/*
+  PERSONEL LİSTESİ (10.12.2026, İK mockup'ı). Liste CRM/Operasyon'un ortak
+  düzeninde (crm-liste.css, kayit-detay.css), ad hücresinin rozeti hr.css'te.
+  Burada yalnızca Davetler çekmecesinin bölüm başlıkları; süzgeç
+  satırındaki "Filtreleri temizle" ortak bileşenin CSS'inde (crm-liste.css).
+*/
+.os-root .ek-panel-baslik { margin: 0 0 var(--sp-2); font-size: var(--fs-small, 13px); font-weight: var(--fw-semibold, 600); }
+.os-root .ek-panel + .ek-panel { margin-top: var(--sp-4); }
+
+/*
+  Oturum sütunları (16.12.2026, CRM sütun menüsünden açılıyor; varsayılan
+  kapalı). Hücrede iki satır: değer ve altında açıklama (tahmini kapanış,
+  çıkış türü, örtüşme notu) — dar sütunda alt alta kalsın, saat bölünmesin.
+*/
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title,
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-sub { display: block; }
+.os-root .crm-data-table td.ik-oturum-hucre > .crm-table-title { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Açıklama satırı kesilmez, alt satıra kayar ("Tahmini kapanış · kesin çıkış kaydı yok"). Liste
+   sayfalarının alt satırı tek satıra kırpan kuralı (crm-liste.css, main.talepler … -webkit-line-clamp: 1)
+   aynı zincirle eziliyor: Eskiden daha kısa seçiciyle yazılmıştı, kırpma kalıyor ve "Tahmini…" yazıyordu. */
+.panel-root.os-yanli main.talepler .talep-tablo .crm-data-table tbody td.ik-oturum-hucre > .crm-table-sub { -webkit-line-clamp: unset; line-clamp: none; display: block; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; min-width: 9ch; }

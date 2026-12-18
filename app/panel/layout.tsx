@@ -1,10 +1,19 @@
 import { sureOlcer } from "@/lib/sure-olcumu";
+import { KayitYakalayici } from "./components/kayit-gezinme";
 import { uygulamalariSuz } from "@/lib/konsol-alanlari";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { getPanelContextErisimdenBagimsiz as getPanelContext } from "@/lib/panel-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantTheme } from "@/lib/tenant-theme";
+import { panelTercihleriniOku } from "@/lib/panel-tercihleri-sunucu";
+import { hesapTercihleriniOku } from "@/lib/hesap-tercihleri-sunucu";
+import { etiket, uygulamalariCevir } from "@/lib/panel-dil";
+import { PanelDilSaglayici } from "./os/dil-baglami";
+import { menuSirala, vurguHex } from "@/lib/panel-tercihleri";
+import { ayarAramaGirdileri } from "@/lib/ayarlar-gezinme";
+import { TemaEsitle } from "./os/tema-esitle";
+import { kayitliTemaBetigi } from "@/lib/konsol-giris/tema";
 import { getLoginBrand } from "@/lib/login-branding";
 import { logout } from "./actions";
 import { ThemeToggle } from "./theme-toggle";
@@ -16,44 +25,35 @@ import { MessagesDrawer } from "./messages-drawer";
 import { NotificationsDrawer } from "./notifications-drawer";
 import { loadMessagesInit, mesajlarBaslangici } from "./messages/load-messages";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { kabukYonlendirmesi, kurulumGerekli, modulKapisiYonlendirmesi, PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
+import { moduleKeysForPath } from "@/lib/role-permissions";
+import { finansRaporGorur } from "./os/os-bolumler";
 import { hostFromHeaders, isManagementHost, MANAGEMENT_HOST } from "@/lib/site/host-rules";
 import { formatPersonName } from "@/lib/format-name";
 import { osUygulamalari } from "./os/os-apps";
 import { ArvoOsIsareti, ArvoOsLogosu } from "./os/arvoos-markasi";
 import { OsNavigasyon } from "./os/os-navigasyon";
+import { arvoUrunleri } from "./os/uygulama-penceresi";
+import { OsUstKonum } from "./os/os-baglam-cekmecesi";
 import { konsolUygulamalari } from "./os/konsol-apps";
 import { YANIT_BEKLEYEN_DURUMLAR } from "@/lib/destek-kuyrugu";
 import { OsGeri } from "./os/os-geri";
 import { OsBolumMenusu } from "./os/os-bolum-menusu";
 import { OsUygulamaKabugu } from "./os/os-uygulama-kabugu";
 import { basHarf, depodakiSimgeMi } from "@/lib/kurum-simgesi";
-import { OsCanli, OsSaat, OsUygulamaAdi } from "./os/os-status";
+import { OsCanli, OsSaat } from "./os/os-status";
 import { OsAramaDugmesi, OsKomutPaleti } from "./os/os-command-palette";
 import { OsKullaniciMenusu } from "./os/os-user-menu";
 import { OsYanProfil } from "./os/os-yan-profil";
 import { OsMenuKapat } from "./os/os-menu-kapat";
+import { BaslikGorunur } from "./os/baslik-gorunur";
 import { OsCanliSayfa } from "./os/os-canli-yenile";
+import { KisiOturumCekmecesi } from "./hr/oturumlar/oturum-gecmisi-cekmecesi";
 import { CustomerLookupHost } from "./crm/customer-lookup";
-import "./panel-tokens.css";
-import "./panel.css";
-import "./panel-ux.css";
-import "./panel-page-system.css";
-import "./panel-top-actions.css";
-import "./sidebar-workspace-switcher.css";
-import "./panel-mobile.css";
-import "./panel-compact.css";
-import "./panel-premium.css";
-import "./panel-tables.css";
-import "./panel-motion.css";
-import "./os-shell.css";
-/* Konsolun ortak kontrol ailesi (kb-*): değişkenleri .os-root.os-konsol
-   altında, yani yalnızca Yönetim Merkezi'nde. Burada import ediliyor ki
-   panelin cascade sırası tek yerden okunabilsin — bileşenler de kendi
-   CSS'ini import ediyor (rota denetimi için gerekli). */
-import "./konsol-bilesen.css";
-import "./panel-ui.css";
-// Telefonda uygulama gibi: yalnızca ≤760px kuralları (masaüstüne dokunmaz).
-import "./mobil-uygulama.css";
+/* Panelin CSS yığını tek modülde (panel-gorunumu.ts): Müşteri Takip Portalı
+   da aynı sırayla yüklüyor (15.12.2026). */
+import "./panel-gorunumu";
 import { postaBaglantiDurumu } from "@/lib/posta-hesabi";
 import { OsPostaDugmesi } from "./os/os-posta-dugmesi";
 import { OsPostaUyarisi } from "./os/os-posta-uyarisi";
@@ -61,6 +61,8 @@ import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { sozlesmeOnayGerekli } from "@/lib/sozlesme/onay-durumu";
 import { OnizlemeSerit } from "./onizleme-serit";
 import { SozlesmeOnayi } from "./sozlesme-onayi";
+import { OsUstMarka, OsYanMarka } from "./os/os-yan-marka";
+import { docentlikAcikMi } from "@/lib/docentlik/erisim";
 
 /*
   SEKME BAŞLIĞI VE SİMGESİ KURUMUN (11.10.2026).
@@ -144,12 +146,60 @@ const DEFAULT_APP_HOST = "app.arvo-os.com";
 
 /** Çevrimiçi sayılmak için son görülme sınırı (PresenceHeartbeat dakikada bir yazar). */
 const cevrimiciEsigi = () => new Date(Date.now() - 3 * 60_000).toISOString();
+/* Çevrimiçi göstergesinin ilk çizimi bu andan yapılır; istemci hidrasyonda aynı anı kullanır (os-status.tsx → OsCanli). */
+const sunucuAniAl = () => Date.now();
 
-export default async function PanelLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/*
+  `kayit` YUVASI (09.12.2026, panel içi kayıt açılışı): bulunulan sayfanın
+  üstünde ?kayit_ac= ile açılan kayıt çekmecesi (app/panel/@kayit). Yalnızca
+  kiracı panelinde çizilir; kurucu konsolu kapsam dışı.
+*/
+export default async function PanelLayout({ children, kayit }: Readonly<{ children: React.ReactNode; kayit?: React.ReactNode }>) {
   /* Okuma başına süre (lib/sure-olcumu): kabuk her panel sayfasını sarıyor;
      yavaşlık buradaysa günlükte "[süre] kabuk …" satırı söylüyor. */
   const sure = sureOlcer("kabuk");
-  const { supabase, userId, membership, organization, modules, isPlatformOwner, konsolKapsami, workspaces, hiddenModuleKeys, izin, yetkiler } = await sure.olc("baglam", getPanelContext());
+  const { supabase, userId, membership, organization, modules, isPlatformOwner, konsolKapsami, workspaces, hiddenModuleKeys, izin, yetkiler, erisimKapali } = await sure.olc("baglam", getPanelContext());
+  const istekBasliklari = await headers();
+
+  /*
+    YÖNLENDİRME SINIRIN ÜSTÜNDE (13.12.2026, React #310). Kilitli kurum,
+    kilit ekranı ve kurulum ekranı kararı burada da veriliyor: yerleşim
+    app/panel/loading.tsx'in Suspense sınırının üstünde, buradaki
+    redirect() gerçek 307. Eskiden yalnızca sayfada veriliyordu; doğrudan
+    açılışta yönlendirme akışın içinde gidiyor ve Next'in Router'ı #310
+    atıyordu ("This page couldn't load"). Gerekçe ve kural:
+    lib/panel-kabuk-yonlendirme.ts. Sayfalardaki denetimler panel içi
+    geçiş için yerinde.
+  */
+  const bulunulanYol = istekBasliklari.get(PANEL_YOL_BASLIGI);
+  let kurulum: { yetkili: boolean; tamamlandi: boolean } | undefined;
+  if (kurulumGerekli(bulunulanYol, erisimKapali)) {
+    const yetkili = Boolean(membership) && izin("settings.kurulum.yonet");
+    let tamamlandi = false;
+    if (yetkili) {
+      const { data: kayit, error: kurulumHatasi } = await supabase.from("organization_onboarding")
+        .select("completed_at").eq("organization_id", organization.id).maybeSingle();
+      /* Okunamazsa yönlendirmeyiz: karar sayfaya kalır (o da aynı satırı
+         okuyor). Hata yutulmuyor, günlüğe yazılıyor. */
+      if (kurulumHatasi) console.error("[panel] kurulum durumu okunamadı; yönlendirme sayfaya bırakıldı", kurulumHatasi.message);
+      tamamlandi = Boolean(kayit?.completed_at);
+    }
+    kurulum = { yetkili, tamamlandi };
+  }
+  const kabukHedefi = kabukYonlendirmesi({ yol: bulunulanYol, erisimKapali, kurulum });
+  if (kabukHedefi) redirect(kabukHedefi);
+  /* Modül kapısı da burada (13.12.2026, #310 taraması): sayfadaki
+     modulGerek/yetkiGerek Suspense sınırının altında kalıp doğrudan
+     açılışta hata ekranı bırakıyordu. Tablo sayfalardaki kapıların aynısı
+     (lib/panel-kabuk-yonlendirme.ts → MODUL_KAPILARI). */
+  const modulHedefi = modulKapisiYonlendirmesi(bulunulanYol, {
+    acikModuller: new Set(modules.map((m) => m.code)),
+    izin,
+    rolGecer: (rolYolu) => membership.role === "owner" || !moduleKeysForPath(rolYolu).some((k) => hiddenModuleKeys.has(k)),
+    finansGorur: isPlatformOwner || izin("finance.gor"),
+    raporGorur: finansRaporGorur({ modules, yetkiler }),
+  });
+  if (modulHedefi) redirect(modulHedefi);
 
   /*
     Kurucu konsolu (yonetim.arvo-os.com) normal panel kabuğunu KULLANMAZ.
@@ -160,7 +210,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     bildirim çekmecesi ve mesaj çekmecesi buraya ait değil: konsol tek bir
     kurumun paneli değil, platformun kendisi.
   */
-  const konsolHostu = isManagementHost(hostFromHeaders(await headers()));
+  const konsolHostu = isManagementHost(hostFromHeaders(istekBasliklari));
 
   /*
     Dock rozetleri ŞİMDİ başlıyor (02.11.2026, hızlandırma): eskiden kabuğun
@@ -213,6 +263,8 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   */
   const sozlesmeSorgusu = sozlesmeOnayGerekli(supabase, userId);
 
+  /* Canlı bildirim aboneliğinin kapsamı sunucudan prop ile (live.ts'teki nota bakın). */
+  const bildirimKapsami = { organizationId: organization.id, userId, isPlatformOwner };
   const roleName = isPlatformOwner ? "Kurucu / Owner" : roleNames[membership.role] ?? "Kurum Kullanıcısı";
   const hasMessages = modules.some((module) => module.code.replaceAll("-", "_").toLowerCase() === "messages");
   // Toplu bildirimlerde okundu bilgisi kişiye özel; kurum sayacı veritabanı
@@ -227,6 +279,10 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   // kurumun kendi logosunu ve tabela unvanını gösteriyor.
   const isPlatformOrg = organization.slug === "arvo-os";
   const brandName = organization.display_name || organization.name;
+  /* Sol menü marka alanı için: doğrulanmış özel alan adı var mı (os/os-yan-marka.tsx). Çalışma alanı satırında durum alanı yok. */
+  // hata-tamam: okunamazsa marka alanı ArvoOS düzeninde kalır (yanlış kurum logosu gösterilmez).
+  const ozelAlanAdiSorgusu = konsolHostu ? Promise.resolve(false) : supabase.from("organizations").select("custom_domain,custom_domain_status").eq("id", membership.organization_id).maybeSingle()
+    .then(({ data }) => data?.custom_domain_status === "verified" && Boolean(data.custom_domain), () => false);
   const ownEmployeeQuery = supabase.from("hr_employees").select("id,full_name").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle();
   // Mesaj çekmecesi ve /panel/messages aynı yükleyiciyi kullanır; okunmamış
   // sayısı sunucuda hesaplanır (eskiden son 1000 mesaj tarayıcıya çekiliyordu).
@@ -261,6 +317,10 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     ? supabase.from("mail_threads").select("thread_id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("okunmamis", true).is("silindi_at", null)
     : Promise.resolve({ count: 0 });
   const ucDakikaOnce = cevrimiciEsigi();
+  /* Personel Oturumları yetkisi: üst çubuktaki çevrimiçi ekip ve tek kişilik oturum çekmecesi. */
+  const oturumGorur = !konsolHostu && izin("hr.oturum.gor") && modules.some((m) => m.code === "hr");
+  /* Üst çubukta "Müşteri · N" (16.12.2026): CRM modülü açık kişi; hangi müşterileri göreceğine sunucu ve RLS karar verir. */
+  const musteriGorur = !konsolHostu && modules.some((m) => m.code === "crm");
   /*
     KABUK TEK ÇAĞRIDA (20261013114758). Aşağıdaki on dört okuma (bildirim,
     personel kaydı, gizlilik, lisanslar, posta sayısı, çevrimiçi ekip, ekip
@@ -360,15 +420,6 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     Konsolda çizilmiyor: orada tek bir kurumun paneli açık değil.
   */
   const acikUrunler = new Set(((urunLisanslari ?? []) as { product: string }[]).map((satir) => satir.product));
-  const lisansliUrunler = [
-    /* ArvoLab kendi yolundan: tek kullanımlık oturum bağlantısıyla, ikinci
-       bir giriş ekranı görmeden. Yeni sekmede — kişi ArvoOS'taki işini
-       kaybetmesin. Kullanıcı tıklamasıyla açıldığı için yönlendirme
-       zinciri pencere engelleyicisine takılmıyor. */
-    { kod: "arvolab", ad: "ArvoLab", href: "/panel/uygulama/arvolab", ayniSekme: false, marka: "arvolab" as const },
-    { kod: "arc", ad: "ArvoARC", href: "https://arc.arvo-os.com", ayniSekme: false, marka: "arc" as const },
-    { kod: "randevu", ad: "ArvoCal", href: "https://cal.arvo-os.com", ayniSekme: false },
-  ].filter((uygulama) => acikUrunler.has(uygulama.kod));
 
   /*
     KURUCU KONSOLU (yonetim.arvo-os.com) uygulama ızgarasında, ama yalnızca
@@ -402,17 +453,39 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   // Okunmamış posta sayısı: sorgu ve gerekçesi yukarıda (postaSayimSorgusu).
   const postaOkunmamis = postaGorunur ? postaSayimi.count ?? 0 : 0;
 
-  const digerUygulamalar = [
-    ...lisansliUrunler,
-    ...(isPlatformOwner
-      ? [{ kod: "yonetim", ad: "Kurucu Konsolu", href: `https://${MANAGEMENT_HOST}/panel`, ayniSekme: false, marka: "yonetim" as const }]
-      : []),
-  ];
+  /*
+    "Uygulamalar → Arvo ürünleri" sekmesi (13.12.2026). ArvoOS, ArvoLab ve
+    ArvoCal her zaman görünür: lisanslı ürün "Aç", lisanssız ürün abonelik
+    yetkilisine Abonelik ve Faturalama, ötekine yalnızca durum. Eskiden
+    burada yalnızca lisanslı ürünler listeleniyordu ve ArvoCal'ın adresi
+    elle yazılıydı; karar ve adresler artık uygulama-penceresi.ts'te
+    (PRODUCT_APPS / ARC_APP). ArvoLab tek kullanımlık oturum
+    bağlantısıyla (/panel/uygulama/arvolab), ikinci bir giriş ekranı yok.
+  */
+  const urunSekmesi = arvoUrunleri({
+    acikUrunler,
+    abonelikYetkisi: izin("finance.lisans.yonet"),
+    ...(isPlatformOwner ? { konsolAdresi: `https://${MANAGEMENT_HOST}/panel` } : {}),
+  });
 
   // Beyaz etiket: kurum kendi marka rengini seçtiyse tüm panel vurgusu
   // (buton, aktif menü, rozet, odak halkası) o renge döner. Seçmediyse
   // panel-tokens.css içindeki fallback ArvoOS yeşilini kullanır.
-  const tenantStyle = isPlatformOrg ? {} : tenantTheme(organization.brand_color);
+  /*
+    Panelim (12.12.2026): kişinin vurgu tercihi kurum rengine BAKMADAN
+    önce gelir — yalnızca bu kişinin ekranını boyar; "kurum" seçiliyse
+    eskisi gibi marka rengi. Kurucu konsolu kapsam dışı (tercih okunmaz).
+  */
+  const panelim = konsolHostu ? null : await panelTercihleriniOku();
+  const tercihler = panelim?.tercihler ?? null;
+  /*
+    Hesap tercihleri (17.12.2026, Ayarlar → Tercihler): tema, dil ve tablo
+    görünümü kişinin hesabında, kurumdan bağımsız. Kayıt yoksa eski
+    Panelim değerleri (tema, yoğunluk) okunur.
+  */
+  const hesap = konsolHostu ? null : await hesapTercihleriniOku(tercihler ? { tema: tercihler.tema, yogunluk: tercihler.yogunluk } : null);
+  const dil = hesap?.dil ?? "tr";
+  const tenantStyle = isPlatformOrg ? {} : tenantTheme((tercihler ? vurguHex(tercihler.vurgu) : null) ?? organization.brand_color);
   const agreementBanner = pendingAgreement
     ? <Link href={`/panel/confidentiality/${pendingAgreement.id}`} className="panel-agreement-banner"><span>Gizlilik sözleşmeniz imza bekliyor.</span><b>İncele ve İmzala →</b></Link>
     : null;
@@ -427,22 +500,58 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
     Kurucu konsolu aşağıdaki eski kabukta kalıyor: orası tek bir kurumun
     çalışma alanı değil.
   */
+  /* Doçentlik hesaplayıcısı yalnızca açık kurumda ve yetkiliye; okuma yalnızca yetkili için yapılır. */
+  const docentlikGorur = !konsolHostu && izin("crm.docentlik.kullan") && modules.some((m) => m.code === "crm")
+    && await docentlikAcikMi(supabase, membership.organization_id);
   if (!konsolHostu) {
-    const uygulamalar = osUygulamalari({
+    // Menü adları seçili dilde (sol menü, alt çubuk, uygulamalar penceresi, üst konum, Ctrl+K hepsi bu listeden).
+    const uygulamalar = uygulamalariCevir(dil, osUygulamalari({
       modules,
       role: membership.role,
       hiddenModuleKeys,
       posta: postaGorunur ? { okunmamis: postaOkunmamis } : null,
       mesajlar: messagesInit ? { okunmamis: messageUnreadCount } : null,
+      docentlik: docentlikGorur,
       erisim: { yetkiler, isPlatformOwner },
-    });
+    }));
+    /*
+      Menü tercihi YALNIZCA görünürlüktür: uygulama listesi (Ctrl+K, üst
+      konum, bölüm menüsü, modülün kendi sol menüsü) tam kalır, sol menünün
+      sırası ve telefon alt çubuğu kişinin tercihini izler. Erişim kuralı
+      (paket, rol, hiddenModuleKeys) osUygulamalari'nde değişmeden uygulanır;
+      gizlenen modülün adresi açılmaya devam eder.
+    */
+    const VARSAYILAN_SIRA = ["home", "crm", "operations", "finance", "hr", "documents", "analitik", "settings"];
+    const izinliAnahtarlar = uygulamalar.filter((u) => !u.yalnizBaslatici).map((u) => u.key);
+    const tabanSira = [...VARSAYILAN_SIRA.filter((k) => izinliAnahtarlar.includes(k)), ...izinliAnahtarlar.filter((k) => !VARSAYILAN_SIRA.includes(k))];
+    const menuGizli = new Set((tercihler?.menuGizli ?? []).filter((k) => k !== "home" && k !== "settings"));
+    const kisiselSira = menuSirala(tabanSira, tercihler?.menuSirasi ?? []);
+    /* Ayarlar sol menüde ve rayda değil, profil menüsünde (13.12.2026; os-user-menu.tsx). Uygulama listesinde
+       KALIYOR: Ctrl+K, üst konum ("Ayarlar › …") ve Ayarlar'ın kendi alt menüsü ondan çiziliyor. */
+    const yanMenuSirasi = kisiselSira.filter((k) => !menuGizli.has(k) && k !== "settings");
+    const ayarlarGorur = uygulamalar.some((u) => u.key === "settings");
+    const mobilTercih = { sira: tercihler?.menuSirasi.length ? kisiselSira : [], gizli: [...menuGizli] };
+    const postaUyarisiAcik = tercihler?.postaUyarisi ?? true;
+    // Ctrl+K'nın ayar sonuçları Ayarlar aramasıyla aynı listeden ve erişim kuralından.
+    const ayarSayfalari = uygulamalar.some((u) => u.key === "settings")
+      ? ayarAramaGirdileri({ yetkiler, moduller: new Set(modules.map((m) => m.code)) })
+          .filter((g) => g.href !== "/panel/settings")
+          .map((g) => ({ label: g.yol === "Ayarlar" ? etiket(dil, g.baslik) : `${etiket(dil, g.baslik)} (${etiket(dil, g.yol.replace("Ayarlar › ", ""))})`, href: g.href }))
+      : [];
+    const sunucuAni = sunucuAniAl();
     const varlik = Object.fromEntries(((varlikSatirlari ?? []) as { user_id: string; last_seen_at: string }[]).map((s) => [s.user_id, s.last_seen_at]));
     const ekip = ((ekipSatirlari ?? []) as { user_id: string; full_name: string | null }[])
       .map((s) => ({ userId: s.user_id, ad: formatPersonName(s.full_name) || "Ekip üyesi" }));
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
+    const ozelAlanAdi = await ozelAlanAdiSorgusu;
+    /* Kare kurum simgesi: yalnızca kendi depomuzdaki dosya (depodakiSimgeMi); yoksa kurum renginde baş harf. */
+    const kurumSimgeOgesi = !isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
+      ? <img src={kurumSimgesi} alt="" />
+      : <i aria-hidden="true">{basHarf(brandName)}</i>;
     sure.bitir();
-    return <div className="panel-root os-root" style={tenantStyle}><OnizlemeSerit />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
+    /* os-yanli: masaüstü/tablette sol menü (os-yanmenu.css); telefonda alt çubuk aynen. */
+    return <PanelDilSaglayici dil={dil}><div className="panel-root os-root os-yanli" style={tenantStyle} data-tablo={hesap?.tablo ?? "rahat"} lang={dil}><OnizlemeSerit />{hesap?.tema ? <script dangerouslySetInnerHTML={{ __html: kayitliTemaBetigi(hesap.tema) }} /> : null}{dil === "tr" ? null : <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(dil)}` }} />}<TemaEsitle kayitli={hesap?.tema ?? null} />{sozlesmeGerekli ? <SozlesmeOnayi cikis={logout} /> : null}<main className="panel-frame os-frame" inert={sozlesmeGerekli || undefined}>
       <PresenceHeartbeat />
       <NavProgress />
       <GlobalActionFeedback />
@@ -450,51 +559,76 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       <header className="os-bar">
         {/* Telefonda alt sayfalarda geri (ana ekrana eklenen uygulamada tarayıcının geri tuşu yok). */}
         <OsGeri uygulamalar={uygulamalar} />
-        <Link className="os-brand" href="/panel" aria-label={`${brandName} ana ekran`}>
-          {/*
-            KARE MARKA SİMGESİ (13.10.2026). Eskiden kiracıda yatay logo
-            basılıyor, kurum adı ve açık uygulama gizleniyordu; ArvoOS'ta kare
-            "A" + ad + uygulama vardı. Kurum sahibinin tarifi: hepsi ArvoOS
-            gibi, "A" yerine kurumun yüklediği kare simge (Ayarlar → Kurumsal
-            kimlik). Yalnızca kendi depomuzdaki dosya gösterilir
-            (depodakiSimgeMi); yoksa kurum renginde baş harf.
-          */}
-          {!isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
-            ? <img src={kurumSimgesi} alt="" />
-            : <i aria-hidden="true">{basHarf(brandName)}</i>}
-          <span><b>{brandName}</b><OsUygulamaAdi uygulamalar={uygulamalar} /></span>
-        </Link>
+        {/*
+          Tablet ve telefonda marka üst çubukta, sol menüyle aynı özel alan
+          adı kuralıyla (os-yan-marka.tsx → OsUstMarka). Eskiden burada kare
+          kurum simgesi + kurum adı + açık uygulama vardı (KARE MARKA
+          SİMGESİ, 13.10.2026); kare simge artık ArvoOS düzeninde adın yanında.
+          1200 px ve üstünde gizli: marka sol menünün tepesinde.
+        */}
+        <OsUstMarka kurumAdi={brandName} logoUrl={organization.logo_url} ozelAlanAdi={ozelAlanAdi} simge={kurumSimgeOgesi} />
+        {/* Masaüstünde marka sol menüde; çubuğun solunda "CRM › Talepler" (os-baglam-cekmecesi.tsx). */}
+        <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
         <div className="os-bar-right">
-          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} />
+          {/* Personel Oturumları'nı görebilen kişi çevrimiçi ekibi oturum kayıtlarından, ayrıntılı listeyle görür (os/os-cevrimici.tsx). Sunucu işlemi yetkiyi yeniden sorar. */}
+          <OsCanli organizationId={membership.organization_id} benimId={userId} ekip={ekip} baslangic={varlik} sunucuAni={sunucuAni} oturumGorunumu={oturumGorur} musteriGorunumu={musteriGorur} />
           <OsSaat />
           <div className="os-bar-actions">
             {postaGorunur ? <OsPostaDugmesi okunmamis={postaOkunmamis} /> : null}
             {/* Yeni posta anlık uyarısı rozetin yanında doğuyor; kutusu
                 üst çubuğun altına, sağa çıkıyor (os-shell.css). */}
-            {postaGorunur ? <OsPostaUyarisi organizationId={membership.organization_id} /> : null}
+            {postaGorunur && postaUyarisiAcik ? <OsPostaUyarisi organizationId={membership.organization_id} /> : null}
             {messagesInit ? <MessagesDrawer init={messagesInit} /> : null}
-            <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} />
+            <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} kapsam={bildirimKapsami} />
             <ThemeToggle />
           </div>
           <OsMenuKapat />
-          <OsKullaniciMenusu ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} cikis={logout} />
+          <BaslikGorunur />
+          <OsKullaniciMenusu ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} ayarlar={ayarlarGorur} cikis={logout} />
         </div>
       </header>
       <section className="os-workspace">
         {/* Açık modülün bölümleri içeriğin üstünde (os/os-bolum-menusu.tsx). */}
         <OsBolumMenusu uygulamalar={uygulamalar} />
-        <div className="panel-content">{agreementBanner}{children}</div>
+        <div className="panel-content">{agreementBanner}{children}{kayit}<KayitYakalayici /></div>
       </section>
       {/* Onay penceresi açıkken menü ve komut paleti (Ctrl+K) çizilmez: pencerenin üstüne açılıp odağı çalmasınlar. */}
-      {sozlesmeGerekli ? null : <OsNavigasyon uygulamalar={uygulamalar} digerUygulamalar={digerUygulamalar} />}
+      {/*
+        TEK SÜTUN, MODÜL ODAKLI GEZİNME (01.12.2026; karar ve gerekçe
+        docs/musteri-paneli-tasarim.md). Masaüstünde bir modüle girince
+        AYNI sol menüde ana liste yerini "Ana menüye dön", modül başlığı ve
+        bölümlere bırakıyor ("kat"; konsolla aynı bileşen). Tablette ikon
+        rayı, telefonda alt çubuk değişmedi.
+      */}
+      {sozlesmeGerekli ? null : <OsNavigasyon
+        uygulamalar={uygulamalar}
+        digerUygulamalar={[]}
+        arvoUrunleri={urunSekmesi}
+        yanMenu
+        altMenu="kat"
+        yanMenuAdi={dil === "en" ? "Main menu" : "Ana menü"}
+        yanMenuUstu={
+          <OsYanMarka
+            kurumAdi={brandName}
+            logoUrl={organization.logo_url}
+            ozelAlanAdi={ozelAlanAdi}
+            simge={kurumSimgeOgesi}
+          />
+        }
+        yanMenuAlti={<OsKullaniciMenusu yerlesim="yan" ad={benimAdim} rol={roleName} kurum={brandName} paket={organization.plan_code} workspaces={workspaces} aktifKurumId={organization.id} abonelik={izin("finance.lisans.yonet")} ayarlar={ayarlarGorur} cikis={logout} />}
+        yanMenuSirasi={yanMenuSirasi}
+        mobilTercih={mobilTercih}
+      />}
       {/* Uygulama kabuğu: çevrimdışı ekranı, yeni sürüm uyarısı, ana ekrana ekleme önerisi. */}
       <OsUygulamaKabugu />
-      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} />}
+      {sozlesmeGerekli ? null : <OsKomutPaleti uygulamalar={uygulamalar} cikis={logout} musteriSorgu={izin("crm.musteri.sorgula")} ayarSayfalari={ayarSayfalari} />}
       <OsCanliSayfa organizationId={membership.organization_id} />
-      {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görene. */}
-      {uygulamalar.some((u) => u.key === "crm") ? <CustomerLookupHost /> : null}
-    </main></div>;
+      {/* Tek kişinin oturum geçmişi (personel detayı → İşlemler, üst çubuk listesi); yetki sunucu işleminde yeniden sorulur. */}
+      {oturumGorur && !sozlesmeGerekli ? <KisiOturumCekmecesi /> : null}
+      {/* Ctrl+K'daki müşteri araması bu pencereyi açar; yalnızca CRM'i görüp müşteri sorgulama yeteneği olana (crm.musteri.sorgula). */}
+      {uygulamalar.some((u) => u.key === "crm") && izin("crm.musteri.sorgula") ? <CustomerLookupHost /> : null}
+    </main></div></PanelDilSaglayici>;
   }
 
   /*
@@ -584,7 +718,7 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       <div className="os-bar-right">
         <OsSaat />
         <div className="os-bar-actions">
-          <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} />
+          <NotificationsDrawer unreadCount={notificationUnreadCount ?? 0} kapsam={bildirimKapsami} />
           <ThemeToggle />
         </div>
         <OsMenuKapat />

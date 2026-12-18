@@ -1,0 +1,60 @@
+/*
+  TAKİP / HATIRLATICI (02.12.2026, CRM 2. etap). Detay çekmecesi, liste
+  "Takip" sütunu ve Genel Bakış'taki "Bugün ve geciken takipler".
+  Renkler panel token'larından: gecikmiş = danger, bugün = warning.
+*/
+.takip-zaman { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+.takip-zaman[data-durum="gecikti"] { color: var(--danger); font-weight: var(--fw-medium); }
+.takip-zaman[data-durum="bugun"] { color: var(--warning); font-weight: var(--fw-medium); }
+
+/* Kart içindeki liste kuralları (dash) iç boşluk veriyordu; satırlar başlıkla hizalı. */
+.panel-card .takip-liste, .takip-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.takip-liste > .takip-satir { padding-inline: 0; }
+.takip-satir { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); min-width: 0; }
+.takip-satir:last-child { border-bottom: 0; }
+.takip-satir-metin { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.takip-satir-metin b { font-weight: var(--fw-medium); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.takip-satir-metin small { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.takip-satir-baglanti { color: inherit; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.takip-satir-baglanti:hover b { text-decoration: underline; }
+
+.takip-eylem { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+.takip-eylem form { margin: 0; display: contents; }
+.takip-ertele { position: relative; }
+/* os-menu sınıfı bilerek yok: onun özeti ⋯ düğmesi gibi harf aralıklı ve büyük çiziliyordu ("E r t e l e"). Menü listesi .os-menu-list. */
+.takip-ertele > summary { list-style: none; cursor: pointer; letter-spacing: normal; text-transform: none; }
+.takip-ertele > summary::-webkit-details-marker { display: none; }
+.os-root .takip-ertele .os-menu-list { right: 0; left: auto; min-width: 150px; }
+
+.takip-cekmece { display: flex; flex-direction: column; gap: 16px; }
+.takip-cekmece-baslik { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--muted); }
+
+/* Liste "Takip" sütunu: sonraki takip üstte, son temas altta. */
+.crm-col-takip { white-space: nowrap; }
+.crm-col-takip .crm-takip { display: block; margin-bottom: 2px; }
+/* Geniş ekranda son temas görünüyor; "—" yalnızca dar masaüstünde (aşağıda). */
+.crm-col-takip .crm-takip-bos { display: none; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .takip-satir { flex-wrap: wrap; row-gap: 6px; }
+}
+
+/*
+  DAR MASAÜSTÜ: "Son temas" sütunu 1600/1360 altında ortak kurallarla
+  gizleniyordu (panel-tables.css, kayit-detay.css, crm-liste.css). Sütun
+  artık "Takip": kapanmıyor, içinden yalnızca son temas satırı düşüyor —
+  geciken takip her genişlikte listede görünsün. Öğe nitelemesi
+  (th./td.) o kuralların özgüllüğünü bilerek geçiyor.
+*/
+@media (min-width: 761px) and (max-width: 1599px) {
+  /* En güçlü gizleyen: kayit-detay.css `.os-root .talep-tablo .crm-data-table .crm-col-contact` (0,4,0). */
+  .panel-root .talep-tablo .crm-data-table th.crm-col-takip.crm-col-contact,
+  .panel-root .talep-tablo .crm-data-table td.crm-col-takip.crm-col-contact { display: table-cell; }
+  /* Son temas düşüyor; takibi olmayan satırda "—" (son temas varken) ya da "Takip yok" kalıyor, hücre boş görünmesin. */
+  .panel-root .talep-tablo .crm-data-table td.crm-col-takip .crm-last-contact { display: none; }
+  .panel-root .talep-tablo .crm-data-table td.crm-col-takip .crm-takip-bos { display: inline; }
+}
+
+/* Yeni hatırlatıcı formu (kayit-formu ızgarası): başlık ve not tam satır, tarih ve saat yan yana. */
+.hatirlatici-formu > .os5-alan:first-of-type,
+.hatirlatici-formu > .os5-alan:has(textarea) { grid-column: 1 / -1; }

@@ -1,0 +1,21 @@
+/* Belge satırı (belge-satiri.tsx). Liste kabı <ul className="belge-satirlari">. */
+.belge-satirlari{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+/* Kartın içinde panelin genel liste girintisi (.panel-card :is(ul,ol) → 20 px) satırı içeri itiyordu. */
+.panel-root .belge-satirlari{padding:0}
+.belge-satiri{display:flex;align-items:center;gap:var(--sp-3);min-height:64px;padding:8px 0;border-top:1px solid var(--line-soft)}
+.belge-satiri:first-child{border-top:0}
+.belge-satiri-simge{display:grid;place-items:center;flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:11px;font-weight:var(--fw-semibold);letter-spacing:.02em}
+.belge-satiri-ad{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.belge-satiri-ad b{color:var(--ink);font-size:14px;font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.belge-satiri-ad small{color:var(--muted);font-size:12.5px}
+.belge-satiri-eylem{display:flex;align-items:center;gap:8px;flex:none}
+/* Vurgulu satır: ince marka çerçevesi ve açık zemin, simge markanın renginde. */
+.belge-satiri.is-vurgu{margin:4px 0;padding:8px 12px;border:1px solid color-mix(in srgb,var(--primary) 40%,var(--line));border-radius:var(--os5-r-kart);background:color-mix(in srgb,var(--primary) 6%,var(--surface))}
+.belge-satiri.is-vurgu + .belge-satiri{border-top:0}
+/* Simge yazısı --ink: koyu temada markanın rengi koyu yüzeyde okunmuyordu. */
+.belge-satiri.is-vurgu .belge-satiri-simge{border-color:color-mix(in srgb,var(--primary) 35%,var(--line));color:var(--ink)}
+@media (max-width:760px){
+  .belge-satiri{flex-wrap:wrap}
+  .belge-satiri-eylem{flex-basis:100%;justify-content:flex-end}
+  .belge-satiri-eylem > *{flex:1 1 auto}
+}

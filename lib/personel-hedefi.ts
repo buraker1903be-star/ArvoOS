@@ -1,5 +1,6 @@
 import { AYLAR, ayinSonGunu, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
+import { parseTurkishAmount } from "@/lib/turkish-amount";
 
 /*
   PERSONEL SATIŞ HEDEFİ — KARAR.
@@ -101,4 +102,37 @@ export function aySecenekleri(bugun: string, geri = 6, ileri = 6): string[] {
   const liste: string[] = [];
   for (let k = -geri; k <= ileri; k += 1) liste.push(monthStartKey(yil, ay + k));
   return liste;
+}
+
+/*
+  TOPLU HEDEF GİRİŞİ — YALNIZCA DEĞİŞEN SATIRLAR (12.12.2026).
+
+  Eski toplu form kadronun TAMAMINI gönderiyor ve boş kutuyu "hedefi
+  kaldır" sayıyordu: süzülmüş bir listede görünmeyen kişinin ya da
+  yanlışlıkla boşaltılan kutunun hedefi sessizce siliniyordu. Artık:
+    - boş kutu mevcut hedefi KORUR (kaldırma ayrı ve açık bir işlem:
+      "Hedefi kaldır");
+    - mevcutla aynı tutar değişiklik sayılmaz, yazılmaz;
+    - geçersiz yazım hata olarak döner, hiçbir satır yazılmaz.
+  Çekmecedeki "N değişiklik" sayacı ile sunucu işlemi aynı işlevi
+  çağırır; sayaç ile kaydedilen satır sayısı bu yüzden ayrışamaz.
+*/
+export type HedefDegisikligi = { employeeId: string; onceki: number | null; tutar: number };
+
+export function topluDegisiklikler(
+  mevcut: ReadonlyMap<string, number>,
+  girdiler: Iterable<readonly [string, string]>,
+): { degisen: HedefDegisikligi[]; gecersiz: string[] } {
+  const degisen: HedefDegisikligi[] = [];
+  const gecersiz: string[] = [];
+  for (const [employeeId, ham] of girdiler) {
+    const metin = ham.trim();
+    if (!metin) continue;
+    const tutar = Math.round(parseTurkishAmount(metin) * 100);
+    if (!Number.isFinite(tutar) || tutar < 0) { gecersiz.push(employeeId); continue; }
+    const onceki = mevcut.get(employeeId) ?? null;
+    if (onceki === tutar) continue;
+    degisen.push({ employeeId, onceki, tutar });
+  }
+  return { degisen, gecersiz };
 }

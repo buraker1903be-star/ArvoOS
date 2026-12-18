@@ -80,6 +80,7 @@
 .stg-empty p{margin:0;font-size:13.5px}
 
 /* Salt okunur rozeti */
+.stg-sahip-notu{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
 .stg-readonly{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
 
 /* Modül etiketleri */
@@ -118,6 +119,9 @@
 .stg-signature-preview span{color:var(--muted);font-size:13px}
 /* Sekme simgesi önizlemesi: gerçek boyutuna yakın, kare (sıkışma burada da görünsün). */
 .stg-sekme-simgesi{min-height:110px;gap:8px}
+/* Ters logo koyu zeminde önizlenir (normal logo .stg-signature-preview'in beyaz zemininde): portal girişindeki lacivert alanla aynı renk (login-konsol.css --kg-marka-zemin). */
+.stg-acik-logo{background:#08142a;border-color:#08142a}
+.stg-acik-logo span{color:#9eafc5}
 .stg-sekme-simgesi img{width:64px;height:64px;border-radius:14px;object-fit:cover}
 .panel-root .stg .stg-check{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;color:var(--ink);font-size:13.5px;font-weight:600}
 .panel-root .stg .stg-check input{flex:none;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--danger)}
@@ -237,6 +241,7 @@
 /* Sekme rayı: dikey, panelle birlikte kaymıyor. */
 .os-root .ayar-ray{flex-direction:column;align-items:stretch;gap:4px;overflow:visible;position:sticky;top:0}
 .os-root .ayar-ray a{width:100%;justify-content:flex-start}
+.ayar-ray-grup{display:block;margin:var(--sp-3) 0 2px;padding:0 10px;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 
 /*
   İçerik paneli kendi içinde kayıyor. Çıkarılan yükseklik: üst durum
@@ -278,6 +283,7 @@
   .ayar-govde{grid-template-columns:minmax(0,1fr)}
   .os-root .ayar-ray{flex-direction:row;align-items:center;overflow-x:auto;position:static}
   .os-root .ayar-ray a{width:auto}
+  .ayar-ray-grup{margin:0 0 0 var(--sp-2);padding:0 4px;white-space:nowrap;flex:none}
   .ayar-panel{max-height:none;overflow:visible;padding-right:0}
 }
 
@@ -339,3 +345,7 @@
 .domain-yardim ul{margin:var(--sp-2) 0 0;padding-left:1.1rem;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
 .domain-yardim li+li{margin-top:4px}
 .domain-son-kontrol{color:var(--muted);font-size:var(--fs-micro)}
+
+/* Kişi yetkileri özet kipi (kisi-yetkileri.tsx kip="ozet", personel detayındaki Yetkiler kartı, 16.12.2026). */
+.kisi-yetki-kisa{display:flex;flex-direction:column;gap:var(--sp-1)}
+.kisi-yetki-kisa>p,p.kisi-yetki-ozet[data-sahip]{margin:0}

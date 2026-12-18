@@ -1,117 +1,71 @@
 /*
-  SATIŞ HEDEFLERİ EKRANI.
+  HEDEFLER EKRANI.
 
   Düzenin tamamı panelin kendi parçalarından geliyor: başlık
-  (.talep-bas), özet şeridi (.kayit-serit), kart (.panel-card), tablo
-  (.crm-data-table), form eylem satırı (.kayit-formu-eylem). Burada
-  yalnızca bu sayfaya özgü olanlar var.
+  (.talep-bas), kart (.panel-card.talep-bilgi), ortak süzgeç satırı
+  (liste-suzgeci), tablo (.crm-data-table). Burada yalnızca bu sayfaya
+  özgü olanlar var.
 
   İlk sürüm kendi kart/düğme sınıflarını yazmıştı ve ekranda kartsız,
   düğmesi düz yazı görünen bir tablo çıktı: o sınıflar bu depoda hiç
   tanımlı değildi. Yeni bir panel sayfası yazarken önce kardeş sayfanın
   (app/panel/hr/page.tsx) iskeletine bakın.
+
+  10.12.2026 (İK mockup'ı): satır içi tutar kutuları, form kaydet satırı
+  ve kartın kendi kaydırma kuralları kalktı — liste artık hedef
+  kayıtlarının salt okunur tablosu, kaydırmayı panelin talep-bilgi /
+  talep-tablo kabuğu yapıyor. Toplu giriş formu sağ çekmecede.
 */
 
 .hedefler-sayfa{display:flex;flex-direction:column;gap:var(--sp-3)}
-.hedefler-arac{margin-top:calc(var(--sp-1) * -1)}
-.hedefler-aylar{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
-.hedefler-aylar a{white-space:nowrap}
 .talep-bas-eylem form{margin:0}
 
+/* Sorumlu hücresi: baş harf rozeti + ad + departman, tek satırda kalıp taşarsa üç nokta. */
+.hedefler-kisi>i{width:26px;height:26px;font-size:11px}
+.hedefler-kisi>span{display:flex;flex-direction:column;gap:0;min-width:0;line-height:1.3}
+.hedefler-kisi a,.hedefler-kisi small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.hedefler-kisi a{color:var(--ink);font-weight:var(--fw-semibold);text-decoration:none}
+.hedefler-kisi a:hover{text-decoration:underline}
+.hedefler-kisi small{color:var(--muted);font-size:11.5px;line-height:1.35}
+
 /*
-  KAYDIRMA KARTIN İÇİNDE, SAYFADA DEĞİL.
-
-  `main.liste-sayfa` sabit yükseklikte (os-shell.css: 100dvh eksi üst
-  çubuk ve dock) ve kaydırmayı kartın yapmasını bekliyor. Kart esnemeyen
-  bir öğe olarak kaldığında tablo sayfayı taşırıyor, başlık üst çubuğun
-  altına kayıyor ve sağdaki düğmeler kırpılıyordu.
-
-  Panelin hazır kabuğu (.talep-bilgi) buraya uymuyor: o, içinde FORM
-  olmayan listeler için: formun kaydet satırı da kaydırma alanına
-  girerdi ve düğme listenin dibinde kalırdı. Burada yalnızca TABLO
-  kayıyor, kaydet satırı kartın altında sabit duruyor.
+  GERÇEKLEŞME: "₺x / ₺y", ince çubuk ve yüzde tek satırda. Çubuğun rengi
+  durumdan (Gerçekleşti yeşil, Gerçekleşmedi kırmızı, sürüyor ana renk);
+  tema değişkenlerinden, koyu temada da aynı kural.
 */
-.hedefler-kart{padding:0}
+.hedefler-gerceklesme{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;font-variant-numeric:tabular-nums}
+.hedefler-deger{white-space:nowrap;font-weight:var(--fw-semibold);color:var(--ink)}
+.hedefler-deger small{color:var(--muted);font-size:12px;font-weight:var(--fw-medium)}
+.hedefler-cubuk{position:relative;flex:0 0 72px;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.hedefler-cubuk>i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--primary)}
+.hedefler-cubuk>i[data-durum="tamam"]{background:var(--success)}
+.hedefler-cubuk>i[data-durum="kacti"]{background:var(--danger)}
+.hedefler-gerceklesme>b{min-width:44px;text-align:right;font-size:12.5px;font-weight:var(--fw-semibold);color:var(--ink-soft)}
+
+/* Çekmecedeki ölçüt açıklaması (modelde ölçüt alanı yok: satış tutarı). */
+.hedefler-olcut{margin:0;color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
+
+/* Hedefe bağlı prim kuralları satırı (10.12.2026). */
+.hedefler-prim { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface); color: var(--ink-soft); font-size: var(--fs-sm); }
+
 /*
+  ÜCRET VE HAKEDİŞ KABUĞU. Maaşlar, Hakedişler, Prim Kuralları ve Prim
+  Hesaplama bu dosyayı import edip eski Hedefler ekranının kart/form
+  kabuğunu kullanıyor: kaydırma kartın içinde, formun kaydet satırı
+  kartın altında sabit. Hedefler 10.12.2026'da salt okunur listeye
+  geçince bu kurallar Hedefler'den düştü ama o dört sekme için duruyor.
+
   `.talep-tablo` kartın `--sp-5` dolgusunu geri almak için negatif
   kenar boşluğuyla geliyor; bu kartın dolgusu 0, o yüzden tablo
   kartın DIŞINA taşıyordu (ölçüldü: kart 32–1368, tablo 13–1387).
 */
+.hedefler-arac{margin-top:calc(var(--sp-1) * -1)}
+.hedefler-kart{padding:0}
+/* Kartın dolgusu 0 (tablo kenardan kenara); ortak süzgeç satırı kenara yapışıyordu. */
+.hedefler-kart>.liste-suzgec{padding:var(--sp-4) var(--sp-5) 0}
 .hedefler-tablo-sarmal{margin:0}
 .hedefler-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:0}
 .hedefler-eylem{flex:0 0 auto;margin:0;padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--line-soft)}
-
-/*
-  SÜTUN GENİŞLİKLERİ. Tablo `table-layout:auto`; ad hücresinin içi
-  alt alta iki satır olduğu için tarayıcı o sütunu en dar içeriğe
-  kadar kısabiliyordu (ölçüldü: 25 satırda 125px, adlar üç satıra
-  sarıyordu). Ad ve unvan tek satırda kalıp taşarsa üç noktaya
-  iniyor.
-
-  `--cols` burada YOK: o değişken panelin ızgaraya dönen kart
-  görünümü için (.crm-page-stack); bu tablo gerçek tablo olarak
-  çiziliyor ve yazılsa okunmayan bir kural olurdu.
-*/
-/* Genişlikler YALNIZCA tablo görünümünde: telefonda satır karta
-   dönüyor ve aynı genişlikler hücreyi sıkıştırıp etiketle rakamı alt
-   alta düşürüyordu (ölçüldü: 160px hücrede "Gerçekleşen" + tutar
-   sığmıyor, flex sarıyor). */
-@media (min-width:761px){
-  .hedefler-tablo{min-width:860px}
-  .hedefler-tablo :is(th,td):nth-child(1){min-width:220px;width:26%}
-  .hedefler-tablo :is(th,td):nth-child(2){min-width:160px}
-  .hedefler-tablo :is(th,td):nth-child(3){width:190px}
-  .hedefler-tablo :is(th,td):nth-child(4){width:160px}
-  .hedefler-tablo :is(th,td):nth-child(5){width:150px}
-}
-.hedefler-kisi a,.hedefler-kisi small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
-
-/*
-  SIK SATIR. Varsayılan liste satırı (12px dolgu, 28px rozet) yedi
-  kişilik bir kadroda ekranın tamamını yiyordu; hedef girerken bütün
-  kadronun aynı anda görünmesi gerekiyor. Ölçüldü: 53px → 45px.
-*/
-/*
-  HÜCRE DOLGUSU PANELİN: `.os-root .talep-tablo .crm-data-table tbody
-  td` zaten sıkı dolgu veriyor (--sp-2 = 8px) ve özgüllüğü yüksek.
-  Buraya 4px yazmayı denedim, hiç uygulanmadı — ölçmeden bırakılsaydı
-  "yazdım ama olmadı" diye duran ölü bir kural kalacaktı. Satır
-  yüksekliği rozet ve satır aralığından kısaldı: 77px → 56px.
-*/
-.hedefler-tablo.crm-data-table thead th{padding:8px 14px}
-.hedefler-kisi>i{width:26px;height:26px;font-size:11px}
-.hedefler-kisi>span{display:flex;flex-direction:column;gap:0;min-width:0;line-height:1.3}
-
-/*
-  PARA SÜTUNLARI SAĞA. `.crm-col-amount` hizası panelde yalnızca
-  `.crm-page-stack` içinde tanımlı; bu sayfa o kabukta değil ve
-  rakamlar sola yaslı kalıyordu — tutarları alt alta karşılaştırmak
-  sağa yaslı olmadan göz işi oluyor.
-*/
-.hedefler-tablo :is(th,td).crm-col-amount{text-align:right}
-.hedefler-tablo td.hedefler-tutar{padding-block:4px}
-.hedefler-kisi a{color:var(--ink);font-weight:var(--fw-semibold);text-decoration:none}
-.hedefler-kisi a:hover{text-decoration:underline}
-.hedefler-kisi small{color:var(--muted);font-size:11.5px;line-height:1.35}
-.hedefler-dep{color:var(--muted)}
-
-.hedefler-tutar input{
-  width:100%;max-width:160px;min-height:32px;padding:0 11px;
-  border:1px solid var(--line);border-radius:var(--r-sm);
-  background:var(--surface);color:var(--ink);
-  font-size:13.5px;font-weight:var(--fw-semibold);text-align:right;
-  font-variant-numeric:tabular-nums;transition:.18s ease;
-}
-.hedefler-tutar input::placeholder{color:var(--muted);font-weight:var(--fw-medium)}
-.hedefler-tutar input:hover{border-color:color-mix(in srgb, var(--primary) 35%, var(--line))}
-.hedefler-tutar input:focus-visible{outline:2px solid color-mix(in srgb, var(--primary) 55%, transparent);outline-offset:1px;border-color:var(--primary)}
-.hedefler-tutar input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
-
-/* Gerçekleşen ve kalan: rakam + altında küçük bağlam, tek öğede. */
-.hedefler-deger{display:block;text-align:right}
-.hedefler-deger small{display:block;margin-top:1px;color:var(--muted);font-size:11.5px;font-weight:var(--fw-medium)}
-.hedefler-tuttu{color:var(--success);font-weight:var(--fw-semibold)}
-
 .hedefler-not{margin:0;padding:var(--sp-3) var(--sp-5);color:var(--muted);font-size:12.5px;border-top:1px solid var(--line-soft)}
 .hedefler-bos{margin:0}
 
@@ -121,11 +75,123 @@
   .os-root main.liste-sayfa>.hedefler-kart{display:block;flex:0 0 auto;border:0;background:transparent;box-shadow:none;overflow:visible}
   .hedefler-form{display:block}
   .hedefler-tablo-sarmal{overflow:visible}
-  /* Kart başlığı sola: kart görünümünde hücreler sağa yaslı
-     (crm.css), ama kişinin adı başlıktır ve sağa yaslı bir ad
-     etiketsiz kaldığı için havada duruyordu. */
+  .hedefler-eylem,.hedefler-not{padding:var(--sp-4)}
+  /* Kart başlığı sola: kart görünümünde hücreler sağa yaslı (crm.css),
+     ama satırın başlığı sağa yaslı ve etiketsiz havada duruyordu. */
   .hedefler-tablo tbody td:first-child{justify-content:flex-start;text-align:left;border-bottom:1px solid var(--line-soft);padding-bottom:10px}
   .hedefler-tablo tbody td:first-child::before{content:none}
-  .hedefler-tutar input{max-width:none;width:100%;min-width:120px}
-  .hedefler-eylem,.hedefler-not{padding:var(--sp-4)}
+  /* Telefonda satır karta dönüyor: çubuk kalan yeri alsın, yüzde sağda. */
+  .hedefler-gerceklesme{display:flex;flex-wrap:wrap;justify-content:flex-end}
+  .hedefler-cubuk{flex:1 1 80px}
+}
+
+/*
+  ONAYLI HEDEFLER TASARIMI (12.12.2026). Özet kartları Finans'ın
+  fn-ozet/fn-sayi parçası (profil de bunu kullanıyor); burada yalnızca
+  bu ekrana özgü olanlar: görünüm sekmeleri, satır içi hedef girişi,
+  Hesaplama kapsamı bölümü ve çekmece formlarının yerleşimi.
+*/
+.os-root .hedef-ozet .fn-sayi-metin strong{white-space:nowrap}
+.os-root .hedef-ozet .fn-sayi[data-ton="basari"] .fn-sayi-metin small{color:var(--success);font-weight:var(--fw-semibold)}
+.os-root .hedef-ozet .fn-sayi[data-ton="basari"]{border-color:color-mix(in srgb,var(--success) 35%,var(--line));background:color-mix(in srgb,var(--success) 6%,var(--surface))}
+.os-root .hedef-ozet .fn-sayi[data-ton="bilgi"]{border-color:color-mix(in srgb,var(--primary) 35%,var(--line));background:color-mix(in srgb,var(--primary) 6%,var(--surface))}
+
+.os-root .hedef-kart{display:flex;flex-direction:column;gap:var(--sp-3)}
+.os-root .hedef-kart>.hedef-gorunum{margin:0}
+.os-root .hedef-kart>.talep-tablo{margin:0}
+
+/* Tutar hücreleri: rakamlar hizalı, altında sözleşme adedi. */
+.os-root .hedef-tutar{font-variant-numeric:tabular-nums;font-weight:var(--fw-semibold);color:var(--ink);white-space:nowrap}
+.os-root .hedef-adet{display:block;color:var(--muted);font-size:11.5px;font-weight:var(--fw-medium)}
+.os-root .hedefler-tablo .hedefler-cubuk{flex:1 1 120px;max-width:180px;height:8px}
+@media (min-width:761px){
+  /* crm-data-table'ın 920 px alt sınırı 1024 px tablette işlem sütununu kart dışına itiyordu. */
+  .os-root .hedefler-tablo,.os-root .hedefsiz-tablo{table-layout:auto;width:100%;min-width:0}
+  .os-root .hedefler-tablo :is(th,td):nth-child(1),.os-root .hedefsiz-tablo :is(th,td):nth-child(1){min-width:190px;width:28%}
+  .os-root .hedefler-tablo :is(th,td):nth-child(2){width:14%}
+  .os-root .hedefler-tablo :is(th,td):nth-child(3){width:16%}
+  .os-root .hedefler-tablo :is(th,td):nth-child(4){min-width:200px;width:24%}
+  .os-root .hedefler-tablo :is(th,td):nth-child(5){min-width:140px}
+  .os-root .hedefler-tablo td:nth-child(4)>.hedefler-gerceklesme{display:flex;width:100%}
+}
+
+/* Boş görünüm tablonun tek satırı. */
+.os-root .hedef-bos-satir>td{height:auto;padding:var(--sp-4) var(--sp-5);color:var(--muted);text-align:center;white-space:normal}
+.os-root .talep-tablo .crm-data-table tbody tr.hedef-bos-satir:hover td{background:transparent}
+
+/* Hedefi olmayan satırında tutar kutusu + düğme tek satırda. */
+.os-root .hedef-gir{min-width:300px}
+.os-root .hedef-satir-formu{display:flex;align-items:center;gap:var(--sp-2);margin:0;min-width:0}
+/* Gizli etiketli alanın kabuğu display:contents; esneyen öğe kutunun kendisi. */
+.os-root .hedef-satir-formu .os5-girdi{flex:0 1 200px;width:200px;min-width:120px}
+.os-root .hedef-satir-formu>button{flex:0 0 auto;white-space:nowrap}
+
+/* Satır menüsündeki yıkıcı işlem kırmızı yazılır. */
+.os-root .os-menu-item.os-menu-item-tehlike{color:var(--danger)}
+
+/* HESAPLAMA KAPSAMI: kapalıyken tek satırlık özet, açılınca listeler. */
+.os-root .hedef-kapsam{border:1px solid var(--line);border-radius:var(--os5-kontrol-r);background:var(--surface-2);color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .hedef-kapsam>summary{display:flex;align-items:center;gap:var(--sp-2);padding:10px 14px;cursor:pointer;list-style:none}
+.os-root .hedef-kapsam>summary::-webkit-details-marker{display:none}
+.os-root .hedef-kapsam>summary:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.os-root .hedef-kapsam>summary b{color:var(--ink)}
+.os-root .hedef-kapsam-ok{flex:0 0 auto;width:8px;height:8px;margin:0 4px 0 2px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform var(--os5-sure-hizli,120ms) ease}
+.os-root .hedef-kapsam[open] .hedef-kapsam-ok{transform:rotate(45deg)}
+.os-root .hedef-kapsam-govde{display:grid;gap:var(--sp-3);padding:0 14px 14px 36px}
+.os-root .hedef-kapsam-govde p{margin:0}
+.os-root .hedef-kapsam-olcut{color:var(--muted)}
+.os-root .hedef-kapsam-bolum{display:grid;gap:6px}
+.os-root .hedef-kapsam-bolum h3{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink)}
+.os-root .hedef-kapsam-bolum ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.os-root .hedef-kapsam-liste{padding-left:0 !important;list-style:none}
+.os-root .hedef-kapsam-liste>li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:var(--sp-3);align-items:baseline;padding:6px 0;border-top:1px solid var(--line-soft)}
+.os-root .hedef-kapsam-liste>li>b{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.os-root .hedef-kapsam-liste>li>span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ÇEKMECE FORMLARI. */
+.os-root .hedef-mevcut{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r);background:var(--surface-2);font-size:var(--fs-sm);color:var(--ink-soft)}
+.os-root .hedef-kaldir-metin{margin:0;color:var(--ink-soft);line-height:var(--lh-base)}
+.os-root .hedef-kaldir-uyari{margin:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));border-radius:var(--os5-kontrol-r);background:var(--danger-soft);color:var(--danger);font-size:var(--fs-sm)}
+.os-root .hedef-toplu-ust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--sp-3);align-items:end}
+.os-root .hedef-toplu-sayac{align-self:end;padding-bottom:6px;white-space:nowrap}
+.os-root .hedef-toplu-tablo{min-width:0;overflow:auto}
+.os-root .hedef-toplu-tablo .crm-data-table{width:100%;min-width:0;table-layout:fixed}
+.os-root .hedef-toplu-tablo :is(th,td):nth-child(1){width:42%}
+.os-root .hedef-toplu-tablo :is(th,td):nth-child(2){width:24%}
+.os-root .hedef-toplu-tablo .hedefler-kisi>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-root .hedef-toplu-tablo td{vertical-align:middle}
+.os-root .hedef-toplu-tablo .os5-alan{margin:0}
+.os-root .hedef-toplu-tablo .os5-girdi{width:100%;min-width:0}
+.os-root .hedef-toplu-mevcut{font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
+.os-root .hedef-toplu-tablo tr[data-degisti] td{background:color-mix(in srgb,var(--success) 6%,transparent)}
+.os-root .hedef-toplu-tablo tr[data-gecersiz] td{background:var(--danger-soft)}
+.os-root .hedef-toplu-bos{color:var(--muted);text-align:center}
+.os-root .hedef-toplu-not{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+
+@media (max-width:760px){
+  .os-root .hedef-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .os-root .hedef-ozet .fn-sayi-metin strong{white-space:normal}
+  /* Hedefi olmayan kartı: ad başlıkta, Ekip ve Gerçekleşen etiketli satırlar, en altta tam genişlik tutar kutusu + düğme.
+     Eskiden ortak kart kuralları hücreleri yan yana diziyor, düğme kutunun altına düşüyordu (390 px ölçümü). Seçici mobil-uygulama.css'in
+     .os-root .panel-content .talep-tablo .crm-data-table kuralından bir sınıf ağır: o kural satırı esnek kutuya çeviriyordu. */
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo thead{display:none}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr:not(.hedef-bos-satir){display:block;padding:12px 14px}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr:not(.hedef-bos-satir)>td{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);width:100%;padding:5px 0;border:0;text-align:right}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr:not(.hedef-bos-satir)>td::before{content:attr(data-label);flex:none;color:var(--muted);font-size:12px;font-weight:var(--fw-medium);letter-spacing:0;text-transform:none;text-align:left}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr>td:first-child{justify-content:flex-start;text-align:left;padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr>td:first-child::before{content:none}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr>td.hedef-gir{display:block;min-width:0;padding-top:8px}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo tbody tr>td.hedef-gir::before{content:none}
+  .os-root .hedefsiz-tablo .hedef-adet{display:inline;margin-left:6px}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo .hedef-satir-formu{display:flex;flex-wrap:nowrap;width:100%}
+  .os-root .panel-content .talep-tablo .hedefsiz-tablo .hedef-satir-formu .os5-girdi{flex:1 1 auto;width:auto;min-width:0}
+  .os-root .hedef-kapsam>summary{display:block}
+  .os-root .hedef-kapsam-ok{display:inline-block;vertical-align:middle;margin-right:8px}
+  .os-root .hedef-kapsam-govde{padding-left:14px}
+  .os-root .hedef-kapsam-liste>li{grid-template-columns:minmax(0,1fr) auto}
+  .os-root .hedef-kapsam-liste>li>span{grid-column:1}
+  .os-root .hedef-toplu-ust{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .os-root .hedef-toplu-sayac{grid-column:1/-1;padding:0}
+  /* Toplu tabloda telefon kart görünümü yok: üç sütun sığıyor, kart görünümü kutuyu sıkıştırıyordu. */
+  .os-root .hedef-toplu-tablo .crm-data-table thead{display:table-header-group}
 }

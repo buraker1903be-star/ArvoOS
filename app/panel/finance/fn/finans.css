@@ -1,0 +1,200 @@
+/*
+  FİNANS EKRANLARI (08.12.2026, Finans yenilemesi; onaylı yerleşim
+  görselleri). Renkler yalnızca tema değişkenlerinden: açık temada ortak
+  panel renkleri, koyu temada siyah/antrasit (panel-tokens.css .os-yanli).
+  Mavi yalnızca etkileşimde. Tablolar 760 px altında kart satırlarına
+  dönüşür (td[data-etiket]); çekmeceler PanelDrawer'ın ortak davranışıyla
+  (masaüstünde sağdan, telefonda tam ekran).
+*/
+.fn{display:flex;flex-direction:column;gap:20px;min-width:0}
+.fn-baslik{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fn-baslik h1{margin:0;color:var(--ink);font-size:22px;font-weight:var(--fw-semibold,600);line-height:1.25;letter-spacing:-.01em}
+.fn-baslik p{margin:4px 0 0;color:var(--muted);font-size:var(--os5-fs-govde,14px)}
+.fn-baslik-eylem{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Özet kartları: dört eşit gösterge. */
+.fn-ozet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.fn-sayi{position:relative;display:flex;align-items:flex-start;gap:14px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color var(--os5-sure-hizli,120ms) ease}
+.fn-sayi-simge{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:8px;background:var(--surface-2);color:var(--muted)}
+.fn-sayi[data-ton="tehlike"] .fn-sayi-simge{background:var(--danger-soft);color:var(--danger)}
+.fn-sayi[data-ton="uyari"] .fn-sayi-simge{background:var(--warning-soft,var(--surface-2));color:var(--warning,var(--muted))}
+.fn-sayi[data-ton="basari"] .fn-sayi-simge{background:var(--success-soft,var(--surface-2));color:var(--success,var(--muted))}
+.fn-sayi[data-ton="bilgi"] .fn-sayi-simge{background:var(--primary-soft);color:var(--primary-ink,var(--primary))}
+.fn-sayi-metin{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;align-self:stretch}
+.fn-sayi-metin > span{color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);font-weight:600;line-height:1.3;text-wrap:balance}
+.fn-sayi-metin strong{color:var(--ink);font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fn-sayi[data-hata] .fn-sayi-metin strong{color:var(--dim)}
+.fn-sayi small{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+/* KOMPAKT KART (09.12.2026). Eskiden kart ~110px'ti (18/20 dolgu, 40px
+   simge, 26px rakam): dört kart ekranın ilk üçte birini alıyor, altındaki
+   tablolar katlanmanın altına itiliyordu. Şimdi tek bakışta okunan şerit:
+   simge küçük, ad ve alt satır tek satır, rakam 22px. */
+.fn-ozet{gap:12px}
+.fn-sayi{align-items:center;gap:12px;padding:10px 14px}
+.fn-sayi-simge{width:32px;height:32px}
+.fn-sayi-simge svg{width:18px;height:18px}
+.fn-sayi-metin{gap:1px}
+.fn-sayi-metin > span{font-size:var(--os5-fs-meta,13px);line-height:1.25}
+.fn-sayi-metin strong{font-size:21px;line-height:1.15;white-space:nowrap}
+.fn-sayi small{line-height:1.3}
+/* Kartın bağlantısı adında; ::after kartın tamamını kaplar (kart = liste),
+   bilgi düğmesi üstünde durur. Eskiden kartın kendisi <a> idi ve içine
+   düğme konamıyordu. */
+.fn-sayi-bas{display:flex;align-items:center;gap:4px;min-width:0}
+.fn-sayi .fn-sayi-bag{color:inherit;text-decoration:none;outline:none;min-width:0}
+.fn-sayi .fn-sayi-bag::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.fn-sayi:has(.fn-sayi-bag:hover){border-color:var(--os5-kontrol-kenarlik-hover,var(--muted))}
+.fn-sayi:has(.fn-sayi-bag:focus-visible){box-shadow:var(--os5-odak-halka)}
+/* Dikey pay -3px: düğme ad satırından (15 px) yüksek olmasın; eskiden -2px ile kart 1 px uzuyordu. */
+.fn-sayi-bilgi{position:relative;z-index:1;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin:-3px 0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+.fn-sayi-bilgi:hover,.fn-sayi-bilgi[aria-expanded="true"]{color:var(--ink)}
+.fn-sayi-bilgi:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+/* Telefonda dokunma alanı 44 px; görünen simge aynı kalır, satır yüksekliği değişmez. */
+@media (pointer:coarse){.fn-sayi-bilgi::before{content:"";position:absolute;inset:-12px}}
+.panel-root .fn-sayi-bilgi-kutu{position:fixed;inset:auto;top:var(--bilgi-y,0);left:var(--bilgi-x,0);box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));margin:0;padding:10px 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:6px;background:var(--surface-raised,var(--surface));box-shadow:var(--shadow-lg);color:var(--ink);font-size:var(--os5-fs-meta,12px);line-height:1.4}
+/* Yükseklik açıkça auto ve yerleşim flex: WebKit'te (Safari öykünmesi) popover'ın varsayılan
+   height:fit-content'i grid ile ekran boyunu alıyordu — balon 900 px uzayıp satırları dağıtıyordu. */
+.panel-root .fn-sayi-bilgi-kutu{height:auto;max-height:calc(100vh - 16px);overflow:auto}
+.panel-root .fn-sayi-bilgi-kutu:popover-open{display:flex;flex-direction:column;gap:8px}
+.fn-sayi-bilgi-kutu p{display:grid;gap:1px;margin:0}
+.fn-sayi-bilgi-kutu b{color:var(--muted);font-weight:600}
+.fn-sayi-bilgi-kutu span{font-variant-numeric:tabular-nums}
+/* "≈" tutardan ince: rakam okunur kalsın, telefonda satıra sığsın. */
+.fn-sayi-metin .fn-sayi-yaklasik{color:var(--muted);font-weight:500;font-size:.8em}
+.fn-sayi .fn-sayi-kur{color:var(--dim,var(--muted));font-size:11px}
+.fn-sayi .fn-sayi-kur[data-yok]{color:var(--muted)}
+
+/* Kartlar ve ızgara */
+.fn-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+.fn-kart{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.fn-kart--genis{grid-column:1 / -1}
+.fn-kart-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fn-kart-bas h2{margin:0;color:var(--ink);font-size:18px;font-weight:600;line-height:1.3}
+.fn-kart-bas p{margin:4px 0 0;color:var(--muted);font-size:var(--os5-fs-meta,13px)}
+.fn-tumu{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--primary-ink,var(--primary));font-size:var(--os5-fs-govde,14px);font-weight:500;text-decoration:none;border-radius:var(--os5-kontrol-r,4px)}
+.fn-tumu:hover{text-decoration:underline}
+.fn-tumu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.fn-bos{margin:8px 0;color:var(--muted);font-size:var(--os5-fs-govde,14px)}
+.fn-hata{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--danger-soft)}
+.fn-hata p{margin:0;color:var(--ink-soft);font-size:var(--os5-fs-govde,14px)}
+.fn-hata b{color:var(--danger)}
+.fn-not{margin:0;color:var(--muted);font-size:var(--os5-fs-meta,12px);line-height:1.45}
+.fn-gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Sekmeler (bağlantı) ve süzgeç çubuğu */
+/*
+  ÇEKMECE İÇİ SÜZGEÇ SATIRI YALNIZCA DÜZEN (09.12.2026). İçindeki alanlar
+  artık ortak bileşen (Secim, Girdi, TarihAlani, Dugme); boy, kenarlık ve
+  etiket onlardan geliyor. Eskiden burada `label{display:flex;
+  flex-direction:column}` ve elle select/input stili vardı: ortak
+  etiketin içindeki zorunluluk yıldızı ayrı satıra düşüyordu ("Müşteri"
+  altında "*", tahsilat çekmecesi) ve seçim kutusu ortak boydan sapıyordu.
+*/
+.fn-suzgec{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.fn-suzgec > .os5-alan{flex:1 1 200px;min-width:0}
+
+/* Tablo */
+.fn-tablo-kap{min-width:0;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface);overflow:hidden}
+.fn-tablo{width:100%;border-collapse:collapse;font-size:var(--os5-fs-govde,14px)}
+.fn-tablo th{padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600;text-align:left;white-space:nowrap}
+.fn-tablo td{padding:12px 14px;border-bottom:1px solid var(--line-soft,var(--line));color:var(--ink);vertical-align:middle}
+.fn-tablo tr:last-child td{border-bottom:0}
+.fn-tablo tbody tr[data-secili]{background:var(--primary-soft)}
+.fn-tablo .fn-sag,.fn-tablo th.fn-sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-tablo a.fn-satir-baglanti{color:var(--ink);font-weight:600;text-decoration:none}
+.fn-tablo a.fn-satir-baglanti:hover{text-decoration:underline}
+.fn-tablo a:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:3px}
+.fn-alt{display:block;color:var(--muted);font-size:var(--os5-fs-meta,12px);margin-top:2px}
+.fn-tablo tfoot td{font-weight:700;background:var(--surface-2)}
+.fn-kaynak{color:var(--primary-ink,var(--primary));font-size:var(--os5-fs-meta,12px);text-decoration:none}
+.fn-kaynak:hover{text-decoration:underline}
+
+/* Durum rozeti */
+
+/* Çekmece içi bölümler */
+.fn-cekmece{display:flex;flex-direction:column;gap:18px}
+.fn-bolum{display:flex;flex-direction:column;gap:8px}
+.fn-bolum h3{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.fn-bilgi{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:6px 12px;margin:0;font-size:var(--os5-fs-govde,14px)}
+.fn-bilgi dt{color:var(--muted)}
+.fn-bilgi dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.fn-toplam{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,6px);background:var(--surface-2);font-weight:600}
+.fn-mini{width:100%;border-collapse:collapse;font-size:13px}
+.fn-mini th{padding:6px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;text-align:left}
+.fn-mini td{padding:7px 8px;border-bottom:1px solid var(--line-soft,var(--line));color:var(--ink)}
+.fn-mini .fn-sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-mini-ek{display:none}
+.fn-ekstre-ozet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fn-ekstre-ozet div{padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,6px)}
+.fn-ekstre-ozet span{display:block;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+.fn-ekstre-ozet strong{font-size:20px;font-variant-numeric:tabular-nums}
+
+@media (max-width:1100px){.fn-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.fn-izgara{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  /* Telefonda iki sütunlu kartta simge yer kaplamıyor: eskiden tutar
+     "₺721.750,/00" diye bölünüyor, ad üç noktayla kesiliyordu. */
+  .fn-sayi{padding:10px 12px;gap:8px}
+  .fn-sayi-simge{display:none}
+  .fn-sayi-metin strong{font-size:17px}
+  .fn-sayi-metin > span{font-size:12px}
+  .fn-kart{padding:16px 14px}
+  .fn-suzgec > .os5-alan{flex-basis:100%}
+  .fn-tablo-kap{border:0;background:transparent}
+  /* panel-premium.css 900px altında her panel tablosuna min-width:680px veriyor
+     (yana kayan listeler için). Finans tabloları telefonda karta dönüyor; o kural
+     kartı 680px'e açıyordu ve .fn-tablo-kap taşanı kestiği için değerler
+     (müşteri, tutar, durum) hiç görünmüyordu — Eskiden 390px'te yalnız etiketler vardı. */
+  .panel-root .fn-tablo,.panel-root .fn-mini{min-width:0}
+  /* Çekmecedeki çok sütunlu küçük tablolar (taksit planı, ek hizmetler, ekstre):
+     Eskiden 390px'te Durum sütunu çekmecenin sağından taşıp kesiliyordu. Önce
+     boşluk ve yazı küçülür; yine sığmayan tablo kendi içinde yatay kayar. */
+  .fn-mini{font-size:12.5px}
+  .fn-mini th,.fn-mini td{padding-left:5px;padding-right:5px}
+  .fn-mini .fn-mini-tutar{display:none}
+  .fn-mini-ek{display:block;color:var(--muted);font-size:11.5px}
+  .fn-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .fn-tablo,.fn-tablo tbody,.fn-tablo tr,.fn-tablo td{display:block;width:100%}
+  .fn-tablo tbody tr{margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+  .fn-tablo td{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border:0;text-align:right}
+  .fn-tablo td::before{content:attr(data-etiket);color:var(--muted);font-size:12px;text-align:left;flex:none}
+  .fn-tablo td[data-etiket=""]::before{content:none}
+  .fn-tablo td:first-child{display:block;text-align:left;padding-bottom:6px}
+  .fn-tablo td:first-child::before{content:none}
+  .fn-tablo tfoot{display:block}
+  /* Toplam satırı da etiketli kart: Eskiden tek satırlık flex'ti ve Maliyetler'in
+     dört toplamı 390px'te kabın dışına taşıp kesiliyordu. */
+  .fn-tablo tfoot tr{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+  .fn-tablo tfoot td{background:transparent}
+  .fn-tablo tfoot td:empty{display:none}
+  .fn-ekstre-ozet{gap:8px}
+  .fn-ekstre-ozet div{padding:10px 12px}
+  .fn-ekstre-ozet strong{font-size:16px}
+  .fn-mini .fn-mini-tarih{display:none}
+}
+/* Çekmecede birden çok form (alacak detayı: tahsilat + ek hizmet) alt
+   alta durur. Eskiden panelin iki sütunlu form ızgarası ve yapışkan
+   eylem çubuğu (panel-form-actions) ikinci formun alanlarını örtüyordu. */
+.panel-root .fn-cekmece .panel-form{grid-template-columns:minmax(0,1fr)}
+.panel-root .fn-cekmece .panel-form .wide{grid-column:auto}
+
+/* Bölüm sekmeleri (fn/bolum-sekmeleri.tsx): başlıkla kart arasında, kartla aynı genişlikte. */
+.fn-bolum-sekmeleri{margin:0 0 12px}
+/* Çekmece formunun alt işlem alanı (fn/form-eylemi.tsx): düğmeler sağda, CRM çekmeceleriyle aynı. */
+.fn-form-eylemi{justify-content:flex-end}
+/* Müşteri çekmecesinin işlem satırı (Müşteri sayfası · Tahsilat kaydet · Arşivle): ortak kayit-formu-eylem, düğmeler solda. */
+.fn-cekmece-islem{justify-content:flex-start}
+/* Kartta TRY dışı birim (09.12.2026): ana rakamın altında ayrı satır, birimler toplanmaz. */
+.fn-sayi-metin .fn-sayi-doviz{color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);font-style:normal;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Çekmece formunun bölümleri (fn/yeni-maliyet-formu.tsx): Operasyon Yeni iş formunun
+   "İş bilgileri / Plan" bölümleriyle aynı başlık; alanlar ortak os5. Kırmızı kenar
+   ancak bir gönderim denendikten sonra (Yeni iş'teki talep-denendi gibi). */
+.panel-root .fn-form-bolum{display:grid;gap:12px;grid-column:1 / -1;min-width:0;margin:0;padding:0;border:0}
+.panel-root .fn-form-bolum > legend{margin-bottom:4px;padding:0}
+.panel-root .fn-denendi :is(.os5-girdi,.os5-secim):invalid{border-color:var(--danger)}
+
+/* Finans çekmecelerinde eylem çubuğu gövdenin doğrudan çocuğu değil (fn-cekmece
+   kabuğunun, kimi zaman bir bölümün içinde); ortak kural (panel-drawer.css)
+   yalnızca doğrudan çocuğu tanıyor. Eskiden gövdenin 24px alt boşluğu kalıyor,
+   telefonda yapışkan eylem çubuğunun altından içerik akıyordu. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body:has(> .fn-cekmece > .panel-form-actions:last-child, > .fn-cekmece > form:last-child > .panel-form-actions:last-child, > .fn-cekmece > :last-child > .panel-form-actions:last-child, > .fn-cekmece > :last-child > form:last-child > .panel-form-actions:last-child){padding-bottom:0}

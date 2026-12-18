@@ -2,358 +2,260 @@
 
 import { OsSimge } from "./os/os-icons";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { useOdakTuzagi } from "./components/odak-tuzagi";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { fetchNotificationFeed, markAllNotificationsReadFromDrawer, markNotificationReadFromDrawer } from "./notifications/actions";
-import { fullTime, groupFeedByDay, relativeTime, type NotificationFeedItem } from "./notifications/feed";
-import { inNotificationFilter, notificationFilters } from "./notifications/filters";
-import { notifyNotificationTabs, useLiveNotifications } from "./notifications/live";
+import { PanelDrawer, usePanelCekmece } from "./components/panel-drawer";
+import { Dugme } from "./components/ui";
+import { fetchNotificationFeed } from "./notifications/actions";
+import { groupFeedByDay, type NotificationFeedItem } from "./notifications/feed";
+import { bildirimSayfasiAdresi, BILDIRIM_SAYFASI } from "./notifications/filters";
+import { useLiveNotifications, type BildirimKapsami } from "./notifications/live";
 import { NotificationIcon } from "./notifications/notification-icon";
+import { BildirimGrubu, BildirimSatiri } from "./notifications/bildirim-satiri";
+import { bildirimiOku, hepsiniOku, useOkunanlar } from "./notifications/bildirim-islemleri";
 import {
   OPEN_NOTIFICATIONS_EVENT,
-  getNotificationUnread,
+  openNotificationsDrawer,
   setNotificationUnread,
   useNotificationArrivals,
   useNotificationUnread,
 } from "./notifications/unread-store";
+import "./components/ui/os5-bilesenler.css";
 import "./notifications/notifications-drawer.css";
 
-// Üst çubuktaki "Bildirimler" düğmesi ve sağdan açılan bildirim çekmecesi
-// (Mesajlar çekmecesiyle aynı davranış: messages-drawer.tsx).
-// - Liste ilk açılışta, sonra her açılışta sunucu işlemiyle yüklenir
-//   (fetchNotificationFeed → sayfayla ortak load-notifications.ts + describe.ts).
-// - Yeni bildirim canlı gelir (notifications/live.ts): rozet anında artar ve
-//   zıplar; çekmece açıksa liste yenilenir, bildirim sayfasındaysa sayfa.
-// - Okundu işaretleme anında yansır; sunucu işlemi revalidatePath ile
-//   layout'taki sayacı yeniler, gelen kesin sayı rozetlere yazılır.
-// - Başka bileşenler "arvo:open-notifications" olayıyla açabilir.
-// - Pencere .panel-root'a portal ile taşınır: üst çubuğun backdrop-filter'ı
-//   position:fixed'i çubuğa hapsediyordu.
+/*
+  ZİL VE BİLDİRİM ÇEKMECESİ (13.12.2026, panel bileşenleriyle yenilendi).
 
-const PAGE = "/panel/notifications";
+  Çekmece panelin ORTAK sağ çekmecesi (PanelDrawer yerlesim="sag"):
+  masaüstünde sağdan açılır, telefonda tam ekran; odak tuzağı, Esc, arka
+  plan ve kapanışta odağın zile dönmesi oradan gelir. Eskiden kendi
+  portalı, kendi yüzen kartı, kendi Esc dinleyicisi ve dokuz modül çipi
+  vardı. Modül süzgeci artık yalnızca tam sayfada; çekmecede Tümü /
+  Okunmamış.
+
+  Açılış "arvo:open-notifications" olayıyla (zil ve başka bileşenler aynı
+  yoldan). Zil tıklanınca önce kendini odaklar: WebKit düğmeye tıklamayı
+  odak saymıyor, çekmece kapanınca odak zile değil hiçbir yere dönmüyordu.
+
+  Okundu işlemleri bildirim-islemleri.ts'te: zil sayacı, çekmece ve sayfa
+  aynı durumu gösterir.
+*/
+
 const badgeText = (count: number) => (count > 99 ? "99+" : String(count));
-const currentTime = () => Date.now();
-const isOnPage = (pathname: string) => pathname === PAGE || pathname.startsWith(`${PAGE}/`);
+const isOnPage = (pathname: string) => pathname === BILDIRIM_SAYFASI || pathname.startsWith(`${BILDIRIM_SAYFASI}/`);
 /** Yeni bildirimde rozet yeniden çizilir ve bir kez zıplar (ilk çizimde değil). */
 const popClass = (arrivals: number) => (arrivals ? " ntd-badge-pop" : "");
+const YENILE = "arvo:bildirim-cekmecesi-yenile";
 
-type FilterKey = "all" | "unread" | (typeof notificationFilters)[number]["key"];
-type Feed = { status: "idle" | "loading" | "ready" | "error"; items: NotificationFeedItem[]; error: string | null; loadedAt: number };
+type Sekme = "tumu" | "okunmamis";
+type Akis = { durum: "yukleniyor" | "hazir" | "hata"; ogeler: NotificationFeedItem[]; hata: string | null; an: number };
 
-function CloseIcon() {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>;
-}
-function ExpandIcon() {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6" /><path d="M20 4l-7 7" /><path d="M10 20H4v-6" /><path d="M4 20l7-7" /></svg>;
-}
 function Chevron() {
   return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>;
 }
 
-/**
- * Filtre çipleri. Masaüstünde satırlara sarılır (hepsi görünür); mobilde tek
- * satır kayar: yalnızca gizli çip olan kenar solar, seçilen çip ortaya kayar.
- * Kenar bilgisi DOM özniteliğiyle yazılır (kaydırırken yeniden çizim yok).
- */
-function ChipRail({ active, signature, children }: { active: string; signature: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const rail = ref.current;
-    if (!rail) return;
-    const update = () => {
-      const max = rail.scrollWidth - rail.clientWidth;
-      rail.toggleAttribute("data-fade-start", max > 1 && rail.scrollLeft > 1);
-      rail.toggleAttribute("data-fade-end", max > 1 && rail.scrollLeft < max - 1);
-    };
-    update();
-    rail.addEventListener("scroll", update, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    observer?.observe(rail);
-    return () => {
-      rail.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
-  }, [signature]);
-
-  useEffect(() => {
-    const rail = ref.current;
-    const chip = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!rail || !chip || rail.scrollWidth <= rail.clientWidth + 1) return;
-    const left = Math.max(0, chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rail.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
-  }, [active]);
-
-  return <div ref={ref} className="ntd-chips" role="group" aria-label="Bildirim filtreleri">{children}</div>;
+/** Başlığın yanındaki okunmamış sayısı: zil rozetiyle aynı kaynak. */
+function OkunmamisEki({ yedek }: { yedek: number }) {
+  const sayi = useNotificationUnread(yedek);
+  return <span className="bld-cekmece-sayi" aria-live="polite">{sayi ? `${sayi} okunmamış` : "Hepsi okundu"}</span>;
 }
 
-export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
+/*
+  "Tümünü okundu işaretle" — çekmecenin başlığında ve sayfanın başlığında
+  aynı düğme. Kişinin bütün bildirimleri; süzgeç yok (actions.ts notu).
+  Okunmamış yoksa çizilmez. Hata düğmenin yanında yazar.
+*/
+export function TumunuOkuDugmesi({ yedek }: { yedek: number }) {
+  const sayi = useNotificationUnread(yedek);
+  const [bekliyor, setBekliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  if (!sayi && !bekliyor && !hata) return null;
+  return (
+    <span className="bld-hepsi">
+      <Dugme tur="ikincil" boyut="sik" yukleniyor={bekliyor} disabled={!sayi && !bekliyor} onClick={async () => {
+        setBekliyor(true);
+        setHata(null);
+        const sonuc = await hepsiniOku();
+        setBekliyor(false);
+        setHata(sonuc);
+      }}>
+        Tümünü okundu işaretle
+      </Dugme>
+      {hata ? <span className="bld-hata" role="alert">{hata}</span> : null}
+    </span>
+  );
+}
+
+function CekmeceIcerigi({ yedek }: { yedek: number }) {
+  const cekmece = usePanelCekmece();
+  const pathname = usePathname();
+  const [ilkYol] = useState(pathname);
+  const [sekme, setSekme] = useState<Sekme>("tumu");
+  const [akis, setAkis] = useState<Akis>({ durum: "yukleniyor", ogeler: [], hata: null, an: 0 });
+  const [uyari, setUyari] = useState<string | null>(null);
+  const istek = useRef(0);
+  const okunduMu = useOkunanlar();
+  const okunmamis = useNotificationUnread(yedek);
+
+  const yukle = useCallback(async (hangi: Sekme) => {
+    const no = ++istek.current;
+    setAkis((once) => ({ ...once, durum: once.durum === "hazir" ? "hazir" : "yukleniyor", hata: null }));
+    const sonuc = await fetchNotificationFeed({ okunmamis: hangi === "okunmamis" }).catch(() => ({ ok: false as const, error: "Bağlantı kurulamadı. Lütfen tekrar deneyin." }));
+    if (no !== istek.current) return; // daha yeni bir yükleme var
+    if (sonuc.ok) {
+      setAkis({ durum: "hazir", ogeler: sonuc.items, hata: null, an: Date.now() });
+      if (sonuc.unread !== null) setNotificationUnread(sonuc.unread);
+    } else {
+      setAkis((once) => (once.durum === "hazir" ? once : { ...once, durum: "hata", hata: sonuc.error }));
+      setUyari(sonuc.error);
+    }
+  }, []);
+
+  // İçerik çekmece açılınca kurulur (icerikAcikkenCiz): her açılışta ve sekme değişince taze liste.
+  useEffect(() => {
+    // Liste sunucu işleminden geliyor; sonuç gelince durum yazılır.
+    Promise.resolve().then(() => yukle(sekme));
+  }, [sekme, yukle]);
+
+  useEffect(() => {
+    const yenile = () => void yukle(sekme);
+    window.addEventListener(YENILE, yenile);
+    return () => window.removeEventListener(YENILE, yenile);
+  }, [sekme, yukle]);
+
+  // Sayfa değişince (geri tuşu dahil) çekmece kapanır.
+  useEffect(() => {
+    if (pathname !== ilkYol) cekmece?.kapat();
+  }, [pathname, ilkYol, cekmece]);
+
+  const oku = async (oge: NotificationFeedItem) => {
+    if (okunduMu(oge)) return;
+    const hata = await bildirimiOku(oge.id);
+    if (hata) setUyari(hata);
+  };
+
+  const gruplar = groupFeedByDay(akis.ogeler, akis.an);
+  let govde;
+  if (akis.durum === "yukleniyor") {
+    govde = <p className="bld-durum" aria-busy="true">Bildirimler yükleniyor…</p>;
+  } else if (akis.durum === "hata") {
+    govde = (
+      <div className="bld-bos" role="alert">
+        <span className="bld-bos-simge" aria-hidden="true"><NotificationIcon name="bell" /></span>
+        <h3>Bildirimler yüklenemedi</h3>
+        <p>{akis.hata}</p>
+        <Dugme tur="ikincil" boyut="sik" onClick={() => void yukle(sekme)}>Tekrar dene</Dugme>
+      </div>
+    );
+  } else if (!gruplar.length) {
+    govde = (
+      <div className="bld-bos">
+        <span className="bld-bos-simge" aria-hidden="true"><NotificationIcon name="bell" /></span>
+        <h3>{sekme === "okunmamis" ? "Okunmamış bildirim yok" : "Henüz bildiriminiz yok"}</h3>
+        <p>{sekme === "okunmamis" ? "Hepsini okudunuz. Yeni bir iş atandığında burada görünecek." : "Size bir iş atandığında, müşteri mesaj bıraktığında ya da duyuru geldiğinde burada görünecek."}</p>
+      </div>
+    );
+  } else {
+    govde = gruplar.map((grup) => (
+      <BildirimGrubu key={grup.key} etiket={grup.label}>
+        {grup.items.map((oge) => (
+          <BildirimSatiri
+            key={oge.id}
+            oge={oge}
+            okundu={okunduMu(oge)}
+            simdi={akis.an}
+            onOkundu={() => void oku(oge)}
+            onAc={(acikKalsin) => {
+              void oku(oge);
+              if (!acikKalsin) cekmece?.kapat();
+            }}
+          />
+        ))}
+      </BildirimGrubu>
+    ));
+  }
+
+  return (
+    <div className="bld-cekmece">
+      <div className="os5-sekme-listesi bld-sekmeler" role="group" aria-label="Bildirim görünümü">
+        {(["tumu", "okunmamis"] as const).map((anahtar) => (
+          <button key={anahtar} type="button" className="os5-sekme" aria-pressed={sekme === anahtar} onClick={() => setSekme(anahtar)}>
+            {anahtar === "tumu" ? "Tümü" : "Okunmamış"}
+            {anahtar === "okunmamis" ? <small className="os5-sekme-sayi">{okunmamis}</small> : null}
+          </button>
+        ))}
+      </div>
+      {uyari ? (
+        <div className="bld-uyari" role="alert">
+          <span>{uyari}</span>
+          <button type="button" className="os5-ikon-dugme" onClick={() => setUyari(null)} aria-label="Uyarıyı kapat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      ) : null}
+      <div className="bld-akis">{govde}</div>
+      <footer className="bld-alt">
+        {/* Okunmamış sekmesi tam sayfaya taşınır (filters.ts → bildirimSayfasiAdresi). */}
+        <Link className="bld-tumu" href={bildirimSayfasiAdresi({ okunmamis: sekme === "okunmamis" })} onClick={() => cekmece?.kapat()}>
+          Tüm bildirimleri aç<Chevron />
+        </Link>
+      </footer>
+    </div>
+  );
+}
+
+export function NotificationsDrawer({ unreadCount, kapsam }: { unreadCount: number; kapsam: BildirimKapsami }) {
   const pathname = usePathname();
   const router = useRouter();
   const onPage = isOnPage(pathname);
   const unread = useNotificationUnread(unreadCount);
   const arrivals = useNotificationArrivals();
-  const titleId = useId();
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [feed, setFeed] = useState<Feed>({ status: "idle", items: [], error: null, loadedAt: 0 });
-  const [filter, setFilter] = useState<FilterKey>("all");
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [markingAll, setMarkingAll] = useState(false);
-  const [lastPath, setLastPath] = useState(pathname);
-  const requestRef = useRef(0);
-  const loadedOnceRef = useRef(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const liveRef = useRef({ open, onPage });
-
-  // Sayfa değişince çekmece kapanır (render sırasında durum ayarı)
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
+  const acikRef = useRef(false);
+  const [acik, setAcik] = useState(false);
+  const durum = useRef({ onPage });
 
   useEffect(() => {
-    liveRef.current = { open, onPage };
-  }, [open, onPage]);
+    durum.current = { onPage };
+  }, [onPage]);
 
   // Sunucudan gelen sayı (ilk çizim ve her revalidate) rozetlerin kaynağı
   useEffect(() => {
     setNotificationUnread(unreadCount);
   }, [unreadCount]);
 
-  const load = useCallback(async () => {
-    const request = ++requestRef.current;
-    setFeed((prev) => ({ ...prev, status: prev.status === "ready" ? "ready" : "loading", error: null }));
-    const result = await fetchNotificationFeed().catch(() => ({ ok: false as const, error: "Bağlantı kurulamadı. Lütfen tekrar deneyin." }));
-    if (request !== requestRef.current) return; // daha yeni bir yükleme var
-    if (result.ok) {
-      loadedOnceRef.current = true;
-      setFeed({ status: "ready", items: result.items, error: null, loadedAt: currentTime() });
-      if (result.unread !== null) setNotificationUnread(result.unread);
-    } else if (loadedOnceRef.current) {
-      // Liste zaten gösteriliyor: silme, üstte uyarı göster
-      setNotice(result.error);
-    } else {
-      setFeed((prev) => ({ ...prev, status: "error", error: result.error }));
-    }
+  // Çekmecenin açık olup olmadığı ortak çekmecenin haberlerinden (panel-drawer.tsx).
+  useEffect(() => {
+    const acildi = (olay: Event) => { if ((olay as CustomEvent).detail?.olay === OPEN_NOTIFICATIONS_EVENT) { acikRef.current = true; setAcik(true); } };
+    const kapandi = (olay: Event) => { if ((olay as CustomEvent).detail?.olay === OPEN_NOTIFICATIONS_EVENT) { acikRef.current = false; setAcik(false); } };
+    window.addEventListener("panel-drawer-acildi", acildi);
+    window.addEventListener("panel-drawer-kapandi", kapandi);
+    return () => {
+      window.removeEventListener("panel-drawer-acildi", acildi);
+      window.removeEventListener("panel-drawer-kapandi", kapandi);
+    };
   }, []);
 
-  // Canlı bildirimler: çekmece açıksa liste (sayıyla birlikte) yenilenir;
-  // bildirim sayfasındaysa yeni bildirimle sayfa yenilenir. Diğer durumlarda
-  // live.ts kesin sayıyı kendisi sorar.
+  // Canlı bildirimler: çekmece açıksa liste yenilenir; bildirim sayfasındaysa
+  // yeni bildirimle sayfa yenilenir. Diğer durumlarda live.ts kesin sayıyı kendisi sorar.
   useLiveNotifications(({ inserted }) => {
-    const { open: isOpen, onPage: isPage } = liveRef.current;
-    if (isOpen) {
-      void load();
+    if (acikRef.current) {
+      window.dispatchEvent(new Event(YENILE));
       return true;
     }
-    if (isPage && inserted) {
+    if (durum.current.onPage && inserted) {
       router.refresh();
       return true;
     }
     return false;
-  });
+  }, kapsam);
 
-  const show = useCallback(() => {
-    /* Odağı geri verme işi artık odak tuzağında (components/odak-tuzagi);
-       burada ayrıca defter tutulmuyor. */
-    setMounted(true);
-    setOpen(true);
-    setNotice(null);
-    void load();
-  }, [load]);
-
-  const close = useCallback(() => setOpen(false), []);
-
-  useEffect(() => {
-    if (onPage) return; // sayfanın kendisindeyken çekmece açılmaz
-    window.addEventListener(OPEN_NOTIFICATIONS_EVENT, show);
-    return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, show);
-  }, [onPage, show]);
-
-  useEffect(() => {
-    if (!open) return;
-    const root = document.documentElement;
-    root.classList.add("notifications-drawer-open");
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      root.classList.remove("notifications-drawer-open");
-    };
-  }, [open]);
-
-  /* Odak çekmecedeyken dışarı kaçmasın (components/odak-tuzagi):
-     açılışta kapat düğmesine al, kabuğu inert yap, kapanışta geri ver.
-     Dördüncü kez kopyalamak yerine ortak kanca. */
-  useOdakTuzagi(open, closeRef, "ntd-root");
-
-  const setRead = (ids: Set<string> | null, read: boolean) =>
-    setFeed((prev) => ({ ...prev, items: prev.items.map((item) => (!ids || ids.has(item.id) ? { ...item, read } : item)) }));
-
-  async function markRead(item: NotificationFeedItem) {
-    if (item.read) return;
-    setRead(new Set([item.id]), true);
-    setNotificationUnread(getNotificationUnread(unreadCount) - 1);
-    const result = await markNotificationReadFromDrawer(item.id).catch(() => ({ ok: false as const, error: "Bildirim güncellenemedi. Bağlantınızı kontrol edin." }));
-    if (!result.ok) {
-      setRead(new Set([item.id]), false);
-      setNotificationUnread(getNotificationUnread(unreadCount) + 1);
-      setNotice(result.error);
-    } else {
-      notifyNotificationTabs();
-    }
-  }
-
-  async function markAll() {
-    const unreadIds = new Set(feed.items.filter((item) => !item.read).map((item) => item.id));
-    const before = getNotificationUnread(unreadCount);
-    setMarkingAll(true);
-    setNotice(null);
-    setRead(null, true);
-    setNotificationUnread(0);
-    const result = await markAllNotificationsReadFromDrawer().catch(() => ({ ok: false as const, error: "Bildirimler güncellenemedi. Bağlantınızı kontrol edin." }));
-    setMarkingAll(false);
-    if (!result.ok) {
-      setRead(unreadIds, false);
-      setNotificationUnread(before);
-      setNotice(result.error);
-    } else {
-      notifyNotificationTabs();
-    }
-  }
-
-  const portalTarget = mounted ? document.querySelector(".panel-root") : null;
   const label = `Bildirimler${unread ? `, ${unread} okunmamış` : ""}`;
   const badge = unread ? <span key={arrivals} className={`panel-unread-badge${popClass(arrivals)}`}>{badgeText(unread)}</span> : null;
-
-  // Filtreler: Tümü, Okunmamış ve yalnızca listede karşılığı olan başlıklar
-  // (seçili başlık boşalsa da görünür kalır, geri dönülebilsin)
-  const items = feed.items;
-  const listUnread = items.filter((item) => !item.read).length;
-  const categoryChips = notificationFilters
-    .map((entry) => ({ ...entry, count: items.filter((item) => inNotificationFilter(item.category, entry)).length }))
-    .filter((entry) => entry.count > 0 || filter === entry.key);
-  const chipSignature = categoryChips.map((entry) => `${entry.key}:${entry.count}`).join(",") + `|${items.length}|${listUnread}`;
-  const visible = items.filter((item) => {
-    if (filter === "all") return true;
-    if (filter === "unread") return !item.read;
-    const entry = notificationFilters.find((candidate) => candidate.key === filter);
-    return entry ? inNotificationFilter(item.category, entry) : true;
-  });
-  const groups = groupFeedByDay(visible, feed.loadedAt);
-
-  const chip = (key: FilterKey, text: string, count: number, highlight = false) => (
-    <button
-      key={key}
-      type="button"
-      className={`ntd-chip${filter === key ? " is-active" : ""}`}
-      data-unread={highlight && count > 0 ? "" : undefined}
-      aria-pressed={filter === key}
-      aria-label={`${text}, ${count} bildirim`}
-      onClick={() => setFilter(key)}
-    >
-      {text}<b aria-hidden="true">{count}</b>
-    </button>
-  );
-
-  const renderItem = (item: NotificationFeedItem) => {
-    const isExpanded = expanded === item.id;
-    const content = (
-      <>
-        <span className="ntd-icon" aria-hidden="true"><NotificationIcon name={item.icon} size={18} /></span>
-        <span className="ntd-body">
-          <span className="ntd-top">
-            <span className="ntd-label">{item.label}</span>
-            <time dateTime={item.createdAt} title={fullTime(item.createdAt)}>{relativeTime(item.createdAt, feed.loadedAt)}</time>
-          </span>
-          <span className="ntd-headline">{item.headline}</span>
-          <span className={`ntd-detail${isExpanded ? " is-expanded" : ""}`}>{item.detail}</span>
-          {item.context ? <span className="ntd-context">{item.context}</span> : null}
-          {item.href ? <span className="ntd-cta">{item.actionLabel}<Chevron /></span> : null}
-          {!item.read ? <span className="ntd-sr">Okunmamış</span> : null}
-        </span>
-      </>
-    );
-    return (
-      <li key={item.id} className={`ntd-item${item.read ? "" : " is-unread"}`} data-tone={item.tone}>
-        {item.href ? (
-          <Link
-            className="ntd-main"
-            href={item.href}
-            onClick={(event) => {
-              void markRead(item);
-              // Yeni sekmede açılıyorsa çekmece açık kalır
-              if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) close();
-            }}
-          >
-            {content}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="ntd-main"
-            aria-expanded={isExpanded}
-            onClick={() => {
-              void markRead(item);
-              setExpanded((current) => (current === item.id ? null : item.id));
-            }}
-          >
-            {content}
-          </button>
-        )}
-        {item.read ? <span className="ntd-read-slot" aria-hidden="true" /> : (
-          <button type="button" className="ntd-read" onClick={() => void markRead(item)} aria-label={`Okundu işaretle: ${item.headline}`} title="Okundu işaretle">
-            <span className="ntd-dot" aria-hidden="true" />
-          </button>
-        )}
-      </li>
-    );
-  };
-
-  let body;
-  if (feed.status === "idle" || feed.status === "loading") {
-    body = (
-      <div className="ntd-skeleton" aria-busy="true" aria-label="Bildirimler yükleniyor">
-        {[0, 1, 2, 3, 4].map((index) => <div className="ntd-skel-row" key={index}><span /><div><i /><i /><i /></div></div>)}
-      </div>
-    );
-  } else if (feed.status === "error") {
-    body = (
-      <div className="ntd-empty" role="alert">
-        <span className="ntd-icon" data-tone="danger"><NotificationIcon name="bell" /></span>
-        <h3>Bildirimler yüklenemedi</h3>
-        <p>{feed.error}</p>
-        <button type="button" className="ntd-retry" onClick={() => void load()}>Tekrar dene</button>
-      </div>
-    );
-  } else if (!groups.length) {
-    body = (
-      <div className="ntd-empty">
-        <span className="ntd-icon" data-tone="neutral"><NotificationIcon name="bell" /></span>
-        <h3>{filter === "unread" ? "Okunmamış bildirim yok" : filter === "all" ? "Henüz bildiriminiz yok" : "Bu başlıkta bildirim yok"}</h3>
-        <p>{filter === "unread" ? "Hepsini okudunuz. Yeni bir iş atandığında burada görünecek." : "Size bir iş atandığında, müşteri mesaj bıraktığında ya da duyuru geldiğinde burada görünecek."}</p>
-      </div>
-    );
-  } else {
-    body = groups.map((group) => (
-      <section className="ntd-group" key={group.key} aria-label={group.label}>
-        <h3 className="ntd-day">{group.label}</h3>
-        <ul className="ntd-list">{group.items.map(renderItem)}</ul>
-      </section>
-    ));
-  }
 
   return (
     <>
       {onPage ? (
-        <Link className="panel-quick-action" href={PAGE} aria-current="page" aria-label={label}>
+        <Link className="panel-quick-action" href={BILDIRIM_SAYFASI} aria-current="page" aria-label={label}>
           <span className="panel-quick-icon" aria-hidden="true"><OsSimge ad="bell" boyut={20} /></span>
           <b>Bildirimler</b>
           {badge}
@@ -362,71 +264,35 @@ export function NotificationsDrawer({ unreadCount }: { unreadCount: number }) {
         <button
           className="panel-quick-action"
           type="button"
-          // Üzerine gelince pencere önceden kurulur ve liste yüklenmeye başlar;
-          // böylece ilk açılışta da kayarak ve dolu gelir.
-          onPointerEnter={() => {
-            setMounted(true);
-            if (feed.status === "idle") void load();
+          onClick={(olay) => {
+            olay.currentTarget.focus({ preventScroll: true });
+            openNotificationsDrawer();
           }}
-          onFocus={() => setMounted(true)}
-          onClick={show}
           aria-label={label}
-          aria-expanded={open}
-          aria-controls="notifications-drawer"
+          aria-haspopup="dialog"
+          aria-expanded={acik}
         >
           <span className="panel-quick-icon" aria-hidden="true"><OsSimge ad="bell" boyut={20} /></span>
           <b>Bildirimler</b>
           {badge}
         </button>
       )}
-      {!onPage && portalTarget
-        ? createPortal(
-            <div className={`ntd-root${open ? " is-open" : ""}`}>
-              <button className="ntd-backdrop" type="button" aria-label="Bildirimleri kapat" tabIndex={open ? 0 : -1} onClick={close} />
-              <div id="notifications-drawer" className="ntd" role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open}>
-                <header className="ntd-head">
-                  <div className="ntd-title">
-                    <h2 id={titleId}>Bildirimler</h2>
-                    <p className="ntd-sub">
-                      <span>{unread ? `${unread} okunmamış` : "Hepsi okundu"}</span>
-                      {listUnread > 0 ? (
-                        <button type="button" className="ntd-link" onClick={() => void markAll()} disabled={markingAll}>
-                          {markingAll ? "İşaretleniyor…" : "Tümünü okundu işaretle"}
-                        </button>
-                      ) : null}
-                    </p>
-                  </div>
-                  <div className="ntd-head-actions">
-                    <Link className="ntd-icon-btn" href={PAGE} onClick={close} aria-label="Bildirim merkezini tam sayfada aç" title="Tam sayfada aç"><ExpandIcon /></Link>
-                    <button ref={closeRef} type="button" className="ntd-icon-btn" onClick={close} aria-label="Bildirimleri kapat" title="Kapat"><CloseIcon /></button>
-                  </div>
-                </header>
-
-                {feed.status === "ready" && items.length ? (
-                  <ChipRail active={filter} signature={chipSignature}>
-                    {chip("all", "Tümü", items.length)}
-                    {chip("unread", "Okunmamış", listUnread, true)}
-                    {categoryChips.map((entry) => chip(entry.key, entry.label, entry.count))}
-                  </ChipRail>
-                ) : null}
-
-                {notice ? (
-                  <div className="ntd-notice" role="alert">
-                    <span>{notice}</span>
-                    <button type="button" onClick={() => setNotice(null)} aria-label="Uyarıyı kapat"><CloseIcon /></button>
-                  </div>
-                ) : null}
-
-                <div className="ntd-scroll">{body}</div>
-
-                <footer className="ntd-foot">
-                  <Link className="ntd-all" href={PAGE} onClick={close}>Tüm bildirimleri aç<Chevron /></Link>
-                </footer>
-              </div>
-            </div>,
-            portalTarget,
-          )
-        : null}
+      {onPage ? null : (
+        <PanelDrawer
+          triggerLabel="Bildirimler"
+          title="Bildirimler"
+          tetikleyicisiz
+          acmaOlayi={OPEN_NOTIFICATIONS_EVENT}
+          yerlesim="sag"
+          kompakt
+          basaridaAcikKal
+          icerikAcikkenCiz
+          baslikEki={<OkunmamisEki yedek={unreadCount} />}
+          baslikEylemi={<TumunuOkuDugmesi yedek={unreadCount} />}
+        >
+          <CekmeceIcerigi yedek={unreadCount} />
+        </PanelDrawer>
+      )}
     </>
   );
 }

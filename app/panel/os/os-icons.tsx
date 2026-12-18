@@ -6,7 +6,7 @@ import type { OsIkon } from "./os-apps";
   başlatıcı ikonla tanınıyor. Çizgi ikonlar `currentColor` alır: kurum
   rengi ve koyu tema kendiliğinden işler.
 */
-const YOLLAR: Record<OsIkon | "search" | "bell" | "close" | "logout" | "external" | "sun" | "moon" | "plus" | "back" | "help" | "panel" | "chevron-left" | "chevron-right" | "chevron-up", React.ReactNode> = {
+const YOLLAR: Record<OsIkon | "search" | "bell" | "close" | "logout" | "external" | "sun" | "moon" | "plus" | "back" | "help" | "panel" | "chevron-left" | "chevron-right" | "chevron-down" | "chevron-up" | "chart" | "list" | "calendar", React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   crm: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2" /></>,
   operations: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></>,
@@ -48,9 +48,15 @@ const YOLLAR: Record<OsIkon | "search" | "bell" | "close" | "logout" | "external
      düğmede ağır duruyordu. */
   "chevron-left": <path d="m14 7-5 5 5 5" />,
   "chevron-right": <path d="m10 7 5 5-5 5" />,
+  "chevron-down": <path d="m7 10 5 5 5-5" />,
   /* Profil bloğunun oku (os-yan-profil.tsx): blok sol menünün ALTINDA
      ve paneli yukarı açılıyor, ok da onu gösteriyor. */
   "chevron-up": <path d="m7 14 5-5 5 5" />,
+  /* Bağlam çekmecesindeki bölüm ikonları (os-baglam-cekmecesi.tsx,
+     01.12.2026 onaylı mockup): genel bakış, liste, takvim. */
+  chart: <><path d="M5 20V12" /><path d="M10 20V8" /><path d="M15 20V4" /><path d="M20 20v-6" /></>,
+  list: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
+  calendar: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></>,
   /* Sol menüyü daralt/genişlet (os-navigasyon.tsx). */
   panel: <><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" /></>,
 };

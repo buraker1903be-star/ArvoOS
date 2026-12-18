@@ -1,0 +1,15 @@
+/*
+  İLERLEME ÇUBUĞU (IlerlemeCubugu, ilerleme-cubugu.tsx). 15.12.2026'ya kadar
+  operations/[id]/detail.css'teydi; portalın İş planı kartı da aynı çubuğu
+  kullanıyor. --opd-ease iş detayının kökünde (.opd) tanımlı; başka yerde
+  aynı eğri yedekten gelir.
+*/
+.opd-bar{height:6px;margin:6px 0 2px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.opd-bar i{display:block;width:var(--p,0%);height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--success) 70%,var(--n-0)),var(--success));transform-origin:left;animation:opd-fill .9s var(--opd-ease,cubic-bezier(.22,1,.36,1)) both}
+@keyframes opd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.opd-bar i{animation:none}}
+/* İlerleme: "2 / 8 tamamlandı" solda, yüzde sağda, çubuk altta (kart ve çekmece). */
+.opd-ilerleme{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px var(--sp-3);color:var(--muted);font-size:var(--os5-fs-govde)}
+.opd-ilerleme b{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-ilerleme strong{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-ilerleme .opd-bar{grid-column:1/-1;margin:0}

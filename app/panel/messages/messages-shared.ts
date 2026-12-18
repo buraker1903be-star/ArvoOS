@@ -78,3 +78,24 @@ export function sortChannels(channels: Channel[]) {
     (a, b) => timeOf(b.lastMessageAt) - timeOf(a.lastMessageAt) || a.name.localeCompare(b.name, "tr"),
   );
 }
+
+/*
+  GÖNDERİM SONUCU (13.12.2026). Mesaj kimliği tarayıcıda üretilir ve
+  tekrar denemede aynı kalır. İlk deneme sunucuya ulaşıp yanıtı
+  kaybolduysa ikinci ekleme birincil anahtardan (23505) düşer: bu
+  "gönderilemedi" değil "zaten gönderildi"dir. Eskiden hata sayılıyordu ve
+  kullanıcı tekrar denedikçe ekranda başarısız kalan mesaj aslında bir kez
+  gitmiş oluyordu. Tarayıcının ağ hatası da İngilizce geliyordu.
+*/
+/** agHatasi: yanıt alınamadı — mesaj sunucuya ulaşmış OLABİLİR, yüklenen ek silinmez. */
+export type GonderimSonucu = { durum: "gonderildi" } | { durum: "basarisiz"; mesaj: string; agHatasi: boolean };
+
+export function gonderimSonucu(hata: { code?: string | null; message?: string | null } | null | undefined): GonderimSonucu {
+  if (!hata) return { durum: "gonderildi" };
+  if (hata.code === "23505") return { durum: "gonderildi" };
+  const metin = hata.message ?? "";
+  if (/failed to fetch|networkerror|network request failed|load failed/i.test(metin)) {
+    return { durum: "basarisiz", mesaj: "Bağlantı kurulamadı, mesaj gönderilmedi. Bağlantınızı kontrol edip “Tekrar dene”ye basın.", agHatasi: true };
+  }
+  return { durum: "basarisiz", mesaj: `Mesaj gönderilemedi: ${metin || "bilinmeyen hata"}`, agHatasi: false };
+}

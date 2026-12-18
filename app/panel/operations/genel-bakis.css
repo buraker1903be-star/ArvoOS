@@ -1,0 +1,110 @@
+/*
+  OPERASYON GENEL BAKIŞ (08.12.2026, onaylı mockup; page.tsx).
+  Renkler yalnızca tema değişkenlerinden: açık temada bugünkü görünüm,
+  koyu temada siyah ağırlıklı palet (panel-tokens.css). Mavi yalnızca
+  etkileşimde (bağlantı, seçili sekme, odak).
+  Masaüstünde iki sütun, 900 px altında tek sütun; özet kartları
+  masaüstünde dört, tablette iki, telefonda iki eşit sütun.
+*/
+.ogb{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+.ogb-baslik{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ogb-baslik h1{margin:0;color:var(--ink);font-size:22px;font-weight:var(--fw-semibold,600);line-height:1.25;letter-spacing:-.01em}
+.ogb-baslik svg{flex:none}
+
+/* Özet kartları 10.12.2026'dan beri ortak bileşen: components/ozet-karti.css (İK Genel Bakış da kullanıyor). */
+
+/* ── Kart ızgarası ───────────────────────────────────────────── */
+.ogb-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+.ogb-kart{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.ogb-kart-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px}
+.ogb-kart-bas h2{margin:0;color:var(--ink);font-size:18px;font-weight:600;line-height:1.3}
+.ogb-kart-bas p{margin:4px 0 0;color:var(--muted);font-size:var(--os5-fs-meta,13px)}
+.ogb-tumu{display:inline-flex;align-items:center;gap:2px;flex:none;color:var(--primary-ink,var(--primary));font-size:var(--os5-fs-govde,14px);font-weight:500;text-decoration:none;border-radius:var(--os5-kontrol-r,4px)}
+.ogb-tumu:hover{text-decoration:underline}
+.ogb-tumu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.ogb-ok{flex:none}
+.ogb-bos{margin:8px 0;color:var(--muted);font-size:var(--os5-fs-govde,14px)}
+.ogb-gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Okuma hatası: yalnızca bu kart; boş cümlesi yerine. */
+.ogb-hata{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--danger-soft)}
+.ogb-hata p{margin:0;color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);line-height:1.45}
+.ogb-hata b{color:var(--danger)}
+
+/* ── Termin sekmeleri ─────────────────────────────────────────── */
+/* Termin sekmeleri: panelin ortak sekme standardı (os5-bilesenler.css, 10.12.2026); eskiden açık dolgulu kendi sekmesiydi. */
+.ogb-sekmeler{align-self:flex-start}
+.ogb-sekme-panel[hidden]{display:none}
+
+/* ── Tablo benzeri satırlar (satırın tamamı bağlantı) ─────────── */
+.ogb-tablo{display:flex;flex-direction:column}
+.ogb-tablo-bas,.ogb-tablo-satir{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 8px}
+.ogb-tablo-bas{border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--os5-fs-meta,13px);font-weight:600}
+.ogb-tablo-satir{border-bottom:1px solid var(--line-soft);color:var(--ink);text-decoration:none}
+.ogb-tablo-satir:last-child{border-bottom:0}
+a.ogb-tablo-satir:hover{background:var(--surface-2)}
+a.ogb-tablo-satir:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--os5-kontrol-odak)}
+.ogb-tablo--yeni .ogb-tablo-bas,.ogb-tablo--yeni .ogb-tablo-satir{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 112px}
+.ogb-is{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ogb-is b,.ogb-is a{overflow:hidden;color:var(--ink);font-size:var(--os5-fs-govde,14px);font-weight:600;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.ogb-is a:hover b{text-decoration:underline}
+.ogb-is a:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:2px}
+.ogb-is small{overflow:hidden;color:var(--muted);font-size:var(--os5-fs-meta,12px);text-overflow:ellipsis;white-space:nowrap}
+.ogb-kisi{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);text-overflow:ellipsis;white-space:nowrap}
+.ogb-kisi > i{display:none}
+.ogb-tablo--yeni .ogb-kisi > i{display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--success)}
+.ogb-tablo--yeni .ogb-kisi[data-bos] > i{background:var(--dim)}
+.ogb-tablo--yeni .ogb-kisi[data-bos]{color:var(--muted)}
+.ogb-eylem{display:flex;justify-content:flex-end}
+
+/* ── Müşteri mesajları ────────────────────────────────────────── */
+.ogb-kart--mesaj{min-height:280px}
+.ogb-mesajlar{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border-top:1px solid var(--line-soft)}
+.ogb-mesajlar li{border-bottom:1px solid var(--line-soft)}
+.ogb-mesaj{display:flex;align-items:flex-start;gap:12px;padding:12px 8px;color:var(--ink);text-decoration:none}
+.ogb-mesaj:hover{background:var(--surface-2)}
+.ogb-mesaj:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--os5-kontrol-odak)}
+.ogb-mesaj > i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--primary)}
+.ogb-mesaj-govde{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ogb-mesaj-ust{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ogb-mesaj-ust b{overflow:hidden;font-size:15px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.ogb-mesaj-ust small{flex:none;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+.ogb-mesaj-metin{display:-webkit-box;overflow:hidden;color:var(--ink-soft);font-size:var(--os5-fs-govde,14px);line-height:1.45;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.ogb-mesaj-is{overflow:hidden;color:var(--muted);font-size:var(--os5-fs-meta,12px);text-overflow:ellipsis;white-space:nowrap}
+.ogb-kart-alt{display:flex;margin-top:auto;padding-top:8px}
+
+/* ── Tamamlanan aşamalar grafiği ──────────────────────────────── */
+.ogb-kart-bas--grafik{align-items:flex-start}
+.ogb-grafik-toplam{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:220px;text-align:right}
+.ogb-grafik-toplam strong{color:var(--ink);font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.ogb-grafik-toplam small{color:var(--muted);font-size:var(--os5-fs-meta,12px);line-height:1.35}
+.ogb-grafik-toplam small[data-ton="success"]{color:var(--success)}
+.ogb-grafik-toplam small[data-ton="danger"]{color:var(--danger)}
+.ogb-cubuklar{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;gap:8px;margin-top:auto;padding-top:8px}
+.ogb-cubuk{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+/* Çizim alanı sabit yükseklikte; dolgu onun yüzdesi (en yüksek gün = %100). */
+.ogb-cubuk-iz{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:100%;height:170px;border-bottom:1px solid var(--line)}
+.ogb-cubuk-deger{color:var(--ink);font-size:var(--os5-fs-meta,12px);font-weight:600;font-variant-numeric:tabular-nums}
+.ogb-cubuk-dolgu{display:block;width:100%;max-width:34px;height:var(--h,0%);border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--primary) 50%,var(--surface-2))}
+.ogb-cubuk[data-bugun] .ogb-cubuk-dolgu{background:var(--primary)}
+.ogb-cubuk small{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-variant-numeric:tabular-nums}
+
+/* ── Telefon ve dar ekran ─────────────────────────────────────── */
+@media (max-width:900px){
+  .ogb-izgara{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .ogb{gap:16px}
+  .ogb-baslik h1{font-size:19px}
+  .ogb-kart{padding:16px 14px}
+  .ogb-tablo-bas,.ogb-tablo-satir{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 4px}
+  .ogb-tablo-bas > :nth-child(2){display:none}
+  .ogb-tablo-satir .ogb-kisi{grid-column:1;grid-row:2;font-size:13px}
+  .ogb-tablo-satir > :nth-child(3){grid-column:2;grid-row:1 / span 2;align-self:center}
+  .ogb-tablo--yeni .ogb-tablo-bas,.ogb-tablo--yeni .ogb-tablo-satir{grid-template-columns:minmax(0,1fr) auto}
+  .ogb-cubuklar{gap:4px}
+  .ogb-cubuk-iz{height:130px}
+  .ogb-cubuk small{font-size:11px}
+}
+.ogb-ata{flex:none;white-space:nowrap}

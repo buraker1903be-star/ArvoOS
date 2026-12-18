@@ -45,8 +45,8 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
   const { supabase, membership, userId, izin } = await getPanelContext();
 
   if (!izin("settings.yetki.yonet")) {
+    // Başlık ve menü Ayarlar kabuğunda; bu başlık zaten menüde görünmüyor, adresi elle açana kilit gösterilir.
     return <div className="stg">
-      <div className="panel-pagehead"><div><small className="panel-kicker">YÖNETİM</small><h1>Yetkilendirme</h1></div><div className="panel-page-actions"><Link className="panel-secondary" href="/panel/settings">← Ayarlara dön</Link></div></div>
       <div className="stg-empty"><StgIcon name="lock" size={22} /><p>Bu sayfayı görüntüleme yetkiniz yok.</p></div>
     </div>;
   }
@@ -101,16 +101,8 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
   const seciliGrup = YETKI_GRUPLARI.find((grup) => `yetki-${grup.id}` === bolum) ?? null;
 
   return <main className="talep cari stg ayar-duzen">
-    <header className="talep-bas ayar-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">YÖNETİM · AYARLAR</small>
-        <h1>Yetkilendirme</h1>
-        <p>Hangi rol hangi modülü görür, hangi işlemi yapar; gerekirse tek bir kişi için istisna tanımlayın.</p>
-      </div>
-      <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/settings">← Ayarlara dön</Link>
-      </div>
-    </header>
+    {/* Başlık Ayarlar kabuğunda (Erişim ve Yetkiler). Eskiden burada kendi başlığı ve "← Ayarlara dön" vardı. */}
+    <p className="ayar-aciklama">Hangi rol hangi modülü görür, hangi işlemi yapar; gerekirse tek bir kişi için istisna tanımlayın.</p>
 
     <div className="ayar-govde">
       <nav className="stg-nav ayar-ray" aria-label="Yetkilendirme bölümleri">

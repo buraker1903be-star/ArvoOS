@@ -1,0 +1,120 @@
+/*
+  MÜŞTERİ YAZIŞMASI — ortak görünüş (sohbet-gorunumu.tsx). 15.12.2026'ya
+  kadar operations/[id]/detail.css'teydi; Müşteri Takip Portalı'nın Mesajlar
+  çekmecesi de aynı balonları, tarih ayraçlarını ve yazma alanını kullanıyor.
+  .is-kendi: sağdaki vurgulu balon (panelde ekip, portalda müşterinin kendisi;
+  eskiden adı .is-staff'tı).
+*/
+
+/*
+  Çekmecede TEK kaydırıcı: gövde kaymaz, geçmiş kendi içinde kayar, yazma
+  alanı altta sabit. Çekmece gövdesi (panel-drawer.css) varsayılan olarak
+  kendisi kayıyor; içerik .opd-cekmece-sohbet ise kaydırma listeye geçer.
+  Yazma çubuğu güvenli alan payını kendisi taşıyor; gövdenin alt dolgusu
+  çubuğun altında boş şerit bırakıyordu.
+*/
+.panel-drawer-body:has(>.opd-cekmece-sohbet){display:flex;flex-direction:column;overflow:hidden!important}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body:has(>.opd-cekmece-sohbet){padding-bottom:0}
+.opd-cekmece-sohbet{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.opd-cekmece-sohbet>.opd-sohbet{flex:1 1 auto;height:auto}
+
+/* ============================================================
+   MÜŞTERİ SOHBETİ (musteri-sohbet.tsx)
+
+   Baloncuk listesi uzun yazışmada dağılıyordu: iç içe iki kaydırıcı,
+   açılışta en eski mesaj, aynı kişinin üç mesajında üç kez ad ve saat,
+   günler ayrışmıyor, "nereye kadar okumuştum" belirsiz. Hepsi burada
+   çözülüyor; kaydırma, gün ayracı ve okunmamış çizgisi bileşende.
+   ============================================================ */
+/*
+  07.12.2026 SADELEŞTİRME: koyu degradeli personel balonu ve gri zemin
+  kutusu kalktı. Balonlar düz ve açık: müşterininki yüzey-2, ekibinki
+  markanın açık tonu; yazı ikisinde de koyu, saat ve "Düzenlendi" okunur
+  renkte (--ink-soft, 12 px). Eskiden personel balonunda saat beyazın
+  %72'siydi ve "Düzenlendi" orada zor okunuyordu.
+*/
+.opd-sohbet{display:flex;flex-direction:column;gap:12px;min-height:0;height:100%}
+.opd-sohbet-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:2px 2px 8px}
+
+/* Gün ayracı ve okunmamış çizgisi: ikisi de ortadan geçen ince bir çizgi. */
+.opd-sohbet-gun,.opd-sohbet-yeni{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+.opd-sohbet-gun::before,.opd-sohbet-gun::after,.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.opd-sohbet-gun span{color:var(--ink-soft);font-size:12px;font-weight:var(--fw-medium)}
+.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{background:color-mix(in srgb,var(--danger) 40%,transparent)}
+.opd-sohbet-yeni span{color:var(--danger);font-size:12px;font-weight:var(--fw-semibold)}
+
+/* Satır: avatar + balon. Blok başı değilse avatar yeri boş kalır
+   (hiza bozulmasın) ve ad tekrar yazılmaz. */
+.opd-sohbet-satir{position:relative;display:flex;align-items:flex-end;gap:8px;max-width:84%}
+.opd-sohbet-satir.is-bas{margin-top:8px}
+.opd-sohbet-satir.is-kendi{flex-direction:row-reverse;margin-left:auto}
+.opd-sohbet-avatar{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--ink-soft);font-size:11.5px;font-style:normal;font-weight:var(--fw-semibold)}
+.opd-sohbet-satir:not(.is-bas) .opd-sohbet-avatar{visibility:hidden}
+.opd-sohbet-govde{min-width:0}
+.opd-sohbet-govde b{display:block;margin:0 0 3px 2px;color:var(--ink-soft);font-size:12px;font-weight:var(--fw-semibold)}
+.opd-sohbet-satir.is-kendi .opd-sohbet-govde b{text-align:right;margin-right:2px}
+/*
+  display:flow-root ŞART: saat float ile metnin son satırına oturuyor;
+  satır doluysa aşağı düşüyor ve kapsayıcı float'ı içermediği için
+  balonun DIŞINA taşıyordu (ölçümde görüldü).
+*/
+.opd-sohbet-govde p{display:flow-root;margin:0;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface-2);color:var(--ink);font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.opd-sohbet-satir.is-kendi .opd-sohbet-govde p{border-radius:14px 14px 4px 14px;background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+/* Saat metnin içinde akıyor: ayrı satır her balona 18px ekliyordu. */
+.opd-sohbet-govde time{float:right;margin:5px 0 0 10px;color:var(--ink-soft);font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+
+.opd-sohbet-bos{display:flex;flex-direction:column;gap:5px;margin:auto;padding:24px;text-align:center}
+.opd-sohbet-bos b{font-size:15px}
+.opd-sohbet-bos span{color:var(--muted);font-size:13.5px;line-height:1.5}
+
+/* Yazma alanı TEK SATIR: Hazır yanıtlar · kutu · Gönder. Listeyle
+   birlikte kaymıyor, altta sabit. */
+/* Çubuk çekmecenin kenarından kenarına (07.12.2026): üstte ince ayırıcı,
+   yanlarda çekmecenin iç boşluğu (--drawer-gutter), altta cihazın güvenli
+   alan payı (iPhone ev çubuğu). Eskiden ayırıcı içerik genişliğindeydi ve
+   alt boşluğu gövdenin dolgusu veriyordu; klavye açıkken ikisi birden
+   düğmeyi yukarı itiyordu. */
+.opd-sohbet-yaz{flex:none;display:flex;align-items:flex-end;gap:8px;margin:0 calc(var(--drawer-gutter,20px) * -1);padding:12px var(--drawer-gutter,20px) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:var(--surface)}
+/*
+  ÇUBUĞUN ÜÇ ÖĞESİ AYNI DIŞ ÖLÇÜDE (07.12.2026): yükseklik ortak kontrol
+  boyu (--os5-kontrol-h 40, telefonda --os5-kontrol-h-dokunma 44), köşe
+  --os5-kontrol-r. Kutu ortak çok satırlı alan (.os5-metin: kenarlık,
+  zemin, yazı, odak halkası ortak); burada yalnızca tek satırdan
+  başlaması ve 160 piksele kadar büyümesi. Düğmeler boylarını koruyup
+  alta yaslı. Eskiden kutu 10 px köşeli ve kendi kenarlık/odak rengiyle
+  çiziliyordu, düğmeler 4 px.
+*/
+.opd-sohbet-yaz{--yaz-h:var(--os5-kontrol-h,40px)}
+.panel-root.os-yanli .opd-sohbet-yaz .os5-metin{flex:1 1 auto;width:auto;min-width:0;height:var(--yaz-h);min-height:var(--yaz-h);max-height:160px;padding:9px var(--os5-kontrol-dolgu,12px);line-height:20px;resize:none;overflow-y:auto}
+.panel-root.os-yanli .opd-sohbet-yaz>.panel-primary,.panel-root.os-yanli .opd-sohbet-yaz>.acilir-menu>.opd-sohbet-hazir-ac{flex:none;height:var(--yaz-h);min-height:var(--yaz-h)}
+.opd-sohbet-yaz .opd-sohbet-hazir-ac{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.os-root .opd-sohbet-yaz .acilir-menu-kutu{min-width:300px;max-width:min(420px,calc(100vw - 40px))}
+.os-root .opd-sohbet-hazir-oge{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px}
+.opd-sohbet-hazir-oge small{display:-webkit-box;overflow:hidden;color:var(--ink-soft);font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.opd-sohbet-kapali{flex:none;margin:0;color:var(--muted);font-size:13.5px}
+
+@media (max-width:620px){
+  .opd-sohbet-satir{max-width:94%}
+}
+/* Telefonda menü düğmesi yalnızca simge (yer kazanmak için); iOS 16
+   pikselin altındaki alana dokununca sayfayı büyütüyor. */
+@media (max-width:760px){
+  .opd-sohbet-yaz .opd-sohbet-hazir-ac{width:var(--yaz-h);padding:0;justify-content:center}
+  .opd-sohbet-yaz .opd-sohbet-hazir-ac span{display:none}
+  /* panel-mobile.css çekmecedeki her textarea'ya 112px veriyor; tek
+     satırlık yazma kutusunu üç satır yapıp listeyi daraltıyordu. */
+  /* panel-mobile.css çekmecedeki her textarea'ya 112 px veriyor; burada
+     ezilir. 16 px yazı: iOS daha küçükte dokununca sayfayı büyütüyor. */
+  .opd-sohbet-yaz{--yaz-h:var(--os5-kontrol-h-dokunma,44px)}
+  .panel-root.os-yanli .panel-drawer .opd-sohbet-yaz .os5-metin{min-height:var(--yaz-h);padding:11px var(--os5-kontrol-dolgu,12px);font-size:16px}
+}
+
+/* Ekran okuyucu: blok içindeki ardışık balonda gönderen yeniden okunsun (görünmez). */
+.opd-sohbet-gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* İyimser balon (portal): sunucu yanıtı gelene kadar soluk. */
+.opd-sohbet-satir.is-bekliyor .opd-sohbet-govde p{opacity:.7}
+.opd-sohbet-liste:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-md)}
+/* Gönderim hatası (portal): yazma alanının hemen üstünde, alana bağlı. */
+.opd-sohbet-hata{flex:none;margin:0;color:var(--danger);font-size:13px;font-weight:var(--fw-medium)}
+/* "Düzenlendi ·" saatin önünde, eğik (personel mesajını ilk 5 dakikada düzenleyebiliyor). */
+.opd-sohbet-duzenlendi{font-style:italic}

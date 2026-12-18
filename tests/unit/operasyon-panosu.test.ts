@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   asamaPanosuKur,
+  isAsamalari,
   BEKLEME_ESIGI_GUN,
   SABLON_DISI_KOLONU,
   TAMAMLANDI_KOLONU,
@@ -532,4 +533,22 @@ test("pano: aşamasız şablonda davranış değişmedi", () => {
   const dolu = kolonlar.find((k) => k.kartlar.length)!;
   assert.equal(dolu.baslik, "İç Kontrol Yapılıyor");
   assert.notEqual(dolu.anahtar, SABLON_DISI_KOLONU);
+});
+
+/* İşler listesinin Aşama sütunu ve "Aşamayı güncelle" seçenekleri (03.12.2026). */
+test("isAsamalari: aşamalar görev sırasıyla ve tekil; güncel = ilk açık görevin aşaması", () => {
+  const fazli = (sira: number, baslik: string, faz: string, tamam = false) => ({ ...adim(sira, baslik, null, tamam), phase_title: faz });
+  const sonuc = isAsamalari([
+    fazli(30, "Rapor yazımı", "Yazım"),
+    fazli(10, "Kaynak taraması", "Araştırma", true),
+    fazli(20, "Veri analizi", "Analiz"),
+    fazli(25, "Ek analiz", "Analiz"),
+  ]);
+  assert.deepEqual(sonuc.secenekler, ["Araştırma", "Analiz", "Yazım"]);
+  assert.equal(sonuc.guncel, "Analiz");
+});
+
+test("isAsamalari: hepsi tamamsa güncel yok; görevsiz işte seçenek yok", () => {
+  assert.equal(isAsamalari([adim(1, "Hazırlık Yapılıyor", null, true)]).guncel, null);
+  assert.deepEqual(isAsamalari([]), { secenekler: [], guncel: null });
 });

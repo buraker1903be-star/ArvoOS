@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { geriHedefi, kokSayfaMi, type OsUygulama } from "./os-apps";
 import { OsSimge } from "./os-icons";
+import { C } from "./dil-baglami";
 
 /*
   TELEFONDA GERİ DÜĞMESİ (12.10.2026). Ana ekrana eklenen panel tam
@@ -39,7 +40,7 @@ export function OsGeri({ uygulamalar }: { uygulamalar: OsUygulama[] }) {
       onClick={() => (iceride.current ? router.back() : router.push(geriHedefi(uygulamalar, yol)))}
     >
       <OsSimge ad="back" boyut={22} />
-      <span>Geri</span>
+      <span><C tr="Geri" en="Back" /></span>
     </button>
   );
 }

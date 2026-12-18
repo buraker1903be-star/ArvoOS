@@ -1,0 +1,177 @@
+{
+  "kisisel": {
+    "ad": "Dr. Can Öztürk",
+    "unvan": "",
+    "eposta": "",
+    "telefon": "",
+    "kurum": "",
+    "fakulte": "",
+    "bolum": "",
+    "orcid": "",
+    "profil_url": "",
+    "lisans": "",
+    "lisans_yil": "",
+    "yl": "",
+    "yl_yil": "",
+    "doktora_turu": "",
+    "doktora_kurum": "",
+    "doktora_tarihi": "2020-01-15",
+    "tez_basligi": ""
+  },
+  "basvuru": {
+    "temel_alan": "Eğitim Bilimleri",
+    "bilim_alani": "",
+    "donem": "2026-10",
+    "onceki": "",
+    "onceki_donem": "",
+    "onceki_sonuc": "",
+    "aciklama": ""
+  },
+  "yayinlar": [
+    {
+      "baslik": "Öğretmen özyeterliği üzerine boylamsal çalışma (SSCI Q1, 3 yazar)",
+      "tur": "mak",
+      "indeks": "ssci",
+      "q": "1",
+      "durum": "yay",
+      "yazar_sayisi": 3,
+      "sira": 2,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2022-03-01"
+    },
+    {
+      "baslik": "Uzaktan eğitimde katılım ölçeği (SSCI Q2)",
+      "tur": "mak",
+      "indeks": "ssci",
+      "q": "2",
+      "durum": "yay",
+      "yazar_sayisi": 1,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2021-05-01"
+    },
+    {
+      "baslik": "Okul iklimi ve başarı (SSCI Q3)",
+      "tur": "mak",
+      "indeks": "ssci",
+      "q": "3",
+      "durum": "yay",
+      "yazar_sayisi": 1,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2023-02-01"
+    },
+    {
+      "baslik": "Doktora tezinden: Matematik kaygısı (SSCI Q1, 2 yazar)",
+      "tur": "mak",
+      "indeks": "ssci",
+      "q": "1",
+      "durum": "yay",
+      "yazar_sayisi": 2,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": true,
+      "tarih": "2021-06-01"
+    },
+    {
+      "baslik": "Ölçme araçlarında yanlılık (TR Dizin, 2 yazar)",
+      "tur": "mak",
+      "indeks": "trd",
+      "q": "",
+      "durum": "yay",
+      "yazar_sayisi": 2,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2023-04-01"
+    },
+    {
+      "baslik": "Sınıf yönetimi derlemesi (ulusal hakemli)",
+      "tur": "mak",
+      "indeks": "ulh",
+      "q": "",
+      "durum": "yay",
+      "yazar_sayisi": 1,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2023-09-01"
+    },
+    {
+      "baslik": "Eğitim politikaları kitabında bölüm (BKCI)",
+      "tur": "bol",
+      "indeks": "bkci",
+      "q": "",
+      "durum": "yay",
+      "yazar_sayisi": 1,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2024-01-01"
+    },
+    {
+      "baslik": "Öğrenme analitiği bildirisi (CPCI)",
+      "tur": "bil",
+      "indeks": "cpci",
+      "q": "",
+      "durum": "yay",
+      "yazar_sayisi": 1,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2022-10-01"
+    },
+    {
+      "baslik": "Ulusal eğitim kongresi bildirisi (2 yazar)",
+      "tur": "bil",
+      "indeks": "uld",
+      "q": "",
+      "durum": "yay",
+      "yazar_sayisi": 2,
+      "sira": 1,
+      "sorumlu": false,
+      "tezden": false,
+      "tarih": "2021-11-01"
+    }
+  ],
+  "atif": {
+    "wos": 2,
+    "scopus": 0,
+    "bkci": 0,
+    "trd": 1,
+    "diger": 0
+  },
+  "ders": {
+    "yariyil": 8
+  },
+  "faaliyet": {
+    "proje_yurutucu": 0,
+    "proje_arastirmaci": 1,
+    "proje_danisman": 0,
+    "proje_uluslararasi": 0,
+    "proje_arge": 0,
+    "bap_yurutucu": 0,
+    "doktora_tez": 1,
+    "yl_tez": 0,
+    "editor_indeksli_yil": 0,
+    "editor_kitap": 0,
+    "editor_trd_yil": 0,
+    "patent_uluslararasi": 0,
+    "patent_ulusal": 0,
+    "faydali_model": 0,
+    "patent_basvuru": 0,
+    "odul": 0,
+    "h5": false,
+    "yurtdisi": false
+  },
+  "dil": {
+    "tur": "",
+    "puan": 0,
+    "tarih": ""
+  },
+  "notlar": "",
+  "beyan": true
+}

@@ -1,0 +1,59 @@
+/*
+  DOÇENTLİK ÖN DEĞERLENDİRME ÖZETİ (docentlik-ozeti.tsx, 13.12.2026).
+  Talep detayında ve operasyona devir çekmecesinde aynı görünür: işi devralan
+  uzman, satışçının adaya ne söylediğini (ön puan) ve kendi onaylı puanının
+  ayrı tutulduğunu tek bakışta görmeli. Eskiden bu bilgi yalnızca adayın
+  e-postayla gönderdiği JSON dosyasındaydı.
+*/
+.dozet { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface); }
+.dozet-bas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--os5-fs-govde); }
+.dozet-bas b { color: var(--ink); font-weight: 650; }
+.dozet-bas span, .dozet-bas time { color: var(--muted); font-size: var(--os5-fs-meta); }
+.dozet-puanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 14px; margin: 0; }
+.dozet-puanlar div { display: grid; gap: 2px; }
+.dozet-puanlar dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dozet-puanlar dd { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dozet-puan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dozet-yok { color: var(--muted); font-size: var(--os5-fs-govde); font-weight: 500; }
+.dozet-eksik-bas { margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 650; }
+.dozet-eksikler { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: var(--danger); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.dozet-tamam { margin: 0; color: var(--os5-basari); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dozet-kriter { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dozet-ac { justify-self: start; color: var(--primary); font-size: var(--os5-fs-meta); font-weight: 600; text-decoration: none; }
+.dozet-ac:hover { text-decoration: underline; }
+
+/* Rapor düğmeleri (14.12.2026). */
+.dozet-eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
+
+/*
+  CRM'de tam sonuç (15.12.2026): uyarı ve PDF sayfası puanın hemen altında,
+  bent tablosu, sağlanan/eksik koşullar ve adayın girdiği bilgiler aynı kartta.
+*/
+.dozet-puanlar dd.dozet-uyari { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: color-mix(in srgb, var(--warning) 80%, var(--ink)); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dozet-puanlar dd.dozet-uyari b { font-weight: 650; }
+.dozet-puanlar dd.dozet-uyari a, .dozet-kriter a, .dozet-tablo a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.dozet-puanlar dd.dozet-uyari a:hover, .dozet-kriter a:hover, .dozet-tablo a:hover { text-decoration: underline; }
+.dozet-puanlar dd.dozet-kriter { font-size: var(--os5-fs-meta); font-weight: 500; }
+.dozet-kriter b { color: var(--ink-soft); font-weight: 650; }
+.dozet-tablo { min-width: 0; overflow-x: auto; }
+.dozet-tablo small { color: var(--muted); font-size: var(--os5-fs-meta); }
+.dozet-toplam td { border-top: 1px solid var(--line); font-weight: 650; }
+.dozet-kosullar { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; }
+.dozet-kosullar > div { display: grid; align-content: start; gap: 4px; }
+.dozet-saglanan { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: var(--os5-basari); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.dozet-aday { border-top: 1px solid var(--line); padding-top: 6px; font-size: var(--os5-fs-meta); }
+.dozet-aday > summary { min-height: 32px; display: flex; align-items: center; color: var(--ink); font-weight: 650; cursor: pointer; }
+.dozet-aday > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.dozet-aday dl { display: grid; gap: 4px; margin: 4px 0 0; }
+.dozet-aday dl div { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 8px; }
+.dozet-aday dt { color: var(--muted); font-weight: 600; }
+.dozet-aday dd { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.dozet-aday ol { display: grid; gap: 3px; margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); line-height: 1.45; }
+.dozet-eylem form { display: contents; }
+/* Bent tablosu kendi stilinde: özet aday form rotasının modül ağacına da giriyor ve orada crm.css yok. */
+.dozet-bent { width: 100%; border-collapse: collapse; font-size: var(--os5-fs-meta); font-variant-numeric: tabular-nums; }
+.dozet-bent th { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-weight: 600; text-align: left; white-space: nowrap; }
+.dozet-bent td { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+.dozet-bent td:last-child, .dozet-bent th:last-child { text-align: right; white-space: nowrap; }
+.dozet-bent td b { color: var(--ink); font-weight: 650; }
+.dozet-bent tr[data-durum="eksik"] td:first-child b { color: color-mix(in srgb, var(--warning) 80%, var(--ink)); }

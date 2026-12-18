@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { MobilSatir } from "../crm/table-cells";
 import { notFound } from "next/navigation";
 import { modulGerekKosullu } from "@/lib/modul-kapisi";
@@ -8,7 +9,7 @@ import { formatPhone } from "@/lib/format-phone";
 import { formatPersonName } from "@/lib/format-name";
 import { waMeAdresi } from "@/lib/wa-me";
 import { postaDurumu } from "@/lib/posta-hesabi";
-import { ILETISIM_ALANLARI, KUNYE_ALANLARI, KUNYE_EN_UZUN, doluAlanlar, type Kunye } from "@/lib/musteri-kunyesi";
+import { doluAlanlar, type Kunye } from "@/lib/musteri-kunyesi";
 import { PostaAkisi, WhatsappAkisi, musteriPostalari, musteriWhatsapp, type PostaKonusmasi } from "../crm/musteri-yazismalari";
 import { findCustomerHistory, LOOKUP_MAX_ITEMS, formatHistoryDate, type CustomerHistoryResult, type HistoryKind } from "../crm/customer-history-query";
 import { buildAccountBalances, hareketToplamlari } from "../finance/account-balances";
@@ -18,7 +19,7 @@ import { getWhatsappStatus } from "@/lib/whatsapp-status";
 import { PanelModal } from "../components/panel-modal";
 import { PanelDrawer } from "../components/panel-drawer";
 import { CariHesapIcerigi } from "../accounts/cari-hesap";
-import { musteriBilgileriniKaydet } from "./actions";
+import { MusteriBilgiFormu } from "./musteri-iletisim";
 import { SatirTiklama } from "../crm/satir-tiklama";
 import "../crm/crm.css";
 import "../crm/kayit-detay/kayit-detay.css";
@@ -71,6 +72,11 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
   const org = membership.organization_id;
   const crmVar = modules.some((m) => m.code === "crm");
   const cariModulu = modules.some((m) => m.code === "accounts");
+  /* Cari tutarları (bakiye, borç, tahsilat) finans yetkisiyle (09.12.2026, 20261209035723):
+     cari hareketleri artık yalnız finans yetkilisi okuyor. Eskiden bu kart herkese bakiye
+     gösteriyordu; RLS daralınca yetkisiz kişide hareketler boş gelecek ve bakiye sözleşme
+     borcunun TAMAMI görünecekti — tahsilat hiç düşülmeden, emin emin yanlış. */
+  const cariTutarGorur = izin("finance.gor");
 
   /* Bozuk/kırpılmış kimlik "kayıt yok"tur (lib/kimlik). Bu bileşen eskiden
      okuma hatasını yutup notFound veriyordu, yani bozuk kimlik tesadüfen
@@ -147,7 +153,7 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
   let cariler: { id: string; name: string }[] = [];
   if (cariModulu && cariIdleri.length) {
     const [{ data: partyData }, { data: partyContracts }] = await Promise.all([
-      supabase.from("account_parties").select("id,name,phone,email,tax_number,tax_office,address,account_entries(id,entry_type,amount,source_type,transaction_date,description)").eq("organization_id", org).in("id", cariIdleri),
+      supabase.from("account_parties").select(cariTutarGorur ? "id,name,phone,email,tax_number,tax_office,address,account_entries(id,entry_type,amount,source_type,transaction_date,description)" : "id,name,phone,email,tax_number,tax_office,address").eq("organization_id", org).in("id", cariIdleri),
       supabase.from("crm_contracts").select("party_id,amount").eq("organization_id", org).in("party_id", cariIdleri).in("status", ["signed", "completed"]),
     ]);
     // Açılan cari önce; sonra müşterinin diğer carileri.
@@ -155,6 +161,8 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
     if (partiler.length) {
       cariKaydi ??= partiler[0];
       cariler = partiler.map((p) => ({ id: p.id, name: p.name }));
+    }
+    if (partiler.length && cariTutarGorur) {
       /* Bakiye işlevi artık toplam alıyor; bu ekran hareketleri zaten
          okuyor (ayrıntı penceresinde gösteriliyor), toplamı aynı
          kuraldan çıkarıyor. */
@@ -221,66 +229,8 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
         <div className="talep-bas-eylem">
           {talepDuzenler || cariDuzenler ? (
             <PanelDrawer triggerLabel="Bilgileri düzenle" triggerClassName="panel-secondary" kicker={`MÜŞTERİ · ${musteri}`} title="Müşteri bilgilerini düzenle" description="İletişim bilgileri CRM ile Finans arasında ortak; tek yerden değişir.">
-              {/* DÜZEN (2026-10): talep, teklif ve sözleşme formlarıyla aynı
-                  ortak düzen (components/kayit-formu.css). Eskiden bölüm
-                  başlıkları h3, girilen metin kalın ve zorunlu alan belirsizdi. */}
-              <form className="panel-form kayit-formu" action={musteriBilgileriniKaydet}>
-                {talepDuzenler && enSonTalep ? <input type="hidden" name="opportunity_id" value={enSonTalep} /> : null}
-                {cariDuzenler && cariKimligi ? <input type="hidden" name="party_id" value={cariKimligi} /> : null}
-                {talepDuzenler ? (
-                  <>
-                    <p className="wide kayit-formu-bolum">İletişim</p>
-                    {ILETISIM_ALANLARI.map((alan) => (
-                      <label key={alan.anahtar} className={alan.anahtar === "customer_name" ? "wide" : undefined}>
-                        <span>{alan.etiket}{alan.zorunlu ? <b className="req" aria-hidden="true">*</b> : null}</span>
-                        <input
-                          name={alan.anahtar}
-                          type={alan.tur ?? "text"}
-                          required={alan.zorunlu}
-                          maxLength={KUNYE_EN_UZUN}
-                          defaultValue={(alan.anahtar === "customer_name" ? hamAd : alan.anahtar === "contact_phone" ? telefon : eposta) ?? ""}
-                          placeholder={alan.ornek}
-                        />
-                      </label>
-                    ))}
-                    <p className="wide kayit-formu-bolum">Künye</p>
-                    <p className="wide kayit-formu-not">En son talebe yazılır; müşterinin eski talepleri olduğu gibi kalır.</p>
-                    {KUNYE_ALANLARI.map((alan) => (
-                      <label key={alan.anahtar}>
-                        {alan.etiket}
-                        <input name={alan.anahtar} maxLength={KUNYE_EN_UZUN} defaultValue={kunye[alan.anahtar] ?? ""} placeholder={alan.ornek} />
-                      </label>
-                    ))}
-                  </>
-                ) : null}
-                {cariDuzenler ? (
-                  <>
-                    {/* Ad, telefon ve e-posta talep ile cari arasında SENKRON
-                        (20261009082529): talep yetkisi varsa yukarıdaki alanlar
-                        cariye de yansır, burada yalnızca cariye özgü bilgiler.
-                        Talep yetkisi yoksa bu üç alan cariden düzenlenir ve
-                        taleplere yansır. */}
-                    <p className="wide kayit-formu-bolum">Fatura bilgileri</p>
-                    {!talepDuzenler ? (
-                      <>
-                        <label className="wide"><span>Ad soyad / unvan<b className="req" aria-hidden="true">*</b></span><input name="cari_ad" required minLength={2} maxLength={180} defaultValue={cariKaydi?.name ?? ""} /></label>
-                        <label>Telefon<input name="cari_telefon" type="tel" maxLength={80} defaultValue={cariKaydi?.phone ?? ""} /></label>
-                        <label>E-posta<input name="cari_eposta" type="email" maxLength={240} defaultValue={cariKaydi?.email ?? ""} /></label>
-                      </>
-                    ) : null}
-                    <label>Vergi no<input name="tax_number" maxLength={40} placeholder="VKN / TCKN" defaultValue={cariKaydi?.tax_number ?? ""} /></label>
-                    <label>Vergi dairesi<input name="tax_office" maxLength={120} defaultValue={cariKaydi?.tax_office ?? ""} /></label>
-                    <label className="wide">Adres<textarea name="address" rows={2} maxLength={500} placeholder="Fatura adresi" defaultValue={cariKaydi?.address ?? ""} /></label>
-                  </>
-                ) : null}
-                <p className="wide kayit-formu-not">
-                  {talepDuzenler ? "Ad, telefon ve e-posta müşterinin taleplerinde, işlerinde ve carisinde birlikte güncellenir." : "Ad, telefon ve e-posta müşterinin taleplerinde ve işlerinde de güncellenir."}
-                </p>
-                <div className="wide panel-form-actions kayit-formu-eylem">
-                  <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
-                  <button className="panel-primary">Değişiklikleri kaydet</button>
-                </div>
-              </form>
+              {/* Form ortak (musteri-iletisim.tsx): Finans müşteri çekmecesi de aynısını açıyor. */}
+              <MusteriBilgiFormu talepDuzenler={talepDuzenler} cariDuzenler={cariDuzenler} enSonTalep={enSonTalep} cari={cariKaydi} hamAd={hamAd} telefon={telefon} eposta={eposta} kunye={kunye} />
             </PanelDrawer>
           ) : null}
           {talepId ? <Link className="panel-secondary" href={`/panel/crm/requests/${talepId}`}>Talebe dön</Link> : null}
@@ -386,7 +336,7 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
                     const icerik = (
                       <span className="cari-hareket-metin">
                         <b>{m.sender_type === "customer" ? musteri : formatPersonName(m.sender_name)}{m.sender_type === "customer" && !m.read_at ? " · yeni" : ""}</b>
-                        <small className="musteri-mesaj-govde">{m.body}</small>
+                        <small className="musteri-mesaj-govde">{m.body || "Bu mesaj silindi"}</small>
                         <small>{formatHistoryDate(m.created_at)}</small>
                       </span>
                     );
@@ -427,7 +377,9 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
         {/* CARİ HESAP: eskiden başlıktaki birincil düğmeydi; bakiye ve hesap aynı kartta. */}
         <section className="panel-card opd-kart kd-alt-sol" aria-label="Cari hesap">
           <h3 className="opd-kanal-grup">Cari hesap</h3>
-          {cariKimligi ? (
+          {cariKimligi && !cariTutarGorur ? (
+            <p className="talep-bos">Cari tutarları finans yetkisiyle görünür.</p>
+          ) : cariKimligi ? (
             <>
               <p className="kd-buyuk-rakam" data-tone={bakiye !== null && bakiye > 0 ? "warning" : "success"}>
                 {bakiye !== null ? money(bakiye) : "—"}
@@ -491,11 +443,14 @@ export async function MusteriDetayi({ talepId, cariId, pencere, adres, kayit }: 
           </div>
           {kayitlar.length ? (
             <div className="ekip-suzgec talep-suzgec">
-              <Link href={turAdresi(null)} scroll={false} className={!seciliTur ? "is-active" : undefined}>Tümü <small>{kayitlar.length}</small></Link>
-              {TUR_SIRASI.map((tur) => {
-                const adet = kayitlar.filter((k) => k.kind === tur).length;
-                return adet ? <Link key={tur} href={turAdresi(tur)} scroll={false} className={seciliTur === tur ? "is-active" : undefined}>{TUR_ADLARI[tur]} <small>{adet}</small></Link> : null;
-              })}
+              {/* Ortak sekme bileşeni (10.12.2026); eskiden seçili sekmede aria-current yoktu, yalnızca sınıf vardı. */}
+              <SekmeBaglantilari etiket="Kayıt türü" kaydirmasiz sekmeler={[
+                { kimlik: "tumu", etiket: "Tümü", href: turAdresi(null), secili: !seciliTur, sayi: kayitlar.length },
+                ...TUR_SIRASI.flatMap((tur) => {
+                  const adet = kayitlar.filter((k) => k.kind === tur).length;
+                  return adet ? [{ kimlik: tur, etiket: TUR_ADLARI[tur], href: turAdresi(tur), secili: seciliTur === tur, sayi: adet }] : [];
+                }),
+              ]} />
             </div>
           ) : null}
           {gorunenKayitlar.length ? (

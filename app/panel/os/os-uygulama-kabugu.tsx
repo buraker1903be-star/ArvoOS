@@ -17,7 +17,19 @@ import { useEffect, useRef, useState } from "react";
      sorulmaz (yalnızca bu cihazda, localStorage).
 */
 
-type YuklemeOlayi = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+/* Geliştirme sunucusunda önceden kurulmuş kabuğu ve derleme önbelleklerini kaldırır (yukarıdaki kayıt notu). */
+async function kabuguKaldir() {
+  try {
+    const kayitlar = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(kayitlar.map((kayit) => kayit.unregister()));
+    if ("caches" in window) {
+      const adlar = await caches.keys();
+      await Promise.all(adlar.filter((ad) => ad.startsWith("arvo-")).map((ad) => caches.delete(ad)));
+    }
+  } catch { /* gizli sekme vb.: yapacak bir şey yok */ }
+}
+
+type YuklemeOlayi =Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const KAPATILDI = "arvo:ana-ekran-onerisi-kapatildi";
 
@@ -54,7 +66,21 @@ export function OsUygulamaKabugu() {
 
   // 1–2: kayıt ve yeni sürüm
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || yerelMi()) return;
+    if (!("serviceWorker" in navigator)) return;
+    /*
+      GELİŞTİRME SUNUCUSUNDA KABUK YOK (02.12.2026). Yalnızca localhost'u
+      dışarıda bırakmak yetmiyordu: parola korumalı VPS önizlemesi de bir
+      geliştirme sunucusu, ama alan adı yerel değil. Orada /_next/static
+      dosyalarının adı sürümsüz (aday değişse de aynı ad), sw.js ise onları
+      "değişmez" sayıp önce önbellekten veriyor. Safari önizlemeyi ilk açtığı
+      günün CSS'ini yeni adaylarda da gösterdi. Geliştirmede kayıt yapılmaz;
+      önceden kalan kayıt ve önbellekleri silinir.
+    */
+    if (process.env.NODE_ENV !== "production") {
+      if (!yerelMi()) void kabuguKaldir();
+      return;
+    }
+    if (yerelMi()) return;
     let iptal = false;
     let zamanlayici = 0;
     navigator.serviceWorker.register("/sw.js").then((kayit) => {

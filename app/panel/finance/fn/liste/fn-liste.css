@@ -1,0 +1,141 @@
+/*
+  FİNANS LİSTELERİ ORTAK TABLODA (09.12.2026, finans-tablosu.tsx).
+
+  Satır yüksekliği, başlık, durum etiketi, telefon kartı CRM ve İşler'in
+  kurallarından geliyor (crm.css, crm-liste.css, kayit-detay.css,
+  mobil-satir.css, tablo-sutunlari.css); burada yalnızca Finans'a özgü
+  olanlar var:
+   - Tutarlar SAĞA hizalı, rakamlar eşit genişlikte (başlık da sağa).
+     CRM listelerinde Tutar sütunu sola yaslı; Finans'ta birden çok para
+     sütunu alt alta okunuyor, hizasız rakam karşılaştırılamıyor.
+   - Toplam satırı (tfoot) tablonun altına yapışık: kaydırırken görünür.
+   - Çekmecesi açık satır vurgulu (data-secili).
+*/
+.fn-ortak-tablo .crm-data-table :is(th, td).crm-col-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table th.crm-col-amount .sutun-sirala { flex-direction: row-reverse; }
+.fn-ortak-tablo .crm-data-table td.crm-col-amount b { font-weight: var(--fw-semibold); color: var(--ink); }
+.fn-ortak-tablo .crm-data-table td .fn-hucre-alt { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; white-space: normal; }
+.fn-ortak-tablo .crm-data-table td.crm-col-amount .fn-hucre-alt { white-space: nowrap; }
+/* TCMB karşılığı çevrilemedi (17.12.2026): tutar yerine uyarı, toplamda da sayısı yazar. */
+.fn-ortak-tablo .crm-data-table td .fn-kur-yok { color: var(--warning, var(--muted)); font-size: 12px; font-weight: 500; }
+.fn-ortak-tablo .crm-data-table td[data-bos] { color: var(--muted); }
+.fn-ortak-tablo .crm-data-table .fn-birimli { white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table tbody tr[data-secili] > td { background: var(--primary-soft); }
+/* Kimlik hücresi (satırın bağlantısı) en az 180 px: otomatik tablo düzeninde
+   iletişim/tutar sütunları genişleyince "Deniz Kaplan" iki satıra kırılıyordu. */
+.fn-ortak-tablo .crm-data-table tbody td:has(> a.crm-row-link) { min-width: 180px; }
+.fn-satir-eylem { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+/* Toplam satırı: yapışma, katman, opak zemin ve sağdaki işlem hücresi
+   ORTAK kuralda (crm/tablo/tablo-sutunlari.css → "TOPLAM SATIRI").
+   Eskiden burada z-index 1 ile yazılıydı: dişli sütunuyla aynı katman,
+   arkadaki satırın dişlisi sağ alt köşede görünüyordu. Burada yalnızca
+   Finans'ın iç boşluğu ve yazısı. TRY ve döviz alt alta. */
+.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td {
+  padding: 10px 16px;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  vertical-align: top;
+}
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-etiket b { color: var(--ink-soft); font-weight: var(--fw-semibold); white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli { display: block; font-weight: var(--fw-semibold); white-space: nowrap; }
+.fn-ortak-tablo .crm-data-table tfoot .fn-toplam-tutar .fn-birimli + .fn-birimli { margin-top: 2px; }
+/* Toplamı olan listede "N kayıt · listenin sonu" satırı gizli: sayı toplam satırında. Yükleniyor/hata durumu görünür kalır. */
+/* .os-root öneki: telefonda sonsuz-satirlar.css gözcüyü display:block yapıyor ve eskiden bu kuralı özgüllükte eziyordu ("25 fatura · listenin sonu" toplamın üstünde kalıyordu). */
+.os-root .talep-tablo.fn-ortak-tablo[data-toplamli] tbody tr.sonsuz-gozcu[data-durum="bitti"] { display: none; }
+@media (max-width: 760px) {
+  /* Telefonda toplam etiketli kart: her tutar kendi sütun adıyla. */
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri,
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri tr { display: block; width: 100%; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri tr { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td { position: static; display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; background: transparent; text-align: right; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td[data-bos] { display: none; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.fn-toplam-etiket { display: block; padding-bottom: 6px; text-align: left; }
+  .os-root .panel-content .talep-tablo.fn-ortak-tablo .crm-data-table tfoot.fn-toplam-satiri td.fn-toplam-tutar::before { content: attr(data-label); color: var(--muted); font-size: 12px; text-align: left; }
+}
+
+/*
+  İki seçicili süzgeç satırı (Tahsilatlar: Müşteri + Vade/Dönem). Ortak
+  kural tek seçiciye göre 520 px'lik araç kutusu veriyor; ikinci seçici
+  gelince arama 90 px'e iniyor ve yer tutucusu "Müşteri, kal" diye
+  kesiliyordu (1440 px'te ölçüldü). Kutu genişliyor, seçiciler 180 px.
+*/
+.panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) { flex-basis: 640px; }
+.panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) .liste-suzgec-temsilci { flex-basis: 180px; }
+.panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { min-width: 200px; }
+@media (max-width: 760px) {
+  .panel-root.os-yanli main.fn-liste .liste-suzgec .liste-suzgec-arac:has(.liste-suzgec-temsilci ~ .liste-suzgec-temsilci) :is(.os5-girdi:not(.os5-arama-girdi), .os5-arama) { min-width: 0; }
+}
+
+/*
+  RAPOR DÖKÜMLERİ (raporlar/rapor-dokumu.tsx). Rapor penceresinde kart
+  yüksekliği sabit değil: kaydırmayı pencere gövdesi yapıyor, tablo
+  kendi kaydırma kutusunu açmıyor (başlık pencere gövdesine yapışıyor).
+  Kimlik sütunu 260 px: iş adı + müşteri · durum · öncelik alt satırı
+  180 px'te dört satıra kırılıyordu. Açıklama eski caption'ın yerinde.
+  Baskıda dişli ve telefon kartı yok — kâğıtta tıklanacak bir şey yok.
+*/
+.rapor-dokum { overflow: visible; }
+.rapor-sayfa .rapor-dokum .crm-data-table tbody td:first-child { min-width: 260px; }
+.rapor-dokum .crm-data-table caption.rapor-dokum-aciklama {
+  caption-side: top;
+  padding: 0 var(--sp-1) var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+.rapor-dokum .crm-data-table td.crm-col-amount .rapor-bekleme { margin-left: auto; }
+@media print {
+  .rapor-dokum .crm-data-table .crm-table-actions,
+  .rapor-dokum .crm-data-table thead th:last-child,
+  .rapor-dokum .crm-data-table .sutun-sirala-ok,
+  .rapor-dokum .crm-data-table .sutun-tutamac { display: none; }
+}
+/* Telefonda döküm satırı Finans/CRM listesindeki kartla aynı: düz satır,
+   üst çizgi, sola yaslı. Pencerede main.talepler bağlamı olmadığı için
+   genel telefon tablosu kuralları (her satır ayrı yuvarlak kutu, hücreler
+   "etiket … değer" sağa yaslı) devreye giriyordu. */
+@media (max-width: 760px) {
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr:has(> td.mobil-satir) { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr > td.mobil-satir,
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table tbody tr > td.mobil-satir .ms-baslik { padding: 0; text-align: left; }
+  .os-root .rapor-sayfa .rapor-dokum .crm-data-table caption.rapor-dokum-aciklama { display: block; }
+}
+
+/*
+  GENEL BAKIŞ KÜÇÜK TABLOSU (fn/liste/ozet-tablosu.tsx). Kartın içinde
+  altı satır: kaydırma alanı ya da yapışkan başlık gerekmiyor, tablo
+  kartın genişliğinde. Müşteri hücresi kalan genişliği alır; tarih tek
+  satırda kalır (eskiden "19 Ara" iki satıra kırılıyordu).
+*/
+.fn-ozet-tablo { overflow: visible; }
+.fn-ozet-tablo .crm-data-table { width: 100%; }
+.fn-ozet-tablo .crm-data-table :is(th, td)[data-sutun="vade"],
+.fn-ozet-tablo .crm-data-table :is(th, td)[data-sutun="tarih"],
+.fn-ozet-tablo .crm-data-table td[data-label="Vade"],
+.fn-ozet-tablo .crm-data-table td[data-label="Tarih"] { white-space: nowrap; width: 1%; }
+/* Kartın genişliği sabit (iki sütunlu ızgara). Eskiden uzun bir kalem
+   adı ("Ek hizmet · Ek tablo ve grafik düzenleme") tabloyu kartın 21px
+   dışına taşırıyor, dişli sütunu kesiliyordu (1440'ta ölçüldü). Müşteri
+   hücresi kalan genişliği alır ve taşanı üç noktayla keser
+   (max-width:0 + width:100%: otomatik tablo düzeninde esneyen sütun). */
+@media (min-width: 761px) {
+  .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] { width: 100%; max-width: 0; min-width: 0; }
+  /* Esneyen sütun Müşteri; ötekiler içerikleri kadar ve tek satır
+     (yoksa "Banka havalesi / EFT" iki satıra kırılıp satırı 66px yapıyordu). */
+  .fn-ozet-tablo .crm-data-table td:not([data-label="Müşteri"]) { white-space: nowrap; }
+  .fn-ozet-tablo .crm-data-table td[data-label="Müşteri"] :is(.crm-table-title, .crm-table-sub) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Ortak kural td.crm-table-actions'a display:flex veriyor; hücre tablo
+     düzeninden çıkıyor, %100 genişlikli tabloda sütun içeriğinden geniş
+     kalınca satır çizgisi dişliden önce bitiyordu. Burada gerçek hücre. */
+  .fn-ozet-tablo .crm-data-table td.crm-table-actions { display: table-cell; width: 1%; white-space: nowrap; text-align: right; }
+}
+
+/* Kısa listede (tamamı yüklü, ≤10 satır) "N kayıt · listenin sonu" satırı
+   gizli: toplam şeridi aynı sayıyı zaten yazıyor ve o satır toplamı son
+   kayıttan 33px aşağı itiyordu (09.12.2026 aday kabulü). Uzun listede
+   gözcü satırı yerinde: kaydırdıkça yüklemenin durumu orada. */
+.os-root .talep-tablo.fn-ortak-tablo[data-kisa] tbody tr.sonsuz-gozcu{display:none}
+/* Kur okunamadığında listenin üstündeki not (17.12.2026). */
+.fn-liste .fn-kur-uyari { margin: 0 0 8px; color: var(--muted); font-size: 12px; }

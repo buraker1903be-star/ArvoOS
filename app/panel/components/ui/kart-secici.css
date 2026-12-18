@@ -1,0 +1,19 @@
+/*
+  KART / GÖRÜNÜM SEÇİCİ DÜĞMESİ (ortak). Ana ekran ve genel bakışların
+  görünüm seçicisi (os/gorunum-secici.tsx). İş detayının telefon kart
+  seçicisi de (07–08.12.2026) bu düğmeyi kullanıyordu; o seçici kaldırıldı,
+  telefonda kartlar artık alt alta.
+  Eskiden (25.11–07.12.2026) bu kurallar dashboard.css'teydi; iş detayı
+  için kopyalamak iki yerde ayrı ayrı sapan bir düğme demekti.
+
+  Şeridin GÖRÜNÜRLÜĞÜ her sayfanın kendi dosyasında (dashboard.css,
+  detail.css); burada yalnızca biçim. Köşe ortak kontrol değişkeninden
+  (müşteri paneli 4 px); kurucu konsolunda değişken yok, hap biçimi kalır.
+*/
+.dash-gorunum-sec button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--ctl-h-sm);padding:0 12px;
+  border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,var(--r-pill));background:var(--os5-kontrol-zemin,var(--surface));
+  color:var(--ink-soft);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap;cursor:pointer;
+}
+.dash-gorunum-sec button[aria-pressed="true"]{border-color:transparent;background:var(--primary);color:var(--primary-on);font-weight:var(--fw-semibold)}
+.dash-gorunum-sec button:focus-visible{outline:none;box-shadow:var(--os5-odak-halka,0 0 0 2px var(--primary))}

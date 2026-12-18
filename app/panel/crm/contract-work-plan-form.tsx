@@ -16,8 +16,19 @@ function SubmitButton() {
 }
 
 /** İmza öncesi sözleşmeye ara teslim takvimi yazar (madde 4'te gösterilir). */
-export function ContractWorkPlanForm({ contractId, initial }: { contractId: string; initial: WorkPlanItem[] }) {
+export function ContractWorkPlanForm({ contractId, initial, bolumIcinde = false }: { contractId: string; initial: WorkPlanItem[]; bolumIcinde?: boolean }) {
   const [state, formAction] = useActionState(updateContractWorkPlan, initialState);
+  /* Detay bölüm çekmecesinde yalnızca düzenleyici (form ve kaydet BolumCekmecesi'nde; kayıt sozlesmeBolumunuKaydet). */
+  if (bolumIcinde) {
+    return (
+      <>
+        <p className="wide kayit-formu-not">
+          Ara teslimleri ve tarihlerini yazın. Takvim sözleşmenin “Hizmet Süresi, Teslim ve Termin” maddesinde tablo olarak yer alır; müşteri imzayla birlikte onaylar ve takip sayfasında görür.
+        </p>
+        <WorkPlanEditor initial={initial} />
+      </>
+    );
+  }
   return (
     <form className="panel-form kayit-formu" action={formAction}>
       <input type="hidden" name="contract_id" value={contractId} />

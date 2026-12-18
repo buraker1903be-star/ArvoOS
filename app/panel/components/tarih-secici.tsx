@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { todayInIstanbul } from "@/lib/istanbul-date";
-import { AY_KISA, AYLAR, aralikta, ayEkle, ayIzgarasi, GUN_KISA, GUNLER, gunEkle, gunMu, goreliAd, haftaGunu, kutuYazisi, parcala, uzunYazi, yaziMaskesi, yaziyiCoz } from "@/lib/takvim";
+import { AY_KISA, AYLAR, aralikta, ayEkle, ayIzgarasi, GUN_KISA, gunEkle, gunMu, haftaGunu, kutuYazisi, parcala, uzunYazi, yaziMaskesi, yaziyiCoz } from "@/lib/takvim";
 import "./tarih-secici.css";
 
 /*
@@ -14,7 +14,10 @@ import "./tarih-secici.css";
   Chrome'da küçük gri bir takvim, Safari'de başka bir düzen, Windows'ta
   ABD sırasıyla ay/gün; ayı ve yılı değiştirmek ok tuşuyla tek tek
   ilerlemek demekti. Burada:
-   - kutu "gg.aa.yyyy" yazılabilir (noktalar kendiliğinden), yanında gün adı;
+   - kutu "gg.aa.yyyy" yazılabilir (noktalar kendiliğinden); kutuda
+     yalnızca tarih var (09.12.2026; eskiden yanında "Bugün"/gün adı
+     yazıyordu, dar kutuda tarihin üstüne biniyordu — gün adı takvimin
+     alt satırında);
    - takvim Türkçe, pazartesi başlar, ay ve yıl ızgarasına geçilebilir;
    - bugün halkalı, seçili dolu, aralık dışı (min/max) günler kapalı;
    - kısayollar: Bugün, Yarın, 1 hafta, 1 ay; zorunlu değilse Temizle;
@@ -87,7 +90,8 @@ export function TarihSecici(props: Props) {
   const takvimRef = useRef<HTMLDivElement>(null);
   const takvimId = useId();
   const istemci = useSyncExternalStore(bos, () => true, () => false);
-  const hedef = istemci ? (document.querySelector(".panel-root") ?? document.body) : null;
+  // Panel dışında kullanan sayfa (aday formu) kökünü .tsc-kapsam ile işaretler; takvimin kuralları orada geçerli.
+  const hedef = istemci ? (document.querySelector(".panel-root, .tsc-kapsam") ?? document.body) : null;
 
   const sec = useCallback((yeni: string) => {
     if (yeni && !aralikta(yeni, min, max)) return;
@@ -233,7 +237,6 @@ export function TarihSecici(props: Props) {
   };
 
   const { yil, ay } = parcala(odak);
-  const goreli = deger && bugun ? goreliAd(deger, bugun) : null;
   // Yıl ızgarası bulunulan yılı ortalasın: önceki ve sonraki yıllar bir bakışta.
   const yilBasi = yil - 5;
   const kisayollar = bugun ? [
@@ -353,8 +356,12 @@ export function TarihSecici(props: Props) {
           else if (olay.key === "Enter" && acik) { olay.preventDefault(); kapat(); }
         }}
       />
-      {deger ? <span className="tsc-ek" aria-hidden="true">{goreli ?? GUNLER[haftaGunu(deger)]}</span> : null}
-      <button type="button" className="tsc-dugme" tabIndex={-1} disabled={disabled} aria-label="Takvimi aç" onClick={() => (acik ? kapat() : ac())}>
+      {/* Esc burada da (08.12.2026): takvim bu düğmeye tıklanarak açılınca
+          odak düğmede kalıyor ve Esc ne takvime ne kutuya uğruyordu;
+          çevredeki pencere (görev termin paneli, PanelDrawer) kendini
+          kapatıyor, takvim açık kalıyordu. */}
+      <button type="button" className="tsc-dugme" tabIndex={-1} disabled={disabled} aria-label="Takvimi aç" onClick={() => (acik ? kapat() : ac())}
+        onKeyDown={(olay) => { if (olay.key === "Escape" && acik) { olay.preventDefault(); kapat(); } }}>
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
       </button>
       {/* Formun asıl alanı: ad, değer, required/min/max ve change olayı burada (bkz. yukarı). */}

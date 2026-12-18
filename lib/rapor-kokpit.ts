@@ -1,8 +1,10 @@
+import { imzaDonemde } from "@/lib/imza-olcutu";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { money, percent } from "@/lib/rapor-bicim";
 import { kazanildi, nitelikliAday, temasKuruldu } from "@/lib/talep-asamalari";
 import type { SeriNoktasi } from "@/lib/rapor-seri";
+import { kazanimTarihleri } from "@/lib/rapor-crm";
 
 /*
   YÖNETİCİ KOKPİTİ — KARAR (RPR-00).
@@ -45,7 +47,8 @@ const IMZALI = ["signed", "completed"];
  */
 export function kokpitImzaliSozlesmeler(sozlesmeler: readonly KokpitSozlesmesi[], donem: Donem) {
   const aralikta = aralikYuklemi(donem);
-  return sozlesmeler.filter((row) => IMZALI.includes(row.status) && aralikta(row.signed_at ?? row.created_at));
+  /* YALNIZ imza tarihiyle (lib/imza-olcutu, 10.12.2026); eskiden boşsa created_at'e düşüyordu. */
+  return sozlesmeler.filter((row) => IMZALI.includes(row.status) && imzaDonemde(row, aralikta));
 }
 
 export function kokpitModeli({
@@ -57,6 +60,8 @@ export function kokpitModeli({
   costItems,
   accountEntries,
   sozlesmeMaliyetleri,
+  kazanimAni: verilenKazanim,
+  kayipAni = new Map(),
 }: {
   donem: Donem;
   opportunities: readonly KokpitTalebi[];
@@ -67,6 +72,10 @@ export function kokpitModeli({
   accountEntries: readonly KokpitHareketi[];
   /** İmzalı sözleşmelerin maliyet kalemleri (kalem tarihinden bağımsız). */
   sozlesmeMaliyetleri: readonly { contract_id: string; amount: number }[];
+  /** Talep → kazanım anı (ilk imzalı sözleşmenin signed_at'i, RPR-02 `kazanimTarihleri`). Verilmezse sözleşmelerden kurulur. */
+  kazanimAni?: ReadonlyMap<string, string>;
+  /** Talep → doğrulanmış kayıp anı (müşterinin son reddi, RPR-02 `kayipTarihleri`). Verilmeyen kayıp tarihsiz sayılır. */
+  kayipAni?: ReadonlyMap<string, string>;
 }) {
   const inRange = aralikYuklemi(donem);
   const [sonYil, sonAy] = donem.endKey.split("-").map(Number);
@@ -92,15 +101,33 @@ export function kokpitModeli({
   */
   const reached = incoming.filter((row) => temasKuruldu(row.stage));
   const qualified = incoming.filter((row) => nitelikliAday(row.stage));
-  const signedContracts = contracts.filter((row) => ["signed","completed"].includes(row.status) && inRange(row.signed_at ?? row.created_at));
+  const signedContracts = contracts.filter((row) => imzaDonemde(row, inRange));
   const signedOpportunityIds = new Set(signedContracts.map((row) => row.opportunity_id).filter((value): value is string => Boolean(value)));
   /* KAZANILMA da eşlemeden: akademik kurumda kazanılan talep "won"
      değil `work_opened` / `expert_assigned` / `delivery` /
      `completed` oluyor. `stage === "won"` o kurumlarda hiç
      eşleşmiyordu; satış sayısı yalnızca imzalı sözleşmeden
      geliyordu ve sözleşmesiz kazanılmış talep görünmüyordu. */
-  const wonOpportunities = opportunities.filter((row) => kazanildi(row.stage) && inRange(row.updated_at));
-  const saleOpportunityIds = new Set([...wonOpportunities.map((row) => row.id), ...signedOpportunityIds]);
+  /*
+    KAZANIM VE KAYIP OLAY TARİHİYLE (10.12.2026, son kabul turu; RPR-02 ile
+    aynı kural, lib/rapor-crm GEÇİŞ TARİHLERİ). Eskiden ikisi de talebin
+    `updated_at`'ine bakıyordu: kazanılmış talebin notu ya da cari adı
+    sonradan düzenlenince kazanım ve kayıp düzenlemenin ayına kayıyordu.
+    Kazanım = ilk imzalı sözleşmenin imza tarihi; kayıp = müşterinin son
+    reddi. Tarihi doğrulanamayan kazanım/kayıp hiçbir döneme yazılmıyor,
+    "dönemde olmuş olabilir" olanlar ayrıca sayılıyor.
+  */
+  const kazanimAni = verilenKazanim ?? kazanimTarihleri(contracts);
+  const olasiDonemde = (row: KokpitTalebi) => gunAnahtari(row.created_at) <= donem.endKey && gunAnahtari(row.updated_at) >= donem.startKey;
+  const wonOpportunities = opportunities.filter((row) => { const an = kazanimAni.get(row.id); return kazanildi(row.stage) && an !== undefined && inRange(an); });
+  const kazanimTarihsiz = opportunities.filter((row) => kazanildi(row.stage) && !kazanimAni.has(row.id) && olasiDonemde(row)).length;
+  /* Dönemde sözleşme imzalayan ama ilk kazanımı daha önce olan talep (dönemsel/tekrar sözleşme): satış tutarına girer, kazanım sayısına girmez. */
+  const tekrarImzaTalep = [...signedOpportunityIds].filter((id) => { const an = kazanimAni.get(id); return an !== undefined && !inRange(an); }).length;
+  /* Dönem kazanımı = kazanım anı dönemde olan talepler. Eskiden dönemde
+     sözleşme imzalayan her talep de katılıyordu: ilk kazanımı 2025'te olan
+     dönemsel müşterinin Aralık sözleşmesi Aralık "satışa dönen" sayısını
+     büyütüyordu (Bu Ay 3; ilk imza tarihine göre 2, CRM aylık serisiyle aynı). */
+  const saleOpportunityIds = new Set(wonOpportunities.map((row) => row.id));
   const sales = saleOpportunityIds.size;
   const salesValue = signedContracts.length ? signedContracts.reduce((sum, row) => sum + Number(row.amount), 0) : wonOpportunities.reduce((sum, row) => sum + Number(row.estimated_value), 0);
   /*
@@ -146,7 +173,8 @@ export function kokpitModeli({
   const operatingExpense=paidTransactions.filter(row=>row.transaction_type==="expense"&&row.category!=="Hizmet maliyeti").reduce((sum,row)=>sum+Number(row.amount),0);
   const realizedProfit=collections-paidJobCost-operatingExpense;
   const realizedMargin=collections?realizedProfit/collections*100:0;
-  const lost = opportunities.filter((row) => row.stage === "lost" && inRange(row.updated_at));
+  const lost = opportunities.filter((row) => { const an = kayipAni.get(row.id); return row.stage === "lost" && an !== undefined && inRange(an); });
+  const kayipTarihsiz = opportunities.filter((row) => row.stage === "lost" && !kayipAni.has(row.id) && olasiDonemde(row)).length;
   const referralLeads = incoming.filter((row) => (row.source ?? "").toLocaleLowerCase("tr-TR").includes("referans"));
   const referralSales = referralLeads.filter((row) => saleOpportunityIds.has(row.id)).length;
 
@@ -155,10 +183,17 @@ export function kokpitModeli({
   const lostReasons = [...lostReasonMap.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
   const maxLostReason = Math.max(1, ...lostReasons.map((row) => row.count));
   const funnel = [
-    { label: "Gelen lead", value: incoming.length, detail: "Yeni müşteri adayı" },
-    { label: "Ulaşılan", value: reached.length, detail: incoming.length ? `${percent((reached.length / incoming.length) * 100)} erişim` : "—" },
-    { label: "Nitelikli lead", value: qualified.length, detail: reached.length ? `${percent((qualified.length / reached.length) * 100)} nitelikli` : "—" },
-    { label: "Teklif", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
+    { label: "Yeni talep", value: incoming.length, detail: "Yeni müşteri adayı" },
+    { label: "Temas kurulan", value: reached.length, detail: incoming.length ? `${percent((reached.length / incoming.length) * 100)} erişim` : "—" },
+    { label: "Nitelikli aday", value: qualified.length, detail: reached.length ? `${percent((qualified.length / reached.length) * 100)} nitelikli` : "—" },
+    /* BASAMAK ADLARI CRM RAPORUYLA AYNI (10.12.2026, etiket denetimi): ilk üç
+       basamak CRM hunisindeki "Yeni talep · Temas kurulan · Nitelikli aday" ile
+       aynı yüklemlerden; eskiden burada "Gelen lead · Ulaşılan · Nitelikli lead"
+       diye başka adlarla anılıyordu. Son iki basamak FARKLI ölçüt ve adları
+       farkı söylüyor: "Teklif kaydı olan" teklif KAYDINA bakar (CRM'deki
+       "Teklif aşamasında" talebin AŞAMASINA); "Satışa dönen" imzalı sözleşmeyi
+       de sayar (CRM'deki "Kazanılan" yalnızca aşamayı). */
+    { label: "Teklif kaydı olan", value: huniTeklif.length, detail: qualified.length ? `${percent((huniTeklif.length / qualified.length) * 100)} teklif` : "—" },
     { label: "Satışa dönen", value: huniSatis.length, detail: reached.length ? `${percent(conversion)} dönüşüm` : "—" },
   ];
   const maxFunnel = Math.max(1, ...funnel.map((row) => row.value));
@@ -166,7 +201,8 @@ export function kokpitModeli({
   const weakestStep = [...transitionRates].sort((a, b) => a.rate - b.rate)[0];
   const months = Array.from({ length: 6 }, (_, index) => { const ayKey = monthStartKey(sonYil, sonAy - (5 - index)).slice(0, 7); return { key: ayKey, label: AYLAR[Number(ayKey.slice(5, 7)) - 1], leads: 0, sales: 0 }; });
   for (const row of opportunities) { const bucket = months.find((month) => month.key === gunAnahtari(row.created_at).slice(0, 7)); if (bucket) bucket.leads += 1; }
-  for (const row of opportunities.filter((item) => kazanildi(item.stage))) { const bucket = months.find((month) => month.key === gunAnahtari(row.updated_at).slice(0, 7)); if (bucket) bucket.sales += 1; }
+  /* Aylık kazanım ilk imza ayına göre (eskiden updated_at ayı). */
+  for (const row of opportunities.filter((item) => kazanildi(item.stage))) { const an = kazanimAni.get(row.id); const bucket = an ? months.find((month) => month.key === gunAnahtari(an).slice(0, 7)) : undefined; if (bucket) bucket.sales += 1; }
   const maxTrend = Math.max(1, ...months.map((row) => row.leads));
   /* Kart grafikleri için aylık seriler (yukarıdaki months dilimleriyle).
      Satış imzalı sözleşmeden (imza tarihi), maliyet kalem tarihinden,
@@ -178,8 +214,9 @@ export function kokpitModeli({
     });
   const adet = (n: number) => String(n);
   const leadSerisi = aylikSeri(opportunities.map((o) => ({ tarih: o.created_at, tutar: 1 })), adet);
-  const imzaliTumu = contracts.filter((c) => ["signed", "completed"].includes(c.status));
-  const satisSerisi = aylikSeri(imzaliTumu.map((c) => ({ tarih: c.signed_at ?? c.created_at, tutar: 1 })), adet);
+  /* Aylık satış serisi de yalnız imza tarihli sözleşmelerden (imza tarihi eksik olan hiçbir aya yazılmaz). */
+  const imzaliTumu = contracts.filter((c) => ["signed", "completed"].includes(c.status) && c.signed_at);
+  const satisSerisi = aylikSeri(imzaliTumu.map((c) => ({ tarih: c.signed_at, tutar: 1 })), adet);
   const maliyetSerisi = aylikSeri(costItems.map((c) => ({ tarih: c.cost_date, tutar: Number(c.amount) })), money);
   const tahsilatSerisi = aylikSeri(accountEntries.filter((e) => e.entry_type === "credit").map((e) => ({ tarih: e.transaction_date, tutar: Number(e.amount) })), money);
   return {
@@ -187,7 +224,7 @@ export function kokpitModeli({
     sales, salesValue, huniTeklif, huniSatis, conversion, averageSale,
     contractedCost, grossProfit, grossMargin,
     collections, paidJobCost, operatingExpense, realizedProfit, realizedMargin,
-    lost, lostReasons, maxLostReason,
+    lost, lostReasons, maxLostReason, kayipTarihsiz, kazanimTarihsiz, tekrarImzaTalep,
     funnel, maxFunnel, transitionRates, weakestStep,
     months, maxTrend, leadSerisi, satisSerisi, maliyetSerisi, tahsilatSerisi,
     referralLeads, referralSales,

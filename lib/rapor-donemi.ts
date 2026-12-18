@@ -53,6 +53,10 @@ export function donemCoz(range?: string, customStart?: string, customEnd?: strin
   return { startKey: monthStartKey(yil, ay), endKey: ayinSonGunu(yil, ay), key: "bu_ay" };
 }
 
+/** Dönem hapı (Yönetici Kokpiti): hazır dönemde tarih aralığı da yazılır ("Bu ay · 01.12.2026 – 31.12.2026"); özel aralığın etiketi zaten tarihtir. */
+export const donemAraligiYazisi = (etiket: string, d: Donem) =>
+  d.key === "ozel" ? etiket : `${etiket} · ${gunYazisi(d.startKey)} – ${gunYazisi(d.endKey)}`;
+
 /** Başlıkta ve yazdırma künyesinde görünen dönem adı. */
 export const donemEtiketi = ({ startKey, endKey, key }: Donem) =>
   key === "bu_ay" ? "Bu ay"
@@ -71,3 +75,7 @@ export const aralikYuklemi = ({ startKey, endKey }: Donem) => (deger: string | n
   const gun = gunAnahtari(deger);
   return gun >= startKey && gun <= endKey;
 };
+
+const AY_TAM_ADI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+/** "2026-07" → "Temmuz 2026". Grafiklerin kapsadığı ayları yazmak için (RPR-01, RPR-02). */
+export const ayYazisi = (ay: string) => `${AY_TAM_ADI[Number(ay.slice(5, 7)) - 1]} ${ay.slice(0, 4)}`;

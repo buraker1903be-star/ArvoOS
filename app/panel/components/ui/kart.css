@@ -1,0 +1,24 @@
+/*
+  PANEL KARTI — başlıklı (Kart bileşeni, kart.tsx). 15.12.2026'ya kadar
+  yalnızca operasyon iş detayının CSS'indeydi (operations/[id]/detail.css);
+  Müşteri Takip Portalı'nın dört kartı da aynı kartı kullandığı için buraya
+  alındı. Zemin, kenarlık ve gölge .panel-card'dan; burada iç boşluk, köşe
+  ve başlık satırı.
+*/
+.opd-kart5{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;padding:var(--sp-4) var(--sp-5);border-radius:var(--os5-r-kart)}
+.opd-kart5-bas{display:flex;align-items:center;gap:10px;min-height:32px}
+.opd-kart5-bas h2{margin:0;color:var(--ink);font-size:16px;font-weight:var(--fw-semibold)}
+.opd-kart5-simge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--os5-yuzey-duz);color:var(--ink-soft)}
+.opd-kart5-eylem{display:flex;align-items:center;gap:8px;margin-left:auto}
+/*
+  KARTI AÇAN DÜĞME (07.12.2026): başlığın sağında, ikonlu standart ikincil
+  düğme (dugme-standardi.css'in .panel-secondary'si; burada yalnız boy ve
+  rozet). Eskiden kartın altında tam genişlikli hap (.opd-kanallar5).
+  Okunmamış rozeti düğmenin sağ üst köşesinde.
+*/
+.panel-root .opd-kart5-bas .opd-kart5-ac{position:relative;gap:6px;min-height:32px;height:32px;padding:0 12px;font-size:13px;white-space:nowrap}
+.opd-kart5-ac svg{flex:none;color:var(--muted)}
+.opd-kart5-ac .panel-modal-trigger-rozet{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;background:var(--danger);color:var(--n-0);font-size:11px;font-style:normal}
+@media (max-width:760px){
+  .panel-root .opd-kart5-bas .opd-kart5-ac{min-height:40px;height:40px}
+}

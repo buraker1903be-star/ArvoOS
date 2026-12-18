@@ -57,7 +57,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     ...(yonetim ? { shortcuts: YONETIM_KISAYOLLARI } : {}),
     lang: "tr",
     dir: "ltr",
-    start_url: "/panel",
+    // Panelim: kurum panelinde açılış kişinin başlangıç sayfası (konsolda değil).
+    start_url: yonetim ? "/panel" : "/panel/baslangic",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     background_color: "#f2f2f7",

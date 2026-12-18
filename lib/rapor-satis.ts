@@ -1,5 +1,6 @@
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import type { Hucre } from "@/lib/xlsx";
+import { imzaDonemde, imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { etkinTeklifDurumu } from "@/lib/teklif-durumu";
 import { gruplamaAnahtari } from "@/lib/metin-anahtari";
 import { monthStartKey } from "@/lib/istanbul-date";
@@ -86,6 +87,8 @@ export type SatisModeli = {
   enBuyuk: BuyukSatis[];
   /** Talebi okunamayan/atanmamış satış var mı — kırılımın altına not. */
   atanmamisAdet: number;
+  /** İmza tarihi eksik imzalı sözleşmeler (toplamların DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
 };
 
 /*
@@ -123,12 +126,13 @@ export function satisModeli({
 }): SatisModeli {
   const aralikta = aralikYuklemi(donem);
   /*
-    SATIŞ GÜNÜ `signed_at`; yoksa `created_at`. Durumu "signed" olup
-    imza anı boş kalmış kayıt (eski veri, elle işaretleme) hiçbir aya
-    düşmezse satış toplamdan sessizce eksilirdi.
+    SATIŞ GÜNÜ YALNIZ `signed_at` (lib/imza-olcutu, ortak kural). Eskiden imza
+    tarihi boşsa `created_at` kullanılıyordu: imzalandığı ay bilinmeyen
+    sözleşme oluşturulduğu aya satış diye yazılıyordu. Artık hiçbir aya
+    yazılmıyor, "İmza tarihi eksik" olarak ayrı gösteriliyor.
   */
-  const satisGunu = (s: SatisSozlesmesi) => gunAnahtari(s.signed_at ?? s.created_at);
-  const satislar = sozlesmeler.filter((s) => SATIS_DURUMU.has(s.status) && aralikta(s.signed_at ?? s.created_at));
+  const satisGunu = (s: SatisSozlesmesi) => gunAnahtari(s.signed_at as string);
+  const satislar = sozlesmeler.filter((s) => SATIS_DURUMU.has(s.status) && imzaDonemde(s, aralikta));
 
   const toplam = satislar.reduce((t, s) => t + Number(s.amount), 0);
   const adet = satislar.length;
@@ -182,7 +186,7 @@ export function satisModeli({
      değişmiyor, yalnızca bitiş ayına göre kayıyor. O yüzden aralık
      süzgeci değil ay eşlemesi kullanılıyor. */
   for (const s of sozlesmeler) {
-    if (!SATIS_DURUMU.has(s.status)) continue;
+    if (!SATIS_DURUMU.has(s.status) || !s.signed_at) continue;
     const satir = aylar.get(satisGunu(s).slice(0, 7));
     if (!satir) continue;
     satir.tutar += Number(s.amount);
@@ -216,8 +220,13 @@ export function satisModeli({
     });
   }
 
+  /* EŞİTLİK BOZUCU (09.12.2026): Eskiden yalnızca tutara göre
+     sıralanıyordu; 10. ve 11. sözleşme aynı tutardaysa hangisinin
+     listeye girdiği veritabanının satır sırasına kalıyordu. Ekran ve
+     Excel ayrı isteklerde aynı işlevi çağırdığı için ikisi farklı
+     sözleşmeyi gösterebiliyordu. Kimlik son söz: sıra her istekte aynı. */
   const enBuyuk: BuyukSatis[] = [...satislar]
-    .sort((a, b) => Number(b.amount) - Number(a.amount))
+    .sort((a, b) => Number(b.amount) - Number(a.amount) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 10)
     .map((s) => ({
       id: s.id,
@@ -275,22 +284,24 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       */
       satirlar: [
         ["Dönem", donemEtiket],
-        ["Satış tutarı (imzalanan sözleşme)", para(model.toplam)],
-        ["Satış adedi", { deger: model.adet, bicim: "sayi" as const }],
-        ["Ortalama sözleşme", para(model.ortalama)],
-        ["Verilen teklif (süreç)", { deger: model.teklifAdet, bicim: "sayi" as const }],
-        ["Verilen teklif tutarı", para(model.teklifTutari)],
+        /* Adlar ekrandaki kartlarla aynı (10.12.2026 etiket denetimi). Hepsi TRY; döviz "Döviz" sekmesinde. */
+        ["İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)", para(model.toplam)],
+        ["İmzalanan sözleşme adedi (dönemde imzalanan, TRY)", { deger: model.adet, bicim: "sayi" as const }],
+        ["Sözleşme başına ortalama tutar (TRY)", para(model.ortalama)],
+        ...imzaEksikSatirlari(model.imzaEksik),
+        ["Gönderilen teklif (dönemde, revizyonlar tek, TRY)", { deger: model.teklifAdet, bicim: "sayi" as const }],
+        ["Gönderilen teklif tutarı (TRY)", para(model.teklifTutari)],
         ["Kabul edilen teklif", { deger: model.kabulAdet, bicim: "sayi" as const }],
         /* Dönüşüm yoksa boş bırakılıyor: 0 yazmak "hiç kabul
            edilmedi" demek olurdu, oysa hiç teklif verilmemiş. */
-        ["Teklif → satış dönüşümü", { deger: oran(model.donusum), bicim: "yuzde" as const }],
+        ["Teklif kabul oranı (kabul ÷ gönderilen)", { deger: oran(model.donusum), bicim: "yuzde" as const }],
       ] as Hucre[][],
     },
     {
       ad: "Aylara göre",
       sutunlar: [
-        { baslik: "Ay", genislik: 12 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "Ay (imza tarihine göre)", genislik: 20 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
       ],
       satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, lira(a.tutar), a.adet]),
@@ -299,9 +310,9 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       ad: "Personel",
       sutunlar: [
         { baslik: "Personel", genislik: 28 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Pay", bicim: "yuzde" as const, genislik: 10 },
+        { baslik: "Tutar payı", bicim: "yuzde" as const, genislik: 12 },
       ],
       satirlar: model.personel.map((k) => [k.ad, lira(k.tutar), k.adet, oran(k.pay)]),
     },
@@ -309,9 +320,9 @@ export function satisSayfalari({ model, donemEtiket }: SatisSayfasiGirdisi) {
       ad: "Hizmet türü",
       sutunlar: [
         { baslik: "Hizmet türü", genislik: 28 },
-        { baslik: "Satış tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "İmzalanan sözleşme tutarı (TRY)", bicim: "para" as const, genislik: 26 },
         { baslik: "Adet", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Pay", bicim: "yuzde" as const, genislik: 10 },
+        { baslik: "Tutar payı", bicim: "yuzde" as const, genislik: 12 },
       ],
       satirlar: model.hizmet.map((k) => [k.ad, lira(k.tutar), k.adet, oran(k.pay)]),
     },

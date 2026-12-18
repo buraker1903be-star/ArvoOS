@@ -1,0 +1,158 @@
+[
+  {
+    "senaryo": "1440-acik",
+    "kapali": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 834,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Temsilci",
+        "Durum",
+        "Son temas"
+      ],
+      "arama": 307
+    },
+    "acik": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 530,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Durum"
+      ],
+      "arama": 194
+    },
+    "hatalar": []
+  },
+  {
+    "senaryo": "1440-koyu",
+    "kapali": {
+      "tema": "dark",
+      "yatayTasma": false,
+      "tablo": 834,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Temsilci",
+        "Durum",
+        "Son temas"
+      ],
+      "arama": 307
+    },
+    "acik": {
+      "tema": "dark",
+      "yatayTasma": false,
+      "tablo": 530,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Durum"
+      ],
+      "arama": 194
+    },
+    "hatalar": []
+  },
+  {
+    "senaryo": "1200-acik",
+    "kapali": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 910,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Temsilci",
+        "Durum"
+      ],
+      "arama": 307
+    },
+    "acik": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 350,
+      "sutunlar": [
+        "Talep konusu",
+        "Müşteri",
+        "Durum"
+      ],
+      "arama": 157
+    },
+    "hatalar": []
+  },
+  {
+    "senaryo": "tablet-1000-acik",
+    "kapali": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 909,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Temsilci",
+        "Durum",
+        "Teslim"
+      ],
+      "arama": 307
+    },
+    "acik": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 909,
+      "sutunlar": [
+        "No",
+        "Talep konusu",
+        "Müşteri",
+        "Temsilci",
+        "Durum",
+        "Teslim"
+      ],
+      "arama": 307
+    },
+    "hatalar": []
+  },
+  {
+    "senaryo": "telefon-390-acik",
+    "kapali": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 324,
+      "sutunlar": [],
+      "arama": 324
+    },
+    "acik": {
+      "tema": "light",
+      "yatayTasma": false,
+      "tablo": 324,
+      "sutunlar": [],
+      "arama": 324
+    },
+    "hatalar": []
+  },
+  {
+    "senaryo": "telefon-390-koyu",
+    "kapali": {
+      "tema": "dark",
+      "yatayTasma": false,
+      "tablo": 324,
+      "sutunlar": [],
+      "arama": 324
+    },
+    "acik": {
+      "tema": "dark",
+      "yatayTasma": false,
+      "tablo": 324,
+      "sutunlar": [],
+      "arama": 324
+    },
+    "hatalar": []
+  }
+]

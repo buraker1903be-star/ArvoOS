@@ -24,12 +24,14 @@ import path from "node:path";
 import postcss from "postcss";
 
 const PANEL_DIR = "app/panel";
-const LAYOUT = path.join(PANEL_DIR, "layout.tsx");
+/* Panelin CSS yığını 15.12.2026'dan beri panel-gorunumu.ts'te (layout ve
+   Müşteri Takip Portalı onu import ediyor); sıra oradan okunur. */
+const LAYOUT = path.join(PANEL_DIR, "panel-gorunumu.ts");
 const TOKEN_FILE = "panel-tokens.css";
 const PALETTE_PREFIXES = ["--brand-", "--accent-", "--n-"];
 const SEMANTIC_RE = /^--(bg|surface(-2|-raised)?|ink(-soft)?|muted|dim|line(-soft)?|focus|shadow-[a-z]+|r-[a-z]+|sp-\d+|fs-[a-z0-9]+|lh-[a-z]+|fw-[a-z]+|primary(-[a-z]+)?|accent(-strong|-soft|-on|-bright)?)$/;
 
-// layout.tsx'teki import sırası = gerçek cascade sırası
+// panel-gorunumu.ts'teki import sırası = gerçek cascade sırası
 const importOrder = [...fs.readFileSync(LAYOUT, "utf8").matchAll(/import\s+"\.\/([\w.-]+\.css)"/g)].map(
   (m) => path.join(PANEL_DIR, m[1]),
 );

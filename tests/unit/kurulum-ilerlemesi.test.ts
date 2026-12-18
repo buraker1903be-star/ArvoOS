@@ -49,12 +49,15 @@ describe("kurulum ilerlemesi", () => {
   });
 });
 
-describe("ana ekran kartı ortak ilerlemeyi kullanıyor", () => {
+describe("ana ekran kurulum düğmesi ortak ilerlemeyi kullanıyor", () => {
   const kaynak = readFileSync("app/panel/page.tsx", "utf8");
-  test("sayaç, çubuk ve liste aynı zorunlu listeden; isteğe bağlı ayrı bölümde", () => {
+  // 03.12.2026: ayrı kurulum ilerleme kartı ana ekrandan çıktı (AkademikMerkez
+  // Ana mockup'ı); başlıktaki "Kuruluma devam et" ilk eksik zorunlu adıma gider.
+  test("düğme ilk eksik zorunlu adıma gider; kurulum bitince görünmez", () => {
     assert.match(kaynak, /kurulumIlerlemesi\(setupSteps\)/);
-    assert.match(kaynak, /ilerleme\.zorunlu\.map/);
-    assert.match(kaynak, /ilerleme\.istegeBagli\.map/);
+    assert.match(kaynak, /ilerleme\.zorunlu\.find\(/);
+    assert.match(kaynak, /showSetup = ilerleme\.toplam > 0 && !ilerleme\.bitti/);
+    assert.match(kaynak, /kurulumHref=\{showSetup \?/);
     assert.ok(!/setupSteps\.map/.test(kaynak), "bütün adımlar tek listede numaralanmamalı");
   });
 });

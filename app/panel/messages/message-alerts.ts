@@ -88,7 +88,9 @@ export function alertIncoming({ title, body, tag }: { title: string; body: strin
     const notification = new Notification(title, { body: body.slice(0, 180), tag, icon: "/favicon.svg" });
     notification.onclick = () => {
       window.focus();
-      window.dispatchEvent(new Event("arvo:open-messages"));
+      /* Bildirime basınca o konuşma açılır; eskiden pencere son
+         bırakılan yerde açılıyordu. */
+      window.dispatchEvent(new CustomEvent("arvo:open-messages", { detail: { kanal: tag } }));
       notification.close();
     };
   } catch {

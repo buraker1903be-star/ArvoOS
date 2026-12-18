@@ -1,4 +1,5 @@
 import { TarihSecici } from "@/app/panel/components/tarih-secici";
+import { CekmeceFormEylemi } from "../components/cekmece-form-eylemi";
 import "../components/kayit-formu.css";
 import "./hr.css";
 
@@ -12,6 +13,14 @@ import "./hr.css";
   Çalışma tipi ve durum seçenek düğmeleri: dört seçenek bir bakışta
   görünsün. Yeni kayıtta durum sorulmaz — personel "Aktif" açılır,
   ayrılma ya da izin sonradan girilir.
+
+  Üç başlık (11.12.2026): Kimlik, Görev, İletişim. Satış primi (%) ve
+  Operasyon primi (%) alanları eskiden burada "Prim ve satış" başlığı
+  altındaydı; oranlar hâlâ kullanılıyor (operasyon primi tetikleyicisi,
+  eski prim kütüğü) ama kimlik bilgisi değil para ayarı olduğu için
+  profilin "Ücret ve Prim" sekmesine taşındı (PrimOranlariFormu).
+  Sunucu, alan formda yoksa oranlara DOKUNMUYOR (actions.ts →
+  oranlariOku). Panel erişimi de bu formda değil, Erişim sekmesinde.
 */
 
 export type PersonelFormVerisi = {
@@ -25,8 +34,6 @@ export type PersonelFormVerisi = {
   employment_status: string;
   email: string | null;
   phone: string | null;
-  commission_rate: number;
-  operation_commission_rate: number;
   can_receive_sales_requests: boolean;
 };
 
@@ -68,21 +75,15 @@ export function PersonelFormu({ action, departmanlar, personel }: {
         <p className="wide pf-etiket">Durum</p>
         <Secenekler ad="employment_status" secili={p.employment_status} liste={DURUM} etiket="Durum" />
       </> : null}
+      <label className="wide hr-check"><input name="can_receive_sales_requests" type="checkbox" defaultChecked={p?.can_receive_sales_requests ?? false} /><span><b>Satış talepleri atanabilir</b><small>Yeni satış talepleri bu personele atanabilir.</small></span></label>
 
       <p className="wide kayit-formu-bolum">İletişim</p>
       <label>E-posta<input name="email" type="email" defaultValue={p?.email ?? ""} placeholder="ad@kurum.com" /></label>
       <label>Telefon<input name="phone" type="tel" inputMode="tel" defaultValue={p?.phone ?? ""} placeholder="05xx xxx xx xx" /></label>
 
-      <p className="wide kayit-formu-bolum">Prim ve satış</p>
-      <label>Satış primi (%)<input name="commission_rate" type="number" min="0" max="100" step="0.01" defaultValue={p?.commission_rate ?? 0} /></label>
-      <label>Operasyon primi (%)<input name="operation_commission_rate" type="number" min="0" max="100" step="0.01" defaultValue={p?.operation_commission_rate ?? 0} /></label>
-      {p ? <p className="wide kayit-formu-not">Oran değişikliği geçmiş primleri değiştirmez: o güne kadarki tahsilatlar eski oranla hesaplanmaya devam eder.</p> : null}
-      <label className="wide hr-check"><input name="can_receive_sales_requests" type="checkbox" defaultChecked={p?.can_receive_sales_requests ?? false} /><span><b>Satış talepleri atanabilir</b><small>Yeni satış talepleri bu personele atanabilir.</small></span></label>
       {p ? null : <p className="wide kayit-formu-not">Kayıttan sonra gizlilik sözleşmesi kendiliğinden hazırlanır; panel erişimi personel sayfasından verilir.</p>}
-      <div className="wide panel-form-actions kayit-formu-eylem">
-        <p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
-        <button className="panel-primary" type="submit">{p ? "Değişiklikleri kaydet" : "Personeli kaydet"}</button>
-      </div>
+      {/* Panelin ortak çekmece eylem satırı (10.12.2026): Vazgeç + bekleme etiketli gönder; eskiden yalnızca düz kaydet düğmesi. */}
+      <CekmeceFormEylemi not={<><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</>}>{p ? "Değişiklikleri kaydet" : "Personeli kaydet"}</CekmeceFormEylemi>
     </form>
   );
 }

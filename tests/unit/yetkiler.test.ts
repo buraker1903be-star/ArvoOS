@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import path from "node:path";
-import { TUM_YETKILER, YETKI_GRUPLARI, acilabilirMi, assertYetki, etkinYetkiler, gizliModulleriHesapla, grubunYetkileri, varsayilanAcikMi, yetkiDegisikligiEngeli, yetkiTanimi } from "@/lib/yetkiler";
+import { KURUM_DUZENLEME_KISITI, TUM_YETKILER, YETKI_GRUPLARI, acilabilirMi, assertYetki, etkinYetkiler, gizliModulleriHesapla, grubunYetkileri, varsayilanAcikMi, yetkiDegisikligiEngeli, yetkiTanimi } from "@/lib/yetkiler";
 
 test("kurum sahibi hiçbir kuralla kısıtlanamaz", () => {
   // Kendi panelinden kilitlenip dışarıda kalmayı önlemek için.
@@ -26,8 +26,11 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
   const member = etkinYetkiler({ rol: "member" });
   const operasyoncu = etkinYetkiler({ rol: "operasyoncu" });
 
-  // Yönetici: her şey (owner ile aynı küme)
-  assert.equal(admin.size, TUM_YETKILER.length);
+  // Yönetici: her şey, iki istisna: kurum bilgilerini KAYDETMEK — RLS onu
+  // Kurum Sahibine ayırıyor (20261212202715) — ve Personel oturumları
+  // (16.12.2026): yeni bir izleme ekranı, varsayılan olarak yalnız Kurum
+  // Sahibinde; Yöneticiye Yetkilendirme'den verilir (aşağıdaki ayrı testler).
+  assert.deepEqual(TUM_YETKILER.filter((y) => !admin.has(y.key)).map((y) => y.key), ["hr.oturum.gor", "settings.kurum.duzenle"]);
 
   // Yönetici (sınırlı): yönetim + şeflik işleri var, silme ve kurum ayarı yok
   assert.ok(manager.has("crm.kayit.ata"));
@@ -52,8 +55,13 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
        AkademikMerkez) — kayıt silinmiyor, arşivlenmiyor: satışçının
        listesinden düşüp yöneticinin listesinde sebebiyle kalıyor ve karar
        yöneticide. Yalnızca kendisine atanmış talep (crm_talebi_birak).
+    4. Doçentlik puan hesaplayıcısı (yalnız SATIŞ personeli, 13.12.2026,
+       AkademikMerkez) — satışçı kendi talebinin adayına form bağlantısı
+       oluşturur ve ön puanı görür; hangi talep olduğunu RLS söylüyor
+       (arvo_can_access_opportunity). Uzman puanı ve kriter seti yönetimde.
   */
   assert.deepEqual([...member].sort(), [
+    "crm.docentlik.kullan",
     "crm.talep.arsivle",
     "crm.talep.birak",
     "posta.gor",
@@ -117,6 +125,28 @@ test("RLS'e bağlı yetki kısıtlanabilir ama açılamaz", () => {
     rol: "admin",
     rolKurallari: [{ capability_key: "crm.teklif.sil", allowed: false }],
   }).has("crm.teklif.sil"));
+});
+
+test("kurum bilgilerini düzenleme yalnızca Kurum Sahibinde, hiçbir role açılamaz", () => {
+  /*
+    organizations UPDATE politikası yalnızca kurumun sahibine açık
+    (20261212202715). Eskiden kayıt "settings.kurum.yonet"e bağlıydı:
+    Yönetici formu ve Kaydet'i görüyor, veritabanı satırı eliyordu.
+  */
+  assert.ok(etkinYetkiler({ rol: "owner" }).has("settings.kurum.duzenle"));
+  for (const rol of ["admin", "manager", "member", "operasyoncu"]) {
+    const yetkiler = etkinYetkiler({
+      rol,
+      rolKurallari: [{ capability_key: "settings.kurum.duzenle", allowed: true }],
+      kisiKurallari: [{ capability_key: "settings.kurum.duzenle", allowed: true }],
+    });
+    assert.ok(!yetkiler.has("settings.kurum.duzenle"), rol);
+    assert.equal(acilabilirMi(rol, "settings.kurum.duzenle"), false, rol);
+  }
+  // Yönetici kurum ekranlarını görmeye devam eder.
+  assert.ok(etkinYetkiler({ rol: "admin" }).has("settings.kurum.yonet"));
+  // Sunucu reddi ekrandaki cümleyle aynı.
+  assert.throws(() => assertYetki(etkinYetkiler({ rol: "admin" }), "settings.kurum.duzenle"), { message: KURUM_DUZENLEME_KISITI });
 });
 
 test("RLS'e bağlı olmayan yetki gevşetilebilir", () => {
@@ -232,4 +262,21 @@ test("grup kimlikleri tekil ve her yetki tam bir grupta", () => {
 test("tanınmayan grup boş dizi döner (sessizce yazmasın)", () => {
   assert.deepEqual([...grubunYetkileri("yok")], []);
   assert.deepEqual([...grubunYetkileri(null)], []);
+});
+
+test("Personel oturumları: varsayılanı yalnız Kurum Sahibi; yalnız Yöneticilere açılabilir (RLS'in okuttuğu küme)", () => {
+  // 16.12.2026. Varsayılan kapalı ama rlsBagli değil: admin/manager'a verilebilmeli.
+  for (const rol of ["admin", "manager", "member", "operasyoncu"]) assert.equal(etkinYetkiler({ rol }).has("hr.oturum.gor"), false, rol);
+  assert.equal(etkinYetkiler({ rol: "owner" }).has("hr.oturum.gor"), true);
+  const ac = [{ capability_key: "hr.oturum.gor", allowed: true }];
+  assert.equal(etkinYetkiler({ rol: "admin", rolKurallari: ac }).has("hr.oturum.gor"), true);
+  assert.equal(etkinYetkiler({ rol: "manager", kisiKurallari: ac }).has("hr.oturum.gor"), true);
+  // Satış/operasyon personeline açılsa RLS yalnız kendi satırını okuturdu: ekran "kimse girmedi" derdi.
+  assert.equal(etkinYetkiler({ rol: "member", rolKurallari: ac, kisiKurallari: ac }).has("hr.oturum.gor"), false);
+  assert.equal(etkinYetkiler({ rol: "operasyoncu", kisiKurallari: ac }).has("hr.oturum.gor"), false);
+  assert.equal(acilabilirMi("admin", "hr.oturum.gor"), true);
+  assert.equal(acilabilirMi("manager", "hr.oturum.gor"), true);
+  assert.equal(acilabilirMi("member", "hr.oturum.gor"), false);
+  // İK modülü kapalıysa verilmiş olsa da kapalı.
+  assert.equal(etkinYetkiler({ rol: "admin", rolKurallari: ac, gizliModuller: new Set(["hr"]) }).has("hr.oturum.gor"), false);
 });

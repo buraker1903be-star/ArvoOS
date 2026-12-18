@@ -57,7 +57,16 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/panel", request.url));
   }
 
-  const sonuc = await arvolabGirisBaglantisi(email);
+  /*
+    İş sayfasının ArvoLab kartından gelen "?calisma=<id>" doğrudan o
+    çalışmanın editörüne iner (14.12.2026). Yalnızca uuid kabul edilir:
+    hedef yol ArvoLab'ın giriş adresine gömülüyor, serbest metin açık
+    yönlendirme olurdu. Çalışmayı görme yetkisini ArvoLab kendi RLS'iyle
+    uygular.
+  */
+  const calisma = new URL(request.url).searchParams.get("calisma") ?? "";
+  const hedef = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(calisma) ? `/dashboard/editor/${calisma}/write` : "/dashboard";
+  const sonuc = await arvolabGirisBaglantisi(email, hedef);
   if ("hata" in sonuc) {
     await flashError(sonuc.hata);
     return NextResponse.redirect(new URL("/panel", request.url));

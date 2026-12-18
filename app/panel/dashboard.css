@@ -294,6 +294,12 @@ a.dash-setup-step:active{transform:scale(.985)}
 .dash-col-grup>h3[data-tone="danger"]{color:var(--danger)}
 .dash-col-grup>h3[data-tone="danger"]>span{background:var(--danger-soft);color:var(--danger)}
 .dash-col-not{margin:0;color:var(--muted);font-size:var(--fs-micro);line-height:1.45}
+/* Kesilmiş grubun notu ve "Tümünü gör" bağlantısı (12.12.2026, İK Genel Bakış). */
+.dash-col-kesik{margin-top:4px}
+.dash-col-tumu{color:var(--accent);font-weight:var(--fw-semibold);text-decoration:none}
+.dash-col-tumu:hover,.dash-col-tumu:focus-visible{text-decoration:underline}
+/* İçerik boyunda kartlar (ListeIzgarasi icerikBoyu): eşit boya gerilmez. */
+.dash-cols--icerik{align-items:start}
 /* Okuma hatası boş cümlesinden ayrı görünür. */
 .dash-empty--hata{color:var(--danger)}
 /* Tek ekran (1440×900 ve 1280×800 dizüstü): kart iç boşluğu ve başlık
@@ -451,13 +457,8 @@ a.dash-setup-step:active{transform:scale(.985)}
   (daha geniş/uzun pencerelerde) açıyor ve biçimi kopyalamak iki yerde
   ayrı ayrı sapan bir düğme demekti.
 */
-.dash-gorunum-sec button{
-  display:inline-flex;align-items:center;min-height:var(--ctl-h-sm);padding:0 12px;
-  border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);
-  color:var(--ink-soft);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);cursor:pointer;
-}
-.dash-gorunum-sec button[aria-pressed="true"]{border-color:transparent;background:var(--primary);color:var(--primary-on);font-weight:var(--fw-semibold)}
-.dash-gorunum-sec button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* Düğme biçimi 07.12.2026'dan beri components/ui/kart-secici.css'te
+   (iş detayı da aynı seçiciyi kullanıyor; GorunumSecici import ediyor). */
 
 @media (max-width:900px), (max-height:640px){
   .dash-gorunum-sec{display:flex;flex-wrap:wrap;gap:6px;flex:none}

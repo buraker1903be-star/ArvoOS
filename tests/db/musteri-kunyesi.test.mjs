@@ -39,6 +39,14 @@ const MIGRATIONLAR = [
      bu test, üretimde olmayan bir sign_crm_contract ile koşar ve yeşil
      kalır; npm run check:db-testleri tam bunu arıyor. */
   "20261024200803_gelir_taksite_baglandi.sql",
+  /* SON SIRADA (3): imza artık iş açmıyor (operasyona devir, 08.12.2026);
+     yukarıdaki dosya sign_crm_contract'ın işi de açan eski gövdesini geri
+     getiriyor. Henüz canlıya uygulanmadı (BEKLEYEN_MIGRATIONLAR'da da var). */
+  "20261208123741_operasyona_devir.sql",
+  /* SON SIRADA (4): Finans kayıtları (08.12.2026) taksit uzlaştırmasını
+     (arvo_reconcile_party_installments) yeniden yazıyor; eklenmezse test
+     20261024200803'teki eski gövdeyle koşar. Canlıya uygulanmadı. */
+  "20261208201407_finans_kayitlari.sql",
 ].map((ad) => path.resolve(import.meta.dirname, "../../supabase/migrations/", ad));
 
 const KURUM = "00000000-0000-4000-8000-0000000002a1";

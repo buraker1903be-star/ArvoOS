@@ -112,6 +112,68 @@ export const BEKLEYEN_MIGRATIONLAR = [
     migration'sız ölçüyor.
   */
   "20261030062700_proforma_arc_urunu.sql",
+  // 02.12.2026, CRM 2. etap: kayda bağlı hatırlatıcı (crm_appointments bağı, tetikleyici, restrictive RLS). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261202113602_crm_kayda_bagli_hatirlatici.sql",
+  "20261202144931_panel_tablo_tercihleri.sql",
+  // 07.12.2026: müşteri mesajını 5 dakikada düzenleme/silme (tetikleyici + takip işlevi). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261207095555_musteri_mesaji_duzenleme_silme.sql",
+  // 08.12.2026: İşler listesinin Öncelik/Aşama/İlerleme/Sorumlu sıralama anahtarları (görünüm + operasyon_is_suz). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208102141_is_liste_siralama_anahtarlari.sql",
+  // 08.12.2026: satıştan operasyona kontrollü devir (imza iş açmaz; devir formu + operasyona_devret). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208123741_operasyona_devir.sql",
+  // 08.12.2026: satış temsilcisi kendi sözleşmesinden açılan işi salt okunur takip eder (SELECT politikaları + arvo_is_erisim_kipleri). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208151500_satis_temsilcisi_is_takibi.sql",
+  // 08.12.2026: Finans yenilemesi (müşteri tipi/arşiv, tahsilat yöntemi ve hedef kalemi, ek hizmetin sözleşmesi, tedarikçi ödemeleri, yansıtma, finans_faturalari). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261208201407_finans_kayitlari.sql",
+  // 09.12.2026: cari hareketleri yalnız finans/rapor yetkilisi okur (RLS); CRM taksit durumu ve İK primi daraltılmış işlevlerden. Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261209035723_cari_hareket_okuma_yetkisi.sql",
+  // 10.12.2026: İK prim kuralları, onay ve hakediş aktarımı (atama geçmişi, imza anındaki temsilci, iade kaynağı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261210203332_prim_kurallari_ve_hakedis_onayi.sql",
+  // 12.12.2026: Ayarlar yönetim merkezi (Panelim kullanıcı tercihleri + değiştirilemez ayar denetim kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261212190724_ayarlar_merkezi.sql",
+  // Kurum sahibi kendi kurumsal kimlik / resmi bilgiler / alan adı alanlarını kaydeder (12.12.2026).
+  "20261212202715_kurum_sahibi_kurum_ayarlari.sql",
+  // 12.12.2026: Hizmet kataloğu (hizmete özel alanlar) + iş akışı sürümleri (yayımlanan sürüm yeni işe, zorunlu görev koruması). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261212235711_hizmet_katalogu_akis_surumleri.sql",
+  // 13.12.2026: CRM talebinin hizmeti ve özel alan yanıtları devirle işe; tek akış seçme kuralı (hizmete bağlı akış yayımlanmış sürüm ister). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213102346_hizmet_devri_akis_secimi.sql",
+  // 13.12.2026: Teklif ve sözleşme tasarımcısı (şablon taslağı → önizle → yayımla, hizmetin varsayılan şablonları, belgenin değişmez sürüm bağı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213131748_belge_sablon_tasarimcisi.sql",
+  // 13.12.2026: Satıştan operasyona soru-cevap devri (soru şablonları, sözleşmeye gönderilen sorular, takip kodundan cevap + satış/operasyon bildirimi). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213191828_musteri_soru_cevap.sql",
+  // 13.12.2026: Doçentlik ön değerlendirme (kurum ayarı, sürümlü ve doğrulanan kriter setleri, adaya özel süreli form, sunucuda ön puan, ayrı uzman puanı, belge kaydı). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261213200910_docentlik_on_degerlendirme.sql",
+  "20261213213533_docentlik_demo_ve_resmi_kaynak.sql",
+  // 14.12.2026: kriter seti onayı rol yerine açık atamaya bağlı (docentlik_kriter_uzmanlari). Canlıya UYGULANMADI.
+  "20261214060010_docentlik_kriter_onay_atamasi.sql",
+  // 14.12.2026: takip kodundan işe çözüm + müşterinin ArvoLab ara sürüm yorumu için operasyon bildirimi. Canlıya UYGULANMADI.
+  "20261214083638_arvolab_ara_surum_takip.sql",
+  // 14.12.2026: kriter kaynağı ÜAK PDF sayfasına + bendine + alıntıya bağlı (sayfa metni denetimi), bekleyen formu onaylı setle sunucuda puanlama, madde bazlı uzman hesabı ve fark açıkken kapanmayan kabul. Canlıya UYGULANMADI.
+  "20261214095849_docentlik_pdf_kaynak_ve_uzman_karsilastirma.sql",
+  // 14.12.2026: aday formunda KVKK aydınlatma metni (kurum onayı, adayın okuması, ayrı açık rıza) ve rapor numarası. Canlıya UYGULANMADI.
+  "20261214175317_docentlik_kvkk_aydinlatma_ve_rapor.sql",
+  // 14.12.2026: kriter setinde kural kural uzman incelemesi (uygun / uyuşmuyor); bütün kurallar "uygun" olmadan onay yok, kurallar değişince inceleme sıfırlanır. Canlıya UYGULANMADI.
+  "20261214201205_docentlik_kural_incelemesi.sql",
+  // 15.12.2026: takip portalı girişinin markası alan adı doğrulamasına bağlı (get_public_portal_branding) + koyu zemin için açık renk logo (logo_acik_url). Canlıya UYGULANMADI.
+  "20261215071440_portal_giris_markasi.sql",
+  // 15.12.2026: ÜAK PDF'inden personelin taslak yüklemesi (aynı PDF tek taslak), dönem PDF'te yoksa personel doğrulaması, önceki dönem setine bağ, uzmanın formdan kural düzeltmesi (yalnız o kuralın incelemesi sıfırlanır) ve desteklenmeyen kural çözülmeden onay yok. Canlıya UYGULANMADI.
+  "20261215090859_docentlik_pdf_donem_ve_surum.sql",
+  // 15.12.2026: doçentlik formu teslimde PDF'ten çıkarılmış taslak setle otomatik ön hesaplanır ('on_hesap'); uzman seti onaylayınca 'dogrulandi'ya geçer, atanmış kriter uzmanı da puanlatabilir. Canlıya UYGULANMADI.
+  "20261215103927_docentlik_otomatik_on_hesap.sql",
+  // 15.12.2026: teslim değişmeden ön hesaplamayı yenile (puanı oluşmamış 'bekleniyor' ve eski 'on_hesap' → 'on_hesap'), koruma geçişi; kural kaynakları genel.*, yayin_sart ve nitel şartları da sayar. Canlıya UYGULANMADI.
+  "20261215204959_docentlik_on_hesap_yenile.sql",
+  // 16.12.2026: müşteri portalı oturumları sekme başına (crm_portal_oturumlari); üst çubuktaki "Müşteri · N" sayacı. Okuma sözleşmeyi görebilene, yazma yalnız sunucu. Canlıya UYGULANMADI.
+  "20261216184731_portal_oturumlari.sql",
+  // İşler şeridi + Bu hafta / Onay bekleyen kartları tek taramada (performans turu 2).
+  "20261216195258_is_serit_tek_tarama.sql",
+  "20261217045048_is_asamalari_tek_denetim.sql",
+  /* Hesap güvenliği (17.12.2026): 2FA, oturumlar, kısıtlayıcı RLS, kişisel tercihler. Canlıya uygulanmadı. */
+  "20261217120000_hesap_guvenligi.sql",
+  // Doçentlik sekme sayıları + puansız tek taramada (performans turu 4, 17.12.2026). Canlıya uygulanmadı.
+  "20261217134646_docentlik_form_sayilari.sql",
+  "20261217175757_tcmb_kur_gunleri.sql",
+  // Oturum kapısı RPC + dosya deposu (17.12.2026): PostgREST ön isteği ve storage.objects kısıtlayıcı politikası. Canlıya uygulanmadı.
+  "20261217190014_oturum_kapisi_rpc_depo.sql",
 ];
 
 /*
@@ -252,6 +314,23 @@ export async function islem(db, isle) {
  * İşlem içinde rol değiştirir. "postgres" veritabanı sahibidir: istek bağlamı
  * yoktur, korumalar onu sunucu tarafı gibi görür (tohum ve doğrulama için).
  */
+/*
+  İMZADAN SONRA OPERASYONA DEVİR (08.12.2026, 20261208123741). İmza artık iş
+  açmıyor; iş, satış temsilcisi ya da yönetici devir formunu onaylayınca
+  public.operasyona_devret ile açılıyor. İşi olan sözleşme bekleyen eski
+  senaryolar imzadan sonra bunu çağırır (kurum sahibi, varsayılan form).
+*/
+export async function sozlesmeyiDevret(db, kullanici, jeton, { oncelik = "normal", sorumlu = null, not = null, yanitlar = {} } = {}) {
+  await rol(db, "postgres");
+  const { rows: [sozlesme] } = await db.query(
+    `select id from public.crm_contracts where access_token_hash = encode(extensions.digest($1, 'sha256'), 'hex')`, [jeton]);
+  await rol(db, "authenticated", kullanici);
+  const { rows: [sonuc] } = await db.query(
+    `select public.operasyona_devret($1, $2, $3, $4, $5::jsonb) as is_id`,
+    [sozlesme.id, sorumlu, oncelik, not, JSON.stringify(yanitlar)]);
+  return sonuc.is_id;
+}
+
 export async function rol(db, ad, kullaniciId = null) {
   await db.exec("reset role");
   const claims = ad === "postgres" ? "" : JSON.stringify({ sub: kullaniciId ?? "", role: ad });

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/panel/components/ui/os5-bilesenler.css";
 import {
   useEffect,
   useState,
@@ -65,9 +66,9 @@ export function NewChatSheet({
           <h3>Yeni sohbet</h3>
           <button type="button" className="msg-icon-btn" onClick={onClose} aria-label="Kapat"><Icon name="close" /></button>
         </header>
-        <div className="msg-segment" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === "direct"} className={mode === "direct" ? "is-active" : ""} onClick={() => setMode("direct")}>Kişi</button>
-          <button type="button" role="tab" aria-selected={mode === "group"} className={mode === "group" ? "is-active" : ""} onClick={() => setMode("group")}>Grup</button>
+        <div className="os5-sekme-listesi msg-segment" role="tablist" aria-label="Sohbet türü">
+          <button type="button" role="tab" aria-selected={mode === "direct"} className="os5-sekme" onClick={() => setMode("direct")}>Kişi</button>
+          <button type="button" role="tab" aria-selected={mode === "group"} className="os5-sekme" onClick={() => setMode("group")}>Grup</button>
         </div>
         {mode === "group" ? (
           <label className="msg-field">

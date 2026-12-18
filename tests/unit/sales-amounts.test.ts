@@ -54,6 +54,14 @@ test("tutar değişince plan yeni toplama göre yeniden hesaplanır", () => {
   assert.equal(toplam(yeni), 250_000);
 });
 
+test("hazır planda düzenlenmiş açıklamalar ölçeklemede korunur", () => {
+  // Eskiden hazır planlar türünden yeniden kuruluyor, çalışanın yazdığı açıklama kayboluyordu.
+  const plan = rescaleSchedule(null, 100_000, "half").map((row, i) => ({ ...row, label: i ? "Bakiye" : "Kapora" }));
+  const olcekli = rescaleSchedule(plan, 100_001, "half");
+  assert.deepEqual(olcekli.map((row) => row.label), ["Kapora", "Bakiye"]);
+  assert.deepEqual(olcekli.map((row) => row.amount), [50_000, 50_001]);
+});
+
 test("girilmiş vade tarihleri ölçeklemede korunur", () => {
   const plan = rescaleSchedule(null, 100_000, "half").map((row) => ({ ...row, due_date: "2026-05-01" }));
   const olcekli = rescaleSchedule(plan, 300_000, "half");

@@ -1,0 +1,38 @@
+/* Rapor listelerinin ekran özeti (dokum-ozeti.tsx, 10.12.2026). */
+
+/* 5'ten sonraki satırlar yalnızca EKRANDA gizli: yazdırma (PDF) listenin tamamını basar. */
+@media screen {
+  .rapor-ozet-disi { display: none !important; }
+}
+
+.rapor-tumu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted, #6b7280);
+}
+.rapor-tumu a {
+  color: var(--brand, var(--info, #2563eb));
+  font-weight: 600;
+  text-decoration: none;
+}
+.rapor-tumu a:hover { text-decoration: underline; }
+.rapor-tumu a:focus-visible { outline: 2px solid var(--brand, #2563eb); outline-offset: 2px; border-radius: 4px; }
+
+.rapor-dokum-adet {
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+  font-variant-numeric: tabular-nums;
+}
+.rapor-dokum-cekmece { display: grid; gap: 12px; }
+
+@media print {
+  .rapor-tumu { display: none; }
+}
+/* Açık bırakılmış liste çekmecesi baskıya girmez: sayfanın kendisi listenin tamamını basıyor. */
+@media print {
+  .panel-drawer-root:has(.rapor-dokum-cekmece) { display: none !important; }
+}

@@ -34,8 +34,11 @@ export async function primVerisi(supabase: SupabaseClient, orgId: string) {
     supabase.from("crm_opportunities").select("id,customer_name,assigned_employee_id").eq("organization_id", orgId),
     supabase.from("crm_contracts").select("id,contract_no,opportunity_id,party_id,amount,signed_at,created_at").eq("organization_id", orgId).in("status", ["signed", "completed"]),
     supabase.from("hr_operation_commissions").select("id,employee_id,workflow_id,contract_id,base_amount,commission_rate,commission_amount,status,accrued_at").eq("organization_id", orgId).neq("status", "cancelled"),
-    // Yalnızca gerçek ödemeler (payment) ve iadeler (adjustment borç kaydı) prim matrahıdır.
-    supabase.from("account_entries").select("id,party_id,entry_type,amount,transaction_date").eq("organization_id", orgId).or("and(entry_type.eq.credit,source_type.eq.payment),and(entry_type.eq.debit,source_type.eq.adjustment)"),
+    /* Yalnızca gerçek ödemeler (payment) ve iadeler (adjustment borç kaydı) prim matrahıdır.
+       09.12.2026: tablodan değil prim_tahsilat_hareketleri'nden (yalnız hr.prim.gor; 20261209035723).
+       Eskiden İK modülü açık her üye cari hareketleri tümüyle okuyabiliyordu; yetkisizde işlev
+       HATA verir, boş liste değil — "tahsilat yok" sanılıp prim sıfır görünmesin. */
+    supabase.rpc("prim_tahsilat_hareketleri", { p_org: orgId }),
     // Oran geçmişi okunamazsa bugünkü oranla devam edilir.
     supabase.from("hr_employee_commission_rates").select("employee_id,commission_rate,valid_from").eq("organization_id", orgId),
     supabase.from("hr_commission_payments").select("id,employee_id,amount,paid_on,method,note").eq("organization_id", orgId).order("paid_on", { ascending: false }),

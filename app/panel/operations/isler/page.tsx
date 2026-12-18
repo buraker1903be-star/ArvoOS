@@ -1,452 +1,243 @@
-// Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
-import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
-import type { CSSProperties } from "react";
-import { statusTone } from "@/lib/status-tone";
-import { formatSubject } from "@/lib/table-format";
+import { TabloBasligi } from "../../crm/tablo/tablo-basligi";
+import { TabloSutunlari } from "../../crm/tablo/tablo-sutunlari";
+import { SonsuzSatirlar } from "../../crm/tablo/sonsuz-satirlar";
+import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
+import { ListeSuzgeci } from "../../crm/liste-suzgeci";
+import { AnaSayiKartlari, type AnaSayiKarti } from "../../os/ana-sayi-kartlari";
+import { DugmeBaglanti } from "../../components/ui";
 import { formatPersonName } from "@/lib/format-name";
-import { fetchLastContacts } from "../../crm/last-contact";
-import { CustomerCell, LastContactCell, MobilSatir, RepresentativeCell } from "../../crm/table-cells";
-import { OtomatikSecim } from "../../crm/otomatik-secim";
-import { IstatistikKarti, degisimYazisi } from "../../crm/istatistik-karti";
-import { aylikDilimler, oran } from "@/lib/liste-istatistik";
-import { aramaDeseni } from "@/lib/liste-arama";
-import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
-import { redirect } from "next/navigation";
-import { simdi } from "../../os/genel-bakis";
-import { getPanelContext } from "@/lib/panel-context";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { PanelDrawer } from "../../components/panel-drawer";
-import { archiveWorkflow } from "../actions";
 import { WorkflowCreateForm } from "../workflow-create-form";
-import { OpsIcon, addDaysKey, adimIlerlemesi, dueBadge, priorityNames, priorityTones, shortDate, surenStatuses, todayIstanbul, workflowStatusNames } from "../ops-shared";
-import { BEKLEYEN_TARAF_TONLARI, beklemeOzeti, bekleyenTarafMi } from "@/lib/bekleyen-taraf";
+import { activeStatuses, workflowStatusNames } from "../ops-shared";
+import { buHaftaAraligi } from "@/lib/operasyon-termin";
+import { IsIslemleri } from "./is-islemleri";
+import { isListesiBaglami, isSatirlariGetir, listeParametreleri, LISTE_DEGISKENLERI } from "./is-listesi";
+import { isleriYukle } from "./liste-actions";
+import { IsCekmecesi } from "./is-cekmecesi";
+import { isPenceresiMi } from "./is-pencereleri";
+import { IsCekmeceYonlendirici } from "./cekmece-yonlendirici";
+import { RaporCekmecesi } from "./rapor/rapor-cekmecesi";
 import "../../crm/crm.css";
+import "../../crm/crm-liste.css";
 import "../operations.css";
 import "../../crm/kayit-detay/kayit-detay.css";
+import "./isler.css";
 import { SatirTiklama } from "@/app/panel/crm/satir-tiklama";
-import { modulGerek } from "@/lib/modul-kapisi";
 
 /*
-  İŞLER LİSTESİ (2026-10): talepler, teklifler ve sözleşmelerle aynı
-  düzen. Üstte başlık, Arşiv ve Yeni iş; altında durum şeridi (her sayı
-  süzer; geciken ve yeni mesajlı işler dahil); solda sütunlu tablo,
-  sağda istatistikler. Süzgeçler adreste: eski bağlantılar (?durum=,
-  ?termin=, ?mesaj=yeni) çalışıyor, ?sorumlu= yeni.
+  İŞLER LİSTESİ (03.12.2026, onaylı AkademikMerkez İşler mockup'ı).
 
-  Eskiden dört sayaç kutusu ve "Filtrele"/"Temizle" düğmeli ayrı bir
-  süzgeç kartı vardı. Arşivlenen işler listede görünmez
-  (/panel/operations/arsiv); istatistik için okunur.
+  Başlık ve Yeni iş · dört eşit özet kartı (Aktif işler, Bu hafta teslim,
+  Geciken işler, Onay bekleyen) · tek liste kartı: Aktif / Tamamlanan /
+  Tümü sekmeleri, iş-müşteri araması ve sorumlu süzgeci (CRM listeleriyle
+  ortak süzgeç satırı, liste-suzgeci.tsx), ORTAK TABLO (sütun başlığı
+  menüsü, sıralama, genişlik, taşıma — crm/tablo/*; tercih çalışan +
+  kurum + tablo başına, panel_tablo_tercihleri "operasyon_isler"), satır
+  sonunda dişli ve satıra sağ tık (aynı menü, crm/kayit-menusu).
+  08.12.2026: sayfa numaraları kalktı, liste kaydırdıkça yükleniyor
+  (crm/tablo/sonsuz-satirlar.tsx; süzgeç, sorgu ve satır is-listesi.tsx'te,
+  sonraki gruplar liste-actions.tsx'ten). Satır menüsünün görev, mesaj
+  ve yorum işlemleri iş detayının çekmecelerini burada açıyor
+  (is-cekmecesi.tsx, ?is=&pencere=).
+
+  KART = SÜZGEÇ = LİSTE TOPLAMI. Kartların sayısı listeyle AYNI süzgeç
+  işlevinden (operasyon_is_suz; arama ve sorumlu süzgeci dahil, RLS:
+  kullanıcının görebildiği işler) ve kartın açtığı süzgeç listede o
+  kümeyi verir:
+    Aktif işler     → durum planlandı / devam / beklemede (Aktif sekmesi)
+    Bu hafta teslim → bugünden pazara, tamamlanmamış (?termin=bu-hafta)
+    Geciken işler   → termini geçmiş, tamamlanmamış (?termin=geciken)
+    Onay bekleyen   → aktif ve en az bir görevi "kontrolde" (review) (?onay=bekleyen)
+  Termin süzgeçleri tamamlananı zaten dışarıda bırakıyor; kart süzgeci
+  seçiliyken sekme Aktif'te kalınca liste toplamı kartın sayısıdır.
+
+  Eskiden (2026-10) durum şeridi, ayrı süzgeç bağlantıları ve sağda
+  istatistik kartı vardı; tablo sabit sütunluydu. Eski adresler çalışıyor:
+  ?durum=planned|in_progress|blocked|completed|devam, ?termin=yaklasan,
+  ?mesaj=yeni, ?sira=termin (= Teslim'e göre artan).
 */
 
-const boardStatuses = ["planned", "in_progress", "blocked", "completed"] as const;
-// "devam": devam eden + beklemede (genel bakıştaki kartla aynı küme)
-const statusFilters = [...boardStatuses, "devam"] as const;
-const dueFilters = ["yaklasan", "geciken"] as const;
-type Employee = { id: string; full_name: string; job_title: string | null; user_id: string | null };
-/* Görünümün satırı: iş + adım sayıları + okunmamış mesaj + sözleşme ve
-   müşteri bilgisi, hepsi düz. Adımların kendisi listede gerekmiyordu;
-   yalnızca "kaçı tamam" gösteriliyor. */
-type IsSatiri = {
-  id: string; title: string; customer_name: string | null; description: string | null;
-  status: string; priority: string; start_date: string | null; due_date: string | null;
-  delivered_at: string | null; created_at: string; contract_id: string | null;
-  assigned_employee_id: string | null; waiting_party: string; waiting_since: string | null;
-  adim_toplam: number; adim_tamam: number; okunmamis_mesaj: number;
-  opportunity_id: string | null; invoice_id: string | null;
-  contact_phone: string | null; contact_email: string | null;
-};
+const KART_ADLARI: Record<string, string> = { "bu-hafta": "Bu hafta teslim", geciken: "Geciken işler", yaklasan: "7 gün içinde", "7-gun": "Önümüzdeki 7 gün (gecikmeyen)", onay: "Onay bekleyen" };
 
-export default async function OperationsJobsPage({ searchParams }: { searchParams: Promise<{ arama?: string; durum?: string; termin?: string; mesaj?: string; sorumlu?: string; sayfa?: string; sira?: string }> }) {
-  const parametreler = await searchParams;
-  const { arama, durum, termin, mesaj, sorumlu, sayfa, sira } = parametreler;
-  // Termin sıralaması (?sira=termin): en yakın termin en üstte.
-  const terminSirasi = sira === "termin";
-  const selectedStatus = (statusFilters as readonly string[]).includes(durum ?? "") ? durum! : "";
-  const selectedDue = (dueFilters as readonly string[]).includes(termin ?? "") ? termin! : "";
-  const onlyUnread = mesaj === "yeni";
-  const selectedOwner = (sorumlu ?? "").trim().slice(0, 80);
-  const { supabase, membership, modules, userId, izin } = await getPanelContext();
-  modulGerek(modules, "operations");
+export default async function OperationsJobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const hamParametreler = await searchParams;
+  const parametreler = listeParametreleri(hamParametreler);
+  const { arama } = parametreler;
+  const tekDeger = (ad: string) => { const d = hamParametreler[ad]; return Array.isArray(d) ? d[0] : d; };
+  const acikIs = tekDeger("is");
+  const acikPencere = tekDeger("pencere");
+
+  const b = await isListesiBaglami(parametreler);
+  const { sekme, eskiDurum, selectedDue, onayBekleyen, onlyUnread, selectedOwner, kaynakDevir, siralama, sutunKatalogu, sutunTercihi, gorunen, employees, canManage, bugun, suzgecParametreleri, sayim, terminSuz, onayIdleri } = b;
+  const { supabase, membership, izin } = b.context;
 
   /*
-    LİSTE SUNUCUDA SÜZÜLÜYOR (11.10.2026) — teklif ve sözleşme
-    listeleriyle aynı dönüşüm. Eskiden kurumun bütün işleri (arşiv
-    dahil) adımlarıyla çekiliyor, sonra sözleşme bağlantısı, müşteri
-    iletişimi, okunmamış mesaj sayısı ve ödenmiş faturalar AYRI
-    sorgularla okunup bellekte birleştiriliyordu.
-
-    operasyon_is_liste hepsini tek satırda veriyor (adım ve mesaj
-    sayıları yan sorgularla); kartın sayıları da veritabanından.
+    ŞERİT VE KART SAYILARI TEK TARAMADA (16.12.2026, performans turu 2,
+    20261216195258). Eskiden şerit (operasyon_is_serit, içeride iki
+    tarama) + "Bu hafta teslim" + "Onay bekleyen" sayımları süzgeç
+    işlevini dört kez tarıyordu. operasyon_is_serit_ozeti aynı süzgeci bir
+    kez tarar. İşlev yoksa (migration canlıya uygulanmadan önce) eski üç
+    çağrı: sayılar aynı kaynaktan, yalnızca daha yavaş.
   */
-  const sayfaNo = sayfaNumarasi(sayfa);
-  const bugun = todayIstanbul();
-  const haftaSonu = addDaysKey(bugun, 7);
-  const desen = aramaDeseni(arama ?? "");
-
-  /*
-    SÜZGEÇ TEK TANIMDA (20261013141922): iptal/arşiv hariç, arama ve
-    sorumlu süzgeci veritabanında (operasyon_is_suz). Liste bu işlevden,
-    şerit sayıları (operasyon_is_serit) AYNI işlevin üstünden tek
-    çağrıda — AGENTS.md: şerit listeyle aynı süzgeçten. Eskiden şeridin
-    her sayısı için ayrı bir sayım isteği gidiyordu (sayfa başına 7).
-  */
-  const suzgecParametreleri = { p_org: membership.organization_id, p_desen: desen, p_sorumlu: selectedOwner || null };
-  const suzulmus = () => supabase.rpc("operasyon_is_suz", suzgecParametreleri, { count: "exact" }).select("*");
-
-  /* Durum, termin ve mesaj süzgeçleri. "devam" = devam eden +
-     beklemede (genel bakıştaki kartla aynı küme). Termin süzgeçleri
-     tamamlanan işi dışarıda bırakıyor: biten işin gecikmesi yok. */
-  const digerSuzgecler = (q: ReturnType<typeof suzulmus>) => {
-    let s = q;
-    if (selectedStatus === "devam") s = s.in("status", [...surenStatuses]);
-    else if (selectedStatus) s = s.eq("status", selectedStatus);
-    if (selectedDue) {
-      s = s.neq("status", "completed").not("due_date", "is", null);
-      s = selectedDue === "geciken" ? s.lt("due_date", bugun) : s.lte("due_date", haftaSonu);
-    }
-    if (onlyUnread) s = s.gt("okunmamis_mesaj", 0);
-    return s;
+  type Serit = { tum?: number; geciken?: number; durumlar?: Record<string, number>; bu_hafta?: number; onay?: number };
+  const seritOku = async (): Promise<Serit> => {
+    const hafta = buHaftaAraligi(bugun);
+    const { data, error } = await supabase.rpc("operasyon_is_serit_ozeti", { ...suzgecParametreleri, p_bugun: bugun, p_hafta_bas: hafta.bas, p_hafta_son: hafta.son, p_onay: onayIdleri });
+    if (!error) return (data ?? {}) as Serit;
+    if (error.code !== "PGRST202" && error.code !== "42883") throw new Error("İş sayıları okunamadı: " + error.message);
+    const [{ data: seritVerisi, error: seritHatasi }, { count: haftaSayisi, error: haftaHatasi }, { count: onaySayisi, error: onaySayimHatasi }] = await Promise.all([
+      supabase.rpc("operasyon_is_serit", { ...suzgecParametreleri, p_bugun: bugun }),
+      terminSuz(sayim(), "bu-hafta"),
+      sayim().in("status", [...activeStatuses]).in("id", onayIdleri),
+    ]);
+    if (seritHatasi) throw new Error("İş sayıları okunamadı: " + seritHatasi.message);
+    if (haftaHatasi) throw new Error("Bu hafta teslim sayısı okunamadı: " + haftaHatasi.message);
+    if (onaySayimHatasi) throw new Error("Onay bekleyen iş sayısı okunamadı: " + onaySayimHatasi.message);
+    return { ...((seritVerisi ?? {}) as Serit), bu_hafta: Number(haftaSayisi ?? 0), onay: Number(onaySayisi ?? 0) };
   };
-
-  const [
-    { data, error, count: suzgecSayisi },
-    { data: employeeData, error: employeeError },
-    { data: ozetVerisi, error: ozetHatasi },
-    { data: seritVerisi, error: seritHatasi },
-  ] = await Promise.all([
-    /* Sıralama: yeni müşteri mesajı olan işler üstte (eskiden bellekte
-       sıralanıyordu, yani yalnızca o sayfanın içinde doğruydu). Termin
-       sütunundan sıralanınca en yakın (en eski) termin başta, terminsiz
-       işler sonda; sıralama sunucuda, yani bütün sayfalar boyunca doğru. */
-    (terminSirasi
-      ? digerSuzgecler(suzulmus())
-        .order("due_date", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: false })
-      : digerSuzgecler(suzulmus())
-        .order("okunmamis_mesaj", { ascending: false })
-        .order("created_at", { ascending: false }))
-      .range(sayfaAraligi(sayfaNo)[0], sayfaAraligi(sayfaNo)[1]),
-    supabase.from("hr_employees").select("id,full_name,job_title,user_id")
-      .eq("organization_id", membership.organization_id).eq("employment_status", "active").order("full_name"),
-    supabase.rpc("operasyon_is_istatistikleri", { p_organization_id: membership.organization_id }),
-    supabase.rpc("operasyon_is_serit", { ...suzgecParametreleri, p_bugun: bugun }),
+  const [ilkGrup, serit, { count: archivedCount, error: arsivHatasi }] = await Promise.all([
+    isSatirlariGetir(b, 0, true),
+    seritOku(),
+    supabase.from("operation_workflows").select("id", { count: "exact", head: true }).eq("organization_id", membership.organization_id).eq("status", "archived"),
   ]);
-  /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-  if (aralikDisiMi(error)) redirect(sayfasizAdres("/panel/operations/isler", parametreler));
-  if (error) throw new Error("İş akışları okunamadı: " + error.message);
-  if (employeeError) throw new Error("Personeller okunamadı: " + employeeError.message);
-  if (ozetHatasi) throw new Error("İş istatistikleri okunamadı: " + ozetHatasi.message);
-  if (seritHatasi) throw new Error("İş sayıları okunamadı: " + seritHatasi.message);
-  const serit = (seritVerisi ?? {}) as { tum?: number; geciken?: number; okunmamis?: number; durumlar?: Record<string, number> };
+  if (arsivHatasi) throw new Error("Arşiv sayısı okunamadı: " + arsivHatasi.message);
+  const haftaSayisi = serit.bu_hafta;
+  const onaySayisi = serit.onay;
+  const durumSayisi = (d: string) => Number(serit.durumlar?.[d] ?? 0);
   const tumSayi = Number(serit.tum ?? 0);
-  const gecikenSayisi = Number(serit.geciken ?? 0);
-  const okunmamisSayisi = Number(serit.okunmamis ?? 0);
+  const aktifSayi = activeStatuses.reduce((t, d) => t + durumSayisi(d), 0);
+  const tamamlananSayi = durumSayisi("completed");
 
-  const workflows = (data ?? []) as unknown as IsSatiri[];
-  const sonSayfa = sonSayfaNo(suzgecSayisi, workflows.length, sayfaNo);
-  const employees = (employeeData ?? []) as Employee[];
-  const employeeMap = new Map(employees.map((employee) => [employee.id, employee.full_name]));
-  const durumSayisi = (durum: string) => Number(serit.durumlar?.[durum] ?? 0);
+  const hasFilter = Boolean(arama || eskiDurum || selectedDue || onayBekleyen || onlyUnread || selectedOwner || kaynakDevir);
+  /* Listenin anahtarı: süzgeç, arama ve sıralama değişince kaydırdıkça yükleme baştan kurulur; çekmece değişkenleri (is, pencere) listeyi sıfırlamaz. */
+  const listeAnahtari = LISTE_DEGISKENLERI.map((ad) => `${ad}=${parametreler[ad] ?? ""}`).join("&");
 
-  const ozet = (ozetVerisi ?? {}) as {
-    toplam?: number; arsiv?: number; son30?: number; onceki30?: number;
-    teslimli?: number; zamaninda?: number; adim_toplam?: number; adim_tamam?: number;
-    musteri_bekleyen?: number; okunmamis_is?: number;
-    aylik?: { ay: string; adet: number; toplam: number }[];
-    sorumlular?: { personel: string | null; adet: number }[];
-  };
-  const sayiAl = (deger: number | null | undefined) => Number(deger ?? 0);
-  const archivedCount = sayiAl(ozet.arsiv);
-
-  /*
-    SAYFADAKİ İŞLERE BAĞLI ÜÇ OKUMA AYNI TURDA (22.10.2026, hız çalışması):
-    faturalar, ek sorumlular, son temaslar. Üçü de yalnızca bu sayfanın
-    işlerine bakıyor, birbirine değil; eskiden art arda koşuyordu ve
-    canlıda tur başına ~170 ms, sayfaya ~340 ms ekliyordu.
-
-    Ödeme kapanmış mı: yalnızca BU SAYFADAKİ tamamlanan işlerin
-    faturaları soruluyor. Eskiden kurumun bütün işlerinin faturaları
-    tek seferde okunuyordu.
-  */
-  const invoiceIds = [...new Set(workflows.filter((w) => w.status === "completed" && w.invoice_id).map((w) => w.invoice_id!))];
-  const sayfaIsIdleri = workflows.map((w) => w.id);
-  const [{ data: invoices, error: faturaHatasi }, { data: ekSorumluData, error: ekSorumluError }, lastContacts] = await Promise.all([
-    invoiceIds.length
-      ? supabase.from("billing_invoices").select("id,status").in("id", invoiceIds)
-      : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
-    /* EK SORUMLULAR (20261022081123): yalnızca BU SAYFADAKİ işlerin. */
-    sayfaIsIdleri.length
-      ? supabase.from("operation_workflow_assignees").select("workflow_id,employee_id").in("workflow_id", sayfaIsIdleri)
-      : Promise.resolve({ data: [] as { workflow_id: string; employee_id: string }[], error: null }),
-    fetchLastContacts(
-      supabase,
-      membership.organization_id,
-      [...new Set(workflows.map((workflow) => workflow.opportunity_id).filter((v): v is string => Boolean(v)))],
-    ),
-  ]);
-  /* Okunamazsa ödenmiş fatura "ödenmemiş" sayılır ve tamamlanan iş
-     "arşive hazır" görünmez: operasyoncu arşivleyemediği işi bekler. */
-  if (faturaHatasi) throw new Error("Fatura durumları okunamadı: " + faturaHatasi.message);
-  const paidInvoiceIds = new Set<string>();
-  for (const invoice of invoices ?? []) if (invoice.status === "paid") paidInvoiceIds.add(invoice.id);
-  const readyForArchive = (workflow: IsSatiri) => {
-    if (workflow.status !== "completed") return false;
-    if (!workflow.contract_id) return true;
-    if (!workflow.invoice_id) return workflow.opportunity_id !== null;
-    return paidInvoiceIds.has(workflow.invoice_id);
-  };
-
-  /*
-    Ek sorumlular "Sorumlu" sütununda asıl sorumlunun yanında yazılıyor
-    ve listeden yapılan işlemlerin yetkisine giriyor (actions.ts
-    isManagerOrAssignee).
-  */
-  if (ekSorumluError) throw new Error("Ek sorumlular okunamadı: " + ekSorumluError.message);
-  const ekSorumlular = new Map<string, string[]>();
-  for (const satir of (ekSorumluData ?? []) as { workflow_id: string; employee_id: string }[]) {
-    ekSorumlular.set(satir.workflow_id, [...(ekSorumlular.get(satir.workflow_id) ?? []), satir.employee_id]);
-  }
-  /* "Asıl · Ek1, Ek2" — asıl yoksa yalnızca ekler. */
-  const sorumluYazisi = (workflow: IsSatiri) => {
-    const asil = workflow.assigned_employee_id ? employeeMap.get(workflow.assigned_employee_id) ?? "Pasif personel" : null;
-    const ekler = (ekSorumlular.get(workflow.id) ?? []).map((id) => employeeMap.get(id) ?? "Pasif personel");
-    if (!asil && !ekler.length) return null;
-    return [asil, ekler.length ? ekler.join(", ") : null].filter(Boolean).join(" · ");
-  };
-
-  // Termini ve arşivi yöneticiler ve işin sorumlusu yönetebilir (actions.ts isManagerOrAssignee)
-  const canManage = izin("operations.is.yonet");
-  /*
-    Müşteri adı müşteri sayfasına bağlanır (/panel/crm/musteri/[talep id]).
-    Sayfa CRM kayıtlarını okuyor: operasyon personeli CRM'i göremediği
-    için bağlantı yalnızca CRM modülü olan ve müşteri sorgulama ya da iş
-    yönetme yetkisi olana çıkar; diğerlerinde ad düz yazı.
-  */
-  const musteriBaglantisi = modules.some((module) => module.code === "crm") && (izin("crm.musteri.sorgula") || canManage);
-  const myEmployeeId = employees.find((employee) => employee.user_id === userId)?.id ?? null;
-  const canActOn = (workflow: IsSatiri) => canManage || (Boolean(myEmployeeId) && (workflow.assigned_employee_id === myEmployeeId || (ekSorumlular.get(workflow.id) ?? []).includes(myEmployeeId as string)));
-  const hasFilter = Boolean(arama || selectedStatus || selectedDue || onlyUnread || selectedOwner);
-
-  /* Süzgeç değişince sayfa başa dönüyor; numara yalnızca
-     sayfalayıcıdan taşınıyor. */
-  const adres = (ek: { durum?: string; termin?: string; mesaj?: string; sorumlu?: string; sayfa?: number; sira?: string }) => {
+  /* Süzgeç değişince liste baştan yüklenir; sıralama korunur, yalnızca açıkça "" verilince kalkar. */
+  type Ek = { durum?: string; termin?: string; onay?: string; mesaj?: string; sirala?: string; yon?: string };
+  const adres = (ek: Ek) => {
     const q = new URLSearchParams();
-    const d = ek.durum ?? selectedStatus;
+    const d = ek.durum ?? (eskiDurum || sekme);
     const t = ek.termin ?? selectedDue;
+    const o = ek.onay ?? (onayBekleyen ? "bekleyen" : "");
     const m = ek.mesaj ?? (onlyUnread ? "yeni" : "");
-    const s = ek.sorumlu ?? selectedOwner;
     if (arama) q.set("arama", arama);
     if (d) q.set("durum", d);
     if (t) q.set("termin", t);
+    if (o) q.set("onay", o);
     if (m) q.set("mesaj", m);
-    if (s) q.set("sorumlu", s);
-    // Sıralama süzgeç değişince de korunur; yalnızca açıkça "" verilince kalkar.
-    const r = ek.sira ?? (terminSirasi ? "termin" : "");
-    if (r) q.set("sira", r);
-    if (ek.sayfa && ek.sayfa > 1) q.set("sayfa", String(ek.sayfa));
+    if (selectedOwner) q.set("sorumlu", selectedOwner);
+    /* Devir süzgeci (Genel Bakış → Yeni devredilen işler → Tümünü gör) sekme ve sıralama değişince korunur. */
+    if (kaynakDevir) q.set("kaynak", "devir");
+    const sr = ek.sirala ?? siralama?.anahtar;
+    if (sr) { q.set("sirala", sr); q.set("yon", ek.sirala ? (ek.yon ?? "artan") : siralama?.artan ? "artan" : "azalan"); }
     const qs = q.toString();
     return qs ? `/panel/operations/isler?${qs}` : "/panel/operations/isler";
   };
 
-  /*
-    İSTATİSTİKLER (sağ kart): tüm işlerden (arşiv dahil), süzgeçten bağımsız.
-    Zamanında teslim: terminli ve teslim edilmiş işlerde teslim günü
-    (Türkiye saatiyle) termin gününden sonra değilse.
-  */
-  const an = simdi();
-  /* Kartın sayıları veritabanından (operasyon_is_istatistikleri):
-     arşivdekiler de sayılıyor — zamanında teslim ve aylık teslim
-     onlarsız eksik kalırdı — ama adım ilerlemesi ve sorumlu yükü
-     yalnızca aktif işlerden. */
-  const son30 = sayiAl(ozet.son30);
-  const onceki30 = sayiAl(ozet.onceki30);
-  const degisim = onceki30 ? Math.round(((son30 - onceki30) / onceki30) * 100) : null;
-  const teslimliSayisi = sayiAl(ozet.teslimli);
-  const zamaninda = sayiAl(ozet.zamaninda);
-  const zamanindaOrani = oran(zamaninda, teslimliSayisi);
-  const ilerleme = oran(sayiAl(ozet.adim_tamam), sayiAl(ozet.adim_toplam));
-  const musteriBekleyen = sayiAl(ozet.musteri_bekleyen);
-  const aylikTeslim = aylikDilimler(ozet.aylik ?? [], 6, an);
-  /* Sorumlu yükü: kimlikler özetten, adlar burada. Pasif personelin
-     adı haritada yok; "Pasif personel" diye görünmesi bilinçli. */
-  const sorumluYuku = (ozet.sorumlular ?? []).map((satir) => [
-    satir.personel ? formatPersonName(employeeMap.get(satir.personel) ?? "Pasif personel") : "Atanmamış",
-    Number(satir.adet),
-  ] as [string, number]);
+  /* Kart süzgeci seçilince sekme Aktif'e döner (kart sayısı aktif işlerden) ve diğer kart süzgeçleri kalkar; arama ve sorumlu korunur. */
+  const kartAdresi = (ek: Ek) => adres({ durum: "", termin: "", onay: "", mesaj: "", ...ek });
+  const kartSecili = !eskiDurum && sekme === "" && !onlyUnread;
+  const kartlar: AnaSayiKarti[] = [
+    { anahtar: "aktif", baslik: "Aktif işler", href: kartAdresi({}), sonuc: { sayi: aktifSayi, hata: null }, secili: kartSecili && !selectedDue && !onayBekleyen },
+    { anahtar: "hafta", baslik: "Bu hafta teslim", href: kartAdresi({ termin: "bu-hafta" }), sonuc: { sayi: Number(haftaSayisi ?? 0), hata: null }, secili: kartSecili && selectedDue === "bu-hafta" && !onayBekleyen },
+    { anahtar: "geciken", baslik: "Geciken işler", href: kartAdresi({ termin: "geciken" }), sonuc: { sayi: Number(serit.geciken ?? 0), hata: null }, secili: kartSecili && selectedDue === "geciken" && !onayBekleyen },
+    { anahtar: "onay", baslik: "Onay bekleyen", href: kartAdresi({ onay: "bekleyen" }), sonuc: { sayi: Number(onaySayisi ?? 0), hata: null }, secili: kartSecili && !selectedDue && onayBekleyen },
+  ];
+  const suzgecEtiketi = onayBekleyen ? KART_ADLARI.onay : selectedDue ? KART_ADLARI[selectedDue] : eskiDurum === "devam" ? "Devam + bekleyen" : eskiDurum ? workflowStatusNames[eskiDurum] : onlyUnread ? "Yeni müşteri mesajı" : kaynakDevir ? "Operasyona devredilen" : null;
 
-  return <main className="talep cari ekip talepler teklifler liste-sayfa">
+  return <main className="talep cari ekip talepler teklifler liste-sayfa is-listesi">
     <header className="talep-bas">
       <div className="talep-bas-metin">
         <small className="panel-kicker">OPERASYON</small>
         <h1>İşler</h1>
       </div>
       <div className="talep-bas-eylem">
-        <Link className="panel-secondary" href="/panel/operations/arsiv">Arşiv ({archivedCount})</Link>
-        {canManage ? <PanelDrawer triggerLabel="Yeni iş" kicker="YENİ KAYIT" title="Yeni iş" description="İş başlığını, önceliğini ve terminini belirleyin."><WorkflowCreateForm /></PanelDrawer> : null}
+        <DugmeBaglanti tur="ikincil" href="/panel/operations/arsiv">Arşiv ({Number(archivedCount ?? 0)})</DugmeBaglanti>
+        {/* Yeni iş (07.12.2026): Talep Girişi ile aynı ortak çekmece — masaüstünde
+            sağdan, telefonda tam ekran; başlıkta yalnızca "Yeni iş" (kompakt başlık).
+            Çekmece adresi değiştirmiyor: süzgeçler ve sayfa yerinde kalıyor; kapanınca
+            liste kaydırması geri yazılıyor ve odak bu düğmeye dönüyor (panel-drawer.tsx).
+            Eskiden ortada açılan pencereydi, arkadaki liste 10 px bulanıklaşıyordu. */}
+        {/* Rapor Hazırla (17.12.2026): Operasyon'a erişen herkese. Personel görebildiği
+            işlerden seçip satır notuyla Excel indirir (Müşteri · Görev Adımı · Not);
+            her iş sunucuda kurum + RLS ile doğrulanır. Çekmece listenin süzgeçleriyle
+            açılır; süzgeç değişince key değişir ve çekmece yeni süzgeçle kurulur.
+            İçerik yalnızca açıkken çizilir: kapanınca notlar silinir (rapora özel). */}
+        <PanelDrawer triggerLabel="Rapor Hazırla" triggerClassName={dugmeSinifi({ tur: "ikincil" })} title="Rapor Hazırla" yerlesim="sag" genis kompakt icerikAcikkenCiz basaridaAcikKal>
+          <RaporCekmecesi key={JSON.stringify(parametreler)} suzgec={parametreler} />
+        </PanelDrawer>
+        {canManage ? <PanelDrawer triggerLabel="Yeni iş" triggerClassName={dugmeSinifi({})} title="Yeni iş" yerlesim="sag"><WorkflowCreateForm /></PanelDrawer> : null}
       </div>
     </header>
 
-    <nav className="kayit-serit talep-serit" aria-label="Duruma göre süz">
-      <dl>
-        {boardStatuses.map((status) => (
-          <div key={status} className={selectedStatus === status ? "is-active" : undefined}>
-            <dt>{workflowStatusNames[status]}</dt>
-            <dd><Link href={adres({ durum: status, termin: "", mesaj: "" })} aria-current={selectedStatus === status ? "page" : undefined}>{durumSayisi(status)}</Link></dd>
-          </div>
-        ))}
-        <div className={selectedDue === "geciken" ? "is-active" : undefined}>
-          <dt>Termini geçen</dt>
-          <dd className={gecikenSayisi ? "talep-uyari" : undefined}><Link href={adres({ durum: "", termin: "geciken", mesaj: "" })}>{gecikenSayisi}</Link></dd>
-        </div>
-        <div className={onlyUnread ? "is-active" : undefined}>
-          <dt>Yeni müşteri mesajı</dt>
-          <dd className={okunmamisSayisi ? "talep-uyari" : undefined}><Link href={adres({ durum: "", termin: "", mesaj: "yeni" })}>{okunmamisSayisi}</Link></dd>
-        </div>
-      </dl>
-    </nav>
+    <AnaSayiKartlari kartlar={kartlar} etiket="İş özeti" />
 
-    <div className="talep-izgara personel-iki ekip-izgara">
+    <div className="talep-izgara ekip-izgara liste-tek">
       <section className="panel-card talep-bilgi" aria-label="İş listesi">
-        <div className="ekip-suzgec talep-suzgec">
-          <Link href={adres({ durum: "", termin: "", mesaj: "" })} className={!selectedStatus && !selectedDue && !onlyUnread ? "is-active" : undefined}>Tümü <small>{tumSayi}</small></Link>
-          <Link href={adres({ durum: "devam", termin: "", mesaj: "" })} className={selectedStatus === "devam" ? "is-active" : undefined}>Devam + bekleyen <small>{durumSayisi("in_progress") + durumSayisi("blocked")}</small></Link>
-          <Link href={adres({ durum: "", termin: "yaklasan", mesaj: "" })} className={selectedDue === "yaklasan" ? "is-active" : undefined}>7 gün içinde</Link>
-          {/* Mobilde tablo başlığı yok; termin sıralaması buradan da açılıp kapanır. */}
-          <Link href={adres({ sira: terminSirasi ? "" : "termin" })} className={terminSirasi ? "is-active" : undefined} aria-pressed={terminSirasi}>Termine göre ↑</Link>
-          {/* Sorumlu süzgeci seçince uygulanır; durum, termin ve mesaj süzgeçleri korunur. */}
-          <form action="/panel/operations/isler" className="talep-ara talep-ara--secimli" role="search">
-            {selectedStatus ? <input type="hidden" name="durum" value={selectedStatus} /> : null}
-            {selectedDue ? <input type="hidden" name="termin" value={selectedDue} /> : null}
-            {onlyUnread ? <input type="hidden" name="mesaj" value="yeni" /> : null}
-            {terminSirasi ? <input type="hidden" name="sira" value="termin" /> : null}
-            <OtomatikSecim name="sorumlu" defaultValue={selectedOwner} className="talep-temsilci-sec" label="Sorumlu">
-              <option value="">Tüm sorumlular</option>
-              <option value="atanmamis">Atanmamış</option>
-              {employees.map((employee) => <option key={employee.id} value={employee.id}>{formatPersonName(employee.full_name)}</option>)}
-            </OtomatikSecim>
-            <input name="arama" defaultValue={arama ?? ""} placeholder="İş, müşteri ara" aria-label="İş / müşteri ara" />
-          </form>
-        </div>
+        <ListeSuzgeci
+          eylem="/panel/operations/isler"
+          sekmeler={[
+            { etiket: "Aktif", sayi: aktifSayi, href: adres({ durum: "" }), aktif: !eskiDurum && sekme === "" },
+            { etiket: "Tamamlanan", sayi: tamamlananSayi, href: adres({ durum: "tamamlanan", termin: "", onay: "" }), aktif: !eskiDurum && sekme === "tamamlanan" },
+            { etiket: "Tümü", sayi: tumSayi, href: adres({ durum: "tumu" }), aktif: !eskiDurum && sekme === "tumu" },
+          ]}
+          durumEtiketi={suzgecEtiketi}
+          gizli={[
+            ...((eskiDurum || sekme) ? [["durum", eskiDurum || sekme] as [string, string]] : []),
+            ...(selectedDue ? [["termin", selectedDue] as [string, string]] : []),
+            ...(onayBekleyen ? [["onay", "bekleyen"] as [string, string]] : []),
+            ...(onlyUnread ? [["mesaj", "yeni"] as [string, string]] : []),
+            ...(kaynakDevir ? [["kaynak", "devir"] as [string, string]] : []),
+            ...(siralama ? [["sirala", siralama.anahtar], ["yon", siralama.artan ? "artan" : "azalan"]] as [string, string][] : []),
+          ]}
+          temsilci={{
+            ad: "sorumlu", etiket: "Sorumlu", deger: selectedOwner,
+            secenekler: [{ deger: "", etiket: "Sorumlu: Tümü" }, { deger: "atanmamis", etiket: "Atanmamış" }, ...employees.map((e) => ({ deger: e.id, etiket: formatPersonName(e.full_name) }))],
+          }}
+          arama={{ ad: "arama", deger: arama ?? "", ipucu: "İş veya müşteri ara", etiket: "İş veya müşteri ara" }}
+        />
 
-        {workflows.length ? (
+        {ilkGrup.satirlar.length ? (
           <div className="talep-tablo">
-            <table className="crm-data-table" data-cols="operations">
-              <thead><tr><th>İş</th><th>Müşteri</th><th className="crm-col-rep">Sorumlu</th><th>Öncelik</th><th>Durum</th><th>İlerleme</th><th className="crm-col-date" aria-sort={terminSirasi ? "ascending" : "none"}><Link className="liste-sirala" href={adres({ sira: terminSirasi ? "" : "termin" })} title={terminSirasi ? "Varsayılan sıralamaya dön" : "En yakın termin üstte"}>Termin{terminSirasi ? " ↑" : " ↕"}</Link></th><th className="crm-col-contact">Son temas</th><th></th></tr></thead>
-              {/* Sıralama sunucuda: yeni mesajlı işler üstte. Eskiden
-                  bellekte sıralanıyordu, yani yalnızca o sayfanın
-                  içinde doğruydu. */}
-              <tbody>{workflows.map((workflow) => {
-                const { done, percentage } = adimIlerlemesi(Number(workflow.adim_tamam), Number(workflow.adim_toplam));
-                const adimSayisi = Number(workflow.adim_toplam);
-                const opportunityId = workflow.opportunity_id;
-                const contact = { phone: workflow.contact_phone, email: workflow.contact_email };
-                /*
-                  Termin metni ops-shared/dueBadge'den: pano, genel bakış ve iş
-                  detayı da aynı fonksiyonu kullanıyor.
-                */
-                const terminRozeti = dueBadge(workflow.due_date, bugun, workflow.status);
-                const unreadMessages = Number(workflow.okunmamis_mesaj);
-                const canAct = canActOn(workflow);
-                return <tr key={workflow.id} className={unreadMessages ? "has-alert" : undefined}>
-                  {/* Satırın tamamı bu bağlantıyla tıklanır (kayit-detay.css, ilk hücre) */}
-                  <td data-label="İş"><Link className="crm-row-link" href={`/panel/operations/${workflow.id}`} aria-label={`${workflow.title} işini aç`}><span className="crm-table-title" title={workflow.title}>{formatSubject(workflow.title)}</span><span className="crm-table-sub">{adimSayisi ? `${done}/${adimSayisi} adım tamamlandı` : "Adım yok"}</span>{unreadMessages ? <span className="crm-alert-chip">{unreadMessages} yeni müşteri mesajı</span> : null}</Link></td>
-                  <CustomerCell name={workflow.customer_name || "Kurum içi iş"} phone={contact?.phone} email={contact?.email} href={musteriBaglantisi && opportunityId ? `/panel/crm/musteri/${opportunityId}` : null} />
-                  <RepresentativeCell label="Sorumlu" name={sorumluYazisi(workflow)} />
-                  <td data-label="Öncelik"><span className="status-pill" data-tone={priorityTones[workflow.priority] ?? "neutral"}>{priorityNames[workflow.priority] ?? workflow.priority}</span></td>
-                  <td data-label="Durum" className="ops-status-cell">
-                    <span className="status-pill" data-tone={statusTone(workflow.status)}>{workflowStatusNames[workflow.status] ?? workflow.status}</span>
-                    {/*
-                      Top bizde değilse listede görünmeli: gecikmiş gibi duran bir iş
-                      aslında müşteriden yanıt bekliyor olabilir.
-                    */}
-                    {bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? (
-                      <span className="status-pill" data-tone={BEKLEYEN_TARAF_TONLARI[workflow.waiting_party]}>
-                        {beklemeOzeti(workflow.waiting_party, workflow.waiting_since, bugun)}
-                      </span>
-                    ) : null}
-                    {workflow.status === "completed" && canAct ? (
-                      <form action={archiveWorkflow} className="ops-archive-form">
-                        <input type="hidden" name="workflow_id" value={workflow.id} />
-                        <button type="submit" className="ops-archive-btn" title={readyForArchive(workflow) ? "Ödemesi kapandı, arşive gönderilebilir" : "İşi arşive gönder"}><OpsIcon name="archive" size={14} />Arşivle</button>
-                      </form>
-                    ) : null}
-                    {workflow.status === "completed" && readyForArchive(workflow) ? <small className="ops-ready-hint">Ödeme kapandı</small> : null}
-                  </td>
-                  <td data-label="İlerleme" className="crm-col-progress"><span className="ops-progress-mini" aria-hidden="true"><i style={{ "--p": `${percentage}%` } as CSSProperties} /></span><b>%{percentage}</b></td>
-                  <td data-label="Termin" className={`crm-col-date${terminRozeti.late ? " is-late" : ""}`}>{workflow.due_date ? shortDate(workflow.due_date) : canAct ? <Link className="crm-inline-action" href={`/panel/operations/${workflow.id}#termin`}>+ Termin ekle</Link> : "—"}{workflow.due_date ? <small>{terminRozeti.label}</small> : null}</td>
-                  <LastContactCell contact={opportunityId ? lastContacts.get(opportunityId) : null} />
-                  <td className="crm-table-actions"><span className="crm-row-chevron" aria-hidden="true">›</span></td>
-                  {/* Telefondaki tek görünüm (table-cells.tsx → MobilSatir). */}
-                  <MobilSatir
-                    href={`/panel/operations/${workflow.id}`}
-                    baslik={formatSubject(workflow.title)}
-                    /* "Devam ediyor" işlerin çoğunda aynı: her satırda tekrarlanınca başlığı kesiyordu. Telefonda yalnızca farklı durum yazılır. */
-                    durum={workflow.status === "in_progress" ? null : { etiket: workflowStatusNames[workflow.status] ?? workflow.status, ton: statusTone(workflow.status) }}
-                    alt={[formatPersonName(workflow.customer_name) || "Kurum içi iş", formatPersonName(sorumluYazisi(workflow)) || "Atanmamış"]}
-                    isaretler={[
-                      unreadMessages ? { metin: `${unreadMessages} yeni mesaj`, ton: "tehlike" } : null,
-                      workflow.due_date
-                        ? { metin: terminRozeti.label, ton: terminRozeti.tone === "danger" ? "tehlike" : terminRozeti.tone === "warning" ? "uyari" : terminRozeti.tone === "success" ? "basari" : "bilgi" }
-                        : { metin: "Termin yok", ton: "sessiz" },
-                      { metin: adimSayisi ? `${done}/${adimSayisi} adım` : "Adım yok", ton: "sessiz" },
-                      bekleyenTarafMi(workflow.waiting_party) && workflow.waiting_party !== "us" ? { metin: beklemeOzeti(workflow.waiting_party, workflow.waiting_since, bugun), ton: "uyari" } : null,
-                      workflow.priority === "high" || workflow.priority === "urgent" ? { metin: priorityNames[workflow.priority] ?? workflow.priority, ton: workflow.priority === "urgent" ? "tehlike" : "uyari" } : null,
-                      workflow.status === "completed" && readyForArchive(workflow) ? { metin: "Ödeme kapandı", ton: "basari" } : null,
-                    ]}
-                  />
-                </tr>;
-              })}</tbody>
+            <table className="crm-data-table" data-tablo="operasyon_isler" data-cols="operations">
+              <TabloBasligi sutunlar={gorunen} siralama={siralama} siralamaAdresi={(anahtar) => adres(sonrakiSiralama(siralama, anahtar))} />
+              <tbody>
+                {ilkGrup.satirlar.map((s) => s.satir)}
+                <SonsuzSatirlar
+                  key={listeAnahtari}
+                  yukle={isleriYukle.bind(null, parametreler)}
+                  baslangicIdleri={ilkGrup.satirlar.map((s) => s.id)}
+                  devam={ilkGrup.devam}
+                  sutunSayisi={gorunen.length + 2}
+                  birim="iş"
+                />
+              </tbody>
             </table>
-            <SatirTiklama />
-            {/* Sayfalayıcı: teklif, sözleşme ve posta listeleriyle aynı. */}
-            {sonSayfa > 1 ? (
-              <nav className="liste-sayfalar" aria-label="Sayfalar">
-                {sayfaNo > 1
-                  ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo - 1 })}>← Önceki</Link>
-                  : <span className="panel-secondary is-disabled" aria-disabled="true">← Önceki</span>}
-                <small>{sayfaNo} / {sonSayfa}{typeof suzgecSayisi === "number" ? ` · ${suzgecSayisi} iş` : ""}</small>
-                {sayfaNo < sonSayfa
-                  ? <Link className="panel-secondary" href={adres({ sayfa: sayfaNo + 1 })}>Sonraki →</Link>
-                  : <span className="panel-secondary is-disabled" aria-disabled="true">Sonraki →</span>}
-              </nav>
-            ) : null}
+            <SatirTiklama tamSayfa />
+            <TabloSutunlari tablo="operasyon_isler" katalog={sutunKatalogu} baslangic={sutunTercihi} />
+            {/* Çekmeceler yetkiye göre bir kez kuruluyor: sonradan yüklenen satırlar da aynı çekmeceleri açıyor. "İşi düzenle" sorumluya da açık, sunucu satır başına denetliyor. */}
+            <IsIslemleri duzenleyebilir atayabilir={izin("operations.gorev.ata")} personeller={employees} />
+            <IsCekmeceYonlendirici />
+            {acikIs && isPenceresiMi(acikPencere) ? <IsCekmecesi key={`${acikIs}:${acikPencere}`} isId={acikIs} pencere={acikPencere} /> : null}
           </div>
         ) : (
-          /*
-            Üç ayrı hâl. Eskiden ikisi vardı ve kurumun HİÇ işi yokken de
-            "Aktif iş yok — tamamlanıp arşivlenen işler Arşiv'de" yazıyordu:
-            gün bir'deki kullanıcıyı da boş olan arşive yolluyordu, yani
-            var olmayan bir kayıt yığınını işaret ediyordu. Talepler ve
-            teklifler bu ayrımı zaten yapıyor.
-          */
+          /* Üç ayrı hâl: süzgeçte eşleşme yok · kurumda hiç iş yok · aktif iş yok (tamamlananlar ve arşiv ayrı). */
           <div className="crm-empty-state talep-bos-kutu">
-            <h2>{hasFilter ? "Eşleşen iş yok" : sayiAl(ozet.toplam) === 0 ? "Henüz iş yok" : "Aktif iş yok"}</h2>
+            <h2>{hasFilter ? "Eşleşen iş yok" : tumSayi + Number(archivedCount ?? 0) === 0 ? "Henüz iş yok" : sekme === "tamamlanan" ? "Tamamlanan iş yok" : "Aktif iş yok"}</h2>
             <p>
               {hasFilter
                 ? "Aramayı veya süzgeci değiştirip yeniden deneyin."
-                : sayiAl(ozet.toplam) === 0
+                : tumSayi + Number(archivedCount ?? 0) === 0
                   ? "İş, imzalanan bir sözleşmeden kendiliğinden açılır; sözleşmesiz bir iş için yukarıdaki “Yeni iş”i kullanın. Açılan işin adımlarını, terminini ve sorumlusunu buradan izlersiniz."
                   : "Tamamlanıp arşivlenen işler Arşiv'de."}
             </p>
             <div className="crm-empty-actions">
-              {hasFilter ? <Link className="panel-secondary" href="/panel/operations/isler">Süzgeci temizle</Link> : null}
+              {hasFilter ? <DugmeBaglanti tur="ikincil" href="/panel/operations/isler">Süzgeci temizle</DugmeBaglanti> : null}
             </div>
           </div>
         )}
       </section>
-
-      <IstatistikKarti
-        kapsam="tüm işler (arşiv dahil)"
-        kutular={[
-          { ad: "Son 30 gün", deger: String(son30), alt: degisimYazisi(degisim) ?? "yeni iş", ton: degisim !== null && degisim < 0 ? "uyari" : degisim !== null ? "arti" : undefined },
-          { ad: "Zamanında teslim", deger: zamanindaOrani === null ? "—" : `%${zamanindaOrani}`, alt: `${zamaninda}/${teslimliSayisi} terminli iş` },
-          { ad: "Aktif işlerde ilerleme", deger: ilerleme === null ? "—" : `%${ilerleme}`, alt: `${sayiAl(ozet.adim_tamam)}/${sayiAl(ozet.adim_toplam)} adım` },
-          { ad: "Müşteriyi bekleyen", deger: String(musteriBekleyen), alt: "top müşteride ya da üçüncü tarafta" },
-        ]}
-        gruplar={[
-          { baslik: "Son 6 ay · teslim edilen", satirlar: aylikTeslim.map((ay) => ({ ad: ay.ad, adet: ay.adet })) },
-          { baslik: "Sorumluya göre aktif iş", satirlar: sorumluYuku.map(([ad, adet]) => ({ ad, adet })) },
-        ]}
-      />
     </div>
   </main>;
 }

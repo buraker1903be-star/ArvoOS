@@ -1,3 +1,4 @@
+import { oturumKapisiniUygula, supabaseCerezleriniSil } from "@/lib/hesap-guvenligi/ara-katman";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { alanAdiKurumu } from "@/lib/alan-adi-kurumu";
@@ -5,7 +6,10 @@ import { isDevOrPreviewHost, isManagementHost, isMarketingHost, konsolaTasinanYo
 import { eskiIngilizceKokMu, kokDilYonlendirmesi, SITE_DIL_COOKIE } from "@/lib/site/dil-secimi";
 import { resolvePath, ROUTES } from "@/lib/site/routes";
 import { eskiKonsolAdresi } from "@/lib/konsol/eski-adresler";
+import { eskiPanelAdresi } from "@/lib/panel-eski-adresler";
+import { PANEL_YOL_BASLIGI } from "@/lib/panel-kabuk-yonlendirme";
 import { supabaseAyarlari } from "./yapilandirma";
+import { calismaAlaniCerezSecenekleri, ilkZiyaretCereziGerekirMi, ilkZiyaretKurumuOku, WORKSPACE_COOKIE } from "@/lib/calisma-alani-secimi";
 
 // arvo-os.com'da oturum/kurum sorgusu gerektirmeyen yollar: pazarlama
 // sayfaları (ROUTES) ve SEO dosyaları. Bunlar için Supabase'e gidilmez.
@@ -14,7 +18,6 @@ function isStaticSitePath(pathname: string): boolean {
   return pathname === "/" || SITE_FILE_PATHS.has(pathname) || pathname.startsWith("/og/") || resolvePath(pathname) !== null;
 }
 
-const WORKSPACE_COOKIE = "arvo_workspace_v2";
 const DEFAULT_APP_HOST = "app.arvo-os.com";
 
 export async function updateSession(request: NextRequest) {
@@ -111,6 +114,12 @@ export async function updateSession(request: NextRequest) {
   });
   if (eskiKonsol) return NextResponse.redirect(new URL(eskiKonsol, request.url), 308);
 
+  /* Müşteri panelinin sorguya bağlı eski adresleri (13.12.2026, React #310):
+     sayfadan yönlendirildiğinde Suspense sınırının altında kalıp #310
+     bırakıyordu. Kural: lib/panel-eski-adresler.ts. Kalıcı değil (307). */
+  const eskiPanel = eskiPanelAdresi({ pathname: request.nextUrl.pathname, search: request.nextUrl.search });
+  if (eskiPanel) return NextResponse.redirect(new URL(eskiPanel, request.url), 307);
+
   /*
     SUPABASE AYARLI DEĞİLSE ARA KATMAN DÜŞMEZ (15.10.2026). Gerekçe
     lib/supabase/yapilandirma.ts içinde.
@@ -123,6 +132,16 @@ export async function updateSession(request: NextRequest) {
   */
   const ayar = supabaseAyarlari();
 
+  /*
+    BULUNULAN YOL PANEL YERLEŞİMİNE (13.12.2026, React #310). Yerleşim
+    yolunu bilmiyor; kilitli kurum / kilit ekranı / kurulum ekranı
+    yönlendirmesini Suspense sınırının ÜSTÜNDE verebilmesi için yolu bu
+    başlıktan okuyor (lib/panel-kabuk-yonlendirme.ts). Her istekte
+    ÜZERİNE yazılıyor: istemcinin gönderdiği aynı adlı başlık geçmez.
+    Sahte bir değer en kötü ihtimalle yanlış bir yönlendirme kararı
+    verdirir — erişim yine sayfa, sunucu işlemi ve RLS'te denetleniyor.
+  */
+  request.headers.set(PANEL_YOL_BASLIGI, request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const supabase = ayar ? createServerClient(
     ayar.adres,
@@ -162,6 +181,40 @@ export async function updateSession(request: NextRequest) {
     customDomainOrgId = await alanAdiKurumu(supabase, host);
   }
 
+  /*
+    İLK ZİYARET ÇEREZİ (17.12.2026, performans turu 3). Panel bağlamı
+    çerezdeki kurum belliyse modülleri, yetkileri ve lisansı tek çağrıda
+    okuyor (arvo_panel_baglami); çerez yoksa önce çalışma alanlarını, sonra
+    modül, lisans ve (sahip değilse) dört yetki tablosunu ayrı ayrı okuyor.
+    App alan adında çerezi yalnızca /api/varlik yazıyordu, o da ilk sayfa
+    çizildikten SONRA çağrılıyor. Eskiden ilk açılışta belge ve üst
+    çubuğun aynı anda giden iki sunucu işlemi üçü birden yavaş yoldan
+    geçiyordu (önizlemede ölçüldü: get_my_workspaces, organization_modules
+    ve organization_licenses üçer kez; sahip olmayan kullanıcıda yetki
+    tabloları da üçer kez). Burada kurum bir kez okunup çerez hem bu
+    isteğe (bağlam hızlı yoldan geçsin) hem yanıta (ardından gelen
+    istekler de) yazılıyor. Seçim kuralı bağlamınkiyle AYNI işlev
+    (lib/calisma-alani-secimi.ts). Çerez yetki vermez: bağlam her istekte
+    üyelikle doğruluyor. Okuma düşerse çerez yazılmaz, bağlam eski yoldan
+    seçer.
+  */
+  if (supabase && ilkZiyaretCereziGerekirMi({
+    yol: pathname,
+    oturumVar: Boolean(data?.claims),
+    cerezVar: Boolean(request.cookies.get(WORKSPACE_COOKIE)?.value),
+    yonetimHostu,
+    kurumAlanAdi: Boolean(customDomainOrgId),
+  })) {
+    const kurum = await ilkZiyaretKurumuOku(() => supabase.rpc("get_my_workspaces"));
+    if (kurum) {
+      request.cookies.set(WORKSPACE_COOKIE, kurum);
+      const onceki = response;
+      response = NextResponse.next({ request });
+      for (const cerez of onceki.cookies.getAll()) response.cookies.set(cerez);
+      response.cookies.set(WORKSPACE_COOKIE, kurum, calismaAlaniCerezSecenekleri(process.env.NODE_ENV === "production"));
+    }
+  }
+
   // Çalışma alanı çerezi yalnızca alan adına giriş anında (kök yol) veya
   // hiç seçim yokken ayarlanır. Eskiden HER istekte alan adının kurumuna
   // sıfırlanıyordu: kullanıcı başka kuruma geçse bile bir sonraki istekte
@@ -189,6 +242,22 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  /*
+    OTURUM KAPISI (17.12.2026, Ayarlar → Güvenlik). Kapatılan oturum ve
+    2FA'nın ikinci adımını tamamlamamış giriş burada durur: sayfa girişe
+    ya da ikinci adım ekranına, API ve sunucu işlemi 401
+    (lib/hesap-guvenligi/oturum-kapisi.ts). Yalnızca panel, API, ikinci
+    adım ekranı ve sunucu işlemlerinde sorulur.
+  */
+  if (supabase && data?.claims) {
+    const kapi = await oturumKapisiniUygula(
+      request,
+      async () => await supabase.rpc("hesap_oturum_denetle", { p_tarayici: request.headers.get("user-agent") }),
+      supabaseCerezleriniSil(request),
+    );
+    if (kapi) return withWorkspace(kapi);
   }
 
   if (data?.claims && isLogin) {

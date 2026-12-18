@@ -1,0 +1,236 @@
+/*
+  SÜTUN BAŞLIĞI MENÜSÜ, GENİŞLİK TUTAMACI VE TAM MÜŞTERİ ADI (02.12.2026).
+  Renkler panel token'larından.
+*/
+.tablo-sutunlari { display: contents; }
+
+/* Başlık: menü için odaklanabilir; tutamaç sağ kenarda. */
+.talep-tablo .crm-data-table th.sutun-basligi { position: relative; user-select: none; }
+.talep-tablo .crm-data-table th.sutun-basligi:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-xs); }
+.sutun-basligi-ad { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* Tutamaç KENDİ başlığının içinde (right:0). Kenara taşırılınca (right:-4px)
+   sonraki başlık onu örtüyor ve basış komşu sütuna gidiyordu — ölçüldü. */
+.sutun-tutamac {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sutun-tutamac::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: 0;
+  width: 1px;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease);
+}
+.sutun-basligi:hover .sutun-tutamac::after,
+.crm-data-table[data-boyutlaniyor] .sutun-tutamac::after { background: var(--line); }
+.sutun-tutamac:hover::after { background: var(--accent); }
+.crm-data-table[data-boyutlaniyor] { cursor: col-resize; user-select: none; }
+/* Sütun taşıma (03.12.2026): sürükleme sırasında imleç "tutuyor", bırakma
+   yeri tablo boyunca 2px vurgu çizgisi (gövdeye eklenen sabit öğe). */
+.crm-data-table[data-tasiniyor],
+.crm-data-table[data-tasiniyor] th.sutun-basligi,
+.crm-data-table[data-tasiniyor] .sutun-sirala { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.talep-tablo .crm-data-table th.sutun-basligi { -webkit-user-select: none; }
+.sutun-birakma-cizgisi {
+  position: fixed;
+  z-index: 60;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Telefonda tablo kart görünümünde; başlık yok, tutamaç da yok. */
+@media (max-width: 760px) { .sutun-tutamac { display: none; } }
+
+/* Menü: üst katmanda, imlecin/başlığın yanında. */
+.sutun-menu {
+  position: fixed;
+  inset: auto;
+  top: var(--acilir-y, 0);
+  left: var(--acilir-x, 0);
+  z-index: 80;
+  min-width: 220px;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.sutun-menu-baslik { margin: 4px 10px 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.sutun-menu-oge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+.sutun-menu-oge:hover,
+.sutun-menu-oge:focus-visible { background: var(--surface-2); outline: none; }
+.sutun-menu-oge:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.sutun-menu-oge[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.sutun-menu-oge[aria-disabled="true"]:hover { background: transparent; }
+.sutun-menu-kutu {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--accent-on);
+  font-size: 12px;
+  line-height: 1;
+}
+.sutun-menu-oge[aria-checked="true"] .sutun-menu-kutu { border-color: var(--accent); background: var(--accent); }
+.sutun-menu-oge[aria-checked="true"][aria-disabled="true"] .sutun-menu-kutu { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
+.sutun-menu-kutu.sutun-menu-sifirla { border: 0; color: var(--muted); font-size: 15px; }
+.sutun-menu-ayirici { margin: 6px 4px; border: 0; border-top: 1px solid var(--line); }
+.sutun-menu-hata { margin: 6px 10px 2px; color: var(--danger); font-size: var(--fs-sm); }
+.sutun-hata { position: fixed; right: 16px; bottom: 16px; z-index: 80; padding: 10px 14px; border-radius: var(--r-md); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-sm); }
+@media (max-width: 760px) { .sutun-menu-oge { min-height: 44px; } }
+
+/*
+  MÜŞTERİNİN ADI VE SOYADI TAM GÖRÜNÜR. Ortak liste kuralı başlıkları iki
+  satırda kırpıyordu (kayit-detay.css: line-clamp 2, 190–240 px tavan);
+  müşteri adında bu "Hakan Özt…" demekti. Ad artık kesilmiyor, dar
+  sütunda kelime aralarından satır kırıyor. Özgüllük o kuralı bilerek
+  geçiyor (td[data-label] + sınıf).
+*/
+.os-root .talep-tablo .crm-data-table td[data-label="Müşteri"] .crm-table-title {
+  display: block;
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Dişli hücresi dar ve sağda; telefonda kartın sağ altında. */
+.talep-tablo .crm-data-table td.crm-table-actions:has(.kayit-disli) { width: 44px; text-align: right; }
+@media (max-width: 760px) {
+  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions:has(.kayit-disli) { align-self: flex-end; justify-content: flex-end; width: auto; margin: -30px 0 0; }
+  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table tbody tr:has(>td.mobil-satir)>td.crm-table-actions button.kayit-disli { width: 36px; min-height: 36px; padding: 0; }
+}
+
+/* Telefon kartında da müşterinin adı kesilmiyor (ortak kart kuralı tek satırda üç noktayla kırpıyordu); yalnızca CRM tabloları. */
+@media (max-width: 760px) {
+  .os-root :is(.panel-content, .rapor-pencere) .talep-tablo .crm-data-table[data-tablo] tbody td.mobil-satir .ms-baslik-metin { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+}
+
+/* Sıralanabilir başlık (02.12.2026): bağlantı başlığın tamamı, yön oku sağında. */
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: inherit; font: inherit; text-decoration: none; }
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala:hover .sutun-basligi-ad { color: var(--ink); text-decoration: underline; }
+.talep-tablo .crm-data-table th.sutun-basligi .sutun-sirala:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.sutun-sirala-ok { flex: none; color: var(--muted); font-size: 11px; opacity: .55; }
+.sutun-sirala[data-yon] .sutun-sirala-ok { color: var(--accent); opacity: 1; }
+.talep-tablo .crm-data-table th[aria-sort] { color: var(--ink); }
+.sutun-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Eklenebilir sütunların hücresi: dar ekranda varsayılan sütunlar gibi gizlenmez; telefonda kart görünümü (mobil-satir) zaten tek hücre. */
+.talep-tablo .crm-data-table td.crm-col-ek { white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/*
+  DİŞLİ SÜTUNU SAĞDA SABİT (17.12.2026). Satır işlemi (dişli) olan her
+  panel tablosunda işlem sütunu kaydırma kutusunun sağ kenarına yapışır:
+  sütun genişletilince, taşınınca ya da gizlenince ve tablo yatay
+  kaydırılınca dişli görünür alanda kalır. Eskiden işlem sütunu tablonun
+  son sütunuydu ve genişleyen sütunlar onu kutunun dışına itiyordu;
+  dişliye ulaşmak için tabloyu sonuna kadar kaydırmak gerekiyordu.
+
+  Kural ortak başlık bileşeninin CSS'inde (tablo-basligi.tsx bu dosyayı
+  kendisi import ediyor). Seçici :has(.kayit-disli) ile yalnız dişlisi olan
+  tablolar; başlık hücresi TabloBasligi'nin son hücresi (crm-col-islem).
+
+  Zemin OPAK: kayan metin altından görünmesin. Satırın normal zemini kartın
+  rengi (--surface), üzerine gelince --surface-2 (panel-ui.css'teki satır
+  kuralının aynısı). Uyarı tonlu satırlar (İşler: okunmamış mesaj/yorum)
+  kendi daha özgül kurallarıyla bu hücreyi de boyar; o tonlar da opak.
+  Telefonda tablo kart görünümünde: kural yalnızca 761 px ve üstü.
+*/
+@media (min-width: 761px) {
+  .crm-data-table:has(.kayit-disli) > thead > tr > th:last-child,
+  .crm-data-table:has(.kayit-disli) > thead > tr > th.crm-col-islem {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    background-color: var(--surface);
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+  /* display: table-cell — crm.css `.crm-table-actions{display:flex}` hücreyi
+     tablo hücresi olmaktan çıkarıyordu: tarayıcı onu anonim bir hücreye
+     sarıyor, kutu içerik kadar (44 px) kalıyor ve başlık sütunu daha
+     genişse (Teklifler 53, Personel 64, Finans 75 px) dişli sola yaslanıp
+     sağda zeminsiz bir boşluk bırakıyordu. Dişliyi sağa text-align taşır. */
+  .crm-data-table:has(.kayit-disli) > tbody > tr > td.crm-table-actions {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--surface);
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+  .crm-data-table:has(.kayit-disli) > tbody > tr:hover > td.crm-table-actions { background-color: var(--surface-2); }
+}
+
+/*
+  TOPLAM SATIRI (17.12.2026, toplam-satiri.tsx). Satır ilk görünür
+  sütundan tablonun sağ kenarına kadar kesintisiz ve OPAK; kaydırma
+  alanının dibine yapışık (sticky HÜCREDE: tfoot'a verilen sticky
+  Chromium'da satırı tablo düzeninden çıkarıp sola kaydırıyordu).
+  Hücreler dişli sütununun (z-index 1) üstünde: kayan satırın dişlisi ve
+  metni toplamın altında kalır. İşlem hücresi hem sağa hem alta yapışık
+  ve en üstte (köşe); `display: table-cell` crm.css'in
+  `.crm-table-actions{display:flex}` kuralını geri alır — eskiden o
+  kural boş hücreyi tablo hücresi olmaktan çıkarıyor, sağ alt köşede
+  arkadaki satırın dişlisi görünüyordu. Telefonda toplam kart görünümünde
+  (fn-liste.css): işlem hücresi boş olduğu için gizli.
+*/
+.crm-data-table > tfoot.tablo-toplam-satiri > tr > td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background-color: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.crm-data-table > tfoot.tablo-toplam-satiri > tr > td.mobil-satir { display: none; }
+@media (min-width: 761px) {
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td.tablo-toplam-islem {
+    display: table-cell;
+    right: 0;
+    z-index: 4;
+    padding: 0;
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
+}
+@media (max-width: 760px) {
+  /* Telefonda tablo kart görünümünde, sayfa kayıyor: toplam ekranın dibine yapışmasın, listenin sonunda dursun. */
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td { position: static; }
+  .crm-data-table > tfoot.tablo-toplam-satiri > tr > td.tablo-toplam-islem { display: none; }
+}

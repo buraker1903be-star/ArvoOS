@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { kayittaAc } from "../components/kayit-gezinme";
 import { aramaAnahtari, MUSTERI_SORGU_OLAYI, osSayfalari, type OsUygulama } from "./os-apps";
 import { OsSimge, type OsIkonAdi } from "./os-icons";
+import { C, usePanelDili } from "./dil-baglami";
 
 /* Öğeler düz veri; ne yapacakları calistir() içinde. Kapanış fonksiyonu
    taşıyan öğeler çizim sırasında ref okuyor sayılıyordu (react-hooks/refs). */
@@ -26,9 +28,18 @@ type Oge = { id: string; grup: string; label: string; ipucu?: string; ikon: OsIk
   yetki kararı burada verilmiyor, gizlenen bir şeyi göstermemek için
   aynı listeden besleniyor.
 */
-export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
+export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi, musteriSorgu = false, ayarSayfalari = [] }: {
   uygulamalar: OsUygulama[];
+  /** Ayarlar ekranları (12.12.2026): yalnızca kişinin erişebildikleri (lib/ayarlar-gezinme → ayarAramaGirdileri). */
+  ayarSayfalari?: { label: string; href: string }[];
   cikis: () => Promise<void>;
+  /*
+    "… için müşteri ve talep geçmişini ara" satırı: YALNIZCA
+    crm.musteri.sorgula yeteneği olana (30.11.2026). Eskiden CRM'i gören
+    herkese çiziliyordu; pencere açılıyor, sunucu kısıtlı bir geçmiş
+    döndürüyordu. Karar layout'ta izin()'den gelir, burada rol yok.
+  */
+  musteriSorgu?: boolean;
   /*
     Yazılan metni bir KAYIT listesinde aratan kısayol. Panelde bu müşteri
     sorgulama penceresi (CRM yetkisine bağlı); kurucu konsolunda kiracı
@@ -45,6 +56,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
   */
   kayitAramasi?: { etiket: string; ipucu: string; adresOneki: string };
 }) {
+  const dilEn = usePanelDili() === "en";
   const router = useRouter();
   const pencere = useRef<HTMLDialogElement>(null);
   const kutu = useRef<HTMLInputElement>(null);
@@ -88,6 +100,14 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
       tur: "git",
       href: s.href,
     })),
+    ...ayarSayfalari
+      .filter((a) => !osSayfalari(uygulamalar).some((s) => s.href === a.href))
+      .map((a): Oge => ({ id: `ayar:${a.href}`, grup: "Sayfalar", label: a.label, ipucu: "Ayarlar", ikon: ikonu.get("settings") ?? "apps", tur: "git", href: a.href })),
+    /* Mesajlar uygulaması olan kişiye "Yeni mesaj" (13.12.2026): kişi
+       seçme paneli doğrudan açılır. */
+    ...(uygulamalar.some((u) => u.key === "messages")
+      ? [{ id: "komut:yeni-mesaj", grup: "Komutlar", label: "Yeni mesaj", ipucu: "Mesajlar", ikon: ikonu.get("messages") ?? "messages", tur: "git", href: "/panel/messages?yeni=1" } as Oge]
+      : []),
     { id: "komut:tema", grup: "Komutlar", label: "Aydınlık / karanlık temaya geç", ikon: "moon", tur: "tema" },
     { id: "komut:cikis", grup: "Komutlar", label: "Çıkış yap", ikon: "logout", tur: "cikis" },
   ];
@@ -95,7 +115,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
   const calistir = (oge: Oge) => {
     if (oge.tur === "cikis") { cikisFormu.current?.requestSubmit(); return; }
     kapat();
-    if (oge.tur === "git") { router.push(oge.href); return; }
+    if (oge.tur === "git") { if (!kayittaAc(router, oge.href)) router.push(oge.href); return; }
     if (oge.tur === "musteri") { window.dispatchEvent(new CustomEvent(MUSTERI_SORGU_OLAYI, { detail: { sorgu: oge.sorgu } })); return; }
     const sonraki = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", sonraki);
@@ -106,9 +126,9 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
   const eslesen = anahtar
     ? ogeler.filter((oge) => aramaAnahtari(`${oge.label} ${oge.ipucu ?? ""}`).includes(anahtar))
     : ogeler;
-  /* Müşteri araması CRM'i görene, en az 2 harf yazılınca. Sonuçlar
+  /* Müşteri araması CRM'i görüp müşteri sorgulama yeteneği olana, en az 2 harf yazılınca. Sonuçlar
      "Müşteri sorgula" penceresinde: yetki ve geçmiş orada. */
-  const crmVar = uygulamalar.some((u) => u.key === "crm");
+  const crmVar = musteriSorgu && uygulamalar.some((u) => u.key === "crm");
   const yazilan = sorgu.trim();
   const sonuc: Oge[] = yazilan.length < 2
     ? eslesen
@@ -137,7 +157,7 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
     <dialog
       ref={pencere}
       className="os-palette"
-      aria-label="Ara veya komut çalıştır"
+      aria-label={dilEn ? "Search or run a command" : "Ara veya komut çalıştır"}
       onClick={(olay) => { if (olay.target === pencere.current) kapat(); }}
     >
       <div className="os-palette-input">
@@ -147,8 +167,8 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
           value={sorgu}
           onChange={(olay) => { setSorgu(olay.target.value); setSecili(0); }}
           onKeyDown={klavye}
-          placeholder="Uygulama, sayfa, komut ya da müşteri ara"
-          aria-label="Ara"
+          placeholder={dilEn ? "Search apps, pages, commands or customers" : "Uygulama, sayfa, komut ya da müşteri ara"}
+          aria-label={dilEn ? "Search" : "Ara"}
           aria-controls="os-palette-list"
           aria-activedescendant={sonuc[etkin] ? `os-oge-${etkin}` : undefined}
           role="combobox"
@@ -191,10 +211,11 @@ export function OsKomutPaleti({ uygulamalar, cikis, kayitAramasi }: {
 
 /* Durum çubuğundaki arama kutusu: paleti açar. */
 export function OsAramaDugmesi() {
+  const dilEn = usePanelDili() === "en";
   return (
-    <button type="button" className="os-search" onClick={() => window.dispatchEvent(new Event("os:ara"))} aria-label="Ara veya komut çalıştır (Ctrl+K)">
+    <button type="button" className="os-search" onClick={() => window.dispatchEvent(new Event("os:ara"))} aria-label={dilEn ? "Search or run a command (Ctrl+K)" : "Ara veya komut çalıştır (Ctrl+K)"}>
       <OsSimge ad="search" boyut={18} />
-      <span className="os-search-text">Ara veya komut çalıştır</span>
+      <span className="os-search-text"><C tr="Ara veya komut çalıştır" en="Search or run a command" /></span>
       <kbd>Ctrl K</kbd>
     </button>
   );

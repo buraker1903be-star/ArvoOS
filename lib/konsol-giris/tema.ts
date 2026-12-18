@@ -67,3 +67,15 @@ export function temaCoz(tercih: TemaTercihi, sistemKoyu: boolean): Tema {
   depolama kapalıysa (gizli sekme) tercih "system" sayılır.
 */
 export const TEMA_BETIGI = `(function(){var K=${JSON.stringify(TEMA_ANAHTARI)},R=${JSON.stringify(TEMA_RENGI)},d=document.documentElement,m=null;try{m=window.matchMedia(${JSON.stringify(KOYU_SORGUSU)})}catch(e){}function oku(){var t=null;try{t=localStorage.getItem(K)}catch(e){}return t==="light"||t==="dark"||t==="system"?t:"system"}function uygula(){var p=oku(),t=p==="system"?(m&&m.matches?"dark":"light"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-tercih",p);boya()}function boya(){try{var t=d.getAttribute("data-theme")==="dark"?"dark":"light",e=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<e.length;i++)if(e[i].getAttribute("content")!==R[t])e[i].setAttribute("content",R[t])}catch(x){}}uygula();try{new MutationObserver(boya).observe(document.head,{childList:true})}catch(x){}function sistem(){if(oku()==="system")uygula()}if(m){if(m.addEventListener)m.addEventListener("change",sistem);else if(m.addListener)m.addListener(sistem)}window.addEventListener("storage",function(o){if(o.key===K||o.key===null)uygula()})})()`;
+
+/*
+  Kişinin KAYITLI teması (Panelim, 12.12.2026) ilk boyamadan önce cihaza
+  yazılır; panel yerleşimi bu betiği çizer. Sunucu tarafında çağrıldığı
+  için "use client" dosyasında DURAMAZ: ilk sürüm tema-esitle.tsx'teydi
+  ve tema kaydedilen her kişinin bütün panel sayfaları 500 veriyordu
+  ("Attempted to call … from the server but … is on the client").
+*/
+export function kayitliTemaBetigi(tema: TemaTercihi): string {
+  const t = tercihOku(tema);
+  return `(function(){try{localStorage.setItem(${JSON.stringify(TEMA_ANAHTARI)},${JSON.stringify(t)})}catch(e){}var d=document.documentElement,p=${JSON.stringify(t)},k=false;try{k=matchMedia(${JSON.stringify(KOYU_SORGUSU)}).matches}catch(e){}d.setAttribute("data-theme",p==="system"?(k?"dark":"light"):p);d.setAttribute("data-theme-tercih",p)})()`;
+}

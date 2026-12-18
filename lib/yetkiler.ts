@@ -48,6 +48,18 @@ export type YetkiTanimi = {
    * yönünde hiçbir etkisi yok: varsayılan kapalıysa kapalı kalır.
    */
   rlsBagli?: true;
+  /**
+   * Yetki YALNIZCA bu rollere açılabilir (rol ya da kişi düzeyinde); öteki
+   * rollerde kurum açsa da kapalı kalır, matris o hücrede kilit gösterir.
+   *
+   * `rlsBagli`'nin "varsayılanı kapalıysa hiç açılmaz" kuralı, varsayılanı
+   * yalnız Kurum Sahibi olan ama Yöneticilere VERİLEBİLEN bir yetkiyi
+   * yazmaya izin vermiyordu. Personel Oturumları (16.12.2026) böyle:
+   * oturum kayıtlarını RLS owner/admin/manager'a okutuyor; Satış Personeli'ne
+   * açılsaydı ekran yalnız kendi satırını gösterip "kimse giriş yapmadı"
+   * derdi. Küme RLS'in izin verdiği rollerle aynı yazılır.
+   */
+  rlsRolleri?: readonly string[];
 };
 
 const YONETIM = ["admin"] as const;              // owner zaten her şeyi yapar
@@ -82,6 +94,12 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "crm.teklif.yonet", modul: "crm", label: "Teklif yönetimi", aciklama: "Teklif oluşturur, revize eder, gönderir", varsayilan: YONETIM_VE_SEF },
       { key: "crm.teklif.sil", modul: "crm", label: "Teklif silme", aciklama: "Teklif kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.sozlesme.yonet", modul: "crm", label: "Sözleşme yönetimi", aciklama: "Sözleşme hazırlar, imzaya gönderir, ek düzenler", varsayilan: YONETIM_VE_SEF },
+      /* Müşteri soru şablonları (13.12.2026, 20261213191828): RLS owner/admin yazar. */
+      { key: "crm.soru_sablonu.yonet", modul: "crm", label: "Müşteri soru şablonları", aciklama: "İmzalı sözleşmeden müşteriye gönderilen soru şablonlarını düzenler", varsayilan: YONETIM, rlsBagli: true },
+      /* Doçentlik puan hesaplayıcısı (13.12.2026, 20261213200910): kurumda açıksa (docentlik_kurum_ayarlari). Bağlantıyı RLS'te talebi görebilen oluşturur; uzman puanı owner/admin/manager, kriter seti owner/admin yazar. Resmî kriter setinin onayı bir yetenek DEĞİL: 20261214060010'dan beri yalnızca açıkça atanan kriter onay uzmanında (docentlik_kriter_uzmanlari); 20261213213533'te kısa süre owner/admin/manager rolüne bağlıydı. */
+      { key: "crm.docentlik.kullan", modul: "crm", label: "Doçentlik puan hesaplayıcısı", aciklama: "Adaya form bağlantısı oluşturur, ön puanı ve eksikleri görür", varsayilan: YONETIM_SEF_VE_SATIS, rlsBagli: true },
+      { key: "crm.docentlik.uzman", modul: "crm", label: "Doçentlik uzman onayı", aciklama: "Ön değerlendirmeye uzman onaylı puanı ayrı olarak girer", varsayilan: YONETIM_VE_SEF, rlsBagli: true },
+      { key: "crm.docentlik.kriter", modul: "crm", label: "Doçentlik kriter setleri", aciklama: "Kriter setlerini taslak olarak hazırlar ve kriter onay uzmanlarını atar (onay yalnızca atanan uzmanda)", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.sozlesme.sil", modul: "crm", label: "Sözleşme silme", aciklama: "Sözleşme kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.firsat.sil", modul: "crm", label: "Talep/fırsat silme", aciklama: "Talep ve fırsat kaydını siler", varsayilan: YONETIM, rlsBagli: true },
       { key: "crm.musteri.sorgula", modul: "crm", label: "Müşteri sorgulama", aciklama: "Müşterinin tüm geçmişini (künye, teklif, sözleşme, iş) görür", varsayilan: YONETIM_VE_SEF, rlsBagli: true },
@@ -174,10 +192,21 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "hr.hedef.yonet", modul: "hr", label: "Satış hedefleri", aciklama: "Personelin aylık satış hedefini koyar ve değiştirir", varsayilan: YONETIM, rlsBagli: true },
       /* Maaş ve hakediş (30.10.2026): maaş kurumdaki en hassas veri; RLS de
          yalnızca owner/admin'e açık (20261030065444), varsayılan aynı küme. */
-      { key: "hr.maas.yonet", modul: "hr", label: "Maaş ve hakediş", aciklama: "Kadrolu personelin maaşını ve serbest çalışanların hakedişini görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
+      { key: "hr.maas.yonet", modul: "hr", label: "Maaşlar", aciklama: "Kadrolu personelin maaşını görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
+      /* Ücret ve Hakediş'in her sekmesi kendi yetkisiyle (10.12.2026). Hakediş
+         eskiden maaş yetkisine bağlıydı; RLS'i aynı küme (owner/admin), varsayılan da. */
+      { key: "hr.hakedis.yonet", modul: "hr", label: "Hakedişler", aciklama: "Serbest çalışan ve prim hakedişlerini görür, kaydeder, öder", varsayilan: YONETIM, rlsBagli: true },
       { key: "hr.prim.gor", modul: "hr", label: "Prim hesaplarını görme", aciklama: "Personel prim hesaplarını görüntüler", varsayilan: YONETIM_VE_SEF },
       { key: "hr.prim.yonet", modul: "hr", label: "Prim ödemesi", aciklama: "Prim ödemesi kaydeder", varsayilan: YONETIM, rlsBagli: true },
+      /* Prim kuralları ve dönem onayı (10.12.2026, 20261210203332): yazma RLS'te
+         ve onay işlevinde aynı anahtarla, varsayılan YONETIM. */
+      { key: "hr.prim.kural.yonet", modul: "hr", label: "Prim kuralları", aciklama: "Satış ve operasyon prim kurallarını tanımlar, değiştirir", varsayilan: YONETIM },
+      { key: "hr.prim.onayla", modul: "hr", label: "Prim onayı", aciklama: "Aylık prim dökümünü onaylar ve Hakedişler'e aktarır", varsayilan: YONETIM },
       { key: "hr.hareket.gor", modul: "hr", label: "Personel hareketleri", aciklama: "Personelin panel hareket geçmişini görür", varsayilan: YONETIM_VE_SEF },
+      /* Personel Oturumları (16.12.2026): varsayılanı yalnız Kurum Sahibi;
+         Yöneticilere (admin, manager) Yetkilendirme'den verilir. RLS'te
+         oturum kayıtlarını okuyan küme aynı (session_logs_select_own_or_manager). */
+      { key: "hr.oturum.gor", modul: "hr", label: "Personel oturumları", aciklama: "Personelin oturum açma-kapama saatlerini ve açık oturum süresini görür", varsayilan: [], rlsRolleri: ["admin", "manager"] },
       { key: "hr.gizlilik.gor", modul: "hr", label: "Gizlilik arşivi", aciklama: "İmzalı gizlilik sözleşmelerini görür", varsayilan: YONETIM_VE_SEF },
     ],
   },
@@ -207,10 +236,21 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
     modul: null,
     baslik: "Kurum ayarları",
     yetkiler: [
-      { key: "settings.kurum.yonet", modul: null, label: "Kurum ayarları", aciklama: "Kurum bilgileri, marka, alan adı ve yasal bilgiler", varsayilan: YONETIM },
+      { key: "settings.kurum.yonet", modul: null, label: "Kurum ayarları", aciklama: "Kurum bilgileri, marka, alan adı ve yasal bilgileri görür; entegrasyonları açar", varsayilan: YONETIM },
+      /*
+        Kurumsal kimlik, Resmi bilgiler ve Alan adı KAYDI (12.12.2026,
+        20261212202715): organizations UPDATE politikası yalnızca kurumun
+        sahibine açık. Eskiden kayıt da "settings.kurum.yonet"e bağlıydı;
+        Yönetici düzenlenebilir form ve Kaydet düğmesi görüyor, kaydedince
+        veritabanı satırı eliyordu. Varsayılanı boş (Kurum Sahibi her yetkiyi
+        zaten taşır) ve RLS'e bağlı: hiçbir role açılamaz.
+      */
+      { key: "settings.kurum.duzenle", modul: null, label: "Kurum bilgilerini düzenleme", aciklama: "Kurumsal kimlik, resmi bilgiler ve alan adını kaydeder (yalnızca Kurum Sahibi)", varsayilan: [], rlsBagli: true },
       { key: "settings.yetki.yonet", modul: null, label: "Yetkilendirme", aciklama: "Bu sayfayı açar ve rol/kişi yetkilerini değiştirir", varsayilan: YONETIM },
       { key: "settings.entegrasyon.yonet", modul: null, label: "Entegrasyonlar", aciklama: "WhatsApp ve diğer entegrasyon ayarlarını yönetir", varsayilan: YONETIM },
       { key: "settings.kurulum.yonet", modul: null, label: "Kurulum sihirbazı", aciklama: "Kurum ilk kurulum adımlarını yürütür", varsayilan: YONETIM },
+      // Ayar denetim kayıtları (12.12.2026, 20261212190724): RLS okumayı owner/admin'e açıyor — yalnızca daraltılabilir.
+      { key: "settings.denetim.gor", modul: null, label: "Denetim kayıtları", aciklama: "Kurum ayarı ve yetki değişikliklerinin kaydını görür", varsayilan: YONETIM, rlsBagli: true },
       // RLS de yazmayı owner/admin'e açıyor (20261012083920): yalnızca daraltılabilir.
       { key: "settings.belge_metni.yonet", modul: null, label: "Belge metinleri", aciklama: "Sözleşme ve teklif metinlerini düzenler", varsayilan: YONETIM, rlsBagli: true },
       // RLS de yazmayı owner/admin'e açıyor (20261012110702): yalnızca daraltılabilir.
@@ -301,6 +341,7 @@ export function etkinYetkiler(girdi: {
     // RLS de aynı kuralı uyguluyorsa açma yönünde etkisi olamaz: panel
     // düğmeyi gösterir, veritabanı satırı eler, kullanıcı sebebini bilmez.
     if (yetki.rlsBagli && !varsayilanAcik) acik = false;
+    if (yetki.rlsRolleri && !yetki.rlsRolleri.includes(girdi.rol)) acik = false;
     if (acik && yetki.modul && gizli.has(yetki.modul)) acik = false;
     if (acik) sonuc.add(yetki.key);
   }
@@ -320,6 +361,7 @@ export function varsayilanAcikMi(rol: string, key: string): boolean {
 export function acilabilirMi(rol: string, key: string): boolean {
   const tanim = YETKI_HARITASI.get(key);
   if (!tanim) return false;
+  if (tanim.rlsRolleri && !tanim.rlsRolleri.includes(rol)) return false;
   return !tanim.rlsBagli || tanim.varsayilan.includes(rol);
 }
 
@@ -352,9 +394,15 @@ export function yetkiDegisikligiEngeli(girdi: {
  * kalıyordu (02.10.2026'da üç kişinin yorum yazamamasının sebebini bulmak
  * iki gün aldı).
  */
+/** "settings.kurum.duzenle" olmayan herkese ekranda ve sunucu reddinde aynı cümle. */
+export const KURUM_DUZENLEME_KISITI = "Bu ayarı yalnızca Kurum Sahibi düzenleyebilir.";
+
 export function assertYetki(yetkiler: ReadonlySet<string>, key: string) {
   if (yetkiler.has(key)) return;
   const tanim = YETKI_HARITASI.get(key);
+  // Hiçbir role açılamayan yetkide "rolünüze kapatılmış" yanlış yönlendirir:
+  // Yetkilendirme'de açılacak bir kutucuk yok.
+  if (key === "settings.kurum.duzenle") throw new Error(KURUM_DUZENLEME_KISITI);
   throw new Error(tanim
     ? `Bu işlem "${tanim.label}" yetkisi istiyor; kurum ayarlarında rolünüze kapatılmış.`
     : "Bu işlem için yetkiniz yok.");

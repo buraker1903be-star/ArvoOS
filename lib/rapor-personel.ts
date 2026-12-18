@@ -1,6 +1,9 @@
+import { imzaEksikSatirlari, type ImzaEksik } from "@/lib/imza-olcutu";
 import { AYLAR, aralikYuklemi, gunAnahtari, type Donem } from "@/lib/rapor-donemi";
 import { monthStartKey } from "@/lib/istanbul-date";
 import { kazanildi } from "@/lib/talep-asamalari";
+import { kazanimTarihleri } from "@/lib/rapor-crm";
+import { imzaTemsilcisineBagla } from "@/lib/hedef-gerceklesmesi";
 import { ayEtiketi, donemAylari, gerceklesme, hedefHaritasi, type HedefKaydi } from "@/lib/personel-hedefi";
 import type { Hucre } from "@/lib/xlsx";
 
@@ -65,6 +68,8 @@ export type PersonelSozlesmesi = {
   status: string;
   signed_at: string | null;
   created_at: string;
+  /** İmza anındaki satış temsilcisi (migration 20261210203332); eski kayıtta boş. */
+  imza_temsilcisi_id: string | null;
 };
 
 export type PersonelIsi = {
@@ -92,6 +97,8 @@ export type SatisSatiri = {
   departman: string;
   talep: number;
   kazanilan: number;
+  /** Dönemde AÇILAN talepten bugün kazanılmış olan — dönüşümün payı (paydayla aynı küme). */
+  talepKazanilan: number;
   donusum: number | null;
   sozlesmeAdet: number;
   sozlesmeTutari: number;
@@ -116,9 +123,38 @@ export type OperasyonSatiri = {
   primOdenen: number;
 };
 
+/*
+  ÖLÇÜTLERİN ESAS TARİHLERİ (10.12.2026, RPR-05 kompakt; sorgu ile
+  doğrulandı). Ekrandaki ve Excel'deki etiketler bu tabloyu söylüyor:
+
+  - Talep → talebin açılışı (`created_at`).
+  - KAZANILAN → talebin imzalı sözleşmelerinin EN ERKEN `signed_at`'i
+    (lib/rapor-crm → kazanimTarihleri; RPR-02 ile aynı kural). Eskiden
+    talebin `updated_at`'iydi. O sütun kazanımın değil SON DÜZENLEMENİN
+    anı: atama (sales-shared), talep düzenleme, teklif/sözleşme
+    düzenlemesinde müşteri bilgisinin talebe yazılması hepsi onu
+    yeniliyor; aşama geçmişi tutan tablo yok. Önizleme verisinde 8
+    kazanılmış talebin 4'ü yanlış aya düşüyordu (Şubat–Mayıs 2025'te
+    imzalanan dönemsel sözleşmeler Ocak 2025'te sayılıyordu). İmzalı
+    sözleşmesi olmayan kazanılmış talebin anı TAHMİN EDİLMİYOR: hiçbir
+    döneme yazılmıyor, `kazanimTarihsiz` olarak ayrıca söyleniyor.
+  - Sözleşme adedi ve tutarı → imza tarihi (`signed_at`; boşsa hiçbir
+    dönemde değil, `imzaEksik` ayrıca sayıyor) ve İMZA ANINDAKİ
+    TEMSİLCİ (`imza_temsilcisi_id`, 11.12.2026). Talep/kazanım/iş
+    ölçütleri bugünkü sorumluda kalıyor.
+  - TAMAMLANAN İŞ → teslim tarihi (`delivered_at`). İş "completed"a
+    geçerken boşsa tetikleyici yazıyor (private.arvo_revizyon_penceresi);
+    `updated_at`'e düşüş yalnızca tetikleyiciden önceki eski kayıtlar
+    için kaldı. Önizlemede 7 tamamlanan işin 7'sinde dolu.
+  - Devam eden / termini geçmiş → bugünkü durum, dönemden bağımsız.
+  - Prim → tahakkuk `accrued_at`, ödeme `paid_at`.
+*/
+
 export type AyPersoneli = { ay: string; etiket: string; kazanilan: number; tamamlanan: number };
 
 export type PersonelModeli = {
+  /** İmza tarihi eksik imzalı sözleşmeler (sözleşme tutarının DIŞINDA; tüm para birimleri). Sayfa verisi doldurur. */
+  imzaEksik?: ImzaEksik;
   /** Kadrodaki aktif personel sayısı. */
   aktifPersonel: number;
   satis: SatisSatiri[];
@@ -154,6 +190,32 @@ export type PersonelModeli = {
     paya katardı ve "hedefin %140'ı" gibi bir sayı üretirdi.
   */
   hedefGerceklesenToplam: number;
+  /** Dönemde kazanılan talep (ilk imza tarihine göre), kişiye atanmış olanlar. */
+  kazanilanToplam: number;
+  /** Dönemde kazanılmış (ilk imza dönemde) ama kimseye atanmamış talep: kişiye yazılmadı, kazanılan toplamının DIŞINDA. */
+  kazanilanAtanmamis: number;
+  /** Kazanılmış ama imza tarihli sözleşmesi olmayan, dönemi bilinemeyen talep (atanmış). */
+  kazanimTarihsiz: number;
+  /** Dönemde teslim edilen (tamamlanan) iş. */
+  tamamlananToplam: number;
+  /** İçinde: teslim tarihi boş eski kayıt, son güncelleme tarihiyle sayılan. */
+  teslimTarihsiz: number;
+  /** Bugün devam eden ve termini geçmiş iş (dönemden bağımsız). */
+  aktifIsToplam: number;
+  gecikenToplam: number;
+  /** Dönemde imzalanan ve imza anındaki temsilcisi doğrulanmış sözleşmeler (modelin para biriminde). */
+  sozlesmeAdetToplam: number;
+  sozlesmeTutarToplam: number;
+  /*
+    İmzası dönemde ama imza anındaki temsilcisi DOĞRULANAMAYAN sözleşmeler
+    (alan eklenmeden önce imzalanmış ve atama geçmişi imza anını
+    kapsamayan, ya da imzada talep kimseye atanmamış). Hiçbir kişiye yazılmaz —
+    talebin bugünkü sorumlusuna yazmak, devredilmiş talepte satışı
+    yanlış kişiye verirdi — ama sessizce düşmesin diye ayrıca sayılır.
+    Prim motoru aynı kayıtları "İmza anındaki satış temsilcisi
+    doğrulanamadı" diye eşleştirmeye bırakıyor.
+  */
+  temsilcisizSozlesme: { adet: number; tutar: number };
 };
 
 const payi = (deger: number, taban: number) => (taban ? (deger / taban) * 100 : null);
@@ -175,6 +237,7 @@ export function personelModeli({
   operasyonPrimleri,
   departmanAdi,
   hedefler = [],
+  kazanimSozlesmeleri,
 }: {
   donem: Donem;
   bugun: string;
@@ -188,11 +251,17 @@ export function personelModeli({
   departmanAdi: ReadonlyMap<string, string>;
   /** Aylık satış hedefleri (hr_personel_hedefleri). */
   hedefler?: readonly HedefKaydi[];
+  /** Kazanım anı için TÜM para birimlerindeki imzalı sözleşmeler (verilmezse `sozlesmeler`). */
+  kazanimSozlesmeleri?: readonly PersonelSozlesmesi[];
 }): PersonelModeli {
   const aralikta = aralikYuklemi(donem);
   const hedefKapsami = donemAylari(donem, bugun);
   const hedefHarita = hedefKapsami ? hedefHaritasi(hedefler, hedefKapsami) : new Map<string, number>();
   const kisi = new Map(personel.map((p) => [p.id, p]));
+  /* Kazanım anı para biriminden BAĞIMSIZ: TRY modeline yalnızca TRY
+     sözleşmeleri geliyor ama USD sözleşmeyle kazanılan talep de kazanılmıştır. */
+  const kazanimAni = kazanimTarihleri(kazanimSozlesmeleri ?? sozlesmeler);
+  let kazanimTarihsiz = 0;
   const aktifler = personel.filter((p) => p.employment_status === "active");
 
   const kimlik = (id: string) => {
@@ -205,14 +274,40 @@ export function personelModeli({
   };
 
   /* --- Satış tarafı: kişiye ATANAN talepler --- */
-  const talepSahibi = new Map<string, { talep: number; kazanilan: number }>();
+  const talepSahibi = new Map<string, { talep: number; kazanilan: number; talepKazanilan: number }>();
+  /* Kimseye atanmamış talebin kazanımı kişi tablosuna yazılamaz; ama
+     sessizce düşerse kart RPR-02'den eksik çıkıyor ve sebebi hiçbir
+     yerde yazmıyordu (11.12.2026: 11 ↔ 12). Ayrıca sayılıyor. */
+  let kazanilanAtanmamis = 0;
   for (const t of talepler) {
-    if (!t.assigned_employee_id) continue;
-    const mevcut = talepSahibi.get(t.assigned_employee_id) ?? { talep: 0, kazanilan: 0 };
-    if (aralikta(t.created_at)) mevcut.talep += 1;
-    /* Kazanım KARARIN anına göre: talep eski olabilir, kazanıldığı
-       ay bu dönem olabilir. */
-    if (kazanildi(t.stage) && aralikta(t.updated_at)) mevcut.kazanilan += 1;
+    if (!t.assigned_employee_id) {
+      const an = kazanildi(t.stage) ? kazanimAni.get(t.id) : undefined;
+      if (an !== undefined && aralikta(an)) kazanilanAtanmamis += 1;
+      continue;
+    }
+    const mevcut = talepSahibi.get(t.assigned_employee_id) ?? { talep: 0, kazanilan: 0, talepKazanilan: 0 };
+    /* DÖNÜŞÜMÜN PAYI PAYDAYLA AYNI KÜMEDEN (10.12.2026, son kabul). Eskiden
+       pay "dönemde kazanılan" (ilk imza dönemde), payda "dönemde açılan"
+       talepti: önceki dönem açılıp bu dönem kazanılan talep paya girip
+       paydaya girmiyordu (0 açılan, 1 kazanılan → oran yok ya da %100+).
+       Şimdi dönüşüm = dönemde açılan talepten bugün kazanılmış olan ÷
+       dönemde açılan talep (RPR-02 hunisiyle aynı kohort). "Kazanılan"
+       sütunu dönem toplamı olarak kalıyor (ilk imza tarihi). */
+    if (aralikta(t.created_at)) {
+      mevcut.talep += 1;
+      if (kazanildi(t.stage)) mevcut.talepKazanilan += 1;
+    }
+    /* Kazanım İLK İMZANIN anına göre (yukarıdaki ESAS TARİHLER): talep
+       eski olabilir, kazanıldığı ay bu dönem olabilir. */
+    if (kazanildi(t.stage)) {
+      const an = kazanimAni.get(t.id);
+      /* Tarihsiz kazanım dönemde OLMUŞ OLABİLİR mi: dönem bitmeden açılmış,
+         son hareketi dönem başladıktan sonra (RPR-02 ile aynı ölçü). */
+      if (an === undefined) {
+        if (gunAnahtari(t.created_at) <= donem.endKey && gunAnahtari(t.updated_at) >= donem.startKey) kazanimTarihsiz += 1;
+      }
+      else if (aralikta(an)) mevcut.kazanilan += 1;
+    }
     talepSahibi.set(t.assigned_employee_id, mevcut);
   }
 
@@ -233,18 +328,24 @@ export function personelModeli({
   const operasyonPrim = primToplam(operasyonPrimleri);
 
   /*
-    SÖZLEŞME PERSONELE TALEP ÜZERİNDEN BAĞLANIYOR. `crm_contracts`'ta
-    personel alanı YOK; `created_by` sözleşmeyi YAZAN kullanıcı, satışı
-    yapan kişi değil (yöneticiler de yazıyor). Eşleme `sozlesmeleriBagla`
-    ile ve ayrı testli.
+    SÖZLEŞME, İMZA ANINDAKİ TEMSİLCİYE (11.12.2026). Satış adedi ve
+    tutarı İK Hedefler ve satış primiyle aynı kuraldan geliyor
+    (lib/hedef-gerceklesmesi → imzaTemsilcisineBagla): imza tarihi
+    dönemde, kişi `crm_contracts.imza_temsilcisi_id`. Eskiden talep
+    üzerinden talebin BUGÜNKÜ sorumlusuna bağlanıyordu
+    (`sozlesmeleriBagla`); imzadan sonra devredilen talepte geçmiş ayın
+    satışı yeni sorumluya geçiyor, rapor prim ve hedefle çelişiyordu.
+    Talep, kazanım ve dönüşüm ise talebin sorumlusunda kaldı: onlar
+    "kimin üzerinde" sorusunun cevabı.
   */
-  const talebinPersoneli = new Map<string, string>();
-  for (const t of talepler) if (t.assigned_employee_id) talebinPersoneli.set(t.id, t.assigned_employee_id);
-  const sozlesmeSahibi = sozlesmeleriBagla({ sozlesmeler, talebinPersoneli, donem });
+  const { kisi: sozlesmeSahibi, dogrulanamayan: temsilcisizSozlesme } = imzaTemsilcisineBagla(sozlesmeler, donem);
 
   /* --- Operasyon tarafı: kişiye ATANAN işler --- */
   const isSahibi = new Map<string, { aktif: number; tamamlanan: number; geciken: number; sureler: number[] }>();
   const tamamlanmaAni = (i: PersonelIsi) => i.delivered_at ?? i.updated_at;
+  /* Teslim tarihi boş tamamlanmış iş (tetikleyiciden önceki eski kayıt) son
+     güncellemesiyle sayılıyor; kaç tane olduğu ayrıca söyleniyor (10.12.2026). */
+  let teslimTarihsiz = 0;
   for (const i of isler) {
     if (!i.assigned_employee_id) continue;
     const mevcut = isSahibi.get(i.assigned_employee_id)
@@ -256,6 +357,7 @@ export function personelModeli({
     }
     if (i.status === "completed" && aralikta(tamamlanmaAni(i))) {
       mevcut.tamamlanan += 1;
+      if (!i.delivered_at) teslimTarihsiz += 1;
       if (i.start_date) mevcut.sureler.push(Math.max(0, gunFarki(i.start_date, gunAnahtari(tamamlanmaAni(i)))));
     }
     isSahibi.set(i.assigned_employee_id, mevcut);
@@ -268,10 +370,12 @@ export function personelModeli({
     kişi tablodan düşerdi — hedef raporunda görülmesi en gereken kişi
     o. Hedef kimlikleri bu yüzden kümeye katılıyor.
   */
-  const satisKimlikleri = new Set<string>([...talepSahibi.keys(), ...hedefHarita.keys()]);
+  /* İmzalayan temsilci de satırda: talebi sonradan devredildiyse
+     üzerinde talep kalmamış olabilir ama satış onun. */
+  const satisKimlikleri = new Set<string>([...talepSahibi.keys(), ...hedefHarita.keys(), ...sozlesmeSahibi.keys()]);
   const satis: SatisSatiri[] = [...satisKimlikleri]
     .map((id) => {
-      const v = talepSahibi.get(id) ?? { talep: 0, kazanilan: 0 };
+      const v = talepSahibi.get(id) ?? { talep: 0, kazanilan: 0, talepKazanilan: 0 };
       const sozlesme = sozlesmeSahibi.get(id) ?? { adet: 0, tutar: 0 };
       const prim = satisPrim.get(id) ?? { tahakkuk: 0, odenen: 0 };
       const hedef = hedefHarita.get(id) ?? null;
@@ -279,7 +383,8 @@ export function personelModeli({
         id, ...kimlik(id),
         talep: v.talep,
         kazanilan: v.kazanilan,
-        donusum: payi(v.kazanilan, v.talep),
+        talepKazanilan: v.talepKazanilan,
+        donusum: payi(v.talepKazanilan, v.talep),
         sozlesmeAdet: sozlesme.adet,
         sozlesmeTutari: sozlesme.tutar,
         primTahakkuk: prim.tahakkuk,
@@ -316,13 +421,17 @@ export function personelModeli({
     const ay = monthStartKey(sonYil, sonAy - i).slice(0, 7);
     aylar.set(ay, { ay, etiket: AYLAR[Number(ay.slice(5, 7)) - 1], kazanilan: 0, tamamlanan: 0 });
   }
+  /* Seri kartlarla AYNI kapsamda: yalnızca kişiye atanmış kayıtlar
+     (10.12.2026). Eskiden atanmamış iş ve talep de sayılıyordu; Aralık
+     sütunu 7 tamamlanan iş, kart ve tablo 6 diyordu. */
   for (const t of talepler) {
-    if (!kazanildi(t.stage)) continue;
-    const satir = aylar.get(gunAnahtari(t.updated_at).slice(0, 7));
+    if (!t.assigned_employee_id || !kazanildi(t.stage)) continue;
+    const an = kazanimAni.get(t.id);
+    const satir = an === undefined ? undefined : aylar.get(gunAnahtari(an).slice(0, 7));
     if (satir) satir.kazanilan += 1;
   }
   for (const i of isler) {
-    if (i.status !== "completed") continue;
+    if (!i.assigned_employee_id || i.status !== "completed") continue;
     const satir = aylar.get(gunAnahtari(tamamlanmaAni(i)).slice(0, 7));
     if (satir) satir.tamamlanan += 1;
   }
@@ -346,39 +455,17 @@ export function personelModeli({
       : hedefKapsami.aylar.length === 1 ? ayEtiketi(hedefKapsami.aylar[0])
       : `${ayEtiketi(hedefKapsami.aylar[0])} – ${ayEtiketi(hedefKapsami.aylar[hedefKapsami.aylar.length - 1])}`,
     hedefGerceklesenToplam: satis.reduce((t, s) => t + (s.hedef !== null ? s.sozlesmeTutari : 0), 0),
+    kazanilanToplam: satis.reduce((t, s) => t + s.kazanilan, 0),
+    kazanilanAtanmamis,
+    kazanimTarihsiz,
+    tamamlananToplam: operasyon.reduce((t, o) => t + o.tamamlanan, 0),
+    teslimTarihsiz,
+    aktifIsToplam: operasyon.reduce((t, o) => t + o.aktifIs, 0),
+    gecikenToplam: operasyon.reduce((t, o) => t + o.geciken, 0),
+    sozlesmeAdetToplam: satis.reduce((t, s) => t + s.sozlesmeAdet, 0),
+    sozlesmeTutarToplam: satis.reduce((t, s) => t + s.sozlesmeTutari, 0),
+    temsilcisizSozlesme,
   };
-}
-
-/*
-  SÖZLEŞMEYİ PERSONELE BAĞLAMA.
-
-  `crm_contracts`'ta personel alanı YOK. `created_by` sözleşmeyi YAZAN
-  kullanıcı, satışı yapan kişi değil (yönetici de yazabiliyor).
-  Bağlantı talep üzerinden: sözleşme → `opportunity_id` → talebin
-  `assigned_employee_id`'si. Bu eşleme sorgu tarafında kurulduğu için
-  ayrı bir saf işlev olarak duruyor ve testli.
-*/
-export function sozlesmeleriBagla({
-  sozlesmeler,
-  talebinPersoneli,
-  donem,
-}: {
-  sozlesmeler: readonly PersonelSozlesmesi[];
-  /** Talep kimliği → personel kimliği. */
-  talebinPersoneli: ReadonlyMap<string, string>;
-  donem: Donem;
-}): Map<string, { adet: number; tutar: number }> {
-  const aralikta = aralikYuklemi(donem);
-  const sonuc = new Map<string, { adet: number; tutar: number }>();
-  for (const c of sozlesmeler) {
-    if (!["signed", "completed"].includes(c.status)) continue;
-    if (!aralikta(c.signed_at ?? c.created_at)) continue;
-    const personelId = c.opportunity_id ? talebinPersoneli.get(c.opportunity_id) : undefined;
-    if (!personelId) continue;
-    const mevcut = sonuc.get(personelId) ?? { adet: 0, tutar: 0 };
-    sonuc.set(personelId, { adet: mevcut.adet + 1, tutar: mevcut.tutar + Number(c.amount) });
-  }
-  return sonuc;
 }
 
 /* ---------- Excel ---------- */
@@ -393,12 +480,29 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
       sutunlar: [{ baslik: "Ölçüt", genislik: 36 }, { baslik: "Değer", genislik: 18 }],
       satirlar: [
         ["Dönem", donemEtiket],
-        ["Kadrodaki aktif personel", sayi(model.aktifPersonel)],
+        /* Ekranın dört kartıyla aynı sıra ve aynı tarih esası (10.12.2026). */
+        ["İmzalanan sözleşme tutarı (imza tarihi · imza anındaki temsilci)", para(model.sozlesmeTutarToplam)],
+        ["İmzalanan sözleşme adedi (imza tarihi · imza anındaki temsilci)", sayi(model.sozlesmeAdetToplam)],
+        ...(model.temsilcisizSozlesme.adet
+          ? [
+              ["İmza anındaki temsilci doğrulanamadı · adet (kişiye yazılmadı)", sayi(model.temsilcisizSozlesme.adet)],
+              ["İmza anındaki temsilci doğrulanamadı · tutar (kişiye yazılmadı)", para(model.temsilcisizSozlesme.tutar)],
+            ]
+          : []),
+        ...imzaEksikSatirlari(model.imzaEksik),
+        ["Kazanılan talep (ilk sözleşmenin imza tarihi)", sayi(model.kazanilanToplam)],
+        ...(model.kazanilanAtanmamis ? [["Kazanılan · talebi kimseye atanmamış (kişiye yazılmadı)", sayi(model.kazanilanAtanmamis)]] : []),
+        ...(model.kazanimTarihsiz ? [["Kazanılmış · imza tarihli sözleşmesi yok (döneme yazılmadı)", sayi(model.kazanimTarihsiz)]] : []),
+        ["Tamamlanan iş (teslim tarihi)", sayi(model.tamamlananToplam)],
+        ...(model.teslimTarihsiz ? [["İçinde: teslim tarihi boş eski kayıt (son güncelleme tarihiyle)", sayi(model.teslimTarihsiz)]] : []),
+        ["Devam eden iş (bugün, dönemden bağımsız)", sayi(model.aktifIsToplam)],
+        ["Termini geçmiş iş (bugün, dönemden bağımsız)", sayi(model.gecikenToplam)],
+        ["Tahakkuk eden prim (tahakkuk tarihi)", para(model.primTahakkuk)],
+        ["Ödenen prim (ödeme tarihi)", para(model.primOdenen)],
+        ["Kadrodaki aktif personel (bugün)", sayi(model.aktifPersonel)],
         ["Satış kaydı olan personel", sayi(model.satis.length)],
         ["Operasyon kaydı olan personel", sayi(model.operasyon.length)],
         ["Üzerine kayıt atanmamış aktif personel", sayi(model.atamasizPersonel)],
-        ["Dönemde tahakkuk eden prim", para(model.primTahakkuk)],
-        ["Dönemde ödenen prim", para(model.primOdenen)],
         /*
           HEDEF SATIRI EKRANLA AYNI CÜMLEYİ KURUYOR. Üç hâl var ve
           üçü de ayrı yazılıyor: dönem aylara oturmuyor, hedef
@@ -417,17 +521,28 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
               ]),
       ] as Hucre[][],
     },
+    /* Ekran sırası (10.12.2026): Özet → aylık grafik → satış → operasyon. */
+    {
+      ad: "Aylara göre",
+      sutunlar: [
+        { baslik: "Ay", genislik: 12 },
+        { baslik: "Kazanılan talep (imza tarihi)", bicim: "sayi" as const, genislik: 26 },
+        { baslik: "Tamamlanan iş (teslim tarihi)", bicim: "sayi" as const, genislik: 26 },
+      ],
+      satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, a.kazanilan, a.tamamlanan]),
+    },
     {
       ad: "Satış performansı",
       sutunlar: [
         { baslik: "Personel", genislik: 26 },
         { baslik: "Unvan", genislik: 20 },
         { baslik: "Departman", genislik: 18 },
-        { baslik: "Talep", bicim: "sayi" as const, genislik: 10 },
-        { baslik: "Kazanılan", bicim: "sayi" as const, genislik: 12 },
-        { baslik: "Dönüşüm", bicim: "yuzde" as const, genislik: 11 },
-        { baslik: "Sözleşme", bicim: "sayi" as const, genislik: 11 },
-        { baslik: "Sözleşme tutarı", bicim: "para" as const, genislik: 18 },
+        { baslik: "Açılan talep (açılış tarihi)", bicim: "sayi" as const, genislik: 18 },
+        { baslik: "Kazanılan (ilk imza tarihi)", bicim: "sayi" as const, genislik: 20 },
+        { baslik: "Açılandan kazanılan (bugün)", bicim: "sayi" as const, genislik: 20 },
+        { baslik: "Dönüşüm (açılandan kazanılan ÷ açılan)", bicim: "yuzde" as const, genislik: 22 },
+        { baslik: "Sözleşme (imza tarihi · imza anındaki temsilci)", bicim: "sayi" as const, genislik: 22 },
+        { baslik: "Sözleşme tutarı (imza tarihi · imza anındaki temsilci)", bicim: "para" as const, genislik: 28 },
         /* Hedef sütunları yalnızca hedef hesaplanabilen dönemde var:
            boş bir sütun, hedefin konmadığını değil tutturulmadığını
            düşündürürdü. */
@@ -441,7 +556,7 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         { baslik: "Prim (ödenen)", bicim: "para" as const, genislik: 16 },
       ],
       satirlar: model.satis.map((s) => [
-        s.ad, s.unvan, s.departman, s.talep, s.kazanilan,
+        s.ad, s.unvan, s.departman, s.talep, s.kazanilan, s.talepKazanilan,
         s.donusum === null ? null : s.donusum / 100,
         s.sozlesmeAdet, lira(s.sozlesmeTutari),
         ...(model.hedefDonemUygun
@@ -456,9 +571,9 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         { baslik: "Personel", genislik: 26 },
         { baslik: "Unvan", genislik: 20 },
         { baslik: "Departman", genislik: 18 },
-        { baslik: "Devam eden iş", bicim: "sayi" as const, genislik: 14 },
-        { baslik: "Tamamlanan", bicim: "sayi" as const, genislik: 13 },
-        { baslik: "Termini geçmiş", bicim: "sayi" as const, genislik: 15 },
+        { baslik: "Devam eden iş (bugün)", bicim: "sayi" as const, genislik: 18 },
+        { baslik: "Tamamlanan (teslim tarihi)", bicim: "sayi" as const, genislik: 22 },
+        { baslik: "Termini geçmiş (bugün)", bicim: "sayi" as const, genislik: 19 },
         { baslik: "Ortalama süre (gün)", bicim: "sayi" as const, genislik: 18 },
         { baslik: "Prim (tahakkuk)", bicim: "para" as const, genislik: 17 },
         { baslik: "Prim (ödenen)", bicim: "para" as const, genislik: 16 },
@@ -467,15 +582,6 @@ export function personelSayfalari({ model, donemEtiket }: { model: PersonelModel
         o.ad, o.unvan, o.departman, o.aktifIs, o.tamamlanan, o.geciken,
         o.ortSureGun, lira(o.primTahakkuk), lira(o.primOdenen),
       ]),
-    },
-    {
-      ad: "Aylara göre",
-      sutunlar: [
-        { baslik: "Ay", genislik: 12 },
-        { baslik: "Kazanılan talep", bicim: "sayi" as const, genislik: 16 },
-        { baslik: "Tamamlanan iş", bicim: "sayi" as const, genislik: 15 },
-      ],
-      satirlar: model.aylik.map((a) => [`${a.etiket} ${a.ay.slice(0, 4)}`, a.kazanilan, a.tamamlanan]),
     },
   ];
 }

@@ -1,16 +1,15 @@
-// Müşteri portalı dosyaları: istemci (yükleme kartı) ve sunucu (kayıt
-// işlemi) arasında ortak kurallar. Kova sınırları migration
+// Dosya kuralları (tür, boyut, ad, depolama anahtarı): ekip içi dosyalar
+// (team-files-*) kullanıyor. 07.12.2026: evrak teslimi kalktı; erişim
+// kuralı (ödeme sonrası / hemen) yalnızca ona hizmet ediyordu, silindi.
+// PORTAL_BUCKET iş silinirken eski müşteri dosyalarını temizlemek için
+// kalıyor (operations/actions.ts). Eskiden: müşteri portalı dosyaları için
+// istemci ve sunucu arasında ortak kurallar. Kova sınırları migration
 // 20260912203000_customer_portal_files.sql ile aynıdır.
 
 export const PORTAL_BUCKET = "customer-portal-files";
 export const PORTAL_MAX_BYTES = 50 * 1024 * 1024;
 export const PORTAL_MAX_FILES_PER_BATCH = 10;
 
-export type PortalAccessRule = "after_full_payment" | "immediate";
-export const PORTAL_ACCESS_RULES: Record<PortalAccessRule, string> = {
-  after_full_payment: "Ödeme tamamlanınca açılır",
-  immediate: "Hemen erişilebilir",
-};
 
 // Uzantı → içerik türü. Tarayıcıların bildirdiği tür güvenilmez (Windows
 // .csv'yi Excel, .zip'i x-zip-compressed diye bildirir); yüklemede tür

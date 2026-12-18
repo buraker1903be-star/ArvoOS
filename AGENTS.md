@@ -12,6 +12,26 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Çok kiracılı kurumsal panel + Arvo pazarlama sitesi. Next.js 16 · React 19 ·
 Supabase. Genel tanıtım ve komutlar için `README.md`.
 
+## Müşteri paneli tasarımı
+
+Kiracı panelinin (`.os-yanli`) gezinme, tema ve bileşen kararları
+**`docs/musteri-paneli-tasarim.md`**'de: tek sütunda modül odaklı gezinme,
+ArvoLab tema ve bileşen değerlerinin kaynak alınması, Inter, kurucu
+konsolunun kapsam dışı olması. Müşteri paneline arayüz değişikliği yapmadan
+önce oku; ArvoLab ürün özellikleri (DOI, literatür, yazım, AI) ayrı:
+`docs/musteri-paneli-arvolab-ozellikleri.md`.
+
+**Bileşen standardı** (07.12.2026, aynı dosyada "Panel bileşen standardı"):
+düğme, ikon düğmesi, girdi, çok satırlı alan, seçici, açılır liste ve durum
+etiketi `app/panel/components/ui` bileşenlerinden; boy, köşe, kenarlık, iç
+boşluk, yazı boyu ve odak `--os5-kontrol-*` değişkenlerinden gelir. Salt
+okunur durum `DurumEtiketi` (ok ve tıklama yok), etkileşimli seçici
+`DurumSecici bicim="kontrol"`. Sayfaya özel benzer stil (elle yazılmış
+34px, 8–11px köşe, hap biçimli durum) yeni kodda yazılmaz. Tarih girişi
+(09.12.2026, aynı dosyada "Tarih girişi standardı") her yerde
+`TarihSecici` / `TarihAlani` / `TarihSaatAlani`; yerel `type="date"` ya da
+`"datetime-local"` yazılmaz, sayfa CSS'i yalnızca genişlik yazar.
+
 ## Dil
 
 Arayüz metinleri, hata mesajları ve kod yorumları **Türkçe**. Yorumlar "ne
@@ -57,7 +77,11 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   `liraYazisi()` ile Türkçe yazılır ("30.000,00"), kutunun altındaki
   canlı önizleme de `parseTurkishAmount`'tan geçer — yoksa önizleme NaN
   alıp "girilmemiş" der. Denetim bu kutuları da arıyor. Bölüştürmede
-  artan kuruş baştaki taksitlere eklenir; toplam her zaman birebir tutar.
+  artan kuruş SON takside eklenir (₺1.000,00 / 3 = 333,33 + 333,33 +
+  333,34; kurum sahibinin kararı, 03.12.2026 — eskiden baştakilere);
+  toplam her zaman birebir tutar. Ödeme planı kuralları tek yerde:
+  `lib/odeme-plani.ts`; sunucu toplamı tutmayan planı ölçeklemez, reddeder
+  (`gelenPlaniDogrula`).
 - **Tarih Türkiye saatiyle.** Sunucu UTC'de çalışıyor; gün anahtarı için
   `todayInIstanbul`, karşılaştırma için `istanbulMidnight`.
   `new Date().toISOString().slice(0,10)` gece 00:00–03:00 arasında bir önceki
@@ -69,6 +93,21 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   fonksiyonlarıyla yazılır, imzalı sözleşme geri alınamaz
   (`private.arvo_guard_contract_signature`). Bu koruma çağıranın rolüne
   (`current_user`) baktığı için security **invoker**'dır.
+- **İmza iş açmaz; iş operasyona devirle açılır** (08.12.2026,
+  20261208123741). İmzalı sözleşme "Operasyona devir bekliyor"da kalır;
+  işi, devir kaydını ve sözleşme bağını yalnızca `public.operasyona_devret`
+  yazar (yetki, zorunlu devir soruları ve "tek iş" orada). İmza işlevine
+  ya da kazanma tetikleyicisine iş açan bir yol geri eklenmez;
+  `crm_contracts.workflow_id` istemciden yalnızca boşaltılabilir.
+  Ayrıntı: `docs/musteri-paneli-tasarim.md` → Operasyona devir.
+- **Satış temsilcisi kendi işini yalnızca okur** (08.12.2026,
+  20261208151500). Takip ölçütü sözleşmenin fırsatındaki
+  `assigned_employee_id` (devreden değil); takip politikaları yalnızca
+  SELECT. Takipçiye yazma yetkisi veren bir politika eklenmez; kurum
+  düzeyinde RLS'i olan yazmalar (müşteri mesajı okundu/yanıt) uygulamada
+  `isErisimKipi(...) === "tam"` ister. "İşi görebilen" diye EXISTS
+  (operation_workflows) ile yazılan yeni politika, takipçiyi de kapsar:
+  işi yürütene özelse `arvo_can_access_workflow`'u açıkça sorun.
 - **`service_role` istemcisi RLS'i atlar.** `createAdminClient` kullanan her
   yol yetkiyi kendisi doğrulamalıdır.
 - **Sırlar `NEXT_PUBLIC_` ile başlamaz.** Eksik ortam değişkeni uygulamayı
@@ -114,9 +153,13 @@ Bunlar geçmişte gerçek hatalara yol açtı; birim testleri bunları sabitliyo
   fırlatın. Teklif ve sözleşme silmede iki kez böyleydi.
 - **Müşteri yazışması olan sözleşme silinmez.** Kurum sahibinin kararı
   (10.10.2026): yazışma kurumun müşteriyle arasındaki kayıt, bir sözleşme
-  kaydından daha kalıcı. Panelde mesaj silme olmadığı için engel bir
-  çıkmaz değil, yönlendirme: yanlış açılan sözleşme silinmek yerine
-  "İptal" durumuna alınıyor.
+  kaydından daha kalıcı. Engel bir çıkmaz değil, yönlendirme: yanlış
+  açılan sözleşme silinmek yerine "İptal" durumuna alınıyor. Personel
+  kendi mesajını ilk 5 dakikada silebiliyor (07.12.2026,
+  `delete_customer_file_message`) ama SATIR kalıyor, yalnızca gövdesi
+  boşalıyor ve iki tarafta "Bu mesaj silindi" yazıyor — yazışma kaydı
+  ve bu engel bu yüzden geçerli kalır. Mesaj satırını gerçekten silen
+  bir yol eklenmez.
 - **Giden postanın HTML'i varsa düz metni de olmalı.** Mesaj
   `multipart/alternative` ile iki biçimde birden gidiyor
   (`lib/posta-gonderim.ts`): HTML'i göstermeyen kutuda (kurumsal Outlook
@@ -256,6 +299,20 @@ listelerle aynı yapıya geçti:
   `cari_tahsilat_ozeti`. Eskiden kurumun bütün kayıtları çekilip her
   sayı bellekte hesaplanıyordu; satır tavanına çarpıldığı gün kartlar
   ve grafikler sessizce eksiliyordu.
+- **Süzgeç açan kartın sayısı o süzgeçten** (08.12.2026, Operasyon
+  Genel Bakış). Kart bir listeyi açıyorsa ("Geciken işler 12" →
+  `isler?termin=geciken`) sayısı listenin KENDİ süzgecinden gelir
+  (`is-listesi.tsx` → `adresSayisi` / `adresSatirlari`), özet işlevinden
+  değil: özet işlevinin "termin yakın"ı 7 günlük pencereydi (liste "bu
+  hafta"yı pazara kadar süzüyor), "planlanan atanmamış"ı ek sorumluyu
+  görmüyordu (liste görüyor). Kartın satırları ve "Tümünü gör"ü de AYNI
+  süzgeçten: Eskiden Yaklaşan sekmesi gecikmişleri dışlıyor, "Tümünü
+  gör"ü ise gecikmişleri de içeren `?termin=yaklasan`ı açıyordu; sekme
+  kendi aralığını (`?termin=7-gun`) açıyor. Mevcut bir süzgecin anlamını
+  değiştirmek yerine yeni değer ekleyin; kayıtlı bağlantılar bozulmasın.
+  Her kart kendi okuma hatasını
+  "yüklenemedi · Tekrar dene" ile gösterir; boş cümlesi yalnızca başarılı
+  boş sorgudan sonra.
 - **Grafik dilimleri veritabanında, Türkiye gününe göre.** Ekran
   yalnızca boş günleri dolduruyor (`gunlukSeriDilimler`). İki taraf
   aynı gün sınırını kullanmazsa günün ilk ve son kaydı yanlış dilime

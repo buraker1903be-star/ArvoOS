@@ -36,6 +36,7 @@ export default async function PublicProposalPdfPage({ params }: { params: Promis
     row={loaded.row}
     decision={loaded.decision}
     kurum={loaded.kurum}
+    sablon={loaded.sablon}
     verificationUrl={`${origin}/teklif/${token}`}
     mode="print"
     backHref={`/teklif/${encodeURIComponent(token)}`}

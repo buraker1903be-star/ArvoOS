@@ -45,6 +45,15 @@
   --surface-2:#f9fafb;
   --surface-raised:#ffffff;
   --sidebar-from:#0e2139; --sidebar-to:#050c1a; --sidebar-glow:#2c4368;
+  /* Müşteri kabuğunun LACİVERT ana menüsü (01.12.2026, onaylı AkademikMerkez
+     CRM mockup'ı; os/os-musteri-kabugu.css). Değer ArvoLab'ın tokens.css
+     brand-900'ü (#001733): iki ürünün kabuğu aynı laciverti konuşsun.
+     ArvoOS'un kendi brand-900'ü (#08142a) neredeyse siyah ve mavisi
+     yok; mockup'taki menü doygun bir lacivert. Kurum rengine
+     (--primary) bağlanmadı: beyaz etiketli bir kurumun açık ya da
+     canlı rengi menüyü okunmaz yapardı; kurum rengi vurgu ve
+     düğmelerde kalıyor. */
+  --os-lacivert:#001733;
   --ink:#101828; --muted:#667085; --dim:#98a2b3; --ink-soft:#344054;
   --line:#e4e7ec; --line-soft:#f2f4f7;
 
@@ -196,6 +205,8 @@ html[data-theme="dark"] .panel-root{
   --surface-2:#0f1217;
   --surface-raised:#191d25;
   --sidebar-from:#08142a; --sidebar-to:#03070f; --sidebar-glow:#1b3050;
+  /* Koyu temada menü sayfa zemininden de koyu kalsın: ArvoLab brand-950. */
+  --os-lacivert:#000d1f;
   --ink:#f2f4f7; --muted:#98a2b3; --dim:#667085;
   /* --ink-soft koyu temada tanımsızdı: açık temanın koyu grisi koyu zeminde
      okunmuyordu (ikincil metinler, ana sayfa, İK, finans). */
@@ -240,6 +251,175 @@ html[data-theme="dark"] .panel-root{
 }
 
 html[data-theme="dark"] .panel-root{ --paper:var(--surface); }
+
+/*
+  MÜŞTERİ PANELİ KOYU TEMASI = ArvoLab "SOFT MIDNIGHT" (01.12.2026).
+  08.12.2026: renk değerleri aşağıdaki SİYAH AĞIRLIKLI palete geçti;
+  bu tablo eşlemenin tarihçesi (adlar ve rolleri aynı kaldı).
+  Kaynak: ArvoLab app/styles/tokens.css, html[data-theme="dark"] bloğu ve
+  palet (--gece-*, --vurgu-koyu-*, --brand-*), origin/main b3fab7a4;
+  kontrol değerleri app/styles/os5-tokens.css. Değerler ekran
+  görüntüsünden değil, dosyadan birebir; eşleme tablosu
+  docs/musteri-paneli-tasarim.md'de.
+
+  Yalnızca müşteri paneli (.os-yanli). Kurucu konsolu (.os-konsol) ve
+  yukarıdaki genel koyu palet değişmedi. Eskiden müşteri paneli de
+  nötr gri koyu temadaydı (#0c0e12 zemin, #13161c kart): ArvoLab'ın gece
+  lacivertiyle yan yana iki ayrı ürün gibi duruyordu.
+
+  ArvoOS adı          ArvoLab kaynağı
+  --bg                --bg = --gece-900
+  --surface, --paper  --surface = --gece-800
+  --surface-2         --surface-2 = --gece-850
+  --surface-raised    --surface-raised = --gece-750
+  --surface-sunken    --surface-sunken = --gece-950
+  --ink / -soft       --gece-yazi-100 / -300
+  --muted / --dim     --gece-yazi-400 / -500
+  --line / -soft      --gece-600 / --gece-700
+  --primary           --primary = --vurgu-koyu-300 (kurum rengi önce)
+  --primary-strong    --primary-hover = --vurgu-koyu-200 (ArvoOS'ta
+                      "güçlü/üzerinde" anlamında; ArvoLab'ın --primary-
+                      strong'u koyu temada brand-700, başka bir rol)
+  --primary-soft      brand-300 %16
+  --primary-on        --on-primary = --vurgu-koyu-yazi
+  --primary-ink       --primary-ink = brand-200 (bağlantı, seçili yazı)
+  --focus             brand-300 %65
+  durum renkleri      ArvoLab ile zaten aynıydı (success/warning/danger/info)
+  gölgeler            --shadow-sm yok, -md/-lg gece lacivertine yumuşak
+*/
+/*
+  MÜŞTERİ PANELİ BİLEŞEN DEĞERLERİ (--os5-*, 01.12.2026). Kaynak ArvoLab
+  app/styles/os5-tokens.css + tokens.css (origin/main b3fab7a4); bileşenler
+  app/panel/components/ui/ (os5-bilesenler.css). Açık tema burada, koyu
+  tema aşağıdaki koyu blokta. Birincil düğme kurum rengini önceler.
+    birincil   #1f3d6e (vurgu-500) / üzerinde #183257 (vurgu-600) / beyaz
+    sessiz     yazı brand-700 #0a2a52 (ArvoLab --primary-ink, açık)
+    odak       2 px yüzey + 2 px birincil
+*/
+.panel-root.os-yanli{
+  --os5-kontrol-h:40px;
+  --os5-kontrol-h-sik:32px;
+  --os5-kontrol-h-dokunma:44px;
+  --os5-kontrol-r:4px;
+  --os5-kontrol-dolgu:12px;
+  --os5-kontrol-kenarlik:var(--line);
+  --os5-kontrol-kenarlik-hover:var(--muted);
+  --os5-kontrol-zemin:var(--surface);
+  --os5-kontrol-zemin-pasif:var(--surface-2);
+  --os5-kontrol-yazi:var(--ink);
+  --os5-kontrol-ipucu:var(--muted);
+  --os5-dugme-birincil:       var(--tenant-accent,        #1f3d6e);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #183257);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #ffffff);
+  --os5-dugme-ikincil-hover:var(--surface-2);
+  --os5-dugme-agirlik:600;
+  --os5-sessiz-yazi:var(--tenant-accent, #0a2a52);
+  --os5-kontrol-odak:var(--os5-dugme-birincil);
+  --os5-odak-halka:0 0 0 2px var(--surface), 0 0 0 4px var(--os5-kontrol-odak);
+  --os5-hata:var(--danger);
+  --os5-hata-zemin:var(--danger-soft);
+  /*
+    ARVOLAB MARKA DÜĞMESİ (14.12.2026, iş detayı "ArvoLab ile yaz ▾").
+    Zemin ArvoLab logosundaki "Lab" yeşili, yazı logodaki "Arvo"
+    laciverti; kaynak ArvoLab app/styles/tokens.css (--accent-500 #6f9548
+    "logo yeşili", --brand-800 #002045 "logo laciverti"). Beyaz yazı bu
+    yeşilde 3,5:1 kalıyor (AA'nın altında); lacivert 4,7:1, üzerine
+    gelinmiş açık tonda 5,8:1. Koyu temada da aynı değerler: düğme kendi
+    zeminini taşıyor, sayfa zeminine dayanmıyor.
+  */
+  --os5-arvolab-lab:#6f9548;
+  --os5-arvolab-lab-hover:#7ea657;
+  --os5-arvolab-yazi:#002045;
+  --os5-fs-govde:14px;
+  --os5-fs-meta:12px;
+  --os5-sure-hizli:120ms;
+  --os5-secim-ok:var(--select-chevron);
+  /* Sekmeler ve detay bölümleri (02.12.2026; ArvoLab os5-tokens.css karşılıkları). */
+  --os5-yuzey-cizgi:var(--line-soft);
+  --os5-alan-aralik:20px;
+  --os5-egri:var(--ease);
+  /* Kart, rozet ve durum renkleri (07.12.2026, Operasyon → Pano; ArvoLab
+     os5-tokens.css --os5-yuzey-kart, --os5-r-kart, --os5-r-rozet,
+     --os5-uyari*, --os5-basari*). Tema değişkenlerine bağlı: koyu temada
+     ayrıca yazmak gerekmiyor. */
+  --os5-yuzey-kart:var(--surface-raised);
+  --os5-yuzey-duz:var(--surface-2);
+  --os5-r-kart:8px;
+  --os5-r-rozet:999px;
+  /* Salt okunur DURUM ETİKETİ (07.12.2026; components/ui/durum-etiketi):
+     kompakt, hafif köşeli — kontrollerle aynı 4 px. Rozet (sayaç, bilgi
+     çipi) hap kalıyor; durum bildirimi etiket. ArvoLab'da karşılığı yok
+     (orada durumlar da --os5-r-rozet). */
+  --os5-r-etiket:var(--os5-kontrol-r);
+  --os5-etiket-h:22px;
+  --os5-uyari:var(--warning);
+  --os5-uyari-zemin:var(--warning-soft);
+  --os5-basari:var(--success);
+  --os5-basari-zemin:var(--success-soft);
+}
+
+/*
+  SİYAH AĞIRLIKLI KOYU TEMA (08.12.2026, Operasyon Genel Bakış mockup'ı).
+  Eskiden müşteri paneli koyu temada ArvoLab "Soft Midnight" lacivertindeydi
+  (#0f1626 zemin, #162033 kart, #2a3650 kenarlık): zemin, kart ve kenarlık
+  aynı mavi aileden geldiği için katmanlar birbirine karışıyor, mavi vurgu
+  (düğme, seçili satır, bağlantı) zeminden ayrışmıyordu. Artık yüzeyler
+  nötr siyah-gri, katmanları ince nötr kenarlık ayırıyor; MAVİ yalnızca
+  etkileşimde: birincil düğme, bağlantı, seçili öğe, klavye odağı.
+    zemin #0C0C0E · yüzey (kart, menü) #151517 · yükseltilmiş (açılır
+    liste, çekmece) #1C1C20
+  Durum renkleri (gecikme, uyarı, başarı) genel koyu bloktan geliyor ve
+  koyu zeminde okunur; yumuşak zeminleri burada siyaha göre koyultuldu.
+  Açık tema ve kurucu konsolu değişmedi.
+*/
+html[data-theme="dark"] .panel-root.os-yanli{
+  --bg:#0c0c0e;
+  --surface:#151517;
+  --paper:#151517;
+  --surface-2:#111113;
+  --surface-raised:#1c1c20;
+  --surface-sunken:#09090b;
+  --ink:#ededef;
+  --ink-soft:#c9c9ce;
+  --muted:#9d9da6;
+  --dim:#7e7e88;
+  --line:#2a2a30;
+  --line-soft:#212126;
+  --primary:        var(--tenant-accent,        #6b9bf5);
+  --primary-strong: var(--tenant-accent-strong, #8db2f8);
+  --primary-soft:   color-mix(in srgb,#6b9bf5 16%,transparent);
+  /* --primary açık mavi: üstündeki yazı koyu (beyaz 2,7:1 kalıyordu). */
+  --primary-on:     var(--tenant-accent-on,     #0b1220);
+  --primary-ink:#9dbcf9;
+  --focus:color-mix(in srgb,#6b9bf5 75%,transparent);
+  --success:#5cc08b; --success-soft:#10251a;
+  --warning:#e3b55a; --warning-soft:#2b2210;
+  --danger:#f2837a;  --danger-soft:#2c1514;
+  --info:#82abef;    --info-soft:#121d33;
+  /* Vurgu zeminleri (güncel görev, sürükleme hedefi): genel koyu bloğun
+     kahverengisi (#1d1710) siyah yüzeyde ayrı bir renk ailesi gibi
+     duruyordu; seçili öğe mavi kuralına uysun diye hafif mavi. */
+  --accent-50:#161c28;
+  --accent-100:#1b2333;
+  --shadow-xs:0 0 #0000;
+  --shadow-sm:0 0 #0000;
+  --shadow-md:0 16px 40px #00000066;
+  --shadow-lg:0 28px 70px #00000088;
+  /* Sol menü kart yüzeyinde; sayfa zemininden ince kenarlıkla ayrılır. */
+  --os-lacivert:#151517;
+  /* Bileşenler: kontrol zemini sayfadan bir ton açık, birincil düğme mavi
+     ve beyaz yazılı (#2f6ae0 üzerinde beyaz 5:1). */
+  --os5-kontrol-zemin:var(--surface-2);
+  --os5-kontrol-zemin-pasif:var(--surface-sunken);
+  --os5-kontrol-kenarlik:#303036;
+  --os5-kontrol-kenarlik-hover:#4a4a52;
+  --os5-dugme-birincil:       var(--tenant-accent,        #2f6ae0);
+  --os5-dugme-birincil-hover: var(--tenant-accent-strong, #3f7bf0);
+  --os5-dugme-birincil-yazi:  var(--tenant-accent-on,     #ffffff);
+  --os5-dugme-ikincil-hover:var(--surface-raised);
+  --os5-sessiz-yazi:#9dbcf9;
+  --os5-kontrol-odak:#6b9bf5;
+}
 
 /*
   YÖNETİM MERKEZİ VURGUSU — ONAYLI TASARIM PANOSUNUN MAVİSİ

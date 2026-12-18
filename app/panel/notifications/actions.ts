@@ -5,9 +5,10 @@ import { runPanelAction } from "@/lib/panel-action";
 import { revalidatePath } from "next/cache";
 import { getPanelContext } from "@/lib/panel-context";
 import { toFeedItem, type NotificationFeedResult } from "./feed";
-import { countUnreadNotifications, loadNotifications } from "./load-notifications";
+import { BILDIRIM_SUTUNLARI, countUnreadNotifications } from "./load-notifications";
+import { describeNotifications, type NotificationRow } from "./describe";
 import { assertYetki } from "@/lib/yetkiler";
-import { bilinenKategoriler, kategoriParametresi, notificationFilters, type NotificationFilter } from "./filters";
+import { kategoriParametresi, notificationFilters } from "./filters";
 
 // Toplu bildirimlerde (user_id boş) okundu bilgisi kişiye özel ve
 // notification_user_reads tablosunda tutulur; eskiden bildirimin kendi
@@ -48,56 +49,48 @@ async function markNotificationRead__impl(formData: FormData) {
 }
 
 /*
-  "Okundu işaretle" SEÇİLİ BAŞLIĞA uygulanır (12.10.2026). Eskiden sayfada
-  "Posta" başlığı açıkken basılan düğme bütün başlıkları okunmuş yapıyordu;
-  görülmemiş talep ve müşteri bildirimleri sessizce kayboluyordu. Başlık
-  yoksa (çekmece, "Tümü") hepsi.
+  "TÜMÜNÜ OKUNDU İŞARETLE" HER ZAMAN HEPSİ (13.12.2026, kurum sahibinin
+  kararı). Kişinin BÜTÜN bildirimleri okunur; açık sekme, modül süzgeci ya
+  da arama buna dahil değil. Eskiden (12.10.2026'dan beri) sayfada seçili
+  başlığa uygulanıyordu ve çekmece hepsini okuyordu: aynı düğme iki yerde
+  iki şey yapıyor, kişi "hepsini okudum" sanıp zilde hâlâ sayı görüyordu.
+  Düğme artık çekmecede ve sayfada aynı işlemi çağırıyor; formdan gelen
+  bir `kategori` değeri (eski sekmede açık kalmış sayfa) yok sayılır.
 
-  Toplu bildirimler artık sayfa sayfa işleniyor: eskiden yalnızca son 500
+  Toplu bildirimler sayfa sayfa işleniyor: eskiden yalnızca son 500
   duyuru okunmuş sayılıyor, daha eskisi rozette "okunmamış" kalıyordu.
 */
 const TOPLU_SAYFA = 500;
 const TOPLU_EN_FAZLA_SAYFA = 40;
 
-// Sorgu oluşturucunun türü zincirde değişiyor; yalnızca iki süzgeç yöntemi gerekiyor.
-type KategoriSuzulebilir = { in(sutun: string, degerler: readonly string[]): unknown; not(sutun: string, islec: string, deger: string): unknown };
-function kategoriSuz<Q>(sorgu: Q, filtre: NotificationFilter | null): Q {
-  if (!filtre) return sorgu;
-  const s = sorgu as unknown as KategoriSuzulebilir;
-  if (filtre.key === "diger") return s.not("category", "in", `(${bilinenKategoriler.join(",")})`) as Q;
-  return s.in("category", filtre.categories) as Q;
-}
-
-async function markAllNotificationsRead__impl(formData?: FormData) {
+async function markAllNotificationsRead__impl() {
   const { supabase, userId, organization, isPlatformOwner } = await getPanelContext();
   const now = new Date().toISOString();
-  const istenen = formData ? String(formData.get("kategori") ?? "") : "";
-  const filtre = notificationFilters.find((aday) => aday.key === istenen) ?? null;
 
   if (isPlatformOwner) {
-    const { error } = await kategoriSuz(supabase.from("notifications")
+    const { error } = await supabase.from("notifications")
       .update({ read_at: now })
       .is("read_at", null)
-      .eq("audience", "founder"), filtre);
+      .eq("audience", "founder");
     if (error) throw new Error(`Bildirimler güncellenemedi: ${error.message}`);
     revalidateNotifications();
     return;
   }
 
-  const { error: personalError } = await kategoriSuz(supabase.from("notifications")
+  const { error: personalError } = await supabase.from("notifications")
     .update({ read_at: now })
     .is("read_at", null)
     .eq("audience", "organization")
     .eq("organization_id", organization.id)
-    .eq("user_id", userId), filtre);
+    .eq("user_id", userId);
   if (personalError) throw new Error(`Bildirimler güncellenemedi: ${personalError.message}`);
 
   for (let sayfa = 0; sayfa < TOPLU_EN_FAZLA_SAYFA; sayfa++) {
-    const { data: broadcasts, error: broadcastError } = await kategoriSuz(supabase.from("notifications")
+    const { data: broadcasts, error: broadcastError } = await supabase.from("notifications")
       .select("id")
       .eq("audience", "organization")
       .eq("organization_id", organization.id)
-      .is("user_id", null), filtre)
+      .is("user_id", null)
       .order("created_at", { ascending: false })
       .range(sayfa * TOPLU_SAYFA, (sayfa + 1) * TOPLU_SAYFA - 1);
     if (broadcastError) throw new Error(`Bildirimler okunamadı: ${broadcastError.message}`);
@@ -161,12 +154,22 @@ async function sendManagementAnnouncement__impl(formData: FormData) {
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : "İşlem tamamlanamadı. Lütfen tekrar deneyin.");
 
-export async function fetchNotificationFeed(): Promise<NotificationFeedResult> {
+/** Çekmecede gösterilen en çok bildirim; fazlası "Tüm bildirimleri aç"ta. */
+const CEKMECE_SINIRI = 50;
+
+export async function fetchNotificationFeed(secim: { okunmamis?: boolean } = {}): Promise<NotificationFeedResult> {
   try {
-    const { supabase, userId, organization, isPlatformOwner } = await getPanelContext();
-    const scope = { supabase, userId, organizationId: organization.id, isPlatformOwner };
+    const { supabase, organization, isPlatformOwner } = await getPanelContext();
+    // Sayfayla aynı işlev (load-notifications.ts, "SAYFA VE ÇEKMECE AYNI OKUMADAN").
+    const liste = supabase.rpc("arvo_bildirimler", { p_org: organization.id, p_kurucu: isPlatformOwner, p_kategoriler: null, p_diger: false, p_okunmamis: Boolean(secim.okunmamis) })
+      .select(BILDIRIM_SUTUNLARI)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(CEKMECE_SINIRI);
     // Sayı okunamazsa liste yine gösterilir; rozet eski değerinde kalır (0'a düşmez)
-    const [items, unread] = await Promise.all([loadNotifications(scope, 60), countUnreadNotifications(scope).catch(() => null)]);
+    const [{ data, error }, unread] = await Promise.all([liste, countUnreadNotifications({ supabase, organizationId: organization.id, isPlatformOwner }).catch(() => null)]);
+    if (error) throw new Error(`Bildirimler okunamadı: ${error.message}`);
+    const items = await describeNotifications(supabase, organization.id, (data ?? []) as unknown as NotificationRow[]);
     return { ok: true, items: items.map(toFeedItem), unread };
   } catch (error) {
     return { ok: false, error: errorText(error) };
@@ -174,15 +177,6 @@ export async function fetchNotificationFeed(): Promise<NotificationFeedResult> {
 }
 
 /** Canlı bildirim aboneliğinin kapsamı (live.ts): etkin çalışma alanı ve kullanıcı. */
-export async function fetchNotificationLiveScope(): Promise<{ ok: true; userId: string; organizationId: string; isPlatformOwner: boolean } | { ok: false }> {
-  try {
-    const { userId, organization, isPlatformOwner } = await getPanelContext();
-    return { ok: true, userId, organizationId: organization.id, isPlatformOwner };
-  } catch {
-    return { ok: false };
-  }
-}
-
 export async function markNotificationReadFromDrawer(notificationId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const formData = new FormData();

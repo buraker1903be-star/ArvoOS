@@ -1,0 +1,4 @@
+/* İmza tarihi eksik sözleşmeler (lib/imza-olcutu): dönem toplamlarının dışında, ayrı satırda. */
+.rapor-imza-eksik{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;padding:10px 14px;border:1px solid var(--line-soft,var(--line));border-left:3px solid var(--warning,#c58a1a);border-radius:8px;background:var(--surface,transparent);color:var(--muted);font-size:12px;line-height:1.45}
+.rapor-imza-eksik strong{color:var(--ink);font-size:13px;font-weight:600}
+.rapor-imza-eksik b{color:var(--ink-soft);font-variant-numeric:tabular-nums}

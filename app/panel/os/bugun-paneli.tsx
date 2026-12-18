@@ -190,7 +190,6 @@ export async function BugunPaneli({ supabase, orgId, userId, izin, crmGorur, ope
   const kisayollar = [
     crmGorur ? { ad: "Yeni talep", href: "/panel/crm?yeni=talep", birincil: true } : null,
     operasyonGorur && benId ? { ad: "İşlerim", href: `/panel/operations/isler?sorumlu=${benId}`, birincil: false } : null,
-    operasyonGorur ? { ad: "Pano", href: "/panel/operations/pano", birincil: false } : null,
     crmGorur ? { ad: "Talepler", href: "/panel/crm", birincil: false } : null,
   ].filter((k): k is { ad: string; href: string; birincil: boolean } => k !== null);
 

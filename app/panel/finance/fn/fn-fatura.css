@@ -1,0 +1,40 @@
+/* FATURA ÇEKMECELERİ — GENİŞ (09.12.2026, fn/fatura-cekmecesi.tsx).
+   Alacak detayının ölçüleri: bilgi alanı ve kartlar fn-al-* ile aynı
+   kenarlık, köşe ve boşluk; renkler panel token'larından. */
+.fn-fa{gap:16px}
+.fn-fa-taraf{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:var(--os5-fs-govde,14px)}
+.fn-fa-taraf>span{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-fa-taraf>b{color:var(--ink);font-weight:650}
+
+/* Bilgi alanı: dört alan tek sıra (telefonda iki sütun). */
+.fn-fa-bilgi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px)}
+.fn-fa-bilgi>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.fn-fa-bilgi dt{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-fa-bilgi dd{margin:0;color:var(--ink);font-size:var(--os5-fs-govde,14px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fn-fa-yok{color:var(--muted)}
+
+/* Ara toplam · KDV · Toplam: üç kart aynı ölçüde, tek satır. */
+.fn-fa-ozet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fn-fa-ozet>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface-2)}
+.fn-fa-ozet span{color:var(--muted);font-size:var(--os5-fs-meta,12px);font-weight:600}
+.fn-fa-ozet strong{color:var(--ink);font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-fa-aciklama h3{margin:0 0 6px;font-size:13px;font-weight:650}
+.fn-fa-aciklama p{margin:0;color:var(--ink-soft,var(--ink));font-size:var(--os5-fs-govde,14px);line-height:1.5;white-space:pre-wrap}
+
+/* Ekleme formu: alanlar ikili satırlarda, alt işlem çubuğu çekmecenin dibinde (operasyona aktar kalıbı). */
+.panel-root .panel-drawer-body:has(>form.fn-fa-form){display:flex;flex-direction:column}
+.panel-root .panel-drawer-body form.fn-fa-form{display:flex;flex:1 0 auto;flex-direction:column;gap:var(--sp-4);min-height:100%}
+.fn-fa-form-govde{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 16px}
+.fn-fa-form-govde>*{min-width:0}
+.fn-fa-form-govde>.os5-alan{align-content:start}
+.fn-fa-form-govde select{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.fn-fa-genis{grid-column:1 / -1}
+.fn-fa-form-govde .fn-not{margin:0}
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.fn-fa-form>.panel-form-actions{margin-top:auto}
+
+@media (max-width: 760px){
+  .fn-fa-bilgi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-fa-ozet{grid-auto-rows:1fr}
+  .fn-fa-ozet strong{font-size:15px}
+  .fn-fa-form-govde{grid-template-columns:minmax(0,1fr)}
+}

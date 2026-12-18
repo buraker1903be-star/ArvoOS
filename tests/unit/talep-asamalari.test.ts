@@ -130,3 +130,36 @@ test("kısıttaki her aşama bir adıma eşleniyor ('lost' hariç)", async () =>
     assert.notEqual(talepAdimi(asama), null, `${asama} aşaması eşlemede yok — çizgide ve hunide kaybolur`);
   }
 });
+
+/*
+  Talepler listesinin Aktif kuralı (30.11.2026). Eskiden yalnızca lead ve
+  qualified aktifti; akademik kurumun açık aşamaları listeden, sayaçtan ve
+  şeritten düşüyordu.
+*/
+test("Aktif: genel ve akademik açık aşamalar; arşiv ve teklife geçmiş değil", async () => {
+  const { talepAcikMi, TALEP_ACIK_ASAMALARI } = await import("@/lib/talep-asamalari");
+  for (const a of ["lead", "qualified", "pre_review", "academic_review", "proposal_ready"]) assert.equal(talepAcikMi(a), true, a);
+  for (const a of ["lost", "proposal", "proposal_approved", "contract", "payment", "won", "work_opened", "completed"]) assert.equal(talepAcikMi(a), false, a);
+  assert.equal(new Set(TALEP_ACIK_ASAMALARI).size, TALEP_ACIK_ASAMALARI.length);
+});
+
+test("şerit: genel kurumda yalnızca iki açık aşama, akademik kurumda beşi; arşiv ayrı grupta", async () => {
+  const { talepSeridi } = await import("@/lib/talep-asamalari");
+  const genel = talepSeridi(["lead", "qualified", "proposal", "contract", "won", "lost"], {});
+  assert.deepEqual(genel.acik.map((a) => a.kod), ["lead", "qualified"]);
+  assert.deepEqual(genel.kapali.map((a) => a.kod), ["proposal", "lost"]);
+  const akademik = talepSeridi(["lead", "pre_review", "academic_review", "proposal_ready", "won", "lost"], {});
+  assert.deepEqual(akademik.acik.map((a) => a.kod), ["lead", "qualified", "pre_review", "academic_review", "proposal_ready"]);
+  assert.equal(akademik.acik.some((a) => a.kod === "lost"), false);
+});
+
+test("şerit: açık grubun toplamı HER ZAMAN Aktif sayısına eşit (yapılandırmada olmayan aşamada kayıt kalmış olsa da)", async () => {
+  const { talepSeridi, talepAcikMi } = await import("@/lib/talep-asamalari");
+  const sayilar = { lead: 2, qualified: 1, academic_review: 3, proposal_ready: 1, lost: 4, won: 2 };
+  // Kurum akademik aşamaları yapılandırmasından kaldırmış ama kayıtlar duruyor.
+  const { acik } = talepSeridi(["lead", "qualified"], sayilar);
+  const seritToplami = acik.reduce((t, a) => t + (sayilar[a.kod as keyof typeof sayilar] ?? 0), 0);
+  const aktif = Object.entries(sayilar).filter(([k]) => talepAcikMi(k)).reduce((t, [, n]) => t + n, 0);
+  assert.equal(seritToplami, aktif);
+  assert.equal(aktif, 7);
+});

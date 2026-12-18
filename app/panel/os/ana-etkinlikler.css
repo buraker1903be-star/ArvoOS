@@ -1,0 +1,31 @@
+/*
+  Ana ekran: Son etkinlikler (ana-etkinlikler.tsx, 03.12.2026, mockup).
+  Bölüm kabuğu ve boş/yüklenemedi cümleleri Öncelikler'le ortak (.ana-bolum,
+  ana-oncelikler.css); ızgaradaki yeri ana-duzen.css'te. Zaman satırın
+  sağında ve kısaltılmaz (mockup; "saatler tam görünsün"). Eskiden zaman
+  işlemi yapan kişiyle birlikte üçüncü satırdaydı ve satır ~62 px tutuyordu.
+*/
+/* Izgarada dar sütunda taşmasın (satırlar ellipsis ile kısalır). */
+.ana-etkinlikler { min-width: 0; }
+.ana-etkinlik-liste { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ana-etkinlik-liste > li + li { border-top: 1px solid var(--line-soft); }
+.ana-etkinlik-satir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: var(--r-md); color: var(--ink); text-decoration: none; }
+a.ana-etkinlik-satir:hover { background: var(--primary-soft); }
+a.ana-etkinlik-satir:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ana-etkinlik-simge { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.ana-etkinlik-simge[data-tur="teklif"] { background: var(--info-soft); color: var(--info); }
+.ana-etkinlik-simge[data-tur="sozlesme"] { background: var(--success-soft); color: var(--success); }
+.ana-etkinlik-simge[data-tur="is"] { background: var(--warning-soft); color: var(--warning); }
+.ana-etkinlik-metin { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.ana-etkinlik-baslik { overflow: hidden; font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ana-etkinlik-ilgili { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ana-etkinlik-kim { flex: none; color: var(--ink-soft); font-size: var(--fs-micro); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Masaüstünde orta sıra alçaldı (03.12.2026 akşam); kazanılan yükseklikle satırlar ferah. */
+@media (min-width: 761px) { .ana-etkinlik-satir { padding-block: 12px; } }
+@media (min-width: 761px) and (max-height: 820px) {
+  .ana-etkinlik-satir { padding-block: 6px; }
+}
+@media (max-width: 760px) {
+  .ana-etkinlik-satir { gap: 10px; padding: 6px 4px; }
+  .ana-etkinlik-simge { width: 30px; height: 30px; border-radius: 8px; }
+}

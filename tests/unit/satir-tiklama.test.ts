@@ -22,15 +22,19 @@ const kok = path.resolve(import.meta.dirname, "../..");
 const oku = (gorece: string) => fs.readFileSync(path.join(kok, gorece), "utf8");
 
 const LISTE_SAYFALARI = [
-  "app/panel/crm/page.tsx",
-  "app/panel/crm/contracts/page.tsx",
-  "app/panel/crm/proposals/page.tsx",
+  // 08.12.2026'dan beri liste gövdeleri ayrı dosyada (sayfa ve kaydırdıkça gelen gruplar aynı işlevden).
+  "app/panel/crm/talep-listesi.tsx",
+  "app/panel/crm/contracts/sozlesme-listesi.tsx",
+  "app/panel/crm/proposals/teklif-listesi.tsx",
   "app/panel/operations/isler/page.tsx",
   "app/panel/hr/page.tsx",
-  "app/panel/finance/page.tsx",
+  /* 09.12.2026: Finans listeleri ve rapor dökümleri ortak tabloda; satır
+     tıklamasını o bileşen kuruyor (sayfalar onu kullanıyor, aşağıdaki test). */
+  "app/panel/finance/fn/liste/finans-tablosu.tsx",
+  "app/panel/finance/raporlar/rapor-dokumu.tsx",
+  "app/panel/finance/fn/liste/ozet-tablosu.tsx",
   // Detay tabloları (09.10.2026): müşteri kayıtları, maliyet kalemleri, cari ödeme takvimi.
   "app/panel/musteri/musteri-detayi.tsx",
-  "app/panel/finance/costs/maliyet-detayi.tsx",
   "app/panel/accounts/cari-hesap.tsx",
 ];
 
@@ -58,9 +62,27 @@ test("liste ve detay tablolarının hepsi satır tıklamasını kuruyor", () => 
      o listede satır tıklaması sessizce kaybolur — görünür bir hata vermez. */
   for (const sayfa of LISTE_SAYFALARI) {
     const metin = oku(sayfa);
-    assert.match(metin, /<SatirTiklama \/>/, `${sayfa}: <SatirTiklama /> yok`);
+    assert.match(metin, /<SatirTiklama( tamSayfa)? \/>/, `${sayfa}: <SatirTiklama /> yok`);
     assert.match(metin, /import \{ SatirTiklama \}/, `${sayfa}: SatirTiklama içe aktarılmamış`);
   }
+});
+
+test("Finans listeleri ortak tabloyu kullanıyor (satır tıklaması oradan)", () => {
+  /* Eskiden her Finans sayfası <SatirTiklama />'yı kendisi kuruyordu; artık
+     FinansTablosu kuruyor. Sayfa ortak tablodan çıkarsa satır tıklaması da gider. */
+  for (const sayfa of ["app/panel/finance/page.tsx", "app/panel/finance/tahsilatlar/page.tsx", "app/panel/finance/maliyetler/page.tsx", "app/panel/finance/odemeler/page.tsx", "app/panel/finance/faturalar/page.tsx"]) {
+    assert.match(oku(sayfa), /<FinansTablosu\b/, `${sayfa}: FinansTablosu yok`);
+  }
+});
+
+test("Finans Genel Bakış küçük tabloları ortak tabloda", () => {
+  /* Eskiden Genel Bakış kendi .fn-tablo'sunu ve fn-durum etiketini
+     çiziyordu (başlık, satır yüksekliği ve durum rengi listelerden ayrı). */
+  const metin = oku("app/panel/finance/genel-bakis/page.tsx");
+  assert.match(metin, /<OzetTablosu\b/);
+  assert.match(metin, /<FinansSatiri\b/);
+  assert.match(metin, /<DurumEtiketi\b/);
+  assert.doesNotMatch(metin, /fn-tablo|<FnDurum\b/);
 });
 
 test("bileşen satırdaki gerçek bağlantıya gidiyor", () => {

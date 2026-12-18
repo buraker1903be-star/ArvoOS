@@ -1,0 +1,16 @@
+/* ARAMA KUTUSU (arama-kutusu.tsx): tek çerçeve girdinin kendisi; simge ve temizle onun içinde, mutlak konumlu. */
+.panel-root.os-yanli .os5-arama { position: relative; display: flex; align-items: center; min-width: 0; width: 100%; }
+.panel-root.os-yanli .os5-arama .os5-arama-girdi { flex: 1 1 auto; width: 100%; padding-left: 36px; padding-right: 40px; }
+.panel-root.os-yanli .os5-arama .os5-arama-girdi::-webkit-search-cancel-button,
+.panel-root.os-yanli .os5-arama .os5-arama-girdi::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.panel-root.os-yanli .os5-arama-simge { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--os5-kontrol-ipucu); pointer-events: none; }
+.panel-root.os-yanli .os5-arama:focus-within .os5-arama-simge { color: var(--os5-kontrol-yazi); }
+/* Temizle: 28 px görünür, dokunmatikte 44 px'lik dokunma alanı (::before). */
+.panel-root.os-yanli .os5-arama-temizle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--os5-kontrol-r); background: transparent; color: var(--os5-kontrol-ipucu); cursor: pointer; }
+.panel-root.os-yanli .os5-arama-temizle:hover { background: var(--surface-2); color: var(--os5-kontrol-yazi); }
+.panel-root.os-yanli .os5-arama-temizle:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); color: var(--os5-kontrol-yazi); }
+.panel-root.os-yanli .os5-arama-kisayol { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid var(--os5-kontrol-kenarlik); border-radius: var(--os5-kontrol-r); background: var(--surface-2); color: var(--os5-kontrol-ipucu); font: 600 11.5px/1 var(--font-body); pointer-events: none; }
+@media (pointer: coarse) {
+  .panel-root.os-yanli .os5-arama-temizle::before { content: ""; position: absolute; inset: -8px; }
+  .panel-root.os-yanli .os5-arama-kisayol { display: none; }
+}

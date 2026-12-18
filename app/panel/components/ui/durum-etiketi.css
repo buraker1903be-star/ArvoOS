@@ -1,0 +1,44 @@
+/*
+  SALT OKUNUR DURUM ETİKETİ (07.12.2026; durum-etiketi.tsx).
+
+  "Tamamlandı", "Çalışılıyor", "Devam ediyor", "Gecikti", öncelik ve
+  ödeme durumları: kompakt (22 px), hafif köşeli (--os5-r-etiket = 4 px),
+  solda renk noktası ve metin. Ok ve tıklama yok; tıklanan/seçilen bir
+  durum ETİKET değil seçicidir (components/durum-secici, bicim="kontrol").
+
+  Eskiden .status-pill hap biçimindeydi (999 px, 700 yazı) ve nokta
+  yalnızca data-tone verilmişse çıkıyordu: tonsuz yazılan etiketler
+  (ör. Operasyon takviminde iş durumu) noktasız ve gri kalıyordu. Pano
+  aynı durumları kendi sınıflarıyla (ops-pano-termin/-oncelik/-bekleme)
+  20 px hap çiziyordu. Renkler panel-tables.css'teki tonlar
+  ([data-tone]); burada yalnızca biçim.
+
+  Kapsam .panel-root.os-yanli: müşteri paneli. Kurucu konsolu (.os-konsol)
+  kendi ailesinde kalır.
+*/
+.panel-root.os-yanli .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--os5-etiket-h);
+  padding: 2px 8px;
+  box-sizing: border-box;
+  border-radius: var(--os5-r-etiket);
+  font-family: var(--font-body);
+  font-size: var(--os5-fs-meta);
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: normal;
+  white-space: nowrap;
+  cursor: default;
+}
+.panel-root.os-yanli .status-pill::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.panel-root.os-yanli .status-pill:is(:not([data-tone]), [data-tone="neutral"]) { color: var(--ink-soft); }
+.panel-root.os-yanli .status-pill:is(:not([data-tone]), [data-tone="neutral"])::before { background: var(--muted); }

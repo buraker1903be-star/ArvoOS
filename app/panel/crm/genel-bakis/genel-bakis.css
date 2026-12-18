@@ -1,0 +1,31 @@
+/*
+  CRM GENEL BAKIŞ (02.12.2026, onaylı Genel Bakış tasarımı): takip
+  tablosu · üç sayı kartı · kompakt 14 gün grafiği. Sayfa normal kayar
+  (eski dash-sabit düzeni dört liste kartını tek ekrana sığdırmak
+  içindi; o kartlar kalktı).
+*/
+.crm-genel { gap: 16px; }
+
+.crm-genel-kartlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.crm-genel-kart { display: flex; align-items: center; gap: 14px; padding: 16px 20px; color: var(--ink); text-decoration: none; min-width: 0; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.crm-genel-kart:hover { border-color: var(--os5-kontrol-kenarlik-hover); box-shadow: var(--shadow-sm); }
+.crm-genel-kart:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.crm-genel-kart-simge { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--ink-soft); }
+.crm-genel-kart-metin { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crm-genel-kart-metin > span { font-size: var(--fs-base); color: var(--ink-soft); }
+.crm-genel-kart-metin > strong { font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.crm-genel-kart-ok { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-lg); }
+
+/* Kompakt grafik: başlıktaki dönem toplamı kalıyor, çubuklar alçak. */
+.crm-genel-seri .dash-card { padding: 14px 20px; }
+
+@media (max-width: 1100px) {
+  .crm-genel-kart { padding: 14px 16px; }
+  .crm-genel-kart-metin > strong { font-size: var(--fs-xl); }
+}
+@media (max-width: 760px) {
+  .crm-genel { gap: 12px; }
+  .crm-genel-kartlar { grid-template-columns: 1fr; gap: 8px; }
+  .crm-genel-kart { padding: 12px 14px; }
+  .crm-genel-kart-simge { width: 36px; height: 36px; }
+}

@@ -7,9 +7,13 @@ import { MarkaLogosu, type DigerUygulama } from "../panel-navigation";
 import { aramaAnahtari, etkinUygulama, mobilAltCubuk, type OsUygulama } from "./os-apps";
 import { etkinBolum } from "./os-bolumler";
 import { OsSimge } from "./os-icons";
+import { UygulamalarPenceresi, type UygulamalarPenceresiTutamagi } from "./os-uygulamalar-penceresi";
+import type { ArvoUrunu } from "./uygulama-penceresi";
 import { masaustuAbone, masaustuMu, yanMenuAbone, yanMenuDarMi, yanMenuTercihiniUygula } from "./gezinme-istemci";
 import "./os-navigasyon.css";
 import "./os-yanmenu.css";
+import "./os-musteri-kabugu.css";
+import { C, usePanelDili } from "./dil-baglami";
 
 /*
   ETİKETLİ DOCK + UYGULAMALAR PANELİ (10.11.2026, ürün kararı).
@@ -44,9 +48,18 @@ import "./os-yanmenu.css";
 const sunucuDar = () => false;
 const sunucuMasaustu = () => false;
 
-export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, yanMenuSirasi, yanProfil }: {
+export function OsNavigasyon({ uygulamalar: sunucuUygulamalari, digerUygulamalar, arvoUrunleri, yanMenu = false, yanMenuSirasi, altMenu = "kat", yanMenuAdi = "Konsol menüsü", yanMenuUstu, yanMenuAlti, yanProfil, mobilTercih }: {
   uygulamalar: OsUygulama[];
+  /** Panelim (12.12.2026): telefon alt çubuğunda kişinin sırası ve menüde gizledikleri. */
+  mobilTercih?: { sira: string[]; gizli: string[] };
   digerUygulamalar: DigerUygulama[];
+  /*
+    Müşteri paneli (13.12.2026): verilince "Uygulamalar" YENİ pencereyi
+    açar (os-uygulamalar-penceresi.tsx: iki sütun, arama, Arvo ürünleri
+    sekmesi) ve `digerUygulamalar` kullanılmaz. Kurucu konsolu vermiyor;
+    orada aşağıdaki eski pencere kalıyor (konsol bu işin kapsamı dışında).
+  */
+  arvoUrunleri?: ArvoUrunu[];
   /**
    * Masaüstü/tablette altta dock yerine SOL MENÜ (kurucu konsolu).
    * Telefon her iki durumda da alt çubuk kullanır; liste, rota, yetki
@@ -56,6 +69,34 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   yanMenu?: boolean;
   /** Sol menüdeki birincil sıra (anahtarlar); verilmezse liste sırası. */
   yanMenuSirasi?: string[];
+  /*
+    Modülün bölümleri sol menüde NASIL görünür (yalnızca 240 px'lik
+    panelde; rayda ikisi de pencereye düşer):
+    - "kat" (konsol): modüle girince ana liste yerini o modülün
+      bölümlerine bırakır, başında "Ana menüye dön".
+    Müşteri paneli de 01.12.2026'dan beri "kat" kullanıyor (kurum sahibinin
+    kararı, docs/musteri-paneli-tasarim.md): tek sütunda modül odaklı
+    gezinme, ArvoLab'ın "Çalışmalarıma dön" iki düzeyli kalıbıyla aynı.
+    Önce ayrı bir bağlam çekmecesi (ikinci sütun), sonra etkin modülün
+    altında girintili liste ("ic", da424971) denendi; ikisi de kaldırıldı.
+  */
+  altMenu?: "kat";
+  /** Sol menünün erişilebilir adı. */
+  yanMenuAdi?: string;
+  /*
+    Menünün TEPESİNDE duran içerik: müşteri panelinde kurumun markası
+    (onaylı mockup: menü tam boy, marka içinde). Verilince daralt düğmesi
+    de alttan tepeye, markanın yanına geçiyor (ArvoLab os-gezinme.tsx:
+    logo + daralt aynı satırda). Konsolda verilmiyor; marka üst çubukta.
+  */
+  yanMenuUstu?: ReactNode;
+  /*
+    Menünün en altında, "Uygulamalar"ın altında duran içerik: müşteri
+    panelinde kullanıcının adı ve rolü (hesap menüsü). Sunucuda
+    çiziliyor (çıkış bir server action), bu yüzden düğüm olarak geliyor.
+  */
+  yanMenuAlti?: ReactNode;
+
   /**
    * Sol menünün altındaki profil bloğu (os-yan-profil.tsx).
    * SUNUCUDA çizilmiş bir ağaç olarak geliyor: ad, rol, yetkiye bağlı
@@ -63,6 +104,24 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
    */
   yanProfil?: ReactNode;
 }) {
+  const dilEn = usePanelDili() === "en";
+  /*
+    MESAJ ROZETİ CANLI (13.12.2026). Sayı sunucudan sayfa açılırken
+    geliyordu; mesaj okununca ya da yeni mesaj gelince üst çubuktaki
+    düğme güncelleniyor, Uygulamalar penceresi ve alt çubuk eski sayıda
+    kalıyordu. Mesaj deposunun yayınladığı toplam (messages-store →
+    arvo:message-unread-count) her üç yere de aynı sayıyı yazar.
+  */
+  const [mesajRozeti, setMesajRozeti] = useState<number | null>(null);
+  useEffect(() => {
+    const dinle = (olay: Event) => setMesajRozeti(Number((olay as CustomEvent<number>).detail) || 0);
+    window.addEventListener("arvo:message-unread-count", dinle);
+    return () => window.removeEventListener("arvo:message-unread-count", dinle);
+  }, []);
+  const uygulamalar = useMemo(
+    () => (mesajRozeti === null ? sunucuUygulamalari : sunucuUygulamalari.map((u) => (u.key === "messages" ? { ...u, rozet: mesajRozeti } : u))),
+    [sunucuUygulamalari, mesajRozeti],
+  );
   const yol = usePathname();
   const sorgu = useSearchParams();
   const pencere = useRef<HTMLDialogElement>(null);
@@ -83,7 +142,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   const [panelModul, setPanelModul] = useState<string | null>(null);
 
   const etkin = etkinUygulama(uygulamalar, yol);
-  const { birincil, digerleri } = mobilAltCubuk(uygulamalar);
+  const { birincil, digerleri } = mobilAltCubuk(uygulamalar, 4, mobilTercih);
   /*
     DOCK'un "Uygulamalar" düğmesi: dock yalnızca ilk dört girişi
     gösteriyor, o yüzden etkin uygulama dışarıda kaldığında düğme
@@ -103,6 +162,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   const bulunanlar = useMemo(() => {
     const eslesir = (metin: string) => !anahtar || aramaAnahtari(metin).includes(anahtar);
     return uygulamalar
+      .filter((u) => !u.profilMenusunde)
       .map((u) => ({ u, bolumler: (u.bolumler ?? []).filter((b) => b.key !== "genel-bakis" && (eslesir(u.label) || eslesir(b.label))) }))
       .filter(({ u, bolumler }) => eslesir(u.label) || bolumler.length > 0);
   }, [uygulamalar, anahtar]);
@@ -123,8 +183,16 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   /** Son açılan modül: geri dönüşte odak onun satırına gidiyor. */
   const sonModul = useRef<string | null>(null);
 
+  const yeniPencere = useRef<UygulamalarPenceresiTutamagi>(null);
+
   /** @param modul verilirse pencere doğrudan o modülün bölümlerinde açılır. */
   const ac = (modul?: string) => {
+    if (arvoUrunleri) {
+      setPanelModul(modul ?? null);
+      setPencereAcik(true);
+      yeniPencere.current?.ac(modul);
+      return;
+    }
     setArama("");
     setPanelModul(modul ?? null);
     sonModul.current = modul ?? null;
@@ -163,6 +231,10 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
         <YanMenu
           uygulamalar={uygulamalar}
           sira={yanMenuSirasi}
+          altMenu={altMenu}
+          ad={yanMenuAdi}
+          ustu={yanMenuUstu}
+          alti={yanMenuAlti}
           etkin={etkin ?? undefined}
           pencereAcik={pencereAcik}
           panelModul={panelModul}
@@ -181,7 +253,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
               href={u.href}
               className={acik ? "os-dock-oge is-active" : "os-dock-oge"}
               aria-current={acik ? "page" : undefined}
-              aria-label={u.rozet ? `${u.label}, ${u.rozet} okunmamış` : undefined}
+              aria-label={u.rozet ? `${u.label}, ${u.rozet} ${dilEn ? "unread" : "okunmamış"}` : undefined}
             >
               <OsSimge ad={u.ikon} boyut={20} />
               <span className="os-dock-ad">{u.label}</span>
@@ -194,16 +266,19 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           className={panelEtkin ? "os-dock-oge is-active" : "os-dock-oge"}
           aria-haspopup="dialog"
           onClick={() => ac()}
-          aria-label={panelRozeti ? `Uygulamalar, ${panelRozeti} okunmamış` : undefined}
+          aria-label={panelRozeti ? dilEn ? `Apps, ${panelRozeti} unread` : `Uygulamalar, ${panelRozeti} okunmamış` : undefined}
         >
           <OsSimge ad="apps" boyut={20} />
           {/* Masaüstünde "Uygulamalar", telefonda "Daha fazla" (os-navigasyon.css). */}
-          <span className="os-dock-ad"><span className="os-dock-ad-genis">Uygulamalar</span><span className="os-dock-ad-dar">Daha fazla</span></span>
+          <span className="os-dock-ad"><span className="os-dock-ad-genis"><C tr="Uygulamalar" en="Apps" /></span><span className="os-dock-ad-dar"><C tr="Daha fazla" en="More" /></span></span>
           {panelRozeti ? <b className="os-dock-rozet" aria-hidden="true">{rozetMetni(panelRozeti)}</b> : null}
         </button>
       </nav>
 
-      <dialog
+      {arvoUrunleri ? (
+        <UygulamalarPenceresi ref={yeniPencere} uygulamalar={uygulamalar} urunler={arvoUrunleri} onKapat={() => { setPencereAcik(false); setPanelModul(null); }} />
+      ) : null}
+      {arvoUrunleri ? null : <dialog
         ref={pencere}
         className="os-uygulamalar"
         aria-labelledby="os-uygulamalar-baslik"
@@ -223,11 +298,11 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           {acikModul ? (
             <button ref={geriRef} type="button" className="os-uygulamalar-geri" onClick={anaMenuyeDon}>
               <OsSimge ad="chevron-left" boyut={18} />
-              <span>Ana menüye dön</span>
+              <span><C tr="Ana menüye dön" en="Back to main menu" /></span>
             </button>
           ) : null}
-          <h2 id="os-uygulamalar-baslik">{acikModul ? acikModul.label : "Uygulamalar"}</h2>
-          <button type="button" className="os-icon-btn" aria-label="Kapat" onClick={kapat}>
+          <h2 id="os-uygulamalar-baslik">{acikModul ? acikModul.label : <C tr="Uygulamalar" en="Apps" />}</h2>
+          <button type="button" className="os-icon-btn" aria-label={dilEn ? "Close" : "Kapat"} onClick={kapat}>
             <OsSimge ad="close" boyut={18} />
           </button>
         </header>
@@ -238,8 +313,8 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
               type="search"
               value={arama}
               onChange={(olay) => setArama(olay.target.value)}
-              placeholder="Modül ya da bölüm adı"
-              aria-label="Uygulamalarda ara"
+              placeholder={dilEn ? "Module or section name" : "Modül ya da bölüm adı"}
+              aria-label={dilEn ? "Search apps" : "Uygulamalarda ara"}
               autoComplete="off"
               enterKeyHint="search"
             />
@@ -332,7 +407,7 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
           ) : null}
           {!acikModul && !bulunanlar.length && !bulunanUrunler.length ? <p className="os-uygulamalar-bos" role="status">“{arama.trim()}” ile eşleşen uygulama yok.</p> : null}
         </div>
-      </dialog>
+      </dialog>}
     </>
   );
 }
@@ -350,9 +425,13 @@ export function OsNavigasyon({ uygulamalar, digerUygulamalar, yanMenu = false, y
   ad `title` ve `aria-label` olarak kalır. Erişilebilir ad hiçbir
   biçimde kaybolmaz; rozetler görünür durur.
 */
-function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
+function YanMenu({ uygulamalar, sira, altMenu, ad, ustu, alti, etkin, pencereAcik, panelModul, panelRozeti, ac, rozetMetni, profil }: {
   uygulamalar: OsUygulama[];
   sira?: string[];
+  altMenu: "kat";
+  ad: string;
+  ustu?: ReactNode;
+  alti?: ReactNode;
   /** Rotadan çözülen etkin uygulama; alt menü de ondan geliyor. */
   etkin?: OsUygulama;
   /** Uygulamalar penceresi açık mı; düğmenin vurgusu buna bakıyor. */
@@ -396,7 +475,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
   const genis = masaustu && !dar;
   const bolumler = etkin?.bolumler ?? [];
   const [altKapali, setAltKapali] = useState<string | null>(null);
-  const altAcik = genis && bolumler.length >= 2 && altKapali !== etkinKey;
+  const altAcik = altMenu === "kat" && genis && bolumler.length >= 2 && altKapali !== etkinKey;
   const etkinBolumKey = altAcik ? etkinBolum(bolumler, yol, sorgu.toString())?.key : undefined;
 
   /*
@@ -424,10 +503,30 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
      zaten listeyi kısaltmış olabilir). */
   const birincilMenu = sira
     ? sira.map((k) => uygulamalar.find((u) => u.key === k)).filter((u): u is OsUygulama => Boolean(u))
-    : uygulamalar.filter((u) => !u.yalnizBaslatici);
+    : uygulamalar.filter((u) => !u.yalnizBaslatici && !u.profilMenusunde);
+
+  const daraltDugmesi = (ust: boolean) => (
+    <button
+      type="button"
+      className={ust ? "os-yan-daralt os-yan-daralt--ust" : "os-yan-daralt"}
+      onClick={() => yanMenuTercihiniUygula(!dar)}
+      aria-pressed={dar}
+      aria-label={ust ? (dar ? "Menüyü genişlet" : "Menüyü daralt") : undefined}
+      title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
+    >
+      <span className="os-yan-simge" aria-hidden="true"><OsSimge ad={dar ? "chevron-right" : "chevron-left"} boyut={18} /></span>
+      {ust ? null : <span className="os-yan-etiket">{dar ? "Menüyü genişlet" : "Menüyü daralt"}</span>}
+    </button>
+  );
 
   return (
-    <nav ref={kokRef} className="os-yan" aria-label="Konsol menüsü" data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
+    <nav ref={kokRef} className="os-yan" aria-label={ad} data-dar={dar ? "evet" : undefined} data-kat={altAcik ? "alt" : "ana"}>
+      {ustu ? (
+        <div className="os-yan-ust">
+          {ustu}
+          {masaustu ? daraltDugmesi(true) : null}
+        </div>
+      ) : null}
 
       {altAcik && etkin ? (
         <div className="os-yan-kat">
@@ -438,7 +537,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
             onClick={() => { odakIstegi.current = "modul"; setAltKapali(etkinKey ?? null); }}
           >
             <span className="os-yan-simge" aria-hidden="true"><OsSimge ad="chevron-left" boyut={18} /></span>
-            <span className="os-yan-etiket">Ana menüye dön</span>
+            <span className="os-yan-etiket"><C tr="Ana menüye dön" en="Back to main menu" /></span>
           </button>
           {/* Hangi modülün içindeyiz: başlık listenin erişilebilir adı
               da oluyor (aria-labelledby), yoksa ekran okuyucuda iki
@@ -516,7 +615,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
                   title={u.kisaEtiket ?? u.label}
                   onClick={() => {
                     setAltKapali(null);
-                    if (altiVar && genis) odakIstegi.current = "geri";
+                    if (altiVar && genis && altMenu === "kat") odakIstegi.current = "geri";
                   }}
                 >
                   <span className="os-yan-simge"><OsSimge ad={u.ikon} boyut={20} /></span>
@@ -552,7 +651,7 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
           title="Uygulamalar"
         >
           <span className="os-yan-simge"><OsSimge ad="apps" boyut={20} /></span>
-          <span className="os-yan-etiket">Uygulamalar</span>
+          <span className="os-yan-etiket"><C tr="Uygulamalar" en="Apps" /></span>
           {panelRozeti ? <b className="os-yan-rozet" aria-hidden="true">{rozetMetni(panelRozeti)}</b> : null}
         </button>
 
@@ -567,18 +666,9 @@ function YanMenu({ uygulamalar, sira, etkin, pencereAcik, panelModul, panelRozet
         */}
         {profil}
 
-        {masaustu ? (
-          <button
-            type="button"
-            className="os-yan-daralt"
-            onClick={() => yanMenuTercihiniUygula(!dar)}
-            aria-pressed={dar}
-            title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
-          >
-            <span className="os-yan-simge" aria-hidden="true"><OsSimge ad={dar ? "chevron-right" : "chevron-left"} boyut={18} /></span>
-            <span className="os-yan-etiket">{dar ? "Menüyü genişlet" : "Menüyü daralt"}</span>
-          </button>
-        ) : null}
+        {/* Tepede marka varsa daralt düğmesi orada (yukarıda). */}
+        {masaustu && !ustu ? daraltDugmesi(false) : null}
+        {alti ? <div className="os-yan-kisi">{alti}</div> : null}
       </div>
     </nav>
   );

@@ -1,0 +1,61 @@
+/* Teklif ve sözleşme tasarımcısı (page.tsx, sablon-duzenleyici.tsx, onizleme). Kontroller os5-*; kart panel-card. */
+.bt-sayfa{display:grid;gap:var(--sp-4)}
+.bt-bilgi{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.bt-izgara{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.bt-duzen{display:grid;gap:var(--sp-3)}
+.bt-form{display:grid;gap:var(--sp-3);padding:var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r);background:var(--surface)}
+.bt-alan{display:grid;gap:4px;font-size:13px;color:var(--ink);font-weight:600}
+.bt-alan small{color:var(--muted);font-weight:400}
+.bt-alan-satir{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2)}
+.bt-gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bt-bloklar{display:grid;gap:var(--sp-2);margin:0;padding:0;list-style:none}
+.bt-blok{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r);background:var(--surface-2)}
+.bt-blok-bas{display:flex;align-items:center;gap:8px;min-width:0}
+.bt-blok-bas b{font-size:14px;color:var(--ink)}
+.bt-blok-no{min-width:22px;color:var(--muted);font-size:12px;font-weight:700}
+.bt-zorunlu{color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.bt-blok-eylem{display:flex;gap:4px;margin-left:auto}
+.bt-blok-aciklama{margin:0;color:var(--muted);font-size:12px}
+.bt-metin{min-height:96px;font-size:13px;line-height:1.5}
+.bt-ekle{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.bt-ekle .bt-alan{flex:1 1 200px}
+.bt-hata{margin:0;color:var(--os5-hata,#b42318);font-size:13px}
+.bt-kaydet{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.bt-durum{color:var(--muted);font-size:12.5px}
+.bt-akis{display:grid;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r);background:var(--surface)}
+.bt-adimlar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.bt-adimlar li[data-tamam="true"]{color:var(--os5-basari,#1f6b45);font-weight:600}
+.bt-satir{margin:0}
+.bt-yayin{display:grid;gap:var(--sp-2);margin:0}
+.bt-not{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.bt-yardim{padding:10px 12px;border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r);background:var(--surface-2);font-size:12.5px;color:var(--ink-soft)}
+.bt-yardim summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:13px}
+.bt-yardim code{padding:1px 4px;border-radius:4px;background:var(--surface);font-size:12px}
+.bt-yardim dl{display:grid;gap:3px;margin:8px 0}
+.bt-yardim dl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px}
+.bt-yardim dd{margin:0;color:var(--muted)}
+.bt-onizleme{display:grid;gap:var(--sp-2);min-width:0}
+.bt-onizleme-bas{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--sp-2)}
+.bt-onizleme-bas b{font-size:14px;color:var(--ink)}
+.bt-kaynak{margin:0;min-width:240px}
+/* A4 (210 mm) dar sütuna sığsın diye küçültülür; tam boyu "Tam sayfa önizleme"de. */
+.bt-kagit{zoom:.72;background:var(--surface-2)}
+.bt-surumler{display:grid;gap:var(--sp-2);padding:var(--sp-3)}
+.bt-surumler h2{margin:0;font-size:15px;color:var(--ink)}
+.bt-surumler ol{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.bt-surumler li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:8px 12px;border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r)}
+.bt-surumler li>span{display:grid;gap:2px;min-width:0}
+.bt-surumler b{font-size:14px;color:var(--ink)}
+.bt-surumler small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.bt-sil{margin:0}
+.bt-onizleme-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-3)}
+.bt-onizleme-ust form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:0}
+.bt-onizleme-ust .os5-girdi{min-width:260px}
+@media (max-width:1100px){
+  .bt-izgara{grid-template-columns:minmax(0,1fr)}
+  .bt-kagit{zoom:.6}
+}
+@media (max-width:640px){
+  .bt-yardim dl div{grid-template-columns:minmax(0,1fr)}
+  .bt-kagit{zoom:.45}
+}

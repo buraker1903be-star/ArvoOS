@@ -8,8 +8,8 @@ import { SatirTiklama } from "../../crm/satir-tiklama";
 import { unarchiveWorkflow } from "../actions";
 import { OpsIcon, shortDate, todayIstanbul } from "../ops-shared";
 import { aramaDeseni } from "@/lib/liste-arama";
+import { SayfaBulunamadi } from "../../components/sayfa-bulunamadi";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
-import { redirect } from "next/navigation";
 import "../../crm/crm.css";
 import "../../crm/kayit-detay/kayit-detay.css";
 import "../operations.css";
@@ -112,8 +112,14 @@ export default async function OperasyonArsivi({ searchParams }: {
     supabase.from("hr_employees").select("id,full_name,user_id,employment_status").eq("organization_id", organizationId),
   ]);
   /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-  if (aralikDisiMi(error)) redirect(sayfasizAdres("/panel/operations/arsiv", parametreler));
-  if (error) throw new Error("Arşiv okunamadı: " + error.message);
+  /* Aralık dışı sayfa (PGRST103) çökme değil ve YÖNLENDİRME DE DEĞİL (13.12.2026):
+     sayfa yerinde kalır, "Bu sayfa bulunamadı" ve süzgeçleri koruyan "İlk
+     sayfaya dön" bağlantısı çizilir (components/sayfa-bulunamadi). Eskiden
+     redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
+     doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
+  const aralikDisi = aralikDisiMi(error);
+  const ilkSayfaAdresi = sayfasizAdres("/panel/operations/arsiv", parametreler);
+  if (error && !aralikDisi) throw new Error("Arşiv okunamadı: " + error.message);
   if (personelHatasi) throw new Error("Personeller okunamadı: " + personelHatasi.message);
 
   const isler = (data ?? []) as ArsivIsi[];
@@ -279,6 +285,8 @@ export default async function OperasyonArsivi({ searchParams }: {
               </nav>
             ) : null}
           </>
+        ) : aralikDisi ? (
+          <SayfaBulunamadi ilkSayfa={ilkSayfaAdresi} />
         ) : (
           <div className="crm-empty-state talep-bos-kutu">
             <h2>{aranan ? "Eşleşen arşiv kaydı yok" : "Arşiv boş"}</h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { useMemo, useState, useTransition } from "react";
 import type { InboxConversation } from "@/lib/whatsapp-inbox";
 import { basHarfler, numaraYaz, renkTonu } from "@/lib/whatsapp-kisi-gorunumu";
@@ -86,14 +87,12 @@ export default function SohbetListesi({
   return (
     <nav className="wa-list" aria-label="Sohbetler">
       <div className="wa-list-head">
-        <div className="wa-sekme">
-          <Link href="/panel/crm/whatsapp" data-aktif={!arsivGorunumu}>Sohbetler</Link>
-          {/* Arşiv boşken sekmeyi de göstermiyoruz: hiç kullanılmamış bir
-              özelliğin sekmesi her gün yer kaplardı. */}
-          {arsivSayisi || arsivGorunumu ? (
-            <Link href="/panel/crm/whatsapp?arsiv=1" data-aktif={arsivGorunumu}>Arşiv ({arsivSayisi})</Link>
-          ) : null}
-        </div>
+        {/* Panelin ortak sekme bileşeni (10.12.2026); eskiden wa-sekme hapları, seçili sekmede aria-current yoktu (data-aktif).
+            Arşiv boşken sekmeyi de göstermiyoruz: hiç kullanılmamış bir özelliğin sekmesi her gün yer kaplardı. */}
+        <SekmeBaglantilari etiket="Sohbet görünümü" className="wa-sekme" sekmeler={[
+          { kimlik: "sohbetler", etiket: "Sohbetler", href: "/panel/crm/whatsapp", secili: !arsivGorunumu },
+          ...(arsivSayisi || arsivGorunumu ? [{ kimlik: "arsiv", etiket: "Arşiv", href: "/panel/crm/whatsapp?arsiv=1", secili: arsivGorunumu, sayi: arsivSayisi }] : []),
+        ]} />
 
         <input
           className="wa-ara"

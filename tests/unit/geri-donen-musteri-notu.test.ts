@@ -1,81 +1,36 @@
 /*
-  GERİ DÖNEN MÜŞTERİ NOTUNDA TUTAR YOK.
+  GERİ DÖNEN MÜŞTERİ NOTU: YALNIZCA SABİT METİN (30.11.2026, #349).
 
-  Talep girişinde otomatik düşen bu not crm_internal_comments'e
-  yazılıyor ve kurum içi yorumlar OPERASYON ekibine de açık — tasarım
-  gereği, çünkü işi yürüten kişinin müşteriyle ne konuşulduğunu
-  bilmesi gerekiyor.
+  Tarihçe — notun metni üç kez değişti:
+   1. İlk biçim tutar da yazıyordu: canlıda "geçmişte 1 teklif (toplam
+      ₺60.000,00), 1 sözleşme (toplam ₺60.000,00)" yazan notlar vardı.
+      Kurum içi yorumlar operasyon ekibine de açık, tutar ise operasyon
+      personelinden veritabanında kapatılmıştı (20261001143617); metinden
+      sızması o korumayı anlamsız kılıyordu. Tutar çıkarıldı.
+   2. İkinci biçim sayıları, son beş kaydın başlığını, durumunu, tarihini
+      ve temsilci adını yazıyordu. Not talebe ERİŞEBİLEN herkese okunuyor
+      (private.arvo_yorum_erisimi): yöneticinin yazdığı tam özet, talebe
+      atanan ya da sonradan devralan kısıtlı satışçıya açılıyordu.
+   3. Şimdi yalnızca "Geri dönen müşteri". Ayrıntı, okuyanın yetkisiyle
+      her açılışta hesaplanan geçmiş kartında.
 
-  Tutarlar ise veritabanı tarafında operasyon personelinden kapatıldı
-  (migration 20261001143617: satır erişimi daraltıldı, tutarsız
-  görünümler açıldı). Aynı sayının yorum METNİNDEN sızması o korumayı
-  anlamsız kılardı: canlıda "geçmişte 1 teklif (toplam ₺60.000,00),
-  1 sözleşme (toplam ₺60.000,00)" yazan notlar vardı.
-
-  Sayılar kalıyor — satışçının "bu müşteri geri döndü" sinyali için
-  yeterli; tutarı zaten kendi ekranında görüyor.
+  Tarihsel notların (1 ve 2) ayıklanması ve düzeltilmesi ayrı bir iş
+  (#349'un tarihsel notlar taslağı).
 */
-import { describe, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeReturningCustomer, type CustomerHistoryResult } from "@/app/panel/crm/customer-history-query";
+import { readFileSync } from "node:fs";
+import { GERI_DONEN_MUSTERI_NOTU } from "@/lib/geri-donen-musteri-notu";
 
-const kayit = (kind: "proposal" | "contract" | "job", title: string, amountLabel: string | null) => ({
-  key: `${kind}-1`,
-  kind,
-  kindLabel: kind === "proposal" ? "Teklif" : kind === "contract" ? "Sözleşme" : "İş",
-  title,
-  detail: null,
-  customerName: "Ayşe Yılmaz",
-  amountLabel,
-  statusLabel: "Arşiv",
-  tone: "neutral" as const,
-  dateLabel: "21 Eylül 2026",
-  person: "Meral Aydaç",
-  personRole: "Satış" as const,
-  href: "/panel/crm/requests/1",
-  canOpen: true,
-  match: "phone" as const,
+test("not metni sabit ve hiçbir ayrıntı taşımıyor", () => {
+  assert.equal(GERI_DONEN_MUSTERI_NOTU, "Geri dönen müşteri");
+  assert.doesNotMatch(GERI_DONEN_MUSTERI_NOTU, /\d|₺|•|teklif|sözleşme|talep|·/i);
 });
 
-const SONUC: CustomerHistoryResult = {
-  items: [
-    kayit("proposal", "Tez Danışmanlığı Analiz + Makale", "₺35.000,00"),
-    kayit("contract", "Tez Danışmanlığı Analiz + Makale", "₺35.000,00"),
-  ],
-  total: 2,
-  counts: { proposal: 1, contract: 1, job: 0, request: 0 } as CustomerHistoryResult["counts"],
-  archivedJobs: 0,
-  proposedLabel: "₺35.000,00",
-  contractedLabel: "₺35.000,00",
-  lastContactLabel: "21 Eylül 2026",
-  matchedBy: "phone",
-  customerName: "Ayşe Yılmaz",
-  limited: false,
-  scopedToAssigned: false,
-};
-
-describe("geri dönen müşteri notu", () => {
-  test("hiçbir tutar geçmiyor", () => {
-    const not = describeReturningCustomer(SONUC);
-    assert.doesNotMatch(not, /₺|TRY|35\.000|60\.000/, `Notta tutar var:\n${not}`);
-  });
-
-  test("sayılar ve kayıt satırları duruyor", () => {
-    const not = describeReturningCustomer(SONUC);
-    // Satışçının ihtiyacı olan sinyal: kaç teklif, kaç sözleşme, hangi iş.
-    assert.match(not, /1 teklif/);
-    assert.match(not, /1 sözleşme/);
-    assert.match(not, /Tez Danışmanlığı Analiz \+ Makale/);
-    assert.match(not, /Meral Aydaç/);
-    assert.match(not, /Son temas: 21 Eylül 2026/);
-  });
-
-  test("arşiv sayısı gibi tutar olmayan parantezler korunuyor", () => {
-    const not = describeReturningCustomer({
-      ...SONUC,
-      counts: { proposal: 0, contract: 0, job: 3, request: 0 } as CustomerHistoryResult["counts"],
-      archivedJobs: 2,
-    });
-    assert.match(not, /3 iş \(2 tanesi arşivde\)/);
-  });
+test("otomatik not yalnızca sabit metni yazıyor; özet işlevi geri gelmedi", () => {
+  const kaynak = readFileSync("app/panel/crm/customer-history-query.ts", "utf8");
+  const not = kaynak.slice(kaynak.indexOf("export async function noteReturningCustomer"));
+  const ekleme = not.slice(not.indexOf(".insert({"), not.indexOf("});", not.indexOf(".insert({")));
+  assert.match(ekleme, /body: GERI_DONEN_MUSTERI_NOTU,/);
+  assert.doesNotMatch(kaynak, /describeReturningCustomer/);
 });

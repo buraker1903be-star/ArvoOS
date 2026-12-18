@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePanelDili } from "../os/dil-baglami";
 
 /**
  * Bir metni panoya kopyalar (ödeme bağlantısı, kurum anahtarı, takip kodu).
@@ -10,7 +11,9 @@ import { useState } from "react";
  * basılıyor, hiçbir şey olmuyor ve kullanıcı metnin panosunda olduğunu
  * sanıyordu. Yapıştırdığında çıkan şey bir öncekiydi.
  */
-export function KopyalaDugmesi({ metin, etiket = "Kopyala" }: { metin: string; etiket?: string }) {
+/* `sinif` (08.12.2026): iş bilgileri çekmecesi ortak os5 düğmesini (sık boy) istiyor; varsayılan eski görünüm. */
+export function KopyalaDugmesi({ metin, etiket, sinif = "panel-secondary" }: { metin: string; etiket?: string; sinif?: string }) {
+  const dilEn = usePanelDili() === "en";
   const [durum, setDurum] = useState<"hazir" | "oldu" | "olmadi">("hazir");
   const kopyala = async () => {
     try {
@@ -24,13 +27,13 @@ export function KopyalaDugmesi({ metin, etiket = "Kopyala" }: { metin: string; e
   return (
     <button
       type="button"
-      className="panel-secondary"
+      className={sinif}
       onClick={() => void kopyala()}
       /* Metin değişince ekran okuyucu da duysun. */
       aria-live="polite"
-      title={durum === "olmadi" ? "Tarayıcı panoya yazmaya izin vermedi; metni elle seçin." : undefined}
+      title={durum === "olmadi" ? (dilEn ? "The browser did not allow writing to the clipboard; select the text manually." : "Tarayıcı panoya yazmaya izin vermedi; metni elle seçin.") : undefined}
     >
-      {durum === "oldu" ? "Kopyalandı" : durum === "olmadi" ? "Kopyalanamadı" : etiket}
+      {durum === "oldu" ? (dilEn ? "Copied" : "Kopyalandı") : durum === "olmadi" ? (dilEn ? "Could not copy" : "Kopyalanamadı") : (etiket ?? (dilEn ? "Copy" : "Kopyala"))}
     </button>
   );
 }

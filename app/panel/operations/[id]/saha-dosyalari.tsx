@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ConfirmDeleteButton } from "../../accounts/confirm-delete-button";
-import { registerPortalFiles, discardPortalUploads } from "../portal-files-actions";
 import { registerTeamFiles, removeTeamFile } from "../team-files-actions";
 import {
-  cleanPortalFileName, formatBytes, PORTAL_ACCEPT, PORTAL_ACCESS_RULES, PORTAL_BUCKET, PORTAL_EXTENSIONS,
-  PORTAL_MAX_BYTES, PORTAL_MAX_FILES_PER_BATCH, portalExtension, type PortalAccessRule,
+  cleanPortalFileName, formatBytes, PORTAL_ACCEPT, PORTAL_EXTENSIONS,
+  PORTAL_MAX_BYTES, PORTAL_MAX_FILES_PER_BATCH, portalExtension,
 } from "../portal-files-shared";
 import { TEAM_BUCKET } from "../team-files-shared";
 import "./saha-dosyalari.css";
@@ -19,8 +18,10 @@ import "./saha-dosyalari.css";
 
   - "Fotoğraf çek" telefonun arka kamerasını açar (capture); "Dosya seç"
     galeri ve dosyalar.
-  - Gideceği yer: "Ekip içi" (operation_team_files — müşteri görmez) ya da
-    "Müşteriye gönder" (mevcut müşteri portalı dosyaları; erişim kuralıyla).
+  - Gideceği yer: "Ekip içi" (operation_team_files — müşteri görmez).
+    07.12.2026: "Müşteriye gönder" seçeneği evrak teslimiyle birlikte
+    kalktı; eskiden dosyayı müşterinin takip ekranındaki "Dosyalarınız"
+    bölümüne (operation_customer_files) yazıyordu ve o bölüm artık yok.
   - Telefon fotoğrafları 4–12 MB; sahada mobil veriyle yükleme dakikalar
     sürüyordu. Yüklemeden önce uzun kenar 2048 px'e küçültülüp JPEG'e
     çevriliyor (okunaklılık için yeterli). Küçültme sonucu büyüdüyse ya
@@ -42,7 +43,6 @@ export type EkipDosyasi = {
 };
 
 type Kuyruk = { key: string; file: File; name: string; ext: string | null; onizleme: string | null; error: string | null; progress: number; durum: "hazir" | "yukleniyor" | "yuklendi" | "hata" };
-type Hedef = "ekip" | "musteri";
 
 const UZUN_KENAR = 2048;
 const KUCULTULEBILIR = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -90,16 +90,12 @@ function yukle(bucket: string, path: string, file: File, contentType: string, to
   });
 }
 
-export function SahaDosyalari({ workflowId, organizationId, portalAcik, dosyalar }: {
+export function SahaDosyalari({ workflowId, organizationId, dosyalar }: {
   workflowId: string;
   organizationId: string;
-  /** İş bir sözleşmeye bağlıysa müşteriye gönderilebilir (takip ekranı var). */
-  portalAcik: boolean;
   dosyalar: EkipDosyasi[];
 }) {
   const [kuyruk, setKuyruk] = useState<Kuyruk[]>([]);
-  const [hedef, setHedef] = useState<Hedef>("ekip");
-  const [kural, setKural] = useState<PortalAccessRule>("immediate");
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const kamera = useRef<HTMLInputElement>(null);
@@ -142,7 +138,7 @@ export function SahaDosyalari({ workflowId, organizationId, portalAcik, dosyalar
     const token = data.session?.access_token;
     if (!token) { setMesgul(false); setHata("Oturumunuz sona ermiş. Sayfayı yenileyip tekrar deneyin."); return; }
 
-    const bucket = hedef === "musteri" ? PORTAL_BUCKET : TEAM_BUCKET;
+    const bucket = TEAM_BUCKET;
     const yuklenen: { path: string; name: string }[] = [];
     for (const o of bekleyen) {
       yamala(o.key, { durum: "yukleniyor", progress: 0 });
@@ -165,13 +161,11 @@ export function SahaDosyalari({ workflowId, organizationId, portalAcik, dosyalar
   }
 
   async function kaydet(formData: FormData) {
-    const yollar = (JSON.parse(String(formData.get("files") ?? "[]")) as { path: string }[]).map((o) => o.path);
     try {
-      const sonuc = hedef === "musteri" ? await registerPortalFiles(formData) : await registerTeamFiles(formData);
+      const sonuc = await registerTeamFiles(formData);
       if (sonuc?.ok) setKuyruk([]);
       else setKuyruk((k) => k.map((o) => (o.durum === "yuklendi" ? { ...o, durum: "hazir", progress: 0 } : o)));
     } catch {
-      if (hedef === "musteri") void discardPortalUploads(workflowId, yollar).catch(() => undefined);
       setHata("Dosyalar kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.");
     } finally {
       setMesgul(false);
@@ -194,18 +188,7 @@ export function SahaDosyalari({ workflowId, organizationId, portalAcik, dosyalar
 
       {kuyruk.length ? (
         <div className="saha-dosya-kuyruk">
-          <div className="saha-hedef" role="radiogroup" aria-label="Nereye eklensin">
-            <button type="button" role="radio" aria-checked={hedef === "ekip"} className={hedef === "ekip" ? "is-active" : undefined} onClick={() => setHedef("ekip")} disabled={mesgul}>Ekip içi</button>
-            <button type="button" role="radio" aria-checked={hedef === "musteri"} className={hedef === "musteri" ? "is-active" : undefined} onClick={() => setHedef("musteri")} disabled={mesgul || !portalAcik} title={portalAcik ? undefined : "Sözleşmeye bağlı olmayan işte müşteri ekranı yok"}>Müşteriye gönder</button>
-          </div>
-          <p className="saha-hedef-not">{hedef === "ekip" ? "Yalnızca işi görebilen ekip görür; müşteri görmez." : "Müşterinin takip ekranındaki “Dosyalarınız” bölümüne gider ve müşteriye bilgi mesajı yazılır."}</p>
-          {hedef === "musteri" ? (
-            <label className="saha-kural">Müşteri ne zaman açabilsin
-              <select value={kural} onChange={(o) => setKural(o.target.value as PortalAccessRule)} disabled={mesgul}>
-                {Object.entries(PORTAL_ACCESS_RULES).map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
-              </select>
-            </label>
-          ) : null}
+          <p className="saha-hedef-not">Yalnızca işi görebilen ekip görür; müşteri görmez.</p>
           <ul>
             {kuyruk.map((o) => (
               <li key={o.key} data-durum={o.durum}>
@@ -222,11 +205,10 @@ export function SahaDosyalari({ workflowId, organizationId, portalAcik, dosyalar
           {hata ? <p className="saha-hata" role="alert">{hata}</p> : null}
           <form ref={form} action={kaydet} className="saha-gonder">
             <input type="hidden" name="workflow_id" value={workflowId} />
-            <input type="hidden" name="access_rule" value={kural} />
             <input ref={alan} type="hidden" name="files" defaultValue="[]" />
             <input name="note" maxLength={500} placeholder="Not (isteğe bağlı)" disabled={mesgul} aria-label="Not" />
             <button type="button" className="panel-primary" onClick={gonder} disabled={mesgul || !gecerli}>
-              {mesgul ? "Gönderiliyor…" : `${gecerli} dosyayı ${hedef === "musteri" ? "müşteriye gönder" : "işe ekle"}`}
+              {mesgul ? "Gönderiliyor…" : `${gecerli} dosyayı işe ekle`}
             </button>
           </form>
         </div>

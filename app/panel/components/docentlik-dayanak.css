@@ -1,0 +1,38 @@
+/*
+  DOÇENTLİK SONUCUNUN DAYANAĞI (docentlik-dayanak.tsx, 15.12.2026).
+  Uyarı şeridi panelin uyarı renginde; kural satırı bent · PDF sayfası ·
+  alıntı sırasıyla. Doğrulanmayan kural ve "İnceleme gerekli" sonuç sol
+  kenarlıkla işaretlenir: renk tek başına taşımasın diye metinde de yazılı.
+*/
+.ddy { display: grid; gap: 8px; min-width: 0; }
+.ddy-uyari { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); }
+.ddy-uyari-metin { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.ddy-uyari-metin b { color: color-mix(in srgb, var(--warning) 80%, var(--ink)); font-size: var(--os5-fs-govde); font-weight: 650; }
+.ddy-uyari-metin span { color: var(--ink-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.ddy-dogrulandi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); }
+.ddy-dogrulandi a, .ddy-kural a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.ddy-dogrulandi a:hover, .ddy-kural a:hover { text-decoration: underline; }
+.ddy-nedenler { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: color-mix(in srgb, var(--warning) 80%, var(--ink)); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.ddy-ayrinti { border-top: 1px solid var(--line); padding-top: 6px; }
+.ddy-ayrinti > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 32px; color: var(--ink); font-size: var(--os5-fs-meta); font-weight: 650; cursor: pointer; }
+.ddy-ayrinti > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.ddy-maddeler, .ddy-kosullar { display: grid; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.ddy-madde, .ddy-kosullar > li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: var(--os5-kontrol-r); background: var(--surface); }
+.ddy-madde[data-inceleme], .ddy-kosullar > li[data-inceleme] { border-left-color: var(--warning); }
+.ddy-madde-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--os5-fs-govde); }
+.ddy-madde-bas b { color: var(--ink); font-weight: 650; }
+.ddy-puan { color: var(--muted); font-size: var(--os5-fs-meta); font-variant-numeric: tabular-nums; }
+.ddy-neden { margin: 0; color: color-mix(in srgb, var(--warning) 80%, var(--ink)); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.ddy-kurallar, .ddy-yayinlar { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ddy-kural { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--line); font-size: var(--os5-fs-meta); }
+.ddy-kural[data-gecti="hayir"] { border-left-color: var(--warning); }
+.ddy-kural-bas { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); }
+.ddy-kural-bas b { color: var(--ink-soft); font-weight: 600; }
+.ddy-alinti { color: var(--ink-soft); font-style: italic; line-height: 1.45; overflow-wrap: anywhere; }
+.ddy-yayinlar li { display: grid; gap: 1px; padding: 4px 0 0 10px; border-top: 1px dashed var(--line); font-size: var(--os5-fs-meta); color: var(--ink-soft); }
+.ddy-yayinlar li[data-inceleme] { color: var(--muted); }
+.ddy-alt-bas { margin: 10px 0 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 650; }
+/* Kısmi ön hesaplama: toplama girmeyen maddeler ayrıntı kapalıyken de görünür. */
+.ddy-disarida { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--warning); border-radius: var(--os5-kontrol-r); background: var(--surface); font-size: var(--os5-fs-meta); color: var(--ink-soft); }
+.ddy-disarida > b { color: var(--ink); font-weight: 650; }
+.ddy-disarida ul { display: grid; gap: 3px; margin: 0; padding-left: 18px; line-height: 1.45; }

@@ -11,7 +11,7 @@ export const PERMISSION_MODULES = [
   { key: "operations", label: "Operasyon" },
   { key: "finance", label: "Finans" },
   { key: "hr", label: "İnsan Kaynakları" },
-  { key: "documents", label: "Dokümanlar" },
+  { key: "documents", label: "Arşiv" },
   { key: "posta", label: "Posta" },
   { key: "reports", label: "Raporlar" },
   { key: "analitik", label: "Analitik" },
@@ -43,6 +43,8 @@ const PATH_PREFIX_TO_MODULE_KEY: Record<string, string> = {
   "/panel/ekip": "hr",
   "/panel/reporting": "reports",
   "/panel/documents": "documents",
+  /* Arşiv (17.12.2026): eski Belge Merkezi; yetki anahtarı değişmedi (kayıtlı rol ayarları). */
+  "/panel/arsiv": "documents",
   "/panel/posta": "posta",
   "/panel/analitik": "analitik",
 };

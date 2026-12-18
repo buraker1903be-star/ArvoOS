@@ -52,15 +52,8 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-widget[data-tone="danger"]>span,.opd-widget[data-tone="warning"]>span{color:var(--tone-fg);font-weight:600}
 .opd-muted{color:var(--muted)!important}
 .opd-note{margin-top:4px;font-size:12.5px!important;color:var(--muted)!important;font-weight:400!important}
-.opd-bar{height:6px;margin:6px 0 2px;border-radius:999px;background:var(--surface-2);overflow:hidden}
-.opd-bar i{display:block;width:var(--p,0%);height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--success) 70%,var(--n-0)),var(--success));transform-origin:left;animation:opd-fill .9s var(--opd-ease) both}
-@keyframes opd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .opd-person{display:flex;align-items:center;gap:9px}
 .opd-person i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tone-bg);color:var(--tone-fg);font-size:12px;font-style:normal;font-weight:800}
-.opd-due-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.opd-due-form input{flex:1;min-width:130px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
-.opd-due-form input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.opd-due-form button{min-height:38px;padding:0 14px;font-size:13.5px}
 .opd-widget:target{animation:opd-flash 1.6s ease both}
 @keyframes opd-flash{0%,40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:var(--shadow-sm)}}
 
@@ -74,90 +67,11 @@ html[data-theme="dark"] :is(.opd,.panel-modal) [data-tone="brand"]{--tone-fg:var
 .opd-big{color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .opd-empty{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
 
-/* ---------- Müşteri portalı dosyaları ---------- */
+/* Kurulum uyarısı (ekip dosyaları vb.). Müşteri portalı dosyaları kartının
+   (evrak teslimi) kuralları 07.12.2026'da kartla birlikte kalktı. */
 .opd-pf-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--tone-fg) 22%,var(--line));border-radius:14px;background:var(--tone-bg)}
 .opd-pf-banner b{color:var(--tone-fg);font-size:14px;font-weight:700}
 .opd-pf-banner span{color:var(--ink-soft);font-size:13px;line-height:1.45}
-/* Gönderilen dosyaların başlığı: sayı burada işe yarıyor (pencere
-   başlığında ve düğmede tekrarı kaldırıldı). */
-.opd-pf-liste-baslik{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:650 14px var(--font-heading);color:var(--ink)}
-.opd-pf-liste-baslik small{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700}
-.opd-pf-meter{flex-basis:100%;height:5px;margin-top:8px;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--tone-fg) 16%,var(--surface))}
-.opd-pf-meter i{display:block;height:100%;border-radius:inherit;background:var(--tone-fg)}
-
-.opd-pf-upload{display:flex;flex-direction:column;gap:10px}
-.opd-pf-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 16px;border:1.5px dashed color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--accent) 4%,var(--surface));text-align:center;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,transform .3s var(--opd-ease)}
-.opd-pf-drop:hover,.opd-pf-drop.is-dragging{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
-.opd-pf-drop.is-dragging{transform:scale(1.01)}
-.opd-pf-drop.is-busy{opacity:.6;cursor:progress}
-.opd-pf-drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.opd-pf-drop b{color:var(--ink);font-size:14.5px;font-weight:650}
-.opd-pf-drop small{color:var(--muted);font-size:12.5px;line-height:1.45}
-.opd-pf-drop u{color:var(--accent);font-weight:600;text-underline-offset:3px}
-.opd-pf-drop-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:4px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
-.opd-pf-picker{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-
-.opd-pf-queue,.opd-pf-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.opd-pf-queue{gap:6px}
-.opd-pf-queue li{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
-.opd-pf-queue li[data-status="invalid"],.opd-pf-queue li[data-status="failed"]{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:var(--danger-soft)}
-.opd-pf-queue-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.opd-pf-queue-body b{overflow:hidden;color:var(--ink);font-size:13.5px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.opd-pf-queue-body small{color:var(--muted);font-size:12px}
-.opd-pf-queue-body em{color:var(--danger);font-style:normal;font-weight:600}
-.opd-pf-progress{height:4px;margin-top:4px;overflow:hidden;border-radius:999px;background:var(--line)}
-.opd-pf-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .2s linear}
-.opd-pf-queue li[data-status="uploaded"] .opd-pf-progress i{background:var(--success)}
-.opd-pf-x{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
-.opd-pf-x:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-
-.opd-pf-options{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:10px}
-.opd-pf-options label{display:flex;flex-direction:column;gap:5px;color:var(--ink-soft);font-size:12.5px;font-weight:600}
-.opd-pf-options :is(select,textarea),.opd-pf-rule select,.opd-pf-note-edit textarea{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;font-weight:500}
-.opd-pf-options textarea,.opd-pf-note-edit textarea{resize:vertical;line-height:1.4}
-.opd-pf-options :is(select,textarea):focus,.opd-pf-rule select:focus,.opd-pf-note-edit textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.opd-pf-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.opd-pf-actions small{flex:1;min-width:200px;color:var(--muted);font-size:12.5px}
-.opd-pf-error{margin:0;color:var(--danger);font-size:13px;font-weight:600}
-
-.opd-pf-list li{display:flex;flex-direction:column;gap:10px;padding:14px 0}
-.opd-pf-list li+li{border-top:1px solid var(--line-soft)}
-.opd-pf-row{display:flex;align-items:flex-start;gap:12px}
-.opd-pf-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.opd-pf-name{overflow:hidden;color:var(--ink);font-size:14.5px;font-weight:650;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
-.opd-pf-name:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.opd-pf-main small{color:var(--muted);font-size:12.5px}
-.opd-pf-note{margin:4px 0 0;padding:6px 10px;border-radius:10px;background:var(--surface-2);color:var(--ink-soft);font-size:13px;line-height:1.45;white-space:pre-wrap}
-.opd-pf-row .status-pill{flex:none}
-.opd-pf-type{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.02em}
-.opd-pf-type[data-kind="pdf"]{background:var(--danger-soft);color:var(--danger)}
-.opd-pf-type[data-kind="doc"]{background:var(--info-soft);color:var(--info)}
-.opd-pf-type[data-kind="sheet"]{background:var(--success-soft);color:var(--success)}
-.opd-pf-type[data-kind="slide"]{background:var(--warning-soft);color:var(--warning)}
-.opd-pf-type[data-kind="image"]{background:color-mix(in srgb,var(--brand-500) 14%,var(--surface));color:var(--brand-600)}
-html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
-.opd-pf-tools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding-left:52px}
-.opd-pf-rule{margin:0}
-.opd-pf-rule select{min-height:34px;padding:5px 8px;font-size:13px}
-.opd-pf-btn{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;font-size:13px;text-decoration:none}
-.opd-pf-note-edit{position:relative}
-.opd-pf-note-edit summary{list-style:none;cursor:pointer}
-.opd-pf-note-edit summary::-webkit-details-marker{display:none}
-.opd-pf-note-edit[open] form{position:absolute;z-index:5;top:40px;left:0;display:flex;flex-direction:column;gap:8px;width:min(320px,80vw);padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-md)}
-.opd-pf-remove{margin:0}
-.opd-pf-remove .panel-danger,.opd-pf-remove .panel-secondary{min-height:34px;padding:0 12px;font-size:13px}
-.opd-pf-remove .confirm-delete-inline small{font-size:12.5px}
-
-@media (max-width:640px){
-  .opd-pf-options{grid-template-columns:minmax(0,1fr)}
-  .opd-pf-row{flex-wrap:wrap}
-  /* Ad sütunu satırı doldurur; rozet alt satıra, adın hizasına iner */
-  .opd-pf-main{flex:1 1 calc(100% - 64px)}
-  .opd-pf-name{white-space:normal;overflow-wrap:anywhere}
-  .opd-pf-row .status-pill{margin-left:52px}
-  .opd-pf-tools{padding-left:0}
-  .opd-pf-actions .panel-primary{width:100%}
-}
 
 /* Görevler: iOS kontrol listesi */
 .opd-steps{display:flex;flex-direction:column;margin:0 -8px}
@@ -203,76 +117,7 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-segment button:active{transform:scale(.96)}
 .opd-segment button.is-active{background:var(--surface);color:var(--tone-fg);box-shadow:0 1px 2px rgba(11,27,46,.08),0 4px 12px rgba(11,27,46,.07),0 0 0 1px color-mix(in srgb,var(--tone-fg) 26%,var(--line))}
 
-/* Müşteri mesajları: sohbet balonları */
-/* ============================================================
-   MÜŞTERİ SOHBETİ (musteri-sohbet.tsx)
-
-   Baloncuk listesi uzun yazışmada dağılıyordu: iç içe iki kaydırıcı,
-   açılışta en eski mesaj, aynı kişinin üç mesajında üç kez ad ve saat,
-   günler ayrışmıyor, "nereye kadar okumuştum" belirsiz. Hepsi burada
-   çözülüyor; kaydırma, gün ayracı ve okunmamış çizgisi bileşende.
-   ============================================================ */
-.opd-sohbet{display:flex;flex-direction:column;gap:14px;min-height:0;height:100%}
-.opd-sohbet-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;background:var(--surface-2)}
-
-/* Gün ayracı ve okunmamış çizgisi: ikisi de ortadan geçen ince bir çizgi. */
-.opd-sohbet-gun,.opd-sohbet-yeni{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
-.opd-sohbet-gun::before,.opd-sohbet-gun::after,.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{content:"";flex:1;height:1px;background:var(--line)}
-.opd-sohbet-gun span{color:var(--muted);font-size:12px;font-weight:650}
-.opd-sohbet-yeni::before,.opd-sohbet-yeni::after{background:color-mix(in srgb,var(--danger) 40%,transparent)}
-.opd-sohbet-yeni span{color:var(--danger);font-size:12px;font-weight:700}
-
-/* Satır: avatar + baloncuk. Blok başı değilse avatar yeri boş kalır
-   (hiza bozulmasın) ve ad tekrar yazılmaz. */
-.opd-sohbet-satir{display:flex;align-items:flex-end;gap:8px;max-width:84%}
-.opd-sohbet-satir.is-bas{margin-top:10px}
-.opd-sohbet-satir.is-staff{flex-direction:row-reverse;margin-left:auto}
-.opd-sohbet-avatar{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);color:var(--muted);font-size:11.5px;font-style:normal;font-weight:800;box-shadow:inset 0 0 0 1px var(--line)}
-.opd-sohbet-satir:not(.is-bas) .opd-sohbet-avatar{visibility:hidden}
-.opd-sohbet-govde{min-width:0}
-.opd-sohbet-govde b{display:block;margin:0 0 3px 2px;color:var(--muted);font-size:12px;font-weight:700}
-.opd-sohbet-satir.is-staff .opd-sohbet-govde b{text-align:right;margin-right:2px}
-/*
-  display:flow-root ŞART: saat float ile metnin son satırına oturuyor;
-  satır doluysa aşağı düşüyor ve kapsayıcı float'ı içermediği için
-  baloncuğun DIŞINA, gri zemine taşıyordu (ölçümde görüldü).
-*/
-.opd-sohbet-govde p{display:flow-root;margin:0;padding:8px 12px 8px;border-radius:16px 16px 16px 5px;background:var(--surface);color:var(--ink);font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow-sm)}
-.opd-sohbet-satir.is-staff .opd-sohbet-govde p{border-radius:16px 16px 5px;background:linear-gradient(180deg,var(--brand-500),var(--brand-700));color:var(--n-0)}
-/* Saat metnin içinde akıyor: ayrı satır her baloncuğa 18px ekliyordu. */
-.opd-sohbet-govde time{float:right;margin:6px 0 0 10px;color:var(--muted);font-size:11.5px;line-height:1}
-.opd-sohbet-satir.is-staff .opd-sohbet-govde time{color:color-mix(in srgb,var(--n-0) 72%,transparent)}
-
-.opd-sohbet-bos{display:flex;flex-direction:column;gap:5px;margin:auto;padding:24px;text-align:center}
-.opd-sohbet-bos b{font-size:15px}
-.opd-sohbet-bos span{color:var(--muted);font-size:13.5px;line-height:1.5}
-
-/* Yazma alanı: listeyle birlikte kaymıyor, altta sabit. */
-.opd-sohbet-yaz{flex:none;display:flex;flex-direction:column;gap:8px}
-.opd-sohbet-yaz textarea{min-height:46px;max-height:160px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:none;overflow-y:auto}
-.opd-sohbet-yaz textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.opd-sohbet-yaz>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.opd-sohbet-yaz small{color:var(--muted);font-size:12.5px}
-.opd-sohbet-kapali{flex:none;margin:0;color:var(--muted);font-size:13.5px}
-/* Hazır yanıtlar (lib/hazir-yanitlar.ts): tek satır, yana kayar — sohbet
-   listesinin yüksekliğini yemesin. */
-.opd-sohbet-yaz>.opd-sohbet-hazir{display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
-.opd-sohbet-hazir::-webkit-scrollbar{display:none}
-.opd-sohbet-hazir button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:12.5px;font-weight:var(--fw-medium);white-space:nowrap;cursor:pointer}
-.opd-sohbet-hazir button:hover{border-color:var(--primary);color:var(--primary)}
-
-@media (max-width:620px){
-  .opd-sohbet-satir{max-width:94%}
-  .opd-sohbet-yaz>div{flex-direction:column;align-items:stretch}
-  .opd-sohbet-yaz>.opd-sohbet-hazir{flex-direction:row;align-items:center}
-  .opd-sohbet-yaz .panel-primary{width:100%;justify-content:center}
-}
-/* Telefonda klavye kısayolu yok; iOS 16 pikselin altındaki alana dokununca sayfayı büyütüyor. */
-@media (max-width:760px){
-  .opd-sohbet-yaz small{display:none}
-  .opd-sohbet-yaz textarea{font-size:16px}
-  .opd-sohbet-hazir button{min-height:36px;font-size:13.5px}
-}
+/* Müşteri sohbetinin görünüşü ortak: components/sohbet/sohbet.css (15.12.2026, portal da kullanıyor). */
 
 /* Bilgiler: gruplanmış liste */
 .opd-list{display:flex;flex-direction:column;margin:0}
@@ -282,31 +127,6 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-list dd{margin:0;color:var(--ink);font-size:13.5px;font-weight:600;text-align:right;overflow-wrap:anywhere}
 .opd-list dd a{color:var(--accent);text-decoration:none}
 .opd-list code{padding:2px 7px;border-radius:7px;background:var(--surface-2);font-family:var(--font-body);font-weight:700;letter-spacing:.06em}
-
-/* Son hareketler */
-/* ---------- Kayıt geçmişi penceresi ---------- */
-/*
-  Sohbetle aynı kalıp: pencere gövdesi sabit, kaydırma tek yerde.
-  Önce iki liste başlıksız art arda akıyordu; hangisinin nerede
-  bittiği belli olmuyordu.
-*/
-.opd-kayit{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;padding-right:4px}
-.opd-kayit-baslik{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:6px 0;background:var(--surface);font:650 14px var(--font-heading);color:var(--ink)}
-.opd-kayit-baslik:first-child{margin-top:0}
-.opd-kayit-baslik small{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700}
-/* Pencere zaten kart: içerideki kayıt listesi ikinci çerçeve çizmesin. */
-.opd-kayit .crm-record-history{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-
-.opd-activity{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.opd-activity li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft)}
-.opd-activity li:first-child{border-top:0}
-.opd-activity i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:14px;font-style:normal;font-weight:800}
-.opd-activity li[data-kind="step"] i{background:var(--success-soft);color:var(--success)}
-.opd-activity li[data-kind="created"] i{background:color-mix(in srgb,var(--brand-500) 14%,var(--surface));color:var(--brand-600)}
-.opd-activity span{min-width:0;display:flex;flex-direction:column;gap:1px}
-.opd-activity b{font-size:13.5px;font-weight:650}
-.opd-activity small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-.opd-activity time{color:var(--muted);font-size:12px}
 
 @media(max-width:1180px){
   .opd-widgets{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -509,7 +329,10 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
    .opd-step-meta, .opd'den daha yakın olduğu için kazanır. Yeni bir
    bağlam eklerken de kural değil değişken yazılır.
    ============================================================ */
-.opd{--ff-boy:32px;--ff-dolgu:9px;--ff-yazi:12.5px;--ff-aralik:7px}
+/* Boy ve köşe ortak denetim değişkenlerinden (07.12.2026). Eskiden 32px
+   ve 9px köşe bu dosyaya yazılıydı; panelin öteki seçicileri 4px iken iş
+   detayının süzgeç kutuları yuvarlak duruyordu. */
+.opd{--ff-boy:var(--os5-kontrol-h-sik,32px);--ff-dolgu:9px;--ff-yazi:12.5px;--ff-aralik:7px}
 
 .opd-ff{display:inline-flex;align-items:center;gap:var(--ff-aralik);margin:0}
 /*
@@ -523,9 +346,11 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
   .tsc-kucuk kuralının üstünde.
 */
 .panel-root .opd-ff .tsc.tsc-kucuk{width:138px;min-width:138px;flex:none}
-.panel-root .opd-ff .tsc.tsc-kucuk .tsc-kutu{height:var(--ff-boy);min-height:var(--ff-boy);padding:0 30px 0 var(--ff-dolgu);border-radius:9px;font-size:var(--ff-yazi)}
-.panel-root .opd-ff .tsc.tsc-kucuk .tsc-dugme{right:3px;width:26px;height:26px}
-.opd-ff select,.opd-ff input[type="date"],.opd-ff input[type="text"]{height:var(--ff-boy);max-width:100%;padding:0 var(--ff-dolgu);border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--ff-yazi);transition:border-color .18s ease,box-shadow .18s ease}
+/* Yalnızca boy satırdan; köşe, iç boşluk, yazı ve ikon ortak tarih
+   kutusundan (09.12.2026 tarih standardı — eskiden burada 12,5 px yazı,
+   9 px iç boşluk ve 26 px ikon düğmesi yazıyordu). */
+.panel-root .opd-ff .tsc.tsc-kucuk .tsc-kutu{height:var(--ff-boy);min-height:var(--ff-boy)}
+.opd-ff select,.opd-ff input[type="date"],.opd-ff input[type="text"]{height:var(--ff-boy);max-width:100%;padding:0 var(--ff-dolgu);border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--ff-yazi);transition:border-color .18s ease,box-shadow .18s ease}
 .opd-ff select:hover,.opd-ff input:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
 .opd-ff select:focus-visible,.opd-ff input:focus-visible,.opd-ff select:focus,.opd-ff input:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
 .opd-ff select:disabled,.opd-ff input:disabled{background:var(--surface-2);color:var(--muted)}
@@ -539,9 +364,6 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-ff-etiket{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .opd-ff-genis{flex:1;min-width:260px}
 .opd-ff-genis input[type="text"]{flex:1;min-width:120px}
-.opd-ff-not{color:var(--muted);font-size:12px;white-space:nowrap}
-.opd-ff-not[data-tone="warning"]{color:var(--warning);font-weight:650}
-.opd-ff-not[data-tone="success"]{color:var(--success)}
 
 /*
   Anında kaydediliyor; düğme yalnızca JS kapalıyken çıkıyor (aninda.tsx).
@@ -551,7 +373,7 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
   alanın yanında "Kaydet" görünüyordu. Ölçü değişkenlerden geliyor ama
   .opd dışında da basılabildiği için yedek değerli.
 */
-.opd .aninda-kaydet,.aninda-kaydet{display:none;height:var(--ff-boy,32px);padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--ff-yazi,12.5px);cursor:pointer}
+.opd .aninda-kaydet,.aninda-kaydet{display:none;height:var(--ff-boy,32px);padding:0 10px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--ff-yazi,12.5px);cursor:pointer}
 
 /* ---------- Bağlam: görev satırı ---------- */
 /*
@@ -595,8 +417,10 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
     kuralı onu eziyordu — ŞERİT 38px'e çıkarken asıl dokunulan GÖREV
     SATIRI 30px'te kalıyordu (ölçüldü). Değişken olunca ikisi de artıyor.
   */
-  .opd{--ff-boy:38px;--ff-yazi:13.5px}
-  .opd-step-meta{--ff-boy:38px;--ff-yazi:13px;--ff-dolgu:8px}
+  /* 07.12.2026: 38px ortak dokunma boyuna (44px) çıktı; durum seçicisi de
+     boyunu --ff-boy'dan alıyor ve telefonda 38px kalıyordu (ölçüldü). */
+  .opd{--ff-boy:var(--os5-kontrol-h-dokunma,44px);--ff-yazi:13.5px}
+  .opd-step-meta{--ff-boy:var(--os5-kontrol-h-dokunma,44px);--ff-yazi:13px;--ff-dolgu:8px}
   /* Yapışkan şerit telefonda ekranın beşte birini yerdi. */
   .opd-serit{position:static;backdrop-filter:none;box-shadow:none}
   .opd-ff-genis{min-width:100%}
@@ -627,8 +451,6 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-v3 .talep-musteri .opd-ray-btn{min-height:48px;font-size:var(--fs-sm)}
 .opd-v3 .talep-liste code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
 .opd-termin{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap;margin:0;font-size:var(--fs-sm);color:var(--ink)}
-.opd-v3 .opd-due-form{margin-top:var(--sp-2)}
-.opd-v3 .opd-due-form input,.opd-v3 .opd-due-form button{height:34px;min-height:34px;font-size:var(--fs-sm)}
 
 /* Eski düzenin grid-area adı (gorevler) burada tanımsız; sütunu bozuyordu. */
 .opd-v3 .opd-gorevler{grid-area:auto;display:flex;flex-direction:column;gap:var(--sp-3)}
@@ -656,9 +478,7 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-duzen-v4{display:grid;grid-template-columns:minmax(280px,1.9fr) minmax(196px,.85fr) minmax(0,4.6fr);grid-template-areas:"musteri iletisim gorevler" "evrak durum gorevler";grid-template-rows:auto 1fr;gap:var(--sp-4);align-items:start}
 .opd-duzen-v4>.opd-musteri{grid-area:musteri;align-self:stretch}
 .opd-duzen-v4>.opd-iletisim{grid-area:iletisim;align-self:stretch}
-.opd-duzen-v4>.opd-evrak-kart{grid-area:evrak}
 .opd-duzen-v4>.opd-durum-kart{grid-area:durum;align-self:stretch}
-.opd-duzen-v4>.opd-evrak-kart{align-self:stretch}
 /*
   GÖREVLER SOL KARTLARLA AYNI HİZADA (03.11.2026). Eskiden sabit bir
   yükseklik sınırı vardı (100dvh − 322px) ve sol kartlar ondan uzun
@@ -687,12 +507,14 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 .opd-v3 .talep-musteri .opd-kunye .opd-list dd{margin:0;text-align:right;color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-medium);overflow-wrap:anywhere}
 
 /* TELEFON ÇUBUĞU (page.tsx): mesaj, fotoğraf, arama en üstte. Masaüstünde
-   yok — orada sohbet sağ sütunda zaten açık. */
+   yok — orada sohbet sağ sütunda zaten açık. Geometri ortak ikincil düğmeyle
+   aynı (07.12.2026); eskiden 48px boy ve 14px köşeyle paneldeki tek yuvarlak
+   düğme sırasıydı. */
 .opd-telefon{display:none}
 @media (max-width:760px){
   .opd-telefon{display:flex;gap:8px}
   .opd-telefon>*{flex:1 1 0}
-  .opd-telefon-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:var(--fw-semibold);text-decoration:none;cursor:pointer}
+  .opd-telefon-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:var(--os5-kontrol-h-dokunma,44px);padding:0 12px;border:1px solid var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,4px);background:var(--os5-kontrol-zemin,var(--surface));color:var(--ink);font:inherit;font-size:var(--os5-fs-govde,14px);font-weight:var(--fw-semibold);text-decoration:none;cursor:pointer}
   .opd-telefon-btn .panel-modal-trigger-text{text-align:center}
   .opd-telefon-btn:active{background:var(--surface-2)}
   .opd-telefon-btn .panel-modal-trigger-rozet{background:var(--danger);color:var(--n-0)}
@@ -734,7 +556,256 @@ html[data-theme="dark"] .opd-pf-type[data-kind="image"]{color:var(--brand-200)}
 /* Sıradaki görev: evrak düğmesinin ikizi, bağlantı; geciktiyse kırmızı, yaklaştıysa sarı. */
 .opd-siradaki{margin:0;text-decoration:none}
 .opd-siradaki b,.opd-siradaki span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.opd-evrak.is-yaklasti{border-color:color-mix(in srgb,var(--warning) 45%,var(--line));background:color-mix(in srgb,var(--warning) 10%,var(--surface))}
-.opd-evrak.is-yaklasti span{color:var(--warning)}
 /* Sıradaki göreve inilince satır kaydırma alanının en üstüne yapışmasın. */
 .opd-step{scroll-margin-top:var(--sp-6)}
+
+/*
+  İŞ DETAYI v5 (07.12.2026, kurum sahibinin çizimi; page.tsx). Başlıkta
+  durum · ana termin · gecikme; üst sırada Görevler (geniş) ve İş
+  bilgileri, alt sırada Müşteri mesajları ve Kurum içi yorumlar. Kartlar
+  ArvoLab ile ortak os5 değerleriyle (panel-tokens.css): 8 px köşe,
+  ince çizgi, 14/12 px yazı. v4 ızgarası (.opd-duzen-v4) bu sayfada artık
+  kullanılmıyor.
+*/
+.opd-bas5 .talep-bas-metin{display:flex;flex-direction:column;gap:6px}
+.opd-bas-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+/* Salt okunur bilgi: ortak etiketin boyu ve köşesi (07.12.2026); eskiden hap
+   biçimindeydi, yanındaki durum etiketleri köşeliyken ayrı duruyordu. */
+.opd-bas-tarih{display:inline-flex;align-items:center;gap:6px;min-height:var(--os5-etiket-h,22px);padding:0 8px;border:1px solid var(--os5-yuzey-cizgi);border-radius:var(--os5-r-etiket,4px);background:var(--os5-yuzey-kart);color:var(--ink);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium)}
+.opd-bas-tarih svg{color:var(--muted)}
+
+/* 2×2 EŞİT IZGARA (08.12.2026): iki sütun eşit; satırlar aşağıdaki TEK
+   EKRAN bloğunda eşit. minmax(0,…): kartın boyunu ve enini içerik
+   belirlemesin (uzun ad, geniş tablo kartı büyütmez, kart içinde kayar).
+   Üstte Görevler · İş bilgileri, altta Müşteri mesajları · Kurum içi
+   yorumlar (page.tsx'teki sıra). Eskiden sütunlar 1.75fr / 1fr idi
+   (1440'ta 723 / 413 px) ve bilgi sütununun 300 px alt sınırı vardı. */
+.opd-duzen-v5{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.opd-duzen-v5>.opd-gorevler5,.opd-duzen-v5>.opd-bilgi5{align-self:stretch}
+/* Kart (.opd-kart5) ve ilerleme çubuğu (.opd-bar) ortak: components/ui/kart.css, ilerleme-cubugu.css (15.12.2026, portal da kullanıyor). */
+/* Görünürlük bildirimi salt okunur: ortak etiket boyu ve köşesi (07.12.2026;
+   eskiden hap, yanındaki durum etiketleri köşeliyken). */
+.opd-cip5{display:inline-flex;align-items:center;gap:5px;margin-left:auto;min-height:var(--os5-etiket-h,22px);padding:2px 8px;border-radius:var(--os5-r-etiket,4px);background:var(--info-soft);color:var(--info);font-size:var(--os5-fs-meta);font-weight:var(--fw-medium);white-space:nowrap}
+.opd-cip5[data-ton="kurum"]{background:var(--os5-yuzey-duz);color:var(--ink-soft)}
+
+.opd-gc{display:flex;flex-direction:column;gap:var(--sp-3)}
+/* Çekmece (07.12.2026): ilerleme tek satır, çubuk ince; tarih dağıtma tek satır. */
+.opd-gc-ilerleme{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:var(--os5-fs-meta)}
+.opd-gc-ilerleme span{flex:none;white-space:nowrap}
+.opd-gc-ilerleme b,.opd-gc-ilerleme strong{color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.opd-gc-ilerleme .opd-bar{flex:1 1 auto;height:4px;margin:0}
+.opd-gc-ilerleme strong{flex:none;font-size:var(--os5-fs-meta)}
+.opd-gc-dagit{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 4px 4px 12px;border-radius:var(--r-md);background:var(--surface-2)}
+.opd-gc-dagit p{flex:1 1 auto;min-width:0;margin:0;color:var(--ink-soft);font-size:var(--os5-fs-meta);line-height:1.4}
+.opd-gc-dagit p b{color:var(--ink);font-weight:var(--fw-semibold)}
+.opd-gc-dagit form{flex:none;margin:0}
+.opd-gc-dagit .panel-secondary{min-height:32px;white-space:nowrap}
+.opd-gc-tur{color:var(--ink-soft);font-size:var(--os5-fs-meta)}
+/* Aşama başlığı ile satırlar arası (çekmece): 14/6 px'ten 10/4 px'e. */
+.panel-drawer-body .opd-gc .opd-gt-asama{padding:10px 10px 4px}
+
+/* İş bilgileri */
+.opd-bilgi5-musteri{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:var(--sp-3);border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.opd-bilgi5-musteri>div:first-of-type{display:flex;flex-direction:column;min-width:0}
+.opd-bilgi5-musteri b{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.opd-bilgi5-musteri small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-avatar5{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--primary-soft);color:var(--primary-strong);font-size:13px;font-weight:var(--fw-semibold)}
+.opd-bilgi5-iletisim{display:flex;gap:6px;margin-left:auto}
+.opd-bilgi5-liste{display:flex;flex-direction:column;margin:0}
+.opd-bilgi5-liste>div{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:44px;padding:6px 0;border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.opd-bilgi5-liste>div:last-child{border-bottom:0}
+.opd-bilgi5-liste dt{flex:none;color:var(--muted);font-size:var(--os5-fs-govde)}
+.opd-bilgi5-liste dd{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin:0;color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-medium);text-align:right}
+.opd-bilgi5-liste dd em{color:var(--muted);font-style:normal;font-weight:400}
+.opd-bilgi5-liste .opd-ff{flex-wrap:wrap;justify-content:flex-end}
+
+/* Mesaj ve yorum önizlemesi: son üç kayıt, salt okunur. */
+.opd-akis5{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:0;list-style:none}
+.opd-akis5 li{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.opd-akis5 li>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.opd-akis5 li[data-taraf="customer"] .opd-gt-avatar{background:var(--info-soft);color:var(--info)}
+.opd-akis5-ust{display:flex;align-items:baseline;gap:8px;margin:0;font-size:var(--os5-fs-meta)}
+.opd-akis5-ust b{color:var(--ink);font-weight:var(--fw-semibold)}
+.opd-akis5-ust time{color:var(--muted)}
+.opd-akis5-balon{display:-webkit-box;margin:0;padding:8px 12px;overflow:hidden;border-radius:0 var(--os5-r-kart) var(--os5-r-kart) var(--os5-r-kart);background:var(--os5-yuzey-duz);color:var(--ink);font-size:var(--os5-fs-govde);line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.opd-mesaj5,.opd-yorum5{align-self:stretch}
+
+/*
+  TEK EKRAN (07.12.2026, kurum sahibinin kararı; page.tsx).
+  Sayfa kaymaz, kart kayar — ana ekranla aynı kural. Yükseklik liste
+  sayfalarının formülüyle (os-shell.css · main.liste-sayfa): üst çubuk,
+  iç boşluk ve dock değişkenlerinden türüyor, sihirli sayı yok. Başlık,
+  arşiv notu, telefon çubuğu ve seçici kendi boyunda; dört kartlık ızgara
+  kalanı alır, iki satır eşit bölünür. Kartın başlığı yerinde durur,
+  gövdesi (.opd-kart5-govde) kendi içinde kayar. Zincirin her halkasında
+  min-height:0 var: Safari aksi hâlde taşmayı kısaltmayı reddediyor.
+  Eskiden sayfa uzuyordu ve 1100 px altında dört kart alt alta
+  diziliyordu (telefonda müşteri sohbeti ~6700 px aşağıdaydı).
+  Çok kısa pencerede (min-height) kartlar okunamayacak kadar incelmesin
+  diye orada sayfa kayar.
+*/
+.os-root main.opd-tek-ekran{
+  height:calc(100dvh - var(--os-ust-h, var(--os-bar-h)) - var(--sp-6) - var(--os-dock-space) - env(safe-area-inset-bottom));
+  min-height:480px;
+}
+.os-root main.opd-tek-ekran>*{flex:0 0 auto}
+.os-root main.opd-tek-ekran>.opd-duzen-v5{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.opd-tek-ekran .opd-kart5{min-height:0;overflow:hidden}
+.opd-tek-ekran .opd-kart5-bas{flex:none}
+.opd-kart5-govde{display:flex;flex-direction:column;gap:var(--sp-3);flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* Kaydırma çubuğu kartın iç boşluğuna otursun; içerik çubuğun altına girmesin. */
+.opd-tek-ekran .opd-kart5-govde{margin-right:calc(var(--sp-2) * -1);padding-right:var(--sp-2)}
+/*
+  DAR EKRAN (≤760 px, 08.12.2026): dört kart tek sütunda alt alta, her
+  kart kendi içeriği kadar uzun; sayfa yüksekliği serbest, kaydırmayı
+  sayfa yapar (parmakla tek, doğal kaydırma — iç içe kaydırma alanı
+  yok). Kartların içeriği zaten kısa: görevlerde sıradaki görevin
+  çevresi, mesaj ve yorumda son üç kayıt; tamamı çekmecede.
+  Eskiden (07.12) üstte kart seçici vardı ve ekranda tek kart, ekran
+  yüksekliğine sabit duruyordu; kartlar arasında geçiş için yukarı
+  dönüp seçiciye basmak gerekiyordu.
+*/
+@media (max-width:760px){
+  .os-root main.opd-tek-ekran{height:auto;min-height:0}
+  .os-root main.opd-tek-ekran>.opd-duzen-v5{flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-items:start}
+  .opd-tek-ekran .opd-kart5{overflow:visible}
+  .opd-tek-ekran .opd-kart5-govde{flex:none;overflow:visible;margin-right:0;padding-right:0}
+}
+@media (max-width:760px){
+  .opd-kart5{padding:var(--sp-4)}
+  .opd-bas5 .talep-bas-eylem{width:100%}
+  .opd-bilgi5-iletisim{width:100%;margin-left:0}
+}
+
+/*
+  JS'SİZ YEDEK "KAYDET" GİZLİ KALIR (07.12.2026). Ortak düğme standardı
+  (components/ui/dugme-standardi.css, `.panel-root.os-yanli :is(…,
+  .aninda-kaydet)`) düğmeye display:inline-flex veriyor ve yukarıdaki
+  display:none'u özgüllükte yeniyordu: iş detayında her anında kaydeden
+  alanın (durum, top kimde, görev sorumlusu) yanında gereksiz bir
+  "Kaydet" görünüyordu. Bu kural bir derece daha özgül (form öğesi);
+  JS kapalıyken AnindaYedek'in !important kuralı yine görünür yapıyor.
+*/
+.panel-root.os-yanli form .aninda-kaydet{display:none}
+/*
+  GÖREV ÇEKMECESİNİN GENİŞLİĞİ. Sağ çekmece varsayılan 520 px; dört
+  sütunlu görev tablosu (Görev · Sorumlu · Termin · Durum) o genişlikte
+  iki sıraya iniyordu. Sayfanın öteki sağ çekmeceleri (iş bilgileri,
+  mesaj, yorum) de bu genişliği kullanıyor; termin ve geçmiş daha dar.
+  Telefonda çekmece zaten tam ekran (panel-drawer.css).
+*/
+@media (min-width:761px){
+  .panel-root.os-yanli:has(main.opd-v3) { --sag-cekmece-g: min(760px, calc(100vw - 120px)); }
+  /* Termin ve kayıt geçmişi çekmeceleri (08.12.2026) tek sütunluk içerik
+     taşıyor: 760 piksellik çekmecede tarih kutusu ve kısa satırlar boşlukta
+     kayboluyordu. Açıkken genişlik içeriğe göre daralır. */
+  .panel-root.os-yanli:has(main.opd-v3):has(.panel-drawer-root.open form.opd-termin-cekmece) { --sag-cekmece-g: 480px; }
+  .panel-root.os-yanli:has(main.opd-v3):has(.panel-drawer-root.open .kg, .panel-drawer-root.open .kg-bos) { --sag-cekmece-g: 560px; }
+}
+
+/*
+  MESAJ VE YORUM KARTLARI (07.12.2026). Kartın başlığında rozet
+  (Müşteri görür / Yalnızca ekip görür) ile açma düğmesi yan yana:
+  ikisinde de margin-left:auto var, düğme rozetin hemen sağına otursun.
+*/
+.opd-cip5 + .opd-kart5-eylem{margin-left:0}
+/* Rozet ve simgeyle başlık sığmayınca "Kurum içi yorumlar" iki satıra
+   kırılıyordu (1440 genişlikte kart ~420 px): başlık tek satır, yer
+   açmak için önce boşluklar daralır. */
+.opd-mesaj5 .opd-kart5-bas,.opd-yorum5 .opd-kart5-bas{gap:8px}
+.opd-mesaj5 .opd-kart5-bas h2,.opd-yorum5 .opd-kart5-bas h2{white-space:nowrap}
+/* Kart dar olunca (1280'de yorum kartı ~350 px, telefonda ~370 px) simge
+   kartın dışına taşıyordu: rozet ikinci satıra, başlığın hizasına iner,
+   simge sağ üstte kalır. Ölçü kartın kendi genişliği (kapsayıcı sorgusu):
+   aynı ekran genişliğinde iki kart farklı genişlikte olabiliyor. */
+/* Düğme metinli olunca ("Mesajları aç · 5") sınır 405'ten 470'e çıktı. */
+.opd-mesaj5,.opd-yorum5{container-type:inline-size}
+@container (max-width:470px){
+  .opd-mesaj5 .opd-kart5-bas,.opd-yorum5 .opd-kart5-bas{flex-wrap:wrap;row-gap:4px}
+  .opd-mesaj5 .opd-kart5-bas::after,.opd-yorum5 .opd-kart5-bas::after{content:"";order:2;flex-basis:100%;height:0}
+  .opd-mesaj5 .opd-kart5-bas .opd-cip5,.opd-yorum5 .opd-kart5-bas .opd-cip5{order:3;margin-left:0}
+  /* Düğme de ikinci satırda, çipin sağında: "Kurum içi yorumlar" ile
+     düğme telefonda tek satıra sığmıyor, düğme kendi satırına inip çipi
+     üçüncü satıra itiyordu. İki kart aynı düzende; çip girintisiz (40 px
+     girintiyle "Yalnızca ekip görür" + düğme 390'da sığmıyordu). */
+  .opd-mesaj5 .opd-cip5 + .opd-kart5-eylem,.opd-yorum5 .opd-cip5 + .opd-kart5-eylem{order:4;margin-left:auto}
+}
+.opd-akis5-balon.is-silindi{color:var(--muted);font-style:italic}
+.opd-akis5-duzenlendi{color:var(--muted);font-size:var(--os5-fs-meta)}
+
+/*
+  Çekmecede TEK kaydırıcı: gövde kaymaz, geçmiş kendi içinde kayar,
+  yazma alanı altta sabit. Çekmece gövdesi (panel-drawer.css) varsayılan
+  olarak kendisi kayıyor; içerik bu iki kaptan biriyse kaydırma kaba geçer.
+*/
+.panel-drawer-body:has(>.opd-cekmece-yorum){display:flex;flex-direction:column;overflow:hidden!important}
+/* Yazma çubuğu güvenli alan payını kendisi taşıyor; gövdenin alt dolgusu
+   (telefonda 24px + güvenli alan) çubuğun altında boş şerit bırakıyordu. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body:has(>.opd-cekmece-yorum){padding-bottom:0}
+.opd-cekmece-yorum{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+/* Yorum çekmecesi (internal-comments.tsx gorunum="cekmece"): kendi
+   CSS'i yorum-cekmecesi.css'te; burada yalnızca çekmeceyi doldurması. */
+.opd-cekmece-yorum>.ic-cekmece{flex:1 1 auto;min-height:0}
+
+/* Sohbet: kendi mesajının ⋯ menüsü (ilk 5 dakika) ve düzenleme kutusu.
+   Menü YUKARI açılıyor: değiştirilebilen mesaj son 5 dakikanınki, yani
+   listenin dibinde; aşağı açılan kutu kaydırma alanında kırpılırdı. */
+.opd-sohbet-satir>.acilir-menu{align-self:center}
+.opd-sohbet-menu-sure{margin:0 0 4px;padding:6px 12px 8px;border-bottom:1px solid var(--line-soft);color:var(--ink-soft);font-size:12.5px}
+.opd-sohbet-menu-sure b{color:var(--ink);font-variant-numeric:tabular-nums}
+.opd-sohbet-menu-onay{display:flex;flex-direction:column;gap:8px;padding:4px 8px 6px}
+.opd-sohbet-menu-onay>span{color:var(--ink-soft);font-size:13px;line-height:1.4}
+.opd-sohbet-menu-onay>div{display:flex;justify-content:flex-end;gap:6px}
+.opd-sohbet-satir.is-silindi .opd-sohbet-govde p,.opd-sohbet-satir.is-kendi.is-silindi .opd-sohbet-govde p{background:transparent;color:var(--ink-soft);box-shadow:inset 0 0 0 1px var(--line)}
+.opd-sohbet-duzenle{display:flex;flex-direction:column;gap:6px;min-width:min(420px,70vw)}
+.opd-sohbet-duzenle textarea{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:vertical}
+.opd-sohbet-duzenle>div{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.opd-sohbet-duzenle small{margin-right:auto;color:var(--ink-soft);font-size:12.5px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .opd-sohbet-duzenle textarea{font-size:16px}
+}
+
+/*
+  TERMİN ÇEKMECESİ (08.12.2026; page.tsx). Ortak sağ çekmece: tarih
+  seçici gövdenin üstünde, Vazgeç / Kaydet çekmecenin alt işlem
+  alanında (Operasyona aktar çekmecesiyle aynı düzen). Eskiden ortada
+  dar bir pencere (.opd-due-form) vardı.
+*/
+/* Gövde sütun esnek kutu, form onu doldurur: telefonda (tam ekran
+   çekmece) gövdenin boyu belirli olmadığı için min-height:100% işlemiyor,
+   Vazgeç / Kaydet içeriğin hemen altında kalıyordu. */
+.panel-root .panel-drawer-body:has(>form.opd-termin-cekmece){display:flex;flex-direction:column}
+.panel-root .panel-drawer-body form.opd-termin-cekmece{display:flex;flex:1 0 auto;flex-direction:column;min-height:100%;gap:var(--sp-4)}
+.opd-termin-cekmece-govde{display:flex;flex-direction:column;gap:8px}
+.opd-termin-cekmece-etiket{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-medium)}
+.opd-termin-cekmece-etiket .req{margin-left:2px;color:var(--danger)}
+.opd-termin-cekmece-govde .tsc{width:100%}
+.opd-termin-cekmece-not{margin:0;color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-termin-cekmece-not b{color:var(--ink);font-weight:var(--fw-medium)}
+/* Ortak telefon kuralı (panel-drawer.css) alt alana margin-top:16px veriyor; burada en alta itilir. */
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.opd-termin-cekmece>.panel-form-actions{margin-top:auto}
+
+/*
+  TAKİP GÖRÜNÜMÜ ETİKETİ (08.12.2026): satış temsilcisi kendi satışından
+  açılan işi salt okunur görüyor; başlığın meta satırında durum ve
+  terminin yanında. Satır kırılırsa etiket bölünmesin.
+*/
+.opd-bas-meta .opd-takip-cip{white-space:nowrap}
+
+/*
+  MESAJ ÇEKMECESİNDE MÜŞTERİ SORULARI (14.12.2026). Eskiden ayrı bir kart.
+  Sohbetin üstünde açılır-kapanır bir bölüm: yanıt bekleyen soru varsa
+  açık gelir. Liste kendi içinde kayar (en çok ekranın üçte biri) ki
+  sohbet ve altta sabit yazma alanı çekmecede yerinde kalsın.
+*/
+.opd-msoru{flex:none;margin:0 0 var(--sp-3);border:1px solid var(--line);border-radius:var(--os5-r-kart);background:var(--os5-yuzey-duz)}
+.opd-msoru>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px var(--sp-3);min-height:40px;padding:6px 12px;list-style:none;cursor:pointer}
+.opd-msoru>summary::-webkit-details-marker{display:none}
+.opd-msoru>summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s ease}
+.opd-msoru[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.opd-msoru>summary:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:var(--os5-r-kart)}
+.opd-msoru-baslik{color:var(--ink);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.opd-msoru>summary small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.opd-msoru>summary .msoru-ozet{margin:0}
+.opd-msoru-liste{max-height:33vh;overflow:auto;padding:0 12px 10px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.opd-msoru>summary::after{transition:none}}

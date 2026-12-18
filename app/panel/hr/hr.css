@@ -171,8 +171,8 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .hr-access-body{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .hr-access-body form{margin:0}
 .hr-access-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.panel-root .hr-access-form select{flex:1 1 220px;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}
-.panel-root .hr-access-form select:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.panel-root .hr-access-form select:not(.os5-secim){flex:1 1 220px;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}
+.panel-root .hr-access-form select:not(.os5-secim):focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 
 /* Departmanlar ve davetler: yan kart listeleri */
 .hr-list{display:flex;flex-direction:column;margin:0 -8px;padding:0;list-style:none}
@@ -296,10 +296,7 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .phr-ozet dd{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .phr-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
 .phr-bas h2{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink)}
-.phr-aralik{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--surface-2)}
-.phr-aralik a{padding:4px var(--sp-3);border-radius:var(--r-sm);color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium);text-decoration:none;white-space:nowrap}
-.phr-aralik a:hover{color:var(--ink)}
-.phr-aralik a.is-active{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px var(--line)}
+/* Tarih aralığı sekmeleri: ortak sekme standardı (10.12.2026); eskiden phr-aralik. */
 .os-root .phr-gun h3{display:flex;align-items:baseline;gap:var(--sp-2);margin:0 0 var(--sp-2);font-size:var(--fs-micro);font-weight:var(--fw-semibold);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .phr-gun h3 small{font-weight:var(--fw-medium);letter-spacing:0;text-transform:none}
 .phr-zaman{list-style:none;margin:0;padding:0;border:1px solid var(--line-soft);border-radius:var(--r-md);overflow:hidden}
@@ -349,8 +346,6 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .os-root :is(.pu-liste,.phr-zaman,.ps-liste)>li{margin-block:0}
 .os-root :is(.pu-liste,.ps-liste) li>a{font-size:inherit;font-weight:inherit;color:inherit}
 .os-root :is(.pu-tumu,.phr-durum-metin a,.phr-govde a){font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary)}
-.os-root .phr-aralik a{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--muted)}
-.os-root .phr-aralik a.is-active{color:var(--ink)}
 
 /* Sol sütun: sekmeli kart (Bilgiler · Prim ve satış). */
 .personel-sol .ps-panel{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-4)}
@@ -492,3 +487,16 @@ html[data-theme="dark"] .hr-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
 .panel-root .pf-secenek input:checked+span{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-strong);font-weight:600}
 .panel-root .pf-secenek input:focus-visible+span{box-shadow:0 0 0 3px var(--focus)}
 @media (max-width:640px){.panel-root .pf-secenek{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/*
+  İK SAYFA BAŞLIĞI (10.12.2026, mockup: "ana eylem sağda"). Ortak
+  `.talep-bas` sarıyor (flex-wrap): açıklaması uzun bir İK sayfasında
+  "Yeni personel" / "Hakedişi onayla" başlığın ALTINA düşüyordu. Masaüstünde
+  başlık metni kalan yeri alıp kısalıyor, eylemler sağda tek satırda;
+  telefonda ortak davranış (alt alta) geçerli.
+*/
+@media (min-width:761px){
+  .ik-sayfa>.talep-bas{flex-wrap:nowrap}
+  .ik-sayfa>.talep-bas>.talep-bas-metin{flex:1 1 auto;min-width:0}
+  .ik-sayfa>.talep-bas>.talep-bas-eylem{flex:0 0 auto}
+}

@@ -7,9 +7,13 @@ import { ORGANIZATION_LEGAL_COLUMNS } from "@/app/_components/legal/organization
 import { updateDocumentBranding, updateCustomDomain, checkCustomDomainStatus } from "./actions";
 import { LegalDetailsForm } from "./legal-details-form";
 import { legalDetailsFrom, validateLegalDetails } from "./legal-details";
-import { StgIcon, StgLinkRow, StgReadOnly, StgSection, StgValueRow, type StgTone } from "./settings-ui";
+import { StgIcon, StgLinkRow, StgReadOnly, StgSahipNotu, StgSection, StgValueRow, type StgTone } from "./settings-ui";
 import { BelgeMetinleri } from "./belge-metinleri";
+import { BelgeSablonlari } from "./belge-sablonlari";
 import { HizmetTurleri } from "./hizmet-turleri";
+import { AdimSablonlari } from "./adim-sablonlari";
+import { DevirFormu } from "./devir-formu";
+import { MusteriSoruSablonlari } from "./musteri-soru-sablonlari";
 import { harfSimgesiAdresi } from "@/lib/kurum-simgesi";
 import { saglayiciDurumlari } from "@/lib/payments/durum";
 import { getWhatsappStatus } from "@/lib/whatsapp-status";
@@ -25,9 +29,10 @@ import { arvoWhatsappKontrol } from "./whatsapp/actions";
 import "../crm/kayit-detay/kayit-detay.css";
 import "./settings-legal.css";
 import "./settings.css";
+import { AyarGenelBakis } from "./genel-bakis";
+import { Panelim } from "./panelim";
 import "../components/kayit-formu.css";
 
-const roleNames: Record<string, string> = {owner:"Kurum Sahibi",admin:"Yönetici",manager:"Yönetici",member:"Satış Personeli",operasyoncu:"Operasyon Personeli"};
 const integrationCodes = new Set(["banking","payments","e_invoice","billing","integrations","domains"]);
 const domainStatusLabels: Record<string, string> = { pending: "Doğrulama bekleniyor", verified: "Doğrulandı", failed: "Doğrulanamadı" };
 const domainStatusTones: Record<string, StgTone> = { pending: "warning", verified: "success", failed: "danger" };
@@ -61,20 +66,44 @@ const BOLUMLER = [
   { id: "genel", icon: "building", label: "Genel" },
   { id: "resmi-bilgiler", icon: "doc", label: "Resmi bilgiler" },
   { id: "kurumsal-kimlik", icon: "palette", label: "Kurumsal kimlik" },
+  { id: "belge-sablonlari", icon: "doc", label: "Belge şablonları" },
   { id: "belge-metinleri", icon: "doc", label: "Belge metinleri" },
   { id: "hizmet-turleri", icon: "briefcase", label: "Hizmet türleri" },
   { id: "alan-adi", icon: "globe", label: "Alan adı" },
   { id: "entegrasyonlar", icon: "plug", label: "Entegrasyonlar" },
+  /* Operasyon grubu: adım şablonları eskiden Operasyon menüsündeydi
+     (/panel/operations/sablon, şimdi buraya yönleniyor). Günlük iş
+     değil, kurulum işi — o yüzden Ayarlar'da. Operasyon modülü açık
+     değilse sekme hiç görünmüyor. */
+  { id: "adim-sablonlari", icon: "layers", label: "Adım şablonları", grup: "Operasyon", modul: "operations" },
+  /* Devir formu (08.12.2026): imzalı sözleşme operasyona aktarılırken sorulan, kurumun tanımladığı alanlar. */
+  { id: "devir-formu", icon: "doc", label: "Devir formu", grup: "Operasyon", modul: "operations" },
+  /* Müşteri soruları (13.12.2026): imzalı sözleşmeden müşteriye gönderilen soru şablonları (kurum ve hizmete göre). */
+  { id: "musteri-sorulari", icon: "doc", label: "Müşteri soruları", grup: "Satış", modul: "crm" },
 ] as const;
 type BolumKodu = (typeof BOLUMLER)[number]["id"];
+/* Yönetim merkezi (12.12.2026): kendi bileşeni olan iki ekran. Varsayılan
+   artık Genel Bakış; eski "genel" (kurum bilgileri) ?bolum=genel ile açılır. */
+const MERKEZ_BOLUMLERI = new Set(["genel-bakis", "panelim"]);
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ bolum?: string; baglanti?: string; belge?: string }> }) {
-  const { bolum: istenenBolum, baglanti: istenenBaglanti, belge: istenenBelge } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ bolum?: string; baglanti?: string; belge?: string; tur?: string }> }) {
+  const { bolum: istenenBolum, baglanti: istenenBaglanti, belge: istenenBelge, tur: istenenTur } = await searchParams;
   const { organization, membership, modules, supabase, izin } = await getPanelContext();
-  const bolum: BolumKodu = BOLUMLER.find((aday) => aday.id === istenenBolum)?.id ?? "genel";
   const enabledCodes = new Set(modules.map((module) => module.code));
+  const gorunenBolumler = BOLUMLER.filter((aday) => !("modul" in aday) || enabledCodes.has(aday.modul));
+  const merkez = !istenenBolum || MERKEZ_BOLUMLERI.has(istenenBolum) || !gorunenBolumler.some((aday) => aday.id === istenenBolum);
+  if (merkez && istenenBolum === "panelim") return <Panelim />;
+  if (merkez) return <AyarGenelBakis />;
+  const bolum: BolumKodu = gorunenBolumler.find((aday) => aday.id === istenenBolum)!.id;
   const integrations = modules.filter((module) => integrationCodes.has(module.code));
   const canManage = izin("settings.kurum.yonet");
+  /* Kurumsal kimlik, Resmi bilgiler ve Alan adı KAYDI ayrı yetki: RLS
+     yalnızca Kurum Sahibine açık (20261212202715). Görmek canManage'le
+     değil, sekmeye girebilmekle; düzenlemek yalnızca bununla. */
+  const kurumDuzenler = izin("settings.kurum.duzenle");
+  /* Adım şablonlarının kendi yetkisi var (operations.sablon.yonet):
+     o sekmede salt okunur rozeti ona göre. */
+  const duzenleyebilir = bolum === "adim-sablonlari" || bolum === "devir-formu" ? izin("operations.sablon.yonet") : bolum === "musteri-sorulari" ? izin("crm.soru_sablonu.yonet") : canManage;
   /* Üç bağlantı durumu da ağ üstünden soruluyor (ödeme sağlayıcıları,
      Meta, Google). Yalnızca o sekme açıkken: kurum bilgisine bakan
      birini üç ağ turu kadar bekletmenin anlamı yok. Yetki kuralı aynı
@@ -95,12 +124,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   /* İki kurum okuması birlikte: ayrı ayrı beklendiğinde sayfa iki tur
      sürüyordu. Resmi/banka alanları ayrı sorguda kalıyor — migration
      uygulanmadıysa sayfanın geri kalanı çalışmaya devam etsin. */
-  const [{ data: orgRow }, { data: legalRow, error: legalError }, { data: faviconRow, error: faviconError }] = await Promise.all([
+  const [{ data: orgRow }, { data: legalRow, error: legalError }, { data: faviconRow, error: faviconError }, { data: acikLogoRow, error: acikLogoError }] = await Promise.all([
     supabase.from("organizations").select("logo_url,primary_color,document_footer,contact_email,contact_phone,website_url,signature_stamp_url,custom_domain,custom_domain_status,custom_domain_verification,custom_domain_updated_at,revision_days,tracking_show_phases").eq("id", membership.organization_id).single(),
     supabase.from("organizations").select(ORGANIZATION_LEGAL_COLUMNS).eq("id", membership.organization_id).maybeSingle(),
     // Sekme simgesi ayrı: sütun 20261012111830 ile geldi, migration'dan önce de sayfa açılsın.
     bolum === "kurumsal-kimlik" ? supabase.from("organizations").select("favicon_url").eq("id", membership.organization_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    // Açık renk logo da ayrı (20261215071440): migration canlıda yokken alan gizlenir, form çalışır.
+    bolum === "kurumsal-kimlik" ? supabase.from("organizations").select("logo_acik_url").eq("id", membership.organization_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
+  const acikLogoAcik = bolum === "kurumsal-kimlik" && !acikLogoError;
+  const acikLogoUrl = (acikLogoRow as { logo_acik_url: string | null } | null)?.logo_acik_url ?? null;
   const faviconAcik = bolum === "kurumsal-kimlik" && !faviconError;
   const faviconUrl = (faviconRow as { favicon_url: string | null } | null)?.favicon_url ?? null;
   const legalAvailable=!legalError;
@@ -196,33 +229,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     kaydırma iki kaydırma demek olurdu.
   */
   return <main className="talep cari stg ayar-duzen">
-    <header className="talep-bas ayar-bas">
-      <div className="talep-bas-metin">
-        <small className="panel-kicker">YÖNETİM</small>
-        <h1>Ayarlar</h1>
-      </div>
-      <div className="talep-bas-eylem">
-        <span className="status-pill" data-tone="gold">{roleNames[membership.role] ?? membership.role}</span>
-        {canManage ? null : <StgReadOnly />}
-      </div>
-    </header>
-
+    {/* Başlık ve bölüm menüsü yönetim merkezi kabuğunda (layout.tsx); salt okunur uyarısı burada kaldı. */}
+    {duzenleyebilir ? null : <div className="ayar-salt-okunur"><StgReadOnly /></div>}
     <div className="ayar-govde">
-      {/* Sekmeler bağlantı: sunucu hangi bölümü çizeceğini adresten
-          okuyor, geri tuşu ve paylaşılan adres çalışıyor. */}
-      <nav className="stg-nav ayar-ray" aria-label="Ayar bölümleri">
-        {BOLUMLER.map((aday) => (
-          <Link
-            key={aday.id}
-            href={aday.id === "genel" ? "/panel/settings" : `/panel/settings?bolum=${aday.id}`}
-            className={aday.id === bolum ? "is-active" : undefined}
-            aria-current={aday.id === bolum ? "page" : undefined}
-          >
-            <StgIcon name={aday.icon} size={16} />{aday.label}
-          </Link>
-        ))}
-      </nav>
-
       <div className="ayar-panel">
       {/* Özet şeridi yalnızca Genel'de: her sekmede tekrar etmesi,
           asıl işin (form) yerini alıyordu. Ton rengi bilgi taşıyor —
@@ -275,7 +284,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         description="Ticari unvan, adres, vergi kimliği ve banka hesabı; teklif ve sözleşmelerde taraf bilgisi, havale/EFT ödeme maddesi, tebligat adresi ve yetkili mahkeme olarak kullanılır."
         aside={<span className={legalComplete ? "slg-status is-complete" : "slg-status"}><i />{legalComplete ? "Belgeler için tamam" : `${legalFilled}/5 zorunlu alan dolu`}</span>}
       >
-        <LegalDetailsForm initial={legal} canManage={canManage} available={legalAvailable} organizationName={organization.name} contactEmail={branding?.contact_email ?? null} contactPhone={branding?.contact_phone ?? null} />
+        <LegalDetailsForm initial={legal} canManage={kurumDuzenler} available={legalAvailable} organizationName={organization.name} contactEmail={branding?.contact_email ?? null} contactPhone={branding?.contact_phone ?? null} />
       </StgSection>
       </> : null}
 
@@ -284,54 +293,70 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         id="kurumsal-kimlik" wide icon="palette" tone="gold"
         kicker="KURUMSAL KİMLİK" title="Belge ve teklif görünümü"
         description="Logo, renk, iletişim bilgileri ve kaşe-imza görseli A4 belgelerde otomatik kullanılır."
-        aside={canManage ? null : <StgReadOnly />}
+        aside={kurumDuzenler ? null : <StgReadOnly />}
       >
         {/* DÜZEN (2026-10): panelin ortak kayıt formu (components/kayit-formu.css)
             ve dört bölüm. Eskiden alanlar tek parça sıralanıyor, girilen metin
             800 kalınlıkta görünüyordu. Alan adları aynı. */}
         <form className="panel-form kayit-formu" action={updateDocumentBranding}>
+          {kurumDuzenler ? null : <StgSahipNotu />}
           <p className="wide kayit-formu-bolum">Logo ve renk</p>
           <div className="wide stg-signature">
             <label>Logo
-              <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>PNG, JPG veya WEBP, en fazla 5 MB. Şeffaf arka planlı yatay logo önerilir. Teklif ve sözleşmelerin üst bilgisinde görünür.</small>
             </label>
             <div className="stg-signature-preview">
-              {branding?.logo_url ? <img src={branding.logo_url} alt="Kurum logosu" /> : <span>Henüz logo yüklenmedi.</span>}
+              {branding?.logo_url ? <img src={branding.logo_url} alt="Kurum logosu önizlemesi (açık zemin)" /> : <span>Henüz logo yüklenmedi.</span>}
             </div>
           </div>
-          <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!canManage} /></label>
+          <label className="wide"><span>Logo adresi (URL) <small className="stg-optional">dosya yüklemek yerine</small></span><input name="logo_url" type="url" defaultValue={branding?.logo_url ?? ""} placeholder="https://.../logo.png" disabled={!kurumDuzenler} /></label>
+          {/* Ters logo (15.12.2026): koyu zeminler için beyaz/açık renk sürüm.
+              Müşteri takip portalının lacivert giriş alanında, kurumun alan adı
+              doğrulanmışsa kullanılır; yüklenmezse orada kurum adı yazılır
+              (renkli logo koyu zeminde okunmadığı için kullanılmıyor). Her
+              logo kendi zemininde önizlenir: normal logo açık, ters logo koyu. */}
+          {acikLogoAcik ? <div className="wide stg-signature">
+            <label>Koyu zemin için logo (ters logo) <small className="stg-optional">isteğe bağlı</small>
+              <input name="logo_acik_file" type="file" accept="image/png,image/webp" disabled={!kurumDuzenler} />
+              <small>Koyu zeminlerde kullanmak için logonuzun beyaz veya açık renkli, şeffaf arka planlı sürümünü yükleyin.</small>
+            </label>
+            <div className="stg-signature-preview stg-acik-logo">
+              {acikLogoUrl ? <img src={acikLogoUrl} alt="Ters logo önizlemesi (koyu zemin)" /> : <span>Henüz yüklenmedi.</span>}
+            </div>
+            {acikLogoUrl ? <label className="stg-check"><input name="remove_logo_acik" type="checkbox" disabled={!kurumDuzenler} />Ters logoyu kaldır</label> : null}
+          </div> : null}
           {/* Sekme simgesi: yatay logo tarayıcı sekmesinde 16×16'ya
               sıkışıp okunmuyordu (lib/kurum-simgesi). Yüklenmezse
               kurumun baş harfi kendi renginde gösteriliyor. */}
           {faviconAcik ? <div className="wide stg-signature">
             <label>Sekme simgesi
-              <input name="favicon_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="favicon_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>Kare görsel (ör. 512×512 PNG), logonuzun yalnızca simge kısmı. Kendi alan adınızda tarayıcı sekmesinde ve yer imlerinde görünür. Yüklemezseniz kurum adınızın baş harfi kurumsal renginizle gösterilir.</small>
             </label>
             <div className="stg-signature-preview stg-sekme-simgesi">
               <img src={faviconUrl ?? harfSimgesiAdresi({ name: organization.name, primary_color: branding?.primary_color ?? null })} alt="Sekme simgesi önizlemesi" />
               {faviconUrl ? null : <span>Baş harf (yüklenmedi)</span>}
             </div>
-            {faviconUrl ? <label className="stg-check"><input name="remove_favicon" type="checkbox" disabled={!canManage} />Yüklenen simgeyi kaldır, baş harfe dön</label> : null}
+            {faviconUrl ? <label className="stg-check"><input name="remove_favicon" type="checkbox" disabled={!kurumDuzenler} />Yüklenen simgeyi kaldır, baş harfe dön</label> : null}
           </div> : null}
-          <label>Kurumsal renk<span className="stg-color"><input name="primary_color" type="color" defaultValue={branding?.primary_color ?? DEFAULT_BRAND_COLOR} disabled={!canManage} /><small>Belge başlıkları ve vurgular</small></span></label>
+          <label>Kurumsal renk<span className="stg-color"><input name="primary_color" type="color" defaultValue={branding?.primary_color ?? DEFAULT_BRAND_COLOR} disabled={!kurumDuzenler} /><small>Belge başlıkları ve vurgular</small></span></label>
 
           <p className="wide kayit-formu-bolum">Belgedeki iletişim bilgileri</p>
-          <label>E-posta<input name="contact_email" type="email" defaultValue={branding?.contact_email ?? ""} placeholder="info@firmaniz.com" disabled={!canManage} /></label>
-          <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" defaultValue={branding?.contact_phone ?? ""} placeholder="0212 000 00 00" disabled={!canManage} /></label>
-          <label className="wide">Web sitesi<input name="website_url" type="url" defaultValue={branding?.website_url ?? ""} placeholder="https://firmaniz.com" disabled={!canManage} /></label>
+          <label>E-posta<input name="contact_email" type="email" defaultValue={branding?.contact_email ?? ""} placeholder="info@firmaniz.com" disabled={!kurumDuzenler} /></label>
+          <label>Telefon<input name="contact_phone" type="tel" inputMode="tel" defaultValue={branding?.contact_phone ?? ""} placeholder="0212 000 00 00" disabled={!kurumDuzenler} /></label>
+          <label className="wide">Web sitesi<input name="website_url" type="url" defaultValue={branding?.website_url ?? ""} placeholder="https://firmaniz.com" disabled={!kurumDuzenler} /></label>
 
           <p className="wide kayit-formu-bolum">Kaşe ve imza</p>
           <div className="wide stg-signature">
             <label>Kaşe ve imza görseli
-              <input name="signature_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!canManage} />
+              <input name="signature_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
               <small>Şeffaf arka planlı PNG önerilir. En fazla 5 MB.</small>
             </label>
             <div className="stg-signature-preview">
               {branding?.signature_stamp_url ? <img src={branding.signature_stamp_url} alt="Kaşe ve imza önizlemesi" /> : <span>Henüz kaşe-imza görseli yüklenmedi.</span>}
             </div>
-            {branding?.signature_stamp_url ? <label className="stg-check"><input name="remove_signature" type="checkbox" disabled={!canManage} />Mevcut kaşe-imza görselini kaldır</label> : null}
+            {branding?.signature_stamp_url ? <label className="stg-check"><input name="remove_signature" type="checkbox" disabled={!kurumDuzenler} />Mevcut kaşe-imza görselini kaldır</label> : null}
           </div>
 
           {/*
@@ -349,11 +374,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               max={3650}
               defaultValue={branding?.revision_days ?? ""}
               placeholder="Örn. 60 — boş: revizyon penceresi yok"
-              disabled={!canManage}
+              disabled={!kurumDuzenler}
             />
           </label>
           <label className="stg-check stg-check-wide">
-            <input type="checkbox" name="tracking_show_phases" value="1" defaultChecked={branding?.tracking_show_phases ?? false} disabled={!canManage} />
+            <input type="checkbox" name="tracking_show_phases" value="1" defaultChecked={branding?.tracking_show_phases ?? false} disabled={!kurumDuzenler} />
             <span>
               Takip sayfasında işin kendi aşamalarını ve görevlerini göster
               <small>
@@ -364,15 +389,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </small>
             </span>
           </label>
-          <label className="wide">Belge alt bilgisi<textarea name="document_footer" defaultValue={branding?.document_footer ?? ""} placeholder="Kısa kurumsal açıklama veya yasal not. Adres ve vergi bilgileri “Resmi bilgiler ve banka” bölümünden gelir; o bölüm boşsa bu metin adres yerine kullanılır." disabled={!canManage} /></label>
-          {canManage ? <div className="wide panel-form-actions kayit-formu-eylem"><p>Görseller PNG, JPG ya da WEBP; en fazla 5 MB.</p><button className="panel-primary">Kurumsal kimliği kaydet</button></div> : null}
+          <label className="wide">Belge alt bilgisi<textarea name="document_footer" defaultValue={branding?.document_footer ?? ""} placeholder="Kısa kurumsal açıklama veya yasal not. Adres ve vergi bilgileri “Resmi bilgiler ve banka” bölümünden gelir; o bölüm boşsa bu metin adres yerine kullanılır." disabled={!kurumDuzenler} /></label>
+          {kurumDuzenler ? <div className="wide panel-form-actions kayit-formu-eylem"><p>Görseller PNG, JPG ya da WEBP; en fazla 5 MB.</p><button className="panel-primary">Kurumsal kimliği kaydet</button></div> : null}
         </form>
       </StgSection>
       </> : null}
 
+      {bolum === "belge-sablonlari" ? <BelgeSablonlari /> : null}
+
       {bolum === "belge-metinleri" ? <BelgeMetinleri tur={istenenBelge === "teklif" ? "proposal" : "contract"} /> : null}
 
       {bolum === "hizmet-turleri" ? <HizmetTurleri /> : null}
+
+      {bolum === "adim-sablonlari" ? <AdimSablonlari tur={istenenTur} /> : null}
+
+      {bolum === "devir-formu" ? <DevirFormu /> : null}
+
+      {bolum === "musteri-sorulari" ? <MusteriSoruSablonlari /> : null}
 
       {bolum === "alan-adi" ? <>
       <StgSection
@@ -394,14 +427,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span>Panel için ayrı bir alt alan adı seçin — web sitenizin adresi değil.</span>
             {/* Özel alan adı yalnızca Özel kurum paketinde (lib/paket-adlari);
                 bağlı bir alan adı varsa kaldırılabilsin diye form o zaman açık. */}
-            {canManage && !ozelAlanAdiAcikMi(organization.plan_code) && !domainInfo?.custom_domain ? (
+            {kurumDuzenler && !ozelAlanAdiAcikMi(organization.plan_code) && !domainInfo?.custom_domain ? (
               <p className="stg-muted"><StgIcon name="lock" size={16} />{OZEL_ALAN_ADI_UYARISI} Paketinizi yükseltmek için Arvo ile iletişime geçin.</p>
-            ) : canManage ? (
+            ) : kurumDuzenler ? (
               <form className="panel-form kayit-formu" action={updateCustomDomain}>
-                <AlanAdiFormu baslangic={domainInfo?.custom_domain ?? ""} canManage={canManage} />
+                <AlanAdiFormu baslangic={domainInfo?.custom_domain ?? ""} canManage={kurumDuzenler} />
                 <div className="wide panel-form-actions kayit-formu-eylem"><p>Kaydettikten sonra DNS kaydını ekleyin (2. adım).</p><button className="panel-primary" type="submit">Kaydet ve bağla</button></div>
               </form>
-            ) : <p className="stg-muted"><StgIcon name="lock" size={16} />Bu ayarı yalnızca kurum sahibi veya yönetici değiştirebilir.</p>}
+            ) : <StgSahipNotu />}
           </li>
           <li data-pasif={domainInfo?.custom_domain ? undefined : ""}>
             <b>2. DNS kaydını ekleyin</b>
@@ -441,7 +474,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </p>
             ) : (
               <>
-                {canManage && domainInfo?.custom_domain ? (
+                {kurumDuzenler && domainInfo?.custom_domain ? (
                   <form action={checkCustomDomainStatus}><button className="panel-secondary" type="submit">Doğrulamayı kontrol et</button></form>
                 ) : null}
                 {domainInfo?.custom_domain ? (
@@ -531,6 +564,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         RSC yanıtı bulamaz ve izin ekranı hiç açılmaz. Yönlendirme
                         tarayıcının adres çubuğunda olmak zorunda.
                       */}
+                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- yukarıdaki gerekçe: hedef Google'a 302 dönen bir rota. */}
                       <a className="panel-primary" href="/panel/settings/mail/baglan">{posta.durum === "bagli" ? "Google iznini yenile" : "Google ile bağlan"}</a>
                       <span>Son eşitleme: <b>{paytrDate(posta.sonEsitleme)}</b></span>
                       {/* Geçmiş tarama turlara yayılıyor; "hâlâ iniyor" demek

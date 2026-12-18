@@ -5,7 +5,7 @@ import { postaDurumu } from "@/lib/posta-hesabi";
 import { htmlVarliklariniCoz, postaAramaDeseni } from "@/lib/posta-ayristirma";
 import { postaGovdesindeAra } from "@/lib/posta-esitleme";
 import { imzaHtml } from "@/lib/posta-imza";
-import { redirect } from "next/navigation";
+import { SayfaBulunamadi } from "../components/sayfa-bulunamadi";
 import { aralikDisiMi, sayfaAraligi, sayfaNumarasi, sayfasizAdres, sonSayfaNo } from "@/lib/liste-sayfalama";
 import { istanbulTarihSaat } from "./bicim";
 import { konusmayiGeriAl, postaImzasi, taslakSil, topluGeriAl, topluOkundu } from "./actions";
@@ -198,9 +198,14 @@ export default async function PostaPage({ searchParams }: { searchParams: Promis
   }
 
   const { data, error, count: suzgecSayisi } = await sorgu;
-  /* Aralık dışı sayfa çökme değil: süzgeçler korunur, ilk sayfaya döner. */
-  if (aralikDisiMi(error)) redirect(sayfasizAdres("/panel/posta", parametreler));
-  if (error) throw new Error("Konuşmalar okunamadı: " + error.message);
+  /* Aralık dışı sayfa (PGRST103) çökme değil ve YÖNLENDİRME DE DEĞİL (13.12.2026):
+     sayfa yerinde kalır, "Bu sayfa bulunamadı" ve süzgeçleri koruyan "İlk
+     sayfaya dön" bağlantısı çizilir (components/sayfa-bulunamadi). Eskiden
+     redirect() ediyordu; panelin Suspense sınırında akışın içinde gidip
+     doğrudan açılışta React #310 bırakıyordu. Öteki hatalar fırlatılır. */
+  const aralikDisi = aralikDisiMi(error);
+  const ilkSayfaAdresi = sayfasizAdres("/panel/posta", parametreler);
+  if (error && !aralikDisi) throw new Error("Konuşmalar okunamadı: " + error.message);
   const konusmalar = (data ?? []) as Konusma[];
   const sonSayfa = sonSayfaNo(suzgecSayisi, konusmalar.length, sayfaNo);
 
@@ -410,6 +415,8 @@ export default async function PostaPage({ searchParams }: { searchParams: Promis
               ) : null}
             </ul>
           )
+        ) : aralikDisi ? (
+          <SayfaBulunamadi ilkSayfa={ilkSayfaAdresi} />
         ) : konusmalar.length === 0 ? (
           <div className="crm-empty-state talep-bos-kutu">
             <p>{desen

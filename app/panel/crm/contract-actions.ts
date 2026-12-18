@@ -3,16 +3,16 @@
 
 import { kapsamHatasi } from "@/lib/teklif-kapsami";
 import { revalidatePath } from "next/cache";
+import { gelenPlaniDogrula } from "@/lib/odeme-plani";
 import { redirect } from "next/navigation";
-import { flashSuccess, runPanelAction } from "@/lib/panel-action";
+import { flashSuccess, runFormStateAction, runPanelAction } from "@/lib/panel-action";
 import { diffFields, logActivity } from "@/lib/activity-log";
 import { contractStatusLabel } from "./status-labels";
 import {
-  scheduleDateIssue,
-} from "@/lib/payment-schedule";
-import {
   amount,
   ensureRepresentative,
+  taslakBaglantisiniKapat,
+  yeniTaslakSozlesme,
   getPanelContext,
   proposalErrorMessage,
   text,
@@ -23,12 +23,16 @@ import { niyetiFormdanOku } from "@/lib/abonelik-niyeti";
 import { todayInIstanbul } from "@/lib/istanbul-date";
 import { BASLIK_SINIRI, METIN_SINIRI, etkinSira, kurumMetniCoz, metniDenetle, type MaddeMetni } from "@/lib/belge-metni";
 import { belgeVarsayilanlari } from "../settings/belge-metni-varsayilan";
+import { bolumGirdisi, bolumHatasi } from "@/lib/crm-bolumler/ortak";
+import { SOZLESME_BOLUMLERI, SOZLESME_KILITLI_DURUMLAR, sozlesmeBolumuDuzenlenebilir, sozlesmeBolumuMu } from "@/lib/crm-bolumler/sozlesme";
+import { liraYazisi } from "@/lib/turkish-amount";
+import { updateContractWorkPlan } from "./contract-plan-actions";
 
 // Talep sayfasından "Direkt Sözleşme Oluştur" ile çağrılır: fiyat/ödeme
 // planı yine teklif kaydı olarak tutulur (iç kayıt, raporlama için), ama
 // müşterinin online onaylamasını beklemeden aynı işlemde sözleşmeye
 // dönüştürülür.
-export async function createContractDirectly(
+async function createContractDirectly__impl(
   _previousState: CreateProposalState,
   formData: FormData,
 ): Promise<CreateProposalState> {
@@ -37,20 +41,10 @@ export async function createContractDirectly(
   const scope = text(formData, "scope");
   const proposalAmount = amount(formData, "amount");
   const taxStatus = text(formData, "tax_status", 20);
-  const paymentPlanType = text(formData, "payment_plan_type", 20);
-  const paymentPlan = text(formData, "payment_plan", 1000);
   const validUntil = text(formData, "valid_until", 20) || null;
   const estimatedDeliveryDate =
     text(formData, "estimated_delivery_date", 20) || null;
 
-  let paymentSchedule: unknown = [];
-  try {
-    paymentSchedule = JSON.parse(
-      text(formData, "payment_schedule", 10000) || "[]",
-    );
-  } catch {
-    return { error: "Ödeme planı okunamadı. Ödeme planını yeniden oluşturun." };
-  }
 
   /* Kapsam formdan olduğu gibi alınır; boşsa talebin iç notundan ya da
      konusundan doldurulmaz (OS-01, lib/teklif-kapsami.ts). Ayrı mesaj:
@@ -65,8 +59,13 @@ export async function createContractDirectly(
   ) {
     return { error: "Sözleşme bilgileri eksik veya geçersiz." };
   }
-  const scheduleIssue = scheduleDateIssue(paymentSchedule);
-  if (scheduleIssue) return { error: scheduleIssue };
+  // Ödeme planı ödenecek toplamı (brüt) BİREBİR tutmalı, her taksidin tarihi
+  // olmalı — ekranla aynı kurallar (lib/odeme-plani · gelenPlaniDogrula).
+  // 03.12.2026'ya kadar toplamı tutmayan plan rescaleSchedule ile sessizce
+  // ölçekleniyordu (özel plandaki yüzde yuvarlaması yüzünden); artık plan
+  // kuruşla kuruluyor, tutmayan plan reddediliyor.
+  const plan = gelenPlaniDogrula(text(formData, "payment_plan_type", 20), text(formData, "payment_schedule", 20000), splitTax(proposalAmount, taxStatus).gross);
+  if ("hata" in plan) return { error: plan.hata };
 
   const { supabase, membership, userId, yetkiler } = await getPanelContext();
   if (!yetkiler.has("crm.sozlesme.yonet"))
@@ -75,8 +74,12 @@ export async function createContractDirectly(
   const representativeError = await ensureRepresentative(supabase, membership.organization_id, opportunityId, text(formData, "assigned_employee_id", 80));
   if (representativeError) return { error: representativeError };
 
-  // createProposal ile aynı gerekçe: plan toplamı brüt tutara uydurulur.
-  const directTotals = splitTax(proposalAmount, taxStatus);
+  /* Çift gönderim ya da yeniden deneme: az önce açılan aynı taslak açılır, ikincisi üretilmez (sales-shared). */
+  const oncekiTaslak = await yeniTaslakSozlesme(supabase, membership.organization_id, { opportunityId, title, amount: proposalAmount, userId });
+  if (oncekiTaslak) {
+    await flashSuccess("Taslak sözleşme zaten oluşturulmuştu");
+    redirect(`/panel/crm/contracts/${oncekiTaslak}`);
+  }
 
   const { data, error } = await supabase.rpc("create_crm_proposal_v2", {
     target_opportunity_id: opportunityId,
@@ -84,9 +87,9 @@ export async function createContractDirectly(
     proposal_scope: scope,
     proposal_amount: proposalAmount,
     proposal_tax_status: taxStatus,
-    proposal_payment_plan_type: paymentPlanType,
-    proposal_payment_plan: paymentPlan || null,
-    proposal_payment_schedule: rescaleSchedule(paymentSchedule, directTotals.gross, paymentPlanType),
+    proposal_payment_plan_type: plan.tur,
+    proposal_payment_plan: plan.metin,
+    proposal_payment_schedule: plan.takvim,
     proposal_valid_until: validUntil,
     proposal_estimated_delivery_date: estimatedDeliveryDate,
   });
@@ -96,7 +99,7 @@ export async function createContractDirectly(
       code: error.code,
       message: error.message,
       opportunityId,
-      paymentPlanType,
+      paymentPlanType: plan.tur,
       taxStatus,
     });
     return { error: proposalErrorMessage(error.message) };
@@ -127,31 +130,31 @@ export async function createContractDirectly(
     actorUserId: userId,
     action: "create",
     entityType: "crm_contract",
-    entityId: String(row?.contract_id ?? row?.id ?? ""),
+    entityId: String(acceptRow?.contract_id ?? row?.id ?? ""),
     opportunityId,
     note: "Talepten doğrudan sözleşme oluşturuldu",
   });
+
+  /*
+    TASLAK, BAĞLANTISIZ, DETAYDA (02.12.2026). Eskiden dönüşümün ürettiği
+    anahtar saklanıp listeye "?share=" ile dönülüyordu: taslak imza
+    bağlantısıyla açılıyor ve liste hemen "E-posta / WhatsApp ile gönder"
+    gösteriyordu. Artık anahtar kapatılıyor (taslakBaglantisiniKapat) ve
+    sözleşmenin detayı açılıyor; bağlantı "Sözleşme linki oluştur"la,
+    gönderim kontrollerle. Bildirim üretilmiyor: dönüşüm işlevi taslakta
+    bildirim yazmıyor, durum tetikleyicileri (imza bildirimi, abonelik
+    isteği) yalnızca durum DEĞİŞİMİNDE çalışıyor.
+  */
+  const sozlesmeId = String(acceptRow?.contract_id ?? "");
+  if (sozlesmeId) await taslakBaglantisiniKapat(supabase, membership.organization_id, sozlesmeId);
 
   revalidatePath("/panel/crm");
   revalidatePath("/panel/crm/proposals");
   revalidatePath("/panel/crm/contracts");
   revalidatePath(`/panel/crm/requests/${opportunityId}`);
-  // Teklifte olduğu gibi: dönüşümde üretilen sözleşme token'ı da
-  // kalıcı saklanmalı, yoksa "İmzaya Gönder" yeni token üretip
-  // müşteriye gönderilmiş linki geçersiz kılıyor.
-  if (acceptRow?.contract_id && acceptRow?.contract_token) {
-    await supabase
-      .from("crm_contracts")
-      .update({ share_token: acceptRow.contract_token })
-      .eq("id", acceptRow.contract_id)
-      .eq("organization_id", membership.organization_id)
-      .is("share_token", null);
-  }
 
-  await flashSuccess("Sözleşme oluşturuldu");
-  redirect(
-    `/panel/crm/contracts${acceptRow?.contract_token ? `?share=${encodeURIComponent(acceptRow.contract_token)}` : ""}`,
-  );
+  await flashSuccess("Taslak sözleşme oluşturuldu");
+  redirect(sozlesmeId ? `/panel/crm/contracts/${sozlesmeId}` : "/panel/crm/contracts");
 }
 
 
@@ -340,18 +343,8 @@ export async function updateContractPaymentPlan(
   const { supabase, membership, userId } = await getPanelContext();
   const contractId = text(formData, "contract_id", 80);
   const planType = text(formData, "payment_plan_type", 20);
-  const planText = text(formData, "payment_plan_text", 2000);
   if (!["cash", "half", "third", "custom"].includes(planType))
     return { error: "Geçersiz ödeme planı.", success: false };
-
-  let schedule: unknown;
-  try {
-    schedule = JSON.parse(text(formData, "payment_schedule", 10000) || "[]");
-  } catch {
-    return { error: "Ödeme planı okunamadı.", success: false };
-  }
-  const scheduleIssue = scheduleDateIssue(schedule);
-  if (scheduleIssue) return { error: scheduleIssue, success: false };
 
   const { data: current } = await supabase
     .from("crm_contracts")
@@ -364,19 +357,21 @@ export async function updateContractPaymentPlan(
   if (["signed", "completed"].includes(current.status))
     return { error: "Bu sözleşme imzalandı; ödeme planı değiştirilemez. Vade tarihlerini değiştirmek için Ek Protokol oluşturun.", success: false };
 
-  // Taksit toplamı sözleşme tutarını tutmalı. Formdaki yüzde denetimi yalnızca
-  // ekranı korur; bu işlem doğrudan çağrılabiliyor ve eskiden gelen plan olduğu
-  // gibi yazılıyordu. Toplamı tutmayan plan imzada taksit olarak yazıldığı için
-  // sözleşme hiç "ödendi" sayılmıyor (private.arvo_contract_payment_summary),
-  // müşteri portalındaki kilitli dosyalar da hiç açılmıyordu.
-  const reconciledSchedule = rescaleSchedule(schedule, Number(current.amount ?? 0), planType);
+  // Taksit toplamı sözleşme tutarını BİREBİR tutmalı ve her taksidin tarihi
+  // olmalı (lib/odeme-plani · gelenPlaniDogrula — ekranla aynı kurallar).
+  // Toplamı tutmayan plan imzada taksit olarak yazıldığı için sözleşme hiç
+  // "ödendi" sayılmıyordu (private.arvo_contract_payment_summary). 03.12.2026'ya
+  // kadar böyle bir plan rescaleSchedule ile sessizce ölçekleniyordu: çalışanın
+  // elle girdiği tutarlar habersiz değişiyordu. Artık reddedilir.
+  const plan = gelenPlaniDogrula(planType, text(formData, "payment_schedule", 20000), Number(current.amount ?? 0));
+  if ("hata" in plan) return { error: plan.hata, success: false };
 
   const { error } = await supabase
     .from("crm_contracts")
     .update({
-      payment_plan_type: planType,
-      payment_plan: planText || null,
-      payment_schedule: reconciledSchedule,
+      payment_plan_type: plan.tur,
+      payment_plan: plan.metin,
+      payment_schedule: plan.takvim,
       updated_at: new Date().toISOString(),
     })
     .eq("id", contractId)
@@ -410,87 +405,12 @@ export async function updateContractPaymentPlan(
 
 
 /*
-  GÖNDERME DE YETENEK ANAHTARINA BAĞLI (15.10.2026).
-
-  Kapı yalnızca RLS'teydi: sahip/yönetici/müdür her kaydı, fırsata
-  atanmış satış personeli kendi kaydını gönderebiliyordu. Yetenek
-  anahtarı hiçbir katmanda sorulmuyordu — ne sunucuda ne de düğmede.
-  Sonuç tutarsızdı: aynı kullanıcı sözleşmeyi İMZAYA GÖNDEREBİLİYOR
-  ama durumunu değiştiremiyordu (markContractStatus anahtarı istiyor).
-
-  Ayarlar → Yetkilendirme ekranı da aksini söylüyordu: anahtarların
-  açıklaması "Teklif oluşturur, revize eder, GÖNDERİR" ve "Sözleşme
-  hazırlar, İMZAYA GÖNDERİR, ek düzenler". Kurum anahtarı bir rolden
-  alınca gönderme durmuyordu, yani ayar sessizce etkisizdi.
-
-  Anahtar rlsBagli DEĞİL: panelden kısıtlamak serbest.
+  "İMZAYA GÖNDER" KALDIRILDI (02.12.2026). issueContractLink tek tıkla
+  bağlantıyı üretiyor ve durumu "Gönderildi"ye alıyordu; müşteriye
+  henüz bir şey gitmemişti. Yerine sozlesme-gonderim-actions.ts:
+  "Sözleşme linki oluştur" (yalnızca bağlantı) ve kontrollü "Müşteriye
+  gönder". Yetki gerekçesi (15.10.2026, crm.sozlesme.yonet) oraya taşındı.
 */
-async function issueContractLink__impl(formData: FormData) {
-  const { supabase, membership, userId, yetkiler } = await getPanelContext();
-  if (!yetkiler.has("crm.sozlesme.yonet"))
-    throw new Error("Sözleşmeyi imzaya gönderme yetkiniz yok. Ayarlar → Yetkilendirme'den \"Sözleşme yönetimi\" açılmalı.");
-  const contractId = text(formData, "contract_id", 80);
-  const { data, error } = await supabase.rpc("issue_crm_contract_link", {
-    target_contract_id: contractId,
-  });
-  if (error)
-    throw new Error("Sözleşme bağlantısı oluşturulamadı: " + error.message);
-  /*
-    İMZA SON TARİHİ VARSAYILANI (03.11.2026, 20261103142231): tarih yoksa
-    bağlantıyla birlikte 30 gün sonrası yazılır; personel başlıktan
-    değiştirir ya da kaldırır. Yazılamazsa (migration henüz yok) bağlantı
-    yine çalışır, sözleşme süresiz kalır — yalnızca log'a düşer.
-  */
-  const otuzGunSonra = new Date(`${todayInIstanbul()}T00:00:00Z`);
-  otuzGunSonra.setUTCDate(otuzGunSonra.getUTCDate() + 30);
-  const { error: sonTarihHatasi } = await supabase
-    .from("crm_contracts")
-    .update({ imza_son_tarihi: otuzGunSonra.toISOString().slice(0, 10) })
-    .eq("id", contractId)
-    .eq("organization_id", membership.organization_id)
-    .is("imza_son_tarihi", null);
-  if (sonTarihHatasi) console.error("[sözleşme] imza son tarihi yazılamadı", contractId, sonTarihHatasi.message);
-  revalidatePath("/panel/crm/contracts");
-  revalidatePath(`/panel/crm/contracts/${contractId}`);
-  revalidatePath("/panel/crm");
-  const { data: info } = await supabase
-    .from("crm_contracts")
-    .select(
-      "contract_no,title,amount,currency,opportunity_id,crm_opportunities(customer_name,contact_email)",
-    )
-    .eq("id", contractId)
-    .eq("organization_id", membership.organization_id)
-    .maybeSingle();
-  const docNo = info?.contract_no ?? "";
-  const customer = info?.crm_opportunities as {
-    customer_name?: string;
-    contact_email?: string;
-  } | null;
-  const params = new URLSearchParams({
-    share: String(data ?? ""),
-    doc_no: docNo,
-    customer_name: customer?.customer_name ?? "",
-    customer_email: customer?.contact_email ?? "",
-    title: info?.title ?? "",
-    amount: String(info?.amount ?? ""),
-    currency: info?.currency ?? "TRY",
-  });
-  await logActivity(supabase, {
-    organizationId: membership.organization_id,
-    actorUserId: userId,
-    action: "send",
-    entityType: "crm_contract",
-    entityId: contractId,
-    opportunityId: String(info?.opportunity_id ?? ""),
-    note: "Sözleşme imzaya gönderildi",
-  });
-
-  const backTo = text(formData, "redirect_to", 200);
-  if (backTo.startsWith("/panel/crm/contracts/")) {
-    redirect(`${backTo}?${params.toString()}`);
-  }
-  redirect(`/panel/crm/contracts?${params.toString()}`);
-}
 
 
 // Sözleşmeler tablosundan hızlıca "Reddedildi" veya "İptal" olarak
@@ -663,6 +583,8 @@ async function deleteContract__impl(formData: FormData) {
   });
   revalidatePath("/panel/crm/contracts");
   revalidatePath("/panel/crm");
+  /* Listenin dişli menüsünden silindiyse liste yerinde yenilenir (teklif silmeyle aynı gerekçe). */
+  if (text(formData, "kaynak", 10) === "liste") return;
   // Detay sayfasında kalırsak silinen kayıt yeniden okunur ve 404 döner.
   redirect("/panel/crm/contracts");
 }
@@ -789,12 +711,129 @@ export async function setContractSignDeadline(...args: Parameters<typeof setCont
 export async function updateContract(...args: Parameters<typeof updateContract__impl>) {
   return runPanelAction(() => updateContract__impl(...args), "Sözleşme güncellendi");
 }
-export async function issueContractLink(...args: Parameters<typeof issueContractLink__impl>) {
-  return runPanelAction(() => issueContractLink__impl(...args));
-}
 export async function markContractStatus(...args: Parameters<typeof markContractStatus__impl>) {
-  return runPanelAction(() => markContractStatus__impl(...args));
+  return runPanelAction(() => markContractStatus__impl(...args), "Sözleşme durumu güncellendi");
 }
 export async function deleteContract(...args: Parameters<typeof deleteContract__impl>) {
-  return runPanelAction(() => deleteContract__impl(...args));
+  return runPanelAction(() => deleteContract__impl(...args), "Sözleşme silindi");
+}
+
+/*
+  SÖZLEŞME DETAYI: TEK BÖLÜM KAYDI (02.12.2026; lib/crm-bolumler/sozlesme.ts).
+
+  Detaydaki her bölümün kalemi yalnızca o bölümün alanlarını gönderiyor.
+  Sunucu:
+    1. bölümün izinli alanları DIŞINDA bir alan görürse isteği reddeder
+       (imza son tarihi çekmecesinden tutar yazılamaz);
+    2. sözleşmeyi kullanıcının oturumuyla YENİDEN okur ve bölümün bugünkü
+       kurallarla düzenlenebilir olup olmadığına bakar (kapanmış/imzalı
+       sözleşme, imza son tarihinde crm.sozlesme.yonet);
+    3. işi MEVCUT yollara verir — setContractSignDeadline, updateContract,
+       updateContractPaymentPlan, updateContractWorkPlan — tetikleyiciler,
+       tutar okuma (kurusOku), taksit ölçekleme ve kayıt geçmişi aynı kalsın.
+  updateContract bütün alanları formdan okuyor: bölümde olmayan alanlar
+  (ödeme planı açıklaması, tarihler, fatura bilgileri) FORMDAN DEĞİL
+  veritabanındaki satırdan doldurulur ve fırsat kaydına hiç dokunulmaz
+  (opportunity_id gönderilmez) — eski pencerelerde gizli alanla taşınan
+  değerler elle değiştirilmiş bir formla üzerine yazılabiliyordu.
+*/
+const ABONELIK_ALANI = /^(niyet_var|modul_|paket_|ucret_|bagimsiz_)/;
+
+async function sozlesmeBolumunuKaydet__impl(formData: FormData) {
+  const bolum = text(formData, "bolum", 40);
+  if (!sozlesmeBolumuMu(bolum)) throw new Error("Bilinmeyen bölüm.");
+  const tanim = SOZLESME_BOLUMLERI[bolum];
+  const { supabase, membership, yetkiler } = await getPanelContext();
+  const izin = (anahtar: string) => yetkiler.has(anahtar);
+  const contractId = text(formData, "kayit_id", 80);
+  const { data: kayit, error } = await supabase
+    .from("crm_contracts")
+    .select("id,status,title,scope,amount,payment_plan,start_date,due_date,customer_address,customer_tax_number,customer_tax_office")
+    .eq("id", contractId)
+    .eq("organization_id", membership.organization_id)
+    .maybeSingle();
+  if (error) throw new Error("Sözleşme okunamadı: " + error.message);
+  if (!kayit) throw new Error("Sözleşme bulunamadı veya bu sözleşmeye erişiminiz yok.");
+
+  /* Abonelik niyeti alanları yalnızca Arvo'nun kendi kurumunda ve yalnızca kapsam bölümünde. */
+  let abonelik: [string, string][] = [];
+  let girdiler = [...formData.entries()];
+  if (bolum === "kapsam") {
+    const { data: kurum } = await supabase.from("organizations").select("kind").eq("id", membership.organization_id).maybeSingle();
+    if (kurum?.kind === "internal") {
+      abonelik = girdiler.filter(([ad, deger]) => ABONELIK_ALANI.test(ad) && typeof deger === "string") as [string, string][];
+      girdiler = girdiler.filter(([ad]) => !ABONELIK_ALANI.test(ad));
+    }
+  }
+  const { alanlar, reddedilen } = bolumGirdisi(tanim, girdiler);
+  if (reddedilen.length) throw new Error(bolumHatasi(tanim.baslik, reddedilen));
+  if (!sozlesmeBolumuDuzenlenebilir(bolum, kayit, izin)) {
+    throw new Error(bolum === "imza" && !SOZLESME_KILITLI_DURUMLAR.has(kayit.status)
+      ? "İmza son tarihini değiştirme yetkiniz yok. Ayarlar → Yetkilendirme'den \"Sözleşme yönetimi\" açılmalı."
+      : "İmzalanmış ya da kapanmış sözleşme düzenlenemez; imzalı sözleşmede değişiklik Ek Protokol ile yapılır.");
+  }
+
+  const veri = new FormData();
+  veri.set("contract_id", contractId);
+  const sozlesmeyiGuncelle = async (degisen: { title?: string; scope?: string; amount?: string; due_date?: string }) => {
+    veri.set("title", degisen.title ?? kayit.title ?? "");
+    veri.set("scope", degisen.scope ?? kayit.scope ?? "");
+    veri.set("amount", degisen.amount ?? liraYazisi(Number(kayit.amount ?? 0)));
+    veri.set("payment_plan", kayit.payment_plan ?? "");
+    veri.set("start_date", kayit.start_date ?? "");
+    veri.set("due_date", degisen.due_date ?? kayit.due_date ?? "");
+    veri.set("customer_address", kayit.customer_address ?? "");
+    veri.set("customer_tax_number", kayit.customer_tax_number ?? "");
+    veri.set("customer_tax_office", kayit.customer_tax_office ?? "");
+    for (const [ad, deger] of abonelik) veri.set(ad, deger);
+    await updateContract__impl(veri);
+  };
+
+  if (bolum === "imza") {
+    veri.set("imza_son_tarihi", alanlar.get("imza_son_tarihi") ?? "");
+    await setContractSignDeadline__impl(veri);
+    return;
+  }
+  if (bolum === "kapsam") {
+    const baslik = (alanlar.get("title") ?? kayit.title ?? "").trim();
+    if (baslik.length < 2) throw new Error("Sözleşme başlığı en az 2 karakter olmalı.");
+    const kapsamMetni = alanlar.get("scope") ?? kayit.scope ?? "";
+    const kapsamSorunu = kapsamHatasi(kapsamMetni);
+    if (kapsamSorunu) throw new Error(kapsamSorunu);
+    /* Tutarı göremeyen kullanıcı (okuma maskeli) tutar yazamaz; çekmece alanı zaten göstermiyor. */
+    if (alanlar.has("amount") && kayit.amount === null) throw new Error("Bu sözleşmenin tutarını değiştirme yetkiniz yok.");
+    await sozlesmeyiGuncelle({ title: baslik, scope: kapsamMetni, amount: alanlar.get("amount") });
+    return;
+  }
+  if (bolum === "odeme") {
+    veri.set("payment_plan_type", alanlar.get("payment_plan_type") ?? "");
+    veri.set("payment_plan_text", alanlar.get("payment_plan_text") ?? "");
+    veri.set("payment_schedule", alanlar.get("payment_schedule") ?? "[]");
+    const sonuc = await updateContractPaymentPlan({ error: null, success: false }, veri);
+    if (sonuc.error) throw new Error(sonuc.error);
+    return;
+  }
+  /* plan: ara teslimler + teslim tarihi (yalnızca değiştiyse; başka alan yazılmaz). */
+  if (alanlar.has("work_plan")) {
+    veri.set("work_plan", alanlar.get("work_plan") ?? "[]");
+    const sonuc = await updateContractWorkPlan({ error: null, success: null }, veri);
+    if (sonuc.error) throw new Error(sonuc.error);
+  }
+  const yeniTermin = alanlar.get("due_date");
+  if (yeniTermin !== undefined && yeniTermin !== (kayit.due_date ?? "")) {
+    if (yeniTermin && !/^\d{4}-\d{2}-\d{2}$/.test(yeniTermin)) throw new Error("Geçerli bir teslim tarihi seçin.");
+    await sozlesmeyiGuncelle({ due_date: yeniTermin });
+  }
+  revalidatePath(`/panel/crm/contracts/${contractId}`);
+}
+
+export async function sozlesmeBolumunuKaydet(formData: FormData) {
+  const bolum = String(formData.get("bolum") ?? "");
+  const baslik = sozlesmeBolumuMu(bolum) ? SOZLESME_BOLUMLERI[bolum].baslik : "Bölüm";
+  return runPanelAction(() => sozlesmeBolumunuKaydet__impl(formData), `${baslik} kaydedildi`);
+}
+
+/* Sonuç çerezi için sarılı (lib/panel-action.ts → runFormStateAction); dönüş değeri değişmez. */
+export async function createContractDirectly(...args: Parameters<typeof createContractDirectly__impl>) {
+  return runFormStateAction(() => createContractDirectly__impl(...args), (durum) => Boolean(durum.error));
 }

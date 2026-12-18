@@ -1,183 +1,103 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
+import { DurumEtiketi } from "@/app/panel/components/ui";
 import { istanbulMidnight, todayInIstanbul } from "@/lib/istanbul-date";
 import { panelSayfaAdi } from "@/lib/panel-sayfa-adi";
+import { personelOzeti, sureYazisi } from "@/lib/personel-oturumlari";
+import { oturumlariOku, tarihSaatYaz } from "./oturumlar/oturum-verisi";
+import { OturumGecmisiIslemi } from "./[id]/oturum-gecmisi-islemi";
 
 /*
-  PERSONEL HAREKETLERİ SEKMESİ (2026-10): personel detayının orta
-  sütununda. Eskiden kurum geneli ayrı bir sayfaydı (/panel/hr/activity)
-  ve bir kişinin oturumlarını görmek için süzgeçten onu seçmek
-  gerekiyordu; artık kişinin kendi sayfasında.
+  PANEL HAREKETLERİ KARTI (personel detayı → Erişim ve Yetkiler).
 
-  Süzgeç ve sayfa adreste (?hareket=30&hsayfa=2): sayfa yenilenince sekme
-  açık ve yer kaybolmadan kalsın. Varsayılan son 7 gün, sayfa başına
-  SAYFA_BOYU kayıt; toplam ayrı ve sınırsız sayım sorgusundan (sayfadaki
-  satırları saymak sayfa boyunu toplam sanmak olurdu).
+  16.12.2026: kart ÖZET oldu. Eskiden kartın içinde gün gün bütün giriş
+  ve çıkış kayıtları, sayfalamasıyla birlikte duruyordu; sekme Yetkiler
+  düzenleyicisiyle birlikte binlerce piksel uzuyordu ve aynı kayıtlar
+  üst çubuktan ve İşlemler'den açılan oturum çekmecesinde ikinci kez,
+  BAŞKA bir hesapla (örtüşme iki kez) gösteriliyordu. Artık kartta:
+  çevrimiçi durum (+ şu anki sayfa), son görülme, son giriş ve seçili
+  dönemin açık oturum süresi (Personel Oturumları hesabı: örtüşen
+  oturumlar bir kez). Ayrıntı "Oturum geçmişini aç" ile ortak sağ
+  çekmecede (oturum-gecmisi-cekmecesi.tsx) — her oturumun son sayfası
+  (görüntüleme) orada; işlem kayıtları Ayarlar → Denetim'de kişiye
+  süzülü.
 
-  Görünüm (29.10.2026, kurum sahibinin isteği: "panel kalitesinde"):
-  sekmenin içi kartın kenarına yapışıktı, son sayfa ham adres ve uzun
-  kimlikle yazılıyordu, her satırda büyük "Bağlantı kapandı" rozeti
-  vardı. Artık üstte durum kartı, oturumlar gün gün zaman çizelgesi;
-  sayfa adı lib/panel-sayfa-adi'den ve kayıtsa tıklanıyor. Olağan
-  kapanış (bağlantı koptu) rozet değil sessiz bir not: rozet yalnızca
-  dikkat isteyen hâlde (aktif, zaman aşımı) dikkat çekmeli.
+  Yetki: kart hr.hareket.gor ile (eskisi gibi: durum, son görülme, son
+  giriş). Oturum süresi, dönem seçimi ve çekmece hr.oturum.gor ister —
+  Personel Oturumları'nın kuralı; çekmecenin sunucu işlemi de aynı
+  yetkiyi yeniden denetliyor. İşlem kayıtları bağlantısı
+  settings.denetim.gor ile.
+
+  Dönem adreste (?hareket=1|7|30): yenilenince seçim kalsın.
 */
 
-const TZ = "Europe/Istanbul";
-const DAY = 86_400_000;
-const SAYFA_BOYU = 25;
 export const HAREKET_ARALIKLARI = [
   { value: "1", label: "Bugün", gun: 1 },
   { value: "7", label: "Son 7 gün", gun: 7 },
   { value: "30", label: "Son 30 gün", gun: 30 },
-  { value: "tum", label: "Tümü", gun: null },
 ] as const;
 const VARSAYILAN = "7";
-
-type Oturum = { id: string; login_at: string; last_seen_at: string; logout_at: string | null; logout_reason: string | null; current_path: string | null };
-
-const saat = (deger: string) => new Date(deger).toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const tarihSaat = (deger: string) => new Date(deger).toLocaleString("tr-TR", { timeZone: TZ, dateStyle: "short", timeStyle: "short" });
-const gunAnahtari = (deger: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(deger));
-const sure = (bas: string, son: string) => {
-  const dk = Math.round(Math.max(0, Date.parse(son) - Date.parse(bas)) / 60000);
-  return dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa ${dk % 60} dk`;
-};
-const NEDEN: Record<string, string> = { manual: "Normal çıkış", timeout: "Zaman aşımı", workspace_switch: "Çalışma alanı değişti" };
-const NEDEN_TONU: Record<string, string> = { manual: "neutral", timeout: "warning", workspace_switch: "info" };
+const CEVRIMICI_MS = 2 * 60 * 1000;
 
 // Saate bağlı değerler bileşen gövdesinde okunmaz (react-hooks/purity).
 function saatler() {
-  const simdi = Date.now();
-  const bugun = todayInIstanbul(new Date(simdi));
-  return { cevrimiciSiniri: simdi - 2 * 60 * 1000, bugunBasi: istanbulMidnight(bugun).getTime(), bugun, dun: todayInIstanbul(new Date(simdi - DAY)) };
+  const simdi = new Date();
+  const bugun = todayInIstanbul(simdi);
+  return { simdi, bugun, bugunBas: istanbulMidnight(bugun) };
 }
 
-function gunYazisi(anahtar: string, bugun: string, dun: string) {
-  if (anahtar === bugun) return "Bugün";
-  if (anahtar === dun) return "Dün";
-  return new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${anahtar}T12:00:00Z`));
-}
+export async function PersonelHareketleri({ supabase, orgId, userId, personelId, ad, temelAdres, aralik, oturumGorur, denetimGorur }: {
+  supabase: SupabaseClient; orgId: string; userId: string | null; personelId: string; ad: string; temelAdres: string; aralik?: string;
+  oturumGorur: boolean; denetimGorur: boolean;
+}) {
+  if (!userId) return <p className="ik-not phr-hesapsiz">Bu personelin panel hesabı yok; giriş ve çıkış kaydı tutulmuyor.</p>;
+  const secilen = HAREKET_ARALIKLARI.find((x) => x.value === aralik) ?? HAREKET_ARALIKLARI.find((x) => x.value === VARSAYILAN)!;
+  const { simdi, bugun, bugunBas } = saatler();
+  const alt = new Date(bugunBas.getTime() - (secilen.gun - 1) * 86_400_000);
 
-export async function PersonelHareketleri({ supabase, orgId, userId, temelAdres, aralik, sayfa }: { supabase: SupabaseClient; orgId: string; userId: string | null; temelAdres: string; aralik?: string; sayfa?: string }) {
-  if (!userId) return <p className="ic-akis-bos">Bu personelin panel hesabı yok; giriş-çıkış kaydı tutulmuyor.</p>;
-  const secilen = HAREKET_ARALIKLARI.find((item) => item.value === aralik) ?? HAREKET_ARALIKLARI.find((item) => item.value === VARSAYILAN)!;
-  const sayfaNo = Math.max(1, Number.parseInt(sayfa ?? "1", 10) || 1);
-  const { cevrimiciSiniri, bugunBasi, bugun, dun } = saatler();
-  const aralikBasi = secilen.gun ? new Date(bugunBasi - (secilen.gun - 1) * DAY).toISOString() : null;
-
-  let gecmis = supabase.from("user_session_logs").select("id,login_at,last_seen_at,logout_at,logout_reason,current_path").eq("organization_id", orgId).eq("user_id", userId).order("login_at", { ascending: false });
-  let sayim = supabase.from("user_session_logs").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("user_id", userId);
-  if (aralikBasi) {
-    gecmis = gecmis.gte("login_at", aralikBasi);
-    sayim = sayim.gte("login_at", aralikBasi);
-  }
-  const [{ data: varlik }, { data: oturumVerisi }, { count }] = await Promise.all([
+  const [varlikSonuc, sonOturumSonuc, donemOturumlari] = await Promise.all([
     supabase.from("user_presence").select("last_seen_at").eq("organization_id", orgId).eq("user_id", userId).maybeSingle(),
-    gecmis.range((sayfaNo - 1) * SAYFA_BOYU, sayfaNo * SAYFA_BOYU - 1),
-    sayim,
+    supabase.from("user_session_logs").select("login_at,last_seen_at,logout_at,current_path").eq("organization_id", orgId).eq("user_id", userId).order("login_at", { ascending: false }).limit(1).maybeSingle(),
+    oturumGorur ? oturumlariOku(supabase as never, orgId, alt, simdi, userId) : Promise.resolve(null),
   ]);
-  const oturumlar = (oturumVerisi ?? []) as Oturum[];
-  const sonGorulme = (varlik as { last_seen_at: string } | null)?.last_seen_at ?? null;
-  const cevrimici = sonGorulme ? Date.parse(sonGorulme) >= cevrimiciSiniri : false;
-  const acik = oturumlar.find((o) => !o.logout_at && Date.parse(o.last_seen_at) >= cevrimiciSiniri);
-  const toplam = count ?? oturumlar.length;
-  const sonSayfa = typeof count === "number" ? Math.max(1, Math.ceil(count / SAYFA_BOYU)) : oturumlar.length === SAYFA_BOYU ? sayfaNo + 1 : sayfaNo;
-  const adres = (deger: { hareket?: string; hsayfa?: number }) => {
-    const p = new URLSearchParams();
-    // Parametre varsayılan aralıkta da yazılır: sayfa yenilenince sekme açık gelsin.
-    p.set("hareket", deger.hareket ?? secilen.value);
-    if (deger.hsayfa && deger.hsayfa > 1) p.set("hsayfa", String(deger.hsayfa));
-    return `${temelAdres}?${p.toString()}`;
-  };
-
-  // Ardışık aynı günler tek başlık altında (oturumlar yeniden eskiye sıralı).
-  const gruplar: { anahtar: string; oturumlar: Oturum[] }[] = [];
-  for (const o of oturumlar) {
-    const anahtar = gunAnahtari(o.login_at);
-    const son = gruplar[gruplar.length - 1];
-    if (son?.anahtar === anahtar) son.oturumlar.push(o);
-    else gruplar.push({ anahtar, oturumlar: [o] });
+  if (varlikSonuc.error || sonOturumSonuc.error) {
+    return <p className="ik-not" data-tone="danger">Panel hareketleri okunamadı. Sayfayı yenileyin.</p>;
   }
+  const sonGorulme = (varlikSonuc.data as { last_seen_at: string } | null)?.last_seen_at ?? null;
+  const son = sonOturumSonuc.data as { login_at: string; last_seen_at: string; logout_at: string | null; current_path: string | null } | null;
+  const cevrimici = !!sonGorulme && simdi.getTime() - Date.parse(sonGorulme) <= CEVRIMICI_MS;
+  const sayfa = cevrimici && son && !son.logout_at ? panelSayfaAdi(son.current_path) : null;
+  const ozet = donemOturumlari ? personelOzeti(donemOturumlari, { alt, ust: simdi }, bugunBas, simdi) : null;
 
-  const sayfaBaglantisi = (yol: string | null) => {
-    const ad = panelSayfaAdi(yol);
-    if (!ad) return null;
-    return ad.kayit ? <Link href={ad.kayit}>{ad.ad}</Link> : <span>{ad.ad}</span>;
-  };
-  const simdiki = sayfaBaglantisi(acik?.current_path ?? null);
-  const enSon = oturumlar[0] ?? null;
+  const adres = (deger: string) => `${temelAdres}?sekme=erisim&hareket=${deger}`;
 
   return (
-    <div className="personel-hareket">
-      <section className="phr-durum" data-cevrimici={cevrimici ? "evet" : "hayir"} aria-label="Anlık durum">
-        <span className="phr-nokta" aria-hidden="true" />
-        <div className="phr-durum-metin">
-          <b>{cevrimici ? "Çevrimiçi" : "Çevrimdışı"}</b>
-          <small>
-            {cevrimici
-              ? simdiki ? <>Şu an {simdiki} sayfasında</> : "Panelde"
-              : sonGorulme ? `Son görülme ${tarihSaat(sonGorulme)}` : "Henüz giriş yapmadı"}
-          </small>
-        </div>
-        <dl className="phr-ozet">
-          <div><dt>{secilen.label}</dt><dd>{toplam} oturum</dd></div>
-          <div><dt>Son giriş</dt><dd>{enSon ? tarihSaat(enSon.login_at) : "—"}</dd></div>
-        </dl>
-      </section>
-
-      <header className="phr-bas">
-        <h2>Giriş ve çıkış kayıtları</h2>
-        <nav className="phr-aralik" aria-label="Tarih aralığı">
-          {HAREKET_ARALIKLARI.map((item) => (
-            <Link key={item.value} href={adres({ hareket: item.value })} scroll={false} className={secilen.value === item.value ? "is-active" : undefined} aria-current={secilen.value === item.value ? "page" : undefined}>{item.label}</Link>
-          ))}
-        </nav>
-      </header>
-
-      {gruplar.length ? (
-        gruplar.map((grup) => (
-          <section key={grup.anahtar} className="phr-gun" aria-label={gunYazisi(grup.anahtar, bugun, dun)}>
-            <h3>{gunYazisi(grup.anahtar, bugun, dun)} <small>{grup.oturumlar.length} oturum</small></h3>
-            <ol className="phr-zaman">
-              {grup.oturumlar.map((o) => {
-                const aktif = !o.logout_at && Date.parse(o.last_seen_at) >= cevrimiciSiniri;
-                const son = o.logout_at ?? o.last_seen_at;
-                const sonSayfaAdi = sayfaBaglantisi(o.current_path);
-                const neden = o.logout_reason ? NEDEN[o.logout_reason] ?? "Çıkış" : null;
-                return (
-                  <li key={o.id} data-aktif={aktif ? "evet" : undefined}>
-                    <span className="phr-saat">
-                      <b>{saat(o.login_at)}</b>
-                      <small>{aktif ? "şimdi" : gunAnahtari(son) === grup.anahtar ? saat(son) : tarihSaat(son)}</small>
-                    </span>
-                    <span className="phr-govde">
-                      <span className="phr-sure">{sure(o.login_at, son)}</span>
-                      {sonSayfaAdi ? <small>Son sayfa · {sonSayfaAdi}</small> : null}
-                    </span>
-                    {aktif ? (
-                      <span className="status-pill" data-tone="success">Aktif</span>
-                    ) : neden ? (
-                      <span className="status-pill" data-tone={NEDEN_TONU[o.logout_reason ?? ""] ?? "neutral"}>{neden}</span>
-                    ) : (
-                      <small className="phr-kapandi">Bağlantı kapandı</small>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ))
-      ) : (
-        <p className="ic-akis-bos">{secilen.gun ? "Bu aralıkta oturum yok; aralığı genişletmeyi deneyin." : "Henüz oturum kaydı yok."}</p>
-      )}
-      {sonSayfa > 1 ? (
-        <nav className="hr-act-sayfalar personel-sayfalar" aria-label="Sayfalar">
-          {sayfaNo > 1 ? <Link href={adres({ hsayfa: sayfaNo - 1 })} scroll={false}>← Önceki</Link> : <span aria-hidden="true">← Önceki</span>}
-          <b>{sayfaNo} / {sonSayfa}</b>
-          {sayfaNo < sonSayfa ? <Link href={adres({ hsayfa: sayfaNo + 1 })} scroll={false}>Sonraki →</Link> : <span aria-hidden="true">Sonraki →</span>}
-        </nav>
+    <div className="phr-kart">
+      <div className="phr-kart-durum" data-cevrimici={cevrimici ? "evet" : "hayir"}>
+        <DurumEtiketi ton={cevrimici ? "success" : "neutral"}>{cevrimici ? "Çevrimiçi" : "Çevrimdışı"}</DurumEtiketi>
+        {sayfa ? <small>Şu an {sayfa.kayit ? <Link href={sayfa.kayit}>{sayfa.ad}</Link> : sayfa.ad} sayfasında</small> : null}
+      </div>
+      {oturumGorur ? (
+        <SekmeBaglantilari etiket="Dönem" kaydirmasiz sekmeler={HAREKET_ARALIKLARI.map((x) => ({ kimlik: x.value, etiket: x.label, href: adres(x.value), secili: secilen.value === x.value }))} />
       ) : null}
+      <dl className="phr-kart-ozet">
+        <div><dt>Son görülme</dt><dd>{sonGorulme ? tarihSaatYaz(new Date(sonGorulme), bugun) : "—"}</dd></div>
+        <div><dt>Son giriş</dt><dd>{son ? tarihSaatYaz(new Date(son.login_at), bugun) : "Henüz giriş yok"}</dd></div>
+        {ozet ? (
+          <div data-alan="sure">
+            <dt>Açık oturum süresi · {secilen.label}</dt>
+            <dd>{sureYazisi(ozet.acikOturumSuresiMs)}{ozet.hamToplamMs > ozet.acikOturumSuresiMs ? <small> örtüşme bir kez sayıldı</small> : null}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {oturumGorur || denetimGorur ? (
+        <div className="ik-eylemler phr-kart-eylem">
+          {oturumGorur ? <OturumGecmisiIslemi personel={personelId} ad={ad} bicim="dugme">Oturum geçmişini aç</OturumGecmisiIslemi> : null}
+          {denetimGorur ? <Link className="panel-secondary" href={`/panel/settings/denetim?kullanici=${userId}`}>İşlem kayıtları</Link> : null}
+        </div>
+      ) : null}
+      {oturumGorur ? <p className="ik-not phr-kart-not">Giriş, çıkış ve her oturumun son görüntülediği sayfa oturum geçmişinde.</p> : null}
     </div>
   );
 }

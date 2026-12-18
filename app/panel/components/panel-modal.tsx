@@ -123,6 +123,21 @@ export function PanelModal({
     return () => window.removeEventListener("arvo:action-success", onSuccess);
   }, [open, basaridaKapan, setOpen]);
 
+  /*
+    Ortak "Vazgeç" (vazgec-dugmesi.tsx) çekmecede olduğu gibi pencerede de
+    X ile aynı yoldan kapatsın (12.12.2026, prim onay penceresi). Eskiden
+    yalnızca PanelDrawer bu olayı dinliyordu; CekmeceFormEylemi bir
+    pencerenin içinde Vazgeç'e basılınca hiçbir şey yapmıyordu. Dinleyici
+    pencerenin kökünde: iç içe pencere/çekmecede yalnızca en yakını kapanır.
+  */
+  useEffect(() => {
+    const kok = kokRef.current;
+    if (!open || !kok) return;
+    const kapat = (olay: Event) => { olay.stopPropagation(); setOpen(false); };
+    kok.addEventListener("panel-drawer-kapat", kapat);
+    return () => kok.removeEventListener("panel-drawer-kapat", kapat);
+  }, [open, setOpen, portalTarget]);
+
   useEffect(() => {
     if (!open) return;
     /* Pencere pencerenin üstünde açılabiliyor (prim penceresindeki

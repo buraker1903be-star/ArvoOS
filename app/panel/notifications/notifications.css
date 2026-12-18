@@ -1,109 +1,40 @@
 /* ============================================================
-   BİLDİRİM MERKEZİ — iOS Bildirim Merkezi tarzı (page.tsx)
-   Günlere göre gruplanmış liste; her tür kendi renginde simgeyle.
-   Renkler yalnızca panel-tokens.css'teki değişkenlerden.
+   BİLDİRİMLER SAYFASI (page.tsx) — 13.12.2026'dan beri tam genişlikte
+   tek liste. Süzgeç satırı panelin ortak satırı (crm/liste-suzgeci →
+   crm-liste.css), satırlar çekmeceyle ortak (bildirim-satiri.css), boş
+   durum çekmeceyle ortak (notifications-drawer.css değil: .bld-bos
+   aşağıda da tanımlı, sayfa çekmece CSS'ini yüklemiyor).
+   Eskiden: büyük bildirim kartları (.ntf-item), dokuz başlık sekmesi ve
+   sağda geniş anlık bildirim kartı. Renkler panel-tokens.css'ten.
    ============================================================ */
 
-.ntf-page{
-  --ntf-ease:cubic-bezier(.22,1,.36,1);
-  display:flex;flex-direction:column;gap:16px
-}
+.ntf-page{display:flex;flex-direction:column;gap:16px}
 
-/* Ton: simge kutusu rengi */
-.ntf-page [data-tone]{--tone-bg:var(--surface-2);--tone-fg:var(--muted)}
-.ntf-page [data-tone="info"]{--tone-bg:var(--info-soft);--tone-fg:var(--info)}
-.ntf-page [data-tone="gold"]{--tone-bg:var(--accent-soft);--tone-fg:var(--accent-strong)}
-.ntf-page [data-tone="success"]{--tone-bg:var(--success-soft);--tone-fg:var(--success)}
-.ntf-page [data-tone="danger"]{--tone-bg:var(--danger-soft);--tone-fg:var(--danger)}
-.ntf-page [data-tone="brand"]{--tone-bg:color-mix(in srgb,var(--brand-500) 14%,var(--surface));--tone-fg:var(--brand-600)}
-html[data-theme="dark"] .ntf-page [data-tone="brand"]{--tone-fg:var(--brand-200)}
-
-/* ---------- Liste kartı ----------
-   Panel kartı (panel-card) ve ortak çipler (ekip-suzgec): eskiden sayfa
-   kendi kartını ve kendi çip dilini çiziyordu (12.10.2026). */
-/* Liste sayfası düzeninde (13.10.2026): kart talep-bilgi, kayan alan
-   .ntf-akis (= .talep-tablo, os-shell.css .liste-sayfa). Çip satırı
-   yerinde kalır, yalnızca bildirimler kayar. */
-.ntf-suzgec{margin-bottom:var(--sp-2)}
-.ntf-baslik-oku{margin:0 0 0 auto}
-.ntf-akis{padding-right:var(--sp-1)}
-/* YATAY KAYDIRMA YOK. Gün gruplarının eksi kenar boşluğu kaydırma
-   alanından taşıyor, alta yatay çubuk çıkıyordu; os-shell.css'teki
-   "overflow:auto" aynı özgüllükte olduğu için yalnızca overflow-x yazmak
-   CSS yükleme sırasına kalıyordu. Taşma kaynağında kapatılıyor (grup
-   kayan alanın içinde eksi boşluk almaz), kural da daha özgül. */
-.ntf-akis .ntf-group{margin-left:0;margin-right:0}
+/* Liste sayfası düzeni (os-shell.css .liste-sayfa): kart talep-bilgi,
+   kayan alan .ntf-akis (= .talep-tablo). Süzgeç satırı yerinde kalır. */
+.ntf-kart{padding-bottom:var(--sp-2)}
+.ntf-akis{margin:0 calc(var(--sp-2) * -1);padding:0}
 .os-root main.liste-sayfa.ntf-page .talep-bilgi>.ntf-akis{overflow-x:hidden}
+.ntf-akis .bld-gun{background:var(--surface)}
+.ntf-akis .liste-sayfalar{margin:var(--sp-3) var(--sp-2) 0}
+.ntf-sonuc{margin:0 0 var(--sp-2);color:var(--muted);font-size:var(--fs-sm)}
+.ntf-page .bld-uyari{margin:0 var(--sp-2) var(--sp-2);padding:8px 12px;border-radius:4px;background:var(--danger-soft);color:var(--danger);font-size:13px;font-weight:600}
+
+.ntf-page .bld-bos{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 24px;text-align:center}
+.ntf-page .bld-bos h3{margin:4px 0 0;color:var(--ink);font-size:15px;font-weight:650}
+.ntf-page .bld-bos p{max-width:380px;margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.ntf-page .bld-bos-simge{display:grid;place-items:center;width:40px;height:40px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
+
+/* Tercihler kartı listenin altında, kendi boyunda (liste esner). */
+.os-root main.liste-sayfa.ntf-page>.anlik-panel{flex:0 0 auto}
+
 .ntf-toplu-kaldir p{margin:0 0 var(--sp-4);color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.5}
-.ntf-not{margin:var(--sp-2) 0 0;color:var(--muted);font-size:var(--fs-sm)}
-.ntf-akis .liste-sayfalar{margin-top:var(--sp-3)}
-.ntf-baslik{align-items:center;flex-wrap:wrap;margin:var(--sp-2) 0 0}
-.ntf-baslik h2{margin:0;font-size:var(--fs-md);font-weight:var(--fw-semibold);color:var(--ink)}
-.ntf-baslik small{display:block;margin-top:2px}
-.ntf-baslik form{margin:0}
-.ntf-link{padding:6px 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
-.ntf-link:hover{text-decoration:underline;text-underline-offset:3px}
-
-.ntf-group{padding:0 0 var(--sp-2);margin:0 calc(var(--sp-2) * -1)}
-.ntf-day{margin:14px 12px 6px;color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-
-.ntf-item{
-  position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) 10px;gap:14px;align-items:start;
-  padding:14px 12px;border-radius:16px;transition:background-color .2s ease
-}
-.ntf-item+.ntf-item::before{content:"";position:absolute;top:0;left:66px;right:12px;height:1px;background:var(--line-soft)}
-.ntf-item:hover{background:color-mix(in srgb,var(--ink) 3.5%,transparent)}
-.ntf-item.is-unread{background:color-mix(in srgb,var(--info) 5%,transparent)}
-.ntf-item.is-unread:hover{background:color-mix(in srgb,var(--info) 8%,transparent)}
-
-.ntf-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--tone-bg);color:var(--tone-fg)}
-.ntf-body{min-width:0}
-.ntf-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:2px}
-.ntf-label{color:var(--tone-fg);font-size:12px;font-weight:700;letter-spacing:.02em}
-.ntf-top time{flex:none;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
-.ntf-item h3{margin:0;color:var(--ink);font-size:15px;font-weight:650;line-height:1.35;letter-spacing:-.01em}
-.ntf-item.is-unread h3{font-weight:700}
-.ntf-detail{margin:3px 0 0;color:var(--ink-soft);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.ntf-item[data-tone="gold"] .ntf-detail{-webkit-line-clamp:6}
-/* Açılmış duyuru: kırpma kalkar, metin tamamıyla okunur. */
-.ntf-detail.is-acik{-webkit-line-clamp:unset;display:block;overflow:visible}
-/* "Devamını göster": satır gibi durur, düğme gibi davranır. Yalnızca
-   gerçekten kesilen metinde çiziliyor (duyuru-metni.tsx ölçüyor). */
-.ntf-devam{
-  margin:6px 0 0;padding:0;border:0;background:none;
-  color:var(--accent);font:inherit;font-size:13px;font-weight:650;cursor:pointer
-}
-.ntf-devam:hover{text-decoration:underline}
-.ntf-devam:focus-visible{outline:none;box-shadow:var(--shadow-glow);border-radius:6px}
-.ntf-context{margin:4px 0 0;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
-.ntf-dot{width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--info);box-shadow:0 0 0 3px color-mix(in srgb,var(--info) 18%,transparent)}
-
-.ntf-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.ntf-actions form{margin:0}
-.ntf-btn{
-  display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;
-  border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);
-  font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;
-  transition:background-color .2s ease,border-color .2s ease,transform .3s var(--ntf-ease)
-}
-.ntf-btn:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
-.ntf-btn:active{transform:scale(.95)}
-.ntf-btn.is-primary{border-color:transparent;background:var(--primary);color:var(--n-0);box-shadow:0 4px 12px rgba(11,27,46,.14)}
-.ntf-btn.is-primary:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent-bright) 55%,transparent),0 6px 16px rgba(11,27,46,.2)}
-.ntf-btn.is-danger{color:var(--danger)}
-.ntf-btn.is-danger:hover{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:var(--danger-soft)}
-
-.ntf-empty{display:grid;justify-items:center;gap:8px;padding:56px 20px 64px;text-align:center}
-.ntf-empty .ntf-icon{width:52px;height:52px;border-radius:16px;--tone-bg:var(--surface-2);--tone-fg:var(--muted)}
-.ntf-empty h3{margin:6px 0 0;color:var(--ink);font-size:17px;font-weight:700}
-.ntf-empty p{max-width:380px;margin:0;color:var(--muted);font-size:14px;line-height:1.55}
 
 /* Duyuru formu */
 .notification-compose-form textarea{min-height:180px;resize:vertical}
 
-@media(max-width:620px){
-  .ntf-group{margin:0 calc(var(--sp-1) * -1)}
-  .ntf-item{grid-template-columns:36px minmax(0,1fr) 10px;gap:12px;padding:12px 10px}
-  .ntf-item+.ntf-item::before{left:58px}
-  .ntf-icon{width:36px;height:36px;border-radius:11px}
+/* Telefonda başlık düğmeleri sarılır (üç düğme 390 px'e sığmıyor, "+ Duyuru gönder" ekran dışında kalıyordu). */
+@media (max-width:760px){
+  .os-root main.ntf-page .talep-bas{flex-wrap:wrap}
+  .os-root main.ntf-page .talep-bas-eylem{flex-wrap:wrap;width:100%}
 }

@@ -1,0 +1,154 @@
+/*
+  PERSONEL PROFİLİ (11.12.2026, onaylı altı panelli yerleşim). Başlık,
+  ortak sekmeler ve sekme içerikleri. Özet şeridi Finans'ın fn-ozet /
+  fn-sayi kartı, tablolar Finans'ın kompakt tablosu (OzetTablosu:
+  talep-tablo + crm-data-table, telefonda MobilSatir), çekmeceler
+  PanelDrawer. Burada yalnızca profile özgü düzen var. Eskiden sekmeler
+  kart yığınıydı (ik-mini-tablo, ik-ozet, ik-hedef çubuğu).
+*/
+.os-root .ik-iz{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 var(--sp-2);color:var(--muted);font-size:var(--fs-sm)}
+.os-root .ik-iz .listeye-don{margin:0}
+.os-root .ik-iz [aria-current="page"]{color:var(--ink);font-weight:var(--fw-medium)}
+.os-root .ik-detay-kimlik{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.os-root .ik-detay-kimlik>div{min-width:0}
+.os-root .ik-detay-kimlik h1{margin:0}
+.os-root .ik-detay-alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 0;color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .ik-detay>.os5-sekme-listesi{margin-bottom:var(--sp-4)}
+.os-root .ik-simgeli-dugme{display:inline-flex;align-items:center;gap:6px}
+.os-root .ik-simgeli-dugme svg{flex:none}
+
+.os-root .ik-detay-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--sp-4);align-items:start}
+.os-root .ik-detay-yigin{display:flex;flex-direction:column;gap:var(--sp-4)}
+.os-root .ik-bolum{margin:0;padding:var(--sp-4) var(--sp-5);min-width:0}
+.os-root .ik-bolum-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.os-root .ik-bolum-bas>div{min-width:0}
+.os-root .ik-bolum-bas h2{display:flex;align-items:center;gap:var(--sp-2);margin:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.os-root .ik-bolum-bas p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .ik-bolum-sayi{padding:0 7px;border-radius:999px;background:var(--surface-2);color:var(--ink-soft);font-size:var(--fs-micro);font-weight:var(--fw-semibold);line-height:20px}
+.os-root .ik-bolum-eylem{display:flex;flex:none;align-items:center;gap:var(--sp-2)}
+.os-root .ik-not{margin:var(--sp-2) 0 0;color:var(--ink-soft);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .ik-not[data-tone="danger"]{color:var(--danger)}
+.os-root .ik-not[data-tone="warning"]{color:var(--warning)}
+.os-root .ik-soluk{color:var(--muted);font-size:var(--fs-sm)}
+
+/* Tanım listesi: etiket solda, değer sağda; dar kartta alt alta. */
+.os-root .ik-dl{display:grid;gap:0;margin:0;min-width:0}
+.os-root .ik-dl>div{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:var(--sp-3);align-items:center;min-height:36px;padding:6px 0;border-top:1px solid var(--line-soft)}
+.os-root .ik-dl>div:first-child{border-top:0}
+.os-root .ik-dl dt{color:var(--muted);font-size:var(--fs-sm)}
+.os-root .ik-dl dd{margin:0;min-width:0;color:var(--ink);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.os-root .ik-dl-ek{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .ik-kanal-dd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.os-root .ik-kanal-dd>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Yazışma düğmesi (KanalDugmesi → opd-kanal) profilde satır içi küçük ikincil düğme; kayıt detayındaki tam genişlik hap biçimi burada "Yok"u iki satıra bölüyordu. */
+.os-root .ik-kanal-dd .opd-kanal{flex:none;width:auto;min-height:30px;padding:0 12px;border-radius:var(--os5-kontrol-r,6px);font-size:var(--fs-micro)}
+.os-root .ik-baslik-donem{display:flex;align-items:center;margin:0}
+
+/* Özet şeridi (fn-ozet): kart sayısı kadar sütun; Finans'ın dört sütunlu kuralını profil için daraltır. */
+.os-root .ik-profil-ozet[data-sayi="1"]{grid-template-columns:minmax(0,1fr)}
+.os-root .ik-profil-ozet[data-sayi="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.os-root .ik-profil-ozet[data-sayi="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.os-root .ik-profil-ozet .fn-sayi-metin strong{white-space:normal}
+
+/* Genel Bakış: bilgi kartı + sağda İşlemler. */
+.os-root .ik-profil-govde{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.os-root .ik-profil-govde[data-islemli]{grid-template-columns:minmax(0,2.3fr) minmax(240px,1fr)}
+.os-root .ik-profil-bilgi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-5)}
+.os-root .ik-profil-bilgi>.ik-dl+.ik-dl{padding-left:var(--sp-5);border-left:1px solid var(--line-soft)}
+.os-root .ik-islemler h2{margin:0 0 var(--sp-3);color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.os-root .ik-islemler ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.os-root .ik-islemler li{display:block}
+.os-root .ik-islem{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--os5-kontrol-r,6px);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);text-align:left;text-decoration:none;cursor:pointer;transition:border-color var(--os5-sure-hizli,120ms) ease,background-color var(--os5-sure-hizli,120ms) ease}
+.os-root .ik-islem:hover{border-color:var(--os5-kontrol-kenarlik-hover,var(--line));background:var(--surface-2)}
+.os-root .ik-islem:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.os-root .ik-islem>svg{flex:none;color:var(--muted)}
+.os-root .ik-islem>span{flex:1;min-width:0}
+
+/* Sekme içi araç satırı: görünüm sekmeleri / dönem seçici. */
+.os-root .ik-arac-satiri{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.os-root .ik-arac-satiri>.ik-gorunum-sekmeleri{margin:0}
+.os-root .ik-arac-form{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 0 auto}
+
+/* Tablo kartı: tablo kartın kenarına kadar; altta "Tümünü gör". */
+/* Bölüm kartındaki tablo kartın kenarlarına taşar (Finans kartı gibi); tablo kartı (ik-tablo-karti, aynı zamanda ik-bolum) dolgusuz, tablo tam oturur.
+   İkinci kural BİLEREK iki sınıflı: eskiden tek sınıflıydı ve sonra gelen taşma kuralına yenilip tabloyu kartın 20px dışına itiyordu (Prim sütunu kırpılıyordu). */
+.os-root .ik-bolum>.talep-tablo{margin:0 calc(var(--sp-5) * -1) calc(var(--sp-4) * -1)}
+.os-root .ik-bolum.ik-tablo-karti{padding:0;overflow:hidden}
+.os-root .ik-bolum.ik-tablo-karti>.talep-tablo{margin:0}
+.os-root .ik-tablo-karti>.ik-not{margin:0;padding:var(--sp-2) var(--sp-5) var(--sp-3)}
+/* İlk sütun kaydın adı: liste tablolarının "ilk sütun dar ve tek satır" kuralı (kimlik/numara sütunu için) burada başlığı kırıyordu. */
+.os-root .ik-bolum .talep-tablo .crm-data-table thead th:first-child{width:38%;white-space:nowrap}
+.os-root .ik-bolum .talep-tablo .crm-data-table tbody td:first-child{min-width:180px}
+.os-root .ik-tablo-alt{display:flex;justify-content:flex-end;padding:var(--sp-2) var(--sp-5);border-top:1px solid var(--line-soft)}
+.os-root .ik-bos-satir>td:not(.mobil-satir){height:auto;padding:var(--sp-4) var(--sp-5);color:var(--muted);text-align:center}
+.os-root .talep-tablo .crm-data-table tbody tr.ik-bos-satir:hover td{background:transparent}
+.os-root .ik-bos-mobil{display:block;padding:2px 0;color:var(--muted);font-size:var(--fs-sm);text-align:center;white-space:normal}
+
+/* Özlük: gizlilik sözleşmesi tek satır; belge adı simgeli; satır işlemleri ⋯ menüsünde. */
+.os-root .ik-tek-satir{display:flex;align-items:center;gap:var(--sp-3);margin:0;padding:var(--sp-3) var(--sp-5)}
+.os-root .ik-tek-satir h2{margin:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.os-root .ik-tek-satir-simge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--surface-2);color:var(--muted)}
+.os-root .ik-tek-satir-durum{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-3);margin-left:auto;min-width:0}
+.os-root .ik-belge-adi{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.os-root .ik-belge-adi>svg{flex:none;color:var(--muted)}
+.os-root .ik-satir-menu>summary{display:inline-grid;place-items:center;width:32px;min-width:32px;min-height:32px;padding:0;list-style:none}
+.os-root .ik-satir-menu>summary::-webkit-details-marker{display:none}
+.os-root .ik-satir-menu .os-menu-list{right:0;left:auto;min-width:180px}
+
+/* Erişim: hesap yoksa tek ana işlemli boş durum. */
+.os-root .ik-bos-durum{display:flex;align-items:flex-start;gap:var(--sp-5);margin:0;padding:var(--sp-6,32px) clamp(20px,8vw,120px)}
+.os-root .ik-bos-durum-simge{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:var(--surface-2);color:var(--muted)}
+.os-root .ik-bos-durum h2{margin:0;color:var(--ink);font-size:var(--fs-lg,18px);font-weight:var(--fw-semibold)}
+.os-root .ik-bos-durum p{max-width:56ch;margin:6px 0 var(--sp-4);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .ik-erisim{display:flex;flex-direction:column;gap:var(--sp-3)}
+/* Panel rolü: seçici ile "Rolü kaydet" alt çizgide hizalı, seçici en fazla 360 px. Telefonda düğme alta, tam genişlik. */
+.os-root .ik-erisim .hr-access-form{align-items:flex-end;gap:var(--sp-2)}
+.os-root .ik-erisim .ik-rol-secimi{flex:0 1 360px;min-width:0}
+.os-root .ik-erisim .ik-rol-secimi .os5-secim{width:100%}
+.os-root .ik-eylemler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.os-root .ik-eylemler form{margin:0}
+
+@media (max-width:900px){
+  .os-root .ik-profil-govde[data-islemli]{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .os-root .ik-erisim .ik-rol-secimi{flex:1 1 100%}
+  .os-root .ik-erisim .hr-access-form>button{flex:1 1 100%}
+  .os-root .ik-bolum{padding:var(--sp-3) var(--sp-4)}
+  .os-root .ik-bolum-bas{flex-direction:column}
+  .os-root .ik-bolum>.talep-tablo{margin:0 calc(var(--sp-4) * -1) calc(var(--sp-3) * -1)}
+  .os-root .ik-bolum.ik-tablo-karti{padding:0}
+  .os-root .ik-dl>div{grid-template-columns:1fr;gap:2px}
+  .os-root .ik-profil-bilgi{grid-template-columns:minmax(0,1fr)}
+  .os-root .ik-profil-bilgi>.ik-dl+.ik-dl{padding-left:0;border-left:0;border-top:1px solid var(--line-soft)}
+  .os-root .ik-detay-kimlik .talep-avatar{width:36px;height:36px;font-size:var(--fs-sm)}
+  .os-root .ik-arac-form{margin:0}
+  .os-root .ik-tek-satir{flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}
+  .os-root .ik-tek-satir-durum{justify-content:flex-start;width:100%;margin-left:0}
+  .os-root .ik-bos-durum{flex-direction:column;align-items:center;padding:var(--sp-5) var(--sp-4);text-align:center}
+}
+@media (max-width:600px){
+  .os-root .ik-profil-ozet[data-sayi]{grid-template-columns:minmax(0,1fr)}
+}
+
+/*
+  Erişim ve Yetkiler (16.12.2026): Panel erişimi ve Yetkiler masaüstünde
+  yan yana, dar ekranda alt alta; tek kart kalırsa (yetkiye göre) satırı
+  doldurur. Kartlar aynı satırda eşit boyda (stretch).
+*/
+.os-root .ik-erisim-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:stretch}
+.os-root .ik-erisim-izgara>:only-child{grid-column:1/-1}
+.os-root .ik-erisim-izgara .ik-rol-secimi{min-width:0}
+@media (max-width:1100px){.os-root .ik-erisim-izgara{grid-template-columns:minmax(0,1fr)}}
+
+/* Panel hareketleri özeti (personel-hareketleri.tsx). */
+.os-root .phr-kart{display:flex;flex-direction:column;gap:var(--sp-3)}
+.os-root .phr-kart-durum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.os-root .phr-kart-durum small{color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .phr-kart-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-3);margin:0}
+.os-root .phr-kart-ozet>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--surface-2)}
+.os-root .phr-kart-ozet dt{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .phr-kart-ozet dd{margin:0;color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.os-root .phr-kart-ozet dd small{display:block;color:var(--muted);font-size:var(--fs-micro);font-weight:400}
+.os-root .phr-kart-eylem{margin:0}
+.os-root .phr-kart-not,.os-root .phr-hesapsiz{margin:0}

@@ -4,8 +4,6 @@
   sayfasıyla ortak (hr.css: pu-liste, pu-bos, phr-bas, ek-not); burada
   yalnızca sayfaya özgü olanlar.
 */
-.os-root .abk-izgara{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-@media (max-width:1000px){.os-root .abk-izgara{grid-template-columns:minmax(0,1fr)}}
 .os-root .abk-kart{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:var(--sp-4) var(--sp-5);max-height:none !important;overflow:visible !important}
 .abk-bas>small{color:var(--muted);font-size:var(--fs-sm)}
 .os-root .abk-bas h2{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-size:var(--fs-md);font-weight:var(--fw-semibold)}
@@ -20,16 +18,6 @@
 .abk-urun[data-urun="arvolab"] .abk-rozet{background:var(--info-soft);color:var(--info)}
 .abk-urun[data-urun="randevu"] .abk-rozet{background:var(--success-soft);color:var(--success)}
 .abk-urun[data-urun="arc"] .abk-rozet{background:var(--warning-soft);color:var(--warning)}
-.abk-fiyat{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--sp-2) var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);background:var(--surface-2)}
-.abk-fiyat>span:first-child{display:flex;align-items:baseline;gap:6px}
-.abk-fiyat>span:first-child b{color:var(--ink);font-size:var(--fs-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
-.abk-fiyat>span:first-child small{color:var(--muted);font-size:var(--fs-sm)}
-.abk-donem{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
-.abk-donem small{color:var(--muted);font-size:var(--fs-micro)}
-.abk-donem em{padding:2px 10px;border-radius:999px;background:var(--surface);font-size:var(--fs-micro);font-style:normal;font-weight:var(--fw-semibold)}
-.abk-donem em[data-tone="success"]{color:var(--success)}
-.abk-donem em[data-tone="warning"]{background:var(--warning-soft);color:var(--warning)}
-.abk-donem em[data-tone="danger"]{background:var(--danger-soft);color:var(--danger)}
 .os-root .abk-satir-not{margin:0;color:var(--ink-soft);font-size:var(--fs-sm)}
 .os-root .abk-not{margin:0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);background:var(--surface-2);color:var(--ink-soft);font-size:var(--fs-sm);line-height:var(--lh-base)}
 .os-root .abk-not[data-tone="warning"]{border-left:3px solid var(--warning)}
@@ -64,3 +52,209 @@
 .abk-istek-tutar{display:flex;align-items:baseline;gap:var(--sp-2)}
 .abk-istek-tutar strong{font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .abk-istek-tutar small{color:var(--muted);font-size:var(--fs-sm)}
+
+/*
+  13.12.2026: ödeme özeti, USD paket karşılaştırması, teklif alanı ve
+  Teklif taleplerim. Değerler panel token'larından; düğmeler panel-primary.
+*/
+.os-root .abk-genis{margin-top:var(--sp-4)}
+
+/* Ödeme özeti: paket, ek kullanıcı, kurulum ayrı satırlarda. */
+.os-root .abk-ozet{padding:var(--sp-3) var(--sp-4);border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--surface)}
+.os-root .abk-ozet .abk-alt{margin:0 0 var(--sp-2);color:var(--ink-soft);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+.os-root .abk-ozet dl{display:flex;flex-direction:column;margin:0}
+.os-root .abk-ozet dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--line-soft)}
+.os-root .abk-ozet dl>div:first-child{border-top:0}
+.os-root .abk-ozet dt{color:var(--ink);font-size:var(--fs-sm)}
+.os-root .abk-ozet dt small{display:block;color:var(--muted);font-size:var(--fs-micro)}
+.os-root .abk-ozet dd{margin:0;color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.os-root .abk-ozet .abk-ozet-toplam{border-top-color:var(--line)}
+.os-root .abk-ozet .abk-ozet-toplam :is(dt,dd){font-weight:var(--fw-semibold)}
+
+/* Dönem seçimi ve paket fiyatı (Abonelik ve Paketler kartı). */
+.os-root .abk-donem-secimi{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:var(--os5-kontrol-r);background:var(--surface-2)}
+.os-root .abk-donem-secenek{display:inline-flex;align-items:center;gap:6px;min-height:34px;margin:0;padding:0 var(--sp-4);border:0;border-radius:calc(var(--os5-kontrol-r) - 1px);background:transparent;color:var(--ink-soft);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-semibold);cursor:pointer}
+.os-root .abk-donem-secenek small{color:var(--success);font-size:var(--fs-micro);font-weight:var(--fw-semibold)}
+.os-root .abk-donem-secenek[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+.os-root .abk-donem-secenek:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.os-root .abk-paket-fiyat{display:flex;align-items:baseline;gap:6px;margin:0}
+.os-root .abk-paket-fiyat strong{color:var(--ink);font-size:24px;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;line-height:1.1}
+.os-root .abk-paket-fiyat small,.os-root .abk-paket-alt{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .abk-paket-alt{margin:0}
+.os-root .abk-paket-maddeler{display:flex;flex-direction:column;gap:6px;margin:var(--sp-1) 0 0;padding:var(--sp-3) 0 0;border-top:1px solid var(--line-soft);list-style:none;color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .abk-paket-maddeler li{position:relative;padding-left:18px}
+.os-root .abk-paket-maddeler li::before{content:"";position:absolute;top:.45em;left:2px;width:8px;height:5px;border-bottom:2px solid var(--success);border-left:2px solid var(--success);transform:rotate(-45deg)}
+/* Teklif alanı ve çekmece. */
+.os-root .abk-teklif-alani{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-4);border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--surface-2)}
+.os-root .abk-teklif-alani>div{flex:1 1 320px;min-width:0}
+.os-root .abk-teklif-alani b{color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold)}
+.os-root .abk-teklif-alani p{margin:4px 0 0;color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .abk-teklif-dugme{flex:none}
+.os-root .abk-teklif-formu{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.os-root .abk-teklif-not{grid-column:1/-1;margin:0;color:var(--ink-soft);font-size:var(--fs-sm);line-height:var(--lh-base)}
+.os-root .abk-teklif-baglam{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);background:var(--surface-2)}
+.os-root .abk-teklif-baglam>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--sp-3)}
+.os-root .abk-teklif-baglam dt{color:var(--muted);font-size:var(--fs-sm)}
+.os-root .abk-teklif-baglam dd{display:flex;flex-direction:column;gap:2px;margin:0;color:var(--ink);font-size:var(--fs-sm);overflow-wrap:anywhere}
+
+/* Teklif taleplerim: numara, konu, üç adım. */
+.os-root .abk-teklifler{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.os-root .abk-teklif{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);padding:var(--sp-3) 0;border-top:1px solid var(--line-soft)}
+.os-root .abk-teklif:first-child{border-top:0}
+.os-root .abk-teklif-bas{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);min-width:0}
+.os-root .abk-teklif-bas code{padding:2px 6px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink);font-size:var(--fs-micro);font-weight:var(--fw-semibold)}
+.os-root .abk-teklif-bas b{color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+.os-root .abk-teklif-bas small{color:var(--muted);font-size:var(--fs-micro)}
+.os-root .abk-teklif-adimlar{display:flex;gap:0;margin:0;padding:0;list-style:none;counter-reset:adim}
+.os-root .abk-teklif-adimlar li{position:relative;padding:4px 12px 4px 22px;color:var(--muted);font-size:var(--fs-micro);white-space:nowrap}
+.os-root .abk-teklif-adimlar li::before{content:"";position:absolute;top:50%;left:8px;width:8px;height:8px;border:2px solid var(--line);border-radius:50%;background:var(--surface);transform:translateY(-50%)}
+.os-root .abk-teklif-adimlar li[data-gecti]{color:var(--ink-soft)}
+.os-root .abk-teklif-adimlar li[data-gecti]::before{border-color:var(--success);background:var(--success)}
+.os-root .abk-teklif-adimlar li[data-simdi]{color:var(--ink);font-weight:var(--fw-semibold)}
+.os-root .abk-teklif-adimlar li[data-simdi]::before{border-color:var(--primary);background:var(--primary)}
+
+@media (max-width:760px){
+  .os-root .abk-teklif-formu{grid-template-columns:minmax(0,1fr)}
+  .os-root .abk-teklif-baglam>div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .os-root .abk-teklif-dugme{width:100%}
+  .os-root .abk-teklif-adimlar li{padding-right:8px}
+}
+
+/*
+  KOMPAKT DÜZEN (14.12.2026). Eskiden ürün kartı, fiyat kutusu ve paket
+  kartları geniş iç boşluklarla ekranı ilk bakışta yalnızca ArvoOS'a
+  ayırıyordu (1440 px'te Aboneliklerim kartı ekranın altına taşıyordu).
+  Boşluklar bir kademe daraltıldı, abone olunmayan ürün tek satır, paket
+  maddeleri daha sık; rakamlar ve yazı boyları değişmedi.
+*/
+.os-root .abk-kart{gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
+.os-root .abk-urunler{gap:var(--sp-2)}
+.os-root .abk-urun{gap:var(--sp-2);padding:var(--sp-3)}
+.os-root .os-root .abk-ozet{padding:var(--sp-2) var(--sp-3)}
+.os-root .abk-ozet dl>div{padding:6px 0}
+.os-root .abk-paket-fiyat strong{font-size:22px}
+.os-root .abk-paket-maddeler{gap:3px;margin-top:var(--sp-1);padding-top:var(--sp-2)}
+
+
+/*
+  İKİ ANA KART (14.12.2026): solda Faturalama ve Ödeme, sağda Abonelik ve
+  Paketler. 1440×900'de iki kart ve paket düğmeleri ilk ekranda: sağ kart
+  biraz daha geniş (üç paket yan yana), boşluklar bir kademe sık. 1100 px
+  altında kartlar alt alta (önce faturalama değil, önce paketler değil:
+  sayfadaki sıra; telefonda da aynı).
+*/
+.os-root .abk-ana{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:var(--sp-4);align-items:start}
+@media (max-width:1100px){.os-root .abk-ana{grid-template-columns:minmax(0,1fr)}}
+.os-root .abk-ana>.abk-kart{min-width:0}
+/* Faturalama sekmeleri sol kartın İÇİNDE: kendi kart çerçevesi kalkar. */
+.os-root .abk-fatura .talep-akis.panel-card{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+.os-root .abk-fatura>.abk-alt{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-1) 0 0;color:var(--ink-soft);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+/* Özet: iki sütunlu küçük ızgara (eskiden sayfanın üstünde ayrı bir şeritti). */
+.os-root .abk-ozet-izgara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--line-soft);overflow:hidden}
+.os-root .abk-ozet-izgara>div{display:flex;flex-direction:column;gap:2px;padding:var(--sp-2) var(--sp-3);background:var(--surface)}
+.os-root .abk-ozet-izgara dt{color:var(--muted);font-size:var(--fs-micro);font-weight:var(--fw-semibold);letter-spacing:.02em;text-transform:uppercase}
+.os-root .abk-ozet-izgara dd{margin:0;color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.os-root .abk-ozet-izgara dd small{display:block;overflow:hidden;color:var(--muted);font-size:var(--fs-micro);font-weight:400;text-overflow:ellipsis;white-space:nowrap}
+.os-root .abk-ozet-izgara dd[data-ton="warning"]{color:var(--warning)}
+.os-root .abk-ozet-izgara dd[data-ton="danger"]{color:var(--danger)}
+.os-root .abk-ozet-izgara dd[data-ton="success"]{color:var(--success)}
+@media (max-width:640px){.os-root .abk-ozet-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Abonelik ve Paketler: ürün kartları, dönem, seçilen ürünün üç paketi. */
+.os-root .abk-pk{display:flex;flex-direction:column;gap:var(--sp-3)}
+.os-root .abk-pk-urunler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.os-root .abk-pk-urun{display:flex;align-items:center;gap:var(--sp-2);min-width:0;margin:0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.os-root .abk-pk-urun:hover{border-color:var(--line)}
+.os-root .abk-pk-urun[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--primary)}
+.os-root .abk-pk-urun:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.os-root .abk-pk-urun .abk-rozet{width:32px;height:32px;font-size:var(--fs-micro)}
+.os-root .abk-pk-urun[data-urun="arvolab"] .abk-rozet{background:var(--info-soft);color:var(--info)}
+.os-root .abk-pk-urun[data-urun="randevu"] .abk-rozet{background:var(--success-soft);color:var(--success)}
+.os-root .abk-pk-urun-metin{display:flex;flex-direction:column;gap:1px;min-width:0}
+.os-root .abk-pk-urun-metin b{color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+.os-root .abk-pk-urun-metin small{overflow:hidden;color:var(--muted);font-size:var(--fs-micro);text-overflow:ellipsis;white-space:nowrap}
+.os-root .abk-pk-bas{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2)}
+.os-root .abk-pk-bas h3{margin:0;color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold)}
+.os-root .abk-pk-bas .abk-donem-secimi{align-self:auto}
+.os-root .abk-pk-paketler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:0;padding:0;list-style:none}
+.os-root .abk-pk-paket{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;margin:0;padding:var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--surface)}
+.os-root .abk-pk-paket[data-paket="plus"]{border-color:color-mix(in srgb,var(--primary) 40%,var(--line-soft))}
+.os-root .abk-pk-paket[data-eylem="mevcut"]{border-color:color-mix(in srgb,var(--success) 55%,var(--line-soft));background:color-mix(in srgb,var(--success-soft) 45%,var(--surface))}
+.os-root .abk-pk-paket-bas{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-height:24px}
+.os-root .abk-pk-paket-bas b{color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold);letter-spacing:.02em}
+.os-root .abk-pk-eylem{display:flex;flex-direction:column;gap:4px;margin-top:var(--sp-1)}
+.os-root .abk-pk-eylem form{margin:0}
+.os-root .abk-pk-eylem-not{color:var(--muted);font-size:var(--fs-micro);text-align:center}
+.os-root .abk-pk-paket .abk-paket-maddeler{gap:3px;margin-top:var(--sp-1);padding-top:var(--sp-2);font-size:var(--fs-micro)}
+.os-root .abk-pk-daha{color:var(--muted)}
+.os-root .abk-pk-daha::before{display:none}
+.os-root .abk-pk-ek{margin:0;color:var(--muted);font-size:var(--fs-micro);line-height:var(--lh-base)}
+@media (max-width:640px){
+  .os-root .abk-pk-urunler,.os-root .abk-pk-paketler{grid-template-columns:minmax(0,1fr)}
+}
+
+/*
+  SOL KART İLK EKRANDA (14.12.2026). Abonelik satırı tek satır özet (ad ·
+  paket · dönem sonu | tutar | durum · kalan gün); ortak notlar listenin
+  altında bir kez; ödeme özeti kapalı gelir. Faturalama sekmelerinin
+  paneli talep sayfasından gelen 240 px en az yüksekliği ve kendi
+  kaydırmasını taşımıyor: kart içinde boş bir alan bırakıyordu.
+*/
+.os-root .abk-urun-bas>div small{white-space:normal}
+.os-root .abk-urun-tutar{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.os-root .abk-urun-tutar b{color:var(--ink);font-size:var(--fs-base);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.os-root .abk-urun-tutar small{color:var(--muted);font-size:var(--fs-micro);white-space:nowrap}
+.os-root .abk-urun-durum{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:84px}
+.os-root .abk-urun-durum em{color:var(--muted);font-size:var(--fs-micro);font-style:normal;font-weight:var(--fw-semibold);white-space:nowrap}
+.os-root .abk-urun-durum em[data-tone="success"]{color:var(--success)}
+.os-root .abk-urun-durum em[data-tone="warning"]{color:var(--warning)}
+.os-root .abk-urun-durum em[data-tone="danger"]{color:var(--danger)}
+.os-root .abk-fatura .abk-urun{padding:var(--sp-2) var(--sp-3)}
+.os-root .abk-ortak-not{margin:0;color:var(--muted);font-size:var(--fs-micro);line-height:var(--lh-base)}
+.os-root .abk-fatura .ek-not{margin:0;font-size:var(--fs-micro)}
+.os-root details.abk-ozet>summary{display:flex;align-items:center;gap:var(--sp-2);margin:0;cursor:pointer;list-style:none}
+.os-root details.abk-ozet>summary::-webkit-details-marker{display:none}
+.os-root details.abk-ozet>summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.os-root details.abk-ozet[open]>summary::before{transform:rotate(45deg)}
+.os-root details.abk-ozet>summary b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.os-root details.abk-ozet>summary:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:var(--r-sm)}
+.os-root details.abk-ozet[open]>dl{margin-top:var(--sp-2)}
+.os-root .abk-fatura .talep-akis-panel{min-height:0;max-height:none;overflow:visible}
+.os-root .abk-fatura .abk-sekmeler .abk-panel{padding:var(--sp-3) 0 0}
+.os-root .abk-fatura .pu-bos{padding:var(--sp-3);font-size:var(--fs-sm)}
+@media (max-width:640px){
+  /* Telefonda iki satır: rozet · ad/paket, altında tutar ve durum (flex-wrap rozeti tek başına bir satıra itiyordu). */
+  .os-root .abk-urun-bas{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"rozet ad ad" ". tutar durum";align-items:center;column-gap:var(--sp-3);row-gap:var(--sp-1)}
+  .os-root .abk-urun-bas>.abk-rozet{grid-area:rozet}
+  .os-root .abk-urun-bas>div{grid-area:ad}
+  .os-root .abk-urun-tutar{grid-area:tutar;flex-direction:row;align-items:baseline;gap:6px}
+  .os-root .abk-urun-durum{grid-area:durum;min-width:0}
+}
+.os-root .abk-pk-mevcut{margin:0;padding:6px var(--sp-3);border-left:3px solid var(--success);border-radius:var(--r-sm);background:var(--success-soft);color:var(--ink-soft);font-size:var(--fs-sm)}
+.os-root .abk-pk-mevcut b{color:var(--ink);font-weight:var(--fw-semibold)}
+
+/*
+  PAKET KARTLARI AYNI HİZADA (14.12.2026). Üç kart alt ızgaraya (subgrid)
+  oturuyor: başlık, fiyat, alt satır, eylem ve maddeler her kartta aynı
+  satırda; "Mevcut paketiniz" etiketi ya da iki satıra kırılan bir alt
+  yazı bir kartın düğmesini aşağı itmiyor.
+
+  DÜĞME BOYU PANELİN BİRİNCİL DÜĞMESİ (14.12.2026). Masaüstünde
+  --os5-kontrol-h (40 px), telefonda ve dokunmatikte en az
+  --os5-kontrol-h-dokunma (44 px). Eskiden paket düğmeleri ayrıca 48 px'e
+  sabitlenmişti: dar sütunda iki satıra kırılan "Satın alma talebi
+  oluştur" ile tek satırlık düğmeler aynı boyda dursun diye; panelin
+  geri kalanından büyük görünüyordu. Şimdi yükseklik sabit 40 px, uzun
+  metin bu kutunun İÇİNDE iki satıra dengeli kırılıyor (satır yüksekliği
+  1,15 → iki satır 32 px), böylece bütün düğmeler yine aynı boyda.
+*/
+.os-root .abk-pk-paketler{grid-template-rows:repeat(5,auto);row-gap:0}
+.os-root .abk-pk-paket{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:var(--sp-1)}
+.panel-root.os-yanli .abk-pk-eylem .os5-dugme{height:var(--os5-kontrol-h);min-height:var(--os5-kontrol-h);padding-block:0;padding-inline:var(--sp-2);line-height:1.15;white-space:normal;text-wrap:balance;align-items:center;justify-content:center}
+@media (max-width:760px),(pointer:coarse){
+  .panel-root.os-yanli .abk-pk-eylem .os5-dugme{height:auto;min-height:var(--os5-kontrol-h-dokunma)}
+}
+@media (max-width:640px){
+  .os-root .abk-pk-paketler{grid-template-rows:none;row-gap:var(--sp-2)}
+  .os-root .abk-pk-paket{display:flex;grid-row:auto}
+}

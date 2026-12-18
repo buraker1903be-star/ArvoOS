@@ -41,7 +41,13 @@ export function useAcilirKonum(acik: boolean, dugme: RefObject<HTMLElement | nul
     /* Sayfa ya da kayan kart kaydırılınca pencere düğmeyle birlikte gider. */
     window.addEventListener("resize", yerlestir);
     window.addEventListener("scroll", yerlestir, true);
+    /* Aramalı seçicide liste yazdıkça kısalıp uzuyor (13.12.2026). Eskiden
+       konum yalnızca açılışta ölçülüyordu: yukarı açılmış bir liste süzülüp
+       kısalınca alanın üstünde boşlukla havada kalıyordu. */
+    const gozcu = typeof ResizeObserver === "function" ? new ResizeObserver(yerlestir) : null;
+    gozcu?.observe(el);
     return () => {
+      gozcu?.disconnect();
       window.removeEventListener("resize", yerlestir);
       window.removeEventListener("scroll", yerlestir, true);
     };

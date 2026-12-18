@@ -77,9 +77,9 @@ describe("Excel ↔ ekran paritesi", () => {
         personelAdi: new Map([["e1", "Ayşe"]]),
       });
       const s = satisSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Satış tutarı (imzalanan sözleşme)"), sutunToplami(s[2], 1), `tohum ${tohum} personel`);
-      yakin(ozet(s, "Satış tutarı (imzalanan sözleşme)"), sutunToplami(s[3], 1), `tohum ${tohum} hizmet`);
-      yakin(ozet(s, "Satış adedi"), sutunToplami(s[2], 2), `tohum ${tohum} personel adedi`);
+      yakin(ozet(s, "İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), sutunToplami(s[2], 1), `tohum ${tohum} personel`);
+      yakin(ozet(s, "İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), sutunToplami(s[3], 1), `tohum ${tohum} hizmet`);
+      yakin(ozet(s, "İmzalanan sözleşme adedi (dönemde imzalanan, TRY)"), sutunToplami(s[2], 2), `tohum ${tohum} personel adedi`);
     }
   });
 
@@ -99,9 +99,9 @@ describe("Excel ↔ ekran paritesi", () => {
         })),
       });
       const s = finansSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Gelir (muhasebesel, ödenmiş)"), sutunToplami(s[2], 1), `tohum ${tohum} gelir`);
-      yakin(ozet(s, "Genel gider (ödenmiş)"), sutunToplami(s[3], 1), `tohum ${tohum} gider`);
-      yakin(ozet(s, "İş maliyeti (ödenmiş)"), sutunToplami(s[4], 1), `tohum ${tohum} maliyet`);
+      yakin(ozet(s, "Dönem geliri (ödenmiş gelir kaydı, ödeme günü)"), sutunToplami(s[2], 1), `tohum ${tohum} gelir`);
+      yakin(ozet(s, "  Genel gider (ödenmiş, ödeme günü)"), sutunToplami(s[3], 1), `tohum ${tohum} gider`);
+      yakin(ozet(s, "  Ödenmiş iş maliyeti (maliyet tarihi)"), sutunToplami(s[4], 1), `tohum ${tohum} maliyet`);
       // Aylık sayfanın net sütunu = gelir − gider − maliyet
       for (const satir of s[1].satirlar) {
         yakin(sayi(satir[1]) - sayi(satir[2]) - sayi(satir[3]), sayi(satir[4]), `tohum ${tohum} aylık net`);
@@ -112,19 +112,21 @@ describe("Excel ↔ ekran paritesi", () => {
   it("RPR-02 CRM: kaynak sayfası özetteki talep sayısını tutuyor", () => {
     for (let tohum = 1; tohum <= TUR; tohum += 1) {
       const r = uretec(tohum);
+      const talepler = Array.from({ length: adet(r, 12) }, (_, i) => ({
+        id: `t${i}`, stage: sec(r, ["lead", "won", "lost", "work_opened", "proposal_ready"]),
+        source: sec(r, ["Google", "Referans", null]), lost_reason: "Fiyat",
+        estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
+      }));
       const m = crmModeli({
-        donem: EKIM,
-        talepler: Array.from({ length: adet(r, 12) }, (_, i) => ({
-          id: `t${i}`, stage: sec(r, ["lead", "won", "lost", "work_opened", "proposal_ready"]),
-          source: sec(r, ["Google", "Referans", null]), lost_reason: "Fiyat",
-          estimated_value: tutar(r), created_at: an(r), updated_at: an(r),
-        })),
+        donem: EKIM, talepler,
         sozlesmeler: [], musteriAdi: new Map(), cariAdi: new Map(),
+        /* Kayıpların yarısının ret tarihi biliniyor: sebep sayfası yalnız onları saymalı. */
+        kayipTarihi: new Map(talepler.filter((t, i) => t.stage === "lost" && i % 2 === 0).map((t) => [t.id, t.updated_at])),
       });
       const s = crmSayfalari({ model: m, donemEtiket: "Bu ay" });
       yakin(ozet(s, "Yeni talep"), sutunToplami(s[1], 1), `tohum ${tohum} kaynak talep`);
-      yakin(ozet(s, "Kazanılan"), sutunToplami(s[1], 2), `tohum ${tohum} kaynak kazanım`);
-      yakin(ozet(s, "Kaybedilen"), sutunToplami(s[2], 1), `tohum ${tohum} kayıp sebebi`);
+      yakin(ozet(s, "Kazanılan talep (dönemde açılanlardan)"), sutunToplami(s[1], 2), `tohum ${tohum} kaynak kazanım`);
+      yakin(ozet(s, "Kaybedilen (müşteri reddi tarihine göre)"), sutunToplami(s[2], 1), `tohum ${tohum} kayıp sebebi`);
     }
   });
 
@@ -142,8 +144,8 @@ describe("Excel ↔ ekran paritesi", () => {
         sozlesmeler: [], musteriAdi: new Map(),
       });
       const s = teklifSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Gönderilen teklif süreci"), sutunToplami(s[1], 1), `tohum ${tohum} durum adedi`);
-      yakin(ozet(s, "Gönderilen teklif tutarı"), sutunToplami(s[1], 2), `tohum ${tohum} durum tutarı`);
+      yakin(ozet(s, "Gönderilen teklif süreci (dönemde gönderilen, revizyonlar tek süreç)"), sutunToplami(s[1], 1), `tohum ${tohum} durum adedi`);
+      yakin(ozet(s, "Gönderilen teklif tutarı (dönemde en son gönderilen revizyon)"), sutunToplami(s[1], 2), `tohum ${tohum} durum tutarı`);
     }
   });
 
@@ -163,11 +165,17 @@ describe("Excel ↔ ekran paritesi", () => {
         adimlar: [], personelAdi: new Map([["e1", "Ayşe"], ["e2", "Mehmet"]]),
       });
       const s = operasyonSayfalari({ model: m, donemEtiket: "Bu ay" });
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[4], 1), `tohum ${tohum} ekip aktif`);
-      yakin(ozet(s, "Termini geçmiş iş (şu an)"), sutunToplami(s[4], 2), `tohum ${tohum} ekip geciken`);
-      yakin(ozet(s, "Dönemde tamamlanan iş"), sutunToplami(s[4], 3), `tohum ${tohum} ekip tamamlanan`);
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[2], 1), `tohum ${tohum} öncelik`);
-      yakin(ozet(s, "Devam eden iş (şu an)"), sutunToplami(s[3], 1), `tohum ${tohum} bekleyen taraf`);
+      /* Sekmeler ADIYLA (10.12.2026: sıra ekranı izliyor). */
+      const sk = (ad: string) => s.find((x) => x.ad === ad)!;
+      const ACIK = "Güncel açık iş (bugün: planlandı + devam ediyor + beklemede)";
+      yakin(ozet(s, ACIK), sutunToplami(sk("Ekip yükü"), 1), `tohum ${tohum} ekip aktif`);
+      yakin(ozet(s, "Termini geçmiş açık iş (bugün, termine göre)"), sutunToplami(sk("Ekip yükü"), 2), `tohum ${tohum} ekip geciken`);
+      yakin(ozet(s, "Dönemde tamamlanan iş (teslim tarihi)"), sutunToplami(sk("Ekip yükü"), 3), `tohum ${tohum} ekip tamamlanan`);
+      yakin(ozet(s, ACIK), sutunToplami(sk("Öncelikler"), 1), `tohum ${tohum} öncelik`);
+      yakin(ozet(s, ACIK), sutunToplami(sk("Bekleyen taraf"), 1), `tohum ${tohum} bekleyen taraf`);
+      /* Durumlar = bugün açık + dönemde kapanan (tamamlanan + iptal + arşiv). */
+      yakin(ozet(s, ACIK) + ozet(s, "Dönemde tamamlanan iş (teslim tarihi)") + m.iptalDonem + m.arsivDonem, sutunToplami(sk("Durumlar"), 1), `tohum ${tohum} durumlar`);
+      yakin(ozet(s, "Müşteride / üçüncü tarafta bekleyen açık iş (bugün)"), sk("Bekleyen işler").satirlar.length, `tohum ${tohum} bekleyen işler`);
     }
   });
 
@@ -189,9 +197,10 @@ describe("Excel ↔ ekran paritesi", () => {
       });
       const s = tahsilatSayfalari({ model: m, donemEtiket: "Bu ay" });
       const takvim = sutunToplami(s[1], 1);
-      const planli = ozet(s, "Ödeme planına bağlı kalan");
-      assert.ok(takvim <= planli + 0.005, `tohum ${tohum}: takvim ${takvim} > planlı ${planli}`);
-      yakin(ozet(s, "Açık alacak (şu an)"), planli + ozet(s, "Planı olmayan kalan"), `tohum ${tohum} bakiye`);
+      const planli = ozet(s, "Planlı (ödeme planına bağlı)");
+      /* Takvim sekmesi ufkun ötesini de ayrı satırda yazıyor (10.12.2026): toplamı planlı kalanın TAMAMI. */
+      yakin(takvim, planli, `tohum ${tohum}: takvim sekmesi ${takvim} ≠ planlı ${planli}`);
+      yakin(ozet(s, "Güncel açık alacak (bugün, dönemden bağımsız)"), planli + ozet(s, "Plansız (ödeme planı yok)"), `tohum ${tohum} bakiye`);
     }
   });
 });

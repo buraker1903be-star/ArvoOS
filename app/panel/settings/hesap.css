@@ -1,0 +1,61 @@
+/*
+  Ayarlar → Hesabım, Güvenlik, Tercihler (17.12.2026). Üç ekranın ortak
+  düzeni: dikey kart yığını (Kart bileşeni, ui/kart.css), form satırları
+  ve seçenek düğmeleri. Kontrollerin boyu, köşesi ve odağı ortak
+  bileşenlerden (--os5-kontrol-*); burada yalnız yerleşim.
+*/
+/*
+  Genişlik (17.12.2026): kart yığını içerik sütununun TAMAMINI kullanır.
+  Eskiden 880 px'e sınırlıydı: kartların sağ kenarı üstteki aramanın sağ
+  kenarıyla hizalanmıyor, geniş ekranda sağda boş bir şerit kalıyordu.
+  Form alanları kendi ızgarasında (auto-fit) geniş ekranda yan yana dizilir.
+*/
+.hsp{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
+.hsp-bas{display:flex;flex-direction:column;gap:var(--sp-1)}
+.hsp-bas h2{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);line-height:1.3;letter-spacing:-.005em;color:var(--ink)}
+/* Aramadan gelinen kart (#hsp-…) üst çubuğun altında kalmasın ve kısa süre vurgulansın. */
+.hsp [id^="hsp-"]{scroll-margin-top:72px}
+@media (prefers-reduced-motion:no-preference){
+  .hsp [id^="hsp-"]:target{animation:hsp-hedef 1.8s ease-out}
+}
+@keyframes hsp-hedef{0%,40%{box-shadow:0 0 0 2px var(--accent)}100%{box-shadow:0 0 0 2px transparent}}
+.hsp-bas p,.hsp-not{margin:0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
+.hsp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-3);align-items:start}
+.hsp-eylem{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2)}
+.hsp-eylem .hsp-mesaj{margin:0 auto 0 0}
+.hsp-mesaj{color:var(--muted);font-size:var(--fs-sm)}
+.hsp-mesaj.is-ok{color:var(--success)}
+.hsp-mesaj.is-hata{color:var(--danger)}
+.hsp-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.hsp-satir>div:not(.hsp-secenekler):not(.hsp-eylem){display:flex;flex-direction:column;gap:2px;min-width:0}
+.hsp-satir b{color:var(--ink);font-weight:var(--fw-medium)}
+.hsp-satir small{color:var(--muted);font-size:var(--fs-sm)}
+.hsp-ayrac{margin:0;border:0;border-top:1px solid var(--line-soft)}
+.hsp-secenekler{display:inline-flex;flex-wrap:wrap;gap:6px}
+.hsp-secenekler button{min-height:var(--os5-kontrol-h);padding:0 14px;border:1px solid var(--os5-kontrol-kenarlik);border-radius:var(--os5-kontrol-r);background:var(--os5-kontrol-zemin);color:var(--ink-soft);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.hsp-secenekler button[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-2));color:var(--ink);font-weight:var(--fw-medium)}
+.hsp-secenekler button:focus-visible{outline:2px solid var(--os5-kontrol-odak);outline-offset:2px}
+.hsp-kutular{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-2) var(--sp-4)}
+.hsp-kutular label{display:flex;align-items:center;gap:8px;color:var(--ink-soft);font-size:var(--fs-sm)}
+/* 2FA kurulumu: QR ve elle kurulum yan yana, dar ekranda alt alta. */
+.hsp-kurulum{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.hsp-qr{display:grid;place-items:center;padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:#fff}
+.hsp-qr svg{display:block;width:100%;max-width:196px;height:auto}
+.hsp-anahtar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
+.hsp-anahtar code{flex:1 1 220px;overflow-wrap:anywhere;font-size:var(--fs-md);letter-spacing:.06em;user-select:all}
+.hsp-yontem{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.hsp-yontem h3{margin:0;font-size:var(--fs-md);color:var(--ink)}
+.hsp-yontem ol{margin:0;padding-left:20px;color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.6}
+.hsp-kod-satiri{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-2)}
+.hsp-kod-satiri>div{flex:0 1 220px}
+.hsp-kodlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:0;padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2);list-style:none}
+.hsp-kodlar li{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-sm);color:var(--ink)}
+.hsp-oturumlar{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.hsp-oturumlar li{padding:var(--sp-3) 0;border-top:1px solid var(--line-soft)}
+.hsp-oturumlar li:first-child{border-top:0}
+@media (max-width:760px){
+  .hsp-kurulum{grid-template-columns:1fr}
+  .hsp-qr{justify-self:start;width:100%;max-width:240px}
+  .hsp-eylem{justify-content:stretch}
+  .hsp-eylem>button{flex:1 1 auto}
+}

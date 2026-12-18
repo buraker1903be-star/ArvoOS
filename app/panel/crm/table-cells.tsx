@@ -1,4 +1,5 @@
 // Liste bağlantıları tembel önyüklemeli: sayfa açılınca 60+ istek gitmesin (tembel-baglanti.tsx).
+import type { ReactNode } from "react";
 import { TembelBaglanti as Link } from "@/app/panel/components/tembel-baglanti";
 import "../components/mobil-satir.css";
 /* Son temas hücresinin sınıfları (.crm-last-contact*) crm.css'te:
@@ -6,6 +7,7 @@ import "../components/mobil-satir.css";
    yüklenmiyordu (npm run check:css yakaladı). */
 import "./crm.css";
 import { formatPhone } from "@/lib/format-phone";
+import { talepKonusu } from "@/lib/talep-konusu";
 import { formatPersonName } from "@/lib/format-name";
 import { initials } from "@/lib/table-format";
 import { relativeTime, type LastContact } from "./last-contact";
@@ -24,22 +26,54 @@ export function CustomerCell({
   phone,
   email,
   href,
+  baglanti = "musteri",
 }: {
   name?: string | null;
   phone?: string | null;
   email?: string | null;
-  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası). */
+  /** Verilirse müşteri adı bu sayfaya bağlanır (müşteri sayfası ya da kaydın detayı). */
   href?: string | null;
+  /*
+    "kayit" (02.12.2026, CRM listeleri): müşterinin adına tıklamak satırın
+    kaydını açar — satıra tıklamakla aynı yer. Müşteri sayfasına detaydaki
+    müşteri bağlantısından gidiliyor; eskiden ad müşteri sayfasına, satırın
+    geri kalanı kayda gidiyordu ve aynı satırda iki farklı hedef vardı.
+  */
+  baglanti?: "musteri" | "kayit";
 }) {
   const display = formatPersonName(name) || "—";
   return (
     <td data-label="Müşteri">
       {href ? (
-        <Link className="crm-table-title crm-musteri-link" href={href} title={`${display}: müşteri sayfası`}>{display}</Link>
+        /*
+          17.12.2026: "kayit" bağlantısı kaydın TAM SAYFASINA gider (data-tam-sayfa),
+          satırın ilk hücresindeki bağlantıyla ve satır tıklamasıyla aynı yere.
+          Eskiden işaret yoktu; panelin kayıt yakalayıcısı (components/kayit-gezinme.tsx)
+          tıklamayı `?kayit_ac=` ile sağ çekmeceye çeviriyordu: müşterinin adı çekmece,
+          satırın geri kalanı detay sayfası açıyordu. Gerçek bağlantı olduğu için klavye
+          (Tab + Enter) ve "yeni sekmede aç" de aynı sayfaya gider.
+        */
+        <Link className="crm-table-title crm-musteri-link" href={href} data-tam-sayfa={baglanti === "kayit" ? "" : undefined} title={baglanti === "kayit" ? `${display}: kaydı aç` : `${display}: müşteri sayfası`}>{display}</Link>
       ) : (
         <span className="crm-table-title" title={display}>{display}</span>
       )}
-      <span className="crm-table-sub">{formatPhone(phone) || email || "İletişim yok"}</span>
+      {/* title: dar sütunda üç noktayla kısalan numara/e-posta fareyle de okunur (klavye için satır odaklanınca açılıyor, talep-kontrolleri.css). */}
+      <span className="crm-table-sub" title={formatPhone(phone) || email || undefined}>{formatPhone(phone) || email || "İletişim yok"}</span>
+    </td>
+  );
+}
+
+/**
+ * Talepler listesinin konu sütunu: konu öne çıkıyor, hizmet türü altında
+ * (kural ve tekrar ayıklaması lib/talep-konusu.ts). Uzun konu iki satırda
+ * kırpılıyor, tamamı title'da.
+ */
+export function TalepKonusuCell({ title, service }: { title?: string | null; service?: string | null }) {
+  const { konu, alt, bos } = talepKonusu(title, service);
+  return (
+    <td data-label="Talep konusu" className="crm-col-konu">
+      <span className={bos ? "crm-table-sub" : "crm-table-title crm-konu-baslik"} title={konu}>{konu}</span>
+      {alt ? <span className="crm-table-sub" title={alt}>{alt}</span> : null}
     </td>
   );
 }
@@ -123,8 +157,23 @@ export function LastContactCell({ contact }: { contact?: LastContact | null }) {
 */
 export type MobilIsaret = { metin: string; ton?: "sessiz" | "guclu" | "uyari" | "tehlike" | "basari" | "bilgi" };
 
-export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false }: {
+export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok = false, uyarilar, yerinde = false, tamSayfa = false }: {
   href?: string | null;
+  /** Kaydın tam sayfasına gider, panel içi çekmeceye girmez (Talepler, Teklifler, Sözleşmeler, İşler; ../crm/liste-donusu.ts). */
+  tamSayfa?: boolean;
+  /*
+    Bağlantı aynı sayfanın çekmecesini açıyorsa (Finans, ?musteri=…)
+    sayfa üste kaymasın: kişi kapattığında kaldığı satırı arıyordu.
+    Masaüstündeki satır tıklaması bunu zaten yapıyor (satir-tiklama.tsx).
+  */
+  yerinde?: boolean;
+  /*
+    CANLI UYARILAR (08.12.2026, İşler: okunmamış mesaj/yorum). `isaretler`
+    sunucuda sabit yazılıyor; okundu bilgisi tarayıcıda değişen bir
+    uyarı ise istemci bileşeni olarak buraya verilir ve işaret sırasının
+    BAŞINA girer (yeni bir satır açmaz).
+  */
+  uyarilar?: ReactNode;
   baslik: string;
   durum?: { etiket: string; ton: string } | null;
   alt?: (string | null | undefined | false)[];
@@ -152,13 +201,14 @@ export function MobilSatir({ href, baslik, durum, alt = [], isaretler = [], ok =
           kutusuna kırpılıyordu.
         */}
         {href
-          ? <Link className="ms-baslik" href={href}><span className="ms-baslik-metin">{baslik}</span></Link>
+          ? <Link className="ms-baslik" href={href} scroll={yerinde ? false : undefined} data-tam-sayfa={tamSayfa ? "" : undefined}><span className="ms-baslik-metin">{baslik}</span></Link>
           : <span className="ms-baslik"><span className="ms-baslik-metin">{baslik}</span></span>}
         {durum ? <span className="status-pill" data-tone={durum.ton}>{durum.etiket}</span> : null}
       </div>
       {altMetin ? <div className="ms-alt">{altMetin}</div> : null}
-      {isaretListesi.length ? (
+      {isaretListesi.length || uyarilar ? (
         <div className="ms-isaretler">
+          {uyarilar}
           {isaretListesi.map((i, sira) => <span key={sira} data-ton={i.ton}>{i.metin}</span>)}
         </div>
       ) : null}

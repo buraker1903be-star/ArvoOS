@@ -1,39 +1,41 @@
 /* Anlık bildirim (anlik-bildirim-ayari.tsx).
 
-   YAN KART (13.10.2026): Bildirimler sayfasının sağ sütununda, işler
-   listesindeki istatistik kartının yerinde. Eskiden listenin üstünde tam
-   genişlikte bir bloktu: gri kutulu onay kutuları, uzun paragraf, kaba
-   "Kaldır" düğmeleri. Renkler yalnızca panel-tokens.css'ten. */
+   BİLDİRİM TERCİHLERİ (13.12.2026): Bildirimler sayfasında listenin
+   altında tam genişlik, kompakt. Eskiden (13.10.2026) sağ sütunda geniş
+   bir yan karttı; telefonda katlı olarak listenin üstüne çıkıyordu.
+   Renkler yalnızca panel-tokens.css'ten. */
 
-.anlik-panel{display:flex;flex-direction:column;gap:var(--sp-4)}
-
-/* Başlık: simge kutusu + ad + durum rozeti (+ telefonda katlama oku) */
-.anlik-bas{display:flex;align-items:center;gap:var(--sp-3)}
-.anlik-simge{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--info-soft);color:var(--info)}
-.anlik-bas-metin{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.anlik-bas-metin h2{margin:0}
-.anlik-bas-metin small{color:var(--muted);font-size:var(--fs-sm)}
+.anlik-panel{display:flex;flex-direction:column;gap:var(--sp-3)}
+.anlik-bas{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3)}
+.anlik-bas h2{margin:0;font-size:var(--fs-md);font-weight:var(--fw-semibold);color:var(--ink)}
 .anlik-bas .status-pill{flex:none}
-.anlik-katla{display:none}
 
-.anlik-govde{display:flex;flex-direction:column;gap:var(--sp-4)}
+.anlik-govde{display:flex;flex-direction:column;gap:var(--sp-4);padding-top:var(--sp-3)}
 
-/* Bu cihazın durumu: renkli nokta + tek satır başlık + kısa açıklama */
+/* Bu tarayıcının durumu: renkli nokta + tek satır başlık + kısa açıklama + gereken tek düğme */
 .anlik-bu-cihaz{
   --ton:var(--muted);--ton-zemin:var(--surface-2);
-  display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3);
-  border:1px solid color-mix(in srgb,var(--ton) 22%,var(--line-soft));border-radius:var(--r-md);background:var(--ton-zemin)
+  display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3);
+  border:1px solid color-mix(in srgb,var(--ton) 22%,var(--line-soft));border-radius:4px;background:var(--ton-zemin)
 }
 .anlik-bu-cihaz[data-ton="basari"]{--ton:var(--success);--ton-zemin:var(--success-soft)}
 .anlik-bu-cihaz[data-ton="uyari"]{--ton:var(--warning);--ton-zemin:var(--warning-soft)}
 .anlik-bu-cihaz[data-ton="tehlike"]{--ton:var(--danger);--ton-zemin:var(--danger-soft)}
-.anlik-bu-cihaz>i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--ton);box-shadow:0 0 0 3px color-mix(in srgb,var(--ton) 20%,transparent)}
-.anlik-bu-cihaz>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.anlik-bu-cihaz>i{flex:none;align-self:flex-start;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--ton);box-shadow:0 0 0 3px color-mix(in srgb,var(--ton) 20%,transparent)}
+.anlik-bu-cihaz>div{flex:1 1 240px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .anlik-bu-cihaz b{color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .anlik-bu-cihaz small{color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.45}
 .anlik-adimlar{margin:4px 0 0;padding-left:18px;color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.6}
 .anlik-adimlar b{font-weight:var(--fw-semibold)}
-.os-root .anlik-ekle{width:100%;min-height:40px}
+.os-root .anlik-ekle{flex:none}
+
+/* Ayrıntılar (anahtarlar ve cihazlar) katlı. */
+.anlik-ayrinti>summary{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--accent);font-size:var(--fs-sm);font-weight:600;cursor:pointer;list-style:none}
+.anlik-ayrinti>summary::-webkit-details-marker{display:none}
+.anlik-ayrinti>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s ease}
+.anlik-ayrinti[open]>summary::before{transform:rotate(45deg)}
+.anlik-ayrinti>summary small{color:var(--muted);font-weight:400}
+.anlik-ayrinti>summary:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:4px}
 
 /* Anahtarlar: satır + iOS tarzı anahtar. Ölçüler .os-root ile: telefonun
    genel dokunma kuralı (panel-mobile.css, düğmeye en az 44px) anahtarı
@@ -76,20 +78,7 @@
 .anlik-hata,.anlik-ok{margin:0;font-size:var(--fs-sm);line-height:1.45}
 .anlik-hata{color:var(--danger)}
 .anlik-ok{color:var(--success)}
-.os-root .anlik-dene{width:100%}
-
-/* Telefonda (liste tek sütuna düşünce): kart listenin ÜSTÜNDE, katlı
-   başlar — yalnızca başlık ve durum rozeti; ok ile açılır. */
-@media (max-width:1200px){
-  .os-root .ntf-izgara>.anlik-panel{order:-1}
-  .os-root .anlik-panel .anlik-katla{
-    display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:10px;
-    background:var(--surface-2);color:var(--ink-soft);cursor:pointer
-  }
-  .anlik-katla svg{transition:transform .2s ease}
-  .anlik-katla[aria-expanded="true"] svg{transform:rotate(180deg)}
-  .anlik-panel[data-katli] .anlik-govde{display:none}
-}
+.os-root .anlik-dene{align-self:flex-start}
 
 /* Telefonda ana ekrandaki şerit. */
 .anlik-serit{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 44px 14px 16px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));border-radius:var(--r-lg);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}

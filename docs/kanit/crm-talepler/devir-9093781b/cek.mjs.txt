@@ -1,0 +1,76 @@
+// Önizlemeden kabul görüntüleri. Kullanım: node cek.mjs <cikti-klasoru>
+import { chromium } from "playwright";
+import fs from "node:fs";
+
+const OUT = process.argv[2];
+fs.mkdirSync(OUT, { recursive: true });
+const BASE = "http://app.localhost:3126";
+const YONETICI = "abab0000-0000-4000-8000-000000000011";
+const SATIS = "abab0000-0000-4000-8000-000000000012";
+
+const browser = await chromium.launch();
+const rapor = [];
+
+async function sayfa({ w, h, tema, kullanici = YONETICI, mobil = false }) {
+  const ctx = await browser.newContext({
+    viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: mobil, hasTouch: mobil,
+    colorScheme: tema, locale: "tr-TR",
+  });
+  await ctx.addCookies([{ name: "onizleme_oturum", value: kullanici, domain: "app.localhost", path: "/" }]);
+  await ctx.addInitScript((t) => { try { localStorage.setItem("arvoos.theme", t); } catch {} }, tema);
+  const p = await ctx.newPage();
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  return { ctx, p, hatalar };
+}
+
+async function olc(p) {
+  return p.evaluate(() => {
+    const d = document.documentElement;
+    const q = (s) => document.querySelector(s);
+    const r = (el) => el && Math.round(el.getBoundingClientRect().width);
+    return {
+      tema: d.getAttribute("data-theme"),
+      yatayTasma: d.scrollWidth > d.clientWidth,
+      tablo: r(q("table")),
+      sutunlar: [...document.querySelectorAll("table thead th")].filter((th) => th.offsetParent && th.getBoundingClientRect().width > 0).map((th) => th.textContent.trim()).filter(Boolean),
+      arama: r(q('input[type="search"], input[name="arama"], input[name="q"]')),
+    };
+  });
+}
+
+async function formAc(p) {
+  const btn = p.getByRole("button", { name: /Yeni talep/ }).or(p.getByRole("link", { name: /Yeni talep/ })).first();
+  await btn.click();
+  await p.getByText("Talep Girişi").first().waitFor({ timeout: 30000 });
+  await p.waitForTimeout(600);
+}
+
+const senaryolar = [
+  { ad: "1440-acik", w: 1440, h: 900, tema: "light" },
+  { ad: "1440-koyu", w: 1440, h: 900, tema: "dark" },
+  { ad: "1200-acik", w: 1200, h: 900, tema: "light" },
+  { ad: "tablet-1000-acik", w: 1000, h: 800, tema: "light" },
+  { ad: "telefon-390-acik", w: 390, h: 844, tema: "light", mobil: true },
+  { ad: "telefon-390-koyu", w: 390, h: 844, tema: "dark", mobil: true },
+];
+
+for (const s of senaryolar) {
+  const { ctx, p, hatalar } = await sayfa(s);
+  await p.goto(`${BASE}/panel/crm`, { waitUntil: "networkidle", timeout: 180000 });
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: `${OUT}/${s.ad}-form-kapali.png` });
+  const kapali = await olc(p);
+  let acik = null;
+  try {
+    await formAc(p);
+    await p.screenshot({ path: `${OUT}/${s.ad}-form-acik.png` });
+    acik = await olc(p);
+  } catch (e) { acik = { hata: String(e).slice(0, 200) }; }
+  rapor.push({ senaryo: s.ad, kapali, acik, hatalar });
+  await ctx.close();
+}
+
+fs.writeFileSync(`${OUT}/olcum.json`, JSON.stringify(rapor, null, 2));
+console.log(JSON.stringify(rapor, null, 1));
+await browser.close();

@@ -24,7 +24,7 @@ import { GozKapaliSimgesi, GozSimgesi, OkSimgesi } from "./simgeler";
   kayıtlı şifre doldurması onlara bakıyor ve server action aynı.
   Sekme sırası e-posta → şifre → göster/gizle → şifremi unuttum → giriş.
 */
-function GonderDugmesi({ metin, bekleyen }: { metin: string; bekleyen: string }) {
+export function GonderDugmesi({ metin, bekleyen }: { metin: string; bekleyen: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="kg-dugme kg-dugme--birincil kg-dugme--tam" disabled={pending} aria-busy={pending || undefined}>

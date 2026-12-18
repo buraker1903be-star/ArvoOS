@@ -59,10 +59,8 @@ html[data-theme="dark"] .wa-inbox {
 
 /* Sohbetler / Arşiv: WhatsApp'ta arşiv ayrı bir liste, karışık değil.
    Amacı kapanmış yazışmayı günlük listeden çıkarmak. */
-.wa-sekme { display: flex; gap: 6px }
-.wa-sekme a { padding: 5px 12px; border-radius: 999px; color: var(--muted); font-size: 12.5px; font-weight: 600; text-decoration: none }
-.wa-sekme a:hover { background: var(--surface) }
-.wa-sekme a[data-aktif="true"] { background: var(--accent-soft); color: var(--accent) }
+/* Sohbetler / Arşiv: ortak sekme standardı (10.12.2026); eskiden haplar. */
+.wa-sekme { flex: none }
 
 .wa-ara {
   width: 100%;

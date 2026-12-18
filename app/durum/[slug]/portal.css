@@ -1,0 +1,220 @@
+/*
+  MÜŞTERİ TAKİP PORTALI (portal-giris.tsx, portal-dosya.tsx, 13.12.2026).
+  Giriş ekranı ArvoLab'ın kimlik yerleşiminde (aşağıda, .kg-*). Dosya
+  ekranı 15.12.2026'dan beri panelin kökünde ve bileşenleriyle (en altta).
+*/
+
+/* ---------- Giriş (takip kodu) ---------- */
+/*
+  14.12.2026: giriş ArvoLab'ın kimlik yerleşiminde. İskelet, ölçüler ve
+  renkler yönetim girişinin ArvoLab kopyasından (app/login/login-konsol.css,
+  .kg-*): solda lacivert marka alanı, sağda 400 px tek sütun form, 40 px
+  kontrol, 4 px köşe, Inter. Burada yalnızca portala özgü üç şey var:
+  koyu temada birincil renk (portal düğmeleriyle aynı mavi; açık temada
+  ArvoOS laciverti olduğu gibi), kurum adının logo yerine
+  beyaz metin olarak yazılması ve alanın altındaki hata metni.
+  Eskiden giriş kendi iki sütunuydu: radyal gradyanlı marka alanı, 20 px
+  köşeli gölgeli kart, 26 px kalın başlık; ArvoLab'la hiçbir ölçüsü
+  ortak değildi.
+*/
+html[data-theme="dark"] .kg-kimlik.prt-kg{--kg-birincil:#2f6ae0;--kg-birincil-hover:#2559c4;--kg-birincil-yazi:#fff;--kg-birincil-ink:#9dbbf5;--kg-odak:#5b8cf0}
+/* Orijinal beyaz logo gelene kadar kurum adı: logo genişliğinde, beyaz, tek satır. */
+.prt-kg-kurum{margin:0;max-width:100%;color:var(--kg-marka-yazi);font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+.prt-kod-girdi{font-size:16px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+.prt-kod-girdi::placeholder{font-weight:400;letter-spacing:.12em}
+.prt-kod-ipucu{margin:0;color:var(--kg-soluk);font-size:var(--kg-fs-meta);line-height:1.5}
+.prt-kod-hata{display:flex;align-items:flex-start;gap:6px;margin:0;color:var(--kg-hata);font-size:13px;font-weight:500;line-height:1.45}
+.prt-kod-hata svg{flex:none;margin-top:2px}
+/* Giriş ekranının yasal satırı: tek güvenlik cümlesi, simgesiyle. */
+.prt-kg-guvenli{display:inline-flex;align-items:center;gap:6px}
+/* Sol üst marka (15.12.2026, portal-giris.tsx → GirisMarkaAlani). Kurumun ters logosu
+   yalnızca tavanla sınırlanır (genişlik VE yükseklik), oranı height:auto korur: yatay
+   logo genişliğe, kareye yakın logo yüksekliğe takılır. Zemin yok: ilk sürümdeki beyaz
+   levha kaldırıldı, ters logo yoksa kurum adı metin. */
+.prt-kg-marka{display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:100%}
+.prt-kg-logo{display:block;width:auto;height:auto;max-width:min(240px,100%);max-height:56px;object-fit:contain}
+.prt-kg-imza{display:flex;align-items:center;gap:6px;margin:0;color:var(--kg-marka-soluk);font-size:12px;font-weight:500;line-height:1}
+.prt-kg-imza img{display:block;width:auto;height:12px}
+/* Yükleme iskeleti (lookup-shell.tsx): girişin yerleşiminde, kg çizgi renginde. */
+.prt-kg-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.prt-kg-iskelet{display:grid;gap:12px}
+.prt-kg-iskelet span{display:block;border-radius:var(--kg-r);background:var(--kg-cizgi-ince)}
+
+@media (max-width:900px){
+  .prt-kg-kurum{font-size:18px}
+  /* Telefonda marka ince şerit: logo ve imza tek satırda yan yana, takip kodu alanı ilk ekranda kalsın. */
+  .prt-kg-marka{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .prt-kg-logo{max-width:min(160px,100%);max-height:32px}
+  .prt-kg-imza{font-size:11px}
+  .prt-kg-imza img{height:11px}
+}
+
+/* ---------- Dosya ekranı: PANELİN KÖKÜNDE (15.12.2026, ikinci tur) ----------
+   Kök .panel-root.os-root.os-yanli.prt-kok (portal-giris.tsx); renk, yazı,
+   köşe ve kontrol değerleri panelin değişkenlerinden. Kart, düğme, durum
+   etiketi, ilerleme çubuğu, belge satırı ve çekmece panelin bileşenleri;
+   burada yalnızca portalın yerleşimi (üst şerit, şerit, ızgara) ve kart
+   içeriği. İçerik .panel-content: panelin yatay boşluğuyla tam genişlik
+   (masaüstünde 24 px, telefonda 12 px). Eskiden içerik 1240 px'te
+   ortalanıyordu, kart/düğme/çekmece portala özeldi ve --trk-* paletiyle
+   yazılmıştı.
+
+   Kalan iki alt bileşenin (ara sürüm, sorular) eski --trk-* adları panelin
+   değişkenlerine bağlanıyor: iki temada da panelin renkleri. */
+.prt-kok{
+  --trk-ink:var(--ink);--trk-ink-soft:var(--ink-soft);--trk-muted:var(--muted);--trk-dim:var(--dim);
+  --trk-line:var(--line);--trk-line-soft:var(--line-soft);--trk-surface:var(--surface);--trk-surface-2:var(--surface-2);
+  --trk-accent:var(--primary);--trk-accent-soft:color-mix(in srgb,var(--primary) 12%,var(--surface));--trk-accent-text:var(--primary);
+  --trk-warning:var(--warning);--trk-shadow-md:var(--shadow-md);--trk-font:var(--font-body);
+  --trk-pad-l:max(12px,env(safe-area-inset-left));--trk-pad-r:max(12px,env(safe-area-inset-right));
+  min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--font-body)
+}
+.prt-tek{min-height:100dvh;display:flex;flex-direction:column}
+/* Panel kartındaki listelerin genel girintisi (.panel-card :is(ul,ol) → 20 px) portalın listelerinde yok: satırlar kartın kenarına hizalı. */
+.prt-kok :is(.prt-asamalar,.prt-mesajlar,.prt-teslimler,.prt-taksitler,.prt-soru-liste,.prt-ara-yorumlar){margin:0;padding:0}
+.prt-gizli{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Üst şerit: panelin üst çubuğu gibi yüzey zeminli, alt çizgili; yatay boşluk içerikle aynı (--sp-6). */
+.prt-ust{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--sp-4);min-height:var(--os-bar-h);padding:10px var(--sp-6);border-bottom:1px solid var(--line);background:var(--surface)}
+.prt-ust-marka{display:grid;gap:2px;flex:none;max-width:220px}
+.prt-ust-marka b{color:var(--ink);font-size:17px;font-weight:var(--fw-bold);line-height:1.2;overflow-wrap:anywhere}
+.prt-ust-marka small{color:var(--muted);font-size:11px;font-weight:var(--fw-medium)}
+/* Logo koyu zemin sürümü (ters logo): şerit açık temada açık, logonun altına panelin lacivert levhası. */
+.prt-ust-logo{display:block;width:auto;height:auto;max-width:min(160px,100%);max-height:32px;object-fit:contain}
+.prt-ust-marka:has(.prt-ust-logo){padding:6px 10px;border-radius:var(--os5-r-kart);background:var(--os-lacivert,#0b1b2e)}
+.prt-ust-marka:has(.prt-ust-logo) small{color:#b8c3d6}
+.prt-ust-marka[data-marka="arvoos"] .prt-ust-logo{max-width:112px}
+.prt-ust-ayrac{flex:none;width:1px;height:34px;background:var(--line)}
+.prt-ust-dosya{flex:1 1 auto;min-width:0;display:grid;gap:4px}
+.prt-ust-dosya h1{margin:0;color:var(--ink);font-size:17px;font-weight:var(--fw-semibold);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prt-ust-dosya h1:focus{outline:0}
+.prt-ust-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;color:var(--muted);font-size:13px}
+.prt-ust-no{color:var(--ink-soft);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.prt-ust-yeni{flex:none}
+/* Geniş ekranda panelin içerik boşluğu büyüyor (panel-ui.css, ≥1600 px: --sp-8); şerit de aynı hizada kalsın. */
+@media (min-width:1600px){.prt-ust{padding-inline:var(--sp-8)}}
+/*
+  Sağ çekmece iş detayındaki genişlikte (operations/[id]/detail.css: en çok
+  760 px). Panelin varsayılanı 520 px; ara sürümün metni ve yazışma o
+  genişlikte kısa satırlara bölünüyordu. Telefonda çekmece tam ekran.
+*/
+@media (min-width:761px){.prt-kok{--sag-cekmece-g:min(760px,calc(100vw - 120px))}}
+
+/* Gövde: .panel-content'in boşluğu; panelde alttaki dock payı burada yok. */
+.os-root .panel-content.prt-govde{display:grid;gap:var(--sp-4);align-content:start;padding-bottom:calc(var(--sp-6) + env(safe-area-inset-bottom))}
+
+.prt-bekl{display:flex;align-items:center;gap:var(--sp-4);padding:12px var(--sp-5);border:1px solid color-mix(in srgb,var(--warning) 45%,var(--line));border-radius:var(--os5-r-kart);background:var(--warning-soft)}
+.prt-bekl h2{display:inline-flex;align-items:center;gap:8px;flex:none;margin:0;color:var(--warning);font-size:15px;font-weight:var(--fw-semibold)}
+.prt-bekl ul{display:flex;flex-wrap:wrap;gap:8px 24px;flex:1;margin:0;padding:0 0 0 var(--sp-4);border-left:1px solid color-mix(in srgb,var(--warning) 35%,transparent);list-style:none}
+.prt-bekl li{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;font-weight:var(--fw-medium)}
+
+/* İki eşit sütun (iş detayının 2×2 ızgarası gibi); telefonda tek. */
+.prt-izgara{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4);align-items:stretch}
+.prt-kart > .prt-kart-dugme{align-self:flex-start;margin-top:auto}
+.prt-sayi{color:var(--muted);font-size:13px;font-weight:var(--fw-medium)}
+
+.prt-plan-ikili{display:grid;grid-template-columns:1fr 1fr;margin:0}
+.prt-plan-ikili > div{display:grid;gap:2px;min-width:0;padding:0 var(--sp-4)}
+.prt-plan-ikili > div:first-child{padding-left:0}
+.prt-plan-ikili > div + div{border-left:1px solid var(--line-soft)}
+.prt-plan-ikili dt{color:var(--muted);font-size:var(--os5-fs-meta)}
+.prt-plan-ikili dd{margin:0;color:var(--ink);font-size:15px;font-weight:var(--fw-semibold);line-height:1.35;overflow-wrap:anywhere}
+
+.prt-asamalar{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.prt-asamalar li{position:relative;display:flex;align-items:center;gap:var(--sp-3);min-height:42px;border-top:1px solid var(--line-soft)}
+.prt-asamalar li:first-child{border-top:0}
+.prt-asama-nokta{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border:2px solid var(--line);border-radius:50%;color:var(--n-0)}
+.prt-asamalar li[data-durum="done"] .prt-asama-nokta{border-color:var(--success);background:var(--success)}
+.prt-asamalar li[data-durum="current"] .prt-asama-nokta{border-color:var(--primary);box-shadow:inset 0 0 0 3px var(--surface);background:var(--primary)}
+.prt-asama-ad{flex:1 1 auto;min-width:0;color:var(--ink);font-size:14px;font-weight:var(--fw-medium)}
+
+.prt-bakiye{display:grid;gap:2px}
+.prt-bakiye strong{color:var(--ink);font-size:26px;font-weight:var(--fw-bold);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.prt-bakiye span{color:var(--muted);font-size:var(--os5-fs-meta)}
+.prt-satirlar{display:flex;flex-direction:column;margin:0}
+.prt-satirlar > div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line-soft);font-size:14px}
+.prt-satirlar dt{color:var(--muted)}
+.prt-satirlar dd{margin:0;color:var(--ink);font-weight:var(--fw-semibold);text-align:right;font-variant-numeric:tabular-nums}
+.prt-satirlar-ozet > div:first-child{border-top:0}
+.prt-odeme-gecikme{color:var(--danger);font-weight:var(--fw-semibold)}
+
+.prt-mesajlar{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.prt-mesajlar li{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--line-soft)}
+.prt-mesajlar li:first-child{border-top:0;padding-top:0}
+.prt-mesajlar small{color:var(--muted);font-size:12px}
+.prt-mesajlar p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+.prt-bos{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.prt-not{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.prt-basari{margin:0;color:var(--success);font-size:13px;font-weight:var(--fw-semibold)}
+.prt-hata{margin:0;color:var(--danger);font-size:13px;font-weight:var(--fw-semibold)}
+.prt-guvenlik{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12px}
+.prt-metin-bag{padding:0;border:0;background:none;color:var(--primary);font:var(--fw-semibold) 13px var(--font-body);cursor:pointer}
+.prt-metin-bag:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
+
+/* Çekmece içerikleri (PanelDrawer gövdesi). */
+.prt-cekmece-icerik,.prt-beklenen{display:flex;flex-direction:column;gap:var(--sp-4)}
+.prt-alt-baslik{margin:var(--sp-2) 0 0;color:var(--ink);font-size:14px;font-weight:var(--fw-semibold)}
+.prt-teslimler,.prt-taksitler{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.prt-teslimler li,.prt-taksitler li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:14px}
+.prt-teslimler li:first-child,.prt-taksitler li:first-child{border-top:0}
+.prt-teslimler b,.prt-taksitler b{color:var(--ink);font-weight:var(--fw-medium)}
+.prt-teslimler time{flex:none;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.prt-teslimler li[data-gecti] b{color:var(--muted)}
+.prt-taksitler li > span:first-child{display:grid;gap:2px;min-width:0}
+.prt-taksitler small{color:var(--muted);font-size:12.5px}
+.prt-taksit-tutar{display:flex;align-items:center;gap:8px;flex:none;color:var(--ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.prt-bilgi{margin:0;padding:10px 12px;border-radius:var(--os5-r-kart);background:var(--info-soft);color:var(--ink-soft);font-size:13px;line-height:1.5}
+.prt-beklenen-oge{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--warning) 40%,var(--line));border-radius:var(--os5-r-kart);background:var(--warning-soft)}
+.prt-beklenen-oge > div{display:grid;gap:2px;flex:1 1 220px;min-width:0}
+.prt-beklenen-oge b{color:var(--ink);font-size:15px}
+.prt-beklenen-oge span{color:var(--ink-soft);font-size:14px}
+/* Çekmecede ara sürüm tek sütun; açıklama çekmece başlığında yazıyor. */
+.panel-drawer .prt-ara{grid-template-columns:minmax(0,1fr)}
+.panel-drawer .prt-ara-yan{position:static}
+.panel-drawer .prt-ara-belge-kart > .prt-not{display:none}
+.prt-ara .opd-kart5-bas span{margin-left:auto;color:var(--muted);font-size:var(--os5-fs-meta)}
+.prt-ara .panel-card{box-shadow:none}
+
+/* ---------- Sorular (portal-sorular.tsx) ---------- */
+.prt-sorular{display:flex;flex-direction:column;gap:12px}
+.prt-soru-liste{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.prt-soru{padding:14px;border:1px solid var(--line);border-radius:var(--os5-r-kart);background:var(--surface)}
+.prt-soru[data-durum="belli_degil"]{border-style:dashed;border-color:color-mix(in srgb,var(--warning) 55%,var(--line))}
+.prt-soru-form{display:grid;gap:10px}
+.prt-soru-metin{margin:0;color:var(--ink);font-size:15px;font-weight:var(--fw-semibold);line-height:1.35}
+.prt-soru-durum{margin:0;color:var(--warning);font-size:13px;font-weight:var(--fw-medium)}
+.prt-secenekler{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+.prt-secenek{display:inline-flex;align-items:center;gap:8px;min-height:var(--os5-kontrol-h,40px);padding:0 12px;border:1px solid var(--line);border-radius:var(--os5-kontrol-r,6px);background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer}
+.prt-secenek:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+.prt-secenek[data-secili]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.prt-secenek input{accent-color:var(--primary)}
+.prt-alan{display:grid;gap:4px}
+.prt-girdi{width:100%}
+.prt-soru-eylem{display:flex;flex-wrap:wrap;gap:8px}
+.prt-yanitlanan{border-top:1px solid var(--line-soft);padding-top:10px}
+.prt-yanitlanan summary{color:var(--ink-soft);font-size:14px;font-weight:var(--fw-medium);cursor:pointer}
+.prt-yanitlanan ul{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.prt-yanitlanan li{display:grid;gap:2px;font-size:14px}
+.prt-yanitlanan li span{color:var(--muted)}
+.prt-yanitlanan li b{color:var(--ink);font-weight:var(--fw-medium)}
+.prt-yanitlanan li small{color:var(--dim);font-size:12px}
+
+/* ---------- Telefon (≤760 px): panelin telefon boşluğu, tek sütun; çekmeceler tam ekran (panel-drawer.css). ---------- */
+@media (max-width:760px){
+  .prt-ust{flex-wrap:wrap;gap:10px 12px;padding:10px var(--sp-3) 12px}
+  .prt-ust-ayrac{display:none}
+  .prt-ust-marka{flex:1 1 auto}
+  .prt-ust-dosya{order:3;flex-basis:100%}
+  .prt-ust-dosya h1{white-space:normal}
+  .os-root .panel-content.prt-govde{gap:var(--sp-3);padding-bottom:calc(var(--sp-5) + env(safe-area-inset-bottom))}
+  .prt-izgara{grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}
+  .prt-bekl{flex-direction:column;align-items:stretch;gap:10px;padding:12px var(--sp-4)}
+  .prt-bekl ul{flex-direction:column;padding:0;border-left:0}
+  .prt-bekl li{justify-content:space-between}
+  .prt-satirlar > div{flex-direction:column;gap:2px}
+  .prt-satirlar dd{text-align:left}
+  .prt-kart > .prt-kart-dugme{align-self:stretch}
+  .prt-plan-ikili > div{padding:0 10px}
+  .prt-soru-eylem > *{flex:1 1 auto}
+}

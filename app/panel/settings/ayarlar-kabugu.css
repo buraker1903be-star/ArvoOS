@@ -1,0 +1,63 @@
+/*
+  AYARLAR YÖNETİM MERKEZİ (12.12.2026, onaylı yerleşim görseli).
+  Başlık + arama üstte; solda dokuz başlıklı menü kartı, sağda açık ekran.
+  İçerik SAYFAYLA kayar: eski ayar panelinin iç kaydırması (settings.css →
+  .ayar-panel) kabukta kapatıldı — menü yapışkan kaldığı için uzun bir
+  formda gezinme kaybolmuyor, iki ayrı kaydırma da olmuyor.
+*/
+.ayar-merkez{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
+/* Başlık solda menüyle, arama sağda içerik sütununun sağ kenarıyla hizalı; aynı satırda dikey ortalı. */
+.ayar-merkez-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.ayar-merkez-baslik h1{margin:0;color:var(--ink);font-size:24px;font-weight:700;letter-spacing:-.01em}
+.ayar-merkez-baslik p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+
+/*
+  ARAMA (17.12.2026): kutu panelin ortak AramaKutusu'su (components/ui);
+  burada yalnızca genişlik ve sonuç listesi. Sonuçlar ayar başlığı altında
+  gruplu. Eskiden .ayar-arama kendi çerçevesini çiziyordu ve panelin genel
+  girdi kuralı içteki kutuya ikinci bir çerçeve ekliyordu (iç içe iki kutu).
+*/
+.ayar-arama{position:relative;flex:0 1 420px;min-width:260px}
+.ayar-arama-sonuc{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;display:flex;flex-direction:column;gap:2px;margin:0;padding:6px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-md,0 12px 32px rgb(0 0 0/.14));max-height:min(60vh,440px);overflow:auto}
+.ayar-arama-grup{display:flex;flex-direction:column}
+.ayar-arama-grup+.ayar-arama-grup{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.ayar-arama-grup-ad{padding:6px 10px 4px;color:var(--muted);font-size:12px;font-weight:600}
+.ayar-arama-oge{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:var(--r-md);color:var(--ink);font-size:13.5px;font-weight:500;cursor:pointer}
+.ayar-arama-oge.is-active{background:var(--accent-soft);color:var(--accent-strong)}
+.ayar-arama-bos{padding:10px;color:var(--muted);font-size:13px}
+
+.ayar-merkez-govde{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.ayar-merkez-menu{position:sticky;top:var(--sp-2);display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-xs)}
+.ayar-merkez-menu a{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:var(--r-md);color:var(--ink);font-size:13.5px;font-weight:500;text-decoration:none}
+.ayar-merkez-menu a svg{flex:none;color:var(--muted)}
+.ayar-merkez-menu a:hover{background:var(--surface-2)}
+.ayar-merkez-menu a.is-active{background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
+.ayar-merkez-menu a.is-active svg{color:var(--accent-strong)}
+.ayar-merkez-menu a:focus-visible{outline:none;box-shadow:var(--shadow-glow)}
+
+.ayar-merkez-icerik{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.ayar-alt-sekmeler{display:flex;gap:4px;padding:0 0 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.ayar-alt-sekmeler::-webkit-scrollbar{display:none}
+.ayar-alt-sekmeler a{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);font-size:13.5px;font-weight:500;text-decoration:none;white-space:nowrap}
+.ayar-alt-sekmeler a:hover{color:var(--ink)}
+.ayar-alt-sekmeler a.is-active{border-bottom-color:var(--accent);color:var(--accent-strong);font-weight:600}
+
+/* Eski ayar düzeni kabuğun içinde: başlık kabukta, iç kaydırma kapalı, iç ray yatay şerit. */
+.ayar-merkez .ayar-duzen{gap:var(--sp-3)}
+.ayar-merkez .ayar-govde{grid-template-columns:minmax(0,1fr)}
+.ayar-merkez .ayar-panel{max-height:none;min-height:0;overflow:visible;padding-right:0;scrollbar-gutter:auto}
+.os-root .ayar-merkez .ayar-ray{flex-direction:row;align-items:center;flex-wrap:nowrap;overflow-x:auto;position:static}
+.os-root .ayar-merkez .ayar-ray a{width:auto}
+
+@media (max-width:900px){
+  .ayar-merkez-govde{grid-template-columns:minmax(0,1fr)}
+  .ayar-merkez-menu{position:static;flex-direction:row;padding:4px;overflow-x:auto;scrollbar-width:none}
+  .ayar-merkez-menu::-webkit-scrollbar{display:none}
+  .ayar-merkez-menu a{flex:none;min-height:36px;white-space:nowrap}
+  .ayar-arama{flex:1 1 100%;min-width:0}
+}
+@media (prefers-reduced-motion:no-preference){
+  .ayar-merkez-menu a,.ayar-alt-sekmeler a{transition:background-color .15s,color .15s}
+}
+.ayar-salt-okunur{display:flex;justify-content:flex-end}
+.ayar-aciklama{margin:0;color:var(--muted);font-size:13.5px}

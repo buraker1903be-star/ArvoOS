@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { goreliYonlendirme } from "@/lib/goreli-yonlendirme";
 
 /*
   Raporlar, Finans modülünün sekmesi oldu (/panel/finance/raporlar).
@@ -23,5 +24,6 @@ export function GET(request: NextRequest) {
     const deger = gelen.get(ad);
     if (deger) hedef.searchParams.set(ad, deger);
   }
-  return NextResponse.redirect(hedef, 307);
+  // Eskiden NextResponse.redirect(hedef) mutlak adres yazıyordu; önizlemede localhost:<port>'a gidip oturumu düşürüyordu (lib/goreli-yonlendirme).
+  return goreliYonlendirme(hedef);
 }

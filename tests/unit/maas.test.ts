@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ayinIzinleri, ayinSonu, eksikGun, hakedisNeti, kadroluMu, odenecekTutar } from "@/lib/maas";
+import { ayinIzinleri, ayinSonu, eksikGun, hakedisNeti, kadroluMu, maasDurumu, odenecekTutar } from "@/lib/maas";
 
 test("ödenecek: müşavir neti varsa o, yoksa anlaşılan; ek ödeme eklenir, avans ve kesinti düşer", () => {
   const s = { anlasilan_net: 3000000, resmi_net: null, ek_odeme: 0, avans: 0, kesinti: 0 };
@@ -27,4 +27,15 @@ test("izin günleri ay sınırında kesilir, yalnızca onaylılar, türe göre t
 test("hakediş neti ve kadrolu ayrımı", () => {
   assert.equal(hakedisNeti({ tutar: 1000000, stopaj: 200000 }), 800000);
   assert.ok(kadroluMu("full_time") && kadroluMu("intern") && !kadroluMu("contractor"));
+});
+
+test("maaş durumu: girilmedi / ödeme bekliyor / ödendi", () => {
+  const bos = { anlasilan_net: null, resmi_net: null, ek_odeme: 0, avans: 0, kesinti: 0, odendi_on: null };
+  assert.equal(maasDurumu(null), "girilmedi");
+  // Yalnızca avans girilmiş satırın tutarı hesaplanamaz: "Ödeme bekliyor ₺0" değil, girilmedi.
+  assert.equal(maasDurumu({ ...bos, avans: 50000 }), "girilmedi");
+  assert.equal(maasDurumu({ ...bos, anlasilan_net: 3000000 }), "bekliyor");
+  // Kesinti maaşı aşsa da tutar 0 olarak hesaplanır: girilmiş sayılır.
+  assert.equal(maasDurumu({ ...bos, anlasilan_net: 100000, kesinti: 200000 }), "bekliyor");
+  assert.equal(maasDurumu({ ...bos, anlasilan_net: 3000000, odendi_on: "2026-12-05" }), "odendi");
 });

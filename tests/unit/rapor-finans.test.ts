@@ -180,16 +180,20 @@ describe("finans Excel sayfaları", () => {
   const sayfalar = finansSayfalari({ model, donemEtiket: "Bu ay" });
   const oku = (ad: string) => sayfalar[0].satirlar.find((r) => String(r[0]) === ad)?.[1];
 
-  it("beş sekme üretir", () => {
-    assert.deepEqual(sayfalar.map((s) => s.ad), [
+  /* 08.12.2026: altıncı sekme Aylık/Yıllık karşılaştırma; mevcut beşinin sırası aynı kaldı. */
+  it("beş sekme + sonda karşılaştırma üretir", () => {
+    const adlar = sayfalar.map((s) => s.ad);
+    assert.deepEqual(adlar.slice(0, 5), [
       "Özet", "Aylara göre", "Gelir kategorileri", "Gider kategorileri", "İş maliyeti kategorileri",
     ]);
+    assert.equal(adlar.length, 6);
+    assert.match(adlar[5], /^(Aylık|Yıllık) /);
   });
 
   it("tutarı liraya, marjı orana çevirir", () => {
-    assert.deepEqual(oku("Gelir (muhasebesel, ödenmiş)"), { deger: 5000, bicim: "para" });
-    assert.deepEqual(oku("Net sonuç"), { deger: 3000, bicim: "para" });
-    assert.deepEqual(oku("Net marj"), { deger: 0.6, bicim: "yuzde" });
+    assert.deepEqual(oku("Dönem geliri (ödenmiş gelir kaydı, ödeme günü)"), { deger: 5000, bicim: "para" });
+    assert.deepEqual(oku("Dönem net sonucu (gelir − dönem gideri)"), { deger: 3000, bicim: "para" });
+    assert.deepEqual(oku("Net marj (net sonuç ÷ dönem geliri)"), { deger: 0.6, bicim: "yuzde" });
   });
 
   it("aylık sayfada net kolonu gelir eksi çıkışlar", () => {
@@ -199,7 +203,7 @@ describe("finans Excel sayfaları", () => {
 
   it("gelir yoksa marj hücresi boş", () => {
     const bos = finansSayfalari({ model: calistir({}), donemEtiket: "Bu ay" });
-    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Net marj");
+    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Net marj (net sonuç ÷ dönem geliri)");
     assert.deepEqual(satir?.[1], { deger: null, bicim: "yuzde" });
   });
 
@@ -281,10 +285,11 @@ describe("gelir defteri boşken tahsilat referansı", () => {
     assert.equal(m.gelirDefteriBos, false);
   });
 
+  /* 10.12.2026: "Dönemde kasaya giren (referans)" ile "Fiilî tahsilat" aynı rakamı iki satırda yazıyordu; tek satır kaldı, adı kapsamı söylüyor. */
   it("Excel özetinde referans satırı adıyla duruyor", () => {
     const m = calistirKasa({ kasa: [kasa({ amount: 700_000 })] });
     const satir = finansSayfalari({ model: m, donemEtiket: "Bu ay" })[0]
-      .satirlar.find((r) => String(r[0]).startsWith("Dönemde kasaya giren"));
+      .satirlar.find((r) => String(r[0]).startsWith("Net tahsilat (brüt"));
     assert.ok(satir, "referans satırı yok");
     assert.ok(String(satir?.[0]).includes("gelir değil"), "başlık gelir olmadığını söylemeli");
     assert.deepEqual(satir?.[1], { deger: 7000, bicim: "para" });
@@ -319,5 +324,45 @@ describe("ödendi işaretlenmemiş planlı gelir", () => {
     const m = calistir({ hareketler: [hareket({ amount: 500_000 })] });
     assert.equal(m.planliGelir.adet, 0);
     assert.equal(m.gelirDefteriBos, false);
+  });
+});
+
+describe("RPR-04 kompakt düzen (10.12.2026)", () => {
+  it("vadesi geçmiş payının paydası ödenmemiş planlı giderin tamamı; dönemde vadesi gelen ile çift sayılmaz", () => {
+    /* Ekim 5'te vadesi geçmiş kira hem "dönemde vadesi gelen" hem "vadesi geçmiş"; eskiden kart ikisini toplayıp payda yapıyordu. */
+    const m = calistir({ hareketler: [
+      hareket({ transaction_type: "expense", status: "planned", due_date: "2026-10-05", paid_at: null, amount: 450_000 }),
+      hareket({ transaction_type: "expense", status: "planned", due_date: "2026-09-12", paid_at: null, amount: 127_500 }),
+      hareket({ transaction_type: "expense", status: "planned", due_date: "2026-10-28", paid_at: null, amount: 200_000 }),
+      hareket({ transaction_type: "expense", status: "planned", due_date: "2027-01-05", paid_at: null, amount: 100_000 }),
+      hareket({ transaction_type: "expense", status: "planned", due_date: "2026-08-01", paid_at: null, amount: 999_000, category: "Hizmet maliyeti" }),
+      hareket({ transaction_type: "expense", status: "canceled", due_date: "2026-08-01", paid_at: null, amount: 999_000 }),
+      hareket({ transaction_type: "income", status: "planned", due_date: "2026-08-01", paid_at: null, amount: 999_000 }),
+    ] });
+    assert.deepEqual(m.gecikenGider, { tutar: 577_500, adet: 2 });
+    assert.deepEqual(m.bekleyenGider, { tutar: 650_000, adet: 2 });
+    assert.deepEqual(m.acikPlanliGider, { tutar: 877_500, adet: 4 });
+    const s = finansSayfalari({ model: m, donemEtiket: "Bu ay" })[0].satirlar;
+    const pay = s.find((r) => String(r[0]).startsWith("Vadesi geçmiş payı"))?.[1] as { deger: number };
+    assert.ok(Math.abs(pay.deger - 577_500 / 877_500) < 1e-9);
+  });
+
+  it("Yıllık görünümde seri bitiş yılının Ocak–Aralık on iki ayı; Aylık'ta bitiş ayından geriye altı ay", () => {
+    const yillik = finansModeli({ donem: EKIM, bugun: BUGUN, hareketler: [hareket({ paid_at: "2026-02-10T09:00:00Z" })], maliyetler: [], gorunum: "yillik" });
+    assert.deepEqual([yillik.aylik.length, yillik.aylik[0].ay, yillik.aylik[11].ay], [12, "2026-01", "2026-12"]);
+    assert.equal(yillik.aylik.find((a) => a.ay === "2026-02")?.gelir, 100_000);
+    const aylik = finansModeli({ donem: EKIM, bugun: BUGUN, hareketler: [], maliyetler: [], gorunum: "aylik" });
+    assert.deepEqual([aylik.aylik.length, aylik.aylik[0].ay, aylik.aylik[5].ay], [6, "2026-05", "2026-10"]);
+  });
+
+  it("dönem gideri = genel gider + ödenmiş iş maliyeti; gerçekleşen iş maliyeti ödenmemişi de sayar ama toplama girmez", () => {
+    const m = calistir({
+      hareketler: [hareket({ transaction_type: "expense", amount: 120_000 })],
+      maliyetler: [maliyet({ amount: 80_000 }), maliyet({ amount: 30_000, status: "planned" })],
+    });
+    assert.equal(m.toplamCikis, 200_000);
+    assert.equal(m.isMaliyeti, 80_000);
+    assert.equal(m.isMaliyetiGerceklesen, 110_000);
+    assert.equal(m.netSonuc, -200_000);
   });
 });

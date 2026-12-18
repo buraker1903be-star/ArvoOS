@@ -1,0 +1,284 @@
+/*
+  YÖNETİCİ KOKPİTİ (RPR-00) · 10.12.2026 yeniden tasarımı (kokpit-raporu.tsx).
+
+  Hedef: 1440×900'de başlık, dönem satırı, dört gösterge ve iki analiz
+  paneli kaydırmadan görünsün. Ölçüler Finans'ın kompakt özet kartıyla
+  (fn-sayi, finans.css) ve panel kartıyla aynı dil: 8px köşe
+  (--os5-r-kart), ince kenarlık, gölgesiz; renkler yalnızca token ve
+  .rpt-tonlar tonlarından (--tone-fg / --tone-bg), koyu tema kendiliğinden.
+*/
+
+.rpk{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+/* ── Dört ana gösterge ─────────────────────────────────────── */
+.rpk-gostergeler{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rpk-gosterge{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-gosterge header{display:flex;align-items:center;gap:8px;min-width:0}
+.rpk-gosterge h2{margin:0;color:var(--ink-soft);font-size:var(--os5-fs-meta,13px);font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-gosterge-ikon{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:6px;background:var(--tone-bg,var(--surface-2));color:var(--tone-fg,var(--muted))}
+.rpk-tutar{margin-top:6px;color:var(--ink);font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-gosterge[data-tone="danger"] .rpk-tutar{color:var(--danger)}
+.rpk-gosterge p{margin:0;color:var(--muted);font-size:12px;line-height:1.35}
+.rpk-gosterge .rpk-marj{color:var(--ink-soft);font-size:12.5px}
+.rpk-gosterge .rpk-marj b{color:var(--tone-fg,var(--muted));font-variant-numeric:tabular-nums}
+.rpk-gosterge .rpk-doviz-not{margin-top:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+/* ── İki analiz paneli ─────────────────────────────────────── */
+.rpk-analiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.rpk-panel{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-panel-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rpk-panel-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600;line-height:1.3}
+.rpk-panel-bas p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.rpk-panel-ozet{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.rpk-panel-ozet b{color:var(--ink);font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.rpk-panel-ozet[data-tone] b{color:var(--tone-fg,var(--muted))}
+.rpk-panel-ozet span{color:var(--muted);font-size:11.5px}
+.rpk-panel-not{margin:auto 0 0;padding-top:8px;border-top:1px solid var(--line-soft,var(--line));color:var(--muted);font-size:12px;line-height:1.45}
+.rpk-panel-not b{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+/* Huni: ad | çubuk | adet | geçiş oranı */
+.rpk-huni{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.rpk-huni li{display:grid;grid-template-columns:118px minmax(0,1fr) 40px 92px;align-items:center;gap:10px;min-height:28px}
+.rpk-huni-ad{color:var(--ink-soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-huni-iz{position:relative;height:18px;border-radius:4px;background:var(--surface-2)}
+/* Çubuk rengi bilgi tonundan: marka laciverti koyu temada zeminle birleşiyordu. */
+.rpk-huni-iz i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--info)}
+.rpk-huni li:last-child .rpk-huni-iz i{background:var(--success)}
+.rpk-huni-adet{color:var(--ink);font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rpk-huni-gecis{color:var(--ink-soft);font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-huni-gecis small{color:var(--muted);font-weight:400;font-size:11.5px}
+.rpk-huni li.is-zayif .rpk-huni-gecis,.rpk-huni li.is-zayif .rpk-huni-gecis small{color:var(--warning)}
+
+/* Şelale: ad | iz (sıfır çizgili) | tutar */
+.rpk-selale{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.rpk-selale li{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;align-items:center;gap:10px;min-height:34px}
+.rpk-selale li.is-toplam{margin-top:2px;padding-top:6px;border-top:1px dashed var(--line)}
+.rpk-selale-ad{color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.rpk-selale li.is-toplam .rpk-selale-ad{color:var(--ink);font-weight:600}
+.rpk-selale-iz{position:relative;height:22px;border-radius:4px;background:var(--surface-2)}
+.rpk-selale-iz::before{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--sifir,0%);width:1px;background:var(--dim,var(--line))}
+.rpk-selale-iz i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--tone-fg,var(--muted))}
+.rpk-tutar-kucuk{color:var(--ink);font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpk-selale li[data-tone="warning"] .rpk-tutar-kucuk{color:var(--ink-soft);font-weight:600}
+.rpk-selale li[data-tone="danger"] .rpk-tutar-kucuk{color:var(--danger)}
+.rpk-selale li[data-tone="success"].is-toplam .rpk-tutar-kucuk{color:var(--success)}
+
+/* ── Bölüm başlığı (dikkat, döviz) ─────────────────────────── */
+.rpk-bolum-bas{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rpk-bolum-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.rpk-bolum-bas span{color:var(--muted);font-size:12px}
+
+/* ── Dikkat gerektiren kayıtlar ────────────────────────────── */
+.rpk-dikkat,.rpk-doviz{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);background:var(--surface)}
+.rpk-dikkat-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rpk-dikkat-sutun{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rpk-dikkat-sutun header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line-soft,var(--line))}
+.rpk-dikkat-sutun h3{margin:0;color:var(--ink-soft);font-size:13px;font-weight:600}
+.rpk-dikkat-sayi{min-width:22px;padding:1px 7px;border-radius:var(--os5-r-etiket,6px);background:var(--tone-bg,var(--surface-2));color:var(--tone-fg,var(--muted));font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.rpk-dikkat-sutun ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.rpk-dikkat-kayit{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:6px 8px;margin:0 -8px;border-radius:6px;color:inherit;text-decoration:none}
+.rpk-dikkat-kayit:hover{background:var(--surface-2)}
+.rpk-dikkat-kayit:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.rpk-dikkat-ad,.rpk-dikkat-tutar{display:flex;flex-direction:column;min-width:0}
+.rpk-dikkat-tutar{align-items:flex-end;flex:none}
+.rpk-dikkat-ad b,.rpk-dikkat-tutar b{color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-dikkat-tutar b{font-variant-numeric:tabular-nums}
+.rpk-dikkat-ad small,.rpk-dikkat-tutar small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpk-dikkat-bos{margin:0;padding:6px 0;color:var(--muted);font-size:12.5px}
+.rpk-dikkat-tumu{align-self:flex-start;color:var(--primary-ink,var(--primary));font-size:12.5px;font-weight:600;text-decoration:none}
+.rpk-dikkat-tumu:hover{text-decoration:underline}
+.rpk-dikkat-tumu:focus-visible{outline:none;box-shadow:var(--os5-odak-halka);border-radius:4px}
+
+/* ── Döviz kırılımı ────────────────────────────────────────── */
+.rpk-tablo-kap{overflow-x:auto}
+.rpk-tablo{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rpk-tablo th,.rpk-tablo td{padding:7px 10px;border-bottom:1px solid var(--line-soft,var(--line));text-align:left;white-space:nowrap}
+.rpk-tablo thead th{color:var(--muted);font-size:12px;font-weight:600}
+.rpk-tablo tbody th{color:var(--ink);font-weight:600}
+.rpk-tablo td{color:var(--ink)}
+.rpk-tablo td small{color:var(--muted);font-size:11.5px}
+.rpk-tablo td[data-tone="danger"]{color:var(--danger)}
+.rpk-tablo tr:last-child > *{border-bottom:0}
+.rpk-tablo .rpk-sag{text-align:right}
+
+/* ── Satış Analitiği (RPR-01) aynı kartları ve paneli kullanır ──
+   Aylık grafik tek panelde, tutar çubuğun üstünde, ay adı yılıyla;
+   kırılım tabloları altında yan yana ve aynı boyda. Eski rapor-blok
+   (20px köşe, gölge) burada kokpit kartının diline iner. */
+.rpk .rapor-blok{gap:10px;padding:14px 16px;border-radius:var(--os5-r-kart,8px);box-shadow:none}
+.rpk .rapor-blok-bas h3{font-size:15px;font-weight:600}
+/* Kayıt dökümü kart kenarına kadar uzanır ama TAŞMAZ: ortak tablonun
+   -20px payı 20px dolgulu kart içindi; burada dolgu 16/14 ve tablo kartın
+   dışına 3–5 px taşıyordu (Satış Analitiği, En büyük satışlar). */
+.rpk .rapor-blok .rapor-dokum{margin:0 -16px -14px}
+.rps-ikili{align-items:stretch;gap:12px}
+/* Başlık ve alt yazı alt alta: yan yanayken uzun alt yazı ikinci satıra
+   iniyor ve iki tablonun başlık satırı farklı yükseklikte kalıyordu. */
+.rps-ikili .rapor-blok-bas{flex-direction:column;align-items:flex-start;gap:2px}
+.rps-aylik{min-height:0;gap:12px}
+.rps-aylik .rapor-aylik-cubuk{height:110px}
+/* Çubuk bilgi tonunda (kokpit hunisiyle aynı): marka laciverti koyu temada zeminle birleşiyordu; içinde bulunulan ay tam ton. */
+.rps-aylik .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--info) 55%,transparent)}
+.rps-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--info)}
+.rps-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.rps-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rps-aylik-tutar{color:var(--ink);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+@media (max-width:1100px){
+  .rpk-gostergeler{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rpk-analiz{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .rpk-gostergeler{grid-template-columns:minmax(0,1fr)}
+  .rpk-huni li{grid-template-columns:96px minmax(0,1fr) 32px 70px;gap:6px}
+  .rpk-selale li{grid-template-columns:110px minmax(0,1fr) 92px;gap:6px}
+}
+
+/*
+  BASKI / PDF. Künye kâğıdın başlığı (kurum, rapor kodu, dönem, alındığı
+  an); ekrandaki dönem hapı ve kontroller basılmaz. Gösterge ve paneller
+  ekrandaki dizilişle (4 + 2), kayıt bağlantıları düz metin.
+*/
+@media print{
+  .rpk{gap:10px}
+  .rpk-gostergeler{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .rpk-analiz{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rpk-gosterge,.rpk-panel,.rpk-dikkat,.rpk-doviz{padding:10px 12px;break-inside:avoid}
+  .rpk-tutar{font-size:19px}
+  .rpk-huni li{grid-template-columns:96px minmax(0,1fr) 30px 70px;gap:6px}
+  .rpk-selale li{grid-template-columns:118px minmax(0,1fr) 92px;gap:6px}
+  .rpk-dikkat-izgara{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rpk-dikkat-tumu{display:none}
+  .rpk-dikkat-kayit{padding:3px 0;margin:0}
+}
+
+/* ── CRM ve Müşteri Analitiği (RPR-02) · 10.12.2026 ───────── */
+/* Kapsam etiketi: dönem seçiminden bağımsız bölümler (Tüm zamanlar, Bugünkü durum) ve para birimi. */
+.rpk-kapsam{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink-soft);font-size:11.5px;font-weight:600;vertical-align:2px}
+.rpk-bolum-bas h2 .rpk-kapsam,.rpk-panel-bas h2 .rpk-kapsam{margin-left:6px}
+.rpc-deger .rpk-panel-bas h2{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+.rpc-kaynak th:first-child{width:55%;white-space:normal}
+.rpc-aylik{min-height:0;gap:12px}
+.rpc-aylik .rapor-aylik-cubuk{height:110px}
+.rpc-aylik .rapor-aylik-sutun b{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.rpc-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+/* Talep ve kazanım çubukları açıklamayla aynı iki ton: bilgi ve başarı. */
+.rpc-aylik .rapor-aylik-cubuk.is-ikili i.is-gelir,.rpc-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-gelir{background:var(--info)}
+.rpc-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis,.rpc-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-cikis{background:var(--success)}
+.rpc-legend .is-talep{background:var(--info)}
+.rpc-legend .is-kazanim{background:var(--success)}
+/* "Teklif aşamasında" kokpitin 118px ad sütununa sığmıyor; baskıda "Teklif aşama…" diye kesiliyordu. */
+.rpc-huni li{grid-template-columns:136px minmax(0,1fr) 40px 92px}
+
+/* ── Tahsilat ve Alacak (RPR-03) · 10.12.2026 ───────── */
+/* Takvim geniş, kırılım dar: 12 ay okunaklı sığsın (1440'ta sütun ~70 px). */
+.rpt-tahsilat-analiz{grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr)}
+.rpt-takvim-aylik{min-height:0;gap:4px}
+.rpt-takvim-aylik .rapor-aylik-cubuk{height:104px}
+.rpt-takvim-aylik .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--warning,#b7791f) 55%,transparent)}
+.rpt-takvim-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--warning,#b7791f)}
+.rpt-takvim-aylik.is-gerceklesen .rapor-aylik-cubuk{height:80px}
+.rpt-takvim-aylik.is-gerceklesen .rapor-aylik-cubuk i{background:color-mix(in srgb,var(--success,#2f855a) 55%,transparent)}
+.rpt-takvim-aylik.is-gerceklesen .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i{background:var(--success,#2f855a)}
+.rpt-takvim-aylik .rapor-aylik-sutun b{font-size:11.5px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.rpt-takvim-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rpt-takvim-aylik .rapor-aylik-sutun small{white-space:nowrap}
+.rpt-takvim-tutar{color:var(--ink);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Takvim dışı satırlar (vadesi geçmiş, vadesiz, ufkun ötesi): aylara karışmaz. */
+.rpt-takvim-disi{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:8px 0 0;border-top:1px solid var(--line-soft,var(--line));list-style:none;font-size:12.5px}
+.rpt-takvim-disi li{display:flex;align-items:baseline;gap:6px;color:var(--ink-soft)}
+.rpt-takvim-disi li b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rpt-takvim-disi li[data-tone="danger"] b{color:var(--danger)}
+.rpt-takvim-disi li[data-tone="warning"] b{color:var(--warning,#b7791f)}
+.rpt-takvim-disi small{color:var(--muted);font-size:11.5px}
+.rpt-kirilim th{white-space:normal}
+.rpt-kirilim th small{margin-left:4px;color:var(--muted);font-size:11.5px;font-weight:400}
+.rpt-kirilim .rpt-kirilim-alt th{padding-left:22px;color:var(--ink-soft);font-weight:400}
+.rpt-kirilim .rpt-kirilim-alt > *{padding-top:4px;padding-bottom:4px;font-size:12.5px}
+.rpt-kirilim .rpt-kirilim-toplam > *{border-top:1px solid var(--line);font-weight:700}
+@media (max-width:1100px){ .rpt-tahsilat-analiz{grid-template-columns:minmax(0,1fr)} }
+@media print{ .rpt-tahsilat-analiz{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)} }
+
+/* ── Finansal Performans (RPR-04) · 10.12.2026 ───────── */
+.rpf-kapsam{color:var(--ink);font-weight:600}
+.rpf-aylik{min-height:0;gap:10px}
+.rpf-aylik .rapor-aylik-cubuk{height:104px}
+.rpf-aylik .rapor-aylik-sutun b{font-size:12px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.rpf-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rpf-aylik .rapor-aylik-sutun small{white-space:nowrap}
+/* Gelir ve dönem gideri açıklamayla aynı iki ton. */
+.rpf-aylik .rapor-aylik-cubuk.is-ikili i.is-gelir{background:var(--success,#2f855a)}
+.rpf-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis{background:var(--warning,#b7791f)}
+.rpf-legend .is-gelir{background:var(--success,#2f855a)}
+.rpf-legend .is-cikis{background:var(--warning,#b7791f)}
+.rpf-aylik-net{color:var(--ink-soft);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpf-aylik-net[data-tone="success"]{color:var(--success,#2f855a)}
+.rpf-aylik-net[data-tone="danger"]{color:var(--danger,#c53030)}
+.rpf-ayri th small,.rpf-planli th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
+.rpf-ayri td:last-child{color:var(--ink-soft);white-space:nowrap}
+.rpf-planli td[data-tone="danger"]{color:var(--danger,#c53030);font-weight:600}
+.rpf-planli td[data-tone="warning"]{color:var(--warning,#b7791f);font-weight:600}
+.rpf-uclu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.rpf-uclu{grid-template-columns:minmax(0,1fr)}}
+
+/* ── Personel Performansı (RPR-05) · 10.12.2026 ───────── */
+.rpp-aylik{min-height:0;gap:10px}
+.rpp-aylik .rapor-aylik-cubuk{height:104px}
+.rpp-aylik .rapor-aylik-sutun b{font-size:12px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.rpp-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rpp-aylik .rapor-aylik-sutun small{white-space:nowrap}
+/* Kazanım ve tamamlanan iş açıklamayla aynı iki ton: başarı ve bilgi. */
+.rpp-aylik .rapor-aylik-cubuk.is-ikili i.is-gelir,.rpp-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-gelir{background:var(--success,#2f855a)}
+.rpp-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis,.rpp-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-cikis{background:var(--info,#2b6cb0)}
+.rpp-legend .is-kazanim{background:var(--success,#2f855a)}
+.rpp-legend .is-tamam{background:var(--info,#2b6cb0)}
+.rpp-adet{color:var(--ink-soft);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpp-tarih th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
+.rpp-tarih td:last-child{color:var(--ink-soft);white-space:nowrap}
+.rpp-tablo thead th small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+
+/* ── Operasyon ve İş Akışı (RPR-06) · 10.12.2026 ───────── */
+.rpo-aylik{min-height:0;gap:10px}
+.rpo-aylik .rapor-aylik-cubuk{height:104px}
+.rpo-aylik .rapor-aylik-sutun b{font-size:12px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.rpo-aylik .rapor-aylik-sutun.is-current b{color:var(--ink)}
+.rpo-aylik .rapor-aylik-sutun small{white-space:nowrap}
+/* Açılan ve tamamlanan açıklamayla aynı iki ton: bilgi ve başarı (kırmızı yok: ikisi de dikkat gerektirmiyor). */
+.rpo-aylik .rapor-aylik-cubuk.is-ikili i.is-gelir,.rpo-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-gelir{background:var(--info,#2b6cb0)}
+.rpo-aylik .rapor-aylik-cubuk.is-ikili i.is-cikis,.rpo-aylik .rapor-aylik-sutun.is-current .rapor-aylik-cubuk i.is-cikis{background:var(--success,#2f855a)}
+.rpo-legend .is-acilan{background:var(--info,#2b6cb0)}
+.rpo-legend .is-tamam{background:var(--success,#2f855a)}
+.rpo-adet{color:var(--ink-soft);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Dağılım satırı: ad · adet · pay, altında ince çubuk. Ton yalnız dikkat gerektirende (acil = tehlike, yüksek/beklemede = uyarı). */
+.rpo-dagilim{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.rpo-dagilim li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;font-size:13px}
+.rpo-dagilim li b{min-width:0;color:var(--ink);font-weight:600}
+.rpo-dagilim li span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rpo-dagilim li i{grid-column:1 / -1;display:block;height:6px;border-radius:999px;background:var(--surface-2)}
+.rpo-dagilim li i::before{content:"";display:block;width:var(--w,0%);height:100%;border-radius:inherit;background:var(--ink-soft,#5f6b7a);opacity:.55}
+.rpo-dagilim li[data-tone="success"] i::before{background:var(--success,#2f855a);opacity:1}
+.rpo-dagilim li[data-tone="warning"] i::before{background:var(--warning,#b7791f);opacity:1}
+.rpo-dagilim li[data-tone="danger"] i::before{background:var(--danger,#c53030);opacity:1}
+.rpo-dagilim li[data-tone="danger"] span{color:var(--danger,#c53030);font-weight:600}
+.rpo-taraf{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;padding:0;list-style:none;color:var(--muted);font-size:12.5px}
+.rpo-taraf b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rpo-tarih th small,.rpo-tablo th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
+.rpo-tarih td:last-child{color:var(--ink-soft)}
+.rpo-tablo td[data-tone="danger"]{color:var(--danger,#c53030);font-weight:600}
+
+/* RPR-07 Teklif ve Sözleşme (10.12.2026): durum tablosu ve sözleşme akışı. */
+.rpq-durum th small,.rpq-akis th small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:400;white-space:normal}
+.rpq-durum .rapor-pay{min-width:120px}
+.rpq-durum tr[data-tone="success"] th{color:var(--success,#2f855a)}
+.rpq-durum tr[data-tone="warning"] th{color:var(--warning,#b7791f)}
+.rpq-durum tr[data-tone="danger"] th{color:var(--danger,#c53030)}
+.rpq-akis th{white-space:normal}
+.rpq-akis td:nth-child(2){color:var(--muted)}
+.rpq-akis tr[data-tone="warning"] td:nth-child(n+3){color:var(--warning,#b7791f);font-weight:600}
+/* Giderler · TCMB karşılığı (17.12.2026, gider-karsilik-bolumu.tsx). */
+.rpg-suzgec{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rpg .rpg-not{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:400;white-space:normal}
+.rpg .rpg-yok{color:var(--warning,var(--muted));font-weight:500}
+.rpg .rpk-tablo tfoot th,.rpg .rpk-tablo tfoot td{border-top:1px solid var(--line);background:var(--surface-2)}
+.rpg .rpg-dokum th[scope="row"]{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.rpg .rpg-kategori th[scope="row"]{min-width:160px}

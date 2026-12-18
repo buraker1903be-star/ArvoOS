@@ -1,314 +1,317 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
-import { getPanelContext } from "@/lib/panel-context";
 import { formatPersonName } from "@/lib/format-name";
 import { musteriMesajGondereni } from "@/lib/musteri-mesaji";
 import { formatSubject } from "@/lib/table-format";
-import { gunlukSeriDilimler } from "@/lib/gunluk-seri";
-import { GENEL_BAKIS_SATIR, GenelBakis, ListeIzgarasi, ListeKarti, ListeSatiri, SeriKarti, simdi, yeniMi } from "../os/genel-bakis";
+import { donemDegisimi, gunlukSeriDilimler } from "@/lib/gunluk-seri";
+import { isErisimKipleri } from "@/lib/is-takibi";
+import { simdi } from "../os/genel-bakis";
 import { relativeTime } from "../crm/last-contact";
-import { activeStatuses, addDaysKey, adimIlerlemesi, dueBadge, surenStatuses, todayIstanbul, workflowStatusNames } from "./ops-shared";
-import "../crm/crm.css";
-import "./operations.css";
-import { modulGerek } from "@/lib/modul-kapisi";
+import type { KayitOzeti } from "../crm/kayit-menusu/tipler";
+import { DugmeBaglanti, DurumEtiketi } from "../components/ui";
+import { activeStatuses, dueBadge, surenStatuses, workflowStatusNames } from "./ops-shared";
+import { isListesiBaglami, type IsListeParametreleri } from "./isler/is-listesi";
+import { IsCekmecesi } from "./isler/is-cekmecesi";
+import { IsCekmeceYonlendirici } from "./isler/cekmece-yonlendirici";
+import { IsIslemleri } from "./isler/is-islemleri";
+import { isPenceresiMi } from "./isler/is-pencereleri";
+import { Ok, SorumluAtaDugmesi, TekrarDene, TerminSekmeleri } from "./genel-bakis-istemci";
+import { OzetKarti as OrtakOzetKarti, OzetSimge } from "../components/ozet-karti";
+import "./genel-bakis.css";
 
-// Operasyon genel bakış: operasyoncunun günlük ekranı. Ana ekranla aynı
-// şablon (os/genel-bakis.tsx, 2026-10): son 14 günde tamamlanan aşamalar
-// grafiği ve dört liste: yaklaşan aşamalar, yeni gelen işler, devam eden
-// işler (termin rozetiyle), müşteri mesajları. Eskiden beş sayı kartı ve
-// ayrı bir "teslim tarihi yaklaşan" kartı vardı.
-// Veri, işler tablosuyla aynı kapsamda: kurum filtresi + RLS (yönetici
-// değilse yalnızca sorumlusu olduğu işler).
+/*
+  OPERASYON GENEL BAKIŞ (08.12.2026, onaylı mockup).
 
-type Workflow = {
-  id: string;
-  title: string;
-  customer_name: string | null;
-  status: string;
-  due_date: string | null;
-  created_at: string;
-  updated_at: string;
-  assigned_employee_id: string | null;
+  Üstte dört özet kartı (Geciken işler, Bu hafta teslim, Sorumlu bekleyen,
+  Okunmamış mesajı olan işler), altında iki satır: Termin takibi + Yeni devredilen
+  işler, Müşteri mesajları + Tamamlanan aşamalar. Masaüstünde iki sütun,
+  telefonda tek sütun.
+
+  KART = AÇTIĞI LİSTE. Her özet kartı İşler listesinin bir süzgecini açıyor
+  ve sayısı o listenin toplamı: sayı ve satırlar İşler listesinin kendi
+  süzgecinden (is-listesi.tsx → adresSayisi / adresSatirlari, işlev
+  operasyon_is_suz, RLS: kullanıcının görebildiği işler — satış
+  temsilcisinin takip ettiği işler dahil). Eskiden sayılar ayrı bir özet
+  işlevinden geliyordu ve ölçütleri listeninkinden farklıydı: "termin
+  yakın" 7 günlük pencereydi, ?termin=bu-hafta pazara kadar süzüyor;
+  "planlanan atanmamış" ek sorumluyu görmüyordu, ?sorumlu=atanmamis
+  görüyor. Kart bir sayı deyip liste başka sayıda satır açabiliyordu. Özet işlevi (operasyon_genel_bakis_ozeti)
+  artık yalnızca 14 günlük grafiğin dilimleri için okunuyor.
+
+  HER KART KENDİ HATASIYLA. Okumalardan biri düşerse yalnızca o kart
+  "yüklenemedi · Tekrar dene" der; boş cümlesi ("Geciken iş yok") ancak
+  sorgu BAŞARIYLA boş döndüğünde yazılır. Eskiden genel bakışta iş ya da
+  mesaj okuması düşünce bütün sayfa hata ekranına gidiyordu.
+
+  Çekmeceler İşler listesinin çekmeceleri: müşteri mesajı önizlemesi
+  ?is=<id>&pencere=mesajlar ile o işin mesaj çekmecesini burada açar,
+  "Sorumlu ata" ortak atama çekmecesini (yetkisi olana; takipçiye çizilmez).
+*/
+
+type IsSatiri = { id: string; title: string; customer_name: string | null; status: string; due_date: string | null; created_at: string; assigned_employee_id: string | null };
+type MesajSatiri = {
+  id: string; workflow_id: string; sender_name: string | null; body: string; created_at: string;
+  operation_workflows: { id: string; title: string; customer_name: string | null } | { id: string; title: string; customer_name: string | null }[] | null;
 };
-/* Süren işler kartı adım sayılarını da gösteriyor: görünümden hazır
-   geliyor (operasyon_is_liste), adımların kendisi okunmuyor. */
-type SurenIs = Workflow & { adim_toplam: number; adim_tamam: number };
-/* Yaklaşan aşama: adım + işinin görünen alanları (gömülü). */
-type AsamaSatiri = {
-  id: string;
-  title: string;
-  due_date: string;
-  assigned_employee_id: string | null;
-  operation_workflows: { id: string; title: string; customer_name: string | null; assigned_employee_id: string | null }
-    | { id: string; title: string; customer_name: string | null; assigned_employee_id: string | null }[]
-    | null;
-};
-/* Özet işlevinin döndürdüğü sayılar (operasyon_genel_bakis_ozeti). */
-type Ozet = {
-  planlanan: number; planlanan_atanmamis: number; suren: number; tikali: number;
-  termin_gecmis: number; termin_yakin: number; asama_gecmis: number; asama_yakin: number;
-  seri: { gun: string; adet: number }[];
-};
-type MessageRow = {
-  id: string;
-  workflow_id: string;
-  sender_name: string | null;
-  body: string;
-  created_at: string;
-  operation_workflows: { id: string; title: string; customer_name: string | null; status: string } | { id: string; title: string; customer_name: string | null; status: string }[] | null;
-};
-/* Mesaj ÖNİZLEME penceresi. Kutucuktaki toplam buradan gelmiyor; ayrı ve
-   sınırsız bir sayım sorgusundan geliyor. */
-const MESAJ_ONIZLEME = 500;
+type Okuma<T> = { veri: T; hata: false } | { veri: null; hata: true };
+
 const ISLER = "/panel/operations/isler";
+const SATIR = 5;
+/* Mesaj ÖNİZLEME penceresi; kartın sayısı buradan değil listenin süzgecinden. */
+const MESAJ_ONIZLEME = 200;
+const IS_SUTUNLARI = "id,title,customer_name,status,due_date,created_at,assigned_employee_id";
 
-export default async function OperationsOverviewPage({ searchParams }: { searchParams: Promise<{ arama?: string; durum?: string }> }) {
-  // Eski bağlantılar (/panel/operations?arama=…&durum=…) işler tablosuna gider
-  const params = await searchParams;
-  const legacy = new URLSearchParams();
-  if (params.arama) legacy.set("arama", params.arama);
-  if (params.durum) legacy.set("durum", params.durum);
-  if (legacy.size) redirect(`${ISLER}?${legacy.toString()}`);
+const listeAdresi = (p: IsListeParametreleri) => {
+  const q = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]);
+  return q.size ? `${ISLER}?${q.toString()}` : ISLER;
+};
 
-  const { supabase, membership, modules } = await getPanelContext();
-  modulGerek(modules, "operations");
-  const organizationId = membership.organization_id;
-  const today = todayIstanbul();
-  const weekEnd = addDaysKey(today, 7);
-
-  /*
-    SAYILAR VERİTABANINDAN, LİSTELER ALTI SATIRLIK (11.10.2026).
-
-    Eskiden kurumun BÜTÜN aktif işleri, her birinin aşamalarıyla
-    birlikte (gömülü operation_steps) çekiliyordu — panelin en ağır
-    okuması. Kartların sayıları da o diziden geliyordu; PostgREST'in
-    satır tavanına çarpıldığı gün hepsi sessizce eksilirdi (AGENTS.md
-    "Rakam denetimi"). Artık her kart yalnızca gösterdiği altı satırı
-    okuyor, sayılar operasyon_genel_bakis_ozeti'nden.
-
-    Planlanan işler İKİ sorgu: atanmamışlar üstte, sonra en yeniler.
-    PostgREST ifadeye göre sıralayamıyor ("atanmış mı" bir sütun
-    değil); tek sorguda assigned_employee_id'ye göre sıralamak
-    atanmışları kimlik sırasına dizerdi.
-
-    Süren işler GÖRÜNÜMDEN: kart adım yüzdesini gösteriyor, görünüm
-    adim_toplam/adim_tamam'ı hazır veriyor. Planlanan ve aşama
-    sorguları yüzde göstermiyor, onlar tabloyu okuyor — görünümün yan
-    sorguları boşuna işlemesin.
-  */
-  const IS_SUTUNLARI = "id,title,customer_name,status,due_date,created_at,updated_at,assigned_employee_id";
-  const [
-    { data: planlananAtanmamisData, error: planlananAtanmamisError },
-    { data: planlananAtanmisData, error: planlananAtanmisError },
-    { data: surenData, error: surenError },
-    { data: asamaData, error: asamaError },
-    { data: employeeData, error: employeeError },
-    { data: messageData, error: messageError },
-    { count: okunmamisSayisi },
-    { data: ozetVerisi, error: ozetError },
-  ] = await Promise.all([
-    supabase.from("operation_workflows").select(IS_SUTUNLARI)
-      .eq("organization_id", organizationId).eq("status", "planned").is("assigned_employee_id", null)
-      .order("created_at", { ascending: false }).limit(GENEL_BAKIS_SATIR),
-    supabase.from("operation_workflows").select(IS_SUTUNLARI)
-      .eq("organization_id", organizationId).eq("status", "planned").not("assigned_employee_id", "is", null)
-      .order("created_at", { ascending: false }).limit(GENEL_BAKIS_SATIR),
-    // Termini en yakın olan üstte; tarihi olmayanlar sonda.
-    supabase.from("operasyon_is_liste").select(`${IS_SUTUNLARI},adim_toplam,adim_tamam`)
-      .eq("organization_id", organizationId).in("status", [...surenStatuses])
-      .order("due_date", { ascending: true, nullsFirst: false })
-      .order("updated_at", { ascending: false }).limit(GENEL_BAKIS_SATIR),
-    /*
-      YAKLAŞAN AŞAMALAR — operasyoncunun kendi cümlesiyle "hangi
-      maddenin tarihi yaklaşıyor". Bu sayfa bir zamanlar yalnızca İŞİN
-      terminine bakıyordu; oysa sekiz aşamalı bir işte asıl kaçırılan,
-      işin termini daha uzakken gecikmiş olan ara teslim. Pencere işin
-      terminiyle aynı: bugüne kadar gecikmişler + önümüzdeki 7 gün.
-      !inner: adımın işi RLS'te görünmüyorsa adım da gelmez.
-    */
-    supabase.from("operation_steps")
-      .select("id,title,due_date,assigned_employee_id,operation_workflows!inner(id,title,customer_name,assigned_employee_id,status)")
-      .eq("organization_id", organizationId).eq("is_completed", false)
-      .not("due_date", "is", null).lte("due_date", weekEnd)
-      .in("operation_workflows.status", [...activeStatuses])
-      .order("due_date", { ascending: true }).order("title").limit(GENEL_BAKIS_SATIR),
-    supabase.from("hr_employees").select("id,full_name").eq("organization_id", organizationId).eq("employment_status", "active"),
-    // !inner: mesajın işi RLS'te görünmüyorsa (başkasının işi) mesaj da gelmez
-    supabase.from("customer_file_messages")
-      .select("id,workflow_id,sender_name,body,created_at,operation_workflows!inner(id,title,customer_name,status)")
-      .eq("organization_id", organizationId)
-      .eq("sender_type", "customer")
-      .is("read_at", null)
-      .neq("operation_workflows.status", "cancelled")
-      .order("created_at", { ascending: false })
-      .limit(MESAJ_ONIZLEME),
-    /*
-      Okunmamış mesaj sayısı AYRI ve sınırsız sorguda. Yukarıdaki liste
-      önizleme için sınırlı; sayısını ondan almak, sınır aşıldığında
-      kutucuğun sessizce "500"de donması demekti.
-    */
-    supabase.from("customer_file_messages")
-      .select("id,operation_workflows!inner(id)", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .eq("sender_type", "customer")
-      .is("read_at", null)
-      .neq("operation_workflows.status", "cancelled"),
-    supabase.rpc("operasyon_genel_bakis_ozeti", {
-      p_organization_id: organizationId,
-      p_aktif: [...activeStatuses],
-      p_suren: [...surenStatuses],
-    }),
-  ]);
-  if (planlananAtanmamisError || planlananAtanmisError || surenError)
-    throw new Error("İş akışları okunamadı: " + (planlananAtanmamisError ?? planlananAtanmisError ?? surenError)!.message);
-  if (employeeError) throw new Error("Personeller okunamadı: " + employeeError.message);
-  if (messageError) throw new Error("Müşteri mesajları okunamadı: " + messageError.message);
-  /* Grafik ya da aşama listesi okunamazsa sayfa düşmez; uyarı satırı söyler. */
-  const uyarilar = [
-    ...(ozetError ? ["Operasyon sayıları"] : []),
-    ...(asamaError ? ["Yaklaşan aşamalar"] : []),
-  ];
-  const ozet = (ozetVerisi ?? {}) as Partial<Ozet>;
-  const sayi = (deger: number | undefined) => Number(deger ?? 0);
-  const seri = gunlukSeriDilimler(ozet.seri ?? [], simdi());
-
-  const employeeName = new Map(((employeeData ?? []) as { id: string; full_name: string }[]).map((row) => [row.id, formatPersonName(row.full_name)]));
-  const personAdi = (id: string | null) => (id ? employeeName.get(id) ?? "Pasif personel" : null);
-  const assigneeOf = (workflow: { assigned_employee_id: string | null }) => personAdi(workflow.assigned_employee_id);
-
-  // Kartlar: atanmamış yeni işler üstte, sonra en yeni.
-  const plannedList = [
-    ...((planlananAtanmamisData ?? []) as Workflow[]),
-    ...((planlananAtanmisData ?? []) as Workflow[]),
-  ].slice(0, GENEL_BAKIS_SATIR);
-  const unassignedPlanned = sayi(ozet.planlanan_atanmamis);
-  const ongoingList = (surenData ?? []) as unknown as SurenIs[];
-  const blockedCount = sayi(ozet.tikali);
-
-  const yaklasanAsamalar = ((asamaData ?? []) as unknown as AsamaSatiri[]).map((satir) => {
-    const is = Array.isArray(satir.operation_workflows) ? satir.operation_workflows[0] : satir.operation_workflows;
-    return {
-      id: satir.id,
-      baslik: satir.title,
-      tarih: satir.due_date,
-      isId: is?.id ?? "",
-      musteri: is?.customer_name || "Kurum içi iş",
-      // Adımın kendi sorumlusu yoksa işin sorumlusu (panodaki kuralla aynı).
-      sorumlu: satir.assigned_employee_id ? personAdi(satir.assigned_employee_id) : personAdi(is?.assigned_employee_id ?? null),
-    };
-  });
-  const gecikenAsama = sayi(ozet.asama_gecmis);
-  const asamaToplami = gecikenAsama + sayi(ozet.asama_yakin);
-
-  const overdueCount = sayi(ozet.termin_gecmis);
-  const dueSoonCount = sayi(ozet.termin_yakin);
-
-  const messages = ((messageData ?? []) as unknown as MessageRow[]).map((row) => ({ ...row, workflow: Array.isArray(row.operation_workflows) ? row.operation_workflows[0] : row.operation_workflows }));
-  // İş başına tek satır: en son mesaj + o işteki okunmamış sayısı.
-  const threads = new Map<string, { latest: (typeof messages)[number]; count: number }>();
-  /*
-    tuzak-tamam: bu sayı bilerek ÖNİZLEME penceresinden (son MESAJ_ONIZLEME
-    mesaj) geliyor. Kutucuktaki TOPLAM artık ayrı ve sınırsız bir sayım
-    sorgusundan; buradaki liste ve iş başına sayı yalnızca en yeni mesajları
-    göstermek için. Pencere dolduğunda "kaç işte" metni "en az" diye
-    yazılıyor, sayı kesinmiş gibi sunulmuyor.
-  */
-  for (const message of messages) {
-    const thread = threads.get(message.workflow_id);
-    if (thread) thread.count += 1;
-    else threads.set(message.workflow_id, { latest: message, count: 1 });
+/** Supabase hata fırlatmıyor, `error`a yazıyor; ikisini de karta "okunamadı" olarak çevirir. */
+async function oku<T>(sorgu: PromiseLike<{ data?: unknown; count?: number | null; error: { message: string } | null }>, al: (s: { data?: unknown; count?: number | null }) => T, ad: string): Promise<Okuma<T>> {
+  try {
+    const sonuc = await sorgu;
+    if (sonuc.error) { console.error(`[operasyon-genel-bakis] ${ad} okunamadı: ${sonuc.error.message}`); return { veri: null, hata: true }; }
+    return { veri: al(sonuc), hata: false };
+  } catch (hata) {
+    console.error(`[operasyon-genel-bakis] ${ad} okunamadı:`, hata);
+    return { veri: null, hata: true };
   }
-  const threadList = [...threads.values()];
-  /*
-    Kutucuktaki sayı kesin sorgudan; liste yalnızca önizleme. Sayım
-    alınamazsa listeden düşülüyor — en azından eldeki kadarını söylemek,
-    hiç söylememekten iyi.
-  */
-  const unreadTotal = okunmamisSayisi ?? messages.length;
-  /* Liste sınıra dayandıysa "kaç işte" sayısı da alt sınırdır. */
-  const onizlemeKesildi = messages.length >= MESAJ_ONIZLEME;
-  const isSayisiMetni = `${onizlemeKesildi ? "en az " : ""}${threads.size} işte okunmamış`;
+}
+const sayiAl = (s: { count?: number | null }) => Number(s.count ?? 0);
+const satirAl = <T,>(s: { data?: unknown }) => (s.data ?? []) as T[];
+
+export default async function OperationsOverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const tek = (ad: string) => { const d = params[ad]; return Array.isArray(d) ? d[0] : d; };
+  // Eski bağlantılar (/panel/operations?arama=…&durum=…) işler tablosuna gider
+  const legacy = new URLSearchParams();
+  if (tek("arama")) legacy.set("arama", tek("arama")!);
+  if (tek("durum")) legacy.set("durum", tek("durum")!);
+  if (legacy.size) redirect(`${ISLER}?${legacy.toString()}`);
+  const acikIs = tek("is");
+  const acikPencere = tek("pencere");
+
+  const b = await isListesiBaglami({}, { devirKumesi: true });
+  const { context, employees, employeeMap, bugun, adresSayisi, adresSatirlari, devirOkumaHatasi } = b;
+  const { supabase, membership, izin } = context;
+  const orgId = membership.organization_id;
+
+  const KARTLAR = {
+    geciken: { termin: "geciken" },
+    hafta: { termin: "bu-hafta" },
+    sorumsuz: { sorumlu: "atanmamis" },
+    mesaj: { mesaj: "yeni" },
+    /* Yalnızca Operasyona devir kaydı olan planlanan işler (İşler ?kaynak=devir). */
+    yeni: { durum: "planned", kaynak: "devir" },
+    yaklasan: { termin: "7-gun" },
+  } satisfies Record<string, IsListeParametreleri>;
+
+  const [geciken, hafta, sorumsuz, mesajli, gecikenSatir, yaklasanSatir, yeniAtanmamis, yeniSon, mesajlar, ozet] = await Promise.all([
+    oku(adresSayisi(KARTLAR.geciken), sayiAl, "Geciken işler"),
+    oku(adresSayisi(KARTLAR.hafta), sayiAl, "Bu hafta teslim"),
+    oku(adresSayisi(KARTLAR.sorumsuz), sayiAl, "Sorumlu bekleyen"),
+    oku(adresSayisi(KARTLAR.mesaj), sayiAl, "Okunmamış mesaj"),
+    // En çok geciken üstte.
+    oku(adresSatirlari(KARTLAR.geciken, IS_SUTUNLARI).order("due_date", { ascending: true }).order("id").limit(SATIR), satirAl<IsSatiri>, "Geciken işler listesi"),
+    /* Yaklaşan: bugünden 7 gün sonrasına, gecikmişler HARİÇ (onlar ilk sekmede). "Tümünü gör" aynı süzgeci açar (?termin=7-gun). */
+    oku(adresSatirlari(KARTLAR.yaklasan, IS_SUTUNLARI).order("due_date", { ascending: true }).order("id").limit(SATIR), satirAl<IsSatiri>, "Yaklaşan işler listesi"),
+    /* Yeni devredilen: yalnızca Operasyona devir kaydı olan planlanan işler
+       (İşler ?durum=planned&kaynak=devir); sorumlu bekleyenler üstte. Eskiden
+       (3ba65185) bütün planlanan işler geliyordu: elle açılan iş de "devredilen"
+       görünüyordu. PostgREST "atanmış mı"ya göre sıralayamıyor; iki sorgu,
+       sonra birleştirme. */
+    oku(adresSatirlari({ ...KARTLAR.yeni, sorumlu: "atanmamis" }, IS_SUTUNLARI).order("created_at", { ascending: false }).limit(SATIR), satirAl<IsSatiri>, "Yeni devredilen işler"),
+    oku(adresSatirlari(KARTLAR.yeni, IS_SUTUNLARI).order("created_at", { ascending: false }).limit(SATIR), satirAl<IsSatiri>, "Yeni devredilen işler"),
+    /* Müşteri mesajları: kartın açtığı listeyle aynı küme — aktif işlerin
+       okunmamış müşteri mesajları. !inner: işi RLS'te görünmeyen mesaj gelmez. */
+    oku(supabase.from("customer_file_messages")
+      .select("id,workflow_id,sender_name,body,created_at,operation_workflows!inner(id,title,customer_name,status)")
+      .eq("organization_id", orgId).eq("sender_type", "customer").is("read_at", null)
+      .in("operation_workflows.status", [...activeStatuses])
+      .order("created_at", { ascending: false }).limit(MESAJ_ONIZLEME), satirAl<MesajSatiri>, "Müşteri mesajları"),
+    oku(supabase.rpc("operasyon_genel_bakis_ozeti", { p_organization_id: orgId, p_aktif: [...activeStatuses], p_suren: [...surenStatuses] }),
+      (s) => ((s.data ?? {}) as { seri?: { gun: string; adet: number }[] }).seri ?? [], "Tamamlanan aşamalar"),
+  ]);
+
+  const kisi = (id: string | null) => (id ? formatPersonName(employeeMap.get(id) ?? "Pasif personel") : null);
+
+  /* Yeni devredilen işler: atanmamışlar önde, tekrarsız, en fazla SATIR. */
+  if (devirOkumaHatasi) console.error(`[operasyon-genel-bakis] Yeni devredilen işler okunamadı: ${devirOkumaHatasi}`);
+  const yeniHata = Boolean(devirOkumaHatasi) || yeniAtanmamis.hata || yeniSon.hata;
+  const yeniIsler = yeniHata ? [] : [...new Map([...yeniAtanmamis.veri!, ...yeniSon.veri!].map((w) => [w.id, w])).values()].slice(0, SATIR);
+  /* Ek sorumlular: "Atanmamış" yalnızca asıl ve ek sorumlu yoksa (listenin ?sorumlu=atanmamis kuralı); atama çekmecesi de mevcut ekibi bilmeli. */
+  const yeniIdler = yeniIsler.map((w) => w.id);
+  const [ekler, kipler] = await Promise.all([
+    yeniIdler.length ? oku(supabase.from("operation_workflow_assignees").select("workflow_id,employee_id").in("workflow_id", yeniIdler), satirAl<{ workflow_id: string; employee_id: string }>, "Ek sorumlular") : Promise.resolve({ veri: [], hata: false } as Okuma<{ workflow_id: string; employee_id: string }[]>),
+    /* Atama yetkisi rolden (operations.gorev.ata), iş başına kip RPC'den: takipçiye düğme çizilmez. */
+    izin("operations.gorev.ata") && yeniIdler.length ? isErisimKipleri(supabase, yeniIdler).catch(() => new Map()) : Promise.resolve(new Map()),
+  ]);
+  const ekHaritasi = new Map<string, string[]>();
+  for (const e of ekler.veri ?? []) ekHaritasi.set(e.workflow_id, [...(ekHaritasi.get(e.workflow_id) ?? []), e.employee_id]);
+  const canAssign = izin("operations.gorev.ata");
+
+  /* Mesajlar: iş başına tek satır (en son mesaj + o işteki okunmamış sayısı). */
+  const konular = new Map<string, { son: MesajSatiri; adet: number }>();
+  for (const m of mesajlar.veri ?? []) {
+    const k = konular.get(m.workflow_id);
+    if (k) k.adet += 1; else konular.set(m.workflow_id, { son: m, adet: 1 });
+  }
+  const konuListesi = [...konular.values()].slice(0, 4);
+
+  const seri = ozet.hata ? null : gunlukSeriDilimler(ozet.veri!, simdi());
+  const degisim = seri ? donemDegisimi(seri, { adet: "aşama", gun: seri.days.length }) : null;
+
+  const terminListesi = (sonuc: Okuma<IsSatiri[]>, bos: string, ad: string) => sonuc.hata ? <KartHatasi ad={ad} /> : !sonuc.veri.length ? <p className="ogb-bos">{bos}</p> : (
+    <div className="ogb-tablo" role="table" aria-label={ad}>
+      <div className="ogb-tablo-bas" role="row"><span role="columnheader">İş</span><span role="columnheader">Sorumlu</span><span role="columnheader">Termin</span></div>
+      {sonuc.veri.map((w) => {
+        const rozet = dueBadge(w.due_date, bugun, w.status);
+        return (
+          <Link key={w.id} href={`/panel/operations/${w.id}`} className="ogb-tablo-satir" role="row">
+            <span role="cell" className="ogb-is"><b title={w.title}>{formatSubject(w.title)}</b><small>{w.customer_name || "Kurum içi iş"}</small></span>
+            <span role="cell" className="ogb-kisi">{kisi(w.assigned_employee_id) ?? "Atanmamış"}</span>
+            <span role="cell"><DurumEtiketi ton={rozet.tone}>{rozet.label}</DurumEtiketi></span>
+          </Link>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <GenelBakis
-      gizliBaslik="Operasyon genel bakış"
-      uyari={uyarilar}
-    >
-      <SeriKarti baslik="Tamamlanan aşamalar" alt="Son 14 gün" seri={seri} adet="aşama" />
+    <main className="ogb">
+      <header className="ogb-baslik">
+        <h1>Operasyon Genel Bakış</h1>
+        <DugmeBaglanti tur="ikincil" href={ISLER}><SimgeDis /> İşleri aç</DugmeBaglanti>
+      </header>
 
-      <ListeIzgarasi etiket="Operasyon işleri">
-        {/*
-          YAKLAŞAN AŞAMALAR: "hangi maddenin tarihi yaklaşıyor". İşin termini
-          daha uzakken gecikmiş ara teslim asıl kaçırılan şey; gecikmeler en
-          üstte (tarih sırası).
-        */}
-        <ListeKarti baslik="Yaklaşan aşamalar" alt={gecikenAsama ? `${gecikenAsama} aşamanın teslimi gecikti` : "Önümüzdeki 7 gün içinde teslim edilecek"} bos="Yaklaşan aşama yok. Aşama tarihleri iş detayında “Tarihleri dağıt” ile doldurulabilir." href="/panel/operations/takvim" hrefEtiket="Takvimde gör" sayi={asamaToplami}>
-          {yaklasanAsamalar.slice(0, GENEL_BAKIS_SATIR).map((asama) => {
-            const rozet = dueBadge(asama.tarih, today);
-            return (
-              <ListeSatiri
-                key={asama.id}
-                href={`/panel/operations/${asama.isId}`}
-                baslik={formatSubject(asama.baslik)}
-                baslikIpucu={asama.baslik}
-                alt={`${asama.musteri} · ${asama.sorumlu ?? "Atanmamış"}`}
-                sag={<span className="status-pill" data-tone={rozet.tone}>{rozet.label}</span>}
-              />
-            );
-          })}
-        </ListeKarti>
+      <section className="ogb-ozet" aria-label="Özet">
+        <OzetKarti ad="Geciken işler" simge="saat" sonuc={geciken} href={listeAdresi(KARTLAR.geciken)} ton="tehlike" />
+        <OzetKarti ad="Bu hafta teslim" simge="takvim" sonuc={hafta} href={listeAdresi(KARTLAR.hafta)} />
+        <OzetKarti ad="Sorumlu bekleyen" simge="kisi" sonuc={sorumsuz} href={listeAdresi(KARTLAR.sorumsuz)} />
+        <OzetKarti ad="Okunmamış mesajı olan işler" simge="zarf" sonuc={mesajli} href={listeAdresi(KARTLAR.mesaj)} />
+      </section>
 
-        <ListeKarti baslik="Yeni gelen işler" alt={unassignedPlanned ? `${unassignedPlanned} iş sorumlu bekliyor` : "Planlanan, henüz başlamamış işler"} bos="Yeni iş yok. Sözleşmesi onaylanan işler burada belirir." href={`${ISLER}?durum=planned`} hrefEtiket="Tümünü gör" sayi={sayi(ozet.planlanan)}>
-          {plannedList.slice(0, GENEL_BAKIS_SATIR).map((workflow) => {
-            const sorumlu = assigneeOf(workflow);
-            return (
-              <ListeSatiri
-                key={workflow.id}
-                href={`/panel/operations/${workflow.id}`}
-                baslik={formatSubject(workflow.title)}
-                baslikIpucu={workflow.title}
-                alt={`${workflow.customer_name || "Kurum içi iş"} · ${relativeTime(workflow.created_at)}`}
-                sag={sorumlu ? <span className="status-pill" data-tone="neutral" title={sorumlu}>{sorumlu.split(" ")[0]}</span> : <span className="status-pill" data-tone="gold">Atanmamış</span>}
-                yeni={yeniMi(workflow.created_at)}
-              />
-            );
-          })}
-        </ListeKarti>
+      <div className="ogb-izgara">
+        <section className="ogb-kart" aria-labelledby="ogb-termin-baslik">
+          <TerminSekmeleri sekmeler={[
+            { kimlik: "geciken", etiket: "Geciken", href: listeAdresi({ ...KARTLAR.geciken, sirala: "teslim", yon: "artan" }), icerik: terminListesi(gecikenSatir, "Geciken iş yok.", "Geciken işler") },
+            { kimlik: "yaklasan", etiket: "Yaklaşan", href: listeAdresi({ ...KARTLAR.yaklasan, sirala: "teslim", yon: "artan" }), icerik: terminListesi(yaklasanSatir, "Önümüzdeki 7 gün içinde teslimi olan iş yok.", "Yaklaşan işler") },
+          ]} />
+        </section>
 
-        {/* Termin bilgisi (eski "Teslim tarihi yaklaşan" kartı) burada rozet olarak. */}
-        <ListeKarti baslik="Devam eden işler" alt={blockedCount ? `${blockedCount} iş beklemede` : overdueCount || dueSoonCount ? `${overdueCount ? `${overdueCount} geciken, ` : ""}bu hafta ${dueSoonCount} teslim` : "Üzerinde çalışılan işler"} bos="Şu an devam eden iş yok." href={`${ISLER}?durum=devam`} hrefEtiket="Tümünü gör" sayi={sayi(ozet.suren)}>
-          {ongoingList.slice(0, GENEL_BAKIS_SATIR).map((workflow) => {
-            const ilerleme = adimIlerlemesi(Number(workflow.adim_tamam), Number(workflow.adim_toplam));
-            const rozet = dueBadge(workflow.due_date, today, workflow.status);
-            return (
-              <ListeSatiri
-                key={workflow.id}
-                href={`/panel/operations/${workflow.id}`}
-                baslik={formatSubject(workflow.title)}
-                baslikIpucu={workflow.title}
-                alt={`${workflow.customer_name || "Kurum içi iş"} · %${ilerleme.percentage} · ${workflowStatusNames[workflow.status] ?? workflow.status}`}
-                sag={workflow.due_date ? <span className="status-pill" data-tone={rozet.tone}>{rozet.label}</span> : null}
-                yeni={yeniMi(workflow.updated_at)}
-              />
-            );
-          })}
-        </ListeKarti>
+        <section className="ogb-kart" aria-labelledby="ogb-yeni-baslik">
+          <header className="ogb-kart-bas">
+            <h2 id="ogb-yeni-baslik">Yeni devredilen işler</h2>
+            <Link className="ogb-tumu" href={listeAdresi(KARTLAR.yeni)}>Tümünü gör <Ok /></Link>
+          </header>
+          {yeniHata ? <KartHatasi ad="Yeni devredilen işler" /> : !yeniIsler.length ? <p className="ogb-bos">Operasyona devredilmiş, başlamamış iş yok.</p> : (
+            <div className="ogb-tablo ogb-tablo--yeni" role="table" aria-label="Yeni devredilen işler">
+              <div className="ogb-tablo-bas" role="row"><span role="columnheader">İş / Organizasyon</span><span role="columnheader">Sorumlu</span><span role="columnheader"><span className="ogb-gizli">İşlem</span></span></div>
+              {yeniIsler.map((w) => {
+                const ekIdler = ekHaritasi.get(w.id) ?? [];
+                const ekip = [...(w.assigned_employee_id ? [w.assigned_employee_id] : []), ...ekIdler.filter((id) => id !== w.assigned_employee_id)];
+                const ad = kisi(w.assigned_employee_id) ?? (ekIdler[0] ? kisi(ekIdler[0]) : null);
+                const atayabilir = canAssign && kipler.get(w.id) === "tam" && !ekip.length;
+                const kayit: KayitOzeti = {
+                  tur: "is", id: w.id, no: formatSubject(w.title), musteri: formatPersonName(w.customer_name) || "Kurum içi iş",
+                  konu: workflowStatusNames[w.status] ?? w.status, detay: `/panel/operations/${w.id}`, talepId: "",
+                  temsilciId: w.assigned_employee_id, isId: w.id, ekipIdleri: ekip,
+                };
+                return (
+                  <div key={w.id} className="ogb-tablo-satir" role="row">
+                    <span role="cell" className="ogb-is"><Link href={`/panel/operations/${w.id}`}><b title={w.title}>{formatSubject(w.title)}</b></Link><small>{w.customer_name || "Kurum içi iş"}</small></span>
+                    <span role="cell" className="ogb-kisi" data-bos={ad ? undefined : ""}><i aria-hidden="true" />{ad ?? "Atanmamış"}</span>
+                    <span role="cell" className="ogb-eylem">{atayabilir ? <SorumluAtaDugmesi kayit={kayit} /> : null}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-        <ListeKarti baslik="Müşteri mesajları" alt={unreadTotal ? isSayisiMetni : "Takip ekranından yazılanlar"} bos="Okunmamış müşteri mesajı yok." href={`${ISLER}?mesaj=yeni`} hrefEtiket="Tümünü gör" sayi={threadList.length}>
-          {threadList.slice(0, GENEL_BAKIS_SATIR).map(({ latest, count }) => (
-            <ListeSatiri
-              key={latest.workflow_id}
-              href={`/panel/operations/${latest.workflow_id}?pencere=mesajlar`}
-              baslik={formatPersonName(musteriMesajGondereni(latest.workflow?.customer_name, latest.sender_name))}
-              alt={latest.body}
-              onizleme
-              sag={count > 1 ? <span className="status-pill" data-tone="danger">{count}</span> : null}
-              zaman={relativeTime(latest.created_at)}
-              okunmamis
-              yeni={yeniMi(latest.created_at)}
-            />
-          ))}
-        </ListeKarti>
-      </ListeIzgarasi>
-    </GenelBakis>
+        <section className="ogb-kart ogb-kart--mesaj" aria-labelledby="ogb-mesaj-baslik">
+          <header className="ogb-kart-bas">
+            <h2 id="ogb-mesaj-baslik">Müşteri mesajları</h2>
+            <Link className="ogb-tumu" href={listeAdresi(KARTLAR.mesaj)}>Tümünü gör <Ok /></Link>
+          </header>
+          {mesajlar.hata ? <KartHatasi ad="Müşteri mesajları" /> : !konuListesi.length ? <p className="ogb-bos">Okunmamış müşteri mesajı yok.</p> : (
+            <ul className="ogb-mesajlar">
+              {konuListesi.map(({ son, adet }) => {
+                const is = Array.isArray(son.operation_workflows) ? son.operation_workflows[0] : son.operation_workflows;
+                return (
+                  <li key={son.workflow_id}>
+                    <Link href={`/panel/operations?is=${son.workflow_id}&pencere=mesajlar`} scroll={false} className="ogb-mesaj">
+                      <i aria-hidden="true" />
+                      <span className="ogb-mesaj-govde">
+                        <span className="ogb-mesaj-ust"><b>{formatPersonName(musteriMesajGondereni(is?.customer_name, son.sender_name))}</b><small>{relativeTime(son.created_at)}</small></span>
+                        <span className="ogb-mesaj-metin">{son.body}</span>
+                        <small className="ogb-mesaj-is">{is ? formatSubject(is.title) : "İş"}{adet > 1 ? ` · ${adet} okunmamış` : ""}</small>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="ogb-kart-alt">
+            <DugmeBaglanti tur="ikincil" href={listeAdresi(KARTLAR.mesaj)}><SimgeDis /> Mesajları aç</DugmeBaglanti>
+          </div>
+        </section>
+
+        <section className="ogb-kart ogb-kart--grafik" aria-labelledby="ogb-grafik-baslik">
+          <header className="ogb-kart-bas ogb-kart-bas--grafik">
+            <div>
+              <h2 id="ogb-grafik-baslik">Tamamlanan aşamalar</h2>
+              <p>Son 14 gün{seri ? ` · ${seri.aralik}` : ""}</p>
+            </div>
+            {seri && degisim ? (
+              <div className="ogb-grafik-toplam">
+                <strong>{seri.total}</strong>
+                <small data-ton={degisim.ton}>{degisim.metin}</small>
+              </div>
+            ) : null}
+          </header>
+          {!seri ? <KartHatasi ad="Tamamlanan aşamalar" /> : seri.total === 0 ? <p className="ogb-bos">Son 14 günde tamamlanan aşama yok.</p> : (
+            <div className="ogb-cubuklar" role="img" aria-label={`Son 14 günde tamamlanan aşama: toplam ${seri.total}`}>
+              {seri.days.map((gun) => (
+                <div key={gun.key} className="ogb-cubuk" data-bugun={gun.isToday || undefined} title={`${gun.title}: ${gun.count} aşama`}>
+                  <span className="ogb-cubuk-iz">
+                    {/* Yalnızca en yüksek günün değeri yazılı (mockup); her günün sayısı ipucunda. */}
+                    {gun.count && gun.count === seri.max ? <span className="ogb-cubuk-deger">{gun.count}</span> : null}
+                    <span className="ogb-cubuk-dolgu" style={{ "--h": `${gun.count ? Math.max(4, ((gun.count / seri.max) * 100) * 0.86) : 0}%` } as CSSProperties} />
+                  </span>
+                  <small>{gun.day}</small>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {canAssign ? <IsIslemleri duzenleyebilir={false} atayabilir personeller={employees} /> : null}
+      <IsCekmeceYonlendirici />
+      {acikIs && isPenceresiMi(acikPencere) ? <IsCekmecesi key={`${acikIs}:${acikPencere}`} isId={acikIs} pencere={acikPencere} /> : null}
+    </main>
   );
 }
+
+/* Kart ortak bileşenden (10.12.2026, components/ozet-karti.tsx); burada yalnızca okuma sonucunu ve "Tekrar dene"yi bağlıyor. */
+function OzetKarti({ ad, simge, sonuc, href, ton }: { ad: string; simge: SimgeAdi; sonuc: Okuma<number>; href: string; ton?: "tehlike" }) {
+  return <OrtakOzetKarti ad={ad} simge={<OzetSimge ad={simge} />} deger={sonuc.hata ? null : sonuc.veri} href={href} ton={ton} hataEylemi={<TekrarDene etiket={ad} />} />;
+}
+
+function KartHatasi({ ad }: { ad: string }) {
+  return (
+    <div className="ogb-hata" role="status">
+      <p><b>{ad} yüklenemedi.</b> Bağlantı ya da sunucu kaynaklı olabilir; sorun sürerse destek kaydı açın.</p>
+      <TekrarDene etiket={ad} />
+    </div>
+  );
+}
+
+type SimgeAdi = "saat" | "takvim" | "kisi" | "zarf";
+
+const SimgeDis = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+);

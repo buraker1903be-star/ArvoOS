@@ -142,6 +142,8 @@ export const PRIVATE_PATH_PREFIXES = [
   "/takip",
   "/durum",
   "/is-durumu",
+  // Doçentlik aday formu (13.12.2026): adaya özel anahtarla açılır, dizine girmez.
+  "/docentlik-formu",
   "/login",
   "/giris",
   "/auth",

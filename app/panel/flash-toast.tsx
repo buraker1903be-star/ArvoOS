@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { ISLEM_SONUCLANDI, islemSonucuGeldi, type IslemSonucuOlayi } from "./components/islem-sonucu";
 
 // lib/panel-action.ts'in yazdığı sonuç mesajlarını gösterir: hata
 // (arvo_flash) ve başarı (arvo_flash_ok). Çerez okunur okunmaz silinir;
@@ -39,10 +40,28 @@ export function FlashToast() {
   const check = useCallback(() => {
     const error = takeCookie(ERROR_COOKIE);
     const success = takeCookie(SUCCESS_COOKIE);
-    if (error) show({ kind: "error", text: error, id: Date.now() });
-    else if (success) show({ kind: "success", text: success, id: Date.now() });
-    return Boolean(error || success);
+    // Sonuç kilitlere de yazılır (components/islem-sonucu.ts → islemSonucuGeldi); gösterimden ÖNCE: başarı olayı çekmeceyi kapatırken sonuç okunabilir olsun.
+    if (error) { islemSonucuGeldi("hata"); show({ kind: "error", text: error, id: Date.now() }); }
+    else if (success) { islemSonucuGeldi("basari"); show({ kind: "success", text: success, id: Date.now() }); }
+    return error ? "hata" as const : success ? "basari" as const : null;
   }, [show]);
+
+  /*
+    İşlem bittiği anda oku (components/islem-sonucu.ts). Gönder düğmesi
+    işlem bittiği çizimde sorar; yanıtın çerezi o anda yazılmış oluyor.
+    Eskiden yalnızca 400 ms'lik yoklama vardı ve çekmece, düğme yeniden
+    açıldıktan sonra kapanıyordu (aradaki tıklama ikinci kayıt açıyordu).
+  */
+  useEffect(() => {
+    const sonuclandi = (olay: Event) => {
+      const sonuc = check();
+      if (sonuc && pollTimer.current) { window.clearInterval(pollTimer.current); pollTimer.current = null; }
+      const ayrinti = (olay as IslemSonucuOlayi).detail;
+      if (ayrinti) ayrinti.sonuc = sonuc;
+    };
+    window.addEventListener(ISLEM_SONUCLANDI, sonuclandi);
+    return () => window.removeEventListener(ISLEM_SONUCLANDI, sonuclandi);
+  }, [check]);
 
   // Sayfa açılışında ve her gezinmede (yönlendirmeyle biten işlemler)
   useEffect(() => {

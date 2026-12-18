@@ -1,7 +1,10 @@
 "use server";
 
+import { istanbulDateTime } from "@/lib/istanbul-date";
+import { isErisimKipi } from "@/lib/is-takibi";
+
 import { runPanelAction } from "@/lib/panel-action";
-import { iletisimiDerle, kunyeyiDerle } from "@/lib/musteri-kunyesi";
+import { akademikKunyeyiBirlestir, iletisimiDerle, kunyeyiDerle, type Kunye } from "@/lib/musteri-kunyesi";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -14,6 +17,10 @@ import { tasimaPlani } from "@/lib/operasyon-panosu";
 import { tarihleriDagit } from "@/lib/tarih-dagitimi";
 import { logActivity, type FieldChange } from "@/lib/activity-log";
 import { assertYetki } from "@/lib/yetkiler";
+import { kurumHizmetTurleri } from "@/lib/hizmet-turleri-oku";
+import { alanYanitlariniOku, type AlanYaniti } from "@/lib/is-akisi";
+import { akisSecimi, akisVerisiOku, hizmetinAlanlari } from "@/lib/is-akisi-oku";
+import { ekSorumluFarki, sorumluDagilimi } from "@/lib/is-sorumlulari";
 import { TEAM_BUCKET } from "./team-files-shared";
 
 // Elle seçilebilen durumlar. "archived" burada yok: arşive yalnızca
@@ -75,7 +82,8 @@ async function createWorkflow__impl(formData: FormData) {
   const startDate = String(formData.get("start_date") ?? "") || null;
   const dueDate = String(formData.get("due_date") ?? "") || null;
   const assignedEmployeeId = String(formData.get("assigned_employee_id") ?? "") || null;
-  const templateSet = String(formData.get("step_template_set") ?? "").trim() || null;
+  let templateSet = String(formData.get("step_template_set") ?? "").trim() || null;
+  const hizmetTuru = String(formData.get("hizmet_turu") ?? "").trim() || null;
   if (title.length < 2 || title.length > 180) throw new Error("İş başlığı 2–180 karakter olmalı.");
   if (!statuses.has(status) || status === "completed" || status === "cancelled") throw new Error("Geçersiz başlangıç durumu.");
   if (!priorities.has(priority)) throw new Error("Geçersiz öncelik.");
@@ -91,13 +99,47 @@ async function createWorkflow__impl(formData: FormData) {
     hata mesajı "foreign key violation" olurdu; kullanıcı ne olduğunu
     anlamalı. Boş = kurumun öntanımlı türü.
   */
+  /*
+    HİZMETTEN İŞ (20261212235711) ve TEK AKIŞ KURALI (20261213102346): hizmet
+    kurumun kataloğunda olmalı. Hizmete bağlı akış varsa iş o akışla açılır
+    (formdaki tür seçimi bunu ezmez) ve akışın yayımlanmış sürümü olmalı —
+    yoksa iş açılmaz, taslaktan görev üretilmez. Kural CRM devriyle aynı
+    (lib/is-akisi → akisSec); asıl uygulayan veritabanı tetikleyicisi, burada
+    yalnızca kullanıcıya aynı cümleyi önceden söylemek için. Hizmetin özel
+    alanları burada denetlenip işe anlık görüntü olarak yazılır: alan
+    sonradan değişse de iş girildiği etiketle kalır.
+  */
+  let hizmetAlanlari: AlanYaniti[] = [];
+  if (hizmetTuru) {
+    const [katalog, akis] = await Promise.all([
+      kurumHizmetTurleri(supabase, membership.organization_id),
+      akisVerisiOku(supabase, membership.organization_id),
+    ]);
+    if (katalog.hata) throw new Error("Hizmet kataloğu okunamadı: " + katalog.hata);
+    if (!katalog.liste.includes(hizmetTuru)) throw new Error("Seçilen hizmet katalogda bulunamadı. Sayfayı yenileyip tekrar deneyin.");
+    if (akis.hatalar.length) throw new Error(akis.hatalar.join(" "));
+    const secim = akisSecimi(akis, hizmetTuru, templateSet);
+    if (secim.engel) throw new Error(secim.engel);
+    templateSet = secim.tur;
+    const yanit = alanYanitlariniOku(hizmetinAlanlari(akis, hizmetTuru), (id) => {
+      const deger = formData.get(`alan_${id}`);
+      return deger === null ? null : String(deger);
+    });
+    if ("hata" in yanit) throw new Error(yanit.hata);
+    hizmetAlanlari = yanit.yanitlar;
+  }
   if (templateSet) {
     const { data: tur } = await supabase.from("organization_step_template_sets").select("code")
       .eq("organization_id", membership.organization_id).eq("code", templateSet).maybeSingle();
     if (!tur) throw new Error("Seçilen çalışma türü bulunamadı.");
   }
-  const { error } = await supabase.from("operation_workflows").insert({ organization_id: membership.organization_id, title, customer_name: customerName || null, description: description || null, status, priority, start_date: startDate, due_date: dueDate, assigned_employee_id: assignedEmployeeId, step_template_set: templateSet, created_by: userId });
-  if (error) throw new Error("İş akışı oluşturulamadı: " + error.message);
+  const { error } = await supabase.from("operation_workflows").insert({
+    organization_id: membership.organization_id, title, customer_name: customerName || null, description: description || null, status, priority, start_date: startDate, due_date: dueDate, assigned_employee_id: assignedEmployeeId, step_template_set: templateSet, created_by: userId,
+    // Yalnızca hizmet seçildiğinde: sütunlar 20261212235711'den önce yok, hizmetsiz iş eski şemada da açılsın.
+    ...(hizmetTuru ? { hizmet_turu: hizmetTuru, hizmet_alanlari: hizmetAlanlari } : {}),
+  });
+  // Akış kuralının reddi kendi Türkçe cümlesiyle gösterilir; önek onu "teknik hata" gibi gösterirdi.
+  if (error) throw new Error(/henüz yayımlanmadı/.test(error.message) ? error.message : "İş akışı oluşturulamadı: " + error.message);
   revalidateOperations();
 }
 
@@ -161,6 +203,176 @@ async function setWorkflowAssistants__impl(formData: FormData) {
   revalidateOperations();
 }
 
+/*
+  SORUMLULAR TEK İŞLEMDE (08.12.2026, İşler listesi "Sorumlu ata /
+  değiştir"). Eskiden listedeki çekmece yalnızca asıl sorumluyu
+  değiştiriyordu (assignWorkflow), ek sorumlular yalnızca iş detayındaki
+  ayrı formdan (setWorkflowAssistants). Çekmece artık tek bir çoklu
+  seçim gönderiyor (`sorumlu` alanı, tekrarlı); asıl/ek ayrımı saf
+  işlevde (lib/is-sorumlulari): mevcut asıl seçiliyse asıl kalır, yoksa
+  ilk seçilen asıl olur, boş seçim "Atanmamış".
+
+  Yetki iki eski işlemle aynı: operations.gorev.ata. Asıl sorumlunun
+  değişmesini veritabanı da yalnızca yöneticiye bırakıyor
+  (arvo_guard_workflow_assignee). Asıl değişmiyorsa iş satırına hiç
+  yazılmıyor — tetikleyici ve updated_at boşuna çalışmasın.
+*/
+async function setWorkflowAssignees__impl(formData: FormData) {
+  const context = await operationContext();
+  const { supabase, membership, yetkiler } = context;
+  assertYetki(yetkiler, "operations.gorev.ata");
+  const workflowId = String(formData.get("workflow_id") ?? "");
+  if (!UUID.test(workflowId)) throw new Error("İş akışı bulunamadı.");
+  const secili = formData.getAll("sorumlu").map(String).filter((id) => UUID.test(id));
+
+  const [{ data: workflow, error: workflowError }, { data: mevcut, error: mevcutError }] = await Promise.all([
+    supabase.from("operation_workflows").select("id,status,assigned_employee_id")
+      .eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle(),
+    supabase.from("operation_workflow_assignees").select("employee_id").eq("workflow_id", workflowId),
+  ]);
+  if (workflowError) throw new Error("İş akışı okunamadı: " + workflowError.message);
+  if (!workflow) throw new Error("İş akışı bulunamadı.");
+  if (workflow.status === "archived") throw new Error("Arşivdeki işin sorumlusu değiştirilemez; önce arşivden çıkarın.");
+  if (mevcutError) throw new Error("Ek sorumlular okunamadı: " + mevcutError.message);
+
+  const eskiAsil = (workflow.assigned_employee_id as string | null) ?? null;
+  const { asil, ekler } = sorumluDagilimi(secili, eskiAsil);
+  const hepsi = [...(asil ? [asil] : []), ...ekler];
+  if (hepsi.length) {
+    const { data: aktif, error: aktifError } = await supabase.from("hr_employees").select("id,full_name")
+      .eq("organization_id", membership.organization_id).eq("employment_status", "active").in("id", hepsi);
+    if (aktifError) throw new Error("Personel okunamadı: " + aktifError.message);
+    if ((aktif ?? []).length !== hepsi.length) throw new Error("Seçilen kişilerden biri aktif personel değil.");
+  }
+
+  if (asil !== eskiAsil) {
+    const { data, error } = await supabase.from("operation_workflows").update({ assigned_employee_id: asil, updated_at: new Date().toISOString() })
+      .eq("id", workflowId).eq("organization_id", membership.organization_id).select("id").maybeSingle();
+    if (error) throw new Error("Operasyon sorumlusu güncellenemedi: " + error.message);
+    if (!data) throw new Error("Operasyon sorumlusu güncellenemedi: bu iş için yetkiniz yok.");
+  }
+  /* Asıl sorumlu ek listesinde olamaz: yeni asıl eskiden ek idiyse oradan çıkar. */
+  const { cikacak, girecek } = ekSorumluFarki((mevcut ?? []).map((satir) => satir.employee_id as string), ekler);
+  if (cikacak.length) {
+    const { error } = await supabase.from("operation_workflow_assignees").delete().eq("workflow_id", workflowId).in("employee_id", cikacak);
+    if (error) throw new Error("Ek sorumlu çıkarılamadı: " + error.message);
+  }
+  if (girecek.length) {
+    const { error } = await supabase.from("operation_workflow_assignees").insert(
+      girecek.map((id) => ({ workflow_id: workflowId, employee_id: id, organization_id: membership.organization_id })));
+    if (error) throw new Error("Ek sorumlu eklenemedi: " + error.message);
+  }
+  if (asil !== eskiAsil || cikacak.length || girecek.length) {
+    const adlar = await kisiAdlariPersonel(supabase, membership.organization_id, [eskiAsil, asil, ...cikacak, ...girecek]);
+    const ad = (id: string | null) => (id ? adlar.get(id) ?? "Pasif personel" : "Atanmamış");
+    const degisiklikler: FieldChange[] = [];
+    if (asil !== eskiAsil) degisiklikler.push({ field: "assigned_employee_id", label: "Operasyon sorumlusu", from: ad(eskiAsil), to: ad(asil) });
+    if (cikacak.length || girecek.length) {
+      degisiklikler.push({ field: "assistants", label: "Ek sorumlular", from: cikacak.length ? cikacak.map(ad).join(", ") + " çıkarıldı" : "—", to: girecek.length ? girecek.map(ad).join(", ") + " eklendi" : "—" });
+    }
+    await kayitDus(context, { workflowId, action: "assign", changes: degisiklikler });
+  }
+  revalidateOperations();
+}
+
+async function kisiAdlariPersonel(supabase: OperationContext["supabase"], organizationId: string, idler: (string | null)[]) {
+  const temiz = [...new Set(idler.filter((id): id is string => Boolean(id)))];
+  if (!temiz.length) return new Map<string, string>();
+  const { data, error } = await supabase.from("hr_employees").select("id,full_name").eq("organization_id", organizationId).in("id", temiz);
+  /* Geçmiş satırının adları okunamazsa işlem düşmez; kayıtta "Pasif personel" yazar. hata-tamam: yalnızca etiket */
+  if (error) return new Map<string, string>();
+  return new Map((data ?? []).map((satir) => [satir.id as string, satir.full_name as string]));
+}
+
+/*
+  İŞİ DÜZENLE TEK KAYDETLE (08.12.2026, İşler listesi). Eskiden
+  çekmecede iki ayrı form vardı: termin (setWorkflowDueDate) ve durum
+  (setWorkflowStatus), her biri kendi düğmesiyle; başlık, açıklama,
+  öncelik ve başlangıç tarihi listeden hiç değiştirilemiyordu.
+
+  Yetki termin ve arşivle aynı: yönetici ya da işin asıl/ek sorumlusu
+  (isManagerOrAssignee); RLS (members_update_assigned_operation_workflows)
+  de aynı kuralı uyguluyor. Durum kuralları setWorkflowStatus'takiyle
+  aynı (arşive bu yoldan gidilmez, arşivdeki iş değişmez). Müşteri adı
+  yalnızca sözleşmesiz işte yazılabilir: sözleşmeli işte ad sözleşmenin
+  müşterisinden geliyor. Yalnızca DEĞİŞEN alanlar yazılır ve geçmişe
+  düşer.
+*/
+async function updateWorkflowDetails__impl(formData: FormData) {
+  const context = await operationContext();
+  const { supabase, membership } = context;
+  const workflowId = String(formData.get("workflow_id") ?? "");
+  if (!UUID.test(workflowId)) throw new Error("İş akışı bulunamadı.");
+  const { data: workflow, error: okumaHatasi } = await supabase.from("operation_workflows")
+    .select("id,title,description,customer_name,contract_id,status,priority,start_date,due_date,assigned_employee_id,waiting_party")
+    .eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
+  if (okumaHatasi) throw new Error("İş akışı okunamadı: " + okumaHatasi.message);
+  if (!workflow) throw new Error("İş akışı bulunamadı.");
+  if (workflow.status === "archived") throw new Error("Arşivdeki iş düzenlenemez; önce arşivden çıkarın.");
+  if (!(await isManagerOrAssignee(context, workflow.assigned_employee_id, workflow.id))) throw new Error("İşi yalnızca yöneticiler ve işin sorumlusu düzenleyebilir.");
+
+  const gun = (ad: string) => {
+    const deger = String(formData.get(ad) ?? "").trim();
+    if (!deger) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deger)) throw new Error("Geçerli bir tarih seçin.");
+    return deger;
+  };
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim() || null;
+  const status = String(formData.get("status") ?? workflow.status);
+  const priority = String(formData.get("priority") ?? workflow.priority);
+  const startDate = gun("start_date");
+  const dueDate = gun("due_date");
+  if (title.length < 2 || title.length > 180) throw new Error("İş başlığı 2–180 karakter olmalı.");
+  if (description && description.length > 4000) throw new Error("Açıklama en çok 4000 karakter olabilir.");
+  if (status === "archived") throw new Error("İşi arşive göndermek için “Arşivle” düğmesini kullanın.");
+  if (!statuses.has(status)) throw new Error("Geçersiz durum.");
+  if (!priorities.has(priority)) throw new Error("Geçersiz öncelik.");
+  if (startDate && dueDate && dueDate < startDate) throw new Error("Termin başlangıç tarihinden önce olamaz.");
+
+  const guncel: Record<string, string | null> = {};
+  const degisiklikler: FieldChange[] = [];
+  const degistir = (alan: string, etiket: string, eski: string | null, yeni: string | null, metin: (v: string | null) => string = (v) => v ?? "—") => {
+    if ((eski ?? null) === (yeni ?? null)) return;
+    guncel[alan] = yeni;
+    degisiklikler.push({ field: alan, label: etiket, from: metin(eski), to: metin(yeni) });
+  };
+  degistir("title", "İş başlığı", workflow.title, title);
+  degistir("description", "Açıklama", workflow.description, description, (v) => (v ? (v.length > 80 ? `${v.slice(0, 80)}…` : v) : "—"));
+  if (!workflow.contract_id && formData.has("customer_name")) {
+    const musteri = String(formData.get("customer_name") ?? "").trim().slice(0, 180) || null;
+    degistir("customer_name", "Müşteri", workflow.customer_name, musteri);
+  }
+  degistir("status", "İş durumu", workflow.status, status, (v) => isDurumAdi(String(v)));
+  degistir("priority", "Öncelik", workflow.priority, priority, (v) => ONCELIK_ADLARI[String(v)] ?? String(v));
+  degistir("start_date", "Başlangıç", workflow.start_date, startDate, gunMetni);
+  degistir("due_date", "Termin", workflow.due_date, dueDate, gunMetni);
+  /*
+    Top kimde? (08.12.2026): iş detayındaki seçiciyle aynı değerler ve aynı
+    kayıt etiketi (setWaitingParty). Yetki bu işlemin başındaki
+    isManagerOrAssignee, yani setWaitingParty'ninkiyle aynı. Bekleme
+    başlangıcını (waiting_since) tetikleyici yazıyor. Not alanı bu formda
+    yok: "Bizde"ye dönünce not temizlenir (setWaitingParty de öyle yapıyor),
+    öteki geçişlerde var olan not olduğu gibi kalır.
+  */
+  if (formData.has("waiting_party")) {
+    const bekleyen = String(formData.get("waiting_party") ?? "");
+    if (!bekleyenTarafMi(bekleyen)) throw new Error("Geçersiz bekleyen taraf.");
+    degistir("waiting_party", "Bekleyen taraf", workflow.waiting_party, bekleyen, (v) => BEKLEYEN_TARAF_ADLARI[v as BekleyenTaraf] ?? String(v));
+    if (guncel.waiting_party === "us") guncel.waiting_note = null;
+  }
+  if (!degisiklikler.length) return;
+
+  const { data, error } = await supabase.from("operation_workflows").update({ ...guncel, updated_at: new Date().toISOString() })
+    .eq("id", workflowId).eq("organization_id", membership.organization_id).neq("status", "archived").select("id");
+  if (error) throw new Error("İş kaydedilemedi: " + error.message);
+  if (!data?.length) throw new Error("İş kaydedilemedi: bu iş için yetkiniz yok.");
+  await kayitDus(context, { workflowId, action: "update", changes: degisiklikler });
+  revalidateOperations();
+}
+
+const ONCELIK_ADLARI: Record<string, string> = { low: "Düşük", normal: "Normal", high: "Yüksek", urgent: "Acil" };
+
 // Sonradan eklenen adım (tez bittikten sonra istenen sunum dosyası gibi):
 // listenin sonuna gider ve isteğe bağlı bir teslim tarihi alabilir.
 async function addWorkflowStep__impl(formData: FormData) {
@@ -207,6 +419,14 @@ async function stepRow(supabase: OperationContext["supabase"], organizationId: s
     .eq("id", step.workflow_id).eq("organization_id", organizationId).maybeSingle();
   if (!workflow) throw new Error("İş akışı bulunamadı.");
   if (workflow.status === "archived") throw new Error("Arşivdeki işin adımları değiştirilemez; önce arşivden çıkarın.");
+  /*
+    TAKİPÇİ GÖREVE DOKUNMAZ (08.12.2026). Satış temsilcisi görevi artık
+    GÖRÜYOR (20261208151500), bu yüzden "adım bulunamadı" onu durdurmuyor.
+    Yazmayı RLS zaten reddediyor; bu kontrol, adım zaten istenen
+    durumdayken toggleWorkflowStep'in "sessiz başarı" saymasını da
+    kapatıyor ve takipçiye sebebi söylüyor.
+  */
+  if ((await isErisimKipi(supabase, step.workflow_id as string)) !== "tam") throw new Error("Bu işi yalnızca takip ediyorsunuz; görevleri işin sorumluları günceller.");
   return {
     stepId: step.id as string,
     workflowId: step.workflow_id as string,
@@ -290,7 +510,7 @@ async function moveWorkflowToStage__impl(formData: FormData) {
   }
 
   const { data: adimlar, error: adimHatasi } = await supabase
-    .from("operation_steps").select("id,title,sort_order,due_date,is_completed,assigned_employee_id,status")
+    .from("operation_steps").select("id,title,phase_title,sort_order,due_date,is_completed,assigned_employee_id,status")
     .eq("workflow_id", workflowId).eq("organization_id", membership.organization_id);
   if (adimHatasi) throw new Error("İş adımları okunamadı: " + adimHatasi.message);
 
@@ -706,14 +926,25 @@ async function setWorkflowDueDate__impl(formData: FormData) {
   const workflowId = String(formData.get("workflow_id") ?? "");
   const dueDate = String(formData.get("due_date") ?? "").trim() || null;
   if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Geçerli bir termin tarihi seçin.");
-  const { data: workflow } = await supabase.from("operation_workflows").select("id,start_date,assigned_employee_id").eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
+  const { data: workflow } = await supabase.from("operation_workflows").select("id,start_date,assigned_employee_id,due_date").eq("id", workflowId).eq("organization_id", membership.organization_id).maybeSingle();
   if (!workflow) throw new Error("İş akışı bulunamadı.");
   if (!(await isManagerOrAssignee(context, workflow.assigned_employee_id, workflow.id))) throw new Error("Termini yalnızca yöneticiler ve işin sorumlusu belirleyebilir.");
+  const eskiTermin = (workflow as { due_date: string | null }).due_date;
   if (dueDate && workflow.start_date && dueDate < workflow.start_date) throw new Error("Termin başlangıç tarihinden önce olamaz.");
   const { data, error } = await supabase.from("operation_workflows").update({ due_date: dueDate, updated_at: new Date().toISOString() }).eq("id", workflowId).eq("organization_id", membership.organization_id).select("id");
   if (error) throw new Error("Termin kaydedilemedi: " + error.message);
   // RLS engellediğinde güncelleme sessizce 0 satır döner
   if (!data?.length) throw new Error("Termin kaydedilemedi: bu iş için yetkiniz yok.");
+  /*
+    Kayıt geçmişine eski → yeni (08.12.2026). Eskiden işin termini
+    değişince hiçbir iz kalmıyordu: görev terminleri (step_due) kayıt
+    düşüyor, işin kendi termini düşmüyordu; geçmiş çekmecesinde "termini
+    kim, neden kaydırdı" sorusunun cevabı yoktu.
+  */
+  if (eskiTermin !== dueDate) {
+    const gun = (d: string | null) => (d ? istanbulDateTime(`${d}T12:00:00+03:00`, { day: "numeric", month: "long", year: "numeric" }) : "tarih yok");
+    await kayitDus(context, { workflowId, action: "update", changes: [{ field: "due_date", label: "Termin", from: gun(eskiTermin), to: gun(dueDate) }] });
+  }
   revalidateOperations();
 }
 
@@ -731,6 +962,14 @@ export async function markCustomerMessagesRead(workflowId: string) {
     .eq("id", id).eq("organization_id", membership.organization_id).maybeSingle();
   if (workflowError) throw new Error("İş akışı okunamadı: " + workflowError.message);
   if (!workflow) return;
+  /*
+    TAKİPÇİ İŞARETLEMEZ (08.12.2026). Satış temsilcisi kendi işini salt
+    okunur görüyor (20261208151500); "işi görebiliyor" artık "işi
+    yürütüyor" demek değil. Eskiden bu kontrol işin okunabilmesiydi:
+    temsilci işi açınca müşterinin okunmamış mesajları operasyon ekibi
+    görmeden okundu sayılacaktı.
+  */
+  if ((await isErisimKipi(supabase, id)) !== "tam") return;
 
   const { error } = await supabase
     .from("customer_file_messages")
@@ -768,6 +1007,8 @@ async function replyCustomerFileMessage__impl(formData: FormData) {
     supabase.from("hr_employees").select("full_name").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle(),
   ]);
   if (!workflow) throw new Error("İş akışı bulunamadı.");
+  /* Müşteriye yanıt işi yürütenin (customer_file_messages'ın RLS'i kurum düzeyinde); takipçi yalnızca okur (08.12.2026). */
+  if ((await isErisimKipi(supabase, workflowId)) !== "tam") throw new Error("Bu işi yalnızca takip ediyorsunuz; müşteriye yanıtı işin sorumluları verir.");
   // Sözleşme–iş bağlantısı iki yönde de kurulabiliyor: sözleşmenin
   // workflow_id'si ya da işin contract_id'si. Burada yalnızca işin
   // contract_id'sine bakılıyordu, oysa sayfa formu sözleşmenin workflow_id'si
@@ -796,6 +1037,43 @@ async function replyCustomerFileMessage__impl(formData: FormData) {
   // kalmamalı, yoksa belirteç neden sönmüyor anlaşılmaz.
   if (readError) console.error("[operations] müşteri mesajları okundu işaretlenemedi", readError);
   // Genel bakıştaki "Müşteriden gelen mesajlar" kartı da tazelensin
+  revalidateOperations();
+}
+
+/*
+  MÜŞTERİ MESAJINI DÜZENLEME / SİLME (07.12.2026).
+
+  Kural veritabanında: edit_/delete_customer_file_message yalnızca mesajı
+  GÖNDEREN personele ve ilk gönderimden sonraki 5 dakika içinde izin
+  veriyor; süre veritabanının saatiyle ölçülüyor ve düzenleme süreyi
+  sıfırlamıyor (20261207095555). Buradaki kontrol yalnızca biçim ve modül
+  erişimi; ekrandaki ⋯ menüsünün süresi bir kolaylık, karar değil —
+  menü açık kalmış bir sekmeden gelen geç istek de burada reddedilir.
+  Eskiden panelde mesaj silme yoktu (AGENTS.md "Müşteri yazışması olan
+  sözleşme silinmez" notu buna dayanıyor): silinen mesajın satırı kalıyor,
+  yalnızca gövdesi boşalıyor, yani yazışma kaydı yine sözleşmeyi koruyor.
+*/
+function musteriMesajiKimligi(formData: FormData) {
+  const id = String(formData.get("message_id") ?? "");
+  if (!UUID.test(id)) throw new Error("Mesaj seçilmedi.");
+  return id;
+}
+
+async function editCustomerFileMessage__impl(formData: FormData) {
+  const { supabase } = await operationContext();
+  const id = musteriMesajiKimligi(formData);
+  const body = String(formData.get("body") ?? "").trim();
+  if (body.length < 2 || body.length > 2000) throw new Error("Mesaj 2–2000 karakter olmalı.");
+  const { error } = await supabase.rpc("edit_customer_file_message", { p_message_id: id, p_body: body });
+  if (error) throw new Error(error.message || "Mesaj düzenlenemedi.");
+  revalidateOperations();
+}
+
+async function deleteCustomerFileMessage__impl(formData: FormData) {
+  const { supabase } = await operationContext();
+  const id = musteriMesajiKimligi(formData);
+  const { error } = await supabase.rpc("delete_customer_file_message", { p_message_id: id });
+  if (error) throw new Error(error.message || "Mesaj silinemedi.");
   revalidateOperations();
 }
 
@@ -846,6 +1124,8 @@ async function deleteWorkflow__impl(formData: FormData) {
   // depodaki nesnelerin yolunu gösteren hiçbir kayıt kalmıyordu. Nesneler
   // özel kovada sonsuza kadar duruyordu — ne denetlenebiliyor ne
   // temizlenebiliyordu. Silme başarısız olursa depoya dokunulmaz.
+  // Evrak teslimi arayüzü 07.12.2026'da kalktı ama eski kayıtlar ve
+  // dosyalar duruyor: iş silinirken onlar da bu yolla temizlenmeli.
   const { data: portalFiles, error: portalFilesError } = await supabase
     .from("operation_customer_files").select("storage_path")
     .eq("organization_id", membership.organization_id)
@@ -925,7 +1205,52 @@ async function updateCustomerProfile__impl(formData: FormData) {
   if (workflowId) revalidatePath(`/panel/operations/${workflowId}`);
 }
 
+/*
+  YALNIZCA AKADEMİK KÜNYE (08.12.2026, iş detayının "İş bilgileri"
+  çekmecesi): üniversite, fakülte, bölüm. Yazma işlevi künyenin tamamını
+  ve iletişimi birlikte yazdığı için öteki alanlar kaydetme ANINDA güncel
+  kayıttan okunuyor (lib/musteri-kunyesi akademikKunyeyiBirlestir).
+  Erişim kuralı updateCustomerProfile ile aynı: modül kapısı
+  (operationContext) ve yazma işlevinin fırsat erişimi denetimi
+  (arvo_can_access_opportunity); okuma da RLS'li görünümden. Dönen
+  { tamam } çekmecenin düzenleme kipini kapatıyor; hata hâlinde
+  runPanelAction undefined döner, form açık kalır.
+*/
+async function updateKunyeAkademik__impl(formData: FormData) {
+  const { supabase, membership } = await operationContext();
+  const organizationId = membership.organization_id;
+  const opportunityId = String(formData.get("opportunity_id") ?? "").slice(0, 80);
+  const workflowId = String(formData.get("workflow_id") ?? "").slice(0, 80);
+  if (!opportunityId) throw new Error("Fırsat bulunamadı: künye bu kayda bağlı.");
+
+  const { data: mevcut, error: okumaHatasi } = await supabase
+    .from("ops_opportunities")
+    .select("customer_name,contact_email,contact_phone,kunye")
+    .eq("id", opportunityId)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  if (okumaHatasi) throw new Error("Künye okunamadı: " + okumaHatasi.message);
+  if (!mevcut) throw new Error("Bu kaydı düzenleme yetkiniz yok.");
+
+  const kunye = akademikKunyeyiBirlestir((mevcut.kunye ?? null) as Kunye | null, (anahtar) => formData.get(anahtar) as string | null);
+  const iletisim = iletisimiDerle((anahtar) => (mevcut as Record<string, string | null>)[anahtar] ?? null);
+
+  const { error } = await supabase.rpc("arvo_ops_musteri_kunyesi_yaz", {
+    p_opportunity: opportunityId,
+    p_kunye: kunye,
+    p_iletisim: iletisim,
+  });
+  if (error) throw new Error("Künye kaydedilemedi: " + error.message);
+
+  revalidateOperations();
+  if (workflowId) revalidatePath(`/panel/operations/${workflowId}`);
+  return { tamam: true as const };
+}
+
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
+export async function updateKunyeAkademik(...args: Parameters<typeof updateKunyeAkademik__impl>) {
+  return runPanelAction(() => updateKunyeAkademik__impl(...args), "Künye güncellendi");
+}
 export async function updateCustomerProfile(...args: Parameters<typeof updateCustomerProfile__impl>) {
   return runPanelAction(() => updateCustomerProfile__impl(...args), "Künye güncellendi");
 }
@@ -938,6 +1263,12 @@ export async function assignWorkflow(...args: Parameters<typeof assignWorkflow__
 
 export async function setWorkflowAssistants(...args: Parameters<typeof setWorkflowAssistants__impl>) {
   return runPanelAction(() => setWorkflowAssistants__impl(...args), "Ek sorumlular güncellendi");
+}
+export async function setWorkflowAssignees(...args: Parameters<typeof setWorkflowAssignees__impl>) {
+  return runPanelAction(() => setWorkflowAssignees__impl(...args), "Sorumlular kaydedildi");
+}
+export async function updateWorkflowDetails(...args: Parameters<typeof updateWorkflowDetails__impl>) {
+  return runPanelAction(() => updateWorkflowDetails__impl(...args), "İş kaydedildi");
 }
 export async function addWorkflowStep(...args: Parameters<typeof addWorkflowStep__impl>) {
   return runPanelAction(() => addWorkflowStep__impl(...args), "Görev eklendi");
@@ -962,6 +1293,12 @@ export async function unarchiveWorkflow(...args: Parameters<typeof unarchiveWork
 }
 export async function replyCustomerFileMessage(...args: Parameters<typeof replyCustomerFileMessage__impl>) {
   return runPanelAction(() => replyCustomerFileMessage__impl(...args), "Yanıt müşteriye gönderildi");
+}
+export async function editCustomerFileMessage(...args: Parameters<typeof editCustomerFileMessage__impl>) {
+  return runPanelAction(() => editCustomerFileMessage__impl(...args), "Mesaj düzenlendi");
+}
+export async function deleteCustomerFileMessage(...args: Parameters<typeof deleteCustomerFileMessage__impl>) {
+  return runPanelAction(() => deleteCustomerFileMessage__impl(...args), "Mesaj silindi");
 }
 export async function setWorkflowDueDate(...args: Parameters<typeof setWorkflowDueDate__impl>) {
   return runPanelAction(() => setWorkflowDueDate__impl(...args), "Termin kaydedildi");

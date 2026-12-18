@@ -181,32 +181,24 @@ console.log(`✓ CSS import denetimi: ${sayfalar.filter((s) => s.endsWith("page.
 const BILINEN_BORC = new Set([
   "abk", // kanca (talep cari liste-sayfa) — app/panel/billing/page.tsx
   "abk-belgeler", // kanca (pu-liste) — app/panel/billing/page.tsx
-  "an-dagilim", // kanca (dash-card dash-col) — app/panel/analitik/page.tsx
-  "appointment-form", // kanca (panel-form kayit-formu) — app/panel/crm/takvim/appointment-form.tsx
   "bm-cikar", // kanca (panel-secondary) — app/panel/settings/belge-metinleri.tsx
-  "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/page.tsx
+  "crm-birakma-sebebi", // kanca (crm-liste-sebep) — app/panel/crm/talep-listesi.tsx
   "dp", // kanca (talep cari liste-sayfa) — app/panel/hr/departmanlar/page.tsx
   "flowx", // kanca (section) — app/(site)/_components/story-stage.tsx
   "flowx-copy", // yalnız: öğenin hiç stili yok — app/(site)/_components/story-stage.tsx
-  "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/page.tsx
-  "kisi-yetki-ozet", // kanca (stg-muted) — app/panel/settings/permissions/kisi-yetkileri.tsx
+  "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/sozlesme-listesi.tsx
   "kisi-yetkileri", // kanca (stg) — app/panel/settings/permissions/kisi-yetkileri.tsx
   "login-card-logo", // yalnız: öğenin hiç stili yok — app/auth/dogrula/page.tsx
-  "maliyet-pencere", // yalnız: öğenin hiç stili yok — app/panel/finance/costs/maliyet-detayi.tsx
   "ml-side", // kanca (ml-col) — app/(site)/_components/mock-lab.tsx
-  "ntf-card", // kanca (panel-card talep-bilgi) — app/panel/notifications/page.tsx
-  "opd-pf", // kanca (opd-card) — app/panel/operations/[id]/portal-files.tsx
   "panel-form-error", // kanca (wide kayit-formu-hata) — app/panel/crm/contract-addendum-form.tsx
   "panel-form-success", // kanca (wide kayit-formu-basari) — app/panel/crm/contract-addendum-form.tsx
   "panel-page", // kanca (sozlesmelerim) — app/panel/sozlesmelerim/page.tsx
-  "personel-sayfalar", // kanca (hr-act-sayfalar) — app/panel/hr/personel-hareketleri.tsx
   "pillars", // kanca (section) — app/(site)/_views/home.tsx
   "posta-govde-metin", // yalnız: öğenin hiç stili yok — app/panel/posta/posta-govde.tsx
   "posta-konusma", // kanca (talep cari) — app/panel/posta/[threadId]/page.tsx
   "pp-isler", // kanca (pp-liste) — app/panel/hr/prim-penceresi.tsx
-  "rpt-range-pill", // kanca (status-pill) — app/panel/finance/raporlar/page.tsx
   "schedule-dates", // kanca (wide custom-plan-editor) — app/panel/crm/schedule-date-rows.tsx
-  "status-lookup", // yalnız: öğenin hiç stili yok — app/durum/[slug]/lookup-form.tsx
+  "status-lookup", // yalnız: öğenin hiç stili yok — app/takip/takip-form.tsx
   "suite", // kanca (section) — app/(site)/_views/home.tsx
   "trio-phone", // yalnız: öğenin hiç stili yok — app/(site)/_components/trio.tsx
   "trio-win", // kanca (mock-win) — app/(site)/_components/trio.tsx

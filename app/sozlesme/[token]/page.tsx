@@ -86,6 +86,7 @@ export default async function PublicContractPage({params,searchParams}:{params:P
   addenda={addenda}
   trackingCode={trackingCode}
   kurum={kurum}
+  sablon={loaded.sablon}
   addendumActions={(addendum)=><AddendumDecisionForm token={token} addendum={addendum}/>}
   audit={audit}
   auditAvailable={auditAvailable}

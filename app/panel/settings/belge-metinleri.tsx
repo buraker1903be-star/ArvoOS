@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SekmeBaglantilari } from "@/app/panel/components/ui/sekme-baglantilari";
 import { getPanelContext } from "@/lib/panel-context";
 import { etkinSira, kurumMetniCoz, type BelgeTuru } from "@/lib/belge-metni";
 import { PanelDrawer } from "../components/panel-drawer";
@@ -10,6 +11,7 @@ import {
 } from "./belge-metni-actions";
 import "../components/kayit-formu.css";
 import "./belge-metinleri.css";
+import { arsivBelgeAdresi } from "@/lib/arsiv-adresleri";
 
 /*
   AYARLAR → BELGE METİNLERİ (12.10.2026). Kurum sözleşme ve teklifteki
@@ -81,15 +83,16 @@ export async function BelgeMetinleri({ tur }: { tur: BelgeTuru }) {
       : "Teklifin giriş cümlesi, ödeme notları, kabul koşulları ve kendi ekleyeceğiniz bölümler. Kapsam, fiyat ve ödeme tablosu kayıttan gelir."}
     aside={duzenler ? <span className="status-pill" data-tone={degisen ? "gold" : "neutral"}>{degisen ? "Kuruma özel" : "Arvo metni"}</span> : <StgReadOnly />}
   >
-    <nav className="bm-sekme" aria-label="Belge türü">
-      <Link href="/panel/settings?bolum=belge-metinleri" className={tur === "contract" ? "is-active" : undefined} aria-current={tur === "contract" ? "page" : undefined}>Sözleşme</Link>
-      <Link href="/panel/settings?bolum=belge-metinleri&belge=teklif" className={tur === "proposal" ? "is-active" : undefined} aria-current={tur === "proposal" ? "page" : undefined}>Teklif</Link>
-    </nav>
+    {/* Panelin ortak sekme bileşeni (10.12.2026); eskiden bm-sekme. */}
+    <SekmeBaglantilari etiket="Belge türü" className="bm-sekme" sekmeler={[
+      { kimlik: "contract", etiket: "Sözleşme", href: "/panel/settings?bolum=belge-metinleri", secili: tur === "contract" },
+      { kimlik: "proposal", etiket: "Teklif", href: "/panel/settings?bolum=belge-metinleri&belge=teklif", secili: tur === "proposal" },
+    ]} />
 
     {error ? <p className="stg-muted"><StgIcon name="lock" size={16} />Belge metinleri için veritabanı güncellemesi (20261012083920_belge_metinleri) henüz uygulanmadı. Uygulanınca bu bölüm açılır.</p> : <>
       <p className="bm-not">
         Değişiklik, henüz imzalanmamış {tur === "contract" ? "sözleşmelerde" : "tekliflerde"} hemen görünür. {tur === "contract" ? "İmzalanmış sözleşme" : "Kabul ya da ret edilmiş teklif"} onaylandığı metinle kalır.
-        {ornek?.id ? <> <Link href={`/panel/documents/${tur}/${ornek.id}/preview`} target="_blank">Son {belge.toLocaleLowerCase("tr")} üzerinde gör →</Link></> : null}
+        {ornek?.id ? <> <Link href={arsivBelgeAdresi(tur, ornek.id, "preview")} target="_blank">Son {belge.toLocaleLowerCase("tr")} üzerinde gör →</Link></> : null}
       </p>
 
       <ol className="bm-liste">

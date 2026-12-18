@@ -11,12 +11,13 @@
   çerçevesi ondan türüyor. Yeni bir ton eklemek tek satır.
 */
 .durum-secici{position:relative;display:inline-flex}
-.durum-secici [data-tone]{--ton:var(--muted)}
-.durum-secici [data-tone="info"]{--ton:var(--info)}
-.durum-secici [data-tone="success"]{--ton:var(--success)}
-.durum-secici [data-tone="warning"]{--ton:var(--warning)}
-.durum-secici [data-tone="danger"]{--ton:var(--danger)}
-.durum-secici [data-tone="gold"]{--ton:var(--gold, var(--warning))}
+/* Liste panelin kökünde (08.12.2026): tonlar onun içinde de tanımlı. */
+:is(.durum-secici,.durum-secici-liste) [data-tone]{--ton:var(--muted)}
+:is(.durum-secici,.durum-secici-liste) [data-tone="info"]{--ton:var(--info)}
+:is(.durum-secici,.durum-secici-liste) [data-tone="success"]{--ton:var(--success)}
+:is(.durum-secici,.durum-secici-liste) [data-tone="warning"]{--ton:var(--warning)}
+:is(.durum-secici,.durum-secici-liste) [data-tone="danger"]{--ton:var(--danger)}
+:is(.durum-secici,.durum-secici-liste) [data-tone="gold"]{--ton:var(--gold, var(--warning))}
 
 /* Düğme: hap biçimi, ince ton zemini, sağda ok. Eski panel.css'in genel
    düğme kuralı (gölge, kalın yazı, iç boşluk) .os-root ön ekiyle eziliyor. */
@@ -40,21 +41,49 @@
 .durum-secici-ok{flex:none;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 .durum-secici[data-acik] .durum-secici-ok{transform:rotate(180deg)}
 
-/* Liste: düğmenin altında açılan kart. */
+/* Liste: panelin kökünde, düğmeye göre hesaplanan yerde (durum-secici.tsx,
+   lib/arayuz/menu-konumu). Eskiden düğmenin altında position:absolute
+   açılıyordu ve kaydırılan kart gövdesi onu kesiyordu. Konum, en ve en
+   çok boy satır içi stilden; içerik sığmazsa liste kendi içinde kayar.
+   Katman tarih seçicinin takvimiyle aynı (çekmecelerin üstünde). */
 .durum-secici-liste{
-  position:absolute;top:calc(100% + 6px);left:0;z-index:60;
-  min-width:max(100%,200px);margin:0;padding:6px;list-style:none;
+  position:fixed;z-index:1200;box-sizing:border-box;
+  width:max-content;min-width:200px;max-width:calc(100vw - 16px);overflow-y:auto;overscroll-behavior:contain;
+  margin:0;padding:6px;list-style:none;
   border:1px solid var(--line);border-radius:var(--r-md);
   background:var(--surface);box-shadow:var(--shadow-lg);
   outline:none;animation:durum-secici-ac .14s ease-out;
 }
+/* Satır: renk noktası ve metin solda yan yana, seçili işareti sağda;
+   metin kesilmez (liste enini içerikten alır). */
 .durum-secici-liste li{
   display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;
-  border-radius:var(--r-sm);color:var(--ink);font-size:13.5px;cursor:pointer;
+  border-radius:var(--r-sm);color:var(--ink);font-size:13.5px;white-space:nowrap;cursor:pointer;
 }
 .durum-secici-liste li[data-etkin]{background:var(--surface-2)}
 .durum-secici-liste li[aria-selected="true"]{font-weight:var(--fw-semibold)}
 .durum-secici-liste li>span{flex:1}
 .durum-secici-tik{flex:none;width:15px;height:15px;fill:none;stroke:var(--ton);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @keyframes durum-secici-ac{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.durum-secici-liste{animation:none}.durum-secici-ok{transition:none}}
+.durum-secici-liste[data-yukari]{animation-name:durum-secici-ac-yukari}
+@keyframes durum-secici-ac-yukari{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.durum-secici-liste,.durum-secici-liste[data-yukari]{animation:none}.durum-secici-ok{transition:none}}
+
+/*
+  KONTROL BİÇİMİ (07.12.2026, data-bicim="kontrol"; ArvoOS iş detayı).
+  İnce kenarlık, hafif köşe (--os5-kontrol-r), düz zemin: solda renk
+  noktası ve değer, sağda ok. Ton yalnızca noktada; çerçeve ve zemin
+  panelin öteki seçicileriyle aynı. Hap biçimi varsayılan olarak duruyor.
+*/
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme{
+  gap:8px;padding:0 8px 0 10px;
+  border-color:var(--os5-kontrol-kenarlik,var(--line));border-radius:var(--os5-kontrol-r,6px);
+  background:var(--os5-kontrol-zemin,var(--surface));
+  font-weight:var(--fw-medium,500);box-shadow:none;
+}
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme:hover,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme:hover{border-color:var(--os5-kontrol-kenarlik-hover,var(--muted));background:var(--os5-kontrol-zemin,var(--surface))}
+.os-root .durum-secici[data-bicim="kontrol"] .durum-secici-dugme:focus-visible,.durum-secici[data-bicim="kontrol"] .durum-secici-dugme:focus-visible{border-color:var(--os5-kontrol-odak,var(--primary));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent))}
+.durum-secici[data-bicim="kontrol"][data-acik] .durum-secici-dugme{border-color:var(--os5-kontrol-odak,var(--primary));box-shadow:var(--os5-odak-halka,0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent))}
+.durum-secici[data-bicim="kontrol"] .durum-secici-nokta{width:7px;height:7px;box-shadow:none}
+.durum-secici[data-bicim="kontrol"] .durum-secici-ok{margin-left:2px}
+.durum-secici-liste[data-bicim="kontrol"]{border-radius:var(--os5-kontrol-r,6px)}

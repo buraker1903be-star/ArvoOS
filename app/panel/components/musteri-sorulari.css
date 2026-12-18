@@ -1,0 +1,43 @@
+/*
+  MÜŞTERİ SORULARI (musteri-sorulari.tsx, 13.12.2026). Liste üç yerde
+  (sözleşme, devir çekmecesi, iş detayı) aynı görünür. "Henüz belli değil"
+  uyarı tonunda, "Yanıt bekleniyor" sönük: ikisi boş yanıt gibi aynı
+  görünürse satışçı farkı göremez.
+*/
+.msoru-liste { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.msoru-satir { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface); }
+.msoru-soru { margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.msoru-cevap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; font-size: var(--os5-fs-govde); line-height: 1.4; }
+.msoru-cevap b { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+.msoru-durum { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 4px; font-size: var(--os5-fs-meta); font-weight: 600; }
+.msoru-cevap[data-durum="yanitlandi"] .msoru-durum { background: var(--success-soft); color: var(--success); }
+.msoru-cevap[data-durum="belli_degil"] .msoru-durum { background: var(--warning-soft); color: var(--warning); }
+.msoru-cevap[data-durum="bekliyor"] .msoru-durum { border: 1px dashed var(--line-strong, var(--line)); color: var(--muted); }
+.msoru-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); }
+.msoru-bos { margin: 0; color: var(--muted); font-size: var(--os5-fs-govde); line-height: 1.45; }
+.msoru-ozet { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.msoru-ozet [data-ton="bekliyor"] { color: var(--warning); }
+.msoru-ozet [data-ton="tamam"] { color: var(--success); }
+
+/* Bölüm kartı: sözleşme detayının Özet'i ve iş detayı. */
+.msoru-bolum { display: grid; gap: var(--sp-3); }
+.msoru-bolum-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.msoru-bolum-bas h2, .msoru-bolum-bas h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 650; }
+.msoru-bolum-bas p { margin: 2px 0 0; }
+.msoru-not { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; }
+
+/* Gönderme çekmecesi: devir çekmecesiyle aynı düzen (alt işlem alanı en altta). */
+.panel-root .panel-drawer-body:has(> form.msoru-form) { display: flex; flex-direction: column; }
+.panel-root .panel-drawer-body form.msoru-form { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 100%; gap: var(--sp-4); }
+.panel-root .panel-drawer-root .panel-drawer .panel-drawer-body form.msoru-form > .panel-form-actions { margin-top: auto; }
+.msoru-form-govde { display: grid; gap: var(--sp-3); }
+.msoru-form-govde > .kayit-formu-bolum:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.msoru-sablonlar { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.msoru-sablon { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 12px; border: 1px solid var(--os5-kontrol-kenarlik); border-radius: var(--os5-kontrol-r); background: var(--os5-kontrol-zemin); cursor: pointer; }
+.msoru-sablon .os5-onay { margin-top: 1px; }
+.msoru-sablon span { display: grid; gap: 2px; min-width: 0; }
+.msoru-sablon b { color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 500; line-height: 1.4; }
+.msoru-sablon small { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; }
+.msoru-serbest { display: grid; gap: var(--sp-3); justify-items: start; }
+.msoru-serbest-satir { display: grid; gap: var(--sp-2); width: 100%; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+.msoru-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -53,6 +53,18 @@ export function useOdakTuzagi(
     açılan pencere de ölü kalmıyor.
   */
   kendiniYonetenler: readonly string[] = [],
+  /*
+    AÇAN ÖĞE, ÇİZİMDEN ÖNCE (02.12.2026). Geri dönülecek yer etkide
+    `document.activeElement`'ten okunuyordu; etki ise çizimden SONRA
+    çalışıyor. Sağ çekmece açılınca talepler listesi daralıyor ve satırın
+    eylem hücresi (dişli dahil) `display:none` oluyor
+    (talep-kontrolleri.css). WebKit gizlenen öğeden odağı alıp gövdeye
+    bırakıyor: etki gövdeyi kaydediyor, çekmece kapanınca odak dişliye
+    değil hiçbir yere dönmüyordu (WebKit kabulü 1a; Chromium odağı
+    gizlenen öğede tuttuğu için orada görünmüyordu). Katman açılış
+    anında açanı bu ref'e yazıyorsa o kullanılır.
+  */
+  acan?: RefObject<HTMLElement | null>,
 ) {
   /* Dizi her çizimde yeniden kuruluyor; etkinin bağımlılığı dizinin
      KİMLİĞİ olsaydı her çizimde yeniden koşar ve inert bir kare
@@ -61,7 +73,7 @@ export function useOdakTuzagi(
 
   useEffect(() => {
     if (!acik) return;
-    const aktif = document.activeElement;
+    const aktif = acan?.current ?? document.activeElement;
     const geriOdak = aktif instanceof HTMLElement && !aktif.closest(`.${kokSinifi}`) ? aktif : null;
 
     const kabuk = document.querySelector(".panel-root");
@@ -85,5 +97,5 @@ export function useOdakTuzagi(
         geriOdak.focus({ preventScroll: true });
       }
     };
-  }, [acik, odakRef, kokSinifi, yonetilenler]);
+  }, [acik, odakRef, kokSinifi, yonetilenler, acan]);
 }

@@ -1,4 +1,8 @@
 import type { getPanelContext } from "@/lib/panel-context";
+import { erisilebilirKayitlar } from "@/lib/musteri-gecmisi-kapsam";
+import { GERI_DONEN_MUSTERI_NOTU } from "@/lib/geri-donen-musteri-notu";
+/* Aşama adı: akademik açık aşamalar yedek haritada yoktu ve geçmiş kartında ham kodla ("academic_review") yazılıyordu. */
+import { TALEP_SERIT_ADI } from "@/lib/talep-asamalari";
 import { formatPersonName } from "@/lib/format-name";
 import { formatSubject } from "@/lib/table-format";
 import { statusTone, type StatusTone } from "@/lib/status-tone";
@@ -41,6 +45,9 @@ export type CustomerHistoryItem = {
   detail: string | null;
   customerName: string;
   amountLabel: string | null;
+  /** Tutarın kendisi (kuruş) ve birimi: Finans kendi para biçimiyle yazsın diye (CRM etiketi "$2.500,00", Finans "2.500,00 USD"). */
+  tutarKurus: number | null;
+  tutarBirimi: string | null;
   statusLabel: string;
   tone: StatusTone;
   dateLabel: string;
@@ -340,6 +347,8 @@ function itemFromRow(row: HistoryRpcRow, operationsVisible: boolean, isDurumlari
     title: formatSubject(row.title) || formatSubject(row.request_title),
     customerName: formatPersonName(row.customer_name),
     amountLabel: cents && row.kind !== "job" ? formatMoney(cents, currency) : null,
+    tutarKurus: cents && row.kind !== "job" ? cents : null,
+    tutarBirimi: cents && row.kind !== "job" ? currency : null,
     dateLabel: formatHistoryDate(row.happened_at),
     match: row.match_kind ?? "name",
     canOpen: Boolean(row.can_open),
@@ -387,7 +396,7 @@ function itemFromRow(row: HistoryRpcRow, operationsVisible: boolean, isDurumlari
       return {
         ...base,
         detail: joinParts(row.service_type, requestNo(row.record_id)),
-        statusLabel: requestStageNames[status] ?? status,
+        statusLabel: TALEP_SERIT_ADI[status] ?? requestStageNames[status] ?? status,
         tone: toneFor(status),
         person: rep,
         personRole: rep ? "Satış" : null,
@@ -430,6 +439,28 @@ async function historyViaRpc(
   };
 }
 
+/*
+  Kullanıcının OKUYABİLDİĞİ fırsatlar: crm_opportunities kullanıcının
+  kendi oturumuyla (RLS) soruluyor; kararı veritabanı veriyor
+  (private.arvo_firsat_tutar_gorebilir), burada rol yazılmıyor.
+
+  Sorgu düşerse HATA fırlatılır, "kısıt yok" sayılmaz (AGENTS.md: engelin
+  sorgusu hata yutmaz). Çağıran (lookupCustomerHistory) hatayı yakalayıp
+  uyarıyı boş bırakıyor: okunamayan kapsamda hiçbir şey göstermemek,
+  her şeyi göstermekten doğrudur.
+*/
+async function erisilebilirFirsatlar(context: PanelContext, items: Dated[]): Promise<Set<string>> {
+  const kimlikler = [...new Set(items.map((item) => item.opportunityId).filter((id): id is string => Boolean(id)))];
+  if (!kimlikler.length) return new Set();
+  const { data, error } = await context.supabase
+    .from("crm_opportunities")
+    .select("id")
+    .eq("organization_id", context.membership.organization_id)
+    .in("id", kimlikler);
+  if (error) throw new Error("Erişilebilir kayıtlar okunamadı: " + error.message);
+  return new Set(((data ?? []) as { id: string }[]).map((satir) => satir.id));
+}
+
 /**
  * Talep formu ve talep kaydı notu: telefon (son 10 hane) VEYA ad soyad
  * birebir eşleşen kayıtlar.
@@ -445,7 +476,28 @@ export async function findCustomerHistory(
   const maxItems = options.maxItems ?? NOTICE_MAX_ITEMS;
 
   const outcome = await historyViaRpc(context, { phone: phone || null, name: name || null, excludeOpportunityId: input.excludeOpportunityId });
-  if (outcome.ok) return summarize(outcome.items, { scopedToAssigned: false, maxItems });
+  /*
+    KAPSAM İŞLEVİN İÇİNDE, ÇAĞIRANDA DEĞİL (30.11.2026). Geçmiş dört
+    yerde kullanılıyor: talep formundaki uyarı, talep detayındaki
+    "Müşterinin diğer kayıtları", müşteri sayfası ve yeni talebe otomatik
+    eklenen not. Önce yalnızca uyarı sınırlanmıştı (seçenekle); öteki üçü
+    kısıtlı satışçıya başkasının kayıtlarını tutar, başlık ve temsilci
+    adıyla göstermeye devam ediyordu — otomatik not bunu satışçının kendi
+    talebine KALICI olarak yazıyordu. Yetenek yoksa kapsam artık her
+    zaman uygulanıyor; yeni bir çağıran onu unutamaz.
+  */
+  /*
+    02.12.2026: kapsam yetenekten bağımsız, HER ZAMAN. Eskiden yalnızca
+    crm.musteri.sorgula'sı olmayanlara uygulanıyordu; yetenek `rlsBagli`
+    (RLS'in izin verdiğinden fazlasını açamaz) ama yeteneği olan kısıtlı
+    kullanıcı geçmişte başkasının kayıtlarını görüyordu. Yönetici için
+    sonuç aynı.
+  */
+  if (outcome.ok) {
+    const kapsam = await erisilebilirFirsatlar(context, outcome.items);
+    const gorunen = erisilebilirKayitlar(outcome.items, kapsam);
+    return summarize(gorunen, { scopedToAssigned: gorunen.length < outcome.items.length, maxItems });
+  }
   return findCustomerHistoryViaRls(context, { phone, name, excludeOpportunityId: input.excludeOpportunityId ?? null }, maxItems);
 }
 
@@ -463,8 +515,19 @@ export async function loadCustomerHistoryByKey(
      sorgudan iyidir. */
   const outcome = await historyViaRpc(context, { customerKey });
   if (outcome.ok) {
-    const kunye = await musteriKunyesi(context, outcome.opportunityIds);
-    return summarize(outcome.items, { scopedToAssigned: false, maxItems, kunye });
+    /*
+      KAYIT SINIRI HER ZAMAN (02.12.2026, Ctrl+K müşteri sorgulama).
+      crm_customer_history kurumun tamamını döndürüyor (SECURITY DEFINER);
+      geçmiş, künye ve sayılar kullanıcının OKUYABİLDİĞİ fırsatlarla
+      süzülüyor (erisilebilirFirsatlar: kullanıcının oturumu, RLS).
+      Eskiden burada süzgeç yoktu: yeteneği olan ama kayıt erişimi kısıtlı
+      kullanıcı başkasının talebini, teklif tutarını ve temsilci adını
+      görüyordu. Yönetici için sonuç aynı (bütün kurumu okuyabiliyor).
+    */
+    const kapsam = await erisilebilirFirsatlar(context, outcome.items);
+    const gorunen = erisilebilirKayitlar(outcome.items, kapsam);
+    const kunye = await musteriKunyesi(context, outcome.opportunityIds.filter((id) => kapsam.has(id)));
+    return summarize(gorunen, { scopedToAssigned: gorunen.length < outcome.items.length, maxItems, kunye });
   }
   return customerKey.startsWith("p:")
     ? findCustomerHistoryViaRls(context, { phone: value, name: "", excludeOpportunityId: null }, maxItems)
@@ -645,6 +708,8 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(parent.row.request_details), proposal.proposal_no),
       customerName: formatPersonName(parent.row.customer_name),
       amountLabel: cents ? formatMoney(cents, currency) : null,
+      tutarKurus: cents || null,
+      tutarBirimi: cents ? currency : null,
       statusLabel: TEKLIF_GRUP_ADLARI[grup] ?? proposalStatusLabel(proposal.status),
       tone: TEKLIF_GRUP_TONU[grup] ?? toneFor(proposal.status),
       dateLabel: formatHistoryDate(at),
@@ -676,6 +741,8 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(parent.row.request_details), contract.contract_no),
       customerName: formatPersonName(parent.row.customer_name),
       amountLabel: cents ? formatMoney(cents, currency) : null,
+      tutarKurus: cents || null,
+      tutarBirimi: cents ? currency : null,
       ...sozlesmeEtiketi(contract.status, contract.workflow_id ? (isDurumuById.get(contract.workflow_id) ?? "planned") : null),
       dateLabel: formatHistoryDate(at),
       person: rep,
@@ -706,6 +773,8 @@ async function findCustomerHistoryViaRls(
       customerName: formatPersonName(parent?.row.customer_name ?? row.customer_name),
       // İşin tutarı sözleşmesinde; sözleşme ayrıca listelendiği için burada tekrar edilmez
       amountLabel: null,
+      tutarKurus: null,
+      tutarBirimi: null,
       statusLabel: JOB_STATUS_LABELS[row.status] ?? row.status,
       tone: toneFor(row.status),
       dateLabel: formatHistoryDate(at),
@@ -735,7 +804,9 @@ async function findCustomerHistoryViaRls(
       detail: joinParts(serviceOf(row.request_details), requestNo(row.id)),
       customerName: formatPersonName(row.customer_name),
       amountLabel: null,
-      statusLabel: requestStageNames[row.stage] ?? row.stage,
+      tutarKurus: null,
+      tutarBirimi: null,
+      statusLabel: TALEP_SERIT_ADI[row.stage] ?? requestStageNames[row.stage] ?? row.stage,
       tone: toneFor(row.stage),
       dateLabel: formatHistoryDate(row.created_at),
       person: rep,
@@ -759,49 +830,23 @@ async function findCustomerHistoryViaRls(
 /* ------------------------------------------------------------------------ */
 
 /**
- * Talep kaydına düşülecek not metni (yalnızca telefon eşleşmesi).
- *
- * NOTTA TUTAR YOK. Bu not crm_internal_comments'e yazılıyor ve kurum
- * içi yorumlar operasyon ekibine de açık — tasarım gereği, çünkü işi
- * yürüten kişinin müşteriyle ne konuşulduğunu bilmesi gerekiyor. Ama
- * tutar satış/finans bilgisi: veritabanı tarafında operasyon
- * personelinden kapatıldı (20261001143617) ve aynı sayının yorum
- * METNİNDEN sızması o korumayı anlamsız kılardı.
- *
- * Sayılar (kaç teklif, kaç sözleşme) kalıyor: satışçının "bu müşteri
- * geri döndü" sinyali için yeterli, tutarı zaten kendi ekranında
- * görüyor (crm-lookup / customer-history panelleri değişmedi).
- */
-export function describeReturningCustomer(result: CustomerHistoryResult): string {
-  const { counts } = result;
-  const parts = [
-    counts.proposal ? `${counts.proposal} teklif` : null,
-    counts.contract ? `${counts.contract} sözleşme` : null,
-    counts.job ? `${counts.job} iş${result.archivedJobs ? ` (${result.archivedJobs} tanesi arşivde)` : ""}` : null,
-    counts.request ? `${counts.request} önceki talep` : null,
-  ].filter(Boolean);
-  const lines = result.items.slice(0, 5).map((item) =>
-    "• " + [item.kindLabel, item.title, item.statusLabel, item.dateLabel, item.person].filter(Boolean).join(" · "),
-  );
-  return [
-    `Geri dönen müşteri: bu telefon numarasıyla geçmişte ${parts.join(", ")} bulundu.`,
-    result.lastContactLabel ? `Son temas: ${result.lastContactLabel}.` : null,
-    lines.length ? `Son kayıtlar:\n${lines.join("\n")}` : null,
-    result.total > lines.length ? `…ve ${result.total - lines.length} kayıt daha.` : null,
-    "Bu not talep girişinde otomatik eklendi.",
-  ]
-    .filter(Boolean)
-    .join("\n")
-    .slice(0, 3900);
-}
-
-/**
  * Yeni talebin telefonu geçmiş kayıtlarla eşleşiyorsa talebe kurum içi not
  * düşer. crm_internal_comments'e eklenen her yorum veritabanı
  * tetikleyicisiyle (notify_crm_internal_comment) atanan satış
  * temsilcisine ve yöneticilere bildirim olarak gider; ayrı bir bildirim
- * türüne gerek kalmıyor. Geçmiş crm_customer_history'den geldiği için
- * satış personelinin girdiği talepte de müşterinin tüm geçmişi özetlenir.
+ * türüne gerek kalmıyor.
+ *
+ * METİN SABİT (30.11.2026, #349): yalnızca "Geri dönen müşteri"
+ * (lib/geri-donen-musteri-notu.ts). Eskiden not geçmişin özetini
+ * (sayılar, son kayıtların başlığı, durumu, tarihi, temsilci adı)
+ * yazıyordu; notu talebe erişebilen herkes okuduğu için yöneticinin
+ * yazdığı tam özet, talebe atanan kısıtlı satışçıya — ve talep
+ * devredildiğinde yeni satışçıya — açılıyordu. Ayrıntı okuyanın
+ * yetkisiyle her açılışta hesaplanan geçmiş kartında.
+ *
+ * Notun YAZILIP YAZILMAYACAĞI hâlâ yazanın erişebildiği geçmişe bağlı
+ * (findCustomerHistory): kısıtlı satışçı, erişemediği bir kayıt yüzünden
+ * not düşürmez.
  * Hata talebin kaydını asla bozmaz.
  */
 export async function noteReturningCustomer(
@@ -817,7 +862,7 @@ export async function noteReturningCustomer(
       opportunity_id: input.opportunityId,
       context_type: "request",
       context_id: input.opportunityId,
-      body: describeReturningCustomer(result),
+      body: GERI_DONEN_MUSTERI_NOTU,
       created_by: context.userId,
     });
     if (error) {

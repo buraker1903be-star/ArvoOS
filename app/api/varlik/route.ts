@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
-import { getPanelContextErisimdenBagimsiz } from "@/lib/panel-context";
+import { getPanelContextErisimdenBagimsiz, WORKSPACE_COOKIE } from "@/lib/panel-context";
+import { calismaAlaniCerezSecenekleri } from "@/lib/calisma-alani-secimi";
+import { hostFromHeaders, isManagementHost } from "@/lib/site/host-rules";
 import { firstForwardedIp } from "@/app/_components/request-origin";
 
 /*
@@ -51,6 +53,23 @@ export async function POST(istek: Request) {
     return new Response(null, { status: 204 });
   }
   const oturum = typeof data === "string" ? data : null;
+  /*
+    ÇALIŞMA ALANI ÇEREZİ (14.12.2026, performans turu). Panel bağlamı,
+    çerezdeki kurum belliyse çalışma alanlarını, modülleri, yetkileri ve
+    lisansı TEK çağrıda okuyor (arvo_panel_baglami); çerez yoksa iki sıralı
+    turda üç-yedi sorguya düşüyor. Çerezi yalnızca kurum alan adındaki ara
+    katman ve kurum değiştirme yazıyordu: app alan adından giren ve hiç
+    kurum değiştirmeyen herkes (önizlemedeki bütün kişiler dahil) her
+    istekte yavaş yoldan geçiyordu. Bu uç her sayfa açılışında zaten
+    çağrılıyor ve yanıtı çerez taşıyabiliyor; seçili kurumu (bağlamın
+    varsayılan seçimi) yazıyoruz. Değeri bağlam her istekte üyelikle
+    yeniden doğruluyor, yani çerez yetki vermiyor. Yönetim alan adında
+    yazılmaz: orada bağlam kurumu zorla Arvo'nunki yapıyor ve çerez app
+    alan adındaki seçimi değiştirmemeli.
+  */
+  if (!cerezler.get(WORKSPACE_COOKIE)?.value && !isManagementHost(hostFromHeaders(h))) {
+    cerezler.set(WORKSPACE_COOKIE, membership.organization_id, calismaAlaniCerezSecenekleri(process.env.NODE_ENV === "production"));
+  }
   if (oturum && oturum !== onceki) {
     cerezler.set(OTURUM_CEREZI, oturum, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 });
   }

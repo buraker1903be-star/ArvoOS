@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { goreliYonlendirme } from "@/lib/goreli-yonlendirme";
 
 /*
   Eski prim sayfası (2026-10'a kadar): Prim Hesaplama ve Prim Hesabı
@@ -25,5 +26,6 @@ export function GET(request: NextRequest) {
   } else {
     hedef.pathname = "/panel/hr";
   }
-  return NextResponse.redirect(hedef, 307);
+  // Eskiden NextResponse.redirect(hedef) mutlak adres yazıyordu; önizlemede localhost:<port>'a gidip oturumu düşürüyordu (lib/goreli-yonlendirme).
+  return goreliYonlendirme(hedef);
 }

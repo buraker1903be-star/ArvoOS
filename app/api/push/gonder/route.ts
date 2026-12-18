@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bildirimYuku } from "@/lib/anlik-bildirim";
+import { EKIP_MESAJI_KATEGORISI } from "@/lib/bildirim-turleri";
 import { cihazlaraGonder, postaGorenler, pushYapilandi, type PushCihazi } from "@/lib/anlik-bildirim-gonder";
 
 export const runtime = "nodejs";
@@ -89,7 +90,7 @@ export async function POST(istek: Request) {
     if (hata) return hataDon("üyeler", hata.message);
     alicilar = (data ?? []).map((u) => u.user_id as string);
   }
-  if (!posta) alicilar = await kapatanlariCikar(admin, satir.organization_id, alicilar);
+  if (!posta) alicilar = await kapatanlariCikar(admin, satir.organization_id, alicilar, satir.category as string | null);
   if (!alicilar.length) return Response.json({ atlandi: "alıcı yok" });
 
   const { data: cihazlar, error: cihazHatasi } = await admin.from("push_subscriptions")
@@ -111,14 +112,22 @@ function hataDon(ne: string, mesaj: string) {
   return Response.json({ hata: ne }, { status: 500 });
 }
 
-/** Bildirimleri bütün cihazlarında kapatmış kişileri çıkarır (satırı olmayan açık sayılır). */
-async function kapatanlariCikar(admin: Admin, orgId: string, kullanicilar: string[]) {
+/*
+  Bildirimleri bütün cihazlarında kapatmış kişileri çıkarır (satırı olmayan
+  açık sayılır). 17.12.2026: kişi Ayarlar → Tercihler'de bildirim TÜRÜNÜ de
+  kapatabiliyor (push_tercihleri.kapali_kategoriler, başlığın kategorileri
+  açılmış olarak); o türden bildirim telefonuna gitmez, panelde görünmeye
+  devam eder. Eskiden yalnızca hepsi açık / hepsi kapalı vardı.
+*/
+async function kapatanlariCikar(admin: Admin, orgId: string, kullanicilar: string[], kategori?: string | null) {
   if (!kullanicilar.length) return kullanicilar;
-  const { data, error } = await admin.from("push_tercihleri").select("user_id")
-    .eq("organization_id", orgId).eq("acik", false).in("user_id", kullanicilar);
+  const { data, error } = await admin.from("push_tercihleri").select("user_id,acik,kapali_kategoriler")
+    .eq("organization_id", orgId).in("user_id", kullanicilar);
   // Okunamazsa göndermemek, kapatmış birine göndermekten iyi.
   if (error) { console.error("[push] tercihler okunamadı", error.message); return []; }
-  const kapali = new Set((data ?? []).map((t) => t.user_id as string));
+  const kapali = new Set((data ?? [])
+    .filter((t) => t.acik === false || (kategori && ((t.kapali_kategoriler as string[] | null) ?? []).includes(kategori)))
+    .map((t) => t.user_id as string));
   return kullanicilar.filter((k) => !kapali.has(k));
 }
 
@@ -145,7 +154,7 @@ async function ekipMesajiGonder(admin: Admin, mesajId: string) {
   const { data: etkin } = adaylar.length
     ? await admin.from("organization_memberships").select("user_id").eq("organization_id", mesaj.organization_id).eq("is_active", true).in("user_id", adaylar)
     : { data: [] };
-  const alicilar = await kapatanlariCikar(admin, mesaj.organization_id, (etkin ?? []).map((u) => u.user_id as string));
+  const alicilar = await kapatanlariCikar(admin, mesaj.organization_id, (etkin ?? []).map((u) => u.user_id as string), EKIP_MESAJI_KATEGORISI);
   if (!alicilar.length) return { atlandi: "alıcı yok" };
   const { data: cihazlar, error: cihazHatasi } = await admin.from("push_subscriptions")
     .select("id,endpoint,p256dh,auth,failure_count").eq("organization_id", mesaj.organization_id).in("user_id", alicilar);

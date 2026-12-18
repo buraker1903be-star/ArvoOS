@@ -16,7 +16,7 @@ import {
   resolveNavigationGroups,
   type PanelModule,
 } from "../panel-navigation-config";
-import { uygulamaBolumleri, type Bolum, type BolumErisimi } from "./os-bolumler";
+import { analitikGorur, uygulamaBolumleri, type Bolum, type BolumErisimi } from "./os-bolumler";
 
 export type OsIkon =
   | "home" | "crm" | "operations" | "finance" | "hr" | "documents" | "analitik"
@@ -37,6 +37,12 @@ export type OsUygulama = {
   bolumler?: Bolum[];
   /** Yalnızca "Tüm uygulamalar"da (ve Ctrl+K'da); dock'ta yer kaplamaz. */
   yalnizBaslatici?: boolean;
+  /*
+    Yalnızca profil menüsünde (13.12.2026, Ayarlar): sol menü, ray, alt
+    çubuk ve "Uygulamalar" penceresi göstermez; Ctrl+K, üst konum ve
+    etkin uygulama kararı listede tutmaya devam eder.
+  */
+  profilMenusunde?: boolean;
   /**
    * Sol menüde kullanılacak KISA ad (26.11.2026, onaylı mockup).
    * Verilmezse `label` yazılır. Menüde yer dar ve mockup "Ürünler"
@@ -54,7 +60,12 @@ export type OsUygulama = {
   alan?: string;
 };
 
-export type OsSayfa = { label: string; href: string; uygulama: string };
+/*
+  `bolum`: bölümün KENDİ adı (Uygulamalar penceresinin sağ sütunu). `label`
+  Ctrl+K içindir ve "Genel Bakış"ı "CRM genel bakış" diye ayırt eder; pencere
+  sayfayı zaten modülün altında gösterdiği için kısa adı kullanır.
+*/
+export type OsSayfa = { label: string; href: string; uygulama: string; bolum?: string };
 
 const GRUP_IKONU: Record<string, OsIkon> = {
   crm: "crm",
@@ -71,6 +82,7 @@ export function osUygulamalari({
   hiddenModuleKeys,
   posta,
   mesajlar,
+  docentlik,
   erisim,
 }: {
   modules: PanelModule[];
@@ -78,24 +90,32 @@ export function osUygulamalari({
   hiddenModuleKeys?: Iterable<string>;
   posta?: { okunmamis: number } | null;
   mesajlar?: { okunmamis: number } | null;
+  /** Doçentlik puan hesaplayıcısı: kurumda açık + crm.docentlik.kullan (çağıran hesaplar). */
+  docentlik?: boolean;
   /** Bölümlerin yetki kuralları için; verilmezse yalnızca herkese açık bölümler. */
   erisim?: Omit<BolumErisimi, "modules">;
 }): OsUygulama[] {
   const bolumErisimi: BolumErisimi = { modules, yetkiler: erisim?.yetkiler ?? new Set(), isPlatformOwner: erisim?.isPlatformOwner };
   const gruplar = resolveNavigationGroups(modules, role, new Set(hiddenModuleKeys ?? []))
-    .filter((grup) => grup.items.length > 0);
+    .filter((grup) => grup.acik);
 
   const uygulamalar: OsUygulama[] = [
     { key: "home", label: "Ana ekran", href: "/panel", ikon: "home", yollar: [] },
   ];
   for (const grup of gruplar) {
-    const href = resolveGroupHref(grup);
+    /* Analitik yetenekle (os-bolumler.ts analitikGorur): modül ve rol açık olsa da yeteneği olmayana menüde yok. */
+    if (grup.key === "analitik" && !analitikGorur(bolumErisimi)) continue;
+    const bolumler = uygulamaBolumleri(grup.key, bolumErisimi);
+    /* Arşiv'in kendi ekranı yok: girdi kişinin erişebildiği İLK alt sayfayı
+       açar; erişebildiği alt sayfa yoksa menüde de yok. */
+    if (grup.key === "documents" && !bolumler.length) continue;
+    const href = grup.key === "documents" ? bolumler[0].href : resolveGroupHref(grup);
     const yollar = [...new Set([
       `/panel/${grup.key}`,
+      ...(grup.key === "documents" ? ["/panel/arsiv"] : []),
       ...grup.items.map((item) => `/panel/${item.code}`),
       ...grup.items.map((item) => `/panel/${normalizeModuleCode(item.code)}`),
     ])];
-    const bolumler = uygulamaBolumleri(grup.key, bolumErisimi);
     uygulamalar.push({ key: grup.key, label: grup.label, href, ikon: GRUP_IKONU[grup.key] ?? "apps", yollar, ...(bolumler.length ? { bolumler } : {}) });
   }
   /*
@@ -123,7 +143,17 @@ export function osUygulamalari({
   if (mesajlar) {
     uygulamalar.push({ key: "messages", label: "Mesajlar", href: "/panel/messages", ikon: "messages", yollar: ["/panel/messages"], rozet: mesajlar.okunmamis, yalnizBaslatici: true });
   }
-  uygulamalar.push({ key: "settings", label: "Ayarlar", href: "/panel/settings", ikon: "settings", yollar: ["/panel/settings"] });
+  /*
+    Doçentlik Puan Hesaplayıcısı (13.12.2026): ilk aşamada yalnızca
+    AkademikMerkez'in yetkilileri. Ana navigasyonda (sol menü, dock, alt
+    çubuk) YOK; "Uygulamalar" penceresinden ve Ctrl+K'dan açılır.
+    Sayfası CRM'in içinde değil: CRM'in sol menüsüne bölüm olarak
+    girseydi ana navigasyona eklenmiş olurdu.
+  */
+  if (docentlik && gruplar.some((grup) => grup.key === "crm")) {
+    uygulamalar.push({ key: "docentlik", label: "Doçentlik Puan Hesaplayıcısı", href: "/panel/docentlik", ikon: "check", yollar: ["/panel/docentlik"], yalnizBaslatici: true });
+  }
+  uygulamalar.push({ key: "settings", label: "Ayarlar", href: "/panel/settings", ikon: "settings", yollar: ["/panel/settings"], profilMenusunde: true });
   return uygulamalar;
 }
 
@@ -151,21 +181,28 @@ export function osUygulamalari({
  */
 export const MOBIL_ONCELIK: readonly string[] = ["crm", "operations", "finance", "hr", "documents", "analitik"];
 
-/** Ana ekran dahil en fazla dört giriş; geri kalanı "Daha fazla"da. */
-export function mobilAltCubuk(uygulamalar: OsUygulama[], sinir = 4): { birincil: OsUygulama[]; digerleri: OsUygulama[] } {
+/**
+ * Ana ekran dahil en fazla dört giriş; geri kalanı "Daha fazla"da.
+ * `tercih` (12.12.2026, Panelim): kişinin menü sırası öncelik olur ve
+ * menüde gizlediği modül alt çubuğa çıkmaz — "Daha fazla"da kalır, yani
+ * yalnızca görünürlük değişir, erişim değil.
+ */
+export function mobilAltCubuk(uygulamalar: OsUygulama[], sinir = 4, tercih?: { sira: readonly string[]; gizli: readonly string[] }): { birincil: OsUygulama[]; digerleri: OsUygulama[] } {
   const home = uygulamalar.find((u) => u.key === "home");
+  const oncelik = tercih?.sira.length ? tercih.sira : MOBIL_ONCELIK;
+  const gizli = new Set(tercih?.gizli ?? []);
   const sira = (u: OsUygulama) => {
-    const i = MOBIL_ONCELIK.indexOf(u.key);
-    return i === -1 ? MOBIL_ONCELIK.length : i;
+    const i = oncelik.indexOf(u.key);
+    return i === -1 ? oncelik.length : i;
   };
   const adaylar = uygulamalar
     .map((u, i) => ({ u, i }))
-    .filter(({ u }) => u.key !== "home" && u.key !== "settings" && !u.yalnizBaslatici)
+    .filter(({ u }) => u.key !== "home" && u.key !== "settings" && !u.yalnizBaslatici && !gizli.has(u.key))
     .sort((a, b) => sira(a.u) - sira(b.u) || a.i - b.i)
     .map(({ u }) => u);
   const birincil = [...(home ? [home] : []), ...adaylar].slice(0, sinir);
   const secilen = new Set(birincil.map((u) => u.key));
-  return { birincil, digerleri: uygulamalar.filter((u) => !secilen.has(u.key)) };
+  return { birincil, digerleri: uygulamalar.filter((u) => !secilen.has(u.key) && !u.profilMenusunde) };
 }
 
 
@@ -195,7 +232,7 @@ export function etkinUygulama(uygulamalar: OsUygulama[], yol: string): OsUygulam
   yettiği bölümleri önerilir.
 */
 export function osSayfalari(uygulamalar: OsUygulama[]): OsSayfa[] {
-  const sayfalar: OsSayfa[] = uygulamalar.flatMap((u) => (u.bolumler ?? []).map((b) => ({ label: b.label === "Genel Bakış" ? `${u.label} genel bakış` : b.label, href: b.href, uygulama: u.key })));
+  const sayfalar: OsSayfa[] = uygulamalar.flatMap((u) => (u.bolumler ?? []).map((b) => ({ label: b.label === "Genel Bakış" ? `${u.label} genel bakış` : b.label, href: b.href, uygulama: u.key, bolum: b.label })));
   // Bölümü olmayan, yalnızca başlatıcıdaki uygulamalar (WhatsApp) Ctrl+K'da da bulunsun.
   for (const u of uygulamalar) if (u.yalnizBaslatici) sayfalar.push({ label: u.label, href: u.href, uygulama: u.key });
   sayfalar.push({ label: "Bildirimler", href: "/panel/notifications", uygulama: "home" });

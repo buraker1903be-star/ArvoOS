@@ -1,0 +1,70 @@
+/*
+  Üst çubukta çevrimiçi ekip (os-cevrimici.tsx). Tetik: avatar yığını +
+  yeşil noktalı sayı; açılan liste hesap menüsüyle (.os-user-menu) aynı
+  yüzey, köşe ve gölge. Telefonda avatarlar düşer, sayı kalır: eskiden
+  900 px altında çevrimiçi ekip hiç görünmüyordu (.os-online gizli).
+*/
+.os-cevrimici{position:relative}
+/* 16.12.2026: iki sayaç yan yana ("Personel · N", "Müşteri · N"); eskiden avatar yığını + tek sayı. */
+.os-cevrimici>summary{
+  list-style:none;display:flex;align-items:center;gap:2px;height:36px;padding:0 2px;
+  border-radius:var(--r-pill);cursor:pointer;color:var(--ink-soft)
+}
+.os-cevrimici>summary::-webkit-details-marker{display:none}
+.os-cevrimici-sayac{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 var(--sp-2);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap}
+.os-cevrimici-sayac>svg{display:none}
+.os-cevrimici-sayac>i{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none}
+.os-cevrimici-sayac>b{font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:var(--ink)}
+.os-cevrimici-sayac:hover{background:var(--surface-2);color:var(--ink)}
+.os-cevrimici[open] .os-cevrimici-sayac[data-secili]{background:var(--surface-2);color:var(--ink)}
+.os-cevrimici>summary:focus-visible{outline:none;box-shadow:var(--shadow-glow)}
+.os-cevrimici-yigin{display:flex;align-items:center}
+.os-cevrimici-sayi{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.os-cevrimici-sayi>i{width:7px;height:7px;border-radius:50%;background:var(--success)}
+
+.os-cevrimici-panel{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:70;width:340px;max-width:calc(100vw - 24px);
+  box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-raised);box-shadow:var(--shadow-lg);
+  color:var(--ink)
+}
+.os-cevrimici-bas{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line-soft)}
+.os-cevrimici-sekmeler{align-self:stretch;display:flex}
+.os-cevrimici-sekmeler .os5-sekme{flex:1 1 0}
+.os-cevrimici-bas b{font-weight:var(--fw-semibold)}
+.os-cevrimici-bas small,.os-cevrimici-alt small{color:var(--muted);font-size:var(--fs-micro)}
+.os-cevrimici-liste{list-style:none;margin:0;padding:var(--sp-1) 0;max-height:min(360px,60vh);overflow-y:auto}
+.os-cevrimici-liste>li{display:block}
+/* Satır bir düğme: kişinin oturum geçmişini açar (16.12.2026). */
+.os-cevrimici-kisi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);width:100%;min-height:44px;padding:var(--sp-2) var(--sp-4);border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.os-cevrimici-kisi:hover{background:var(--surface-2)}
+.os-cevrimici-kisi:focus-visible{outline:none;box-shadow:inset var(--shadow-glow)}
+.os-cevrimici-kisi>.os-avatar--sm{border-color:var(--surface-raised)}
+.os-cevrimici-kim,.os-cevrimici-sure{display:flex;flex-direction:column;min-width:0}
+.os-cevrimici-kim b{font-size:var(--fs-sm);font-weight:var(--fw-semibold);overflow-wrap:anywhere}
+.os-cevrimici-kim em{font-style:normal;font-weight:var(--fw-medium);color:var(--muted)}
+.os-cevrimici-kim small,.os-cevrimici-sure small{color:var(--muted);font-size:var(--fs-micro)}
+.os-cevrimici-sure{align-items:flex-end;text-align:right;white-space:nowrap}
+.os-cevrimici-sure b{font-size:var(--fs-sm);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+/* Müşteri satırı tıklanmaz (kişi değil); dosya bağlantıları sözleşmeyi açar. */
+.os-cevrimici-musteri{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:var(--sp-3);min-height:44px;padding:var(--sp-2) var(--sp-4)}
+.os-cevrimici-dosya{display:block;color:var(--primary);font-size:var(--fs-micro);text-decoration:none;overflow-wrap:anywhere;line-height:1.5}
+.os-cevrimici-dosya:hover{text-decoration:underline}
+.os-cevrimici-dosya:focus-visible{outline:none;box-shadow:var(--shadow-glow);border-radius:var(--r-sm)}
+.os-cevrimici-bos{margin:0;padding:var(--sp-4);color:var(--muted);font-size:var(--fs-sm)}
+.os-cevrimici-hata{margin:0;padding:var(--sp-2) var(--sp-4);color:var(--danger);font-size:var(--fs-micro)}
+.os-cevrimici-hata button{border:0;padding:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.os-cevrimici-alt{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--line-soft)}
+.os-cevrimici-git{display:inline-flex;align-items:center;gap:var(--sp-1);align-self:flex-start;min-height:32px;color:var(--primary);font-size:var(--fs-sm);font-weight:var(--fw-semibold);text-decoration:none}
+.os-cevrimici-git:hover{text-decoration:underline}
+.os-cevrimici-git:focus-visible{outline:none;box-shadow:var(--shadow-glow);border-radius:var(--r-sm)}
+
+@media (max-width:900px){
+  .os-cevrimici-yigin{display:none}
+  /* Dokunma hedefi en az 44 px; ad yerine simge (Personel = İK, Müşteri = CRM simgesi), sayı kalır. */
+  .os-cevrimici>summary{height:44px;justify-content:center;padding:0}
+  .os-cevrimici-sayac{height:44px;min-width:44px;justify-content:center;gap:4px;padding:0 6px}
+  .os-cevrimici-sayac>svg{display:block}
+  .os-cevrimici-sayac>i,.os-cevrimici-ad{display:none}
+  /* Liste üst çubuğun altına, ekran genişliğinde (tetik sağda ama tam köşede değil). */
+  .os-cevrimici-panel{position:fixed;left:12px;right:12px;top:calc(var(--os-bar-h, 56px) + 8px);width:auto;max-width:none}
+}

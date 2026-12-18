@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { basHarfler, CANLI_GUNCELLEME_OLAYI, etkinUygulama, type OsUygulama } from "./os-apps";
+import { OsCevrimiciEkip } from "./os-cevrimici";
 
 /* Durum çubuğunda kurum adının altında açık uygulamanın adı. */
 export function OsUygulamaAdi({ uygulamalar }: { uygulamalar: OsUygulama[] }) {
@@ -59,15 +60,43 @@ export function OsCanli({
   benimId,
   ekip,
   baslangic,
+  sunucuAni,
+  oturumGorunumu = false,
+  musteriGorunumu = false,
 }: {
   organizationId: string;
   benimId: string;
   ekip: EkipUyesi[];
   baslangic: Record<string, string>;
+  /** Sayfanın sunucuda çizildiği an (ms). */
+  sunucuAni: number;
+  /**
+    Personel Oturumları'nı görebilen kişi (hr.oturum.gor + İK modülü):
+    çevrimiçi ekip oturum kayıtlarından, ayrıntılı listeyle
+    (os-cevrimici.tsx). Diğerleri eski adsız avatar şeridini görür.
+  */
+  oturumGorunumu?: boolean;
+  /**
+    CRM modülü açık kişi (16.12.2026): "Müşteri · N" sayacı, portalda
+    dosyası açık müşteriler. Yalnızca İSTEK kararı; kapsam ve yetki
+    sunucuda (portal-cevrimici-actions.ts, RLS).
+  */
+  musteriGorunumu?: boolean;
 }) {
   const [durum, setDurum] = useState<"baglaniyor" | "canli" | "kopuk">("baglaniyor");
   const [gorulme, setGorulme] = useState<Record<string, string>>(baslangic);
-  const [simdi, setSimdi] = useState(() => Date.now());
+  /* Her varlık değişikliğinde artar; oturum görünümü buna bakıp yeniden okur. */
+  const [varlikTetik, setVarlikTetik] = useState(0);
+  /*
+    İLK ÇİZİMDE "ŞİMDİ" SUNUCUNUN ANI (12.12.2026). Eskiden useState(() => Date.now())
+    sunucuda ve tarayıcıda AYRI ayrı hesaplanıyordu: son görülmesi 3 dakikalık eşiğe denk
+    gelen bir ekip üyesi sunucuda çevrimiçi (avatar çizildi), hidrasyonda çevrimdışı
+    sayılıyordu ve React #418 (hydration uyuşmazlığı) veriyordu — nadir, zamana bağlı ve
+    yalnızca başka biri kısa süre önce paneldeyken (İK kabul koşularında iki kez görüldü).
+    İlk çizim sunucuyla aynı andan yapılır, gerçek saat bağlandıktan hemen sonra gelir.
+  */
+  const [simdi, setSimdi] = useState(sunucuAni);
+  useEffect(() => { setSimdi(Date.now()); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- bağlandıktan sonra gerçek saate geçiş bilerek
   /* Anlık bir değişiklik ekranı tazeleyince kısa süre "Güncellendi":
      kullanıcı sayıların neden değiştiğini görür. */
   const [taze, setTaze] = useState(false);
@@ -89,6 +118,7 @@ export function OsCanli({
       .on("postgres_changes", { event: "*", schema: "public", table: "user_presence", filter: `organization_id=eq.${organizationId}` }, (olay) => {
         const satir = (olay.new ?? olay.old) as { user_id?: string; last_seen_at?: string; gizli?: boolean };
         if (!satir?.user_id) return;
+        setVarlikTetik((n) => n + 1);
         /* Kendini ekibe çevrimdışı gösteren kişi listeden düşüyor:
            sunucudaki ilk liste onu zaten elemiş, anlık güncelleme
            elemeseydi tercih bir sonraki satır yazımında bozulurdu. */
@@ -118,18 +148,20 @@ export function OsCanli({
   const gorunen = cevrimici.slice(0, 3);
   const kalan = cevrimici.length - gorunen.length;
 
+  const eskiSerit = cevrimici.length ? (
+    <span className="os-online" title={`Şu an çevrimiçi: ${cevrimici.map((k) => k.ad).join(", ")}`} aria-label={`${cevrimici.length} ekip üyesi çevrimiçi`}>
+      {gorunen.map((kisi) => <span key={kisi.id} className="os-avatar os-avatar--sm">{basHarfler(kisi.ad)}</span>)}
+      {kalan > 0 ? <span className="os-avatar os-avatar--sm os-avatar--more">+{kalan}</span> : null}
+    </span>
+  ) : null;
+
   return (
     <div className="os-live">
       <span className={`os-live-pill is-${durum}${taze ? " is-taze" : ""}`} role="status" title={durum === "canli" ? "Değişiklikler anında geliyor" : durum === "kopuk" ? "Anlık bağlantı koptu; sayfayı yenileyin" : "Bağlanıyor"}>
         <i aria-hidden="true" />
         {durum === "canli" ? (taze ? "Güncellendi" : "Canlı") : durum === "kopuk" ? "Bağlantı yok" : "Bağlanıyor"}
       </span>
-      {cevrimici.length ? (
-        <span className="os-online" title={`Şu an çevrimiçi: ${cevrimici.map((k) => k.ad).join(", ")}`} aria-label={`${cevrimici.length} ekip üyesi çevrimiçi`}>
-          {gorunen.map((kisi) => <span key={kisi.id} className="os-avatar os-avatar--sm">{basHarfler(kisi.ad)}</span>)}
-          {kalan > 0 ? <span className="os-avatar os-avatar--sm os-avatar--more">+{kalan}</span> : null}
-        </span>
-      ) : null}
+      {oturumGorunumu || musteriGorunumu ? <OsCevrimiciEkip tetik={varlikTetik} yetkisizse={eskiSerit} personelGorur={oturumGorunumu} musteriGorur={musteriGorunumu} /> : eskiSerit}
     </div>
   );
 }

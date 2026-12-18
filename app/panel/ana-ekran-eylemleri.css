@@ -1,0 +1,8 @@
+/* Ana ekran başlığı: selamlama, altında tarih; sağda eylemler (ana-ekran-eylemleri.tsx, 03.12.2026). */
+.dash-v2 .dash-hero .dash-selam-tarih { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.dash-v2 .dash-hero .dash-hero-eylem { flex-wrap: nowrap; }
+/* Telefonda başlık ve düğmeler alt alta; iki düğme satırı eşit paylaşır (mobil mockup). */
+@media (max-width: 760px) {
+  .dash-v2 .dash-hero { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  .dash-v2 .dash-hero .dash-hero-eylem > * { flex: 1 1 0; min-width: 0; justify-content: center; }
+}

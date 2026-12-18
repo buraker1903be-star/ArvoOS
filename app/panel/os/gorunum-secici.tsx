@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { gecerliSecim } from "./gorunum-secimi";
+import "../components/ui/kart-secici.css";
 
 /*
   GENEL BAKIŞ: SAYFA KAYMAZ, KART KAYAR (10.11.2026, ürün kuralı).

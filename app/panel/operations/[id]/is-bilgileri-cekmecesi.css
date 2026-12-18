@@ -1,0 +1,49 @@
+/*
+  İŞ BİLGİLERİ ÇEKMECESİ (08.12.2026; is-bilgileri-cekmecesi.tsx,
+  kunye-bolumu.tsx). Tek sütun: bölüm başlığı küçük ve soluk, satırlar
+  kompakt (etiket solda, değer sağda), bölümler ve satırlar ince çizgiyle
+  ayrılıyor. Renk, yazı boyu ve köşe os5 değişkenlerinden; düğme, girdi
+  ve durum etiketi ortak bileşenlerin kendi CSS'inde. Eskiden içerik
+  ortadaki pencerede iki sütuna dağılıyordu (.opd-ayrinti).
+*/
+.ibc{display:flex;flex-direction:column}
+.ibc-bolum{padding:var(--sp-3) 0;border-top:1px solid var(--os5-yuzey-cizgi)}
+.ibc>.ibc-bolum:first-child{padding-top:0;border-top:0}
+.ibc-bolum-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);min-height:32px;margin-bottom:2px}
+/* Büyük harf dönüşümü (text-transform) YOK: Chromium Türkçe dilde
+   "İş"i büyütürken "iş" çiziyordu (08.12.2026, metin doğru, çizim yanlış;
+   "Müşteri" doğru çıkıyordu). Başlık küçük, kalın ve soluk. */
+.ibc-bolum-bas h3{margin:0;color:var(--ink-soft);font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold)}
+.ibc-satirlar{margin:0}
+.ibc-satirlar>div{display:grid;grid-template-columns:minmax(96px,36%) minmax(0,1fr);align-items:center;gap:var(--sp-3);min-height:36px;padding:6px 0;border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.ibc-satirlar>div:last-child{border-bottom:0}
+.ibc-satirlar dt{color:var(--muted);font-size:var(--os5-fs-govde)}
+.ibc-satirlar dd{min-width:0;margin:0;color:var(--ink);font-size:var(--os5-fs-govde);overflow-wrap:anywhere}
+.ibc-satirlar dd a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.ibc-bos{color:var(--muted)}
+.ibc-ikincil{margin:6px 0 0;color:var(--muted);font-size:var(--os5-fs-meta)}
+
+/* Takip ekranı: kod solda, iki işlem sağda; dar çekmecede alt satıra iner. */
+.ibc-takip{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
+.ibc-kod{margin-right:auto;color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--os5-fs-govde);font-weight:var(--fw-semibold);letter-spacing:.08em}
+
+/* Bağlantılı kayıtlar: ayrı satırlar; yetki varsa satırın tamamı bağlantı. */
+.ibc-bagli{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.ibc-bagli>li{border-bottom:1px solid var(--os5-yuzey-cizgi)}
+.ibc-bagli>li:last-child{border-bottom:0}
+.ibc-bagli-satir{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:var(--sp-3);min-height:44px;margin:0 -8px;padding:6px 8px;border-radius:var(--os5-kontrol-r);color:var(--ink);text-decoration:none}
+.ibc-bagli-satir.is-baglanti:hover{background:var(--os5-dugme-ikincil-hover)}
+.ibc-bagli-satir.is-baglanti:focus-visible{outline:none;box-shadow:var(--os5-odak-halka)}
+.ibc-bagli-ad{display:flex;flex-direction:column;min-width:0}
+.ibc-bagli-ad small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.ibc-bagli-ad b{overflow:hidden;font-size:var(--os5-fs-govde);font-weight:var(--fw-medium);text-overflow:ellipsis;white-space:nowrap}
+.ibc-ok{color:var(--muted);font-size:18px;line-height:1}
+
+/* Künye düzenleme: aynı bölümün içinde, alanlar alt alta; eylemler sağda. */
+.ibc-form{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-2)}
+.ibc-form-eylem{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+
+/* Operasyona devir: devir notu satır düzeninin dışında, tam genişlik (uzun metin). */
+.ibc-devir-not{display:flex;flex-direction:column;gap:4px;padding-top:var(--sp-2)}
+.ibc-devir-not small{color:var(--muted);font-size:var(--os5-fs-meta)}
+.ibc-devir-not p{margin:0;color:var(--ink);font-size:var(--os5-fs-govde);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}

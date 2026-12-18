@@ -45,3 +45,145 @@
   .onizleme-serit > span { display: none; }
   .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
 }
+
+/*
+  TELEFONDA ROZETE YER AYRILIYOR (01.12.2026). Rozet alt sekme
+  çubuğunun hemen üstünde sabit duruyor; içerik ise yalnızca sekme
+  çubuğu kadar alt pay bırakıyordu. Listenin sonuna inildiğinde son satır
+  rozetin ALTINDA kalıyordu (Talepler, 390 px: son kaydın teslim tarihi
+  okunmuyordu). Alt pay rozetin yüksekliği kadar büyütülüyor; sabit
+  yükseklikli liste sayfaları da yüksekliklerini --os-dock-space'ten
+  türettiği için aynı payı kendiliğinden alıyor. Rozetin kendi konumu
+  payı büyütülmüş değişkene değil sekme çubuğuna bağlı, yoksa rozet de
+  pay kadar yukarı kayar ve yine satırın üstüne biner.
+
+  Yüzen hap da bırakıldı: alt pay yalnızca listenin SONUNU kurtarıyordu,
+  sayfa başındayken hap görünen son satırın ortasında duruyor ve
+  kenarlarından satır metni görünüyordu. Rozet telefonda sekme
+  çubuğunun hemen üstüne oturan tam genişlikte, opak bir şerit: içerik
+  onun arkasından, sekme çubuğunun arkasından geçtiği gibi geçiyor.
+  Yalnızca önizlemede: rozet yoksa (:has) hiçbir şey değişmiyor.
+*/
+@media (max-width: 760px) {
+  .panel-root.os-root:has(> .onizleme-serit) {
+    --onizleme-serit-h: 24px;
+    --os-dock-space: calc(var(--os-tab-h, 58px) + 5px + env(safe-area-inset-bottom) + var(--sp-3) + var(--onizleme-serit-h));
+  }
+  .onizleme-serit {
+    left: 0;
+    right: 0;
+    /* Sekme çubuğunun yüksekliği: düğme (--os-tab-h) + 4px üst dolgu +
+       1px üst kenarlık (os-navigasyon.css). */
+    bottom: calc(var(--os-tab-h, 58px) + 5px + env(safe-area-inset-bottom));
+    height: var(--onizleme-serit-h, 24px);
+    padding: 0 var(--sp-3);
+    align-items: center;
+    justify-content: center;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 11px;
+  }
+}
+
+/*
+  MASAÜSTÜ VE TABLETTE ROZETE YER (03.12.2026, ana ekran). Rozet sağ altta
+  yüzen bir kutu; kendi içinde kayan ana ekranın (os/ana-duzen.css · .dash-ana)
+  son satırı en alta inildiğinde kutunun arkasında kalıyordu. Alan sonuna
+  kutunun yüksekliği kadar pay bırakıyor. Telefonda pay zaten
+  --os-dock-space'te (yukarıda). Yalnızca önizlemede: rozet yoksa pay 0.
+*/
+@media (min-width: 761px) {
+  .panel-root.os-root:has(> .onizleme-serit) { --onizleme-alt-pay: 40px; }
+}
+@media (min-width: 861px) {
+  .panel-root.os-root:has(> .onizleme-serit) { --onizleme-alt-pay: 80px; }
+}
+
+/*
+  ANA EKRANDA KOMPAKT ROZET (03.12.2026, tek ekran düzeni). Ana ekran
+  artık kaymıyor (os/ana-duzen.css): sağ alttaki iki satırlık kutu (~70 px)
+  Son etkinlikler'in son satırını örtüyordu ve alan sonuna kaydırarak
+  kurtarılamıyordu. Ana ekranda rozet telefondaki gibi tek satır
+  ("ÖNİZLEME · SİMÜLASYON"). Geniş ekranda (≥1200 px) üst çubuğun boş
+  ortasına, sürüm rozetinin altına çıkar: altta yer ayırmak 1440×760'ta
+  ızgaradan ~70 px götürüyordu (ölçüldü: kutu alttan 36 px, 27 px yüksek).
+  Daha dar ekranda altta kalır, alt pay onun kadar.
+  Yalnızca önizlemede: rozet yoksa (:has) hiçbir şey değişmiyor.
+*/
+@media (min-width: 761px) {
+  .panel-root.os-root:has(> .onizleme-serit):has(.dash-ana) { --onizleme-alt-pay: 72px; }
+  .panel-root:has(.dash-ana) > .onizleme-serit { padding: 3px var(--sp-3); font-size: 12px; align-items: center; }
+  .panel-root:has(.dash-ana) > .onizleme-serit > span { display: none; }
+  .panel-root:has(.dash-ana) > .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
+}
+@media (min-width: 1200px) {
+  .panel-root.os-root:has(> .onizleme-serit):has(.dash-ana) { --onizleme-alt-pay: 0px; }
+  .panel-root:has(.dash-ana) > .onizleme-serit { top: 30px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); box-shadow: none; }
+}
+
+/*
+  YALIN RAPORLARDA DA KOMPAKT ROZET (10.12.2026, RPR-00 / RPR-01). Kokpit
+  1440×900'de dört gösterge ve iki paneli kaydırmadan gösteriyor; sağ
+  alttaki iki satırlık kutu Nakit hareketi panelinin tutar sütununu
+  örtüyordu (eski düzende de "Kârlılık dökümü" kartını örtüyordu).
+  Ana ekrandaki kuralın aynısı: tek satır, geniş ekranda üst çubuğun
+  boş ortasına. Baskıda rozet hiç yok — PDF'e önizleme notu düşmesin.
+*/
+@media (min-width: 761px) {
+  .panel-root:has(.rapor-sayfa--yalin) > .onizleme-serit { padding: 3px var(--sp-3); font-size: 12px; align-items: center; }
+  .panel-root:has(.rapor-sayfa--yalin) > .onizleme-serit > span { display: none; }
+  .panel-root:has(.rapor-sayfa--yalin) > .onizleme-serit > b::after { content: " · SİMÜLASYON"; font-weight: var(--fw-medium); }
+}
+@media (min-width: 1200px) {
+  .panel-root:has(.rapor-sayfa--yalin) > .onizleme-serit { top: 30px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); box-shadow: none; }
+}
+@media print {
+  .onizleme-serit { display: none !important; }
+}
+
+/*
+  KÜÇÜLTME DÜĞMESİ (12.12.2026, onizleme-serit-istemci.tsx). Kutu tıklamayı
+  geçirmeye devam ediyor; yalnızca düğme tıklanabilir. Küçükken kutu 32 px'lik
+  bir işarete iner: sağ alt köşede, tablo kartının iç boşluğunda kalıyor ve
+  son sütunu ya da satır menüsünü örtmüyor. Alt pay da işaret kadar.
+*/
+.onizleme-serit-dugme {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -6px -2px 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.onizleme-serit-dugme:hover { background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.onizleme-serit-dugme:focus-visible { outline: 2px solid var(--warning); outline-offset: 1px; }
+.onizleme-serit[data-kucuk] {
+  /* Sağ kenar boşluğuna yaslı (sayfa iç boşluğu 25–32 px): tablo kartının içine taşmasın. */
+  right: 4px;
+  padding: 2px;
+  border-radius: var(--r-pill);
+  gap: 0;
+}
+.onizleme-serit[data-kucuk] > b,
+.onizleme-serit[data-kucuk] > span { display: none !important; }
+.onizleme-serit[data-kucuk] .onizleme-serit-dugme { margin: 0; }
+@media (min-width: 761px) {
+  .panel-root.os-root:has(> .onizleme-serit[data-kucuk]) { --onizleme-alt-pay: 40px; }
+  /* İçeriğin sağ boşluğu en az işaret kadar (4 + 30 px + pay). Tablette sayfa boşluğu ~24 px; kart içinde yatay kayan
+     tablonun görünen son hücresi kart kenarına kadar uzandığı için 30 px'lik işaret onu kesiyordu (WebKit, 1024 px). */
+  .panel-root.os-root:has(> .onizleme-serit[data-kucuk]) .panel-content { padding-right: max(var(--sp-8, 32px), 38px); }
+}
+/* Telefonda küçük işaret şeridin bandında, sağda; bant alt payı olarak kalıyor ki içerik kaymasın. */
+@media (max-width: 760px) {
+  .onizleme-serit .onizleme-serit-dugme { width: 22px; height: 22px; margin: 0 0 0 auto; }
+  .onizleme-serit > b { margin-left: auto; }
+  .onizleme-serit[data-kucuk] { left: auto; right: var(--sp-3); width: auto; height: var(--onizleme-serit-h, 24px); padding: 0 1px; border-width: 1px; border-radius: var(--r-pill); }
+}

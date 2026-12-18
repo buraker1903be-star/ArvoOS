@@ -20,7 +20,6 @@
 import { useEffect, useRef } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
-import { fetchNotificationLiveScope } from "./actions";
 import { countUnreadNotifications } from "./count";
 import { receiveNotification, setNotificationUnread } from "./unread-store";
 
@@ -28,7 +27,8 @@ export type NotificationChange = { inserted: number };
 /** true dönerse çağıran listeyi yeniledi (sayı da onunla gelir); sayı ayrıca sorulmaz. */
 type OnChange = (change: NotificationChange) => boolean;
 type Row = { audience?: string; user_id?: string | null; read_at?: string | null };
-type Scope = { organizationId: string; userId: string; isPlatformOwner: boolean };
+export type BildirimKapsami = { organizationId: string; userId: string; isPlatformOwner: boolean };
+type Scope = BildirimKapsami;
 
 const TAB_CHANNEL = "arvo-notifications";
 const FLUSH_DELAY = 450;
@@ -46,7 +46,18 @@ export function notifyNotificationTabs() {
   }
 }
 
-export function useLiveNotifications(onChange: OnChange) {
+/*
+  KAPSAM PROP İLE (14.12.2026, performans turu). Eskiden kapsam (kurum,
+  kullanıcı, kurucu mu) her sayfa açılışında bir sunucu işlemiyle
+  (fetchNotificationLiveScope) soruluyordu: işlem panel bağlamını baştan
+  kuruyordu (önizlemede çalışma alanları + modüller + lisans, üç sorgu ve
+  bir istek) ve Next sunucu işlemlerini sıraya koyduğu için o sırada
+  basılan düğmenin işlemi onu bekliyordu. Yerleşim bu üç değeri zaten
+  biliyor; kimlik değil yalnızca abonelik süzgeci (RLS yine alıcıya göre
+  gönderiyor), bu yüzden prop olarak gelmesi güvenliği değiştirmiyor.
+*/
+export function useLiveNotifications(onChange: OnChange, kapsam: BildirimKapsami) {
+  const { organizationId, userId, isPlatformOwner } = kapsam;
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -110,9 +121,7 @@ export function useLiveNotifications(onChange: OnChange) {
     }
 
     void (async () => {
-      const result = await fetchNotificationLiveScope().catch(() => null);
-      if (disposed || !result?.ok) return;
-      scope = { organizationId: result.organizationId, userId: result.userId, isPlatformOwner: result.isPlatformOwner };
+      scope = { organizationId, userId, isPlatformOwner };
       try {
         client = createClient();
         const filter = scope.isPlatformOwner ? "audience=eq.founder" : `organization_id=eq.${scope.organizationId}`;
@@ -153,5 +162,5 @@ export function useLiveNotifications(onChange: OnChange) {
       }
       if (client && channel) void client.removeChannel(channel);
     };
-  }, []);
+  }, [organizationId, userId, isPlatformOwner]);
 }

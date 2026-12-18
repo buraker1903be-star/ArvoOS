@@ -1,9 +1,10 @@
 import { getPanelContext } from "@/lib/panel-context";
 import { istanbulDateTime } from "@/lib/istanbul-date";
 import { GenelBakis } from "../../os/genel-bakis";
-import { PanelModal } from "../../components/panel-modal";
+import { PanelDrawer } from "../../components/panel-drawer";
+import { dugmeSinifi } from "@/lib/arayuz/os5-bilesen";
 import { CIHAZ_ADI, sayiYaz, siteleriOku, ulkeAdi } from "../veri";
-import { DagilimKarti, KurulumUyarisi, SeciciSeridi, SeritKutusu } from "../parcalar";
+import { DagilimBolumu, DagilimKarti, KurulumUyarisi, SeciciSeridi, SeritKutusu } from "../parcalar";
 import { CanliHarita, type HaritaNoktasi } from "./canli-harita";
 import { CanliYenile } from "./yenile";
 
@@ -71,12 +72,13 @@ export default async function AnalitikCanli({ searchParams }: { searchParams: Pr
           <header className="dash-card-head an-kart-bas">
             <div><h2>Ziyaretçi haritası</h2><p>Son 1 saat · yeni ziyaret parlak, eskisi soluk</p></div>
             {sehirler.length ? (
-              <PanelModal triggerLabel={`Şehirler (${noktalar.length})`} triggerClassName="an-tumu" title="Şehirler" description="Son 1 saat · yaklaşık konum" boy="genis">
+              /* Şehir listesi panelin sağ çekmecesinde (17.12.2026; eskiden ortada açılan pencere ve hap düğme). */
+              <PanelDrawer yerlesim="sag" genis triggerLabel={`Şehirler (${noktalar.length})`} triggerClassName={dugmeSinifi({ tur: "ikincil", boyut: "sik" })} title="Şehirler" description="Son 1 saat · yaklaşık konum">
                 <div className="an-pencere">
-                  <DagilimKarti baslik="Şehirler" alt="Ziyaretçi" bos="Son bir saatte konumlu ziyaret yok." toplam={sehirToplami} sinif="an-pencere-kart"
+                  <DagilimBolumu baslik="Şehirler" alt="Ziyaretçi" bos="Son bir saatte konumlu ziyaret yok." toplam={sehirToplami}
                     satirlar={[...noktalar].sort((a, b) => b.adet - a.adet).map((n) => ({ anahtar: `${n.enlem},${n.boylam}`, ad: <>{n.sehir ?? "Bilinmeyen şehir"} <small>{ulkeAdi(n.ulke)}</small></>, adet: n.adet }))} />
                 </div>
-              </PanelModal>
+              </PanelDrawer>
             ) : null}
           </header>
           <CanliHarita noktalar={noktalar} />

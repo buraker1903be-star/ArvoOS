@@ -88,6 +88,11 @@ export async function signContract(token: string, formData: FormData) {
     console.error("arvo_record_contract_consents failed", { code: consentError.code, message: consentError.message });
   }
 
+  /*
+    İmza artık iş açmıyor (operasyona devir, 20261208123741): dönen
+    workflow_id yeni imzada boş. Adres parametresi eski imzalar ve
+    sayfanın geriye uyumu için yerinde; belge sayfası onu okumuyor.
+  */
   const row = Array.isArray(data) ? data[0] : data;
   redirect(contractUrl(token, {
     signed: "1",

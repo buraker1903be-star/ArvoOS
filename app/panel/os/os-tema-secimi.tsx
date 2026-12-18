@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { TEMA_TERCIHLERI, type TemaTercihi } from "@/lib/konsol-giris/tema";
 import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/tema-istemci";
+import { useT } from "./dil-baglami";
+import type { Metin } from "@/lib/panel-dil";
 
 /*
   PROFİL MENÜSÜNDEKİ GÖRÜNÜM SEÇİMİ (30.11.2026).
@@ -29,10 +31,10 @@ import { temaAbone, temaDurumu, temaTercihiniUygula } from "@/app/_components/te
   sunucuyla farklı başlayan bir ilk çizim <html>'deki niteliği
   siliyordu).
 */
-const SECENEK: Record<TemaTercihi, { ad: string; ipucu?: string }> = {
-  light: { ad: "Açık" },
-  dark: { ad: "Koyu" },
-  system: { ad: "Sistem", ipucu: "Cihazın ayarı" },
+const SECENEK: Record<TemaTercihi, { ad: Metin; ipucu?: Metin }> = {
+  light: { ad: { tr: "Açık", en: "Light" } },
+  dark: { ad: { tr: "Koyu", en: "Dark" } },
+  system: { ad: { tr: "Sistem", en: "System" }, ipucu: { tr: "Cihazın ayarı", en: "Device setting" } },
 };
 
 const sunucuDurumu = () => "system";
@@ -40,10 +42,12 @@ const istemciDurumu = () => temaDurumu().tercih;
 
 export function OsTemaSecimi() {
   const tercih = useSyncExternalStore(temaAbone, istemciDurumu, sunucuDurumu);
+  const { t } = useT();
   return (
-    <div className="os-tema-secim" role="group" aria-label="Görünüm">
+    <div className="os-tema-secim" role="group" aria-label={t({ tr: "Görünüm", en: "Appearance" })}>
       {TEMA_TERCIHLERI.map((secenek) => {
-        const { ad, ipucu } = SECENEK[secenek];
+        const ad = t(SECENEK[secenek].ad);
+        const ipucu = SECENEK[secenek].ipucu ? t(SECENEK[secenek].ipucu!) : undefined;
         const secili = secenek === tercih;
         return (
           <button

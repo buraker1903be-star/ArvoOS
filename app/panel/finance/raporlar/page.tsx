@@ -1,5 +1,5 @@
-import { TarihSecici } from "@/app/panel/components/tarih-secici";
 import Link from "next/link";
+import { DonemSecici } from "./donem-secici";
 import { getPanelContext } from "@/lib/panel-context";
 import { canSeeFinanceReports } from "../finance-navigation";
 import { modulGerek, yetkiGerek } from "@/lib/modul-kapisi";
@@ -7,7 +7,7 @@ import { donemCoz, donemEtiketi } from "@/lib/rapor-donemi";
 import { gorulebilenRaporlar, raporAdresi, raporBul, type RaporAnahtari } from "@/lib/rapor-tanimlari";
 import { organizationBrandName } from "@/lib/kurum-adi";
 import { Icon } from "./rapor-parcalari";
-import { RaporPenceresi } from "./rapor-penceresi";
+import { RaporSayfasi } from "./rapor-sayfasi";
 import { KokpitRaporu } from "./kokpit-raporu";
 import { SatisRaporu } from "./satis-raporu";
 import { TahsilatRaporu } from "./tahsilat-raporu";
@@ -79,10 +79,11 @@ const INDIRILEBILIR = new Set<RaporAnahtari>([
 export default async function ReportingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string }>;
+  searchParams: Promise<{ rapor?: string; aralik?: string; baslangic?: string; bitis?: string; personel?: string; musteri?: string; gorunum?: string; gider_kategori?: string; dokum_sirala?: string; dokum_yon?: string }>;
 }) {
   const params = await searchParams;
-  const { membership, organization, modules, yetkiler, izin, supabase } = await getPanelContext();
+  const { membership, organization, modules, yetkiler, izin, supabase, userId } = await getPanelContext();
+  const tercihBaglami = { supabase, membership, userId };
   // Finans kapısı (sahip/yönetici) layout'ta; burada Raporlar modülü ve rol yetkisi
   const access = { modules, yetkiler };
   /* Kapı iki parçalı: Raporlama modülü kurumda açık mı, rolde rapor
@@ -94,6 +95,7 @@ export default async function ReportingPage({
   const donem = donemCoz(params.aralik, params.baslangic, params.bitis);
   const { startKey, endKey, key } = donem;
   const donemEtiket = donemEtiketi(donem);
+  const gorunum = params.gorunum === "aylik" || params.gorunum === "yillik" ? params.gorunum : undefined;
   const organizationId = membership.organization_id;
 
   /*
@@ -134,8 +136,42 @@ export default async function ReportingPage({
   const indirmeAdresi = (anahtar: RaporAnahtari) => {
     const p = new URLSearchParams({ rapor: anahtar, aralik: key });
     if (key === "ozel") { p.set("baslangic", startKey); p.set("bitis", endKey); }
+    // Finansal Performans'ın Aylık/Yıllık seçimi dosyaya da taşınır (ekran = Excel).
+    if (anahtar === "finans" && gorunum) p.set("gorunum", gorunum);
+    // Gider kategorisi süzgeci de (17.12.2026): ekrandaki gider karşılıkları dosyada aynı kümeyle.
+    if (anahtar === "finans" && params.gider_kategori) p.set("gider_kategori", params.gider_kategori);
+    /* Döküm ekranda başka sütuna göre dizilmişse dosya da o sırayla iner
+       (09.12.2026; eskiden dosya hep varsayılan sıradaydı). */
+    if (params.dokum_sirala) p.set("dokum_sirala", params.dokum_sirala);
+    if (params.dokum_yon) p.set("dokum_yon", params.dokum_yon);
     return `${TABAN}/indir?${p.toString()}`;
   };
+
+  /* Rapor seçiliyse TAM SAYFA (rapor-sayfasi.tsx); merkez kartları yalnızca seçim yokken. */
+  if (acik) {
+    return (
+      <RaporSayfasi
+        rapor={acik}
+        donem={{ key, startKey, endKey }}
+        donemEtiket={donemEtiket}
+        taban={TABAN}
+        params={params}
+        kurum={markaAdi}
+        raporlar={acilabilir.filter((r) => HAZIR.has(r.anahtar))}
+        gorunum={gorunum}
+        indirmeAdresi={INDIRILEBILIR.has(acik.anahtar) && izin("rapor.disa_aktar") ? indirmeAdresi(acik.anahtar) : undefined}
+      >
+        {acik.anahtar === "kokpit" ? <KokpitRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
+        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} gorunum={gorunum} params={params} /> : null}
+        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} tercihBaglami={tercihBaglami} /> : null}
+        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} params={params} /> : null}
+      </RaporSayfasi>
+    );
+  }
 
   return <div className="rpt rpt-tonlar">
     <header className="talep-bas rpt-bas">
@@ -147,33 +183,31 @@ export default async function ReportingPage({
         raporun kendi dönem çubuğu olsaydı kullanıcı sekiz kez aynı
         aralığı kurardı ve iki rapor farklı dönemle yan yana
         karşılaştırılabilirdi. */}
-    <section className="rpt-toolbar" aria-label="Rapor dönemi">
-      <nav className="rpt-segment" aria-label="Hazır dönemler">
-        <Link className={key === "bu_ay" ? "is-active" : undefined} aria-current={key === "bu_ay" ? "page" : undefined} href={donemAdresi("bu_ay")}>Bu Ay</Link>
-        <Link className={key === "gecen_ay" ? "is-active" : undefined} aria-current={key === "gecen_ay" ? "page" : undefined} href={donemAdresi("gecen_ay")}>Geçen Ay</Link>
-        <Link className={key === "bu_yil" ? "is-active" : undefined} aria-current={key === "bu_yil" ? "page" : undefined} href={donemAdresi("bu_yil")}>Bu Yıl</Link>
-      </nav>
-      <form className={`rpt-range-form${key === "ozel" ? " is-active" : ""}`} method="get">
-        <input type="hidden" name="aralik" value="ozel"/>
-        {params.rapor ? <input type="hidden" name="rapor" value={params.rapor}/> : null}
-        <span className="rpt-range-label">Özel aralık</span>
-        <TarihSecici className="tsc-kucuk" name="baslangic" defaultValue={key === "ozel" ? startKey : undefined} required aria-label="Başlangıç tarihi"/>
-        <span className="rpt-range-sep" aria-hidden="true">–</span>
-        <TarihSecici className="tsc-kucuk" name="bitis" defaultValue={key === "ozel" ? endKey : undefined} required aria-label="Bitiş tarihi"/>
-        <button className="panel-secondary" type="submit">Uygula</button>
-      </form>
-    </section>
+    <DonemSecici
+      secili={key}
+      baslangic={startKey}
+      bitis={endKey}
+      rapor={params.rapor}
+      adres={{ bu_ay: donemAdresi("bu_ay"), gecen_ay: donemAdresi("gecen_ay"), bu_yil: donemAdresi("bu_yil") }}
+    />
 
     <section className="rpt-merkez" aria-label="Raporlar">
       {acilabilir.map((rapor) => {
         const hazir = HAZIR.has(rapor.anahtar);
+        /* KOMPAKT KART (09.12.2026): ikon solda, kod + başlık + tek satır
+           açıklama sağda, ok en sağda. Eskiden kart dikey diziliyordu ve
+           yalnızca alttaki "Raporu aç ›" bir bağlantı gibi duruyordu;
+           kullanıcı kartın geri kalanını tıklanamaz sanıyordu. Kartın
+           tamamı zaten tek bağlantıydı, artık öyle de görünüyor. */
         const govde = <>
-          <span className="rapor-kart-ikon" aria-hidden="true"><Icon name={rapor.ikon} size={20} /></span>
-          <small className="panel-kicker">{rapor.kod}</small>
-          <b>{rapor.baslik}</b>
-          <p>{rapor.aciklama}</p>
-          <span className="rapor-kart-alt">
-            {hazir ? <>Raporu aç<i aria-hidden="true"> ›</i></> : "Hazırlanıyor"}
+          <span className="rapor-kart-ikon" aria-hidden="true"><Icon name={rapor.ikon} size={18} /></span>
+          <span className="rapor-kart-metin">
+            <small className="panel-kicker">{rapor.kod}</small>
+            <b>{rapor.baslik}</b>
+            <span className="rapor-kart-aciklama">{rapor.aciklama}</span>
+          </span>
+          <span className="rapor-kart-alt" aria-hidden={hazir || undefined}>
+            {hazir ? "›" : "Hazırlanıyor"}
           </span>
         </>;
         return hazir
@@ -188,25 +222,5 @@ export default async function ReportingPage({
       ) : null}
     </section>
 
-    {acik ? (
-      <RaporPenceresi
-        rapor={acik}
-        donemEtiket={donemEtiket}
-        taban={TABAN}
-        params={params}
-        kurum={markaAdi}
-        komsular={acilabilir.filter((r) => HAZIR.has(r.anahtar))}
-        indirmeAdresi={INDIRILEBILIR.has(acik.anahtar) && izin("rapor.disa_aktar") ? indirmeAdresi(acik.anahtar) : undefined}
-      >
-        {acik.anahtar === "kokpit" ? <KokpitRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "satis" ? <SatisRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "tahsilat" ? <TahsilatRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "teklif" ? <TeklifRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "finans" ? <FinansRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "crm" ? <CrmRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "operasyon" ? <OperasyonRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-        {acik.anahtar === "personel" ? <PersonelRaporu supabase={supabase} organizationId={organizationId} donem={donem} /> : null}
-      </RaporPenceresi>
-    ) : null}
   </div>;
 }

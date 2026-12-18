@@ -1,4 +1,5 @@
 import "./onizleme-serit.css";
+import { OnizlemeSeritIstemci } from "./onizleme-serit-istemci";
 
 /*
   ÖNİZLEME ŞERİDİ (27.11.2026 ara kontrolü).
@@ -15,13 +16,6 @@ import "./onizleme-serit.css";
 */
 export function OnizlemeSerit() {
   if (process.env.ARVOOS_ONIZLEME !== "1") return null;
-  return (
-    <div className="onizleme-serit" role="status">
-      <b>ÖNİZLEME</b>
-      <span>
-        Veriler örnek, yazma işlemleri SİMÜLASYON: onay, yayım, yanıt ve otomasyon hiçbir şey kaydetmiyor.
-        Başarı bildirimi işlemin gerçekleştiği anlamına gelmez.
-      </span>
-    </div>
-  );
+  // Küçültme düğmesi istemcide (onizleme-serit-istemci.tsx); bayrak denetimi sunucuda kalıyor.
+  return <OnizlemeSeritIstemci />;
 }

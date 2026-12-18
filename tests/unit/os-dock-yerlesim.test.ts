@@ -50,13 +50,13 @@ test("yükleme iskeleti ana ekranla aynı ızgara kuralını kullanır", () => {
   scripts/genel-bakis-yerlesim-tarayici.mjs'teki tarayıcı ölçümüdür; bunlar
   yalnızca kararın koddan sessizce geri dönmesini yakalar.
 */
-test("FX-01: kurulum adımları ana ekranda değil pencerede; ilerleme hesabı aynı kaynaktan", () => {
+test("FX-01: kurulum adımları ana ekranda kart değil; ilerleme hesabı aynı kaynaktan", () => {
   const sayfa = oku("app/panel/page.tsx");
-  assert.match(sayfa, /<KurulumOzeti[\s\S]*?devamHref=/);
+  // 03.12.2026: ana ekranda ayrı kurulum kartı/özeti yok, yalnızca başlıktaki "Kuruluma devam et" düğmesi.
+  assert.doesNotMatch(sayfa, /<KurulumOzeti/, "kurulum özeti yeniden ana ekrana dönmüş");
   assert.doesNotMatch(sayfa, /className="dash-card dash-setup"/, "adım listesi yeniden ana ekran kartına dönmüş");
   assert.match(sayfa, /kurulumIlerlemesi|ilerleme\.zorunlu/);
-  const ozet = oku("app/panel/os/kurulum-ozeti.tsx");
-  assert.match(ozet, /<dialog[\s\S]*?onClose=\{\(\) => dugme\.current\?\.focus\(\)\}/, "pencere kapanınca odak düğmeye dönmeli");
+  assert.match(sayfa, /kurulumHref=/);
 });
 
 test("FX-02/03: liste kartları satırı EŞİT doldurmaz; kısa ekranda görünüm seçici yüksekliğe de bakar", () => {

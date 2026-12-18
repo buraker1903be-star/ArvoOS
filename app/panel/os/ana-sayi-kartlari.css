@@ -1,0 +1,46 @@
+/* Ana ekran sayı kartları (ana-sayi-kartlari.tsx, 03.12.2026, mockup). */
+.ana-sayi-kartlari { flex: none; display: grid; grid-template-columns: repeat(var(--ana-sayi-adet, 4), minmax(0, 1fr)); gap: 16px; }
+.ana-sayi-kartlari[data-adet="1"] { --ana-sayi-adet: 1; }
+.ana-sayi-kartlari[data-adet="2"] { --ana-sayi-adet: 2; }
+.ana-sayi-kartlari[data-adet="3"] { --ana-sayi-adet: 3; }
+.ana-sayi-karti {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.ana-sayi-karti:hover { border-color: var(--os5-kontrol-kenarlik-hover); box-shadow: var(--shadow-sm); }
+.ana-sayi-karti:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ana-sayi-simge { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); }
+/* İşler (03.12.2026): Geciken kartının simgesi tehlike tonunda (mockup); seçili süzgecin kartı vurgulu. */
+.ana-sayi-karti[data-kart="geciken"] .ana-sayi-simge { background: var(--danger-soft); color: var(--danger); }
+.ana-sayi-karti[aria-current="page"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.ana-sayi-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* Başlık kısaltılmaz, gerekirse iki satıra sarar: 1440'ta (sol menüyle) kart ~275 px ve
+   "İmza bekleyen sözleşmeler" tek satıra sığmayıp "sözleş…" diye kesiliyordu (ölçüldü). */
+.ana-sayi-baslik { display: -webkit-box; overflow: hidden; color: var(--ink); font-size: var(--fs-base); font-weight: var(--fw-medium); line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ana-sayi-deger { font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.ana-sayi-yuklenemedi { color: var(--danger); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.8; }
+
+@media (max-width: 1280px) {
+  .ana-sayi-karti { gap: 12px; padding: 14px 16px; }
+  .ana-sayi-simge { width: 40px; height: 40px; }
+  .ana-sayi-deger { font-size: var(--fs-xl); }
+}
+/*
+  Telefonda 2 × 2, KOMPAKT (03.12.2026): sayı solda, başlık sağında iki
+  satıra kadar; simge yok. Eskiden kart dikey diziliyordu (simge, başlık,
+  sayı alt alta): iki satır kart 390×844'te ~250 px tutuyor, başlık ve
+  iki satırlık bölüm seçiciyle birlikte seçili panele 58 px kalıyordu
+  (ölçüldü). Kartlar artık ana ekranın kaydırma alanında, içerikle birlikte
+  kayıyor (os/ana-duzen.css); yine de ilk görünümde içeriğe yer bıraksınlar.
+*/
+@media (max-width: 760px) {
+  .ana-sayi-kartlari { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ana-sayi-kartlari[data-adet="1"] { grid-template-columns: minmax(0, 1fr); }
+  .ana-sayi-karti { gap: 0; padding: 8px 12px; border-radius: var(--r-md); }
+  .ana-sayi-simge { display: none; }
+  .ana-sayi-metin { flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
+  .ana-sayi-deger { flex: none; font-size: var(--fs-xl); }
+  .ana-sayi-yuklenemedi { flex: none; font-size: var(--fs-micro); line-height: 1.3; }
+  .ana-sayi-baslik { font-size: var(--fs-micro); line-height: 1.3; }
+}

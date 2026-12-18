@@ -751,6 +751,12 @@ type ImzaLogosu = { gomulu: GomuluGorsel; olculeri: { en: number; boy: number } 
 const logoOnbellegi = new Map<string, ImzaLogosu | null>();
 const LOGO_ONBELLEK_SINIRI = 8;
 
+/* Doçentlik raporunun PDF antedi de aynı sınırlarla indirir (14.12.2026): ikinci bir indirici yazılmadı. */
+export async function kurumLogosuIndir(adres: string | null | undefined): Promise<{ veri: Buffer; tur: string } | null> {
+  const l = await imzaLogosu(adres);
+  return l ? { veri: l.gomulu.veri, tur: l.gomulu.tur } : null;
+}
+
 async function imzaLogosu(adres: string | null | undefined): Promise<ImzaLogosu | null> {
   if (!logoAdresiUygunMu(adres)) return null;
   const anahtar = String(adres);

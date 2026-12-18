@@ -1,0 +1,357 @@
+/*
+  DOÇENTLİK PUAN HESAPLAYICISI (panel, 13.12.2026). Liste, sonuç ekranı,
+  kriter setleri ve bağlantı çekmecesi. Düzen iskeleti kardeş sayfalardan
+  (talep-bas, panel-card, crm-data-table); burada yalnızca ekrana özgü
+  parçalar var. Eskiden hesaplayıcı ArvoLab'de tek bir HTML sayfasıydı ve
+  puan adayın tarayıcısında hesaplanıyordu.
+*/
+/* Sayfa kökü: üst üste gelen iki açıklama satırı birbirine yapışmasın. */
+.dct .dct-alt + .dct-alt { margin-top: 4px; }
+/* Başlık altı: durum, talep bağlantısı ve alan · dönem ayrı parçalar; yan yana yapışmasınlar. */
+.talep-bas .dct-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.dct-alt { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; }
+
+/* Durum süzgeci: liste sayfalarındaki sekme şeridi kadar sade. */
+.dct-durumlar { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 var(--sp-2); }
+.dct-durum { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 600; text-decoration: none; }
+.dct-durum[aria-current="page"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.dct-durum:focus-visible { outline: none; box-shadow: var(--os5-odak-halka); }
+/* Sayaç adın yanında ayrı bir hap: eskiden "Tümü3" diye bitişik okunuyordu (14.12.2026). */
+.dct-durum { gap: 8px; }
+.dct-durum-sayi { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dct-durum[aria-current="page"] .dct-durum-sayi { background: var(--primary); color: var(--surface); }
+
+/*
+  Aday listesi (14.12.2026): Aday sütunu geniş, ad tek satırda (eskiden
+  "Dr. Ayşe / Demir" iki satıra kırılıyordu); puan sütunları sağa hizalı,
+  eşit genişlikte rakamlarla.
+*/
+.dct-liste .dct-col-aday { width: 22%; }
+.dct-liste .dct-col-alan { width: 13%; }
+.dct-liste .dct-col-durum { width: 12%; }
+.dct-liste .dct-col-puan { width: 9%; }
+/* Ön puan sütunu "Kısmi ön hesaplama" rozetini tek satırda taşıyacak genişlikte (17.12.2026; eskiden 9 %, rozet kırılıyordu). */
+.dct-liste .dct-col-onpuan { width: 172px; }
+.dct-liste .dct-col-tarih { width: 13%; }
+.dct-liste .dct-col-ok { width: 32px; }
+.dct-aday-ad { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dct-aday-ad .crm-table-title { white-space: nowrap; }
+.dct-liste th.dct-sayi, .dct-liste td.dct-sayi { text-align: right; font-variant-numeric: tabular-nums; }
+/* Puan crm-table-title taşımaz: o sınıf liste başlığı içindir ve mobil-uygulama.css onu 500 ağırlığa, soluk renge indiriyordu (17.12.2026 ölçümü). */
+.dct-liste td.dct-sayi .dct-puan { color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 600; line-height: 20px; }
+/* Ön puan hücresi: puan üstte, rozet 4 px altında, ikisi de sağa yaslı (sayı sütunu başlığıyla aynı kenar). */
+.dct-puan-hucre { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.dct-puan-hucre small { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; max-width: 24ch; }
+
+.dct-puan { font-variant-numeric: tabular-nums; }
+.dct-bekleniyor { color: var(--warning); font-weight: 600; }
+.dct-bos { color: var(--muted); }
+.dct-bos-durum { display: grid; gap: 6px; padding: var(--sp-8, 32px) var(--sp-4, 16px); text-align: center; }
+.dct-bos-durum b { color: var(--ink); font-size: var(--os5-fs-govde); }
+.dct-bos-durum p { margin: 0 auto; max-width: 52ch; color: var(--muted); font-size: var(--os5-fs-govde); line-height: 1.5; }
+.dct-sayfalar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--sp-3, 12px) 0 0; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-sayfalar a { color: var(--primary); font-weight: 600; text-decoration: none; }
+
+/* Bilgi notu: ton durumu söyler (tamam / bekliyor / bilgi). */
+.dct-not { margin: 0; padding: 10px 12px; border-radius: var(--os5-kontrol-r); background: var(--surface-2); color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.45; }
+.dct-not[data-ton="tamam"] { background: var(--os5-basari-zemin); color: var(--os5-basari); }
+.dct-not[data-ton="bekliyor"] { background: var(--os5-uyari-zemin); color: var(--os5-uyari); }
+.dct-not[data-ton="bilgi"] { background: var(--primary-soft); color: var(--ink-soft); }
+
+/*
+  ÇEKMECE DÜZENİ (15.12.2026). Doçentlik'in sağ çekmeceleri panelin ortak
+  çekmece formunu kullanıyor (crm/talep-kontrolleri.css → `cekmece-formu`:
+  bölüm başlıkları, yapışık Vazgeç · kaydet çubuğu). Eskiden formlar
+  `panel-form`un çekmecedeki iki sütunlu ızgarasına düşüyordu
+  (panel-premium.css): alanlar tek sarmalayıcıyla sol sütuna sıkışıyor,
+  düğmeler sağ sütunun ortasında kalıyordu (Yeni form bağlantısı, JSON ile
+  yeni set). Buradaki kurallar yalnızca bu formlara özgü olanlar:
+  bölümün içi tek sütun (alanlar genişliği doldurur), kısa iki seçim yan
+  yana (telefonda alt alta).
+*/
+.panel-root .cekmece-formu.dct-cekmece-formu .talep-bolum { grid-template-columns: minmax(0, 1fr); }
+.dct-ikili { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4, 16px); min-width: 0; }
+@media (max-width: 760px) { .dct-ikili { grid-template-columns: minmax(0, 1fr); } }
+/* KVKK engeli formun en üstünde, tam genişlikte ve okunur boyda. */
+.dct-kvkk-engel { font-size: var(--os5-fs-govde); line-height: 1.5; }
+.dct-kvkk-engel b { display: block; margin-bottom: 2px; font-weight: 700; }
+.dct-kvkk-engel a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* Seçili talebin adı: uzun adlar kutuyu taşırmasın, tamamı title'da. */
+.dct-secili-talep { margin: -6px 0 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; overflow-wrap: anywhere; }
+/* Onay kutulu satır: bölümün "> label" kuralı (talep-kontrolleri.css) etiketi sütun yapıyor, yazı kutunun altına düşüyordu. */
+.panel-root .cekmece-formu.dct-cekmece-formu .talep-bolum > label.dct-onay { flex-direction: row; align-items: flex-start; gap: 10px; color: var(--ink); font-size: var(--os5-fs-govde); font-weight: 500; line-height: 1.4; }
+.dct-alan-not { margin: 0; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.45; }
+/* Çekmecede formun dışında kalan bölüm (Atanmış uzmanlar): form bölümüyle aynı başlık dili. */
+.dct-cekmece-bolum { display: grid; gap: 10px; margin-bottom: var(--sp-5, 20px); min-width: 0; }
+.dct-cekmece-bolum-baslik { display: flex; align-items: center; gap: var(--sp-3, 12px); margin: 0; color: var(--ink); font-size: var(--fs-md, 15px); font-weight: var(--fw-semibold, 600); }
+.dct-cekmece-bolum-baslik small { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dct-cekmece-bolum-baslik::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--line); }
+/* Alanları kaplayan etiket (aramalı seçici etiketin içinde). */
+.dct-etiket { display: grid; gap: 6px; min-width: 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); font-weight: 600; }
+/* JSON: tam genişlik, eş aralıklı yazı, satırlar kırılmaz (yatay kaydırma). */
+.dct-json { min-width: 0; }
+/* Özgüllük os5-bilesenler.css'teki .panel-root.os-yanli :is(.os5-metin) kuralının üstünde: eskiden yazı tipi Inter kalıyordu. */
+.panel-root.os-yanli .dct-json textarea.os5-metin { min-height: 360px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 2; }
+/* Uzun adresler (yer tutucu, değer) kutuyu ve çekmeceyi taşırmaz. */
+.dct-cekmece-formu .os5-girdi { min-width: 0; text-overflow: ellipsis; }
+/* Setin detay çekmecesinin alt çubuğu: diğer çekmecelerdeki gibi yapışık; gövdenin alt boşluğunu çubuk karşılar. */
+.panel-root .panel-drawer-root .panel-drawer-body:has(> .dct-detay-cubuk:last-child) { padding-bottom: 0; }
+.panel-root .panel-drawer-root .panel-drawer-body > .dct-detay-cubuk { justify-content: flex-end; margin-top: var(--sp-4, 16px); }
+
+/* Çekmece dışındaki formlar (onay formu). panel-form çekmecede iki sütun: burada tek. */
+.panel-drawer-body .panel-form.dct-form, .dct-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--os5-alan-aralik, 14px); }
+.dct-form-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--os5-alan-aralik, 14px); }
+.dct-onay-eylem { justify-content: flex-end; }
+.dct-onay { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.4; cursor: pointer; }
+
+/* Kriter setleri */
+.dct-kriterler { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
+.dct-kriter-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dct-kriter-bas .dct-not { flex: 1 1 380px; }
+.dct-kriter-alt { flex: 1 1 380px; margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.45; }
+/*
+  Kriter seti listesi (14.12.2026, ikinci düzen): panelin liste tablosu
+  (crm-data-table + MobilSatir + SatirTiklama). Satır setin detay
+  çekmecesini açar; uzun açıklama ve kural tablosu orada. Eskiden her set
+  kendi <tbody>'sinde özet + açılır ayrıntı satırıydı ve açıklamalar
+  listenin içindeydi.
+*/
+.dct-set-tablo .dct-col-set { width: 24%; }
+.dct-set-tablo .dct-col-surum { width: 64px; }
+.dct-set-tablo .dct-col-durum { width: 22%; }
+.dct-set-tablo .dct-col-dogrulama { width: 18%; }
+.dct-set-tablo .dct-col-belge { width: auto; }
+.dct-set-tablo .dct-col-islem { width: 1%; }
+.dct-set-tablo .dct-sag { text-align: right; white-space: nowrap; }
+/* Satırın adı bir düğme (çekmeceyi açar) ama liste başlığı gibi görünür. */
+.dct-set-ac { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dct-set-ac:focus-visible { outline: 2px solid var(--os5-kontrol-odak, var(--primary)); outline-offset: 2px; border-radius: 2px; }
+.dct-donemler { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-neden { display: block; margin-top: 4px; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; white-space: normal; }
+.dct-neden[data-engel="evet"] { color: var(--ink-soft); }
+.dct-dogrulama { display: grid; gap: 2px; font-size: var(--os5-fs-govde); }
+.dct-dogrulama-sayi { font-variant-numeric: tabular-nums; }
+.dct-dogrulama-sayi b { color: var(--ink); font-weight: 650; }
+.dct-dogrulama-kume { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--os5-fs-meta); }
+.dct-dogrulama-kume [data-kume="uyusmazlik"] { color: var(--danger); font-weight: 600; }
+.dct-dogrulama-kume [data-kume="inceleme"] { color: var(--warning-ink, var(--ink-soft)); }
+.dct-dogrulama-kume [data-kume="belirsiz"] { color: var(--muted); }
+.dct-set-tablo td.dct-set-kaynak { color: var(--ink-soft); font-size: var(--os5-fs-meta); overflow-wrap: anywhere; }
+.dct-set-kaynak a { color: var(--primary); font-weight: 600; }
+.dct-set-kaynak small { display: block; margin-top: 2px; color: var(--muted); }
+.dct-set-tablo tr[data-durum="eski"] td { color: var(--muted); }
+
+/* Setin detay çekmecesi */
+.dct-detay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.dct-detay-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+/* align-content: start — komşu hücre (dönem rozeti, iki satırlık PDF) uzayınca fazla boşluk etiketle değer arasına dağılıyor, değer aşağı kayıyordu. */
+.dct-detay-ozet div { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.dct-detay-ozet dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-detay-ozet dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); overflow-wrap: anywhere; }
+.dct-detay-ozet a { color: var(--primary); overflow-wrap: anywhere; word-break: break-word; }
+.dct-detay .dct-not p { margin: 0 0 8px; }
+.dct-detay .dct-not p:last-child { margin: 0; }
+.dct-onay-formu { padding: 12px; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); }
+.dct-onay-formu h3 { margin: 0; font-size: var(--os5-fs-govde); }
+/*
+  Kural süzgeci (Tümü / İncelenmemiş / Uyuşmazlık / Belirsiz): yalnızca
+  CSS (:has). Seçim sunucuya gitmez; 70 kurallık tablo anında daralır.
+*/
+.dct-kurallar { display: grid; gap: 8px; }
+.dct-kural-suzgec { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.dct-kural-suzgec legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-kural-suzgec label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--os5-kontrol-kenarlik, var(--line)); border-radius: var(--os5-kontrol-r); background: var(--os5-kontrol-zemin, var(--surface)); color: var(--ink-soft); font-size: var(--os5-fs-meta); cursor: pointer; }
+.dct-kural-suzgec input { position: absolute; opacity: 0; pointer-events: none; }
+.dct-kural-suzgec label:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
+.dct-kural-suzgec label:has(input:focus-visible) { box-shadow: var(--os5-odak-halka, 0 0 0 2px var(--primary)); }
+/* Boy etiketten: tarayıcının "smaller" varsayılanı 12 px etiketi 9,6 px sayaca indiriyordu (inceleme sayfası kabulü, 15.12.2026). */
+.dct-kural-suzgec small { color: var(--muted); font-size: inherit; font-variant-numeric: tabular-nums; }
+.dct-kurallar:has(input[value="incelenmemis"]:checked) tbody tr:not([data-incelenmemis="evet"]),
+.dct-kurallar:has(input[value="uyusmazlik"]:checked) tbody tr:not([data-kume="uyusmazlik"]),
+.dct-kurallar:has(input[value="belirsiz"]:checked) tbody tr:not([data-belirsiz="evet"]) { display: none; }
+.dct-belirsiz { display: block; margin-top: 4px; color: var(--warning-ink, var(--ink-soft)); font-style: normal; }
+.dct-kural-karar { display: grid; gap: 4px; justify-items: start; }
+.dct-inceleme { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 4px; }
+.dct-inceleme form { margin: 0; }
+.dct-uyusmaz summary { list-style: none; cursor: pointer; }
+.dct-uyusmaz summary::-webkit-details-marker { display: none; }
+.dct-uyusmaz[open] summary { margin-bottom: 6px; }
+.dct-uyusmaz-form { display: grid; gap: 6px; min-width: 220px; }
+/* Açılır ayrıntı (form detayı: kural ve kaynak listesi). */
+.dct-set-ayrinti { font-size: var(--os5-fs-meta); color: var(--ink-soft); }
+.dct-set-ayrinti summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+.dct-set-ayrinti ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
+.dct-set-ayrinti pre { max-height: 320px; margin: 8px 0 0; padding: 10px; overflow: auto; border-radius: var(--os5-kontrol-r); background: var(--surface-2); font-size: 12px; }
+.dct-set-belge-not { margin: 6px 0 0; color: var(--ink-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
+/* Madde/koşul → kaynak (bağlantı + sayfa): uzman onayında resmî belgeyle yan yana okunur. */
+.dct-kaynak-tablo { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--os5-fs-meta); }
+.dct-kaynak-tablo th { padding: 6px 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+.dct-kaynak-tablo td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.dct-kaynak-tablo td small { display: block; color: var(--muted); font-size: 11px; }
+.dct-kaynak-tablo a { color: var(--primary); overflow-wrap: anywhere; }
+/* Demo ve deneme: rakam resmî puan sanılmasın diye şerit uyarı tonunda. */
+.dct-demo-serit { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line)); border-radius: var(--os5-kontrol-r); background: var(--warning-soft); font-size: var(--os5-fs-meta); line-height: 1.45; }
+.dct-set-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Sonuç ekranı */
+/* Sütun minmax(0,1fr): grid çocuğunun varsayılan min-width:auto'su geniş tabloda kartı 615 px'e açıyordu (390 px telefon, 14.12.2026). */
+.dct-sonuc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); align-content: start; }
+.dct-kart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.dct-kart > h2 { margin: 0; }
+.dct-baglanti { display: grid; gap: 10px; }
+.dct-baglanti code { display: block; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--os5-kontrol-r); background: var(--surface-2); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.dct-baglanti-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
+.dct-baglanti-eylem form { margin: 0; }
+
+.dct-serit { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.dct-serit-kutu { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--os5-r-kart, 12px); background: var(--surface); }
+.dct-serit-kutu small { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-serit-kutu b { color: var(--ink); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.dct-serit-kutu span { color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.4; }
+.dct-serit-kutu[data-tur="on"] { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.dct-serit-kutu[data-tur="uzman"] { border-style: dashed; }
+.dct-serit-kutu b.dct-bekleniyor { color: var(--warning); font-size: var(--os5-fs-govde); }
+.dct-serit-kutu b.dct-bos { color: var(--muted); font-size: var(--os5-fs-govde); font-weight: 600; }
+.dct-serit-kutu b.dct-kucuk { font-size: var(--os5-fs-govde); font-weight: 600; }
+
+.dct-tablo { overflow-x: auto; }
+.dct-tablo tr[data-durum="eksik"] .crm-table-title { color: var(--danger); }
+.dct-tablo td small { display: block; color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-tablo tr.dct-toplam td { border-top: 2px solid var(--line); color: var(--ink); font-weight: 700; }
+.dct-uyarilar { margin: 0; padding-left: 18px; color: var(--warning); font-size: var(--os5-fs-meta); line-height: 1.5; }
+
+.dct-uzman { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-govde); }
+.dct-uzman b { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.dct-uzman span { flex-basis: 100%; color: var(--muted); font-size: var(--os5-fs-meta); white-space: pre-line; }
+.dct-uzman-form { display: grid; gap: var(--os5-alan-aralik, 14px); max-width: 560px; }
+
+.dct-belgeler { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dct-belgeler li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--os5-fs-govde); overflow-wrap: anywhere; }
+.dct-belgeler li:last-child { border-bottom: 0; }
+.dct-belgeler a { color: var(--primary); font-weight: 600; }
+.dct-belgeler small { color: var(--muted); font-size: var(--os5-fs-meta); }
+.dct-belge-tur { min-width: 120px; color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+
+.dct-beyan { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; margin: 0; }
+.dct-beyan div { display: grid; gap: 2px; min-width: 0; }
+.dct-beyan dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-beyan dd { margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Kriter onay uzmanları: onay rolden değil açık atamadan (14.12.2026). */
+.dct-uzman-liste { display: grid; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--os5-kontrol-r); list-style: none; }
+.dct-uzman-liste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; font-size: var(--os5-fs-govde); }
+.dct-uzman-liste li + li { border-top: 1px solid var(--line-soft); }
+.dct-uzman-liste li form { margin: 0; flex: none; }
+.dct-uzman-kisi { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dct-uzman-kisi b { color: var(--ink); font-weight: 600; }
+.dct-uzman-kisi small { color: var(--muted); font-size: var(--os5-fs-meta); }
+
+/*
+  Kural → kaynak denetim tablosu (14.12.2026): sayfa · bent · alıntı ve
+  yüklenen PDF'te yapılan denetimin sonucu. Alıntı uzun olabilir; satır
+  okunur kalsın diye alıntı sütunu esner, diğerleri dar.
+*/
+.dct-kural-tablo-kap { overflow-x: auto; }
+.dct-kural-tablo { min-width: 720px; }
+.dct-kural-tablo td:nth-child(1) { width: 150px; }
+.dct-kural-tablo td:nth-child(1) b { display: block; color: var(--ink); font-weight: 650; }
+.dct-kural-tablo td:nth-child(2) { width: 150px; }
+.dct-kural-tablo td:nth-child(3) { width: 56px; white-space: nowrap; }
+.dct-kural-tablo td:nth-child(5) { width: 240px; }
+.dct-kural-tablo td:last-child { white-space: normal; }
+/*
+  İşlem sütunu (17.12.2026, dişli): hücre TABLO HÜCRESİ kalmalı. Ortak liste
+  kuralı işlem hücresini flex yapıyor; burada solundaki doğrulama hücresi de
+  grid olduğu için tarayıcı ikisini TEK anonim hücrede alt alta diziyordu
+  (dişli doğrulama sütununun altına düşüyordu).
+*/
+.dct-kural-tablo td.crm-table-actions { display: table-cell; width: 52px; text-align: right; vertical-align: middle; }
+/* Uyuşmazlık kırmızı zeminde; inceleme bekleyen "sorunlu" değil, yalnızca etiketiyle ayrılır. */
+.dct-kural-tablo tr[data-kume="uyusmazlik"] td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.dct-alinti { color: var(--ink-soft); font-style: italic; overflow-wrap: anywhere; }
+.dct-dosya { padding-top: 7px; }
+
+/* Uzman hesabı · karşılaştırma */
+.dct-karsilastirma td { vertical-align: middle; }
+.dct-karsilastirma .dct-sayi-girdi { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.dct-karsilastirma td[data-label="Gerekçe"] { min-width: 200px; }
+.dct-kabul { display: grid; gap: 8px; justify-items: start; }
+.dct-kabul form { margin: 0; }
+/* Tek sütun: panel-form iki sütunlu ve karşılaştırma tablosu notla yan yana sıkışıp Gerekçe/Durum sütunlarını kesiyordu. */
+.panel-form.dct-uzman-form { grid-template-columns: minmax(0, 1fr); max-width: none; }
+
+/*
+  Telefonda sonuç tabloları (14.12.2026). crm.css 760 px altında hücreleri
+  etiketli satırlara çeviriyor ama tabloyu bloğa çeviren kural yalnızca
+  .crm-table-wrap içinde; bizim tablolarımız .dct-tablo içinde olduğu için
+  tablo "table" kalıyor, değerler sağa itilip görünmez oluyordu
+  (Koşullar ve Madde dökümü, 597fdcad telefon ekran görüntüsü).
+*/
+@media (max-width: 760px) {
+  /* Telefonda set satırının İşlemler hücresi yok: dokunuş detay çekmecesini açar, "Yeni sürüm oluştur" orada. Hücre satıra sığmaya çalışıp başlığı sıfır genişliğe itiyordu (14.12.2026). */
+  /* Eskiden yalnızca mobil-uygulama.css'i geçecek özgüllükteydi; mobil-satir.css'in tr:has(>td.mobil-satir) kuralı hücreyi yine gösteriyordu. */
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody tr:has(> td.mobil-satir) > td.crm-table-actions { display: none; }
+  /* Set başlığı (alan · dönem · sürüm) kesilmez: dönem ve sürüm ayırt edici bilgi. Eskiden uzun durum etiketinin ("Dönem belgesi bekleniyor") yanında "Sağlık Bili…"ye iniyordu; etiket artık alt satıra geçiyor. */
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-ust { flex-wrap: wrap; row-gap: 4px; }
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-baslik { flex-basis: 100%; }
+  .os-root .panel-content .talep-tablo .crm-data-table.dct-set-tablo tbody td.mobil-satir .ms-baslik-metin { white-space: normal; }
+  .dct-tablo { overflow-x: visible; }
+  .dct-tablo .crm-data-table { display: block; width: 100%; min-width: 0; max-width: 100%; border-collapse: separate; }
+  .dct-tablo .crm-data-table tbody tr { box-shadow: none; }
+  /* Değerin altındaki açıklama (Eksik → eylem, yayın notu) kendi satırına iner; yoksa tek satırda kesiliyordu. */
+  .dct-tablo .crm-data-table td { flex-wrap: wrap; }
+  /* Satır içi td'ler nowrap miras alıyor; uzun açıklama (ör. TR Dizin notu) sağdan kesiliyordu. */
+  .dct-tablo .crm-data-table td small { flex: 1 0 100%; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .dct-tablo .crm-data-table td .os5-alan, .dct-tablo .crm-data-table td > div { flex: 1 1 auto; max-width: 60%; }
+  .dct-karsilastirma .dct-sayi-girdi { width: 100%; }
+  .dct-kural-tablo { min-width: 0; }
+  .dct-kural-tablo thead { display: none; }
+  .dct-kural-tablo, .dct-kural-tablo tbody, .dct-kural-tablo tr { display: block; width: 100%; }
+  .dct-kural-tablo tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dct-kural-tablo td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; width: auto !important; padding: 3px 0; border: 0; white-space: normal !important; }
+  .dct-kural-tablo td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+  /* Telefon kartında dişli kartın sağında, etiketsiz. */
+  .dct-kural-tablo td.crm-table-actions { display: flex; justify-content: flex-end; width: auto; }
+  .dct-kural-tablo td.crm-table-actions::before { content: none; }
+}
+
+/* KVKK aydınlatma metni sekmesi (14.12.2026). */
+.dct-kvkk { display: grid; gap: 16px; padding: 16px; overflow: auto; }
+.dct-kvkk-durum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.dct-kvkk-durum p { flex: 1 1 320px; margin: 0; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.45; }
+.dct-kvkk-form { display: grid; gap: 12px; max-width: 820px; }
+.dct-kvkk-oku { display: grid; gap: 10px; max-width: 820px; }
+.dct-kvkk-oku b { font-size: var(--os5-fs-govde); }
+.dct-kvkk-oku p { margin: 2px 0 0; white-space: pre-line; color: var(--ink-soft); font-size: var(--os5-fs-govde); line-height: 1.5; }
+
+/*
+  Kural düzeltme çekmecesi (kriter-istemci.tsx → KuralDuzeltIcerigi,
+  15.12.2026): üstte mevcut kural, altta tam genişlikte düzeltme alanları.
+  Eskiden form tablonun son sütununda açılıyor, satırı uzatıp alanları
+  200 px'e sıkıştırıyordu.
+*/
+.dct-duzelt-mevcut { display: grid; gap: 10px; }
+.dct-duzelt-mevcut h3 { margin: 0; }
+.dct-duzelt-mevcut dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--os5-kontrol-r); background: var(--surface-2); }
+.dct-duzelt-mevcut dl > div { display: grid; gap: 2px; min-width: 0; }
+.dct-duzelt-mevcut dl > .dct-duzelt-genis { grid-column: 1 / -1; }
+.dct-duzelt-mevcut dt { color: var(--muted); font-size: var(--os5-fs-meta); font-weight: 600; }
+.dct-duzelt-mevcut dd { display: grid; gap: 4px; justify-items: start; margin: 0; color: var(--ink); font-size: var(--os5-fs-govde); line-height: 1.45; overflow-wrap: anywhere; }
+.dct-duzelt-mevcut dd small { color: var(--ink-soft); font-size: var(--os5-fs-meta); }
+.dct-duzelt-pdf-yok { display: grid; gap: 8px; justify-items: start; }
+.dct-duzelt-pdf-yok p { margin: 0; }
+@media (max-width: 760px) { .dct-duzelt-mevcut dl { grid-template-columns: minmax(0, 1fr); } }
+.dct-sayfa-duzeltildi { display: block; color: var(--muted); font-size: 11px; }
+.dct-belirsiz[data-tur="celiski"] { color: var(--os5-uyari); }
+.dct-pdf-dosyalar { display: grid; gap: var(--os5-alan-aralik, 14px); }
+
+
+/* Ön hesaplama kartında onaylı setle yeniden puanlama satırı (15.12.2026). */
+.dct-on-onay { display: grid; gap: 8px; margin-top: 10px; }
+/* Puanı oluşmamış teslimler şeridi (15.12.2026): metin ve toplu hesapla düğmesi aynı satırda. */
+.dct-puansiz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.dct-puansiz form { flex: 0 0 auto; }
+/* Telefon satırı (17.12.2026): puan ve rozet işaret satırında, neden metni kendi satırında kırılarak akar; eskiden alt satırın üç noktasında kesiliyordu. */
+.dct-mobil-puan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; flex: 1 1 100%; }
+.dct-mobil-puan b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.dct-mobil-puan small { flex: 1 1 100%; color: var(--muted); font-size: var(--os5-fs-meta); line-height: 1.35; white-space: normal; }

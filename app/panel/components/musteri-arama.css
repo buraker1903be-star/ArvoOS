@@ -1,0 +1,26 @@
+/* ORTAK MÜŞTERİ ARAMASI (musteri-arama.tsx). Görünümün tamamı CRM'in
+   musteri-sorgu.css'inden; burada yalnızca Finans'ın eki: kartın sağında
+   para birimi bazında bakiye ve "Arşivde" etiketi. */
+.panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.panel-root .musteri-arama-ek { display: grid; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-root .musteri-arama-ek b { color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.panel-root .musteri-arama-etiket { color: var(--muted); font-weight: var(--fw-semibold); }
+.panel-root .musteri-arama .os5-alan { gap: 6px; }
+/* Telefonda bakiye kartın gövdesinin altına iner: yan yana kaldığında e-posta
+   160px'e sıkışıp kelime ortasından bölünüyordu ("ornek.te / st"). */
+@media (max-width: 560px) {
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) .musteri-arama-ek { grid-column: 2; grid-row: 2; justify-items: start; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > input,
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > .fn-kaynak { grid-column: 3; grid-row: 1 / span 2; }
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) .musteri-avatar { grid-row: 1 / span 2; }
+}
+
+/* Seçili müşteri kartı (SeciliMusteriKarti): aramadaki kartın ölçüleri; tıklanmaz, sağda eylemler. */
+.panel-root .musteri-secili { min-width: 0; }
+.panel-root .musteri-kart.is-sabit { cursor: default; }
+.panel-root .musteri-kart.is-sabit:hover { border-color: var(--os5-dugme-birincil, var(--primary)); }
+.panel-root .musteri-secili-eylem { display: inline-flex; align-items: center; gap: var(--sp-2); }
+@media (max-width: 560px) {
+  .panel-root .musteri-arama .musteri-kart:has(.musteri-arama-ek) > .musteri-secili-eylem { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+}

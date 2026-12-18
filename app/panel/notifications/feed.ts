@@ -17,6 +17,8 @@ export type NotificationFeedItem = {
   actionLabel: string;
   createdAt: string;
   read: boolean;
+  /** Bağlı kayıt artık okunamıyor (silinmiş ya da erişim kalkmış): satır bağlantı değil, açıklama gösterir. */
+  erisilemez: boolean;
 };
 
 export type NotificationFeedResult =
@@ -40,6 +42,7 @@ export function toFeedItem(item: DescribedNotification): NotificationFeedItem {
     actionLabel: item.actionLabel,
     createdAt: item.created_at,
     read: Boolean(item.read_at),
+    erisilemez: item.erisilemez,
   };
 }
 
@@ -53,15 +56,22 @@ const dayKey = (value: number) => dayFormat.format(new Date(value));
 /** İstanbul takvim günü farkı (0 = bugün, 1 = dün…) */
 const daysAgo = (value: number, now: number) => Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(value))) / DAY);
 
-export type DayGroupKey = "today" | "yesterday" | "week" | "older";
-export const dayGroupLabels: Record<DayGroupKey, string> = { today: "Bugün", yesterday: "Dün", week: "Bu hafta", older: "Daha eski" };
+/*
+  ÜÇ GRUP (13.12.2026): Bugün / Dün / Daha önce. Çekmece ve tam sayfa
+  aynı gruplamayı kullanıyor. Eskiden çekmecede dört grup (Bu hafta, Daha
+  eski), sayfada gün gün başlık (11 Eylül Perşembe…) vardı; aynı bildirim
+  iki yüzeyde farklı başlık altında duruyordu. Saatin ayrıntısı satırdaki
+  zamanda ("Salı", "3 Eyl").
+*/
+export type DayGroupKey = "today" | "yesterday" | "older";
+export const dayGroupLabels: Record<DayGroupKey, string> = { today: "Bugün", yesterday: "Dün", older: "Daha önce" };
 
-/** Bugün / Dün / Bu hafta (son 7 gün) / Daha eski — sıralama korunur. */
-export function groupFeedByDay(items: NotificationFeedItem[], now: number) {
-  const groups: { key: DayGroupKey; label: string; items: NotificationFeedItem[] }[] = [];
+/** Bugün / Dün / Daha önce — sıralama korunur. */
+export function groupFeedByDay<T extends { createdAt: string }>(items: T[], now: number) {
+  const groups: { key: DayGroupKey; label: string; items: T[] }[] = [];
   for (const item of items) {
     const ago = daysAgo(Date.parse(item.createdAt), now);
-    const key: DayGroupKey = ago <= 0 ? "today" : ago === 1 ? "yesterday" : ago < 7 ? "week" : "older";
+    const key: DayGroupKey = ago <= 0 ? "today" : ago === 1 ? "yesterday" : "older";
     const last = groups.at(-1);
     if (last?.key === key) last.items.push(item);
     else groups.push({ key, label: dayGroupLabels[key], items: [item] });

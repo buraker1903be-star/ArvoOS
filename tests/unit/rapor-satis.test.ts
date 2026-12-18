@@ -68,11 +68,12 @@ describe("satış analitiği", () => {
     assert.equal(m.aylik.at(-1)?.adet, 1);
   });
 
-  it("imza anı boş kalan imzalı sözleşmeyi oluşturulma gününden sayar", () => {
-    // Yoksa satış hiçbir aya düşmez ve toplamdan sessizce eksilir.
+  it("imza tarihi eksik sözleşme dönem toplamına ve aylık seriye girmez (10.12.2026)", () => {
+    /* Eskiden oluşturma gününe düşüp Ekim satışı sayılıyordu; artık "İmza tarihi eksik" (lib/imza-olcutu). */
     const m = calistir({ sozlesmeler: [sozlesme({ signed_at: null, created_at: "2026-10-12T09:00:00Z" })] });
-    assert.equal(m.adet, 1);
-    assert.equal(m.toplam, 100_000);
+    assert.equal(m.adet, 0);
+    assert.equal(m.toplam, 0);
+    assert.equal(m.aylik.reduce((t, a) => t + a.adet, 0), 0);
   });
 
   it("teklif revizyonlarını tek süreç sayar", () => {
@@ -261,25 +262,25 @@ describe("satış analitiği Excel sayfaları", () => {
   it("tutarı liraya çevirir — kuruş yazmaz", () => {
     /* Kuruşu olduğu gibi yazmak tutarı yüz katına çıkarır ve hücre
        yine geçerli görünür. */
-    assert.deepEqual(ozetSatiri("Satış tutarı (imzalanan sözleşme)"), { deger: 1500, bicim: "para" });
-    assert.deepEqual(ozetSatiri("Ortalama sözleşme"), { deger: 1500, bicim: "para" });
+    assert.deepEqual(ozetSatiri("İmzalanan sözleşme tutarı (dönemde imzalanan, TRY)"), { deger: 1500, bicim: "para" });
+    assert.deepEqual(ozetSatiri("Sözleşme başına ortalama tutar (TRY)"), { deger: 1500, bicim: "para" });
   });
 
   it("özet sütununda biçim hücre hücre verilir", () => {
     /* Tek sütunda tutar, adet ve oran birden var: sütuna tek biçim
        vermek adedi "2,00 ₺" yapardı. */
-    assert.deepEqual(ozetSatiri("Satış adedi"), { deger: 1, bicim: "sayi" });
+    assert.deepEqual(ozetSatiri("İmzalanan sözleşme adedi (dönemde imzalanan, TRY)"), { deger: 1, bicim: "sayi" });
     assert.equal(sayfalar[0].sutunlar[1].bicim, undefined);
   });
 
   it("yüzdeyi oran olarak yazar", () => {
-    assert.deepEqual(ozetSatiri("Teklif → satış dönüşümü"), { deger: 1, bicim: "yuzde" });
+    assert.deepEqual(ozetSatiri("Teklif kabul oranı (kabul ÷ gönderilen)"), { deger: 1, bicim: "yuzde" });
     assert.equal(sayfalar[2].satirlar[0][3], 1);
   });
 
   it("dönüşüm yoksa hücreyi boş bırakır", () => {
     const bos = satisSayfalari({ model: calistir({}), donemEtiket: "Bu ay" });
-    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Teklif → satış dönüşümü");
+    const satir = bos[0].satirlar.find((r) => String(r[0]) === "Teklif kabul oranı (kabul ÷ gönderilen)");
     assert.deepEqual(satir?.[1], { deger: null, bicim: "yuzde" });
   });
 
@@ -297,5 +298,17 @@ describe("satış analitiği Excel sayfaları", () => {
 
   it("dönem etiketi özete yazılır", () => {
     assert.equal(sayfalar[0].satirlar[0][1], "Bu ay");
+  });
+});
+
+describe("satış — ilk 10 sınırı", () => {
+  it("eşit tutarlarda listeye giren sözleşme girdi sırasına bağlı değil (ekran = Excel)", () => {
+    const kayitlar = Array.from({ length: 12 }, (_, i) =>
+      sozlesme({ id: `k${String(i).padStart(2, "0")}`, contract_no: `SOZ-${i}`, amount: i < 8 ? 200_000 - i : 50_000 }));
+    const duz = calistir({ sozlesmeler: kayitlar }).enBuyuk.map((s) => s.id);
+    const ters = calistir({ sozlesmeler: [...kayitlar].reverse() }).enBuyuk.map((s) => s.id);
+    assert.equal(duz.length, 10);
+    assert.deepEqual(ters, duz);
+    assert.deepEqual(duz.slice(8), ["k08", "k09"]);
   });
 });

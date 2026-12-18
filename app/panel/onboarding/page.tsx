@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getPanelContext } from "@/lib/panel-context";
-import { StgIcon, StgSection } from "../settings/settings-ui";
+import Link from "next/link";
+import { StgIcon, StgReadOnly, StgSahipNotu, StgSection } from "../settings/settings-ui";
 import { completeOnboarding } from "./actions";
 import "../settings/settings.css";
 import "../platform/platform.css";
@@ -22,6 +23,12 @@ export default async function OnboardingPage() {
   ]);
 
   if (onboarding?.completed_at) redirect("/panel");
+  /* Kurum bilgilerini yalnızca Kurum Sahibi kaydeder (settings.kurum.duzenle,
+     RLS 20261212202715) — Ayarlar'daki Kurumsal kimlik / Resmî bilgiler ile
+     aynı karar. Eskiden Yönetici de formu dolduruyordu; kurum kaydı RLS'e
+     takılıp yazılmıyor, kurulum yine de "tamamlandı" görünüyordu. Yönetici
+     bilgileri görür, düğme yerine notu ve panele dönüş bağlantısını alır. */
+  const kurumDuzenler = izin("settings.kurum.duzenle");
 
   const brandName = organization.display_name || organization.name;
   const savedColor = onboarding?.primary_color && onboarding.primary_color !== "#111827" ? onboarding.primary_color : null;
@@ -38,28 +45,31 @@ export default async function OnboardingPage() {
     </div>
 
     <div className="plt-onboard">
-      <StgSection id="kurum" wide icon="building" tone="gold" kicker="1 · KURUM VE MARKA" title="Temel bilgiler" description="Teklif ve sözleşmelerinizde, müşteri takip ekranında bu bilgiler kullanılır.">
+      <StgSection id="kurum" wide icon="building" tone="gold" kicker="1 · KURUM VE MARKA" title="Temel bilgiler" description="Teklif ve sözleşmelerinizde, müşteri takip ekranında bu bilgiler kullanılır." aside={kurumDuzenler ? null : <StgReadOnly />}>
         <form className="panel-form kayit-formu" action={completeOnboarding}>
+          {kurumDuzenler ? null : <StgSahipNotu />}
           <p className="wide kayit-formu-bolum">Kurum</p>
           <label className="wide"><span>Resmi kurum adı<b className="req" aria-hidden="true">*</b></span>
-            <input name="legal_name" defaultValue={onboarding?.legal_name || current?.legal_name || organization.name} minLength={2} maxLength={180} required autoComplete="organization" />
+            <input name="legal_name" defaultValue={onboarding?.legal_name || current?.legal_name || organization.name} minLength={2} maxLength={180} required autoComplete="organization" disabled={!kurumDuzenler} />
           </label>
           <label>Telefon
-            <input name="phone" defaultValue={onboarding?.phone || current?.contact_phone || ""} placeholder="+90 212 000 00 00" autoComplete="tel" />
+            <input name="phone" defaultValue={onboarding?.phone || current?.contact_phone || ""} placeholder="+90 212 000 00 00" autoComplete="tel" disabled={!kurumDuzenler} />
           </label>
           <label>Web sitesi
-            <input name="website" defaultValue={onboarding?.website || current?.website_url || ""} placeholder="https://firma.com" inputMode="url" />
+            <input name="website" defaultValue={onboarding?.website || current?.website_url || ""} placeholder="https://firma.com" inputMode="url" disabled={!kurumDuzenler} />
           </label>
           <p className="wide kayit-formu-bolum">Marka</p>
           <label className="wide"><span>Logo <small className="plt-optional">isteğe bağlı</small></span>
-            <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" />
+            <input name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" disabled={!kurumDuzenler} />
             <small className="plt-field-note">PNG, JPG veya WEBP, en fazla 5 MB. Şeffaf arka planlı yatay logo en iyi sonucu verir.{logoUrl ? " Seçmezseniz mevcut logo kullanılır." : ""}</small>
           </label>
           <input type="hidden" name="logo_url" value={logoUrl} />
           <label>Marka rengi
-            <span className="stg-color"><input name="primary_color" type="color" defaultValue={savedColor ?? currentColor ?? DEFAULT_BRAND_COLOR} /><small>Belge başlıkları ve vurgular</small></span>
+            <span className="stg-color"><input name="primary_color" type="color" defaultValue={savedColor ?? currentColor ?? DEFAULT_BRAND_COLOR} disabled={!kurumDuzenler} /><small>Belge başlıkları ve vurgular</small></span>
           </label>
-          <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alan zorunlu; gerisi sonradan Ayarlar&apos;dan değişir.</p><button className="panel-primary" type="submit">Kurulumu tamamla ve panele geç</button></div>
+          {kurumDuzenler
+            ? <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alan zorunlu; gerisi sonradan Ayarlar&apos;dan değişir.</p><button className="panel-primary" type="submit">Kurulumu tamamla ve panele geç</button></div>
+            : <div className="wide panel-form-actions kayit-formu-eylem"><p>Kurulum, Kurum Sahibi bu bilgileri kaydettiğinde tamamlanır.</p><Link className="panel-secondary" href="/panel">Panele dön</Link></div>}
         </form>
       </StgSection>
 

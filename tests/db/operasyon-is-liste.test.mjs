@@ -18,13 +18,15 @@ import { islem, reddedilir, rol, veritabani } from "./ortam.mjs";
 
 const migration = (ad) => path.resolve(import.meta.dirname, "../../supabase/migrations/", ad);
 /*
-  Yalnızca görünümün SON hâlini kuran migration. Özet işlevi ve
-  görünümün gövdesi artık anlık görüntüde; liste boşaltılamıyor çünkü
-  döküm görünüm yetkilerini taşımıyor, yani "anon erişemiyor"
-  senaryosunu ayakta tutan şey bu dosyanın revoke satırı (AGENTS.md
-  "Testler").
+  Liste BOŞ (08.12.2026). Eskiden 20261011151018 burada yeniden
+  uygulanıyordu: görünümün ve özet işlevinin gövdesi dökümde olduğu hâlde
+  o dosya ikisini de 11.10.2026'daki hâline döndürüyordu (müşteri
+  iletişim maskesi yok) ve "anon erişemiyor" senaryosu dosyanın revoke
+  satırına dayanıyordu. Döküm 01.12.2026'dan beri görünüm yetkilerini de
+  taşıyor; görünüme sıralama anahtarları eklenince (20261208102141, bekleyen
+  migration) eski gövde "cannot drop columns from view" ile düştü.
 */
-const MIGRATIONLAR = ["20261011151018_operasyon_genel_bakis_ozeti.sql"];
+const MIGRATIONLAR = [];
 
 const KURUM = "00000000-0000-4000-8000-00000000a2a1";
 const BASKA = "00000000-0000-4000-8000-00000000a2a2";

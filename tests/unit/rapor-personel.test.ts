@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
-  personelModeli, personelSayfalari, sozlesmeleriBagla,
+  personelModeli, personelSayfalari,
   type PersonelIsi, type PersonelKaydi, type PersonelPrimi, type PersonelSozlesmesi, type PersonelTalebi,
 } from "../../lib/rapor-personel";
 import type { Donem } from "../../lib/rapor-donemi";
@@ -20,7 +20,8 @@ const talep = (o: Partial<PersonelTalebi>): PersonelTalebi => ({
 });
 const sozlesme = (o: Partial<PersonelSozlesmesi>): PersonelSozlesmesi => ({
   opportunity_id: "t1", amount: 200_000, status: "signed",
-  signed_at: "2026-10-10T09:00:00Z", created_at: "2026-10-10T09:00:00Z", ...o,
+  signed_at: "2026-10-10T09:00:00Z", created_at: "2026-10-10T09:00:00Z",
+  imza_temsilcisi_id: "e1", ...o,
 });
 const is = (o: Partial<PersonelIsi>): PersonelIsi => ({
   assigned_employee_id: "e1", status: "in_progress", due_date: "2026-11-05",
@@ -42,6 +43,7 @@ const calistir = (girdi: {
   donem?: Donem;
   departmanlar?: [string, string][];
   hedefler?: HedefKaydi[];
+  kazanimSozlesmeleri?: PersonelSozlesmesi[];
 }) => personelModeli({
   donem: girdi.donem ?? EKIM,
   bugun: BUGUN,
@@ -53,7 +55,15 @@ const calistir = (girdi: {
   operasyonPrimleri: girdi.operasyonPrimleri ?? [],
   departmanAdi: new Map(girdi.departmanlar ?? [["d1", "Satış"], ["d2", "Operasyon"]]),
   hedefler: girdi.hedefler ?? [],
+  kazanimSozlesmeleri: girdi.kazanimSozlesmeleri,
 });
+
+/* Excel sekmesi ADIYLA (10.12.2026: sıra ekranı izliyor, "Aylara göre" ikinci). */
+const sekme = (sayfalar: ReturnType<typeof personelSayfalari>, ad: string) => {
+  const s = sayfalar.find((x) => x.ad === ad);
+  assert.ok(s, `${ad} sekmesi yok`);
+  return s;
+};
 
 describe("personel raporu — hedef", () => {
   const hedef = (o: Partial<HedefKaydi> = {}): HedefKaydi => ({ employee_id: "e1", donem: "2026-10-01", tutar: 500_000, ...o });
@@ -106,7 +116,7 @@ describe("personel raporu — hedef", () => {
     const m = calistir({
       personel: [kisi({}), kisi({ id: "e2", full_name: "Mehmet Kaya" })],
       talepler: [talep({ id: "t1", assigned_employee_id: "e1" }), talep({ id: "t2", assigned_employee_id: "e2" })],
-      sozlesmeler: [sozlesme({ opportunity_id: "t1", amount: 100_000 }), sozlesme({ opportunity_id: "t2", amount: 900_000 })],
+      sozlesmeler: [sozlesme({ opportunity_id: "t1", amount: 100_000 }), sozlesme({ opportunity_id: "t2", amount: 900_000, imza_temsilcisi_id: "e2" })],
       hedefler: [hedef({ employee_id: "e1", tutar: 200_000 })],
     });
     assert.equal(m.hedefToplam, 200_000);
@@ -135,12 +145,12 @@ describe("personel raporu — hedef", () => {
   /* Excel ile ekran aynı sayıyı göstermek zorunda: hedef sütunu
      dosyada da var ve dönem uygun değilse iki taraf da çizmiyor. */
   it("Excel satış sayfasında hedef sütunları ekranla aynı koşulda", () => {
-    const uygun = personelSayfalari({ model: calistir({ hedefler: [hedef({})] }), donemEtiket: "Bu ay" })[1];
+    const uygun = sekme(personelSayfalari({ model: calistir({ hedefler: [hedef({})] }), donemEtiket: "Bu ay" }), "Satış performansı");
     assert.ok(uygun.sutunlar.some((c) => c.baslik === "Hedef"));
-    const uygunsuz = personelSayfalari({
+    const uygunsuz = sekme(personelSayfalari({
       model: calistir({ donem: { startKey: "2026-10-05", endKey: "2026-10-20", key: "ozel" }, talepler: [talep({})] }),
       donemEtiket: "özel",
-    })[1];
+    }), "Satış performansı");
     assert.equal(uygunsuz.sutunlar.some((c) => c.baslik === "Hedef"), false);
   });
 });
@@ -151,36 +161,89 @@ describe("personel raporu — satış tarafı", () => {
       talep({ id: "a", stage: "lead" }),
       talep({ id: "b", stage: "completed", updated_at: "2026-10-18T09:00:00Z" }),
       talep({ id: "c", assigned_employee_id: null }),
-    ] });
+    ], sozlesmeler: [sozlesme({ opportunity_id: "b", signed_at: "2026-10-18T09:00:00Z" })] });
     assert.equal(m.satis.length, 1);
     assert.equal(m.satis[0].talep, 2, "atanmamış talep kişiye yazılmıyor");
     assert.equal(m.satis[0].kazanilan, 1);
     assert.equal(m.satis[0].donusum, 50);
   });
 
-  it("kazanımı KARARIN anına göre sayar", () => {
+  it("kazanımı KARARIN (ilk imzanın) anına göre sayar", () => {
     /* Talep temmuzda açılmış olabilir, kazanıldığı ay bu dönem
        olabilir. */
     const m = calistir({ talepler: [
       talep({ stage: "won", created_at: "2026-07-01T09:00:00Z", updated_at: "2026-10-14T09:00:00Z" }),
-    ] });
+    ], sozlesmeler: [sozlesme({ signed_at: "2026-10-14T09:00:00Z" })] });
     assert.equal(m.satis[0].talep, 0);
     assert.equal(m.satis[0].kazanilan, 1);
   });
 
   it("akademik aşamayı da kazanım sayar", () => {
-    const m = calistir({ talepler: [talep({ stage: "work_opened", updated_at: "2026-10-14T09:00:00Z" })] });
+    const m = calistir({ talepler: [talep({ stage: "work_opened", updated_at: "2026-10-14T09:00:00Z" })], sozlesmeler: [sozlesme({})] });
     assert.equal(m.satis[0].kazanilan, 1);
   });
 
-  it("sözleşmeyi TALEP ÜZERİNDEN personele bağlar", () => {
-    /* `crm_contracts`'ta personel alanı yok; `created_by` sözleşmeyi
-       YAZAN kişi, satışı yapan değil. */
+  /* 10.12.2026: kazanım `updated_at` değil İLK İMZA (lib/rapor-personel → ESAS TARİHLER). */
+  it("kazanılmış talebi sonradan düzenlemek kazanımı o aya TAŞIMAZ", () => {
+    const talepler = [talep({ stage: "won", created_at: "2026-08-01T09:00:00Z", updated_at: "2026-10-20T09:00:00Z" })];
+    const sozlesmeler = [sozlesme({ signed_at: "2026-09-12T09:00:00Z" })];
+    const m = calistir({ talepler, sozlesmeler });
+    assert.equal(m.kazanilanToplam, 0, "eylülde imzalanan talep ekimde kazanılmış sayılmaz");
+    assert.equal(m.kazanimTarihsiz, 0);
+    const eylul = calistir({ talepler, sozlesmeler, donem: { startKey: "2026-09-01", endKey: "2026-09-30", key: "gecen_ay" } });
+    assert.equal(eylul.kazanilanToplam, 1);
+    assert.equal(eylul.aylik.find((a) => a.ay === "2026-09")?.kazanilan, 1, "aylık seri de imza ayında");
+    assert.equal(eylul.aylik.find((a) => a.ay === "2026-10")?.kazanilan ?? 0, 0);
+  });
+
+  it("talebin EN ERKEN imzası sayılır; sonraki dönemsel sözleşme yeniden kazandırmaz", () => {
+    const m = calistir({
+      talepler: [talep({ stage: "won", created_at: "2026-06-01T09:00:00Z", updated_at: "2026-10-03T09:00:00Z" })],
+      sozlesmeler: [sozlesme({ signed_at: "2026-10-03T09:00:00Z" })],
+      kazanimSozlesmeleri: [sozlesme({ signed_at: "2026-06-10T09:00:00Z" }), sozlesme({ signed_at: "2026-10-03T09:00:00Z" })],
+    });
+    assert.equal(m.kazanilanToplam, 0);
+    assert.equal(m.sozlesmeAdetToplam, 1, "ekimdeki sözleşme satış tutarına yine girer");
+  });
+
+  it("imza tarihli sözleşmesi olmayan kazanılmış talebi TAHMİN ETMEZ, ayrıca sayar", () => {
+    const m = calistir({ talepler: [talep({ stage: "won", updated_at: "2026-10-14T09:00:00Z" })] });
+    assert.equal(m.kazanilanToplam, 0);
+    assert.equal(m.kazanimTarihsiz, 1);
+    const ozet = sekme(personelSayfalari({ model: m, donemEtiket: "Bu ay" }), "Özet");
+    assert.ok(ozet.satirlar.some((r) => String(r[0]).startsWith("Kazanılmış · imza tarihli sözleşmesi yok")));
+  });
+
+  it("aylık seri kartlarla aynı kapsamda: atanmamış iş ve talep sayılmaz", () => {
+    const m = calistir({
+      talepler: [talep({ stage: "won" }), talep({ id: "t2", stage: "won", assigned_employee_id: null })],
+      sozlesmeler: [sozlesme({}), sozlesme({ opportunity_id: "t2" })],
+      isler: [is({ status: "completed", delivered_at: "2026-10-20T09:00:00Z" }), is({ assigned_employee_id: null, status: "completed", delivered_at: "2026-10-21T09:00:00Z" })],
+    });
+    const ekim = m.aylik.find((a) => a.ay === "2026-10");
+    assert.equal(ekim?.kazanilan, m.kazanilanToplam);
+    assert.equal(ekim?.tamamlanan, m.tamamlananToplam);
+    assert.deepEqual([ekim?.kazanilan, ekim?.tamamlanan], [1, 1]);
+  });
+
+  it("döviz sözleşmeyle kazanılan talep TRY modelinde de kazanılmıştır (tutar girmez)", () => {
+    const usd = sozlesme({ signed_at: "2026-10-08T09:00:00Z" });
+    const m = calistir({ talepler: [talep({ stage: "won" })], sozlesmeler: [], kazanimSozlesmeleri: [usd] });
+    assert.equal(m.kazanilanToplam, 1);
+    assert.equal(m.sozlesmeTutarToplam, 0);
+  });
+
+  /*
+    İMZA ANINDAKİ TEMSİLCİ (11.12.2026). Eskiden sözleşme talebin
+    BUGÜNKÜ sorumlusuna yazılıyordu; Hedefler ve prim imza anındaki
+    temsilciye yazdığı için aynı ay iki ekranda iki ayrı rakam çıkıyordu.
+  */
+  it("sözleşmeyi İMZA ANINDAKİ temsilciye yazar", () => {
     const m = calistir({
       talepler: [talep({ id: "t1", assigned_employee_id: "e1" }), talep({ id: "t2", assigned_employee_id: "e2" })],
       sozlesmeler: [
-        sozlesme({ opportunity_id: "t1", amount: 300_000 }),
-        sozlesme({ opportunity_id: "t2", amount: 100_000 }),
+        sozlesme({ opportunity_id: "t1", amount: 300_000, imza_temsilcisi_id: "e1" }),
+        sozlesme({ opportunity_id: "t2", amount: 100_000, imza_temsilcisi_id: "e2" }),
       ],
       personel: [kisi({ id: "e1" }), kisi({ id: "e2", full_name: "Mehmet Demir" })],
     });
@@ -191,12 +254,72 @@ describe("personel raporu — satış tarafı", () => {
     assert.equal(m.satis[0].ad, "Ayşe Yılmaz", "tutara göre sıralı");
   });
 
-  it("talebi atanmamış sözleşmeyi kimseye yazmaz", () => {
+  it("imzadan sonra talebi devredilen sözleşme geçmiş ayda imzalayanda kalır; talep yeni sorumluda", () => {
+    /* Ekim'de e1 imzaladı; talep Kasım'da e2'ye devredildi (bugünkü sorumlu e2). */
+    const m = calistir({
+      personel: [kisi({ id: "e1" }), kisi({ id: "e2", full_name: "Mehmet Demir" })],
+      talepler: [talep({ id: "t1", assigned_employee_id: "e2", stage: "won" })],
+      sozlesmeler: [sozlesme({ opportunity_id: "t1", amount: 200_000, imza_temsilcisi_id: "e1" })],
+      hedefler: [{ employee_id: "e1", donem: "2026-10-01", tutar: 150_000 }],
+    });
+    const e1 = m.satis.find((s) => s.id === "e1")!;
+    const e2 = m.satis.find((s) => s.id === "e2")!;
+    assert.deepEqual([e1.sozlesmeAdet, e1.sozlesmeTutari], [1, 200_000]);
+    assert.equal(e1.hedefGerceklesme !== null && Math.round(e1.hedefGerceklesme * 10) / 10, 133.3);
+    assert.deepEqual([e2.sozlesmeAdet, e2.sozlesmeTutari], [0, 0]);
+    assert.deepEqual([e1.talep, e2.talep, e2.kazanilan], [0, 1, 1], "talep ve kazanım bugünkü sorumluda");
+  });
+
+  it("talebi kimseye atanmamış ama imzalayanı kayıtlı sözleşme imzalayana yazılır, satırı açılır", () => {
     const m = calistir({
       talepler: [talep({ id: "t1", assigned_employee_id: null })],
-      sozlesmeler: [sozlesme({ opportunity_id: "t1" }), sozlesme({ opportunity_id: null })],
+      sozlesmeler: [sozlesme({ opportunity_id: "t1", imza_temsilcisi_id: "e1" })],
     });
-    assert.deepEqual(m.satis, []);
+    assert.equal(m.satis.length, 1);
+    assert.deepEqual([m.satis[0].id, m.satis[0].sozlesmeTutari, m.satis[0].talep], ["e1", 200_000, 0]);
+  });
+
+  it("imza anındaki temsilcisi doğrulanamayan eski sözleşme kimseye yazılmaz (bugünkü sorumluya da), ayrıca sayılır", () => {
+    const m = calistir({
+      talepler: [talep({ id: "t1", assigned_employee_id: "e1" })],
+      sozlesmeler: [sozlesme({ opportunity_id: "t1", amount: 25_000, imza_temsilcisi_id: null })],
+    });
+    assert.equal(m.sozlesmeTutarToplam, 0);
+    assert.equal(m.satis[0].sozlesmeTutari, 0, "talebin bugünkü sorumlusuna da yazılmaz");
+    assert.deepEqual(m.temsilcisizSozlesme, { adet: 1, tutar: 25_000 });
+    const ozet = sekme(personelSayfalari({ model: m, donemEtiket: "Ekim 2026" }), "Özet");
+    assert.ok(ozet.satirlar.some((r) => String(r[0]).startsWith("İmza anındaki temsilci doğrulanamadı · tutar")));
+  });
+
+  it("imzasız, dönem dışı ve imza tarihi eksik sözleşme yazılmaz; aynı kişinin iki sözleşmesi toplanır", () => {
+    const m = calistir({
+      sozlesmeler: [
+        sozlesme({ status: "sent" }), sozlesme({ status: "draft" }),
+        sozlesme({ signed_at: "2026-09-20T09:00:00Z" }),
+        sozlesme({ signed_at: null, created_at: "2026-10-09T09:00:00Z" }),
+        sozlesme({ amount: 100_000 }), sozlesme({ opportunity_id: "t2", amount: 250_000 }),
+      ],
+    });
+    assert.deepEqual([m.satis[0].sozlesmeAdet, m.satis[0].sozlesmeTutari], [2, 350_000]);
+    assert.deepEqual(m.temsilcisizSozlesme, { adet: 0, tutar: 0 });
+  });
+
+  it("kimseye atanmamış talebin dönemdeki kazanımı kişiye yazılmaz, ayrıca sayılır (kart RPR-02'den sebepsiz eksik kalmasın)", () => {
+    const m = calistir({
+      talepler: [talep({ stage: "won" }), talep({ id: "t2", stage: "won", assigned_employee_id: null })],
+      sozlesmeler: [sozlesme({}), sozlesme({ opportunity_id: "t2", imza_temsilcisi_id: null })],
+    });
+    assert.deepEqual([m.kazanilanToplam, m.kazanilanAtanmamis], [1, 1]);
+    const ozet = sekme(personelSayfalari({ model: m, donemEtiket: "Ekim 2026" }), "Özet");
+    assert.ok(ozet.satirlar.some((r) => r[0] === "Kazanılan · talebi kimseye atanmamış (kişiye yazılmadı)" && (r[1] as { deger: number }).deger === 1));
+  });
+
+  it("Excel sütun ve özet etiketleri tarih ve temsilci esasını söylüyor", () => {
+    const sayfalar = personelSayfalari({ model: calistir({ sozlesmeler: [sozlesme({})] }), donemEtiket: "Ekim 2026" });
+    const ozet = sekme(sayfalar, "Özet");
+    assert.ok(ozet.satirlar.some((r) => r[0] === "İmzalanan sözleşme tutarı (imza tarihi · imza anındaki temsilci)"));
+    const satis = sekme(sayfalar, "Satış performansı");
+    assert.ok(satis.sutunlar.some((c) => c.baslik === "Sözleşme tutarı (imza tarihi · imza anındaki temsilci)"));
   });
 
   it("unvan ve departmanı personel kaydından okur", () => {
@@ -333,15 +456,15 @@ describe("personel raporu — kadro ve Excel", () => {
     });
     const sayfalar = personelSayfalari({ model, donemEtiket: "Bu ay" });
     assert.deepEqual(sayfalar.map((s) => s.ad), [
-      "Özet", "Satış performansı", "Operasyon performansı", "Aylara göre",
+      "Özet", "Aylara göre", "Satış performansı", "Operasyon performansı",
     ]);
     for (const sayfa of sayfalar) {
       for (const satir of sayfa.satirlar) {
         assert.equal(satir.length, sayfa.sutunlar.length, `${sayfa.ad} sayfasında satır/sütun uyuşmuyor`);
       }
     }
-    assert.equal(sayfalar[1].satirlar[0][7], 5000, "sözleşme tutarı lira");
-    assert.equal(sayfalar[1].satirlar[0][5], 1, "dönüşüm oran");
+    assert.equal(sayfalar[2].satirlar[0][8], 5000, "sözleşme tutarı lira");
+    assert.equal(sayfalar[2].satirlar[0][6], 1, "dönüşüm oran");
   });
 
   it("boş kurumda çökmez", () => {
@@ -351,43 +474,40 @@ describe("personel raporu — kadro ve Excel", () => {
   });
 });
 
-describe("sözleşme-personel eşlemesi", () => {
-  it("imzasız sözleşmeyi bağlamaz", () => {
-    const sonuc = sozlesmeleriBagla({
-      sozlesmeler: [sozlesme({ status: "sent" }), sozlesme({ status: "draft" })],
-      talebinPersoneli: new Map([["t1", "e1"]]),
-      donem: EKIM,
-    });
-    assert.equal(sonuc.size, 0);
+/*
+  SON KABUL (10.12.2026): dönüşümün payı paydayla aynı talep kümesinden.
+  Önceki dönem (Eylül) açılıp bu dönem (Ekim) kazanılan talep Kazanılan
+  sütununa girer, dönüşüme girmez.
+*/
+describe("personel raporu — dönüşüm kohortu ve teslim tarihi boş kayıt", () => {
+  it("önceki dönem açılıp bu dönem kazanılan talep dönüşümün payına girmez", () => {
+    const m = calistir({ talepler: [
+      talep({ id: "eski", stage: "won", created_at: "2026-09-20T09:00:00Z", updated_at: "2026-10-12T09:00:00Z" }),
+      talep({ id: "yeni1", stage: "lead" }),
+      talep({ id: "yeni2", stage: "lead" }),
+    ], sozlesmeler: [sozlesme({ opportunity_id: "eski", signed_at: "2026-10-12T09:00:00Z" })] });
+    const s = m.satis[0];
+    assert.equal(s.talep, 2, "payda: Ekim'de açılan 2 talep");
+    assert.equal(s.kazanilan, 1, "dönem toplamı: Ekim'de ilk imza");
+    assert.equal(s.talepKazanilan, 0, "pay: Ekim'de açılandan kazanılan yok");
+    assert.equal(s.donusum, 0, "eskiden 1 ÷ 2 = %50 yazıyordu");
   });
 
-  it("dönem dışındaki imzayı bağlamaz", () => {
-    const sonuc = sozlesmeleriBagla({
-      sozlesmeler: [sozlesme({ signed_at: "2026-09-20T09:00:00Z" })],
-      talebinPersoneli: new Map([["t1", "e1"]]),
-      donem: EKIM,
-    });
-    assert.equal(sonuc.size, 0);
+  it("yalnız önceki dönem talebi kazanıldıysa dönüşüm yok (eskiden 1 ÷ 0)", () => {
+    const m = calistir({ talepler: [
+      talep({ stage: "won", created_at: "2026-09-20T09:00:00Z", updated_at: "2026-10-12T09:00:00Z" }),
+    ], sozlesmeler: [sozlesme({ signed_at: "2026-10-12T09:00:00Z" })] });
+    assert.equal(m.satis[0].kazanilan, 1);
+    assert.equal(m.satis[0].donusum, null);
   });
 
-  it("imza anı boşsa oluşturulma gününe bakar", () => {
-    const sonuc = sozlesmeleriBagla({
-      sozlesmeler: [sozlesme({ signed_at: null, created_at: "2026-10-09T09:00:00Z" })],
-      talebinPersoneli: new Map([["t1", "e1"]]),
-      donem: EKIM,
-    });
-    assert.equal(sonuc.get("e1")?.tutar, 200_000);
-  });
-
-  it("aynı kişinin iki sözleşmesini toplar", () => {
-    const sonuc = sozlesmeleriBagla({
-      sozlesmeler: [
-        sozlesme({ opportunity_id: "t1", amount: 100_000 }),
-        sozlesme({ opportunity_id: "t2", amount: 250_000 }),
-      ],
-      talebinPersoneli: new Map([["t1", "e1"], ["t2", "e1"]]),
-      donem: EKIM,
-    });
-    assert.deepEqual(sonuc.get("e1"), { adet: 2, tutar: 350_000 });
+  it("teslim tarihi boş tamamlanmış iş son güncellemeyle sayılır ve ayrıca söylenir", () => {
+    const m = calistir({ isler: [
+      is({ status: "completed", delivered_at: null, updated_at: "2026-10-15T09:00:00Z" }),
+      is({ status: "completed", delivered_at: "2026-10-16T09:00:00Z", updated_at: "2026-10-16T09:00:00Z" }),
+      is({ status: "completed", delivered_at: null, updated_at: "2026-09-15T09:00:00Z" }),
+    ] });
+    assert.equal(m.tamamlananToplam, 2);
+    assert.equal(m.teslimTarihsiz, 1);
   });
 });
