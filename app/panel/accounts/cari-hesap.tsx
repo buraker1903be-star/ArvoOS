@@ -175,10 +175,16 @@ export async function CariHesapIcerigi({ partyId }: { partyId: string }) {
   const siradakiTaksit = dagitilmis
     .filter((t) => t.durum !== "iptal" && t.durum !== "odendi" && t.kalan > 0)
     .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))[0] ?? null;
-  // Silme yıkıcı: hareket dökümünü de götürür (CASCADE). Sunucu eylemi ayrıca denetliyor.
-  const canDelete = isPlatformOwner || izin("finance.cari.sil");
-  // Elle girilen hareketi düzeltme/silme: hareket girişiyle aynı yetki.
-  const hareketDuzeltir = isPlatformOwner || izin("finance.cari.yonet");
+  /*
+    Düzeltme ve silme kayıt eklemekten AYRI yetki (18.12.2026):
+    finance.kayit.duzelt, yalnızca Kurum Sahibi ve Yönetici; gerekçe
+    zorunlu, denetim kaydına yazılır (public.finans_kayit_*). Eskiden
+    hareket girişiyle aynı yetkiydi (finance.cari.yonet) ve platform
+    sahibine de açıktı; veritabanı ikisini de artık reddediyor.
+  */
+  const kayitDuzeltir = izin("finance.kayit.duzelt");
+  const canDelete = kayitDuzeltir && izin("finance.cari.sil");
+  const hareketDuzeltir = kayitDuzeltir && izin("finance.cari.yonet");
   // Taksit vadesi tahsilat girişiyle aynı yetki (finans kaydı yönetimi).
   const vadeDegistirir = modules.some((m) => m.code === "finance") && (isPlatformOwner || izin("finance.kayit.yonet"));
   /* Taksit seçeneği formu için plan başına özet: ödenen, kalan, açık taksit sayısı, ilk açık vade. */
@@ -320,14 +326,22 @@ export async function CariHesapIcerigi({ partyId }: { partyId: string }) {
               <PanelDrawer triggerLabel="Cariyi sil" title="Cariyi sil" description="Silme geri alınamaz." triggerClassName="os-menu-item is-danger">
                 <div className="panel-danger-zone">
                   <small className="panel-kicker">KALICI İŞLEM</small>
-                  <p>Cari, {entries.length ? `${entries.length} hareketiyle birlikte ` : ""}kalıcı olarak silinir ve raporlardan da düşer.</p>
-                  <form action={deleteParty}>
-                    <input type="hidden" name="party_id" value={partyId} />
-                    <ConfirmDeleteButton
-                      label="Cariyi sil"
-                      confirmMessage={entries.length ? `${current.name} ve ${entries.length} hareketi kalıcı olarak silinsin mi?` : `${current.name} kalıcı olarak silinsin mi?`}
-                    />
-                  </form>
+                  {/* Mali geçmişi olan cari silinmez (veritabanı da reddediyor): eskiden hareketleriyle birlikte CASCADE siliniyordu. */}
+                  {entries.length ? (
+                    <p>Cari hareketi olan cari silinmez; ekstre ve raporlar bozulur. Bakiyesi kapandığında Finans → Müşteriler’den arşivleyin.</p>
+                  ) : (
+                    <>
+                      <p>Cari kalıcı olarak silinir. Sözleşmesi, ödeme planı, faturası ya da eşleşmiş banka hareketi varsa silme reddedilir.</p>
+                      <form action={deleteParty} className="panel-form kayit-formu">
+                        <input type="hidden" name="party_id" value={partyId} />
+                        <label className="wide">
+                          <span>Silme gerekçesi<b className="req" aria-hidden="true">*</b></span>
+                          <input name="gerekce" required minLength={5} maxLength={500} placeholder="Denetim kaydına yazılır." />
+                        </label>
+                        <ConfirmDeleteButton label="Cariyi sil" confirmMessage={`${current.name} kalıcı olarak silinsin mi?`} />
+                      </form>
+                    </>
+                  )}
                 </div>
               </PanelDrawer>
             ) : null}
@@ -431,8 +445,8 @@ export async function CariHesapIcerigi({ partyId }: { partyId: string }) {
                               <input name="description" required minLength={2} maxLength={480} defaultValue={aciklamaMetni} />
                             </label>
                             <label className="wide">
-                              Referans / dekont no
-                              <input name="reference_no" defaultValue={referans ?? ""} placeholder="Boş bırakılırsa değişmez" />
+                              <span>İşlem gerekçesi<b className="req" aria-hidden="true">*</b></span>
+                              <input name="gerekce" required minLength={5} maxLength={500} placeholder="Neden değiştiriliyor? Denetim kaydına yazılır." />
                             </label>
                             <p className="fin-form-note">Taksitlerin ödeme durumu düzeltilen tutara göre yeniden hesaplanır.</p>
                             <div className="wide panel-form-actions kayit-formu-eylem"><p><b className="req" aria-hidden="true">*</b> işaretli alanlar zorunlu.</p>
@@ -445,6 +459,10 @@ export async function CariHesapIcerigi({ partyId }: { partyId: string }) {
                             <form action={hareketiSil}>
                               <input type="hidden" name="entry_id" value={e.id} />
                               <p className="fin-form-note">{kind.label} kaydı ({money(Number(e.amount))}) dökümden kalıcı olarak silinir; bakiye ve taksitler yeniden hesaplanır.</p>
+                              <label>
+                                <span>Silme gerekçesi<b className="req" aria-hidden="true">*</b></span>
+                                <input name="gerekce" required minLength={5} maxLength={500} placeholder="Denetim kaydına yazılır." />
+                              </label>
                               <button className="panel-danger">Evet, sil</button>
                             </form>
                           </details>

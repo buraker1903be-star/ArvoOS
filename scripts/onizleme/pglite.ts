@@ -1911,6 +1911,30 @@ values ('abab0000-0000-4000-8000-000000000015', 'kullanim_sozlesmesi', '${SOZLES
 on conflict do nothing;
 
 /*
+  YÖNETİCİ OLMAYAN FİNANS PERSONELİ (18.12.2026, finans düzeltme/silme
+  yetkisi). Nihan Kaya (member): kişi düzeyinde Finans'ı görür ve iş
+  maliyeti/ödeme girer (finance.gor, finance.maliyet.yonet: rlsBagli
+  değil, kişiye açılabilir). Kayıt DÜZELTME/SİLME kişi satırında da
+  "açık" yazılı ama yetenek rlsBagli (yalnızca Kurum Sahibi ve Yönetici):
+  menüde Düzenle/Sil çıkmamalı, doğrudan sunucu işlemi ve RPC
+  reddedilmeli. Kabul bunu sınar; personel kaydı bilerek yok (İK ve prim
+  sayıları değişmesin).
+*/
+insert into auth.users (id, email) values ('abab0000-0000-4000-8000-000000000016', 'nihan.kaya@akademikmerkez.test')
+on conflict do nothing;
+insert into public.organization_memberships (organization_id, user_id, role, permissions, is_active, joined_at, role_from_management)
+values ('${AKADEMIK}', 'abab0000-0000-4000-8000-000000000016', 'member', '{}'::jsonb, true, now(), false)
+on conflict do nothing;
+insert into public.sozlesme_onaylari (user_id, belge, surum, dil, metin_ozeti, kaydirma_tamamlandi, onaylandi)
+values ('abab0000-0000-4000-8000-000000000016', 'kullanim_sozlesmesi', '${SOZLESME_SURUMU}', 'tr', repeat('a', 64), true, now())
+on conflict do nothing;
+insert into public.member_capability_permissions (organization_id, user_id, capability_key, allowed, updated_at, updated_by)
+values ('${AKADEMIK}', 'abab0000-0000-4000-8000-000000000016', 'finance.gor', true, now(), '${AKADEMIK_YONETICI}'),
+       ('${AKADEMIK}', 'abab0000-0000-4000-8000-000000000016', 'finance.maliyet.yonet', true, now(), '${AKADEMIK_YONETICI}'),
+       ('${AKADEMIK}', 'abab0000-0000-4000-8000-000000000016', 'finance.kayit.duzelt', true, now(), '${AKADEMIK_YONETICI}')
+on conflict do nothing;
+
+/*
   DÖVİZ ÖRNEĞİ (09.12.2026, raporlarda para birimi). Bu ay imzalanmış bir
   USD sözleşme ($2.500), teklifi, planı ve cari borcu; $1.000 kısmi
   tahsilat, $600 ödenmiş dış hizmet, $150 ödenmiş USD gider ve USD satış

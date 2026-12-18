@@ -1363,5 +1363,64 @@
         "ad": "public.oturum_kapisi"
       }
     ]
+  },
+  {
+    "migration": "20261218113733_finans_kayit_duzeltme",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_tedarikci_odemesi_guncelleme_denetle"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_saglayici_hareketi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_acilacak_taksitler"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_maliyet_ozeti"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_hareket_turu"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_tl"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_etkisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_denetim"
+      },
+      {
+        "tur": "islev",
+        "ad": "private.arvo_finans_gerekce"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_duzelt"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_sil"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_denetle_guncelle",
+        "tablo": "public.tedarikci_odemeleri"
+      },
+      {
+        "tur": "tetikleyici",
+        "ad": "tedarikci_odemesi_esitle_guncelle",
+        "tablo": "public.tedarikci_odemeleri"
+      }
+    ]
   }
 ]

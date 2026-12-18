@@ -5,7 +5,8 @@ import { tumSatirlar } from "@/lib/rapor-okuma";
 import { finansBaglami, type FinansBaglami } from "@/lib/finans/veri";
 import { aramayaUyar, birimToplamlari, finansGrubu, finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
 import { faturaEylemleri } from "@/lib/finans/satir-eylemleri";
-import { adresKur, gunYaz, oku, tl } from "../ortak";
+import { duzeltmeEylemleri } from "@/lib/finans/duzeltme";
+import { adresKur, duzeltmeAdresi, gunYaz, oku, tl } from "../ortak";
 import { FATURALAR, MALIYETLER, musteriAdresi, tahsilatAdresi } from "../adresler";
 import { FinansSatiri, MetinHucresi, TutarHucresi, listeParametreleri, type FinansGrubu, type FinansToplami } from "./finans-tablosu";
 
@@ -57,6 +58,8 @@ export const faturaParametreleri = (ham: Record<string, string | string[] | unde
 export async function faturaListesiBaglami(p: FaturaListeParametreleri) {
   const ctx = await finansBaglami();
   const kayitYonetir = ctx.isPlatformOwner || ctx.izin("finance.kayit.yonet");
+  /* Fatura eklemek (finance.kayit.yonet) düzeltme/silme yetkisi vermez (18.12.2026). */
+  const duzeltir = ctx.izin("finance.kayit.duzelt");
   const yon = p.yon === "alis" ? "alis" : "satis";
   const ara = p.ara ?? "";
   const katalog = kullaniciKatalogu("finans_faturalar", null, ctx.izin);
@@ -88,7 +91,7 @@ export async function faturaListesiBaglami(p: FaturaListeParametreleri) {
   };
   const mevcut: Record<string, string | undefined> = { yon: yon === "alis" ? "alis" : undefined, ara: ara || undefined, sirala: siralama?.anahtar, sira_yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
   return {
-    ctx, v, kayitYonetir, yon, ara, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
+    ctx, v, kayitYonetir, duzeltir, yon, ara, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
     sayilar: { satis: yonFat("satis").length, alis: yonFat("alis").length }, liste, toplam, mevcut, ad, kaynak, cari,
   };
 }
@@ -129,7 +132,11 @@ function FaturaSatiri({ f, b, secili }: { f: Fatura; b: FaturaListesiBaglami; se
       secili={secili}
       menu={{
         kayit: { tur: "finans", id: f.id, no: f.fatura_no, musteri: cari ?? "Fatura", konu: f.yon === "satis" ? "Satış faturası" : "Alış faturası", detay: cekmece, talepId: "" },
-        eylemler: faturaEylemleri({ cekmece, pdfVar: Boolean(f.pdf_yolu), pdfAdresi: pdf, kaynak: k, ekstreAdresi: f.yon === "satis" && f.party_id ? musteriAdresi(f.party_id, "ekstre") : null }),
+        eylemler: [
+          ...faturaEylemleri({ cekmece, pdfVar: Boolean(f.pdf_yolu), pdfAdresi: pdf, kaynak: k, ekstreAdresi: f.yon === "satis" && f.party_id ? musteriAdresi(f.party_id, "ekstre") : null }),
+          /* PDF'li faturada belge bilgileri kilitli; Düzenle yine görünür (vade, açıklama), çekmece neyin kilitli olduğunu yazar. */
+          ...duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(FATURALAR, b.mevcut, "fatura", f.id) }),
+        ],
       }}
       mobil={{
         href: cekmece,

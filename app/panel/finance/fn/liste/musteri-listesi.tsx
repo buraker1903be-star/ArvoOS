@@ -7,7 +7,8 @@ import { telefonAnahtari } from "@/lib/liste-arama";
 import { alacaklariKur, finansBaglami, finansVerisi, musteriOzetleri } from "@/lib/finans/veri";
 import { aramaMetni, birimToplamlari, finansGrubu, finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
 import { musteriEylemleri } from "@/lib/finans/satir-eylemleri";
-import { adresKur, gunYaz, oku, tl } from "../ortak";
+import { duzeltmeEylemleri } from "@/lib/finans/duzeltme";
+import { adresKur, duzeltmeAdresi, gunYaz, oku, tl } from "../ortak";
 import { MUSTERILER, tahsilatAdresi } from "../adresler";
 import { musteriArsiv } from "../actions";
 import { FinansSatiri, MetinHucresi, TutarHucresi, type FinansGrubu } from "./finans-tablosu";
@@ -62,6 +63,9 @@ const SIRA: SiraAnahtarlari<Ozet> = {
 export async function musteriListesiBaglami(p: MusteriListeParametreleri) {
   const ctx = await finansBaglami();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
+  /* Düzenle / Sil (18.12.2026): finance.kayit.duzelt; müşteri silmek ayrıca finance.cari.sil. Mali geçmişi olan silinmez (çekmece nedenini yazar), arşivlenir. */
+  const duzeltir = ctx.izin("finance.kayit.duzelt");
+  const musteriSiler = duzeltir && ctx.izin("finance.cari.sil");
   const ara = (p.ara ?? "").slice(0, 80);
   const tip = p.tip === "bireysel" || p.tip === "kurumsal" ? p.tip : "";
   const durum = p.durum === "arsiv" ? "arsiv" : "aktif";
@@ -95,7 +99,7 @@ export async function musteriListesiBaglami(p: MusteriListeParametreleri) {
     sirala: siralama?.anahtar, yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined,
   };
   return {
-    ctx, v, ozetler, cariYonetir, ara, tip, durum, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
+    ctx, v, ozetler, cariYonetir, duzeltir, musteriSiler, ara, tip, durum, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
     aktifSayi: aktifler.length, arsivSayi: arsiv.length, liste, toplam, mevcut,
   };
 }
@@ -146,10 +150,13 @@ function MusteriSatiri({ m, b, secili }: { m: Ozet; b: MusteriListesiBaglami; se
       secili={secili}
       menu={{
         kayit: { tur: "finans", id: m.id, no: m.name, musteri: m.name, konu: kurumsal ? "Kurumsal müşteri" : "Bireysel müşteri", detay: cekmece(), talepId: "" },
-        eylemler: musteriEylemleri({
-          partyId: m.id, cekmece, cariYonetir: b.cariYonetir, acikBakiye: m.acikBakiye, arsivde,
-          tahsilatAdresi: `${tahsilatAdresi({ musteri: m.id })}&yeni=tahsilat&secilen=${m.id}`,
-        }),
+        eylemler: [
+          ...musteriEylemleri({
+            partyId: m.id, cekmece, cariYonetir: b.cariYonetir, acikBakiye: m.acikBakiye, arsivde,
+            tahsilatAdresi: `${tahsilatAdresi({ musteri: m.id })}&yeni=tahsilat&secilen=${m.id}`,
+          }),
+          ...duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(MUSTERILER, b.mevcut, "musteri", m.id) }).filter((e) => e.anahtar !== "sil" || b.musteriSiler),
+        ],
       }}
       sunucuIslemleri={b.cariYonetir ? { arsivle: musteriArsiv, geri: musteriArsiv } : undefined}
       mobil={{

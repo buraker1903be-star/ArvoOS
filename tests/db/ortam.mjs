@@ -174,6 +174,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261217175757_tcmb_kur_gunleri.sql",
   // Oturum kapısı RPC + dosya deposu (17.12.2026): PostgREST ön isteği ve storage.objects kısıtlayıcı politikası. Canlıya uygulanmadı.
   "20261217190014_oturum_kapisi_rpc_depo.sql",
+  /* Finans kaydı düzeltme ve silme (18.12.2026): yalnız Kurum Sahibi/Yönetici, invoker RPC'ler, denetim kaydı activity_logs'ta. Canlıya uygulanmadı. */
+  "20261218113733_finans_kayit_duzeltme.sql",
 ];
 
 /*
