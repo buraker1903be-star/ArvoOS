@@ -86,6 +86,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1") await db.exec(ISLER_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_HIZMET_DEVRI === "1") await db.exec(HIZMET_DEVRI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_EK_HIZMET_PLAN === "1") await db.exec(EK_HIZMET_PLAN_TOHUMU);
   /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
      KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" || process.env.ARVOOS_ONIZLEME_FINANS_KALABALIK === "1")) await db.exec(FINANS_KALABALIK_TOHUMU);
@@ -2078,6 +2079,89 @@ begin
     ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 320000, 'USD', 'Uluslararası dergi gönderim desteği (USD)', 'SZL-UBY02', bugun - 16, bugun + 20, '${AKADEMIK_YONETICI}', sozlesme_usd);
 end
 $cokbirim$;
+`;
+
+/*
+  PLANA DAHİL EK HİZMET (18.12.2026, ARVOOS_ONIZLEME_EK_HIZMET_PLAN=1;
+  FINANS_TOHUMU'ndan sonra). Canlıdaki SOZ-2026-000059'un birebir
+  tutarları: sözleşme ₺19.000, 3. gün ₺7.000 ek hizmet "taksitlere
+  dağıtıldı" (plan ₺26.000; ek hizmet payment_plan_id ile plana bağlı),
+  üç hedefsiz tahsilat ₺6.333 + ₺9.833,50 + ₺9.833,50. Alacak hesabı ek
+  hizmeti bir kez daha kalem sayınca 3. taksit ₺7.000 "vadesi geçen"
+  kalıyordu (lib/finans/alacak-kalemleri.ts). İkinci müşteri GERÇEK bir
+  kısmi tahsilat: 3. taksitin yarısı (₺4.916,75) gelmiş; açık kalmalı.
+  Tarihler bugüne göre canlıdaki aralıklarla (imza −56, taksitler −56 /
+  −36 / −14 gün). Kayıtlar tohum sahibiyle yazılıyor: plan bağını
+  istemciden kapatan koruma (arvo_ek_hizmet_plan_koru) yalnızca
+  authenticated/anon'a bakar.
+*/
+const EK_HIZMET_PLAN_TOHUMU = `
+do $ekplan$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  imza date := bugun - 56;
+  i int; musteri uuid; talep uuid; teklif uuid; sozlesme uuid; plan uuid; t1 uuid; t2 uuid; t3 uuid; ad text; no text; son bigint;
+begin
+  for i in 1 .. 2 loop
+    musteri := ('abab8a00-0000-4000-8000-00000000ec0' || i)::uuid;
+    talep := ('abab2000-0000-4000-8000-00000000ec0' || i)::uuid;
+    teklif := ('abab8e00-0000-4000-8000-00000000ec0' || i)::uuid;
+    sozlesme := ('abab8d00-0000-4000-8000-00000000ec0' || i)::uuid;
+    plan := ('abab8f00-0000-4000-8000-00000000ec0' || i)::uuid;
+    t1 := ('abab8b00-0000-4000-8000-00000000ec' || i || '1')::uuid;
+    t2 := ('abab8b00-0000-4000-8000-00000000ec' || i || '2')::uuid;
+    t3 := ('abab8b00-0000-4000-8000-00000000ec' || i || '3')::uuid;
+    ad := case i when 1 then 'Melis Aydın' else 'Kaan Yurt' end;
+    no := 'SZL-EKP0' || i;
+    -- 2. müşteride 3. tahsilat taksitin yarısı (gerçek kısmi tahsilat).
+    son := case i when 1 then 983350 else 491675 end;
+    insert into public.account_parties (id, organization_id, party_type, name, email, phone, is_active, created_by, created_at, updated_at, musteri_tipi)
+    values (musteri, '${AKADEMIK}', 'customer', ad, 'ekplan' || i || '@ornek.test', '0539000000' || i, true, '${AKADEMIK_YONETICI}', imza::timestamp, imza::timestamp, 'bireysel')
+    on conflict (id) do nothing;
+    insert into public.crm_opportunities (id, organization_id, title, customer_name, stage, estimated_value, probability, source,
+      assigned_employee_id, created_by, created_at, updated_at, request_details)
+    values (talep, '${AKADEMIK}', 'Tez+Analiz+Makale+Sunum · ' || ad, ad, 'won', 0, 100, 'Web sitesi',
+      'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', (imza - 10)::timestamp, imza::timestamp,
+      jsonb_build_object('service_type', 'Tez danışmanlığı', 'customer_type', 'Bireysel'))
+    on conflict (id) do nothing;
+    insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+      created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no, sent_at)
+    values (teklif, '${AKADEMIK}', talep, 'TKL-EKP0' || i, 'Tez+Analiz+Makale+Sunum teklifi', 1900000, 'TRY', 'accepted',
+      md5('ekplan-teklif' || i) || md5('ekp' || i), '${AKADEMIK_YONETICI}', (imza - 3)::timestamp, (imza - 1)::timestamp, 1,
+      'included', 20.00, 1583333, 316667, 1900000, 'half', '[]'::jsonb, 0, (imza - 3)::timestamp)
+    on conflict (id) do nothing;
+    insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+      access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date,
+      signed_name, signed_at, sent_at)
+    values (sozlesme, '${AKADEMIK}', talep, teklif, no, 'Tez+Analiz+Makale+Sunum', 'Tez+Analiz+Makale+Sunum', 1900000, 'TRY', 'signed',
+      md5('ekplan-sozlesme' || i) || md5('eks' || i), '${AKADEMIK_YONETICI}', imza::timestamp, imza::timestamp, 1, 'half',
+      'Ön Ödeme - Son Ödeme', '[]'::jsonb, null, ad, imza::timestamp + interval '20 hours', imza::timestamp)
+    on conflict (id) do nothing;
+    -- Plan, ek hizmet dağıtıldıktan SONRAKİ hâliyle: toplam ₺26.000, üç taksit.
+    insert into public.payment_plans (id, organization_id, contract_id, party_id, total_amount, currency, status, created_by)
+    values (plan, '${AKADEMIK}', sozlesme, musteri, 2600000, 'TRY', 'active', '${AKADEMIK_YONETICI}');
+    update public.crm_contracts set party_id = musteri, payment_plan_id = plan where id = sozlesme;
+    insert into public.payment_installments (id, organization_id, payment_plan_id, installment_no, due_date, amount, status) values
+      (t1, '${AKADEMIK}', plan, 1, imza, 633300, 'pending'),
+      (t2, '${AKADEMIK}', plan, 2, bugun - 36, 983350, 'pending'),
+      (t3, '${AKADEMIK}', plan, 3, bugun - 14, 983350, 'pending');
+    insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+      transaction_date, due_date, created_by)
+    values ('${AKADEMIK}', musteri, 'debit', 'crm_contract', 1900000, 'TRY', 'Tez+Analiz+Makale+Sunum', no, imza, bugun - 26, '${AKADEMIK_YONETICI}');
+    -- Ek hizmet: taksitlere dağıtılmış (payment_plan_id), sözleşme bağı yok — canlıdaki kayıtla aynı.
+    insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+      transaction_date, due_date, created_by, payment_plan_id)
+    values ('${AKADEMIK}', musteri, 'debit', 'manual', 700000, 'TRY', 'Ek hizmet · Reaction Paper (Eleştirel değerlendirme yazısı)',
+      'EKH:ekplan-' || i, bugun - 53, bugun - 36, '${AKADEMIK_YONETICI}', plan);
+    -- Üç tahsilat, hiçbiri kaleme hedeflenmemiş (canlıda olduğu gibi); uzlaştırma tetikleyicisi taksit durumlarını yazar.
+    insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+      transaction_date, created_by, created_at) values
+      ('${AKADEMIK}', musteri, 'credit', 'payment', 633300, 'TRY', 'Müşteri tahsilatı', 'TAH:ekplan-' || i || '-1', imza, '${AKADEMIK_YONETICI}', imza::timestamp + interval '11 hours'),
+      ('${AKADEMIK}', musteri, 'credit', 'payment', 983350, 'TRY', 'Müşteri tahsilatı', 'TAH:ekplan-' || i || '-2', bugun - 36, '${AKADEMIK_YONETICI}', (bugun - 36)::timestamp + interval '11 hours'),
+      ('${AKADEMIK}', musteri, 'credit', 'payment', son, 'TRY', 'Müşteri tahsilatı', 'TAH:ekplan-' || i || '-3', bugun - 13, '${AKADEMIK_YONETICI}', (bugun - 13)::timestamp + interval '11 hours');
+  end loop;
+end
+$ekplan$;
 `;
 
 /*
