@@ -188,7 +188,6 @@ const BILINEN_BORC = new Set([
   "flowx-copy", // yalnız: öğenin hiç stili yok — app/(site)/_components/story-stage.tsx
   "is-disabled", // kanca (panel-secondary) — app/panel/crm/contracts/sozlesme-listesi.tsx
   "kisi-yetkileri", // kanca (stg) — app/panel/settings/permissions/kisi-yetkileri.tsx
-  "login-card-logo", // yalnız: öğenin hiç stili yok — app/auth/dogrula/page.tsx
   "ml-side", // kanca (ml-col) — app/(site)/_components/mock-lab.tsx
   "panel-form-error", // kanca (wide kayit-formu-hata) — app/panel/crm/contract-addendum-form.tsx
   "panel-form-success", // kanca (wide kayit-formu-basari) — app/panel/crm/contract-addendum-form.tsx

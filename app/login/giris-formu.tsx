@@ -103,3 +103,37 @@ export default function GirisFormu({ dil, hataVar, eposta, epostaOrnegi }: { dil
     </form>
   );
 }
+
+/*
+  ŞİFRE ALANI — giriş formundaki şifre kutusunun aynısı (göster/gizle
+  düğmesi içinde, etiket üstte), Yeni parola belirle ekranı için
+  (18.12.2026). Eskiden o ekran eski kartın çıplak <input>'larını
+  kullanıyordu.
+*/
+export function SifreAlani({ ad, etiket, autoComplete, placeholder, minLength, hataVar }: {
+  ad: string;
+  etiket: string;
+  autoComplete: string;
+  placeholder?: string;
+  minLength?: number;
+  hataVar?: boolean;
+}) {
+  const [goster, setGoster] = useState(false);
+  const kimlik = useId();
+  return (
+    <div className="kg-alan">
+      <label className="kg-etiket" htmlFor={kimlik}>
+        {etiket}
+        <span className="kg-zorunlu" aria-hidden="true">*</span>
+      </label>
+      <div className="kg-sifre-kap">
+        <input id={kimlik} name={ad} type={goster ? "text" : "password"} className="kg-girdi" autoComplete={autoComplete}
+          placeholder={placeholder} minLength={minLength} aria-invalid={hataVar ? true : undefined} required />
+        <button type="button" className="kg-sifre-dugme" aria-pressed={goster} aria-controls={kimlik}
+          aria-label={goster ? "Şifreyi gizle" : "Şifreyi göster"} onClick={() => setGoster((onceki) => !onceki)}>
+          {goster ? <GozKapaliSimgesi size={18} strokeWidth={1.9} /> : <GozSimgesi size={18} strokeWidth={1.9} />}
+        </button>
+      </div>
+    </div>
+  );
+}

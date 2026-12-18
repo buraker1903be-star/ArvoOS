@@ -37,3 +37,41 @@ export function dogrudanBaglanti(redirectTo: string | undefined | null, tokenHas
   hedef.searchParams.set("type", tur);
   return hedef.toString();
 }
+
+/*
+  BAĞLANTI KURUMUN ALAN ADINA (18.12.2026, kurum sahibinin tarifi:
+  "Parola sıfırlama bağlantısı kullanıcıyı kendi kurum alan adına
+  döndürsün").
+
+  Supabase, istenen dönüş adresini (redirect_to) izinli adres listesine
+  göre denetliyor; listede olmayan bir adres sessizce site_url'e
+  (app.arvo-os.com) düşüyor. Kurumun alan adından "Şifremi unuttum"
+  diyen kişi bu yüzden e-postadaki bağlantıyla paylaşılan adrese
+  iniyor, kurumunun markası yerine ArvoOS'u görüyor ve yeni şifreyle
+  oraya giriş yapıyordu; paylaşılan adresten isteyen kişi de kurumunun
+  adresine hiç dönmüyordu.
+
+  Kural: dönüş adresi bir PLATFORM konağıysa ve kişinin kurumunun
+  doğrulanmış alan adı varsa, konak kurumun alan adıyla değiştirilir
+  (yol ve sorgu korunur). Dönüş adresi zaten bir kurumun alan adıysa
+  dokunulmaz — birden çok kurumdaki biri hangi kurumun adresinden
+  istediyse oraya döner. Bağlantı doğrudan uygulamaya gittiği için
+  (dogrudanBaglanti) Supabase'in izin listesi bu adımda devrede değil;
+  jeton yine yalnızca "Devam et"te ve sunucuda harcanır.
+
+  Kancada (supabase/functions/send-auth-email) bir kopyası var; birim
+  testi ikisini aynı örneklerle sınıyor.
+*/
+export const PLATFORM_KIMLIK_KONAKLARI: readonly string[] = ["app.arvo-os.com"];
+
+const ALAN_ADI = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+export function kurumAlanAdinaYonelt(redirectTo: string | undefined | null, alanAdi: string | undefined | null, platformKonaklari: readonly string[] = PLATFORM_KIMLIK_KONAKLARI): string | undefined | null {
+  const alan = (alanAdi ?? "").trim().toLowerCase();
+  if (!redirectTo || !ALAN_ADI.test(alan)) return redirectTo;
+  let hedef: URL;
+  try { hedef = new URL(redirectTo); } catch { return redirectTo; }
+  if (!platformKonaklari.includes(hedef.hostname.toLowerCase())) return redirectTo;
+  hedef.hostname = alan;
+  return hedef.toString();
+}

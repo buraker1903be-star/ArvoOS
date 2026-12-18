@@ -22,7 +22,7 @@ const bayrak = (ad, v) => {
 };
 const PORT = Number(bayrak("port", "3129"));
 
-/** Gönderilen her mektup: { kime, konu, an }. Sıra korunuyor. */
+/** Gönderilen her mektup: { kime, konu, metin, an }. Sıra korunuyor. */
 const kayit = [];
 /** Eşleşen alıcıya 500 dönülür; null ise hepsi başarılı. */
 let dusenDesen = null;
@@ -54,7 +54,8 @@ const sunucu = createServer(async (istek, yanit) => {
       const g = await govdeOku(istek);
       const kime = [].concat(g?.to ?? []);
       if (dusurulurMu(kime)) return cevap(500, { message: "sahte sağlayıcı: geçici hata" });
-      kayit.push({ kime, konu: g?.konu ?? g?.subject ?? "", an: new Date().toISOString() });
+      /* Düz metin de saklanıyor (18.12.2026): şifre yenileme kabulü bağlantıyı postanın gövdesinden okuyor. */
+      kayit.push({ kime, konu: g?.konu ?? g?.subject ?? "", metin: typeof g?.text === "string" ? g.text : null, an: new Date().toISOString() });
       return cevap(200, { id: `sahte-${kayit.length}` });
     }
     if (yol === "/emails/batch" && istek.method === "POST") {

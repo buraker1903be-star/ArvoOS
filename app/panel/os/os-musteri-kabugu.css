@@ -168,8 +168,13 @@
      %40,7 yatay basıktı. Dosyalar mürekkep kutusuna kırpılı; CSS genişliği = görünen logo genişliği. */
   .os-yan-marka-arvoos { display: block; align-self: flex-start; width: 144px; max-width: 100%; height: auto; }
   .os-yan-marka[data-marka="arvoos"] { gap: 8px; }
-  .os-yan-marka-logo { display: inline-flex; align-self: flex-start; max-width: 100%; padding: 4px 8px; border-radius: var(--r-xs); background: var(--n-0); }
-  .os-yan-marka-logo > img { display: block; width: auto; max-width: 168px; height: auto; max-height: 32px; object-fit: contain; }
+  /* Kurum logosu (18.12.2026): menü iki temada da koyu → ters logo, LEVHASIZ; ters logo yoksa normal logo açık
+     levhada. Boy logonun görünür alanının boyu (KurumLogosu boşluğu kırpıyor); eskiden levhalı normal logo
+     tuvaliyle 168×32'ye sığdırılıyordu. */
+  .os-yan-marka-logo { display: flex; align-self: flex-start; max-width: 100%; }
+  .os-yan-marka-logo > .kurum-logosu { --logo-boy: 32px; --logo-en-tavan: 184px; }
+  .os-yan-marka-logo[data-zemin="levha"] { padding: 4px 8px; border-radius: var(--r-xs); background: var(--n-0); }
+  .os-yan-marka-logo[data-zemin="levha"] > .kurum-logosu { --logo-boy: 24px; --logo-en-tavan: 168px; }
   /* Logosu olmayan kurumun adı: uzun ad iki satıra kadar sarar (tek satırda "AkademikM…" kalıyordu). */
   .os-yan-marka-ad { display: -webkit-box; overflow: hidden; font-size: var(--fs-md); line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .os-yan-marka-katki { display: flex; align-items: center; gap: 6px; color: var(--os-yan-soluk, var(--os-yan-yazi)); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; }
@@ -276,10 +281,16 @@ html[data-theme="dark"] .panel-root.os-yanli .os-ust-marka .marka-koyu { display
 .os-ust-marka-kurum > :is(i, img) { flex: none; width: 16px; height: 16px; border-radius: var(--r-xs); object-fit: cover; }
 .os-ust-marka-kurum > i { display: grid; place-items: center; background: var(--primary); color: var(--primary-on); font-size: 11px; font-style: normal; font-weight: var(--fw-bold); }
 .os-ust-marka-logo { display: flex; align-self: flex-start; max-width: 100%; }
-.os-ust-marka-logo > img { display: block; width: auto; height: auto; max-width: min(160px, 100%); max-height: 26px; object-fit: contain; }
-/* Koyu temada kurum logosu açık levhada (sol menüdeki gibi): çoğu logo koyu renkli. */
-html[data-theme="dark"] .os-ust-marka-logo { padding: 2px 6px; border-radius: var(--r-xs); background: var(--n-0); }
-html[data-theme="dark"] .os-ust-marka-logo > img { max-height: 22px; }
+/* Üst çubuk temayı izliyor (18.12.2026): açık temada normal logo, koyu temada ters logo, ikisi de levhasız.
+   Yalnız biri varsa: normal logo koyu temada açık levhada, ters logo açık temada lacivert levhada. */
+.os-ust-marka-logo > .kurum-logosu { --logo-boy: 24px; --logo-en-tavan: 160px; }
+.os-ust-marka-logo[data-ters="var"] > .os-ust-marka-ters { display: none; }
+html[data-theme="dark"] .os-ust-marka-logo[data-ters="var"] > .os-ust-marka-normal { display: none; }
+html[data-theme="dark"] .os-ust-marka-logo[data-ters="var"] > .os-ust-marka-ters { display: block; }
+html[data-theme="dark"] .os-ust-marka-logo[data-ters="yok"],
+html:not([data-theme="dark"]) .os-ust-marka-logo[data-ters="yalniz"] { padding: 2px 6px; border-radius: var(--r-xs); background: var(--n-0); }
+html:not([data-theme="dark"]) .os-ust-marka-logo[data-ters="yalniz"] { background: var(--os-lacivert, #0b1b2e); }
+:is(html[data-theme="dark"] .os-ust-marka-logo[data-ters="yok"], html:not([data-theme="dark"]) .os-ust-marka-logo[data-ters="yalniz"]) > .kurum-logosu { --logo-boy: 20px; }
 .panel-root.os-yanli .os-ust-marka .os-ust-marka-ad { max-width: 100%; font-size: var(--fs-md); line-height: 1.2; }
 .os-ust-marka-katki { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; }
 .panel-root.os-yanli .os-ust-marka-katki > img { width: auto; height: 10px; }

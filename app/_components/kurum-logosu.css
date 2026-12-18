@@ -1,0 +1,40 @@
+/*
+  Kurum logosu (kurum-logosu.tsx). Boyu kullanan yer --logo-boy ve
+  --logo-en-tavan ile verir; varsayılanlar giriş formununki.
+
+  Kırpılmış hâl: kapsayıcı mürekkebin oranında; genişlik "boy × oran",
+  tavanı aşarsa tavan (yükseklik aspect-ratio'dan, oran korunur).
+  Görsel içeride mutlak konumda, kayması lib/logo-murekkep-yerlesimi.
+*/
+.kurum-logosu {
+  --logo-boy: 44px;
+  --logo-en-tavan: 240px;
+  display: block;
+  flex: none;
+  max-width: 100%;
+}
+.kurum-logosu[data-kirpik="var"] {
+  position: relative;
+  overflow: hidden;
+  /* Genişlik kesin bir değer: 100% burada YAZILMAZ. Üst çubuk gibi içeriğe göre boyutlanan
+     bir kapsayıcıda yüzde döngüsel kalıyor ve logo 0 genişliğe iniyordu (telefonda ölçüldü).
+     Dar kapsayıcıya sığma max-width: 100% ile. */
+  width: min(var(--logo-en-tavan), calc(var(--logo-boy) * var(--logo-oran)));
+  aspect-ratio: var(--logo-oran);
+}
+.kurum-logosu[data-kirpik="var"] > img {
+  position: absolute;
+  top: var(--logo-gorsel-ust);
+  left: var(--logo-gorsel-sol);
+  width: var(--logo-gorsel-en);
+  max-width: none;
+  height: auto;
+}
+.kurum-logosu[data-kirpik="yok"] > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(var(--logo-en-tavan), 100%);
+  max-height: var(--logo-boy);
+  object-fit: contain;
+}

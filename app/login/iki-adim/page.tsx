@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { guvenliDevam } from "@/lib/hesap-guvenligi/oturum-kapisi";
 import { ikinciAdimiDogrula, ikinciAdimdanCik } from "./actions";
-import "../login.css";
+import { getLoginBrand } from "@/lib/login-branding";
+import { KimlikBildirimi, KimlikKabugu, kimlikMarkasi } from "../kimlik-kabugu";
+import { GonderDugmesi } from "../giris-formu";
 import "./iki-adim.css";
 
 export const metadata: Metadata = { title: "İki adımlı doğrulama", robots: { index: false } };
@@ -34,35 +36,48 @@ export default async function IkiAdimSayfasi({ searchParams }: { searchParams: P
   const devam = guvenliDevam(p.devam);
   const hata = p.hata ? HATA[p.hata] ?? HATA.hatali : null;
 
+  /* Kurumun alan adında giriş ekranıyla aynı kabuk ve logo (app/login/kimlik-kabugu.tsx); eskiden logosuz tek kart. */
+  const marka = await kimlikMarkasi(await getLoginBrand());
+  const devamEki = devam !== "/panel" ? `devam=${encodeURIComponent(devam)}` : "";
+
   return (
-    <main className="login-shell iki-adim-kabuk">
-      <section className="login-form-wrap">
-        <form action={ikinciAdimiDogrula} className="login-card iki-adim-kart">
-          <span>İKİ ADIMLI DOĞRULAMA</span>
-          <h2>{kurtarma ? "Kurtarma koduyla giriş" : "Doğrulama kodunu girin"}</h2>
-          <p>
-            {kurtarma
-              ? "2FA'yı kurarken kaydettiğiniz kurtarma kodlarından birini yazın. Her kod bir kez kullanılır."
-              : "Doğrulama uygulamanızın (Google Authenticator, Microsoft Authenticator, 1Password…) ArvoOS için ürettiği 6 haneli kodu yazın."}
-          </p>
-          {hata ? <div className="login-error" role="alert">{hata}</div> : null}
-          <input type="hidden" name="devam" value={devam} />
-          <input type="hidden" name="yontem" value={kurtarma ? "kurtarma" : "uygulama"} />
-          {kurtarma ? (
-            <label>Kurtarma kodu<input name="kod" autoComplete="off" autoCapitalize="characters" spellCheck={false} required placeholder="XXXXX-XXXXX" maxLength={20} autoFocus /></label>
-          ) : (
-            <label>6 haneli kod<input name="kod" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required placeholder="123456" maxLength={7} autoFocus /></label>
-          )}
-          <button type="submit">Doğrula <b>→</b></button>
+    <KimlikKabugu marka={marka} markaBasligi="Hesabınız iki adımlı doğrulamayla korunuyor." markaMetni="Şifrenizden sonra doğrulama uygulamanızdaki kodu girdiğinizde panel açılır.">
+      <header className="kg-baslik">
+        <h1>{kurtarma ? "Kurtarma koduyla giriş" : "Doğrulama kodunu girin"}</h1>
+        <p>
           {kurtarma
-            ? <a href={`/login/iki-adim${devam !== "/panel" ? `?devam=${encodeURIComponent(devam)}` : ""}`}>Doğrulama uygulamasındaki kodu kullan</a>
-            : <a href={`/login/iki-adim?yontem=kurtarma${devam !== "/panel" ? `&devam=${encodeURIComponent(devam)}` : ""}`}>Doğrulama uygulamama erişemiyorum</a>}
-          <small>Kurtarma kodunuz da yoksa info@arvo-os.com adresine başvurun.</small>
-        </form>
+            ? "2FA'yı kurarken kaydettiğiniz kurtarma kodlarından birini yazın. Her kod bir kez kullanılır."
+            : "Doğrulama uygulamanızın (Google Authenticator, Microsoft Authenticator, 1Password…) ArvoOS için ürettiği 6 haneli kodu yazın."}
+        </p>
+      </header>
+      {hata ? <KimlikBildirimi ton="hata">{hata}</KimlikBildirimi> : null}
+      <form action={ikinciAdimiDogrula} className="kg-formu" data-testid="iki-adim-formu">
+        <input type="hidden" name="devam" value={devam} />
+        <input type="hidden" name="yontem" value={kurtarma ? "kurtarma" : "uygulama"} />
+        <div className="kg-alan">
+          {kurtarma ? (
+            <>
+              <label className="kg-etiket" htmlFor="kod">Kurtarma kodu<span className="kg-zorunlu" aria-hidden="true">*</span></label>
+              <input id="kod" name="kod" className="kg-girdi" autoComplete="off" autoCapitalize="characters" spellCheck={false} required placeholder="XXXXX-XXXXX" maxLength={20} autoFocus aria-invalid={hata ? true : undefined} />
+            </>
+          ) : (
+            <>
+              <label className="kg-etiket" htmlFor="kod">6 haneli kod<span className="kg-zorunlu" aria-hidden="true">*</span></label>
+              <input id="kod" name="kod" className="kg-girdi iki-adim-kod" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required placeholder="123456" maxLength={7} autoFocus aria-invalid={hata ? true : undefined} />
+            </>
+          )}
+        </div>
+        <GonderDugmesi metin="Doğrula" bekleyen="Doğrulanıyor…" />
+      </form>
+      <div className="kg-yollar">
+        {kurtarma
+          ? <a className="kg-baglanti" href={`/login/iki-adim${devamEki ? `?${devamEki}` : ""}`}>Doğrulama uygulamasındaki kodu kullan</a>
+          : <a className="kg-baglanti" href={`/login/iki-adim?yontem=kurtarma${devamEki ? `&${devamEki}` : ""}`}>Doğrulama uygulamama erişemiyorum</a>}
         <form action={ikinciAdimdanCik} className="iki-adim-cikis">
-          <button type="submit" className="iki-adim-cikis-dugme">Farklı hesapla giriş yap</button>
+          <button type="submit" className="kg-baglanti kg-duz-dugme">Farklı hesapla giriş yap</button>
         </form>
-      </section>
-    </main>
+      </div>
+      <p className="kg-not">Kurtarma kodunuz da yoksa info@arvo-os.com adresine başvurun.</p>
+    </KimlikKabugu>
   );
 }
