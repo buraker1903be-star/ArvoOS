@@ -3,9 +3,14 @@ import { kurumOnizlemesi } from "@/lib/kurum-onizleme";
 import { requestOrigin } from "@/app/_components/request-origin";
 import Link from "next/link";
 import { login } from "./actions";
-import { getLoginBrand, loginAccentStyle } from "@/lib/login-branding";
+import { getLoginBrand, loginAccentStyle, type LoginBrand } from "@/lib/login-branding";
 import "./login.css";
 import "./login-konsol.css";
+import "./kurum-girisi.css";
+import { createClient } from "@/lib/supabase/server";
+import { girisMarkasi } from "@/lib/takip-markasi";
+import { logoAdresiMi } from "@/lib/kurum-logo-adresi";
+import { GirisMarkaAlani } from "./giris-marka-alani";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { hatirlananEposta } from "@/lib/eposta-hatirla";
 import { headers } from "next/headers";
@@ -89,42 +94,36 @@ export default async function LoginPage({
   if (yonetim) return <YonetimGirisi error={error} eposta={eposta} />;
 
   const orgBrand = await getLoginBrand();
+  if (orgBrand) return <KurumGirisi kurum={orgBrand} error={error} oturum={oturum} eposta={eposta} />;
+
+  /*
+    Paylaşılan adres (app.arvo-os.com): eski kart düzeni, ArvoOS markasıyla.
+    Kurumun kendi alan adı 18.12.2026'dan beri KurumGirisi'nde (aşağıda).
+  */
   return (
-    <main className="login-shell" style={loginAccentStyle(orgBrand?.primary_color)}>
+    <main className="login-shell">
       <section className="login-brand">
-        {orgBrand ? (
-          orgBrand.website_url ? (
-            <Link href={orgBrand.website_url} aria-label={orgBrand.name}>
-              {orgBrand.logo_url ? <img src={orgBrand.logo_url} alt={orgBrand.name} /> : <span className="login-brand-name">{orgBrand.name}</span>}
-            </Link>
-          ) : orgBrand.logo_url ? (
-            <img src={orgBrand.logo_url} alt={orgBrand.name} />
-          ) : (
-            <span className="login-brand-name">{orgBrand.name}</span>
-          )
-        ) : (
-          <Link href="https://arvo-os.com" aria-label="ArvoOS ana sayfa">
-            <img src="/arvoos-logo.png" alt="ArvoOS" />
-          </Link>
-        )}
+        <Link href="https://arvo-os.com" aria-label="ArvoOS ana sayfa">
+          <img src="/arvoos-logo.png" alt="ArvoOS" />
+        </Link>
         <div>
-          <span>{orgBrand ? "KURUM PANELİ" : "KURUMSAL İŞLETİM SİSTEMİ"}</span>
-          <h1>{orgBrand ? `${orgBrand.name} panelinize hoş geldiniz.` : "Ekibinizin tüm süreçleri, tek ve güvenli çalışma alanında."}</h1>
-          <p>{orgBrand ? "Size tanımlanan kurumsal e-posta adresiyle panelinize erişin." : "Kurumunuza tanımlanan modüllere ve yetkilerinize göre kişiselleştirilmiş ArvoOS paneline erişin."}</p>
+          <span>KURUMSAL İŞLETİM SİSTEMİ</span>
+          <h1>Ekibinizin tüm süreçleri, tek ve güvenli çalışma alanında.</h1>
+          <p>Kurumunuza tanımlanan modüllere ve yetkilerinize göre kişiselleştirilmiş ArvoOS paneline erişin.</p>
         </div>
-        {!orgBrand ? <small>ARVOCULTURE GROUP TEKNOLOJİ SANAYİ VE TİCARET LTD. ŞTİ.</small> : null}
+        <small>ARVOCULTURE GROUP TEKNOLOJİ SANAYİ VE TİCARET LTD. ŞTİ.</small>
       </section>
       <section className="login-form-wrap">
         <form action={login} className="login-card">
           <div className="login-card-brand">
-            {orgBrand?.logo_url ? <img src={orgBrand.logo_url} alt={orgBrand.name} className="login-card-logo" /> : <small>{orgBrand ? orgBrand.name : "ARVOCULTURE GROUP TEKNOLOJİ SANAYİ VE TİCARET LTD. ŞTİ."}</small>}
+            <small>ARVOCULTURE GROUP TEKNOLOJİ SANAYİ VE TİCARET LTD. ŞTİ.</small>
           </div>
           <span>GÜVENLİ PANEL GİRİŞİ</span>
           <h2>Panele hoş geldiniz</h2>
           <p>Size tanımlanan kurumsal e-posta adresiyle giriş yapın.</p>
           {error && <div className="login-error" role="alert">{LOGIN_HATASI[error] ?? LOGIN_HATASI.invalid}</div>}
           {/* Ara katman kapatılan oturumu buraya getirir (Ayarlar → Güvenlik → oturumu kapat). */}
-          {!error && oturum === "kapatildi" ? <div className="login-error" role="status">Bu oturum hesabınızın başka bir oturumundan kapatıldı. Devam etmek için yeniden giriş yapın.</div> : null}
+          {!error && oturum === "kapatildi" ? <div className="login-error" role="status">{OTURUM_KAPATILDI}</div> : null}
           <label>E-posta adresi<input name="email" type="email" autoComplete="email" required placeholder="adiniz@kurum.com" defaultValue={eposta} /></label>
           <label>Parola<input name="password" type="password" autoComplete="current-password" required placeholder="••••••••" /></label>
           <button type="submit">Giriş Yap <b>→</b></button>
@@ -135,6 +134,111 @@ export default async function LoginPage({
       </section>
     </main>
   );
+}
+
+const OTURUM_KAPATILDI = "Bu oturum hesabınızın başka bir oturumundan kapatıldı. Devam etmek için yeniden giriş yapın.";
+
+/*
+  KURUMUN ALAN ADINDAKİ GİRİŞ (18.12.2026) — ArvoLab'ın kimlik yerleşimi.
+
+  Eskiden kurumun kendi alan adında (ör. app.akademikmerkez.com) /login
+  eski kart düzenindeydi: radyal gradyanlı marka alanı, gölgeli kart,
+  formun üstünde renkli logo. ArvoLab yerleşimi (.kg-*) 26.11.2026'da
+  yalnızca yönetim girişine, 14.12.2026'da müşteri takip portalına
+  geçmişti; kiracı girişi tasarım belgesinde "sırada" kaldı ve kurumun
+  adresi bu yüzden eski girişi göstermeye devam etti.
+
+  İskelet ve bileşenler yönetim girişininkiler, yeniden yazılmadı:
+  aynı form (GirisFormu → login eylemi; 2FA'lı hesap oradan /login/iki-adim'e
+  gider), "Şifremi unuttum" (/auth/forgot-password, kurumun alan adında
+  kurumun markasıyla açılır) ve tema seçici. Kuruma özgü olan:
+   • Sol marka alanı portal girişiyle aynı kural (giris-marka-alani.tsx):
+     ters logo ya da kurum adı + "Powered by ArvoOS".
+   • Kurumun RENKLİ logosu formun üstünde, açık temada. Lacivert marka
+     alanında okunmadığı için orada kullanılmıyor (15.12.2026 kararı);
+     koyu temada formun üstünde ters logo, o da yoksa logo gizlenir
+     (kurumun adı marka alanında zaten yazıyor).
+   • Kurumun ana rengi açık temada giriş düğmesinde (--login-accent,
+     yazı rengi kontrasta göre). Koyu temada ArvoLab'ın koyu tonu kalır:
+     kurum rengi çoğu zaman koyu zeminde okunmuyor.
+  Dil seçici yok: kiracı girişi ve hata metinleri Türkçe.
+*/
+async function KurumGirisi({ kurum, error, oturum, eposta }: { kurum: LoginBrand; error?: string; oturum?: string; eposta: string }) {
+  const supabase = await createClient();
+  const marka = await girisMarkasi(supabase, { organizationId: kurum.id }, logoAdresiMi);
+  const ad = marka.tur === "kurum" ? marka.ad : kurum.name;
+  const tersLogo = marka.tur === "kurum" ? marka.tersLogo : null;
+  const renkliLogo = logoAdresiMi(kurum.logo_url) ? kurum.logo_url : null;
+  const hata = error ? (YONETIM_HATASI[error] ?? YONETIM_HATASI.invalid).tr : null;
+
+  const yasal = (
+    <>
+      <span>© {new Date().getFullYear()} {ad}</span>
+      <a href="https://arvo-os.com/gizlilik" target="_blank" rel="noreferrer">Gizlilik ve KVKK</a>
+      {kurum.website_url ? <a href={kurum.website_url} target="_blank" rel="noreferrer">{alanAdiYazisi(kurum.website_url)}</a> : null}
+    </>
+  );
+
+  return (
+    <div className="kg-kimlik kg-kurum" style={loginAccentStyle(kurum.primary_color)}>
+      <div className="kg-form">
+        <div className="kg-arac">
+          <TemaSecici dil="tr" />
+        </div>
+        <main className="kg-icerik">
+          <div className="kg-kutu">
+            {renkliLogo || tersLogo ? (
+              <div className="kg-kurum-logolari" data-ters={tersLogo ? "var" : "yok"}>
+                {renkliLogo ? <img className="kg-kurum-logo" data-zemin="acik" src={renkliLogo} alt={ad} /> : null}
+                {tersLogo ? <img className="kg-kurum-logo" data-zemin="koyu" src={tersLogo} alt={ad} /> : null}
+              </div>
+            ) : null}
+            <header className="kg-baslik">
+              <h1>{ad} paneline giriş yapın</h1>
+              <p>Size tanımlanan kurumsal e-posta adresiniz ve şifrenizle devam edin.</p>
+            </header>
+
+            {hata || oturum === "kapatildi" ? (
+              <div className="kg-bildirimler">
+                {hata ? (
+                  <div className="kg-bildirim" data-ton="hata" role="alert">{hata}</div>
+                ) : (
+                  /* Ara katman kapatılan oturumu buraya getirir (Ayarlar → Güvenlik → oturumu kapat). */
+                  <div className="kg-bildirim" role="status">{OTURUM_KAPATILDI}</div>
+                )}
+              </div>
+            ) : null}
+
+            <GirisFormu dil="tr" hataVar={Boolean(error)} eposta={eposta} epostaOrnegi="adiniz@kurum.com" />
+
+            <section className="kg-erisim" aria-labelledby="giris-erisim-baslik">
+              <h2 id="giris-erisim-baslik">Erişiminiz mi yok?</h2>
+              <p>Hesaplar kurum yöneticiniz tarafından açılır.</p>
+              <a className="kg-dugme kg-dugme--ikincil kg-dugme--tam" href="mailto:info@arvo-os.com?subject=ArvoOS%20eri%C5%9Fim%20deste%C4%9Fi">
+                Erişim desteği alın
+                <OkSimgesi size={16} strokeWidth={2} />
+              </a>
+              <small>Açık üyelik bulunmaz. Hesabınız varsa yukarıdan giriş yapın, şifrenizi unuttuysanız sıfırlama bağlantısı isteyin.</small>
+            </section>
+          </div>
+        </main>
+        <footer className="kg-yasal kg-yasal--form">{yasal}</footer>
+      </div>
+      <aside className="kg-marka" aria-label={ad}>
+        <GirisMarkaAlani marka={marka} />
+        <div className="kg-marka-govde">
+          <p className="kg-marka-baslik">Ekibinizin tüm işleri tek panelde.</p>
+          <p className="kg-marka-metin">Talepler, teklifler, operasyon ve finans; size tanımlanan yetkilerle.</p>
+        </div>
+        <footer className="kg-yasal kg-yasal--marka">{yasal}</footer>
+      </aside>
+    </div>
+  );
+}
+
+/* "https://www.akademikmerkez.com/" → "akademikmerkez.com"; ayrıştırılamazsa adres olduğu gibi. */
+function alanAdiYazisi(adres: string): string {
+  try { return new URL(adres).hostname.replace(/^www\./, ""); } catch { return adres; }
 }
 
 /*

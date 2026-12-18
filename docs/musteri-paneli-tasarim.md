@@ -327,7 +327,7 @@ ArvoOS kiracı panelinde karşılığı olan bir React bileşen kütüphanesi yo
 
 | Alan | ArvoLab | ArvoOS | Durum / yapılacak |
 |---|---|---|---|
-| Giriş ekranı | `app/page.tsx`, `os5-kimlik.css` | `app/login/` (`login.css` kiracı, `login-konsol.css` = os5-kimlik kopyası, yalnızca yönetim girişi) | Kiracı girişi eski paletli kartta; `.kg-*` yerleşimi kiracıya açılacak, kurum rengi `--login-accent` |
+| Giriş ekranı | `app/page.tsx`, `os5-kimlik.css` | `app/login/` (`login.css` kiracı, `login-konsol.css` = os5-kimlik kopyası, yalnızca yönetim girişi) | **Kurumun alan adında yapıldı** (18.12.2026): `.kg-*` yerleşimi, sol marka `giris-marka-alani.tsx` (portalla ortak), renkli logo formun üstünde açık temada, kurum rengi `--login-accent` yalnız açık temada düğmede (`kurum-girisi.css`). Paylaşılan adres (app.arvo-os.com), şifre sıfırlama ve ikinci adım ekranları hâlâ eski kartta |
 | Uyarlanır gezinme | `os-gezinme.tsx`, `os-shell.css` | `os-navigasyon.tsx`, `os-yanmenu.css`, `os-musteri-kabugu.css` | **Yapıldı** (karar 1) |
 | Hesap menüsü | `kullanici-menusu.tsx` | `os-user-menu.tsx` | Ortak bileşen yeterli; tema seçimi var |
 | Ctrl+K | `os-komut-paleti.tsx` | `os-command-palette.tsx` | Görsel olarak aynı; yeterli |
@@ -353,7 +353,7 @@ sayfa:
 | 4 | Finans | ✓ | değişkenlerle | sırada |
 | 5 | İnsan Kaynakları | ✓ | değişkenlerle | sırada |
 | 6 | Ana ekran, Ayarlar | ✓ (ana liste) | değişkenlerle | sırada |
-| 7 | Kiracı girişi | — | — | sırada |
+| 7 | Kiracı girişi | ✓ (kurumun alan adı) | `.kg-*` | şifre sıfırlama, ikinci adım ve paylaşılan adres sırada |
 
 Ürün özellikleri (yazım stüdyosu, DOI, literatür, AI) bu arayüz işinden ayrıdır:
 `docs/musteri-paneli-arvolab-ozellikleri.md`.

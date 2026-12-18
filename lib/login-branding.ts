@@ -41,7 +41,16 @@ export const getLoginBrand = cache(async function getLoginBrand(): Promise<Login
     gerekiyor: markasız (genel ArvoOS) görünüm zaten bu işlevin
     tanımlı davranışı.
   */
-  if (!supabaseAyarlari()) return null;
+  /*
+    Önizlemenin veritabanı kipinde Supabase ortam değişkeni BİLEREK yok,
+    istemci PGlite'a bağlı (app/login/actions.ts'teki giriş de aynı
+    istisnayı kullanıyor). Eskiden burada da null dönüyordu: önizlemede
+    kurumun alan adıyla açılan /login hiç kurum markası almıyor, kuruma
+    özel giriş önizlemede görülemiyordu (18.12.2026). Üretimde değişiklik
+    yok: bayraklar orada tanımsız.
+  */
+  const onizlemeDb = process.env.ARVOOS_ONIZLEME === "1" && process.env.ARVOOS_ONIZLEME_DB === "1";
+  if (!supabaseAyarlari() && !onizlemeDb) return null;
   const supabase = await createClient();
   const organizationId = await alanAdiKurumu(supabase, host);
   if (!organizationId) return null;

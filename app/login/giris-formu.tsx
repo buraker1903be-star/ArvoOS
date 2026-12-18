@@ -37,7 +37,8 @@ export function GonderDugmesi({ metin, bekleyen }: { metin: string; bekleyen: st
 
 /* Dil KODU alınır, çevirici burada kurulur: sunucudan istemciye
    fonksiyon geçirilemez (bkz. tema-secici.tsx). */
-export default function GirisFormu({ dil, hataVar, eposta }: { dil: Dil; hataVar: boolean; eposta: string }) {
+/* epostaOrnegi: kurumun alan adındaki girişte "adiniz@arvo-os.com" yanıltıcı (personel kurum adresiyle girer). */
+export default function GirisFormu({ dil, hataVar, eposta, epostaOrnegi }: { dil: Dil; hataVar: boolean; eposta: string; epostaOrnegi?: string }) {
   const t = ceviriciKur(dil);
   const [goster, setGoster] = useState(false);
   const sifreKimligi = useId();
@@ -55,7 +56,7 @@ export default function GirisFormu({ dil, hataVar, eposta }: { dil: Dil; hataVar
           className="kg-girdi"
           autoComplete="email"
           inputMode="email"
-          placeholder={t({ tr: "adiniz@arvo-os.com", en: "name@arvo-os.com" })}
+          placeholder={epostaOrnegi ?? t({ tr: "adiniz@arvo-os.com", en: "name@arvo-os.com" })}
           defaultValue={eposta}
           aria-invalid={hataVar ? true : undefined}
           required
