@@ -47,6 +47,12 @@ const MIGRATIONLAR = [
      (arvo_reconcile_party_installments) yeniden yazıyor; eklenmezse test
      20261024200803'teki eski gövdeyle koşar. Canlıya uygulanmadı. */
   "20261208201407_finans_kayitlari.sql",
+  /* SON SIRADA (5): imza taksitleri sözleşmenin kendi takviminden
+     (SOZ-2026-000067, 18.12.2026). Yukarıdaki 20261208123741
+     sign_crm_contract'ı teklif takvimini kullanan gövdeyle yeniden
+     yaratıyor; eklenmezse test üretimdeki gövdeyle koşmaz. Canlıya
+     uygulanmadı. */
+  "20261218145525_imza_taksitleri_sozlesme_takviminden.sql",
 ].map((ad) => path.resolve(import.meta.dirname, "../../supabase/migrations/", ad));
 
 const KURUM = "00000000-0000-4000-8000-0000000002a1";
