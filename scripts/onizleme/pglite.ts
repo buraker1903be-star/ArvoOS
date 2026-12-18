@@ -87,6 +87,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_HIZMET_DEVRI === "1") await db.exec(HIZMET_DEVRI_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_EK_HIZMET_PLAN === "1") await db.exec(EK_HIZMET_PLAN_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_IMZA_TAKVIM === "1") await db.exec(IMZA_TAKVIM_TOHUMU);
   /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
      KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" || process.env.ARVOOS_ONIZLEME_FINANS_KALABALIK === "1")) await db.exec(FINANS_KALABALIK_TOHUMU);
@@ -2162,6 +2163,77 @@ begin
   end loop;
 end
 $ekplan$;
+`;
+
+/*
+  İMZADA TAKSİT TAKVİMİ (18.12.2026, ARVOOS_ONIZLEME_IMZA_TAKVIM=1;
+  FINANS_TOHUMU'ndan sonra). Canlıdaki Süleyman Aslanyürek'in birebir
+  tutarları: SZL-IMZ01 ₺3.000 peşin (ödendi) ve SZL-IMZ02 — teklif ₺4.800,
+  sözleşme imzadan önce ₺4.000'e düşürülmüş, müşteri ₺4.000 ödemiş.
+  Sözleşmeler GERÇEK imza işleviyle (public.sign_crm_contract) imzalanıyor:
+  plan, taksit, cari borç ve planlı gelir tohumda elle değil imzada
+  doğuyor; yani ekranda görülen, yüklü işlev gövdesinin ürettiği şey.
+  Eski gövde SZL-IMZ02'ye ₺4.800'lük taksit yazıyor ve alacak kalemleri
+  ekstre ₺0,00 iken ₺800 "vadesi geçen" gösteriyordu
+  (20261218145525). İkinci müşteri GERÇEK kısmi tahsilat: ₺5.000'lik
+  sözleşmeye ₺2.000 ödenmiş; ₺3.000 açık ve gecikmiş kalmalı.
+  İmza bugünün tarihini yazdığı için tarihler imzadan sonra geçmişe
+  çekiliyor (tohum sahibiyle; istemci yolu yok).
+*/
+const IMZA_TAKVIM_TOHUMU = `
+do $imzatakvim$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+  r record; talep uuid; teklif uuid; sozlesme uuid; jeton text;
+begin
+  insert into public.account_parties (id, organization_id, party_type, name, email, phone, is_active, created_by, created_at, updated_at, musteri_tipi) values
+    ('abab9100-0000-4000-8000-0000000000c1', '${AKADEMIK}', 'customer', 'Selim Aslantepe', 'imzatakvim1@ornek.test', '05390000071', true, '${AKADEMIK_YONETICI}', (bugun - 60)::timestamp, (bugun - 60)::timestamp, 'bireysel'),
+    ('abab9100-0000-4000-8000-0000000000c2', '${AKADEMIK}', 'customer', 'Derya Kısmi', 'imzatakvim2@ornek.test', '05390000072', true, '${AKADEMIK_YONETICI}', (bugun - 30)::timestamp, (bugun - 30)::timestamp, 'bireysel')
+  on conflict (id) do nothing;
+  for r in select * from (values
+      -- no, müşteri adı, telefon, teklif tutarı, sözleşme tutarı, imza günü (bugünden geri), tahsilat
+      (1, 'SZL-IMZ01', 'Selim Aslantepe', '05390000071', 300000::bigint, 300000::bigint, 57, 300000::bigint),
+      (2, 'SZL-IMZ02', 'Selim Aslantepe', '05390000071', 480000::bigint, 400000::bigint, 43, 400000::bigint),
+      (3, 'SZL-IMZ03', 'Derya Kısmi',     '05390000072', 500000::bigint, 500000::bigint, 20, 200000::bigint)
+    ) as x(i, no, ad, tel, teklif_tutari, sozlesme_tutari, gun, tahsilat)
+  loop
+    talep := ('abab9120-0000-4000-8000-00000000000' || r.i)::uuid;
+    teklif := ('abab91e0-0000-4000-8000-00000000000' || r.i)::uuid;
+    sozlesme := ('abab91d0-0000-4000-8000-00000000000' || r.i)::uuid;
+    jeton := 'onizleme-imza-takvim-' || r.i;
+    insert into public.crm_opportunities (id, organization_id, title, customer_name, contact_phone, stage, estimated_value, probability, source,
+      assigned_employee_id, created_by, created_at, updated_at, request_details)
+    values (talep, '${AKADEMIK}', 'Çeviri · ' || r.ad, r.ad, r.tel, 'contract', 0, 90, 'Web sitesi',
+      'abab1000-0000-4000-8000-000000000011', '${AKADEMIK_YONETICI}', (bugun - r.gun - 2)::timestamp, (bugun - r.gun)::timestamp,
+      jsonb_build_object('service_type', 'Akademik çeviri', 'customer_type', 'Bireysel'));
+    insert into public.crm_proposals (id, organization_id, opportunity_id, proposal_no, title, amount, currency, status, access_token_hash,
+      created_by, created_at, updated_at, view_count, tax_status, tax_rate, net_amount, tax_amount, gross_amount, payment_plan_type, payment_schedule, revision_no, sent_at)
+    values (teklif, '${AKADEMIK}', talep, 'TKL-IMZ0' || r.i, 'Çeviri teklifi', r.teklif_tutari, 'TRY', 'accepted',
+      md5('imza-takvim-teklif' || r.i), '${AKADEMIK_YONETICI}', (bugun - r.gun - 1)::timestamp, (bugun - r.gun)::timestamp, 1,
+      'included', 20.00, r.teklif_tutari, 0, r.teklif_tutari, 'cash',
+      jsonb_build_array(jsonb_build_object('label', 'Peşin Ödeme', 'amount', r.teklif_tutari, 'due_date', (bugun - r.gun)::text, 'sequence', 1, 'percentage', 100)),
+      0, (bugun - r.gun - 1)::timestamp);
+    -- Sözleşme teklifin kopyası; IMZ02'de tutar VE kendi takvimi imzadan önce ₺4.000'e düşürülmüş (canlıdaki gibi).
+    insert into public.crm_contracts (id, organization_id, opportunity_id, proposal_id, contract_no, title, scope, amount, currency, status,
+      access_token_hash, created_by, created_at, updated_at, view_count, payment_plan_type, payment_plan, payment_schedule, due_date, sent_at)
+    values (sozlesme, '${AKADEMIK}', talep, teklif, r.no, 'Çeviri', 'Akademik çeviri', r.sozlesme_tutari, 'TRY', 'sent',
+      encode(extensions.digest(jeton, 'sha256'), 'hex'), '${AKADEMIK_YONETICI}', (bugun - r.gun)::timestamp, (bugun - r.gun)::timestamp, 1,
+      'cash', 'Peşin Ödeme',
+      jsonb_build_array(jsonb_build_object('label', 'Peşin Ödeme', 'amount', r.sozlesme_tutari, 'due_date', (bugun - r.gun)::text, 'sequence', 1, 'percentage', 100)),
+      null, (bugun - r.gun)::timestamp);
+    perform public.sign_crm_contract(jeton, r.ad, '127.0.0.1', 'onizleme-tohum');
+    -- İmza bugünü yazdı; canlıdaki gibi geçmiş güne çek.
+    update public.crm_contracts set signed_at = (bugun - r.gun)::timestamp + interval '15 hours' where id = sozlesme;
+    update public.account_entries set transaction_date = bugun - r.gun, due_date = bugun - r.gun
+     where organization_id = '${AKADEMIK}' and reference_no = r.no and entry_type = 'debit';
+    -- Hedefsiz tahsilat (canlıdaki gibi); uzlaştırma tetikleyicisi taksit durumunu yazar.
+    insert into public.account_entries (organization_id, party_id, entry_type, source_type, amount, currency, description, reference_no,
+      transaction_date, created_by, created_at)
+    values ('${AKADEMIK}', (select party_id from public.crm_contracts where id = sozlesme), 'credit', 'payment', r.tahsilat, 'TRY',
+      'Müşteri tahsilatı', 'TAH:imza-takvim-' || r.i, bugun - r.gun, '${AKADEMIK_YONETICI}', (bugun - r.gun)::timestamp + interval '16 hours');
+  end loop;
+end
+$imzatakvim$;
 `;
 
 /*

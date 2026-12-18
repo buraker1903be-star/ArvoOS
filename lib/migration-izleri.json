@@ -1422,5 +1422,14 @@
         "tablo": "public.tedarikci_odemeleri"
       }
     ]
+  },
+  {
+    "migration": "20261218145525_imza_taksitleri_sozlesme_takviminden",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "public.sign_crm_contract"
+      }
+    ]
   }
 ]

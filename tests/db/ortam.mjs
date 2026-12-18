@@ -176,6 +176,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261217190014_oturum_kapisi_rpc_depo.sql",
   /* Finans kaydı düzeltme ve silme (18.12.2026): yalnız Kurum Sahibi/Yönetici, invoker RPC'ler, denetim kaydı activity_logs'ta. Canlıya uygulanmadı. */
   "20261218113733_finans_kayit_duzeltme.sql",
+  // 18.12.2026: imzada taksitler sözleşmenin kendi takviminden (SOZ-2026-000067, teklif ₺4.800 → sözleşme ₺4.000). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261218145525_imza_taksitleri_sozlesme_takviminden.sql",
 ];
 
 /*
