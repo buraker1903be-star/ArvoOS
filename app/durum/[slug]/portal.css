@@ -18,36 +18,19 @@
   ortak değildi.
 */
 html[data-theme="dark"] .kg-kimlik.prt-kg{--kg-birincil:#2f6ae0;--kg-birincil-hover:#2559c4;--kg-birincil-yazi:#fff;--kg-birincil-ink:#9dbbf5;--kg-odak:#5b8cf0}
-/* Orijinal beyaz logo gelene kadar kurum adı: logo genişliğinde, beyaz, tek satır. */
-.prt-kg-kurum{margin:0;max-width:100%;color:var(--kg-marka-yazi);font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
 .prt-kod-girdi{font-size:16px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
 .prt-kod-girdi::placeholder{font-weight:400;letter-spacing:.12em}
 .prt-kod-ipucu{margin:0;color:var(--kg-soluk);font-size:var(--kg-fs-meta);line-height:1.5}
 .prt-kod-hata{display:flex;align-items:flex-start;gap:6px;margin:0;color:var(--kg-hata);font-size:13px;font-weight:500;line-height:1.45}
 .prt-kod-hata svg{flex:none;margin-top:2px}
+/* Sol üst marka (kurum ters logosu / adı + Powered by) 18.12.2026'dan beri app/login/giris-marka-alani.css'te: panel girişi de kullanıyor. */
 /* Giriş ekranının yasal satırı: tek güvenlik cümlesi, simgesiyle. */
 .prt-kg-guvenli{display:inline-flex;align-items:center;gap:6px}
-/* Sol üst marka (15.12.2026, portal-giris.tsx → GirisMarkaAlani). Kurumun ters logosu
-   yalnızca tavanla sınırlanır (genişlik VE yükseklik), oranı height:auto korur: yatay
-   logo genişliğe, kareye yakın logo yüksekliğe takılır. Zemin yok: ilk sürümdeki beyaz
-   levha kaldırıldı, ters logo yoksa kurum adı metin. */
-.prt-kg-marka{display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:100%}
-.prt-kg-logo{display:block;width:auto;height:auto;max-width:min(240px,100%);max-height:56px;object-fit:contain}
-.prt-kg-imza{display:flex;align-items:center;gap:6px;margin:0;color:var(--kg-marka-soluk);font-size:12px;font-weight:500;line-height:1}
-.prt-kg-imza img{display:block;width:auto;height:12px}
 /* Yükleme iskeleti (lookup-shell.tsx): girişin yerleşiminde, kg çizgi renginde. */
 .prt-kg-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .prt-kg-iskelet{display:grid;gap:12px}
 .prt-kg-iskelet span{display:block;border-radius:var(--kg-r);background:var(--kg-cizgi-ince)}
 
-@media (max-width:900px){
-  .prt-kg-kurum{font-size:18px}
-  /* Telefonda marka ince şerit: logo ve imza tek satırda yan yana, takip kodu alanı ilk ekranda kalsın. */
-  .prt-kg-marka{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}
-  .prt-kg-logo{max-width:min(160px,100%);max-height:32px}
-  .prt-kg-imza{font-size:11px}
-  .prt-kg-imza img{height:11px}
-}
 
 /* ---------- Dosya ekranı: PANELİN KÖKÜNDE (15.12.2026, ikinci tur) ----------
    Kök .panel-root.os-root.os-yanli.prt-kok (portal-giris.tsx); renk, yazı,
