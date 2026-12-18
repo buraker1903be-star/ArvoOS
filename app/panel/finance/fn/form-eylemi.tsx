@@ -23,11 +23,12 @@ import "../../components/kayit-formu.css";
   İÇİNDE bir görünümse Vazgeç çekmeceyi kapatmaz, önceki görünüme döner
   (aynı sayfa, kaydırmasız: arkadaki liste yerinde kalır).
 */
-export function FormEylemi({ children, vazgec = true, vazgecAdresi, bekleyen = "Kaydediliyor…" }: { children: React.ReactNode; vazgec?: boolean; vazgecAdresi?: string; bekleyen?: string }) {
+/* `tehlike` (18.12.2026): silme / iptal onayının gönder düğmesi kırmızı. */
+export function FormEylemi({ children, vazgec = true, vazgecAdresi, bekleyen = "Kaydediliyor…", tehlike = false }: { children: React.ReactNode; vazgec?: boolean; vazgecAdresi?: string; bekleyen?: string; tehlike?: boolean }) {
   return (
     <div className="wide panel-form-actions kayit-formu-eylem fn-form-eylemi">
       {vazgecAdresi ? <Link className={dugmeSinifi({ tur: "ikincil" })} href={vazgecAdresi} scroll={false} replace>Vazgeç</Link> : vazgec ? <VazgecDugmesi /> : null}
-      <GonderDugmesi className={dugmeSinifi({})} bekleyenEtiket={bekleyen}>{children}</GonderDugmesi>
+      <GonderDugmesi className={dugmeSinifi(tehlike ? { tur: "tehlike" } : {})} bekleyenEtiket={bekleyen}>{children}</GonderDugmesi>
     </div>
   );
 }

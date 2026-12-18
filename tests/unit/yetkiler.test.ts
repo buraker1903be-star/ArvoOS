@@ -38,6 +38,12 @@ test("ayar yapılmamış kurumda bugünkü davranış birebir korunuyor", () => 
   assert.ok(manager.has("hr.prim.gor"));
   assert.ok(!manager.has("crm.teklif.sil"));
   assert.ok(!manager.has("finance.kayit.yonet"));
+  // Finans kaydını düzeltme/silme yalnızca Kurum Sahibi ve Yönetici (RLS de öyle).
+  assert.ok(admin.has("finance.kayit.duzelt"));
+  assert.ok(!manager.has("finance.kayit.duzelt"));
+  assert.ok(!member.has("finance.kayit.duzelt"));
+  assert.ok(!acilabilirMi("manager", "finance.kayit.duzelt"));
+  assert.ok(!etkinYetkiler({ rol: "member", kisiKurallari: [{ capability_key: "finance.kayit.duzelt", allowed: true }] }).has("finance.kayit.duzelt"));
   assert.ok(!manager.has("settings.kurum.yonet"));
 
   /*

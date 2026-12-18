@@ -11,7 +11,9 @@ import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
 import { aramayaUyar, birimToplamlari, finansGrubu, finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
 import { alacakEylemleri, tahsilatKaydiEylemleri } from "@/lib/finans/satir-eylemleri";
-import { adresKur, durumTonu, gunYaz, oku, tl } from "../ortak";
+import { duzeltmeEylemleri } from "@/lib/finans/duzeltme";
+import { elleGirilenTur } from "@/lib/cari-hareket";
+import { adresKur, duzeltmeAdresi, durumTonu, gunYaz, oku, tl } from "../ortak";
 import { musteriAdresi, TAHSILATLAR, type TahsilatSekmesi } from "../adresler";
 import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, listeParametreleri, mobilTon, type FinansGrubu, type FinansToplami } from "./finans-tablosu";
 
@@ -61,6 +63,8 @@ export const tahsilatVarsayilanSirasi = (l: readonly TahsilatSatiri[]) => finans
 export async function tahsilatListesiBaglami(p: TahsilatListeParametreleri) {
   const ctx = await finansBaglami();
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
+  /* Düzenle / Sil ayrı yetki (18.12.2026): görmek ya da tahsilat girmek yetmez (lib/finans/duzeltme.ts). */
+  const duzeltir = ctx.izin("finance.kayit.duzelt");
   const sekme: TahsilatSekmesi = TAHSILAT_SEKMELERI.some((s) => s.kod === p.sekme) ? (p.sekme as TahsilatSekmesi) : "acik";
   const vade: VadeSuzgeci = p.vade && p.vade in VADE_ADI ? (p.vade as VadeSuzgeci) : "tumu";
   const donem: TahsilatDonemi = p.donem && p.donem in DONEM_ADI ? (p.donem as TahsilatDonemi) : "tumu";
@@ -102,7 +106,7 @@ export async function tahsilatListesiBaglami(p: TahsilatListeParametreleri) {
   };
   const musteriSecenekleri = v ? v.musteriler.filter((m) => m.party_type !== "supplier").sort((a, b) => a.name.localeCompare(b.name, "tr")) : [];
   return {
-    ctx, v, alacaklar, cariYonetir, sekme, vade, donem, musteri, ara, tablo, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
+    ctx, v, alacaklar, cariYonetir, duzeltir, sekme, vade, donem, musteri, ara, tablo, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
     sayilar, alacakListesi, tahsilListesi, toplam, mevcut, musteriSecenekleri, tahsilSekmesi,
   };
 }
@@ -151,10 +155,14 @@ function AlacakSatiriCizimi({ a, b, secili }: { a: AlacakSatiri; b: TahsilatList
       secili={secili}
       menu={{
         kayit: { tur: "finans", id: a.id, no: a.aciklama, musteri: a.musteriAdi, konu: ALACAK_DURUM_ADI[a.durum], detay: satirAdresi, talepId: "" },
-        eylemler: alacakEylemleri({
-          alacakAdresi, ekstreAdresi: musteriAdresi(a.partyId, "ekstre"), sozlesmeId: a.contractId, tahsilatAdresi: yeniTahsilat(b, a.partyId, a.id),
-          cariYonetir: b.cariYonetir, kalan: a.kalan, paraBirimi: a.paraBirimi,
-        }),
+        eylemler: [
+          ...alacakEylemleri({
+            alacakAdresi, ekstreAdresi: musteriAdresi(a.partyId, "ekstre"), sozlesmeId: a.contractId, tahsilatAdresi: yeniTahsilat(b, a.partyId, a.id),
+            cariYonetir: b.cariYonetir, kalan: a.kalan, paraBirimi: a.paraBirimi,
+          }),
+          /* Yalnızca ek hizmet kalemi kendi kaydı; taksit ve plansız tutar sözleşmenin ödeme planından düzeltilir ("Sözleşmeyi aç"). */
+          ...(a.tur === "ek_hizmet" ? duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(TAHSILATLAR, b.mevcut, "ek-hizmet", a.id.slice("hareket:".length)) }) : []),
+        ],
       }}
       mobil={{
         href: satirAdresi,
@@ -198,7 +206,11 @@ function TahsilatKaydiSatiri({ t, b }: { t: TahsilatSatiri; b: TahsilatListesiBa
       hucreler={hucreler}
       menu={{
         kayit: { tur: "finans", id: t.id, no: `${gunYaz(t.transaction_date)} · ${tutar}`, musteri: t.musteriAdi, konu: "Tahsilat", detay: satirAdresi, talepId: "" },
-        eylemler: tahsilatKaydiEylemleri({ ekstreAdresi: ekstre, alacakAdresi, sozlesmeId: t.contract_id }),
+        eylemler: [
+          ...tahsilatKaydiEylemleri({ ekstreAdresi: ekstre, alacakAdresi, sozlesmeId: t.contract_id }),
+          /* PayTR, taksit tahsili ve fatura tahsilatı kaynağına bağlı: menüde yok (veritabanı da reddeder). */
+          ...duzeltmeEylemleri({ duzeltir: b.duzeltir, kilitli: elleGirilenTur({ ...t, entry_type: "credit", description: t.description ?? "" }) !== "tahsilat", adres: duzeltmeAdresi(TAHSILATLAR, b.mevcut, "tahsilat", t.id) }),
+        ],
       }}
       mobil={{
         href: satirAdresi,

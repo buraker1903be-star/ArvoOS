@@ -13,6 +13,8 @@ import { MusteriArama } from "../components/musteri-arama";
 import { MUSTERILER } from "./fn/adresler";
 import { FinansTablosu } from "./fn/liste/finans-tablosu";
 import { MusteriCekmecesi } from "./fn/musteri-cekmecesi";
+import { FinansDuzeltmeCekmecesi } from "./fn/duzeltme-cekmecesi";
+import { duzeltmeIstegi } from "@/lib/finans/duzeltme";
 import { MUSTERI_LISTE_DEGISKENLERI, musteriListesiBaglami, musteriParametreleri, musteriSatirlari } from "./fn/liste/musteri-listesi";
 import { musterileriYukle } from "./fn/liste/liste-actions";
 
@@ -38,7 +40,7 @@ import { musterileriYukle } from "./fn/liste/liste-actions";
   telefonda tek kart. Eskiden kendi .fn-tablo'su vardı: bütün satırlar
   tek seferde, sütunlar sabit, toplam yalnızca TRY.
 */
-type Sorgu = { ara?: string; tip?: string; durum?: string; sirala?: string; yon?: string; musteri?: string; sekme?: string; bas?: string; bit?: string; islem?: string; adim?: string; yeni?: string; bul?: string; gorunum?: string; maliyet?: string };
+type Sorgu = { ara?: string; tip?: string; durum?: string; sirala?: string; yon?: string; musteri?: string; sekme?: string; bas?: string; bit?: string; islem?: string; adim?: string; yeni?: string; bul?: string; gorunum?: string; maliyet?: string; duzelt?: string; sil?: string };
 
 export default async function MusterilerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -102,6 +104,7 @@ export default async function MusterilerSayfasi({ searchParams }: { searchParams
         </section>
       </div>
 
+      {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
       {v && q.musteri ? <MusteriCekmecesi v={v} ozet={ozetler.find((m) => m.id === q.musteri) ?? null} q={q} mevcut={mevcut} cariYonetir={cariYonetir} ctx={ctx} /> : null}
       {v && cariYonetir && q.yeni === "musteri" ? <YeniMusteriCekmecesi bul={(q.bul ?? "").trim().slice(0, 80)} adim={q.adim} mevcut={mevcut} /> : null}
     </main>

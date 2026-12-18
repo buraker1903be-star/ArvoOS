@@ -1,0 +1,18 @@
+/* FİNANS KAYDI DÜZENLE / SİL ÇEKMECESİ (18.12.2026, fn/duzeltme-cekmecesi.tsx).
+   Fatura ekleme formunun ölçüleri: iki sütunlu alanlar, telefonda tek
+   sütun; kayıt ve bağlantılar fatura bilgi alanıyla aynı kenarlıkta. */
+.fn-dz{gap:16px}
+.fn-dz-kayit{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px);color:var(--ink);font-size:var(--os5-fs-govde,14px);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fn-dz-baglantilar{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--os5-r-kart,8px)}
+.fn-dz-baglantilar>li{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-top:1px solid var(--line);font-size:var(--os5-fs-govde,14px)}
+.fn-dz-baglantilar>li:first-child{border-top:0}
+.fn-dz-baglantilar>li>a,.fn-dz-baglantilar>li>b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.fn-dz-baglantilar>li>span{color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+.fn-dz-form{display:flex;flex-direction:column;gap:14px}
+.fn-dz-alanlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 16px}
+.fn-dz-alanlar>*{min-width:0}
+.fn-dz-alanlar select{width:100%;min-width:0;max-width:100%}
+.fn-dz-genis{grid-column:1/-1;min-width:0}
+@media (max-width:640px){
+  .fn-dz-alanlar{grid-template-columns:minmax(0,1fr)}
+}

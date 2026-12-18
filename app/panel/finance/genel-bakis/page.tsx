@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { duzeltmeEylemleri } from "@/lib/finans/duzeltme";
+import { elleGirilenTur } from "@/lib/cari-hareket";
 import { DurumEtiketi } from "../../components/ui";
 import type { Sutun } from "@/lib/tablo-tercihleri";
 import type { BirimToplami } from "@/lib/finans/liste-motoru";
@@ -9,7 +11,7 @@ import { alacakVarsayilanSirasi, tahsilatVarsayilanSirasi } from "../fn/liste/ta
 import { acikAlacaklar, alacaklariKur, bekleyenAlacaklar, finansBaglami, finansVerisi, gecikenAlacaklar, kalanBirimleri, tahsilatDonemde, tahsilatlariKur, tahsilatBirimleri, vadeUyar } from "@/lib/finans/veri";
 import { ALACAK_DURUM_ADI } from "@/lib/finans/alacak";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
-import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, durumTonu, gunKisa, oku, tl, type KartKarsiligi, type Okuma } from "../fn/ortak";
+import { FnBaslik, FnKartHatasi, FnSayi, FnTumu, adresKur, duzeltmeAdresi, durumTonu, gunKisa, oku, tl, type KartKarsiligi, type Okuma } from "../fn/ortak";
 import { bultenGunu, gunlukKarsilikEslesme, karsilikHesapla } from "@/lib/finans/tcmb-kur";
 import { guncelBulten, gunlerinBultenleri } from "@/lib/finans/tcmb-kur-oku";
 import { TAHSILATLAR, alacakKaynagi, musteriAdresi, tahsilatAdresi } from "../fn/adresler";
@@ -119,7 +121,7 @@ export default async function FinansGenelBakis() {
           <div className="fn-kart-bas"><h2 id="fn-gb-tahsilat">Son tahsilatlar</h2><FnTumu href={tahsilatAdresi({ sekme: "tahsil-edildi" })} /></div>
           {!v ? <FnKartHatasi ad="Son tahsilatlar" /> : tahsilatlar.length === 0 ? <p className="fn-bos">Henüz tahsilat kaydı yok.</p> : (
             <OzetTablosu etiket="Son tahsilatlar" sutunlar={TAHSILAT_SUTUNLARI}>
-              {sonTahsilatlar.slice(0, 6).map((t) => <TahsilatSatiriOzeti key={t.id} t={t} />)}
+              {sonTahsilatlar.slice(0, 6).map((t) => <TahsilatSatiriOzeti key={t.id} t={t} duzeltir={ctx.izin("finance.kayit.duzelt")} />)}
             </OzetTablosu>
           )}
         </section>
@@ -206,7 +208,12 @@ function AlacakListesi({ etiket, satirlar, cariYonetir }: { etiket: string; sati
   );
 }
 
-function TahsilatSatiriOzeti({ t }: { t: Tahsilat }) {
+/*
+  Genel Bakış özet tablosu: kayıt burada düzeltilmez, kaynağında (18.12.2026).
+  Düzenle / Sil, Tahsilatlar → Tahsil edilen listesinin çekmecesini açar;
+  yetki ve kilit kuralı orada (finance.kayit.duzelt, elle girilmiş tahsilat).
+*/
+function TahsilatSatiriOzeti({ t, duzeltir }: { t: Tahsilat; duzeltir: boolean }) {
   const ekstre = musteriAdresi(t.party_id, "ekstre");
   const alacak = t.contract_id ? tahsilatAdresi({ sekme: "tahsil-edildi", alacak: t.contract_id }) : null;
   const tutar = tl(t.amount, t.currency);
@@ -230,7 +237,13 @@ function TahsilatSatiriOzeti({ t }: { t: Tahsilat }) {
       }}
       menu={{
         kayit: { tur: "finans", id: t.id, no: `${gunKisa(t.transaction_date)} · ${tutar}`, musteri: t.musteriAdi, konu: "Tahsilat", detay: ekstre, talepId: "" },
-        eylemler: tahsilatKaydiEylemleri({ ekstreAdresi: ekstre, alacakAdresi: alacak, sozlesmeId: t.contract_id }),
+        eylemler: [
+          ...tahsilatKaydiEylemleri({ ekstreAdresi: ekstre, alacakAdresi: alacak, sozlesmeId: t.contract_id }),
+          ...duzeltmeEylemleri({
+            duzeltir, kilitli: elleGirilenTur({ ...t, entry_type: "credit", description: t.description ?? "" }) !== "tahsilat",
+            adres: duzeltmeAdresi(TAHSILATLAR, { sekme: "tahsil-edildi" }, "tahsilat", t.id),
+          }),
+        ],
       }}
       mobil={{
         href: ekstre,

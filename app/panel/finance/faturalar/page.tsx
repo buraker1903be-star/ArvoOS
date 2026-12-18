@@ -1,6 +1,8 @@
 import { Yonlendir } from "../fn/yonlendir";
 import { DugmeBaglanti } from "../../components/ui";
 import { FaturaCekmecesi, YeniFaturaCekmecesi } from "../fn/fatura-cekmecesi";
+import { FinansDuzeltmeCekmecesi } from "../fn/duzeltme-cekmecesi";
+import { duzeltmeIstegi } from "@/lib/finans/duzeltme";
 import { ListeSuzgeci } from "../../crm/liste-suzgeci";
 import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { FnKartHatasi, adresKur } from "../fn/ortak";
@@ -34,7 +36,7 @@ import { faturalariYukle } from "../fn/liste/liste-actions";
   ?yon=alis'e tamamlanır: yoksa çekmece doğru faturayı açar ama arkadaki
   liste ve menü satış tarafında kalırdı.
 */
-type Sorgu = { yon?: string; ara?: string; sirala?: string; sira_yon?: string; fatura?: string; yeni?: string };
+type Sorgu = { yon?: string; ara?: string; sirala?: string; sira_yon?: string; fatura?: string; yeni?: string; duzelt?: string; sil?: string };
 
 export default async function FaturalarSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -96,6 +98,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
         </section>
       </div>
 
+      {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
       {v && q.fatura ? <FaturaCekmecesi secili={secili} ad={ad} kaynak={kaynak} /> : null}
       {v && kayitYonetir && q.yeni === "fatura" ? <YeniFaturaCekmecesi v={v} yon={yon} ad={ad} /> : null}
     </main>

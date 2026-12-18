@@ -12,7 +12,7 @@ import { birimToplamlari } from "@/lib/finans/liste-motoru";
 import { bakiyeYonu, cariHareketleri, ekstreKur } from "@/lib/finans/ekstre";
 import { formatHistoryDate } from "../../crm/customer-history-query";
 import { MusteriBilgiFormu, musteriIletisimiOku, type Cari, type MusteriIletisimi } from "../../musteri/musteri-iletisim";
-import { FnKartHatasi, adresKur, gunYaz, oku, tl } from "./ortak";
+import { FnKartHatasi, adresKur, duzeltmeAdresi, gunYaz, oku, tl } from "./ortak";
 import { CekmeceAdresi } from "./istemci";
 import { musteriArsiv } from "./actions";
 import { MUSTERILER, tahsilatAdresi } from "./adresler";
@@ -79,7 +79,7 @@ export async function MusteriCekmecesi({ v, ozet, q, mevcut, cariYonetir, ctx }:
               { kimlik: "kayitlar", etiket: "Bağlı kayıtlar", href: sekmeAdresi("kayitlar"), secili: sekme === "kayitlar" },
             ]} />
           )}
-          {sekme === "ekstre" ? <EkstreBolumu v={v} ozet={ozet} q={q} temel={temel} />
+          {sekme === "ekstre" ? <EkstreBolumu v={v} ozet={ozet} q={q} temel={temel} duzeltir={ctx.izin("finance.kayit.duzelt")} />
             : !iletisim || iletisim.hata ? <FnKartHatasi ad="Müşteri bilgileri" />
               : sekme === "kayitlar" ? <BagliKayitlar v={v} ozet={ozet} ctx={ctx} iletisim={iletisim.veri} />
                 : islem === "duzenle" ? <DuzenleBolumu cari={cari} iletisim={iletisim.veri} />
@@ -205,7 +205,7 @@ function MesajlarBolumu({ iletisim }: { iletisim: MusteriIletisimi }) {
   );
 }
 
-function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: CekmeceSorgusu; temel: Record<string, string | undefined> }) {
+function EkstreBolumu({ v, ozet, q, temel, duzeltir }: { v: FinansVerisi; ozet: Ozet; q: CekmeceSorgusu; temel: Record<string, string | undefined>; duzeltir: boolean }) {
   const GUN = /^\d{4}-\d{2}-\d{2}$/;
   const bit = q.bit && GUN.test(q.bit) ? q.bit : v.bugun;
   const bas = q.bas && GUN.test(q.bas) && q.bas <= bit ? q.bas : `${bit.slice(0, 4)}-01-01`;
@@ -220,8 +220,11 @@ function EkstreBolumu({ v, ozet, q, temel }: { v: FinansVerisi; ozet: Ozet; q: C
      görünmüyordu. Döviz kalanı Tahsilatlar listesinin toplamıyla aynı
      işlevden (birimToplamlari). */
   const dovizAcik = birimToplamlari(alacaklariKur(v).filter((a) => a.partyId === ozet.id && a.paraBirimi !== "TRY" && a.kalan > 0), (a) => a.paraBirimi, (a) => a.kalan);
+  /* Ekstre özet tablo: düzeltme kaynak kayıtta (18.12.2026). Müşteri iadesinin
+     kendi listesi yok; düzeltme yetkisi olana iade satırı Düzenle çekmecesini açar. */
   const kaynakAdresi = (h: (typeof e.satirlar)[number]) =>
-    h.kaynak.contractId ? tahsilatAdresi({ sekme: "acik", alacak: h.kaynak.contractId }) : null;
+    h.kaynak.contractId ? tahsilatAdresi({ sekme: "acik", alacak: h.kaynak.contractId })
+      : duzeltir && h.kaynak.tur === "iade" ? duzeltmeAdresi(MUSTERILER, {}, "iade", h.kaynak.id)("duzelt") : null;
   return (
     <section className="fn-bolum" aria-label="Cari ekstre">
       {/* Başlangıç, bitiş ve Uygula masaüstünde tek satır (fn-mc-aralik); telefonda alt alta. */}

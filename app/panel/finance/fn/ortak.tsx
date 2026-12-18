@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { duzeltmeDegeri, type DuzeltmeIslemi, type DuzeltmeTuru } from "@/lib/finans/duzeltme";
 import type { ReactNode } from "react";
 import { randomUUID } from "node:crypto";
 import { paraYaz } from "@/lib/para";
@@ -154,6 +155,14 @@ export function Simge({ ad, boyut = 20 }: { ad: SimgeAdi; boyut?: number }) {
 }
 
 /** Adres yardımcısı: mevcut değişkenleri koruyarak birini değiştirir/siler. */
+/*
+  Finans kaydı Düzenle / Sil çekmecesinin adresi (18.12.2026,
+  fn/duzeltme-cekmecesi.tsx): aynı liste, süzgeçler korunur; ötekini
+  düşürür (iki çekmece aynı anda açılmasın).
+*/
+export const duzeltmeAdresi = (yol: string, mevcut: Record<string, string | undefined>, tur: DuzeltmeTuru, id: string) => (islem: DuzeltmeIslemi) =>
+  adresKur(yol, mevcut, islem === "duzelt" ? { duzelt: duzeltmeDegeri(tur, id), sil: null } : { sil: duzeltmeDegeri(tur, id), duzelt: null });
+
 export function adresKur(yol: string, mevcut: Record<string, string | undefined>, degisen: Record<string, string | null | undefined>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...mevcut, ...degisen })) if (v) q.set(k, v);

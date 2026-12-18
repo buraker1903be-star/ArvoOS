@@ -24,8 +24,12 @@ import { normalizePhone } from "@/lib/whatsapp-send";
 import { belgeGonderimYolu } from "@/lib/belge-gonderim-yolu";
 import { arvoKurumuMu } from "@/lib/arvo-kurumu";
 import { getWhatsappStatus } from "@/lib/whatsapp-status";
-import { degisiklikDenetle, elleGirilenTur, type ElleHareketTuru } from "@/lib/cari-hareket";
+import { elleGirilenTur } from "@/lib/cari-hareket";
+import { gerekceDenetle } from "@/lib/finans/duzeltme";
+import { kimlikMi } from "@/lib/kimlik";
+import { baglam as duzeltmeBaglami, finansKaydiniDuzelt, finansKaydiniSil } from "../finance/fn/duzeltme-sunucu";
 import { gecerliGun } from "@/lib/taksit-vadesi";
+import { cariOzetiOku } from "@/lib/finans/cari-ozet";
 
 async function accountsContext() {
   const context = await getPanelContext();
@@ -42,55 +46,9 @@ async function accountsContext() {
 
 async function getPartyLedger(partyId: string) {
   const context = await accountsContext();
-  const [{ data: party, error }, { data: contracts, error: contractError }] =
-    await Promise.all([
-      context.supabase
-        .from("account_parties")
-        .select("id,account_entries(entry_type,amount,source_type,description)")
-        .eq("id", partyId)
-        .eq("organization_id", context.membership.organization_id)
-        .eq("is_active", true)
-        .maybeSingle(),
-      context.supabase
-        .from("crm_contracts")
-        .select("amount")
-        .eq("party_id", partyId)
-        .eq("organization_id", context.membership.organization_id)
-        .in("status", ["signed", "completed"]),
-    ]);
-  if (error || !party) throw new Error("Seçilen müşteri carisi bulunamadı.");
-  if (contractError) throw new Error("Sözleşme bakiyesi okunamadı.");
-  const entries = party.account_entries ?? [];
-  const ledgerDebit = entries
-    .filter(
-      (entry) =>
-        entry.entry_type === "debit" && entry.source_type !== "adjustment",
-    )
-    .reduce((sum, entry) => sum + Number(entry.amount), 0);
-  const contractDebt = (contracts ?? []).reduce(
-    (sum, contract) => sum + Number(contract.amount),
-    0,
-  );
-  const additionalServices = entries
-    .filter(
-      (entry) =>
-        entry.entry_type === "debit" &&
-        entry.source_type === "manual" &&
-        entry.description?.startsWith("Ek hizmet ·"),
-    )
-    .reduce((sum, entry) => sum + Number(entry.amount), 0);
-  const debit = contractDebt ? contractDebt + additionalServices : ledgerDebit;
-  const recordedCredit = entries
-    .filter((entry) => entry.entry_type === "credit")
-    .reduce((sum, entry) => sum + Number(entry.amount), 0);
-  const refunds = entries
-    .filter(
-      (entry) =>
-        entry.entry_type === "debit" && entry.source_type === "adjustment",
-    )
-    .reduce((sum, entry) => sum + Number(entry.amount), 0);
-  const credit = Math.min(recordedCredit, debit + refunds);
-  return { ...context, debit, credit, refunds, recordedCredit };
+  // Ölçü tek yerde (lib/finans/cari-ozet.ts): Finans listelerinin Düzenle/Sil'i de aynısını kullanıyor.
+  const ozet = await cariOzetiOku(context.supabase, context.membership.organization_id, partyId);
+  return { ...context, ...ozet };
 }
 
 /*
@@ -290,64 +248,46 @@ export async function createEntry(formData: FormData) {
   çağrılmıyordu, her hareketi (sözleşme borcu dahil) değiştirebiliyor,
   türünü de çevirebiliyor ve "1.500"ü 1,5 TL okuyordu.
 */
-const HAREKET_HATALARI: Record<string, string> = {
-  kilitli_cari_hareket: "Bu hareket bir sözleşmeye ya da PayTR ödemesine bağlı; değiştirilemez.",
-  cari_hareket_turu_degismez: "Hareketin türü değiştirilemez.",
-  ek_hizmet_taksitlerde: "Bu ek hizmet sözleşme taksitlerine dağıtılmış; tutarını değiştirmek ya da silmek için önce ayrıntısından taksitlerden çıkarın.",
-};
-// Açıklamanın önüne işlemin kendisinin koyduğu ek; formda gösterilmez, geri eklenir.
-const ACIKLAMA_EKI: Record<ElleHareketTuru, string> = { tahsilat: "", iade: "Müşteri iadesi · ", "ek-hizmet": "Ek hizmet · " };
 
+/*
+  18.12.2026 (finans düzeltme/silme yetkisi): cari penceresinin Düzelt / Sil
+  ve Cariyi sil işlemleri Finans listelerinin Düzenle / Sil'iyle AYNI yoldan
+  geçer (app/panel/finance/fn/duzeltme-sunucu.ts → public.finans_kayit_*):
+  finance.kayit.duzelt (yalnızca Kurum Sahibi ve Yönetici), zorunlu
+  gerekçe, denetim kaydı. Eskiden finance.cari.yonet yetmiyordu ama
+  gerekçe ve denetim kaydı yoktu; cari silme bütün hareketleri CASCADE ile
+  götürüyordu (artık hareketi, sözleşmesi, planı, faturası ya da banka
+  eşleşmesi olan cari silinmez, arşivlenir).
+*/
 async function elleHareketiOku(formData: FormData) {
   const entryId = String(formData.get("entry_id") ?? "").trim();
   if (!entryId) throw new Error("Hareket seçilmedi.");
   const { supabase, membership } = await accountsContext();
-  const { data: hareket } = await supabase
+  const { data: hareket, error } = await supabase
     .from("account_entries")
     .select("id,party_id,entry_type,source_type,reference_no,description,amount")
     .eq("id", entryId)
     .eq("organization_id", membership.organization_id)
     .maybeSingle();
+  if (error) throw new Error("Hareket okunamadı: " + error.message);
   if (!hareket?.party_id) throw new Error("Hareket bulunamadı veya erişiminiz yok.");
-  const { count: olay } = await supabase
-    .from("payment_provider_events")
-    .select("id", { count: "exact", head: true })
-    .eq("account_entry_id", entryId);
-  const tur = elleGirilenTur(hareket as Parameters<typeof elleGirilenTur>[0], Boolean(olay));
+  const tur = elleGirilenTur(hareket as Parameters<typeof elleGirilenTur>[0]);
   if (!tur) throw new Error("Yalnızca elle girilen tahsilat, iade ve ek hizmet değiştirilebilir.");
-  const defter = await getPartyLedger(hareket.party_id);
-  const ozet = { borc: defter.debit, tahsilat: defter.recordedCredit, iade: defter.refunds };
-  return { supabase, membership, hareket, tur, ozet };
-}
-
-function hareketHatasi(mesaj: string, onEk: string) {
-  const bilinen = Object.entries(HAREKET_HATALARI).find(([kod]) => mesaj.includes(kod));
-  return new Error(bilinen ? bilinen[1] : onEk + mesaj);
+  const gerekce = gerekceDenetle(formData.get("gerekce"));
+  if (gerekce.hata) throw new Error(gerekce.hata);
+  return { hareket, tur, gerekce: gerekce.gerekce };
 }
 
 async function hareketiDuzelt__impl(formData: FormData) {
-  const { supabase, membership, hareket, tur, ozet } = await elleHareketiOku(formData);
-  const tutar = Math.round(parseTurkishAmount(String(formData.get("amount") ?? "")) * 100);
+  const { hareket, tur, gerekce } = await elleHareketiOku(formData);
+  const c = await duzeltmeBaglami(tur, "duzelt");
+  const tutar = kurusOku(formData.get("amount"));
   const tarih = String(formData.get("transaction_date") ?? "").trim();
   const metin = String(formData.get("description") ?? "").trim();
-  const referans = String(formData.get("reference_no") ?? "").trim();
   if (!gecerliGun(tarih)) throw new Error("Geçerli bir işlem tarihi seçin.");
   if (metin.length < 2 || metin.length > 480) throw new Error("Açıklama 2–480 karakter olmalı.");
-  const hata = degisiklikDenetle(tur, Number(hareket.amount), tutar, ozet);
-  if (hata) throw new Error(hata);
-
-  const { error } = await supabase
-    .from("account_entries")
-    .update({
-      amount: tutar,
-      transaction_date: tarih,
-      description: ACIKLAMA_EKI[tur] + metin,
-      // Boş bırakılırsa eski referans (iç anahtar dahil) korunur.
-      reference_no: referans || hareket.reference_no,
-    })
-    .eq("id", hareket.id)
-    .eq("organization_id", membership.organization_id);
-  if (error) throw hareketHatasi(error.message, "Hareket düzeltilemedi: ");
+  // Cari tutarlılığı (degisiklikDenetle) ve sağlayıcı kilidi ortak yolda.
+  await finansKaydiniDuzelt(c, tur, hareket.id, { tutar, tarih, aciklama: metin }, gerekce);
   revalidateLedger();
 }
 
@@ -356,17 +296,9 @@ export async function hareketiDuzelt(formData: FormData) {
 }
 
 async function hareketiSil__impl(formData: FormData) {
-  const { supabase, membership, hareket, tur, ozet } = await elleHareketiOku(formData);
-  const hata = degisiklikDenetle(tur, Number(hareket.amount), null, ozet);
-  if (hata) throw new Error(hata);
-  const { error, count } = await supabase
-    .from("account_entries")
-    .delete({ count: "exact" })
-    .eq("id", hareket.id)
-    .eq("organization_id", membership.organization_id);
-  if (error) throw hareketHatasi(error.message, "Hareket silinemedi: ");
-  // RLS satırı sessizce elerse "sildim ama silinmedi" kalmasın.
-  if (!count) throw new Error("Hareket silinemedi; bu işlem için yetkiniz olmayabilir.");
+  const { hareket, tur, gerekce } = await elleHareketiOku(formData);
+  const c = await duzeltmeBaglami(tur, "sil");
+  await finansKaydiniSil(c, tur, hareket.id, gerekce);
   revalidateLedger();
 }
 
@@ -375,72 +307,24 @@ export async function hareketiSil(formData: FormData) {
 }
 
 /*
-  CARİ SİLME — ÖNCE BAĞLI MALİ KAYITLARA BAKILIR.
-
-  account_entries carinin peşinden CASCADE ile siliniyor; yani silme
-  işlemi hareket dökümünü de götürür. Bu yüzden sözleşmesi, ödeme planı
-  ya da eşleşmiş banka hareketi olan cari SİLİNMEZ: bunlar ya yabancı
-  anahtarla silmeyi zaten engeller (payment_plans, bank_transactions) ya
-  da sessizce öksüz kalır (crm_contracts.party_id'de FK yok, satır
-  kalır ama kimi gösterdiği kaybolur). Kullanıcıya "silinemedi" demek
-  yerine NEDEN silinemediğini söylüyoruz.
+  CARİ SİLME — ÖNCE BAĞLI MALİ KAYITLARA BAKILIR (engel veritabanında,
+  public.finans_kayit_etkisi). account_entries carinin peşinden CASCADE ile
+  siliniyor; bu yüzden hareketi, sözleşmesi, ödeme planı, faturası ya da
+  eşleşmiş banka hareketi olan cari SİLİNMEZ ve kullanıcıya NEDEN
+  silinemediği söylenir.
 */
 export async function deleteParty(formData: FormData) {
   return runPanelAction(() => deleteParty__impl(formData), "Cari silindi");
 }
 
 async function deleteParty__impl(formData: FormData) {
-  const { supabase, membership } = await accountsContext();
+  await accountsContext();
   const partyId = String(formData.get("party_id") ?? "").trim();
-  if (!partyId) throw new Error("Cari seçilmedi.");
-
-  const organizationId = membership.organization_id;
-  const { data: party, error: partyError } = await supabase
-    .from("account_parties")
-    .select("id,name")
-    .eq("id", partyId)
-    .eq("organization_id", organizationId)
-    .maybeSingle();
-  if (partyError) throw new Error("Cari okunamadı: " + partyError.message);
-  if (!party) throw new Error("Cari bulunamadı.");
-
-  const [contracts, plans, bank] = await Promise.all([
-    supabase
-      .from("crm_contracts")
-      .select("contract_no")
-      .eq("party_id", partyId)
-      .eq("organization_id", organizationId)
-      .limit(3),
-    supabase
-      .from("payment_plans")
-      .select("id")
-      .eq("party_id", partyId)
-      .eq("organization_id", organizationId)
-      .limit(1),
-    supabase
-      .from("bank_transactions")
-      .select("id")
-      .eq("matched_party_id", partyId)
-      .eq("organization_id", organizationId)
-      .limit(1),
-  ]);
-
-  const engeller: string[] = [];
-  if (contracts.data?.length)
-    engeller.push(`sözleşmesi var (${contracts.data.map((c) => c.contract_no).join(", ")})`);
-  if (plans.data?.length) engeller.push("ödeme planı var");
-  if (bank.data?.length) engeller.push("eşleşmiş banka hareketi var");
-  if (engeller.length)
-    throw new Error(
-      `${party.name} silinemez: ${engeller.join(", ")}. Mali geçmişi olan cari silinmez; bakiyesi kapandığında arşive düşer.`,
-    );
-
-  const { error } = await supabase
-    .from("account_parties")
-    .delete()
-    .eq("id", partyId)
-    .eq("organization_id", organizationId);
-  if (error) throw new Error("Cari silinemedi: " + error.message);
+  if (!kimlikMi(partyId)) throw new Error("Cari seçilmedi.");
+  const gerekce = gerekceDenetle(formData.get("gerekce"));
+  if (gerekce.hata) throw new Error(gerekce.hata);
+  const c = await duzeltmeBaglami("musteri", "sil");
+  await finansKaydiniSil(c, "musteri", partyId, gerekce.gerekce);
   revalidateLedger();
   revalidatePath("/panel/accounts");
 }

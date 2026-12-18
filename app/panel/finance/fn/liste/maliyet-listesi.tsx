@@ -3,15 +3,17 @@ import { DurumEtiketi } from "../../../components/ui";
 import { tabloTercihiOku } from "../../../crm/tablo/tablo-tercih-sunucu";
 import { gorunurSutunlar, kullaniciKatalogu, siralamaCoz } from "@/lib/tablo-tercihleri";
 import { finansBaglami } from "@/lib/finans/veri";
-import { MALIYET_DURUM_ADI, maliyetVerisi, type MaliyetSatiri, type OdemeSatiri } from "@/lib/finans/maliyet-verisi";
+import { MALIYET_DURUM_ADI, OZET_KATEGORISI, maliyetVerisi, type MaliyetSatiri, type OdemeSatiri } from "@/lib/finans/maliyet-verisi";
 import { odemeYontemiAdi } from "@/lib/finans/odeme-yontemi";
 import { aramayaUyar, birimToplamlari, finansGrubu, finansSirala, type SiraAnahtarlari } from "@/lib/finans/liste-motoru";
 import { maliyetEylemleri } from "@/lib/finans/satir-eylemleri";
 import { giderKarsiliklari } from "@/lib/finans/gider-karsiligi";
 import { karsilikToplami, kategoriSecenekleri, kategoriyeUyar, kurNotu, type KarsilikToplami, type SatirKarsiligi } from "@/lib/finans/kur-karsilik";
-import { adresKur, gunYaz, oku, tl } from "../ortak";
+import { adresKur, duzeltmeAdresi, gunYaz, oku, tl } from "../ortak";
 import { maliyetTonu } from "../maliyet-cekmecesi";
 import { MALIYETLER, ODEMELER } from "../adresler";
+import { duzeltmeEylemleri } from "@/lib/finans/duzeltme";
+import type { KayitEylemi } from "@/lib/crm-kayit-eylemleri";
 import { FinansSatiri, MetinHucresi, TutarHucresi, durumEtiketTonu, listeParametreleri, mobilTon, type FinansGrubu, type FinansToplami } from "./finans-tablosu";
 
 /*
@@ -55,6 +57,7 @@ export async function maliyetListesiBaglami(p: MaliyetListeParametreleri) {
   const ctx = await finansBaglami();
   const yetkili = maliyetYetkisi(ctx);
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
+  const duzeltir = ctx.izin("finance.kayit.duzelt");
   const kapsam = p.kapsam === "is" || p.kapsam === "genel" ? p.kapsam : "";
   const ara = p.ara ?? "";
   const katalog = kullaniciKatalogu("finans_maliyetler", null, ctx.izin);
@@ -92,16 +95,36 @@ export async function maliyetListesiBaglami(p: MaliyetListeParametreleri) {
   };
   const mevcut: Record<string, string | undefined> = { kapsam: kapsam || undefined, kategori: kategori || undefined, ara: ara || undefined, sirala: siralama?.anahtar, yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
   return {
-    ctx, v, yetkili, cariYonetir, kapsam, kategori, kategoriler, kurHatasi: kur.hata, kurYedek: kur.yedek, karsilikToplam, ara, katalog, siralama, tercih: tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }, gorunen: gorunurSutunlar(katalog, tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }),
+    ctx, v, yetkili, cariYonetir, duzeltir, kapsam, kategori, kategoriler, kurHatasi: kur.hata, kurYedek: kur.yedek, karsilikToplam, ara, katalog, siralama, tercih: tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }, gorunen: gorunurSutunlar(katalog, tercih ?? { gizli: [], acik: [], sira: [], genislik: {} }),
     sayilar: { tumu: tumu.length, is: tumu.filter((s) => s.kapsam === "is").length, genel: tumu.filter((s) => s.kapsam === "genel").length },
     liste, toplam, mevcut,
   };
 }
 export type MaliyetListesiBaglami = Awaited<ReturnType<typeof maliyetListesiBaglami>>;
 
+/*
+  Düzenle / Sil (Genel gider'de "İptal et") — 18.12.2026, finance.kayit.duzelt.
+  İş maliyeti contract_cost_items, genel gider finance_transactions; sözleşmenin
+  eski "Hizmet maliyeti" özet satırı kalemlerden türetildiği için kilitli.
+*/
+function maliyetDuzeltme(duzeltir: boolean, s: MaliyetSatiri, yol: string, mevcut: Record<string, string | undefined>): KayitEylemi[] {
+  const gider = s.kaynak.startsWith("gider:");
+  /*
+    Kimlik `kaynak`tan ("kalem:<id>" | "gider:<id>") çözülür, `s.id`'den
+    değil: liste motoru sıralamadan önce `id`'yi satır anahtarıyla eziyor
+    (finansSirala). Eskiden adres "maliyet:kalem:<id>" oluyor ve çekmece
+    "Kayıt bulunamadı" ile hiç açılmıyordu (18.12.2026 kabulünde ölçüldü).
+  */
+  const kimlik = s.kaynak.slice(s.kaynak.indexOf(":") + 1);
+  return duzeltmeEylemleri({
+    duzeltir, kilitli: gider && s.kategori === OZET_KATEGORISI, silEtiketi: gider ? "İptal et" : undefined,
+    adres: duzeltmeAdresi(yol, mevcut, gider ? "gider" : "maliyet", kimlik),
+  });
+}
+
 export function maliyetSatirlari(b: MaliyetListesiBaglami, baslangic: number, secili?: string | null): FinansGrubu {
   const grup = finansGrubu(b.liste, baslangic);
-  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={(k) => adresKur(MALIYETLER, b.mevcut, { maliyet: k })} secili={secili === s.kaynak} tablo="maliyet" />]), devam: grup.devam };
+  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={(k) => adresKur(MALIYETLER, b.mevcut, { maliyet: k })} secili={secili === s.kaynak} tablo="maliyet" ek={maliyetDuzeltme(b.duzeltir, s, MALIYETLER, b.mevcut)} />]), devam: grup.devam };
 }
 
 /* ── Ödemeler ───────────────────────────────────────────────────── */
@@ -116,6 +139,7 @@ export async function odemeListesiBaglami(p: OdemeListeParametreleri) {
   const ctx = await finansBaglami();
   const yetkili = maliyetYetkisi(ctx);
   const cariYonetir = (ctx.isPlatformOwner || ctx.izin("finance.cari.yonet")) && ctx.modules.some((m) => m.code === "accounts");
+  const duzeltir = ctx.izin("finance.kayit.duzelt");
   const sekme: OdemeSekmesi = ODEME_SEKMELERI.find((s) => s.kod === p.sekme)?.kod ?? "planlanan";
   const ara = p.ara ?? "";
   const odenenSekmesi = sekme === "odendi";
@@ -145,7 +169,7 @@ export async function odemeListesiBaglami(p: OdemeListeParametreleri) {
     };
   const mevcut: Record<string, string | undefined> = { sekme: sekme === "planlanan" ? undefined : sekme, ara: ara || undefined, sirala: siralama?.anahtar, yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
   return {
-    ctx, v, yetkili, cariYonetir, sekme, ara, tablo, katalog, siralama, tercih: tercih ?? bos, gorunen: gorunurSutunlar(katalog, tercih ?? bos),
+    ctx, v, yetkili, cariYonetir, duzeltir, sekme, ara, tablo, katalog, siralama, tercih: tercih ?? bos, gorunen: gorunurSutunlar(katalog, tercih ?? bos),
     sayilar: { planlanan: planlanan.length, "vadesi-gecen": geciken.length, odendi: odenen.length } as Record<OdemeSekmesi, number>,
     acikListe, odenenListe, odenenSekmesi, toplam, mevcut,
   };
@@ -156,10 +180,10 @@ export function odemeSatirlari(b: OdemeListesiBaglami, baslangic: number, secili
   const adres = (k: string) => adresKur(ODEMELER, b.mevcut, { maliyet: k });
   if (b.odenenSekmesi) {
     const grup = finansGrubu(b.odenenListe, baslangic);
-    return { satirlar: grup.satirlar.map((o) => [o.id, <OdemeKaydiSatiri key={o.id} o={o} gorunen={b.gorunen} adres={adres} secili={Boolean(secili && o.maliyet?.kaynak === secili)} />]), devam: grup.devam };
+    return { satirlar: grup.satirlar.map((o) => [o.id, <OdemeKaydiSatiri key={o.id} o={o} gorunen={b.gorunen} adres={adres} secili={Boolean(secili && o.maliyet?.kaynak === secili)} ek={duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(ODEMELER, b.mevcut, "odeme", o.id) })} />]), devam: grup.devam };
   }
   const grup = finansGrubu(b.acikListe, baslangic);
-  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={adres} secili={secili === s.kaynak} tablo="odeme" />]), devam: grup.devam };
+  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={adres} secili={secili === s.kaynak} tablo="odeme" ek={maliyetDuzeltme(b.duzeltir, s, ODEMELER, b.mevcut)} />]), devam: grup.devam };
 }
 
 /* ── Satırlar ───────────────────────────────────────────────────── */
@@ -186,7 +210,7 @@ function KarsilikHucresi({ k, birim, etiket }: { k: SatirKarsiligi | undefined; 
   return <TutarHucresi etiket={etiket} alt={k?.durum === "tahmini" ? "Tahmini karşılık" : null}>{tl(deger, birim)}</TutarHucresi>;
 }
 
-function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: KarsilikliSatir; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; tablo: "maliyet" | "odeme" }) {
+function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo, ek }: { s: KarsilikliSatir; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; tablo: "maliyet" | "odeme"; ek: KayitEylemi[] }) {
   const cekmece = adres(s.kaynak);
   const ton = maliyetTonu(s.durum);
   const baglanti = (
@@ -220,7 +244,7 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: Karsilik
       secili={secili}
       menu={{
         kayit: { tur: "finans", id: s.kaynak, no: s.aciklama, musteri: s.tedarikci ?? s.musteriAdi ?? "Maliyet", konu: MALIYET_DURUM_ADI[s.durum], detay: cekmece, talepId: "" },
-        eylemler: maliyetEylemleri({ cekmece, kalan: s.kalan, isId: s.sozlesme?.workflow_id ?? null, sozlesmeId: s.sozlesme?.id ?? null }),
+        eylemler: [...maliyetEylemleri({ cekmece, kalan: s.kalan, isId: s.sozlesme?.workflow_id ?? null, sozlesmeId: s.sozlesme?.id ?? null }), ...ek],
       }}
       mobil={{
         href: cekmece,
@@ -238,7 +262,7 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo }: { s: Karsilik
   );
 }
 
-function OdemeKaydiSatiri({ o, gorunen, adres, secili }: { o: OdemeKaydi; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean }) {
+function OdemeKaydiSatiri({ o, gorunen, adres, secili, ek }: { o: OdemeKaydi; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; ek: KayitEylemi[] }) {
   const cekmece = o.maliyet ? adres(o.maliyet.kaynak) : null;
   const birim = o.maliyet?.paraBirimi ?? "TRY";
   const ad = o.maliyet?.aciklama ?? "Maliyet";
@@ -263,7 +287,7 @@ function OdemeKaydiSatiri({ o, gorunen, adres, secili }: { o: OdemeKaydi; gorune
       secili={secili}
       menu={{
         kayit: { tur: "finans", id: o.id, no: ad, musteri: o.maliyet?.tedarikci ?? "Ödeme", konu: "Tedarikçi ödemesi", detay: cekmece ?? ODEMELER, talepId: "" },
-        eylemler: o.maliyet ? maliyetEylemleri({ cekmece: cekmece!, kalan: o.maliyet.kalan, isId: o.maliyet.sozlesme?.workflow_id ?? null, sozlesmeId: o.maliyet.sozlesme?.id ?? null }) : [],
+        eylemler: [...(o.maliyet ? maliyetEylemleri({ cekmece: cekmece!, kalan: o.maliyet.kalan, isId: o.maliyet.sozlesme?.workflow_id ?? null, sozlesmeId: o.maliyet.sozlesme?.id ?? null }) : []), ...ek],
       }}
       mobil={{
         href: cekmece,

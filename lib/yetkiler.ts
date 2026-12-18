@@ -170,6 +170,14 @@ export const YETKI_GRUPLARI: readonly { id: string; modul: string | null; baslik
       { key: "finance.gor", modul: "finance", label: "Finans ekranlarını görme", aciklama: "Cari, tahsilat ve finans sekmelerini açar", varsayilan: YONETIM },
       { key: "finance.rapor.gor", modul: "reports", label: "Raporları görme", aciklama: "Finans → Raporlar sekmesi (satış ve kârlılık)", varsayilan: YONETIM },
       { key: "finance.kayit.yonet", modul: "finance", label: "Finans kaydı yönetimi", aciklama: "Tahsilat, gider ve hareket kaydı girer", varsayilan: YONETIM, rlsBagli: true },
+      /*
+        Düzenleme ve silme kayıt eklemekten AYRI (18.12.2026, kurum sahibinin
+        kararı): finansı görmek ya da kayıt eklemek tek başına geçmiş kaydı
+        değiştirme yetkisi vermez. Veritabanı da aynı kuralı uyguluyor
+        (finans_kayit_duzelt / _sil yalnızca owner/admin), bu yüzden
+        rlsBagli: Yöneticiden kısıtlanabilir, başka role açılamaz.
+      */
+      { key: "finance.kayit.duzelt", modul: "finance", label: "Finans kaydı düzeltme ve silme", aciklama: "Tahsilat, maliyet, gider, ödeme, fatura ve müşteri kaydını düzeltir, siler ya da iptal eder (gerekçe denetim kaydına yazılır)", varsayilan: YONETIM, rlsBagli: true },
       { key: "finance.maliyet.yonet", modul: "finance", label: "Maliyet yönetimi", aciklama: "İş maliyetlerini görür ve düzenler", varsayilan: YONETIM },
       { key: "finance.cari.yonet", modul: "finance", label: "Cari yönetimi", aciklama: "Cari hesap açar, hareket işler", varsayilan: YONETIM, rlsBagli: true },
       { key: "finance.cari.sil", modul: "finance", label: "Cari silme", aciklama: "Cari hesabı siler", varsayilan: YONETIM, rlsBagli: true },

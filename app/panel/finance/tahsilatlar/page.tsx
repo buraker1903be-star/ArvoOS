@@ -16,6 +16,8 @@ import { AlacakCekmecesi } from "../fn/alacak-cekmecesi";
 import { FinansTablosu, listeAnahtari } from "../fn/liste/finans-tablosu";
 import { DONEM_ADI, TAHSILAT_LISTE_DEGISKENLERI, TAHSILAT_SEKMELERI, VADE_ADI, tahsilatListesiBaglami, tahsilatParametreleri, tahsilatSatirlari } from "../fn/liste/tahsilat-listesi";
 import { tahsilatlariYukle } from "../fn/liste/liste-actions";
+import { FinansDuzeltmeCekmecesi } from "../fn/duzeltme-cekmecesi";
+import { duzeltmeIstegi } from "@/lib/finans/duzeltme";
 
 /*
   TAHSİLATLAR (08.12.2026, Finans yenilemesi). Eskiden ayrı bir tahsilat
@@ -37,7 +39,7 @@ import { tahsilatlariYukle } from "../fn/liste/liste-actions";
   tercihleri, sıralama, kaydırdıkça yükleme, dişli ve sağ tık menüsü,
   para birimi başına toplam. Eskiden .fn-tablo + .fn-suzgec formu.
 */
-type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; ara?: string; sirala?: string; yon?: string; alacak?: string; kalem?: string; bolum?: string; islem?: string; yeni?: string; secilen?: string };
+type Sorgu = { sekme?: string; vade?: string; donem?: string; musteri?: string; ara?: string; sirala?: string; yon?: string; alacak?: string; kalem?: string; bolum?: string; islem?: string; yeni?: string; secilen?: string; duzelt?: string; sil?: string };
 
 export default async function TahsilatlarSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -107,6 +109,7 @@ export default async function TahsilatlarSayfasi({ searchParams }: { searchParam
       </div>
 
       {v && q.alacak ? <AlacakCekmecesi v={v} alacaklar={alacaklar} q={q} mevcut={mevcut} cariYonetir={cariYonetir} /> : null}
+      {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
       {v && cariYonetir && q.yeni === "tahsilat" ? <YeniTahsilatCekmecesi v={v} alacaklar={alacaklar} secilen={q.secilen ?? musteri} kalem={q.alacak ? undefined : q.kalem} mevcut={mevcut} /> : null}
     </main>
   );

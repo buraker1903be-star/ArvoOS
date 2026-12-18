@@ -13,8 +13,6 @@ import { netTahsilat, taksitleriDagit } from "@/lib/taksit-dagitimi";
 import { kurusOku, parseTurkishAmount } from "@/lib/turkish-amount";
 
 const types = new Set(["income", "expense"]);
-const statuses = new Set(["planned", "paid", "canceled"]);
-const invoiceStatuses = new Set(["draft", "open", "paid", "void"]);
 
 async function financeContext() {
   const context = await getPanelContext();
@@ -40,10 +38,6 @@ async function syncContractCostSummary(supabase: Awaited<ReturnType<typeof finan
 }
 
 async function addContractCostItem__impl(formData:FormData){const {supabase,membership,userId}=await financeContext();const contractId=String(formData.get("contract_id")??"");const category=String(formData.get("category")??"").trim();const description=String(formData.get("description")??"").trim();const supplier=String(formData.get("supplier")??"").trim();const reference=String(formData.get("reference_no")??"").trim();const costDate=String(formData.get("cost_date")??"")||todayInIstanbul();const status=String(formData.get("status")??"planned");const amount=kurusOku(formData.get("amount"));if(!contractId||description.length<2||!Number.isFinite(amount)||amount<=0)throw new Error("Maliyet kalemi bilgileri eksik.");if(!new Set(["planned","paid"]).has(status))throw new Error("Maliyet durumu geçersiz.");const {data:contract}=await supabase.from("crm_contracts").select("id").eq("id",contractId).eq("organization_id",membership.organization_id).maybeSingle();if(!contract)throw new Error("Sözleşme bulunamadı.");const {error}=await supabase.from("contract_cost_items").insert({organization_id:membership.organization_id,contract_id:contractId,category:category||"Dış hizmet",description,supplier:supplier||null,amount,cost_date:costDate,status,reference_no:reference||null,created_by:userId});if(error)throw new Error("Maliyet kalemi eklenemedi: "+error.message);await syncContractCostSummary(supabase,membership.organization_id,userId,contractId);revalidatePath(`/panel/finance/costs/${contractId}`);revalidatePath("/panel/finance");revalidatePath("/panel/reporting")}
-
-async function deleteContractCostItem__impl(formData:FormData){const {supabase,membership,userId}=await financeContext();const itemId=String(formData.get("item_id")??"");const contractId=String(formData.get("contract_id")??"");if(!itemId||!contractId)throw new Error("Maliyet kalemi seçilemedi.");const {error}=await supabase.from("contract_cost_items").delete().eq("id",itemId).eq("contract_id",contractId).eq("organization_id",membership.organization_id);if(error)throw new Error("Maliyet kalemi silinemedi: "+error.message);await syncContractCostSummary(supabase,membership.organization_id,userId,contractId);revalidatePath(`/panel/finance/costs/${contractId}`);revalidatePath("/panel/finance");revalidatePath("/panel/reporting")}
-
-async function updateContractCostItem__impl(formData:FormData){const {supabase,membership,userId}=await financeContext();const itemId=String(formData.get("item_id")??"");const contractId=String(formData.get("contract_id")??"");const category=String(formData.get("category")??"").trim();const description=String(formData.get("description")??"").trim();const supplier=String(formData.get("supplier")??"").trim();const reference=String(formData.get("reference_no")??"").trim();const costDate=String(formData.get("cost_date")??"");const status=String(formData.get("status")??"planned");const amount=kurusOku(formData.get("amount"));if(!itemId||!contractId||description.length<2||!costDate||!Number.isFinite(amount)||amount<=0)throw new Error("Maliyet kalemi bilgileri eksik.");if(!new Set(["planned","paid"]).has(status))throw new Error("Maliyet durumu geçersiz.");const {error}=await supabase.from("contract_cost_items").update({category:category||"Dış hizmet",description,supplier:supplier||null,amount,cost_date:costDate,status,reference_no:reference||null,updated_at:new Date().toISOString()}).eq("id",itemId).eq("contract_id",contractId).eq("organization_id",membership.organization_id);if(error)throw new Error("Maliyet kalemi güncellenemedi: "+error.message);await syncContractCostSummary(supabase,membership.organization_id,userId,contractId);revalidatePath(`/panel/finance/costs/${contractId}`);revalidatePath("/panel/finance");revalidatePath("/panel/reporting")}
 
 export async function createFinanceTransaction(formData: FormData) {
   const { supabase, userId, membership } = await financeContext();
@@ -102,80 +96,6 @@ export async function createFinanceTransaction(formData: FormData) {
   revalidatePath("/panel");
 }
 
-export async function updateFinanceTransactionStatus(formData: FormData) {
-  const { supabase, membership, userId } = await financeContext();
-  const transactionId = String(formData.get("transaction_id") ?? "");
-  const status = String(formData.get("status") ?? "");
-  if (!statuses.has(status)) throw new Error("Geçersiz finans durumu.");
-
-  const { data: transaction, error: fetchError } = await supabase.from("finance_transactions")
-    .select("id,title,amount,notes,party_id,transaction_type,status")
-    .eq("id", transactionId).eq("organization_id", membership.organization_id).maybeSingle();
-  if (fetchError || !transaction) throw new Error("Finans kaydı bulunamadı.");
-  const alreadyPaid = transaction.status === "paid";
-
-  const { error } = await supabase.from("finance_transactions").update({
-    status,
-    paid_at: status === "paid" ? new Date().toISOString() : null,
-    updated_at: new Date().toISOString(),
-  }).eq("id", transactionId).eq("organization_id", membership.organization_id);
-  if (error) throw new Error("Finans kaydı güncellenemedi: " + error.message);
-
-  // Tek yerden tamamlama: "Ödendi" işaretlenince bağlı cari bakiyesi,
-  // (varsa) sözleşme faturası ve ödeme planındaki taksitler de otomatik
-  // kapatılır — ayrı ayrı güncelleme gerekmez, Prim Raporu da anında
-  // güncel tahsilat verisini görür.
-  if (status === "paid" && !alreadyPaid) {
-    let partyId = transaction.party_id as string | null;
-    const contractNo = transaction.notes?.match(/Sözleşme\s+(SOZ-[A-Z0-9-]+)/i)?.[1]?.toUpperCase() ?? null;
-
-    if (contractNo) {
-      const { data: contract } = await supabase.from("crm_contracts").select("id,party_id,invoice_id").eq("organization_id", membership.organization_id).ilike("contract_no", contractNo).maybeSingle();
-      if (!partyId && contract?.party_id) partyId = contract.party_id;
-      // Fatura yalnızca tahsil edilen tutar faturanın tamamını karşılıyorsa
-      // kapanır. Kısmi tahsilat faturayı "ödendi" yapmaz.
-      if (contract?.invoice_id) {
-        const { data: invoice, error: invoiceReadError } = await supabase.from("billing_invoices").select("id,total").eq("id", contract.invoice_id).eq("organization_id", membership.organization_id).maybeSingle();
-        if (invoiceReadError) throw new Error("Sözleşmenin faturası okunamadı: " + invoiceReadError.message);
-        if (invoice && Number(transaction.amount) >= Number(invoice.total)) {
-          const { error: invoiceError } = await supabase.from("billing_invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", invoice.id).eq("organization_id", membership.organization_id);
-          if (invoiceError) throw new Error("Fatura ödendi olarak işaretlenemedi: " + invoiceError.message);
-        }
-      }
-      // Taksitler burada KAPATILMAZ. Aşağıdaki cari alacak kaydı
-      // private.arvo_reconcile_party_installments'ı tetikliyor; o fonksiyon
-      // parayı biriktirip taksidi ancak tutarı karşılandığında kapatıyor.
-      // Buradaki döngü tutarı düşmeden önce kapattığı için 100 TL'lik bir
-      // tahsilat 50.000 TL'lik taksidi kapatıyordu.
-    }
-
-    if (partyId) {
-      const referenceNo = `FIN:${transactionId}`;
-      const { data: existingEntry } = await supabase.from("account_entries").select("id").eq("organization_id", membership.organization_id).eq("reference_no", referenceNo).maybeSingle();
-      if (!existingEntry) {
-        const { error: entryError } = await supabase.from("account_entries").insert({
-          organization_id: membership.organization_id,
-          party_id: partyId,
-          entry_type: transaction.transaction_type === "income" ? "credit" : "debit",
-          source_type: "payment",
-          amount: transaction.amount,
-          description: transaction.transaction_type === "income" ? `${transaction.title} tahsil edildi` : `${transaction.title} ödendi`,
-          reference_no: referenceNo,
-          transaction_date: todayInIstanbul(),
-          created_by: userId,
-        });
-        if (entryError) throw new Error("Ödeme işaretlendi ama cari bakiyesi güncellenemedi: " + entryError.message);
-      }
-    }
-  }
-  if (status !== "paid" && alreadyPaid) await supabase.from("account_entries").delete().eq("organization_id", membership.organization_id).eq("reference_no", `FIN:${transactionId}`);
-
-  revalidatePath("/panel/finance");
-  revalidatePath("/panel/finance/raporlar");
-  revalidatePath("/panel/hr/[id]", "page"); // prim penceresi
-  revalidatePath("/panel");
-}
-
 export async function collectPaymentInstallment(formData: FormData) {
   const { supabase } = await financeContext();
   const installmentId = String(formData.get("installment_id") ?? "").trim();
@@ -219,111 +139,21 @@ export async function rebuildPaymentPlan(formData: FormData) {
   revalidatePath("/panel");
 }
 
-export async function saveContractServiceCost(formData: FormData) {
-  const { supabase, membership, userId } = await financeContext();
-  const contractId = String(formData.get("contract_id") ?? "").trim();
-  const supplier = String(formData.get("supplier") ?? "").trim();
-  const reference = String(formData.get("reference") ?? "").trim();
-  const status = String(formData.get("cost_status") ?? "planned");
-  const amount = kurusOku(formData.get("amount"));
-  if (!contractId || !Number.isFinite(amount) || amount < 0) throw new Error("Geçerli bir maliyet girin.");
-  if (!new Set(["planned", "paid"]).has(status)) throw new Error("Maliyet durumu geçersiz.");
-  const { data: contract, error: contractError } = await supabase.from("crm_contracts")
-    .select("id,contract_no,title,service_cost_transaction_id")
-    .eq("id", contractId).eq("organization_id", membership.organization_id).maybeSingle();
-  if (contractError || !contract) throw new Error("Sözleşme bulunamadı.");
-  let transactionId = contract.service_cost_transaction_id as string | null;
-  const transactionPayload = {
-    organization_id: membership.organization_id, transaction_type: "expense", status,
-    title: `${contract.contract_no} hizmet maliyeti`, counterparty: supplier || null,
-    category: "Hizmet maliyeti", amount, currency: "TRY",
-    paid_at: status === "paid" ? new Date().toISOString() : null,
-    notes: [contract.title, reference ? `Belge: ${reference}` : ""].filter(Boolean).join(" · "),
-  };
-  if (amount > 0 && transactionId) {
-    const { error } = await supabase.from("finance_transactions").update(transactionPayload)
-      .eq("id", transactionId).eq("organization_id", membership.organization_id);
-    if (error) throw new Error("Maliyet gideri güncellenemedi: " + error.message);
-  } else if (amount > 0) {
-    const { data: transaction, error } = await supabase.from("finance_transactions")
-      .insert({ ...transactionPayload, created_by: userId }).select("id").single();
-    if (error) throw new Error("Maliyet gideri oluşturulamadı: " + error.message);
-    transactionId = transaction.id;
-  } else if (transactionId) {
-    await supabase.from("finance_transactions").delete().eq("id", transactionId).eq("organization_id", membership.organization_id);
-    transactionId = null;
-  }
-  const { error } = await supabase.from("crm_contracts").update({
-    service_cost: amount, service_cost_supplier: supplier || null,
-    service_cost_reference: reference || null, service_cost_status: status,
-    service_cost_transaction_id: transactionId,
-  }).eq("id", contractId).eq("organization_id", membership.organization_id);
-  if (error) throw new Error("Sözleşme maliyeti kaydedilemedi: " + error.message);
-  await flashSuccess("Sözleşme maliyeti kaydedildi");
-  revalidatePath(`/panel/crm/contracts/${contractId}`);
-  revalidatePath("/panel/finance");
-  revalidatePath("/panel/finance/raporlar");
-}
-
-export async function updateInvoiceStatus(formData: FormData) {
-  const { supabase, membership, userId } = await financeContext();
-  const invoiceId = String(formData.get("invoice_id") ?? "").trim();
-  const status = String(formData.get("status") ?? "").trim();
-  if (!invoiceId) throw new Error("Fatura seçilemedi.");
-  if (!invoiceStatuses.has(status)) throw new Error("Geçersiz fatura durumu.");
-
-  const { data: invoice, error: invoiceError } = await supabase.from("billing_invoices").select("id,status,total").eq("id", invoiceId).eq("organization_id", membership.organization_id).maybeSingle();
-  if (invoiceError || !invoice) throw new Error("Fatura bulunamadı.");
-  const { data: contract } = await supabase.from("crm_contracts").select("id,party_id,contract_no").eq("organization_id", membership.organization_id).eq("invoice_id", invoiceId).maybeSingle();
-  const { error } = await supabase.from("billing_invoices").update({
-    status,
-    paid_at: status === "paid" ? new Date().toISOString() : null,
-  }).eq("id", invoiceId).eq("organization_id", membership.organization_id);
-  if (error) throw new Error("Fatura durumu güncellenemedi: " + error.message);
-  const referenceNo = `INV:${invoiceId}`;
-  if (status === "paid" && invoice.status !== "paid" && contract?.party_id) {
-    const { data: existingEntry } = await supabase.from("account_entries").select("id").eq("organization_id", membership.organization_id).eq("reference_no", referenceNo).maybeSingle();
-    if (!existingEntry) {
-      const [{ data: partyContracts, error: contractsError }, { data: partyEntries, error: entriesError }] = await Promise.all([
-        supabase.from("crm_contracts").select("amount").eq("organization_id", membership.organization_id).eq("party_id", contract.party_id).in("status", ["signed", "completed"]),
-        supabase.from("account_entries").select("entry_type,amount").eq("organization_id", membership.organization_id).eq("party_id", contract.party_id),
-      ]);
-      if (contractsError || entriesError) throw new Error("Cari bakiye doğrulanamadı.");
-
-      const contractTotal = (partyContracts ?? []).reduce((sum, item) => sum + Number(item.amount), 0);
-      const debitTotal = (partyEntries ?? []).filter((item) => item.entry_type === "debit").reduce((sum, item) => sum + Number(item.amount), 0);
-      const creditTotal = (partyEntries ?? []).filter((item) => item.entry_type === "credit").reduce((sum, item) => sum + Number(item.amount), 0);
-      const outstanding = Math.max(0, Math.max(contractTotal, debitTotal) - creditTotal);
-      const collectionAmount = Math.min(Number(invoice.total), outstanding);
-
-      if (collectionAmount > 0) {
-        const { error: entryError } = await supabase.from("account_entries").insert({ organization_id: membership.organization_id, party_id: contract.party_id, entry_type: "credit", source_type: "payment", amount: collectionAmount, description: `${contract.contract_no} fatura tahsilatı`, reference_no: referenceNo, transaction_date: todayInIstanbul(), created_by: userId });
-        if (entryError) throw new Error("Fatura güncellendi ancak cari tahsilat işlenemedi: " + entryError.message);
-      }
-    }
-    // Taksitler ve planın tamamlanması burada elle yapılmaz: yukarıdaki
-    // cari alacak kaydı private.arvo_reconcile_party_installments'ı
-    // tetikliyor ve taksitleri tahsil edilen tutar kadar kapatıyor.
-    // Buradaki koşulsuz güncelleme, cari hareketi 0 TL olsa bile (satır
-    // 334'teki min() sıfır verebiliyor) planın bütün taksitlerini kapatıyordu.
-  }
-  if (status !== "paid" && invoice.status === "paid") await supabase.from("account_entries").delete().eq("organization_id", membership.organization_id).eq("reference_no", referenceNo);
-  revalidatePath("/panel/finance");
-  revalidatePath("/panel/finance/invoices");
-  revalidatePath("/panel/hr/[id]", "page"); // prim penceresi
-  revalidatePath("/panel/finance/raporlar");
-  revalidatePath("/panel");
-}
-
+/*
+  KALDIRILDI (18.12.2026, finans düzeltme/silme yetkisi): maliyet kalemini
+  silen/güncelleyen (deleteContractCostItem, updateContractCostItem),
+  gider durumunu değiştiren (updateFinanceTransactionStatus, "canceled"
+  dahil), sözleşme hizmet maliyetini yazan (saveContractServiceCost) ve
+  fatura durumunu değiştirip cari tahsilatı silen (updateInvoiceStatus)
+  eski işlemler. Hiçbir ekran çağırmıyordu ama modül içe aktarıldığı için
+  sunucu işlemi olarak yayımlanıyorlardı: yalnızca kayıt ekleme yetkisiyle
+  (finance.kayit.yonet), gerekçesiz ve denetim kaydı yazmadan kayıt
+  değiştiriyorlardı. Düzeltme ve silme artık tek yoldan:
+  fn/duzeltme-actions.ts → public.finans_kayit_duzelt / _sil.
+*/
 // Hata mesajlarını kullanıcıya ulaştıran sarmalayıcılar (lib/panel-action.ts).
 export async function addContractCostItem(...args: Parameters<typeof addContractCostItem__impl>) {
   return runPanelAction(() => addContractCostItem__impl(...args), "Maliyet kalemi eklendi");
-}
-export async function deleteContractCostItem(...args: Parameters<typeof deleteContractCostItem__impl>) {
-  return runPanelAction(() => deleteContractCostItem__impl(...args));
-}
-export async function updateContractCostItem(...args: Parameters<typeof updateContractCostItem__impl>) {
-  return runPanelAction(() => updateContractCostItem__impl(...args), "Maliyet kalemi güncellendi");
 }
 
 /*
