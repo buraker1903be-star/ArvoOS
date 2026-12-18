@@ -79,6 +79,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_MARKA) await db.exec(markaTohumu(process.env.ARVOOS_ONIZLEME_MARKA));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_KURULUM === "tamam") await db.exec(KURULUM_TAMAM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_LOGOLAR === "1") await db.exec(LOGOLAR_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_LOGOLAR?.startsWith("tuval")) await db.exec(tuvalLogoTohumu(process.env.ARVOOS_ONIZLEME_LOGOLAR === "tuval"));
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_TESLIM === "1") await db.exec(TESLIM_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_GONDERILMIS_TEKLIF === "1") await db.exec(GONDERILMIS_TEKLIF_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ETKINLIK === "1") await db.exec(ETKINLIK_TOHUMU);
@@ -238,6 +239,23 @@ function markaTohumu(kip: string): string {
   Kurulum ve belge ekranlarını değiştirdiği için yayında AÇILMAZ.
 */
 const LOGOLAR_TOHUMU = `update public.organizations set logo_url = '${ORNEK_LOGO}', logo_acik_url = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyODAiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCAyODAgNDgiPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgcng9IjgiIGZpbGw9IiNmZmYiLz48dGV4dCB4PSIyMCIgeT0iMzEiIGZvbnQtZmFtaWx5PSJBcmlhbCxIZWx2ZXRpY2Esc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzBCMkE1QiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QU08L3RleHQ+PHRleHQgeD0iNTAiIHk9IjMxIiBmb250LWZhbWlseT0iQXJpYWwsSGVsdmV0aWNhLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmYiPkFrYWRlbWlrTWVya2V6PC90ZXh0Pjwvc3ZnPg==' where id = '${AKADEMIK}';`;
+
+/*
+  BOŞLUKLU TUVALDEKİ LOGO (18.12.2026) — `ARVOOS_ONIZLEME_LOGOLAR=tuval`
+  ya da `tuval-normal`. AkademikMerkez'in canlıdaki logo dosyalarının
+  BİÇİMİ: normal logo 1920×1080'lik saydam tuvalin ortasında ince bir
+  şerit, ters logo kenarlarına kırpılmış 2017×430. Çizim ve dosya
+  kurgusal (gerçek logo kopyalanmadı); giriş ekranının ve panelin logoyu
+  görünür alanına göre çizdiği (app/_components/kurum-logosu) bununla
+  sınanıyor. `tuval-normal` ters logoyu boş bırakır: "ters logo yoksa
+  normal logo" dönüşü.
+*/
+const TUVAL_NORMAL = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="160" y="370" width="340" height="340" rx="60" fill="#012244"/><text x="330" y="590" font-family="Arial,Helvetica,sans-serif" font-size="170" font-weight="700" fill="#fff" text-anchor="middle">AM</text><text x="560" y="600" font-family="Arial,Helvetica,sans-serif" font-size="190" font-weight="700" fill="#012244" textLength="1200" lengthAdjust="spacingAndGlyphs">AkademikMerkez</text></svg>`;
+const TUVAL_TERS = `<svg xmlns="http://www.w3.org/2000/svg" width="2017" height="430" viewBox="0 0 2017 430"><rect x="0" y="0" width="430" height="430" rx="76" fill="#fff"/><text x="215" y="285" font-family="Arial,Helvetica,sans-serif" font-size="215" font-weight="700" fill="#012244" text-anchor="middle">AM</text><text x="500" y="300" font-family="Arial,Helvetica,sans-serif" font-size="240" font-weight="700" fill="#fff" textLength="1510" lengthAdjust="spacingAndGlyphs">AkademikMerkez</text></svg>`;
+const svgAdresi = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+function tuvalLogoTohumu(tersVar: boolean): string {
+  return `update public.organizations set logo_url = '${svgAdresi(TUVAL_NORMAL)}', logo_acik_url = ${tersVar ? `'${svgAdresi(TUVAL_TERS)}'` : "null"} where id = '${AKADEMIK}';`;
+}
 
 /*
   ANA EKRAN KURULUM DURUMU (03.12.2026) — `ARVOOS_ONIZLEME_KURULUM=tamam`.

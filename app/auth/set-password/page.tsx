@@ -6,9 +6,10 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { WORKSPACE_COOKIE } from "@/lib/panel-context";
 import { supabaseAyarlari } from "@/lib/supabase/yapilandirma";
-import { getLoginBrand, loginAccentStyle } from "@/lib/login-branding";
+import { getLoginBrand } from "@/lib/login-branding";
 import { setInitialPassword } from "./actions";
-import "../../login/login.css";
+import { KimlikBildirimi, KimlikKabugu, kimlikMarkasi } from "@/app/login/kimlik-kabugu";
+import { GonderDugmesi, SifreAlani } from "@/app/login/giris-formu";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 
 /*
@@ -57,7 +58,9 @@ export default async function SetPasswordPage({
     postasındaki bağlantıdan açılıyor — yani ara katmanın /login'e indirdiği
     yollardan biri değil, kendi başına ayakta kalması gerekiyor.
   */
-  const supabase = supabaseAyarlari() ? await createClient() : null;
+  /* Önizlemenin PGlite istemcisi Supabase değişkenleri olmadan da oturum taşıyor (app/login/actions.ts ile aynı istisna); yoksa önizlemede bu ekran hep "bağlantı geçersiz" diyordu. */
+  const onizlemeDb = process.env.ARVOOS_ONIZLEME === "1" && process.env.ARVOOS_ONIZLEME_DB === "1";
+  const supabase = supabaseAyarlari() || onizlemeDb ? await createClient() : null;
   const auth = supabase ? (await supabase.auth.getClaims()).data : null;
   const signedIn = Boolean(auth?.claims?.sub);
   const email = typeof auth?.claims?.email === "string" ? auth.claims.email : null;
@@ -82,61 +85,46 @@ export default async function SetPasswordPage({
     if (row) organization = { name: row.display_name || row.name, logo_url: row.logo_url ?? null, color: row.brand_color ?? null };
   }
 
+  /* Kabuk ve logo seçimi giriş ekranıyla aynı (app/login/kimlik-kabugu.tsx); marka kurumun alan adından. */
+  const marka = await kimlikMarkasi(hostBrand);
+  const baslik = !signedIn ? "Bu bağlantı artık kullanılamıyor" : yenileme ? "Yeni şifrenizi belirleyin" : organization ? `${organization.name} ekibine hoş geldiniz` : "Kendi şifrenizi belirleyin";
+
   return (
-    <main className="login-shell" style={loginAccentStyle(organization?.color)}>
-      <section className="login-brand">
-        {organization ? (
-          organization.logo_url ? <img src={organization.logo_url} alt={organization.name} /> : <span className="login-brand-name">{organization.name}</span>
-        ) : (
-          <img src="/arvoos-logo.png" alt="ArvoOS" />
-        )}
-        <div>
-          <span>{organization ? "KURUM PANELİ" : "ARVOOS KURUM PANELİ"}</span>
-          <h1>{!signedIn ? "Bağlantınızı yenileyelim." : yenileme ? "Yeni şifrenizi belirleyin." : organization ? `${organization.name} ekibine hoş geldiniz.` : "Hesabınıza hoş geldiniz."}</h1>
-          <p>{signedIn
-            ? yenileme
-              ? "Eski şifreniz bu adımla geçersiz olur; sonraki girişlerinizde e-posta adresiniz ve yeni şifrenizi kullanırsınız."
-              : "Panelinize girmeden önce kendi şifrenizi belirleyin. Bu adım yalnızca bir kez yapılır; sonraki girişlerinizde e-posta adresiniz ve bu şifreyi kullanırsınız."
-            : "Güvenliğiniz için davet ve şifre bağlantıları tek kullanımlıktır ve kısa süre içinde geçerliliğini yitirir."}</p>
-        </div>
-      </section>
-      <section className="login-form-wrap">
-        {signedIn ? (
-          <form action={setInitialPassword} className="login-card">
-            <div className="login-card-brand">
-              {organization?.logo_url ? <img src={organization.logo_url} alt={organization.name} className="login-card-logo" /> : <small>{organization ? organization.name : "ARVOOS"}</small>}
+    <KimlikKabugu marka={marka} markaBasligi={yenileme ? "Şifrenizi birkaç adımda güvenle yenileyin." : undefined}
+      markaMetni={signedIn ? undefined : "Güvenliğiniz için davet ve şifre bağlantıları tek kullanımlıktır ve kısa süre içinde geçerliliğini yitirir."}>
+      <header className="kg-baslik">
+        <h1>{baslik}</h1>
+        <p>{signedIn
+          ? yenileme
+            ? "Eski şifreniz bu adımla geçersiz olur; sonraki girişlerinizde e-posta adresiniz ve yeni şifrenizi kullanırsınız."
+            : "Panelinize girmeden önce kendi şifrenizi belirleyin. Bu adım yalnızca bir kez yapılır."
+          : "Davet veya şifre bağlantınızın süresi dolmuş ya da daha önce kullanılmış olabilir. Yeni bir bağlantı isteyebilir ya da sizi davet eden yöneticiden yeni bir giriş bağlantısı isteyebilirsiniz."}</p>
+      </header>
+      {signedIn ? (
+        <>
+          {email ? (
+            <div className="kg-hesap">
+              <small>Giriş e-postanız</small>
+              <b>{email}</b>
             </div>
-            <span>{yenileme ? "ŞİFRE YENİLE" : "ŞİFRE OLUŞTUR"}</span>
-            <h2>{yenileme ? "Yeni şifrenizi belirleyin" : "Kendi şifrenizi belirleyin"}</h2>
-            <p>En az 8 karakterli bir şifre girin, panelinize hemen geçeceksiniz.</p>
-            {email ? (
-              <div className="login-account">
-                <small>Giriş e-postanız</small>
-                <b>{email}</b>
-              </div>
-            ) : null}
-            {error && <div className="login-error" role="alert">{errorMessages[error] ?? "Bir hata oluştu, lütfen tekrar deneyin."}</div>}
+          ) : null}
+          {error ? <KimlikBildirimi ton="hata">{errorMessages[error] ?? "Bir hata oluştu, lütfen tekrar deneyin."}</KimlikBildirimi> : null}
+          <form action={setInitialPassword} className="kg-formu">
             <input type="hidden" name="next" value={next ?? "/panel"} />
             {yenileme ? <input type="hidden" name="tur" value="yenile" /> : null}
             {/* Parola yöneticileri şifreyi doğru hesapla eşleştirsin diye */}
             {email ? <input type="hidden" name="username" autoComplete="username" value={email} /> : null}
-            <label>Yeni şifre<input name="password" type="password" autoComplete="new-password" required minLength={8} placeholder="En az 8 karakter" /></label>
-            <label>Şifreyi doğrula<input name="confirm_password" type="password" autoComplete="new-password" required minLength={8} placeholder="Şifreyi tekrar girin" /></label>
-            <button type="submit">{yenileme ? "Yeni Şifreyi Kaydet" : "Şifreyi Kaydet ve Panele Gir"} <b>→</b></button>
+            <SifreAlani ad="password" etiket="Yeni şifre" autoComplete="new-password" placeholder="En az 8 karakter" minLength={8} hataVar={Boolean(error)} />
+            <SifreAlani ad="confirm_password" etiket="Şifreyi doğrula" autoComplete="new-password" placeholder="Şifreyi tekrar girin" minLength={8} hataVar={error === "mismatch"} />
+            <GonderDugmesi metin={yenileme ? "Yeni şifreyi kaydet" : "Şifreyi kaydet ve panele gir"} bekleyen="Kaydediliyor…" />
           </form>
-        ) : (
-          <div className="login-card">
-            <div className="login-card-brand">
-              {organization?.logo_url ? <img src={organization.logo_url} alt={organization.name} className="login-card-logo" /> : <small>{organization ? organization.name : "ARVOOS"}</small>}
-            </div>
-            <span>BAĞLANTI GEÇERSİZ</span>
-            <h2>Bu bağlantı artık kullanılamıyor</h2>
-            <p>Davet veya şifre bağlantınızın süresi dolmuş ya da daha önce kullanılmış olabilir. E-posta adresinizle yeni bir bağlantı isteyebilir veya sizi davet eden yöneticiden yeni bir giriş bağlantısı gönderilmesini isteyebilirsiniz.</p>
-            <Link href="/auth/forgot-password">Yeni bağlantı iste</Link>
-            <Link href="/login">Giriş ekranına dön</Link>
-          </div>
-        )}
-      </section>
-    </main>
+        </>
+      ) : (
+        <div className="kg-yollar">
+          <Link className="kg-dugme kg-dugme--birincil kg-dugme--tam" href="/auth/forgot-password">Yeni bağlantı iste</Link>
+          <Link className="kg-baglanti" href="/login">← Giriş ekranına dön</Link>
+        </div>
+      )}
+    </KimlikKabugu>
   );
 }

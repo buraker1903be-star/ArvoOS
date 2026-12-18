@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { kurumOnizlemesi } from "@/lib/kurum-onizleme";
 import { requestOrigin } from "@/app/_components/request-origin";
 import Link from "next/link";
-import { getLoginBrand, loginAccentStyle } from "@/lib/login-branding";
+import { getLoginBrand } from "@/lib/login-branding";
+import { KimlikKabugu, kimlikMarkasi } from "@/app/login/kimlik-kabugu";
+import { GonderDugmesi } from "@/app/login/giris-formu";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { BAGLANTI_TURLERI, type BaglantiTuru } from "@/lib/kimlik-baglantisi";
 import { baglantiyiDogrula } from "./actions";
-import "../../login/login.css";
 
 /*
   BAĞLANTIYI ONAYLA (16.10.2026).
@@ -44,42 +45,38 @@ export default async function BaglantiyiOnayla({ searchParams }: {
   const gecerli = Boolean(tokenHash) && BAGLANTI_TURLERI.includes(type as BaglantiTuru);
   const metin = BASLIK[(gecerli ? type : "recovery") as BaglantiTuru];
 
+  /* Kabuk ve logo seçimi giriş ekranıyla aynı (app/login/kimlik-kabugu.tsx). */
+  const kabuk = await kimlikMarkasi(marka);
+
   return (
-    <main className="login-shell" style={loginAccentStyle(marka?.primary_color)}>
-      <section className="login-brand">
-        {marka ? (marka.logo_url ? <img src={marka.logo_url} alt={marka.name} /> : <span className="login-brand-name">{marka.name}</span>) : <img src="/arvoos-logo.png" alt="ArvoOS" />}
-        <div>
-          <span>GÜVENLİ HESAP ERİŞİMİ</span>
-          <h1>{metin.baslik}.</h1>
-          <p>Güvenliğiniz için bağlantı ancak siz devam ettiğinizde kullanılır.</p>
-        </div>
-      </section>
-      <section className="login-form-wrap">
-        {gecerli ? (
-          <form action={baglantiyiDogrula} className="login-card">
-            <div className="login-card-brand">
-              {marka?.logo_url ? <img src={marka.logo_url} alt={marka.name} className="login-card-logo" /> : <small>{marka ? marka.name : "ARVOOS"}</small>}
-            </div>
-            <span>{metin.ust}</span>
-            <h2>{metin.baslik}</h2>
+    <KimlikKabugu marka={kabuk} markaBasligi="Güvenli hesap erişimi." markaMetni="Güvenliğiniz için bağlantı ancak siz devam ettiğinizde kullanılır.">
+      {gecerli ? (
+        <>
+          <header className="kg-baslik">
+            <h1>{metin.baslik}</h1>
             <p>{metin.metin}</p>
+          </header>
+          <form action={baglantiyiDogrula} className="kg-formu">
             <input type="hidden" name="token_hash" value={tokenHash} />
             <input type="hidden" name="type" value={type} />
             <input type="hidden" name="next" value={safeNextPath(next)} />
             {tur === "yenile" ? <input type="hidden" name="tur" value="yenile" /> : null}
-            <button type="submit">{metin.dugme} <b>→</b></button>
-            <small>Bu işlemi siz başlatmadıysanız sayfayı kapatabilirsiniz; hesabınızda bir şey değişmez.</small>
+            <GonderDugmesi metin={metin.dugme} bekleyen="Doğrulanıyor…" />
           </form>
-        ) : (
-          <div className="login-card">
-            <span>BAĞLANTI GEÇERSİZ</span>
-            <h2>Bu bağlantı eksik</h2>
+          <p className="kg-not">Bu işlemi siz başlatmadıysanız sayfayı kapatabilirsiniz; hesabınızda bir şey değişmez.</p>
+        </>
+      ) : (
+        <>
+          <header className="kg-baslik">
+            <h1>Bu bağlantı eksik</h1>
             <p>E-postadaki bağlantı tam açılmamış olabilir. Bağlantıya e-postadaki düğmeden yeniden tıklayın ya da yeni bir bağlantı isteyin.</p>
-            <Link href="/auth/forgot-password">Yeni bağlantı iste</Link>
-            <Link href="/login">Giriş ekranına dön</Link>
+          </header>
+          <div className="kg-yollar">
+            <Link className="kg-dugme kg-dugme--birincil kg-dugme--tam" href="/auth/forgot-password">Yeni bağlantı iste</Link>
+            <Link className="kg-baglanti" href="/login">← Giriş ekranına dön</Link>
           </div>
-        )}
-      </section>
-    </main>
+        </>
+      )}
+    </KimlikKabugu>
   );
 }

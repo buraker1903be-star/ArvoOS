@@ -281,8 +281,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
   const brandName = organization.display_name || organization.name;
   /* Sol menü marka alanı için: doğrulanmış özel alan adı var mı (os/os-yan-marka.tsx). Çalışma alanı satırında durum alanı yok. */
   // hata-tamam: okunamazsa marka alanı ArvoOS düzeninde kalır (yanlış kurum logosu gösterilmez).
-  const ozelAlanAdiSorgusu = konsolHostu ? Promise.resolve(false) : supabase.from("organizations").select("custom_domain,custom_domain_status").eq("id", membership.organization_id).maybeSingle()
-    .then(({ data }) => data?.custom_domain_status === "verified" && Boolean(data.custom_domain), () => false);
+  const ozelAlanAdiSorgusu = konsolHostu ? Promise.resolve({ dogrulanmis: false, tersLogo: null as string | null }) : supabase.from("organizations").select("custom_domain,custom_domain_status,logo_acik_url").eq("id", membership.organization_id).maybeSingle()
+    .then(({ data }) => ({ dogrulanmis: data?.custom_domain_status === "verified" && Boolean(data.custom_domain), tersLogo: (data?.logo_acik_url as string | null | undefined) ?? null }), () => ({ dogrulanmis: false, tersLogo: null }));
   const ownEmployeeQuery = supabase.from("hr_employees").select("id,full_name").eq("organization_id", membership.organization_id).eq("user_id", userId).maybeSingle();
   // Mesaj çekmecesi ve /panel/messages aynı yükleyiciyi kullanır; okunmamış
   // sayısı sunucuda hesaplanır (eskiden son 1000 mesaj tarayıcıya çekiliyordu).
@@ -544,7 +544,8 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
       .map((s) => ({ userId: s.user_id, ad: formatPersonName(s.full_name) || "Ekip üyesi" }));
     const benimAdim = formatPersonName((ownEmployee as { full_name?: string | null } | null)?.full_name) || roleName;
 
-    const ozelAlanAdi = await ozelAlanAdiSorgusu;
+    /* Ters logo (logo_acik_url) aynı satırdan: sol menü lacivert, orada ters logo çizilir (os/os-yan-marka.tsx). */
+    const { dogrulanmis: ozelAlanAdi, tersLogo } = await ozelAlanAdiSorgusu;
     /* Kare kurum simgesi: yalnızca kendi depomuzdaki dosya (depodakiSimgeMi); yoksa kurum renginde baş harf. */
     const kurumSimgeOgesi = !isPlatformOrg && depodakiSimgeMi(kurumSimgesi, process.env.NEXT_PUBLIC_SUPABASE_URL, organization.id)
       ? <img src={kurumSimgesi} alt="" />
@@ -566,7 +567,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
           SİMGESİ, 13.10.2026); kare simge artık ArvoOS düzeninde adın yanında.
           1200 px ve üstünde gizli: marka sol menünün tepesinde.
         */}
-        <OsUstMarka kurumAdi={brandName} logoUrl={organization.logo_url} ozelAlanAdi={ozelAlanAdi} simge={kurumSimgeOgesi} />
+        <OsUstMarka kurumAdi={brandName} logoUrl={organization.logo_url} tersLogoUrl={tersLogo} ozelAlanAdi={ozelAlanAdi} simge={kurumSimgeOgesi} />
         {/* Masaüstünde marka sol menüde; çubuğun solunda "CRM › Talepler" (os-baglam-cekmecesi.tsx). */}
         <OsUstKonum uygulamalar={uygulamalar} />
         <OsAramaDugmesi />
@@ -612,6 +613,7 @@ export default async function PanelLayout({ children, kayit }: Readonly<{ childr
           <OsYanMarka
             kurumAdi={brandName}
             logoUrl={organization.logo_url}
+            tersLogoUrl={tersLogo}
             ozelAlanAdi={ozelAlanAdi}
             simge={kurumSimgeOgesi}
           />

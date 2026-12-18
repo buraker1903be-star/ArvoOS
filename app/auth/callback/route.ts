@@ -2,6 +2,19 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/safe-redirect";
 
+/*
+  GÖRELİ YÖNLENDİRME (18.12.2026). Hedef mutlak adresle (url.origin)
+  kuruluyordu; sunucunun gördüğü köken her ortamda kişinin açtığı alan
+  adı değil (kendi barındırılan Next istek adresini iç kökenden, ör.
+  127.0.0.1, çiziyor). Kurumun alan adından açılan şifre bağlantısı o
+  zaman başka bir kökene iniyor, "Devam et"le açılan oturum çerezi de
+  orada kalıyordu. Göreli Location'ı tarayıcı bağlantıyı açtığı adrese
+  göre çözüyor: kişi kurumunun alan adında kalır.
+*/
+function yonlendir(hedef: URL) {
+  return new NextResponse(null, { status: 307, headers: { Location: `${hedef.pathname}${hedef.search}` } });
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
@@ -31,7 +44,7 @@ export async function GET(request: Request) {
     onay.searchParams.set("type", type);
     onay.searchParams.set("next", next);
     if (yenileme) onay.searchParams.set("tur", "yenile");
-    return NextResponse.redirect(onay);
+    return yonlendir(onay);
   }
 
   if (code) {
@@ -41,7 +54,7 @@ export async function GET(request: Request) {
       const destination = new URL("/auth/set-password", url.origin);
       destination.searchParams.set("next", next);
       if (yenileme) destination.searchParams.set("tur", "yenile");
-      return NextResponse.redirect(destination);
+      return yonlendir(destination);
     }
   }
 
@@ -53,5 +66,5 @@ export async function GET(request: Request) {
   */
   const failure = new URL("/auth/forgot-password", url.origin);
   failure.searchParams.set("error", "expired");
-  return NextResponse.redirect(failure);
+  return yonlendir(failure);
 }

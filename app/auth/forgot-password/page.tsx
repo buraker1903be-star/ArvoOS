@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { kurumOnizlemesi } from "@/lib/kurum-onizleme";
 import { requestOrigin } from "@/app/_components/request-origin";
 import Link from "next/link";
-import { getLoginBrand, loginAccentStyle } from "@/lib/login-branding";
+import { getLoginBrand } from "@/lib/login-branding";
 import { requestPasswordReset } from "./actions";
-import "../../login/login.css";
+import { KimlikBildirimi, KimlikKabugu, kimlikMarkasi } from "@/app/login/kimlik-kabugu";
+import { GonderDugmesi } from "@/app/login/giris-formu";
 import { kurumSimgeleri } from "@/lib/kurum-simgesi";
 import { hatirlananEposta } from "@/lib/eposta-hatirla";
 import { HashOturumu } from "./hash-oturumu";
@@ -43,44 +44,34 @@ export default async function ForgotPasswordPage({
   const { error, sent } = await searchParams;
   /* E-posta adresten değil kısa ömürlü çerezden (lib/eposta-hatirla). */
   const email = error || sent ? await hatirlananEposta() : "";
-  // Kurumun kendi alan adında giriş ekranıyla aynı marka görünür.
-  const orgBrand = await getLoginBrand();
+  /* Kurumun kendi alan adında giriş ekranıyla aynı kabuk ve marka (app/login/kimlik-kabugu.tsx). */
+  const marka = await kimlikMarkasi(await getLoginBrand());
 
   return (
-    <main className="login-shell" style={loginAccentStyle(orgBrand?.primary_color)}>
-      <section className="login-brand">
-        {orgBrand ? (
-          orgBrand.logo_url ? <img src={orgBrand.logo_url} alt={orgBrand.name} /> : <span className="login-brand-name">{orgBrand.name}</span>
-        ) : (
-          <Link href="https://arvo-os.com" aria-label="ArvoOS ana sayfa">
-            <img src="/arvoos-logo.png" alt="ArvoOS" />
-          </Link>
-        )}
-        <div>
-          <span>GÜVENLİ HESAP ERİŞİMİ</span>
-          <h1>Şifrenizi birkaç adımda güvenle yenileyin.</h1>
-          <p>{orgBrand ? `${orgBrand.name} panelinde kullandığınız e-posta adresine tek kullanımlık bir yenileme bağlantısı gönderilecektir.` : "Kurumsal e-posta adresinize tek kullanımlık bir yenileme bağlantısı gönderilecektir."}</p>
+    <KimlikKabugu marka={marka} markaBasligi="Şifrenizi birkaç adımda güvenle yenileyin." markaMetni={marka.kurum ? `${marka.ad} panelinde kullandığınız e-posta adresine tek kullanımlık bir yenileme bağlantısı gönderilir.` : "Kurumsal e-posta adresinize tek kullanımlık bir yenileme bağlantısı gönderilir."}>
+      <header className="kg-baslik">
+        <h1>Şifrenizi mi unuttunuz?</h1>
+        <p>E-posta adresinizi yazın. Hesabınız kayıtlıysa şifre yenileme bağlantısı bu adrese gönderilir.</p>
+      </header>
+      {/* Eski biçimli davet bağlantısı oturumu #… kısmında getirir; yakalayıcı onu kurar (hash-oturumu.tsx). */}
+      <HashOturumu />
+      {error ? (
+        <div className="kg-bildirimler">
+          <div className="kg-bildirim" data-ton="hata" role="alert" data-sunucu-hatasi="">{errorMessages[error] ?? "Bir hata oluştu."}</div>
         </div>
-        {!orgBrand ? <small>ARVOCULTURE GROUP TEKNOLOJİ SANAYİ VE TİCARET LTD. ŞTİ.</small> : null}
-      </section>
-      <section className="login-form-wrap">
-        <form action={requestPasswordReset} className="login-card">
-          <div className="login-card-brand">
-            {orgBrand?.logo_url ? <img src={orgBrand.logo_url} alt={orgBrand.name} className="login-card-logo" /> : <small>{orgBrand ? orgBrand.name : "ARVOOS"}</small>}
-          </div>
-          <span>ŞİFRE YENİLEME</span>
-          <h2>E-posta adresinizi girin</h2>
-          <p>Hesabınız sistemde kayıtlıysa şifre oluşturma bağlantısı e-posta adresinize gönderilecektir.</p>
-          {/* Eski biçimli davet bağlantısı oturumu #… kısmında getirir; yakalayıcı onu kurar (hash-oturumu.tsx). */}
-          <HashOturumu />
-          {error && <div className="login-error" role="alert" data-sunucu-hatasi="">{errorMessages[error] ?? "Bir hata oluştu."}</div>}
-          {sent === "1" && <div className="login-success" role="status">Şifre yenileme bağlantısı {email ? `${email} adresine ` : ""}gönderildi. Gelen kutunuzu ve spam klasörünüzü kontrol edin.</div>}
-          <label>E-posta adresi<input name="email" type="email" autoComplete="email" required placeholder="adiniz@kurum.com" defaultValue={email ?? ""} /></label>
-          <button type="submit">Yenileme Bağlantısı Gönder <b>→</b></button>
-          <Link href="/login">← Giriş ekranına dön</Link>
-          <small>Bağlantı tek kullanımlıktır. Birden fazla e-posta aldıysanız yalnızca en son gelen bağlantıyı açın.</small>
-        </form>
-      </section>
-    </main>
+      ) : null}
+      {sent === "1" ? <KimlikBildirimi ton="basari">Şifre yenileme bağlantısı {email ? `${email} adresine ` : ""}gönderildi. Gelen kutunuzu ve spam klasörünüzü kontrol edin.</KimlikBildirimi> : null}
+      <form action={requestPasswordReset} className="kg-formu">
+        <div className="kg-alan">
+          <label className="kg-etiket" htmlFor="email">E-posta adresi<span className="kg-zorunlu" aria-hidden="true">*</span></label>
+          <input id="email" name="email" type="email" className="kg-girdi" autoComplete="email" inputMode="email" required placeholder="adiniz@kurum.com" defaultValue={email ?? ""} aria-invalid={error === "invalid" ? true : undefined} />
+        </div>
+        <GonderDugmesi metin="Yenileme bağlantısı gönder" bekleyen="Gönderiliyor…" />
+      </form>
+      <div className="kg-yollar">
+        <Link className="kg-baglanti" href="/login">← Giriş ekranına dön</Link>
+      </div>
+      <p className="kg-not">Bağlantı tek kullanımlıktır ve kısa süre geçerlidir. Birden fazla e-posta aldıysanız yalnızca en son gelen bağlantıyı açın.</p>
+    </KimlikKabugu>
   );
 }

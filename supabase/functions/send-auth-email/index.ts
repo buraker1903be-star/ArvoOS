@@ -29,6 +29,8 @@ type Brand = {
   contactEmail: string;
   contactPhone: string | null;
   websiteUrl: string | null;
+  /** Kurumun DOĞRULANMIŞ özel alan adı (ör. app.akademikmerkez.com); bağlantı oraya döner. */
+  alanAdi: string | null;
 };
 
 const fallbackBrand: Brand = {
@@ -40,6 +42,7 @@ const fallbackBrand: Brand = {
   contactEmail: "info@arvo-os.com",
   contactPhone: null,
   websiteUrl: "https://arvo-os.com",
+  alanAdi: null,
 };
 
 const escapeHtml = (value: string) => value
@@ -81,11 +84,33 @@ function dogrudanBaglanti(redirectTo: string | undefined | null, tokenHash: stri
   return hedef.toString();
 }
 
-function confirmationUrl(payload: HookPayload) {
+/*
+  BAĞLANTI KURUMUN ALAN ADINA (18.12.2026). Supabase izin listesinde
+  olmayan dönüş adresini site_url'e (app.arvo-os.com) düşürüyor; kurumun
+  alan adından şifre isteyen kişi paylaşılan adrese iniyordu. Dönüş
+  adresi platform konağıysa ve kişinin kurumunun doğrulanmış alan adı
+  varsa konak o alan adıyla değişir; zaten bir kurum adresiyse
+  dokunulmaz. Kural lib/kimlik-baglantisi.ts → kurumAlanAdinaYonelt'in
+  kopyası; birim testi ikisini aynı örneklerle sınıyor.
+*/
+const PLATFORM_KIMLIK_KONAKLARI = ["app.arvo-os.com"];
+const ALAN_ADI = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+function kurumAlanAdinaYonelt(redirectTo: string | undefined | null, alanAdi: string | undefined | null): string | undefined | null {
+  const alan = (alanAdi ?? "").trim().toLowerCase();
+  if (!redirectTo || !ALAN_ADI.test(alan)) return redirectTo;
+  let hedef: URL;
+  try { hedef = new URL(redirectTo); } catch { return redirectTo; }
+  if (!PLATFORM_KIMLIK_KONAKLARI.includes(hedef.hostname.toLowerCase())) return redirectTo;
+  hedef.hostname = alan;
+  return hedef.toString();
+}
+
+function confirmationUrl(payload: HookPayload, brand: Brand) {
   const projectUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const tokenHash = payload.email_data.token_hash ?? "";
   const type = payload.email_data.email_action_type;
-  const redirectTo = payload.email_data.redirect_to || payload.email_data.site_url ||
+  const redirectTo = kurumAlanAdinaYonelt(payload.email_data.redirect_to || payload.email_data.site_url, brand.alanAdi) ||
     "https://app.arvo-os.com/auth/callback?next=/panel";
   const dogrudan = dogrudanBaglanti(redirectTo, tokenHash, type);
   if (dogrudan) return dogrudan;
@@ -180,7 +205,7 @@ const SERIF = "Georgia,'Times New Roman',serif";
 function renderEmail(payload: HookPayload, brand: Brand) {
   const type = payload.email_data.email_action_type;
   const copy = copyFor(type, brand.name);
-  const link = confirmationUrl(payload);
+  const link = confirmationUrl(payload, brand);
   const code = payload.email_data.token ?? "";
   const vurgu = brand.primaryColor;
   /* Logo yalnızca genişlikle sınırlı: width+height ikisi birden verilince
@@ -287,6 +312,7 @@ async function resolveBrand(payload: HookPayload): Promise<Brand> {
   if (error || !data) return fallbackBrand;
 
   const organization = data as {
+    id?: string | null;
     name: string | null;
     display_name?: string | null;
     logo_url: string | null;
@@ -302,6 +328,17 @@ async function resolveBrand(payload: HookPayload): Promise<Brand> {
     tabela adı; yasal unvan yalnızca alt bilgide. display_name işleve
     20261016071215'te eklendi — gelmezse yasal unvana düşer.
   */
+  /*
+    Kurumun doğrulanmış alan adı: bağlantı kişiyi oraya döndürsün
+    (kurumAlanAdinaYonelt). Okunamazsa bağlantı istenen adreste kalır;
+    posta yine gider.
+  */
+  let alanAdi: string | null = null;
+  if (organization.id) {
+    const { data: alan } = await admin.from("organizations").select("custom_domain,custom_domain_status").eq("id", organization.id).maybeSingle();
+    const satir = alan as { custom_domain: string | null; custom_domain_status: string | null } | null;
+    if (satir?.custom_domain && satir.custom_domain_status === "verified") alanAdi = satir.custom_domain;
+  }
   const tabela = (organization.display_name ?? "").trim();
   const yasal = (organization.name ?? "").trim();
   return {
@@ -312,6 +349,7 @@ async function resolveBrand(payload: HookPayload): Promise<Brand> {
     contactEmail: organization.contact_email || fallbackBrand.contactEmail,
     contactPhone: organization.contact_phone || null,
     websiteUrl: organization.website_url || null,
+    alanAdi,
   };
 }
 

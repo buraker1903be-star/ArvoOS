@@ -1,5 +1,3 @@
-/* İkinci adım ekranı: giriş kartının iskeleti (login.css), marka bölümü yok. */
-.iki-adim-kabuk .login-form-wrap{grid-row:1 / -1;align-content:center;gap:var(--sp-3, 12px)}
-.iki-adim-kart input[inputmode="numeric"]{letter-spacing:.3em;font-variant-numeric:tabular-nums}
-.iki-adim-cikis{display:flex;justify-content:center}
-.iki-adim-cikis .iki-adim-cikis-dugme{border:0;background:none;color:var(--muted);font:600 13px var(--body);text-decoration:underline;cursor:pointer;padding:8px}
+/* İkinci adım ekranı: ortak kimlik kabuğu (../kimlik-kabugu.tsx); burada yalnızca kod kutusu ve çıkış düğmesi. */
+.iki-adim-kod{letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.iki-adim-cikis{display:flex}

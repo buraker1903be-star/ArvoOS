@@ -15,6 +15,7 @@ import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { ANON, KURUCU, kilitli, oturumAc, veritabani } from "./pglite";
 import { pgRpc, pgSorgu } from "./postgrest";
+import { onizlemeBaglantiyiDogrula, onizlemeSifreYenilemePostasi } from "./kimlik-postasi";
 
 export const OTURUM_COOKIE = "onizleme_oturum";
 /** Yönetici istemcisi: RLS'siz, veritabanı sahibi olarak. */
@@ -198,6 +199,9 @@ export function dbIstemcisi(kullanici?: string, oturumVerilen?: string | null) {
         });
         return { data: { user: { id: kim } }, error: null };
       },
+      /* Şifre yenileme postası ve bağlantının doğrulanması (kimlik-postasi.ts, 18.12.2026). */
+      resetPasswordForEmail: (email: string, secenek?: { redirectTo?: string }) => onizlemeSifreYenilemePostasi(email, secenek?.redirectTo),
+      verifyOtp: ({ token_hash, type }: { token_hash: string; type: string }) => onizlemeBaglantiyiDogrula(token_hash, type, OTURUM_COOKIE, OTURUM_KIMLIGI_COOKIE),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       admin: {
         listUsers: () => kilitli(async () => {
