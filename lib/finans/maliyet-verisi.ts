@@ -59,6 +59,12 @@ export type MaliyetSatiri = {
   paraBirimi: string;
   /** TCMB karşılığının günü (17.12.2026): listedeki Tarih; o da yoksa kaydın açıldığı gün (Türkiye). */
   kurGunu: string;
+  /**
+   * Kaydın günü (19.12.2026, tedarikçi ekstresinin borç tarihi): iş
+   * maliyetinde maliyet tarihi, genel giderde kaydın açıldığı gün
+   * (Türkiye). Vade DEĞİL: vade yalnızca gecikme kararında (durum).
+   */
+  kayitGunu: string;
 };
 export type OdemeSatiri = Odeme & { maliyet: MaliyetSatiri | null };
 
@@ -105,6 +111,7 @@ export async function maliyetVerisi(ctx: Pick<FinansBaglami, "supabase"> & { mem
       sozlesme: s, musteriAdi: s?.party_id ? ad.get(s.party_id) ?? null : null, vade: k.cost_date, toplam, odenen, kalan: toplam - odenen,
       yansitilan: Number(k.musteriye_yansitilan ?? 0), yansitmaHareketiId: k.yansitma_hareketi_id, durum: durum(toplam - odenen, odenen, null), odemeler: od, paraBirimi: "TRY",
       kurGunu: k.cost_date || todayInIstanbul(new Date(k.created_at)),
+      kayitGunu: k.cost_date || todayInIstanbul(new Date(k.created_at)),
     });
   }
   for (const g of giderler) {
@@ -118,6 +125,7 @@ export async function maliyetVerisi(ctx: Pick<FinansBaglami, "supabase"> & { mem
       sozlesme: null, musteriAdi: null, vade, toplam, odenen, kalan: toplam - odenen, yansitilan: 0, yansitmaHareketiId: null,
       durum: durum(toplam - odenen, odenen, vade), odemeler: od, paraBirimi: g.currency || "TRY",
       kurGunu: vade ?? todayInIstanbul(new Date(g.created_at)),
+      kayitGunu: todayInIstanbul(new Date(g.created_at)),
     });
   }
   satirlar.sort((a, b) => (b.vade ?? "").localeCompare(a.vade ?? "") || a.aciklama.localeCompare(b.aciklama, "tr"));

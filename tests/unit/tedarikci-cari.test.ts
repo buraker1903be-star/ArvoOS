@@ -137,3 +137,31 @@ test("metin adlar: birebir ve tekil eşleşme güvenilir, gerisi belirsiz ya da 
   assert.equal(bul("Kırtasiye").sonuc, "belirsiz", "iki tedarikçi aynı adda");
   assert.equal(bul("Gizem").sonuc, "eslesmiyor");
 });
+
+test("borç fatura tarihinde: ileri vadeli ₺1.200 faturaya bugün ₺500 → bugüne kadar ekstre ₺700, gecikmiş yok (19.12.2026)", () => {
+  // Eskiden genel giderin borcu vadesine (2027-01-18) tarihleniyordu: dönem bugünde bitince ödeme görünüyor,
+  // borç görünmüyor ve ekstre "Fazla ödeme ₺500" diyordu.
+  const m = maliyet({
+    kaynak: "gider:g1", tarih: "2026-12-19", toplam: 120000, odenen: 50000, kalan: 70000, durum: "kismi",
+    odemeler: [{ id: "o1", tutar: 50000, odeme_tarihi: "2026-12-19", odeme_yontemi: "havale_eft" }],
+  });
+  const f = fatura({ id: "f1", gider_id: "g1", belge_tarihi: "2026-12-18", vade_tarihi: "2027-01-18" });
+  const h = tedarikciHareketleri([m], [f]);
+  const borc = h.get("TRY")!.filter((x) => x.tur === "borc");
+  assert.deepEqual(borc.map((x) => [x.tarih, x.borc]), [["2026-12-18", 120000]], "tek borç, fatura tarihinde");
+  const [e] = tedarikciEkstreleri(h, "2026-01-01", "2026-12-19");
+  assert.equal(e.kapanis, 70000);
+  const o = tedarikciOzeti([m], [], "2026-12-19");
+  assert.deepEqual(o.acik, [{ birim: "TRY", tutar: 70000 }]);
+  assert.deepEqual(o.gecikmis, [], "vade gelmedi → gecikmiş yok");
+});
+
+test("faturasız gider kayıt tarihinde; birden çok bağlı faturada en eskisi; gecikme vadeden", () => {
+  const faturasiz = maliyet({ kaynak: "gider:g2", tarih: "2026-11-05", toplam: 30000, durum: "vadesi_gecen" });
+  const h = tedarikciHareketleri([faturasiz], []).get("TRY")!;
+  assert.equal(h[0].tarih, "2026-11-05");
+  const iki = maliyet({ kaynak: "kalem:k2", tarih: "2026-12-10", toplam: 50000 });
+  const h2 = tedarikciHareketleri([iki], [fatura({ id: "a", maliyet_kalemi_id: "k2", belge_tarihi: "2026-12-07" }), fatura({ id: "b", maliyet_kalemi_id: "k2", belge_tarihi: "2026-12-03" })]).get("TRY")!;
+  assert.deepEqual(h2.map((x) => [x.tur, x.tarih]), [["borc", "2026-12-03"]], "iki fatura yine tek borç, en eski fatura tarihi");
+  assert.deepEqual(tedarikciOzeti([faturasiz], [], "2026-12-19").gecikmis, [{ birim: "TRY", tutar: 30000 }], "vadesi geçmiş (durum) → gecikmiş");
+});
