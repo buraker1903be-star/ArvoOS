@@ -19,19 +19,19 @@ import { FinansSatiri, MetinHucresi, TutarHucresi, listeParametreleri, type Fina
 */
 export type Fatura = {
   id: string; yon: "satis" | "alis"; fatura_no: string; party_id: string | null; contract_id: string | null; maliyet_kalemi_id: string | null; gider_id: string | null;
-  belge_tarihi: string; vade_tarihi: string | null; ara_toplam: number; kdv_orani: number; kdv_tutari: number; toplam: number; para_birimi: string; pdf_yolu: string | null; aciklama: string | null;
+  gider_faturadan: boolean; belge_tarihi: string; vade_tarihi: string | null; ara_toplam: number; kdv_orani: number; kdv_tutari: number; toplam: number; para_birimi: string; pdf_yolu: string | null; aciklama: string | null;
 };
 
 export async function faturaVerisi(ctx: FinansBaglami) {
   const org = ctx.membership.organization_id;
   const [faturalar, taraflar, sozlesmeler, kalemler, giderler] = await Promise.all([
     tumSatirlar<Fatura>("faturalar", (a, b) => ctx.supabase.from("finans_faturalari")
-      .select("id,yon,fatura_no,party_id,contract_id,maliyet_kalemi_id,gider_id,belge_tarihi,vade_tarihi,ara_toplam,kdv_orani,kdv_tutari,toplam,para_birimi,pdf_yolu,aciklama")
+      .select("id,yon,fatura_no,party_id,contract_id,maliyet_kalemi_id,gider_id,gider_faturadan,belge_tarihi,vade_tarihi,ara_toplam,kdv_orani,kdv_tutari,toplam,para_birimi,pdf_yolu,aciklama")
       .eq("organization_id", org).order("belge_tarihi", { ascending: false }).order("id").range(a, b)),
     tumSatirlar<{ id: string; name: string; party_type: string }>("taraflar", (a, b) => ctx.supabase.from("account_parties").select("id,name,party_type").eq("organization_id", org).order("name").order("id").range(a, b)),
     tumSatirlar<{ id: string; contract_no: string; title: string; party_id: string | null; status: string }>("sözleşmeler", (a, b) => ctx.supabase.from("crm_contracts").select("id,contract_no,title,party_id,status").eq("organization_id", org).order("id").range(a, b)),
     tumSatirlar<{ id: string; description: string; contract_id: string }>("maliyet kalemleri", (a, b) => ctx.supabase.from("contract_cost_items").select("id,description,contract_id").eq("organization_id", org).order("id").range(a, b)),
-    tumSatirlar<{ id: string; title: string; category: string | null }>("giderler", (a, b) => ctx.supabase.from("finance_transactions").select("id,title,category").eq("organization_id", org).eq("transaction_type", "expense").order("id").range(a, b)),
+    tumSatirlar<{ id: string; title: string; category: string | null; amount: number; currency: string; status: string; tedarikci_id: string | null; due_date: string | null }>("giderler", (a, b) => ctx.supabase.from("finance_transactions").select("id,title,category,amount,currency,status,tedarikci_id,due_date").eq("organization_id", org).eq("transaction_type", "expense").order("id").range(a, b)),
   ]);
   return { faturalar, taraflar, sozlesmeler, kalemler, giderler: giderler.filter((g) => g.category !== "Hizmet maliyeti") };
 }
@@ -60,6 +60,8 @@ export async function faturaListesiBaglami(p: FaturaListeParametreleri) {
   const kayitYonetir = ctx.isPlatformOwner || ctx.izin("finance.kayit.yonet");
   /* Fatura eklemek (finance.kayit.yonet) düzeltme/silme yetkisi vermez (18.12.2026). */
   const duzeltir = ctx.izin("finance.kayit.duzelt");
+  /* Eski alış faturasını gidere bağlamak: fatura düzeltme + gider yazma (sunucu: faturayiGidereBagla). */
+  const giderBaglar = duzeltir && ctx.izin("finance.maliyet.yonet");
   const yon = p.yon === "alis" ? "alis" : "satis";
   const ara = p.ara ?? "";
   const katalog = kullaniciKatalogu("finans_faturalar", null, ctx.izin);
@@ -91,7 +93,7 @@ export async function faturaListesiBaglami(p: FaturaListeParametreleri) {
   };
   const mevcut: Record<string, string | undefined> = { yon: yon === "alis" ? "alis" : undefined, ara: ara || undefined, sirala: siralama?.anahtar, sira_yon: siralama ? (siralama.artan ? "artan" : "azalan") : undefined };
   return {
-    ctx, v, kayitYonetir, duzeltir, yon, ara, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
+    ctx, v, kayitYonetir, duzeltir, giderBaglar, yon, ara, katalog, siralama, tercih, gorunen: gorunurSutunlar(katalog, tercih),
     sayilar: { satis: yonFat("satis").length, alis: yonFat("alis").length }, liste, toplam, mevcut, ad, kaynak, cari,
   };
 }

@@ -25,7 +25,7 @@ import type { FinansBaglami } from "./veri";
 export type TedarikciSatiri = Taraf & { ozet: TedarikciOzeti };
 
 const tedarikciMaliyeti = (s: MaliyetSatiri): TedarikciMaliyeti => ({
-  kaynak: s.kaynak, aciklama: s.aciklama, tarih: s.vade ?? s.kurGunu, toplam: s.toplam, odenen: s.odenen, kalan: s.kalan, durum: s.durum,
+  kaynak: s.kaynak, aciklama: s.aciklama, tarih: s.kayitGunu, toplam: s.toplam, odenen: s.odenen, kalan: s.kalan, durum: s.durum,
   paraBirimi: s.paraBirimi || "TRY", odemeler: s.odemeler.map((o) => ({ id: o.id, tutar: Number(o.tutar), odeme_tarihi: o.odeme_tarihi, odeme_yontemi: o.odeme_yontemi })),
 });
 

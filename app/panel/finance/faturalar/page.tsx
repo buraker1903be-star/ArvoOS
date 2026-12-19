@@ -99,7 +99,7 @@ export default async function FaturalarSayfasi({ searchParams }: { searchParams:
       </div>
 
       {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
-      {v && q.fatura ? <FaturaCekmecesi secili={secili} ad={ad} kaynak={kaynak} /> : null}
+      {v && q.fatura ? <FaturaCekmecesi secili={secili} ad={ad} kaynak={kaynak} v={v} giderBaglar={b.giderBaglar} /> : null}
       {v && kayitYonetir && q.yeni === "fatura" ? <YeniFaturaCekmecesi v={v} yon={yon} ad={ad} /> : null}
     </main>
   );

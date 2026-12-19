@@ -114,7 +114,7 @@ export async function KayitYuvasi({ searchParams }: { searchParams: Promise<Sorg
     case "fatura": {
       const b = await faturaListesiBaglami({});
       const secili = b.v?.faturalar.find((f) => f.id === k.id) ?? null;
-      return <KayitBaglami key={anahtar}><FaturaCekmecesi secili={secili} ad={b.ad} kaynak={b.kaynak} /></KayitBaglami>;
+      return <KayitBaglami key={anahtar}><FaturaCekmecesi secili={secili} ad={b.ad} kaynak={b.kaynak} v={b.v} giderBaglar={b.giderBaglar} /></KayitBaglami>;
     }
     /* Maliyet (09.12.2026): alış faturasının bağlı kaynağı ya da başka bir finans sayfasından; yetki maliyet ekranlarıyla aynı (finance.maliyet.yonet). */
     case "maliyet": {

@@ -118,3 +118,27 @@ export async function finansKaydiniSil(c: Baglam, tur: DuzeltmeTuru, id: string,
   }
   yenile();
 }
+
+/*
+  ESKİ ALIŞ FATURASINI GİDERE BAĞLA (19.12.2026, 20261219121401).
+  Maliyete bağlanmadan, gider açılmadan önce kaydedilmiş alış faturası
+  tedarikçi carisinde borçtur ama ödenemez (ödeme yalnızca maliyete
+  yazılır). Burada ya aynı tedarikçinin uygun bir genel giderine bağlanır
+  ya da faturadan yeni genel gider açılır; borç ekstrede tek kalem kalır,
+  ödeme Ödemeler'den yazılır.
+
+  Yetki: fatura düzeltme yetkisi (baglam: finance.kayit.duzelt) VE gider
+  yazma yetkisi (finance.maliyet.yonet) — bağlamak bir giderin borcunu
+  değiştirir ya da yeni gider açar. Veritabanı (alis_faturasi_gidere_bagla,
+  SECURITY INVOKER) faturayı kilitler, rolü/kurumu/tedarikçiyi yeniden
+  denetler ve denetim kaydını yazar; ikinci ya da eşzamanlı istek ikinci
+  gider açmaz, mevcut bağı döndürür (tests/pg, tests/db).
+*/
+export type GidereBaglamaSonucu = { fatura_id: string; gider_id: string; yeni: boolean; zaten: boolean; tutar_farki?: number };
+export async function faturayiGidereBagla(c: Baglam, faturaId: string, giderId: string | null, gerekce: string): Promise<GidereBaglamaSonucu> {
+  assertYetki(c.yetkiler, "finance.maliyet.yonet");
+  const { data, error } = await c.supabase.rpc("alis_faturasi_gidere_bagla", { p_fatura: faturaId, p_gider: giderId, p_gerekce: gerekce });
+  if (error) throw hata(error, "Fatura gidere bağlanamadı: ");
+  yenile();
+  return data as GidereBaglamaSonucu;
+}

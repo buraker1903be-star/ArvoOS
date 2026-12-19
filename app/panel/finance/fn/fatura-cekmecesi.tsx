@@ -7,8 +7,11 @@ import { IstekAnahtari, gunYaz, tl } from "./ortak";
 import { FormEylemi } from "./form-eylemi";
 import { CekmeceAdresi } from "./istemci";
 import { faturaKaydet } from "./actions";
+import { faturaGidereBagla } from "./duzeltme-actions";
+import { faturaGiderFarki } from "@/lib/finans/duzeltme";
 import type { faturaListesiBaglami } from "./liste/fatura-listesi";
 import "./fn-musteri.css";
+import "./finans.css";
 import "./fn-fatura.css";
 
 /*
@@ -33,6 +36,14 @@ import "./fn-fatura.css";
   açılıp ona bağlanır (faturaKaydet). Eskiden iki yön için de "bakiyeyi
   değiştirmez" yazıyordu.
 
+  Gider bağı (19.12.2026, 20261219121401): faturadan açılan giderin
+  tutarı ve vadesi fatura düzeltilince aynı işlemde eşitlenir; elle
+  bağlanan mevcut gider kendiliğinden değişmez, tutar farkı burada
+  yazılır. Hiçbir maliyete bağlı olmayan eski alış faturasında "Gidere
+  bağla" formu: aynı tedarikçinin uygun bir gideri ya da faturadan yeni
+  genel gider (sunucu: faturayiGidereBagla). Eskiden tek yol faturayı
+  silip yeniden kaydetmekti.
+
   Panel içi kayıt açılışında (?kayit_ac=/panel/finance/faturalar?fatura=…)
   aynı bileşen başka bir sayfanın üstünde çizilir (app/panel/@kayit).
 */
@@ -41,10 +52,13 @@ type Fatura = NonNullable<Baglam["v"]>["faturalar"][number];
 
 export const FATURA_OLAYI = "fn-fatura-ac";
 
-export function FaturaCekmecesi({ secili, ad, kaynak }: { secili: Fatura | null; ad: Baglam["ad"]; kaynak: Baglam["kaynak"] }) {
+export function FaturaCekmecesi({ secili, ad, kaynak, v, giderBaglar }: { secili: Fatura | null; ad: Baglam["ad"]; kaynak: Baglam["kaynak"]; v: Baglam["v"]; giderBaglar: boolean }) {
   const satis = secili?.yon !== "alis";
   const taraf = secili?.party_id ? ad.get(secili.party_id) ?? null : null;
   const k = secili ? kaynak(secili) : null;
+  const gider = secili?.gider_id ? v?.giderler.find((g) => g.id === secili.gider_id) ?? null : null;
+  const fark = secili && gider && !secili.gider_faturadan ? faturaGiderFarki(secili, gider) : null;
+  const bagsiz = Boolean(secili && !satis && !secili.maliyet_kalemi_id && !secili.gider_id);
   return (
     <PanelDrawer triggerLabel="" tetikleyicisiz yerlesim="sag" genis acmaOlayi={FATURA_OLAYI} baslangicAcik basaridaAcikKal
       kicker={satis ? "SATIŞ FATURASI" : "ALIŞ FATURASI"} title={secili ? secili.fatura_no : "Fatura"}
@@ -68,11 +82,45 @@ export function FaturaCekmecesi({ secili, ad, kaynak }: { secili: Fatura | null;
           {secili.aciklama ? <section className="fn-fa-aciklama" aria-label="Açıklama"><h3>Açıklama</h3><p>{secili.aciklama}</p></section> : null}
           <p className="fn-not">{satis
             ? "Fatura belge kaydıdır; müşterinin bakiyesini değiştirmez."
-            : k ? "Alış faturası bağlı maliyetin belgesidir; tedarikçi borcu ve ödemesi o maliyette izlenir, ikinci kez sayılmaz."
-              : "Maliyete bağlı değil; tedarikçi carisinde kendi tutarıyla borç yazılır."}</p>
+            : secili.gider_id && secili.gider_faturadan ? "Gider bu faturadan açıldı: tutarı ve vadesi fatura düzeltilince birlikte güncellenir; borç ve ödeme o giderde izlenir, ikinci kez sayılmaz."
+              : k ? "Alış faturası bağlı maliyetin belgesidir; tedarikçi borcu ve ödemesi o maliyette izlenir, ikinci kez sayılmaz."
+                : "Maliyete bağlı değil; tedarikçi carisinde kendi tutarıyla borç yazılır ama ödeme yazılamaz. Ödemek için gidere bağlayın."}</p>
+          {fark !== null && gider ? (
+            <p className="fn-not fn-fa-fark" role="note">
+              <b>Tutar farkı:</b> fatura {tl(secili.toplam, secili.para_birimi)}, bağlı gider {tl(gider.amount, gider.currency)} ({fark > 0 ? "fatura " : "gider "}{tl(Math.abs(fark), secili.para_birimi)} fazla).
+              Elle bağlanan gider kendiliğinden değişmez; borç giderin tutarıyla izlenir. Gerekirse giderin tutarını düzeltin.
+            </p>
+          ) : null}
+          {bagsiz && giderBaglar && v ? <GidereBaglaFormu fatura={secili} v={v} /> : null}
         </div>
       )}
     </PanelDrawer>
+  );
+}
+
+/*
+  Seçilebilir giderler: aynı tedarikçinin, iptal edilmemiş, aynı para
+  birimindeki genel giderleri; başka bir faturanın zaten bağlı olduğu
+  gider listelenmez (iki belge tek borca karışmasın). Son söz
+  veritabanında (alis_faturasi_gidere_bagla).
+*/
+function GidereBaglaFormu({ fatura, v }: { fatura: Fatura; v: NonNullable<Baglam["v"]> }) {
+  const dolu = new Set(v.faturalar.filter((f) => f.gider_id && f.id !== fatura.id).map((f) => f.gider_id));
+  const uygun = v.giderler.filter((g) => g.tedarikci_id === fatura.party_id && g.status !== "canceled" && g.currency === fatura.para_birimi && !dolu.has(g.id));
+  return (
+    <section className="fn-bolum fn-fa-bagla" aria-label="Gidere bağla">
+      <h3>Gidere bağla</h3>
+      <form action={faturaGidereBagla} className="panel-form kayit-formu">
+        <input type="hidden" name="fatura" value={fatura.id} />
+        <Secim etiket="Gider" name="gider" defaultValue="">
+          <option value="">Faturadan yeni genel gider oluştur ({tl(fatura.toplam, fatura.para_birimi)})</option>
+          {uygun.map((g) => <option key={g.id} value={g.id}>{g.title} · {tl(g.amount, g.currency)}{g.due_date ? ` · vade ${gunYaz(g.due_date)}` : ""}</option>)}
+        </Secim>
+        <MetinAlani etiket="Gerekçe" name="gerekce" required minLength={5} maxLength={500} rows={2} aciklama="Bağlantıyla birlikte denetim kaydına yazılır." />
+        <p className="fn-not">Bağlandıktan sonra borç ekstrede tek kalemdir ve Ödemeler’den ödenir. Yeni gider faturayla birlikte güncellenir; mevcut bir gider seçilirse tutarı değişmez, fark gösterilir.</p>
+        <FormEylemi bekleyen="Bağlanıyor…">Gidere bağla</FormEylemi>
+      </form>
+    </section>
   );
 }
 

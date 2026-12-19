@@ -38,3 +38,6 @@
   .fn-fa-ozet strong{font-size:15px}
   .fn-fa-form-govde{grid-template-columns:minmax(0,1fr)}
 }
+/* Elle bağlanan giderle tutar farkı ve eski alış faturasını gidere bağlama formu (19.12.2026). */
+.fn-fa-fark{margin:0;padding:10px 12px;border:1px solid var(--os5-kontrol-kenar,var(--line));border-radius:var(--os5-kontrol-kose,6px);background:var(--os5-uyari-zemin,transparent)}
+.fn-fa-bagla form{display:grid;gap:12px}

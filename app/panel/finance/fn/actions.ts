@@ -418,6 +418,10 @@ async function faturaKaydet__impl(f: FormData) {
     if (ge) throw new Error("Faturanın gideri açılamadı: " + ge.message);
     acilanGider = g.id;
     satir.gider_id = g.id;
+    /* İşaret: bu gider faturadan açıldı; fatura düzeltilince tutarı ve vadesi
+       aynı işlemde eşitlenir, silinince iptal edilir (20261219121401). Elle
+       bağlanan gider işaretsiz kalır ve kendiliğinden değişmez. */
+    satir.gider_faturadan = true;
   }
   const { error } = await c.supabase.from("finans_faturalari").insert(satir);
   if (error && acilanGider) {

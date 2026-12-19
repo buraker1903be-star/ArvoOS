@@ -1431,5 +1431,35 @@
         "ad": "public.sign_crm_contract"
       }
     ]
+  },
+  {
+    "migration": "20261219121401_fatura_gider_baglantisi",
+    "izler": [
+      {
+        "tur": "islev",
+        "ad": "private.arvo_gider_odeme_durumu"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_etkisi"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_duzelt"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.finans_kayit_sil"
+      },
+      {
+        "tur": "islev",
+        "ad": "public.alis_faturasi_gidere_bagla"
+      },
+      {
+        "tur": "sutun",
+        "tablo": "public.finans_faturalari",
+        "sutun": "gider_faturadan"
+      }
+    ]
   }
 ]

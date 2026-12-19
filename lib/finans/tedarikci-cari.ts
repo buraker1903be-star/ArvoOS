@@ -37,6 +37,16 @@ import { ekstreKur, type Ekstre } from "./ekstre";
       içindir. Başka bir maliyete (bu tedarikçinin olmayan) bağlı fatura
       borç yazmaz: borcu o maliyette.
 
+  BORCUN TARİHİ (19.12.2026, kurum sahibinin kararı): maliyete bağlı
+  alış faturası varsa borç satırı FATURA TARİHİNDE (birden çok faturada
+  en eskisi), faturasız giderde KAYIT TARİHİNDE (iş maliyetinde maliyet
+  tarihi, genel giderde kaydın açıldığı gün), tek başına faturada fatura
+  tarihinde. Vade yalnızca gecikmiş borcu belirler (tedarikciOzeti).
+  Eskiden genel giderin borcu VADESİNE tarihleniyordu: ileri vadeli
+  ₺1.200'lük faturaya bugün ₺500 ödenince "bugüne kadar" ekstresi borcu
+  göstermiyor, ödemeyi gösteriyor ve "Fazla ödeme ₺500" diyordu; liste
+  aynı anda ₺700 açık borç söylüyordu.
+
   Para birimleri karışmaz: her birimin kendi ekstresi ve bakiyesi var
   (kur çevrimi yok). Tutarlar kuruş.
 */
@@ -47,7 +57,7 @@ export type TedarikciMaliyeti = {
   /** "kalem:<id>" | "gider:<id>" — Giderler'deki satırın anahtarı. */
   kaynak: string;
   aciklama: string;
-  /** Borcun günü: Giderler listesindeki Tarih (işte maliyet tarihi, genel giderde vade). */
+  /** Kaydın günü (işte maliyet tarihi, genel giderde açıldığı gün). Bağlı fatura varsa borç satırı fatura tarihini alır. */
   tarih: string;
   toplam: number;
   odenen: number;
@@ -116,8 +126,10 @@ export function tedarikciHareketleri(maliyetler: TedarikciMaliyeti[], faturalar:
   };
   for (const m of maliyetler) {
     const birim = m.paraBirimi || "TRY";
+    const belge = belgeler.get(m.kaynak) ?? [];
+    const borcGunu = belge.length ? belge.map((f) => f.belge_tarihi).sort()[0] : m.tarih;
     ekle(birim, {
-      id: `borc:${m.kaynak}`, tarih: m.tarih, aciklama: m.aciklama, borc: m.toplam, alacak: 0, tur: "borc", maliyet: m.kaynak,
+      id: `borc:${m.kaynak}`, tarih: borcGunu, aciklama: m.aciklama, borc: m.toplam, alacak: 0, tur: "borc", maliyet: m.kaynak,
       faturalar: (belgeler.get(m.kaynak) ?? []).map((f) => ({ id: f.id, no: f.fatura_no, toplam: Number(f.toplam), paraBirimi: f.para_birimi || "TRY" })),
     });
     let kayitli = 0;
@@ -132,7 +144,7 @@ export function tedarikciHareketleri(maliyetler: TedarikciMaliyeti[], faturalar:
     /* Giderler satırının "ödenen"i ödeme satırlarından fazlaysa (eski "ödendi" işareti), fark da ödemedir. */
     const isaret = m.odenen - kayitli;
     if (isaret > 0) {
-      ekle(birim, { id: `isaret:${m.kaynak}`, tarih: m.tarih, aciklama: `Ödendi işaretli (ödeme kaydı yok) · ${m.aciklama}`, borc: 0, alacak: isaret, tur: "isaret", maliyet: m.kaynak, faturalar: [] });
+      ekle(birim, { id: `isaret:${m.kaynak}`, tarih: borcGunu, aciklama: `Ödendi işaretli (ödeme kaydı yok) · ${m.aciklama}`, borc: 0, alacak: isaret, tur: "isaret", maliyet: m.kaynak, faturalar: [] });
     }
   }
   for (const f of faturalar) {

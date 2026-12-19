@@ -128,6 +128,35 @@ export const DUZELTME_ALANLARI: Record<DuzeltmeTuru, DuzeltmeAlani[]> = {
 /** Formun alanları; PDF'li faturada kilitli olanlar düşer (gönderilmez, yalnızca bilgi olarak gösterilir). */
 export const duzenlenebilirAlanlar = (tur: DuzeltmeTuru, pdfVar = false) => DUZELTME_ALANLARI[tur].filter((a) => !(pdfVar && a.pdfdeKilitli));
 
+/*
+  Alış faturasından açılan giderin tutarı ve vadesi FATURADAN gelir
+  (19.12.2026, 20261219121401): fatura düzeltilince aynı işlemde
+  eşitlenir; gider çekmecesinden değiştirilirse fatura ile gider ayrışır
+  ve veritabanı bunu reddeder. Çekmece bu iki alanı hiç çizmez (formdan
+  gelmeyen alan gönderilmez), başlık ve kategori düzenlenebilir kalır.
+*/
+export const FATURADAN_KILITLI_ALANLAR = ["tutar", "vade"] as const;
+export function faturadanKilitliMi(tur: DuzeltmeTuru, degerler: Record<string, unknown> | null | undefined): boolean {
+  return tur === "gider" && degerler?.faturadan === true;
+}
+export function faturadanDuzenlenebilir(tur: DuzeltmeTuru, degerler: Record<string, unknown> | null | undefined, pdfVar = false): DuzeltmeAlani[] {
+  const alanlar = duzenlenebilirAlanlar(tur, pdfVar);
+  return faturadanKilitliMi(tur, degerler) ? alanlar.filter((a) => !(FATURADAN_KILITLI_ALANLAR as readonly string[]).includes(a.ad)) : alanlar;
+}
+
+/*
+  Fatura ile bağlı gideri arasındaki tutar farkı (kuruş, fatura − gider).
+  Faturadan açılan giderde fark olamaz (eşitlenir); ELLE bağlanan mevcut
+  gider ise kendiliğinden değişmez — fark kullanıcıya gösterilir, kapatmak
+  bilinçli bir düzeltmedir. Para birimi farklıysa karşılaştırılmaz.
+*/
+export function faturaGiderFarki(fatura: { toplam: number; para_birimi?: string | null }, gider: { amount: number; currency?: string | null } | null | undefined): number | null {
+  if (!gider) return null;
+  if ((fatura.para_birimi ?? "TRY") !== (gider.currency ?? "TRY")) return null;
+  const fark = Number(fatura.toplam) - Number(gider.amount);
+  return Number.isFinite(fark) && fark !== 0 ? fark : null;
+}
+
 /** Veritabanındaki değeri form kutusunun başlangıç metnine çevirir (para Türkçe yazımla: "30.000,00"). */
 export function baslangicDegeri(alan: DuzeltmeAlani, deger: unknown): string {
   if (deger === null || deger === undefined) return "";
@@ -206,6 +235,7 @@ export function baglantiAdresi(b: DuzeltmeBaglantisi): string | null {
     case "sozlesme": return `/panel/crm/contracts/${b.kimlik}`;
     case "maliyet": return `/panel/finance/maliyetler?maliyet=kalem:${b.kimlik}`;
     case "gider": return `/panel/finance/maliyetler?maliyet=gider:${b.kimlik}`;
+    case "tedarikci": return `/panel/finance/tedarikciler?tedarikci=${b.kimlik}`;
     case "fatura": return `/panel/finance/faturalar?fatura=${b.kimlik}`;
     default: return null;
   }
