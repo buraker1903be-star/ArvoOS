@@ -3,7 +3,7 @@ import { PanelDrawer } from "../../components/panel-drawer";
 import { Girdi, MetinAlani, Secim, TarihAlani } from "../../components/ui";
 import { getPanelContext } from "@/lib/panel-context";
 import {
-  DUZELTME_ALANLARI, DUZELTME_TURU_ADI, baglantiAdresi, baslangicDegeri, duzeltmeDegeri, duzenlenebilirAlanlar,
+  DUZELTME_ALANLARI, DUZELTME_TURU_ADI, baglantiAdresi, baslangicDegeri, duzeltmeDegeri, faturadanDuzenlenebilir, faturadanKilitliMi,
   type DuzeltmeAlani, type DuzeltmeEtkisi, type DuzeltmeIslemi, type DuzeltmeTuru,
 } from "@/lib/finans/duzeltme";
 import { FormEylemi } from "./form-eylemi";
@@ -78,8 +78,11 @@ export async function FinansDuzeltmeCekmecesi({ istek }: { istek: { islem: Duzel
               {pdfVar ? <input type="hidden" name="pdf" value="1" /> : null}
               {!sil ? (
                 <div className="fn-dz-alanlar">
-                  {duzenlenebilirAlanlar(istek.tur, pdfVar).map((a) => <Alan key={a.ad} alan={a} deger={etki.degerler[a.ad]} />)}
+                  {faturadanDuzenlenebilir(istek.tur, etki.degerler, pdfVar).map((a) => <Alan key={a.ad} alan={a} deger={etki.degerler[a.ad]} />)}
                 </div>
+              ) : null}
+              {faturadanKilitliMi(istek.tur, etki.degerler) && !sil ? (
+                <p className="fn-not">Bu gider alış faturasından açıldı: tutarı ve vadesi faturadan gelir. Değiştirmek için faturayı düzenleyin (Giderler → Alış faturaları → Düzenle); gider aynı işlemde güncellenir.</p>
               ) : null}
               {kilitliAlanlar.length && !sil ? (
                 <p className="fn-not">PDF’li faturada {kilitliAlanlar.map((a) => a.etiket.replace(/ \(.*\)$/, "").toLocaleLowerCase("tr-TR")).join(", ")} değiştirilemez (e-belge). Yanlışsa faturayı silip yeniden ekleyin.</p>

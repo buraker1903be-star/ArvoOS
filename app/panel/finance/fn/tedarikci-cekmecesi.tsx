@@ -159,7 +159,7 @@ function EkstreBolumu({ d, q, bugun, taban, temel, sekmeAdresi }: { d: Tedarikci
       {ekstreler.map((e) => <BirimEkstresi key={e.birim} e={e} cokBirim={ekstreler.length > 1} />)}
       {d.tekBasinaFaturalar.length ? (
         <p className="fn-not" data-tek-basina="">
-          <b>{d.tekBasinaFaturalar.length} alış faturası</b> hiçbir maliyete bağlı değil; kendi tutarıyla borç yazıldı. Ödeme bir maliyete yazıldığı için bu faturalar ödenmemiş görünür. Bunlar gider açılmadan önce kaydedilmiş ya da giderleri silinmiş; ödeme yazmak için faturayı silip yeniden kaydedin, gideri otomatik açılır.{" "}
+          <b>{d.tekBasinaFaturalar.length} alış faturası</b> hiçbir maliyete bağlı değil; kendi tutarıyla borç yazıldı. Ödeme bir maliyete yazıldığı için bu faturalar ödenmemiş görünür. Bunlar gider açılmadan önce kaydedilmiş ya da giderleri silinmiş; ödeme yazmak için faturayı açıp “Gidere bağla” ile bir gidere bağlayın ya da faturadan yeni gider oluşturun.{" "}
           <Link className="fn-kaynak" href={sekmeAdresi("kayitlar")}>Bağlı kayıtlar’da gör</Link>
         </p>
       ) : null}

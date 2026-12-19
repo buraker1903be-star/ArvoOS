@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { baglantiAdresi, baslangicDegeri, DUZELTME_ALANLARI, duzeltmeCoz, duzeltmeEylemleri, duzeltmeIstegi, formDegerleri, gerekceDenetle } from "../../lib/finans/duzeltme";
+import { baglantiAdresi, baslangicDegeri, DUZELTME_ALANLARI, duzeltmeCoz, duzeltmeEylemleri, duzeltmeIstegi, faturaGiderFarki, faturadanDuzenlenebilir, faturadanKilitliMi, formDegerleri, gerekceDenetle } from "../../lib/finans/duzeltme";
 
 /*
   Finans kaydı düzeltme/silme (18.12.2026): menü yalnızca
@@ -52,4 +52,24 @@ test("başlangıç değeri ve gerekçe", () => {
 test("bağlantı adresleri kaynağa gider", () => {
   assert.equal(baglantiAdresi({ tur: "maliyet", kimlik: ID, etiket: "", etki: "" }), `/panel/finance/maliyetler?maliyet=kalem:${ID}`);
   assert.equal(baglantiAdresi({ tur: "pdf", kimlik: null, etiket: "", etki: "" }), null);
+});
+
+test("faturadan açılan giderde tutar ve vade formda yok; başlık ve kategori düzenlenir (20261219121401)", () => {
+  const ad = (d: Record<string, unknown>) => faturadanDuzenlenebilir("gider", d).map((a) => a.ad);
+  assert.deepEqual(ad({ faturadan: true }), ["aciklama", "kategori"]);
+  assert.deepEqual(ad({}), ["aciklama", "kategori", "tutar", "vade"]);
+  assert.equal(faturadanKilitliMi("maliyet", { faturadan: true }), false);
+  // Formdan gelmeyen alan gönderilmez: kilitli giderin formu tutarı RPC'ye taşımaz.
+  const form = new Map([["aciklama", "Alış faturası AF-1"], ["kategori", "Alış faturası"]]);
+  const { degerler, hata } = formDegerleri("gider", (k) => form.get(k) ?? null);
+  assert.equal(hata, null);
+  assert.deepEqual(Object.keys(degerler).sort(), ["aciklama", "kategori"]);
+});
+
+test("elle bağlanan giderin tutar farkı: fatura − gider, eşitse ya da para birimi farklıysa yok", () => {
+  assert.equal(faturaGiderFarki({ toplam: 132000, para_birimi: "TRY" }, { amount: 120000, currency: "TRY" }), 12000);
+  assert.equal(faturaGiderFarki({ toplam: 120000 }, { amount: 120000 }), null);
+  assert.equal(faturaGiderFarki({ toplam: 120000, para_birimi: "USD" }, { amount: 100000, currency: "TRY" }), null);
+  assert.equal(faturaGiderFarki({ toplam: 120000 }, null), null);
+  assert.equal(baglantiAdresi({ tur: "tedarikci", kimlik: ID, etiket: "", etki: "" }), `/panel/finance/tedarikciler?tedarikci=${ID}`);
 });

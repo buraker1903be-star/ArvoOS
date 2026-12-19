@@ -178,6 +178,8 @@ export const BEKLEYEN_MIGRATIONLAR = [
   "20261218113733_finans_kayit_duzeltme.sql",
   // 18.12.2026: imzada taksitler sözleşmenin kendi takviminden (SOZ-2026-000067, teklif ₺4.800 → sözleşme ₺4.000). Canlıya UYGULANMADI — ayrı onay bekliyor.
   "20261218145525_imza_taksitleri_sozlesme_takviminden.sql",
+  // 19.12.2026: alış faturası ↔ gider bağlantısı (faturadan açılan gider faturayla aynı işlemde eşitlenir, eski faturayı gidere bağla, fatura silinince gideri iptal). Canlıya UYGULANMADI — ayrı onay bekliyor.
+  "20261219121401_fatura_gider_baglantisi.sql",
 ];
 
 /*
