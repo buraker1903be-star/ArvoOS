@@ -1,7 +1,8 @@
 /*
   Tedarikçi carisi (18.12.2026, lib/finans/tedarikci-cari.ts): borç
-  maliyetten, ödeme tedarikçi ödemesinden; maliyete bağlı alış faturası
-  aynı borcun belgesi (ikinci kez sayılmaz); kısmi ödeme yalnızca ödenen
+  maliyetten ve tek başına alış faturasından (19.12.2026), ödeme
+  tedarikçi ödemesinden; maliyete bağlı alış faturası aynı borcun belgesi
+  (ikinci kez sayılmaz); kısmi ödeme yalnızca ödenen
   kadar düşer; para birimleri ayrı ekstrede; eski metin adlar yalnızca
   birebir ve tekil eşleşmede "güvenilir".
 */
@@ -26,9 +27,50 @@ test("bağlı maliyet ve alış faturası aynı borç: tek hareket, fatura belge
   assert.equal(e.kapanis, 100000, "fatura bakiyeyi ikinci kez artırmaz");
 });
 
-test("maliyete bağlı olmayan alış faturası harekete dönmez", () => {
-  const h = tedarikciHareketleri([], [fatura({ id: "f2" })]);
-  assert.equal(h.size, 0);
+test("maliyete bağlı olmayan alış faturası tek başına borçtur (eskiden bakiyeye girmiyordu)", () => {
+  const h = tedarikciHareketleri([], [fatura({ id: "f2", belge_tarihi: "2026-12-03" })]).get("TRY")!;
+  assert.deepEqual(h.map((x) => [x.tur, x.borc, x.tarih]), [["fatura", 120000, "2026-12-03"]]);
+  assert.deepEqual(h[0].faturalar.map((f) => f.id), ["f2"], "satır faturanın kendisini açar");
+  const [e] = tedarikciEkstreleri(new Map([["TRY", h]]), "2026-01-01", "2026-12-31");
+  assert.equal(e.kapanis, 120000);
+});
+
+test("bağlı + tek başına fatura + kısmi ödeme birlikte: her borç bir kez", () => {
+  const m = maliyet({
+    kaynak: "kalem:k9", toplam: 600000, odenen: 250000, kalan: 350000, durum: "kismi",
+    odemeler: [{ id: "o9", tutar: 250000, odeme_tarihi: "2026-12-10", odeme_yontemi: "havale_eft" }],
+  });
+  const faturalar = [fatura({ id: "fb", maliyet_kalemi_id: "k9", toplam: 600000 }), fatura({ id: "ft", fatura_no: "AF-2", toplam: 180000, belge_tarihi: "2026-12-05", vade_tarihi: "2026-12-08" })];
+  const [e] = tedarikciEkstreleri(tedarikciHareketleri([m], faturalar), "2026-01-01", "2026-12-31");
+  assert.deepEqual(e.satirlar.map((s) => [s.tur, s.borc, s.alacak, s.bakiye]), [
+    ["borc", 600000, 0, 600000], ["fatura", 180000, 0, 780000], ["odeme", 0, 250000, 530000],
+  ]);
+  assert.equal(e.kapanis, 350000 + 180000, "kapanış = maliyetin kalanı + tek başına fatura");
+  const oz = tedarikciOzeti([m], faturalar, "2026-12-18");
+  assert.deepEqual(oz.acik, [{ birim: "TRY", tutar: 530000 }]);
+  assert.deepEqual(oz.gecikmis, [{ birim: "TRY", tutar: 180000 }], "vadesi geçmiş tek başına fatura gecikmişte; kısmi maliyetin vadesi gelmedi");
+  assert.equal(oz.sonOdeme, "2026-12-10", "son ödeme = gerçekleşen son ödeme");
+  assert.equal(oz.maliyetSayisi, 2);
+});
+
+test("tek başına faturanın vadesi gelmediyse ya da vadesi yoksa gecikmiş sayılmaz; birimi ayrı", () => {
+  const faturalar = [
+    fatura({ id: "a", toplam: 10000, vade_tarihi: "2026-12-18" }),
+    fatura({ id: "b", toplam: 20000 }),
+    fatura({ id: "c", toplam: 5000, para_birimi: "USD", vade_tarihi: "2026-11-01" }),
+  ];
+  const oz = tedarikciOzeti([], faturalar, "2026-12-18");
+  assert.deepEqual(oz.acik, [{ birim: "TRY", tutar: 30000 }, { birim: "USD", tutar: 5000 }]);
+  assert.deepEqual(oz.gecikmis, [{ birim: "USD", tutar: 5000 }], "vade bugünse henüz gecikmemiş");
+  const e = tedarikciEkstreleri(tedarikciHareketleri([], faturalar), "2026-01-01", "2026-12-31");
+  assert.deepEqual(e.map((x) => [x.birim, x.kapanis]), [["TRY", 30000], ["USD", 5000]]);
+});
+
+test("başka bir maliyete bağlı fatura bu tedarikçide borç yazmaz", () => {
+  const h = tedarikciHareketleri([maliyet({ kaynak: "gider:g7", toplam: 1000 })], [fatura({ id: "x", maliyet_kalemi_id: "yabanci" })]).get("TRY")!;
+  assert.deepEqual(h.map((x) => [x.tur, x.borc]), [["borc", 1000]]);
+  assert.equal(h[0].faturalar.length, 0);
+  assert.deepEqual(tedarikciOzeti([], [fatura({ id: "x", gider_id: "yabanci" })], "2026-12-18").acik, []);
 });
 
 test("kısmi ödeme yalnızca ödenen kadar düşer; açılış/kapanış dönem sınırına göre", () => {

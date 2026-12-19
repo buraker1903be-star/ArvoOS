@@ -2256,7 +2256,13 @@ declare
   bugun date := (now() at time zone 'Europe/Istanbul')::date;
 begin
   insert into public.account_parties (id, organization_id, party_type, name, tax_number, is_active, created_by, created_at, updated_at) values
-    ('abab9200-0000-4000-8000-000000000001', '${AKADEMIK}', 'supplier', 'Eski Matbaa Ltd.', '9988776655', false, '${AKADEMIK_YONETICI}', now() - interval '400 days', now() - interval '90 days')
+    ('abab9200-0000-4000-8000-000000000001', '${AKADEMIK}', 'supplier', 'Eski Matbaa Ltd.', '9988776655', false, '${AKADEMIK_YONETICI}', now() - interval '400 days', now() - interval '90 days'),
+    ('abab9200-0000-4000-8000-000000000002', '${AKADEMIK}', 'supplier', 'Eski Arşiv Hizmetleri Ltd.', '9988776611', true, '${AKADEMIK_YONETICI}', now() - interval '200 days', now() - interval '30 days')
+  on conflict (id) do nothing;
+  /* Gider açma kuralından (19.12.2026) ÖNCE kaydedilmiş tek başına alış faturası: maliyete bağlı değil, vadesi geçti.
+     Tedarikçi carisinde kendi tutarıyla borç ve gecikmiş borç olmalı. */
+  insert into public.finans_faturalari (id, organization_id, yon, fatura_no, party_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, para_birimi, aciklama, created_by, created_at) values
+    ('abab9220-0000-4000-8000-000000000001', '${AKADEMIK}', 'alis', 'AF-ESKI-77', 'abab9200-0000-4000-8000-000000000002', bugun - 30, bugun - 10, 300000, 20, 60000, 360000, 'TRY', 'Arşiv taraması (eski kayıt)', '${AKADEMIK_YONETICI}', (bugun - 30)::timestamp)
   on conflict (id) do nothing;
   insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
     due_date, created_by, created_at, updated_at) values

@@ -1,7 +1,8 @@
 import "server-only";
 import { tumSatirlar } from "@/lib/rapor-okuma";
 import { maliyetVerisi, type MaliyetSatiri, type Taraf } from "./maliyet-verisi";
-import { faturaMaliyeti, metinEslesmeleri, tedarikciOzeti, type AlisFaturasi, type MetinEslesmesi, type TedarikciMaliyeti, type TedarikciOzeti } from "./tedarikci-cari";
+import { todayInIstanbul } from "@/lib/istanbul-date";
+import { faturaMaliyeti, metinEslesmeleri, tedarikciOzeti, tekBasinaFaturaMi, type AlisFaturasi, type MetinEslesmesi, type TedarikciMaliyeti, type TedarikciOzeti } from "./tedarikci-cari";
 import type { FinansBaglami } from "./veri";
 
 /*
@@ -43,7 +44,16 @@ export async function tedarikciVerisi(ctx: Pick<FinansBaglami, "supabase"> & { m
     l.push(s);
     maliyetleri.set(s.tedarikciId, l);
   }
-  const tedarikciler: TedarikciSatiri[] = v.tumTedarikciler.map((t) => ({ ...t, ozet: tedarikciOzeti((maliyetleri.get(t.id) ?? []).map(tedarikciMaliyeti)) }));
+  /* Tek başına (maliyete bağlı olmayan) alış faturası, carisi olan tedarikçinin borcudur. */
+  const tekBasina = new Map<string, AlisFaturasi[]>();
+  for (const f of faturalar) {
+    if (!f.party_id || !tekBasinaFaturaMi(f)) continue;
+    const l = tekBasina.get(f.party_id) ?? [];
+    l.push(f);
+    tekBasina.set(f.party_id, l);
+  }
+  const bugun = todayInIstanbul();
+  const tedarikciler: TedarikciSatiri[] = v.tumTedarikciler.map((t) => ({ ...t, ozet: tedarikciOzeti((maliyetleri.get(t.id) ?? []).map(tedarikciMaliyeti), tekBasina.get(t.id) ?? [], bugun) }));
   /* Metin olarak kalmış adlar: tedarikçiye bağlı OLMAYAN maliyet satırlarının adları
      (Giderler'deki "Tedarikçi" sütunu bu satırlarda metinden geliyor). */
   const metinKayitlari = v.satirlar.filter((s) => !s.tedarikciId && s.tedarikci).map((s) => ({ kaynak: s.kaynak, ad: s.tedarikci! }));
@@ -60,8 +70,10 @@ export function tedarikciDetayi(v: TedarikciVerisi, id: string) {
   /* Fatura carisi bu tedarikçi OLAN ya da bu tedarikçinin maliyetine bağlı alış faturaları. */
   const faturalar = v.faturalar.filter((f) => f.party_id === id || (faturaMaliyeti(f) && kaynaklar.has(faturaMaliyeti(f)!)));
   const bagliFaturalar = faturalar.filter((f) => { const m = faturaMaliyeti(f); return m && kaynaklar.has(m); });
-  const bagsizFaturalar = faturalar.filter((f) => !bagliFaturalar.includes(f));
+  /* Tek başına fatura borçtur; başka (bu tedarikçinin olmayan) maliyete bağlı fatura borç yazmaz, borcu o maliyette. */
+  const tekBasinaFaturalar = faturalar.filter((f) => f.party_id === id && tekBasinaFaturaMi(f));
+  const digerFaturalar = faturalar.filter((f) => !bagliFaturalar.includes(f) && !tekBasinaFaturalar.includes(f));
   const eslesmeler: MetinEslesmesi[] = metinEslesmeleri(v.metinKayitlari, v.tumTedarikciler).filter((e) => e.adaylar.some((a) => a.id === id));
-  return { tedarikci, satirlar, maliyetler: satirlar.map(tedarikciMaliyeti), faturalar, bagliFaturalar, bagsizFaturalar, eslesmeler };
+  return { tedarikci, satirlar, maliyetler: satirlar.map(tedarikciMaliyeti), faturalar, bagliFaturalar, tekBasinaFaturalar, digerFaturalar, eslesmeler };
 }
 export type TedarikciDetayi = NonNullable<ReturnType<typeof tedarikciDetayi>>;

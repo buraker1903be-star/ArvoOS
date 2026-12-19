@@ -22,10 +22,20 @@ import { ekstreKur, type Ekstre } from "./ekstre";
     - ALIŞ FATURASI bir maliyete bağlıysa AYNI borcun belgesidir: ayrı
       hareket yazılmaz, maliyetin borç satırında belge olarak görünür.
       Tutar maliyetten gelir (ödemeler maliyete yazılıyor ve veritabanı
-      ödemeyi maliyet tutarıyla sınırlıyor). Maliyete bağlı OLMAYAN alış
-      faturası bakiyeye girmez — müşteri tarafındaki kuralla aynı
-      ("fatura bakiyeyi değiştirmez"); Bağlı kayıtlar'da "maliyete bağlı
-      değil" diye ayrıca gösterilir. Böylece aynı borç iki kez sayılmaz.
+      ödemeyi maliyet tutarıyla sınırlıyor). Böylece aynı borç iki kez
+      sayılmaz.
+    - Hiçbir maliyete bağlı OLMAYAN alış faturası TEK BAŞINA borçtur
+      (19.12.2026, kurum sahibinin kararı): ekstreye kendi borç satırıyla
+      girer, açık borca ve vadesi geçmişse gecikmiş borca eklenir.
+      Eskiden (18.12.2026) bakiyeye hiç girmiyordu — müşteri tarafındaki
+      "fatura bakiyeyi değiştirmez" kuralı örnek alınmıştı; oysa müşteri
+      borcu sözleşmeden doğuyor, tedarikçi borcunun belgesi ise çoğu
+      zaman faturanın kendisi. Ödeme yalnızca bir maliyete yazılabildiği
+      için yeni bağımsız alış faturası kaydedilirken aynı tutarda genel
+      gider de açılıp faturaya bağlanıyor (faturaKaydet); buradaki dal,
+      gideri olmayan eski faturalar ile gideri sonradan silinmiş faturalar
+      içindir. Başka bir maliyete (bu tedarikçinin olmayan) bağlı fatura
+      borç yazmaz: borcu o maliyette.
 
   Para birimleri karışmaz: her birimin kendi ekstresi ve bakiyesi var
   (kur çevrimi yok). Tutarlar kuruş.
@@ -58,7 +68,7 @@ export type AlisFaturasi = {
   para_birimi: string;
 };
 
-export type TedarikciHareketTuru = "borc" | "odeme" | "isaret";
+export type TedarikciHareketTuru = "borc" | "fatura" | "odeme" | "isaret";
 export type TedarikciHareketi = {
   id: string;
   tarih: string;
@@ -66,7 +76,7 @@ export type TedarikciHareketi = {
   borc: number;
   alacak: number;
   tur: TedarikciHareketTuru;
-  /** Hareketin kaynağı olan maliyet (Giderler satırı). */
+  /** Hareketin kaynağı olan maliyet (Giderler satırı); tek başına faturada boş. */
   maliyet: string;
   odemeId?: string;
   odemeYontemi?: string;
@@ -78,11 +88,16 @@ export type TedarikciHareketi = {
 export const faturaMaliyeti = (f: Pick<AlisFaturasi, "maliyet_kalemi_id" | "gider_id">) =>
   f.maliyet_kalemi_id ? `kalem:${f.maliyet_kalemi_id}` : f.gider_id ? `gider:${f.gider_id}` : null;
 
-const SIRA: Record<TedarikciHareketTuru, number> = { borc: 0, isaret: 1, odeme: 2 };
+const SIRA: Record<TedarikciHareketTuru, number> = { borc: 0, fatura: 0, isaret: 1, odeme: 2 };
+
+/** Hiçbir maliyete bağlı olmayan alış faturası: kendisi borçtur. */
+export const tekBasinaFaturaMi = (f: Pick<AlisFaturasi, "maliyet_kalemi_id" | "gider_id">) => faturaMaliyeti(f) === null;
 
 /**
- * Bir tedarikçinin hareketleri, para birimi başına. Borç maliyetten, alacak
- * ödemeden; bağlı alış faturası borç satırına belge olarak eklenir.
+ * Bir tedarikçinin hareketleri, para birimi başına. Borç maliyetten ve tek
+ * başına alış faturasından, alacak ödemeden; maliyete bağlı alış faturası
+ * borç satırına belge olarak eklenir. `faturalar` bu tedarikçinin faturaları
+ * olmalı: maliyete bağlı olanlar yalnızca listedeki maliyetlere eklenir.
  */
 export function tedarikciHareketleri(maliyetler: TedarikciMaliyeti[], faturalar: AlisFaturasi[]): Map<string, TedarikciHareketi[]> {
   const belgeler = new Map<string, AlisFaturasi[]>();
@@ -120,6 +135,14 @@ export function tedarikciHareketleri(maliyetler: TedarikciMaliyeti[], faturalar:
       ekle(birim, { id: `isaret:${m.kaynak}`, tarih: m.tarih, aciklama: `Ödendi işaretli (ödeme kaydı yok) · ${m.aciklama}`, borc: 0, alacak: isaret, tur: "isaret", maliyet: m.kaynak, faturalar: [] });
     }
   }
+  for (const f of faturalar) {
+    if (!tekBasinaFaturaMi(f)) continue;
+    const birim = f.para_birimi || "TRY";
+    ekle(birim, {
+      id: `fatura:${f.id}`, tarih: f.belge_tarihi, aciklama: `Alış faturası ${f.fatura_no}`, borc: Number(f.toplam), alacak: 0, tur: "fatura", maliyet: "",
+      faturalar: [{ id: f.id, no: f.fatura_no, toplam: Number(f.toplam), paraBirimi: birim }],
+    });
+  }
   for (const l of sonuc.values()) l.sort((a, b) => a.tarih.localeCompare(b.tarih) || SIRA[a.tur] - SIRA[b.tur] || a.id.localeCompare(b.id));
   return sonuc;
 }
@@ -136,29 +159,36 @@ export function tedarikciEkstreleri(hareketler: Map<string, TedarikciHareketi[]>
 export type BirimTutari = { birim: string; tutar: number };
 export type TedarikciOzeti = { acik: BirimTutari[]; gecikmis: BirimTutari[]; sonOdeme: string | null; maliyetSayisi: number };
 
-const birimle = (l: TedarikciMaliyeti[], f: (m: TedarikciMaliyeti) => number): BirimTutari[] => {
-  const t = new Map<string, number>();
-  for (const m of l) {
-    const v = f(m);
-    if (v) t.set(m.paraBirimi || "TRY", (t.get(m.paraBirimi || "TRY") ?? 0) + v);
-  }
-  return [...t.entries()].sort(([a], [b]) => (a === "TRY" ? -1 : b === "TRY" ? 1 : a.localeCompare(b))).map(([birim, tutar]) => ({ birim, tutar }));
-};
+const birimSirala = (t: Map<string, number>): BirimTutari[] =>
+  [...t.entries()].filter(([, v]) => v).sort(([a], [b]) => (a === "TRY" ? -1 : b === "TRY" ? 1 : a.localeCompare(b))).map(([birim, tutar]) => ({ birim, tutar }));
+const topla = (t: Map<string, number>, birim: string, v: number) => { if (v) t.set(birim || "TRY", (t.get(birim || "TRY") ?? 0) + v); };
 
 /**
- * Liste satırının sayıları. Açık borç = maliyetlerin kalanı; gecikmiş =
- * Giderler'de "Vadesi geçti" görünen satırların kalanı (aynı durum
- * kararı); son ödeme = tedarikçiye yazılmış en son ödemenin günü.
+ * Liste satırının sayıları, para birimi başına.
+ *  - Açık borç = maliyetlerin kalanı + tek başına alış faturalarının tutarı
+ *    (ödeme maliyete yazıldığı için tek başına fatura ödenmemiş sayılır).
+ *  - Gecikmiş = vadesi geçmiş kalemlerin ödenmemiş kısmı: Giderler'de
+ *    "Vadesi geçti" görünen maliyetlerin kalanı (aynı durum kararı) ve
+ *    vade tarihi `bugun`den önce olan tek başına faturalar.
+ *  - Son ödeme = tedarikçiye yazılmış gerçekleşen son ödemenin günü
+ *    (vade değil; "ödendi" işareti ödeme sayılmaz, tarihi yok).
  */
-export function tedarikciOzeti(maliyetler: TedarikciMaliyeti[]): TedarikciOzeti {
+export function tedarikciOzeti(maliyetler: TedarikciMaliyeti[], faturalar: AlisFaturasi[] = [], bugun = ""): TedarikciOzeti {
   let sonOdeme: string | null = null;
-  for (const m of maliyetler) for (const o of m.odemeler) if (!sonOdeme || o.odeme_tarihi > sonOdeme) sonOdeme = o.odeme_tarihi;
-  return {
-    acik: birimle(maliyetler, (m) => Math.max(0, m.kalan)),
-    gecikmis: birimle(maliyetler.filter((m) => m.durum === "vadesi_gecen"), (m) => Math.max(0, m.kalan)),
-    sonOdeme,
-    maliyetSayisi: maliyetler.length,
-  };
+  const acik = new Map<string, number>();
+  const gecikmis = new Map<string, number>();
+  for (const m of maliyetler) {
+    for (const o of m.odemeler) if (!sonOdeme || o.odeme_tarihi > sonOdeme) sonOdeme = o.odeme_tarihi;
+    const kalan = Math.max(0, m.kalan);
+    topla(acik, m.paraBirimi, kalan);
+    if (m.durum === "vadesi_gecen") topla(gecikmis, m.paraBirimi, kalan);
+  }
+  const tekBasina = faturalar.filter(tekBasinaFaturaMi);
+  for (const f of tekBasina) {
+    topla(acik, f.para_birimi, Number(f.toplam));
+    if (bugun && f.vade_tarihi && f.vade_tarihi < bugun) topla(gecikmis, f.para_birimi, Number(f.toplam));
+  }
+  return { acik: birimSirala(acik), gecikmis: birimSirala(gecikmis), sonOdeme, maliyetSayisi: maliyetler.length + tekBasina.length };
 }
 
 /*

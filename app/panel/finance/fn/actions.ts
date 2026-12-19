@@ -355,7 +355,7 @@ async function faturaKaydet__impl(f: FormData) {
   };
   /* Cari bu kurumun kaydı ve faturanın yönüne uygun mu (18.12.2026)? Eskiden
      yalnızca kimliğin biçimine bakılıyordu; alış faturası bir müşteriye de yazılabiliyordu. */
-  const { data: cariKaydi, error: ce } = await c.supabase.from("account_parties").select("id,party_type").eq("id", partyId).eq("organization_id", org).maybeSingle();
+  const { data: cariKaydi, error: ce } = await c.supabase.from("account_parties").select("id,name,party_type,is_active,arsivlendi_at").eq("id", partyId).eq("organization_id", org).maybeSingle();
   if (ce) throw new Error("Cari okunamadı: " + ce.message);
   if (!cariKaydi || (yon === "alis" ? !tedarikciMi(cariKaydi) : cariKaydi.party_type === "supplier")) throw new Error(yon === "satis" ? "Müşteri bulunamadı." : "Tedarikçi bulunamadı.");
   // Bağlanan kaynak aynı kurumda ve aynı carinin mi?
@@ -373,6 +373,30 @@ async function faturaKaydet__impl(f: FormData) {
        tedarikçide, belgesi ötekinde kalırdı. */
     if (data.tedarikci_id && data.tedarikci_id !== partyId) throw new Error("Bağlanan maliyet başka bir tedarikçiye ait.");
   }
+  /*
+    TEK BAŞINA ALIŞ FATURASI GİDER DE AÇAR (19.12.2026, kurum sahibinin
+    kararı). Maliyete bağlanmadan kaydedilen alış faturası tedarikçinin
+    borcudur (lib/finans/tedarikci-cari.ts), ama ödeme yalnızca bir
+    maliyete yazılabiliyor (tedarikci_odemeleri: maliyet kalemi ya da
+    gider). Eskiden böyle bir fatura hiçbir yerde borç sayılmıyordu; borç
+    sayılıp ödenemeseydi sonsuza kadar açık ve gecikmiş kalırdı. Bu yüzden
+    aynı tutarda, aynı tedarikçiye ve faturanın vadesine genel gider
+    açılır, fatura ona bağlanır: borç bir kez (gider satırında, belgesi
+    fatura), kısmi ödeme Ödemeler'deki mevcut akışla, Giderler ile
+    tedarikçi ekstresi aynı satırdan. Gider yazmak maliyet yetkisi
+    istediği için ikisi birden aranır.
+  */
+  const giderAc = yon === "alis" && !satir.maliyet_kalemi_id && !satir.gider_id;
+  if (giderAc) {
+    if (!c.isPlatformOwner && !c.izin("finance.maliyet.yonet")) throw new Error("Maliyete bağlı olmayan alış faturası gider de açar; bunun için maliyet yetkisi gerekli. Faturayı mevcut bir maliyete bağlayın.");
+    if (!cariKaydi.is_active || cariKaydi.arsivlendi_at) throw new Error("Seçilen tedarikçi pasif; başka bir tedarikçi seçin.");
+    /* Aynı gönderim ikinci kez geldiyse (çift tıklama) ikinci gider açılmasın. */
+    if (satir.istek_anahtari) {
+      const { data: onceki, error: oe } = await c.supabase.from("finans_faturalari").select("id").eq("organization_id", org).eq("istek_anahtari", satir.istek_anahtari as string).maybeSingle();
+      if (oe) throw new Error("Fatura okunamadı: " + oe.message);
+      if (onceki) { yenile(); return; }
+    }
+  }
   const pdf = f.get("pdf");
   if (pdf instanceof File && pdf.size > 0) {
     if (pdf.type !== "application/pdf" || pdf.size > PDF_EN_BUYUK) throw new Error("Belge en çok 10 MB PDF olmalı.");
@@ -383,7 +407,24 @@ async function faturaKaydet__impl(f: FormData) {
     if (ye) throw new Error("PDF yüklenemedi: " + ye.message);
     satir.pdf_yolu = yol;
   }
+  let acilanGider: string | null = null;
+  if (giderAc) {
+    const baslik = [`Alış faturası ${no}`, satir.aciklama as string | null].filter(Boolean).join(" · ").slice(0, 300);
+    const { data: g, error: ge } = await c.supabase.from("finance_transactions").insert({
+      organization_id: org, transaction_type: "expense", status: "planned", title: baslik, counterparty: cariKaydi.name,
+      category: "Alış faturası", amount: satir.toplam, currency: "TRY", due_date: (satir.vade_tarihi as string | null) ?? satir.belge_tarihi,
+      tedarikci_id: partyId, party_id: partyId, created_by: c.userId,
+    }).select("id").single();
+    if (ge) throw new Error("Faturanın gideri açılamadı: " + ge.message);
+    acilanGider = g.id;
+    satir.gider_id = g.id;
+  }
   const { error } = await c.supabase.from("finans_faturalari").insert(satir);
+  if (error && acilanGider) {
+    /* Fatura yazılamadıysa açılan gider de geri alınır; yoksa belgesiz bir borç kalırdı. */
+    const { error: se } = await c.supabase.from("finance_transactions").delete().eq("id", acilanGider).eq("organization_id", org);
+    if (se) throw new Error(`Fatura kaydedilemedi ve açılan gider geri alınamadı (${acilanGider}): ${se.message}`);
+  }
   if (error && tekrarMi(error) && /istek_anahtari/.test(error.message)) { yenile(); return; }
   if (error) throw new Error(error.code === "23505" ? "Bu fatura numarası zaten kayıtlı." : "Fatura kaydedilemedi: " + error.message);
   yenile();

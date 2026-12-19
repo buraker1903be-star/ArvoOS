@@ -145,7 +145,7 @@ const GUN = /^\d{4}-\d{2}-\d{2}$/;
 function EkstreBolumu({ d, q, bugun, taban, temel, sekmeAdresi }: { d: TedarikciDetayi; q: TedarikciSorgusu; bugun: string; taban: string; temel: Record<string, string | undefined>; sekmeAdresi: (s: string, ek?: Record<string, string | null>) => string }) {
   const bit = q.bit && GUN.test(q.bit) ? q.bit : bugun;
   const bas = q.bas && GUN.test(q.bas) && q.bas <= bit ? q.bas : `${bit.slice(0, 4)}-01-01`;
-  const ekstreler = tedarikciEkstreleri(tedarikciHareketleri(d.maliyetler, d.bagliFaturalar), bas, bit);
+  const ekstreler = tedarikciEkstreleri(tedarikciHareketleri(d.maliyetler, [...d.bagliFaturalar, ...d.tekBasinaFaturalar]), bas, bit);
   return (
     <section className="fn-bolum" aria-label="Cari ekstre">
       <form className="fn-suzgec fn-mc-aralik" action={taban} method="get" aria-label="Ekstre tarih aralığı">
@@ -157,13 +157,13 @@ function EkstreBolumu({ d, q, bugun, taban, temel, sekmeAdresi }: { d: Tedarikci
       </form>
       {ekstreler.length === 0 ? <p className="fn-bos">Bu tedarikçiye bağlı maliyet ya da ödeme yok.</p> : null}
       {ekstreler.map((e) => <BirimEkstresi key={e.birim} e={e} cokBirim={ekstreler.length > 1} />)}
-      {d.bagsizFaturalar.length ? (
-        <p className="fn-not" data-bagsiz="">
-          <b>{d.bagsizFaturalar.length} alış faturası</b> bir maliyete bağlı değil; borç maliyetten geldiği için bakiyeye girmedi.{" "}
+      {d.tekBasinaFaturalar.length ? (
+        <p className="fn-not" data-tek-basina="">
+          <b>{d.tekBasinaFaturalar.length} alış faturası</b> hiçbir maliyete bağlı değil; kendi tutarıyla borç yazıldı. Ödeme bir maliyete yazıldığı için bu faturalar ödenmemiş görünür. Bunlar gider açılmadan önce kaydedilmiş ya da giderleri silinmiş; ödeme yazmak için faturayı silip yeniden kaydedin, gideri otomatik açılır.{" "}
           <Link className="fn-kaynak" href={sekmeAdresi("kayitlar")}>Bağlı kayıtlar’da gör</Link>
         </p>
       ) : null}
-      <p className="fn-not">Borç tedarikçiye bağlı maliyetlerden, ödeme o maliyetlere yazılan ödemelerden gelir. Maliyete bağlı alış faturası aynı borcun belgesidir, ikinci kez sayılmaz. Para birimleri ayrı ekstrededir; kur çevrimi yapılmaz.</p>
+      <p className="fn-not">Borç tedarikçiye bağlı maliyetlerden ve hiçbir maliyete bağlı olmayan alış faturalarından, ödeme maliyetlere yazılan ödemelerden gelir. Maliyete bağlı alış faturası aynı borcun belgesidir, ikinci kez sayılmaz. Para birimleri ayrı ekstrededir; kur çevrimi yapılmaz.</p>
     </section>
   );
 }
@@ -210,15 +210,18 @@ function BirimEkstresi({ e, cokBirim }: { e: TedarikciEkstresi; cokBirim: boolea
 
 /* Her hareket kaynağını açar: borç → gider, ödeme → ödeme (maliyet detayındaki ödeme geçmişi), belge → alış faturası. */
 function HareketAciklamasi({ h }: { h: TedarikciHareketi }) {
-  const adres = h.tur === "odeme" ? odemeAdresi(h.maliyet) : maliyetAdresi(h.maliyet);
+  /* Tek başına faturanın maliyeti yok: satır faturanın kendisini açar. */
+  const adres = h.tur === "odeme" ? odemeAdresi(h.maliyet) : h.tur === "fatura" ? faturaAdresi(h.faturalar[0].id) : maliyetAdresi(h.maliyet);
+  /* Açıklaması zaten fatura numarasını taşıyan satırda (faturadan açılan gider) belge numarası ikinci kez yazılmaz; bağlantı açıklamada kalır. */
+  const belgeler = h.tur === "fatura" ? [] : h.faturalar;
   return (
     <>
       <Link className="fn-kaynak" href={adres}>{h.aciklama}</Link>
       {h.tur === "odeme" && h.odemeYontemi ? <small className="fn-td-alt">{odemeYontemiAdi(h.odemeYontemi)}</small> : null}
-      {h.faturalar.length ? (
+      {belgeler.length && !(belgeler.length === 1 && h.aciklama.includes(belgeler[0].no) && belgeler[0].toplam === h.borc) ? (
         <small className="fn-td-alt">
           Alış faturası:{" "}
-          {h.faturalar.map((f, i) => <span key={f.id}>{i ? ", " : null}<Link className="fn-kaynak" href={faturaAdresi(f.id)}>{f.no}</Link>{f.toplam !== h.borc ? ` (belge ${tl(f.toplam, f.paraBirimi)})` : null}</span>)}
+          {belgeler.map((f, i) => <span key={f.id}>{i ? ", " : null}<Link className="fn-kaynak" href={faturaAdresi(f.id)}>{f.no}</Link>{f.toplam !== h.borc ? ` (belge ${tl(f.toplam, f.paraBirimi)})` : null}</span>)}
         </small>
       ) : null}
     </>
@@ -239,9 +242,11 @@ function BagliKayitlar({ d }: { d: TedarikciDetayi }) {
   const faturaSatirlari: KayitSatiri[] = d.faturalar.map((f) => {
     const m = faturaMaliyeti(f);
     const bagli = m && maliyetAdi.has(m);
+    const tekBasina = d.tekBasinaFaturalar.includes(f);
     return {
-      anahtar: f.id, kod: f.fatura_no, ad: `Alış faturası · ${gunYaz(f.belge_tarihi)}`, alt: bagli ? `Maliyet: ${maliyetAdi.get(m!)}` : "Maliyete bağlı değil · bakiyeye girmez",
-      durum: bagli ? "Maliyete bağlı" : "Bağlı değil", ton: bagli ? "success" : "warning", tutar: tl(Number(f.toplam), f.para_birimi), href: faturaAdresi(f.id),
+      anahtar: f.id, kod: f.fatura_no, ad: `Alış faturası · ${gunYaz(f.belge_tarihi)}`,
+      alt: bagli ? `Maliyet: ${maliyetAdi.get(m!)}` : tekBasina ? `Maliyete bağlı değil · kendi tutarıyla borç${f.vade_tarihi ? ` · vade ${gunYaz(f.vade_tarihi)}` : ""}` : "Başka bir maliyete bağlı · borcu o maliyette",
+      durum: bagli ? "Maliyete bağlı" : tekBasina ? "Tek başına borç" : "Başka maliyette", ton: bagli ? "success" : "warning", tutar: tl(Number(f.toplam), f.para_birimi), href: faturaAdresi(f.id),
       ikincil: bagli ? { etiket: "Maliyeti aç", href: maliyetAdresi(m!) } : null,
     };
   });

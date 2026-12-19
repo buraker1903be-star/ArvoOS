@@ -80,7 +80,7 @@ async function cariTutarliligi(c: Baglam, etki: DuzeltmeEtkisi, yeniTutar: numbe
 }
 
 function yenile() {
-  for (const yol of ["/panel/finance", "/panel/finance/genel-bakis", "/panel/finance/tahsilatlar", "/panel/finance/maliyetler", "/panel/finance/odemeler", "/panel/finance/faturalar", "/panel/finance/raporlar", "/panel/finance/giderler"]) revalidatePath(yol);
+  for (const yol of ["/panel/finance", "/panel/finance/genel-bakis", "/panel/finance/tahsilatlar", "/panel/finance/maliyetler", "/panel/finance/odemeler", "/panel/finance/faturalar", "/panel/finance/raporlar", "/panel/finance/giderler", "/panel/finance/tedarikciler"]) revalidatePath(yol);
   revalidatePath("/panel/finance/musteri/[id]", "page");
   revalidatePath("/panel/crm/musteri/[id]", "page");
   revalidatePath("/panel/crm/contracts/[id]", "page");
