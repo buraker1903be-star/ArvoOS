@@ -88,6 +88,7 @@ async function kur(): Promise<Pg> {
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1") await db.exec(FINANS_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_EK_HIZMET_PLAN === "1") await db.exec(EK_HIZMET_PLAN_TOHUMU);
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_IMZA_TAKVIM === "1") await db.exec(IMZA_TAKVIM_TOHUMU);
+  if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && process.env.ARVOOS_ONIZLEME_TEDARIKCI === "1") await db.exec(TEDARIKCI_TOHUMU);
   /* Finans kalabalığı ayrıca FINANS_KALABALIK=1 ile de açılır: yayındaki önizlemede kaydırdıkça yükleme görülsün, ama
      KALABALIK'ın CRM'e eklediği 60 talep yayına girmesin (09.12.2026). */
   if (process.env.ARVOOS_ONIZLEME_AKADEMIK === "1" && process.env.ARVOOS_ONIZLEME_ISLER === "1" && process.env.ARVOOS_ONIZLEME_FINANS === "1" && (process.env.ARVOOS_ONIZLEME_KALABALIK === "1" || process.env.ARVOOS_ONIZLEME_FINANS_KALABALIK === "1")) await db.exec(FINANS_KALABALIK_TOHUMU);
@@ -2234,6 +2235,43 @@ begin
   end loop;
 end
 $imzatakvim$;
+`;
+
+/*
+  TEDARİKÇİ CARİLERİ (18.12.2026, ARVOOS_ONIZLEME_TEDARIKCI=1;
+  FINANS_TOHUMU'ndan sonra). Canlıdaki gibi tedarikçinin adını YALNIZCA
+  METİN olarak taşıyan eski genel giderler (tedarikci_id boş) ve bir
+  pasif tedarikçi:
+    - "ATLAS ÇEVİRİ HİZMETLERİ": kayıtlı "Atlas Çeviri Hizmetleri" ile
+      katlanmış adı birebir → güvenilir eşleşme (raporlanır, BAĞLANMAZ).
+    - "Bulut İletişim": "Bulut İletişim A.Ş."nin içinde → belirsiz.
+    - "Gizem Atar" (Personel Primi): hiçbir tedarikçi → eşleşmiyor.
+    - "Eski Matbaa Ltd.": pasif; Maliyet ekle listesinde görünmez,
+      Tedarikçiler'in Pasif sekmesinde görünür.
+  Kimlikler abab9200-… (başka tohumla çakışmaz).
+*/
+const TEDARIKCI_TOHUMU = `
+do $tedarikci$
+declare
+  bugun date := (now() at time zone 'Europe/Istanbul')::date;
+begin
+  insert into public.account_parties (id, organization_id, party_type, name, tax_number, is_active, created_by, created_at, updated_at) values
+    ('abab9200-0000-4000-8000-000000000001', '${AKADEMIK}', 'supplier', 'Eski Matbaa Ltd.', '9988776655', false, '${AKADEMIK_YONETICI}', now() - interval '400 days', now() - interval '90 days'),
+    ('abab9200-0000-4000-8000-000000000002', '${AKADEMIK}', 'supplier', 'Eski Arşiv Hizmetleri Ltd.', '9988776611', true, '${AKADEMIK_YONETICI}', now() - interval '200 days', now() - interval '30 days')
+  on conflict (id) do nothing;
+  /* Gider açma kuralından (19.12.2026) ÖNCE kaydedilmiş tek başına alış faturası: maliyete bağlı değil, vadesi geçti.
+     Tedarikçi carisinde kendi tutarıyla borç ve gecikmiş borç olmalı. */
+  insert into public.finans_faturalari (id, organization_id, yon, fatura_no, party_id, belge_tarihi, vade_tarihi, ara_toplam, kdv_orani, kdv_tutari, toplam, para_birimi, aciklama, created_by, created_at) values
+    ('abab9220-0000-4000-8000-000000000001', '${AKADEMIK}', 'alis', 'AF-ESKI-77', 'abab9200-0000-4000-8000-000000000002', bugun - 30, bugun - 10, 300000, 20, 60000, 360000, 'TRY', 'Arşiv taraması (eski kayıt)', '${AKADEMIK_YONETICI}', (bugun - 30)::timestamp)
+  on conflict (id) do nothing;
+  insert into public.finance_transactions (id, organization_id, transaction_type, status, title, counterparty, category, amount, currency,
+    due_date, created_by, created_at, updated_at) values
+    ('abab9210-0000-4000-8000-000000000001', '${AKADEMIK}', 'expense', 'planned', 'Eski çeviri desteği', 'ATLAS ÇEVİRİ HİZMETLERİ', 'Dış hizmet', 250000, 'TRY', bugun - 70, '${AKADEMIK_YONETICI}', (bugun - 75)::timestamp, (bugun - 75)::timestamp),
+    ('abab9210-0000-4000-8000-000000000002', '${AKADEMIK}', 'expense', 'planned', 'Eski hat faturası', 'Bulut İletişim', 'İletişim', 89000, 'TRY', bugun - 40, '${AKADEMIK_YONETICI}', (bugun - 45)::timestamp, (bugun - 45)::timestamp),
+    ('abab9210-0000-4000-8000-000000000003', '${AKADEMIK}', 'expense', 'planned', 'Kasım primi', 'Gizem Atar', 'Personel Primi', 150000, 'TRY', bugun - 20, '${AKADEMIK_YONETICI}', (bugun - 25)::timestamp, (bugun - 25)::timestamp)
+  on conflict (id) do nothing;
+end
+$tedarikci$;
 `;
 
 /*

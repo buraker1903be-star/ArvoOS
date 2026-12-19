@@ -346,9 +346,9 @@ async function BagliKayitlar({ v, ozet, ctx, iletisim }: { v: FinansVerisi; ozet
   ayrı tabloydu: sütunlar içeriğe göre kayıyor, iş satırında kod yerine
   "İşi aç", faturada durum yerine tarih duruyordu.
 */
-type KayitSatiri = { anahtar: string; kod: string; ad: string; alt?: string | null; durum: string | null; ton?: string; tutar: string | null; href: string | null; ikincil?: { etiket: string; href: string } | null };
+export type KayitSatiri = { anahtar: string; kod: string; ad: string; alt?: string | null; durum: string | null; ton?: string; tutar: string | null; href: string | null; ikincil?: { etiket: string; href: string } | null };
 
-function KayitBolumu({ kimlik, baslik, bos, satirlar }: { kimlik: string; baslik: string; bos: string; satirlar: KayitSatiri[] }) {
+export function KayitBolumu({ kimlik, baslik, bos, satirlar }: { kimlik: string; baslik: string; bos: string; satirlar: KayitSatiri[] }) {
   return (
     <section className="fn-bolum" aria-labelledby={kimlik}>
       <h3 id={kimlik}>{baslik} <span className="fn-mc-sayi">{satirlar.length}</span></h3>

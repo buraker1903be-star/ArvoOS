@@ -51,6 +51,7 @@ export const ETIKETLER_EN: Readonly<Record<string, string>> = {
   "İşler": "Jobs",
   "Pano": "Board",
   "Müşteriler": "Customers",
+  "Tedarikçiler": "Suppliers",
   "Tahsilatlar": "Collections",
   "Giderler": "Expenses",
   "Raporlar": "Reports",

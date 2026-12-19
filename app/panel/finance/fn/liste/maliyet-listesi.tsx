@@ -124,7 +124,7 @@ function maliyetDuzeltme(duzeltir: boolean, s: MaliyetSatiri, yol: string, mevcu
 
 export function maliyetSatirlari(b: MaliyetListesiBaglami, baslangic: number, secili?: string | null): FinansGrubu {
   const grup = finansGrubu(b.liste, baslangic);
-  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={(k) => adresKur(MALIYETLER, b.mevcut, { maliyet: k })} secili={secili === s.kaynak} tablo="maliyet" ek={maliyetDuzeltme(b.duzeltir, s, MALIYETLER, b.mevcut)} />]), devam: grup.devam };
+  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={(k) => adresKur(MALIYETLER, b.mevcut, { maliyet: k })} tedarikciAdresi={(id) => adresKur(MALIYETLER, b.mevcut, { tedarikci: id })} secili={secili === s.kaynak} tablo="maliyet" ek={maliyetDuzeltme(b.duzeltir, s, MALIYETLER, b.mevcut)} />]), devam: grup.devam };
 }
 
 /* ── Ödemeler ───────────────────────────────────────────────────── */
@@ -178,12 +178,13 @@ export type OdemeListesiBaglami = Awaited<ReturnType<typeof odemeListesiBaglami>
 
 export function odemeSatirlari(b: OdemeListesiBaglami, baslangic: number, secili?: string | null): FinansGrubu {
   const adres = (k: string) => adresKur(ODEMELER, b.mevcut, { maliyet: k });
+  const tedarikciAdresi = (id: string) => adresKur(ODEMELER, b.mevcut, { tedarikci: id });
   if (b.odenenSekmesi) {
     const grup = finansGrubu(b.odenenListe, baslangic);
-    return { satirlar: grup.satirlar.map((o) => [o.id, <OdemeKaydiSatiri key={o.id} o={o} gorunen={b.gorunen} adres={adres} secili={Boolean(secili && o.maliyet?.kaynak === secili)} ek={duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(ODEMELER, b.mevcut, "odeme", o.id) })} />]), devam: grup.devam };
+    return { satirlar: grup.satirlar.map((o) => [o.id, <OdemeKaydiSatiri key={o.id} o={o} gorunen={b.gorunen} adres={adres} tedarikciAdresi={tedarikciAdresi} secili={Boolean(secili && o.maliyet?.kaynak === secili)} ek={duzeltmeEylemleri({ duzeltir: b.duzeltir, adres: duzeltmeAdresi(ODEMELER, b.mevcut, "odeme", o.id) })} />]), devam: grup.devam };
   }
   const grup = finansGrubu(b.acikListe, baslangic);
-  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={adres} secili={secili === s.kaynak} tablo="odeme" ek={maliyetDuzeltme(b.duzeltir, s, ODEMELER, b.mevcut)} />]), devam: grup.devam };
+  return { satirlar: grup.satirlar.map((s) => [s.kaynak, <MaliyetSatiriCizimi key={s.kaynak} s={s} gorunen={b.gorunen} adres={adres} tedarikciAdresi={tedarikciAdresi} secili={secili === s.kaynak} tablo="odeme" ek={maliyetDuzeltme(b.duzeltir, s, ODEMELER, b.mevcut)} />]), devam: grup.devam };
 }
 
 /* ── Satırlar ───────────────────────────────────────────────────── */
@@ -210,7 +211,7 @@ function KarsilikHucresi({ k, birim, etiket }: { k: SatirKarsiligi | undefined; 
   return <TutarHucresi etiket={etiket} alt={k?.durum === "tahmini" ? "Tahmini karşılık" : null}>{tl(deger, birim)}</TutarHucresi>;
 }
 
-function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo, ek }: { s: KarsilikliSatir; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; tablo: "maliyet" | "odeme"; ek: KayitEylemi[] }) {
+function MaliyetSatiriCizimi({ s, gorunen, adres, tedarikciAdresi, secili, tablo, ek }: { s: KarsilikliSatir; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; tedarikciAdresi: (id: string) => string; secili: boolean; tablo: "maliyet" | "odeme"; ek: KayitEylemi[] }) {
   const cekmece = adres(s.kaynak);
   const ton = maliyetTonu(s.durum);
   const baglanti = (
@@ -224,7 +225,7 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo, ek }: { s: Kars
     aciklama: <td data-label="Açıklama">{baglanti}<span className="crm-table-sub">{s.kategori}</span></td>,
     maliyet: <td data-label="Maliyet">{baglanti}<span className="crm-table-sub">{isAdi(s) ?? ""}</span></td>,
     is: <MetinHucresi etiket="Bağlı iş" alt={s.sozlesme ? s.musteriAdi : null}>{isAdi(s)}</MetinHucresi>,
-    tedarikci: <MetinHucresi etiket="Tedarikçi">{s.tedarikci}</MetinHucresi>,
+    tedarikci: <TedarikciHucresi ad={s.tedarikci} id={s.tedarikciId} adres={tedarikciAdresi} />,
     toplam: <TutarHucresi etiket="Toplam">{tl(s.toplam, s.paraBirimi)}</TutarHucresi>,
     odenen: <TutarHucresi etiket="Ödenen">{tl(s.odenen, s.paraBirimi)}</TutarHucresi>,
     kalan: <TutarHucresi etiket="Kalan" guclu>{tl(s.kalan, s.paraBirimi)}</TutarHucresi>,
@@ -262,7 +263,7 @@ function MaliyetSatiriCizimi({ s, gorunen, adres, secili, tablo, ek }: { s: Kars
   );
 }
 
-function OdemeKaydiSatiri({ o, gorunen, adres, secili, ek }: { o: OdemeKaydi; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; secili: boolean; ek: KayitEylemi[] }) {
+function OdemeKaydiSatiri({ o, gorunen, adres, tedarikciAdresi, secili, ek }: { o: OdemeKaydi; gorunen: Parameters<typeof FinansSatiri>[0]["gorunen"]; adres: (kaynak: string) => string; tedarikciAdresi: (id: string) => string; secili: boolean; ek: KayitEylemi[] }) {
   const cekmece = o.maliyet ? adres(o.maliyet.kaynak) : null;
   const birim = o.maliyet?.paraBirimi ?? "TRY";
   const ad = o.maliyet?.aciklama ?? "Maliyet";
@@ -274,7 +275,7 @@ function OdemeKaydiSatiri({ o, gorunen, adres, secili, ek }: { o: OdemeKaydi; go
         <span className="crm-table-sub">{isAdi(o.maliyet) ?? ""}</span>
       </td>
     ),
-    tedarikci: <MetinHucresi etiket="Tedarikçi">{o.maliyet?.tedarikci}</MetinHucresi>,
+    tedarikci: <TedarikciHucresi ad={o.maliyet?.tedarikci ?? null} id={o.maliyet?.tedarikciId ?? null} adres={tedarikciAdresi} />,
     yontem: <MetinHucresi etiket="Yöntem">{odemeYontemiAdi(o.odeme_yontemi)}</MetinHucresi>,
     tutar: <TutarHucresi etiket="Tutar" guclu>{tl(Number(o.tutar), birim)}</TutarHucresi>,
     is: <MetinHucresi etiket="Bağlı iş">{isAdi(o.maliyet)}</MetinHucresi>,
@@ -296,5 +297,21 @@ function OdemeKaydiSatiri({ o, gorunen, adres, secili, ek }: { o: OdemeKaydi; go
         isaretler: [{ metin: tl(Number(o.tutar), birim), ton: "guclu" }, { metin: gunYaz(o.odeme_tarihi), ton: "sessiz" }],
       }}
     />
+  );
+}
+
+/*
+  TEDARİKÇİ HÜCRESİ (18.12.2026). Kayıtlı tedarikçinin adı AYNI SAYFADA
+  tedarikçi çekmecesini açar (?tedarikci=<id>; fn/tedarikci-cekmecesi.tsx);
+  satır tıklaması hücredeki bağlantıya karışmaz (satir-tiklama.tsx →
+  KENDI_ISI). Yalnızca metin olarak saklanmış eski ad bağlantısızdır:
+  bir tedarikçi kaydına bağlı değil.
+*/
+function TedarikciHucresi({ ad, id, adres }: { ad: string | null; id: string | null; adres: (id: string) => string }) {
+  if (!ad) return <MetinHucresi etiket="Tedarikçi">{null}</MetinHucresi>;
+  return (
+    <td data-label="Tedarikçi">
+      {id ? <Link className="fn-kaynak" href={adres(id)} scroll={false} aria-label={`${ad} tedarikçisini aç`}>{ad}</Link> : <span title="Tedarikçi kaydına bağlı değil (yalnızca ad)">{ad}</span>}
+    </td>
   );
 }

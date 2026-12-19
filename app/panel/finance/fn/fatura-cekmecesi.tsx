@@ -27,7 +27,11 @@ import "./fn-fatura.css";
   satır; tarihler ortak tarih kutusu (TarihAlani); Vazgeç · Faturayı
   kaydet çekmecenin alt işlem çubuğunda. Kayıt kuralları değişmedi
   (faturaKaydet: müşteri/kaynak eşleşmesi, KDV kuruş hesabı, PDF ≤10 MB,
-  fatura cari bakiyeyi DEĞİŞTİRMEZ).
+  satış faturası müşteri bakiyesini DEĞİŞTİRMEZ). Alış faturası
+  19.12.2026'dan beri tedarikçi carisinde borçtur: maliyete bağlıysa o
+  maliyetin belgesi (tek borç), bağlanmazsa aynı tutarda genel gider
+  açılıp ona bağlanır (faturaKaydet). Eskiden iki yön için de "bakiyeyi
+  değiştirmez" yazıyordu.
 
   Panel içi kayıt açılışında (?kayit_ac=/panel/finance/faturalar?fatura=…)
   aynı bileşen başka bir sayfanın üstünde çizilir (app/panel/@kayit).
@@ -62,7 +66,10 @@ export function FaturaCekmecesi({ secili, ad, kaynak }: { secili: Fatura | null;
             <div data-toplam><span>Toplam</span><strong>{tl(secili.toplam, secili.para_birimi)}</strong></div>
           </div>
           {secili.aciklama ? <section className="fn-fa-aciklama" aria-label="Açıklama"><h3>Açıklama</h3><p>{secili.aciklama}</p></section> : null}
-          <p className="fn-not">Fatura belge kaydıdır; {satis ? "müşterinin" : "tedarikçinin"} bakiyesini değiştirmez.</p>
+          <p className="fn-not">{satis
+            ? "Fatura belge kaydıdır; müşterinin bakiyesini değiştirmez."
+            : k ? "Alış faturası bağlı maliyetin belgesidir; tedarikçi borcu ve ödemesi o maliyette izlenir, ikinci kez sayılmaz."
+              : "Maliyete bağlı değil; tedarikçi carisinde kendi tutarıyla borç yazılır."}</p>
         </div>
       )}
     </PanelDrawer>
@@ -86,7 +93,7 @@ export function YeniFaturaCekmecesi({ v, yon, ad }: { v: NonNullable<Baglam["v"]
           </Secim>
           <div className="fn-fa-genis">
             <Secim etiket="Bağlı kaynak" name="baglanti" defaultValue="">
-              <option value="">Bağlama</option>
+              <option value="">{yon === "satis" ? "Bağlama" : "Bağlama · aynı tutarda genel gider açılır"}</option>
               {yon === "satis"
                 ? v.sozlesmeler.filter((s) => ["signed", "completed"].includes(s.status)).map((s) => <option key={s.id} value={`sozlesme:${s.id}`}>{s.contract_no} · {s.party_id ? ad.get(s.party_id) ?? s.title : s.title}</option>)
                 : <>
@@ -103,7 +110,9 @@ export function YeniFaturaCekmecesi({ v, yon, ad }: { v: NonNullable<Baglam["v"]
           </Secim>
           <div className="fn-fa-genis"><Girdi etiket="PDF (en çok 10 MB)" name="pdf" type="file" accept="application/pdf" /></div>
           <div className="fn-fa-genis"><MetinAlani etiket="Açıklama" name="aciklama" rows={2} maxLength={500} /></div>
-          <p className="fn-not fn-fa-genis">Fatura bakiyeyi değiştirmez; borç sözleşme ve ek hizmetten gelir.</p>
+          <p className="fn-not fn-fa-genis">{yon === "satis"
+            ? "Fatura bakiyeyi değiştirmez; borç sözleşme ve ek hizmetten gelir."
+            : "Maliyete bağlı fatura aynı borcun belgesidir, ikinci kez sayılmaz. Maliyet seçilmezse aynı tutar, tedarikçi ve vadeyle genel gider açılır ve fatura ona bağlanır; ödeme Ödemeler’den yazılır."}</p>
         </div>
         <FormEylemi>Faturayı kaydet</FormEylemi>
       </form>

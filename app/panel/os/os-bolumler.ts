@@ -79,7 +79,8 @@ export function operasyonBolumleri(): Bolum[] {
 export function finansBolumleri(e: BolumErisimi): Bolum[] {
   /*
     FİNANS MENÜSÜ (09.12.2026, CRM ve Operasyon kullanım standardı):
-    Genel Bakış, Müşteriler, Tahsilatlar, Giderler, Raporlar.
+    Genel Bakış, Müşteriler, Tedarikçiler (18.12.2026, maliyet yetkisiyle),
+    Tahsilatlar, Giderler, Raporlar.
 
     Eskiden sekiz satırdı (İş Maliyetleri, Ödemeler, Faturalar ve Abonelik
     ayrı). Şimdi:
@@ -99,6 +100,8 @@ export function finansBolumleri(e: BolumErisimi): Bolum[] {
     { key: "genel-bakis", href: "/panel/finance/genel-bakis", label: "Genel Bakış" },
     /* "Cari Hesaplar" 2026-10'da "Müşteriler" oldu. Anahtar aynı kaldı. */
     { key: "cari", href: "/panel/finance", label: "Müşteriler", altYollar: ["/panel/finance/musteri"] },
+    /* Tedarikçiler (18.12.2026): borç ve ödeme Giderler'in kayıtlarından; yetki de Giderler'in (maliyetGorur). */
+    ...(maliyet ? [{ key: "tedarikciler", href: "/panel/finance/tedarikciler", label: "Tedarikçiler" }] : []),
     { key: "tahsilatlar", href: "/panel/finance/tahsilatlar", label: "Tahsilatlar", altYollar: ["/panel/finance/faturalar"] },
     {
       key: "giderler",

@@ -24,3 +24,13 @@ export const alacakKaynagi = (a: { contractId: string | null; partyId: string })
 
 export const musteriAdresi = (id: string, sekme: "bilgiler" | "ekstre" | "kayitlar" = "bilgiler") =>
   `${MUSTERILER}?musteri=${encodeURIComponent(id)}${sekme === "bilgiler" ? "" : `&sekme=${sekme}`}`;
+
+/*
+  TEDARİKÇİLER (18.12.2026). Çekmece adresteki ?tedarikci=<id> ile açılır;
+  sekmesi ?tsekme= (Ödemeler sayfası ?sekme='yi kendi listesi için
+  kullanıyor, Giderler'den açılan aynı çekmece onu ezmesin), dönem ?bas= ?bit=.
+*/
+export const TEDARIKCILER = "/panel/finance/tedarikciler";
+export type TedarikciSekmesi = "bilgiler" | "ekstre" | "kayitlar";
+export const tedarikciAdresi = (id: string, sekme: TedarikciSekmesi = "bilgiler") =>
+  `${TEDARIKCILER}?tedarikci=${encodeURIComponent(id)}${sekme === "bilgiler" ? "" : `&tsekme=${sekme}`}`;
