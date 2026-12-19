@@ -6,6 +6,7 @@ import { maliyetAnahtari, type MaliyetVerisi } from "@/lib/finans/maliyet-verisi
 import { FnKartHatasi, adresKur } from "../fn/ortak";
 import { CekmeceAdresi } from "../fn/istemci";
 import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
+import { TedarikciCekmecesiYukle } from "../fn/tedarikci-cekmecesi";
 import { FinansDuzeltmeCekmecesi } from "../fn/duzeltme-cekmecesi";
 import { duzeltmeIstegi } from "@/lib/finans/duzeltme";
 import { YeniMaliyetFormu } from "../fn/yeni-maliyet-formu";
@@ -28,7 +29,7 @@ import { maliyetleriYukle } from "../fn/liste/liste-actions";
   fn/liste/*): ortak süzgeç satırı, sütun tercihleri, sıralama,
   kaydırdıkça yükleme, dişli ve sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { kapsam?: string; kategori?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string; bolum?: string; islem?: string; duzelt?: string; sil?: string };
+type Sorgu = { tedarikci?: string; tsekme?: string; bas?: string; bit?: string; kapsam?: string; kategori?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; yeni?: string; bolum?: string; islem?: string; duzelt?: string; sil?: string };
 
 export default async function MaliyetlerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -97,6 +98,8 @@ export default async function MaliyetlerSayfasi({ searchParams }: { searchParams
         </section>
       </div>
       {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
+      {/* Tedarikçi adı (18.12.2026): Tedarikçiler ekranının çekmecesi bu sayfada açılır. */}
+      {v && q.tedarikci ? <TedarikciCekmecesiYukle q={q} taban={MALIYETLER} mevcut={mevcut} /> : null}
       {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-maliyet-ac" bugun={v.bugun} cariYonetir={cariYonetir} q={q} taban={MALIYETLER} mevcut={mevcut} /> : null}
       {v && q.yeni === "maliyet" ? <YeniMaliyet v={v} kapsam={kapsam === "genel" ? "genel" : "is"} /> : null}
     </main>

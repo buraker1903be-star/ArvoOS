@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { musteriListesiBaglami, musteriParametreleri, musteriSatirlari, type MusteriListeParametreleri } from "./musteri-listesi";
 import { faturaListesiBaglami, faturaParametreleri, faturaSatirlari, type FaturaListeParametreleri } from "./fatura-listesi";
 import { maliyetListesiBaglami, maliyetParametreleri, maliyetSatirlari, odemeListesiBaglami, odemeParametreleri, odemeSatirlari, type MaliyetListeParametreleri, type OdemeListeParametreleri } from "./maliyet-listesi";
+import { tedarikciListesiBaglami, tedarikciParametreleri, tedarikciSatirlari, type TedarikciListeParametreleri } from "./tedarikci-listesi";
 import { tahsilatListesiBaglami, tahsilatParametreleri, tahsilatSatirlari, type TahsilatListeParametreleri } from "./tahsilat-listesi";
 
 /*
@@ -73,5 +74,14 @@ export async function faturalariYukle(parametreler: FaturaListeParametreleri, ba
     const b = await faturaListesiBaglami(faturaParametreleri(parametreler as Record<string, string | undefined>));
     if (!b.v) throw new Error("Fatura verisi okunamadı.");
     return faturaSatirlari(b, Number(baslangic));
+  });
+}
+
+export async function tedarikcileriYukle(parametreler: TedarikciListeParametreleri, baslangic: number): Sonuc {
+  return guvenli("Tedarikçiler", async () => {
+    const b = await tedarikciListesiBaglami(tedarikciParametreleri(parametreler as Record<string, string | undefined>));
+    if (!b.yetkili) throw new Error("Bu liste için maliyet yetkisi gerekli.");
+    if (!b.v) throw new Error("Tedarikçi verisi okunamadı.");
+    return tedarikciSatirlari(b, Number(baslangic));
   });
 }

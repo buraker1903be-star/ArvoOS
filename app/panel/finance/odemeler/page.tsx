@@ -4,6 +4,7 @@ import { sonrakiSiralama } from "@/lib/tablo-tercihleri";
 import { maliyetAnahtari } from "@/lib/finans/maliyet-verisi";
 import { FnKartHatasi, adresKur } from "../fn/ortak";
 import { MaliyetCekmecesi } from "../fn/maliyet-cekmecesi";
+import { TedarikciCekmecesiYukle } from "../fn/tedarikci-cekmecesi";
 import { FinansDuzeltmeCekmecesi } from "../fn/duzeltme-cekmecesi";
 import { duzeltmeIstegi } from "@/lib/finans/duzeltme";
 import { ODEMELER } from "../fn/adresler";
@@ -26,7 +27,7 @@ import { odemeleriYukle } from "../fn/liste/liste-actions";
   (arama yeni), sütun tercihleri, sıralama, kaydırdıkça yükleme, dişli ve
   sağ tık menüsü, para birimi başına toplam.
 */
-type Sorgu = { sekme?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; bolum?: string; islem?: string; duzelt?: string; sil?: string };
+type Sorgu = { tedarikci?: string; tsekme?: string; bas?: string; bit?: string; sekme?: string; ara?: string; sirala?: string; yon?: string; maliyet?: string; bolum?: string; islem?: string; duzelt?: string; sil?: string };
 
 export default async function OdemelerSayfasi({ searchParams }: { searchParams: Promise<Sorgu> }) {
   const q = await searchParams;
@@ -88,6 +89,8 @@ export default async function OdemelerSayfasi({ searchParams }: { searchParams: 
         </section>
       </div>
       {b.duzeltir && duzeltmeIstegi(q) ? <FinansDuzeltmeCekmecesi istek={duzeltmeIstegi(q)!} /> : null}
+      {/* Tedarikçi adı (18.12.2026): Tedarikçiler ekranının çekmecesi bu sayfada açılır. */}
+      {v && q.tedarikci ? <TedarikciCekmecesiYukle q={q} taban={ODEMELER} mevcut={mevcut} /> : null}
       {v && q.maliyet ? <MaliyetCekmecesi satir={secili} olay="fn-odeme-ac" bugun={v.bugun} cariYonetir={cariYonetir} q={q} taban={ODEMELER} mevcut={mevcut} /> : null}
     </main>
   );

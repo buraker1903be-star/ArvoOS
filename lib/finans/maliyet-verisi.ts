@@ -26,11 +26,14 @@ import type { FinansBaglami } from "./veri";
 */
 export const OZET_KATEGORISI = "Hizmet maliyeti";
 
+/** Tedarikçi kaydı: kurumun carisi, türü supplier ya da both (müşteri de olan tedarikçi). */
+export const tedarikciMi = (t: { party_type: string }) => t.party_type === "supplier" || t.party_type === "both";
+
 type Kalem = { id: string; contract_id: string; category: string; description: string; supplier: string | null; tedarikci_id: string | null; amount: number; cost_date: string; status: string; musteriye_yansitilan: number | null; yansitma_hareketi_id: string | null; created_at: string };
 type Gider = { id: string; title: string; counterparty: string | null; category: string | null; amount: number; currency: string; due_date: string | null; paid_at: string | null; status: string; tedarikci_id: string | null; created_at: string };
 type Odeme = { id: string; maliyet_kalemi_id: string | null; gider_id: string | null; tutar: number; odeme_tarihi: string; odeme_yontemi: string; aciklama: string | null; created_at: string };
 type SozlesmeOzet = { id: string; contract_no: string; title: string; party_id: string | null; workflow_id: string | null; amount: number; currency: string; status: string };
-type Taraf = { id: string; name: string; party_type: string };
+export type Taraf = { id: string; name: string; party_type: string; is_active: boolean; arsivlendi_at: string | null; tax_number: string | null; tax_office: string | null; email: string | null; phone: string | null; address: string | null; created_at: string };
 
 export type MaliyetDurumu = "odendi" | "kismi" | "planlanan" | "vadesi_gecen";
 export const MALIYET_DURUM_ADI: Record<MaliyetDurumu, string> = { odendi: "Ödendi", kismi: "Kısmi ödendi", planlanan: "Planlandı", vadesi_gecen: "Vadesi geçti" };
@@ -78,7 +81,7 @@ export async function maliyetVerisi(ctx: Pick<FinansBaglami, "supabase"> & { mem
       .eq("organization_id", org).order("odeme_tarihi", { ascending: false }).order("id").range(a, b)),
     tumSatirlar<SozlesmeOzet>("sözleşmeler", (a, b) => supabase.from("crm_contracts")
       .select("id,contract_no,title,party_id,workflow_id,amount,currency,status").eq("organization_id", org).order("id").range(a, b)),
-    tumSatirlar<Taraf>("taraflar", (a, b) => supabase.from("account_parties").select("id,name,party_type").eq("organization_id", org).order("id").range(a, b)),
+    tumSatirlar<Taraf>("taraflar", (a, b) => supabase.from("account_parties").select("id,name,party_type,is_active,arsivlendi_at,tax_number,tax_office,email,phone,address,created_at").eq("organization_id", org).order("id").range(a, b)),
   ]);
   const bugun = todayInIstanbul();
   const sozlesme = new Map(sozlesmeler.map((s) => [s.id, s]));
@@ -120,10 +123,19 @@ export async function maliyetVerisi(ctx: Pick<FinansBaglami, "supabase"> & { mem
   satirlar.sort((a, b) => (b.vade ?? "").localeCompare(a.vade ?? "") || a.aciklama.localeCompare(b.aciklama, "tr"));
   const kaynakla = new Map(satirlar.map((s) => [s.kaynak, s]));
   const odemeSatirlari: OdemeSatiri[] = odemeler.map((o) => ({ ...o, maliyet: kaynakla.get(o.maliyet_kalemi_id ? `kalem:${o.maliyet_kalemi_id}` : `gider:${o.gider_id}`) ?? null }));
-  const tedarikciler = taraflar.filter((t) => t.party_type !== "customer").sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  /*
+    Maliyet formunun tedarikçi listesi: kurumun AKTİF tedarikçi kayıtları
+    (party_type supplier/both, pasif ya da arşivli değil). Eskiden formdaki
+    "+ Yeni tedarikçi" kayıt açmıyor, adı yalnızca metin olarak maliyete
+    yazıyordu: hiçbir kurumda tedarikçi kaydı oluşmadı ve bu liste hep boş
+    kaldı (18.12.2026, canlıda AkademikMerkez: 45 carinin 45'i müşteri).
+    Yeni tedarikçi artık kayıt olarak açılıyor (tedarikciEkle).
+  */
+  const tumTedarikciler = taraflar.filter(tedarikciMi).sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const tedarikciler = tumTedarikciler.filter((t) => t.is_active && !t.arsivlendi_at).map((t) => ({ id: t.id, name: t.name }));
   const isler = sozlesmeler.filter((s) => ["signed", "completed"].includes(s.status)).sort((a, b) => b.contract_no.localeCompare(a.contract_no, "tr"))
     .map((s) => ({ ...s, musteriAdi: s.party_id ? ad.get(s.party_id) ?? null : null }));
-  return { satirlar, odemeler: odemeSatirlari, tedarikciler, isler, bugun };
+  return { satirlar, odemeler: odemeSatirlari, tedarikciler, tumTedarikciler, isler, bugun };
 }
 export type MaliyetVerisi = Awaited<ReturnType<typeof maliyetVerisi>>;
 

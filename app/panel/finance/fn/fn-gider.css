@@ -44,3 +44,11 @@
   .panel-root .fn-cekmece.fn-gd .fn-gd-yansit,.fn-gd-izgara{grid-template-columns:minmax(0,1fr)}
   .fn-gd-izgara>.os5-alan{grid-column:auto!important}
 }
+
+/* Tedarikçi seçimi (18.12.2026): "+ Yeni tedarikçi" alanın altında bağlantı düğmesi;
+   yeni tedarikçi bölümü iki sütunun tamamını kaplayan, kenarlıklı bir alt kutu. */
+.fn-gd-izgara>.os5-alan:has(#fn-ym-tedarikci){grid-column:1}
+.fn-ym-yeni{justify-self:start;padding:0;border:0;background:none;font:inherit;font-size:var(--os5-kontrol-yazi,13px);cursor:pointer}
+.fn-ym-tedarikci{grid-column:1 / -1;display:grid;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--os5-kontrol-kose,4px);background:var(--surface-2,transparent)}
+.fn-ym-t-baslik{margin:0;font-weight:600}
+.fn-ym-t-eylem{display:flex;justify-content:flex-end;gap:8px}

@@ -12,6 +12,8 @@ import { odemeYontemiMi } from "@/lib/finans/odeme-yontemi";
 import { EK_HIZMET_ONEKI } from "@/lib/finans/alacak";
 import { alacaklariKur, finansVerisi, type FinansBaglami } from "@/lib/finans/veri";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { tedarikciMi } from "@/lib/finans/maliyet-verisi";
+import { adAnahtari } from "@/lib/finans/tedarikci-cari";
 
 /*
   FİNANS İŞLEMLERİ (08.12.2026, Finans yenilemesi).
@@ -51,7 +53,7 @@ async function baglam(yetki: "finance.cari.yonet" | "finance.maliyet.yonet" | "f
 }
 
 function yenile() {
-  for (const yol of ["/panel/finance", "/panel/finance/genel-bakis", "/panel/finance/tahsilatlar", "/panel/finance/maliyetler", "/panel/finance/odemeler", "/panel/finance/faturalar", "/panel/finance/raporlar"]) revalidatePath(yol);
+  for (const yol of ["/panel/finance", "/panel/finance/genel-bakis", "/panel/finance/tahsilatlar", "/panel/finance/maliyetler", "/panel/finance/odemeler", "/panel/finance/faturalar", "/panel/finance/raporlar", "/panel/finance/tedarikciler"]) revalidatePath(yol);
   revalidatePath("/panel/finance/musteri/[id]", "page");
   revalidatePath("/panel/crm/musteri/[id]", "page");
   revalidatePath("/panel/operations/[id]", "page");
@@ -226,17 +228,25 @@ async function maliyetEkle__impl(f: FormData) {
   if (aciklama.length < 2) throw new Error("Açıklama en az 2 karakter olmalı.");
   const tutar = kurusOku(f.get("tutar"));
   if (!Number.isSafeInteger(tutar) || tutar <= 0) throw new Error("Geçerli bir tutar girin.");
-  /* "Yeni tedarikçi" seçiliyse kayıtlı tedarikçi yok; ad serbest alandan ve zorunlu (fn/yeni-maliyet-formu.tsx). */
-  const tedarikciSecimi = metin(f, "tedarikci_id", 40);
-  const yeniTedarikci = tedarikciSecimi === "__yeni";
-  const tedarikciId = yeniTedarikci ? "" : tedarikciSecimi;
-  if (yeniTedarikci && metin(f, "tedarikci_adi", 180).length < 2) throw new Error("Yeni tedarikçinin adını yazın.");
+  /*
+    Tedarikçi KAYITTAN seçilir ya da hiç seçilmez (18.12.2026). Eskiden
+    "+ Yeni tedarikçi" seçilince ad serbest alandan (tedarikci_adi)
+    yalnızca METİN olarak maliyete yazılıyor, tedarikçi kaydı hiç
+    açılmıyordu: form listesi hiçbir kurumda dolmadı, tedarikçinin borcu
+    ve ödemesi hiçbir yerde toplanamadı. Yeni tedarikçi artık formun
+    içinden kayıt olarak açılıyor (tedarikciEkle) ve otomatik seçiliyor;
+    burada yalnızca bu kurumun AKTİF tedarikçi kaydı kabul edilir.
+  */
+  const tedarikciId = metin(f, "tedarikci_id", 40);
+  if (tedarikciId && !kimlikMi(tedarikciId)) throw new Error("Tedarikçiyi listeden seçin.");
   const org = c.membership.organization_id;
   let tedarikci: { id: string; name: string } | null = null;
   if (tedarikciId) {
-    const { data } = await c.supabase.from("account_parties").select("id,name,party_type").eq("id", tedarikciId).eq("organization_id", org).maybeSingle();
-    if (!data || data.party_type === "customer") throw new Error("Tedarikçi bulunamadı.");
-    tedarikci = data;
+    const { data, error: te } = await c.supabase.from("account_parties").select("id,name,party_type,is_active,arsivlendi_at").eq("id", tedarikciId).eq("organization_id", org).maybeSingle();
+    if (te) throw new Error("Tedarikçi okunamadı: " + te.message);
+    if (!data || !tedarikciMi(data)) throw new Error("Tedarikçi bulunamadı.");
+    if (!data.is_active || data.arsivlendi_at) throw new Error("Seçilen tedarikçi pasif; başka bir tedarikçi seçin.");
+    tedarikci = { id: data.id, name: data.name };
   }
   const kategori = metin(f, "kategori", 80) || (kapsam === "genel" ? "Genel gider" : "Dış hizmet");
   if (kapsam === "is") {
@@ -245,20 +255,62 @@ async function maliyetEkle__impl(f: FormData) {
     const { data: s } = await c.supabase.from("crm_contracts").select("id").eq("id", sozlesmeId).eq("organization_id", org).maybeSingle();
     if (!s) throw new Error("Sözleşme bulunamadı.");
     const { data: yeni, error } = await c.supabase.from("contract_cost_items").insert({
-      organization_id: org, contract_id: sozlesmeId, category: kategori, description: aciklama, supplier: tedarikci?.name ?? (metin(f, "tedarikci_adi", 180) || null),
+      organization_id: org, contract_id: sozlesmeId, category: kategori, description: aciklama, supplier: tedarikci?.name ?? null,
       tedarikci_id: tedarikci?.id ?? null, amount: tutar, cost_date: gun(f, "tarih", todayInIstanbul()), status: "planned", created_by: c.userId,
     }).select("id").single();
     if (error) throw new Error("Maliyet kaydedilemedi: " + error.message);
     await maliyetOzetiniEsitle(c, yeni.id);
   } else if (kapsam === "genel") {
     const { error } = await c.supabase.from("finance_transactions").insert({
-      organization_id: org, transaction_type: "expense", status: "planned", title: aciklama, counterparty: tedarikci?.name ?? (metin(f, "tedarikci_adi", 180) || null),
+      organization_id: org, transaction_type: "expense", status: "planned", title: aciklama, counterparty: tedarikci?.name ?? null,
       category: kategori === "Hizmet maliyeti" ? "Genel gider" : kategori, amount: tutar, currency: "TRY", due_date: gun(f, "tarih", todayInIstanbul()),
       tedarikci_id: tedarikci?.id ?? null, party_id: tedarikci?.id ?? null, created_by: c.userId,
     });
     if (error) throw new Error("Genel gider kaydedilemedi: " + error.message);
   } else throw new Error("Maliyetin kapsamını seçin.");
   yenile();
+}
+
+/*
+  ── Yeni tedarikçi (18.12.2026): Maliyet ekle formunun içinden ──
+  Kayıt döner, form kapanmaz: istemci yeni kaydı listeye ekleyip seçer,
+  formdaki açıklama/tutar/tarih yerinde kalır (yeni-maliyet-formu.tsx).
+  Bu yüzden runPanelAction değil, sonuç nesnesi (musteriAra gibi).
+  Aynı ada sahip tedarikçi varsa ikinci kayıt açılmaz, mevcut seçilir
+  (katlanmış ad: büyük/küçük harf, aksan ve noktalama farkı yok sayılır).
+  Yetki maliyet yazmakla aynı (finance.maliyet.yonet); veritabanı cari
+  yazımını kurum sahibi/yöneticiyle sınırlıyor (owners_manage_account_parties).
+*/
+export type TedarikciEkleSonucu = { ok: true; id: string; ad: string; mevcut: boolean } | { ok: false; message: string };
+export async function tedarikciEkle(veri: { ad?: string; vergiNo?: string; telefon?: string; eposta?: string }): Promise<TedarikciEkleSonucu> {
+  try {
+    const c = await baglam("finance.maliyet.yonet");
+    const ad = String(veri?.ad ?? "").trim().replace(/\s+/g, " ").slice(0, 180);
+    if (ad.length < 2) return { ok: false, message: "Tedarikçinin adını ya da unvanını yazın (en az 2 karakter)." };
+    const eposta = String(veri?.eposta ?? "").trim().slice(0, 200) || null;
+    if (eposta && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return { ok: false, message: "E-posta geçersiz." };
+    const org = c.membership.organization_id;
+    const { data: mevcut, error: me } = await c.supabase.from("account_parties").select("id,name,party_type,is_active,arsivlendi_at").eq("organization_id", org).in("party_type", ["supplier", "both"]);
+    if (me) throw new Error(me.message);
+    const anahtarAd = adAnahtari(ad);
+    const ayni = (mevcut ?? []).find((t) => adAnahtari(t.name) === anahtarAd);
+    if (ayni) {
+      if (!ayni.is_active || ayni.arsivlendi_at) return { ok: false, message: `“${ayni.name}” adlı tedarikçi kayıtlı ama pasif. Tedarikçiler ekranından etkinleştirin.` };
+      return { ok: true, id: ayni.id, ad: ayni.name, mevcut: true };
+    }
+    const { data, error } = await c.supabase.from("account_parties").insert({
+      organization_id: org, party_type: "supplier", name: ad, tax_number: String(veri?.vergiNo ?? "").trim().slice(0, 20) || null,
+      phone: String(veri?.telefon ?? "").trim().slice(0, 40) || null, email: eposta, is_active: true, created_by: c.userId,
+    }).select("id,name").single();
+    if (error) {
+      console.error("[finans] tedarikçi eklenemedi:", error);
+      return { ok: false, message: error.code === "42501" ? "Tedarikçi kaydı açma yetkiniz yok (kurum sahibi ya da yönetici)." : "Tedarikçi kaydedilemedi: " + error.message };
+    }
+    revalidatePath("/panel/finance/tedarikciler");
+    return { ok: true, id: data.id, ad: data.name, mevcut: false };
+  } catch (hata) {
+    return { ok: false, message: hata instanceof Error ? hata.message : "Tedarikçi kaydedilemedi." };
+  }
 }
 
 /* ── Müşteriye yansıtma: ayrı alacak hareketi + kaynak maliyet bağı (tek işlem, finans_maliyet_yansit) ── */
@@ -301,6 +353,11 @@ async function faturaKaydet__impl(f: FormData) {
     maliyet_kalemi_id: yon === "alis" && bt === "kalem" && kimlikMi(bid) ? bid : null,
     gider_id: yon === "alis" && bt === "gider" && kimlikMi(bid) ? bid : null,
   };
+  /* Cari bu kurumun kaydı ve faturanın yönüne uygun mu (18.12.2026)? Eskiden
+     yalnızca kimliğin biçimine bakılıyordu; alış faturası bir müşteriye de yazılabiliyordu. */
+  const { data: cariKaydi, error: ce } = await c.supabase.from("account_parties").select("id,party_type").eq("id", partyId).eq("organization_id", org).maybeSingle();
+  if (ce) throw new Error("Cari okunamadı: " + ce.message);
+  if (!cariKaydi || (yon === "alis" ? !tedarikciMi(cariKaydi) : cariKaydi.party_type === "supplier")) throw new Error(yon === "satis" ? "Müşteri bulunamadı." : "Tedarikçi bulunamadı.");
   // Bağlanan kaynak aynı kurumda ve aynı carinin mi?
   if (satir.contract_id) {
     const { data } = await c.supabase.from("crm_contracts").select("party_id").eq("id", satir.contract_id as string).eq("organization_id", org).maybeSingle();
@@ -308,9 +365,13 @@ async function faturaKaydet__impl(f: FormData) {
   }
   if (satir.maliyet_kalemi_id || satir.gider_id) {
     const { data } = satir.maliyet_kalemi_id
-      ? await c.supabase.from("contract_cost_items").select("id").eq("id", satir.maliyet_kalemi_id as string).eq("organization_id", org).maybeSingle()
-      : await c.supabase.from("finance_transactions").select("id").eq("id", satir.gider_id as string).eq("organization_id", org).eq("transaction_type", "expense").maybeSingle();
+      ? await c.supabase.from("contract_cost_items").select("id,tedarikci_id").eq("id", satir.maliyet_kalemi_id as string).eq("organization_id", org).maybeSingle()
+      : await c.supabase.from("finance_transactions").select("id,tedarikci_id").eq("id", satir.gider_id as string).eq("organization_id", org).eq("transaction_type", "expense").maybeSingle();
     if (!data) throw new Error("Bağlanan maliyet bulunamadı.");
+    /* Bağlı fatura maliyetle AYNI borcun belgesi: tedarikçi ekstresinde tek hareket
+       (lib/finans/tedarikci-cari.ts). Başka tedarikçinin maliyetine bağlanırsa borç bir
+       tedarikçide, belgesi ötekinde kalırdı. */
+    if (data.tedarikci_id && data.tedarikci_id !== partyId) throw new Error("Bağlanan maliyet başka bir tedarikçiye ait.");
   }
   const pdf = f.get("pdf");
   if (pdf instanceof File && pdf.size > 0) {

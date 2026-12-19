@@ -15,7 +15,8 @@ test("Finans: maliyet ve raporlar yalnızca yetkiyle (raporlar modülle birlikte
   assert.deepEqual(finansBolumleri(bos).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler"]);
   assert.equal(finansBolumleri(bos).find((b) => b.key === "giderler")?.href, "/panel/finance/faturalar?yon=alis");
   const tam = { modules: [{ code: "reporting" }], yetkiler: new Set(["finance.maliyet.yonet", "finance.rapor.gor"]) };
-  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler", "raporlar"]);
+  // 18.12.2026: Tedarikçiler Müşteriler'in yanında, Giderler'in yetkisiyle (maliyet).
+  assert.deepEqual(finansBolumleri(tam).map((b) => b.key), ["genel-bakis", "cari", "tedarikciler", "tahsilatlar", "giderler", "raporlar"]);
   assert.equal(finansBolumleri(tam).find((b) => b.key === "giderler")?.href, "/panel/finance/maliyetler");
   // Abonelik sekmesi ödeme yetkisiyle (sayfadaki ödeme düğmeleriyle aynı kural)
   assert.deepEqual(finansBolumleri({ modules: [], yetkiler: new Set(["finance.lisans.yonet"]) }).map((b) => b.key), ["genel-bakis", "cari", "tahsilatlar", "giderler"]);
@@ -73,6 +74,8 @@ test("açık bölüm: tam yol, alt sayfa ve sorgu dizesi", () => {
   assert.equal(etkinBolum(fin, "/panel/finance/faturalar", "yon=alis&fatura=x")?.key, "giderler");
   assert.equal(etkinBolum(fin, "/panel/finance/tahsilatlar", "sekme=bekleyen")?.key, "tahsilatlar");
   assert.equal(etkinBolum(fin, "/panel/finance/genel-bakis")?.key, "genel-bakis");
+  // 18.12.2026: Tedarikçiler kendi bölümü; Müşteriler'in yolu (/panel/finance) onu etkin yapmaz.
+  assert.equal(etkinBolum(fin, "/panel/finance/tedarikciler", "tedarikci=x&tsekme=ekstre")?.key, "tedarikciler");
 });
 
 test("müşteri detayı Finans menüsünde Müşteriler'i etkin gösterir", () => {

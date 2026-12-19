@@ -30,11 +30,11 @@
   migration istemiyor, buradaki listeye girmesi yetiyor.
 */
 export type TabloAnahtari = "crm_talepler" | "crm_teklifler" | "crm_sozlesmeler" | "operasyon_isler" | "operasyon_gorev_ozeti"
-  | "finans_musteriler" | "finans_alacaklar" | "finans_tahsilatlar" | "finans_maliyetler" | "finans_odemeler" | "finans_odeme_kayitlari" | "finans_faturalar"
+  | "finans_musteriler" | "finans_alacaklar" | "finans_tahsilatlar" | "finans_maliyetler" | "finans_odemeler" | "finans_odeme_kayitlari" | "finans_faturalar" | "finans_tedarikciler"
   | "rapor_satis_buyuk" | "rapor_crm_degerli" | "rapor_teklif_bekleyen" | "rapor_tahsilat_musteri" | "rapor_operasyon_geciken"
   | "ik_personel";
 export const TABLOLAR: readonly TabloAnahtari[] = ["crm_talepler", "crm_teklifler", "crm_sozlesmeler", "operasyon_isler", "operasyon_gorev_ozeti",
-  "finans_musteriler", "finans_alacaklar", "finans_tahsilatlar", "finans_maliyetler", "finans_odemeler", "finans_odeme_kayitlari", "finans_faturalar",
+  "finans_musteriler", "finans_alacaklar", "finans_tahsilatlar", "finans_maliyetler", "finans_odemeler", "finans_odeme_kayitlari", "finans_faturalar", "finans_tedarikciler",
   "rapor_satis_buyuk", "rapor_crm_degerli", "rapor_teklif_bekleyen", "rapor_tahsilat_musteri", "rapor_operasyon_geciken",
   "ik_personel"];
 
@@ -237,6 +237,16 @@ export const TABLO_SUTUNLARI: Record<TabloAnahtari, Sutun[]> = {
     { anahtar: "yontem", ad: "Yöntem", sira: m("yontem") },
     { anahtar: "tutar", ad: "Tutar", sira: s("tutar"), sag: true },
     { anahtar: "is", ad: "Bağlı iş", varsayilanGizli: true, sira: m("is") },
+  ],
+  /* Tedarikçiler (18.12.2026): tutarlar Giderler'in maliyet satırlarından (lib/finans/tedarikci-cari.ts). */
+  finans_tedarikciler: [
+    { anahtar: "ad", ad: "Unvan", sabit: true, sira: m("ad") },
+    { anahtar: "acik", ad: "Açık borç", sira: s("acik"), sag: true },
+    { anahtar: "gecikmis", ad: "Gecikmiş borç", sira: s("gecikmis"), sag: true },
+    { anahtar: "sonOdeme", ad: "Son ödeme tarihi", sira: t("sonOdeme") },
+    { anahtar: "iletisim", ad: "İletişim", varsayilanGizli: true, sira: m("iletisim") },
+    { anahtar: "vergi", ad: "Vergi no", varsayilanGizli: true, sira: m("vergi") },
+    { anahtar: "kayit", ad: "Kayıt tarihi", varsayilanGizli: true, sira: t("kayit") },
   ],
   finans_faturalar: [
     { anahtar: "no", ad: "Fatura no", sabit: true, sira: m("no") },

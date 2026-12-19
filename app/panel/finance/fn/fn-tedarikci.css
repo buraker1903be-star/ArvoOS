@@ -1,0 +1,12 @@
+/* TEDARİKÇİ ÇEKMECESİ (18.12.2026, fn/tedarikci-cekmecesi.tsx). Düzen müşteri çekmecesinin
+   (fn-musteri.css: fn-mc-*) aynısı; burada yalnızca tedarikçiye özgü parçalar. */
+.fn-td-finans{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fn-td-ekstre{display:flex;flex-direction:column;gap:12px}
+.fn-td-ekstre+.fn-td-ekstre{padding-top:16px;border-top:1px solid var(--line)}
+.fn-td-birim{margin:0;font-size:14px;font-weight:650}
+.fn-td-alt{display:block;margin-top:2px;color:var(--muted);font-size:var(--os5-fs-meta,12px)}
+.fn-td-eslesme{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.fn-td-eslesme li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+@media (max-width:760px){
+  .fn-td-finans{grid-template-columns:minmax(0,1fr)}
+}

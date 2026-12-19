@@ -67,16 +67,19 @@ export function cariHareketleri({ sozlesmeler, kayitlar }: { sozlesmeler: Ekstre
   return sonuc.sort((a, b) => a.tarih.localeCompare(b.tarih) || sira[a.kaynak.tur] - sira[b.kaynak.tur] || a.id.localeCompare(b.id));
 }
 
-export type EkstreSatiri = CariHareket & { bakiye: number };
-export type Ekstre = { bas: string; bit: string; acilis: number; satirlar: EkstreSatiri[]; donemBorc: number; donemAlacak: number; kapanis: number };
+/* Hesap yalnızca tarih, borç ve alacağa bakar; tedarikçi ekstresi de aynı
+   işlevi kullanıyor (lib/finans/tedarikci-cari.ts), satır türü ona göre. */
+type EkstreHareketi = { tarih: string; borc: number; alacak: number };
+export type EkstreSatiri<T extends EkstreHareketi = CariHareket> = T & { bakiye: number };
+export type Ekstre<T extends EkstreHareketi = CariHareket> = { bas: string; bit: string; acilis: number; satirlar: EkstreSatiri<T>[]; donemBorc: number; donemAlacak: number; kapanis: number };
 
-export function ekstreKur(hareketler: CariHareket[], bas: string, bit: string): Ekstre {
+export function ekstreKur<T extends EkstreHareketi = CariHareket>(hareketler: T[], bas: string, bit: string): Ekstre<T> {
   let acilis = 0;
   for (const h of hareketler) if (h.tarih < bas) acilis += h.borc - h.alacak;
   let bakiye = acilis;
   let donemBorc = 0;
   let donemAlacak = 0;
-  const satirlar: EkstreSatiri[] = [];
+  const satirlar: EkstreSatiri<T>[] = [];
   for (const h of hareketler) {
     if (h.tarih < bas || h.tarih > bit) continue;
     bakiye += h.borc - h.alacak;
